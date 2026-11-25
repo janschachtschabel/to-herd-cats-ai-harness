@@ -352,11 +352,17 @@ Termin zählt wie jeder andere, nur mit seinen Zeiten. Ausnahmen einer Serie zä
 ihrer eigenen Zeit und mit ihren eigenen Eingeladenen, gelöschte Vorkommen gar nicht.
 Ganztägige Termine belegen die ganzen Tage in der Zeitzone der Person (ihr Profil, ohne
 Angabe UTC). Die Zeiten sind zusammengefasst und nach außen auf 5 Minuten gerundet
-(Anfang ab, Ende auf). Agenten sind immer frei (leere Liste); eine ID, die keine aktive
+(Anfang ab, Ende auf), und zwar bevor die Antwort auf den gefragten Zeitraum zugeschnitten
+wird: ein Zeitraum von einer Minute sagt nicht mehr als der ganze Tag, auf ihn
+zugeschnitten (die Minute eines Termins lässt sich so nicht ausforschen). Agenten sind immer frei (leere Liste); eine ID, die keine aktive
 Person und kein Agent ist, den das Verzeichnis der Fragenden zeigt (Agenten nur mit
-`ai.use`, persönliche nur der Besitzerin), fehlt in der Antwort.
+`ai.use`, persönliche nur der Besitzerin), fehlt in der Antwort. Hat eine Person im
+Zeitraum selbst mehr als 2.000 Vorkommen, steht sie nicht in `people`, sondern nur mit
+ihrer ID in `not_computable`; alle anderen bekommen ihre Antwort wie sonst, und wie
+dicht der Kalender einer anderen Person ist, ändert nichts an der eigenen.
 
-`POST /api/calendar/free-slots` sucht Zeiträume von `duration_minutes` (5 bis 1.440),
+`POST /api/calendar/free-slots` sucht Zeiträume von `duration_minutes` (5 bis 1.440,
+ein Vielfaches von 5, sonst 422 `calendar.invalid_duration`),
 in denen alle Genannten frei sind, innerhalb der Arbeitszeiten: Standard Montag bis
 Freitag 9 bis 17 Uhr, wählbar mit `hours` (`days` als ISO-Wochentage, Montag 1, `start`
 und `end` als Ortszeit) in `time_zone` (Standard die Zeitzone der Fragenden, sonst UTC).
@@ -364,7 +370,10 @@ Die Arbeitszeiten behalten ihre Ortszeit über die Zeitumstellung; beginnen sie 
 Lücke (02:00 am Tag der Umstellung im Frühjahr), beginnen sie nach ihr. Die Vorschläge
 liegen hintereinander ab dem Anfang jeder freien Lücke (auf 5 Minuten gerundet), die
 frühesten zuerst, höchstens `limit` (Standard 10, höchstens 100) je Seite; der Cursor
-setzt nach dem letzten fort.
+setzt nach dem letzten fort, und die Seiten zusammen sind genau eine lange Seite.
+Personen, deren Kalender zu dicht ist (wie `not_computable` oben), bleiben bei der
+Suche außen vor: die Vorschläge gelten für die anderen, und jede Seite nennt sie in
+`not_considered`.
 
 Fragen darf, wer `directory.read` hat (alle außer Gästen, sonst 403), für höchstens 50
 Personen (422 `calendar.too_many_people`, keine: `calendar.no_people`) und 62 Tage (422
@@ -372,8 +381,10 @@ Personen (422 `calendar.too_many_people`, keine: `calendar.no_people`) und 62 Ta
 Abfragen in 10 Minuten, beide Routen zusammen (429 `calendar.freebusy_limited` mit
 `Retry-After`; gezählt in `herd_calendar_freebusy_limited_total`). Die Grenze steht in
 PostgreSQL (Tabelle `rate_limit_hit`), gilt also über alle API-Knoten. Die beiden Routen
-schreiben nichts und zählen nicht zur Schreibgrenze. Wie das Fenster ist eine Abfrage
-durch das Budget der Entfaltung begrenzt (422 `calendar.window_too_dense`). Die
+schreiben nichts und zählen nicht zur Schreibgrenze. Eine Abfrage als Ganzes ist durch
+die gezählte Arbeit der Entfaltung begrenzt (etwa 12.500 Terminzeilen, 422
+`calendar.window_too_dense`); 50 Personen mit je einem täglichen Termin über 62 Tage
+liegen weit darunter. Die
 KI-Richtlinie eines Bereichs regelt Inhalte, nicht Belegt-Zeiten; über `/mcp` gibt es
 keine Verfügbarkeit.
 
