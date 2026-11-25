@@ -199,6 +199,8 @@ ROUTES: list[tuple[str, str, str]] = [
     ("GET", "/api/events/{event_id}/attendees", "event"),
     ("PUT", "/api/events/{event_id}/attendees", "event"),
     ("POST", "/api/events/{event_id}/response", "event"),
+    ("GET", "/api/events/{event_id}/reminders", "event"),
+    ("PUT", "/api/events/{event_id}/reminders", "event"),
     ("POST", "/api/sprints/{sprint_id}/start", "sprint"),
     ("POST", "/api/sprints/{sprint_id}/close", "sprint"),
     ("GET", "/api/stream", "session"),  # live delivery (server-sent events)
@@ -499,6 +501,7 @@ BODIES: dict[tuple[str, str], dict[str, object]] = {
     ("PATCH", "/api/events/{event_id}"): {"title": "X", "version": 1},
     ("PUT", "/api/events/{event_id}/attendees"): {"version": 1, "attendees": []},
     ("POST", "/api/events/{event_id}/response"): {"response": "accepted", "version": 1},
+    ("PUT", "/api/events/{event_id}/reminders"): {"minutes": [10], "version": 1},
     ("POST", "/api/sprints/{sprint_id}/start"): {"version": 1},
     ("POST", "/api/sprints/{sprint_id}/close"): {"version": 1, "move_open_to": "backlog"},
     ("POST", "/api/ai/connections"): {"name": "X"},
