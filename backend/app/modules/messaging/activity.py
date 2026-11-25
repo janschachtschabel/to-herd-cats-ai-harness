@@ -15,7 +15,7 @@ from dataclasses import dataclass
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.access import Action, Actor, can
+from app.core.access import Action, Actor, can, member_space_ids
 from app.core.errors import NotFound
 from app.core.outbox import emit
 from app.core.pagination import Page, PageParams, decode_id_cursor, id_page
@@ -48,6 +48,7 @@ class ActivityService:
             skills,
             automations,
             manages_users=manages_users,
+            member_spaces=member_space_ids(actor),
         )
 
     async def list(

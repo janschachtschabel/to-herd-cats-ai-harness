@@ -1,0 +1,185 @@
+"""SQL for reminders (plan M10 decision 8). Scoped by the organisation, except where the
+due loop takes the next due reminder of any organisation (`claim_due`, as automations'
+`claim_due` does); a reminder found that way is read on in its own organisation."""
+
+import uuid
+from collections.abc import Collection, Iterable, Sequence
+from datetime import datetime
+
+from sqlalchemy import Select, and_, delete, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.principal import PrincipalType
+from app.modules.calendars import sight
+from app.modules.calendars.attendee_models import CalendarEventAttendee, Response
+from app.modules.calendars.event_models import CalendarEvent
+from app.modules.calendars.models import Calendar
+from app.modules.calendars.reminder_models import CalendarEventReminder as Reminder
+from app.modules.users.models import User
+
+
+async def claim_due(
+    session: AsyncSession, now: datetime, skip: Collection[uuid.UUID] = ()
+) -> Reminder | None:
+    """The most overdue reminder due at `now`, locked until the caller's transaction
+    ends; one another worker holds is passed over (`SKIP LOCKED`), and one fired
+    meanwhile is no longer due when the lock is taken (the row is read again under
+    it). `skip`: reminders to pass over (their firing failed in this round)."""
+    stmt = (
+        select(Reminder)
+        .where(Reminder.next_at <= now)
+        .order_by(Reminder.next_at, Reminder.id)
+        .limit(1)
+        .with_for_update(skip_locked=True)
+        .execution_options(populate_existing=True)
+    )
+    if skip:
+        stmt = stmt.where(Reminder.id.not_in(list(skip)))
+    found: Reminder | None = await session.scalar(stmt)
+    return found
+
+
+class ReminderRepository:
+    def __init__(self, session: AsyncSession, org_id: uuid.UUID) -> None:
+        self.session = session
+        self.org_id = org_id
+
+    def _of(self, event_ids: Collection[uuid.UUID]) -> Select[Reminder]:
+        return select(Reminder).where(
+            Reminder.org_id == self.org_id, Reminder.event_id.in_(list(event_ids))
+        )
+
+    async def minutes_of(self, event_id: uuid.UUID, user_id: uuid.UUID) -> list[int]:
+        """The person's reminders of the event row, by minutes."""
+        stmt = (
+            select(Reminder.minutes)
+            .where(
+                Reminder.org_id == self.org_id,
+                Reminder.event_id == event_id,
+                Reminder.user_id == user_id,
+            )
+            .order_by(Reminder.minutes)
+        )
+        return list((await self.session.scalars(stmt)).all())
+
+    async def held(
+        self, event_ids: Collection[uuid.UUID], user_id: uuid.UUID
+    ) -> dict[uuid.UUID, list[int]]:
+        """The person's reminders of each event row (by minutes), in one statement."""
+        found: dict[uuid.UUID, list[int]] = {event_id: [] for event_id in event_ids}
+        if not event_ids:
+            return found
+        stmt = (
+            select(Reminder.event_id, Reminder.minutes)
+            .where(
+                Reminder.org_id == self.org_id,
+                Reminder.event_id.in_(list(event_ids)),
+                Reminder.user_id == user_id,
+            )
+            .order_by(Reminder.event_id, Reminder.minutes)
+        )
+        for event_id, minutes in (await self.session.execute(stmt)).all():
+            found[event_id].append(minutes)
+        return found
+
+    async def replace(
+        self, event_id: uuid.UUID, user_id: uuid.UUID, minutes: Iterable[int]
+    ) -> None:
+        """The person's reminders of the event row become `minutes` (not yet due:
+        `reminder_schedule.reschedule` reckons them)."""
+        await self.remove([event_id], user_id)
+        self.session.add_all(
+            Reminder(org_id=self.org_id, event_id=event_id, user_id=user_id, minutes=m)
+            for m in sorted(set(minutes))
+        )
+        await self.session.flush()
+
+    async def remove(self, event_ids: Collection[uuid.UUID], user_id: uuid.UUID) -> None:
+        if not event_ids:
+            return
+        await self.session.execute(
+            delete(Reminder)
+            .where(
+                Reminder.org_id == self.org_id,
+                Reminder.event_id.in_(list(event_ids)),
+                Reminder.user_id == user_id,
+            )
+            .execution_options(synchronize_session="fetch")
+        )
+
+    async def delete(self, reminder: Reminder) -> None:
+        await self.session.delete(reminder)
+        await self.session.flush()
+
+    async def copy(self, source_id: uuid.UUID, target_id: uuid.UUID) -> None:
+        """Every reminder of `source` (with the occurrence it last reminded of) onto
+        `target`, which has none."""
+        for reminder in (await self.session.scalars(self._of([source_id]))).all():
+            self.session.add(
+                Reminder(
+                    org_id=self.org_id,
+                    event_id=target_id,
+                    user_id=reminder.user_id,
+                    minutes=reminder.minutes,
+                    reminded_for=reminder.reminded_for,
+                )
+            )
+        await self.session.flush()
+
+    async def lock_of_events(self, event_ids: Collection[uuid.UUID]) -> list[Reminder]:
+        """Every reminder of the event rows, locked (waiting for a firing that holds
+        one) and read afresh, by id."""
+        if not event_ids:
+            return []
+        stmt = (
+            self._of(event_ids)
+            .order_by(Reminder.id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        return list((await self.session.scalars(stmt)).all())
+
+    async def answered(
+        self, event_ids: Collection[uuid.UUID], user_id: uuid.UUID, response: Response
+    ) -> list[uuid.UUID]:
+        """Those of the event rows on which the person's answer is `response`."""
+        if not event_ids:
+            return []
+        stmt = select(CalendarEventAttendee.event_id).where(
+            CalendarEventAttendee.org_id == self.org_id,
+            CalendarEventAttendee.event_id.in_(list(event_ids)),
+            CalendarEventAttendee.principal_type == PrincipalType.USER,
+            CalendarEventAttendee.principal_id == user_id,
+            CalendarEventAttendee.response == response,
+        )
+        return list((await self.session.scalars(stmt)).all())
+
+    async def sees(self, reminder: Reminder) -> bool:
+        """Whether the reminder's person still sees its event row by the lists' rule
+        (`sight.person_lists_sql`): live, in a calendar that is not archived."""
+        stmt = (
+            select(CalendarEvent.id)
+            .join(Calendar, Calendar.id == CalendarEvent.calendar_id)
+            .join(User, User.id == reminder.user_id)
+            .where(
+                CalendarEvent.org_id == self.org_id,
+                CalendarEvent.id == reminder.event_id,
+                CalendarEvent.deleted_at.is_(None),
+                Calendar.archived_at.is_(None),
+                sight.person_lists_sql(),
+            )
+        )
+        return await self.session.scalar(stmt) is not None
+
+    async def events(
+        self, event_ids: Sequence[uuid.UUID]
+    ) -> dict[uuid.UUID, tuple[CalendarEvent, str]]:
+        """The event rows (tombstones too) with their calendar's zone, by id."""
+        if not event_ids:
+            return {}
+        stmt = (
+            select(CalendarEvent, Calendar.time_zone)
+            .join(Calendar, and_(Calendar.id == CalendarEvent.calendar_id))
+            .where(CalendarEvent.org_id == self.org_id, CalendarEvent.id.in_(list(event_ids)))
+        )
+        return {row[0].id: (row[0], row[1]) for row in (await self.session.execute(stmt)).all()}

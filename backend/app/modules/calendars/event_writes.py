@@ -19,10 +19,12 @@
   ids, the scope and the changed fields' names.
 - Outbox: `calendar_event.updated` (the changed fields' names), `calendar_event.deleted`
   and `calendar_event.created`, with ids only; a deleted event stays a tombstone
-  (`deleted_at`) for 30 days (`core/retention.py`).
+  (`deleted_at`) for 30 days (`core/retention.py`). Every write announces itself
+  (`announce`), and the hooks `ON_ANNOUNCE` run then with the rows it wrote (Task 6:
+  their reminders reckoned anew, `reminder_effects.reckon`).
 """
 
-from collections.abc import AsyncIterator, Iterable, Mapping
+from collections.abc import AsyncIterator, Awaitable, Callable, Iterable, Mapping, Sequence
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from enum import StrEnum
@@ -45,6 +47,10 @@ UID_DOMAIN = "to-herd-cats-ai"
 CREATED = "calendar_event.created"
 UPDATED = "calendar_event.updated"
 DELETED = "calendar_event.deleted"
+
+# What runs once a write announced itself: (session, event, overrides it wrote too).
+type OnAnnounce = Callable[[AsyncSession, CalendarEvent, Sequence[CalendarEvent]], Awaitable[None]]
+ON_ANNOUNCE: list[OnAnnounce] = []
 
 CONTENT_FIELDS = ("title", "description", "location", "status", "visibility", "busy")
 SERIES_FIELDS = ("rrule", "rdates", "exdates")
@@ -161,7 +167,8 @@ async def announce(
     payload: dict[str, Any] = {"calendar_id": str(event.calendar_id)}
     if kind == UPDATED:
         payload["fields"] = sorted(fields or ())
-    touched = sorted({str(override.id) for override in overrides})
+    written = list(overrides)
+    touched = sorted({str(override.id) for override in written})
     if touched:
         payload["overrides"] = touched
     await emit(
@@ -173,6 +180,8 @@ async def announce(
         subject_id=event.id,
         payload=payload,
     )
+    for hook in ON_ANNOUNCE:
+        await hook(session, event, written)
 
 
 async def audit_admin_write(

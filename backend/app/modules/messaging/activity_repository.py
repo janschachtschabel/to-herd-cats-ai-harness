@@ -15,7 +15,8 @@ its place's space, `agent.manage`): it names only the automation, its agent and 
 it is paused now. One bound to an account awaiting approval (plan M9 task 5b) is
 seen while the person holds `user.manage`; the account is its author, and whether
 it still waits comes with it. One bound to a calendar event (plan M10 task 4) is seen
-while the person attends that event row (`activity_calendar.py`). Only reasons this
+while the person attends that event row, a reminder also while she belongs to its
+space (`activity_calendar.py`). Only reasons this
 release knows are listed (a later release may write others, plan M10 decision 7).
 """
 
@@ -24,6 +25,7 @@ from dataclasses import dataclass, replace
 
 from sqlalchemy import (
     ColumnElement,
+    Select,
     String,
     Uuid,
     and_,
@@ -118,12 +120,14 @@ class ActivityRepository:
         automations: AutomationSight,
         *,
         manages_users: bool = False,
+        member_spaces: Select[uuid.UUID] | None = None,
     ) -> None:
         self.session = session
         self.scope = scope
         self.skills = skills
         self.automations = automations
         self.manages_users = manages_users
+        self.member_spaces = member_spaces  # a reminder's event: her lists' spaces
 
     def _mine(self) -> ColumnElement[bool]:
         # Self-contained subqueries: the list joins `conversation` and `message` too.
@@ -180,7 +184,7 @@ class ActivityRepository:
             Notification.account_id.is_not(None),
             or_(true() if self.manages_users else false(), own_lock),
         )
-        about_event = activity_calendar.seen(self.scope.principal.id)
+        about_event = activity_calendar.seen(self.scope.principal.id, self.member_spaces)
         return and_(
             Notification.org_id == self.scope.org_id,
             Notification.user_id == self.scope.principal.id,

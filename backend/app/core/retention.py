@@ -172,6 +172,11 @@ RETENTION: Mapping[str, Retention] = {
     "calendar_event_attendee": Keep(
         "an event's invitations and answers; go with the event (also its tombstone's upkeep)"
     ),
+    "calendar_event_reminder": Keep(
+        "a person's reminders of an event, at most three per row; go with the event (also"
+        " its tombstone's upkeep) and with the person; the due loop deletes those of"
+        " someone who no longer sees the event"
+    ),
 }
 
 

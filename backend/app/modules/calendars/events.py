@@ -52,6 +52,7 @@ from app.modules.calendars.invitation_effects import (
     moved,
     named_times,
 )
+from app.modules.calendars.reminder_effects import on_created
 from app.modules.calendars.repository import CalendarRepository
 from app.modules.calendars.series_reach import require_full_sight
 from app.modules.calendars.service import calendar_not_found
@@ -125,6 +126,7 @@ class EventService:
             raise Conflict(
                 "The calendar has an event with this UID", code="event.uid_taken"
             ) from None
+        await on_created(self.session, event)
         await announce(self.session, actor, event, CREATED)
         return event
 

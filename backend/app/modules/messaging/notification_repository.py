@@ -13,6 +13,10 @@ from app.core.models_base import utcnow
 from app.modules.messaging.models import Message
 from app.modules.messaging.notification_models import Notification, NotificationReason
 
+# The unique key of notifications about calendar events (with NULLS NOT DISTINCT: one
+# per person, event and reason; a reminder one per occurrence).
+EVENT_KEY = ["user_id", "calendar_event_id", "reason", "occurs_at"]
+
 
 class NotificationRepository:
     """Writing notifications, for the outbox handler (no actor: the event's org)."""
@@ -214,6 +218,7 @@ class NotificationRepository:
                 Notification.user_id == user_id,
                 Notification.calendar_event_id == event_id,
                 Notification.reason == reason,
+                Notification.occurs_at.is_(None),
                 Notification.created_at < cause_at,
             )
         )
@@ -228,10 +233,32 @@ class NotificationRepository:
             insert(Notification)
             .values([row])
             .on_conflict_do_nothing(
-                index_elements=["user_id", "calendar_event_id", "reason"],
-                index_where=Notification.calendar_event_id.is_not(None),
+                index_elements=EVENT_KEY, index_where=Notification.calendar_event_id.is_not(None)
             )
             .returning(Notification)
         )
         renewed: Notification | None = await self.session.scalar(stmt)
         return renewed
+
+    async def add_reminder(
+        self, user_id: uuid.UUID, event_id: uuid.UUID, occurs_at: datetime
+    ) -> Notification | None:
+        """The person's reminder of the event's occurrence starting at `occurs_at`;
+        None if it was written before (one per occurrence)."""
+        row = {
+            "org_id": self.org_id,
+            "user_id": user_id,
+            "reason": NotificationReason.EVENT_REMINDER,
+            "calendar_event_id": event_id,
+            "occurs_at": occurs_at,
+        }
+        stmt = (
+            insert(Notification)
+            .values([row])
+            .on_conflict_do_nothing(
+                index_elements=EVENT_KEY, index_where=Notification.calendar_event_id.is_not(None)
+            )
+            .returning(Notification)
+        )
+        added: Notification | None = await self.session.scalar(stmt)
+        return added

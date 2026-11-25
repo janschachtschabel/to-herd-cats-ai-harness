@@ -5,6 +5,7 @@ first error goes on to `serve`, which logs it and waits before the next round. E
 part describes itself in its module:
 
 - due automations: `automations/firing.py` (at most BATCH per round);
+- due reminders: `calendar_due.py`;
 - the daily page review: `wiki/review_pass.py` (at most REVIEW_STEPS per round);
 - at most every CLEANUP_EVERY_SECONDS the cleanup, in batches of CLEANUP_BATCH: the
   automations' log (`automations/upkeep_repository.py`), `/mcp`'s call rows
@@ -41,6 +42,7 @@ from app.modules.mcp_tools.repository import delete_calls_before
 from app.modules.wiki.attachment_files import blob_in_use
 from app.modules.wiki.review_pass import Step, review_next
 from app.modules.wiki.review_repository import ReviewRepository
+from app.worker.calendar_due import CalendarDue
 from app.worker.upkeep import run_upkeep
 
 logger = logging.getLogger(__name__)
@@ -72,6 +74,7 @@ class DueLoop:
         self.cleanup_batch = cleanup_batch
         self._last_cleanup: float | None = None
         self.metrics = automation_metrics()  # only processes with a worker export these
+        self.calendar = CalendarDue(database, clock=clock, paused=paused)
 
     async def serve(self, stop: asyncio.Event) -> None:
         metering = asyncio.create_task(self._metrics_loop(stop))
@@ -99,18 +102,19 @@ class DueLoop:
                 await asyncio.wait_for(stop.wait(), timeout=wait)
 
     async def round(self) -> bool:
-        """Fire due automations, then review steps, then the cleanup if due, each
-        whatever the others did; whether more may be due. The first error is raised
-        once all three had their turn. Nothing in maintenance."""
+        """Fire due automations and reminders, then review steps, then the cleanup if
+        due, each whatever the others did; whether more may be due. The first error is
+        raised once all had their turn. Nothing in maintenance."""
         if self.paused():
             return False
         errors: list[Exception] = []
         fired = await _guarded(self.pass_once(), errors, 0)
+        reminded = await _guarded(self.calendar.round(), errors, False)
         steps = await _guarded(self.review_once(), errors, 0)
         await _guarded(self.cleanup_if_due(), errors, None)
         if errors:
             raise errors[0]
-        return fired == BATCH or steps == REVIEW_STEPS
+        return fired == BATCH or reminded or steps == REVIEW_STEPS
 
     async def review_once(self) -> int:
         """Steps of the daily page review, one transaction each, until every space is

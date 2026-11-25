@@ -233,7 +233,7 @@ async def test_the_activity_skips_reasons_this_release_does_not_know(
         Notification(
             org_id=t.outsider.org_id,
             user_id=t.outsider.id,
-            reason="event_reminder",  # a later release's reason (task 6)
+            reason="event_proposal",  # a later release's reason (task 19)
             calendar_event_id=uuid.UUID(event["id"]),
         )
     )

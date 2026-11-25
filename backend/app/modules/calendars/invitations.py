@@ -14,7 +14,8 @@ on the named way (`events.EventService`).
   names the event's version read (409 after any change, a time change above all); it
   leaves the version as it is. An answer on a series reaches each override whose
   answer of the person still followed the series'. The organiser hears of a decline
-  or a "maybe" (`notifications.py`).
+  or a "maybe" (`notifications.py`). Accepting gives her the default reminder where
+  she has none, declining removes her reminders (`reminder_effects.after_response`).
 """
 
 import uuid
@@ -51,6 +52,7 @@ from app.modules.calendars.event_writes import (
 )
 from app.modules.calendars.events import EventService
 from app.modules.calendars.invitation_effects import invited, responded
+from app.modules.calendars.reminder_effects import after_response
 from app.modules.calendars.series_reach import require_full_sight
 from app.modules.calendars.sight import Sight
 
@@ -124,6 +126,8 @@ class InvitationService:
         await self.session.flush()
         if event.recurring and event.series_id is None and old != response:
             await repo.follow(event.id, actor.principal, old, response)
+        if old != response:
+            await after_response(self.session, actor, event, response)
         await responded(self.session, actor, event, response)
         (listed,) = await repo.page(event.id, None, 1, only=mine.id)
         return listed

@@ -63,18 +63,23 @@ class ActivityAccount(BaseModel):
 
 
 class ActivityCalendarEvent(BaseModel):
-    """The calendar event an `invitation` or `invite_reply` is about (plan M10 task 4;
-    its address: `/api/events/{id}`); shown only while the person attends it, so in
-    full. `cancelled`: called off or deleted; `response`: the person's own answer
-    (null when she organises it)."""
+    """The calendar event an `invitation`, `invite_reply` or `event_reminder` is about
+    (plan M10 tasks 4 and 6; its address: `/api/events/{id}`); shown only while the
+    person attends it (in full) or, for a reminder, belongs to its space.
+    `cancelled`: called off or deleted; `response`: the person's own answer (null when
+    she organises it or is not invited); `occurs_at`: the start of the occurrence a
+    reminder is about (null otherwise); `redacted`: a private event she does not
+    attend, shown by its times only (`title` null)."""
 
     id: uuid.UUID
-    title: str
+    title: str | None
     starts_at: datetime
     ends_at: datetime
     all_day: bool
     cancelled: bool
     response: str | None
+    occurs_at: datetime | None = None
+    redacted: bool = False
 
 
 class ActivityOut(BaseModel):
@@ -85,7 +90,8 @@ class ActivityOut(BaseModel):
     level has no conversation and no message, but `proposal` (plan M6); a
     `skill_proposal` has `skill_proposal` instead (plan M6 task 9), an `automation`
     the automation (plan M7), a `signup` the waiting account (plan M9), an
-    `invitation` or `invite_reply` the calendar event (plan M10); `author` may be an
+    `invitation`, `invite_reply` or `event_reminder` the calendar event (plan M10);
+    `author` may be an
     agent (`type`)."""
 
     id: uuid.UUID
@@ -146,6 +152,8 @@ class ActivityOut(BaseModel):
                 all_day=event.all_day,
                 cancelled=event.cancelled,
                 response=event.response,
+                occurs_at=event.occurs_at,
+                redacted=event.redacted,
             )
         return cls(
             id=n.id,

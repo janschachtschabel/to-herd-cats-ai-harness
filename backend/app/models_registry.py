@@ -25,6 +25,7 @@ from app.modules.backups.models import BackupRun
 from app.modules.calendars.attendee_models import CalendarEventAttendee
 from app.modules.calendars.event_models import CalendarEvent
 from app.modules.calendars.models import Calendar, CalendarSetting
+from app.modules.calendars.reminder_models import CalendarEventReminder
 from app.modules.connectors.models import Connector
 from app.modules.groups.models import Group, GroupMember
 from app.modules.maintenance.models import Maintenance
@@ -77,6 +78,7 @@ __all__ = [
     "CalendarSetting",
     "CalendarEvent",
     "CalendarEventAttendee",
+    "CalendarEventReminder",
     "AgentTool",
     "AiBudget",
     "AiConnection",

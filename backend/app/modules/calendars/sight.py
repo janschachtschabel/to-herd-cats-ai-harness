@@ -19,7 +19,9 @@ needs the database: it is SQL alone (`attends_sql`), read as a column beside the
 (`EventRepository.find`, `in_window`, `attended`). `listed_events_sql` is the lists'
 rule as SQL: the events of member spaces and those one attends. `full_sql` is the rule
 for `FULL` as SQL, for filters that must not answer by hidden content (the title
-search).
+search). `person_lists_sql` is the lists' rule seen from the person's side (the
+correlated `User` row, an active one), for the worker, which has no actor (a reminder
+fires only while its person still sees the event, task 6).
 """
 
 import uuid
@@ -30,11 +32,14 @@ from sqlalchemy import ColumnElement, and_, or_, select, true, union
 from sqlalchemy.orm import aliased
 
 from app.core.access import member_space_ids, visible_space_ids
+from app.core.access_repository import person_reads_space
 from app.core.actor import Actor
 from app.core.permissions import ADMIN_ROLES
+from app.core.principal import PrincipalType
 from app.modules.calendars.attendee_models import CalendarEventAttendee
 from app.modules.calendars.event_models import CalendarEvent, EventVisibility
 from app.modules.calendars.models import Calendar
+from app.modules.users.models import User
 
 
 class Sight(StrEnum):
@@ -114,6 +119,30 @@ def listed_events_sql(actor: Actor) -> ColumnElement[bool]:
     """The lists' rule (decision 3, C1): events of the spaces the actor belongs to (or
     open ones its role reads) and events it attends; never by admin power."""
     return or_(reads_sql(actor), attends_sql(actor))
+
+
+def person_lists_sql() -> ColumnElement[bool]:
+    """`listed_events_sql` for the (correlated) active `User` row: it organises the
+    event row, is invited to it, or reads its space as a member (never by admin
+    power)."""
+    invited = (
+        select(CalendarEventAttendee.event_id)
+        .where(
+            CalendarEventAttendee.event_id == CalendarEvent.id,
+            CalendarEventAttendee.principal_type == PrincipalType.USER,
+            CalendarEventAttendee.principal_id == User.id,
+        )
+        .exists()
+    )
+    organises_it = and_(
+        CalendarEvent.organizer_type == PrincipalType.USER, CalendarEvent.organizer_id == User.id
+    )
+    reads = person_reads_space(CalendarEvent.space_id, by_admin_power=False)
+    return and_(
+        User.is_active.is_(True),
+        User.org_id == CalendarEvent.org_id,
+        or_(organises_it, invited, reads),
+    )
 
 
 # Made once: an alias made per call is a reference cycle of a few thousand objects
