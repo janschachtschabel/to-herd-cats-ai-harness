@@ -1,0 +1,82 @@
+"""Free/busy and free slots as the API speaks them (plan M10 task 5): answers carry
+instants alone (and the person each busy list belongs to, as asked), never an event's
+id, title, calendar or space (`tests/test_freebusy.py` checks these schemas)."""
+
+import uuid
+from datetime import datetime, time
+from typing import Annotated
+
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints, field_validator
+
+from app.modules.calendars.event_models import TZID_MAX
+from app.modules.calendars.intervals import Interval
+
+# A request names at most this many ids; the service allows 50 people (422
+# `calendar.too_many_people`), this only bounds what is parsed.
+PEOPLE_PARSED = 200
+SLOTS_MAX = 100
+DURATION_MAX = 24 * 60
+CURSOR_MAX = 200
+
+
+class FreeBusyIn(BaseModel):
+    """Whose busy times in `[start, end)`: people (user ids; an agent's id answers an
+    empty list), at most 50, at most 62 days."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    people: list[uuid.UUID] = Field(max_length=PEOPLE_PARSED)
+    start: AwareDatetime
+    end: AwareDatetime
+
+
+class BusyOut(BaseModel):
+    """A busy time (or a free slot): two instants, nothing else."""
+
+    start: datetime
+    end: datetime
+
+    @classmethod
+    def of(cls, interval: Interval) -> "BusyOut":
+        return cls(start=interval.start, end=interval.end)
+
+
+class PersonBusyOut(BaseModel):
+    person_id: uuid.UUID
+    busy: list[BusyOut]
+
+
+class FreeBusyOut(BaseModel):
+    """One entry per person or agent asked for that the asker may find (the directory's
+    rule), in the order asked; any other id is left out."""
+
+    people: list[PersonBusyOut]
+
+
+class WorkingHoursIn(BaseModel):
+    """Wall times of the zone, on ISO weekdays (Monday 1)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    days: list[Annotated[int, Field(ge=1, le=7)]] = Field(min_length=1, max_length=7)
+    start: time
+    end: time
+
+    @field_validator("start", "end")
+    @classmethod
+    def _wall(cls, value: time) -> time:
+        if value.tzinfo is not None:
+            raise ValueError("working hours are wall times, without an offset")
+        return value
+
+
+class FreeSlotsIn(FreeBusyIn):
+    """Slots of `duration_minutes` in `[start, end)` where every person is free, within
+    `hours` (standard Monday to Friday, 9 to 17) in `time_zone` (standard the asker's
+    own, else UTC). `cursor`: from an earlier answer, the slots after it."""
+
+    duration_minutes: int = Field(ge=5, le=DURATION_MAX)
+    time_zone: Annotated[str, StringConstraints(max_length=TZID_MAX)] | None = None
+    hours: WorkingHoursIn | None = None
+    limit: int = Field(default=10, ge=1, le=SLOTS_MAX)
+    cursor: Annotated[str, StringConstraints(max_length=CURSOR_MAX)] | None = None

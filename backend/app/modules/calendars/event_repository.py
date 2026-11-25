@@ -29,6 +29,27 @@ class UidTaken(Exception):
     """Another live event of the calendar has the UID (and recurrence id)."""
 
 
+def reaches(start: datetime, end: datetime) -> ColumnElement[bool]:
+    """Events that can reach `[start, end)`: by their start and `recurs_until`, all-day
+    ones within `ALL_DAY_REACH` of it (a viewer's day lies up to 14 hours to either
+    side of the UTC day they float on)."""
+    return or_(
+        and_(
+            CalendarEvent.all_day.is_(False),
+            CalendarEvent.starts_at < end,
+            or_(CalendarEvent.recurs_until.is_(None), CalendarEvent.recurs_until >= start),
+        ),
+        and_(
+            CalendarEvent.all_day.is_(True),
+            CalendarEvent.starts_at < end + ALL_DAY_REACH,
+            or_(
+                CalendarEvent.recurs_until.is_(None),
+                CalendarEvent.recurs_until >= start - ALL_DAY_REACH,
+            ),
+        ),
+    )
+
+
 def _live() -> ColumnElement[bool]:
     return and_(CalendarEvent.deleted_at.is_(None), Calendar.archived_at.is_(None))
 
@@ -179,24 +200,7 @@ class EventRepository:
                 CalendarEvent.org_id == self.org_id,
                 _live(),
                 rule,
-                or_(
-                    and_(
-                        CalendarEvent.all_day.is_(False),
-                        CalendarEvent.starts_at < end,
-                        or_(
-                            CalendarEvent.recurs_until.is_(None),
-                            CalendarEvent.recurs_until >= start,
-                        ),
-                    ),
-                    and_(
-                        CalendarEvent.all_day.is_(True),
-                        CalendarEvent.starts_at < end + ALL_DAY_REACH,
-                        or_(
-                            CalendarEvent.recurs_until.is_(None),
-                            CalendarEvent.recurs_until >= start - ALL_DAY_REACH,
-                        ),
-                    ),
-                ),
+                reaches(start, end),
             )
             .order_by(CalendarEvent.starts_at, CalendarEvent.id)
             .limit(limit)

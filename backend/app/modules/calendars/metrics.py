@@ -19,3 +19,10 @@ REMINDERS = Counter(
     ["outcome"],
     registry=REGISTRY,
 )
+
+FREEBUSY_LIMITED = Counter(
+    "herd_calendar_freebusy_limited",
+    "Free/busy and free-slot queries refused because the asker made 60 in 10 minutes "
+    "(429 calendar.freebusy_limited).",
+    registry=REGISTRY,
+)

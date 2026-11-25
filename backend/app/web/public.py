@@ -32,6 +32,7 @@ from app.modules.auth.write_limits import COUNTED
 from app.modules.automations import router as automations_router
 from app.modules.backups.replacing import replace_runner
 from app.modules.backups.router import router as backups_router
+from app.modules.calendars import availability_router as calendar_availability
 from app.modules.calendars import event_router as calendar_events
 from app.modules.calendars import invitation_router as calendar_invitations
 from app.modules.calendars import overlay_router as calendar_overlays
@@ -140,6 +141,7 @@ def api_router() -> APIRouter:
     api.include_router(calendar_invitations.invitations, dependencies=COUNTED)
     api.include_router(calendar_reminders.reminders, dependencies=COUNTED)
     api.include_router(calendar_overlays.overlays)
+    api.include_router(calendar_availability.availability)
     api.include_router(search_router)
     api.include_router(directory_router)
     api.include_router(audit_router)

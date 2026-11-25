@@ -27,7 +27,8 @@ ship without a decision on who may call it. Guards:
   space (`/api/spaces/{space_id}/calendars`, audited); the calendar lists are `session`.
   Making an event is `calendar` too; the event window is `session` (another space's
   events only by naming it with `space_id`, which is `require`d and audited); the
-  overlays are `session` (member spaces only, plan M10 task 9).
+  overlays are `session` (member spaces only, plan M10 task 9); free/busy and the
+  free-slot search are `session` (`directory.read`: a guest gets 403, plan M10 task 5).
 - `event`: whoever sees the event (a role in its calendar's space, or its organiser);
   otherwise 404 `event.not_found`, as for an id nobody has (plan M10 task 3a); an
   attendee sees it too (task 4).
@@ -193,6 +194,8 @@ ROUTES: list[tuple[str, str, str]] = [
     ("POST", "/api/calendars/{calendar_id}/events", "calendar"),
     ("GET", "/api/calendar/events", "session"),
     ("GET", "/api/calendar/overlays", "session"),
+    ("POST", "/api/calendar/freebusy", "session"),
+    ("POST", "/api/calendar/free-slots", "session"),
     ("GET", "/api/events/{event_id}", "event"),
     ("PATCH", "/api/events/{event_id}", "event"),
     ("DELETE", "/api/events/{event_id}", "event"),
@@ -502,6 +505,17 @@ BODIES: dict[tuple[str, str], dict[str, object]] = {
     ("PUT", "/api/events/{event_id}/attendees"): {"version": 1, "attendees": []},
     ("POST", "/api/events/{event_id}/response"): {"response": "accepted", "version": 1},
     ("PUT", "/api/events/{event_id}/reminders"): {"minutes": [10], "version": 1},
+    ("POST", "/api/calendar/freebusy"): {
+        "people": [str(uuid7())],
+        "start": "2026-11-23T00:00:00Z",
+        "end": "2026-11-24T00:00:00Z",
+    },
+    ("POST", "/api/calendar/free-slots"): {
+        "people": [str(uuid7())],
+        "start": "2026-11-23T00:00:00Z",
+        "end": "2026-11-24T00:00:00Z",
+        "duration_minutes": 30,
+    },
     ("POST", "/api/sprints/{sprint_id}/start"): {"version": 1},
     ("POST", "/api/sprints/{sprint_id}/close"): {"version": 1, "move_open_to": "backlog"},
     ("POST", "/api/ai/connections"): {"name": "X"},
