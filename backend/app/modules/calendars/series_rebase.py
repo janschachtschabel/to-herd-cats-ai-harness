@@ -5,7 +5,9 @@ part of a change that `series.change_all` and `series_split.split` share.
 and a change: when the start moves on the wall clock (09:00 → 10:00, another day; the
 same wall time in another zone is no move), its EXDATEs, its RDATEs and the recurrence
 id of each override move by the same wall-time difference, so deleted occurrences
-stay deleted and overrides stay. An RDATE or EXDATE list the change names itself is
+stay deleted and overrides stay; a rule the change does not name moves with the start
+(`rule_move`: its `UNTIL`, its weekdays and days, so a counted part keeps its count;
+review M10 task 11, R11-6). An RDATE or EXDATE list the change names itself is
 taken as named. Then whatever no longer names an occurrence of the new series is
 dropped: overrides become tombstones (also one whose occurrence an EXDATE deletes:
 review M10 task 3b, R3b-8), EXDATEs go (`Rebased.counts`).
@@ -35,6 +37,7 @@ from app.modules.calendars.event_writes import tombstone
 from app.modules.calendars.recurrence import Series
 from app.modules.calendars.recurrence_jump import Counter
 from app.modules.calendars.recurrence_series import instant
+from app.modules.calendars.rule_move import moved_rule
 
 DAY = timedelta(days=1)
 
@@ -110,6 +113,17 @@ def _shift(walls: Sequence[datetime], delta: timedelta) -> tuple[datetime, ...]:
     return tuple(safely(recurrence.shift, wall, delta) for wall in walls)
 
 
+def _moved_rule(
+    rule: str | None, old: datetime, new: datetime, base: Times, times: Times, zone: str
+) -> str | None:
+    """The rule moved with the start (`rule_move`), each zone as `check` reads it."""
+    if rule is None or (old == new and base.tzid == times.tzid):
+        return rule
+    old_zone = None if base.all_day else base.tzid or zone
+    new_zone = None if times.all_day else times.tzid or zone
+    return moved_rule(rule, old, new, old_zone=old_zone, new_zone=new_zone)
+
+
 def rebase(
     base: Times,
     old_wall: datetime,
@@ -121,8 +135,12 @@ def rebase(
     after the change `values`: its pieces moved by the start's wall-time difference,
     and whatever no longer names an occurrence dropped."""
     times = overlay(base, values)
-    delta = wall_start(times, zone) - old_wall
+    new_wall = wall_start(times, zone)
+    delta = new_wall - old_wall
     move_exdates = "exdates" not in values
+    if "rrule" not in values and times.all_day == base.all_day:
+        rule = safely(_moved_rule, times.rrule, old_wall, new_wall, base, times, zone)
+        times = replace(times, rrule=rule)
     if delta:
         if "rdates" not in values:
             times = replace(times, rdates=_shift(times.rdates, delta))

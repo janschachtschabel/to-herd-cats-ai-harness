@@ -15,6 +15,9 @@
 - The content of the change reaches the overrides from the split on as `scope=all`
   reaches a series' overrides (`series_reach.spread`); `CARRY` copies what hangs on
   the series to the new part (Task 4: attendees and their answers, Task 6: reminders).
+- A change that names times but no rule moves the new part's written-out rule with
+  its start (`series_rebase.rebase`, `rule_move`): moved to another day it repeats on
+  that day and a counted part keeps the rest (review M10 task 11, R11-6).
 - A change that names a rule of its own starts the new part at the split occurrence
   itself; nothing is left to keep.
 - Splitting at the first live occurrence is `scope=all` (the caller decides that).
