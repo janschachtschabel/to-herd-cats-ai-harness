@@ -18,7 +18,7 @@ from app.modules.calendars.reminder_models import CalendarEventReminder as Remin
 from app.modules.users.models import User
 
 
-def due_query(now: datetime, skip: Collection[uuid.UUID]) -> Select[tuple[Reminder]]:
+def due_query(now: datetime, skip: Collection[uuid.UUID]) -> Select[Reminder]:
     """The most overdue reminder due at `now`, by `next_at` alone (the partial index
     `ix_calendar_event_reminder_due` hands them in that order, no sort), locked; one
     another worker holds is passed over (`SKIP LOCKED`)."""
