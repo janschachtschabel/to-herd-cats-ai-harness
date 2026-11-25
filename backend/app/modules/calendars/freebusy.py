@@ -36,7 +36,7 @@ from datetime import datetime, timedelta
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.access import Action, Actor, can, require
-from app.core.clock import Clock
+from app.core.clock import Clock, WallClock
 from app.core.errors import RateLimited, ValidationFailed
 from app.core.ratelimit import LONG, RateLimiter
 from app.modules.calendars.busy_spans import spans_of
@@ -51,7 +51,6 @@ from app.modules.calendars.intervals import (
 )
 from app.modules.calendars.metrics import FREEBUSY_LIMITED
 from app.modules.calendars.window import FIRST_WALL, LAST_WALL
-from app.modules.totp.timing import WallClock
 
 MAX_PEOPLE = 50
 MAX_SPAN = timedelta(days=62)
