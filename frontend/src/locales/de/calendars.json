@@ -32,7 +32,8 @@
   "activity": {
     "reasons": {
       "invitation": "Einladung",
-      "invite_reply": "Antwort auf eine Einladung"
+      "invite_reply": "Antwort auf eine Einladung",
+      "event_reminder": "Erinnerung an einen Termin"
     },
     "invitation": {
       "invited": "Du bist zu „{{title}}“ eingeladen.",
@@ -45,6 +46,10 @@
         "tentative": "vielleicht",
         "declined": "abgesagt"
       }
+    },
+    "reminder": {
+      "soon": "„{{title}}“ beginnt bald.",
+      "private": "Ein privater Termin beginnt bald."
     }
   },
   "nav": {

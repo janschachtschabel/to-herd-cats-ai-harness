@@ -78,8 +78,8 @@ class ActivityCalendarEvent(BaseModel):
     all_day: bool
     cancelled: bool
     response: str | None
-    occurs_at: datetime | None = None
-    redacted: bool = False
+    occurs_at: datetime | None
+    redacted: bool
 
 
 class ActivityOut(BaseModel):

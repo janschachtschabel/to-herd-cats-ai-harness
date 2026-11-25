@@ -150,7 +150,7 @@
         "type": "object"
       },
       "ActivityCalendarEvent": {
-        "description": "The calendar event an `invitation` or `invite_reply` is about (plan M10 task 4;\nits address: `/api/events/{id}`); shown only while the person attends it, so in\nfull. `cancelled`: called off or deleted; `response`: the person's own answer\n(null when she organises it).",
+        "description": "The calendar event an `invitation`, `invite_reply` or `event_reminder` is about\n(plan M10 tasks 4 and 6; its address: `/api/events/{id}`); shown only while the\nperson attends it (in full) or, for a reminder, belongs to its space.\n`cancelled`: called off or deleted; `response`: the person's own answer (null when\nshe organises it or is not invited); `occurs_at`: the start of the occurrence a\nreminder is about (null otherwise); `redacted`: a private event she does not\nattend, shown by its times only (`title` null).",
         "properties": {
           "all_day": {
             "title": "All Day",
@@ -170,6 +170,22 @@
             "title": "Id",
             "type": "string"
           },
+          "occurs_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Occurs At"
+          },
+          "redacted": {
+            "title": "Redacted",
+            "type": "boolean"
+          },
           "response": {
             "anyOf": [
               {
@@ -187,8 +203,15 @@
             "type": "string"
           },
           "title": {
-            "title": "Title",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
           }
         },
         "required": [
@@ -198,7 +221,9 @@
           "ends_at",
           "all_day",
           "cancelled",
-          "response"
+          "response",
+          "occurs_at",
+          "redacted"
         ],
         "title": "ActivityCalendarEvent",
         "type": "object"
@@ -292,7 +317,7 @@
         "type": "object"
       },
       "ActivityOut": {
-        "description": "A notification: why, where, from whom, and the first 140 characters of the\nmessage's Markdown. `parent_id`: the thread the message is in (null: top level).\n`read_at`/`done_at`: null until marked. An `assignment` points at a timeline entry:\n`author` is who assigned, `snippet` is empty. A `proposal` for a new page at the top\nlevel has no conversation and no message, but `proposal` (plan M6); a\n`skill_proposal` has `skill_proposal` instead (plan M6 task 9), an `automation`\nthe automation (plan M7), a `signup` the waiting account (plan M9), an\n`invitation` or `invite_reply` the calendar event (plan M10); `author` may be an\nagent (`type`).",
+        "description": "A notification: why, where, from whom, and the first 140 characters of the\nmessage's Markdown. `parent_id`: the thread the message is in (null: top level).\n`read_at`/`done_at`: null until marked. An `assignment` points at a timeline entry:\n`author` is who assigned, `snippet` is empty. A `proposal` for a new page at the top\nlevel has no conversation and no message, but `proposal` (plan M6); a\n`skill_proposal` has `skill_proposal` instead (plan M6 task 9), an `automation`\nthe automation (plan M7), a `signup` the waiting account (plan M9), an\n`invitation`, `invite_reply` or `event_reminder` the calendar event (plan M10);\n`author` may be an\nagent (`type`).",
         "properties": {
           "account": {
             "anyOf": [
@@ -8613,7 +8638,8 @@
           "signup",
           "totp_locked",
           "invitation",
-          "invite_reply"
+          "invite_reply",
+          "event_reminder"
         ],
         "title": "NotificationReason",
         "type": "string"
@@ -12760,6 +12786,49 @@
           "status"
         ],
         "title": "RefreshOut",
+        "type": "object"
+      },
+      "RemindersIn": {
+        "additionalProperties": false,
+        "description": "`minutes`: how long before each occurrence (0 to 40,320, each once, at most\nthree; empty: none); `version`: the event's version read (it stays as it is).",
+        "properties": {
+          "minutes": {
+            "items": {
+              "maximum": 40320.0,
+              "minimum": 0.0,
+              "type": "integer"
+            },
+            "maxItems": 3,
+            "title": "Minutes",
+            "type": "array"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "minutes",
+          "version"
+        ],
+        "title": "RemindersIn",
+        "type": "object"
+      },
+      "RemindersOut": {
+        "description": "One's reminders of the event row, by minutes before each occurrence.",
+        "properties": {
+          "minutes": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Minutes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "minutes"
+        ],
+        "title": "RemindersOut",
         "type": "object"
       },
       "RemoteStatus": {
@@ -27966,6 +28035,102 @@
           }
         },
         "summary": "Set Attendees",
+        "tags": [
+          "calendar events"
+        ]
+      }
+    },
+    "/api/events/{event_id}/reminders": {
+      "get": {
+        "description": "One's reminders of the event (one of one's lists' events: organised, invited\nto, or in a space one belongs to; 404 `event.not_found` otherwise).",
+        "operationId": "my_reminders_api_events__event_id__reminders_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "event_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Event Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RemindersOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "My Reminders",
+        "tags": [
+          "calendar events"
+        ]
+      },
+      "put": {
+        "description": "Sets one's reminders of the event at the event's version read (409\n`event.version_conflict`), which stays as it is; on a series they reach the\noverrides where one's reminders were the series'.",
+        "operationId": "set_reminders_api_events__event_id__reminders_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "event_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Event Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RemindersIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RemindersOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Reminders",
         "tags": [
           "calendar events"
         ]

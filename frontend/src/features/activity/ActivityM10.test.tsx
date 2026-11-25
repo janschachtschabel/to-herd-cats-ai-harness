@@ -6,7 +6,7 @@ import { renderApp } from '@/test/render'
 import type { ActivityCalendarEvent } from '@/lib/api'
 
 function calendarEntry(
-  reason: 'invitation' | 'invite_reply',
+  reason: 'invitation' | 'invite_reply' | 'event_reminder',
   event: Partial<ActivityCalendarEvent> = {},
 ) {
   return makeActivity({
@@ -23,6 +23,8 @@ function calendarEntry(
       all_day: false,
       cancelled: false,
       response: 'needs_action',
+      occurs_at: null,
+      redacted: false,
       ...event,
     },
   })
@@ -58,5 +60,35 @@ describe('activity entries of M10 (invitations)', () => {
       .getByText('Für „Retro“ hat jemand abgesagt oder „vielleicht“ geantwortet.')
       .closest('li')!
     expect(replied).not.toHaveTextContent('Deine Antwort')
+  })
+})
+
+describe('activity entries of M10 (reminders)', () => {
+  test('a reminder names the event and the occurrence it reminds of; a private one only its time', async () => {
+    mockApi({
+      ...shellRoutes(makeMe([])),
+      'GET /api/activity': page([
+        calendarEntry('event_reminder', {
+          title: 'Jour fixe',
+          response: null,
+          occurs_at: '2026-11-30T09:00:00Z',
+        }),
+        calendarEntry('event_reminder', {
+          id: 'ev-private',
+          title: null,
+          response: null,
+          redacted: true,
+          occurs_at: '2026-12-07T09:00:00Z',
+        }),
+      ]),
+    })
+    await renderApp('/activity')
+    const soon = (await screen.findByText('„Jour fixe“ beginnt bald.')).closest('li')!
+    expect(soon).toHaveTextContent('30.11.2026')
+    expect(soon).not.toHaveTextContent('23.11.2026')
+    expect(soon).not.toHaveTextContent('Deine Antwort')
+    const hidden = screen.getByText('Ein privater Termin beginnt bald.').closest('li')!
+    expect(hidden).toHaveTextContent('07.12.2026')
+    expect(hidden).not.toHaveTextContent('Planung')
   })
 })

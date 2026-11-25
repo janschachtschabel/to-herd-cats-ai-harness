@@ -2826,6 +2826,33 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/events/{event_id}/reminders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Reminders
+         * @description One's reminders of the event (one of one's lists' events: organised, invited
+         *     to, or in a space one belongs to; 404 `event.not_found` otherwise).
+         */
+        get: operations["my_reminders_api_events__event_id__reminders_get"];
+        /**
+         * Set Reminders
+         * @description Sets one's reminders of the event at the event's version read (409
+         *     `event.version_conflict`), which stays as it is; on a series they reach the
+         *     overrides where one's reminders were the series'.
+         */
+        put: operations["set_reminders_api_events__event_id__reminders_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/events/{event_id}/response": {
         parameters: {
             query?: never;
@@ -4523,10 +4550,13 @@ export interface components {
         };
         /**
          * ActivityCalendarEvent
-         * @description The calendar event an `invitation` or `invite_reply` is about (plan M10 task 4;
-         *     its address: `/api/events/{id}`); shown only while the person attends it, so in
-         *     full. `cancelled`: called off or deleted; `response`: the person's own answer
-         *     (null when she organises it).
+         * @description The calendar event an `invitation`, `invite_reply` or `event_reminder` is about
+         *     (plan M10 tasks 4 and 6; its address: `/api/events/{id}`); shown only while the
+         *     person attends it (in full) or, for a reminder, belongs to its space.
+         *     `cancelled`: called off or deleted; `response`: the person's own answer (null when
+         *     she organises it or is not invited); `occurs_at`: the start of the occurrence a
+         *     reminder is about (null otherwise); `redacted`: a private event she does not
+         *     attend, shown by its times only (`title` null).
          */
         ActivityCalendarEvent: {
             /** All Day */
@@ -4543,6 +4573,10 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /** Occurs At */
+            occurs_at: string | null;
+            /** Redacted */
+            redacted: boolean;
             /** Response */
             response: string | null;
             /**
@@ -4551,7 +4585,7 @@ export interface components {
              */
             starts_at: string;
             /** Title */
-            title: string;
+            title: string | null;
         };
         /**
          * ActivityConversation
@@ -4594,7 +4628,8 @@ export interface components {
          *     level has no conversation and no message, but `proposal` (plan M6); a
          *     `skill_proposal` has `skill_proposal` instead (plan M6 task 9), an `automation`
          *     the automation (plan M7), a `signup` the waiting account (plan M9), an
-         *     `invitation` or `invite_reply` the calendar event (plan M10); `author` may be an
+         *     `invitation`, `invite_reply` or `event_reminder` the calendar event (plan M10);
+         *     `author` may be an
          *     agent (`type`).
          */
         ActivityOut: {
@@ -7727,7 +7762,7 @@ export interface components {
          * NotificationReason
          * @enum {string}
          */
-        NotificationReason: "mention" | "reply" | "assignment" | "ticket_comment" | "proposal" | "approval" | "question" | "run_stopped" | "skill_proposal" | "automation" | "review_due" | "signup" | "totp_locked" | "invitation" | "invite_reply";
+        NotificationReason: "mention" | "reply" | "assignment" | "ticket_comment" | "proposal" | "approval" | "question" | "run_stopped" | "skill_proposal" | "automation" | "review_due" | "signup" | "totp_locked" | "invitation" | "invite_reply" | "event_reminder";
         /** OAuthSpec */
         OAuthSpec: {
             /** Authorization Endpoint */
@@ -9150,6 +9185,25 @@ export interface components {
              */
             new?: number;
             status: components["schemas"]["RemoteStatus"];
+        };
+        /**
+         * RemindersIn
+         * @description `minutes`: how long before each occurrence (0 to 40,320, each once, at most
+         *     three; empty: none); `version`: the event's version read (it stays as it is).
+         */
+        RemindersIn: {
+            /** Minutes */
+            minutes: number[];
+            /** Version */
+            version: number;
+        };
+        /**
+         * RemindersOut
+         * @description One's reminders of the event row, by minutes before each occurrence.
+         */
+        RemindersOut: {
+            /** Minutes */
+            minutes: number[];
         };
         /**
          * RemoteStatus
@@ -17282,6 +17336,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AttendeesSetOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_reminders_api_events__event_id__reminders_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                event_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RemindersOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_reminders_api_events__event_id__reminders_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                event_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RemindersIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RemindersOut"];
                 };
             };
             /** @description Validation Error */

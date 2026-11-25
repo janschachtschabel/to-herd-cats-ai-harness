@@ -1,5 +1,6 @@
 import {
   AtSign,
+  BellRing,
   CalendarCheck,
   CalendarClock,
   CalendarPlus,
@@ -133,6 +134,7 @@ const REASON_ICONS: Record<ActivityEntry['reason'], typeof AtSign> = {
   totp_locked: ShieldAlert,
   invitation: CalendarPlus,
   invite_reply: CalendarCheck,
+  event_reminder: BellRing,
 }
 
 /** Where an entry happened, for its sentence: its conversation, or where a proposal
@@ -220,7 +222,9 @@ function ActivityItem({
             signupText(t, entry)
           ) : entry.reason === 'totp_locked' ? (
             t('activity.totpLocked')
-          ) : entry.reason === 'invitation' || entry.reason === 'invite_reply' ? (
+          ) : entry.reason === 'invitation' ||
+            entry.reason === 'invite_reply' ||
+            entry.reason === 'event_reminder' ? (
             <CalendarSentence entry={entry} />
           ) : (
             <>
