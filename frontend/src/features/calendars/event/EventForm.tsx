@@ -51,6 +51,7 @@ export function EventForm({
   calendars,
   privateLocked = false,
   ruleLocked = false,
+  follow = Boolean(calendars),
   submitLabel,
   pending,
   error,
@@ -63,6 +64,8 @@ export function EventForm({
   calendars?: { id: string; label: string }[]
   privateLocked?: boolean
   ruleLocked?: boolean
+  /** A weekly rule follows the start (making an event, or changing a single one). */
+  follow?: boolean
   submitLabel: string
   pending: boolean
   error: unknown
@@ -87,7 +90,7 @@ export function EventForm({
         calendars={calendars}
         original={original}
         privateLocked={privateLocked}
-        creating={Boolean(calendars)}
+        follow={follow}
         ruleLocked={ruleLocked}
       />
       {children}

@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { makeEvent } from '@/test/calendars'
 import { parseRecurrence } from '../recurrence/rrule'
-import { changeOf, choicesFor, kindOf, ruleIsNew, targetOf } from './change'
+import { changeOf, choicesFor, countRestarts, kindOf, ruleIsNew, targetOf } from './change'
 import { anchorOf, createBody, moveStart, newValues, valuesOf, type EventValues } from './form'
 
 const ZONE = 'Europe/Berlin'
@@ -398,5 +398,39 @@ describe('what a change sends where', () => {
     const until = makeEvent({ ...series, rrule: 'FREQ=WEEKLY;UNTIL=20261231T225959Z;BYDAY=TH' })
     const initial = valuesOf(until, third, until, ZONE)
     expect(ruleIsNew(initial, edit(initial, { zone: 'UTC' }))).toBe(false)
+  })
+
+  test('„dieser und folgende“ cannot move a counted series to another day', () => {
+    const counted = makeEvent({ ...series, rrule: 'FREQ=WEEKLY;COUNT=10;BYDAY=TH' })
+    const initial = valuesOf(counted, third, counted, ZONE)
+    const following = targetOf('following', {
+      event: counted,
+      series: null,
+      occurrence: '2026-11-19T10:00:00',
+    })
+    const moved = moveStart(initial, { startDate: '2026-11-20' }, { follow: false })
+    // The rule would go with its whole count: the new part would have ten more.
+    expect(countRestarts(initial, moved, following)).toBe(true)
+    expect(countRestarts(initial, edit(initial, { startTime: '11:00' }), following)).toBe(false)
+    // A rule one sets oneself is taken as set; „alle“ keeps the count of the whole.
+    const chosen = edit(moved, { recurrence: { ...moved.recurrence, count: 4 } })
+    expect(countRestarts(initial, chosen, following)).toBe(false)
+    const all = targetOf('all', { event: counted, series: null, occurrence: null })
+    expect(countRestarts(initial, moved, all)).toBe(false)
+    // A daily rule names no day: the server keeps the rest of its count.
+    const daily = makeEvent({ ...series, rrule: 'FREQ=DAILY;COUNT=30' })
+    const dailyForm = valuesOf(daily, third, daily, ZONE)
+    const dailyFollowing = targetOf('following', {
+      event: daily,
+      series: null,
+      occurrence: '2026-11-19T10:00:00',
+    })
+    expect(
+      countRestarts(
+        dailyForm,
+        moveStart(dailyForm, { startDate: '2026-11-20' }, { follow: false }),
+        dailyFollowing,
+      ),
+    ).toBe(false)
   })
 })

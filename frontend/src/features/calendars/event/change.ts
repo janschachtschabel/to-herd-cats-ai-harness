@@ -126,6 +126,16 @@ export function changeOf(initial: EventValues, values: EventValues, target: Targ
   return Object.keys(body).length > 1 ? body : null
 }
 
+/** Whether „dieser und folgende“ would restart a counted rule: a rule the change
+ *  names starts the new part with its whole COUNT (the server keeps the rest only of
+ *  one it writes out), so moving the start to another day, which sends the rule
+ *  (`ruleOf`), is refused there unless one set the rule oneself. */
+export function countRestarts(initial: EventValues, values: EventValues, target: Target): boolean {
+  if (target.scope !== 'following' || initial.recurrence.end !== 'count') return false
+  if (ruleIsNew(initial, values)) return false
+  return ruleOf(initial, values, target, startWall(values)).rrule !== undefined
+}
+
 const DAY_MS = 86_400_000
 const dayOfWall = (wall: number): Day => new Date(wall).toISOString().slice(0, 10)
 const daysBetween = (from: Day, to: Day) => Math.round((Date.parse(to) - Date.parse(from)) / DAY_MS)

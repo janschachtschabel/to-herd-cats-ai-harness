@@ -225,6 +225,23 @@ describe('event dialog: creating', () => {
   })
 })
 
+test('editing a single event, a new weekly rule follows its start like a new one', async () => {
+  const one = { event_id: 'ev-1', calendar_id: 'cal-team', space_id: 'space-team' }
+  calendarApi({
+    'GET /api/calendar/events': page([makeOccurrence(one)]),
+    'GET /api/events/ev-1': makeEvent({ id: 'ev-1', calendar_id: 'cal-team' }),
+    'GET /api/events/ev-1/attendees': page([]),
+  })
+  const { user } = await renderApp('/calendar?date=2026-11-19')
+  await user.click(await screen.findByRole('button', { name: /Teamrunde/ }))
+  await user.click(await screen.findByRole('button', { name: 'Bearbeiten' }))
+  const form = await screen.findByRole('dialog', { name: 'Termin bearbeiten' })
+  await user.selectOptions(within(form).getByLabelText('Wiederholung'), 'weekly')
+  fireEvent.change(within(form).getByLabelText('Beginnt am'), { target: { value: '2026-11-20' } })
+  expect(within(form).getByRole('checkbox', { name: 'Freitag' })).toBeChecked()
+  expect(within(form).getByRole('checkbox', { name: 'Donnerstag' })).not.toBeChecked()
+})
+
 describe('event dialog: no editing without full sight', () => {
   test('a redacted event offers no „Bearbeiten“', async () => {
     const busy = makeOccurrence({

@@ -6,6 +6,7 @@ import type { Occurrence } from '../queries'
 import {
   changeOf,
   choicesFor,
+  countRestarts,
   kindOf,
   reshapes,
   ruleIsNew,
@@ -83,6 +84,7 @@ export function EventEdit({
         initial={initial}
         privateLocked={privateLocked}
         ruleLocked={kind === 'override' && !opened.series}
+        follow={kind === 'single'}
         submitLabel={t('calendar.form.submitEdit')}
         pending={change.isPending}
         error={asked || conflict ? null : change.error}
@@ -107,9 +109,12 @@ export function EventEdit({
         onOpenChange={(open) => !open && setAsked(null)}
         action="save"
         choices={choices}
-        blocked={
-          asked && ruleIsNew(initial, asked) ? { this: t('calendar.scope.ruleNotThis') } : {}
-        }
+        blocked={{
+          ...(asked && ruleIsNew(initial, asked) ? { this: t('calendar.scope.ruleNotThis') } : {}),
+          ...(asked && countRestarts(initial, asked, targetOf('following', opened))
+            ? { following: t('calendar.scope.countNotFollowing') }
+            : {}),
+        }}
         preview={(choice) => {
           if (!asked || choice !== 'all' || !reshapes(initial, asked)) return null
           const target = targetOf('all', opened)

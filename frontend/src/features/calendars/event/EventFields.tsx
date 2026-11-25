@@ -19,7 +19,7 @@ export function EventFields({
   calendars,
   original,
   privateLocked,
-  creating,
+  follow,
   ruleLocked,
 }: {
   form: UseFormReturn<EventValues>
@@ -29,8 +29,9 @@ export function EventFields({
   original: Recurrence | null
   /** Only its organiser (or `calendar.manage`) changes an event's visibility. */
   privateLocked: boolean
-  /** Making an event: a weekly rule on the start's weekday follows the start. */
-  creating: boolean
+  /** A weekly rule on the start's weekday follows the start (making an event or
+   *  changing a single one; a series' occurrence may move alone). */
+  follow: boolean
   /** No series editor (an override whose series one cannot read). */
   ruleLocked: boolean
 }) {
@@ -74,9 +75,7 @@ export function EventFields({
               {...props}
               type="date"
               value={values.startDate}
-              onChange={(e) =>
-                apply(moveStart(values, { startDate: e.target.value }, { follow: creating }))
-              }
+              onChange={(e) => apply(moveStart(values, { startDate: e.target.value }, { follow }))}
             />
           )}
         </Field>
@@ -88,7 +87,7 @@ export function EventFields({
                 type="time"
                 value={values.startTime}
                 onChange={(e) =>
-                  apply(moveStart(values, { startTime: e.target.value }, { follow: creating }))
+                  apply(moveStart(values, { startTime: e.target.value }, { follow }))
                 }
               />
             )}

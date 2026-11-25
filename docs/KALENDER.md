@@ -467,7 +467,9 @@ Verfügbarkeit. Die Kalenderseite zeigt Zeiten weiter in der Zone des Browsers.
   Beginn dabei (oder bei „Dieser und alle folgenden“) auf einen anderen Tag, wandert
   die Regel mit: Wochentage und letzter Tag um ebenso viele Tage (es sei denn, man hat
   sie selbst geändert), der Monatstag oder Wochentag im Monat vom neuen Beginn. Eine
-  „Eigene Regel“ bleibt dabei, wie sie ist. Eine neue
+  „Eigene Regel“ bleibt dabei, wie sie ist. Eine Serie mit fester Anzahl wechselt
+  mit „Dieser und alle folgenden“ nicht den Tag (der neue Teil bekäme die ganze
+  Anzahl noch einmal); dafür „Alle“ wählen oder das Ende ändern. Eine neue
   Wiederholung gilt nie für einen einzelnen Termin („Nur dieser“ ist dann gesperrt);
   bei „Alle“ mit neuer Regel oder neuen Zeiten fragt der Dialog den Server vorher
   (`dry_run`), wie viele einzeln geänderte Termine und gelöschte Vorkommen dabei

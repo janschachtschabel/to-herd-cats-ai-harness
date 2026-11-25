@@ -220,7 +220,8 @@
       "exdates_one": "{{count}} gelöschtes Vorkommen",
       "exdates_other": "{{count}} gelöschte Vorkommen",
       "confirmSave": "Speichern",
-      "confirmDelete": "Löschen"
+      "confirmDelete": "Löschen",
+      "countNotFollowing": "Eine Serie mit fester Anzahl von Terminen wechselt ab hier nicht den Tag. Wähle „Alle Termine der Serie“ oder ändere das Ende der Serie."
     },
     "view": {
       "edit": "Bearbeiten",

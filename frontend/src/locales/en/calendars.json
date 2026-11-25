@@ -220,7 +220,8 @@
       "exdates_one": "{{count}} deleted occurrence",
       "exdates_other": "{{count}} deleted occurrences",
       "confirmSave": "Save",
-      "confirmDelete": "Delete"
+      "confirmDelete": "Delete",
+      "countNotFollowing": "A series with a fixed number of events cannot change its day from here on. Choose “All events of the series” or change how the series ends."
     },
     "view": {
       "edit": "Edit",
