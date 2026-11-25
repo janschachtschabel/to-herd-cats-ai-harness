@@ -158,7 +158,9 @@
         "intervalRange": "The interval lies between 1 and 1,000.",
         "countRange": "A series has 1 to 5,000 events.",
         "untilBeforeStart": "The series ends before it begins."
-      }
+      },
+      "done": "Done",
+      "invitesFailed": "The event is created, but its attendees could not be saved. Open the event to invite them again."
     },
     "recurrence": {
       "label": "Repeat",

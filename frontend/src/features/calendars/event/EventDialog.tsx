@@ -7,7 +7,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Button } from '@/components/ui/button'
 import { hasPermission, useMe } from '@/features/auth/queries'
+import { FormActions } from '@/features/shared/forms'
+import { errorMessage } from '@/lib/errors'
 import { AttendeeEditor } from '../attendees/AttendeeEditor'
 import { attendeeIn, type Draft } from '../attendees/draft'
 import type { Day } from '../dates'
@@ -72,6 +76,23 @@ function CreateForm({
   const create = useCreateEvent()
   const [attendees, setAttendees] = useState<Draft[]>([])
   const [initial] = useState(() => newValues({ calendarId: calendars[0]!.id, day, zone }))
+  const invited = create.data?.invited
+  if (invited)
+    return (
+      <div className="flex flex-col gap-4">
+        <Alert variant="destructive">
+          <AlertDescription>
+            <p className="font-medium text-destructive">{t('calendar.form.invitesFailed')}</p>
+            <p>{errorMessage(t, invited)}</p>
+          </AlertDescription>
+        </Alert>
+        <FormActions>
+          <Button type="button" onClick={onDone}>
+            {t('calendar.form.done')}
+          </Button>
+        </FormActions>
+      </div>
+    )
   return (
     <EventForm
       initial={initial}
@@ -86,7 +107,7 @@ function CreateForm({
             body: createBody(values),
             attendees: attendees.map(attendeeIn),
           },
-          { onSuccess: onDone },
+          { onSuccess: (made) => !made.invited && onDone() },
         )
       }
       onCancel={onDone}

@@ -1,6 +1,7 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { makeMe, mockApi, page } from '@/test/api'
+import { makeEvent } from '@/test/calendars'
 import { makeActivity, shellRoutes } from '@/test/messaging'
 import { renderApp } from '@/test/render'
 import type { ActivityCalendarEvent } from '@/lib/api'
@@ -60,6 +61,65 @@ describe('activity entries of M10 (invitations)', () => {
       .getByText('Für „Retro“ hat jemand abgesagt oder „vielleicht“ geantwortet.')
       .closest('li')!
     expect(replied).not.toHaveTextContent('Deine Antwort')
+  })
+
+  test('an invitation offers answers: the event is read for its version, then answered', async () => {
+    const entry = calendarEntry('invitation', { id: 'ev-1' })
+    const api = mockApi({
+      ...shellRoutes(makeMe([])),
+      'GET /api/activity': page([
+        entry,
+        calendarEntry('invitation', { title: 'Sommerfest', cancelled: true }),
+        calendarEntry('invite_reply', { title: 'Retro', response: null }),
+      ]),
+      'GET /api/events/ev-1': makeEvent({
+        id: 'ev-1',
+        starts_at: '2026-11-23T09:00:00Z',
+        ends_at: '2026-11-23T10:00:00Z',
+        version: 7,
+      }),
+      'POST /api/events/ev-1/response': { status: 200, body: {} },
+    })
+    const { user } = await renderApp('/activity')
+    const invited = (await screen.findByText('Du bist zu „Planung“ eingeladen.')).closest('li')!
+    const answers = within(invited).getByRole('group', { name: 'Deine Antwort' })
+    expect(within(answers).getByRole('button', { name: 'Zusagen' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    )
+    // A cancelled event and replies to one's own event offer no answer.
+    const cancelled = screen.getByText('„Sommerfest“ wurde abgesagt.').closest('li')!
+    expect(within(cancelled).queryByRole('group', { name: 'Deine Antwort' })).toBeNull()
+    const replied = screen.getByText(/Für „Retro“/).closest('li')!
+    expect(within(replied).queryByRole('group', { name: 'Deine Antwort' })).toBeNull()
+
+    await user.click(within(answers).getByRole('button', { name: 'Vielleicht' }))
+    await waitFor(() => expect(api.find('POST', '/api/events/ev-1/response')).toHaveLength(1))
+    expect(api.find('POST', '/api/events/ev-1/response')[0]!.body).toEqual({
+      response: 'tentative',
+      version: 7,
+    })
+  })
+
+  test('an event that moved since the entry is not answered blindly', async () => {
+    const api = mockApi({
+      ...shellRoutes(makeMe([])),
+      'GET /api/activity': page([calendarEntry('invitation', { id: 'ev-1' })]),
+      'GET /api/events/ev-1': makeEvent({
+        id: 'ev-1',
+        starts_at: '2026-11-24T09:00:00Z',
+        ends_at: '2026-11-24T10:00:00Z',
+      }),
+    })
+    const { user } = await renderApp('/activity')
+    const invited = (await screen.findByText('Du bist zu „Planung“ eingeladen.')).closest('li')!
+    await user.click(within(invited).getByRole('button', { name: 'Zusagen' }))
+    expect(
+      await screen.findByText(
+        'Der Termin hat sich inzwischen geändert. Prüfe die neue Zeit und antworte dann erneut.',
+      ),
+    ).toBeInTheDocument()
+    expect(api.find('POST', '/api/events/ev-1/response')).toHaveLength(0)
   })
 })
 

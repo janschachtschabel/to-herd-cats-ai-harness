@@ -1,0 +1,188 @@
+import { screen, waitFor, within } from '@testing-library/react'
+import { beforeEach, describe, expect, test } from 'vitest'
+import { apiError, makeMe, makeSpace, mockApi, page } from '@/test/api'
+import { makeAttendee, makeCalendar, makeEvent, makeOccurrence } from '@/test/calendars'
+import { shellRoutes } from '@/test/messaging'
+import { renderApp } from '@/test/render'
+
+const me = makeMe([], { id: 'user-me' })
+const team = makeSpace({ id: 'space-team', name: 'Projekt Apfel', my_role: 'editor' })
+const open = makeSpace({ id: 'space-open', name: 'Handbuch', kind: 'open', my_role: 'viewer' })
+const apfel = makeCalendar({ id: 'cal-team', space_id: 'space-team', name: 'Apfel' })
+const manual = makeCalendar({ id: 'cal-open', space_id: 'space-open', name: 'Termine' })
+
+// A weekly series in Apfel; its occurrence of Thursday 19 November is opened.
+const series = makeEvent({
+  id: 'series',
+  calendar_id: 'cal-team',
+  space_id: 'space-team',
+  title: 'Jour fixe',
+  rrule: 'FREQ=WEEKLY;BYDAY=TH',
+  starts_at: '2026-11-05T09:00:00Z',
+  ends_at: '2026-11-05T10:00:00Z',
+  version: 4,
+})
+const third = makeOccurrence({
+  event_id: 'series',
+  calendar_id: 'cal-team',
+  space_id: 'space-team',
+  title: 'Jour fixe',
+  recurring: true,
+  recurrence_id: '2026-11-19T10:00:00',
+})
+
+beforeEach(() => localStorage.clear())
+
+function eventApi(extra: Record<string, unknown> = {}) {
+  return mockApi({
+    ...shellRoutes(me, [team, open]),
+    'GET /api/calendars': page([apfel, manual]),
+    'GET /api/calendar/events': page([third]),
+    'GET /api/events/series': series,
+    'GET /api/events/series/attendees': page([]),
+    ...extra,
+  })
+}
+
+async function openEvent(name = /Jour fixe/) {
+  const view = await renderApp('/calendar?date=2026-11-19')
+  await view.user.click(await screen.findByRole('button', { name }))
+  const dialog = await screen.findByRole('dialog', { name: 'Jour fixe' })
+  return { ...view, dialog }
+}
+
+describe('event view: answering', () => {
+  const invited = makeAttendee({ principal_id: 'user-me', name: 'Mia Muster' })
+
+  test('an invited person answers at the version read', async () => {
+    const api = eventApi({
+      'GET /api/events/series/attendees': page([invited]),
+      'POST /api/events/series/response': { ...invited, response: 'accepted' },
+    })
+    const { user, dialog } = await openEvent()
+    const answers = await within(dialog).findByRole('group', { name: 'Deine Antwort' })
+    await user.click(within(answers).getByRole('button', { name: 'Zusagen' }))
+    expect(await within(dialog).findByText('Deine Antwort ist gespeichert.')).toBeInTheDocument()
+    expect(api.find('POST', '/api/events/series/response')[0]!.body).toEqual({
+      response: 'accepted',
+      version: 4,
+    })
+  })
+
+  test('a 409 on answering reloads the event and says so', async () => {
+    const api = eventApi({
+      'GET /api/events/series/attendees': page([invited]),
+      'POST /api/events/series/response': apiError(409, 'event.version_conflict'),
+    })
+    const { user, dialog } = await openEvent()
+    const answers = await within(dialog).findByRole('group', { name: 'Deine Antwort' })
+    expect(api.find('GET', '/api/events/series')).toHaveLength(1)
+    await user.click(within(answers).getByRole('button', { name: 'Absagen' }))
+    expect(
+      await within(dialog).findByText(
+        /Der Termin wurde inzwischen geändert\. Die aktuelle Fassung/,
+      ),
+    ).toBeInTheDocument()
+    await waitFor(() => expect(api.find('GET', '/api/events/series')).toHaveLength(2))
+  })
+})
+
+describe('event view: changing', () => {
+  test('without calendar.write in the space there is no „Bearbeiten“', async () => {
+    const reading = makeOccurrence({
+      event_id: 'ev-open',
+      calendar_id: 'cal-open',
+      title: 'Lesung',
+    })
+    eventApi({
+      'GET /api/calendar/events': page([reading]),
+      'GET /api/events/ev-open': makeEvent({
+        id: 'ev-open',
+        calendar_id: 'cal-open',
+        title: 'Lesung',
+      }),
+      'GET /api/events/ev-open/attendees': page([]),
+    })
+    const { user } = await renderApp('/calendar?date=2026-11-19')
+    await user.click(await screen.findByRole('button', { name: /Lesung/ }))
+    const dialog = await screen.findByRole('dialog', { name: 'Lesung' })
+    expect(await within(dialog).findByText('Niemand eingeladen.')).toBeInTheDocument()
+    expect(within(dialog).queryByRole('button', { name: 'Bearbeiten' })).toBeNull()
+    expect(within(dialog).queryByRole('button', { name: 'Löschen' })).toBeNull()
+  })
+
+  test('a series asks the scope on saving; „nur dieser“ changes the opened occurrence', async () => {
+    const api = eventApi({
+      'PATCH /api/events/series': {
+        event: makeEvent({ id: 'override', series_id: 'series' }),
+        dropped_overrides: 0,
+        dropped_exdates: 0,
+      },
+    })
+    const { user, dialog } = await openEvent()
+    await user.click(await within(dialog).findByRole('button', { name: 'Bearbeiten' }))
+    const form = await screen.findByRole('dialog', { name: 'Termin bearbeiten' })
+    const title = within(form).getByLabelText('Titel')
+    expect(title).toHaveValue('Jour fixe')
+    expect(within(form).getByLabelText('Wiederholung')).toHaveValue('weekly')
+    await user.clear(title)
+    await user.type(title, 'Jour fixe (verlegt)')
+    await user.click(within(form).getByRole('button', { name: 'Speichern' }))
+    const scope = await screen.findByRole('dialog', { name: 'Serientermin ändern' })
+    expect(within(scope).getByRole('radio', { name: 'Nur dieser Termin' })).toBeChecked()
+    await user.click(within(scope).getByRole('button', { name: 'Speichern' }))
+    await waitFor(() => expect(api.find('PATCH', '/api/events/series')).toHaveLength(1))
+    const [call] = api.find('PATCH', '/api/events/series')
+    expect(call!.query.get('scope')).toBe('this')
+    expect(call!.query.get('occurrence')).toBe('2026-11-19T10:00:00')
+    expect(call!.query.get('dry_run')).toBe('false')
+    expect(call!.body).toEqual({ version: 4, title: 'Jour fixe (verlegt)' })
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  })
+
+  test('a 409 on saving reloads the event and says so', async () => {
+    let version = 4
+    eventApi({
+      'GET /api/events/series': () => ({
+        ...series,
+        version,
+        title: version > 4 ? 'Neu' : 'Jour fixe',
+      }),
+      'PATCH /api/events/series': () => {
+        version = 5
+        return apiError(409, 'event.version_conflict')
+      },
+    })
+    const { user, dialog } = await openEvent()
+    await user.click(await within(dialog).findByRole('button', { name: 'Bearbeiten' }))
+    const form = await screen.findByRole('dialog', { name: 'Termin bearbeiten' })
+    await user.type(within(form).getByLabelText('Ort'), 'Raum 2')
+    await user.click(within(form).getByRole('button', { name: 'Speichern' }))
+    const scope = await screen.findByRole('dialog', { name: 'Serientermin ändern' })
+    await user.click(within(scope).getByRole('radio', { name: 'Alle Termine der Serie' }))
+    await user.click(within(scope).getByRole('button', { name: 'Speichern' }))
+    const reloaded = await screen.findByRole('dialog', { name: 'Termin bearbeiten' })
+    expect(
+      await within(reloaded).findByText(
+        /Der Termin wurde inzwischen geändert\. Die aktuelle Fassung/,
+      ),
+    ).toBeInTheDocument()
+    await waitFor(() => expect(within(reloaded).getByLabelText('Titel')).toHaveValue('Neu'))
+    expect(within(reloaded).getByLabelText('Ort')).toHaveValue('')
+  })
+
+  test('deleting „dieser und alle folgenden“ ends the series at the occurrence', async () => {
+    const api = eventApi({ 'DELETE /api/events/series': { status: 204 } })
+    const { user, dialog } = await openEvent()
+    await user.click(await within(dialog).findByRole('button', { name: 'Löschen' }))
+    const scope = await screen.findByRole('dialog', { name: 'Serientermin löschen' })
+    await user.click(within(scope).getByRole('radio', { name: 'Dieser und alle folgenden' }))
+    await user.click(within(scope).getByRole('button', { name: 'Löschen' }))
+    await waitFor(() => expect(api.find('DELETE', '/api/events/series')).toHaveLength(1))
+    const [call] = api.find('DELETE', '/api/events/series')
+    expect(call!.query.get('scope')).toBe('following')
+    expect(call!.query.get('occurrence')).toBe('2026-11-19T10:00:00')
+    expect(call!.query.get('version')).toBe('4')
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  })
+})

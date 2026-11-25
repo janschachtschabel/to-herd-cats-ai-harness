@@ -64,7 +64,9 @@ const putAttendees = async (eventId: string, version: number, attendees: Attende
     }),
   )
 
-/** Makes an event and then invites its attendees (at the version it was made with). */
+/** Makes an event and then invites its attendees (at the version it was made with).
+ *  The event stands once made: a failed invitation comes back as `invited` (never
+ *  thrown, so the dialog does not offer to make the event again). */
 export function useCreateEvent() {
   const changed = useEventsChanged()
   return useMutation({
@@ -83,8 +85,15 @@ export function useCreateEvent() {
           body,
         }),
       )
-      if (attendees.length > 0) await putAttendees(event.id, event.version, attendees)
-      return event
+      let invited: unknown = null
+      if (attendees.length > 0) {
+        try {
+          await putAttendees(event.id, event.version, attendees)
+        } catch (error) {
+          invited = error
+        }
+      }
+      return { event, invited }
     },
     onSettled: changed,
   })

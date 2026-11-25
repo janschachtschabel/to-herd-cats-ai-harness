@@ -136,6 +136,46 @@ describe('event dialog: creating', () => {
     })
   })
 
+  test('attendees are invited once the event is made, at its version', async () => {
+    const api = calendarApi({
+      'PUT /api/events/new/attendees': { version: 2 },
+    })
+    const { user, dialog } = await openCreate()
+    await user.type(within(dialog).getByLabelText('Titel'), 'Planung')
+    await user.type(within(dialog).getByLabelText('E-Mail-Adresse'), 'gast@example.org')
+    await user.click(within(dialog).getByRole('button', { name: 'Adresse hinzufügen' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Termin anlegen' }))
+    await waitFor(() => expect(api.find('PUT', '/api/events/new/attendees')).toHaveLength(1))
+    expect(api.find('PUT', '/api/events/new/attendees')[0]!.body).toEqual({
+      version: 1,
+      attendees: [{ type: 'email', email: 'gast@example.org', name: '', role: 'required' }],
+    })
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  })
+
+  test('when inviting fails after the event was made, it says so and makes no second event', async () => {
+    const api = calendarApi({
+      'PUT /api/events/new/attendees': apiError(422, 'event.attendee_unknown'),
+    })
+    const { user, dialog } = await openCreate()
+    await user.type(within(dialog).getByLabelText('Titel'), 'Planung')
+    await user.type(within(dialog).getByLabelText('E-Mail-Adresse'), 'gast@example.org')
+    await user.click(within(dialog).getByRole('button', { name: 'Adresse hinzufügen' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Termin anlegen' }))
+    expect(
+      await within(dialog).findByText(
+        'Der Termin ist angelegt, aber die Eingeladenen konnten nicht gespeichert werden. Öffne den Termin, um sie erneut einzuladen.',
+      ),
+    ).toBeInTheDocument()
+    expect(
+      within(dialog).getByText('Unter den Eingeladenen ist jemand, den du nicht einladen kannst.'),
+    ).toBeInTheDocument()
+    expect(within(dialog).queryByRole('button', { name: 'Termin anlegen' })).toBeNull()
+    await user.click(within(dialog).getByRole('button', { name: 'Fertig' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(api.find('POST', '/api/calendars/cal-me/events')).toHaveLength(1)
+  })
+
   test('an end before the start is refused before anything is sent', async () => {
     const api = calendarApi()
     const { user, dialog } = await openCreate()

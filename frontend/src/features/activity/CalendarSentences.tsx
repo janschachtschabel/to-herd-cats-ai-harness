@@ -1,5 +1,8 @@
 import { useTranslation } from 'react-i18next'
-import type { ActivityEntry } from '@/lib/api'
+import { AnswerButtons } from '@/features/calendars/attendees/AnswerButtons'
+import { InvitationMoved, useAnswerInvitation } from '@/features/calendars/attendees/queries'
+import type { ActivityCalendarEvent, ActivityEntry } from '@/lib/api'
+import { errorMessage } from '@/lib/errors'
 import { formatDateTime, formatDay } from '@/lib/format'
 
 const ANSWERS = ['needs_action', 'accepted', 'tentative', 'declined'] as const
@@ -31,8 +34,9 @@ export function CalendarSentence({ entry }: { entry: ActivityEntry }) {
 }
 
 /** When the event begins (an all-day event: its day; a reminder: the occurrence it
- *  reminds of) and the person's own answer. An all-day day floats: the server names it
- *  at 00:00 UTC (a reminder's `occurs_at` too), the same day in every zone. */
+ *  reminds of) and the person's own answer; an invitation to an event that still takes
+ *  place offers the answers. An all-day day floats: the server names it at 00:00 UTC (a
+ *  reminder's `occurs_at` too), the same day in every zone. */
 export function CalendarDetails({ entry }: { entry: ActivityEntry }) {
   const { t, i18n } = useTranslation()
   const event = entry.calendar_event
@@ -45,14 +49,41 @@ export function CalendarDetails({ entry }: { entry: ActivityEntry }) {
     ? t(`activity.invitation.answers.${event.response}`)
     : null
   return (
-    <p className="mt-0.5 text-sm text-muted-foreground">
-      <time dateTime={starts}>{when}</time>
-      {answer && !event.cancelled && (
-        <>
-          {' · '}
-          {t('activity.invitation.answer', { answer })}
-        </>
+    <>
+      <p className="mt-0.5 text-sm text-muted-foreground">
+        <time dateTime={starts}>{when}</time>
+        {answer && !event.cancelled && (
+          <>
+            {' · '}
+            {t('activity.invitation.answer', { answer })}
+          </>
+        )}
+      </p>
+      {entry.reason === 'invitation' && !event.cancelled && <InvitationAnswer event={event} />}
+    </>
+  )
+}
+
+/** Answering from the activity view (plan M10 task 11): the event is read for its
+ *  version first, and not answered if it moved since the entry showed it. */
+function InvitationAnswer({ event }: { event: ActivityCalendarEvent }) {
+  const { t } = useTranslation()
+  const answer = useAnswerInvitation()
+  const current = ANSWERS.find((a) => a !== 'needs_action' && a === event.response)
+  return (
+    <div className="mt-2 flex flex-col gap-1">
+      <AnswerButtons
+        current={current}
+        pending={answer.isPending}
+        onAnswer={(response) => answer.mutate({ event, response })}
+      />
+      {answer.isError && (
+        <p role="alert" className="text-sm text-destructive">
+          {answer.error instanceof InvitationMoved
+            ? t('calendar.answer.moved')
+            : errorMessage(t, answer.error)}
+        </p>
       )}
-    </p>
+    </div>
   )
 }
