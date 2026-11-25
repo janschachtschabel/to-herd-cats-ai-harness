@@ -15,7 +15,7 @@ from app.core.metrics import REGISTRY
 from app.modules.calendars import reminder_firing, reminder_schedule
 from app.modules.calendars.reminder_firing import SET_ASIDE_FIRST, SET_ASIDE_MAX, fire_next
 from app.modules.calendars.reminder_models import CalendarEventReminder
-from app.worker.calendar_due import CalendarDue
+from app.worker.calendar_due import BATCH, CalendarDue
 from tests.real_db import RealDb
 from tests.support.clock import SettableClock
 from tests.test_calendar_due_loop import DUE, START, _events, _reminders_sent
@@ -92,3 +92,20 @@ async def test_a_reminder_that_cannot_fire_is_set_aside_a_backoff_later(
     assert (fired.fire_errors, fired.reminded_for) == (0, START)
     assert len(await _reminders_sent(real_db)) == 1
     assert SET_ASIDE_FIRST * 2**16 > SET_ASIDE_MAX >= timedelta(minutes=1)
+
+
+async def test_a_round_of_held_reminders_asks_for_no_next_round_at_once(
+    real_db: RealDb, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A round that fired nothing (every reminder it claimed was held or set aside)
+    does not ask the due loop for the next round at once, so it does not spin while a
+    deletion holds the events."""
+    await _events(real_db, BATCH + 1, monkeypatch)
+    loop = CalendarDue(real_db.database, clock=SettableClock(DUE), paused=lambda: False)
+    async with real_db.database.session_factory() as holder, holder.begin():
+        await holder.execute(text("SELECT id FROM calendar_event FOR UPDATE"))
+        assert await loop.round() is False
+    assert await _reminders_sent(real_db) == []
+    assert await loop.round() is True  # BATCH fired, one is left
+    assert await loop.round() is False
+    assert len(await _reminders_sent(real_db)) == BATCH + 1

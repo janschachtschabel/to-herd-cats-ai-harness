@@ -49,18 +49,21 @@ class CalendarDue:
 
     async def round(self) -> bool:
         """Fire due reminders until none is due or BATCH were tried; whether more may
-        be due. The first error before any claim is raised (`serve` waits)."""
+        be due (never after a round that fired none: held or set aside, the loop would
+        spin). The first error before any claim is raised (`serve` waits)."""
         if self.paused():
             return False
-        tried, passed = 0, set[uuid.UUID]()
+        tried, progressed, passed = 0, False, set[uuid.UUID]()
         while tried < BATCH:
             fired = await self.fire_one(passed)
             if fired is None:
                 return False
             if fired.outcome in ("held", "set_aside"):
                 passed.add(fired.reminder_id)
+            else:
+                progressed = True
             tried += 1
-        return True
+        return progressed  # a round that fired none waits for the loop's next tick
 
     async def fire_one(self, skip: set[uuid.UUID] | None = None) -> Fired | None:
         """One due reminder fired and committed (or set aside: outcome `set_aside`);
