@@ -231,6 +231,45 @@ Antworten (Task 4), Überlagerungen (Task 9) und die Kalenderseite (Task 10).
   `event.invited` (nur die ID des Termins), die Mitglieder des Bereichs wie bei jeder
   Änderung `calendar.changed`.
 
+## Erinnerungen
+
+- **Eigene Erinnerungen** (`GET`/`PUT /api/events/<id>/reminders`, `minutes`: wie viele
+  Minuten vor jedem Vorkommen, 0 bis 40.320, jede einmal, höchstens drei; leer: keine)
+  hat jede Person für sich, an jeder Zeile eines Termins, den sie in ihren Listen sieht:
+  den sie organisiert, zu dem sie eingeladen ist oder der in einem Bereich liegt, dem
+  sie angehört (nie kraft Admin-Recht; sonst 404 `event.not_found`). Wer einen privaten
+  Termin nur als „Belegt“ sieht, darf sich auch erinnern lassen. Setzen nennt die
+  gelesene `version` des Termins (409 `event.version_conflict`) und ändert sie nicht.
+  Agenten haben keine (403 `event.reminders_people_only`). Ungültige Minuten: 422.
+- **Standard:** Ein neuer Termin (nicht ganztägig) erinnert seine Organisatorin
+  10 Minuten vorher; wer zusagt und noch keine Erinnerung an dem Termin hat, bekommt
+  dieselbe. Wer absagt, verliert seine Erinnerungen an dem Termin. Ganztägige Termine
+  haben keinen Standard; eine eigene Erinnerung rechnet vom Tagesbeginn in der Zone des
+  Kalenders.
+- **Serien:** Eine Erinnerung an einer Serie gilt für jedes Vorkommen, das wirklich
+  stattfindet: ein verschobenes Vorkommen (eine Ausnahme) erinnert einmal zur neuen
+  Zeit, ein gelöschtes gar nicht. Eine Ausnahme und der abgeteilte Teil einer Serie
+  übernehmen die Erinnerungen; danach gelten sie je Zeile. Wer seine Erinnerungen an
+  der Serie ändert, ändert sie auch an den Ausnahmen, an denen noch dieselben standen.
+  Jede Änderung von Zeit oder Regel rechnet den nächsten Zeitpunkt neu.
+- **Zustellung:** Der Worker feuert fällige Erinnerungen in seiner Fälligkeits-Schleife,
+  je eine in einer Transaktion (Benachrichtigung und nächster Zeitpunkt zusammen),
+  genau einmal bei beliebig vielen Workern, ohne Netzaufruf, nicht in der Wartung.
+  Eine Benachrichtigung `event_reminder` je Person, Termin und Vorkommen steht in der
+  Aktivität (live über SSE), nirgends sonst; sie trägt nur IDs und den Anfang des
+  Vorkommens und nennt den Titel nur, wer den Termin ganz sieht (sonst „Ein privater
+  Termin beginnt bald.“). Sieht die Person den Termin nicht mehr (aus dem Bereich
+  entfernt, ausgeladen, gelöscht, Kalender archiviert), wird die Erinnerung gelöscht,
+  nicht zugestellt. Ist ein Vorkommen schon vorbei (zu Ende und vor mehr als
+  5 Minuten begonnen, etwa nach einem Ausfall des Workers), wird seine Erinnerung
+  übersprungen und gezählt; es kommt kein Schwall verspäteter Erinnerungen. Eine
+  Erinnerung, deren Zeit beim Setzen schon vorbei ist, deren Vorkommen aber noch nicht
+  begonnen hat, kommt sofort.
+- **Metrik:** `herd_calendar_reminders_total{outcome}` mit `sent` (zugestellt), `past`
+  (übersprungen) und `gone` (gelöscht, weil die Person den Termin nicht mehr sieht).
+  Eine Erinnerung, die beim Feuern scheitert, bleibt fällig; die Runde lässt sie bis
+  zu ihrem Ende aus (Log `calendar.reminder_failed` mit ihrer ID).
+
 ## Überlagerungen
 
 `GET /api/calendar/overlays?from&to&kinds=tickets,sprints,automations` zeigt neben den
