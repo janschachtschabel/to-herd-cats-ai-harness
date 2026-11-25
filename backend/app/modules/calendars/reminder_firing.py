@@ -98,8 +98,9 @@ async def fire_next(
         notes = NotificationRepository(session, reminder.org_id)
         shown = day_floating(starts, row.zone) if row.event.all_day else starts
         added = await notes.add_reminder(reminder.user_id, reminder.event_id, shown)
-        person = EventActor(reminder.org_id, Principal.user(reminder.user_id))
-        await announce_as(session, person, row.event.space_id, added)
+        if added is not None:
+            person = EventActor(reminder.org_id, Principal.user(reminder.user_id))
+            await announce_as(session, person, row.event.space_id, added)
     reminder.reminded_for = starts
     reminder.fire_errors = 0
     advance(reminder, row, now)

@@ -50,12 +50,13 @@ async def test_a_further_reminder_renews_the_notification_and_announces_it(
     await fire_due(session, clock)
     [first] = await _reminder_rows(session, t.reader.id)
     first.read_at = first.done_at = first.created_at
-    created = first.created_at
+    created, first_id = first.created_at, first.id
     await session.flush()
     clock.set(FIRST - timedelta(minutes=10))
     await fire_due(session, clock)
-    [renewed] = await _reminder_rows(session, t.reader.id)
-    assert (renewed.id, renewed.occurs_at) == (first.id, FIRST)  # one per occurrence
+    [renewed] = await _reminder_rows(session, t.reader.id)  # one per occurrence
+    assert renewed.occurs_at == FIRST
+    assert renewed.id > first_id  # on top: the activity lists by id, newest first
     assert (renewed.read_at, renewed.done_at) == (None, None)
     assert renewed.created_at >= created
     told = [
@@ -63,7 +64,7 @@ async def test_a_further_reminder_renews_the_notification_and_announces_it(
         for e in await events(session, "notification.created")
         if e.payload["user_id"] == str(t.reader.id)
     ]
-    assert told == [str(first.id), str(first.id)]
+    assert told == [str(first_id), str(renewed.id)]
 
 
 async def test_setting_reminders_again_keeps_what_a_kept_one_reminded_of(
