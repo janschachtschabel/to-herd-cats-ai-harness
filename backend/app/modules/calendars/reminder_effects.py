@@ -62,8 +62,11 @@ async def after_response(
 ) -> None:
     """After the actor's answer to the event row (followed to some overrides): on
     every row now holding it, declined removes her reminders, accepted gives her the
-    default where she has none (not all-day)."""
+    default where she has none (not all-day). Only a person has reminders (an
+    agent's answer changes none: review M10 task 6, R6-7)."""
     if response not in (Response.DECLINED, Response.ACCEPTED):
+        return
+    if actor.principal.type != PrincipalType.USER:
         return
     person = actor.principal.id
     rows = [event]
