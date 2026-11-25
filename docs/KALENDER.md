@@ -250,25 +250,41 @@ Antworten (Task 4), Überlagerungen (Task 9) und die Kalenderseite (Task 10).
   stattfindet: ein verschobenes Vorkommen (eine Ausnahme) erinnert einmal zur neuen
   Zeit, ein gelöschtes gar nicht. Eine Ausnahme und der abgeteilte Teil einer Serie
   übernehmen die Erinnerungen; danach gelten sie je Zeile. Wer seine Erinnerungen an
-  der Serie ändert, ändert sie auch an den Ausnahmen, an denen noch dieselben standen.
-  Jede Änderung von Zeit oder Regel rechnet den nächsten Zeitpunkt neu.
+  der Serie ändert, ändert sie auch an den Ausnahmen, an denen noch dieselben standen;
+  Erinnerungen, deren Minuten bleiben, bleiben unverändert (ein Vorkommen, an das sie
+  schon erinnert haben, kommt nicht noch einmal).
+- **Verschieben:** Jede Änderung von Zeit, Regel, Daten oder Status (auch Löschen und
+  neue Ausnahmen) rechnet den nächsten Zeitpunkt neu; Titel, Ort, Beschreibung oder
+  Teilnehmende ändern nichts daran. Wird ein Vorkommen, an das schon erinnert wurde,
+  verschoben (früher oder später), erinnert es einmal zur neuen Zeit; bleibt es, wo es
+  war, kommt keine zweite Erinnerung.
 - **Zustellung:** Der Worker feuert fällige Erinnerungen in seiner Fälligkeits-Schleife,
   je eine in einer Transaktion (Benachrichtigung und nächster Zeitpunkt zusammen),
   genau einmal bei beliebig vielen Workern, ohne Netzaufruf, nicht in der Wartung.
   Eine Benachrichtigung `event_reminder` je Person, Termin und Vorkommen steht in der
-  Aktivität (live über SSE), nirgends sonst; sie trägt nur IDs und den Anfang des
-  Vorkommens und nennt den Titel nur, wer den Termin ganz sieht (sonst „Ein privater
-  Termin beginnt bald.“). Sieht die Person den Termin nicht mehr (aus dem Bereich
+  Aktivität (live über SSE), nirgends sonst; jede weitere Erinnerung an dasselbe
+  Vorkommen (etwa 60 und 10 Minuten vorher) erneuert sie: wieder ungelesen, wieder
+  oben, wieder live angekündigt. Sie trägt nur IDs und den Anfang des Vorkommens
+  (ganztägig: dessen Tag, 00:00 UTC, überall derselbe Tag) und nennt den Titel nur,
+  wer den Termin ganz sieht (sonst „Ein privater Termin beginnt bald.“). Sieht die Person den Termin nicht mehr (aus dem Bereich
   entfernt, ausgeladen, gelöscht, Kalender archiviert), wird die Erinnerung gelöscht,
   nicht zugestellt. Ist ein Vorkommen schon vorbei (zu Ende und vor mehr als
   5 Minuten begonnen, etwa nach einem Ausfall des Workers), wird seine Erinnerung
   übersprungen und gezählt; es kommt kein Schwall verspäteter Erinnerungen. Eine
   Erinnerung, deren Zeit beim Setzen schon vorbei ist, deren Vorkommen aber noch nicht
   begonnen hat, kommt sofort.
+- **Sperren:** Das Feuern wartet nie auf den Termin: Schreibzugriffe sperren Termine
+  `FOR NO KEY UPDATE`, das Feuern nimmt Termin und Person `FOR KEY SHARE SKIP LOCKED`.
+  Hält jemand den Termin gegen Schlüsselsperren (etwa das Löschen eines Grabsteins),
+  bleibt die Erinnerung fällig und kommt in einer späteren Runde. Ein Schreibzugriff
+  und das Feuern seiner Erinnerung blockieren sich so nie gegenseitig.
 - **Metrik:** `herd_calendar_reminders_total{outcome}` mit `sent` (zugestellt), `past`
-  (übersprungen) und `gone` (gelöscht, weil die Person den Termin nicht mehr sieht).
-  Eine Erinnerung, die beim Feuern scheitert, bleibt fällig; die Runde lässt sie bis
-  zu ihrem Ende aus (Log `calendar.reminder_failed` mit ihrer ID).
+  (übersprungen), `gone` (gelöscht, weil die Person den Termin nicht mehr sieht) und
+  `set_aside`. Eine Erinnerung, die beim Feuern scheitert, wird in einer eigenen
+  Transaktion zurückgestellt (Log `calendar.reminder_failed` mit ihrer ID und der
+  Fehlerklasse): fällig erst 1 Minute später, bei jedem weiteren Fehlschlag in Folge
+  doppelt so spät, höchstens 1 Stunde; ein gelungenes Feuern beendet die Folge. So
+  hält sie keine andere auf, und die Schleife dreht sich nicht leer.
 
 ## Überlagerungen
 
