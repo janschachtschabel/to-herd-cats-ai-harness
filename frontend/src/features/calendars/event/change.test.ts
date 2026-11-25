@@ -1,0 +1,231 @@
+import { describe, expect, test } from 'vitest'
+import { makeEvent } from '@/test/calendars'
+import { parseRecurrence } from '../recurrence/rrule'
+import { changeOf, choicesFor, kindOf, targetOf } from './change'
+import { anchorOf, createBody, newValues, valuesOf, type EventValues } from './form'
+
+const ZONE = 'Europe/Berlin'
+// A weekly series from Thursday 5 November 2026, 10:00–11:00 in Berlin (09:00 UTC).
+const series = makeEvent({
+  id: 'series',
+  rrule: 'FREQ=WEEKLY;BYDAY=TH',
+  starts_at: '2026-11-05T09:00:00Z',
+  ends_at: '2026-11-05T10:00:00Z',
+  time_zone: ZONE,
+  version: 4,
+})
+// Its occurrence of 19 November, as the window names it.
+const third = { start: '2026-11-19T09:00:00Z', end: '2026-11-19T10:00:00Z' }
+
+const edit = (values: EventValues, patch: Partial<EventValues>): EventValues => ({
+  ...values,
+  ...patch,
+})
+
+describe('a new event’s body', () => {
+  test('one with a time: instants and its zone, the rule when it repeats', () => {
+    const values = edit(newValues({ calendarId: 'cal', day: '2026-11-19', zone: ZONE }), {
+      title: 'Planung',
+      startTime: '10:00',
+      endTime: '11:30',
+    })
+    values.recurrence = { ...values.recurrence, kind: 'weekly', weekdays: ['TH'] }
+    expect(createBody(values)).toEqual({
+      title: 'Planung',
+      description: '',
+      location: '',
+      all_day: false,
+      starts_at: '2026-11-19T09:00:00.000Z',
+      ends_at: '2026-11-19T10:30:00.000Z',
+      time_zone: ZONE,
+      rrule: 'FREQ=WEEKLY;BYDAY=TH',
+      status: 'confirmed',
+      visibility: 'default',
+      busy: true,
+    })
+  })
+
+  test('an all-day one: its days, no zone, free by default', () => {
+    const values = edit(newValues({ calendarId: 'cal', day: '2026-11-19', zone: ZONE }), {
+      title: 'Klausur',
+      allDay: true,
+      busy: false,
+      endDate: '2026-11-20',
+      private: true,
+    })
+    expect(createBody(values)).toEqual({
+      title: 'Klausur',
+      description: '',
+      location: '',
+      all_day: true,
+      first_day: '2026-11-19',
+      last_day: '2026-11-20',
+      rrule: null,
+      status: 'confirmed',
+      visibility: 'private',
+      busy: false,
+    })
+  })
+})
+
+describe('the form of a stored event', () => {
+  test('shows the opened occurrence’s wall times in the event’s zone and the series’ rule', () => {
+    const values = valuesOf(series, third, series, 'America/New_York')
+    expect(values).toMatchObject({
+      startDate: '2026-11-19',
+      startTime: '10:00',
+      endDate: '2026-11-19',
+      endTime: '11:00',
+      zone: ZONE,
+    })
+    expect(values.recurrence).toMatchObject({ kind: 'weekly', weekdays: ['TH'] })
+  })
+
+  test('an all-day occurrence shows its first and last day', () => {
+    const allDay = makeEvent({
+      all_day: true,
+      time_zone: null,
+      starts_at: '2026-11-19T00:00:00Z',
+      ends_at: '2026-11-21T00:00:00Z',
+      first_day: '2026-11-19',
+      last_day: '2026-11-20',
+    })
+    const values = valuesOf(allDay, null, allDay, ZONE)
+    expect(values).toMatchObject({ allDay: true, startDate: '2026-11-19', endDate: '2026-11-20' })
+  })
+})
+
+describe('what a change sends where', () => {
+  test('kinds and the choices they offer', () => {
+    expect(kindOf(makeEvent())).toBe('single')
+    expect(kindOf(series)).toBe('series')
+    expect(kindOf(makeEvent({ series_id: 'series', recurrence_id: '2026-11-19T10:00:00' }))).toBe(
+      'override',
+    )
+    expect(choicesFor('single')).toEqual(['all'])
+    expect(choicesFor('series')).toEqual(['this', 'following', 'all'])
+  })
+
+  test('a single event sends only what changed, at its version', () => {
+    const event = makeEvent({ title: 'Alt', version: 2 })
+    const initial = valuesOf(event, null, event, ZONE)
+    const target = targetOf('all', { event, series: null, occurrence: null })
+    expect(target).toMatchObject({ eventId: event.id, version: 2, scope: 'all' })
+    expect(changeOf(initial, edit(initial, { title: 'Neu' }), target)).toEqual({
+      version: 2,
+      title: 'Neu',
+    })
+    expect(changeOf(initial, initial, target)).toBeNull()
+  })
+
+  test('„nur dieser“ moves the named occurrence to the times typed', () => {
+    const initial = valuesOf(series, third, series, ZONE)
+    const target = targetOf('this', {
+      event: series,
+      series: null,
+      occurrence: '2026-11-19T10:00:00',
+    })
+    expect(target).toMatchObject({ scope: 'this', occurrence: '2026-11-19T10:00:00', version: 4 })
+    const moved = edit(initial, { startTime: '14:00', endTime: '15:00' })
+    expect(changeOf(initial, moved, target)).toEqual({
+      version: 4,
+      starts_at: '2026-11-19T13:00:00.000Z',
+      ends_at: '2026-11-19T14:00:00.000Z',
+    })
+  })
+
+  test('„alle“ moves the whole series by as much as the occurrence moved', () => {
+    const initial = valuesOf(series, third, series, ZONE)
+    const target = targetOf('all', {
+      event: series,
+      series: null,
+      occurrence: '2026-11-19T10:00:00',
+    })
+    const moved = edit(initial, { startTime: '11:00', endTime: '12:30' })
+    // The series' first occurrence (5 November) moves by one hour and lasts 90 minutes.
+    expect(changeOf(initial, moved, target)).toEqual({
+      version: 4,
+      starts_at: '2026-11-05T10:00:00.000Z',
+      ends_at: '2026-11-05T11:30:00.000Z',
+    })
+  })
+
+  test('a new rule is sent alone; ending the repetition sends null', () => {
+    const initial = valuesOf(series, third, series, ZONE)
+    const target = targetOf('all', { event: series, series: null, occurrence: null })
+    const daily = edit(initial, { recurrence: { ...initial.recurrence, kind: 'daily' } })
+    expect(changeOf(initial, daily, target)).toEqual({ version: 4, rrule: 'FREQ=DAILY' })
+    const none = edit(initial, { recurrence: { ...initial.recurrence, kind: 'none' } })
+    expect(changeOf(initial, none, target)).toEqual({ version: 4, rrule: null })
+  })
+
+  test('a custom rule with RDATEs stays as it is when other fields change', () => {
+    const custom = makeEvent({
+      ...series,
+      rrule: 'FREQ=MONTHLY;BYDAY=MO,TU;BYSETPOS=-1',
+      rdates: ['2026-11-21T10:00:00'],
+    })
+    const initial = valuesOf(custom, null, custom, ZONE)
+    expect(initial.recurrence.kind).toBe('custom')
+    const target = targetOf('all', { event: custom, series: null, occurrence: null })
+    const body = changeOf(initial, edit(initial, { title: 'Neu' }), target)
+    expect(body).toEqual({ version: 4, title: 'Neu' })
+  })
+
+  test('from an override, „dieser und folgende“ and „alle“ go to its series', () => {
+    const override = makeEvent({
+      id: 'override',
+      series_id: 'series',
+      recurrence_id: '2026-11-19T10:00:00',
+      starts_at: '2026-11-19T09:00:00Z',
+      ends_at: '2026-11-19T10:00:00Z',
+      time_zone: ZONE,
+      version: 1,
+    })
+    const ctx = { event: override, series, occurrence: null }
+    expect(targetOf('this', ctx)).toMatchObject({ eventId: 'override', scope: 'all', version: 1 })
+    expect(targetOf('following', ctx)).toMatchObject({
+      eventId: 'series',
+      scope: 'following',
+      occurrence: '2026-11-19T10:00:00',
+      version: 4,
+    })
+    expect(targetOf('all', ctx)).toMatchObject({ eventId: 'series', scope: 'all', version: 4 })
+  })
+
+  test('switching to all-day sends the kind and its days', () => {
+    const event = makeEvent({ version: 3, time_zone: ZONE })
+    const initial = valuesOf(event, null, event, ZONE)
+    const target = targetOf('all', { event, series: null, occurrence: null })
+    const allDay = edit(initial, { allDay: true })
+    expect(changeOf(initial, allDay, target)).toEqual({
+      version: 3,
+      all_day: true,
+      first_day: initial.startDate,
+      last_day: initial.endDate,
+    })
+  })
+
+  test('another zone keeps the wall times and sends the zone with the new instants', () => {
+    const event = makeEvent({
+      version: 3,
+      starts_at: '2026-11-19T09:00:00Z',
+      ends_at: '2026-11-19T10:00:00Z',
+      time_zone: ZONE,
+    })
+    const initial = valuesOf(event, null, event, ZONE)
+    const target = targetOf('all', { event, series: null, occurrence: null })
+    expect(changeOf(initial, edit(initial, { zone: 'UTC' }), target)).toEqual({
+      version: 3,
+      starts_at: '2026-11-19T10:00:00.000Z',
+      ends_at: '2026-11-19T11:00:00.000Z',
+      time_zone: 'UTC',
+    })
+  })
+
+  test('the anchor of the rule is the form’s start', () => {
+    const initial = valuesOf(series, third, series, ZONE)
+    expect(anchorOf(initial)).toEqual({ day: '2026-11-19', allDay: false, zone: ZONE })
+    expect(parseRecurrence('FREQ=WEEKLY', [], anchorOf(initial)).weekdays).toEqual(['TH'])
+  })
+})

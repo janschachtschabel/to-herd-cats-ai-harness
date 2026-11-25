@@ -28,6 +28,7 @@ export function DirectoryCombobox({
   exclude,
   type,
   spaceId,
+  accept,
 }: {
   control: ControlProps
   selected: DirectoryEntry | null
@@ -37,6 +38,8 @@ export function DirectoryCombobox({
   type?: DirectoryType
   /** Only the people who may read this space. */
   spaceId?: string
+  /** Offer only the entries this takes (e.g. no groups where only people and agents fit). */
+  accept?: (entry: DirectoryEntry) => boolean
 }) {
   const { t } = useTranslation()
   const listId = useId()
@@ -47,7 +50,8 @@ export function DirectoryCombobox({
   const directory = useDirectory(q, exclude, open, type, spaceId)
   // While the typed text has not reached the search yet, older results are not offered.
   const settled = q === text.trim()
-  const options = settled ? directory.items : []
+  const found = accept ? directory.items.filter(accept) : directory.items
+  const options = settled ? found : []
   const optionId = (index: number) => `${listId}-option-${index}`
   const shown = selected ? selected.name : text
 
@@ -135,7 +139,7 @@ export function DirectoryCombobox({
               </li>
             ))}
           </ul>
-          <PickerStatus directory={directory} searching={!settled} />
+          <PickerStatus directory={{ ...directory, items: found }} searching={!settled} />
         </div>
       )}
     </div>

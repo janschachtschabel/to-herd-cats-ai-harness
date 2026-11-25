@@ -26,7 +26,13 @@
       "not_invited": "Du bist zu diesem Termin nicht eingeladen.",
       "attendee_unknown": "Unter den Eingeladenen ist jemand, den du nicht einladen kannst.",
       "attendee_duplicate": "Jemand steht doppelt auf der Liste der Eingeladenen.",
-      "too_many_attendees": "Ein Termin hat höchstens 100 Eingeladene."
+      "too_many_attendees": "Ein Termin hat höchstens 100 Eingeladene.",
+      "not_found": "Diesen Termin gibt es nicht (mehr).",
+      "invalid_time": "Diese Zeiten passen nicht: Prüfe Anfang, Ende und Wiederholung.",
+      "invalid_time_zone": "Diese Zeitzone kennt der Kalender nicht.",
+      "time_out_of_range": "Termine liegen in den Jahren 1900 bis 2399.",
+      "rrule_invalid": "Diese Wiederholung ist keine gültige Regel.",
+      "rrule_unsupported": "Diese Wiederholung kann der Kalender nicht (höchstens täglich, höchstens 5.000 Mal)."
     }
   },
   "activity": {
@@ -112,6 +118,157 @@
     },
     "agenda": {
       "more": "Weitere Termine laden"
+    },
+    "create": "Neuer Termin",
+    "form": {
+      "titleCreate": "Neuer Termin",
+      "titleEdit": "Termin bearbeiten",
+      "descriptionCreate": "Lege einen Termin in einem deiner Kalender an.",
+      "descriptionEdit": "Ändere den Termin; bei einer Serie fragt der Kalender beim Speichern, welche Termine es betrifft.",
+      "calendar": "Kalender",
+      "title": "Titel",
+      "allDay": "Ganztägig",
+      "startDate": "Beginnt am",
+      "startTime": "Beginnt um",
+      "endDate": "Endet am",
+      "endTime": "Endet um",
+      "zone": "Zeitzone",
+      "location": "Ort",
+      "description": "Beschreibung",
+      "descriptionHint": "Reiner Text; er wird nie als Formatierung gezeigt.",
+      "status": "Status",
+      "statuses": {
+        "confirmed": "Bestätigt",
+        "tentative": "Vorläufig",
+        "cancelled": "Abgesagt"
+      },
+      "busy": "Als belegt zeigen",
+      "busyHint": "Belegte Zeiten zählen in der Verfügbarkeit.",
+      "private": "Privat",
+      "privateHint": "Wer den Kalender sonst liest, sieht nur „Belegt“.",
+      "privateOrganiserOnly": "Die Sichtbarkeit ändert nur, wer den Termin organisiert.",
+      "submitCreate": "Termin anlegen",
+      "submitEdit": "Speichern",
+      "reloaded": "Der Termin wurde inzwischen geändert. Die aktuelle Fassung ist geladen; prüfe sie und ändere sie dann erneut.",
+      "problems": {
+        "startMissing": "Bitte Datum und Uhrzeit des Beginns angeben.",
+        "endMissing": "Bitte Datum und Uhrzeit des Endes angeben.",
+        "endBeforeStart": "Das Ende muss nach dem Beginn liegen.",
+        "weekdaysMissing": "Bitte mindestens einen Wochentag wählen.",
+        "intervalRange": "Der Abstand liegt zwischen 1 und 1.000.",
+        "countRange": "Eine Serie hat 1 bis 5.000 Termine.",
+        "untilBeforeStart": "Das Ende der Serie liegt vor ihrem Beginn."
+      }
+    },
+    "recurrence": {
+      "label": "Wiederholung",
+      "kinds": {
+        "none": "Keine",
+        "daily": "Täglich",
+        "weekly": "Wöchentlich",
+        "monthly": "Monatlich",
+        "yearly": "Jährlich",
+        "custom": "Eigene Regel"
+      },
+      "interval": "Alle",
+      "units": {
+        "daily_one": "Tag",
+        "daily_other": "Tage",
+        "weekly_one": "Woche",
+        "weekly_other": "Wochen",
+        "monthly_one": "Monat",
+        "monthly_other": "Monate",
+        "yearly_one": "Jahr",
+        "yearly_other": "Jahre"
+      },
+      "weekdays": "An diesen Tagen",
+      "monthly": "Monatlich",
+      "monthlyDay": "am {{day}}.",
+      "monthlyWeekday": "am {{nth}}. {{weekday}}",
+      "monthlyLast": "am letzten {{weekday}}",
+      "end": "Endet",
+      "ends": {
+        "never": "Nie",
+        "until": "Am",
+        "count": "Nach"
+      },
+      "untilDay": "Letzter Tag der Serie",
+      "count": "Anzahl der Termine",
+      "times": "Termine",
+      "custom": "Diese Serie folgt einer eigenen Regel ({{rule}}). Sie bleibt beim Speichern unverändert, solange du hier keine andere Wiederholung wählst.",
+      "customDates": "Diese Serie hat einzeln hinzugefügte Termine. Sie bleiben beim Speichern unverändert, solange du hier keine andere Wiederholung wählst."
+    },
+    "scope": {
+      "titleSave": "Serientermin ändern",
+      "titleDelete": "Termin löschen",
+      "titleDeleteSeries": "Serientermin löschen",
+      "description": "Welche Termine der Serie betrifft es?",
+      "deleteSingle": "„{{title}}“ wird gelöscht.",
+      "legend": "Betroffene Termine",
+      "this": "Nur dieser Termin",
+      "following": "Dieser und alle folgenden",
+      "all": "Alle Termine der Serie",
+      "ruleNotThis": "Eine neue Wiederholung gilt für die Serie, nicht für einen einzelnen Termin.",
+      "checking": "Es wird geprüft, was dabei entfällt …",
+      "dropsNothing": "Dabei entfällt nichts.",
+      "drops_one": "Dabei entfällt {{overrides}} und {{exdates}}.",
+      "drops_other": "Dabei entfallen {{overrides}} und {{exdates}}.",
+      "overrides_one": "{{count}} einzeln geänderter Termin",
+      "overrides_other": "{{count}} einzeln geänderte Termine",
+      "exdates_one": "{{count}} gelöschtes Vorkommen",
+      "exdates_other": "{{count}} gelöschte Vorkommen",
+      "confirmSave": "Speichern",
+      "confirmDelete": "Löschen"
+    },
+    "view": {
+      "edit": "Bearbeiten",
+      "delete": "Löschen",
+      "description": "Beschreibung",
+      "private": "Privat: wer den Kalender sonst liest, sieht nur „Belegt“.",
+      "organiser": "Du organisierst diesen Termin.",
+      "override": "Dieser Termin einer Serie wurde einzeln geändert.",
+      "loadFailed": "Die Einzelheiten des Termins konnten nicht geladen werden."
+    },
+    "attendees": {
+      "title": "Eingeladene",
+      "none": "Niemand eingeladen.",
+      "edit": "Eingeladene bearbeiten",
+      "save": "Eingeladene speichern",
+      "seriesHint": "Die Eingeladenen gelten für alle Termine der Serie.",
+      "search": "Person oder Agent einladen",
+      "email": "E-Mail-Adresse",
+      "name": "Name (optional)",
+      "addEmail": "Adresse hinzufügen",
+      "emailInvalid": "Bitte eine gültige E-Mail-Adresse angeben.",
+      "duplicate": "Steht schon auf der Liste.",
+      "remove": "„{{name}}“ entfernen",
+      "role": "Teilnahme von {{name}}",
+      "roles": {
+        "required": "Erforderlich",
+        "optional": "Optional"
+      },
+      "kinds": {
+        "user": "Person",
+        "agent": "Agent",
+        "email": "Adresse"
+      },
+      "responses": {
+        "needs_action": "noch offen",
+        "accepted": "zugesagt",
+        "tentative": "vielleicht",
+        "declined": "abgesagt"
+      },
+      "notSent": "nicht zugestellt",
+      "notSentHint": "Adressen außerhalb des Systems bekommen von hier keine Einladung; gib ihnen den Termin selbst weiter."
+    },
+    "answer": {
+      "legend": "Deine Antwort",
+      "accepted": "Zusagen",
+      "tentative": "Vielleicht",
+      "declined": "Absagen",
+      "saved": "Deine Antwort ist gespeichert.",
+      "conflict": "Der Termin wurde inzwischen geändert. Die aktuelle Fassung ist geladen; prüfe sie und antworte dann erneut.",
+      "moved": "Der Termin hat sich inzwischen geändert. Prüfe die neue Zeit und antworte dann erneut."
     }
   }
 }

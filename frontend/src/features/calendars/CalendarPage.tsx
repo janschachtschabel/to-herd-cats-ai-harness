@@ -1,13 +1,16 @@
 import { Link } from '@tanstack/react-router'
+import { Plus } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Button } from '@/components/ui/button'
 import { viewerZone } from '@/features/automations/zoned'
 import { ErrorState, LoadingState, PageHeader } from '@/features/shared/states'
 import { useDebouncedValue } from '@/lib/useDebouncedValue'
 import { CalendarList } from './CalendarList'
 import { rangeOf, shiftAnchor, todayIn, windowOf, type CalendarView, type Day } from './dates'
 import { formatDay, formatDays, formatMonth } from './display'
-import { EventPeek } from './EventPeek'
+import { EventDialog } from './event/EventDialog'
+import { EventView } from './event/EventView'
 import { useCalendarSources } from './sources'
 import { useWindow, type Occurrence } from './queries'
 import type { CalendarSearch } from './search'
@@ -41,8 +44,18 @@ export function CalendarPage({
   const [query, setQuery] = useState('')
   const q = useDebouncedValue(query.trim(), 300)
   const [opened, setOpened] = useState<Occurrence | null>(null)
+  const [creating, setCreating] = useState(false)
 
   const listed = sources.calendars.items
+  // Where a new event may go: calendars of spaces where `my_role` gives calendar.write.
+  const writable = useMemo(
+    () =>
+      sources.groups
+        .flatMap((group) => group.calendars)
+        .filter((calendar) => calendar.abilities?.write)
+        .map((calendar) => ({ id: calendar.id, label: calendar.label })),
+    [sources.groups],
+  )
   // Hidden calendars are left out of what loaded: hiding asks nothing again, and the
   // window keeps what one sees in calendars the list does not hold.
   const events = useWindow(
@@ -69,6 +82,14 @@ export function CalendarPage({
           sources.namedSpace
             ? t('calendar.named', { space: sources.namedSpace.name })
             : t('calendar.title')
+        }
+        actions={
+          writable.length > 0 && (
+            <Button type="button" onClick={() => setCreating(true)}>
+              <Plus aria-hidden />
+              {t('calendar.create')}
+            </Button>
+          )
         }
       >
         {search.space && (
@@ -152,11 +173,18 @@ export function CalendarPage({
           )}
         </div>
       </div>
-      <EventPeek
+      <EventView
         occurrence={opened}
         calendar={opened ? sources.infos.get(opened.calendar_id) : undefined}
         zone={zone}
         onClose={() => setOpened(null)}
+      />
+      <EventDialog
+        open={creating}
+        onOpenChange={setCreating}
+        calendars={writable}
+        day={anchor}
+        zone={zone}
       />
     </div>
   )

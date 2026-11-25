@@ -4,6 +4,8 @@ import type { CalendarInfo } from '@/features/calendars/display'
 
 type Calendar = Schemas['CalendarOut']
 type Occurrence = Schemas['OccurrenceOut']
+type Event = Schemas['EventOut']
+type Attendee = Schemas['AttendeeOut']
 
 let counter = 0
 const nextId = () => `00000000-0000-4000-8000-${String(++counter).padStart(12, '0')}`
@@ -47,4 +49,52 @@ export function calendarInfos(): Map<string, CalendarInfo> {
   return new Map([
     ['cal-1', { label: 'Team', color: 'blue', abilities: calendarAbilities('editor') }],
   ])
+}
+
+/** A stored event as `GET /api/events/{id}` shows it in full: a single one, Thursday
+ *  19 November 2026, 10:00–11:00 in Berlin. */
+export function makeEvent(overrides: Partial<Event> = {}): Event {
+  return {
+    id: nextId(),
+    calendar_id: 'cal-1',
+    space_id: 'space-1',
+    series_id: null,
+    recurrence_id: null,
+    uid: 'uid-1',
+    title: 'Teamrunde',
+    description: '',
+    location: '',
+    all_day: false,
+    starts_at: '2026-11-19T09:00:00Z',
+    ends_at: '2026-11-19T10:00:00Z',
+    first_day: null,
+    last_day: null,
+    time_zone: 'Europe/Berlin',
+    rrule: null,
+    rdates: [],
+    exdates: [],
+    recurs_until: null,
+    status: 'confirmed',
+    visibility: 'default',
+    busy: true,
+    organizer: { type: 'user', id: 'user-organiser' },
+    redacted: false,
+    version: 1,
+    ...overrides,
+  }
+}
+
+/** An attendee row: a person of the system who has not answered yet. */
+export function makeAttendee(overrides: Partial<Attendee> = {}): Attendee {
+  return {
+    id: nextId(),
+    type: 'user',
+    principal_id: nextId(),
+    email: null,
+    name: 'Lea Löwe',
+    role: 'required',
+    response: 'needs_action',
+    delivery: 'internal',
+    ...overrides,
+  }
 }

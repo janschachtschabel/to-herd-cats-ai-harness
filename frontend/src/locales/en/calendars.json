@@ -26,7 +26,13 @@
       "not_invited": "You are not invited to this event.",
       "attendee_unknown": "Someone on the list is not someone you can invite.",
       "attendee_duplicate": "Someone is on the list of attendees twice.",
-      "too_many_attendees": "An event has at most 100 attendees."
+      "too_many_attendees": "An event has at most 100 attendees.",
+      "not_found": "This event does not exist (any more).",
+      "invalid_time": "These times do not fit: check the start, the end and the repetition.",
+      "invalid_time_zone": "The calendar does not know this time zone.",
+      "time_out_of_range": "Events lie in the years 1900 to 2399.",
+      "rrule_invalid": "This repetition is not a valid rule.",
+      "rrule_unsupported": "The calendar cannot repeat like this (at most daily, at most 5,000 times)."
     }
   },
   "activity": {
@@ -112,6 +118,157 @@
     },
     "agenda": {
       "more": "Load more events"
+    },
+    "create": "New event",
+    "form": {
+      "titleCreate": "New event",
+      "titleEdit": "Edit event",
+      "descriptionCreate": "Create an event in one of your calendars.",
+      "descriptionEdit": "Change the event; for a series the calendar asks which events it concerns when you save.",
+      "calendar": "Calendar",
+      "title": "Title",
+      "allDay": "All day",
+      "startDate": "Starts on",
+      "startTime": "Starts at",
+      "endDate": "Ends on",
+      "endTime": "Ends at",
+      "zone": "Time zone",
+      "location": "Location",
+      "description": "Description",
+      "descriptionHint": "Plain text; it is never shown as formatting.",
+      "status": "Status",
+      "statuses": {
+        "confirmed": "Confirmed",
+        "tentative": "Tentative",
+        "cancelled": "Cancelled"
+      },
+      "busy": "Show as busy",
+      "busyHint": "Busy times count in availability.",
+      "private": "Private",
+      "privateHint": "Anyone else reading the calendar sees only “Busy”.",
+      "privateOrganiserOnly": "Only the person organising the event changes its visibility.",
+      "submitCreate": "Create event",
+      "submitEdit": "Save",
+      "reloaded": "The event was changed meanwhile. The current version is loaded; check it and then change it again.",
+      "problems": {
+        "startMissing": "Please give the start's date and time.",
+        "endMissing": "Please give the end's date and time.",
+        "endBeforeStart": "The end must come after the start.",
+        "weekdaysMissing": "Please choose at least one weekday.",
+        "intervalRange": "The interval lies between 1 and 1,000.",
+        "countRange": "A series has 1 to 5,000 events.",
+        "untilBeforeStart": "The series ends before it begins."
+      }
+    },
+    "recurrence": {
+      "label": "Repeat",
+      "kinds": {
+        "none": "Never",
+        "daily": "Daily",
+        "weekly": "Weekly",
+        "monthly": "Monthly",
+        "yearly": "Yearly",
+        "custom": "Custom rule"
+      },
+      "interval": "Every",
+      "units": {
+        "daily_one": "day",
+        "daily_other": "days",
+        "weekly_one": "week",
+        "weekly_other": "weeks",
+        "monthly_one": "month",
+        "monthly_other": "months",
+        "yearly_one": "year",
+        "yearly_other": "years"
+      },
+      "weekdays": "On these days",
+      "monthly": "Monthly",
+      "monthlyDay": "on day {{day}}",
+      "monthlyWeekday": "on the {{nth}}. {{weekday}}",
+      "monthlyLast": "on the last {{weekday}}",
+      "end": "Ends",
+      "ends": {
+        "never": "Never",
+        "until": "On",
+        "count": "After"
+      },
+      "untilDay": "Last day of the series",
+      "count": "Number of events",
+      "times": "events",
+      "custom": "This series follows a custom rule ({{rule}}). Saving keeps it unchanged as long as you choose no other repetition here.",
+      "customDates": "This series has events added one by one. Saving keeps them unchanged as long as you choose no other repetition here."
+    },
+    "scope": {
+      "titleSave": "Change a recurring event",
+      "titleDelete": "Delete event",
+      "titleDeleteSeries": "Delete a recurring event",
+      "description": "Which events of the series does it concern?",
+      "deleteSingle": "“{{title}}” will be deleted.",
+      "legend": "Events concerned",
+      "this": "This event only",
+      "following": "This and all following",
+      "all": "All events of the series",
+      "ruleNotThis": "A new repetition applies to the series, not to a single event.",
+      "checking": "Checking what this drops …",
+      "dropsNothing": "Nothing is dropped.",
+      "drops_one": "This drops {{overrides}} and {{exdates}}.",
+      "drops_other": "This drops {{overrides}} and {{exdates}}.",
+      "overrides_one": "{{count}} event changed on its own",
+      "overrides_other": "{{count}} events changed on their own",
+      "exdates_one": "{{count}} deleted occurrence",
+      "exdates_other": "{{count}} deleted occurrences",
+      "confirmSave": "Save",
+      "confirmDelete": "Delete"
+    },
+    "view": {
+      "edit": "Edit",
+      "delete": "Delete",
+      "description": "Description",
+      "private": "Private: anyone else reading the calendar sees only “Busy”.",
+      "organiser": "You organise this event.",
+      "override": "This event of a series was changed on its own.",
+      "loadFailed": "The event's details could not be loaded."
+    },
+    "attendees": {
+      "title": "Attendees",
+      "none": "Nobody invited.",
+      "edit": "Edit attendees",
+      "save": "Save attendees",
+      "seriesHint": "The attendees apply to every event of the series.",
+      "search": "Invite a person or agent",
+      "email": "Email address",
+      "name": "Name (optional)",
+      "addEmail": "Add address",
+      "emailInvalid": "Please give a valid email address.",
+      "duplicate": "Already on the list.",
+      "remove": "Remove “{{name}}”",
+      "role": "Attendance of {{name}}",
+      "roles": {
+        "required": "Required",
+        "optional": "Optional"
+      },
+      "kinds": {
+        "user": "Person",
+        "agent": "Agent",
+        "email": "Address"
+      },
+      "responses": {
+        "needs_action": "no answer yet",
+        "accepted": "accepted",
+        "tentative": "maybe",
+        "declined": "declined"
+      },
+      "notSent": "not delivered",
+      "notSentHint": "Addresses outside the system get no invitation from here; pass the event on to them yourself."
+    },
+    "answer": {
+      "legend": "Your answer",
+      "accepted": "Accept",
+      "tentative": "Maybe",
+      "declined": "Decline",
+      "saved": "Your answer is saved.",
+      "conflict": "The event was changed meanwhile. The current version is loaded; check it and then answer again.",
+      "moved": "The event has changed meanwhile. Check the new time and then answer again."
     }
   }
 }
