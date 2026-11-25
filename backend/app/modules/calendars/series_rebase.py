@@ -5,9 +5,12 @@ part of a change that `series.change_all` and `series_split.split` share.
 and a change: when the start moves on the wall clock (09:00 → 10:00, another day; the
 same wall time in another zone is no move), its EXDATEs, its RDATEs and the recurrence
 id of each override move by the same wall-time difference, so deleted occurrences
-stay deleted and overrides stay; a rule the change does not name moves with the start
-(`rule_move`: its `UNTIL`, its weekdays and days, so a counted part keeps its count;
-review M10 task 11, R11-6). An RDATE or EXDATE list the change names itself is
+stay deleted and overrides stay; a rule the change does not name moves with the start,
+also from timed to all-day and back (`rule_move`: its `UNTIL`, its weekdays and days,
+so a counted part keeps its count; review M10 task 11, R11-6, RC11-2). Daily and
+weekly rules so move every occurrence by the same difference; monthly and yearly forms
+are read again from the new start, a new pattern that an `UNTIL`-bounded series may
+gain or lose occurrences by (RC11-5). An RDATE or EXDATE list the change names itself is
 taken as named. Then whatever no longer names an occurrence of the new series is
 dropped: overrides become tombstones (also one whose occurrence an EXDATE deletes:
 review M10 task 3b, R3b-8), EXDATEs go (`Rebased.counts`).

@@ -1,22 +1,31 @@
-"""Moving a series' rule along with its start (review M10 task 11, R11-6): pure, no
-database.
+"""Moving a series' rule along with its start (review M10 task 11, R11-6, and its
+re-check RC11-1 to RC11-5): pure, no database.
 
 A change that moves a series' start on the wall clock and names no rule of its own
-(`scope=all`, and the part `scope=following` splits off) moves the rule with it, so
-every occurrence moves by the same wall-time difference and a counted rule keeps its
-count (plan M10 I5: the total stays):
+(`scope=all`, and the part `scope=following` splits off) moves the rule with it, also
+across a change between timed and all-day. A counted rule always keeps its count
+(plan M10 I5: the total stays).
 
+- Daily and weekly rules move every occurrence by the same wall-time difference: plain
+  weekdays move by the days moved (`WKST` too where a weekly rule with an `INTERVAL`
+  above one would otherwise change weeks; the start counts among its days).
+- Monthly and yearly forms are a new pattern, not a shift: the day of the month, the
+  month and the n-th weekday the old start stood on are read again from the new start.
+  A form read from the month's end (`-1FR`, a negative day) stays so while the new
+  start lies in its month's last seven days, counted from it; otherwise the positive
+  form is written, and a fifth weekday is written `-1XX` (never a fifth). Any other
+  day of the month moves by the days. A series bounded by `UNTIL` may so gain or lose
+  occurrences; overrides and EXDATEs that name none of the new pattern are dropped
+  (`series_rebase`).
 - `UNTIL` moves by the difference, read on the series' old wall clock and written in
-  its new zone (a date: by the days moved);
-- plain weekdays move by the days moved (`WKST` too where a weekly rule with an
-  `INTERVAL` above one and several weekdays would otherwise change weeks);
-- the day of the month, the month and the n-th (or n-th last) weekday the old start
-  stood on are read again from the new start; any other day of the month moves by the
-  days.
+  its new zone (a date: by the days moved; a moved time in a clock gap before the new
+  start's time of day ends before the gap). Across a change of kind it is written in
+  the new kind: an instant becomes the last day an occurrence starts on, a date the
+  end of that day in the new zone.
 
-A rule whose days cannot move that way (`BYSETPOS`, a day past a month's bounds, a
-numbered weekday the start did not stand on, months named across a change of month)
-keeps its days; only its `UNTIL` moves.
+A rule whose days cannot move that way (`BYSETPOS`, several days of the month past a
+month's bounds, a numbered weekday the start did not stand on, months named across a
+change of month) keeps its days; only its `UNTIL` moves.
 """
 
 import calendar

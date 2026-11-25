@@ -104,12 +104,29 @@ Termin-Dialog mit Serien-Editor und Einladungen (Task 11).
     Uhr der Zone (09:00 → 10:00, ein anderer Tag; dieselbe Uhrzeit in einer anderen
     Zone rückt nicht), rücken gelöschte Vorkommen, Zusatztermine und die Vorkommen der
     Ausnahmen mit: Gelöschtes bleibt gelöscht, Ausnahmen bleiben (zu ihrer eigenen
-    Zeit). Nennt die Änderung keine eigene Regel, rückt die Regel mit: `UNTIL` um
-    dieselbe Verschiebung auf der Uhr, Wochentage um die Tage, um die der Anfang
-    rückt, Monatstag, Monat und n-ter (oder letzter) Wochentag des alten Anfangs werden
-    vom neuen gelesen, andere Monatstage rücken um die Tage; eine Regel, deren Tage so
-    nicht rücken können (`BYSETPOS`, ein Tag über das Monatsende), behält ihre Tage,
-    nur `UNTIL` rückt. Was danach kein Vorkommen der neuen Serie mehr trifft (etwa nach einer neuen
+    Zeit). Nennt die Änderung keine eigene Regel, rückt die Regel mit, auch beim
+    Wechsel zwischen ganztägig und mit Uhrzeit:
+    - Tägliche und wöchentliche Regeln verschieben jedes Vorkommen um denselben
+      Abstand: Wochentage rücken um die Tage, um die der Anfang rückt (`WKST` mit,
+      wo eine Regel mit `INTERVAL` sonst die Wochen wechselte).
+    - Monatstag, Monat und n-ter Wochentag des alten Anfangs werden vom neuen Anfang
+      neu gelesen (ein neues Muster, keine Verschiebung): Liegt der neue Anfang in
+      den letzten sieben Tagen seines Monats, bleibt eine vom Monatsende gezählte
+      Form (`-1FR`, `BYMONTHDAY=-3`) so, vom neuen Anfang aus gezählt; sonst gilt die
+      positive Form (der wievielte Wochentag, der Monatstag). Ein fünfter Wochentag
+      wird als letzter geschrieben (`-1TU`), damit die Regel jeden Monat trifft; ein
+      Monatstag über dem 28. lässt Monate aus. Andere Monatstage rücken um die Tage.
+      Eine Serie mit `UNTIL` kann so ein Vorkommen gewinnen oder verlieren; eine
+      gezählte behält ihre Summe (`COUNT` bleibt immer).
+    - `UNTIL` rückt um dieselbe Verschiebung auf der Uhr (fällt es in die Lücke der
+      Zeitumstellung und liegt der neue Anfang des Tages danach, endet es vor der
+      Lücke); beim Wechsel der Art wird es umgeschrieben: zu ganztägig der letzte
+      Tag, an dem ein Vorkommen beginnt, als Datum, zu mit Uhrzeit das Ende dieses
+      Tages in der Zone.
+    - Eine Regel, deren Tage so nicht rücken können (`BYSETPOS`, mehrere Monatstage
+      über das Monatsende), behält ihre Tage, nur `UNTIL` rückt.
+
+    Was danach kein Vorkommen der neuen Serie mehr trifft (etwa nach einer neuen
     Regel), entfällt; die Antwort nennt es (`dropped_overrides`, `dropped_exdates`), und
     `dry_run=true` rechnet nur, ohne zu schreiben. Selbst gesendete Listen
     `rdates`/`exdates` gelten, wie sie sind; ein gesendetes `exdates`-Datum eines
@@ -474,7 +491,9 @@ Verfügbarkeit. Die Kalenderseite zeigt Zeiten weiter in der Zone des Browsers.
   ganze Serie um so viel, wie der geöffnete Termin verschoben wurde. Wandert der
   Beginn dabei (oder bei „Dieser und alle folgenden“) auf einen anderen Tag, wandert
   die Regel mit (das macht der Server, siehe oben; eine Serie mit fester Anzahl
-  behält auch ab hier ihre Summe). Hat man die Wiederholung selbst geändert, schickt
+  behält auch ab hier ihre Summe). Wechselt eine Serie zwischen ganztägig und mit
+  Uhrzeit, schickt der Dialog ihre Regel mit dem Ende in der neuen Art (ein Datum
+  oder das Ende dieses Tages in der Zone). Hat man die Wiederholung selbst geändert, schickt
   der Dialog sie: Wochentage und letzter Tag rücken um ebenso viele Tage (es sei
   denn, man hat sie selbst gewählt), der Monatstag oder Wochentag im Monat kommt vom
   neuen Beginn, bleibt der Beginn an seinem Tag, bleibt er, wie er war; eine solche
@@ -485,8 +504,9 @@ Verfügbarkeit. Die Kalenderseite zeigt Zeiten weiter in der Zone des Browsers.
   dabei entfallen, und nennt die Zahl vor dem Speichern. Die Sichtbarkeit („Privat“) ändert
   nur, wer den Termin organisiert, oder wer `calendar.manage` hat.
 - **Serien-Editor:** täglich, wöchentlich an gewählten Tagen, monatlich am Tag des
-  Beginns, an seinem n-ten oder (in der letzten Woche des Monats) letzten Wochentag,
-  jährlich; jeweils „Alle N …“ und Ende nie, an einem Tag oder nach einer Zahl von
+  Beginns, an seinem n-ten oder (in der letzten Woche des Monats) letzten Wochentag
+  (ein fünfter Wochentag ist immer „der letzte“; eine Regel nur auf dem fünften heißt
+  „Eigene Regel“), jährlich; jeweils „Alle N …“ und Ende nie, an einem Tag oder nach einer Zahl von
   Terminen. Einzelne Zusatztermine (`RDATE`) gibt es im Editor nicht: Eine Serie mit
   ihnen oder mit einer Regel, die der Editor nicht darstellen kann (etwa aus einem
   Import), heißt „Eigene Regel“ und bleibt beim Speichern unverändert, solange man
