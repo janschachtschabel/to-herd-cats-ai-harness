@@ -54,9 +54,7 @@ def upgrade() -> None:
         sa.CheckConstraint(
             "minutes BETWEEN 0 AND 40320", name=op.f("ck_calendar_event_reminder_minutes")
         ),
-        sa.CheckConstraint(
-            "fire_errors >= 0", name=op.f("ck_calendar_event_reminder_fire_errors")
-        ),
+        sa.CheckConstraint("fire_errors >= 0", name=op.f("ck_calendar_event_reminder_fire_errors")),
         sa.ForeignKeyConstraint(
             ["event_id"],
             ["calendar_event.id"],
