@@ -115,6 +115,25 @@ def test_until_moves_on_the_wall_clock_across_a_clock_change() -> None:
     ) == ("FREQ=DAILY;UNTIL=20261202")
 
 
+def test_an_until_moved_into_a_gap_ends_before_the_gap() -> None:
+    # New York, 14 March 2027: 02:00 to 03:00 is no time. 09:15 EDT moved by -6:45
+    # is 02:30; the series moves to 03:15, so the last instant before the gap
+    # (01:59:59 EST) keeps 14 March out, as before (RC11-3).
+    rule = "FREQ=DAILY;UNTIL=20270314T131500Z"
+    old, new = datetime(2027, 3, 10, 10), datetime(2027, 3, 10, 3, 15)
+    york = "America/New_York"
+    assert (
+        moved_rule(rule, old, new, old_zone=york, new_zone=york)
+        == "FREQ=DAILY;UNTIL=20270314T065959Z"
+    )
+    # a start before the gap's wall time keeps the instant the gap moves it to
+    earlier = datetime(2027, 3, 10, 1, 15)
+    moved = moved_rule(
+        "FREQ=DAILY;UNTIL=20270314T151500Z", old, earlier, old_zone=york, new_zone=york
+    )
+    assert moved == "FREQ=DAILY;UNTIL=20270314T073000Z"
+
+
 def test_a_rule_without_a_move_stays() -> None:
     rule = "FREQ=WEEKLY;COUNT=3;BYDAY=MO"
     assert moved_rule(rule, MONDAY, MONDAY, old_zone=BERLIN, new_zone=BERLIN) == rule

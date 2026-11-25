@@ -42,7 +42,7 @@ def moved_rule(
     rule = parse_rule(text)
     days = (new.date() - old.date()).days
     moved = _days_moved(rule, old, new, days) if days else rule
-    until = _until(rule.until, new - old, days, old_zone, new_zone)
+    until = _until(rule.until, new - old, days, old_zone, new_zone, new)
     return dataclasses.replace(moved, until=until).text
 
 
@@ -52,15 +52,38 @@ def _until(
     days: int,
     old_zone: str | None,
     new_zone: str | None,
+    new: datetime,
 ) -> date | datetime | None:
     if until is None:
         return None
     if not isinstance(until, datetime):
         return until + timedelta(days=days)
     wall = until.replace(tzinfo=None) if old_zone is None else zones.wall(until, old_zone)
+    moved = wall + delta
     if new_zone is None:
-        return (wall + delta).replace(tzinfo=UTC)
-    return zones.localise(wall + delta, new_zone).astimezone(UTC)
+        return moved.replace(tzinfo=UTC)
+    instant = zones.localise(moved, new_zone)
+    if zones.wall(instant, new_zone) != moved and new.time() > moved.time():
+        # A gap time, moved on by the gap, would reach the start of that day: the
+        # last instant before the gap keeps it out (RC11-3).
+        return _before_gap(moved, new_zone)
+    return instant.astimezone(UTC)
+
+
+def _before_gap(wall: datetime, zone: str) -> datetime:
+    """The last whole second before the clock gap the wall time `wall` falls in."""
+    tz = zones.zone(zone)
+    lo = wall.replace(tzinfo=tz, fold=1).astimezone(UTC)  # read with the later offset
+    hi = wall.replace(tzinfo=tz, fold=0).astimezone(UTC)  # read with the earlier one
+    offset = lo.astimezone(tz).utcoffset()
+    while hi - lo > timedelta(seconds=1):
+        mid = lo + (hi - lo) // 2
+        mid -= timedelta(microseconds=mid.microsecond)
+        if mid.astimezone(tz).utcoffset() == offset:
+            lo = mid
+        else:
+            hi = mid
+    return lo
 
 
 def _days_moved(rule: ParsedRule, old: datetime, new: datetime, days: int) -> ParsedRule:
@@ -76,7 +99,7 @@ def _days_moved(rule: ParsedRule, old: datetime, new: datetime, days: int) -> Pa
         byday=byday,
         bymonthday=bymonthday,
         bymonth=bymonth,
-        wkst=_week_start(rule, days),
+        wkst=_week_start(rule, old, days),
     )
     try:
         return parse_rule(moved.text)  # canonical, and a rule that can be
@@ -88,11 +111,25 @@ def _length(day: datetime) -> int:
     return calendar.monthrange(day.year, day.month)[1]
 
 
+def _in_last_week(day: datetime) -> bool:
+    return _length(day) - day.day < 7
+
+
 def _nth(day: datetime, *, last: bool) -> tuple[int, int]:
     """The weekday of `day` with its place in the month (counted from the end)."""
     if last:
         return day.weekday(), -((_length(day) - day.day) // 7 + 1)
     return day.weekday(), (day.day - 1) // 7 + 1
+
+
+def _nth_written(day: datetime, *, last: bool) -> tuple[int, int]:
+    """The weekday a moved rule names for the start `day` (RC11-1): read from the end
+    (`-1`) where the old rule was and `day` lies in its month's last week, else the
+    n-th; a fifth weekday is the last one, so the rule keeps every month."""
+    weekday, nth = _nth(day, last=False)
+    if (last and _in_last_week(day)) or nth == 5:
+        return weekday, -1
+    return weekday, nth
 
 
 def _weekdays(
@@ -106,15 +143,19 @@ def _weekdays(
     (only,) = rule.byday
     for last in (False, True):
         if only == _nth(old, last=last):
-            return (_nth(new, last=last),)
+            return (_nth_written(new, last=last),)
     return None
 
 
-def _week_start(rule: ParsedRule, days: int) -> int:
-    """`WKST`, moved where a weekly rule's weeks would otherwise hold other days."""
-    if rule.freq is not Freq.WEEKLY or rule.interval == 1 or len(rule.byday) < 2:
+def _week_start(rule: ParsedRule, old: datetime, days: int) -> int:
+    """`WKST`, moved where a weekly rule's weeks would otherwise hold other days; the
+    start counts among the rule's days even where it is none of them (RC11-4)."""
+    if rule.freq is not Freq.WEEKLY or rule.interval == 1 or not rule.byday:
         return rule.wkst
-    places = [(day - rule.wkst) % 7 + days for day, _ in rule.byday]
+    weekdays = {day for day, _ in rule.byday} | {old.weekday()}
+    if len(weekdays) < 2:
+        return rule.wkst
+    places = [(day - rule.wkst) % 7 + days for day in weekdays]
     if 0 <= min(places) and max(places) <= 6:
         return rule.wkst
     return (rule.wkst + days) % 7
@@ -126,10 +167,13 @@ def _month_days(
     if not values:
         return ()
     if len(values) == 1:
-        if values[0] == old.day:
+        # re-read from the new start: from the end only while it stays in its
+        # month's last week, else the day itself (RC11-1)
+        from_end = values[0] == old.day - _length(old) - 1
+        if values[0] == old.day or from_end:
+            if from_end and _in_last_week(new):
+                return (new.day - _length(new) - 1,)
             return (new.day,)
-        if values[0] == old.day - _length(old) - 1:
-            return (new.day - _length(new) - 1,)
     moved = tuple(d + days for d in values)
     if all(
         (1 <= m <= 31) if d > 0 else (-31 <= m <= -1) for d, m in zip(values, moved, strict=True)
