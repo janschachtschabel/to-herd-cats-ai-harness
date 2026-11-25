@@ -58,3 +58,25 @@ async def test_an_old_part_moved_earlier_does_not_take_back_the_split_day(
     moved = _ok(await patch(client, old, **earlier))["event"]
     assert moved["rrule"] == "FREQ=WEEKLY;UNTIL=20261214T055959Z"
     assert _starts(await window(client, *SPAN)) == [(0, 6)] * 3 + [(0, 8)] * 3
+
+
+async def test_an_all_day_series_with_an_end_day_can_take_a_time(
+    make_client: Any, make_user: MakeUser, make_space: MakeSpace
+) -> None:
+    client, calendar_id = await _calendar(make_client, make_user, make_space)
+    r = await client.post(
+        f"/api/calendars/{calendar_id}/events",
+        json={
+            "title": "Termin",
+            "all_day": True,
+            "first_day": "2026-11-23",
+            "last_day": "2026-11-23",
+            "rrule": "FREQ=WEEKLY;UNTIL=20261214;BYDAY=MO",
+        },
+    )
+    assert r.status_code == 201, r.text
+    timed = {**TUESDAY, "all_day": False, "time_zone": "Europe/Berlin"}
+    moved = _ok(await patch(client, r.json(), **timed))["event"]
+    # the end day moves with the start and ends at its midnight in Berlin (RC11-2)
+    assert moved["rrule"] == "FREQ=WEEKLY;UNTIL=20261215T225959Z;BYDAY=TU"
+    assert _starts(await window(client, *SPAN)) == [(1, 8)] * 4

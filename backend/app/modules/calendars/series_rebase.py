@@ -116,12 +116,15 @@ def _shift(walls: Sequence[datetime], delta: timedelta) -> tuple[datetime, ...]:
 def _moved_rule(
     rule: str | None, old: datetime, new: datetime, base: Times, times: Times, zone: str
 ) -> str | None:
-    """The rule moved with the start (`rule_move`), each zone as `check` reads it."""
-    if rule is None or (old == new and base.tzid == times.tzid):
+    """The rule moved with the start (`rule_move`), each zone as `check` reads it,
+    across a change between timed and all-day too (RC11-2)."""
+    same_kind = base.all_day == times.all_day
+    if rule is None or (old == new and base.tzid == times.tzid and same_kind):
         return rule
     old_zone = None if base.all_day else base.tzid or zone
     new_zone = None if times.all_day else times.tzid or zone
-    return moved_rule(rule, old, new, old_zone=old_zone, new_zone=new_zone)
+    all_day = None if same_kind else times.all_day
+    return moved_rule(rule, old, new, old_zone=old_zone, new_zone=new_zone, all_day=all_day)
 
 
 def rebase(
@@ -138,7 +141,7 @@ def rebase(
     new_wall = wall_start(times, zone)
     delta = new_wall - old_wall
     move_exdates = "exdates" not in values
-    if "rrule" not in values and times.all_day == base.all_day:
+    if "rrule" not in values:
         rule = safely(_moved_rule, times.rrule, old_wall, new_wall, base, times, zone)
         times = replace(times, rrule=rule)
     if delta:

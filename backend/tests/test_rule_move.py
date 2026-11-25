@@ -134,6 +134,67 @@ def test_an_until_moved_into_a_gap_ends_before_the_gap() -> None:
     assert moved == "FREQ=DAILY;UNTIL=20270314T073000Z"
 
 
+@pytest.mark.parametrize(
+    ("rule", "old", "new", "zones", "all_day", "expected"),
+    [
+        # timed to all-day: the UNTIL instant's day in the old zone
+        (
+            "FREQ=WEEKLY;UNTIL=20261214T225959Z;BYDAY=MO",
+            MONDAY,
+            datetime(2026, 11, 23),
+            (BERLIN, None),
+            True,
+            "FREQ=WEEKLY;UNTIL=20261214;BYDAY=MO",
+        ),
+        # … the day before where it ends before the start's time (a part split off)
+        (
+            "FREQ=WEEKLY;UNTIL=20261214T075959Z;BYDAY=MO",
+            MONDAY,
+            datetime(2026, 11, 23),
+            (BERLIN, None),
+            True,
+            "FREQ=WEEKLY;UNTIL=20261213;BYDAY=MO",
+        ),
+        # … and moved by the days as well
+        (
+            "FREQ=WEEKLY;UNTIL=20261214T225959Z;BYDAY=MO",
+            MONDAY,
+            datetime(2026, 11, 24),
+            (BERLIN, None),
+            True,
+            "FREQ=WEEKLY;UNTIL=20261215;BYDAY=TU",
+        ),
+        # all-day to timed: the end of the UNTIL day in the new zone
+        (
+            "FREQ=WEEKLY;UNTIL=20261214;BYDAY=MO",
+            datetime(2026, 11, 23),
+            MONDAY,
+            (None, BERLIN),
+            False,
+            "FREQ=WEEKLY;UNTIL=20261214T225959Z;BYDAY=MO",
+        ),
+        (
+            "FREQ=DAILY;UNTIL=20261214",
+            datetime(2026, 11, 23),
+            datetime(2026, 11, 22, 18),
+            (None, "America/New_York"),
+            False,
+            "FREQ=DAILY;UNTIL=20261214T045959Z",
+        ),
+    ],
+)
+def test_until_changes_its_kind_with_the_series(
+    rule: str,
+    old: datetime,
+    new: datetime,
+    zones: tuple[str | None, str | None],
+    all_day: bool,
+    expected: str,
+) -> None:
+    moved = moved_rule(rule, old, new, old_zone=zones[0], new_zone=zones[1], all_day=all_day)
+    assert moved == expected
+
+
 def test_a_rule_without_a_move_stays() -> None:
     rule = "FREQ=WEEKLY;COUNT=3;BYDAY=MO"
     assert moved_rule(rule, MONDAY, MONDAY, old_zone=BERLIN, new_zone=BERLIN) == rule

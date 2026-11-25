@@ -21,7 +21,7 @@ keeps its days; only its `UNTIL` moves.
 
 import calendar
 import dataclasses
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 
 from app.modules.calendars import zones
 from app.modules.calendars.recurrence_rule import Freq, ParsedRule, RuleInvalid, parse_rule
@@ -34,16 +34,43 @@ def moved_rule(
     *,
     old_zone: str | None,
     new_zone: str | None,
+    all_day: bool | None = None,
 ) -> str | None:
     """The rule `text` of a series whose start moves from the wall time `old` (in
-    `old_zone`; None: UTC or all-day) to `new` (in `new_zone`)."""
+    `old_zone`; None: UTC or all-day) to `new` (in `new_zone`); `all_day`: whether the
+    moved series is all-day, where it changes its kind (RC11-2)."""
     if text is None:
         return None
     rule = parse_rule(text)
     days = (new.date() - old.date()).days
     moved = _days_moved(rule, old, new, days) if days else rule
-    until = _until(rule.until, new - old, days, old_zone, new_zone, new)
+    if all_day is not None and all_day != (type(rule.until) is date):
+        until = _until_of_kind(rule.until, old, days, old_zone, new_zone)
+    else:
+        until = _until(rule.until, new - old, days, old_zone, new_zone, new)
     return dataclasses.replace(moved, until=until).text
+
+
+def _until_of_kind(
+    until: date | datetime | None,
+    old: datetime,
+    days: int,
+    old_zone: str | None,
+    new_zone: str | None,
+) -> date | datetime | None:
+    """`UNTIL` written in the other kind: an instant becomes the last day an occurrence
+    starts on (its wall day in the old zone; the day before where it ends before the
+    start's time of day), a date the end of that day in the new zone; both moved by
+    the days."""
+    if until is None:
+        return None
+    if isinstance(until, datetime):
+        wall = until.replace(tzinfo=None) if old_zone is None else zones.wall(until, old_zone)
+        last = wall.date() - timedelta(days=1 if wall.time() < old.time() else 0)
+        return last + timedelta(days=days)
+    after = datetime.combine(until + timedelta(days=days + 1), time())
+    start = after.replace(tzinfo=UTC) if new_zone is None else zones.localise(after, new_zone)
+    return (start - timedelta(seconds=1)).astimezone(UTC)
 
 
 def _until(
