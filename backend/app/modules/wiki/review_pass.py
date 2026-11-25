@@ -15,7 +15,8 @@ A space with many due pages takes several steps, each its own short transaction;
 until the last one it stays unchecked, and the next step (here or in another worker)
 claims it again. A step that fails leaves nothing behind: its pages stay unreminded
 and the space unchecked; the due loop passes that space over for the rest of its
-round (`skip`), so one space that cannot be reviewed holds no other.
+round (`skip`), so one space that cannot be reviewed holds no other. The due loop
+takes at most `due.REVIEW_STEPS` steps per round (`DueLoop.review_once`).
 
 Why a date on the space and no job table or automation row: automations belong to
 people (decision 2), and a single job row would make one worker do every

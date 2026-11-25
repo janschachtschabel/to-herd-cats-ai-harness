@@ -1,46 +1,20 @@
-"""The worker's due loop (plan M7 decision 1): automations whose term has come fire
-here, exactly once across any number of workers, without DBOS.
+"""The worker's due loop (plan M7 decision 1): what has come due happens here, exactly
+once across any number of workers, without DBOS. Every POLL_SECONDS (and at once after
+a round that found work) a round runs each of its parts, whatever the others did; the
+first error goes on to `serve`, which logs it and waits before the next round. Each
+part describes itself in its module:
 
-Every POLL_SECONDS (and at once after a pass that found work) it fires due
-automations one per transaction (`automations.firing.fire_next`: the row locked
-`FOR UPDATE SKIP LOCKED`, the run or the skip, the log row and the next term
-committed together), at most BATCH per pass, so a stop request is seen between
-batches. A transaction that fails (a lost connection, a crash before the commit)
-leaves the term due as it was: the next pass, here or in another worker, fires it.
-A term that fails once it is claimed is set aside for a backoff (`firing.set_aside`,
-a transaction of its own; logged with ids and the error's class only, counted in
-`herd_automation_terms_set_aside_total`), and the pass goes on with the next term.
-Runs it starts are queued; the run loop takes them up like any other.
+- due automations: `automations/firing.py` (at most BATCH per round);
+- the daily page review: `wiki/review_pass.py` (at most REVIEW_STEPS per round);
+- at most every CLEANUP_EVERY_SECONDS the cleanup, in batches of CLEANUP_BATCH: the
+  automations' log (`automations/upkeep_repository.py`), `/mcp`'s call rows
+  (`mcp_tools/repository.py`), buried files (`core/storage_tombstones.py`) and expired
+  rows (`upkeep.py`), with the periods of `core/retention.py`.
 
-Each round also takes steps of the daily page review (`wiki/review_pass.py`), one
-transaction each, at most REVIEW_STEPS per round: spaces whose pages it has not been
-through today (UTC) are claimed `SKIP LOCKED`, their due pages reminded in batches.
-A space whose step fails is passed over for the rest of the round. The firing, the
-review and the cleanup each run in every round, whatever the others did; the first
-error goes on to `serve`, which logs it and waits before the next round.
-
-At most every CLEANUP_EVERY_SECONDS a round also removes, in batches of CLEANUP_BATCH
-(one transaction each), what the automations' log no longer needs (`cleanup`): the
-events a term took, EVENT_RETENTION after that term, and terms older than
-FIRING_RETENTION with their events; never a term whose run is still open, never an
-event still waiting for an active rule's quiet time to end. Events waiting with a
-deleted rule go, and those a paused rule took in more than EVENT_RETENTION ago. The
-same cleanup removes `/mcp`'s call rows (`mcp_call`) older than MCP_CALL_RETENTION,
-the files of storage tombstones older than their grace that nothing uses again
-(`core/storage_tombstones.py`, plan M9 decision 4), and the rows whose time has run
-out (`upkeep.py`: sessions, flows, grants, rate limits; and backups whose process
-died). The periods are the
-retention catalogue's (`core/retention.py`).
-
-In maintenance (plan M9 decision 9: the process's cache, `paused`) a round does
-nothing: no term fires, no review step, no cleanup.
-
-The time comes from a `Clock` (`app.core.clock`); tests set theirs. Only the expiry
-upkeep judges at the wall time, as the modules that write those rows do. A task of its own
-reads the gauges from the database every METRICS_SECONDS (`automations/metrics.py`:
-due automations, the lag of the oldest due term, paused ones by reason, spaces the
-review has still to go through today). Up to two database connections at a time.
-Outside the worker's readiness, like the run loop.
+In maintenance (`paused`, plan M9 decision 9) a round does nothing. The time comes from
+a `Clock` (`app.core.clock`). The gauges are read every METRICS_SECONDS
+(`automations/metrics.py`). Up to two database connections at a time; outside the
+worker's readiness, like the run loop.
 """
 
 import asyncio
