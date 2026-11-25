@@ -15,6 +15,8 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.core.models_base import Base, OrgScoped, UuidPk
 from app.core.principal import SystemRole
 
+TIME_ZONE_MAX = 64
+
 
 class User(UuidPk, OrgScoped, Base):
     """A person. `app_user`, because `user` is a reserved word in PostgreSQL."""
@@ -43,6 +45,9 @@ class User(UuidPk, OrgScoped, Base):
     )
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     locale: Mapped[str] = mapped_column(String(8), default="de", nullable=False)
+    # The person's own IANA zone, or none (plan M10 decision 9): the free-slot search's
+    # working hours and the days of her all-day busy times (`calendars/freebusy.py`).
+    time_zone: Mapped[str | None] = mapped_column(String(TIME_ZONE_MAX))
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # Self-registered through OIDC and not yet approved or rejected by an admin (Jan's
     # answer J2: nobody gets in without approval); always with `is_active` false.
