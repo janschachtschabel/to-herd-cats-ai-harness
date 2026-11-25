@@ -6,7 +6,7 @@ import uuid
 from collections.abc import Collection, Iterable, Sequence
 from datetime import datetime
 
-from sqlalchemy import Select, and_, delete, select
+from sqlalchemy import Select, delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.principal import PrincipalType
@@ -179,7 +179,7 @@ class ReminderRepository:
             return {}
         stmt = (
             select(CalendarEvent, Calendar.time_zone)
-            .join(Calendar, and_(Calendar.id == CalendarEvent.calendar_id))
+            .join(Calendar, Calendar.id == CalendarEvent.calendar_id)
             .where(CalendarEvent.org_id == self.org_id, CalendarEvent.id.in_(list(event_ids)))
         )
         return {row[0].id: (row[0], row[1]) for row in (await self.session.execute(stmt)).all()}

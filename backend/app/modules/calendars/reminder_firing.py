@@ -71,7 +71,7 @@ async def fire_next(
         added = await notes.add_reminder(reminder.user_id, reminder.event_id, starts)
         if added is not None:
             person = EventActor(reminder.org_id, Principal.user(reminder.user_id))
-            await announce_as(session, person, None, added)
+            await announce_as(session, person, row.event.space_id, added)
     reminder.reminded_for = starts
     advance(reminder, row, now)
     await session.flush()
