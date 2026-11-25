@@ -1,8 +1,10 @@
 """What writes of events and answers do to reminders (plan M10 decision 8).
 
-- Every write of an event reckons the reminders of the rows it wrote anew
-  (`reckon` on `event_writes.ON_ANNOUNCE`: the row announced, the overrides it names,
-  and for an override its series, whose occurrences the override took).
+- Every write of an event that may place occurrences anew (`Announced.places`: a new
+  or deleted row, or a change of times, rule, dates or status; not a title or the
+  attendees) reckons the reminders of the rows it wrote anew (`reckon` on
+  `event_writes.ON_ANNOUNCE`: the row announced, the overrides it names, and for an
+  override its series, whose occurrences the override took).
 - A new override starts with a copy of its series' reminders, the part a split makes
   takes them along (`copy_reminders` on `series.ON_OVERRIDE` and `series_split.CARRY`).
 - Defaults: a new event that is not all-day reminds its organiser (a person)
@@ -24,15 +26,22 @@ from app.modules.calendars import event_writes, series, series_split
 from app.modules.calendars.attendee_models import Response
 from app.modules.calendars.event_models import CalendarEvent
 from app.modules.calendars.event_repository import EventRepository
+from app.modules.calendars.event_writes import Announced
 from app.modules.calendars.reminder_models import DEFAULT_MINUTES
 from app.modules.calendars.reminder_repository import ReminderRepository
 from app.modules.calendars.reminder_schedule import reschedule
 
 
 async def reckon(
-    session: AsyncSession, event: CalendarEvent, overrides: Sequence[CalendarEvent]
+    session: AsyncSession,
+    event: CalendarEvent,
+    overrides: Sequence[CalendarEvent],
+    announced: Announced,
 ) -> None:
-    """`event_writes.ON_ANNOUNCE`: the reminders of every row the write touched."""
+    """`event_writes.ON_ANNOUNCE`: the reminders of every row the write touched, if it
+    may have placed occurrences anew (review M10 task 6, R6-6)."""
+    if not announced.places:
+        return
     touched = [event, *overrides]
     if event.series_id is not None:
         master = await session.get(CalendarEvent, event.series_id)

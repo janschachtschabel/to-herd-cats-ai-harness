@@ -48,12 +48,31 @@ CREATED = "calendar_event.created"
 UPDATED = "calendar_event.updated"
 DELETED = "calendar_event.deleted"
 
-# What runs once a write announced itself: (session, event, overrides it wrote too).
-type OnAnnounce = Callable[[AsyncSession, CalendarEvent, Sequence[CalendarEvent]], Awaitable[None]]
-ON_ANNOUNCE: list[OnAnnounce] = []
-
 CONTENT_FIELDS = ("title", "description", "location", "status", "visibility", "busy")
 SERIES_FIELDS = ("rrule", "rdates", "exdates")
+# The stored fields that place a row's occurrences in time (or call them off).
+PLACING_FIELDS = frozenset({"all_day", "starts_at", "ends_at", "tzid", "status", *SERIES_FIELDS})
+
+
+@dataclass(frozen=True, slots=True)
+class Announced:
+    """What a write announced: its kind and, for an update, the stored fields' names."""
+
+    kind: str
+    fields: frozenset[str]
+
+    @property
+    def places(self) -> bool:
+        """Whether the write may have placed occurrences anew: it made or deleted rows,
+        or changed a field of `PLACING_FIELDS` (a title or the attendees do not)."""
+        return self.kind != UPDATED or not self.fields.isdisjoint(PLACING_FIELDS)
+
+
+# What runs once a write announced itself: (session, event, overrides it wrote too, what).
+type OnAnnounce = Callable[
+    [AsyncSession, CalendarEvent, Sequence[CalendarEvent], Announced], Awaitable[None]
+]
+ON_ANNOUNCE: list[OnAnnounce] = []
 # The stored fields a change can touch, by which `calendar_event.updated` names it.
 STORED_FIELDS = (
     *CONTENT_FIELDS,
@@ -165,8 +184,9 @@ async def announce(
     series the ids of the overrides the change wrote too (moved, re-homed, changed or
     made tombstones; review M10 task 3b, R3b-12)."""
     payload: dict[str, Any] = {"calendar_id": str(event.calendar_id)}
+    names = frozenset(fields or ())
     if kind == UPDATED:
-        payload["fields"] = sorted(fields or ())
+        payload["fields"] = sorted(names)
     written = list(overrides)
     touched = sorted({str(override.id) for override in written})
     if touched:
@@ -181,7 +201,7 @@ async def announce(
         payload=payload,
     )
     for hook in ON_ANNOUNCE:
-        await hook(session, event, written)
+        await hook(session, event, written, Announced(kind, names))
 
 
 async def audit_admin_write(

@@ -18,24 +18,28 @@ from app.modules.calendars.reminder_models import CalendarEventReminder as Remin
 from app.modules.users.models import User
 
 
-async def claim_due(
-    session: AsyncSession, now: datetime, skip: Collection[uuid.UUID] = ()
-) -> Reminder | None:
-    """The most overdue reminder due at `now`, locked until the caller's transaction
-    ends; one another worker holds is passed over (`SKIP LOCKED`), and one fired
-    meanwhile is no longer due when the lock is taken (the row is read again under
-    it). `skip`: reminders to pass over (their firing failed in this round)."""
+def due_query(now: datetime, skip: Collection[uuid.UUID]) -> Select[tuple[Reminder]]:
+    """The most overdue reminder due at `now`, by `next_at` alone (the partial index
+    `ix_calendar_event_reminder_due` hands them in that order, no sort), locked; one
+    another worker holds is passed over (`SKIP LOCKED`)."""
     stmt = (
         select(Reminder)
         .where(Reminder.next_at <= now)
-        .order_by(Reminder.next_at, Reminder.id)
+        .order_by(Reminder.next_at)
         .limit(1)
         .with_for_update(skip_locked=True)
         .execution_options(populate_existing=True)
     )
-    if skip:
-        stmt = stmt.where(Reminder.id.not_in(list(skip)))
-    found: Reminder | None = await session.scalar(stmt)
+    return stmt.where(Reminder.id.not_in(list(skip))) if skip else stmt
+
+
+async def claim_due(
+    session: AsyncSession, now: datetime, skip: Collection[uuid.UUID] = ()
+) -> Reminder | None:
+    """`due_query`'s reminder, locked until the caller's transaction ends; one fired
+    meanwhile is no longer due when the lock is taken (the row is read again under
+    it). `skip`: reminders to pass over (held or failed in this round)."""
+    found: Reminder | None = await session.scalar(due_query(now, skip))
     return found
 
 

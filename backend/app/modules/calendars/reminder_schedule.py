@@ -12,9 +12,13 @@ of the expansion.
 - `reschedule(session, events)`: every reminder of the rows, locked (a firing that
   holds one finishes first) and read afresh, gets its `next_at`: `minutes` before the
   first occurrence that starts after now and after the occurrence it last reminded of
-  (`reminded_for`), so a reckoning never brings back one it fired. Every write of an
-  event reckons its reminders anew (`reminder_effects`, through
-  `event_writes.ON_ANNOUNCE`), so a moved event moves its reminders.
+  (`reminded_for`), so a reckoning never brings back one it fired, as long as the row
+  still has that occurrence where it was; one still to come that moved (earlier or
+  later) or went is forgotten, so the moved occurrence reminds once at its new time.
+  Each row's occurrences are reckoned once per instant asked (`Reckoning`), however
+  many reminders it has. Every write of an event that may place occurrences anew
+  reckons its reminders (`reminder_effects`, through `event_writes.ON_ANNOUNCE`), so
+  a moved event moves its reminders.
 - `advance`: the same for one reminder the due loop just fired or skipped.
 
 The time comes from `CLOCK` (`core/clock.py`; tests set their own), the due loop's
@@ -91,14 +95,47 @@ def next_occurrence(row: Row, after: datetime) -> Upcoming | None:
     return None
 
 
-def advance(reminder: CalendarEventReminder, row: Row, now: datetime) -> None:
+class Reckoning:
+    """The occurrences of event rows reckoned once per row and instant, however many
+    reminders ask (review M10 task 6, R6-6)."""
+
+    def __init__(self) -> None:
+        self._next: dict[tuple[uuid.UUID, datetime], Upcoming | None] = {}
+
+    def next_after(self, row: Row, after: datetime) -> Upcoming | None:
+        key = (row.event.id, after)
+        if key not in self._next:
+            self._next[key] = next_occurrence(row, after)
+        return self._next[key]
+
+    def still_occurs(self, row: Row, start: datetime) -> bool:
+        """Whether the row still has an occurrence starting at `start`."""
+        found = self.next_after(row, start - timedelta(microseconds=1))
+        return found is not None and found.start == start
+
+
+def advance(
+    reminder: CalendarEventReminder, row: Row, now: datetime, reckoning: Reckoning | None = None
+) -> None:
     """The reminder's next due time: before the first occurrence that starts after
     `now` and after the one it last reminded of (NULL: none is left)."""
     after = max(now, reminder.reminded_for) if reminder.reminded_for else now
-    upcoming = next_occurrence(row, after)
+    upcoming = (reckoning or Reckoning()).next_after(row, after)
     reminder.next_at = (
         None if upcoming is None else upcoming.start - timedelta(minutes=reminder.minutes)
     )
+
+
+def forget_moved(
+    reminder: CalendarEventReminder, row: Row, now: datetime, reckoning: Reckoning
+) -> None:
+    """A reminded occurrence still to come that the row no longer has where it was (the
+    event moved, earlier or later, or the occurrence went) is forgotten, so the
+    occurrence reminds again at its new time (decision 8; review M10 task 6, R6-3);
+    one left where it was stays reminded of."""
+    then = reminder.reminded_for
+    if then is not None and then > now and not reckoning.still_occurs(row, then):
+        reminder.reminded_for = None
 
 
 async def rows(
@@ -127,7 +164,9 @@ async def reschedule(
         return
     await session.flush()  # the rows as the write left them
     found = await rows(session, org_id, sorted({r.event_id for r in reminders}))
-    moment = now or CLOCK.now()
+    moment, reckoning = now or CLOCK.now(), Reckoning()
     for reminder in reminders:
-        advance(reminder, found[reminder.event_id], moment)
+        row = found[reminder.event_id]
+        forget_moved(reminder, row, moment, reckoning)
+        advance(reminder, row, moment, reckoning)
     await session.flush()
