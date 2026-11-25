@@ -275,9 +275,128 @@ describe('what a change sends where', () => {
       rrule: 'FREQ=MONTHLY;BYMONTHDAY=2',
     })
     // „Dieser und folgende“ starts a new part at the occurrence: its day.
-    const following = targetOf('following', { event: daily, series: null, occurrence: 'x' })
+    const following = targetOf('following', {
+      event: daily,
+      series: null,
+      occurrence: '2026-11-19T10:00:00',
+    })
     expect(changeOf(initial, monthly, following)).toMatchObject({
       rrule: 'FREQ=MONTHLY;BYMONTHDAY=19',
     })
+  })
+
+  test('moving the series to another day with „alle“ moves its rule along', () => {
+    const initial = valuesOf(series, third, series, ZONE)
+    const moved = moveStart(initial, { startDate: '2026-11-20' }, { follow: false })
+    const all = targetOf('all', { event: series, series: null, occurrence: null })
+    expect(changeOf(initial, moved, all)).toEqual({
+      version: 4,
+      starts_at: '2026-11-06T09:00:00.000Z',
+      ends_at: '2026-11-06T10:00:00.000Z',
+      rrule: 'FREQ=WEEKLY;BYDAY=FR',
+    })
+    // „Dieser und folgende“: the new part starts on the Friday and repeats on Fridays.
+    const following = targetOf('following', {
+      event: series,
+      series: null,
+      occurrence: '2026-11-19T10:00:00',
+    })
+    expect(changeOf(initial, moved, following)).toEqual({
+      version: 4,
+      starts_at: '2026-11-20T09:00:00.000Z',
+      ends_at: '2026-11-20T10:00:00.000Z',
+      rrule: 'FREQ=WEEKLY;BYDAY=FR',
+    })
+  })
+
+  test('a moved series keeps its last day as far behind its occurrences', () => {
+    const until = makeEvent({ ...series, rrule: 'FREQ=WEEKLY;UNTIL=20261231T225959Z;BYDAY=TH' })
+    const initial = valuesOf(until, third, until, ZONE)
+    const moved = moveStart(initial, { startDate: '2026-11-20' }, { follow: false })
+    const all = targetOf('all', { event: until, series: null, occurrence: null })
+    expect(changeOf(initial, moved, all)).toMatchObject({
+      rrule: 'FREQ=WEEKLY;UNTIL=20270101T225959Z;BYDAY=FR',
+    })
+  })
+
+  test('a monthly series moved with „alle“ repeats on the new day of the month', () => {
+    const monthly = makeEvent({
+      ...series,
+      rrule: 'FREQ=MONTHLY;BYMONTHDAY=19',
+      starts_at: '2026-10-19T08:00:00Z',
+      ends_at: '2026-10-19T09:00:00Z',
+    })
+    const initial = valuesOf(monthly, third, monthly, ZONE)
+    const moved = moveStart(initial, { startDate: '2026-11-20' }, { follow: false })
+    const all = targetOf('all', { event: monthly, series: null, occurrence: null })
+    expect(changeOf(initial, moved, all)).toEqual({
+      version: 4,
+      starts_at: '2026-10-20T08:00:00.000Z',
+      ends_at: '2026-10-20T09:00:00.000Z',
+      rrule: 'FREQ=MONTHLY;BYMONTHDAY=20',
+    })
+  })
+
+  test('days one chose stay as chosen when the start moves', () => {
+    const initial = valuesOf(series, third, series, ZONE)
+    const moved = moveStart(initial, { startDate: '2026-11-20' }, { follow: false })
+    const chosen = edit(moved, { recurrence: { ...moved.recurrence, weekdays: ['MO', 'FR'] } })
+    const all = targetOf('all', { event: series, series: null, occurrence: null })
+    expect(changeOf(initial, chosen, all)).toMatchObject({ rrule: 'FREQ=WEEKLY;BYDAY=MO,FR' })
+  })
+
+  test('without a move „dieser und folgende“ sends no rule', () => {
+    const initial = valuesOf(series, third, series, ZONE)
+    const following = targetOf('following', {
+      event: series,
+      series: null,
+      occurrence: '2026-11-19T10:00:00',
+    })
+    expect(changeOf(initial, edit(initial, { title: 'Neu' }), following)).toEqual({
+      version: 4,
+      title: 'Neu',
+    })
+  })
+
+  test('an override’s own row never gets a rule, moved or not', () => {
+    const override = makeEvent({
+      id: 'override',
+      series_id: 'series',
+      recurrence_id: '2026-11-19T10:00:00',
+      starts_at: '2026-11-19T09:00:00Z',
+      ends_at: '2026-11-19T10:00:00Z',
+      time_zone: ZONE,
+      version: 1,
+    })
+    const initial = valuesOf(override, null, series, ZONE)
+    const moved = moveStart(initial, { startDate: '2026-11-20' }, { follow: false })
+    const own = targetOf('this', { event: override, series, occurrence: null })
+    expect(changeOf(initial, moved, own)).toEqual({
+      version: 1,
+      starts_at: '2026-11-20T09:00:00.000Z',
+      ends_at: '2026-11-20T10:00:00.000Z',
+    })
+  })
+
+  test('an override moved to another day shows its series’ rule as it is', () => {
+    const monthly = makeEvent({ ...series, rrule: 'FREQ=MONTHLY;BYMONTHDAY=19' })
+    const override = makeEvent({
+      id: 'override',
+      series_id: 'series',
+      recurrence_id: '2026-11-19T10:00:00',
+      starts_at: '2026-11-20T09:00:00Z',
+      ends_at: '2026-11-20T10:00:00Z',
+      time_zone: ZONE,
+    })
+    expect(valuesOf(override, null, monthly, ZONE).recurrence).toMatchObject({
+      kind: 'monthly',
+      monthly: 'day',
+    })
+  })
+
+  test('another zone is no new rule: „nur dieser“ stays open', () => {
+    const until = makeEvent({ ...series, rrule: 'FREQ=WEEKLY;UNTIL=20261231T225959Z;BYDAY=TH' })
+    const initial = valuesOf(until, third, until, ZONE)
+    expect(ruleIsNew(initial, edit(initial, { zone: 'UTC' }))).toBe(false)
   })
 })

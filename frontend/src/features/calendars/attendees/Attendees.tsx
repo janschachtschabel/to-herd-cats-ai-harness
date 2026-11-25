@@ -40,6 +40,12 @@ export function Attendees({
   if (attendees.error)
     return <ErrorState error={attendees.error} onRetry={() => void attendees.refetch()} />
   const stored = (attendees.data ?? []).map(draftOf)
+  const close = () => {
+    set.reset()
+    setDrafts(null)
+    setTyping(false)
+    setUnsent(false)
+  }
   if (drafts === null)
     return (
       <div className="flex flex-col gap-2">
@@ -57,12 +63,7 @@ export function Attendees({
     if (typing) return setUnsent(true)
     set.mutate(
       { eventId: event.id, version: event.version, attendees: drafts.map(attendeeIn) },
-      {
-        onSuccess: () => {
-          set.reset()
-          setDrafts(null)
-        },
-      },
+      { onSuccess: close },
     )
   }
   return (
@@ -93,14 +94,7 @@ export function Attendees({
         }}
       />
       <FormActions>
-        <Button
-          type="button"
-          variant="outline"
-          onClick={() => {
-            set.reset()
-            setDrafts(null)
-          }}
-        >
+        <Button type="button" variant="outline" onClick={close}>
           {t('actions.cancel')}
         </Button>
         <Button type="button" disabled={set.isPending} onClick={save}>

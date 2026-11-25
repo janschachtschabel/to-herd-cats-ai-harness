@@ -1,6 +1,7 @@
 import { isoToZoned } from '@/features/automations/zoned'
 import type { Schemas } from '@/lib/api'
-import { ruleChanged, writeRecurrence } from '../recurrence/rrule'
+import { addDays, type Day } from '../dates'
+import { ruleChanged, WEEKDAYS, type Weekday, writeRecurrence } from '../recurrence/rrule'
 import { anchorOf, boundsAt, endWall, startWall, type EventValues, type StoredEvent } from './form'
 
 /** What a change or a delete reaches (plan M10 task 3b): only the opened occurrence,
@@ -85,20 +86,20 @@ export function reshapes(initial: EventValues, values: EventValues): boolean {
   return timesChanged(initial, values) || ruleIsNew(initial, values)
 }
 
-/** Whether the form now stands for another rule. Both are read at the opened
- *  occurrence (its day matches the rule), so moving it alone is no new rule. */
+/** Whether one set another rule in the form. Both are read at one anchor, so moving
+ *  the start, another zone or all-day alone is no new rule (one occurrence may move;
+ *  a change of the whole series moves its rule along, `ruleOf`). */
 export function ruleIsNew(initial: EventValues, values: EventValues): boolean {
   const anchor = anchorOf(initial)
-  const now = { ...anchor, allDay: values.allDay, zone: anchorOf(values).zone }
-  return ruleChanged(initial.recurrence, values.recurrence, anchor, now)
+  return ruleChanged(initial.recurrence, values.recurrence, anchor, anchor)
 }
 
 type Body = Schemas['EventUpdate']
 
 /** The PATCH body for `target`: the version read and only what changed (null:
  *  nothing). With `all`, the times move the base row (the series' first occurrence) by
- *  as much as the opened occurrence moved; otherwise they are the occurrence's. A
- *  rule is sent only when the form stands for another one, so a custom rule stays. */
+ *  as much as the opened occurrence moved; otherwise they are the occurrence's. The
+ *  rule as `ruleOf` says. */
 export function changeOf(initial: EventValues, values: EventValues, target: Target): Body | null {
   const body: Body = { version: target.version }
   const text = (name: 'title' | 'location', key: keyof Body) => {
@@ -121,12 +122,49 @@ export function changeOf(initial: EventValues, values: EventValues, target: Targ
     if (!values.allDay && (initial.allDay || initial.zone !== values.zone))
       body.time_zone = values.zone
   }
-  if (ruleIsNew(initial, values)) {
-    // `all` keeps the series' first day as DTSTART: the rule starts from it.
-    const anchor = { ...anchorOf(values), day: new Date(start).toISOString().slice(0, 10) }
-    body.rrule = writeRecurrence(values.recurrence, anchor)
-    // A custom series may hold RDATEs, which the form never shows: leaving it drops them.
-    if (initial.recurrence.kind === 'custom') body.rdates = []
-  }
+  Object.assign(body, ruleOf(initial, values, target, start))
   return Object.keys(body).length > 1 ? body : null
+}
+
+const DAY_MS = 86_400_000
+const dayOfWall = (wall: number): Day => new Date(wall).toISOString().slice(0, 10)
+const daysBetween = (from: Day, to: Day) => Math.round((Date.parse(to) - Date.parse(from)) / DAY_MS)
+const sameDays = (a: readonly Weekday[], b: readonly Weekday[]) =>
+  a.length === b.length && a.every((day, i) => day === b[i])
+const shiftDay = (day: Weekday, days: number): Weekday =>
+  WEEKDAYS[(((WEEKDAYS.indexOf(day) + days) % 7) + 7) % 7]!
+
+/** The rule a change of the series sends (none for one occurrence or an override's
+ *  own row). The series' first occurrence (`all`: the base row's start; `following`:
+ *  the new part's) must stay on its rule, so a rule moves with the start: weekdays and
+ *  the last day by as many days as the start moved, unless one chose them; a month's
+ *  day or weekday is read from the new start. Sent only when its text changes. A
+ *  custom rule is kept as stored; leaving it also drops its RDATEs, which the form
+ *  never shows. */
+function ruleOf(
+  initial: EventValues,
+  values: EventValues,
+  target: Target,
+  start: number,
+): Pick<Body, 'rrule' | 'rdates'> {
+  if (target.scope === 'this' || target.base.series_id) return {}
+  const was = initial.recurrence
+  const now = values.recurrence
+  if (now.kind === 'custom') return {}
+  const from =
+    target.scope === 'all'
+      ? dayOfWall(baseWall(target.base))
+      : (target.occurrence?.slice(0, 10) ?? initial.startDate)
+  const to =
+    target.scope === 'all'
+      ? dayOfWall(start)
+      : addDays(from, daysBetween(initial.startDate, values.startDate))
+  const shift = daysBetween(from, to)
+  const moved = { ...now }
+  if (sameDays(now.weekdays, was.weekdays))
+    moved.weekdays = now.weekdays.map((day) => shiftDay(day, shift))
+  if (now.until === was.until) moved.until = addDays(now.until, shift)
+  const rrule = writeRecurrence(moved, { ...anchorOf(values), day: to })
+  if (was.kind === 'custom') return { rrule, rdates: [] }
+  return writeRecurrence(was, { ...anchorOf(initial), day: from }) === rrule ? {} : { rrule }
 }

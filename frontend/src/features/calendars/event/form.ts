@@ -6,6 +6,7 @@ import {
   defaultRecurrence,
   MAX_COUNT,
   MAX_INTERVAL,
+  monthlyChoices,
   parseRecurrence,
   type Recurrence,
   writeRecurrence,
@@ -101,8 +102,17 @@ export function valuesOf(
     busy: event.busy,
     recurrence: defaultRecurrence('none', { day: times.startDate, allDay: false, zone }),
   }
-  values.recurrence = parseRecurrence(rules.rrule, rules.rdates, anchorOf(values))
+  values.recurrence = parseRecurrence(rules.rrule, rules.rdates, ruleAnchor(event, values))
   return values
+}
+
+/** Where the form reads the rule: the form's start, but for an override the
+ *  occurrence it stands for (its own day may have moved off the rule). */
+export function ruleAnchor(event: StoredEvent, values: EventValues): Anchor {
+  const anchor = anchorOf(values)
+  return event.series_id && event.recurrence_id
+    ? { ...anchor, day: event.recurrence_id.slice(0, 10) }
+    : anchor
 }
 
 /** Where the form's rule starts: its first day, in the event's zone. */
@@ -125,9 +135,11 @@ export function endWall(values: EventValues): number {
 }
 
 /** The start moved (`patch`: its day or time): the end keeps the length, and (with
- *  `follow`, making an event) a weekly rule on just the start's weekday follows it;
- *  a stored series' rule stays, so moving one occurrence is no new rule. An
- *  unfinished time moves nothing else. */
+ *  `follow`, making an event) a weekly rule on just the start's weekday follows it
+ *  and „the last“ weekday of the month becomes the n-th outside the last week; a
+ *  stored series' rule stays, so moving one occurrence is no new rule (a change of
+ *  the whole series moves its rule along, `change.ts`). An unfinished time moves
+ *  nothing else. */
 export function moveStart(
   values: EventValues,
   patch: Partial<Pick<EventValues, 'startDate' | 'startTime'>>,
@@ -150,6 +162,13 @@ export function moveStart(
     rule.weekdays[0] === weekdayOf(values.startDate)
   )
     next.recurrence = { ...rule, weekdays: [weekdayOf(next.startDate)] }
+  if (
+    follow &&
+    rule.kind === 'monthly' &&
+    rule.monthly === 'last' &&
+    !monthlyChoices(anchorOf(next)).includes('last')
+  )
+    next.recurrence = { ...rule, monthly: 'weekday' }
   return next
 }
 

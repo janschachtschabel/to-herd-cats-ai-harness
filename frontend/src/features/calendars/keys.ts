@@ -16,3 +16,8 @@ export const calendarKeys = {
   events: ['calendars', 'event'] as const,
   event: (eventId: string) => ['calendars', 'event', eventId] as const,
 }
+
+/** What a change would drop (`dry_run`, plan M10 task 11): a counted write, so the key
+ *  lies outside `calendars` and no refresh asks it again. */
+export const dryRunKey = (eventId: string, request: unknown) =>
+  ['calendar-dry-run', eventId, request] as const

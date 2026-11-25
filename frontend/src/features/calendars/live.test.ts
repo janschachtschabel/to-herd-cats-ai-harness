@@ -3,7 +3,7 @@ import { describe, expect, test } from 'vitest'
 import { invalidateFor } from '@/features/messaging/live'
 import { ticketKeys } from '@/features/tickets/keys'
 import type { LiveEvent } from '@/lib/live'
-import { calendarKeys } from './keys'
+import { calendarKeys, dryRunKey } from './keys'
 
 const KEYS = {
   calendars: calendarKeys.calendars,
@@ -12,6 +12,7 @@ const KEYS = {
   window: calendarKeys.window({ from: 'a', to: 'b', timeZone: 'UTC' }),
   namedWindow: calendarKeys.window({ from: 'a', to: 'b', timeZone: 'UTC', spaceId: 'other' }),
   event: calendarKeys.event('e'),
+  dryRun: dryRunKey('e', { scope: 'all' }),
   tickets: ticketKeys.counts,
   spaces: ['spaces', 'sidebar'],
 }
@@ -54,5 +55,11 @@ describe('calendar.changed', () => {
       'namedWindow',
       'event',
     ])
+  })
+
+  test('a dry run (a counted write) is never asked again, not even on a resync', () => {
+    expect(after({ spaceId: 'space' }).stale).not.toContain('dryRun')
+    expect(after({}).stale).not.toContain('dryRun')
+    expect(after({ type: 'resync' }).stale).not.toContain('dryRun')
   })
 })

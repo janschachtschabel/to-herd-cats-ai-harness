@@ -142,12 +142,11 @@ describe('event view: changing', () => {
 
   test('a 409 on saving reloads the event and says so', async () => {
     let version = 4
-    eventApi({
-      'GET /api/events/series': () => ({
-        ...series,
-        version,
-        title: version > 4 ? 'Neu' : 'Jour fixe',
-      }),
+    let release = () => {}
+    const fresh = { ...series, version: 5, title: 'Neu' }
+    const api = eventApi({
+      'GET /api/events/series': () =>
+        version === 4 ? series : new Promise((resolve) => (release = () => resolve(fresh))),
       'PATCH /api/events/series': () => {
         version = 5
         return apiError(409, 'event.version_conflict')
@@ -161,13 +160,18 @@ describe('event view: changing', () => {
     const scope = await screen.findByRole('dialog', { name: 'Serientermin ändern' })
     await user.click(within(scope).getByRole('radio', { name: 'Alle Termine der Serie' }))
     await user.click(within(scope).getByRole('button', { name: 'Speichern' }))
+    await waitFor(() => expect(api.find('GET', '/api/events/series')).toHaveLength(2))
+    // Until the fresh event is there, nothing claims it was reloaded.
+    expect(screen.queryByText(/Der Termin wurde inzwischen geändert/)).toBeNull()
+    release()
     const reloaded = await screen.findByRole('dialog', { name: 'Termin bearbeiten' })
     expect(
       await within(reloaded).findByText(
         /Der Termin wurde inzwischen geändert\. Die aktuelle Fassung/,
       ),
     ).toBeInTheDocument()
-    await waitFor(() => expect(within(reloaded).getByLabelText('Titel')).toHaveValue('Neu'))
+    // The notice comes with the fresh values, never above the old ones.
+    expect(within(reloaded).getByLabelText('Titel')).toHaveValue('Neu')
     expect(within(reloaded).getByLabelText('Ort')).toHaveValue('')
   })
 
@@ -269,5 +273,27 @@ describe('event view: changing', () => {
     await user.click(within(scope).getByRole('button', { name: 'Löschen' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(windows).toBeGreaterThan(1)
+  })
+
+  test('a 409 on deleting reloads the event, so a second try has its version', async () => {
+    let version = 4
+    const api = eventApi({
+      'GET /api/events/series': () => ({ ...series, version }),
+      'DELETE /api/events/series': () => {
+        if (version === 5) return { status: 204 }
+        version = 5
+        return apiError(409, 'event.version_conflict')
+      },
+    })
+    const { user, dialog } = await openEvent()
+    await user.click(await within(dialog).findByRole('button', { name: 'Löschen' }))
+    const scope = await screen.findByRole('dialog', { name: 'Serientermin löschen' })
+    await user.click(within(scope).getByRole('radio', { name: 'Alle Termine der Serie' }))
+    await user.click(within(scope).getByRole('button', { name: 'Löschen' }))
+    await waitFor(() => expect(api.find('GET', '/api/events/series')).toHaveLength(2))
+    await user.click(within(scope).getByRole('button', { name: 'Löschen' }))
+    await waitFor(() => expect(api.find('DELETE', '/api/events/series')).toHaveLength(2))
+    expect(api.find('DELETE', '/api/events/series')[1]!.query.get('version')).toBe('5')
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   })
 })

@@ -1,7 +1,7 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { activityKeys } from '@/features/messaging/keys'
 import { api, unwrap, type Schemas } from '@/lib/api'
-import { calendarKeys } from '../keys'
+import { calendarKeys, dryRunKey } from '../keys'
 import { retryCalendar } from '../queries'
 import type { Target } from './change'
 
@@ -23,16 +23,15 @@ export function useEvent(eventId: string | null) {
 }
 
 /** After a write: the windows, every event and the activity (an answer there), not
- *  awaited (a dialog closes at once). A dry run is never asked again (it is a counted
- *  write), nor an event just deleted (`gone`). */
+ *  awaited (a dialog closes at once); not an event just deleted (`gone`). A dry run
+ *  lies outside these keys (`dryRunKey`). */
 export function useEventsChanged() {
   const queryClient = useQueryClient()
   return (gone?: string) => {
     void queryClient.invalidateQueries({ queryKey: calendarKeys.windows })
     void queryClient.invalidateQueries({
       queryKey: calendarKeys.events,
-      predicate: (query) =>
-        !query.queryKey.includes('dry-run') && (gone === undefined || query.queryKey[2] !== gone),
+      predicate: (query) => gone === undefined || query.queryKey[2] !== gone,
     })
     void queryClient.invalidateQueries({ queryKey: activityKeys.all })
   }
@@ -53,11 +52,15 @@ const patch = async (target: Target, body: EventUpdate, dryRun: boolean) =>
  *  longer fit the series. Asked while the scope dialog shows it. */
 export function useChangePreview(request: { target: Target; body: EventUpdate } | null) {
   return useQuery({
-    queryKey: [...calendarKeys.event(request?.target.eventId ?? ''), 'dry-run', request],
+    queryKey: dryRunKey(request?.target.eventId ?? '', request),
     queryFn: async () => patch(request!.target, request!.body, true),
     enabled: request !== null,
     retry: false,
     gcTime: 0,
+    // Never asked again for the same request: each is a counted write.
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   })
 }
 
@@ -125,7 +128,10 @@ export function useDeleteEvent() {
           },
         }),
       ),
-    onSettled: (_data, _error, target) => changed(target.eventId),
+    // Only a row deleted as a whole is gone; after a refusal (a 409) or one occurrence
+    // it is asked again.
+    onSettled: (_data, error, target) =>
+      changed(!error && target.scope === 'all' ? target.eventId : undefined),
   })
 }
 

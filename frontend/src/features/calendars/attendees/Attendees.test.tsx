@@ -131,4 +131,16 @@ describe('attendees', () => {
     expect(within(dialog).queryByRole('combobox')).toBeNull()
     expect(within(dialog).getByLabelText('E-Mail-Adresse')).toBeInTheDocument()
   })
+
+  test('an address typed before cancelling does not hold up the next save', async () => {
+    const api = eventApi({ 'PUT /api/events/ev-1/attendees': { version: 4 } })
+    const { user, dialog } = await openEvent()
+    await user.click(await within(dialog).findByRole('button', { name: 'Eingeladene bearbeiten' }))
+    await user.type(within(dialog).getByLabelText('E-Mail-Adresse'), 'gast@example.org')
+    await user.click(within(dialog).getByRole('button', { name: 'Abbrechen' }))
+    await user.click(await within(dialog).findByRole('button', { name: 'Eingeladene bearbeiten' }))
+    await user.click(within(dialog).getByRole('button', { name: '„Lea Löwe“ entfernen' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Eingeladene speichern' }))
+    await waitFor(() => expect(api.find('PUT', '/api/events/ev-1/attendees')).toHaveLength(1))
+  })
 })

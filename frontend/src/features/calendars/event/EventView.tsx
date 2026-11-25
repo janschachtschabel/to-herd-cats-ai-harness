@@ -108,7 +108,13 @@ function OpenedEvent({
           viewerZone={zone}
           privateLocked={!organises && !hasPermission(me, 'calendar.manage')}
           reloaded={reloaded}
-          onConflict={() => setReloaded(true)}
+          onConflict={() =>
+            // The notice comes with the fresh values: the form is re-keyed by version.
+            void Promise.all([
+              event.refetch({ cancelRefetch: false }),
+              stored?.series_id ? series.refetch({ cancelRefetch: false }) : null,
+            ]).then(() => setReloaded(true))
+          }
           onDone={onClose}
           onCancel={() => setMode('view')}
         />

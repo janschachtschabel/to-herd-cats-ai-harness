@@ -463,7 +463,11 @@ Verfügbarkeit. Die Kalenderseite zeigt Zeiten weiter in der Zone des Browsers.
   bietet er kein Bearbeiten. Verschoben wird über die Zeiten, nicht durch Ziehen. Bei
   einer Serie fragt der Dialog beim Speichern und Löschen „Nur dieser Termin“,
   „Dieser und alle folgenden“ oder „Alle Termine der Serie“. „Alle“ verschiebt die
-  ganze Serie um so viel, wie der geöffnete Termin verschoben wurde. Eine neue
+  ganze Serie um so viel, wie der geöffnete Termin verschoben wurde. Wandert der
+  Beginn dabei (oder bei „Dieser und alle folgenden“) auf einen anderen Tag, wandert
+  die Regel mit: Wochentage und letzter Tag um ebenso viele Tage (es sei denn, man hat
+  sie selbst geändert), der Monatstag oder Wochentag im Monat vom neuen Beginn. Eine
+  „Eigene Regel“ bleibt dabei, wie sie ist. Eine neue
   Wiederholung gilt nie für einen einzelnen Termin („Nur dieser“ ist dann gesperrt);
   bei „Alle“ mit neuer Regel oder neuen Zeiten fragt der Dialog den Server vorher
   (`dry_run`), wie viele einzeln geänderte Termine und gelöschte Vorkommen dabei

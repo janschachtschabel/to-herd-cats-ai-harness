@@ -55,7 +55,13 @@ export function RecurrenceField({
     const repeating = value.kind !== 'none' && value.kind !== 'custom'
     onChange(
       repeating
-        ? { ...fresh, interval: value.interval, end: value.end, count: value.count }
+        ? {
+            ...fresh,
+            interval: value.interval,
+            end: value.end,
+            until: value.until,
+            count: value.count,
+          }
         : fresh,
     )
   }

@@ -187,6 +187,19 @@ describe('event dialog: creating', () => {
     expect(within(dialog).getByRole('checkbox', { name: 'Donnerstag' })).not.toBeChecked()
   })
 
+  test('another kind of repetition keeps the last day one chose', async () => {
+    calendarApi()
+    const { user, dialog } = await openCreate()
+    await user.selectOptions(within(dialog).getByLabelText('Wiederholung'), 'daily')
+    await user.click(within(dialog).getByRole('radio', { name: 'Am' }))
+    fireEvent.change(within(dialog).getByLabelText('Letzter Tag der Serie'), {
+      target: { value: '2026-12-24' },
+    })
+    await user.selectOptions(within(dialog).getByLabelText('Wiederholung'), 'weekly')
+    expect(within(dialog).getByRole('radio', { name: 'Am' })).toBeChecked()
+    expect(within(dialog).getByLabelText('Letzter Tag der Serie')).toHaveValue('2026-12-24')
+  })
+
   test('an address typed but not added is not dropped silently', async () => {
     const api = calendarApi()
     const { user, dialog } = await openCreate()

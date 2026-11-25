@@ -52,4 +52,15 @@ describe('the event form’s own rules', () => {
     ).toEqual({ recurrence: 'untilBeforeStart' })
     expect(problemsOf(base)).toEqual({})
   })
+
+  test('„the last“ weekday of the month becomes the n-th once the start leaves the last week', () => {
+    const last = {
+      ...base,
+      startDate: '2026-11-26',
+      endDate: '2026-11-26',
+      recurrence: { ...base.recurrence, kind: 'monthly' as const, monthly: 'last' as const },
+    }
+    expect(moveStart(last, { startDate: '2026-11-19' }).recurrence.monthly).toBe('weekday')
+    expect(moveStart(last, { startDate: '2026-11-27' }).recurrence.monthly).toBe('last')
+  })
 })
