@@ -1,5 +1,5 @@
 import { screen, within } from '@testing-library/react'
-import { afterEach, describe, expect, test } from 'vitest'
+import { afterEach, describe, expect, test, vi } from 'vitest'
 import { makeMe, mockApi, page } from '@/test/api'
 import { makeActivity, shellRoutes } from '@/test/messaging'
 import { renderApp } from '@/test/render'
@@ -94,13 +94,12 @@ describe('activity entries of M10 (reminders)', () => {
 })
 
 describe('activity entries of M10 (an all-day reminder)', () => {
-  const zone = process.env.TZ
   afterEach(() => {
-    process.env.TZ = zone
+    vi.unstubAllEnvs()
   })
 
   test('names the occurrence’s day as it floats, in any zone of the browser', async () => {
-    process.env.TZ = 'America/New_York' // west of the day's 00:00 UTC
+    vi.stubEnv('TZ', 'America/New_York') // west of the day's 00:00 UTC
     mockApi({
       ...shellRoutes(makeMe([])),
       'GET /api/activity': page([
