@@ -61,7 +61,7 @@ async def test_the_free_slot_search_does_not_tell_an_events_minute(
     body = {
         "people": [str(person.id)],
         "start": "2026-11-23T09:55:00Z",
-        "duration_minutes": 7,
+        "duration_minutes": 5,
         "time_zone": "UTC",
     }
     for end in ("2026-11-23T11:00:00Z", "2026-11-23T10:02:00Z"):
@@ -107,20 +107,28 @@ async def test_fifty_people_with_a_daily_event_each_answer_for_sixty_two_days(
 async def test_pages_of_slots_are_the_slots_of_one_long_page(
     session: AsyncSession, make_client: Any, make_user: MakeUser
 ) -> None:
-    """R5-4: a duration off the 5-minute grid (7 minutes) pages into other slots than
-    one answer holds: the cursor is the last slot's end, which the next page moves up
-    to the grid again."""
+    """R5-4: a duration off the 5-minute grid (7 minutes) would page into other slots
+    than one answer holds (the cursor, the last slot's end, moved up to the grid again),
+    so a slot lasts a multiple of 5 minutes (422 `calendar.invalid_duration`); then
+    pages are the slots of one long page, from a start off the grid too."""
     person = await make_user()
     asker = await logged_in(make_client, await make_user())
     body = {
         "people": [str(person.id)],
-        "start": "2026-11-23T09:00:00Z",
+        "start": "2026-11-23T09:03:00Z",
         "end": "2026-11-23T10:00:00Z",
         "duration_minutes": 7,
         "time_zone": "UTC",
     }
+    r = await asker.post("/api/calendar/free-slots", json=body)
+    assert (r.status_code, r.json()["error"]["code"]) == (422, "calendar.invalid_duration")
+    body["duration_minutes"] = 10
     whole = await asker.post("/api/calendar/free-slots", json={**body, "limit": 4})
     assert whole.status_code == 200, whole.text
+    assert [s["start"] for s in whole.json()["items"]][:2] == [
+        "2026-11-23T09:05:00Z",
+        "2026-11-23T09:15:00Z",
+    ]
     paged: list[Any] = []
     cursor = None
     for _ in range(2):

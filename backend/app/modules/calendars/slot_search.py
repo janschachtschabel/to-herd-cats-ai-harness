@@ -6,8 +6,9 @@ queries in 10 minutes; a refused query does not count), then lays slots of
 `duration` through the busy times (`slots.free_slots`, pure). The hours are wall
 times of `zone`: the one asked for, else the asker's own (`app_user.time_zone`),
 else UTC. An unknown zone is 422 `calendar.invalid_time_zone`, hours that end before
-they begin 422 `calendar.invalid_working_hours`, a slot longer than the range 422
-`calendar.invalid_duration`. A page holds at most `limit` slots; its cursor is the
+they begin 422 `calendar.invalid_working_hours`, a slot longer than the range or not a
+multiple of 5 minutes 422 `calendar.invalid_duration` (slots lie on the 5-minute grid,
+so a page is the slots of one long page from its cursor on). A page holds at most `limit` slots; its cursor is the
 end of its last slot, and the next page lays slots from there.
 """
 
@@ -23,7 +24,7 @@ from app.core.errors import ValidationFailed
 from app.core.pagination import decode_parts_cursor, encode_parts_cursor, invalid_cursor
 from app.modules.calendars import freebusy, zones
 from app.modules.calendars.freebusy_repository import FreeBusyRepository
-from app.modules.calendars.intervals import Interval
+from app.modules.calendars.intervals import STEP, Interval
 from app.modules.calendars.slots import DEFAULT_HOURS, WorkingHours, free_slots
 
 
@@ -47,7 +48,7 @@ async def find_slots(
     asked = freebusy.checked(query.people, query.start, query.end)
     if query.hours.end <= query.hours.start:
         raise ValidationFailed(code="calendar.invalid_working_hours")
-    if query.duration > query.end - query.start:
+    if query.duration % STEP or query.duration > query.end - query.start:
         raise ValidationFailed(code="calendar.invalid_duration")
     if query.zone is not None and query.zone not in zones.names():
         raise ValidationFailed(code="calendar.invalid_time_zone")

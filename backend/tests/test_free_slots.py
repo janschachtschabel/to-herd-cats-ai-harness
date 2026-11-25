@@ -256,6 +256,7 @@ async def test_wrong_slot_queries_answer_422(make_client: Any, make_user: MakeUs
             "calendar.invalid_working_hours",
         ),
         ({"end": "2026-11-23T00:30:00+01:00"}, "calendar.invalid_duration"),
+        ({"duration_minutes": 62}, "calendar.invalid_duration"),
         ({"cursor": "nonsense"}, "validation_failed"),
     ):
         r = await client.post("/api/calendar/free-slots", json=_ask([other], **fields))

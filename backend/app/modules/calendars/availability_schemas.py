@@ -75,7 +75,11 @@ class FreeSlotsIn(FreeBusyIn):
     `hours` (standard Monday to Friday, 9 to 17) in `time_zone` (standard the asker's
     own, else UTC). `cursor`: from an earlier answer, the slots after it."""
 
-    duration_minutes: int = Field(ge=5, le=DURATION_MAX)
+    duration_minutes: int = Field(
+        ge=5,
+        le=DURATION_MAX,
+        description="A multiple of 5 (else 422 `calendar.invalid_duration`).",
+    )
     time_zone: Annotated[str, StringConstraints(max_length=TZID_MAX)] | None = None
     hours: WorkingHoursIn | None = None
     limit: int = Field(default=10, ge=1, le=SLOTS_MAX)
