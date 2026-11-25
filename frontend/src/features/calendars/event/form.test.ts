@@ -65,6 +65,15 @@ describe('the event form’s own rules', () => {
     expect(moveStart(last, { startDate: '2026-11-19' }).recurrence.monthly).toBe('weekday')
     expect(moveStart(last, { startDate: '2026-11-27' }).recurrence.monthly).toBe('last')
   })
+
+  test('the n-th weekday becomes „the last“ on a fifth weekday (RC11-1)', () => {
+    const nth = {
+      ...base,
+      recurrence: { ...base.recurrence, kind: 'monthly' as const, monthly: 'weekday' as const },
+    }
+    // Thursday 29 October 2026 is the 5th Thursday: offered as „the last“ only.
+    expect(moveStart(nth, { startDate: '2026-10-29' }).recurrence.monthly).toBe('last')
+  })
 })
 
 describe('a new event’s body', () => {

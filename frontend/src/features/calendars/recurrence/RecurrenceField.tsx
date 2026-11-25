@@ -10,6 +10,7 @@ import {
   MAX_COUNT,
   MAX_INTERVAL,
   monthlyChoices,
+  monthlyShown,
   nthOf,
   type Recurrence,
   type RecurrenceKind,
@@ -149,7 +150,7 @@ export function RecurrenceField({
           <Label htmlFor={`${id}-monthly`}>{t('calendar.recurrence.monthly')}</Label>
           <NativeSelect
             id={`${id}-monthly`}
-            value={monthlyChoices(anchor).includes(value.monthly) ? value.monthly : 'weekday'}
+            value={monthlyShown(value.monthly, anchor)}
             onChange={(event) => set({ monthly: event.target.value as Recurrence['monthly'] })}
           >
             {monthlyChoices(anchor).map((mode) => (

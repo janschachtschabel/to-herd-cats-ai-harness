@@ -159,7 +159,10 @@ function ruleOf(
   if (target.scope === 'this' || target.base.series_id) return {}
   const was = initial.recurrence
   const now = values.recurrence
-  if (now.kind === 'custom' || !ruleIsNew(initial, values)) return {}
+  // All-day on or off sends the rule in the new kind (its end as a date or an
+  // instant; RC11-2); the server moves a rule it is not sent the same way.
+  const kindChanged = initial.allDay !== values.allDay && now.kind !== 'none'
+  if (now.kind === 'custom' || (!ruleIsNew(initial, values) && !kindChanged)) return {}
   const from =
     target.scope === 'all'
       ? dayOfWall(baseWall(target.base))

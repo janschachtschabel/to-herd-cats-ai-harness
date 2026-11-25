@@ -6,7 +6,7 @@ import {
   defaultRecurrence,
   MAX_COUNT,
   MAX_INTERVAL,
-  monthlyChoices,
+  monthlyShown,
   parseRecurrence,
   type Recurrence,
   writeRecurrence,
@@ -139,8 +139,8 @@ export function endWall(values: EventValues): number {
 
 /** The start moved (`patch`: its day or time): the end keeps the length, and (with
  *  `follow`, making an event) a weekly rule on just the start's weekday follows it
- *  and „the last“ weekday of the month becomes the n-th outside the last week; a
- *  stored series' rule stays, so moving one occurrence is no new rule (a change of
+ *  and „the last“ weekday of the month becomes the n-th outside the last week (the
+ *  n-th the last on a fifth weekday); a stored series' rule stays, so moving one occurrence is no new rule (a change of
  *  the whole series moves its rule along, `change.ts`). An unfinished time moves
  *  nothing else. */
 export function moveStart(
@@ -168,10 +168,9 @@ export function moveStart(
   if (
     follow &&
     rule.kind === 'monthly' &&
-    rule.monthly === 'last' &&
-    !monthlyChoices(anchorOf(next)).includes('last')
+    rule.monthly !== monthlyShown(rule.monthly, anchorOf(next))
   )
-    next.recurrence = { ...rule, monthly: 'weekday' }
+    next.recurrence = { ...rule, monthly: monthlyShown(rule.monthly, anchorOf(next)) }
   return next
 }
 

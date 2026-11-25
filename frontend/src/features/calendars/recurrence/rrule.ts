@@ -67,9 +67,19 @@ export function defaultRecurrence(kind: RecurrenceKind, anchor: Anchor): Recurre
   }
 }
 
-/** The monthly choices the start offers: „the last“ only in a month's last week. */
+/** The monthly choices the start offers: „the last“ only in a month's last week, and
+ *  no fifth weekday (it is the last one; a rule on it alone would skip months, as the
+ *  server writes it too: review M10 task 11, RC11-1). */
 export function monthlyChoices(anchor: Anchor): MonthlyMode[] {
+  if (nthOf(anchor.day) === 5) return ['day', 'last']
   return isLastOfMonth(anchor.day) ? ['day', 'weekday', 'last'] : ['day', 'weekday']
+}
+
+/** The monthly choice shown for `mode` at the start: the n-th and the last weekday
+ *  stand for each other where the start offers only one of them. */
+export function monthlyShown(mode: MonthlyMode, anchor: Anchor): MonthlyMode {
+  if (monthlyChoices(anchor).includes(mode)) return mode
+  return mode === 'last' ? 'weekday' : 'last'
 }
 
 const custom = (rrule: string | null, anchor: Anchor): Recurrence => ({
@@ -147,7 +157,7 @@ function byPart(
     return value === String(dayOfMonth(anchor.day))
   }
   if (form.kind === 'monthly' && name === 'BYDAY') {
-    if (value === `${nthOf(anchor.day)}${start}`) form.monthly = 'weekday'
+    if (value === `${nthOf(anchor.day)}${start}` && nthOf(anchor.day) < 5) form.monthly = 'weekday'
     else if (value === `-1${start}` && isLastOfMonth(anchor.day)) form.monthly = 'last'
     else return false
     return true
@@ -228,8 +238,9 @@ export function writeRecurrence(form: Recurrence, anchor: Anchor): string | null
   if (form.kind === 'monthly') {
     const start = weekdayOf(anchor.day)
     if (form.monthly === 'day') parts.push(`BYMONTHDAY=${dayOfMonth(anchor.day)}`)
-    else if (form.monthly === 'last' && isLastOfMonth(anchor.day)) parts.push(`BYDAY=-1${start}`)
-    // „The last“ only while the start is in its month's last week; else its n-th.
+    // „The last“ only while the start is in its month's last week, else its n-th; a
+    // fifth is the last.
+    else if (monthlyShown(form.monthly, anchor) === 'last') parts.push(`BYDAY=-1${start}`)
     else parts.push(`BYDAY=${nthOf(anchor.day)}${start}`)
   }
   return parts.join(';')

@@ -72,6 +72,18 @@ describe('the series editor’s rule (form ↔ RRULE)', () => {
     expect(monthlyChoices(lastThursday)).toEqual(['day', 'weekday', 'last'])
   })
 
+  test('a fifth weekday is written as the last, so the rule keeps every month (RC11-1)', () => {
+    // Tuesday, 29 December 2026: the 5th and last Tuesday.
+    const fifth: Anchor = { day: '2026-12-29', allDay: false, zone: 'Europe/Berlin' }
+    expect(monthlyChoices(fifth)).toEqual(['day', 'last'])
+    expect(writeRecurrence(form({ kind: 'monthly', monthly: 'weekday' }, fifth), fifth)).toBe(
+      'FREQ=MONTHLY;BYDAY=-1TU',
+    )
+    expect(parseRecurrence('FREQ=MONTHLY;BYDAY=-1TU', [], fifth).monthly).toBe('last')
+    // a rule on the fifth weekday alone skips months: the form shows it as custom
+    expect(parseRecurrence('FREQ=MONTHLY;BYDAY=5TU', [], fifth).kind).toBe('custom')
+  })
+
   test('„the last“ chosen in a month’s last week becomes the n-th once the start leaves it', () => {
     const last = form({ kind: 'monthly', monthly: 'last' }, lastThursday)
     // Moved to Thursday 19 November (the 3rd): „the last“ is no longer offered.
