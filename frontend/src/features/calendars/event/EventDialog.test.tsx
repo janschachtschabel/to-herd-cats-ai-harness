@@ -176,6 +176,29 @@ describe('event dialog: creating', () => {
     expect(api.find('POST', '/api/calendars/cal-me/events')).toHaveLength(1)
   })
 
+  test('a new weekly rule starts on the weekday of the start as it is now', async () => {
+    calendarApi()
+    const { user, dialog } = await openCreate()
+    fireEvent.change(within(dialog).getByLabelText('Beginnt am'), {
+      target: { value: '2026-11-25' },
+    })
+    await user.selectOptions(within(dialog).getByLabelText('Wiederholung'), 'weekly')
+    expect(within(dialog).getByRole('checkbox', { name: 'Mittwoch' })).toBeChecked()
+    expect(within(dialog).getByRole('checkbox', { name: 'Donnerstag' })).not.toBeChecked()
+  })
+
+  test('an address typed but not added is not dropped silently', async () => {
+    const api = calendarApi()
+    const { user, dialog } = await openCreate()
+    await user.type(within(dialog).getByLabelText('Titel'), 'Planung')
+    await user.type(within(dialog).getByLabelText('E-Mail-Adresse'), 'gast@example.org')
+    await user.click(within(dialog).getByRole('button', { name: 'Termin anlegen' }))
+    expect(
+      await within(dialog).findByText(/Die eingegebene Adresse ist noch nicht hinzugefügt\./),
+    ).toBeInTheDocument()
+    expect(api.calls.filter((c) => c.method === 'POST')).toHaveLength(0)
+  })
+
   test('an end before the start is refused before anything is sent', async () => {
     const api = calendarApi()
     const { user, dialog } = await openCreate()

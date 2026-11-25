@@ -124,12 +124,14 @@ export function endWall(values: EventValues): number {
     : wallOf(values.endDate, values.endTime)
 }
 
-/** The start moved (`patch`: its day or time): the end keeps the length, and a
- *  weekly rule on just the start's weekday follows it. An unfinished time moves
- *  nothing else. */
+/** The start moved (`patch`: its day or time): the end keeps the length, and (with
+ *  `follow`, making an event) a weekly rule on just the start's weekday follows it;
+ *  a stored series' rule stays, so moving one occurrence is no new rule. An
+ *  unfinished time moves nothing else. */
 export function moveStart(
   values: EventValues,
   patch: Partial<Pick<EventValues, 'startDate' | 'startTime'>>,
+  { follow = true }: { follow?: boolean } = {},
 ): EventValues {
   const next = { ...values, ...patch }
   const before = startWall(values)
@@ -142,6 +144,7 @@ export function moveStart(
   }
   const rule = values.recurrence
   if (
+    follow &&
     rule.kind === 'weekly' &&
     rule.weekdays.length === 1 &&
     rule.weekdays[0] === weekdayOf(values.startDate)

@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'vitest'
 import { makeEvent } from '@/test/calendars'
 import { parseRecurrence } from '../recurrence/rrule'
-import { changeOf, choicesFor, kindOf, targetOf } from './change'
-import { anchorOf, createBody, newValues, valuesOf, type EventValues } from './form'
+import { changeOf, choicesFor, kindOf, ruleIsNew, targetOf } from './change'
+import { anchorOf, createBody, moveStart, newValues, valuesOf, type EventValues } from './form'
 
 const ZONE = 'Europe/Berlin'
 // A weekly series from Thursday 5 November 2026, 10:00–11:00 in Berlin (09:00 UTC).
@@ -227,5 +227,57 @@ describe('what a change sends where', () => {
     const initial = valuesOf(series, third, series, ZONE)
     expect(anchorOf(initial)).toEqual({ day: '2026-11-19', allDay: false, zone: ZONE })
     expect(parseRecurrence('FREQ=WEEKLY', [], anchorOf(initial)).weekdays).toEqual(['TH'])
+  })
+
+  test('moving one occurrence to another day is no new rule: „nur dieser“ stays open', () => {
+    const initial = valuesOf(series, third, series, ZONE)
+    const moved = moveStart(initial, { startDate: '2026-11-20' }, { follow: false })
+    expect(moved.recurrence.weekdays).toEqual(['TH'])
+    expect(ruleIsNew(initial, moved)).toBe(false)
+    const target = targetOf('this', {
+      event: series,
+      series: null,
+      occurrence: '2026-11-19T10:00:00',
+    })
+    expect(changeOf(initial, moved, target)).toEqual({
+      version: 4,
+      starts_at: '2026-11-20T09:00:00.000Z',
+      ends_at: '2026-11-20T10:00:00.000Z',
+    })
+    // Monthly on the 19th, opened on the 19th and moved to the 20th: still no new rule.
+    const monthly = makeEvent({ ...series, rrule: 'FREQ=MONTHLY;BYMONTHDAY=19' })
+    const opened = valuesOf(monthly, third, monthly, ZONE)
+    expect(
+      ruleIsNew(opened, moveStart(opened, { startDate: '2026-11-20' }, { follow: false })),
+    ).toBe(false)
+  })
+
+  test('leaving a custom series with RDATEs drops its RDATEs too', () => {
+    const dates = makeEvent({ ...series, rrule: null, rdates: ['2026-12-01T10:00:00'] })
+    const initial = valuesOf(dates, null, dates, ZONE)
+    const target = targetOf('all', { event: dates, series: null, occurrence: null })
+    const none = edit(initial, { recurrence: { ...initial.recurrence, kind: 'none' } })
+    expect(changeOf(initial, none, target)).toEqual({ version: 4, rrule: null, rdates: [] })
+  })
+
+  test('with „alle“ a new monthly rule is anchored on the series’ first day', () => {
+    const daily = makeEvent({
+      ...series,
+      rrule: 'FREQ=DAILY',
+      starts_at: '2026-11-02T09:00:00Z',
+      ends_at: '2026-11-02T10:00:00Z',
+    })
+    const initial = valuesOf(daily, third, daily, ZONE)
+    const monthly = edit(initial, { recurrence: { ...initial.recurrence, kind: 'monthly' } })
+    const all = targetOf('all', { event: daily, series: null, occurrence: null })
+    expect(changeOf(initial, monthly, all)).toEqual({
+      version: 4,
+      rrule: 'FREQ=MONTHLY;BYMONTHDAY=2',
+    })
+    // „Dieser und folgende“ starts a new part at the occurrence: its day.
+    const following = targetOf('following', { event: daily, series: null, occurrence: 'x' })
+    expect(changeOf(initial, monthly, following)).toMatchObject({
+      rrule: 'FREQ=MONTHLY;BYMONTHDAY=19',
+    })
   })
 })

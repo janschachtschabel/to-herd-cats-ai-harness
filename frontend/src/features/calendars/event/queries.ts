@@ -22,15 +22,20 @@ export function useEvent(eventId: string | null) {
   return useQuery({ ...eventQuery(eventId ?? ''), enabled: eventId !== null })
 }
 
-/** After a write: the windows, every event and the activity (an answer there). */
+/** After a write: the windows, every event and the activity (an answer there), not
+ *  awaited (a dialog closes at once). A dry run is never asked again (it is a counted
+ *  write), nor an event just deleted (`gone`). */
 export function useEventsChanged() {
   const queryClient = useQueryClient()
-  return () =>
-    Promise.all([
-      queryClient.invalidateQueries({ queryKey: calendarKeys.windows }),
-      queryClient.invalidateQueries({ queryKey: calendarKeys.events }),
-      queryClient.invalidateQueries({ queryKey: activityKeys.all }),
-    ])
+  return (gone?: string) => {
+    void queryClient.invalidateQueries({ queryKey: calendarKeys.windows })
+    void queryClient.invalidateQueries({
+      queryKey: calendarKeys.events,
+      predicate: (query) =>
+        !query.queryKey.includes('dry-run') && (gone === undefined || query.queryKey[2] !== gone),
+    })
+    void queryClient.invalidateQueries({ queryKey: activityKeys.all })
+  }
 }
 
 const patch = async (target: Target, body: EventUpdate, dryRun: boolean) =>
@@ -95,7 +100,7 @@ export function useCreateEvent() {
       }
       return { event, invited }
     },
-    onSettled: changed,
+    onSettled: () => changed(),
   })
 }
 
@@ -104,7 +109,7 @@ export function useChangeEvent() {
   return useMutation({
     mutationFn: ({ target, body }: { target: Target; body: EventUpdate }) =>
       patch(target, body, false),
-    onSettled: changed,
+    onSettled: () => changed(),
   })
 }
 
@@ -120,7 +125,7 @@ export function useDeleteEvent() {
           },
         }),
       ),
-    onSettled: changed,
+    onSettled: (_data, _error, target) => changed(target.eventId),
   })
 }
 
@@ -137,6 +142,6 @@ export function useSetAttendees() {
       version: number
       attendees: AttendeeIn[]
     }) => putAttendees(eventId, version, attendees),
-    onSettled: changed,
+    onSettled: () => changed(),
   })
 }

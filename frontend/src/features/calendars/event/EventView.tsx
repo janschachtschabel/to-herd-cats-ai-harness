@@ -8,7 +8,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { useMe } from '@/features/auth/queries'
+import { hasPermission, useMe } from '@/features/auth/queries'
 import { ApiError } from '@/lib/api'
 import { errorMessage } from '@/lib/errors'
 import { AnswerButtons } from '../attendees/AnswerButtons'
@@ -85,6 +85,7 @@ function OpenedEvent({
     ? { event: stored, series: series.data ?? null, occurrence: occurrence.recurrence_id }
     : null
   const kind = stored ? kindOf(stored) : 'single'
+  const organises = stored?.organizer?.type === 'user' && stored.organizer.id === me?.user.id
   const choices: Choice[] = kind === 'override' && !series.data ? ['this'] : choicesFor(kind)
   const mine = attendees.data?.find((a) => a.type === 'user' && a.principal_id === me?.user.id)
   const cancelled = (stored?.status ?? occurrence.status) === 'cancelled'
@@ -105,7 +106,7 @@ function OpenedEvent({
           opened={opened}
           occurrence={occurrence}
           viewerZone={zone}
-          organiser={stored?.organizer?.type === 'user' && stored.organizer.id === me?.user.id}
+          privateLocked={!organises && !hasPermission(me, 'calendar.manage')}
           reloaded={reloaded}
           onConflict={() => setReloaded(true)}
           onDone={onClose}
@@ -142,9 +143,7 @@ function OpenedEvent({
       {stored?.visibility === 'private' && full && (
         <p className="text-sm text-muted-foreground">{t('calendar.view.private')}</p>
       )}
-      {stored?.organizer?.type === 'user' && stored.organizer.id === me?.user.id && (
-        <p className="text-sm text-muted-foreground">{t('calendar.view.organiser')}</p>
-      )}
+      {organises && <p className="text-sm text-muted-foreground">{t('calendar.view.organiser')}</p>}
       {(occurrence.redacted || stored?.redacted) && (
         <p className="text-sm text-muted-foreground">{t('calendar.event.redacted')}</p>
       )}

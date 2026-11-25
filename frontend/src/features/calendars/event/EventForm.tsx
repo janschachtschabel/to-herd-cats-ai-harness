@@ -50,6 +50,7 @@ export function EventForm({
   initial,
   calendars,
   privateLocked = false,
+  ruleLocked = false,
   submitLabel,
   pending,
   error,
@@ -61,6 +62,7 @@ export function EventForm({
   initial: EventValues
   calendars?: { id: string; label: string }[]
   privateLocked?: boolean
+  ruleLocked?: boolean
   submitLabel: string
   pending: boolean
   error: unknown
@@ -85,6 +87,8 @@ export function EventForm({
         calendars={calendars}
         original={original}
         privateLocked={privateLocked}
+        creating={Boolean(calendars)}
+        ruleLocked={ruleLocked}
       />
       {children}
       <SaveError error={error} />

@@ -19,10 +19,13 @@ export function AttendeeEditor({
   value,
   onChange,
   canSearch,
+  onTyping,
 }: {
   value: Draft[]
   onChange: (next: Draft[]) => void
   canSearch: boolean
+  /** Whether an address is typed but not added yet (saving would drop it). */
+  onTyping?: (typing: boolean) => void
 }) {
   const { t } = useTranslation()
   const listId = useId()
@@ -45,6 +48,7 @@ export function AttendeeEditor({
     if (present.has(draftKey(draft))) return setProblem(t('calendar.attendees.duplicate'))
     add(draft)
     setAddress('')
+    onTyping?.(false)
     setName('')
     setProblem(null)
   }
@@ -117,7 +121,10 @@ export function AttendeeEditor({
             value={address}
             aria-invalid={problem ? true : undefined}
             aria-describedby={problem ? `${listId}-problem` : undefined}
-            onChange={(event) => setAddress(event.target.value)}
+            onChange={(event) => {
+              setAddress(event.target.value)
+              onTyping?.(event.target.value.trim() !== '')
+            }}
             onKeyDown={(event) => {
               if (event.key === 'Enter') {
                 event.preventDefault()

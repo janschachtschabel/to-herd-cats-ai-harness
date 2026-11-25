@@ -75,6 +75,8 @@ function CreateForm({
   const me = useMe()
   const create = useCreateEvent()
   const [attendees, setAttendees] = useState<Draft[]>([])
+  const [typing, setTyping] = useState(false)
+  const [unsent, setUnsent] = useState(false)
   const [initial] = useState(() => newValues({ calendarId: calendars[0]!.id, day, zone }))
   const invited = create.data?.invited
   if (invited)
@@ -100,7 +102,8 @@ function CreateForm({
       submitLabel={t('calendar.form.submitCreate')}
       pending={create.isPending}
       error={create.error}
-      onSubmit={(values) =>
+      onSubmit={(values) => {
+        if (typing) return setUnsent(true)
         create.mutate(
           {
             calendarId: values.calendarId,
@@ -109,7 +112,7 @@ function CreateForm({
           },
           { onSuccess: (made) => !made.invited && onDone() },
         )
-      }
+      }}
       onCancel={onDone}
     >
       <section className="flex flex-col gap-2" aria-label={t('calendar.attendees.title')}>
@@ -118,7 +121,16 @@ function CreateForm({
           value={attendees}
           onChange={setAttendees}
           canSearch={hasPermission(me, 'directory.read')}
+          onTyping={(now) => {
+            setTyping(now)
+            if (!now) setUnsent(false)
+          }}
         />
+        {unsent && typing && (
+          <p role="alert" className="text-sm text-destructive">
+            {t('calendar.attendees.unsent')}
+          </p>
+        )}
       </section>
     </EventForm>
   )

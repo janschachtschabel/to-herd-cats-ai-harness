@@ -34,6 +34,8 @@ export function Attendees({
   const me = useMe()
   const set = useSetAttendees()
   const [drafts, setDrafts] = useState<Draft[] | null>(null)
+  const [typing, setTyping] = useState(false)
+  const [unsent, setUnsent] = useState(false)
   if (attendees.isPending) return <LoadingState rows={2} />
   if (attendees.error)
     return <ErrorState error={attendees.error} onRetry={() => void attendees.refetch()} />
@@ -51,7 +53,8 @@ export function Attendees({
         )}
       </div>
     )
-  const save = () =>
+  const save = () => {
+    if (typing) return setUnsent(true)
     set.mutate(
       { eventId: event.id, version: event.version, attendees: drafts.map(attendeeIn) },
       {
@@ -61,6 +64,7 @@ export function Attendees({
         },
       },
     )
+  }
   return (
     <section className="flex flex-col gap-3" aria-label={t('calendar.attendees.edit')}>
       <h3 className="text-sm font-medium">{t('calendar.attendees.title')}</h3>
@@ -71,7 +75,16 @@ export function Attendees({
         value={drafts}
         onChange={setDrafts}
         canSearch={hasPermission(me, 'directory.read')}
+        onTyping={(now) => {
+          setTyping(now)
+          if (!now) setUnsent(false)
+        }}
       />
+      {unsent && typing && (
+        <p role="alert" className="text-sm text-destructive">
+          {t('calendar.attendees.unsent')}
+        </p>
+      )}
       <SaveError
         error={set.error}
         onReload={() => {

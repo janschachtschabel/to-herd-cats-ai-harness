@@ -48,7 +48,7 @@ export function useRespond() {
       response: Answer
       version: number
     }) => respond(eventId, response, version),
-    onSettled: changed,
+    onSettled: () => changed(),
   })
 }
 
@@ -75,6 +75,6 @@ export function useAnswerInvitation() {
         throw new InvitationMoved()
       return respond(event.id, response, stored.version)
     },
-    onSettled: changed,
+    onSettled: () => changed(),
   })
 }

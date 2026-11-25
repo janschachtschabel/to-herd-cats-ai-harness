@@ -165,8 +165,9 @@ export function writeRecurrence(form: Recurrence, anchor: Anchor): string | null
   if (form.kind === 'monthly') {
     const start = weekdayOf(anchor.day)
     if (form.monthly === 'day') parts.push(`BYMONTHDAY=${dayOfMonth(anchor.day)}`)
-    else if (form.monthly === 'weekday') parts.push(`BYDAY=${nthOf(anchor.day)}${start}`)
-    else parts.push(`BYDAY=-1${start}`)
+    else if (form.monthly === 'last' && isLastOfMonth(anchor.day)) parts.push(`BYDAY=-1${start}`)
+    // „The last“ only while the start is in its month's last week; else its n-th.
+    else parts.push(`BYDAY=${nthOf(anchor.day)}${start}`)
   }
   return parts.join(';')
 }
@@ -188,6 +189,9 @@ export function ruleChanged(
   initialAnchor: Anchor,
   currentAnchor: Anchor,
 ): boolean {
-  if (initial.kind === 'custom' && current.kind === 'custom') return initial.text !== current.text
+  // Leaving a custom series is a change even where both write the same text (its
+  // RDATEs go; a series of RDATEs alone has no text).
+  if (initial.kind === 'custom' || current.kind === 'custom')
+    return initial.kind !== current.kind || initial.text !== current.text
   return writeRecurrence(initial, initialAnchor) !== writeRecurrence(current, currentAnchor)
 }

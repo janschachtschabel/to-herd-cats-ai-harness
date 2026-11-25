@@ -19,14 +19,20 @@ export function EventFields({
   calendars,
   original,
   privateLocked,
+  creating,
+  ruleLocked,
 }: {
   form: UseFormReturn<EventValues>
   /** Where a new event may go (creating only). */
   calendars?: { id: string; label: string }[] | undefined
   /** The rule as loaded (a custom one can be chosen again). */
   original: Recurrence | null
-  /** Only its organiser changes an event's visibility. */
+  /** Only its organiser (or `calendar.manage`) changes an event's visibility. */
   privateLocked: boolean
+  /** Making an event: a weekly rule on the start's weekday follows the start. */
+  creating: boolean
+  /** No series editor (an override whose series one cannot read). */
+  ruleLocked: boolean
 }) {
   const { t } = useTranslation()
   const values = form.watch()
@@ -68,7 +74,9 @@ export function EventFields({
               {...props}
               type="date"
               value={values.startDate}
-              onChange={(e) => apply(moveStart(values, { startDate: e.target.value }))}
+              onChange={(e) =>
+                apply(moveStart(values, { startDate: e.target.value }, { follow: creating }))
+              }
             />
           )}
         </Field>
@@ -79,7 +87,9 @@ export function EventFields({
                 {...props}
                 type="time"
                 value={values.startTime}
-                onChange={(e) => apply(moveStart(values, { startTime: e.target.value }))}
+                onChange={(e) =>
+                  apply(moveStart(values, { startTime: e.target.value }, { follow: creating }))
+                }
               />
             )}
           </Field>
@@ -107,13 +117,15 @@ export function EventFields({
           )}
         </Field>
       )}
-      <RecurrenceField
-        value={values.recurrence}
-        original={original}
-        anchor={anchorOf(values)}
-        error={errors.recurrence?.message}
-        onChange={(next) => form.setValue('recurrence', next, { shouldDirty: true })}
-      />
+      {!ruleLocked && (
+        <RecurrenceField
+          value={values.recurrence}
+          original={original}
+          anchor={anchorOf(values)}
+          error={errors.recurrence?.message}
+          onChange={(next) => form.setValue('recurrence', next, { shouldDirty: true })}
+        />
+      )}
       <Field label={t('calendar.form.location')} error={errors.location?.message}>
         {(props) => <Input {...props} {...form.register('location')} />}
       </Field>

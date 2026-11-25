@@ -49,8 +49,15 @@ export function RecurrenceField({
   const set = (patch: Partial<Recurrence>) => onChange({ ...value, ...patch })
   const choose = (kind: RecurrenceKind) => {
     if (kind === 'custom' && custom) return onChange(custom)
+    // Days and the last day come from the start as it is now; a repeating rule's
+    // interval and end are kept.
     const fresh = defaultRecurrence(kind, anchor)
-    onChange(value.kind === 'custom' ? fresh : { ...value, kind, text: null })
+    const repeating = value.kind !== 'none' && value.kind !== 'custom'
+    onChange(
+      repeating
+        ? { ...fresh, interval: value.interval, end: value.end, count: value.count }
+        : fresh,
+    )
   }
   const errorId = `${id}-error`
   const repeats = value.kind !== 'none' && value.kind !== 'custom'
@@ -136,7 +143,7 @@ export function RecurrenceField({
           <Label htmlFor={`${id}-monthly`}>{t('calendar.recurrence.monthly')}</Label>
           <NativeSelect
             id={`${id}-monthly`}
-            value={value.monthly}
+            value={monthlyChoices(anchor).includes(value.monthly) ? value.monthly : 'weekday'}
             onChange={(event) => set({ monthly: event.target.value as Recurrence['monthly'] })}
           >
             {monthlyChoices(anchor).map((mode) => (

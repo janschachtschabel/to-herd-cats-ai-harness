@@ -261,7 +261,8 @@
         "declined": "abgesagt"
       },
       "notSent": "nicht zugestellt",
-      "notSentHint": "Adressen außerhalb des Systems bekommen von hier keine Einladung; gib ihnen den Termin selbst weiter."
+      "notSentHint": "Adressen außerhalb des Systems bekommen von hier keine Einladung; gib ihnen den Termin selbst weiter.",
+      "unsent": "Die eingegebene Adresse ist noch nicht hinzugefügt. Füge sie hinzu oder leere das Feld."
     },
     "answer": {
       "legend": "Deine Antwort",

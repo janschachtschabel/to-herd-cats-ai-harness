@@ -27,7 +27,7 @@ export function EventEdit({
   opened,
   occurrence,
   viewerZone,
-  organiser,
+  privateLocked,
   reloaded,
   onConflict,
   onDone,
@@ -36,7 +36,7 @@ export function EventEdit({
   opened: Opened
   occurrence: Occurrence
   viewerZone: string
-  organiser: boolean
+  privateLocked: boolean
   reloaded: boolean
   onConflict: () => void
   onDone: () => void
@@ -81,7 +81,8 @@ export function EventEdit({
     <>
       <EventForm
         initial={initial}
-        privateLocked={!organiser}
+        privateLocked={privateLocked}
+        ruleLocked={kind === 'override' && !opened.series}
         submitLabel={t('calendar.form.submitEdit')}
         pending={change.isPending}
         error={asked || conflict ? null : change.error}

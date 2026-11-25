@@ -261,7 +261,8 @@
         "declined": "declined"
       },
       "notSent": "not delivered",
-      "notSentHint": "Addresses outside the system get no invitation from here; pass the event on to them yourself."
+      "notSentHint": "Addresses outside the system get no invitation from here; pass the event on to them yourself.",
+      "unsent": "The address typed is not added yet. Add it or clear the field."
     },
     "answer": {
       "legend": "Your answer",

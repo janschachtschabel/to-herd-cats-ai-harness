@@ -72,6 +72,12 @@ describe('the series editor’s rule (form ↔ RRULE)', () => {
     expect(monthlyChoices(lastThursday)).toEqual(['day', 'weekday', 'last'])
   })
 
+  test('„the last“ chosen in a month’s last week becomes the n-th once the start leaves it', () => {
+    const last = form({ kind: 'monthly', monthly: 'last' }, lastThursday)
+    // Moved to Thursday 19 November (the 3rd): „the last“ is no longer offered.
+    expect(writeRecurrence(last, thursday)).toBe('FREQ=MONTHLY;BYDAY=3TH')
+  })
+
   test('yearly', () => {
     expect(writeRecurrence(form({ kind: 'yearly' }), thursday)).toBe('FREQ=YEARLY')
     expect(parseRecurrence('FREQ=YEARLY;INTERVAL=2', [], thursday)).toMatchObject({

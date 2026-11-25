@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, test } from 'vitest'
 import { apiError, makeMe, makeSpace, mockApi, page } from '@/test/api'
 import { makeAttendee, makeCalendar, makeEvent, makeOccurrence } from '@/test/calendars'
@@ -184,5 +184,90 @@ describe('event view: changing', () => {
     expect(call!.query.get('occurrence')).toBe('2026-11-19T10:00:00')
     expect(call!.query.get('version')).toBe('4')
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  })
+
+  test('moving one occurrence to another day keeps „nur dieser“ open', async () => {
+    const api = eventApi({
+      'PATCH /api/events/series': { event: series, dropped_overrides: 0, dropped_exdates: 0 },
+    })
+    const { user, dialog } = await openEvent()
+    await user.click(await within(dialog).findByRole('button', { name: 'Bearbeiten' }))
+    const form = await screen.findByRole('dialog', { name: 'Termin bearbeiten' })
+    fireEvent.change(within(form).getByLabelText('Beginnt am'), { target: { value: '2026-11-20' } })
+    expect(within(form).getByRole('checkbox', { name: 'Donnerstag' })).toBeChecked()
+    await user.click(within(form).getByRole('button', { name: 'Speichern' }))
+    const scope = await screen.findByRole('dialog', { name: 'Serientermin ändern' })
+    const only = within(scope).getByRole('radio', { name: 'Nur dieser Termin' })
+    expect(only).toBeEnabled()
+    expect(only).toBeChecked()
+    await user.click(within(scope).getByRole('button', { name: 'Speichern' }))
+    await waitFor(() => expect(api.find('PATCH', '/api/events/series')).toHaveLength(1))
+    expect(api.find('PATCH', '/api/events/series')[0]!.body).not.toHaveProperty('rrule')
+  })
+
+  test('an override whose series one cannot read offers no series editor', async () => {
+    const override = makeEvent({
+      id: 'override',
+      series_id: 'hidden-series',
+      recurrence_id: '2026-11-19T10:00:00',
+      calendar_id: 'cal-team',
+      title: 'Jour fixe',
+    })
+    eventApi({
+      'GET /api/calendar/events': page([
+        {
+          ...third,
+          event_id: 'override',
+          recurring: false,
+          recurrence_id: null,
+          series_id: 'hidden-series',
+        },
+      ]),
+      'GET /api/events/override': override,
+      'GET /api/events/override/attendees': page([]),
+      'GET /api/events/hidden-series': apiError(404, 'event.not_found'),
+    })
+    const { user, dialog } = await openEvent()
+    await user.click(await within(dialog).findByRole('button', { name: 'Bearbeiten' }))
+    const form = await screen.findByRole('dialog', { name: 'Termin bearbeiten' })
+    expect(within(form).getByLabelText('Titel')).toHaveValue('Jour fixe')
+    expect(within(form).queryByLabelText('Wiederholung')).toBeNull()
+  })
+
+  test('the private mark: only its organiser or someone with calendar.manage changes it', async () => {
+    eventApi()
+    const { user, dialog } = await openEvent()
+    await user.click(await within(dialog).findByRole('button', { name: 'Bearbeiten' }))
+    const form = await screen.findByRole('dialog', { name: 'Termin bearbeiten' })
+    expect(within(form).getByRole('checkbox', { name: 'Privat' })).toBeDisabled()
+  })
+
+  test('an admin (calendar.manage) may change the private mark of another’s event', async () => {
+    mockApi({
+      ...shellRoutes(makeMe(['calendar.manage'], { id: 'user-me' }), [team, open]),
+      'GET /api/calendars': page([apfel, manual]),
+      'GET /api/calendar/events': page([third]),
+      'GET /api/events/series': series,
+      'GET /api/events/series/attendees': page([]),
+    })
+    const { user, dialog } = await openEvent()
+    await user.click(await within(dialog).findByRole('button', { name: 'Bearbeiten' }))
+    const form = await screen.findByRole('dialog', { name: 'Termin bearbeiten' })
+    expect(within(form).getByRole('checkbox', { name: 'Privat' })).toBeEnabled()
+  })
+
+  test('a delete closes at once, without waiting for the views to reload', async () => {
+    let windows = 0
+    eventApi({
+      'GET /api/calendar/events': () => (++windows === 1 ? page([third]) : new Promise(() => {})),
+      'DELETE /api/events/series': { status: 204 },
+    })
+    const { user, dialog } = await openEvent()
+    await user.click(await within(dialog).findByRole('button', { name: 'Löschen' }))
+    const scope = await screen.findByRole('dialog', { name: 'Serientermin löschen' })
+    await user.click(within(scope).getByRole('radio', { name: 'Alle Termine der Serie' }))
+    await user.click(within(scope).getByRole('button', { name: 'Löschen' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(windows).toBeGreaterThan(1)
   })
 })

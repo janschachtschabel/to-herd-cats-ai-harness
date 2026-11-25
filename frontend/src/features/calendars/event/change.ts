@@ -85,8 +85,12 @@ export function reshapes(initial: EventValues, values: EventValues): boolean {
   return timesChanged(initial, values) || ruleIsNew(initial, values)
 }
 
+/** Whether the form now stands for another rule. Both are read at the opened
+ *  occurrence (its day matches the rule), so moving it alone is no new rule. */
 export function ruleIsNew(initial: EventValues, values: EventValues): boolean {
-  return ruleChanged(initial.recurrence, values.recurrence, anchorOf(initial), anchorOf(values))
+  const anchor = anchorOf(initial)
+  const now = { ...anchor, allDay: values.allDay, zone: anchorOf(values).zone }
+  return ruleChanged(initial.recurrence, values.recurrence, anchor, now)
 }
 
 type Body = Schemas['EventUpdate']
@@ -107,16 +111,22 @@ export function changeOf(initial: EventValues, values: EventValues, target: Targ
   if (initial.status !== values.status) body.status = values.status
   if (initial.busy !== values.busy) body.busy = values.busy
   if (initial.private !== values.private) body.visibility = values.private ? 'private' : 'default'
+  const start =
+    target.scope === 'all'
+      ? baseWall(target.base) + (startWall(values) - startWall(initial))
+      : startWall(values)
   if (timesChanged(initial, values)) {
-    const start =
-      target.scope === 'all'
-        ? baseWall(target.base) + (startWall(values) - startWall(initial))
-        : startWall(values)
     Object.assign(body, boundsAt(values, start))
     if (initial.allDay !== values.allDay) body.all_day = values.allDay
     if (!values.allDay && (initial.allDay || initial.zone !== values.zone))
       body.time_zone = values.zone
   }
-  if (ruleIsNew(initial, values)) body.rrule = writeRecurrence(values.recurrence, anchorOf(values))
+  if (ruleIsNew(initial, values)) {
+    // `all` keeps the series' first day as DTSTART: the rule starts from it.
+    const anchor = { ...anchorOf(values), day: new Date(start).toISOString().slice(0, 10) }
+    body.rrule = writeRecurrence(values.recurrence, anchor)
+    // A custom series may hold RDATEs, which the form never shows: leaving it drops them.
+    if (initial.recurrence.kind === 'custom') body.rdates = []
+  }
   return Object.keys(body).length > 1 ? body : null
 }
