@@ -10,7 +10,9 @@ tenant data (a login attempt has no organisation yet), so the table has no org_i
   `LONGEST_WINDOW` (10 minutes; free/busy, plan M10 task 5) for keys that start with
   `LONG`. Each check also deletes up to `PRUNE_BATCH` rows of any key that no window
   counts any more (older than a minute, `LONG` keys older than `LONGEST_WINDOW`), so
-  keys that are never used again do not stay (index on `hit_at`).
+  keys that are never used again do not stay: in two statements, one by the index on
+  `hit_at`, one by a partial index without `LONG` keys, so no check walks the hits a
+  long window still counts (review R5-5).
 - A hit can be released again (`release`). Limits on failures only, which must not
   count attempts in flight, use `failure_limit.FailureLimiter` (same table).
 - Limits per client address use `limit_key`: an IPv4 address as it is, an IPv6 address
@@ -23,7 +25,18 @@ import math
 import uuid
 from datetime import datetime, timedelta
 
-from sqlalchemy import DateTime, String, delete, func, or_, select
+from sqlalchemy import (
+    ColumnElement,
+    DateTime,
+    Delete,
+    Index,
+    String,
+    TextClause,
+    delete,
+    func,
+    select,
+    text,
+)
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -51,8 +64,16 @@ def limit_key(address: str | None) -> str:
     return str(ip)
 
 
+# Keys outside `LONG`, written out (a literal, never a parameter, so that a generic
+# plan still knows the partial index `ix_rate_limit_hit_short_hit_at` holds them).
+SHORT_KEYS = f"key NOT LIKE '{LONG}%'"
+
+
 class RateLimitHit(UuidPk, Base):
     __tablename__ = "rate_limit_hit"
+    __table_args__ = (
+        Index("ix_rate_limit_hit_short_hit_at", "hit_at", postgresql_where=text(SHORT_KEYS)),
+    )
 
     key: Mapped[str] = mapped_column(String(320), index=True, nullable=False)
     hit_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True, nullable=False)
@@ -116,20 +137,32 @@ class RateLimiter:
 
 
 async def prune_stale(session: AsyncSession, now: datetime) -> None:
-    """Delete up to `PRUNE_BATCH` rows no window counts at `now`, of any key: older than
-    `WINDOW`, and for `LONG` keys older than `LONGEST_WINDOW`; rows another transaction
-    is pruning are skipped."""
+    """Delete up to `PRUNE_BATCH` rows no window counts at `now` (`stale_batches`, the
+    second with what the first left of the batch); rows another transaction is pruning
+    are skipped."""
+    oldest, _ = stale_batches(now)
+    removed = int((await session.execute(oldest)).rowcount)  # type: ignore[attr-defined]
+    if removed < PRUNE_BATCH:
+        _, short = stale_batches(now, PRUNE_BATCH - removed)
+        await session.execute(short)
+
+
+def stale_batches(now: datetime, limit: int | None = None) -> tuple[Delete, Delete]:
+    """The rows no window counts at `now`, at most `limit` (`PRUNE_BATCH`) each, in two
+    statements that each read an index whose rows they all delete (review R5-5): of any
+    key, those older than `LONGEST_WINDOW` (the index on `hit_at`); of keys outside
+    `LONG`, those older than `WINDOW` (the partial index `SHORT_KEYS`, which holds no
+    hit a long window still counts)."""
+    batch = PRUNE_BATCH if limit is None else limit
+    return (
+        _batch(batch, RateLimitHit.hit_at < now - LONGEST_WINDOW),
+        _batch(batch, RateLimitHit.hit_at < now - WINDOW, text(f"rate_limit_hit.{SHORT_KEYS}")),
+    )
+
+
+def _batch(limit: int, *where: ColumnElement[bool] | TextClause) -> Delete:
     stale = locked_batch(
-        select(RateLimitHit.id)
-        .where(
-            RateLimitHit.hit_at < now - WINDOW,
-            or_(
-                RateLimitHit.hit_at < now - LONGEST_WINDOW,
-                RateLimitHit.key.not_like(f"{LONG}%"),
-            ),
-        )
-        .limit(PRUNE_BATCH)
-        .with_for_update(skip_locked=True),
+        select(RateLimitHit.id).where(*where).limit(limit).with_for_update(skip_locked=True),
         "stale",
     )
-    await session.execute(delete(RateLimitHit).where(RateLimitHit.id == stale.c.id))
+    return delete(RateLimitHit).where(RateLimitHit.id == stale.c.id)

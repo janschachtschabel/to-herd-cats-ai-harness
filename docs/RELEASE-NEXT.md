@@ -134,15 +134,16 @@ sich keine Instanz an, schließt das Relay mit 4502 `collab.unavailable`.
 
 Vorher sichern (README, „Update einer Installation“), dann:
 
-- **Migrationen:** fünfzehn neue Revisionen nach `9e4b6d2f8a17`, alle erweiternd (neue
-  Tabellen, neue Spalten mit Standard): `a3c5e7f9b2d4` Wartung, `c4d8e1f7a2b9` TOTP,
+- **Migrationen:** sechzehn neue Revisionen nach `9e4b6d2f8a17`, alle erweiternd (neue
+  Tabellen, neue Spalten mit Standard, ein Index): `a3c5e7f9b2d4` Wartung, `c4d8e1f7a2b9` TOTP,
   `daa60bc7c565` Collab-Instanzen, `e1f4a7c2b9d3`, `f2a5b8c3d6e9`, `a6c9d2e5f8b1`
   Sitzungen (letzte Nutzung, Gerät und Anmeldezeit, erneute Anmeldung), `b7d0e3f6a9c2`
   Aussteller der OAuth-Apps, `e4b6c8d0f2a3` TOTP-Sperre, `c8e1f4a7b0d3` frische
   Anbieter-Anmeldung, `b1c4e7a90d23` Kalender, `c5e8a1d4f7b2` Termine und
   `d5f8a1c3e7b9` Zweck der Zugänge und OAuth-Apps (M10), `e2c7a9f4b6d1`
-  Einladungen (M10 Task 4), `f3a9c6e1d8b4` Erinnerungen (M10 Task 6) sowie
-  `f3a9c1e5b7d2` Zeitzone der Person (M10 Task 5, eine Spalte ohne Standard). Drei
+  Einladungen (M10 Task 4), `f3a9c6e1d8b4` Erinnerungen (M10 Task 6),
+  `f3a9c1e5b7d2` Zeitzone der Person (M10 Task 5, eine Spalte ohne Standard) sowie
+  `a7c2e4f6b8d1` ein Teilindex der Zähltabelle `rate_limit_hit` (M10 Task 5). Drei
   ersetzen Bedingungen: `e4b6c8d0f2a3` erweitert die
   erlaubten Gründe einer Benachrichtigung um `totp_locked` (`contract_of`
   `7c2e9a4f1b86`), `e2c7a9f4b6d1` um die fünf Kalendergründe und ihr Ziel, den Termin
