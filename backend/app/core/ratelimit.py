@@ -6,9 +6,11 @@ tenant data (a login attempt has no organisation yet), so the table has no org_i
 - Atomic per key: a transaction-level advisory lock on the key serialises count and
   insert, so concurrent attempts cannot all pass the count before any of them is
   recorded.
-- Every limiter uses the same window (`WINDOW`); each check also deletes up to
-  `PRUNE_BATCH` rows older than it, of any key, so keys that are never used again do
-  not stay (index on `hit_at`).
+- A limiter counts over its window: `WINDOW` (a minute), or a longer one up to
+  `LONGEST_WINDOW` (10 minutes; free/busy, plan M10 task 5) for keys that start with
+  `LONG`. Each check also deletes up to `PRUNE_BATCH` rows of any key that no window
+  counts any more (older than a minute, `LONG` keys older than `LONGEST_WINDOW`), so
+  keys that are never used again do not stay (index on `hit_at`).
 - A hit can be released again (`release`). Limits on failures only, which must not
   count attempts in flight, use `failure_limit.FailureLimiter` (same table).
 - Limits per client address use `limit_key`: an IPv4 address as it is, an IPv6 address
@@ -21,7 +23,7 @@ import math
 import uuid
 from datetime import datetime, timedelta
 
-from sqlalchemy import DateTime, String, delete, func, select
+from sqlalchemy import DateTime, String, delete, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -29,6 +31,8 @@ from app.core.models_base import Base, UuidPk, utcnow
 from app.core.repository import advisory_xact_lock, locked_batch
 
 WINDOW = timedelta(seconds=60)
+LONGEST_WINDOW = timedelta(minutes=10)
+LONG = "long:"  # the prefix of every key a window longer than `WINDOW` counts
 PRUNE_BATCH = 500
 
 
@@ -55,9 +59,12 @@ class RateLimitHit(UuidPk, Base):
 
 
 class RateLimiter:
-    def __init__(self, session: AsyncSession, *, limit: int) -> None:
+    def __init__(self, session: AsyncSession, *, limit: int, window: timedelta = WINDOW) -> None:
+        if not timedelta(0) < window <= LONGEST_WINDOW:
+            raise ValueError("a limiter's window lies within LONGEST_WINDOW")
         self.session = session
         self.limit = limit
+        self.window = window
 
     async def acquire(self, key: str, now: datetime | None = None) -> uuid.UUID | None:
         """Record a hit for `key` if it is within the limit: its id, else None.
@@ -71,10 +78,12 @@ class RateLimiter:
     async def admit(self, key: str, now: datetime | None = None) -> uuid.UUID | None:
         """`acquire` inside the caller's transaction: the hit stands or falls with it,
         and the key's lock is held until it ends (keep that transaction short)."""
+        if self.window > WINDOW and not key.startswith(LONG):
+            raise ValueError(f"a window longer than a minute counts keys that start with {LONG}")
         now = now or utcnow()
-        cutoff = now - WINDOW
+        cutoff = now - self.window
         await advisory_xact_lock(self.session, f"ratelimit:{key}")
-        await prune_stale(self.session, cutoff)
+        await prune_stale(self.session, now)
         count_stmt = (
             select(func.count())
             .select_from(RateLimitHit)
@@ -94,24 +103,31 @@ class RateLimiter:
         now = now or utcnow()
         oldest = await self.session.scalar(
             select(func.min(RateLimitHit.hit_at)).where(
-                RateLimitHit.key == key, RateLimitHit.hit_at >= now - WINDOW
+                RateLimitHit.key == key, RateLimitHit.hit_at >= now - self.window
             )
         )
         if oldest is None:
             return 1
-        return max(1, math.ceil((oldest + WINDOW - now).total_seconds()))
+        return max(1, math.ceil((oldest + self.window - now).total_seconds()))
 
     async def release(self, hit_id: uuid.UUID) -> None:
         """Take a hit back (it did not count); part of the caller's transaction."""
         await self.session.execute(delete(RateLimitHit).where(RateLimitHit.id == hit_id))
 
 
-async def prune_stale(session: AsyncSession, cutoff: datetime) -> None:
-    """Delete up to `PRUNE_BATCH` rows older than `cutoff`, of any key; rows another
-    transaction is pruning are skipped."""
+async def prune_stale(session: AsyncSession, now: datetime) -> None:
+    """Delete up to `PRUNE_BATCH` rows no window counts at `now`, of any key: older than
+    `WINDOW`, and for `LONG` keys older than `LONGEST_WINDOW`; rows another transaction
+    is pruning are skipped."""
     stale = locked_batch(
         select(RateLimitHit.id)
-        .where(RateLimitHit.hit_at < cutoff)
+        .where(
+            RateLimitHit.hit_at < now - WINDOW,
+            or_(
+                RateLimitHit.hit_at < now - LONGEST_WINDOW,
+                RateLimitHit.key.not_like(f"{LONG}%"),
+            ),
+        )
         .limit(PRUNE_BATCH)
         .with_for_update(skip_locked=True),
         "stale",

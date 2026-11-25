@@ -248,7 +248,7 @@ async def test_the_due_loop_runs_the_upkeep_with_its_cleanup(real_db: RealDb) ->
             UserSession(org_id=owner.org_id, user_id=owner.id, token_hash=_hex(), expires_at=at)
             for at in [now - ended - timedelta(minutes=1)] * 3 + [now + timedelta(days=7)]
         )
-        session.add(RateLimitHit(key="test:old", hit_at=now - timedelta(minutes=5)))
+        session.add(RateLimitHit(key="test:old", hit_at=now - timedelta(minutes=11)))
         await session.commit()
     ahead = SettableClock(now + timedelta(days=8))
     loop = DueLoop(real_db.database, clock=ahead, cleanup_batch=2)

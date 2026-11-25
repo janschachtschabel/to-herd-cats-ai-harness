@@ -82,7 +82,7 @@ class FailureLimiter:
 
     async def _lock(self, now: datetime) -> None:
         await advisory_xact_lock(self.session, f"ratelimit:{self.key}")
-        await prune_stale(self.session, now - WINDOW)
+        await prune_stale(self.session, now)
 
     async def _count(self, key: str, now: datetime) -> int:
         stmt = (

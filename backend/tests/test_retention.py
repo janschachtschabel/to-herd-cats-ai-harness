@@ -8,7 +8,7 @@ from datetime import timedelta
 
 from sqlalchemy import DateTime
 
-from app.core.ratelimit import WINDOW
+from app.core.ratelimit import LONGEST_WINDOW
 from app.core.retention import EXPIRY, RETENTION, Cleans, Keep, Upkeep, upkeep_after
 from app.core.storage_tombstones import GRACE
 from app.models_registry import Base
@@ -62,7 +62,7 @@ def test_expiry_rules_name_a_timestamp_column_of_their_table() -> None:
 def test_the_code_reads_its_periods_from_the_catalogue() -> None:
     assert upkeep_after("user_session") == ENDED_SESSION_KEEP
     assert upkeep_after("collab_grant") == EXPIRED_GRANT_KEEP
-    assert upkeep_after("rate_limit_hit") == WINDOW
+    assert upkeep_after("rate_limit_hit") == LONGEST_WINDOW
     assert upkeep_after("storage_tombstone") == GRACE
     assert upkeep_after("mcp_call") == MCP_CALL_RETENTION
     assert upkeep_after("automation_firing") == FIRING_RETENTION

@@ -57,7 +57,7 @@ RETENTION: Mapping[str, Retention] = {
     "space_member": Keep(_SETTING),
     "audit_log": Keep(_PROOF),
     "user_session": Upkeep("expires_at", timedelta(hours=1), EXPIRY),
-    "rate_limit_hit": Upkeep("hit_at", timedelta(seconds=60), EXPIRY),
+    "rate_limit_hit": Upkeep("hit_at", timedelta(minutes=10), EXPIRY),  # the longest window
     # Second factor (M9 task 16)
     "user_totp": Keep("the person's own second factor; gone when they or an admin turn it off"),
     "totp_recovery_code": Cleans(
