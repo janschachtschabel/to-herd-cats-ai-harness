@@ -5,7 +5,8 @@ Der Kalender entsteht mit Meilenstein 10 (Plan
 Seite wächst mit jeder Aufgabe; vollständig wird sie mit Task 21 (Bedienung, Serien,
 Einladungen, Feeds und Abos, Abgleich, Betrieb). Bisher beschreibt sie Kalender,
 Standardkalender, Rechte, Termine (anlegen, lesen, sehen; Task 3a), Einladungen und
-Antworten (Task 4), Überlagerungen (Task 9) und die Kalenderseite (Task 10).
+Antworten (Task 4), Überlagerungen (Task 9), die Kalenderseite (Task 10) und den
+Termin-Dialog mit Serien-Editor und Einladungen (Task 11).
 
 ## Kalender und Bereiche
 
@@ -429,10 +430,8 @@ Verfügbarkeit. Die Kalenderseite zeigt Zeiten weiter in der Zone des Browsers.
 - **Termine:** Jeder Termin ist ein Knopf mit vollem Namen (Titel, Zeit, Kalender; ein
   ganztägiger nennt auch seinen Tag). Ein Termin, den man nur als belegt sieht, heißt
   „Belegt“ und zeigt keinen Titel. Die acht Farben haben im hellen und dunklen Design
-  mindestens 3:1 gegen Seite und Termin-Hintergrund. Ein Klick zeigt ihn zum Lesen
-  (Zeit oder bei mehrtägig ganztägigen alle Tage, Ort, Kalender, Serie); Anlegen und
-  Ändern kommen mit dem
-  Termin-Dialog (Task 11). Die Suche im Kopf findet Titel, die man sieht.
+  mindestens 3:1 gegen Seite und Termin-Hintergrund. Ein Klick öffnet den Termin
+  (siehe „Der Termin-Dialog“). Die Suche im Kopf findet Titel, die man sieht.
 - **Nachladen und Grenzen:** Die Seite lädt den Zeitraum seitenweise (je 100 Vorkommen)
   und zeigt, was schon da ist. Mehr als 2.000 Vorkommen in einem Zeitraum lehnt der
   Server ab (`calendar.window_too_dense`); die Seite rät dann zu einer kürzeren
@@ -443,6 +442,54 @@ Verfügbarkeit. Die Kalenderseite zeigt Zeiten weiter in der Zone des Browsers.
 - **Live:** Ändert sich ein Kalender oder ein Termin in einem Bereich, lädt die Seite
   die betroffenen Listen und Zeiträume neu (`calendar.changed` mit Bereich und Kalender,
   nur IDs); eine Einladung (`event.invited`) lädt alle Kalenderansichten neu.
+
+## Der Termin-Dialog
+
+- **Öffnen:** Ein Klick auf einen Termin zeigt ihn mit Zeit, Ort, Kalender,
+  Beschreibung (reiner Text), Serie oder einzeln geänderter Serientermin, „Privat“,
+  den Eingeladenen mit ihren Antworten und, wer eingeladen ist, den Knöpfen
+  „Zusagen“, „Vielleicht“ und „Absagen“. Wer einen Termin nur als belegt sieht, bekommt
+  „Belegt“ und nichts zum Ändern.
+- **Anlegen:** „Neuer Termin“ steht oben auf der Seite, sobald man in einem der
+  gezeigten Kalender schreiben darf (Autorrolle im Bereich, `calendar.write`), und
+  bietet nur solche Kalender an. Der Termin beginnt am gewählten Tag um 9 Uhr in der
+  Zeitzone des Browsers; Titel, ganztägig, Beginn und Ende (ein verschobener Beginn
+  nimmt das Ende mit), Zeitzone, Wiederholung, Ort, Beschreibung, Status, „Als belegt
+  zeigen“ (ganztägige Termine sind im Standard frei) und „Privat“. Eingeladene gibt
+  man gleich mit an; sie werden nach dem Anlegen gespeichert. Scheitert das, bleibt
+  der Termin angelegt und der Dialog sagt es (kein zweiter Termin).
+- **Ändern und Verschieben:** „Bearbeiten“ und „Löschen“ zeigt der Dialog nur mit
+  Autorrolle im Bereich und voller Sicht; antwortet der Server mit `event.private`,
+  bietet er kein Bearbeiten. Verschoben wird über die Zeiten, nicht durch Ziehen. Bei
+  einer Serie fragt der Dialog beim Speichern und Löschen „Nur dieser Termin“,
+  „Dieser und alle folgenden“ oder „Alle Termine der Serie“. „Alle“ verschiebt die
+  ganze Serie um so viel, wie der geöffnete Termin verschoben wurde. Eine neue
+  Wiederholung gilt nie für einen einzelnen Termin („Nur dieser“ ist dann gesperrt);
+  bei „Alle“ mit neuer Regel oder neuen Zeiten fragt der Dialog den Server vorher
+  (`dry_run`), wie viele einzeln geänderte Termine und gelöschte Vorkommen dabei
+  entfallen, und nennt die Zahl vor dem Speichern. Die Sichtbarkeit („Privat“) ändert
+  nur, wer den Termin organisiert, oder wer `calendar.manage` hat.
+- **Serien-Editor:** täglich, wöchentlich an gewählten Tagen, monatlich am Tag des
+  Beginns, an seinem n-ten oder (in der letzten Woche des Monats) letzten Wochentag,
+  jährlich; jeweils „Alle N …“ und Ende nie, an einem Tag oder nach einer Zahl von
+  Terminen. Einzelne Zusatztermine (`RDATE`) gibt es im Editor nicht: Eine Serie mit
+  ihnen oder mit einer Regel, die der Editor nicht darstellen kann (etwa aus einem
+  Import), heißt „Eigene Regel“ und bleibt beim Speichern unverändert, solange man
+  keine andere Wiederholung wählt (dann entfallen auch ihre Zusatztermine).
+- **Gleichzeitig geändert:** Hat jemand den Termin inzwischen geändert (409
+  `event.version_conflict`), lädt der Dialog die aktuelle Fassung, zeigt sie im
+  Formular und sagt es; ebenso beim Antworten.
+- **Eingeladene:** „Eingeladene bearbeiten“ sucht Personen und (mit KI-Zugang) Agenten
+  im Verzeichnis (wer `directory.read` hat, also nicht Gäste) und nimmt Adressen mit
+  optionalem Namen auf, jeweils „Erforderlich“ oder „Optional“. Die Liste wird als
+  Ganzes gespeichert; an einer Serie gilt sie für alle ihre Termine. Eine Adresse
+  außerhalb des Systems steht als „nicht zugestellt“ da: Von hier geht keine Einladung
+  hinaus; die `.ics`-Datei zum Weitergeben kommt mit dem Export (Task 7b).
+- **Aktivität:** Eine Einladung unter „Für mich“ hat dieselben Antwortknöpfe. Vor dem
+  Antworten liest die Seite den Termin; hat sich seine Zeit seit dem Eintrag geändert,
+  antwortet sie nicht, sondern bittet, die neue Zeit zu prüfen.
+- **Noch nicht im Dialog:** Erinnerungen (Task 6 baut sie, der Dialog bekommt sie mit
+  Task 12a), Verfügbarkeit der Eingeladenen und „Zeit finden“ (Task 12a).
 
 ## Was Admins sehen und was im Audit steht
 
