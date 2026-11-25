@@ -11,7 +11,9 @@ of workers may fire at once: the reminder is locked while it fires (`claim_due`,
   an outage brings no flood of late reminders; its next occurrence is reckoned.
 - `sent`: an `event_reminder` notification for the person (ids and the occurrence's
   start only, never the event's content), announced live (`notification.created`, for
-  her alone); its next occurrence is reckoned.
+  her alone); its next occurrence is reckoned. One notification per occurrence: a
+  further reminder of it (60 and 10 minutes before) renews it, unread and on top, and
+  announces it again.
 
 No network call, nothing read from outside the database. The caller counts what was
 fired once its transaction committed.
@@ -69,9 +71,8 @@ async def fire_next(
     if outcome == "sent":
         notes = NotificationRepository(session, reminder.org_id)
         added = await notes.add_reminder(reminder.user_id, reminder.event_id, starts)
-        if added is not None:
-            person = EventActor(reminder.org_id, Principal.user(reminder.user_id))
-            await announce_as(session, person, row.event.space_id, added)
+        person = EventActor(reminder.org_id, Principal.user(reminder.user_id))
+        await announce_as(session, person, row.event.space_id, added)
     reminder.reminded_for = starts
     advance(reminder, row, now)
     await session.flush()

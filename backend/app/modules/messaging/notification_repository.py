@@ -242,23 +242,25 @@ class NotificationRepository:
 
     async def add_reminder(
         self, user_id: uuid.UUID, event_id: uuid.UUID, occurs_at: datetime
-    ) -> Notification | None:
-        """The person's reminder of the event's occurrence starting at `occurs_at`;
-        None if it was written before (one per occurrence)."""
+    ) -> Notification:
+        """The person's reminder of the event's occurrence starting at `occurs_at`: one
+        per occurrence, renewed by each further reminder of it (unread, not done, on
+        top; review M10 task 6, R6-1)."""
         row = {
             "org_id": self.org_id,
             "user_id": user_id,
             "reason": NotificationReason.EVENT_REMINDER,
             "calendar_event_id": event_id,
             "occurs_at": occurs_at,
+            "created_at": utcnow(),
         }
-        stmt = (
-            insert(Notification)
-            .values([row])
-            .on_conflict_do_nothing(
-                index_elements=EVENT_KEY, index_where=Notification.calendar_event_id.is_not(None)
-            )
-            .returning(Notification)
-        )
-        added: Notification | None = await self.session.scalar(stmt)
+        stmt = insert(Notification).values([row])
+        stmt = stmt.on_conflict_do_update(
+            index_elements=EVENT_KEY,
+            index_where=Notification.calendar_event_id.is_not(None),
+            set_={"read_at": None, "done_at": None, "created_at": stmt.excluded.created_at},
+        ).returning(Notification)
+        added: Notification = (
+            await self.session.scalars(stmt, execution_options={"populate_existing": True})
+        ).one()
         return added

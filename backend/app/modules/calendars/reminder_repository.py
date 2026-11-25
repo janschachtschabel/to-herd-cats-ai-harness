@@ -6,7 +6,7 @@ import uuid
 from collections.abc import Collection, Iterable, Sequence
 from datetime import datetime
 
-from sqlalchemy import Select, delete, select
+from sqlalchemy import Select, delete, select, true
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.principal import PrincipalType
@@ -85,12 +85,25 @@ class ReminderRepository:
     async def replace(
         self, event_id: uuid.UUID, user_id: uuid.UUID, minutes: Iterable[int]
     ) -> None:
-        """The person's reminders of the event row become `minutes` (not yet due:
-        `reminder_schedule.reschedule` reckons them)."""
-        await self.remove([event_id], user_id)
+        """The person's reminders of the event row become `minutes`: those whose
+        minutes stay are kept as they are (with the occurrence they last reminded of, so
+        it does not fire again: review M10 task 6, R6-1), the others go, new ones come
+        (not yet due: `reminder_schedule.reschedule` reckons them)."""
+        wanted = set(minutes)
+        await self.session.execute(
+            delete(Reminder)
+            .where(
+                Reminder.org_id == self.org_id,
+                Reminder.event_id == event_id,
+                Reminder.user_id == user_id,
+                Reminder.minutes.not_in(list(wanted)) if wanted else true(),
+            )
+            .execution_options(synchronize_session="fetch")
+        )
+        kept = set(await self.minutes_of(event_id, user_id))
         self.session.add_all(
             Reminder(org_id=self.org_id, event_id=event_id, user_id=user_id, minutes=m)
-            for m in sorted(set(minutes))
+            for m in sorted(wanted - kept)
         )
         await self.session.flush()
 
