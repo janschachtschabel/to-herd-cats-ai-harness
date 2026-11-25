@@ -1,5 +1,5 @@
 import { Loader2 } from 'lucide-react'
-import { useId, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import {
@@ -10,6 +10,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { FormActions, SaveError } from '@/features/shared/forms'
+import { ApiError } from '@/lib/api'
 import { errorMessage } from '@/lib/errors'
 import type { Choice, Target } from './change'
 import { useChangePreview, type EventUpdate } from './queries'
@@ -18,8 +19,9 @@ type Preview = { target: Target; body: EventUpdate } | null
 
 /** Which occurrences a change or a delete reaches: „nur dieser“, „dieser und alle
  *  folgenden“ or „alle“ (plan M10 task 11). A choice the change cannot take is shown
- *  disabled with its reason (`blocked`). Where `preview` gives a request (`all` with a
- *  new rule or new times), the dry run says what would be dropped before saving. A
+ *  disabled with its reason (`blocked`). Where `preview` gives a request (`following`
+ *  or `all` with a new rule or new times), the dry run says what would be dropped
+ *  before saving; its 409 goes to `onPreviewConflict` (the event is read again). A
  *  single event (`choices` just `all`) is a plain confirmation. */
 export function ScopeDialog({
   open,
@@ -28,6 +30,7 @@ export function ScopeDialog({
   choices,
   blocked = {},
   preview,
+  onPreviewConflict,
   pending,
   error,
   onConfirm,
@@ -39,6 +42,7 @@ export function ScopeDialog({
   choices: Choice[]
   blocked?: Partial<Record<Choice, string>>
   preview?: (choice: Choice) => Preview
+  onPreviewConflict?: () => void
   pending: boolean
   error: unknown
   onConfirm: (choice: Choice) => void
@@ -68,6 +72,7 @@ export function ScopeDialog({
             choices={choices}
             blocked={blocked}
             preview={preview}
+            onPreviewConflict={onPreviewConflict}
             pending={pending}
             error={error}
             onConfirm={onConfirm}
@@ -84,6 +89,7 @@ function ScopeForm({
   choices,
   blocked,
   preview,
+  onPreviewConflict,
   pending,
   error,
   onConfirm,
@@ -93,6 +99,7 @@ function ScopeForm({
   choices: Choice[]
   blocked: Partial<Record<Choice, string>>
   preview: ((choice: Choice) => Preview) | undefined
+  onPreviewConflict: (() => void) | undefined
   pending: boolean
   error: unknown
   onConfirm: (choice: Choice) => void
@@ -105,6 +112,10 @@ function ScopeForm({
   const request = preview?.(choice) ?? null
   const dryRun = useChangePreview(request)
   const checking = request !== null && dryRun.isPending
+  const stale = dryRun.error instanceof ApiError && dryRun.error.isVersionConflict
+  useEffect(() => {
+    if (stale) onPreviewConflict?.()
+  }, [stale, onPreviewConflict])
   return (
     <form
       className="flex flex-col gap-4"

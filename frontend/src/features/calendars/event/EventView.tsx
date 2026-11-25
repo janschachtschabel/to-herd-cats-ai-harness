@@ -66,7 +66,9 @@ function OpenedEvent({
 }) {
   const { t, i18n } = useTranslation()
   const me = useMe()
-  const [mode, setMode] = useState<'view' | 'edit'>('view')
+  // Editing works on the event as it was opened (R11-3): a refresh never remounts
+  // the form; `round` re-keys it only when one reloads (a 409 or the notice).
+  const [editing, setEditing] = useState<{ opened: Opened; round: number } | null>(null)
   const [deleting, setDeleting] = useState(false)
   const [reloaded, setReloaded] = useState(false)
   const event = useEvent(occurrence.event_id)
@@ -94,7 +96,11 @@ function OpenedEvent({
       ? stored.title?.trim() || t('calendar.event.untitled')
       : eventTitle(t, occurrence)
 
-  if (mode === 'edit' && opened)
+  if (editing && opened) {
+    const reload = (fresh: Opened, notice: boolean) => {
+      setEditing({ opened: fresh, round: editing.round + 1 })
+      setReloaded(notice)
+    }
     return (
       <>
         <DialogHeader>
@@ -102,24 +108,36 @@ function OpenedEvent({
           <DialogDescription>{t('calendar.form.descriptionEdit')}</DialogDescription>
         </DialogHeader>
         <EventEdit
-          key={`${opened.event.version}:${opened.series?.version ?? ''}`}
-          opened={opened}
+          key={editing.round}
+          opened={editing.opened}
           occurrence={occurrence}
           viewerZone={zone}
           privateLocked={!organises && !hasPermission(me, 'calendar.manage')}
           reloaded={reloaded}
+          stale={changedSince(editing.opened, opened)}
+          onReload={() => reload(opened, false)}
           onConflict={() =>
-            // The notice comes with the fresh values: the form is re-keyed by version.
+            // The notice comes with the fresh values: the form is re-keyed with them.
             void Promise.all([
               event.refetch({ cancelRefetch: false }),
               stored?.series_id ? series.refetch({ cancelRefetch: false }) : null,
-            ]).then(() => setReloaded(true))
+            ]).then(([fresh, freshSeries]) =>
+              reload(
+                {
+                  ...opened,
+                  event: fresh.data ?? opened.event,
+                  series: freshSeries?.data ?? opened.series,
+                },
+                true,
+              ),
+            )
           }
           onDone={onClose}
-          onCancel={() => setMode('view')}
+          onCancel={() => setEditing(null)}
         />
       </>
     )
+  }
 
   return (
     <>
@@ -192,7 +210,13 @@ function OpenedEvent({
           <Button type="button" variant="outline" onClick={() => setDeleting(true)}>
             {t('calendar.view.delete')}
           </Button>
-          <Button type="button" onClick={() => setMode('edit')}>
+          <Button
+            type="button"
+            onClick={() => {
+              setReloaded(false)
+              setEditing({ opened, round: 0 })
+            }}
+          >
             {t('calendar.view.edit')}
           </Button>
         </div>
@@ -238,4 +262,10 @@ function Notes({
       {cancelled && <p className="text-sm font-medium">{t('calendar.event.cancelledNote')}</p>}
     </>
   )
+}
+
+/** Whether the event (or an override's series) changed since the form was opened. */
+function changedSince(was: Opened, now: Opened): boolean {
+  if (was.event.version !== now.event.version) return true
+  return Boolean(was.series && now.series && was.series.version !== now.series.version)
 }

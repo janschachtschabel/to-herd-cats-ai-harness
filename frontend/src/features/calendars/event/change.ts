@@ -22,13 +22,16 @@ export function choicesFor(kind: EventKind): Choice[] {
 }
 
 /** Where a request goes: the row, its version, the API's scope, the occurrence's
- *  wall time for `this`/`following`, and the row whose times `all` moves. */
+ *  wall time for `this`/`following`, the row whose times `all` moves, and the day the
+ *  form read the rule at (the opened occurrence's; an override's: the one it stands
+ *  for). */
 export interface Target {
   eventId: string
   version: number
   scope: Scope
   occurrence?: string | undefined
   base: StoredEvent
+  ruleDay?: Day | undefined
 }
 
 /** The opened row, its series (an override's, loaded beside it) and the opened
@@ -51,16 +54,19 @@ export function targetOf(choice: Choice, { event, series, occurrence }: Opened):
       scope: choice,
       occurrence: choice === 'following' ? (event.recurrence_id ?? undefined) : undefined,
       base: series,
+      ruleDay: event.recurrence_id?.slice(0, 10),
     }
   }
+  const ruleDay = occurrence?.slice(0, 10)
   if (choice === 'all')
-    return { eventId: event.id, version: event.version, scope: 'all', base: event }
+    return { eventId: event.id, version: event.version, scope: 'all', base: event, ruleDay }
   return {
     eventId: event.id,
     version: event.version,
     scope: choice,
     occurrence: occurrence ?? undefined,
     base: event,
+    ruleDay,
   }
 }
 
@@ -126,16 +132,6 @@ export function changeOf(initial: EventValues, values: EventValues, target: Targ
   return Object.keys(body).length > 1 ? body : null
 }
 
-/** Whether „dieser und folgende“ would restart a counted rule: a rule the change
- *  names starts the new part with its whole COUNT (the server keeps the rest only of
- *  one it writes out), so moving the start to another day, which sends the rule
- *  (`ruleOf`), is refused there unless one set the rule oneself. */
-export function countRestarts(initial: EventValues, values: EventValues, target: Target): boolean {
-  if (target.scope !== 'following' || initial.recurrence.end !== 'count') return false
-  if (ruleIsNew(initial, values)) return false
-  return ruleOf(initial, values, target, startWall(values)).rrule !== undefined
-}
-
 const DAY_MS = 86_400_000
 const dayOfWall = (wall: number): Day => new Date(wall).toISOString().slice(0, 10)
 const daysBetween = (from: Day, to: Day) => Math.round((Date.parse(to) - Date.parse(from)) / DAY_MS)
@@ -145,12 +141,15 @@ const shiftDay = (day: Weekday, days: number): Weekday =>
   WEEKDAYS[(((WEEKDAYS.indexOf(day) + days) % 7) + 7) % 7]!
 
 /** The rule a change of the series sends (none for one occurrence or an override's
- *  own row). The series' first occurrence (`all`: the base row's start; `following`:
- *  the new part's) must stay on its rule, so a rule moves with the start: weekdays and
- *  the last day by as many days as the start moved, unless one chose them; a month's
- *  day or weekday is read from the new start. Sent only when its text changes. A
- *  custom rule is kept as stored; leaving it also drops its RDATEs, which the form
- *  never shows. */
+ *  own row): only one the person set in the form. A rule left as it was is not sent
+ *  even where the start moves: the server moves it with the start (its weekdays, day
+ *  of the month and last day; a counted part split off keeps the rest of its count;
+ *  review M10 task 11, R11-6). A rule one set moves with the start likewise: weekdays
+ *  and the last day by as many days as the opened occurrence moved, unless one chose
+ *  them; a month's day or weekday is read from the moved start (`all`: the series'
+ *  first occurrence; `following`: the new part's), but one the form read stays when
+ *  the start keeps its day (R11-7). A custom rule is kept as stored; leaving
+ *  it also drops its RDATEs, which the form never shows. */
 function ruleOf(
   initial: EventValues,
   values: EventValues,
@@ -160,7 +159,7 @@ function ruleOf(
   if (target.scope === 'this' || target.base.series_id) return {}
   const was = initial.recurrence
   const now = values.recurrence
-  if (now.kind === 'custom') return {}
+  if (now.kind === 'custom' || !ruleIsNew(initial, values)) return {}
   const from =
     target.scope === 'all'
       ? dayOfWall(baseWall(target.base))
@@ -174,7 +173,9 @@ function ruleOf(
   if (sameDays(now.weekdays, was.weekdays))
     moved.weekdays = now.weekdays.map((day) => shiftDay(day, shift))
   if (now.until === was.until) moved.until = addDays(now.until, shift)
-  const rrule = writeRecurrence(moved, { ...anchorOf(values), day: to })
-  if (was.kind === 'custom') return { rrule, rdates: [] }
-  return writeRecurrence(was, { ...anchorOf(initial), day: from }) === rrule ? {} : { rrule }
+  // A month's day or weekday the form read stays where the start keeps its day.
+  const keeps = shift === 0 && was.kind === now.kind && was.monthly === now.monthly
+  const day = keeps ? (target.ruleDay ?? initial.startDate) : to
+  const rrule = writeRecurrence(moved, { ...anchorOf(values), day })
+  return was.kind === 'custom' ? { rrule, rdates: [] } : { rrule }
 }

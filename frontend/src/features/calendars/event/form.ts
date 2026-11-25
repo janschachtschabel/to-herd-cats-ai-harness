@@ -110,14 +110,17 @@ export function valuesOf(
  *  occurrence it stands for (its own day may have moved off the rule). */
 export function ruleAnchor(event: StoredEvent, values: EventValues): Anchor {
   const anchor = anchorOf(values)
-  return event.series_id && event.recurrence_id
-    ? { ...anchor, day: event.recurrence_id.slice(0, 10) }
-    : anchor
+  if (!event.series_id || !event.recurrence_id) return anchor
+  const day = event.recurrence_id.slice(0, 10)
+  return anchor.allDay
+    ? { ...anchor, day }
+    : { ...anchor, day, time: event.recurrence_id.slice(11, 16) }
 }
 
 /** Where the form's rule starts: its first day, in the event's zone. */
 export function anchorOf(values: EventValues): Anchor {
-  return { day: values.startDate, allDay: values.allDay, zone: values.allDay ? 'UTC' : values.zone }
+  if (values.allDay) return { day: values.startDate, allDay: true, zone: 'UTC' }
+  return { day: values.startDate, allDay: false, zone: values.zone, time: values.startTime }
 }
 
 const wallOf = (day: Day, time: string) => Date.parse(`${day}T${time}:00Z`)

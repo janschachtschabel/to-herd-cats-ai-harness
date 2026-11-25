@@ -28,11 +28,13 @@ export interface Recurrence {
 }
 
 /** Where a rule starts: the first occurrence's day (in the event's zone), whether it
- *  is all-day, and the zone an `UNTIL` day ends in. */
+ *  is all-day, the zone an `UNTIL` day ends in, and the start's time of day there
+ *  (`HH:MM`; what an `UNTIL` instant is read against). */
 export interface Anchor {
   day: Day
   allDay: boolean
   zone: string
+  time?: string | undefined
 }
 
 export const MAX_COUNT = 5000
@@ -47,6 +49,7 @@ const FREQ: Partial<Record<RecurrenceKind, string>> = {
 
 export const weekdayOf = (day: Day): Weekday => WEEKDAYS[weekday(day) - 1]!
 const dayOfMonth = (day: Day) => Number(day.slice(8, 10))
+const monthOf = (day: Day) => Number(day.slice(5, 7))
 /** Which of its weekday in the month the day is (1–5). */
 export const nthOf = (day: Day) => Math.ceil(dayOfMonth(day) / 7)
 const isLastOfMonth = (day: Day) => addDays(day, 7).slice(0, 7) !== day.slice(0, 7)
@@ -113,14 +116,27 @@ function fromParts(rrule: string, anchor: Anchor): Recurrence | null {
     } else if (name === 'UNTIL' && untilDay(value, anchor)) {
       form.end = 'until'
       form.until = untilDay(value, anchor)!
-    } else if (!byPart(form, name, value, anchor)) return null
+    } else if (!byPart(form, name, value, anchor, parts)) return null
   }
+  if (form.end === 'until' && before(parts.get('UNTIL')!, anchor))
+    form.until = lastOn(form, anchor, form.until) ?? form.until
   return form
 }
 
-/** BYDAY and BYMONTHDAY as far as the form shows them; false for anything else. */
-function byPart(form: Recurrence, name: string, value: string, anchor: Anchor): boolean {
+/** BYDAY, BYMONTHDAY and BYMONTH as far as the form shows them; false for anything
+ *  else. A yearly rule with the start's month (and day) written out, as the server
+ *  writes a part split off, is yearly. */
+function byPart(
+  form: Recurrence,
+  name: string,
+  value: string,
+  anchor: Anchor,
+  parts: Map<string, string>,
+): boolean {
   const start = weekdayOf(anchor.day)
+  if (form.kind === 'yearly' && name === 'BYMONTH') return value === String(monthOf(anchor.day))
+  if (form.kind === 'yearly' && name === 'BYMONTHDAY')
+    return parts.has('BYMONTH') && value === String(dayOfMonth(anchor.day))
   if (form.kind === 'weekly' && name === 'BYDAY') {
     const days = value.split(',')
     if (!days.every((d): d is Weekday => (WEEKDAYS as readonly string[]).includes(d))) return false
@@ -139,13 +155,60 @@ function byPart(form: Recurrence, name: string, value: string, anchor: Anchor): 
   return false
 }
 
+/** An `UNTIL` instant read in the zone (null: a date, or an all-day series). */
+function untilWall(value: string, anchor: Anchor): { date: Day; time: string } | null {
+  const match = UNTIL.exec(value)
+  if (!match?.[4] || anchor.allDay) return null
+  const day = `${match[1]}-${match[2]}-${match[3]}`
+  return isoToZoned(`${day}T${match[5]}:${match[6]}:${match[7]}Z`, anchor.zone)
+}
+
+/** Whether an `UNTIL` instant falls before the start's time of day, so its own day
+ *  holds no occurrence (a part split off ends one second before the split). */
+const before = (value: string, anchor: Anchor) => {
+  const wall = untilWall(value, anchor)
+  return Boolean(wall && anchor.time && wall.time < anchor.time)
+}
+
+/** The last day an occurrence can start on: an `UNTIL` date, or an instant's day in
+ *  the zone, the day before when it falls before the start's time of day. */
 function untilDay(value: string, anchor: Anchor): Day | null {
   const match = UNTIL.exec(value)
   if (!match) return null
-  const day = `${match[1]}-${match[2]}-${match[3]}`
-  if (!match[4]) return day
-  const iso = `${day}T${match[5]}:${match[6]}:${match[7]}Z`
-  return anchor.allDay ? day : isoToZoned(iso, anchor.zone).date
+  const wall = untilWall(value, anchor)
+  if (!wall) return `${match[1]}-${match[2]}-${match[3]}`
+  return before(value, anchor) ? addDays(wall.date, -1) : wall.date
+}
+
+const LOOK_BACK = 4000
+const monthsBetween = (from: Day, to: Day) =>
+  (Number(to.slice(0, 4)) - Number(from.slice(0, 4))) * 12 + monthOf(to) - monthOf(from)
+const mondayOf = (day: Day) => addDays(day, 1 - weekday(day))
+const daysApart = (from: Day, to: Day) =>
+  Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000)
+
+/** The rule's last occurrence on or before `bound` and not before the anchor (an
+ *  occurrence), as the form describes it; null when none is near. What a part split
+ *  off shows as its last day: the occurrence before the split (review M10 task 11,
+ *  R11-1). */
+function lastOn(form: Recurrence, anchor: Anchor, bound: Day): Day | null {
+  const names = (day: Day): boolean => {
+    const months = monthsBetween(anchor.day, day)
+    if (form.kind === 'daily') return daysApart(anchor.day, day) % form.interval === 0
+    if (form.kind === 'weekly')
+      return (
+        form.weekdays.includes(weekdayOf(day)) &&
+        (daysApart(mondayOf(anchor.day), mondayOf(day)) / 7) % form.interval === 0
+      )
+    if (months % form.interval !== 0) return false
+    if (form.kind === 'yearly') return day.slice(5) === anchor.day.slice(5)
+    if (form.monthly === 'day') return dayOfMonth(day) === dayOfMonth(anchor.day)
+    if (weekdayOf(day) !== weekdayOf(anchor.day)) return false
+    return form.monthly === 'last' ? isLastOfMonth(day) : nthOf(day) === nthOf(anchor.day)
+  }
+  for (let day = bound, n = 0; day >= anchor.day && n < LOOK_BACK; day = addDays(day, -1), n++)
+    if (names(day)) return day
+  return null
 }
 
 const sortDays = (days: readonly Weekday[]): Weekday[] =>

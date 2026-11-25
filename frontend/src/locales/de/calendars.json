@@ -150,6 +150,8 @@
       "submitCreate": "Termin anlegen",
       "submitEdit": "Speichern",
       "reloaded": "Der Termin wurde inzwischen geändert. Die aktuelle Fassung ist geladen; prüfe sie und ändere sie dann erneut.",
+      "changedMeanwhile": "Der Termin wurde geändert, während du ihn bearbeitest. Deine Eingaben bleiben stehen, können so aber nicht gespeichert werden. Lade die aktuelle Fassung und gib deine Änderungen dann erneut ein.",
+      "reload": "Aktuelle Fassung laden",
       "problems": {
         "startMissing": "Bitte Datum und Uhrzeit des Beginns angeben.",
         "endMissing": "Bitte Datum und Uhrzeit des Endes angeben.",
@@ -220,8 +222,7 @@
       "exdates_one": "{{count}} gelöschtes Vorkommen",
       "exdates_other": "{{count}} gelöschte Vorkommen",
       "confirmSave": "Speichern",
-      "confirmDelete": "Löschen",
-      "countNotFollowing": "Eine Serie mit fester Anzahl von Terminen wechselt ab hier nicht den Tag. Wähle „Alle Termine der Serie“ oder ändere das Ende der Serie."
+      "confirmDelete": "Löschen"
     },
     "view": {
       "edit": "Bearbeiten",

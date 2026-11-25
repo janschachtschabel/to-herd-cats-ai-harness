@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'vitest'
-import { moveStart, newValues, problemsOf, toggleAllDay } from './form'
+import { makeEvent } from '@/test/calendars'
+import { edit, series, third, ZONE } from './fixtures'
+import { createBody, moveStart, newValues, problemsOf, toggleAllDay, valuesOf } from './form'
 
 const base = newValues({ calendarId: 'cal', day: '2026-11-19', zone: 'Europe/Berlin' })
 
@@ -62,5 +64,78 @@ describe('the event form’s own rules', () => {
     }
     expect(moveStart(last, { startDate: '2026-11-19' }).recurrence.monthly).toBe('weekday')
     expect(moveStart(last, { startDate: '2026-11-27' }).recurrence.monthly).toBe('last')
+  })
+})
+
+describe('a new event’s body', () => {
+  test('one with a time: instants and its zone, the rule when it repeats', () => {
+    const values = edit(newValues({ calendarId: 'cal', day: '2026-11-19', zone: ZONE }), {
+      title: 'Planung',
+      startTime: '10:00',
+      endTime: '11:30',
+    })
+    values.recurrence = { ...values.recurrence, kind: 'weekly', weekdays: ['TH'] }
+    expect(createBody(values)).toEqual({
+      title: 'Planung',
+      description: '',
+      location: '',
+      all_day: false,
+      starts_at: '2026-11-19T09:00:00.000Z',
+      ends_at: '2026-11-19T10:30:00.000Z',
+      time_zone: ZONE,
+      rrule: 'FREQ=WEEKLY;BYDAY=TH',
+      status: 'confirmed',
+      visibility: 'default',
+      busy: true,
+    })
+  })
+
+  test('an all-day one: its days, no zone, free by default', () => {
+    const values = edit(newValues({ calendarId: 'cal', day: '2026-11-19', zone: ZONE }), {
+      title: 'Klausur',
+      allDay: true,
+      busy: false,
+      endDate: '2026-11-20',
+      private: true,
+    })
+    expect(createBody(values)).toEqual({
+      title: 'Klausur',
+      description: '',
+      location: '',
+      all_day: true,
+      first_day: '2026-11-19',
+      last_day: '2026-11-20',
+      rrule: null,
+      status: 'confirmed',
+      visibility: 'private',
+      busy: false,
+    })
+  })
+})
+
+describe('the form of a stored event', () => {
+  test('shows the opened occurrence’s wall times in the event’s zone and the series’ rule', () => {
+    const values = valuesOf(series, third, series, 'America/New_York')
+    expect(values).toMatchObject({
+      startDate: '2026-11-19',
+      startTime: '10:00',
+      endDate: '2026-11-19',
+      endTime: '11:00',
+      zone: ZONE,
+    })
+    expect(values.recurrence).toMatchObject({ kind: 'weekly', weekdays: ['TH'] })
+  })
+
+  test('an all-day occurrence shows its first and last day', () => {
+    const allDay = makeEvent({
+      all_day: true,
+      time_zone: null,
+      starts_at: '2026-11-19T00:00:00Z',
+      ends_at: '2026-11-21T00:00:00Z',
+      first_day: '2026-11-19',
+      last_day: '2026-11-20',
+    })
+    const values = valuesOf(allDay, null, allDay, ZONE)
+    expect(values).toMatchObject({ allDay: true, startDate: '2026-11-19', endDate: '2026-11-20' })
   })
 })

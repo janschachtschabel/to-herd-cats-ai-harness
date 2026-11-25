@@ -150,6 +150,8 @@
       "submitCreate": "Create event",
       "submitEdit": "Save",
       "reloaded": "The event was changed meanwhile. The current version is loaded; check it and then change it again.",
+      "changedMeanwhile": "The event was changed while you were editing it. What you typed stays here but cannot be saved like this. Load the current version and then make your changes again.",
+      "reload": "Load current version",
       "problems": {
         "startMissing": "Please give the start's date and time.",
         "endMissing": "Please give the end's date and time.",
@@ -220,8 +222,7 @@
       "exdates_one": "{{count}} deleted occurrence",
       "exdates_other": "{{count}} deleted occurrences",
       "confirmSave": "Save",
-      "confirmDelete": "Delete",
-      "countNotFollowing": "A series with a fixed number of events cannot change its day from here on. Choose “All events of the series” or change how the series ends."
+      "confirmDelete": "Delete"
     },
     "view": {
       "edit": "Edit",

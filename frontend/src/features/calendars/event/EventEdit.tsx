@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Button } from '@/components/ui/button'
 import { ApiError } from '@/lib/api'
 import type { Occurrence } from '../queries'
 import {
   changeOf,
   choicesFor,
-  countRestarts,
   kindOf,
   reshapes,
   ruleIsNew,
@@ -21,15 +21,19 @@ import { ScopeDialog } from './ScopeDialog'
 
 /** Changing an event in the dialog (plan M10 task 11): the form at the opened
  *  occurrence; a series asks on saving which occurrences it reaches (`ScopeDialog`).
- *  Moving is changing the times; there is no dragging. A 409 (someone changed it
- *  meanwhile) reloads the event and says so (`onConflict`; the caller re-keys this
- *  form with the fresh version and passes `reloaded`). */
+ *  Moving is changing the times; there is no dragging. The form keeps the event as
+ *  it was opened: when it changed meanwhile (`stale`) a notice offers to reload it
+ *  (`onReload`, dropping what one typed). A 409 (someone changed it meanwhile), on
+ *  saving or from the dry run, reloads the event and says so (`onConflict`; the
+ *  caller re-keys this form with the fresh event and passes `reloaded`). */
 export function EventEdit({
   opened,
   occurrence,
   viewerZone,
   privateLocked,
   reloaded,
+  stale,
+  onReload,
   onConflict,
   onDone,
   onCancel,
@@ -39,6 +43,8 @@ export function EventEdit({
   viewerZone: string
   privateLocked: boolean
   reloaded: boolean
+  stale: boolean
+  onReload: () => void
   onConflict: () => void
   onDone: () => void
   onCancel: () => void
@@ -59,6 +65,10 @@ export function EventEdit({
   const [asked, setAsked] = useState<EventValues | null>(null)
   const choices = kind === 'override' && !opened.series ? (['this'] as Choice[]) : choicesFor(kind)
 
+  const conflicted = () => {
+    setAsked(null)
+    onConflict()
+  }
   const save = (choice: Choice, values: EventValues) => {
     const target = targetOf(choice, opened)
     const body = changeOf(initial, values, target)
@@ -68,10 +78,7 @@ export function EventEdit({
       {
         onSuccess: onDone,
         onError: (error) => {
-          if (error instanceof ApiError && error.isVersionConflict) {
-            setAsked(null)
-            onConflict()
-          }
+          if (error instanceof ApiError && error.isVersionConflict) conflicted()
         },
       },
     )
@@ -89,7 +96,16 @@ export function EventEdit({
         pending={change.isPending}
         error={asked || conflict ? null : change.error}
         notice={
-          reloaded ? (
+          stale ? (
+            <Alert>
+              <AlertDescription className="flex flex-col items-start gap-2 text-foreground">
+                {t('calendar.form.changedMeanwhile')}
+                <Button type="button" size="sm" variant="outline" onClick={onReload}>
+                  {t('calendar.form.reload')}
+                </Button>
+              </AlertDescription>
+            </Alert>
+          ) : reloaded ? (
             <Alert>
               <AlertDescription className="text-foreground">
                 {t('calendar.form.reloaded')}
@@ -109,18 +125,18 @@ export function EventEdit({
         onOpenChange={(open) => !open && setAsked(null)}
         action="save"
         choices={choices}
-        blocked={{
-          ...(asked && ruleIsNew(initial, asked) ? { this: t('calendar.scope.ruleNotThis') } : {}),
-          ...(asked && countRestarts(initial, asked, targetOf('following', opened))
-            ? { following: t('calendar.scope.countNotFollowing') }
-            : {}),
-        }}
+        blocked={
+          asked && ruleIsNew(initial, asked) ? { this: t('calendar.scope.ruleNotThis') } : {}
+        }
         preview={(choice) => {
-          if (!asked || choice !== 'all' || !reshapes(initial, asked)) return null
-          const target = targetOf('all', opened)
+          // „Folgende“ and „alle“ with a new rule or new times may drop overrides and
+          // deleted occurrences: the dry run counts them (R11-5).
+          if (!asked || choice === 'this' || !reshapes(initial, asked)) return null
+          const target = targetOf(choice, opened)
           const body = changeOf(initial, asked, target)
           return body ? { target, body } : null
         }}
+        onPreviewConflict={conflicted}
         pending={change.isPending}
         error={change.error}
         onConfirm={(choice) => asked && save(choice, asked)}
