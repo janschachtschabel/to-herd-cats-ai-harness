@@ -2,7 +2,9 @@
 
 `busy(session, actor, people, start, end)` → per person, her busy times in
 `[start, end)`, merged, sorted and rounded outward to 5 minutes (`intervals.rounded`),
-never an id, a title, a calendar or a space.
+never an id, a title, a calendar or a space. The window is widened to the 5-minute grid
+before anything is loaded and the rounded answer cut back to it, so any window answers
+the day's answer cut to it (a narrow one does not tell an event's minute).
 
 - Whose events: those in her personal space's calendars, those she organises, and
   those she is invited to and did not decline (unanswered and tentative answers
@@ -39,7 +41,14 @@ from app.modules.calendars.event_models import CalendarEvent
 from app.modules.calendars.event_repository import EventRepository
 from app.modules.calendars.event_times import floating_day
 from app.modules.calendars.freebusy_repository import FreeBusyRepository
-from app.modules.calendars.intervals import Interval, clipped, merged, rounded
+from app.modules.calendars.intervals import (
+    Interval,
+    ceil_step,
+    clipped,
+    floor_step,
+    merged,
+    rounded,
+)
 from app.modules.calendars.metrics import FREEBUSY_LIMITED
 from app.modules.calendars.recurrence import Occurrence
 from app.modules.calendars.window import FIRST_WALL, LAST_WALL, too_dense
@@ -128,7 +137,10 @@ async def busy_of(
     agents = set()
     if rest and await can(session, actor, Action.AI_USE):
         agents = await repo.agents(rest, viewer=actor.principal.id)
-    spans = await _spans(session, repo, persons, start, end)
+    # Rows are loaded and expanded for the window widened to the grid, then rounded and
+    # merged, and only then cut to it: the answer for any window is the day's answer cut
+    # to it, so a narrow window tells no more than the rounded one (review R5-1).
+    spans = await _spans(session, repo, persons, floor_step(start), ceil_step(end))
     return {
         i: clipped(merged(rounded(s) for s in spans.get(i, ())), start, end)
         for i in asked
