@@ -230,3 +230,9 @@ def days_of(event: CalendarEvent) -> tuple[date, date] | None:
 def floating_day(moment: datetime, zone: str) -> datetime:
     """The instant the floating day starting at `moment` (00:00 UTC) starts in `zone`."""
     return zones.localise(datetime.combine(moment.astimezone(UTC).date(), time()), zone)
+
+
+def day_floating(instant: datetime, zone: str) -> datetime:
+    """The floating day (00:00 UTC) that starts in `zone` at `instant`: the inverse of
+    `floating_day`."""
+    return datetime.combine(zones.wall(instant, zone).date(), time(), UTC)

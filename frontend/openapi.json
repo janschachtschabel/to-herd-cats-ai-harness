@@ -150,7 +150,7 @@
         "type": "object"
       },
       "ActivityCalendarEvent": {
-        "description": "The calendar event an `invitation`, `invite_reply` or `event_reminder` is about\n(plan M10 tasks 4 and 6; its address: `/api/events/{id}`); shown only while the\nperson attends it (in full) or, for a reminder, belongs to its space.\n`cancelled`: called off or deleted; `response`: the person's own answer (null when\nshe organises it or is not invited); `occurs_at`: the start of the occurrence a\nreminder is about (null otherwise); `redacted`: a private event she does not\nattend, shown by its times only (`title` null).",
+        "description": "The calendar event an `invitation`, `invite_reply` or `event_reminder` is about\n(plan M10 tasks 4 and 6; its address: `/api/events/{id}`); shown only while the\nperson attends it (in full) or, for a reminder, belongs to its space.\n`cancelled`: called off or deleted; `response`: the person's own answer (null when\nshe organises it or is not invited); `occurs_at`: the start of the occurrence a\nreminder is about (all-day: its day at 00:00 UTC, the same day everywhere, like\n`starts_at`; null otherwise); `redacted`: a private event she does not\nattend, shown by its times only (`title` null).",
         "properties": {
           "all_day": {
             "title": "All Day",

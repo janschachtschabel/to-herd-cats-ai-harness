@@ -10,7 +10,8 @@ of workers may fire at once: the reminder is locked while it fires (`claim_due`,
 - `past`: the occurrence is over (it ended, and began more than GRACE ago): skipped, so
   an outage brings no flood of late reminders; its next occurrence is reckoned.
 - `sent`: an `event_reminder` notification for the person (ids and the occurrence's
-  start only, never the event's content), announced live (`notification.created`, for
+  start only, never the event's content; an all-day occurrence by its day, 00:00 UTC,
+  as all-day days float: review M10 task 6, R6-4), announced live (`notification.created`, for
   her alone); its next occurrence is reckoned. One notification per occurrence: a
   further reminder of it (60 and 10 minutes before) renews it, unread and on top, and
   announces it again.
@@ -29,6 +30,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.outbox import EventActor
 from app.core.principal import Principal
+from app.modules.calendars.event_times import day_floating
 from app.modules.calendars.reminder_repository import ReminderRepository, claim_due
 from app.modules.calendars.reminder_schedule import advance, rows
 from app.modules.messaging.notification_repository import NotificationRepository
@@ -70,7 +72,8 @@ async def fire_next(
     outcome: Outcome = "past" if now >= max(ends, starts + GRACE) else "sent"
     if outcome == "sent":
         notes = NotificationRepository(session, reminder.org_id)
-        added = await notes.add_reminder(reminder.user_id, reminder.event_id, starts)
+        shown = day_floating(starts, row.zone) if row.event.all_day else starts
+        added = await notes.add_reminder(reminder.user_id, reminder.event_id, shown)
         person = EventActor(reminder.org_id, Principal.user(reminder.user_id))
         await announce_as(session, person, row.event.space_id, added)
     reminder.reminded_for = starts

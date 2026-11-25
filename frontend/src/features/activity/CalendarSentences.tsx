@@ -30,23 +30,17 @@ export function CalendarSentence({ entry }: { entry: ActivityEntry }) {
   )
 }
 
-/** The day of an instant where the reader is, e.g. "24.11.2026". */
-function localDay(value: string, locale: string): string {
-  return new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(new Date(value))
-}
-
 /** When the event begins (an all-day event: its day; a reminder: the occurrence it
- *  reminds of) and the person's own answer. */
+ *  reminds of) and the person's own answer. An all-day day floats: the server names it
+ *  at 00:00 UTC (a reminder's `occurs_at` too), the same day in every zone. */
 export function CalendarDetails({ entry }: { entry: ActivityEntry }) {
   const { t, i18n } = useTranslation()
   const event = entry.calendar_event
   if (!event) return null
   const starts = event.occurs_at ?? event.starts_at
-  const when = !event.all_day
-    ? formatDateTime(starts, i18n.language)
-    : event.occurs_at
-      ? localDay(event.occurs_at, i18n.language)
-      : formatDay(event.starts_at.slice(0, 10), i18n.language)
+  const when = event.all_day
+    ? formatDay(starts.slice(0, 10), i18n.language)
+    : formatDateTime(starts, i18n.language)
   const answer = (ANSWERS as readonly string[]).includes(event.response ?? '')
     ? t(`activity.invitation.answers.${event.response}`)
     : null

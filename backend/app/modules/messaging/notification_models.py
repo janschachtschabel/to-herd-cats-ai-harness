@@ -200,7 +200,8 @@ class Notification(UuidPk, OrgScoped, Base):
     calendar_event_id: Mapped[uuid.UUID | None] = mapped_column(
         PG_UUID(as_uuid=True), ForeignKey("calendar_event.id", ondelete="CASCADE")
     )
-    # The start of the occurrence a reminder is about (plan M10 task 6); NULL otherwise.
+    # The start of the occurrence a reminder is about (plan M10 task 6; all-day: its
+    # day at 00:00 UTC, as all-day days float); NULL otherwise.
     occurs_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, nullable=False

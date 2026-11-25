@@ -73,7 +73,8 @@ SHOWN_CALENDAR = CALENDAR.alias("seen_calendar")
 class EventEntry:
     """What an entry shows of its event: `cancelled` when it was called off or
     deleted; `response` the person's own answer (none: she organises it or is not
-    invited); `occurs_at` the occurrence a reminder is about; `redacted`: a private
+    invited); `occurs_at` the occurrence a reminder is about (all-day: its day at
+    00:00 UTC); `redacted`: a private
     event she does not attend (no title)."""
 
     id: uuid.UUID

@@ -4555,7 +4555,8 @@ export interface components {
          *     person attends it (in full) or, for a reminder, belongs to its space.
          *     `cancelled`: called off or deleted; `response`: the person's own answer (null when
          *     she organises it or is not invited); `occurs_at`: the start of the occurrence a
-         *     reminder is about (null otherwise); `redacted`: a private event she does not
+         *     reminder is about (all-day: its day at 00:00 UTC, the same day everywhere, like
+         *     `starts_at`; null otherwise); `redacted`: a private event she does not
          *     attend, shown by its times only (`title` null).
          */
         ActivityCalendarEvent: {

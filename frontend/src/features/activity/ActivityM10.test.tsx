@@ -1,5 +1,5 @@
 import { screen, within } from '@testing-library/react'
-import { describe, expect, test } from 'vitest'
+import { afterEach, describe, expect, test } from 'vitest'
 import { makeMe, mockApi, page } from '@/test/api'
 import { makeActivity, shellRoutes } from '@/test/messaging'
 import { renderApp } from '@/test/render'
@@ -90,5 +90,33 @@ describe('activity entries of M10 (reminders)', () => {
     const hidden = screen.getByText('Ein privater Termin beginnt bald.').closest('li')!
     expect(hidden).toHaveTextContent('07.12.2026')
     expect(hidden).not.toHaveTextContent('Planung')
+  })
+})
+
+describe('activity entries of M10 (an all-day reminder)', () => {
+  const zone = process.env.TZ
+  afterEach(() => {
+    process.env.TZ = zone
+  })
+
+  test('names the occurrence’s day as it floats, in any zone of the browser', async () => {
+    process.env.TZ = 'America/New_York' // west of the day's 00:00 UTC
+    mockApi({
+      ...shellRoutes(makeMe([])),
+      'GET /api/activity': page([
+        calendarEntry('event_reminder', {
+          title: 'Betriebsausflug',
+          all_day: true,
+          starts_at: '2026-11-24T00:00:00Z',
+          ends_at: '2026-11-25T00:00:00Z',
+          response: null,
+          occurs_at: '2026-11-24T00:00:00Z',
+        }),
+      ]),
+    })
+    await renderApp('/activity')
+    const soon = (await screen.findByText('„Betriebsausflug“ beginnt bald.')).closest('li')!
+    expect(soon).toHaveTextContent('24.11.2026')
+    expect(soon).not.toHaveTextContent('23.11.2026')
   })
 })
