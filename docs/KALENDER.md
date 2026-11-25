@@ -104,7 +104,12 @@ Termin-Dialog mit Serien-Editor und Einladungen (Task 11).
     Uhr der Zone (09:00 → 10:00, ein anderer Tag; dieselbe Uhrzeit in einer anderen
     Zone rückt nicht), rücken gelöschte Vorkommen, Zusatztermine und die Vorkommen der
     Ausnahmen mit: Gelöschtes bleibt gelöscht, Ausnahmen bleiben (zu ihrer eigenen
-    Zeit). Was danach kein Vorkommen der neuen Serie mehr trifft (etwa nach einer neuen
+    Zeit). Nennt die Änderung keine eigene Regel, rückt die Regel mit: `UNTIL` um
+    dieselbe Verschiebung auf der Uhr, Wochentage um die Tage, um die der Anfang
+    rückt, Monatstag, Monat und n-ter (oder letzter) Wochentag des alten Anfangs werden
+    vom neuen gelesen, andere Monatstage rücken um die Tage; eine Regel, deren Tage so
+    nicht rücken können (`BYSETPOS`, ein Tag über das Monatsende), behält ihre Tage,
+    nur `UNTIL` rückt. Was danach kein Vorkommen der neuen Serie mehr trifft (etwa nach einer neuen
     Regel), entfällt; die Antwort nennt es (`dropped_overrides`, `dropped_exdates`), und
     `dry_run=true` rechnet nur, ohne zu schreiben. Selbst gesendete Listen
     `rdates`/`exdates` gelten, wie sie sind; ein gesendetes `exdates`-Datum eines
@@ -137,8 +142,11 @@ Termin-Dialog mit Serien-Editor und Einladungen (Task 11).
     Ausnahme, unter der Ortszeit, die die Regel ihnen gibt; die übrigen behalten ihre
     Uhrzeit. Die Zeiten der Änderung sind die des genannten Vorkommens; dieselbe
     Verschiebung auf der Uhr gilt am Ansatzpunkt und für jedes solche Vorkommen. Der
-    Inhalt erreicht die mitgenommenen Ausnahmen wie bei `scope=all`. Nennt die
-    Änderung eine eigene Regel, beginnt die neue Serie am genannten Vorkommen. Am
+    Inhalt erreicht die mitgenommenen Ausnahmen wie bei `scope=all`; ohne eigene Regel
+    rückt die ausgeschriebene Regel der neuen Serie mit ihrem Anfang wie dort (an einen
+    anderen Tag verschoben wiederholt sie sich an diesem, und eine gezählte behält den
+    Rest, die Summe bleibt). Nennt die Änderung eine eigene Regel, beginnt die neue
+    Serie am genannten Vorkommen und zählt diese Regel ganz. Am
     ersten noch nicht gelöschten Vorkommen ist das `scope=all` (die Zeiten der Änderung
     gelten dann verschoben für den Anfang der Serie). Löschen mit `scope=following`
     beendet die Serie dort, am ersten noch nicht gelöschten Vorkommen löscht es sie.
@@ -465,15 +473,16 @@ Verfügbarkeit. Die Kalenderseite zeigt Zeiten weiter in der Zone des Browsers.
   „Dieser und alle folgenden“ oder „Alle Termine der Serie“. „Alle“ verschiebt die
   ganze Serie um so viel, wie der geöffnete Termin verschoben wurde. Wandert der
   Beginn dabei (oder bei „Dieser und alle folgenden“) auf einen anderen Tag, wandert
-  die Regel mit: Wochentage und letzter Tag um ebenso viele Tage (es sei denn, man hat
-  sie selbst geändert), der Monatstag oder Wochentag im Monat vom neuen Beginn. Eine
-  „Eigene Regel“ bleibt dabei, wie sie ist. Eine Serie mit fester Anzahl wechselt
-  mit „Dieser und alle folgenden“ nicht den Tag (der neue Teil bekäme die ganze
-  Anzahl noch einmal); dafür „Alle“ wählen oder das Ende ändern. Eine neue
-  Wiederholung gilt nie für einen einzelnen Termin („Nur dieser“ ist dann gesperrt);
-  bei „Alle“ mit neuer Regel oder neuen Zeiten fragt der Dialog den Server vorher
-  (`dry_run`), wie viele einzeln geänderte Termine und gelöschte Vorkommen dabei
-  entfallen, und nennt die Zahl vor dem Speichern. Die Sichtbarkeit („Privat“) ändert
+  die Regel mit (das macht der Server, siehe oben; eine Serie mit fester Anzahl
+  behält auch ab hier ihre Summe). Hat man die Wiederholung selbst geändert, schickt
+  der Dialog sie: Wochentage und letzter Tag rücken um ebenso viele Tage (es sei
+  denn, man hat sie selbst gewählt), der Monatstag oder Wochentag im Monat kommt vom
+  neuen Beginn, bleibt der Beginn an seinem Tag, bleibt er, wie er war; eine solche
+  Regel zählt ab „Dieser und alle folgenden“ ganz. Eine neue Wiederholung gilt nie
+  für einen einzelnen Termin („Nur dieser“ ist dann gesperrt); bei „Dieser und alle
+  folgenden“ und „Alle“ mit neuer Regel oder neuen Zeiten fragt der Dialog den Server
+  vorher (`dry_run`), wie viele einzeln geänderte Termine und gelöschte Vorkommen
+  dabei entfallen, und nennt die Zahl vor dem Speichern. Die Sichtbarkeit („Privat“) ändert
   nur, wer den Termin organisiert, oder wer `calendar.manage` hat.
 - **Serien-Editor:** täglich, wöchentlich an gewählten Tagen, monatlich am Tag des
   Beginns, an seinem n-ten oder (in der letzten Woche des Monats) letzten Wochentag,
@@ -481,10 +490,16 @@ Verfügbarkeit. Die Kalenderseite zeigt Zeiten weiter in der Zone des Browsers.
   Terminen. Einzelne Zusatztermine (`RDATE`) gibt es im Editor nicht: Eine Serie mit
   ihnen oder mit einer Regel, die der Editor nicht darstellen kann (etwa aus einem
   Import), heißt „Eigene Regel“ und bleibt beim Speichern unverändert, solange man
-  keine andere Wiederholung wählt (dann entfallen auch ihre Zusatztermine).
-- **Gleichzeitig geändert:** Hat jemand den Termin inzwischen geändert (409
-  `event.version_conflict`), lädt der Dialog die aktuelle Fassung, zeigt sie im
-  Formular und sagt es; ebenso beim Antworten.
+  keine andere Wiederholung wählt (dann entfallen auch ihre Zusatztermine). Das Ende
+  „an einem Tag“ ist der letzte Tag, an dem ein Termin beginnen kann; bei einer
+  abgeteilten Serie (sie endet eine Sekunde vor der Teilung) ist das ihr letzter
+  Termin vor der Teilung.
+- **Gleichzeitig geändert:** Das Formular arbeitet mit dem Termin, wie er beim Öffnen
+  war; eine Aktualisierung im Hintergrund löscht keine Eingaben. Ändert jemand den
+  Termin inzwischen, sagt das Formular es und bietet „Aktuelle Fassung laden“ an
+  (Eingaben gehen dabei verloren). Antwortet der Server beim Speichern oder bei der
+  Vorab-Rechnung mit 409 `event.version_conflict`, lädt der Dialog die aktuelle
+  Fassung, zeigt sie im Formular und sagt es; ebenso beim Antworten.
 - **Eingeladene:** „Eingeladene bearbeiten“ sucht Personen und (mit KI-Zugang) Agenten
   im Verzeichnis (wer `directory.read` hat, also nicht Gäste) und nimmt Adressen mit
   optionalem Namen auf, jeweils „Erforderlich“ oder „Optional“. Die Liste wird als
