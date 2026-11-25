@@ -326,7 +326,7 @@ eine neue Tabelle keine hat. Drei Arten:
   ReadWriteOnce neben einem API-Pod; auf ReadWriteOncePod bleiben solche Dateien
   liegen; mit S3 nimmt er den Speicher), und die abgelaufenen Zeilen: `user_session`
   (1 h nach Ende), `oauth_flow` und `oidc_flow` (bei Ablauf), `collab_grant` (1 h nach
-  Ablauf), `rate_limit_hit` (60 s), `ai_rate_window` (1 h).
+  Ablauf), `rate_limit_hit` (10 min, das längste Fenster einer Grenze), `ai_rate_window` (1 h).
 - **Räumt selbst auf** (`Cleans`): die Outbox (`event_outbox` 7 Tage nach der
   Zustellung, mit `event_delivery`; gescheiterte Ereignisse bleiben für den Betreiber,
   `herd_outbox_failed`) und `event_lane` (sobald der Handler das Ereignis hatte).

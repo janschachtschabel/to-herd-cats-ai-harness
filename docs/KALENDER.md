@@ -334,6 +334,57 @@ ab). Die Liste ist seitenweise nach (Tag, Art, ID) sortiert, Aufgaben eines Tage
 ihrem Zeitpunkt; ein Cursor gilt nur mit der Zone, mit der er entstand (422
 `calendar.cursor_time_zone`).
 
+## Verfügbarkeit und Terminsuche
+
+`POST /api/calendar/freebusy` mit `{"people": [IDs], "start", "end"}` nennt je Person
+ihre belegten Zeiten im Zeitraum, **nur Zeitpunkte**: keine ID, kein Titel, kein
+Kalender, kein Bereich (Verfügbarkeit ist kein Inhalt). Belegt machen eine Person:
+
+- Termine in den Kalendern ihres persönlichen Bereichs,
+- Termine, die sie organisiert,
+- Termine, zu denen sie eingeladen ist und nicht abgesagt hat (auch unbeantwortet und
+  „vielleicht“).
+
+Ein Team-Termin belegt also nur seine Eingeladenen und seine Organisatorin, nicht jedes
+Mitglied des Bereichs. Es zählen nur Termine mit „belegt“ (`busy`; ganztägige sind im
+Standard frei) und nie abgesagte; vorläufige (`status = tentative`) zählen. Ein privater
+Termin zählt wie jeder andere, nur mit seinen Zeiten. Ausnahmen einer Serie zählen zu
+ihrer eigenen Zeit und mit ihren eigenen Eingeladenen, gelöschte Vorkommen gar nicht.
+Ganztägige Termine belegen die ganzen Tage in der Zeitzone der Person (ihr Profil, ohne
+Angabe UTC). Die Zeiten sind zusammengefasst und nach außen auf 5 Minuten gerundet
+(Anfang ab, Ende auf). Agenten sind immer frei (leere Liste); eine ID, die keine aktive
+Person und kein Agent ist, den das Verzeichnis der Fragenden zeigt (Agenten nur mit
+`ai.use`, persönliche nur der Besitzerin), fehlt in der Antwort.
+
+`POST /api/calendar/free-slots` sucht Zeiträume von `duration_minutes` (5 bis 1.440),
+in denen alle Genannten frei sind, innerhalb der Arbeitszeiten: Standard Montag bis
+Freitag 9 bis 17 Uhr, wählbar mit `hours` (`days` als ISO-Wochentage, Montag 1, `start`
+und `end` als Ortszeit) in `time_zone` (Standard die Zeitzone der Fragenden, sonst UTC).
+Die Arbeitszeiten behalten ihre Ortszeit über die Zeitumstellung; beginnen sie in einer
+Lücke (02:00 am Tag der Umstellung im Frühjahr), beginnen sie nach ihr. Die Vorschläge
+liegen hintereinander ab dem Anfang jeder freien Lücke (auf 5 Minuten gerundet), die
+frühesten zuerst, höchstens `limit` (Standard 10, höchstens 100) je Seite; der Cursor
+setzt nach dem letzten fort.
+
+Fragen darf, wer `directory.read` hat (alle außer Gästen, sonst 403), für höchstens 50
+Personen (422 `calendar.too_many_people`, keine: `calendar.no_people`) und 62 Tage (422
+`calendar.window_too_long`). Gegen Ausforschen gilt je Fragende eine Grenze von 60
+Abfragen in 10 Minuten, beide Routen zusammen (429 `calendar.freebusy_limited` mit
+`Retry-After`; gezählt in `herd_calendar_freebusy_limited_total`). Die Grenze steht in
+PostgreSQL (Tabelle `rate_limit_hit`), gilt also über alle API-Knoten. Die beiden Routen
+schreiben nichts und zählen nicht zur Schreibgrenze. Wie das Fenster ist eine Abfrage
+durch das Budget der Entfaltung begrenzt (422 `calendar.window_too_dense`). Die
+KI-Richtlinie eines Bereichs regelt Inhalte, nicht Belegt-Zeiten; über `/mcp` gibt es
+keine Verfügbarkeit.
+
+## Zeitzone der Person
+
+Im Profil wählt jede Person ihre Zeitzone (IANA-Name, oder „Nicht festgelegt“;
+`PATCH /api/auth/me` mit `time_zone`, `null` löscht sie, ein unbekannter Name ist 422
+`users.invalid_time_zone`; die Änderung steht im Audit wie die Sprache). Gelesen wird
+sie von den Arbeitszeiten der Terminsuche und den ganztägigen Terminen in ihrer
+Verfügbarkeit. Die Kalenderseite zeigt Zeiten weiter in der Zone des Browsers.
+
 ## Die Kalenderseite
 
 - **Aufruf:** „Kalender“ in der Seitenleiste unter „Arbeit“ (`/calendar`) zeigt die
