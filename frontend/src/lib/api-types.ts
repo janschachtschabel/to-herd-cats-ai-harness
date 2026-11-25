@@ -2483,6 +2483,51 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/calendar/free-slots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Find Free Slots
+         * @description Slots of `duration_minutes` where every person asked is free, within the working
+         *     hours (standard Monday to Friday, 9 to 17, in `time_zone`, else the asker's own,
+         *     else UTC), the earliest first; the same checks and count as free/busy.
+         */
+        post: operations["find_free_slots_api_calendar_free_slots_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/calendar/freebusy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask Free Busy
+         * @description Each person's busy times in `[start, end)`: instants only, merged and rounded
+         *     outward to 5 minutes; agents always free, ids the asker may not find left out.
+         *     `directory.read` (403), at most 50 people and 62 days (422), 60 queries in 10
+         *     minutes (429 `calendar.freebusy_limited`).
+         */
+        post: operations["ask_free_busy_api_calendar_freebusy_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/calendar/overlays": {
         parameters: {
             query?: never;
@@ -4753,6 +4798,8 @@ export interface components {
             /** Name */
             name: string;
             system_role: components["schemas"]["SystemRole"];
+            /** Time Zone */
+            time_zone: string | null;
             /** Totp Enabled */
             totp_enabled: boolean;
             /** Version */
@@ -5756,6 +5803,22 @@ export interface components {
          * @enum {string}
          */
         BudgetScope: "organisation" | "user" | "agent";
+        /**
+         * BusyOut
+         * @description A busy time (or a free slot): two instants, nothing else.
+         */
+        BusyOut: {
+            /**
+             * End
+             * Format: date-time
+             */
+            end: string;
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
+        };
         /**
          * CalendarColor
          * @description The eight fixed tones a calendar is drawn in (plan M10 decision 17).
@@ -6921,6 +6984,66 @@ export interface components {
          * @enum {string}
          */
         FiringOutcome: "started" | "skipped_busy" | "skipped_paused_agent" | "skipped_budget" | "skipped_policy" | "skipped_off_hours" | "skipped_depth";
+        /**
+         * FreeBusyIn
+         * @description Whose busy times in `[start, end)`: people (user ids; an agent's id answers an
+         *     empty list), at most 50, at most 62 days.
+         */
+        FreeBusyIn: {
+            /**
+             * End
+             * Format: date-time
+             */
+            end: string;
+            /** People */
+            people: string[];
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
+        };
+        /**
+         * FreeBusyOut
+         * @description One entry per person or agent asked for that the asker may find (the directory's
+         *     rule), in the order asked; any other id is left out.
+         */
+        FreeBusyOut: {
+            /** People */
+            people: components["schemas"]["PersonBusyOut"][];
+        };
+        /**
+         * FreeSlotsIn
+         * @description Slots of `duration_minutes` in `[start, end)` where every person is free, within
+         *     `hours` (standard Monday to Friday, 9 to 17) in `time_zone` (standard the asker's
+         *     own, else UTC). `cursor`: from an earlier answer, the slots after it.
+         */
+        FreeSlotsIn: {
+            /** Cursor */
+            cursor?: string | null;
+            /** Duration Minutes */
+            duration_minutes: number;
+            /**
+             * End
+             * Format: date-time
+             */
+            end: string;
+            hours?: components["schemas"]["WorkingHoursIn"] | null;
+            /**
+             * Limit
+             * @default 10
+             */
+            limit?: number;
+            /** People */
+            people: string[];
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
+            /** Time Zone */
+            time_zone?: string | null;
+        };
         /**
          * Grant
          * @description How an agent may use a tool (spec 8.1), from loose to strict.
@@ -8197,6 +8320,13 @@ export interface components {
             /** Next Cursor */
             next_cursor?: string | null;
         };
+        /** Page[BusyOut] */
+        Page_BusyOut_: {
+            /** Items */
+            items: components["schemas"]["BusyOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
         /** Page[CalendarOut] */
         Page_CalendarOut_: {
             /** Items */
@@ -8573,6 +8703,16 @@ export interface components {
             /** Count */
             count: number;
         };
+        /** PersonBusyOut */
+        PersonBusyOut: {
+            /** Busy */
+            busy: components["schemas"]["BusyOut"][];
+            /**
+             * Person Id
+             * Format: uuid
+             */
+            person_id: string;
+        };
         /**
          * PersonNameOut
          * @description Who caused a timeline entry: a person, or (plan M6) an agent (`type`).
@@ -8712,7 +8852,9 @@ export interface components {
         /** ProfileUpdateIn */
         ProfileUpdateIn: {
             /** Locale */
-            locale: string;
+            locale?: string | null;
+            /** Time Zone */
+            time_zone?: string | null;
             /** Version */
             version: number;
         };
@@ -11039,6 +11181,8 @@ export interface components {
             /** Name */
             name: string;
             system_role: components["schemas"]["SystemRole"];
+            /** Time Zone */
+            time_zone: string | null;
             /** Version */
             version: number;
         };
@@ -11157,6 +11301,24 @@ export interface components {
             title: string;
             /** Via Token */
             via_token?: string | null;
+        };
+        /**
+         * WorkingHoursIn
+         * @description Wall times of the zone, on ISO weekdays (Monday 1).
+         */
+        WorkingHoursIn: {
+            /** Days */
+            days: number[];
+            /**
+             * End
+             * Format: time
+             */
+            end: string;
+            /**
+             * Start
+             * Format: time
+             */
+            start: string;
         };
         /** ExpectedVersion */
         app__modules__messaging__schemas__ExpectedVersion: {
@@ -16495,6 +16657,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Page_OccurrenceOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    find_free_slots_api_calendar_free_slots_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FreeSlotsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_BusyOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ask_free_busy_api_calendar_freebusy_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FreeBusyIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FreeBusyOut"];
                 };
             };
             /** @description Validation Error */

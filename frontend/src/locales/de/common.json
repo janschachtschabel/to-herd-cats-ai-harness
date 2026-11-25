@@ -65,6 +65,7 @@
       "owner_only": "Das darf nur ein Eigentümer.",
       "last_owner": "Es muss mindestens einen aktiven Eigentümer geben.",
       "not_found": "Diese Person gibt es nicht.",
+      "invalid_time_zone": "Diese Zeitzone kennt der Server nicht.",
       "version_conflict": "Jemand hat diese Person inzwischen geändert."
     },
     "groups": {
@@ -120,6 +121,12 @@
     "description": "Deine Einstellungen für diese Anwendung.",
     "language": "Sprache",
     "localeNotSaved": "Die Sprache wurde nicht gespeichert.",
+    "timeZone": {
+      "label": "Zeitzone",
+      "none": "Nicht festgelegt",
+      "hint": "Für die Arbeitszeiten der Terminsuche und ganztägige Termine in deiner Verfügbarkeit. Ohne Angabe gilt UTC.",
+      "notSaved": "Die Zeitzone wurde nicht gespeichert."
+    },
     "password": {
       "title": "Passwort ändern",
       "current": "Aktuelles Passwort",

@@ -9,6 +9,7 @@ import { SUPPORTED_LOCALES, type Locale } from '@/lib/i18n'
 import { LinkedAccounts } from './identities/LinkedAccounts'
 import { PasswordForm } from './PasswordForm'
 import { SessionsSection } from './sessions/SessionsSection'
+import { TimeZoneSection } from './TimeZoneSection'
 import { TotpSection } from './totp/TotpSection'
 import { useChangeLocale } from './queries'
 
@@ -34,6 +35,7 @@ export function ProfilePage({ linked, linkError }: { linked?: string; linkError?
           ))}
         </NativeSelect>
       </section>
+      <TimeZoneSection />
       <section className="mt-8 border-t pt-6">
         <PasswordForm />
       </section>

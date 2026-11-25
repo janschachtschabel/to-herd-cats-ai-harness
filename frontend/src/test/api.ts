@@ -130,6 +130,7 @@ export function makeUser(overrides: Partial<User> = {}): User {
     system_role: 'member',
     is_active: true,
     locale: 'de',
+    time_zone: null,
     last_login_at: null,
     awaiting_approval_since: null,
     version: 1,
