@@ -14,7 +14,8 @@ WINDOW_TOO_DENSE = Counter(
 REMINDERS = Counter(
     "herd_calendar_reminders",
     "Reminders the due loop fired, by outcome: sent (a notification), past (its "
-    "occurrence was over: skipped), gone (its person no longer sees the event: deleted).",
+    "occurrence was over: skipped), gone (its person no longer sees the event: deleted), "
+    "set_aside (its firing failed: due again after a backoff).",
     ["outcome"],
     registry=REGISTRY,
 )

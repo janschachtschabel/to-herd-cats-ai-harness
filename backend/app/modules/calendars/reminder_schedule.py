@@ -121,6 +121,7 @@ def advance(
     `now` and after the one it last reminded of (NULL: none is left)."""
     after = max(now, reminder.reminded_for) if reminder.reminded_for else now
     upcoming = (reckoning or Reckoning()).next_after(row, after)
+    reminder.occurs_at = None if upcoming is None else upcoming.start
     reminder.next_at = (
         None if upcoming is None else upcoming.start - timedelta(minutes=reminder.minutes)
     )

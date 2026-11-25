@@ -75,11 +75,14 @@ class EventRepository:
     async def lock(self, event_id: uuid.UUID) -> CalendarEvent | None:
         """The live event, locked until the transaction ends and read afresh (a write
         checks the version it read under this lock). A series is locked before its
-        overrides, everywhere."""
+        overrides, everywhere. Writes never change a row's key, so every lock of an event
+        row is `FOR NO KEY UPDATE`: writes still exclude each other, and a
+        reminder's firing (whose notification takes the row `FOR KEY SHARE`) never waits
+        for one (review M10 task 6, R6-2)."""
         found: CalendarEvent | None = await self.session.scalar(
             self._select()
             .where(CalendarEvent.id == event_id)
-            .with_for_update(of=CalendarEvent)
+            .with_for_update(key_share=True, of=CalendarEvent)
             .execution_options(populate_existing=True)
         )
         return found
@@ -97,7 +100,7 @@ class EventRepository:
                 CalendarEvent.series_id == series_id,
             )
             .order_by(CalendarEvent.recurrence_id)
-            .with_for_update()
+            .with_for_update(key_share=True)
             .execution_options(populate_existing=True)
         )
         if since is not None:
@@ -114,7 +117,7 @@ class EventRepository:
                 CalendarEvent.series_id == series_id,
                 CalendarEvent.recurrence_id == wall,
             )
-            .with_for_update()
+            .with_for_update(key_share=True)
             .execution_options(populate_existing=True)
         )
         return found

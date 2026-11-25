@@ -16,6 +16,19 @@ of workers may fire at once: the reminder is locked while it fires (`claim_due`,
   further reminder of it (60 and 10 minutes before) renews it, unread and on top, and
   announces it again.
 
+- `held`: another transaction holds the event row or the person against key locks (a
+  deletion): nothing changes, the reminder stays due for a later round. The firing
+  takes both `FOR KEY SHARE SKIP LOCKED` right after its claim, so it never waits for
+  anything while it holds the reminder, and event writes (which lock the event row,
+  then its reminders) lock `FOR NO KEY UPDATE`, which does not hold it: a write and a
+  firing never wait for each other in a circle (review M10 task 6, R6-2).
+
+A reminder whose firing raised is set aside (`set_aside`, in a transaction of its
+own, as automations' terms are): due again SET_ASIDE_FIRST later, doubling with every
+failure in a row (`fire_errors`) up to SET_ASIDE_MAX; a firing that succeeds ends the
+streak. So a reminder that cannot fire holds no other, and the loop never spins on it
+(R6-5).
+
 No network call, nothing read from outside the database. The caller counts what was
 fired once its transaction committed.
 """
@@ -31,14 +44,21 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.outbox import EventActor
 from app.core.principal import Principal
 from app.modules.calendars.event_times import day_floating
-from app.modules.calendars.reminder_repository import ReminderRepository, claim_due
+from app.modules.calendars.reminder_repository import (
+    ReminderRepository,
+    claim_due,
+    claim_failed,
+)
 from app.modules.calendars.reminder_schedule import advance, rows
 from app.modules.messaging.notification_repository import NotificationRepository
 from app.modules.messaging.notifications import announce_as
 
 GRACE = timedelta(minutes=5)
+SET_ASIDE_FIRST = timedelta(minutes=1)
+SET_ASIDE_MAX = timedelta(hours=1)
 
-type Outcome = Literal["sent", "past", "gone"]
+# `set_aside` is the due loop's: a firing that raised (`set_aside`).
+type Outcome = Literal["sent", "past", "gone", "held", "set_aside"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -52,16 +72,20 @@ async def fire_next(
     now: datetime,
     *,
     skip: Collection[uuid.UUID] = (),
-    claimed: Callable[[uuid.UUID], None] | None = None,
+    claimed: Callable[[uuid.UUID, datetime], None] | None = None,
 ) -> Fired | None:
     """Fire the most overdue reminder due at `now` that no other worker holds; None:
-    none is due. The caller commits. `claimed` hears of the reminder taken."""
+    none is due. The caller commits. `claimed` hears of the reminder taken and when it
+    was due."""
     reminder = await claim_due(session, now, skip)
     if reminder is None:
         return None
     if claimed is not None:
-        claimed(reminder.id)
+        assert reminder.next_at is not None  # a due reminder
+        claimed(reminder.id, reminder.next_at)
     repo = ReminderRepository(session, reminder.org_id)
+    if not await repo.hold_keys(reminder):
+        return Fired(reminder.id, "held")
     if not await repo.sees(reminder):
         await repo.delete(reminder)
         return Fired(reminder.id, "gone")
@@ -77,6 +101,22 @@ async def fire_next(
         person = EventActor(reminder.org_id, Principal.user(reminder.user_id))
         await announce_as(session, person, row.event.space_id, added)
     reminder.reminded_for = starts
+    reminder.fire_errors = 0
     advance(reminder, row, now)
     await session.flush()
     return Fired(reminder.id, outcome)
+
+
+async def set_aside(
+    session: AsyncSession, reminder_id: uuid.UUID, due_at: datetime, now: datetime
+) -> bool:
+    """Its firing at `due_at` failed: due again a backoff later (the caller commits).
+    False: it is no longer due then (a write reckoned it), or another worker holds it."""
+    reminder = await claim_failed(session, reminder_id, due_at)
+    if reminder is None:
+        return False
+    reminder.fire_errors += 1
+    doublings = min(reminder.fire_errors - 1, 16)  # past the bound anyway
+    reminder.next_at = now + min(SET_ASIDE_FIRST * 2**doublings, SET_ASIDE_MAX)
+    await session.flush()
+    return True

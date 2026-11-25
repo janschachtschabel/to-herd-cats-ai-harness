@@ -43,6 +43,21 @@ async def claim_due(
     return found
 
 
+async def claim_failed(
+    session: AsyncSession, reminder_id: uuid.UUID, due_at: datetime
+) -> Reminder | None:
+    """The reminder whose firing failed, locked, if it is still due at `due_at` as it
+    was and no other worker holds it (`SKIP LOCKED`)."""
+    stmt = (
+        select(Reminder)
+        .where(Reminder.id == reminder_id, Reminder.next_at == due_at)
+        .with_for_update(skip_locked=True)
+        .execution_options(populate_existing=True)
+    )
+    found: Reminder | None = await session.scalar(stmt)
+    return found
+
+
 class ReminderRepository:
     def __init__(self, session: AsyncSession, org_id: uuid.UUID) -> None:
         self.session = session
@@ -170,6 +185,20 @@ class ReminderRepository:
             CalendarEventAttendee.response == response,
         )
         return list((await self.session.scalars(stmt)).all())
+
+    async def hold_keys(self, reminder: Reminder) -> bool:
+        """The reminder's event row and person held against deletion (`FOR KEY SHARE`,
+        what the notification's foreign keys take anyway), never waiting: False when
+        another transaction holds either against it (a deletion, a key change). Event
+        writes lock their rows `FOR NO KEY UPDATE`, which does not hold them (review M10
+        task 6, R6-2)."""
+        stmt = (
+            select(CalendarEvent.id)
+            .join(User, User.id == reminder.user_id)
+            .where(CalendarEvent.org_id == self.org_id, CalendarEvent.id == reminder.event_id)
+            .with_for_update(read=True, key_share=True, skip_locked=True, of=(CalendarEvent, User))
+        )
+        return await self.session.scalar(stmt) is not None
 
     async def sees(self, reminder: Reminder) -> bool:
         """Whether the reminder's person still sees its event row by the lists' rule

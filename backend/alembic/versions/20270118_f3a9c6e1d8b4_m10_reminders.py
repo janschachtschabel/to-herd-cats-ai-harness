@@ -1,9 +1,10 @@
 """m10 reminders (plan M10 task 6, decision 8): a person's reminders of an event.
 
 - `calendar_event_reminder`: an event row, a person, the minutes before (0 to 40,320),
-  when it is next due (`next_at`) and the occurrence it last reminded of
-  (`reminded_for`); one row per event, person and minutes; cascading with the event
-  and the person; the due loop takes rows by `next_at` (a partial index).
+  when it is next due (`next_at`) and for which occurrence (`occurs_at`), the
+  occurrence it last reminded of (`reminded_for`), its firings that failed in a row
+  (`fire_errors`, the backoff); one row per event, person and minutes; cascading with
+  the event and the person; the due loop takes rows by `next_at` (a partial index).
 - `notification.occurs_at` (nullable): the start of the occurrence a reminder is about.
 - The unique index of notifications about events becomes
   `(user_id, calendar_event_id, reason, occurs_at) NULLS NOT DISTINCT` (partial, where
@@ -45,11 +46,16 @@ def upgrade() -> None:
         sa.Column("user_id", sa.UUID(), nullable=False),
         sa.Column("minutes", sa.Integer(), nullable=False),
         sa.Column("next_at", sa.DateTime(timezone=True), nullable=True),
+        sa.Column("occurs_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("reminded_for", sa.DateTime(timezone=True), nullable=True),
+        sa.Column("fire_errors", sa.Integer(), server_default=sa.text("0"), nullable=False),
         sa.Column("id", sa.UUID(), nullable=False),
         sa.Column("org_id", sa.UUID(), nullable=False),
         sa.CheckConstraint(
             "minutes BETWEEN 0 AND 40320", name=op.f("ck_calendar_event_reminder_minutes")
+        ),
+        sa.CheckConstraint(
+            "fire_errors >= 0", name=op.f("ck_calendar_event_reminder_fire_errors")
         ),
         sa.ForeignKeyConstraint(
             ["event_id"],
