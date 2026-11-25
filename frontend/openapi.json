@@ -6634,8 +6634,16 @@
         "type": "object"
       },
       "FreeBusyOut": {
-        "description": "One entry per person or agent asked for that the asker may find (the directory's\nrule), in the order asked; any other id is left out.",
+        "description": "One entry per person or agent asked for that the asker may find (the directory's\nrule), in the order asked; any other id is left out. `not_computable`: the people\nwhose own calendar holds too many occurrences in the window (more than 2,000) to\nanswer, in the order asked, ids only; they have no entry in `people`.",
         "properties": {
+          "not_computable": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Not Computable",
+            "type": "array"
+          },
           "people": {
             "items": {
               "$ref": "#/components/schemas/PersonBusyOut"
@@ -6645,7 +6653,8 @@
           }
         },
         "required": [
-          "people"
+          "people",
+          "not_computable"
         ],
         "title": "FreeBusyOut",
         "type": "object"
@@ -6667,6 +6676,7 @@
             "title": "Cursor"
           },
           "duration_minutes": {
+            "description": "A multiple of 5 (else 422 `calendar.invalid_duration`).",
             "maximum": 1440.0,
             "minimum": 5.0,
             "title": "Duration Minutes",
@@ -6728,6 +6738,43 @@
           "duration_minutes"
         ],
         "title": "FreeSlotsIn",
+        "type": "object"
+      },
+      "FreeSlotsOut": {
+        "description": "A page of free slots; `not_considered`: the people whose calendar is too dense to\ncompute (as free/busy's `not_computable`), left out of the search, the same on\nevery page.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/BusyOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          },
+          "not_considered": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Not Considered",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items",
+          "not_considered"
+        ],
+        "title": "FreeSlotsOut",
         "type": "object"
       },
       "Grant": {
@@ -9933,33 +9980,6 @@
           "items"
         ],
         "title": "Page[BudgetOut]",
-        "type": "object"
-      },
-      "Page_BusyOut_": {
-        "properties": {
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/BusyOut"
-            },
-            "title": "Items",
-            "type": "array"
-          },
-          "next_cursor": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Next Cursor"
-          }
-        },
-        "required": [
-          "items"
-        ],
-        "title": "Page[BusyOut]",
         "type": "object"
       },
       "Page_CalendarOut_": {
@@ -26765,7 +26785,7 @@
     },
     "/api/calendar/free-slots": {
       "post": {
-        "description": "Slots of `duration_minutes` where every person asked is free, within the working\nhours (standard Monday to Friday, 9 to 17, in `time_zone`, else the asker's own,\nelse UTC), the earliest first; the same checks and count as free/busy.",
+        "description": "Slots of `duration_minutes` where every person asked is free, within the working\nhours (standard Monday to Friday, 9 to 17, in `time_zone`, else the asker's own,\nelse UTC), the earliest first; the same checks and count as free/busy. People\nwhose calendar is too dense to compute are left out and named in\n`not_considered`.",
         "operationId": "find_free_slots_api_calendar_free_slots_post",
         "requestBody": {
           "content": {
@@ -26782,7 +26802,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Page_BusyOut_"
+                  "$ref": "#/components/schemas/FreeSlotsOut"
                 }
               }
             },
@@ -26807,7 +26827,7 @@
     },
     "/api/calendar/freebusy": {
       "post": {
-        "description": "Each person's busy times in `[start, end)`: instants only, merged and rounded\noutward to 5 minutes; agents always free, ids the asker may not find left out.\n`directory.read` (403), at most 50 people and 62 days (422), 60 queries in 10\nminutes (429 `calendar.freebusy_limited`).",
+        "description": "Each person's busy times in `[start, end)`: instants only, merged and rounded\noutward to 5 minutes; agents always free, ids the asker may not find left out,\npeople whose calendar is too dense to compute named in `not_computable`.\n`directory.read` (403), at most 50 people and 62 days (422), 60 queries in 10\nminutes (429 `calendar.freebusy_limited`).",
         "operationId": "ask_free_busy_api_calendar_freebusy_post",
         "requestBody": {
           "content": {

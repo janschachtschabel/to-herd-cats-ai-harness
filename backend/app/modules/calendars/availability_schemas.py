@@ -48,9 +48,12 @@ class PersonBusyOut(BaseModel):
 
 class FreeBusyOut(BaseModel):
     """One entry per person or agent asked for that the asker may find (the directory's
-    rule), in the order asked; any other id is left out."""
+    rule), in the order asked; any other id is left out. `not_computable`: the people
+    whose own calendar holds too many occurrences in the window (more than 2,000) to
+    answer, in the order asked, ids only; they have no entry in `people`."""
 
     people: list[PersonBusyOut]
+    not_computable: list[uuid.UUID]
 
 
 class WorkingHoursIn(BaseModel):
@@ -84,3 +87,13 @@ class FreeSlotsIn(FreeBusyIn):
     hours: WorkingHoursIn | None = None
     limit: int = Field(default=10, ge=1, le=SLOTS_MAX)
     cursor: Annotated[str, StringConstraints(max_length=CURSOR_MAX)] | None = None
+
+
+class FreeSlotsOut(BaseModel):
+    """A page of free slots; `not_considered`: the people whose calendar is too dense to
+    compute (as free/busy's `not_computable`), left out of the search, the same on
+    every page."""
+
+    items: list[BusyOut]
+    next_cursor: str | None = None
+    not_considered: list[uuid.UUID]

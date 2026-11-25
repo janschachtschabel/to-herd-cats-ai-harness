@@ -11,8 +11,11 @@ the day's answer cut to it (a narrow one does not tell an event's minute).
   count); a team event makes only its attendees and organiser busy. Only `busy`
   events, never cancelled ones; tentative events count; a private event counts like
   any other (its times only). Overrides count at their own time and with their own
-  attendees, deleted occurrences not at all (`expansion.effective`, its budget: beyond
-  it 422 `calendar.window_too_dense`, counted).
+  attendees, deleted occurrences not at all (`busy_spans.py`).
+- Dense calendars: the expansion's work bounds the query (beyond it 422
+  `calendar.window_too_dense`, counted); its occurrence cap (2,000) bounds each person
+  alone: a person whose own calendar holds more in the window is named in
+  `not_computable` and has no busy list, and nobody else's answer changes.
 - All-day events are busy from the start to the end of their days in the person's own
   time zone (`app_user.time_zone`, decision 9; UTC without one).
 - Agents are always free (an empty list); an id that is no active person and no agent
@@ -27,6 +30,7 @@ the day's answer cut to it (a narrow one does not tell an event's minute).
 
 import uuid
 from collections.abc import Sequence
+from dataclasses import dataclass
 from datetime import datetime, timedelta
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -34,12 +38,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.access import Action, Actor, can, require
 from app.core.clock import Clock
 from app.core.errors import RateLimited, ValidationFailed
-from app.core.principal import PrincipalType
 from app.core.ratelimit import LONG, RateLimiter
-from app.modules.calendars import expansion, zones
-from app.modules.calendars.event_models import CalendarEvent
-from app.modules.calendars.event_repository import EventRepository
-from app.modules.calendars.event_times import floating_day
+from app.modules.calendars.busy_spans import spans_of
 from app.modules.calendars.freebusy_repository import FreeBusyRepository
 from app.modules.calendars.intervals import (
     Interval,
@@ -50,8 +50,7 @@ from app.modules.calendars.intervals import (
     rounded,
 )
 from app.modules.calendars.metrics import FREEBUSY_LIMITED
-from app.modules.calendars.recurrence import Occurrence
-from app.modules.calendars.window import FIRST_WALL, LAST_WALL, too_dense
+from app.modules.calendars.window import FIRST_WALL, LAST_WALL
 from app.modules.totp.timing import WallClock
 
 MAX_PEOPLE = 50
@@ -59,10 +58,19 @@ MAX_SPAN = timedelta(days=62)
 LIMIT = 60
 LIMIT_WINDOW = timedelta(minutes=10)
 LIMITED = "calendar.freebusy_limited"
-DEFAULT_ZONE = "UTC"
 # The time the query limit counts by: the wall time, like every rate limit (tests set
 # a `SettableClock`).
 LIMIT_CLOCK: Clock = WallClock()
+
+
+@dataclass(frozen=True, slots=True)
+class Availability:
+    """Per person or agent found, in the order asked, her busy times; `not_computable`,
+    the people whose own calendar holds more than `expansion.MAX_OCCURRENCES`
+    occurrences in the window (ids only, in the order asked)."""
+
+    busy: dict[uuid.UUID, list[Interval]]
+    not_computable: list[uuid.UUID]
 
 
 async def busy(
@@ -71,7 +79,7 @@ async def busy(
     people: Sequence[uuid.UUID],
     start: datetime,
     end: datetime,
-) -> dict[uuid.UUID, list[Interval]]:
+) -> Availability:
     """See the module's docstring."""
     asked = await admit(session, actor, people, start, end)
     return await busy_of(session, actor, asked, start, end)
@@ -128,7 +136,7 @@ async def busy_of(
     asked: Sequence[uuid.UUID],
     start: datetime,
     end: datetime,
-) -> dict[uuid.UUID, list[Interval]]:
+) -> Availability:
     """The busy times of the people and agents among `asked` the asker may find, after
     `admit`."""
     repo = FreeBusyRepository(session, actor.org_id)
@@ -140,76 +148,15 @@ async def busy_of(
     # Rows are loaded and expanded for the window widened to the grid, then rounded and
     # merged, and only then cut to it: the answer for any window is the day's answer cut
     # to it, so a narrow window tells no more than the rounded one (review R5-1).
-    spans = await _spans(session, repo, persons, floor_step(start), ceil_step(end))
-    return {
-        i: clipped(merged(rounded(s) for s in spans.get(i, ())), start, end)
-        for i in asked
-        if i in persons or i in agents
-    }
-
-
-async def _spans(
-    session: AsyncSession,
-    repo: FreeBusyRepository,
-    persons: dict[uuid.UUID, str | None],
-    start: datetime,
-    end: datetime,
-) -> dict[uuid.UUID, list[Interval]]:
-    """Each person's busy spans as the events give them, unrounded."""
-    if not persons:
-        return {}
-    spaces = await repo.personal_spaces(persons)
-    budget = expansion.Budget()
-    rows = await repo.busy_rows(persons, spaces, start, end, limit=budget.rows_allowed() + 1)
-    whose = {event.id: _whose(event, invited, persons, spaces) for event, invited in rows}
-    events = [event for event, _ in rows]
-    found: dict[uuid.UUID, list[Interval]] = {person: [] for person in persons}
-    try:
-        taken = await EventRepository(session, repo.org_id).overridden(
-            [event.id for event in events if event.recurring]
-        )
-        for zone, members in _by_zone(persons).items():
-            mine = [event for event in events if whose[event.id] & members]
-            for occurrence, event in expansion.effective(
-                mine, taken, start, end, viewer_zone=zone, budget=budget
-            ):
-                span = _span(occurrence, event, zone)
-                for person in whose[event.id] & members:
-                    found[person].append(span)
-    except expansion.TooDense:
-        raise too_dense() from None
-    return found
-
-
-def _whose(
-    event: CalendarEvent,
-    invited: list[uuid.UUID],
-    persons: dict[uuid.UUID, str | None],
-    spaces: dict[uuid.UUID, uuid.UUID],
-) -> set[uuid.UUID]:
-    """Which of `persons` the event row makes busy."""
-    found = set(invited)
-    if (owner := spaces.get(event.space_id)) is not None:
-        found.add(owner)
-    if event.organizer_type == PrincipalType.USER and event.organizer_id in persons:
-        found.add(event.organizer_id)
-    return found
-
-
-def _by_zone(persons: dict[uuid.UUID, str | None]) -> dict[str, set[uuid.UUID]]:
-    """The people by the zone their all-day days are read in (a zone `tzdata` no longer
-    knows counts as none)."""
-    groups: dict[str, set[uuid.UUID]] = {}
-    for person, zone in persons.items():
-        known = zone if zone is not None and zone in zones.names() else DEFAULT_ZONE
-        groups.setdefault(known, set()).add(person)
-    return groups
-
-
-def _span(occurrence: Occurrence, event: CalendarEvent, zone: str) -> Interval:
-    if not event.all_day:
-        return Interval(occurrence.start, occurrence.end)
-    return Interval(floating_day(occurrence.start, zone), floating_day(occurrence.end, zone))
+    spans = await spans_of(session, repo, persons, floor_step(start), ceil_step(end))
+    return Availability(
+        busy={
+            i: clipped(merged(rounded(s) for s in spans.found.get(i, ())), start, end)
+            for i in asked
+            if i in spans.found or i in agents
+        },
+        not_computable=[i for i in asked if i in spans.dense],
+    )
 
 
 def _in_years(bound: datetime) -> bool:

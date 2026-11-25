@@ -8,8 +8,12 @@ times of `zone`: the one asked for, else the asker's own (`app_user.time_zone`),
 else UTC. An unknown zone is 422 `calendar.invalid_time_zone`, hours that end before
 they begin 422 `calendar.invalid_working_hours`, a slot longer than the range or not a
 multiple of 5 minutes 422 `calendar.invalid_duration` (slots lie on the 5-minute grid,
-so a page is the slots of one long page from its cursor on). A page holds at most `limit` slots; its cursor is the
-end of its last slot, and the next page lays slots from there.
+so a page is the slots of one long page from its cursor on). A page holds at most
+`limit` slots; its cursor is the end of its last slot, and the next page lays slots
+from there. A person whose calendar is too dense to compute
+(`freebusy.Availability.not_computable`) is not considered: the slots are laid for the
+others and the page names her in `not_considered` (every page alike), never refused
+for her alone.
 """
 
 import uuid
@@ -23,6 +27,7 @@ from app.core.access import Action, Actor, require
 from app.core.errors import ValidationFailed
 from app.core.pagination import decode_parts_cursor, encode_parts_cursor, invalid_cursor
 from app.modules.calendars import freebusy, zones
+from app.modules.calendars.busy_spans import DEFAULT_ZONE
 from app.modules.calendars.freebusy_repository import FreeBusyRepository
 from app.modules.calendars.intervals import STEP, Interval
 from app.modules.calendars.slots import DEFAULT_HOURS, WorkingHours, free_slots
@@ -40,10 +45,15 @@ class SlotQuery:
     cursor: str | None = None
 
 
-async def find_slots(
-    session: AsyncSession, actor: Actor, query: SlotQuery
-) -> tuple[list[Interval], str | None]:
-    """See the module's docstring: a page of slots and the cursor of the next."""
+@dataclass(frozen=True, slots=True)
+class SlotPage:
+    slots: list[Interval]
+    cursor: str | None
+    not_considered: list[uuid.UUID]
+
+
+async def find_slots(session: AsyncSession, actor: Actor, query: SlotQuery) -> SlotPage:
+    """See the module's docstring."""
     await require(session, actor, Action.DIRECTORY_READ)
     asked = freebusy.checked(query.people, query.start, query.end)
     if query.hours.end <= query.hours.start:
@@ -56,11 +66,13 @@ async def find_slots(
     await freebusy.count(session, actor)
     zone = query.zone or await _own_zone(session, actor)
     start = max(query.start, after) if after is not None else query.start
+    # Every page reads the whole range, so a page is what one long page holds from its
+    # cursor on, and who is not considered does not change from page to page.
+    known = await freebusy.busy_of(session, actor, asked, query.start, query.end)
     if start >= query.end:
-        return [], None
-    busy = await freebusy.busy_of(session, actor, asked, start, query.end)
+        return SlotPage([], None, known.not_computable)
     found = free_slots(
-        busy,
+        known.busy,
         start=start,
         end=query.end,
         duration=query.duration,
@@ -71,14 +83,14 @@ async def find_slots(
     page = found[: query.limit]
     more = len(found) > query.limit
     cursor = encode_parts_cursor(page[-1].end.isoformat()) if more else None
-    return page, cursor
+    return SlotPage(page, cursor, known.not_computable)
 
 
 async def _own_zone(session: AsyncSession, actor: Actor) -> str:
     own = (await FreeBusyRepository(session, actor.org_id).zones_of([actor.principal.id])).get(
         actor.principal.id
     )
-    return own if own is not None and own in zones.names() else freebusy.DEFAULT_ZONE
+    return own if own is not None and own in zones.names() else DEFAULT_ZONE
 
 
 def _after(cursor: str | None) -> datetime | None:

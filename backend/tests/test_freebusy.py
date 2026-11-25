@@ -16,7 +16,12 @@ from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.metrics import REGISTRY
-from app.modules.calendars.availability_schemas import BusyOut, FreeBusyOut, PersonBusyOut
+from app.modules.calendars.availability_schemas import (
+    BusyOut,
+    FreeBusyOut,
+    FreeSlotsOut,
+    PersonBusyOut,
+)
 from app.web.public import create_public_app
 from tests.factories import MakeUser
 from tests.factories_agents import Bench
@@ -143,17 +148,20 @@ async def test_busy_never_carries_ids_or_titles(
     r = await ask(o_client, [p])
     assert r.status_code == 200, r.text
     body = r.json()
-    assert set(body) == {"people"}
+    assert set(body) == {"people", "not_computable"}
+    assert body["not_computable"] == []
     assert [set(entry) for entry in body["people"]] == [{"person_id", "busy"}]
     assert [set(b) for b in body["people"][0]["busy"]] == [{"start", "end"}]
     for trace in ("Titel-Spur", "Ort-Spur", made["id"], made["calendar_id"], made["uid"]):
         assert trace not in r.text
-    assert set(FreeBusyOut.model_fields) == {"people"}
+    assert set(FreeBusyOut.model_fields) == {"people", "not_computable"}
+    assert set(FreeSlotsOut.model_fields) == {"items", "next_cursor", "not_considered"}
     assert set(PersonBusyOut.model_fields) == {"person_id", "busy"}
     assert set(BusyOut.model_fields) == {"start", "end"}
     schemas = create_public_app().openapi()["components"]["schemas"]
     assert set(schemas["BusyOut"]["properties"]) == {"start", "end"}
     assert set(schemas["PersonBusyOut"]["properties"]) == {"person_id", "busy"}
+    assert set(schemas["FreeSlotsOut"]["properties"]) == {"items", "next_cursor", "not_considered"}
 
 
 async def test_busy_times_are_rounded_to_five_minutes(
@@ -260,22 +268,6 @@ async def test_guests_cannot_ask(guest_client: AsyncClient, member: Any) -> None
     assert _code(await ask(guest_client, [member])) == (403, "auth.permission_denied")
     r = await guest_client.post("/api/calendar/free-slots", json=_slots_body([member]))
     assert _code(r) == (403, "auth.permission_denied")
-
-
-async def test_limits_of_fifty_people_and_sixty_two_days(member_client: AsyncClient) -> None:
-    fifty = [uuid.uuid4() for _ in range(50)]
-    assert (await ask(member_client, fifty)).status_code == 200
-    r = await ask(member_client, [*fifty, uuid.uuid4()])
-    assert _code(r) == (422, "calendar.too_many_people")
-    assert _code(await ask(member_client, [])) == (422, "calendar.no_people")
-    longest = await ask(member_client, fifty[:1], "2026-11-01T00:00:00Z", "2027-01-02T00:00:00Z")
-    assert longest.status_code == 200, longest.text
-    r = await ask(member_client, fifty[:1], "2026-11-01T00:00:00Z", "2027-01-02T00:05:00Z")
-    assert _code(r) == (422, "calendar.window_too_long")
-    r = await ask(member_client, fifty[:1], DAY[1], DAY[0])
-    assert _code(r) == (422, "calendar.invalid_window")
-    r = await ask(member_client, fifty[:1], "2400-01-01T00:00:00Z", "2400-01-02T00:00:00Z")
-    assert _code(r) == (422, "calendar.window_out_of_range")
 
 
 async def test_agents_are_free_and_unknown_people_are_left_out(

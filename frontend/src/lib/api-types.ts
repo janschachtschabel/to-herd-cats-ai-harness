@@ -2496,7 +2496,9 @@ export interface paths {
          * Find Free Slots
          * @description Slots of `duration_minutes` where every person asked is free, within the working
          *     hours (standard Monday to Friday, 9 to 17, in `time_zone`, else the asker's own,
-         *     else UTC), the earliest first; the same checks and count as free/busy.
+         *     else UTC), the earliest first; the same checks and count as free/busy. People
+         *     whose calendar is too dense to compute are left out and named in
+         *     `not_considered`.
          */
         post: operations["find_free_slots_api_calendar_free_slots_post"];
         delete?: never;
@@ -2517,7 +2519,8 @@ export interface paths {
         /**
          * Ask Free Busy
          * @description Each person's busy times in `[start, end)`: instants only, merged and rounded
-         *     outward to 5 minutes; agents always free, ids the asker may not find left out.
+         *     outward to 5 minutes; agents always free, ids the asker may not find left out,
+         *     people whose calendar is too dense to compute named in `not_computable`.
          *     `directory.read` (403), at most 50 people and 62 days (422), 60 queries in 10
          *     minutes (429 `calendar.freebusy_limited`).
          */
@@ -7006,9 +7009,13 @@ export interface components {
         /**
          * FreeBusyOut
          * @description One entry per person or agent asked for that the asker may find (the directory's
-         *     rule), in the order asked; any other id is left out.
+         *     rule), in the order asked; any other id is left out. `not_computable`: the people
+         *     whose own calendar holds too many occurrences in the window (more than 2,000) to
+         *     answer, in the order asked, ids only; they have no entry in `people`.
          */
         FreeBusyOut: {
+            /** Not Computable */
+            not_computable: string[];
             /** People */
             people: components["schemas"]["PersonBusyOut"][];
         };
@@ -7021,7 +7028,10 @@ export interface components {
         FreeSlotsIn: {
             /** Cursor */
             cursor?: string | null;
-            /** Duration Minutes */
+            /**
+             * Duration Minutes
+             * @description A multiple of 5 (else 422 `calendar.invalid_duration`).
+             */
             duration_minutes: number;
             /**
              * End
@@ -7043,6 +7053,20 @@ export interface components {
             start: string;
             /** Time Zone */
             time_zone?: string | null;
+        };
+        /**
+         * FreeSlotsOut
+         * @description A page of free slots; `not_considered`: the people whose calendar is too dense to
+         *     compute (as free/busy's `not_computable`), left out of the search, the same on
+         *     every page.
+         */
+        FreeSlotsOut: {
+            /** Items */
+            items: components["schemas"]["BusyOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+            /** Not Considered */
+            not_considered: string[];
         };
         /**
          * Grant
@@ -8317,13 +8341,6 @@ export interface components {
         Page_BudgetOut_: {
             /** Items */
             items: components["schemas"]["BudgetOut"][];
-            /** Next Cursor */
-            next_cursor?: string | null;
-        };
-        /** Page[BusyOut] */
-        Page_BusyOut_: {
-            /** Items */
-            items: components["schemas"]["BusyOut"][];
             /** Next Cursor */
             next_cursor?: string | null;
         };
@@ -16689,7 +16706,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Page_BusyOut_"];
+                    "application/json": components["schemas"]["FreeSlotsOut"];
                 };
             };
             /** @description Validation Error */

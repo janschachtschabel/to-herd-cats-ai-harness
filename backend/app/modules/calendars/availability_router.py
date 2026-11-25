@@ -7,7 +7,6 @@ from datetime import timedelta
 
 from fastapi import APIRouter
 
-from app.core.pagination import Page
 from app.modules.auth.deps import ActorDep, SessionDep
 from app.modules.calendars import freebusy
 from app.modules.calendars.availability_schemas import (
@@ -15,6 +14,7 @@ from app.modules.calendars.availability_schemas import (
     FreeBusyIn,
     FreeBusyOut,
     FreeSlotsIn,
+    FreeSlotsOut,
     PersonBusyOut,
 )
 from app.modules.calendars.slot_search import SlotQuery, find_slots
@@ -26,23 +26,27 @@ availability = APIRouter(prefix="/calendar", tags=["calendars"])
 @availability.post("/freebusy", response_model=FreeBusyOut)
 async def ask_free_busy(body: FreeBusyIn, actor: ActorDep, session: SessionDep) -> FreeBusyOut:
     """Each person's busy times in `[start, end)`: instants only, merged and rounded
-    outward to 5 minutes; agents always free, ids the asker may not find left out.
+    outward to 5 minutes; agents always free, ids the asker may not find left out,
+    people whose calendar is too dense to compute named in `not_computable`.
     `directory.read` (403), at most 50 people and 62 days (422), 60 queries in 10
     minutes (429 `calendar.freebusy_limited`)."""
     found = await freebusy.busy(session, actor, body.people, body.start, body.end)
     return FreeBusyOut(
         people=[
             PersonBusyOut(person_id=person, busy=[BusyOut.of(i) for i in spans])
-            for person, spans in found.items()
-        ]
+            for person, spans in found.busy.items()
+        ],
+        not_computable=found.not_computable,
     )
 
 
-@availability.post("/free-slots", response_model=Page[BusyOut])
-async def find_free_slots(body: FreeSlotsIn, actor: ActorDep, session: SessionDep) -> Page[BusyOut]:
+@availability.post("/free-slots", response_model=FreeSlotsOut)
+async def find_free_slots(body: FreeSlotsIn, actor: ActorDep, session: SessionDep) -> FreeSlotsOut:
     """Slots of `duration_minutes` where every person asked is free, within the working
     hours (standard Monday to Friday, 9 to 17, in `time_zone`, else the asker's own,
-    else UTC), the earliest first; the same checks and count as free/busy."""
+    else UTC), the earliest first; the same checks and count as free/busy. People
+    whose calendar is too dense to compute are left out and named in
+    `not_considered`."""
     hours = DEFAULT_HOURS
     if body.hours is not None:
         hours = WorkingHours(
@@ -58,5 +62,9 @@ async def find_free_slots(body: FreeSlotsIn, actor: ActorDep, session: SessionDe
         limit=body.limit,
         cursor=body.cursor,
     )
-    slots, cursor = await find_slots(session, actor, query)
-    return Page[BusyOut](items=[BusyOut.of(i) for i in slots], next_cursor=cursor)
+    page = await find_slots(session, actor, query)
+    return FreeSlotsOut(
+        items=[BusyOut.of(i) for i in page.slots],
+        next_cursor=page.cursor,
+        not_considered=page.not_considered,
+    )
