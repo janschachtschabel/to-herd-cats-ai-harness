@@ -17073,6 +17073,20 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
+            /** @description More than 30 fetches in 10 minutes: `Retry-After`, no body. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A busy-only feed without `HERD_SECRET_KEY`. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     find_free_slots_api_calendar_free_slots_post: {

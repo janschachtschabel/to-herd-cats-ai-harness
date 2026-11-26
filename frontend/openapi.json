@@ -27272,6 +27272,12 @@
               }
             },
             "description": "Validation Error"
+          },
+          "429": {
+            "description": "More than 30 fetches in 10 minutes: `Retry-After`, no body."
+          },
+          "503": {
+            "description": "A busy-only feed without `HERD_SECRET_KEY`."
           }
         },
         "summary": "Fetch Feed",
