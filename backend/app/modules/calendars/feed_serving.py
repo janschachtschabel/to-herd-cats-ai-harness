@@ -113,6 +113,7 @@ async def chunks(session: AsyncSession, prepared: Prepared, now: datetime) -> As
         await session.rollback()
         for event in _new([c for c in cancelled if c is not None], written):
             yield writer.event(event)
+    await session.rollback()  # the query that found no further page opened one
     yield writer.end()
 
 

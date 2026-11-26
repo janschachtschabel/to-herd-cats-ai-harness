@@ -9,9 +9,11 @@ from typing import Any
 
 import pytest
 from httpx import AsyncClient
+from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.db import get_database, get_reading_session
 from app.modules.calendars import transfer_repository
-from app.modules.calendars.ical import reading
+from app.modules.calendars.ical import reading, writing
 from app.modules.calendars.ical.drafts import InstanceDraft
 from tests.factories import MakeUser, login
 from tests.factories_calendar import logged_in, new_calendar, new_event, window
@@ -221,3 +223,44 @@ async def test_the_calendar_export_streams_on_its_own_session(
     monkeypatch.setattr(transfer_repository, "EXPORT_PAGE", 2)
     data = await export_ics(client, mine["id"])
     assert data.decode().count("BEGIN:VEVENT") == 3
+
+
+async def test_the_calendar_export_holds_no_transaction_while_any_chunk_is_sent(
+    real_db: Any, real_app: Any, make_real_client: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Review R8a-2: every chunk, the last (`END:VCALENDAR`) included, is sent with the
+    reading session's transaction ended, though the query that finds no further page
+    opens one."""
+    client = await make_real_client(csrf=True)
+    await login(client, real_db.member_email)
+    [mine] = (await client.get("/api/calendars")).json()["items"]
+    for n in range(3):
+        await new_event(client, mine["id"], title=f"Termin {n}")
+    monkeypatch.setattr(transfer_repository, "EXPORT_PAGE", 2)
+    reading_sessions: list[AsyncSession] = []
+    open_at: list[bool] = []
+
+    async def _reading() -> Any:
+        async with get_database().session_factory() as session:
+            reading_sessions.append(session)
+            try:
+                yield session
+            finally:
+                await session.rollback()
+
+    event, end = writing.Writer.event, writing.Writer.end
+
+    def _event(self: writing.Writer, row: Any) -> bytes:
+        open_at.append(reading_sessions[-1].in_transaction())
+        return event(self, row)
+
+    def _end() -> bytes:
+        open_at.append(reading_sessions[-1].in_transaction())
+        return end()
+
+    real_app.dependency_overrides[get_reading_session] = _reading
+    monkeypatch.setattr(writing.Writer, "event", _event)
+    monkeypatch.setattr(writing.Writer, "end", staticmethod(_end))
+    data = await export_ics(client, mine["id"])
+    assert data.decode().count("BEGIN:VEVENT") == 3
+    assert open_at == [False] * 4

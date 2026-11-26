@@ -102,6 +102,7 @@ async def calendar_chunks(
         await session.rollback()  # no transaction, no connection, while the reader reads
         for event in events:
             yield writer.event(event)
+    await session.rollback()  # the query that found no further page opened one
     yield writer.end()
 
 
