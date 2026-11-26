@@ -782,6 +782,12 @@ Sicherungspunkt, ein abgelehnter hinterlässt nichts, die anderen bleiben.
 - **Einstellungen:** beide nur für die API, mit Standard (in beiden Compose-Dateien;
   im Chart `calendar.importMaxBytes` und `calendar.parseCpuSeconds`). Ein Ingress oder
   Proxy davor muss Rümpfe dieser Größe auf `/api/calendars/*/import` annehmen.
+- **Dauer:** Ein Import schreibt rund 10 ms je Termin (gemessen: 5.000 einfache Termine
+  in etwa 50 Sekunden, mit Eingeladenen und Ausnahmen länger; auch eine Datei, die
+  nichts ändert, braucht so lange). Ein Proxy mit 60 Sekunden Lesezeit (die Vorgabe von
+  nginx) bricht einen großen Import ab, und er wird ganz zurückgerollt. Für
+  `/api/calendars/*/import` darum die Lesezeit des Proxys erhöhen, etwa
+  `proxy_read_timeout 300s;` (Ingress: `nginx.ingress.kubernetes.io/proxy-read-timeout`).
 - **Abgleich über die UID:** Eine Serie mit der UID der Datei wird überschrieben
   (Inhalt, Zeiten, Ausnahmen, Adressen, die eigenen Erinnerungen), es sei denn, die
   Importierende sieht sie und jede ihrer Ausnahmen nicht voll (`ical.private_untouched`,
