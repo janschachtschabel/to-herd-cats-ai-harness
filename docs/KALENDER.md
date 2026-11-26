@@ -695,10 +695,15 @@ Sicherungspunkt, ein abgelehnter hinterlässt nichts, die anderen bleiben.
   gespeicherten Serie mit derselben UID im Kalender; die Serie selbst bleibt, wie sie
   ist. Gibt es die Serie im Kalender nicht: `ical.override_orphaned`; nennt die Datei
   ein Vorkommen, das die Serie nicht hat (oder gelöscht hat):
-  `ical.override_unmatched`. Es gelten dieselben Regeln wie für Ausnahmen in einer
-  Serie (volle Sicht, Sichtbarkeit, Zeitprüfung, Erinnerungen).
+  `ical.override_unmatched`; sieht die Importierende die Serie nicht voll, heißt es
+  vorher schon `ical.private_untouched`, gleich welches Vorkommen die Datei nennt. Es
+  gelten dieselben Regeln wie für Ausnahmen in einer Serie (volle Sicht,
+  Sichtbarkeit, Zeitprüfung, Erinnerungen).
 - **Ausnahmen aus der Datei** übernehmen beim Anlegen die Eingeladenen, Antworten und
-  Erinnerungen ihrer Serie wie eine in der App angelegte; eine neue private Ausnahme
+  Erinnerungen ihrer Serie wie eine in der App angelegte; liegt sie zu einer anderen
+  Zeit als das Vorkommen, das sie ersetzt, gehen die Antworten zurück auf „offen“ und
+  die Eingeladenen erfahren es (wie beim Ändern „nur dieser Termin“); von einer
+  abgesagten erfahren sie ebenso; eine neue private Ausnahme
   (`CLASS:PRIVATE`) einer Serie, die es nicht ist, legt nur die Organisatorin oder ein
   Admin an (sonst `ical.visibility_organiser_only`).
 - **Was übernommen wird:** `ATTENDEE` werden Adressen (nie zugestellt, `not_sent`;
