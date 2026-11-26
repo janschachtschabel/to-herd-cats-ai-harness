@@ -52,3 +52,22 @@ async def test_outside_the_dm_her_busy_rows_are_noted_as_hers(
     assert "Planung" in text and "Vier Augen" not in text and f"event id={mine}" in text
     assert ctx.reads.spaces == {shared.space.id} and ctx.reads.own_spaces == {shared.space.id}
     assert not ctx.reads.personal
+
+
+async def test_alone_her_rows_left_out_for_the_scope_are_counted_only(
+    bench: Bench, make_space: MakeSpace
+) -> None:
+    """Review R18-5: she organises two events (one a series) and attends one more in a
+    team she reads and the agent does not: alone with the agent, `list_events` says
+    three are left out, and nothing of them; elsewhere nothing."""
+    hidden = await team(bench, make_space, agent_joins=False, members=("alice", "bob"), name="Q")
+    await event_in(bench, hidden.calendar, title="Geheim-Eins")
+    await event_in(bench, hidden.calendar, title="Geheim-Serie", rrule="FREQ=DAILY;COUNT=3")
+    theirs = await event_in(bench, hidden.calendar, "bob", title="Geheim-Drei")
+    await invite_to(bench, theirs, "bob", "alice")
+    await event_in(bench, hidden.calendar, "bob", title="Geheim-Fremd")  # not hers
+    alone = await list_events(await ctx_in(bench))
+    assert "3 more of the person's own events" in alone.text and "Geheim" not in alone.text
+    shared = await team(bench, make_space, name="Geteilt")
+    there = await list_events(await ctx_in(bench, (await channel_in(bench, shared.space)).id))
+    assert "more of the person's own events" not in there.text

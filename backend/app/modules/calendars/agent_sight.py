@@ -24,6 +24,11 @@ run's scope** (`_unscoped`), and the run's scope is applied here, per row, to wh
 is not hers. This module is the only place that builds that actor
 (`tests/test_agent_calendar_sight_only.py`); never repeat it elsewhere.
 
+Where she is alone with the agent, her own rows the agent may not read for its read
+scope (she organises or attends them in a space she reads, outside the scope: not
+own, and not in the scope) are left out, and counted (`left_out`, review R18-5) so the
+tool can say how many; nowhere else.
+
 The module takes plain values (the session, the call's actor, its data location),
 never an agent's context: `calendars` does not depend on `agents` (review R18-4); its
 SQL is `agent_sight_repository.py`'s and `sight.py`'s.
@@ -73,6 +78,7 @@ class AgentSight:
     alone: bool
     personal_spaces: frozenset[uuid.UUID]
     shown: dict[uuid.UUID, Shown] = field(default_factory=dict)  # what `judge` decided
+    left_out: set[uuid.UUID] = field(default_factory=set)  # her rows outside the scope
 
     def in_scope(self, space_id: uuid.UUID) -> bool:
         """Whether the run's read scope holds the space (a call without one: yes)."""
@@ -97,10 +103,13 @@ class AgentSight:
         return sight.of(self.reader, event, reads=in_scope, attends=False, named=False)
 
     def judge(self, event: CalendarEvent, reads: bool, attends: bool) -> Sight:
-        """`sight`, noted per event for the tool (`shown`)."""
+        """`sight`, noted per event for the tool (`shown`); alone with her, a row of
+        hers left out for the scope counts in `left_out` (a series once)."""
         found = self.sight(event, reads=reads, attends=attends)
         personal = self.personal(event, reads=reads, attends=attends)
         self.shown[event.id] = Shown(found, personal)
+        if self.alone and attends and found is Sight.NONE:
+            self.left_out.add(event.series_id or event.id)
         return found
 
     @property
@@ -128,7 +137,7 @@ class AgentSight:
         viewer_zone: str,
     ) -> pagination.Page[OccurrenceOut]:
         """A page of the occurrences in `[start, end)` the tool may show; `shown` holds
-        the decision per event."""
+        the decision per event, `left_out` her rows left out for the scope."""
         return await window.list_window(
             self.session,
             self.reader,

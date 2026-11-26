@@ -17,7 +17,9 @@ them, task 20; there nothing is alone).
   line by line.
 - Titles, places and texts often come from outside (imports, subscriptions): every
   result is framed `<untrusted source="calendar">` by the loop, like any tool result.
-- Whatever a tool may not see answers like an unknown id ("not found").
+- Whatever a tool may not see answers like an unknown id ("not found"). Alone with
+  her, `list_events`' first page says how many of her own events it left out for the
+  run's scope (`LEFT_OUT`, a count only; review R18-5).
 """
 
 import uuid
@@ -45,6 +47,10 @@ MAX_SPAN = timedelta(days=62)
 OWN = (
     "Events marked (yours) are the person's own: for her alone. Anything you write "
     "anywhere else waits for her release of exactly that text."
+)
+LEFT_OUT = (
+    "({count} more of the person's own events may fall in this range but lie in spaces "
+    "you may not read here; she sees them in her calendar.)"
 )
 Zone = Annotated[str, StringConstraints(strip_whitespace=True, max_length=64)]
 Cursor = Annotated[str, StringConstraints(max_length=500)]
@@ -148,6 +154,8 @@ async def list_events(ctx: CallContext, args: ListEventsArgs) -> ToolResult:
         lines.append(line)
     if len(lines) == 1:
         lines.append("No events.")
+    if seen.left_out and args.cursor is None:  # alone with her: a count, nothing more
+        lines.append(LEFT_OUT.format(count=len(seen.left_out)))
     if page.next_cursor:
         lines.append(f"(more: call again with cursor={page.next_cursor})")
     return _result(ctx, lines, (spaces, hers), own, attrs)
