@@ -12,9 +12,9 @@ M5 Tasks 1–7, M6, M7 and M8 (plans `docs/superpowers/plans/2026-11-12-m1-funda
 are built and make v1.0.0 (version 1.0.0, `backend/alembic/RELEASED` = `9e4b6d2f8a17`,
 release note `docs/RELEASE-1.0.0.md`; the tag is not published: Jan tags only when the
 whole app is finished); M9b (Tasks 12 to 19, closed by Task 17: docs, Steckbrief, spec,
-demo `docs/demo/m9.md`) and M10 Tasks 1–4, 7a, 9, 10 and 13a (`2026-11-18-m10-kalender.md`) are built
+demo `docs/demo/m9.md`) and M10 Tasks 1–6, 7a, 9, 10, 11 and 13a (`2026-11-18-m10-kalender.md`) are built
 after it, collected for operators of 1.0.0 builds in `docs/RELEASE-NEXT.md` (unreleased;
-versions and `RELEASED` unchanged); next are M10 from Task 5 (with 7b and 13b) and M5
+versions and `RELEASED` unchanged); next are M10 from Task 7b (with 12a and 13b) and M5
 Tasks 8–12.
 Present: identity, groups, spaces, roles, `can()`, audit (M1); the wiki: pages and tree, Markdown and live editor (`collab/`
 process, generations), versions, trash, tags, attachments (`HERD_DATA_DIR`), full-text
@@ -69,10 +69,13 @@ recurrence and private visibility, the window, sight and expansion (Task 3a); ch
 and deleting events and series by occurrence, split and rule (Task 3b); the measured
 expansion with its two remedies (Task 3c); invitations of people, agents and addresses
 with their answers, notifications in the activity view and „Meine Termine“
-(`mine=true`) (Task 4); reading and writing iCalendar as pure
+(`mine=true`) (Task 4); free/busy and the free-slot search, the person's own time
+zone in the profile (Task 5); reminders fired by the due loop (Task 6); reading and
+writing iCalendar as pure
 functions on `icalendar` (Task 7a); overlays of ticket due dates, sprints and
 automation terms, stored nowhere (Task 9); the calendar page with month, week, day and
-agenda views, the calendar list and live refresh (Task 10); a purpose on connectors and OAuth apps, so
+agenda views, the calendar list and live refresh (Task 10); the event dialog with the
+series editor, attendees and answers, also in the activity view (Task 11); a purpose on connectors and OAuth apps, so
 calendar accesses reuse M8's without AI rights (Task 13a).
 Planned, not present: embeddings, hybrid search, Docling conversion (M5 Tasks 8–11).
 Operations: `README.md` (Betriebshinweise),
@@ -154,8 +157,10 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
   take-over (`pausing.py`, `takeover.py`, `standing.py`), `sight.py` (who sees one),
   gauges and retention SQL (`metrics.py`, `upkeep_repository.py`). The due loop is
   `app/worker/due.py` (`SKIP LOCKED`, one transaction per term, unique
-  `(automation_id, due_at)`; it also runs the wiki's review pass,
-  `modules/wiki/review_pass.py`, the log's retention and `mcp_call`'s after 90 days). Time comes from
+  `(automation_id, due_at)`; it also runs calendar reminders, `worker/calendar_due.py`,
+  the wiki's review pass, `modules/wiki/review_pass.py`, the log's retention and
+  `mcp_call`'s after 90 days; each part describes itself in its own module, `due.py`'s
+  docstring only names them). Time comes from
   `core/clock.py`. Frontend `features/automations`.
 - Calendar time (M10 Task 2, `modules/calendars`, pure): `zones.py` (IANA names only;
   `localise` moves a gap's wall time on by the gap and takes the first of a doubled
@@ -236,6 +241,34 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
   hold it (`_day_of`, rising with the instant; computed in Python, as PostgreSQL's
   zone names lack tzdata's links), the cursor bound to it. Private events never show
   (`tests/test_private_path_overlays.py`); done/cancelled tickets do not either.
+- Free/busy (M10 Task 5, `calendars/freebusy.py`, `busy_spans.py`,
+  `freebusy_repository.py`, `slot_search.py`, `availability_router.py`;
+  `POST /api/calendar/freebusy` and `/free-slots`): busy is no content, answers carry
+  instants only (schemas checked in `tests/test_freebusy.py`). A person is busy by
+  events of her personal space, events she organises and events she is invited to and
+  did not decline (per row: an override's own attendees), `busy` and not cancelled
+  only, private ones too (times only); never by sight (`sight.py` is not asked). The
+  window is widened to the 5-minute grid before loading; spans are rounded outward,
+  merged and only then cut to the window (a narrow window tells no minute). One
+  statement loads the rows of all people (`busy_rows`, the people each row concerns as
+  a column); `busy_spans.spans_of` expands each row once through `expansion.effective`
+  (an all-day row once per zone of its people, `app_user.time_zone`, else UTC) under
+  one `Budget`: its work bounds the query (422 `calendar.window_too_dense`), its
+  occurrence cap (2,000) each person alone: a denser person is named in
+  `not_computable` (free slots: `not_considered`, the slots laid for the others) and
+  nobody else's answer changes. Agents are always free; ids that are no active person
+  or agent the directory shows the asker are left out. `directory.read`, ≤ 50 people,
+  ≤ 62 days, 60 queries per asker in 10 minutes for both routes together
+  (`core/ratelimit.RateLimiter` with `window=`, key `long:freebusy:<principal>`,
+  judged at the wall time `freebusy.LIMIT_CLOCK`, a `core.clock.WallClock`; 429
+  `calendar.freebusy_limited`, counted; `freebusy.count` commits, so a run step uses
+  `RateLimiter.admit`). The routes are POST reads, exempt from the write limit.
+  `slots.free_slots` is pure (working hours as wall times of a zone, `zones.localise`
+  per day; slots of a multiple of 5 minutes, else 422 `calendar.invalid_duration`, laid
+  from each gap's start on the grid; every page reads the whole range and continues
+  from the last slot's end, so pages are one long page). `app_user.time_zone` (IANA or
+  null) is set in `PATCH /api/auth/me` (null clears it; 422 `users.invalid_time_zone`)
+  and in the profile (`features/profile/TimeZoneSection.tsx`).
 - Calendar page (M10 Task 10, `frontend/src/features/calendars`; the plan's
   `features/calendar/` is this one folder): route `/calendar` (`search.ts`: `space`
   the named way, `view` month|week|day|agenda, `date`), sidebar „Kalender“ under
@@ -260,15 +293,66 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
   `calendar_ids`, no refetch: events of calendars the list does not hold stay, named
   „Kalender“). Tones in `display.ts` keep ≥ 3:1 against page, muted and accent in
   both themes.
-  Opening an event shows the read-only `EventPeek` until Task 11's dialog replaces it.
+  Opening an event shows `event/EventView` (Task 11; see the next bullet).
   `calendar.changed` → `calendars/live.ts` (`calendarEventKeys(spaceId)`: lists,
   the space's list, every window, events); keys in `calendars/keys.ts`.
+- Event dialog (M10 Task 11, `features/calendars/{event,recurrence,attendees}`):
+  `event/EventView` (one opened occurrence: `GET /api/events/{id}`, its series for an
+  override, its attendees; „Bearbeiten“/„Löschen“ only with `calendarAbilities(my_role)
+  .write` and full sight: not `redacted`, attendees not 403 `event.private`),
+  `EventDialog` („Neuer Termin“ in the page header where some listed calendar is
+  writable; attendees are PUT after the create, a failed PUT keeps the event and says
+  so), `EventEdit`/`EventForm`/`EventFields` (react-hook-form, checked as the
+  `EventCreate` body plus `form.problemsOf`). Pure: `event/form.ts` (wall dates and
+  times in the event's zone, all-day first/last day; `moveStart` keeps the length and,
+  only when creating, lets a one-day weekly rule follow), `event/change.ts` (`kindOf`
+  single/series/override, `targetOf(choice)`: an override's „nur dieser“ is its own
+  row `scope=all`, its „folgende“/„alle“ go to the series at the override's
+  `recurrence_id` and the series' version; `changeOf` sends the version and only what
+  changed: with `scope=all` the times move the series' first occurrence by the opened
+  occurrence's move; `ruleOf` sends a rule only when the person set one (`ruleIsNew`,
+  the form alone at one anchor) or ticked all-day on or off (the end in the new kind;
+  never for `this` or an override's own row): a rule left as it was is moved by the
+  server; one set moves with the start (weekdays and
+  UNTIL by the days moved unless chosen, a month's day from the moved start, or as the
+  form read it at `Target.ruleDay` when the start keeps its day); a custom rule stays,
+  leaving it also sends `rdates: []`). An override's rule is read at its
+  `recurrence_id` (`form.ruleAnchor`). `event/ScopeDialog` asks this/following/all on
+  save and delete; a new rule blocks „nur dieser“; `following`/`all` with a new rule
+  or times show the `dry_run` counts before saving, and a 409 of the dry run reloads
+  like one on saving (`onPreviewConflict`). `recurrence/rrule.ts`:
+  form ↔ RRULE (daily, weekly on days, monthly on the start's day, n-th or last
+  weekday (never a fifth: `monthlyChoices` offers it as the last, `-1XX`, a stored
+  `5XX` is custom; `monthlyShown`), yearly, also with the start's BYMONTH/BYMONTHDAY written out;
+  never/until/count; UNTIL a date when all-day, else the day's end in the zone as
+  UTC; an UNTIL instant before the start's time of day (`Anchor.time`) reads as the
+  rule's last occurrence before it, a part split off); anything else, and every
+  series with RDATEs, is „Eigene Regel“ and never sent unless the person picks
+  another kind. Writes do not await their
+  invalidations; a dry run is a counted write, so its key (`keys.dryRunKey`,
+  `['calendar-dry-run', …]`) lies outside `calendars` and it never refetches
+  (`staleTime: Infinity`); an event deleted as a whole is not refetched, one after a
+  refused delete is. The edit form holds the event as opened (`EventView` keeps it
+  in state; a refresh never remounts the form): when the live version differs it
+  says so and offers „Aktuelle Fassung laden“; 409 `event.version_conflict` refetches,
+  then re-keys the form with the fresh event and says so; respond likewise. A single event's weekly rule
+  follows its start in the form as when making one. Attendees: `attendees/{AttendeeList,AttendeeEditor,Attendees}`
+  (directory search with `directory.read`, groups filtered by `DirectoryCombobox`'s
+  `accept`; addresses with an optional name; the whole list PUT at the event's
+  version; `not_sent` addresses „nicht zugestellt“, the `.ics` comes with Task 7b),
+  `AnswerButtons`; the activity answers an invitation after reading the event's
+  version and refuses when its times moved since the entry (`useAnswerInvitation`,
+  `InvitationMoved`). Reminders are not in the dialog yet (Task 12a). The private mark
+  is editable by the organiser or with `calendar.manage` (from `/auth/me`).
 - Heap: `app/core/heap.freeze_startup_heap` (gc.collect + gc.freeze) runs in
   `app.launch.serve` once the servers are built (api, all, worker): full collections no
   longer walk the start-up heap (200–300 ms each before); `scripts/measure_calendar.py`
   does the same. Tests never freeze the pytest process: the autouse fixture
   `no_heap_freeze` (`tests/conftest.py`) replaces it; `test_launch.py` proves serving
   calls it.
+- Clocks: `WallClock` lives in `core/clock.py` (wall time for sessions, TOTP and rate
+  limits; the e2e clock moves `SystemClock` alone); `auth/timing.py`, `totp/timing.py`
+  and `calendars/freebusy.py` import it from there.
 - MCP (M8): `app/mcp/` is the only code that imports the MCP SDK (`mcp`, `mcp_types`;
   `tests/test_mcp_imports.py`): the endpoint (`endpoint.py`: Origin, token, POST only;
   `server.py`: one stateless SDK server per request, JSON answers), the client
@@ -414,6 +498,12 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
 - Retention (M9): `core/retention.py` holds a rule for every table (`Keep`, `Upkeep`,
   `Cleans`; `tests/test_retention.py` fails for a table without one); the due loop's
   `worker/upkeep.py` deletes expired rows.
+  Rate-limit hits stay 10 minutes (`ratelimit.LONGEST_WINDOW`): a limiter counts over
+  `WINDOW` (a minute) or, for keys starting with `ratelimit.LONG`, up to 10 minutes;
+  `prune_stale(session, now)` drops each by its own window in two statements sharing
+  one batch (`stale_batches`: older than 10 minutes by the `hit_at` index; short keys
+  older than a minute by the partial index `ix_rate_limit_hit_short_hit_at`, whose
+  predicate `SHORT_KEYS` is a literal so a generic plan still uses it).
 - Sign-in (M9): `modules/oidc` (providers, flow with PKCE/state/nonce and a binding
   cookie, ID token check with PyJWT, `admission.py` decides login/link/signup/refuse,
   Google preset in `providers.py`); settings in `core/config_auth.py`
@@ -714,7 +804,20 @@ cd backend && HERD_DEMO_ADMIN_PASSWORD=… HERD_DEMO_PASSWORD=… \
   dry run); `scope=all` content reaches each override field that kept the series' old
   value (private and cancelled reach all). Splits go through `series_cut.cut` (the new
   part starts at the first rule occurrence that is no gap time, its rule written out;
-  RDATEs and gap occurrences before it stay with the old part as overrides); a series
+  RDATEs and gap occurrences before it stay with the old part as overrides);
+  a change that moves a series' start and names no rule moves the rule along
+  (`rule_move.moved_rule` in `series_rebase.rebase`, for `scope=all` and the part
+  `following` splits off, across timed ↔ all-day too: daily and weekly rules shift
+  every occurrence (plain weekdays by the days, WKST where a weekly INTERVAL > 1
+  would change weeks, the start counted among the days); monthly and yearly forms are
+  re-read from the new start (a form from the month's end stays so only while the new
+  start is in its month's last 7 days, else the positive form; a fifth weekday is
+  `-1XX`, never `±5XX`), so an UNTIL-bounded series may gain or lose occurrences;
+  other month days by the days; UNTIL by the wall-time move (in a clock gap before
+  the new start's time: the last second before the gap), written in the new kind on a
+  change of kind (the last start day as a date, or that day's end in the new zone);
+  what cannot move keeps its days), so a counted part keeps its rest (I5; properties
+  in `tests/test_rule_move.py` and `tests/test_rule_move_months.py`); a series
   with no live occurrence left is a tombstone; "the first" is the first live
   occurrence. A write that needs the admin role audits `calendar.admin_write` once
   (column names; none for a change that changes nothing). Hooks: `series.ON_OVERRIDE`
@@ -764,6 +867,55 @@ cd backend && HERD_DEMO_ADMIN_PASSWORD=… HERD_DEMO_PASSWORD=… \
   is invited to, each by its own index), so the window walks only calendars it can list
   from. Make SQLAlchemy aliases once at module level, never per call (an alias is a
   reference cycle of a few thousand objects).
+- Calendar reminders (M10 Task 6, `modules/calendars`): `calendar_event_reminder` (an
+  event row, a person, `minutes` 0–40,320, ≤ 3 per person and row; `next_at`, when
+  due, and `occurs_at`, the occurrence it is due for (`next_at` = `occurs_at` −
+  minutes unless set aside); `reminded_for`, the occurrence last fired or skipped;
+  `fire_errors`). `reminder_schedule.reschedule` reckons over `expansion.effective` in
+  doubling windows from now (all-day: midnight in the calendar's zone), each row once
+  per instant (`Reckoning`), locking the reminder rows (a firing finishes first); a
+  `reminded_for` still to come that the row no longer has where it was is forgotten
+  (`forget_moved`: a moved occurrence reminds once at its new time, an unchanged one
+  never twice) and its notification withdrawn unless the row is cancelled or deleted
+  (`withdraw`, `activity.changed` to the person; re-check RC6-2); `copy_reminders`
+  hands a future reminded occurrence's notification to the override or split part
+  that took it (`NotificationRepository.hand_over_reminder`, after locking the
+  source's reminders: writers lock reminders before notifications, as the firing
+  does). A calendar's new `time_zone` reckons its all-day rows' reminders
+  (`reminder_effects.rezone`, from `CalendarService.update`), moving `reminded_for` to
+  the same day's new midnight (RC6-1). Writes reckon through the hook `event_writes.ON_ANNOUNCE`
+  (`reminder_effects.reckon`, also the series of an override) only when
+  `Announced.places` (a new or deleted row, or a field of `PLACING_FIELDS`: never a
+  title or the attendees); `copy_reminders` sits on `series.ON_OVERRIDE` and
+  `series_split.CARRY` (`reminder_effects` registers when `events.py` imports it).
+  Defaults: a new non-all-day event reminds its organiser (a person) 10 min before;
+  a person's accepting gives the default where she has none; declining removes her
+  reminders (`after_response`, people only). `ReminderService` (`reminders.py`,
+  `GET`/`PUT /api/events/{id}/reminders`, COUNTED): the event by the lists' rule
+  (`sight.listed_events_sql`, never admin power; else 404), the event's version read
+  (409, not bumped), people only (403 `event.reminders_people_only`); kept minutes keep
+  their row (`ReminderRepository.replace`); a series' change reaches overrides that
+  held the same minutes. Firing (`reminder_firing.fire_next`,
+  `worker/calendar_due.CalendarDue`, one transaction each, claim `FOR UPDATE SKIP
+  LOCKED` by `next_at` alone, no network, paused in maintenance): right after the claim
+  it takes the event row and the person `FOR KEY SHARE SKIP LOCKED` (`hold_keys`;
+  `held`: left due for a later round); event rows are locked `FOR NO KEY UPDATE`
+  everywhere (`EventRepository.lock`, `overrides_of`, `override_at`), so a write and a
+  firing never wait in a circle; keep both. Then `gone` (the person no longer passes
+  `sight.person_lists_sql`: deleted), `past` (ended and begun > 5 min ago: skipped),
+  `sent` (`NotificationRepository.add_reminder`: `notification.occurs_at`, all-day its
+  day at 00:00 UTC; one per occurrence, unique `(user_id, calendar_event_id, reason,
+  occurs_at) NULLS NOT DISTINCT`, a further reminder of it replaces the row, new id on
+  top, announced with `notifications.announce_as`); counted after the commit
+  (`herd_calendar_reminders_total{outcome}`). A firing that raises sets the reminder
+  aside in its own transaction (`reminder_firing.set_aside`: 1 min doubling to 1 h by
+  `fire_errors`, outcome `set_aside`; a successful firing resets it); a round that
+  fired none (all held or set aside) asks for no next round at once. The activity
+  lists `event_reminder` while the person attends the row or is a member of its space
+  (`activity_calendar.seen`, `member_spaces`), `redacted` (no title) for a private
+  event she does not attend; entries carry `occurs_at` (the frontend words an all-day
+  one by its date, `formatDay`). Write paths reckon with `reminder_schedule.CLOCK`
+  (tests monkeypatch it, fixture `clock` in `tests/factories_reminders.py`).
 - AI and agents:
   - Only `app/runtime/` imports Pydantic AI (and DBOS, should it ever come); nothing
     else does.
