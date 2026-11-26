@@ -23,6 +23,12 @@ const FIRST_SPAN_DAYS = 14
 const WEEKDAYS = [1, 2, 3, 4, 5]
 const EVERY_DAY = [1, 2, 3, 4, 5, 6, 7]
 
+/** A search whose whole range is over (said at the last day, never asked). */
+const PAST = 'past'
+const STEP_MS = 5 * 60_000
+/** The moment rounded up to the 5-minute grid the slots lie on. */
+const nextStep = (ms: number) => Math.ceil(ms / STEP_MS) * STEP_MS
+
 /** Where a refused search's code belongs among the fields. */
 const FIELD_OF: Record<string, 'duration' | 'last' | 'to'> = {
   'calendar.invalid_duration': 'duration',
@@ -39,15 +45,15 @@ export function FindTime({
   people,
   values,
   shownZone,
-  editing,
+  exceptEvent,
   onPick,
 }: {
   people: Person[]
   values: EventValues
   /** Where slots are shown: the event's zone, or the browser's if it does not know it. */
   shownZone: string
-  /** Changing an event: it counts as busy at its stored time. */
-  editing: boolean
+  /** The event being changed: the server leaves it out, so its own time is offered. */
+  exceptEvent?: string | undefined
   onPick: (slot: Interval) => void
 }) {
   const { t } = useTranslation()
@@ -69,7 +75,6 @@ export function FindTime({
             <DialogTitle>{t('calendar.findTime.title')}</DialogTitle>
             <DialogDescription>
               {t('calendar.findTime.description', { zone: values.zone })}
-              {editing && ` ${t('calendar.availability.editing')}`}
             </DialogDescription>
           </DialogHeader>
           {open && (
@@ -77,6 +82,7 @@ export function FindTime({
               people={people}
               values={values}
               shownZone={shownZone}
+              exceptEvent={exceptEvent}
               onPick={(slot) => {
                 onPick(slot)
                 setOpen(false)
@@ -93,11 +99,13 @@ function Search({
   people,
   values,
   shownZone,
+  exceptEvent,
   onPick,
 }: {
   people: Person[]
   values: EventValues
   shownZone: string
+  exceptEvent: string | undefined
   onPick: (slot: Interval) => void
 }) {
   const { t } = useTranslation()
@@ -111,7 +119,13 @@ function Search({
   const [problem, setProblem] = useState<string | null>(null)
   const [asked, setAsked] = useState<{ input: FreeSlotsIn; round: number } | null>(null)
   const errorAt = (field: 'duration' | 'last' | 'to') =>
-    problem && FIELD_OF[problem] === field ? t(`errors.${problem}`) : undefined
+    problem === PAST
+      ? field === 'last'
+        ? t('calendar.findTime.past')
+        : undefined
+      : problem && FIELD_OF[problem] === field
+        ? t(`errors.${problem}`)
+        : undefined
 
   const search = () => {
     const minutes = Number(duration)
@@ -119,14 +133,21 @@ function Search({
     setProblem(found)
     if (found) return
     const span = searchWindow({ first, last, zone })
+    // Nothing that is over is offered: the search starts now at the earliest (R12a-3).
+    const start = Math.max(Date.parse(span.start), nextStep(Date.now()))
+    if (start >= Date.parse(span.end)) {
+      setProblem(PAST)
+      return
+    }
     const input: FreeSlotsIn = {
       people: people.map((p) => p.id),
-      start: span.start,
+      start: new Date(start).toISOString(),
       end: span.end,
       duration_minutes: minutes,
       hours: { days: weekends ? EVERY_DAY : WEEKDAYS, start: from, end: to },
       time_zone: zone,
       limit: 10,
+      ...(exceptEvent ? { except_event: exceptEvent } : {}),
     }
     // Each press asks once more (a round of its own), never an answer kept from before.
     setAsked((before) => ({ input, round: (before?.round ?? 0) + 1 }))

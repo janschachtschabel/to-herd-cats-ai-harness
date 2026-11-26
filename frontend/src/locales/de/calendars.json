@@ -330,7 +330,6 @@
     "availability": {
       "title": "Verfügbarkeit",
       "day": "{{day}}, Zeiten in {{zone}}.",
-      "editing": "Darin zählt auch dieser Termin zu seiner bisherigen Zeit.",
       "first_one": "Gezeigt wird die erste Person.",
       "first_other": "Gezeigt werden die ersten {{count}} Personen.",
       "loading": "Verfügbarkeit wird geladen …",
@@ -358,6 +357,7 @@
       "search": "Suchen",
       "slots": "Vorschläge",
       "none": "Keine gemeinsame freie Zeit in diesem Zeitraum. Versuche einen längeren Zeitraum oder eine kürzere Dauer.",
+      "past": "Dieser Zeitraum ist schon vorbei. Wähle einen späteren letzten Tag.",
       "notConsidered": "Nicht berücksichtigt (zu viele Termine): {{names}}",
       "more": "Weitere Vorschläge"
     }

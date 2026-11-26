@@ -145,7 +145,7 @@ export function EventEdit({
               form={form}
               people={people}
               addresses={addresses}
-              editing
+              exceptEvent={opened.event.id}
               follow={kind === 'single'}
             />
           )

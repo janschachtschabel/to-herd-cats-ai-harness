@@ -6,24 +6,34 @@ export type FreeSlotsIn = Omit<Schemas['FreeSlotsIn'], 'cursor'>
 
 /** Each question is counted (60 per asker in 10 minutes, both routes together), so
  *  its keys lie outside `calendars`: no refresh of the calendar asks them again. */
-const freeBusyKey = (people: readonly string[], from: string, to: string) =>
-  ['calendar-freebusy', people, from, to] as const
+const freeBusyKey = (
+  people: readonly string[],
+  from: string,
+  to: string,
+  exceptEvent: string | undefined,
+) => ['calendar-freebusy', people, from, to, exceptEvent ?? null] as const
 
 /** People's busy times in `[from, to)` (instants only; agents always free; who is
  *  too dense to compute in `not_computable`). Asked once per question and kept a
- *  minute; nothing while `enabled` is off or nobody is asked. */
+ *  minute; nothing while `enabled` is off or nobody is asked. `exceptEvent`: the
+ *  event being changed, left out by the server when the asker sees it in full. */
 export function useFreeBusy(
   people: readonly string[],
   from: string,
   to: string,
-  { enabled = true } = {},
+  { enabled = true, exceptEvent }: { enabled?: boolean; exceptEvent?: string | undefined } = {},
 ) {
   return useQuery({
-    queryKey: freeBusyKey(people, from, to),
+    queryKey: freeBusyKey(people, from, to, exceptEvent),
     queryFn: async () =>
       unwrap(
         await api.POST('/api/calendar/freebusy', {
-          body: { people: [...people], start: from, end: to },
+          body: {
+            people: [...people],
+            start: from,
+            end: to,
+            ...(exceptEvent ? { except_event: exceptEvent } : {}),
+          },
         }),
       ),
     enabled: enabled && people.length > 0,

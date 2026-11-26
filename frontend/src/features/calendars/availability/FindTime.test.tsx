@@ -1,5 +1,5 @@
 import { screen, waitFor, within } from '@testing-library/react'
-import { beforeEach, describe, expect, test } from 'vitest'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { apiError, type Call } from '@/test/api'
 import { availabilityApi } from '@/test/availability'
 import { renderApp } from '@/test/render'
@@ -8,7 +8,13 @@ import { dayStart } from '../dates'
 const ZONE = 'Europe/Berlin'
 const FREE = { 'POST /api/calendar/freebusy': { people: [], not_computable: [] } }
 
-beforeEach(() => localStorage.clear())
+beforeEach(() => {
+  localStorage.clear()
+  // The day searched (19 November) is still to come.
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2026-11-18T12:00:00Z'))
+})
+afterEach(() => vi.useRealTimers())
 
 async function openFindTime() {
   const view = await renderApp('/calendar?date=2026-11-19')
@@ -74,6 +80,15 @@ describe('find time', () => {
     await user.type(duration, '47')
     await user.click(within(find).getByRole('button', { name: 'Suchen' }))
     expect(await within(find).findByText(/Vielfaches von 5 Minuten/)).toBeInTheDocument()
+    expect(api.find('POST', '/api/calendar/free-slots')).toHaveLength(0)
+  })
+
+  test('a range that is over is said so, and not asked', async () => {
+    vi.setSystemTime(new Date('2026-12-10T12:00:00Z'))
+    const api = availabilityApi(FREE)
+    const { user, find } = await openFindTime()
+    await user.click(within(find).getByRole('button', { name: 'Suchen' }))
+    expect(await within(find).findByText(/schon vorbei/)).toBeInTheDocument()
     expect(api.find('POST', '/api/calendar/free-slots')).toHaveLength(0)
   })
 

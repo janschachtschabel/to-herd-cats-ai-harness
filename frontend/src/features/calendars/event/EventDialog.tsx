@@ -141,15 +141,7 @@ function CreateForm({
               </p>
             )}
           </section>
-          {canAsk && (
-            <FormAvailability
-              form={form}
-              people={people}
-              addresses={addresses}
-              editing={false}
-              follow
-            />
-          )}
+          {canAsk && <FormAvailability form={form} people={people} addresses={addresses} follow />}
         </>
       )}
     </EventForm>

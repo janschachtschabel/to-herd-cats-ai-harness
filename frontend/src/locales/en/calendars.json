@@ -330,7 +330,6 @@
     "availability": {
       "title": "Availability",
       "day": "{{day}}, times in {{zone}}.",
-      "editing": "This event counts too, at its time so far.",
       "first_one": "The first person is shown.",
       "first_other": "The first {{count}} people are shown.",
       "loading": "Loading availability …",
@@ -358,6 +357,7 @@
       "search": "Search",
       "slots": "Suggestions",
       "none": "No free time in common in this period. Try a longer period or a shorter duration.",
+      "past": "This range is already over. Choose a later last day.",
       "notConsidered": "Not considered (too many events): {{names}}",
       "more": "More suggestions"
     }

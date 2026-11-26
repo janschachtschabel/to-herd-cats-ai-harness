@@ -69,7 +69,8 @@ export interface SlotSearch {
   zone: string
 }
 
-const MAX_SPAN_MS = 62 * 86_400_000
+/** The longest question the API takes (62 days). */
+export const MAX_SPAN_MS = 62 * 86_400_000
 
 /** The search's bounds: from the first day's start to the start of the day after the
  *  last, in its zone. */

@@ -1,5 +1,5 @@
 import { screen, waitFor, within } from '@testing-library/react'
-import { beforeEach, describe, expect, test } from 'vitest'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { apiError, makeMe, makeSpace, mockApi, page } from '@/test/api'
 import { availabilityApi } from '@/test/availability'
 import { makeAttendee, makeCalendar, makeEvent, makeOccurrence } from '@/test/calendars'
@@ -13,6 +13,7 @@ import { Availability } from './Availability'
 const ZONE = 'Europe/Berlin'
 
 beforeEach(() => localStorage.clear())
+afterEach(() => vi.useRealTimers())
 
 async function openCreate() {
   const view = await renderApp('/calendar?date=2026-11-19')
@@ -146,7 +147,9 @@ describe('availability in the event dialog', () => {
     expect(api.find('POST', '/api/calendar/freebusy')).toHaveLength(0)
   })
 
-  test('changing an event shows its attendees; this event counts at its old time', async () => {
+  test('changing an event shows its attendees; the event itself is left out', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-11-18T12:00:00Z'))
     const me = makeMe(['directory.read'], { id: 'user-me', time_zone: ZONE })
     const team = makeSpace({ id: 'space-team', name: 'Projekt Apfel', my_role: 'editor' })
     const apfel = makeCalendar({ id: 'cal-team', space_id: 'space-team', name: 'Apfel' })
@@ -174,6 +177,8 @@ describe('availability in the event dialog', () => {
         ],
         not_computable: [],
       },
+      'GET /api/events/ev/reminders': { minutes: [] },
+      'POST /api/calendar/free-slots': { items: [], next_cursor: null, not_considered: [] },
     })
     const { user } = await renderApp('/calendar?date=2026-11-19')
     await user.click(await screen.findByRole('button', { name: /Teamrunde/ }))
@@ -181,21 +186,21 @@ describe('availability in the event dialog', () => {
     await user.click(await within(dialog).findByRole('button', { name: 'Bearbeiten' }))
     const section = await within(dialog).findByRole('region', { name: 'Verfügbarkeit' })
     expect(await within(section).findByRole('group', { name: 'Lea Löwe' })).toBeInTheDocument()
-    expect(
-      within(section).getByText(/auch dieser Termin zu seiner bisherigen Zeit/),
-    ).toBeInTheDocument()
     await waitFor(() =>
       expect(api.find('POST', '/api/calendar/freebusy').at(-1)!.body).toMatchObject({
         people: ['user-me', 'user-lea'],
+        except_event: 'ev',
       }),
     )
     // Who declined does not come and is not asked.
     expect(within(section).queryByRole('group', { name: 'Ben Berg' })).toBeNull()
     await user.click(within(section).getByRole('button', { name: 'Zeit finden' }))
-    expect(
-      within(await screen.findByRole('dialog', { name: 'Zeit finden' })).getByText(
-        /auch dieser Termin zu seiner bisherigen Zeit/,
-      ),
+    const find = await screen.findByRole('dialog', { name: 'Zeit finden' })
+    await user.click(within(find).getByRole('button', { name: 'Suchen' }))
+    await waitFor(() =>
+      expect(api.find('POST', '/api/calendar/free-slots').at(-1)!.body).toMatchObject({
+        except_event: 'ev',
+      }),
     )
   })
 })

@@ -12,7 +12,7 @@ export interface Person {
 export type Known =
   { state: 'busy'; spans: Interval[] } | { state: 'not_computable' } | { state: 'unknown' }
 
-/** One person on the day: name, a sentence on the chosen time, and her busy spans as
+/** One person on the event's first day: name, a sentence on the chosen time, and her busy spans as
  *  bars (times only: busy is no content). The bars are drawn for the eye; the same
  *  spans stand as a list for screen readers, so colour is never the only sign. */
 export function PersonRow({
@@ -20,17 +20,20 @@ export function PersonRow({
   known,
   day,
   event,
+  judged,
   zone,
 }: {
   person: Person
   known: Known
   day: Interval
   event: Interval | null
+  /** Whether the busy spans cover the whole event: only then is free or busy said. */
+  judged: boolean
   zone: string
 }) {
   const { t, i18n } = useTranslation()
   const spans = known.state === 'busy' ? known.spans : []
-  const clash = event !== null && overlapsAny(spans, event)
+  const clash = judged && event !== null && overlapsAny(spans, event)
   const status =
     person.kind === 'agent'
       ? t('calendar.availability.agent')
@@ -38,7 +41,7 @@ export function PersonRow({
         ? t('calendar.availability.notComputable')
         : known.state === 'unknown'
           ? t('calendar.availability.unknown')
-          : event === null
+          : event === null || !judged
             ? null
             : clash
               ? t('calendar.availability.clash')

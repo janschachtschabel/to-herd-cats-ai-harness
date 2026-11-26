@@ -1,6 +1,6 @@
 import { useId, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
-import { isZone, viewerZone } from '@/features/automations/zoned'
+import { isZone, isoToZoned, viewerZone } from '@/features/automations/zoned'
 import { Button } from '@/components/ui/button'
 import { ApiError } from '@/lib/api'
 import { errorMessage } from '@/lib/errors'
@@ -10,30 +10,35 @@ import type { EventValues } from '../event/form'
 import { FindTime } from './FindTime'
 import { PersonRow, type Known, type Person } from './PersonRow'
 import { useFreeBusy } from './queries'
-import { eventInterval, hourMarks, searchWindow, type Interval } from './timeline'
+import { eventInterval, hourMarks, MAX_SPAN_MS, searchWindow, type Interval } from './timeline'
 
 export type { Person } from './PersonRow'
 
 /** The API asks for at most 50 people at once. */
 export const MAX_PEOPLE = 50
 
-/** The attendees' availability on the event's first day in the form's zone (plan M10
- *  decision 4, task 12a): busy bars without titles, the event's own time outlined,
- *  and „Zeit finden“ for slots where everyone is free (`onPick`). People whose
- *  calendar is too dense are said to be not computable; addresses outside the system
- *  are not asked. `editing`: the event itself counts at its stored time. Shown only
- *  with `directory.read` (the caller decides). */
+const DAY = /^\d{4}-\d{2}-\d{2}$/
+
+/** The attendees' availability for the event in the form's zone (plan M10 decision 4,
+ *  task 12a): busy bars without titles on the event's first day, the event's own time
+ *  outlined, a sentence per person on the chosen time, and „Zeit finden“ for slots
+ *  where everyone is free (`onPick`). Busy times are asked for every day the event
+ *  touches, so „frei“ is said of the whole chosen time, and only once the question
+ *  holds the form's times (R12a-1). People whose calendar is too dense are said to be
+ *  not computable; addresses outside the system are not asked. `exceptEvent`: the
+ *  event being changed, which the server leaves out (it would make everyone busy at
+ *  its own time). Shown only with `directory.read` (the caller decides). */
 export function Availability({
   people,
   addresses,
   values,
-  editing = false,
+  exceptEvent,
   onPick,
 }: {
   people: Person[]
   addresses: string[]
   values: EventValues
-  editing?: boolean
+  exceptEvent?: string | undefined
   onPick: (slot: Interval) => void
 }) {
   const { t, i18n } = useTranslation()
@@ -44,18 +49,35 @@ export function Availability({
   const shownZone = isZone(zone) ? zone : viewerZone()
   const asked = useMemo(() => people.slice(0, MAX_PEOPLE), [people])
   const ids = useMemo(() => asked.map((p) => p.id), [asked])
-  const day = useDebouncedValue(values.startDate, 400)
-  const span = useMemo(
-    () =>
-      /^\d{4}-\d{2}-\d{2}$/.test(day)
-        ? searchWindow({ first: day, last: day, zone: shownZone })
-        : null,
-    [day, shownZone],
+  const event = eventInterval(shownZone === zone ? values : { ...values, zone: shownZone })
+  // The days asked: from the start's day to the day the event ends on (debounced, as
+  // each question is counted).
+  const lastDay = event
+    ? isoToZoned(new Date(Date.parse(event.end) - 1).toISOString(), shownZone).date
+    : values.startDate
+  const wanted = `${values.startDate}/${lastDay > values.startDate ? lastDay : values.startDate}`
+  const days = useDebouncedValue(wanted, 400)
+  const [day = '', last = ''] = days.split('/')
+  const span = useMemo(() => {
+    if (!DAY.test(day) || !DAY.test(last)) return null
+    const window = searchWindow({ first: day, last, zone: shownZone })
+    return Date.parse(window.end) - Date.parse(window.start) > MAX_SPAN_MS ? null : window
+  }, [day, last, shownZone])
+  const shownDay = useMemo(
+    () => (span ? searchWindow({ first: day, last: day, zone: shownZone }) : null),
+    [span, day, shownZone],
   )
   const busy = useFreeBusy(ids, span?.start ?? '', span?.end ?? '', {
     enabled: span !== null,
+    exceptEvent,
   })
-  const event = eventInterval(values)
+  // Free or busy is said only of a question that holds the event as the form has it.
+  const judged =
+    span !== null &&
+    event !== null &&
+    days === wanted &&
+    Date.parse(span.start) <= Date.parse(event.start) &&
+    Date.parse(event.end) <= Date.parse(span.end)
   const limited = busy.error instanceof ApiError && busy.error.status === 429
 
   const knownOf = (id: string): Known => {
@@ -76,14 +98,13 @@ export function Availability({
           people={asked}
           values={values}
           shownZone={shownZone}
-          editing={editing}
+          exceptEvent={exceptEvent}
           onPick={onPick}
         />
       </div>
       {span && (
         <p className="text-xs text-muted-foreground">
           {t('calendar.availability.day', { day: formatDay(day, i18n.language), zone: shownZone })}
-          {editing && ` ${t('calendar.availability.editing')}`}
         </p>
       )}
       {people.length > MAX_PEOPLE && (
@@ -103,7 +124,7 @@ export function Availability({
       ) : busy.isPending && ids.length > 0 && span ? (
         <p className="text-sm text-muted-foreground">{t('calendar.availability.loading')}</p>
       ) : (
-        span && (
+        shownDay && (
           <div className="flex flex-col gap-1.5">
             <div
               aria-hidden
@@ -127,8 +148,9 @@ export function Availability({
                 key={person.id}
                 person={person}
                 known={knownOf(person.id)}
-                day={span}
+                day={shownDay}
                 event={event}
+                judged={judged}
                 zone={shownZone}
               />
             ))}

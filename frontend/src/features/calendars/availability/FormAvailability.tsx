@@ -11,13 +11,14 @@ export function FormAvailability({
   form,
   people,
   addresses,
-  editing,
+  exceptEvent,
   follow,
 }: {
   form: UseFormReturn<EventValues>
   people: Person[]
   addresses: string[]
-  editing: boolean
+  /** The event being changed (left out of everyone's busy times). */
+  exceptEvent?: string | undefined
   follow: boolean
 }) {
   // The form's default values are whole, so what is watched is too.
@@ -27,7 +28,7 @@ export function FormAvailability({
       people={people}
       addresses={addresses}
       values={values}
-      editing={editing}
+      exceptEvent={exceptEvent}
       onPick={(slot) => {
         const before = form.getValues()
         // After a refused save, the picked times are checked at once (no stale error).
