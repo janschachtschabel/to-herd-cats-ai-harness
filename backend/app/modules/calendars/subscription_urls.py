@@ -8,8 +8,9 @@
 - The host is written in its IDNA form, lower case; the fragment is dropped; the
   path and query stay as given (a subscription's address often holds its secret in
   them, so the whole address is stored `enc:` and shown by its host alone, `host_of`).
-- At most `MAX_URL_CHARS` printable ASCII characters (the `enc:` rule), else
-  `subscription.url_invalid`; a host written as a private or reserved address is
+- At most `MAX_URL_CHARS` printable ASCII characters (the `enc:` rule), a host of at
+  most `MAX_HOST_CHARS` (DNS's limit; `calendar_subscription.host` holds 255) and a
+  port from 1, else `subscription.url_invalid`; a host written as a private or reserved address is
   refused at once (`subscription.url_private`) unless the operator allows it
   (`HERD_CALENDAR_ALLOWED_HOSTS`); names are judged when dialled (`core/egress.py`).
 
@@ -27,6 +28,7 @@ from app.core.errors import ValidationFailed
 from app.modules.ai.provider import egress_proxy
 
 MAX_URL_CHARS = 2048
+MAX_HOST_CHARS = 253
 _PRINTABLE = re.compile(r"[\x21-\x7e]+")
 _RULES = EgressRules(allow_private=False, allow_http=False)
 _SCHEMES = {"https": "https", "webcal": "https", "webcals": "https"}
@@ -44,6 +46,8 @@ def _host(parts: SplitResult) -> str:
         name = host.rstrip(".").encode("idna").decode("ascii").lower()
     except UnicodeError:
         raise _invalid() from None
+    if not name or len(name) > MAX_HOST_CHARS:
+        raise _invalid()
     return f"[{name}]" if ":" in name else name
 
 
@@ -63,6 +67,8 @@ def normalise(raw: str, settings: Settings) -> str:
     if parts.username is not None or parts.password is not None or "@" in parts.netloc:
         raise _invalid("subscription.url_credentials")
     host = _host(parts)
+    if port == 0:
+        raise _invalid()
     netloc = host if port is None or port == 443 else f"{host}:{port}"
     url = urlunsplit((scheme, netloc, parts.path or "/", parts.query, ""))
     if len(url) > MAX_URL_CHARS or not _PRINTABLE.fullmatch(url):

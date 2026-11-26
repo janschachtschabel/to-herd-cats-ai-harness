@@ -54,12 +54,16 @@ def test_webcal_addresses_become_https_and_userinfo_is_refused() -> None:
         "https://localhost/a.ics": "subscription.url_private",
         "https://[::1]/a.ics": "subscription.url_private",
         "https://cal.example.org/" + "a" * 2100: "subscription.url_invalid",
+        "https://" + ".".join(["a" * 50] * 5) + "/x.ics": "subscription.url_invalid",  # 254
+        "https://cal.example.org:0/a.ics": "subscription.url_invalid",
     }
     for raw, code in cases.items():
         with pytest.raises(ValidationFailed) as refused:
             normalise(raw, settings)
         assert refused.value.code == code, raw
     assert host_of("https://cal.example.org:8443/secret/path?token=abc") == "cal.example.org"
+    longest = ".".join(["a" * 50] * 4 + ["b" * 49])  # 253 characters, DNS's limit
+    assert host_of(normalise(f"https://{longest}/x.ics", settings)) == longest
 
 
 def test_an_allowed_private_host_may_be_named(monkeypatch: pytest.MonkeyPatch) -> None:
