@@ -74,5 +74,18 @@ export function useCalendarSources(spaceId: string | undefined) {
     return { infos, groups }
   }, [calendars.items, spaceById, namesKnown, myId, t])
 
-  return { calendars, spaces: spaceState, infos, groups, namedSpace: named.data }
+  // Where a calendar may be made: the spaces shown whose `my_role` gives moderate,
+  // one's own personal space first.
+  const moderated = useMemo(() => {
+    const shown = spaceId ? (named.data ? [named.data] : []) : spaces.items
+    return shown
+      .filter((space) => calendarAbilities(space.my_role).moderate)
+      .sort((a, b) => Number(isOwnPersonal(b, myId)) - Number(isOwnPersonal(a, myId)))
+      .map((space) => ({
+        id: space.id,
+        name: isOwnPersonal(space, myId) ? t('spaces.mine') : space.name,
+      }))
+  }, [spaceId, named.data, spaces.items, myId, t])
+
+  return { calendars, spaces: spaceState, infos, groups, moderated, namedSpace: named.data }
 }

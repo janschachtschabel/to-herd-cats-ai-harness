@@ -453,6 +453,37 @@
       "unknownCode": "Übergangen mit dem Code {{code}}.",
       "again": "Weitere Datei importieren",
       "exportEvent": "Als .ics-Datei herunterladen"
+    },
+    "manage": {
+      "menu": "Kalender verwalten",
+      "create": "Neuer Kalender …",
+      "createTitle": "Neuer Kalender",
+      "createDescription": "Ein Kalender gehört zu einem Bereich; wer den Bereich liest, sieht ihn. Ein Bereich hat höchstens 20 Kalender.",
+      "createSubmit": "Kalender anlegen",
+      "space": "Bereich",
+      "name": "Name",
+      "defaultNameHint": "Leer lassen, um den Standardnamen zu behalten.",
+      "tone": "Farbe",
+      "zone": "Zeitzone",
+      "zoneHint": "Gilt für neue Termine ohne eigene Zone und dafür, wo ganztägige Termine beginnen.",
+      "edit": "Bearbeiten …",
+      "editTitle": "Kalender „{{name}}“ bearbeiten",
+      "editDescription": "Name, Farbe und Zeitzone gelten für alle, die den Kalender sehen.",
+      "archiveItem": "Archivieren …",
+      "archive": "Archivieren",
+      "archiveTitle": "Kalender „{{name}}“ archivieren?",
+      "archiveText": "Der Kalender und seine Termine verschwinden für alle aus jeder Liste. Zurückholen lässt er sich hier nicht.",
+      "archiveSubscriptionText": "Der Kalender und seine Termine verschwinden für alle aus jeder Liste, und das Abo endet. Zurückholen lässt er sich hier nicht."
+    },
+    "tones": {
+      "blue": "Blau",
+      "green": "Grün",
+      "amber": "Bernstein",
+      "red": "Rot",
+      "violet": "Violett",
+      "teal": "Petrol",
+      "pink": "Pink",
+      "slate": "Schiefergrau"
     }
   }
 }

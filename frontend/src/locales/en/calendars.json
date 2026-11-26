@@ -453,6 +453,37 @@
       "unknownCode": "Skipped with the code {{code}}.",
       "again": "Import another file",
       "exportEvent": "Download as .ics file"
+    },
+    "manage": {
+      "menu": "Manage calendars",
+      "create": "New calendar …",
+      "createTitle": "New calendar",
+      "createDescription": "A calendar belongs to a space; whoever reads the space sees it. A space has at most 20 calendars.",
+      "createSubmit": "Create calendar",
+      "space": "Space",
+      "name": "Name",
+      "defaultNameHint": "Leave empty to keep the default name.",
+      "tone": "Colour",
+      "zone": "Time zone",
+      "zoneHint": "Applies to new events without a zone of their own and to where all-day events begin.",
+      "edit": "Edit …",
+      "editTitle": "Edit calendar “{{name}}”",
+      "editDescription": "Name, colour and time zone apply to everyone who sees the calendar.",
+      "archiveItem": "Archive …",
+      "archive": "Archive",
+      "archiveTitle": "Archive calendar “{{name}}”?",
+      "archiveText": "The calendar and its events disappear from every list for everyone. It cannot be brought back here.",
+      "archiveSubscriptionText": "The calendar and its events disappear from every list for everyone, and the subscription ends. It cannot be brought back here."
+    },
+    "tones": {
+      "blue": "Blue",
+      "green": "Green",
+      "amber": "Amber",
+      "red": "Red",
+      "violet": "Violet",
+      "teal": "Teal",
+      "pink": "Pink",
+      "slate": "Slate"
     }
   }
 }

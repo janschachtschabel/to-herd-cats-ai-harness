@@ -80,7 +80,10 @@ describe('attendees', () => {
     eventApi({ 'GET /api/events/ev-1/attendees': page([lea, helper]) })
     const { dialog } = await openEvent()
     await within(dialog).findByRole('list', { name: 'Eingeladene' })
-    expect(within(dialog).queryByRole('link', { name: /\.ics/ })).toBeNull()
+    // The event's own export stays (task 12b); the hint to pass it on does not.
+    expect(
+      within(dialog).queryByRole('link', { name: 'Termin als .ics-Datei herunterladen' }),
+    ).toBeNull()
   })
 
   test('invite a person found in the directory and an address, remove one, save the list', async () => {

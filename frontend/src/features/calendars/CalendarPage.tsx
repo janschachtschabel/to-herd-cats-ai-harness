@@ -9,6 +9,7 @@ import { useDebouncedValue } from '@/lib/useDebouncedValue'
 import { CalendarList } from './CalendarList'
 import { rangeOf, shiftAnchor, todayIn, windowOf, type CalendarView, type Day } from './dates'
 import { formatDay, formatDays, formatMonth } from './display'
+import { CalendarActions } from './manage/CalendarActions'
 import { EventDialog } from './event/EventDialog'
 import { EventView } from './event/EventView'
 import { OverlaySwitches } from './overlays/OverlaySwitches'
@@ -98,12 +99,15 @@ export function CalendarPage({
             : t('calendar.title')
         }
         actions={
-          writable.length > 0 && (
-            <Button type="button" onClick={() => setCreating(true)}>
-              <Plus aria-hidden />
-              {t('calendar.create')}
-            </Button>
-          )
+          <>
+            <CalendarActions spaces={sources.moderated} zone={zone} />
+            {writable.length > 0 && (
+              <Button type="button" onClick={() => setCreating(true)}>
+                <Plus aria-hidden />
+                {t('calendar.create')}
+              </Button>
+            )}
+          </>
         }
       >
         <ZoneNote zone={zone} />

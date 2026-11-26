@@ -1,4 +1,4 @@
-import { Download, MoreHorizontal, Upload } from 'lucide-react'
+import { Archive, Download, MoreHorizontal, Pencil, Upload } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
@@ -11,14 +11,18 @@ import {
 import type { CalendarGroup } from '../CalendarList'
 import { ImportDialog } from '../transfer/ImportDialog'
 import { calendarExportUrl } from '../transfer/queries'
+import { ArchiveCalendarDialog } from './ArchiveCalendarDialog'
+import { EditCalendarDialog } from './EditCalendarDialog'
 
 type Listed = CalendarGroup['calendars'][number]
 
-/** What one may do with one listed calendar: export it (everyone who reads it); import
- *  into it (`moderate`, a local calendar only). */
+/** What one may do with one listed calendar: export it (everyone who reads it); with
+ *  `moderate` change it, archive it (never a default) and import into it (a local
+ *  calendar only). */
 export function CalendarMenu({ calendar }: { calendar: Listed }) {
   const { t } = useTranslation()
-  const [importing, setImporting] = useState(false)
+  const [open, setOpen] = useState<'import' | 'edit' | 'archive' | null>(null)
+  const show = (which: typeof open) => (next: boolean) => setOpen(next ? which : null)
   const moderate = Boolean(calendar.abilities?.moderate)
   const local = calendar.source.kind === 'local'
   return (
@@ -43,9 +47,21 @@ export function CalendarMenu({ calendar }: { calendar: Listed }) {
             </a>
           </DropdownMenuItem>
           {moderate && local && (
-            <DropdownMenuItem onSelect={() => setImporting(true)}>
+            <DropdownMenuItem onSelect={() => setOpen('import')}>
               <Upload aria-hidden />
               {t('calendar.transfer.import')}
+            </DropdownMenuItem>
+          )}
+          {moderate && (
+            <DropdownMenuItem onSelect={() => setOpen('edit')}>
+              <Pencil aria-hidden />
+              {t('calendar.manage.edit')}
+            </DropdownMenuItem>
+          )}
+          {moderate && !calendar.source.is_default && (
+            <DropdownMenuItem onSelect={() => setOpen('archive')}>
+              <Archive aria-hidden />
+              {t('calendar.manage.archiveItem')}
             </DropdownMenuItem>
           )}
         </DropdownMenuContent>
@@ -54,8 +70,24 @@ export function CalendarMenu({ calendar }: { calendar: Listed }) {
         <ImportDialog
           calendarId={calendar.id}
           name={calendar.label}
-          open={importing}
-          onOpenChange={setImporting}
+          open={open === 'import'}
+          onOpenChange={show('import')}
+        />
+      )}
+      {moderate && (
+        <EditCalendarDialog
+          calendar={calendar.source}
+          label={calendar.label}
+          open={open === 'edit'}
+          onOpenChange={show('edit')}
+        />
+      )}
+      {moderate && !calendar.source.is_default && (
+        <ArchiveCalendarDialog
+          calendar={calendar.source}
+          label={calendar.label}
+          open={open === 'archive'}
+          onOpenChange={show('archive')}
         />
       )}
     </>
