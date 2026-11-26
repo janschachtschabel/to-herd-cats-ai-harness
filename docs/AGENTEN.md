@@ -405,7 +405,8 @@ entscheidet, was ein Werkzeug sieht, `agents/toolbox/calendar_reading.py` und
 - **`list_calendars`**, **`list_events`** (Zeitraum mit Offset, höchstens 62 Tage, Seiten
   zu 50 Vorkommen, Zeiten in `time_zone` oder der Zone der Person, sonst UTC),
   **`read_event`** (Zeit, Regel, Ort, Status, Eingeladene mit Art, Rolle und Antwort,
-  eine Adresse nie selbst: ohne Namen „external attendee 1“, „… 2“; Text). Sie lesen
+  eine Adresse nie selbst: ohne Namen, oder mit einem Namen, der ein `@` enthält,
+  „external attendee 1“, „… 2“; Text). Sie lesen
   wie jedes Werkzeug: Listenregel der Kalender (nie Admin-Recht), Lesebereich des Laufs,
   nur Bereiche, deren KI-Richtlinie die Verbindung des Laufs zulässt (in der Abfrage).
   Private Termine anderer sind nur „busy“, ohne Titel, Ort, Text. Jeder zurückgegebene
@@ -428,7 +429,8 @@ entscheidet, was ein Werkzeug sieht, `agents/toolbox/calendar_reading.py` und
   erreicht). Was sie in einem Bereich organisiert oder besucht, den sie liest und der
   Agent nicht, ist nicht ihr Eigenes (sie sieht es nach der Regel des Bereichs) und
   fehlt deshalb; allein mit ihr sagt die erste Seite von `list_events`, wie viele
-  solcher Termine fehlen (nur die Zahl). Damit ein anderer Agent ihren persönlichen Kalender in der Direktnachricht
+  solcher Termine fehlen (nur die Zahl; sie setzt die persönliche Marke wie ihr
+  Eigenes). Damit ein anderer Agent ihren persönlichen Kalender in der Direktnachricht
   lesen kann, liest `agent_sight` dort mit ihrem Akteur **ohne** Lesebereich des Laufs
   und wendet den Lesebereich selbst auf alles an, was nicht ihres ist: die eine
   Ausnahme neben `core/access.py`, nur dort.
@@ -1495,11 +1497,23 @@ Ein Lauf arbeitet im Worker (`backend/app/worker/runs.py`,
   Papierkorb gelegte Seite und ein gelöschtes Ticket beenden den Lauf ebenfalls mit
   `policy_blocked`. Das gilt auch für Treffer der Suche.
 - Der Verlauf: Gesendet werden die eigenen Nachrichten des Gesprächs (Person und
-  Agent, ohne Threads). Hat eine frühere Antwort des Agenten Inhalt aus einem Bereich
-  zitiert, gehört dieser Text nun zum Gespräch und geht mit dem Verlauf an das Modell,
-  auch wenn der Bereich seither strenger eingestellt ist oder der Agent eine andere
-  Verbindung nutzt (bewusst so entschieden: das Gespräch ist der Inhalt der Person
-  und zählt als `any`). Wer das nicht will, löscht die betreffende Antwort.
+  Agent, ohne Threads). Eine frühere Antwort eines Agenten nimmt mit, was ihr Lauf
+  gelesen hat (seit M10, Re-check RC18-1; abgeleitet aus `message.run_id` und dem
+  Journal dieses Laufs, ohne neue Spalte): Die Bereiche, die er gelesen hat (`spaces`
+  und `own_spaces`), kommen zu Beginn des neuen Laufs in dessen `own_spaces`, sobald
+  die Antwort im Verlaufsfenster steht, journalisiert am Ereignis `mark`
+  (`read.own_spaces`; ohne `read.personal` markiert es nichts, die Laufansicht zeigt es
+  dann nicht, und anderen nie die Bereiche). Sie zählen für die strengste Richtlinie
+  und den Datenstandort (vor jedem Modellaufruf und jedem externen Aufruf), nicht für
+  die Publikumsregel und die Rechteprüfung. Das Gespräch selbst zählt weiter als
+  `any`, aber was aus einem Bereich mit `local` stammt, geht auch eine Nachricht
+  später nicht an einen externen Server; ist der Bereich seither strenger eingestellt
+  oder nutzt der Agent eine Verbindung, die er nicht zulässt, endet der Lauf mit
+  `policy_blocked`, solange die Antwort im Verlaufsfenster steht (es setzt sich fort:
+  die nächste Antwort nimmt die Bereiche wieder mit). Wer das nicht will, löscht die
+  betreffende Antwort oder beginnt in der Direktnachricht neu. Dasselbe gilt für die
+  Antworten, die `read_conversation` zurückgibt (`read.own_spaces` am Aufruf), und für
+  Treffer von `search_past_runs` (die Bereiche ihres Laufs).
 - Ist die Nachricht, die einen Lauf ausgelöst hat, gelöscht, bevor er beginnt (keine
   Nachricht der Person nach der letzten Antwort), endet er mit `completed` ohne
   Aufruf, Antwort oder Hinweis.

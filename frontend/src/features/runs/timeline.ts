@@ -105,7 +105,8 @@ function calls(value: unknown): AskedCall[] {
  * the run's last entry while it still runs is "being sent". While the run waits, the
  * calls of its last step that have no result yet are shown as waiting (for a release
  * or an answer). A redacted event keeps only its step and name; its rows say so. A
- * `mark` event (the run's history held personal messages) is a row of its own. A kind
+ * `mark` event that notes personal content (the run's history held personal messages)
+ * is a row of its own; one that notes only earlier answers' spaces is no row. A kind
  * this version does not know (a newer release's) is passed over.
  */
 export function buildTimeline(events: readonly RunEvent[], run: Run): TimelineItem[] {
@@ -153,7 +154,7 @@ export function buildTimeline(events: readonly RunEvent[], run: Run): TimelineIt
         items[at] = { ...item, key: items[at]!.key }
       }
     } else if (event.kind === 'mark') {
-      items.push({ kind: 'mark', key: event.id, event })
+      if (isPersonal(content.read)) items.push({ kind: 'mark', key: event.id, event })
     } else if (event.kind === 'stop') {
       items.push({
         kind: 'stop',
@@ -196,4 +197,11 @@ export function readable(value: unknown): string {
   if (value === undefined || value === null) return ''
   if (typeof value === 'string') return value
   return JSON.stringify(value, null, 2)
+}
+
+/** Whether a journal entry's `read` notes personal content. */
+function isPersonal(read: unknown): boolean {
+  return (
+    typeof read === 'object' && read !== null && (read as { personal?: unknown }).personal === true
+  )
 }

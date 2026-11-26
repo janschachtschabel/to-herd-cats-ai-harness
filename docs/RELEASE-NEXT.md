@@ -62,7 +62,11 @@ dahin gilt:
   Werkzeugkatalog hat jetzt 26 Werkzeuge; jeder Agent hat sie mit seiner Stufe, wer sie
   einem Agenten nicht geben will, sperrt sie unter „Werkzeugfreigaben“; ihre
   Abfragen freier Zeit zählen unter einem eigenen Schlüssel der Läufe,
-  `long:freebusy-agent:…`, 30 in 10 Minuten). Er ist
+  `long:freebusy-agent:…`, 30 in 10 Minuten; eine frühere Antwort eines Agenten im
+  Verlauf oder in `read_conversation` nimmt jetzt die Richtlinie und den
+  Datenstandort dessen mit, was ihr Lauf gelesen hat: ist ein solcher Bereich seither
+  strenger eingestellt, endet ein Lauf mit `policy_blocked`, solange die Antwort im
+  Verlaufsfenster steht, wo er bisher weiterlief). Er ist
   hier nur bei den Migrationen erwähnt und wird
   beschrieben, wenn M10 fertig ist.
 
