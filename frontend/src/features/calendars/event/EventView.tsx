@@ -13,13 +13,12 @@ import { ApiError } from '@/lib/api'
 import { errorMessage } from '@/lib/errors'
 import { AnswerButtons } from '../attendees/AnswerButtons'
 import { Attendees } from '../attendees/Attendees'
-import { useAttendees, useRespond } from '../attendees/queries'
+import { eventIcsUrl, useAttendees, useRespond } from '../attendees/queries'
 import { calendarLabel, eventTitle, occurrenceKey, whenText, type CalendarInfo } from '../display'
 import type { Occurrence } from '../queries'
 import { choicesFor, kindOf, targetOf, type Choice, type Opened } from './change'
 import { EventEdit } from './EventEdit'
 import { Reminders } from '../reminders/Reminders'
-import { eventExportUrl } from '../transfer/queries'
 import { useDeleteEvent, useEvent } from './queries'
 import { ScopeDialog } from './ScopeDialog'
 
@@ -167,7 +166,7 @@ function OpenedEvent({
         )}
       </dl>
       {stored && (
-        <a href={eventExportUrl(stored.id)} download className="self-start text-sm underline">
+        <a href={eventIcsUrl(stored.id)} download className="self-start text-sm underline">
           {t('calendar.transfer.exportEvent')}
         </a>
       )}

@@ -10,10 +10,6 @@ export function calendarExportUrl(calendarId: string): string {
   return `/api/calendars/${encodeURIComponent(calendarId)}/export.ics`
 }
 
-export function eventExportUrl(eventId: string): string {
-  return `/api/events/${encodeURIComponent(eventId)}.ics`
-}
-
 /** An `.ics` file into a calendar (`calendar.moderate`, plan M10 task 7b): the file is
  *  the raw request body. Afterwards every window and event may have changed. */
 export function useImport(calendarId: string) {
