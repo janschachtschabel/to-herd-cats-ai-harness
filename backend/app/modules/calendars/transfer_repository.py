@@ -112,6 +112,15 @@ class TransferRepository:
         )
         return [(row[0], row[1], row[2]) for row in (await self.session.execute(stmt)).all()]
 
+    async def series_row(self, series_id: uuid.UUID) -> CalendarEvent:
+        """An override's series, for the form its occurrence is named in (its zone and
+        whether it is all-day): never shown by itself, so asked for without sight."""
+        stmt = select(CalendarEvent).where(
+            CalendarEvent.org_id == self.org_id, CalendarEvent.id == series_id
+        )
+        row: CalendarEvent = (await self.session.execute(stmt)).scalar_one()
+        return row
+
     async def space_name(self, space_id: uuid.UUID) -> str:
         """The space's name (a default calendar's file is named by its space)."""
         stmt = select(Space.name).where(Space.org_id == self.org_id, Space.id == space_id)

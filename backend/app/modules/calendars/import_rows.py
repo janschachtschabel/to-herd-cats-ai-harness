@@ -1,10 +1,8 @@
 """One imported event as rows (plan M10 task 7b, decision 10): its times checked, then
 made anew or written over the series its UID names.
 
-- `plan`: every row's times through `event_times.check` (every write path does),
-  charged to the import's budget (`spend`); a series with more RDATEs or EXDATEs than
-  a calendar keeps (`DATES_MAX`) is `ical.over_limit`, a refusal of the check is
-  counted by its code (`REFUSED`). Nothing is written before the plan stands.
+- The times are checked first (`import_plan`, re-exported here); nothing is written
+  before the plan stands.
 - `create`: the series, its overrides, the addresses and the importer's reminders;
   each row announced as made (`event_writes.announce`, so the hooks reckon reminders).
 - `update`: the series takes the file's content and times, its overrides are matched
@@ -20,23 +18,18 @@ made anew or written over the series its UID names.
 """
 
 from collections import Counter
-from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, replace
-from datetime import datetime, timedelta
+from collections.abc import Sequence
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.actor import Actor
-from app.core.errors import ValidationFailed
-from app.modules.calendars import zones
 from app.modules.calendars.event_models import (
-    DATES_MAX,
     CalendarEvent,
     EventStatus,
     EventVisibility,
 )
 from app.modules.calendars.event_repository import EventRepository, UidTaken
-from app.modules.calendars.event_times import Checked, Times, check, series_of
+from app.modules.calendars.event_times import Checked
 from app.modules.calendars.event_writes import (
     CREATED,
     MAX_SEQUENCE,
@@ -51,112 +44,37 @@ from app.modules.calendars.ical import problems
 from app.modules.calendars.ical.drafts import Content, EventDraft, OverrideDraft
 from app.modules.calendars.ical.problems import Skip
 from app.modules.calendars.import_people import set_addresses, set_reminders
+from app.modules.calendars.import_plan import (
+    EVENT_REFUSED,
+    REFUSED,
+    ROW_WORK,
+    Planned,
+    plan,
+    plan_one,
+    stored_times,
+    times_of,
+)
 from app.modules.calendars.invitation_effects import TIME_COLUMNS, after_change
 from app.modules.calendars.models import Calendar
-from app.modules.calendars.recurrence import Series, SeriesInvalid
-from app.modules.calendars.recurrence_cost import Spend
 from app.modules.calendars.reminder_schedule import reschedule
 from app.modules.calendars.series import ON_OVERRIDE, Edited
 from app.modules.calendars.series_rebase import store_times
 
-ROW_WORK = 40  # a row's own work, as `expansion.ROW_WORK`
-EVENT_REFUSED = "ical.event_refused"  # a check refused it for a reason reading allows
-# A refusal of `event_times.check` as the problem it is in a file.
-REFUSED = {
-    **problems.FROM_SERIES,
-    "event.too_long": "ical.too_long",
-    "event.series_overlaps": "ical.series_overlaps",
-}
-
-
-@dataclass(frozen=True, slots=True)
-class Planned:
-    series: Checked
-    overrides: dict[datetime, Checked]  # by recurrence id
-
-
-def times_of(series: Series) -> Times:
-    """A draft's series as a client would send its times."""
-    if series.all_day:
-        first = series.start.date()
-        return Times(
-            all_day=True,
-            first_day=first,
-            last_day=(series.start + series.duration - timedelta(days=1)).date(),
-            rrule=series.rrule,
-            rdates=series.rdates,
-            exdates=series.exdates,
-        )
-    zone = series.tzid or "UTC"
-    starts_at = zones.localise(series.start, zone)
-    return Times(
-        starts_at=starts_at,
-        ends_at=starts_at + series.duration,
-        tzid=zone,
-        rrule=series.rrule,
-        rdates=series.rdates,
-        exdates=series.exdates,
-    )
-
-
-def stored_times(rows: Mapping[datetime | None, CalendarEvent]) -> dict[datetime | None, Checked]:
-    """The stored rows' times as checked, by recurrence id (None: the series). Read
-    where the rows live (the event loop); `plan` may then run in a thread."""
-    found: dict[datetime | None, Checked] = {}
-    for key, row in rows.items():
-        try:
-            series = series_of(row)
-        except SeriesInvalid:
-            continue
-        found[key] = Checked(
-            starts_at=row.starts_at,
-            ends_at=row.ends_at,
-            tzid=row.tzid,
-            rrule=row.rrule,
-            rdates=tuple(row.rdates),
-            exdates=tuple(row.exdates),
-            recurs_until=row.recurs_until,
-            series=series,
-        )
-    return found
-
-
-def _checked(series: Series, zone: str, spend: Spend, stored: Checked | None) -> Checked:
-    """`stored` if they are the file's times (they passed every check when written, so
-    they are not checked again), else the file's times checked."""
-    wanted = replace(
-        series,
-        rdates=tuple(sorted(set(series.rdates))),
-        exdates=tuple(sorted(set(series.exdates))),
-    )
-    if stored is not None and stored.series == wanted:
-        return stored
-    return check(times_of(series), zone, spend=spend)
-
-
-def plan(
-    draft: EventDraft,
-    zone: str,
-    spend: Spend,
-    stored: Mapping[datetime | None, Checked] | None = None,
-) -> Planned:
-    """`stored`: the times of the rows the file is written over (`stored_times`); a
-    row whose times are the file's costs its row work alone (R7b-3). Pure: it touches
-    no row and no session, so `importing` runs it in a worker thread."""
-    series = draft.series
-    if len(series.rdates) > DATES_MAX or len(series.exdates) > DATES_MAX:
-        raise Skip(problems.OVER_LIMIT)
-    rows = stored or {}
-    spend(ROW_WORK * (1 + len(draft.overrides)))
-    try:
-        checked = _checked(series, zone, spend, rows.get(None))
-        overrides = {
-            o.recurrence_id: _checked(o.series, zone, spend, rows.get(o.recurrence_id))
-            for o in draft.overrides
-        }
-    except ValidationFailed as refused:
-        raise Skip(REFUSED.get(refused.code, EVENT_REFUSED)) from None
-    return Planned(checked, overrides)
+__all__ = [
+    "EVENT_REFUSED",
+    "REFUSED",
+    "ROW_WORK",
+    "Planned",
+    "add_row",
+    "create",
+    "override_row",
+    "plan",
+    "plan_one",
+    "stored_times",
+    "times_of",
+    "update",
+    "write_row",
+]
 
 
 def _content(content: Content) -> dict[str, object]:
@@ -170,7 +88,7 @@ def _content(content: Content) -> dict[str, object]:
     }
 
 
-def _write(
+def write_row(
     row: CalendarEvent, content: Content, times: Checked, *, fresh: bool = False
 ) -> list[str]:
     """The file's content and times onto `row` (`fresh`: a new row); the stored fields
@@ -189,7 +107,7 @@ def _write(
     return fields + (["sequence"] if row.sequence != before["sequence"] else [])
 
 
-def _override(master: CalendarEvent, draft: OverrideDraft) -> CalendarEvent:
+def override_row(master: CalendarEvent, draft: OverrideDraft) -> CalendarEvent:
     return CalendarEvent(
         org_id=master.org_id,
         calendar_id=master.calendar_id,
@@ -205,7 +123,7 @@ def _override(master: CalendarEvent, draft: OverrideDraft) -> CalendarEvent:
     )
 
 
-async def _add(session: AsyncSession, row: CalendarEvent) -> None:
+async def add_row(session: AsyncSession, row: CalendarEvent) -> None:
     try:
         await EventRepository(session, row.org_id).add(row)
     except UidTaken:  # made meanwhile by another import or write
@@ -231,13 +149,13 @@ async def create(
         sequence=0,
         version=1,
     )
-    _write(master, draft.content, planned.series, fresh=True)
-    await _add(session, master)
+    write_row(master, draft.content, planned.series, fresh=True)
+    await add_row(session, master)
     rows = [(master, draft.content)]
     for override in draft.overrides:
-        row = _override(master, override)
-        _write(row, override.content, planned.overrides[override.recurrence_id], fresh=True)
-        await _add(session, row)
+        row = override_row(master, override)
+        write_row(row, override.content, planned.overrides[override.recurrence_id], fresh=True)
+        await add_row(session, row)
         rows.append((row, override.content))
     for row, content in rows:
         await set_addresses(session, row, content.attendees, notes)
@@ -259,7 +177,7 @@ async def update(
     """Writes the file over the series; the fields it changed, None if it changed
     nothing at all."""
     was = EventStatus(master.status)
-    fields = _write(master, draft.content, planned.series)
+    fields = write_row(master, draft.content, planned.series)
     if master.organizer_email != draft.organiser:
         master.organizer_email = draft.organiser
         fields.append("organizer_email")
@@ -275,13 +193,13 @@ async def update(
     for key, override in wanted.items():
         row = stored.get(key)
         if row is None:
-            row = _override(master, override)
-            _write(row, override.content, planned.overrides[key], fresh=True)
-            await _add(session, row)
+            row = override_row(master, override)
+            write_row(row, override.content, planned.overrides[key], fresh=True)
+            await add_row(session, row)
             for hook in ON_OVERRIDE:  # attendees and reminders, as for an app-made one
                 await hook(session, master, row)
             made.append(row)
-        elif _write(row, override.content, planned.overrides[key]):
+        elif write_row(row, override.content, planned.overrides[key]):
             row.version += 1
             written.append(row)
         rows.append((row, override.content))

@@ -4,6 +4,7 @@ streamed page by page), with VTIMEZONEs, the stored SEQUENCE, the outside organi
 the addresses and the reader's own reminders; whatever it writes reads back into the
 same window."""
 
+from datetime import UTC, datetime
 from typing import Any
 
 import pytest
@@ -11,6 +12,7 @@ from httpx import AsyncClient
 
 from app.modules.calendars import transfer_repository
 from app.modules.calendars.ical import reading
+from app.modules.calendars.ical.drafts import InstanceDraft
 from tests.factories import MakeUser, login
 from tests.factories_calendar import logged_in, new_calendar, new_event, window
 from tests.factories_ical import export_ics, ics, import_ics, vevent
@@ -88,9 +90,12 @@ async def test_an_event_file_names_the_organiser_addresses_and_my_reminders(
     assert "mailto:gast@example.org" in theirs
 
 
-async def test_an_override_goes_with_its_series(
+async def test_an_override_goes_alone_as_its_occurrence_and_reads_back_as_it(
     make_client: Any, make_user: MakeUser, make_space: MakeSpace
 ) -> None:
+    """R7b-1: an override's file is a detached instance (the series' UID and its
+    RECURRENCE-ID, no rule), whoever exports it; imported again it is that one
+    override, and the series stays as it was."""
     client, _, calendar_id, _ = await _team(make_client, make_user, make_space)
     made = await new_event(client, calendar_id, rrule="FREQ=WEEKLY;COUNT=3")
     override = (
@@ -102,10 +107,19 @@ async def test_an_override_goes_with_its_series(
         )
     ).json()["event"]
     text = await _event_ics(client, override["id"])
-    parsed = reading.parse(text.encode(), default_zone="UTC", limit=10)
-    [event] = parsed.events
-    assert event.series.rrule is not None
-    assert [o.content.title for o in event.overrides] == ["Einzeln"]
+    assert "RRULE:FREQ=WEEKLY" not in text and text.count("BEGIN:VEVENT") == 1
+    [instance] = reading.parse(text.encode(), default_zone="UTC", limit=10).events
+    assert isinstance(instance, InstanceDraft) and instance.uid == made["uid"]
+    assert instance.named == datetime(2026, 11, 30, 9, tzinfo=UTC)
+    again = await import_ics(client, calendar_id, text.encode())
+    assert (again["unchanged"], again["skipped"]) == (1, {}), again
+    changed = text.replace("SUMMARY:Einzeln", "SUMMARY:Anders")
+    written = await import_ics(client, calendar_id, changed.encode())
+    assert (written["updated"], written["created"]) == (1, 0), written
+    titles = [o["title"] for o in await window(client, *NOV)]
+    assert titles == ["Termin", "Anders", "Termin"]
+    series = (await client.get(f"/api/events/{made['id']}")).json()
+    assert (series["rrule"], series["version"]) == ("FREQ=WEEKLY;COUNT=3", made["version"])
 
 
 async def test_the_calendar_export_streams_every_event_in_pages(

@@ -137,3 +137,24 @@ async def test_a_private_event_after_the_admins_audit_goes_as_busy(
         chunks = [c async for c in exporting.calendar_chunks(reading, admin, later, now)]
     text = _unfold(b"".join(chunks))
     assert SECRET not in text and len(BUSY_UID.findall(text)) == 1
+
+
+async def test_a_private_override_alone_is_a_busy_instance_under_her_uid(
+    private_event: PrivateEvent, secret_key: None
+) -> None:
+    """R7b-1: an override's file names its occurrence of the series under the UID the
+    reader's calendar export gives that series; busy only, nothing of its content."""
+    from tests.test_event_writes import patch
+
+    p = private_event
+    occurrence = {"scope": "this", "occurrence": "2026-11-30T10:00:00"}
+    override = (
+        await patch(p.organiser_client, p.event, title=f"{SECRET}-Einzeln", query=occurrence)
+    ).json()["event"]
+    [uid] = set(BUSY_UID.findall(_unfold((await _calendar(p.reader_client, p)).content)))
+    one = await p.reader_client.get(f"/api/events/{override['id']}.ics")
+    assert one.status_code == 200, one.text
+    text = _unfold(one.content)
+    assert SECRET not in text and BUSY_UID.findall(text) == [uid]
+    assert "RECURRENCE-ID;TZID=Europe/Berlin:20261130T100000" in text
+    assert "SUMMARY" not in text and "CLASS:PRIVATE" in text

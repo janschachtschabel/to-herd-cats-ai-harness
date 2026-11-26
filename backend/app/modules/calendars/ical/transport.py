@@ -10,13 +10,14 @@ of an answer it cannot read whole.
 
 import json
 from collections import Counter
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from typing import Any
 
 from app.modules.calendars.ical.drafts import (
     AttendeeDraft,
     Content,
     EventDraft,
+    InstanceDraft,
     OverrideDraft,
     Response,
     Role,
@@ -32,14 +33,15 @@ class TransportError(ValueError):
 
 
 def dump(parsed: Parsed) -> bytes:
-    body = {"events": [_event(e) for e in parsed.events], "problems": dict(parsed.problems)}
+    events = [_instance(e) if isinstance(e, InstanceDraft) else _event(e) for e in parsed.events]
+    body = {"events": events, "problems": dict(parsed.problems)}
     return json.dumps(body, ensure_ascii=False, separators=(",", ":")).encode()
 
 
 def load(data: bytes) -> Parsed:
     try:
         body = json.loads(data)
-        events = [_event_of(e) for e in _list(_dict(body)["events"])]
+        events = [_draft_of(e) for e in _list(_dict(body)["events"])]
         problems = Counter(
             {_str(code): _int(count) for code, count in _dict(body["problems"]).items()}
         )
@@ -92,6 +94,22 @@ def _event(event: EventDraft) -> dict[str, Any]:
             }
             for o in event.overrides
         ],
+        "alarms": list(event.alarms),
+    }
+
+
+def _instance(event: InstanceDraft) -> dict[str, Any]:
+    named = event.named
+    if not isinstance(named, datetime):
+        form = "date"
+    else:
+        form = "wall" if named.tzinfo is None else "instant"
+    return {
+        "instance": {form: named.isoformat()},
+        "uid": event.uid,
+        "series": _series(event.series),
+        "content": _content(event.content),
+        "organiser": event.organiser,
         "alarms": list(event.alarms),
     }
 
@@ -169,6 +187,36 @@ def _content_of(value: object) -> Content:
         busy=_bool(d["busy"]),
         sequence=_int(d["sequence"]),
         attendees=tuple(_attendee_of(a) for a in _list(d["attendees"])),
+    )
+
+
+def _draft_of(value: object) -> EventDraft | InstanceDraft:
+    d = _dict(value)
+    return _instance_of(d) if "instance" in d else _event_of(d)
+
+
+def _named_of(value: object) -> date | datetime:
+    [(form, text)] = _dict(value).items()
+    if form == "date":
+        return date.fromisoformat(_str(text))
+    if form == "wall":
+        return _wall_of(text)
+    if form != "instant":
+        raise ValueError("a date, a wall time or an instant")
+    instant = datetime.fromisoformat(_str(text))
+    if instant.utcoffset() != timedelta(0):
+        raise ValueError("an instant in UTC")
+    return instant
+
+
+def _instance_of(d: dict[str, Any]) -> InstanceDraft:
+    return InstanceDraft(
+        uid=_str(d["uid"]),
+        named=_named_of(d["instance"]),
+        series=_series_of(d["series"]),
+        content=_content_of(d["content"]),
+        organiser=_str_or_none(d["organiser"]),
+        alarms=tuple(_int(m) for m in _list(d["alarms"])),
     )
 
 

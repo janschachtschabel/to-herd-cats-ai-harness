@@ -6,7 +6,8 @@
   opaque UID made for this reader (`opaque.opaque_uid`, `Purpose.EXPORT`, the reader's
   id as audience: stable across her exports, never joinable with another's); an
   override she does not see at all is left out as if its occurrence were deleted (an
-  EXDATE), as the window leaves it out.
+  EXDATE), as the window leaves it out. An override written alone
+  (`as_instance`) is a detached instance of its series (R7b-1).
 - Without `HERD_SECRET_KEY` there is no key for the opaque UID: a redacted series is
   left out (`None`) and a redacted override as one she does not see; never a plain
   copy. The caller counts what it left out.
@@ -129,3 +130,17 @@ def export_event(
         redacted=redacted,
         opaque_uid=opaque,
     )
+
+
+def as_instance(
+    alone: ExportEvent, series: CalendarEvent, recurrence_id: datetime
+) -> ExportEvent | None:
+    """An override written by `export_event` on its own, as the detached instance of
+    `series` it is (R7b-1): under the series' UID (the override's: they share it; the
+    reader's opaque one where redacted), naming its occurrence in the series' form,
+    never a series of its own. None when the stored series no longer reads."""
+    try:
+        shape = series_of(series)
+    except (SeriesInvalid, ValueError):
+        return None
+    return replace(alone, instance_of=shape, recurrence_id=recurrence_id)

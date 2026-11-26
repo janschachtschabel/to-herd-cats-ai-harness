@@ -3,7 +3,7 @@ Review Focus 4): it takes what it can, never raises for the file's sake, and cou
 everything it leaves out by code."""
 
 from collections import Counter
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -154,11 +154,17 @@ def test_overrides_that_match_nothing_are_counted() -> None:
             _event("orphan", "RECURRENCE-ID;TZID=Europe/Berlin:20260712T090000"),
         )
     )
-    assert [(d.uid, d.overrides) for d in parsed.events] == [("series", ())]
+    series, *alone = parsed.events
+    assert (series.uid, series.overrides) == ("series", ())
     # an override whose series is not in the file (one occurrence a person is invited
-    # to, RFC 4791 4.1) has a code of its own, once per override (R7a-14)
+    # to, RFC 4791 4.1) is a detached instance: the import looks for its series in the
+    # calendar (R7b-1; none there: `ical.override_orphaned`)
+    assert [(d.uid, d.named) for d in alone] == [
+        ("orphan", datetime(2026, 7, 11, 7, tzinfo=UTC)),
+        ("orphan", datetime(2026, 7, 12, 7, tzinfo=UTC)),
+    ]
     assert parsed.problems == Counter(
-        {"ical.override_unmatched": 1, "ical.override_unsupported": 1, "ical.override_orphaned": 2}
+        {"ical.override_unmatched": 1, "ical.override_unsupported": 1}
     )
 
 

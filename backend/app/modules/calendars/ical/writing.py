@@ -8,7 +8,8 @@
   exact) where the end's wall time would not read back as the same instant (the second
   of a doubled hour).
 - RRULE is the canonical text (`UNTIL` in UTC for a start with a zone, a date for an
-  all-day one); RDATE, EXDATE and every RECURRENCE-ID are in the start's form.
+  all-day one); RDATE, EXDATE and every RECURRENCE-ID are in the start's form (a
+  detached instance's, `ExportEvent.instance_of`, in its series' form).
 - TRANSP is always written (all-day events are free by default here, not in RFC 5545).
 - A redacted series or override (decision 3, R7a-13) carries only what busy time needs:
   its times (DTSTART, DTEND or DURATION, RRULE, RDATE, EXDATE, RECURRENCE-ID), TRANSP,
@@ -95,8 +96,9 @@ class Writer:
 
     def event(self, event: ExportEvent) -> bytes:
         chunk = b""
-        for series in (event.series, *(o.series for o in event.overrides)):
-            zone = series.tzid
+        shapes = (event.series, event.instance_of, *(o.series for o in event.overrides))
+        for series in shapes:
+            zone = series.tzid if series is not None else None
             if zone is not None and zone != _UTC and zone not in self.written:
                 self.written.add(zone)
                 chunk += vtimezone_out.vtimezone(zone)
@@ -117,6 +119,8 @@ def _vevents(event: ExportEvent, now: datetime) -> Iterator[Event]:
             master.add("ORGANIZER", vCalAddress(f"mailto:{organiser}"))
         for minutes in event.alarms:
             master.add_component(_alarm(minutes, event.content.title))
+    if event.instance_of is not None and event.recurrence_id is not None:
+        master.add(*_moment("RECURRENCE-ID", event.instance_of, event.recurrence_id))
     yield master
     for override in event.overrides:
         own = now if event.redacted or override.redacted else override.stamp or event.stamp

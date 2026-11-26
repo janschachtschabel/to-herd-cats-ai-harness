@@ -9,7 +9,7 @@ from datetime import UTC, datetime
 import pytest
 
 from app.modules.calendars.ical import budget, problems, reading, writing
-from app.modules.calendars.ical.drafts import ExportEvent
+from app.modules.calendars.ical.drafts import EventDraft, ExportEvent
 from tests.support.ical_hostile import SHAPES
 from tests.support.ical_occurrences import DATA, effective
 
@@ -71,21 +71,23 @@ def test_mangled_files_never_raise_and_read_back_alike() -> None:
         parsed = reading.parse(
             _mangle(rng.choice(samples), rng), default_zone="Europe/Berlin", limit=50
         )
-        exported = [ExportEvent.of(draft, stamp=stamp) for draft in parsed.events]
+        # occurrences left without their series are instances: the import's to place
+        series = [draft for draft in parsed.events if isinstance(draft, EventDraft)]
+        exported = [ExportEvent.of(draft, stamp=stamp) for draft in series]
         back = reading.parse(
             b"".join(writing.calendar_ics(exported, name="x", now=stamp)),
             default_zone="Asia/Tokyo",
             limit=50,
         )
         assert not back.problems
-        for before, after in zip(parsed.events, back.events, strict=True):
+        for before, after in zip(series, back.events, strict=True):
             assert effective(after) == effective(before)
             assert (after.content, after.alarms, after.organiser) == (
                 before.content,
                 before.alarms,
                 before.organiser,
             )
-        read_events += len(parsed.events)
+        read_events += len(series)
     assert read_events > ROUNDS // 2  # many mangled files still hold events
 
 

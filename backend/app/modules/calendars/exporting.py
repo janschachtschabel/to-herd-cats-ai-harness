@@ -1,8 +1,10 @@
 """Exporting events as iCalendar files (plan M10 task 7b, decisions 3 and 10).
 
 - One event (`export_event`): the named way, as reading it by id (`EventService.get`:
-  404 `event.not_found` for one the caller may not see, admin power audited). An
-  override goes with its series when the caller sees the series, else on its own.
+  404 `event.not_found` for one the caller may not see, admin power audited). A series
+  goes with its overrides; an override always alone, as a detached instance of its
+  series (its UID and RECURRENCE-ID in the series' form, R7b-1), which an import
+  reads back as that one occurrence, never as the series.
 - A calendar (`prepare_calendar`, then `calendar_chunks`): whoever reads it
   (`calendar.read`, the named way: an admin outside the space passes `require`,
   audited). Every row goes through `sight.of` (`export_rows`); a private event of
@@ -29,14 +31,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.access import Action, Actor, can
 from app.core.config import Settings
-from app.core.errors import AppError, NotFound
+from app.core.errors import AppError
 from app.core.principal import PrincipalType
 from app.modules.audit.recorder import record_private_event_reads
 from app.modules.calendars import sight
 from app.modules.calendars.event_change import event_not_found
 from app.modules.calendars.event_models import CalendarEvent
 from app.modules.calendars.events import EventService
-from app.modules.calendars.export_rows import Reader, Row
+from app.modules.calendars.export_rows import Reader, Row, as_instance
 from app.modules.calendars.export_rows import export_event as as_export
 from app.modules.calendars.ical import writing
 from app.modules.calendars.ical.drafts import ExportEvent
@@ -106,29 +108,26 @@ async def calendar_chunks(
 async def export_event(
     session: AsyncSession, actor: Actor, event_id: uuid.UUID, settings: Settings, now: datetime
 ) -> bytes:
-    """One event as an `.ics` file (an override with its series, if seen)."""
-    service = EventService(session)
-    seen = await service.get(actor, event_id)
+    """One event as an `.ics` file: a series with its overrides, an override alone as
+    a detached instance of its series (R7b-1)."""
+    seen = await EventService(session).get(actor, event_id)
     event = seen.event
-    if event.series_id is not None:
-        try:
-            seen = await service.get(actor, event.series_id)
-        except NotFound:
-            pass  # she sees this occurrence only: it goes on its own
     reader = reader_of(actor, settings)
     if seen.sight is Sight.BUSY and reader.key is None:
         raise SecretKeyMissing()
-    reads = await can(session, actor, Action.CALENDAR_READ, seen.event.space_id)
-    if seen.event.series_id is not None:  # an override alone
-        built = await _build(session, actor, [(seen.event, seen.attends)], [], reader, now, reads)
-    else:
-        overrides = await TransferRepository(session, actor.org_id).overrides_of(
-            [seen.event.id], sight.attends_sql(actor)
-        )
-        built = await _build(
-            session, actor, [(seen.event, seen.attends)], overrides, reader, now, reads
-        )
-        await _audit_overrides(session, actor, overrides, reads)
+    reads = await can(session, actor, Action.CALENDAR_READ, event.space_id)
+    repo = TransferRepository(session, actor.org_id)
+    if event.series_id is not None:
+        built = await _build(session, actor, [(event, seen.attends)], [], reader, now, reads)
+        series = await repo.series_row(event.series_id)
+        wall = event.recurrence_id
+        instance = as_instance(built[0], series, wall) if built and wall is not None else None
+        if instance is None:
+            raise event_not_found()  # a stored row that no longer reads
+        return writing.event_ics(instance, now=now)
+    overrides = await repo.overrides_of([event.id], sight.attends_sql(actor))
+    built = await _build(session, actor, [(event, seen.attends)], overrides, reader, now, reads)
+    await _audit_overrides(session, actor, overrides, reads)
     if not built:
         raise event_not_found()  # a stored series that no longer reads
     return writing.event_ics(built[0], now=now)

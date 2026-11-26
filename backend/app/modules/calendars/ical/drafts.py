@@ -8,7 +8,7 @@ and 8's (three reminders, at most four weeks before).
 """
 
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 from enum import StrEnum
 from typing import Self
 
@@ -92,6 +92,22 @@ class EventDraft:
 
 
 @dataclass(frozen=True, slots=True)
+class InstanceDraft:
+    """One occurrence of a series the file does not hold (a detached instance, RFC 5545
+    3.8.4.4: one occurrence a person was sent, RFC 4791 4.1, or an override exported
+    alone; R7b-1). `named` is its RECURRENCE-ID as written: a date, a floating wall
+    time (naive) or an instant (aware, UTC); the importer reads it in the stored
+    series' form. `series` is its own time (no rule)."""
+
+    uid: str
+    named: date | datetime
+    series: Series
+    content: Content
+    organiser: str | None = None  # an address
+    alarms: tuple[int, ...] = ()  # minutes before the start, ascending
+
+
+@dataclass(frozen=True, slots=True)
 class ExportOverride:
     """An override to write, with its own decision (decision 6, I6: an override is a
     row with its own visibility and attendees): `redacted` writes only its time and
@@ -115,7 +131,9 @@ class ExportEvent:
     and whether the reader sees only its time (`redacted`: time and "busy", nothing
     else, decision 3). A redacted series is written under `opaque_uid`, which the
     caller makes with `opaque.opaque_uid` (a keyed hash: nobody can confirm a guessed
-    UID, R7a-5); it is required then."""
+    UID, R7a-5); it is required then. With `instance_of` it is one occurrence of that
+    series written alone (a detached instance, RFC 5545 3.8.4.4: its series' UID and
+    `RECURRENCE-ID` `recurrence_id` in the series' form, no overrides; R7b-1)."""
 
     uid: str
     series: Series
@@ -126,12 +144,18 @@ class ExportEvent:
     alarms: tuple[int, ...] = ()
     redacted: bool = False
     opaque_uid: str | None = None
+    instance_of: Series | None = None
+    recurrence_id: datetime | None = None  # a wall time of `instance_of`
 
     def __post_init__(self) -> None:
         if self.stamp.tzinfo is None:
             raise ValueError("the stamp must be aware: it is never read in the process's zone")
         if self.redacted and not self.opaque_uid:
             raise ValueError("a redacted event is written under its opaque UID only")
+        if (self.instance_of is None) != (self.recurrence_id is None):
+            raise ValueError("an instance names its series and its occurrence")
+        if self.instance_of is not None and self.overrides:
+            raise ValueError("an instance written alone carries no overrides")
 
     @classmethod
     def of(

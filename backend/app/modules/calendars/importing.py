@@ -22,7 +22,9 @@
   unchanged answer says the file holds its content): seen in full by admin power
   alone it is `calendar.private_read`, written in the import's transaction after the
   event's savepoint (kept when the event is refused); a write over it is
-  `calendar.admin_write` too (change `import`).
+  `calendar.admin_write` too (change `import`). An occurrence without its series in
+  the file (a detached instance) is written onto the stored series of its UID as
+  that one override (`import_instances`, R7b-1).
 - Work: every event's times are checked as on every write path, except a row whose
   stored times are the file's (they passed the checks when written: only its row work
   is charged, R7b-3), and what the checks scan is charged to one budget per import
@@ -49,15 +51,22 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.access import Action, Actor, can, require, visible_space_ids
 from app.core.errors import Forbidden, NotFound
 from app.modules.audit.recorder import record, record_private_event_reads
-from app.modules.calendars import ical_bounded, sight
-from app.modules.calendars.event_models import CalendarEvent, EventVisibility
+from app.modules.calendars import ical_bounded
+from app.modules.calendars.event_models import CalendarEvent
 from app.modules.calendars.event_repository import EventRepository
 from app.modules.calendars.event_writes import Scope, audit_admin_write
 from app.modules.calendars.ical import problems
 from app.modules.calendars.ical.budget import Budget
-from app.modules.calendars.ical.drafts import EventDraft
+from app.modules.calendars.ical.drafts import EventDraft, InstanceDraft
 from app.modules.calendars.ical.problems import Skip
 from app.modules.calendars.ical.reading import Parsed
+from app.modules.calendars.import_checks import (
+    PRIVATE_UNTOUCHED,
+    VISIBILITY_ORGANISER_ONLY,
+    require_full_sight,
+    require_visibility,
+)
+from app.modules.calendars.import_instances import import_instance
 from app.modules.calendars.import_rows import (
     EVENT_REFUSED,
     REFUSED,
@@ -69,7 +78,6 @@ from app.modules.calendars.import_rows import (
 from app.modules.calendars.models import Calendar
 from app.modules.calendars.repository import CalendarRepository
 from app.modules.calendars.service import calendar_not_found
-from app.modules.calendars.sight import Seen, Sight
 from app.modules.calendars.transfer_repository import TransferRepository
 
 __all__ = ["ical_bounded"]
@@ -81,8 +89,6 @@ MAX_EVENTS = 5000
 # 300,000; a row the file leaves as stored costs its row work alone).
 IMPORT_WORK = 10_000_000
 
-PRIVATE_UNTOUCHED = "ical.private_untouched"
-VISIBILITY_ORGANISER_ONLY = "ical.visibility_organiser_only"
 # What an import leaves out besides what reading counts (`problems.CODES`).
 IMPORT_CODES = frozenset(
     {PRIVATE_UNTOUCHED, VISIBILITY_ORGANISER_ONLY, EVENT_REFUSED, *REFUSED.values()}
@@ -133,7 +139,12 @@ async def import_ics(
         peeked: list[CalendarEvent] = []
         try:
             async with session.begin_nested():
-                outcome = await _one(session, actor, calendar, draft, budget, notes, peeked)
+                if isinstance(draft, InstanceDraft):
+                    outcome = await import_instance(
+                        session, actor, calendar, draft, budget, notes, peeked
+                    )
+                else:
+                    outcome = await _one(session, actor, calendar, draft, budget, notes, peeked)
         except Skip as skip:
             result.skipped[skip.code] += 1
             continue
@@ -184,9 +195,9 @@ async def _one(
         await create(session, actor, calendar, draft, planned, notes)
         return "created"
     overrides = await EventRepository(session, actor.org_id).overrides_of(master.id)
-    seen, by_power = await _require_full_sight(session, actor, [master, *overrides])
+    seen, by_power = await require_full_sight(session, actor, [master, *overrides])
     peeked.extend(by_power)
-    _require_visibility(actor, master, overrides, draft)
+    require_visibility(actor, master, overrides, draft)
     stored = stored_times({None: master, **{o.recurrence_id: o for o in overrides}})
     planned = await asyncio.to_thread(plan, draft, calendar.time_zone, budget.spend, stored)
     fields = await update(session, actor, master, overrides, draft, planned, notes)
@@ -202,39 +213,3 @@ async def _one(
         overrides_by_power=any(row is not master for row in by_power),
     )
     return "updated"
-
-
-async def _require_full_sight(
-    session: AsyncSession, actor: Actor, rows: list[CalendarEvent]
-) -> tuple[Seen, list[CalendarEvent]]:
-    """The series as the importer sees it, if she sees it and every override in full
-    (the import reads the space: it passed `calendar.moderate` there), and the rows
-    she sees in full by admin power alone."""
-    attended = await EventRepository(session, actor.org_id).attended(rows, sight.attends_sql(actor))
-    by_power = []
-    for row in rows:
-        attends = row.id in attended
-        shown = sight.of(actor, row, reads=True, attends=attends, named=True)
-        if shown is not Sight.FULL:
-            raise Skip(PRIVATE_UNTOUCHED)
-        if sight.by_admin_power(actor, row, reads=True, attends=attends, named=True):
-            by_power.append(row)
-    master = rows[0]
-    return Seen(master, Sight.FULL, attends=master.id in attended), by_power
-
-
-def _require_visibility(
-    actor: Actor, master: CalendarEvent, overrides: list[CalendarEvent], draft: EventDraft
-) -> None:
-    """Only its organiser or an admin changes an event's visibility (task 3b): the
-    series', a stored override's, or that of an occurrence the file overrides anew
-    (its visibility would be the series', R7b-5)."""
-    if sight.organises(actor, master) or sight.admin_power(actor):
-        return
-    if EventVisibility(draft.content.visibility.value) != master.visibility:
-        raise Skip(VISIBILITY_ORGANISER_ONLY)
-    stored = {o.recurrence_id: o.visibility for o in overrides}
-    for override in draft.overrides:
-        now = stored.get(override.recurrence_id, master.visibility)
-        if EventVisibility(override.content.visibility.value) != now:
-            raise Skip(VISIBILITY_ORGANISER_ONLY)

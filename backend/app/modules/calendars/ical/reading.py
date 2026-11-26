@@ -4,7 +4,8 @@ whatever it leaves out is counted by code (`problems`), never raised.
 The VEVENTs of every VCALENDAR in the data are grouped by UID in the order of their
 first appearance: the one without RECURRENCE-ID is the series, the others replace one
 of its occurrences each (an override with `STATUS:CANCELLED` deletes it instead, as an
-EXDATE). Up to `limit` events are read; every group after that counts as
+EXDATE). A group without its series is one `InstanceDraft` per occurrence
+(`reading_instances`, R7b-1). Up to `limit` events are read; every group after that counts as
 `ical.over_limit` without being parsed. Times: `times`; zones: `zones`; texts,
 attendees and alarms: `content`.
 """
@@ -13,25 +14,27 @@ from collections import Counter
 from dataclasses import dataclass, field, replace
 from datetime import datetime
 
-from app.modules.calendars import recurrence, recurrence_ids, zones
+from app.modules.calendars import zones
 from app.modules.calendars.ical import content, lines, problems, times
-from app.modules.calendars.ical.budget import Budget, OverBudget, check_cost
+from app.modules.calendars.ical.budget import Budget, OverBudget
 from app.modules.calendars.ical.drafts import (
     MAX_OVERRIDES,
-    MAX_RDATES,
     MAX_UID,
     EventDraft,
+    InstanceDraft,
     OverrideDraft,
     Status,
 )
 from app.modules.calendars.ical.problems import Skip
+from app.modules.calendars.ical.reading_instances import instances
+from app.modules.calendars.ical.reading_series import occurrences, read_series
 from app.modules.calendars.ical.zones import Resolver
-from app.modules.calendars.recurrence import Series, SeriesInvalid
+from app.modules.calendars.recurrence import Series
 
 
 @dataclass(frozen=True, slots=True)
 class Parsed:
-    events: list[EventDraft]
+    events: list[EventDraft | InstanceDraft]
     problems: Counter[str]
 
 
@@ -71,7 +74,7 @@ def parse(data: bytes, *, default_zone: str, limit: int) -> Parsed:
             found[problems.NOT_AN_EVENT] += 1
     resolver = Resolver(timezones)
     budget = Budget()
-    drafts: list[EventDraft] = []
+    drafts: list[EventDraft | InstanceDraft] = []
     for uid, group in _groups(events, found).items():
         if len(drafts) >= limit:
             found[problems.OVER_LIMIT] += 1
@@ -79,13 +82,16 @@ def parse(data: bytes, *, default_zone: str, limit: int) -> Parsed:
         if budget.exhausted:
             found[problems.OVER_BUDGET] += 1
             continue
-        if group.master is None:  # occurrences without their series (RFC 4791 4.1)
-            found[problems.OVERRIDE_ORPHANED] += len(group.overrides)
-            continue
         notes: Counter[str] = Counter()
         try:
             frame = times.Frame.of(default_zone, resolver, group.parts(), budget)
-            drafts.append(_draft(uid, group, frame, notes))
+            if group.master is None:  # occurrences without their series (R7b-1)
+                alone = instances(uid, group.overrides, frame, notes)
+                room = limit - len(drafts)
+                drafts.extend(alone[:room])
+                notes[problems.OVER_LIMIT] += max(len(alone) - room, 0)
+            else:
+                drafts.append(_draft(uid, group, frame, notes))
             found.update(notes)
         except Skip as skip:
             found[skip.code] += 1
@@ -125,7 +131,7 @@ def _broken(part: lines.Component) -> int:
 def _draft(uid: str, group: _Group, frame: times.Frame, notes: Counter[str]) -> EventDraft:
     master = group.master
     assert master is not None  # orphaned overrides are counted by `parse`
-    begin, series = _series(master, frame, notes, single=False)
+    begin, series = read_series(master, frame, notes, single=False)
     parts = group.overrides[:MAX_OVERRIDES]
     notes[problems.OVER_LIMIT] += len(group.overrides) - len(parts)
     ids = _recurrence_ids(parts, begin, series, frame, notes)
@@ -159,63 +165,6 @@ def _draft(uid: str, group: _Group, frame: times.Frame, notes: Counter[str]) -> 
     )
 
 
-def _series(
-    part: lines.Component, frame: times.Frame, notes: Counter[str], *, single: bool
-) -> tuple[times.Start, Series]:
-    rules = [] if single else part.all("RRULE")
-    added = [] if single else part.all("RDATE")
-    if len(rules) > 1 or (not single and part.first("EXRULE") is not None):
-        raise Skip(problems.RRULE_UNSUPPORTED)
-    begin = times.start(part, frame, recurring=bool(rules or added))
-    duration = times.length(part, begin, frame)
-    removed = [] if single else part.all("EXDATE")
-    try:
-        rule = recurrence.check_rule(times.until(rules[0].raw, begin, frame)) if rules else None
-        series = Series(
-            start=begin.wall,
-            duration=duration,
-            tzid=begin.tzid,
-            all_day=begin.all_day,
-            rrule=rule,
-            rdates=_rdates(added, begin, frame, notes),
-        )
-    except SeriesInvalid as refused:
-        raise Skip(problems.FROM_SERIES.get(refused.code, problems.TIME_INVALID)) from None
-    parsed_rule = series.rule
-    if parsed_rule is not None:
-        first: datetime | None = None
-        try:
-            first = recurrence.check_series(series)
-        except SeriesInvalid:
-            notes[problems.RRULE_NEVER_MATCHES] = 1
-            series = replace(series, rrule=None)
-        frame.budget.spend(check_cost(parsed_rule, series.start, first))
-    if removed:
-        values = [m for prop in removed for m in times.moments(prop, begin, frame)]
-        found = _occurrences(series, values, frame)
-        exdates = {found.get(value, value[0]) for value in values}
-        series = replace(series, exdates=tuple(sorted(exdates)))
-    return begin, series
-
-
-def _rdates(
-    props: list[lines.Prop], begin: times.Start, frame: times.Frame, notes: Counter[str]
-) -> tuple[datetime, ...]:
-    """The first `MAX_RDATES` values written in `props`, as the series' wall times,
-    sorted and once (re-check RC7a-4: a series' RDATEs are walked per pass)."""
-    found: set[datetime] = set()
-    left = MAX_RDATES
-    for prop in props:
-        values = lines.date_times(prop)
-        kept = values[: max(left, 0)]
-        if len(kept) < len(values):
-            notes[problems.OVER_LIMIT] = 1
-        tzid = prop.param("TZID")
-        found.update(times.to_wall(value, tzid, begin, frame) for value in kept)
-        left -= len(kept)
-    return tuple(sorted(found))
-
-
 def _recurrence_ids(
     parts: list[lines.Component],
     begin: times.Start,
@@ -242,7 +191,7 @@ def _recurrence_ids(
         except Skip as skip:
             notes[skip.code] += 1
             values.append(None)
-    named = _occurrences(series, [v for v in values if v is not None], frame)
+    named = occurrences(series, [v for v in values if v is not None], frame)
     ids: list[datetime | None] = []
     for value in values:
         if value is not None and value not in named:
@@ -251,28 +200,10 @@ def _recurrence_ids(
     return ids
 
 
-def _occurrences(
-    series: Series, values: list[tuple[datetime, datetime | None]], frame: times.Frame
-) -> dict[tuple[datetime, datetime | None], datetime]:
-    """The recurrence id each value (a wall time, and the instant it was read from, if
-    any) names: the wall time if the series has it, else the occurrence that starts at
-    that instant (one in a gap, R7a-6)."""
-    walls = recurrence_ids.named(series, (wall for wall, _ in values), frame.budget.spend)
-    found = {value: value[0] for value in values if value[0] in walls}
-    moments = {instant for wall, instant in values if instant is not None and wall not in walls}
-    if moments:
-        at = recurrence_ids.ids_at(series, moments, frame.budget.spend)
-        for value in values:
-            instant = value[1]
-            if value not in found and instant is not None and instant in at:
-                found[value] = at[instant]
-    return found
-
-
 def _override(
     part: lines.Component, recurrence_id: datetime, frame: times.Frame, notes: Counter[str]
 ) -> OverrideDraft | None:
     if content.status(part) is Status.CANCELLED:
         return None
-    _, own = _series(part, frame, notes, single=True)
+    _, own = read_series(part, frame, notes, single=True)
     return OverrideDraft(recurrence_id, own, content.read(part, all_day=own.all_day, notes=notes))
