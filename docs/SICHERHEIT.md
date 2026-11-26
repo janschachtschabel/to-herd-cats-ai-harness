@@ -237,6 +237,7 @@ einzelne Felder hinausgehen:
 | Anhang | 25 MiB | `HERD_ATTACHMENT_MAX_BYTES` |
 | Import (ZIP) | 100 MiB gepackt, 200 MiB entpackt, 2.000 Einträge | `HERD_IMPORT_MAX_BYTES` |
 | Skill (SKILL.md oder ZIP) | 10 MiB | – |
+| Kalender-Import (`.ics`) | 5 MiB, 5.000 Termine, gezählte Arbeit; gelesen in einem Kindprozess mit CPU- und Speichergrenze, sonst 422 `calendar.import_too_costly` | `HERD_CALENDAR_IMPORT_MAX_BYTES`, `HERD_CALENDAR_PARSE_CPU_SECONDS` |
 | Listen | `limit` höchstens 100, Cursor | – |
 | Vergleich zweier Seitenversionen | 20.000 Zeilen | `HERD_DIFF_MAX_LINES` |
 | Passwort | 10 bis 200 Zeichen | – |
@@ -275,6 +276,11 @@ Ein Virenscan ist optional (J11): mit `HERD_CLAMAV_ADDRESS` prüft ein `clamd` d
 Anhänge, Wiki- und Skill-Importe vor dem Speichern (Fund 422, Scanner nicht verfügbar 503;
 hochgeladene Sicherungsarchive nicht, siehe J11). Einzelheiten: [`WIKI.md`](WIKI.md) (Anhänge, Import),
 [`AGENTEN.md`](AGENTEN.md) (Skills).
+Kalender-Importe (`.ics`, M10 Task 7b) werden ebenso gescannt, bevor eine Transaktion
+wartet, und nie gespeichert: Gelesen wird die Datei nachsichtig, aber in einem
+Kindprozess (`calendars/ical_bounded.py`: nur `PATH` und `LC_ALL` in der Umgebung,
+CPU-Zeit und 1 GiB Adressraum begrenzt, höchstens zwei zugleich), der nur geprüfte
+Entwürfe zurückgibt; Einzelheiten in [`KALENDER.md`](KALENDER.md#import).
 
 ## Anmeldung
 

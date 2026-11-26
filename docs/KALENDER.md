@@ -5,8 +5,9 @@ Der Kalender entsteht mit Meilenstein 10 (Plan
 Seite wächst mit jeder Aufgabe; vollständig wird sie mit Task 21 (Bedienung, Serien,
 Einladungen, Feeds und Abos, Abgleich, Betrieb). Bisher beschreibt sie Kalender,
 Standardkalender, Rechte, Termine (anlegen, lesen, sehen; Task 3a), Einladungen und
-Antworten (Task 4), Überlagerungen (Task 9), die Kalenderseite (Task 10) und den
-Termin-Dialog mit Serien-Editor und Einladungen (Task 11).
+Antworten (Task 4), Überlagerungen (Task 9), die Kalenderseite (Task 10), den
+Termin-Dialog mit Serien-Editor und Einladungen (Task 11) und Import und Export von
+iCalendar-Dateien (Task 7b; die Oberfläche dafür folgt mit Task 12b).
 
 ## Kalender und Bereiche
 
@@ -608,6 +609,85 @@ Aufruf.
   „Nicht berücksichtigt“ dabei. Ein gewählter Vorschlag wird Beginn und Ende des
   Termins (ein ganztägiger bekommt Uhrzeiten; beim Anlegen und bei einzelnen Terminen
   wandert eine wöchentliche Regel auf dem Wochentag des Beginns mit).
+
+## Import und Export (iCalendar)
+
+### Export
+
+- **Ein Termin:** `GET /api/events/<id>.ics` (wer den Termin per ID abrufen darf, sonst
+  404 `event.not_found`; ein Admin auf dem benannten Weg, mit Audit). Eine Serie kommt
+  mit ihren Ausnahmen; eine Ausnahme kommt mit ihrer Serie, wenn man die Serie sieht,
+  sonst allein. Gedacht zum Weitergeben an Adressen außerhalb des Systems.
+- **Ein Kalender:** `GET /api/calendars/<id>/export.ics` (`calendar.read`; ein Admin
+  außerhalb des Bereichs auf dem benannten Weg, mit Audit). Die Datei wird gestreamt,
+  Seite für Seite (200 Serien je Seite) auf einer eigenen lesenden
+  Datenbankverbindung, die so lange lebt wie die Antwort; die Transaktion der Anfrage
+  ist vor dem ersten Byte beendet. Der Dateiname ist der Name des Kalenders (ein
+  Standardkalender: der Name seines Bereichs).
+- **Inhalt:** je Zone eine `VTIMEZONE` (1900–2399), `SEQUENCE` (steigt mit jeder
+  Änderung von Zeit, Serie oder Status, nicht mit Titel oder Text), der Organisator von
+  außen (`ORGANIZER`, nur wenn der Termin aus einer Datei mit einem stammt), die
+  Adressen als `ATTENDEE` mit ihrer Antwort und die **eigenen** Erinnerungen der
+  Exportierenden als `VALARM` (nie die anderer). Personen und Agenten als Eingeladene
+  stehen nicht in der Datei (sie haben dort keine Adresse). `DTSTAMP` ist der Moment
+  des Exports.
+- **Private Termine:** Wer einen privaten Termin nur als „Belegt“ sieht, bekommt nur
+  seine Zeiten, `TRANSP`, `CLASS:PRIVATE` und den Status, unter einer UID, die für sie
+  gemacht ist (`<32 hex>@busy.invalid`, HMAC unter `HERD_SECRET_KEY` mit ihrer ID: bei
+  jedem ihrer Exporte gleich, bei jeder anderen Person anders, nie die echte UID).
+  Ohne `HERD_SECRET_KEY` gibt es diese UID nicht: Der Kalender-Export lässt solche
+  Termine weg und nennt ihre Zahl im Kopf `X-Herd-Calendar-Omitted`; der Export eines
+  einzelnen solchen Termins ist 503 `calendar.secret_key_missing`. Nie eine Kopie mit
+  Inhalt. Eine Ausnahme, die sie gar nicht sieht, fehlt wie ein gelöschter Termin
+  (`EXDATE`). Die Organisatorin und Eingeladene sehen den Termin voll.
+- **Admins:** Zeigt der Kalender-Export einem Admin private Termine anderer kraft
+  Admin-Recht voll, steht jeder davon im Audit (`calendar.private_read`, einmal je
+  Admin, Termin und Tag), bevor das erste Byte gesendet wird. Ein privater Termin, der
+  erst während des Streamens dazukam, geht an ihn nur als „Belegt“.
+
+### Import
+
+`POST /api/calendars/<id>/import` mit der `.ics`-Datei als Rumpf (`Content-Type:
+text/calendar`), Recht `calendar.moderate`. Die Antwort zählt `created`, `updated`,
+`unchanged` und unter `skipped` je Code, was nicht übernommen wurde (einmal je Termin,
+Ausnahme oder Wert). Ein Import ist eine Transaktion; jeder Termin darin hat einen
+Sicherungspunkt, ein abgelehnter hinterlässt nichts, die anderen bleiben.
+
+- **Grenzen:** höchstens `HERD_CALENDAR_IMPORT_MAX_BYTES` (Standard 5 MiB, 1 KiB bis
+  100 MiB; darüber 413 `calendar.import_too_large`) und 5.000 Termine (der Rest:
+  `ical.over_limit`). Die Datei wird erst nach der Rechteprüfung angenommen; während sie
+  ankommt, geprüft (`HERD_CLAMAV_ADDRESS`, ein Fund 422 `attachment.rejected_by_scan`)
+  und gelesen wird, hält die Anfrage keine Datenbankverbindung.
+- **Lesen in einem Kindprozess:** Die Datei wird in einem eigenen Prozess gelesen,
+  höchstens zwei zugleich je API-Prozess, mit gezählter Arbeit und zusätzlich unter
+  einer CPU-Grenze von `HERD_CALENDAR_PARSE_CPU_SECONDS` (Standard 20, 1 bis 300) und
+  1 GiB Speicher; der Prozess bekommt keine Umgebungsvariablen außer `PATH` und
+  `LC_ALL`. Überschreitet er sie oder bricht er ab, ist der Import 422
+  `calendar.import_too_costly` und schreibt nichts.
+- **Abgleich über die UID:** Eine Serie mit der UID der Datei wird überschrieben
+  (Inhalt, Zeiten, Ausnahmen, Adressen, die eigenen Erinnerungen), es sei denn, die
+  Importierende sieht sie und jede ihrer Ausnahmen nicht voll (`ical.private_untouched`,
+  nie überschrieben) oder die Datei änderte die Sichtbarkeit eines Termins, den sie
+  weder organisiert noch verwaltet (`ical.visibility_organiser_only`). Eine Datei, die
+  nichts ändert, zählt als `unchanged`. Jede andere UID, auch die eines gelöschten
+  Termins, wird ein neuer Termin, organisiert von der Importierenden; der Organisator
+  der Datei bleibt als `organizer_email` erhalten (im Termin zu sehen, beim Export
+  wieder `ORGANIZER`).
+- **Was übernommen wird:** `ATTENDEE` werden Adressen (nie zugestellt, `not_sent`;
+  mehr als 100 oder zu lange Adressen: `ical.attendee_dropped`), `VALARM` werden
+  Erinnerungen der importierenden Person (nicht für Agenten), `SEQUENCE` der Datei
+  (bei einem neuen Termin wie in der Datei, sonst mindestens eins mehr als gespeichert,
+  wenn sich die Zeit ändert). Jeder Termin geht durch dieselben Prüfungen wie beim
+  Anlegen (Zeiten, Regel, Überlappung); was sie ablehnen, zählt als `ical.too_long`,
+  `ical.series_overlaps`, ein Regel-Code oder `ical.event_refused`.
+- **Arbeit:** Was die Prüfungen aller Termine einer Datei durchgehen, wird gezählt
+  (rund eine Million Schritte je Sekunde, 10 Millionen je Import); ist das verbraucht,
+  sind der Termin und alle späteren `ical.over_budget`.
+- **Audit:** `calendar.imported` (Ziel der Kalender, dazu nur die Zahlen); ein
+  Überschreiben kraft Admin-Recht zusätzlich `calendar.admin_write` mit der Art
+  `import`.
+- **Zählt:** zur Schreibgrenze und zur Upload-Grenze je Person
+  (`HERD_UPLOAD_RATE_PER_MINUTE`).
 
 ## Was Admins sehen und was im Audit steht
 

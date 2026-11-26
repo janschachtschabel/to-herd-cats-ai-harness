@@ -27,11 +27,14 @@ dahin gilt:
 - Auch `RELEASE-1.0.0.md` ist nicht endgültig; beide Notizen werden zur Freigabe
   zusammengeführt.
 - Auf dem Arbeitszweig liegt außerdem der Anfang von M10 (Kalender, Tasks 1 bis 6, 7a,
-  9, 10, 11, 12a und 13a, [`KALENDER.md`](KALENDER.md); Task 9, die Überlagerungen, bringt keine
+  7b, 9, 10, 11, 12a und 13a, [`KALENDER.md`](KALENDER.md); Task 9, die Überlagerungen, bringt keine
   Migration und keine Einstellung; Task 10 ist die Kalenderseite unter „Arbeit“, Task 11
   der Termin-Dialog mit Serien-Editor und Einladungen, beide ohne Migration; Task 5
   bringt Verfügbarkeit, Terminsuche und die Zeitzone im Profil; Task 6 sind die
-  Erinnerungen, die der Worker feuert; Task 12a bringt sie in die Oberfläche:
+  Erinnerungen, die der Worker feuert; Task 7b Import und Export von `.ics`-Dateien mit
+  den Einstellungen `HERD_CALENDAR_IMPORT_MAX_BYTES` und
+  `HERD_CALENDAR_PARSE_CPU_SECONDS`, nur API, in Compose und Chart erst mit Task 21;
+  Task 12a bringt Task 5 und 6 in die Oberfläche:
   Verfügbarkeit und „Zeit finden“ im Termin-Dialog, eigene Erinnerungen am Termin,
   Überlagerungen je Art abschaltbar, die Kalenderseite in der Zeitzone des Profils
   (sie nennt die Zone), dazu `except_event` an Verfügbarkeit und Terminsuche, damit
@@ -139,7 +142,7 @@ sich keine Instanz an, schließt das Relay mit 4502 `collab.unavailable`.
 
 Vorher sichern (README, „Update einer Installation“), dann:
 
-- **Migrationen:** sechzehn neue Revisionen nach `9e4b6d2f8a17`, alle erweiternd (neue
+- **Migrationen:** siebzehn neue Revisionen nach `9e4b6d2f8a17`, alle erweiternd (neue
   Tabellen, neue Spalten mit Standard, ein Index): `a3c5e7f9b2d4` Wartung, `c4d8e1f7a2b9` TOTP,
   `daa60bc7c565` Collab-Instanzen, `e1f4a7c2b9d3`, `f2a5b8c3d6e9`, `a6c9d2e5f8b1`
   Sitzungen (letzte Nutzung, Gerät und Anmeldezeit, erneute Anmeldung), `b7d0e3f6a9c2`
@@ -148,7 +151,9 @@ Vorher sichern (README, „Update einer Installation“), dann:
   `d5f8a1c3e7b9` Zweck der Zugänge und OAuth-Apps (M10), `e2c7a9f4b6d1`
   Einladungen (M10 Task 4), `f3a9c6e1d8b4` Erinnerungen (M10 Task 6),
   `f3a9c1e5b7d2` Zeitzone der Person (M10 Task 5, eine Spalte ohne Standard) sowie
-  `a7c2e4f6b8d1` ein Teilindex der Zähltabelle `rate_limit_hit` (M10 Task 5). Drei
+  `a7c2e4f6b8d1` ein Teilindex der Zähltabelle `rate_limit_hit` (M10 Task 5) sowie
+  `b4d6f8a2c9e3` `sequence` (Standard 0) und `organizer_email` eines Termins (M10
+  Task 7b, Import und Export). Drei
   ersetzen Bedingungen: `e4b6c8d0f2a3` erweitert die
   erlaubten Gründe einer Benachrichtigung um `totp_locked` (`contract_of`
   `7c2e9a4f1b86`), `e2c7a9f4b6d1` um die fünf Kalendergründe und ihr Ziel, den Termin
