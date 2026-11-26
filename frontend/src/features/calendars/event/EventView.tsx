@@ -19,6 +19,7 @@ import type { Occurrence } from '../queries'
 import { choicesFor, kindOf, targetOf, type Choice, type Opened } from './change'
 import { EventEdit } from './EventEdit'
 import { Reminders } from '../reminders/Reminders'
+import { eventExportUrl } from '../transfer/queries'
 import { useDeleteEvent, useEvent } from './queries'
 import { ScopeDialog } from './ScopeDialog'
 
@@ -165,6 +166,11 @@ function OpenedEvent({
           </>
         )}
       </dl>
+      {stored && (
+        <a href={eventExportUrl(stored.id)} download className="self-start text-sm underline">
+          {t('calendar.transfer.exportEvent')}
+        </a>
+      )}
       {stored?.description && (
         <div className="text-sm">
           <h3 className="sr-only">{t('calendar.view.description')}</h3>

@@ -430,6 +430,29 @@
       "past": "Dieser Zeitraum ist schon vorbei. Wähle einen späteren letzten Tag.",
       "notConsidered": "Nicht berücksichtigt (zu viele Termine): {{names}}",
       "more": "Weitere Vorschläge"
+    },
+    "menu": {
+      "label": "Aktionen für {{name}}"
+    },
+    "transfer": {
+      "export": "Als .ics-Datei exportieren",
+      "import": "Termine importieren …",
+      "importTitle": "Termine in „{{name}}“ importieren",
+      "importDescription": "Eine .ics-Datei mit höchstens 5.000 Terminen (bis 5 MiB, wenn der Betrieb nichts anderes eingestellt hat). Ein Termin mit derselben UID wird aktualisiert; was der Kalender nicht übernehmen kann, wird gezählt und genannt.",
+      "file": "iCalendar-Datei (.ics)",
+      "submit": "Importieren",
+      "importing": "Wird importiert …",
+      "created_one": "{{count}} Termin angelegt",
+      "created_other": "{{count}} Termine angelegt",
+      "updated_one": "{{count}} Termin aktualisiert",
+      "updated_other": "{{count}} Termine aktualisiert",
+      "unchanged_one": "{{count}} Termin unverändert",
+      "unchanged_other": "{{count}} Termine unverändert",
+      "skipped": "Nicht übernommen",
+      "nothingSkipped": "Alles wurde übernommen.",
+      "unknownCode": "Übergangen mit dem Code {{code}}.",
+      "again": "Weitere Datei importieren",
+      "exportEvent": "Als .ics-Datei herunterladen"
     }
   }
 }

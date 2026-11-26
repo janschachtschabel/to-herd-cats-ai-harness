@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/utils'
 import { TONE_DOT, type CalendarInfo } from './display'
+import { CalendarMenu } from './manage/CalendarMenu'
 import type { Calendar } from './queries'
 
 export interface CalendarGroup {
@@ -36,37 +37,38 @@ export function CalendarList({
             {group.spaceName}
           </legend>
           {group.calendars.map((calendar) => (
-            <label
-              key={calendar.id}
-              className="flex min-w-0 cursor-pointer items-center gap-2 rounded-md px-1 py-0.5 text-sm hover:bg-muted"
-            >
-              <input
-                type="checkbox"
-                className="size-4 shrink-0 accent-primary"
-                checked={!hidden.has(calendar.id)}
-                onChange={() => onToggle(calendar.id)}
-              />
-              <span
-                aria-hidden
-                className={cn('size-2.5 shrink-0 rounded-full', TONE_DOT[calendar.color])}
-              />
-              <span className="min-w-0 flex-1 truncate">{calendar.label}</span>{' '}
-              {calendar.source.kind === 'subscription' ? (
-                <span className="shrink-0 text-xs text-muted-foreground">
-                  {t('calendar.list.subscription')}
-                </span>
-              ) : (
-                (calendar.source.kind !== 'local' ||
-                  (calendar.abilities && !calendar.abilities.write)) && (
-                  <span className="shrink-0 text-xs text-muted-foreground">
-                    {t('calendar.list.readOnly')}
-                  </span>
-                )
-              )}
-            </label>
+            <div key={calendar.id} className="flex min-w-0 items-center gap-1">
+              <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-md px-1 py-0.5 text-sm hover:bg-muted">
+                <input
+                  type="checkbox"
+                  className="size-4 shrink-0 accent-primary"
+                  checked={!hidden.has(calendar.id)}
+                  onChange={() => onToggle(calendar.id)}
+                />
+                <span
+                  aria-hidden
+                  className={cn('size-2.5 shrink-0 rounded-full', TONE_DOT[calendar.color])}
+                />
+                <span className="min-w-0 flex-1 truncate">{calendar.label}</span>{' '}
+                <ReadOnlyMark calendar={calendar} />
+              </label>
+              <CalendarMenu calendar={calendar} />
+            </div>
           ))}
         </fieldset>
       ))}
     </section>
   )
+}
+
+/** A subscription says so; any other calendar one cannot write into is „nur lesen“. */
+function ReadOnlyMark({ calendar }: { calendar: CalendarGroup['calendars'][number] }) {
+  const { t } = useTranslation()
+  const text =
+    calendar.source.kind === 'subscription'
+      ? t('calendar.list.subscription')
+      : calendar.source.kind !== 'local' || (calendar.abilities && !calendar.abilities.write)
+        ? t('calendar.list.readOnly')
+        : null
+  return text && <span className="shrink-0 text-xs text-muted-foreground">{text}</span>
 }

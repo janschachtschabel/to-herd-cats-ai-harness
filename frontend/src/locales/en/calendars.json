@@ -430,6 +430,29 @@
       "past": "This range is already over. Choose a later last day.",
       "notConsidered": "Not considered (too many events): {{names}}",
       "more": "More suggestions"
+    },
+    "menu": {
+      "label": "Actions for {{name}}"
+    },
+    "transfer": {
+      "export": "Export as .ics file",
+      "import": "Import events …",
+      "importTitle": "Import events into “{{name}}”",
+      "importDescription": "An .ics file with at most 5,000 events (up to 5 MiB unless the operator set otherwise). An event with the same UID is updated; whatever the calendar cannot take is counted and named.",
+      "file": "iCalendar file (.ics)",
+      "submit": "Import",
+      "importing": "Importing …",
+      "created_one": "{{count}} event created",
+      "created_other": "{{count}} events created",
+      "updated_one": "{{count}} event updated",
+      "updated_other": "{{count}} events updated",
+      "unchanged_one": "{{count}} event unchanged",
+      "unchanged_other": "{{count}} events unchanged",
+      "skipped": "Not taken over",
+      "nothingSkipped": "Everything was taken over.",
+      "unknownCode": "Skipped with the code {{code}}.",
+      "again": "Import another file",
+      "exportEvent": "Download as .ics file"
     }
   }
 }
