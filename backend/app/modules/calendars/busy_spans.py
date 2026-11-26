@@ -15,7 +15,6 @@ decisions 4 and 6; `freebusy.py` rounds, merges and cuts them).
 """
 
 import uuid
-from collections.abc import Collection
 from dataclasses import dataclass, field
 from datetime import datetime
 
@@ -26,6 +25,7 @@ from app.modules.calendars import expansion, zones
 from app.modules.calendars.event_models import CalendarEvent
 from app.modules.calendars.event_repository import EventRepository
 from app.modules.calendars.event_times import floating_day
+from app.modules.calendars.freebusy_except import Excepted
 from app.modules.calendars.freebusy_repository import FreeBusyRepository
 from app.modules.calendars.intervals import Interval
 from app.modules.calendars.recurrence import Occurrence
@@ -49,20 +49,22 @@ async def spans_of(
     start: datetime,
     end: datetime,
     *,
-    left_out: Collection[uuid.UUID] = (),
+    left_out: Excepted = Excepted(),
 ) -> Spans:
-    """See the module's docstring; `persons` maps each person to her own zone; the rows
-    `left_out` (the event being changed) make nobody busy."""
+    """See the module's docstring; `persons` maps each person to her own zone; what
+    `left_out` names (the event being changed: rows, and occurrences of a series as
+    if an override took them) makes nobody busy."""
     if not persons:
         return Spans()
     spaces = await repo.personal_spaces(persons)
     budget = expansion.Budget(occurrences=expansion.MAX_OCCURRENCES)
     rows = await repo.busy_rows(
-        persons, spaces, start, end, limit=budget.rows_allowed() + 1, left_out=left_out
+        persons, spaces, start, end, limit=budget.rows_allowed() + 1, left_out=left_out.rows
     )
     taken = await EventRepository(session, repo.org_id).overridden(
         [event.id for event, _ in rows if event.recurring]
     )
+    taken |= left_out.occurrences
     zone_of = {person: _known(zone) for person, zone in persons.items()}
     spans = Spans(found={person: [] for person in persons})
     counts = dict.fromkeys(persons, 0)

@@ -6,7 +6,15 @@ import uuid
 from datetime import datetime, time
 from typing import Annotated
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints, field_validator
+from pydantic import (
+    AwareDatetime,
+    BaseModel,
+    ConfigDict,
+    Field,
+    NaiveDatetime,
+    StringConstraints,
+    field_validator,
+)
 
 from app.modules.calendars.event_models import TZID_MAX
 from app.modules.calendars.intervals import Interval
@@ -23,7 +31,8 @@ class FreeBusyIn(BaseModel):
     """Whose busy times in `[start, end)`: people (user ids; an agent's id answers an
     empty list), at most 50, at most 62 days. `except_event`: the event being changed;
     its rows (a series with its overrides) are left out when the asker sees it in full,
-    otherwise the id is ignored without a word."""
+    otherwise the id is ignored without a word; `except_occurrence` narrows a series to
+    one occurrence."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -31,6 +40,13 @@ class FreeBusyIn(BaseModel):
     start: AwareDatetime
     end: AwareDatetime
     except_event: uuid.UUID | None = None
+    except_occurrence: NaiveDatetime | None = Field(
+        default=None,
+        description=(
+            "With `except_event` naming a series: only this occurrence (its wall time in "
+            "the series' zone, ISO without offset) is left out."
+        ),
+    )
 
 
 class BusyOut(BaseModel):

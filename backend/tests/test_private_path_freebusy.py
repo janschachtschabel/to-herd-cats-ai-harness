@@ -67,6 +67,11 @@ async def test_a_private_event_is_left_out_only_by_who_sees_it_in_full(
         r = await client.post("/api/calendar/freebusy", json=body)
         assert r.status_code == 200, r.text
         assert r.json() == (await ask(client, people, case.start, case.end)).json()
+        # One occurrence named (re-check RC12a-1): no more left out than the whole.
+        one = {**body, "except_occurrence": "2026-11-30T10:00:00"}
+        r = await client.post("/api/calendar/freebusy", json=one)
+        assert r.status_code == 200, r.text
+        assert r.json() == (await ask(client, people, case.start, case.end)).json()
         slots = {
             "people": [str(case.organiser.id)],
             "start": "2026-11-23T10:00:00+01:00",
@@ -89,3 +94,8 @@ async def test_a_private_event_is_left_out_only_by_who_sees_it_in_full(
     r = await case.organiser_client.post("/api/calendar/freebusy", json=body)
     assert r.status_code == 200, r.text
     assert r.json()["people"] == [{"person_id": str(case.organiser.id), "busy": []}]
+    one = {**body, "except_occurrence": "2026-11-30T10:00:00"}
+    r = await case.organiser_client.post("/api/calendar/freebusy", json=one)
+    assert r.status_code == 200, r.text
+    left = [(b["start"][:16], b["end"][:16]) for b in r.json()["people"][0]["busy"]]
+    assert left == [(s[:16], e[:16]) for s, e in MONDAYS if not s.startswith("2026-11-30")]

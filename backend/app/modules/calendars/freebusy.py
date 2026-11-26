@@ -18,12 +18,10 @@ the day's answer cut to it (a narrow one does not tell an event's minute).
   `not_computable` and has no busy list, and nobody else's answer changes.
 - All-day events are busy from the start to the end of their days in the person's own
   time zone (`app_user.time_zone`, decision 9; UTC without one).
-- The event being changed (`except_event`, review M10 task 12a R12a-2): its rows (the
-  row named and, for a series, its overrides) are left out, each only when the asker
-  sees it in full by the lists' rule (`sight.of(..., named=False)`: organiser,
-  attendee, or a reader of its space when it is not private; never by admin power,
-  so never audited). Any other id is ignored without a word: the answer is the one
-  without it, so naming an id tells nothing (`tests/test_private_path_freebusy.py`).
+- The event being changed (`except_event`, and one occurrence of a series with
+  `except_occurrence`; review M10 task 12a R12a-2, RC12a-1) is left out only where
+  the asker sees it in full; anything else is ignored without a word
+  (`freebusy_except.py`, `tests/test_private_path_freebusy.py`).
 - Agents are always free (an empty list); an id that is no active person and no agent
   the directory shows the asker is left out of the answer.
 - Who asks: whoever holds `directory.read` (everyone but guests; 403), for at most 50
@@ -39,15 +37,14 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
-from sqlalchemy import and_
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.access import Action, Actor, can, require
 from app.core.clock import Clock, WallClock
 from app.core.errors import RateLimited, ValidationFailed
 from app.core.ratelimit import LONG, RateLimiter
-from app.modules.calendars import sight
 from app.modules.calendars.busy_spans import spans_of
+from app.modules.calendars.freebusy_except import excepted
 from app.modules.calendars.freebusy_repository import FreeBusyRepository
 from app.modules.calendars.intervals import (
     Interval,
@@ -88,10 +85,19 @@ async def busy(
     end: datetime,
     *,
     except_event: uuid.UUID | None = None,
+    except_occurrence: datetime | None = None,
 ) -> Availability:
     """See the module's docstring."""
     asked = await admit(session, actor, people, start, end)
-    return await busy_of(session, actor, asked, start, end, except_event=except_event)
+    return await busy_of(
+        session,
+        actor,
+        asked,
+        start,
+        end,
+        except_event=except_event,
+        except_occurrence=except_occurrence,
+    )
 
 
 async def admit(
@@ -147,14 +153,13 @@ async def busy_of(
     end: datetime,
     *,
     except_event: uuid.UUID | None = None,
+    except_occurrence: datetime | None = None,
 ) -> Availability:
     """The busy times of the people and agents among `asked` the asker may find, after
-    `admit`; the rows of `except_event` the asker sees in full left out."""
+    `admit`; what `except_event` and `except_occurrence` leave out
+    (`freebusy_except.py`)."""
     repo = FreeBusyRepository(session, actor.org_id)
-    left_out: set[uuid.UUID] = set()
-    if except_event is not None:
-        full = and_(sight.listed_events_sql(actor), sight.full_sql(actor, named=False))
-        left_out = await repo.rows_of(except_event, full)
+    left_out = await excepted(repo, actor, except_event, except_occurrence)
     persons = await repo.zones_of(asked)
     rest = [i for i in asked if i not in persons]
     agents = set()

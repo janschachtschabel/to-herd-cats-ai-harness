@@ -156,3 +156,74 @@ async def test_an_id_the_asker_cannot_see_in_full_is_ignored(
             ("2026-11-23T10:00:00Z", "2026-11-23T11:00:00Z")
         ]
     assert await _busy(client, [organiser], except_event=str(uuid.uuid4())) == expected
+
+
+async def test_one_occurrence_of_a_series_is_left_out_alone(
+    make_client: Any, make_user: MakeUser, make_space: MakeSpace
+) -> None:
+    """`except_occurrence` (re-check RC12a-1): with the series named, only the
+    occurrence at that wall time is left out (and an override standing for it); the
+    series' other occurrences stay busy, in the slot search too."""
+    organiser = await make_user()
+    client = await logged_in(make_client, organiser)
+    team = await make_space("team", members=[(organiser, "moderator")])
+    calendar = await new_calendar(client, team.id, "Team")
+    series = await new_event(client, calendar["id"], rrule="FREQ=DAILY;COUNT=3")
+    window = ("2026-11-23T00:00:00Z", "2026-11-26T00:00:00Z")
+    tuesday = ("2026-11-24T09:00:00Z", "2026-11-24T10:00:00Z")
+    wednesday = ("2026-11-25T09:00:00Z", "2026-11-25T10:00:00Z")
+    named = {"except_event": series["id"], "except_occurrence": "2026-11-23T10:00:00"}
+    assert await _busy(client, [organiser], window, **named) == {
+        str(organiser.id): [tuesday, wednesday]
+    }
+    assert await _slots(client, [organiser], **named) == [
+        TEN,
+        ("2026-11-23T10:00:00Z", "2026-11-23T11:00:00Z"),
+    ]
+    # An override standing for the occurrence named goes with it.
+    version = (await client.get(f"/api/events/{series['id']}")).json()["version"]
+    r = await client.patch(
+        f"/api/events/{series['id']}",
+        params={"scope": "this", "occurrence": "2026-11-24T10:00:00"},
+        json={
+            "version": version,
+            "starts_at": "2026-11-24T14:00:00+01:00",
+            "ends_at": "2026-11-24T15:00:00+01:00",
+        },
+    )
+    assert r.status_code == 200, r.text
+    later = {"except_event": series["id"], "except_occurrence": "2026-11-24T10:00:00"}
+    assert await _busy(client, [organiser], window, **later) == {
+        str(organiser.id): [TEN, wednesday]
+    }
+
+
+async def test_an_occurrence_that_does_not_fit_is_ignored(
+    make_client: Any, make_user: MakeUser, make_space: MakeSpace
+) -> None:
+    """Named without a series it belongs to (a single event, or no event at all), the
+    occurrence changes nothing; a malformed one is refused before anything is looked
+    up, the same for whoever asks."""
+    organiser, outsider = await make_user(), await make_user()
+    client = await logged_in(make_client, organiser)
+    team = await make_space("team", members=[(organiser, "moderator")])
+    calendar = await new_calendar(client, team.id, "Team")
+    single = await new_event(client, calendar["id"])
+    occurrence = "2026-11-23T10:00:00"
+    assert await _busy(client, [organiser], except_occurrence=occurrence) == {
+        str(organiser.id): [TEN]
+    }
+    assert await _busy(
+        client, [organiser], except_event=single["id"], except_occurrence=occurrence
+    ) == {str(organiser.id): [TEN]}
+    outsider_client = await logged_in(make_client, outsider)
+    for asker in (client, outsider_client):
+        body = {
+            "people": [str(organiser.id)],
+            "start": DAY[0],
+            "end": DAY[1],
+            "except_event": single["id"],
+            "except_occurrence": "2026-11-23T10:00:00+01:00",
+        }
+        r = await asker.post("/api/calendar/freebusy", json=body)
+        assert r.status_code == 422, r.text

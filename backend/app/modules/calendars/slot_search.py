@@ -13,7 +13,8 @@ so a page is the slots of one long page from its cursor on). A page holds at mos
 from there. A person whose calendar is too dense to compute
 (`freebusy.Availability.not_computable`) is not considered: the slots are laid for the
 others and the page names her in `not_considered` (every page alike), never refused
-for her alone. `except_event` leaves the event being changed out, as free/busy does.
+for her alone. `except_event` (and `except_occurrence`) leave the event being
+changed out, as free/busy does.
 """
 
 import uuid
@@ -44,6 +45,7 @@ class SlotQuery:
     limit: int = 10
     cursor: str | None = None
     except_event: uuid.UUID | None = None
+    except_occurrence: datetime | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -70,7 +72,13 @@ async def find_slots(session: AsyncSession, actor: Actor, query: SlotQuery) -> S
     # Every page reads the whole range, so a page is what one long page holds from its
     # cursor on, and who is not considered does not change from page to page.
     known = await freebusy.busy_of(
-        session, actor, asked, query.start, query.end, except_event=query.except_event
+        session,
+        actor,
+        asked,
+        query.start,
+        query.end,
+        except_event=query.except_event,
+        except_occurrence=query.except_occurrence,
     )
     if start >= query.end:
         return SlotPage([], None, known.not_computable)

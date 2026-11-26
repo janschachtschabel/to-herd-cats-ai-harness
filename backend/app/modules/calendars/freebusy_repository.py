@@ -5,6 +5,7 @@ who may see the event: busy times are not content."""
 import uuid
 from collections.abc import Collection, Sequence
 from datetime import datetime
+from typing import NamedTuple
 
 from sqlalchemy import (
     BindParameter,
@@ -30,6 +31,16 @@ from app.modules.spaces.models import Space, SpaceKind
 from app.modules.users.models import User
 
 Attendee = CalendarEventAttendee
+
+
+class NamedRow(NamedTuple):
+    """A row of the event a question names (`except_event`): an override names its
+    series and the occurrence it stands for; `series`, whether it is a series."""
+
+    id: uuid.UUID
+    series_id: uuid.UUID | None
+    recurrence_id: datetime | None
+    series: bool
 
 
 class FreeBusyRepository:
@@ -124,18 +135,26 @@ class FreeBusyRepository:
         rows = await self.session.execute(stmt)
         return [(row[0], [i for i in row[1] or () if i is not None]) for row in rows]
 
-    async def rows_of(self, event_id: uuid.UUID, full: ColumnElement[bool]) -> set[uuid.UUID]:
+    async def rows_of(self, event_id: uuid.UUID, full: ColumnElement[bool]) -> list[NamedRow]:
         """The live row `event_id` and, for a series, its live overrides, each only if
         it passes `full` (the asker sees it in full); none if the row itself does not.
         One statement: an id one may not see costs what an unknown id costs."""
-        stmt = select(CalendarEvent.id).where(
+        stmt = select(
+            CalendarEvent.id,
+            CalendarEvent.series_id,
+            CalendarEvent.recurrence_id,
+            CalendarEvent.rrule.is_not(None) | (func.cardinality(CalendarEvent.rdates) > 0),
+        ).where(
             CalendarEvent.org_id == self.org_id,
             CalendarEvent.deleted_at.is_(None),
             or_(CalendarEvent.id == event_id, CalendarEvent.series_id == event_id),
             full,
         )
-        found = set((await self.session.scalars(stmt)).all())
-        return found if event_id in found else set()
+        found = [
+            NamedRow(row[0], row[1], row[2], bool(row[3]))
+            for row in await self.session.execute(stmt)
+        ]
+        return found if any(row.id == event_id for row in found) else []
 
 
 def _answered(org_id: uuid.UUID, ids: BindParameter[Sequence[uuid.UUID]]) -> ColumnElement[bool]:

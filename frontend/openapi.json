@@ -6603,7 +6603,7 @@
       },
       "FreeBusyIn": {
         "additionalProperties": false,
-        "description": "Whose busy times in `[start, end)`: people (user ids; an agent's id answers an\nempty list), at most 50, at most 62 days. `except_event`: the event being changed;\nits rows (a series with its overrides) are left out when the asker sees it in full,\notherwise the id is ignored without a word.",
+        "description": "Whose busy times in `[start, end)`: people (user ids; an agent's id answers an\nempty list), at most 50, at most 62 days. `except_event`: the event being changed;\nits rows (a series with its overrides) are left out when the asker sees it in full,\notherwise the id is ignored without a word; `except_occurrence` narrows a series to\none occurrence.",
         "properties": {
           "end": {
             "format": "date-time",
@@ -6621,6 +6621,19 @@
               }
             ],
             "title": "Except Event"
+          },
+          "except_occurrence": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "With `except_event` naming a series: only this occurrence (its wall time in the series' zone, ISO without offset) is left out.",
+            "title": "Except Occurrence"
           },
           "people": {
             "items": {
@@ -6710,6 +6723,19 @@
               }
             ],
             "title": "Except Event"
+          },
+          "except_occurrence": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "With `except_event` naming a series: only this occurrence (its wall time in the series' zone, ISO without offset) is left out.",
+            "title": "Except Occurrence"
           },
           "hours": {
             "anyOf": [
@@ -26851,7 +26877,7 @@
     },
     "/api/calendar/freebusy": {
       "post": {
-        "description": "Each person's busy times in `[start, end)`: instants only, merged and rounded\noutward to 5 minutes; agents always free, ids the asker may not find left out,\npeople whose calendar is too dense to compute named in `not_computable`;\n`except_event`, the event being changed, left out when the asker sees it in full.\n`directory.read` (403), at most 50 people and 62 days (422), 60 queries in 10\nminutes (429 `calendar.freebusy_limited`).",
+        "description": "Each person's busy times in `[start, end)`: instants only, merged and rounded\noutward to 5 minutes; agents always free, ids the asker may not find left out,\npeople whose calendar is too dense to compute named in `not_computable`;\n`except_event` (with `except_occurrence`, one occurrence of a series), the event\nbeing changed, left out when the asker sees it in full.\n`directory.read` (403), at most 50 people and 62 days (422), 60 queries in 10\nminutes (429 `calendar.freebusy_limited`).",
         "operationId": "ask_free_busy_api_calendar_freebusy_post",
         "requestBody": {
           "content": {

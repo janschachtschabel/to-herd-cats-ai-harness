@@ -2521,7 +2521,8 @@ export interface paths {
          * @description Each person's busy times in `[start, end)`: instants only, merged and rounded
          *     outward to 5 minutes; agents always free, ids the asker may not find left out,
          *     people whose calendar is too dense to compute named in `not_computable`;
-         *     `except_event`, the event being changed, left out when the asker sees it in full.
+         *     `except_event` (with `except_occurrence`, one occurrence of a series), the event
+         *     being changed, left out when the asker sees it in full.
          *     `directory.read` (403), at most 50 people and 62 days (422), 60 queries in 10
          *     minutes (429 `calendar.freebusy_limited`).
          */
@@ -6993,7 +6994,8 @@ export interface components {
          * @description Whose busy times in `[start, end)`: people (user ids; an agent's id answers an
          *     empty list), at most 50, at most 62 days. `except_event`: the event being changed;
          *     its rows (a series with its overrides) are left out when the asker sees it in full,
-         *     otherwise the id is ignored without a word.
+         *     otherwise the id is ignored without a word; `except_occurrence` narrows a series to
+         *     one occurrence.
          */
         FreeBusyIn: {
             /**
@@ -7003,6 +7005,11 @@ export interface components {
             end: string;
             /** Except Event */
             except_event?: string | null;
+            /**
+             * Except Occurrence
+             * @description With `except_event` naming a series: only this occurrence (its wall time in the series' zone, ISO without offset) is left out.
+             */
+            except_occurrence?: string | null;
             /** People */
             people: string[];
             /**
@@ -7045,6 +7052,11 @@ export interface components {
             end: string;
             /** Except Event */
             except_event?: string | null;
+            /**
+             * Except Occurrence
+             * @description With `except_event` naming a series: only this occurrence (its wall time in the series' zone, ISO without offset) is left out.
+             */
+            except_occurrence?: string | null;
             hours?: components["schemas"]["WorkingHoursIn"] | null;
             /**
              * Limit
