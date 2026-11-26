@@ -1,5 +1,5 @@
 """The SQL of a person's activity view (writing notifications:
-`notification_repository.py`).
+`notification_repository.py`; the condition of who sees one: `activity_sight.py`).
 
 The activity view filters in SQL: only the person's own notifications, only those
 whose conversation the person may see now (`visible_conversations`), and only for
@@ -33,67 +33,36 @@ from sqlalchemy import (
     and_,
     case,
     cast,
-    column,
-    exists,
-    false,
     func,
     literal,
     or_,
     select,
-    table,
-    true,
     update,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import aliased
 
 from app.modules.automations.sight import AutomationSight
-from app.modules.automations.sight import seen as automation_seen
 from app.modules.messaging import activity_calendar, activity_subscriptions
 from app.modules.messaging.activity_calendar import EventEntry
+from app.modules.messaging.activity_sight import (
+    AUTOMATION,
+    KNOWN,
+    PROPOSAL,
+    SKILL_PROPOSAL,
+    Viewer,
+    mine,
+)
 from app.modules.messaging.activity_subscriptions import SubscriptionEntry
 from app.modules.messaging.models import Conversation, ConversationKind, Message, MessageKind
-from app.modules.messaging.notification_models import Notification, NotificationReason
-from app.modules.messaging.repository import ConversationScope, visible_conversations
+from app.modules.messaging.notification_models import Notification
+from app.modules.messaging.repository import ConversationScope
 from app.modules.messaging.ticket_hooks import ticket_hooks
 from app.modules.skills.sight import SkillProposalSight
-from app.modules.skills.sight import seen as skill_proposal_seen
 from app.modules.users.models import User
 
 SNIPPET_CHARS = 140
-KNOWN = [reason.value for reason in NotificationReason]
-
-# The proposals a notification may name (`proposals` builds on messaging, so it is not
-# imported): who made one, for the activity's author.
-PROPOSAL = table(
-    "page_proposal",
-    column("id", Uuid),
-    column("author_type", String),
-    column("author_id", Uuid),
-)
-# The same for skill proposals (`skills` builds on messaging), with their space.
-SKILL_PROPOSAL = table(
-    "skill_proposal",
-    column("id", Uuid),
-    column("space_id", Uuid),
-    column("author_type", String),
-    column("author_id", Uuid),
-)
-
-# The same for automations (`automations` builds on messaging): its agent is the
-# entry's author, its pause reason (null once it runs again) what the client words.
-AUTOMATION = table(
-    "automation",
-    column("id", Uuid),
-    column("agent_id", Uuid),
-    column("paused_reason", String),
-    column("owner_user_id", Uuid),
-    column("conversation_id", Uuid),
-    column("state", String),
-)
-# Its agent's responsible person, for who may see it (`automations/sight.py`).
-AGENT = table("agent", column("id", Uuid), column("responsible_user_id", Uuid))
+__all__ = ["KNOWN", "ActivityEntry", "ActivityRepository"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -129,83 +98,12 @@ class ActivityRepository:
     ) -> None:
         self.session = session
         self.scope = scope
-        self.skills = skills
-        self.automations = automations
-        self.manages_users = manages_users
-        self.member_spaces = member_spaces  # a reminder's event: her lists' spaces
-        self.moderated_spaces = moderated_spaces  # a paused subscription's: she moderates
+        self.viewer = Viewer(
+            scope, skills, automations, manages_users, member_spaces, moderated_spaces
+        )
 
     def _mine(self) -> ColumnElement[bool]:
-        # Self-contained subqueries: the list joins `conversation` and `message` too.
-        seen = select(Conversation.id).where(visible_conversations(self.scope)).correlate(None)
-        kept = aliased(Message)
-        live = (
-            select(kept.id)
-            .where(kept.id == Notification.message_id, kept.deleted_at.is_(None))
-            .correlate_except(kept)
-        )
-        bound = and_(Notification.conversation_id.in_(seen), live.exists())
-        about_proposal = and_(
-            Notification.proposal_id.is_not(None),
-            Notification.space_id.in_(self.scope.edit_space_ids.correlate(None)),
-        )
-        skill = SKILL_PROPOSAL.alias("seen_skill_proposal")
-        sees_skill = (
-            exists()
-            .where(
-                skill.c.id == Notification.skill_proposal_id,
-                skill_proposal_seen(
-                    self.skills, skill.c.space_id, skill.c.author_type, skill.c.author_id
-                ),
-            )
-            .correlate_except(skill)
-        )
-        about_skill = and_(Notification.skill_proposal_id.is_not(None), sees_skill)
-        automation, agent = AUTOMATION.alias("seen_automation"), AGENT.alias("seen_agent")
-        place = aliased(Conversation)
-        sees_automation: ColumnElement[bool] = false()  # sees none: no sub-select at all
-        if self.automations.sees:
-            sees_automation = (
-                exists()
-                .where(
-                    automation.c.id == Notification.automation_id,
-                    automation.c.state != "deleted",  # deleted through the API: gone
-                    agent.c.id == automation.c.agent_id,
-                    place.id == automation.c.conversation_id,
-                    automation_seen(
-                        self.automations,
-                        automation.c.owner_user_id,
-                        agent.c.responsible_user_id,
-                        place.space_id,
-                    ),
-                )
-                .correlate_except(automation, agent, place)
-            )
-        about_automation = and_(Notification.automation_id.is_not(None), sees_automation)
-        own_lock = and_(  # my own second factor was locked (review M9b F9)
-            Notification.reason == NotificationReason.TOTP_LOCKED,
-            Notification.account_id == self.scope.principal.id,
-        )
-        about_account = and_(
-            Notification.account_id.is_not(None),
-            or_(true() if self.manages_users else false(), own_lock),
-        )
-        about_event = activity_calendar.seen(self.scope.principal.id, self.member_spaces)
-        about_subscription = activity_subscriptions.seen(self.moderated_spaces)
-        return and_(
-            Notification.org_id == self.scope.org_id,
-            Notification.user_id == self.scope.principal.id,
-            Notification.reason.in_(KNOWN),
-            or_(
-                bound,
-                about_proposal,
-                about_skill,
-                about_automation,
-                about_account,
-                about_event,
-                about_subscription,
-            ),
-        )
+        return mine(self.viewer)
 
     async def page(
         self, before: uuid.UUID | None, limit: int, *, only_open: bool
