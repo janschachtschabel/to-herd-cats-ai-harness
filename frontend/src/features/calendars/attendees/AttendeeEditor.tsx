@@ -75,15 +75,18 @@ export function AttendeeEditor({
                   )}
                   <span className="sr-only"> ({t(`calendar.attendees.kinds.${draft.type}`)})</span>
                 </span>
-                <NativeSelect
-                  className="w-32"
-                  aria-label={t('calendar.attendees.role', { name: label })}
-                  value={draft.role}
-                  onChange={(event) => setRole(key, event.target.value as AttendeeRole)}
-                >
-                  <option value="required">{t('calendar.attendees.roles.required')}</option>
-                  <option value="optional">{t('calendar.attendees.roles.optional')}</option>
-                </NativeSelect>
+                {/* The select's wrapper is full width: held to a fixed width, the name keeps
+                    the rest of the row. */}
+                <div className="w-36 shrink-0">
+                  <NativeSelect
+                    aria-label={t('calendar.attendees.role', { name: label })}
+                    value={draft.role}
+                    onChange={(event) => setRole(key, event.target.value as AttendeeRole)}
+                  >
+                    <option value="required">{t('calendar.attendees.roles.required')}</option>
+                    <option value="optional">{t('calendar.attendees.roles.optional')}</option>
+                  </NativeSelect>
+                </div>
                 <Button
                   type="button"
                   variant="ghost"
