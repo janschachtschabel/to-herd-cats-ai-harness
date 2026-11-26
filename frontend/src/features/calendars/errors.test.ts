@@ -25,6 +25,7 @@ const NOT_ANSWERS = new Set([
   'calendar.private_read',
   'calendar.admin_write',
   'calendar.settings_set',
+  'calendar.imported',
   // Live event names.
   'calendar.changed',
   'event.invited',
@@ -35,6 +36,9 @@ const NOT_ANSWERS = new Set([
   'calendar.series_unreadable',
   'calendar.reminder_too_dense',
   'calendar.reminder_failed',
+  'calendar.parse_failed',
+  // The file name of an event's download (`ical_router.py`).
+  'event.ics',
 ])
 
 function backendCodes(): string[] {
