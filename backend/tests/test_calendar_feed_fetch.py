@@ -103,13 +103,14 @@ async def test_a_feed_needs_its_token_and_answers_401_alike(
         "malformed": await attempt("feed", kept["secret"]),
         "deactivated": await attempt(gone["id"], gone["secret"]),
     }
+    assert (await fetch(client, kept["id"], kept["secret"])).status_code == 200
     await feeds_on(owner, False)
     seen["switch off"] = await attempt(off["id"], off["secret"])
     first = next(iter(seen.values()))
     for name, statements in seen.items():
         assert statements == first, name  # one path: the same statements, in order
     await feeds_on(owner)
-    assert (await fetch(client, kept["id"], kept["secret"])).status_code == 200
+    _refused(await fetch(client, kept["id"], kept["secret"]))  # switching off ended it
 
 
 async def test_a_deactivated_persons_feed_answers_401(

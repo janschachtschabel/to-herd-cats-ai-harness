@@ -6,7 +6,10 @@ token.
   rule, never admin power: else 404 `calendar.not_found`, as for an unknown id; none
   for "Meine Termine"), the second factor of a person who has one (`totp/gate.py`, as
   for an access token), and fewer than `MAX_FEEDS_PER_PERSON` feeds not revoked (409
-  `calendar.feed_limit`; counted under a lock per person). A busy-only feed needs
+  `calendar.feed_limit`; counted under a lock per person). After the code is checked
+  (which commits) `calendar.feed` is judged again on the person's row and the switch,
+  both held FOR SHARE until the feed commits, so switching feeds off or deactivating
+  her meanwhile never leaves a live feed behind. A busy-only feed needs
   `HERD_SECRET_KEY` (its busy blocks are written under opaque UIDs: 503
   `calendar.secret_key_missing`). The token's clear text is returned this once; the
   row keeps its SHA-256.
@@ -26,7 +29,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.access import Action, Actor, member_space_ids, require
 from app.core.clock import SYSTEM_CLOCK, Clock
 from app.core.config import get_settings
-from app.core.errors import Conflict, NotFound
+from app.core.errors import Conflict, Forbidden, NotFound
 from app.core.pagination import Page, PageParams, decode_id_cursor, id_page
 from app.core.repository import advisory_xact_lock
 from app.modules.audit.recorder import record
@@ -35,6 +38,8 @@ from app.modules.calendars.feed_models import MAX_FEEDS_PER_PERSON, CalendarFeed
 from app.modules.calendars.feed_repository import FeedRepository
 from app.modules.calendars.repository import CalendarRepository
 from app.modules.calendars.service import calendar_not_found
+from app.modules.calendars.setting_repository import CalendarSettingRepository
+from app.modules.calendars.standing import may_feed
 from app.modules.totp.gate import require_second_factor
 
 TARGET = "calendar_feed"
@@ -84,6 +89,7 @@ class FeedService:
         await self._below_limit(actor)  # before the code: a refusal spends none
         await require_second_factor(self.session, actor, code)  # commits its count
         await advisory_xact_lock(self.session, f"calendar-feeds:{actor.principal.id}")
+        await self._still_may_feed(actor)
         await self._below_limit(actor)
         secret = new_secret()
         feed = await self.repo.add(
@@ -115,6 +121,15 @@ class FeedService:
             raise feed_not_found()
         if await self.repo.revoke(actor.org_id, feed.id, self.clock.now()):
             await record(self.session, actor, "calendar_feed.revoked", TARGET, feed.id)
+
+    async def _still_may_feed(self, actor: Actor) -> None:
+        """`calendar.feed` again, on the person's row and the switch held until the new
+        feed commits: a switch turned off or a deactivation meanwhile (the code check
+        commits) refuses it, and neither can end feeds without seeing it."""
+        settings = CalendarSettingRepository(self.session, actor.org_id)
+        found = await settings.standing_held(actor.principal.id)
+        if found is None or not may_feed(found.is_active, found.system_role, found.feeds_enabled):
+            raise Forbidden(code="auth.permission_denied")
 
     async def _below_limit(self, actor: Actor) -> None:
         if await self.repo.count_live(actor.org_id, actor.principal.id) >= MAX_FEEDS_PER_PERSON:

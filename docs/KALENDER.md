@@ -748,8 +748,11 @@ einem Geheimnis in der Adresse, und das lässt das System nicht zu (Frage J2).
   (`PUT /api/admin/calendar-settings` mit `feeds_enabled`, Recht `calendar.manage`;
   Standard aus, weil Daten das Haus verlassen; jedes Umschalten steht im Audit als
   `calendar.settings_set`). Dann hat jede aktive Person außer Gästen das Recht
-  `calendar.feed`. Ist der Schalter aus, antwortet jeder Feed 401; schaltet ein Admin
-  ihn wieder ein, gelten die nicht widerrufenen Feeds wieder.
+  `calendar.feed`. **Ausschalten beendet jeden Feed** der Organisation (wie ein
+  Widerruf, einmal im Audit als `calendar_feed.ended` mit der Anzahl): Schaltet ein
+  Admin die Feeds wieder ein, kommt kein altes Token zurück, auch kein durchgesickertes;
+  jede Person legt neue an. Wer während des Ausschaltens gerade einen Feed anlegt,
+  bekommt 403 statt eines Feeds, der übrig bliebe.
 - **Anlegen:** `POST /api/calendar/feeds` mit `calendar_id` (ein Kalender eines
   Bereichs, in dem man Mitglied ist, sonst 404 `calendar.not_found`, auch für Admins)
   oder ohne (`null`: **„Meine Termine“**, alle Termine, die man organisiert oder zu denen
@@ -797,9 +800,11 @@ einem Geheimnis in der Adresse, und das lässt das System nicht zu (Frage J2).
   widerrufene noch 30 Tage) und `DELETE /api/calendar/feeds/<id>` (einmal wirksam,
   danach ohne Wirkung; fremde Feeds 404 `calendar.feed_not_found`). Beides geht auch,
   wenn der Schalter aus ist. **Deaktiviert ein Admin eine Person, sind ihre Feeds
-  widerrufen**; nach dem Reaktivieren legt sie neue an. Anlegen und Widerrufen stehen
+  beendet**; nach dem Reaktivieren legt sie neue an. Anlegen und Widerrufen stehen
   im Audit (`calendar_feed.created` mit Kalender und `busy_only`, `calendar_feed.revoked`;
-  nie das Token oder sein Hash) und zählen zur Schreibgrenze.
+  nie das Token oder sein Hash) und zählen zur Schreibgrenze; was eine Deaktivierung
+  oder das Ausschalten beendet, steht einmal als `calendar_feed.ended` darin (Grund,
+  Anzahl, bei einer Person die IDs der Feeds).
 
 ## Was Admins sehen und was im Audit steht
 
@@ -838,7 +843,8 @@ einem Geheimnis in der Adresse, und das lässt das System nicht zu (Frage J2).
   Eintrag.
 - **Die Schalter für den Abgleich und die Feeds** (`PUT /api/admin/calendar-settings`,
   Recht `calendar.manage`; ein ausgelassener Schalter bleibt) stehen im Audit
-  (`calendar.settings_set`), wenn sie sich ändern.
+  (`calendar.settings_set`), wenn sie sich ändern; das Ausschalten der Feeds beendet
+  alle Feeds (`calendar_feed.ended` mit der Anzahl).
 - **Feeds von Admins** enthalten nur, was ihre Listen enthalten: keine Kalender fremder
   Bereiche, private Termine anderer nur als „Belegt“.
 

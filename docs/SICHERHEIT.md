@@ -243,6 +243,7 @@ einzelne Felder hinausgehen:
 | Passwort | 10 bis 200 Zeichen | – |
 | Anmeldeversuche | 30 je Adresse und Minute, 5 Fehlversuche je Adresse und E-Mail | `HERD_LOGIN_IP_RATE_LIMIT_PER_MINUTE`, `HERD_LOGIN_RATE_LIMIT_PER_MINUTE` |
 | Abruf eines Kalender-Feeds | 5 falsche Token je Feed und Adresse und Minute, dann für diese Adresse gesperrt (401 wie jede Ablehnung) | `HERD_LOGIN_RATE_LIMIT_PER_MINUTE` |
+| Abruf eines Kalender-Feeds mit richtigem Token | 30 je Feed in 10 Minuten, sonst 429 mit `Retry-After`, ohne Körper | – |
 | Kalender-Feeds | 10 nicht widerrufene je Person, sonst 409 `calendar.feed_limit` | – |
 | Falsches altes Passwort im Profil | wie Fehlversuche je Person | – |
 | OIDC-Starts und Rückrufe | 30 je Adresse und Minute | `HERD_OIDC_RATE_PER_MINUTE` |

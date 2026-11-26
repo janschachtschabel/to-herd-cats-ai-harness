@@ -39,8 +39,8 @@ dahin gilt:
   exportierte Ausnahme ist ein einzelnes Vorkommen ihrer Serie; Task 8a Feeds für
   Thunderbird, Apple Kalender und Nextcloud, `GET /api/calendar/feeds/<id>.ics` mit HTTP
   Basic, hinter dem neuen Schalter `feeds_enabled` der Kalender-Einstellungen, Standard
-  aus, ohne neue Einstellung; ein Reverse-Proxy muss den Kopf `Authorization` dorthin
-  durchreichen;
+  aus, ohne neue Einstellung; Ausschalten beendet alle Feeds, je Feed 30 Abrufe in
+  10 Minuten; ein Reverse-Proxy muss den Kopf `Authorization` dorthin durchreichen;
   Task 12a bringt Task 5 und 6 in die Oberfläche:
   Verfügbarkeit und „Zeit finden“ im Termin-Dialog, eigene Erinnerungen am Termin,
   Überlagerungen je Art abschaltbar, die Kalenderseite in der Zeitzone des Profils

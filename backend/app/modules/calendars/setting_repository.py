@@ -51,6 +51,31 @@ class CalendarSettingRepository:
             return None
         return CalendarStanding(bool(row[0]), SystemRole(row[1]), bool(row[2]), bool(row[3]))
 
+    async def standing_held(self, user_id: uuid.UUID) -> CalendarStanding | None:
+        """`standing` read with the person's row and the switches' row locked FOR SHARE
+        until the transaction ends: a deactivation or a switch turned off that committed
+        meanwhile is seen, and neither commits before this transaction ends (a new
+        feed, `feeds.create`). Two statements: FOR SHARE refuses the nullable side of an
+        outer join."""
+        person = (
+            await self.session.execute(
+                select(User.is_active, User.system_role)
+                .where(User.org_id == self.org_id, User.id == user_id)
+                .with_for_update(read=True)
+            )
+        ).one_or_none()
+        if person is None:
+            return None
+        switches = (
+            await self.session.execute(
+                select(CalendarSetting.sync_enabled, CalendarSetting.feeds_enabled)
+                .where(CalendarSetting.org_id == self.org_id)
+                .with_for_update(read=True)
+            )
+        ).one_or_none()
+        sync, feeds = (bool(switches[0]), bool(switches[1])) if switches else (False, False)
+        return CalendarStanding(bool(person[0]), SystemRole(person[1]), sync, feeds)
+
     async def lock(self) -> CalendarSetting:
         """The row, created at version 1 if missing, locked until the transaction ends."""
         await self.session.execute(

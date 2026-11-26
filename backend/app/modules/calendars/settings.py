@@ -3,8 +3,9 @@
 switch gives `calendar.sync` to every active person but guests. The row's `version`
 guards every change (409 `calendar.settings_version_conflict`). Turning a switch tells
 every active person (`access.changed`), so their clients reload their rights. The
-feeds switch gives `calendar.feed` likewise (task 8a); while it is off every feed
-answers 401 (`feed_auth.py`)."""
+feeds switch gives `calendar.feed` likewise (task 8a); switching it off ends every
+live feed, audited once with the count (`feed_ending.end_all_feeds`), so no token
+comes back with the switch (plan M10 decision 11)."""
 
 from dataclasses import dataclass
 
@@ -12,8 +13,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.access import Action, Actor, require
 from app.core.access_events import access_changed
+from app.core.clock import SYSTEM_CLOCK, Clock
 from app.core.errors import Conflict
 from app.modules.audit.recorder import changes, record, snapshot
+from app.modules.calendars.feed_ending import end_all_feeds
 from app.modules.calendars.setting_repository import CalendarSettingRepository
 from app.modules.users.repository import UserRepository
 
@@ -28,8 +31,9 @@ class CalendarSettings:
 
 
 class CalendarSettingsService:
-    def __init__(self, session: AsyncSession) -> None:
+    def __init__(self, session: AsyncSession, clock: Clock = SYSTEM_CLOCK) -> None:
         self.session = session
+        self.clock = clock
 
     async def get(self, actor: Actor) -> CalendarSettings:
         await require(self.session, actor, Action.CALENDAR_MANAGE)
@@ -58,6 +62,8 @@ class CalendarSettingsService:
             await record(
                 self.session, actor, "calendar.settings_set", "organization", actor.org_id, changed
             )
+            if before["feeds_enabled"] and not row.feeds_enabled:
+                await end_all_feeds(self.session, actor, self.clock.now())
             everyone = await UserRepository(self.session).active_ids(actor.org_id)
             await access_changed(self.session, actor, everyone, space_id=None)
         return CalendarSettings(row.sync_enabled, row.feeds_enabled, row.version)

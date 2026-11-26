@@ -126,3 +126,13 @@ class FeedRepository:
             .returning(CalendarFeed.id)
         )
         return list((await self.session.scalars(stmt)).all())
+
+    async def revoke_all(self, org_id: uuid.UUID, now: datetime) -> int:
+        """Revoke every feed of the organisation not yet revoked: how many this call did."""
+        stmt = (
+            update(CalendarFeed)
+            .where(CalendarFeed.org_id == org_id, CalendarFeed.revoked_at.is_(None))
+            .values(revoked_at=now)
+            .returning(CalendarFeed.id)
+        )
+        return len((await self.session.scalars(stmt)).all())

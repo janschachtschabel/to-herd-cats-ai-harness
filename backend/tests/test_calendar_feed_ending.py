@@ -7,16 +7,20 @@ switch turned off while a new feed's code is checked refuses the feed."""
 from datetime import UTC, datetime
 from typing import Any
 
+import pytest
 from httpx import AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.audit.models import AuditLog
+from app.modules.calendars import feeds
 from app.modules.calendars.feed_models import CalendarFeed
+from app.modules.calendars.setting_repository import CalendarSettingRepository
 from app.modules.users.models import User
 from app.modules.users.service import UserService
-from tests.factories_calendar import actor_of
-from tests.factories_feeds import FEEDS, feeds_on, new_feed
+from tests.factories import MakeUser
+from tests.factories_calendar import actor_of, logged_in
+from tests.factories_feeds import FEEDS, SETTINGS, feeds_on, fetch, new_feed
 from tests.support.clock import SettableClock
 
 AT = datetime(2026, 12, 1, 8, 30, tzinfo=UTC)
@@ -26,6 +30,45 @@ async def _ended(session: AsyncSession) -> list[tuple[str, Any, Any]]:
     stmt = select(AuditLog).where(AuditLog.action == "calendar_feed.ended")
     entries = (await session.scalars(stmt.order_by(AuditLog.created_at))).all()
     return [(e.target_type, e.target_id, e.details) for e in entries]
+
+
+async def test_switching_feeds_off_ends_every_live_feed(
+    session: AsyncSession,
+    owner: AsyncClient,
+    member_client: AsyncClient,
+    owner_user: User,
+    make_user: MakeUser,
+    make_client: Any,
+    client: AsyncClient,
+) -> None:
+    await feeds_on(owner)
+    other = await logged_in(make_client, await make_user())
+    mine, theirs, gone = (
+        await new_feed(member_client),
+        await new_feed(other),
+        await new_feed(other),
+    )
+    assert (await other.delete(f"{FEEDS}/{gone['id']}")).status_code == 204
+    version = (await owner.get(SETTINGS)).json()["version"]
+    r = await owner.put(SETTINGS, json={"sync_enabled": True, "version": version})
+    assert r.status_code == 200, r.text
+    assert await _ended(session) == []  # the other switch ends nothing
+
+    await feeds_on(owner, False)
+    assert await _ended(session) == [
+        ("organization", owner_user.org_id, {"reason": "feeds_disabled", "count": 2})
+    ]
+    for made in (mine, theirs):
+        row = await session.get(CalendarFeed, made["id"], populate_existing=True)
+        assert row is not None and row.revoked_at is not None
+    [listed] = (await member_client.get(FEEDS)).json()["items"]  # still listed, ended
+    assert listed["revoked_at"] is not None
+
+    await feeds_on(owner)  # the switch returns, the tokens do not
+    for made in (mine, theirs):
+        assert (await fetch(client, made["id"], made["secret"])).status_code == 401
+    await feeds_on(owner, False)
+    assert len(await _ended(session)) == 1  # nothing live left: no second entry
 
 
 async def test_deactivating_a_person_ends_her_feeds_audited_at_the_clock(
@@ -50,3 +93,28 @@ async def test_deactivating_a_person_ends_her_feeds_audited_at_the_clock(
         assert row is not None and row.revoked_at == AT
     await users.deactivate(await actor_of(session, owner_user), member.id)  # again
     assert len(await _ended(session)) == 1
+
+
+async def test_a_switch_turned_off_while_the_code_is_checked_refuses_the_feed(
+    session: AsyncSession,
+    owner: AsyncClient,
+    member_client: AsyncClient,
+    owner_user: User,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    await feeds_on(owner)
+    checked = feeds.require_second_factor
+
+    async def _meanwhile(*args: Any) -> None:
+        await checked(*args)
+        row = await CalendarSettingRepository(session, owner_user.org_id).lock()
+        row.feeds_enabled = False  # committed by another admin while the code was checked
+        await session.flush()
+
+    monkeypatch.setattr(feeds, "require_second_factor", _meanwhile)
+    refused = await member_client.post(FEEDS, json={})
+    assert (refused.status_code, refused.json()["error"]["code"]) == (
+        403,
+        "auth.permission_denied",
+    )
+    assert (await session.scalars(select(CalendarFeed))).all() == []
