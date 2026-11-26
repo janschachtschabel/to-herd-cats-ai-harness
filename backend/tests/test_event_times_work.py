@@ -29,15 +29,21 @@ def test_a_single_event_costs_next_to_nothing() -> None:
     assert _cost(None) < 50
 
 
-def test_an_ordinary_weekly_series_costs_its_sample() -> None:
-    cost = _cost("FREQ=WEEKLY")
+def test_an_ordinary_endless_series_costs_a_few_periods() -> None:
+    """One weekday a week, or one date a year, has gaps of at least a period
+    (`recurrence_gaps.gap_floor`): its first two occurrences are read, no sample."""
+    assert _cost("FREQ=WEEKLY") < 100
+    assert _cost("FREQ=YEARLY") < 200
+
+
+def test_an_endless_series_with_more_per_period_costs_its_sample() -> None:
+    cost = _cost("FREQ=WEEKLY;BYDAY=MO,TU")
     assert 1_000 < cost < 20_000  # 1,000 occurrences sampled for their gaps
 
 
 @pytest.mark.parametrize(
     "rule",
     [
-        "FREQ=DAILY;BYMONTH=2;BYMONTHDAY=29;BYDAY=MO",
         "FREQ=DAILY;BYMONTH=2;BYMONTHDAY=29;BYDAY=MO;COUNT=10",
         "FREQ=DAILY;BYMONTH=2;BYMONTHDAY=29;BYDAY=MO;UNTIL=23990101T000000Z",
     ],
@@ -45,6 +51,12 @@ def test_an_ordinary_weekly_series_costs_its_sample() -> None:
 def test_a_rule_that_matches_rarely_costs_what_it_scans(rule: str) -> None:
     """These scan their daily periods up to 2399 (about 0.15 to 0.3 s each)."""
     assert _cost(rule) > 100_000
+
+
+def test_an_endless_rare_rule_costs_the_way_to_its_second_occurrence() -> None:
+    """Endless, it is scanned for its first match and the next one (28 years of daily
+    periods), never toward 2399."""
+    assert 5_000 < _cost("FREQ=DAILY;BYMONTH=2;BYMONTHDAY=29;BYDAY=MO") < 50_000
 
 
 def test_a_long_counted_series_costs_its_occurrences() -> None:
