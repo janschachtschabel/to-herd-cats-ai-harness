@@ -145,7 +145,7 @@ class SubscriptionService:
         return subscription
 
     async def remove(self, actor: Actor, subscription_id: uuid.UUID, version: int) -> None:
-        subscription = await self._managed(actor, subscription_id, version)
+        subscription = await self._managed(actor, subscription_id, version, calendar=True)
         calendar = await self._repo(actor).calendar(subscription)
         calendar.archived_at = utcnow()
         calendar.version += 1
@@ -161,10 +161,17 @@ class SubscriptionService:
         subscription.last_code = None
 
     async def _managed(
-        self, actor: Actor, subscription_id: uuid.UUID, version: int | None
+        self,
+        actor: Actor,
+        subscription_id: uuid.UUID,
+        version: int | None,
+        *,
+        calendar: bool = False,
     ) -> CalendarSubscription:
         """The subscription, locked, for someone with `calendar.moderate` in its space,
-        at the version the client read (if it names one)."""
+        at the version the client read (if it names one). `calendar`: its calendar is
+        changed too, so it is locked first (calendar before subscription on every
+        path, re-check M10 8b, RC8b-1)."""
         repo = self._repo(actor)
         found = await repo.find(subscription_id, visible_space_ids(actor))
         if found is None:
@@ -173,6 +180,8 @@ class SubscriptionService:
             await require(self.session, actor, Action.CALENDAR_MODERATE, found.space_id)
         except NotFound:
             raise subscription_not_found() from None
+        if calendar:
+            await repo.lock_calendar(found.calendar_id)
         locked = await repo.find(subscription_id, visible_space_ids(actor), lock=True)
         if locked is None:  # removed meanwhile
             raise subscription_not_found()

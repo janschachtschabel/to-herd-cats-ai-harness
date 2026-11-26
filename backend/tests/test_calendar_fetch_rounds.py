@@ -1,6 +1,7 @@
 """The fetch loop's rounds after the review of M10 task 8b: the ETag kept only for a
 file written whole (R8b-7), a first empty answer counted as `unchanged`; a round
-that awaits every fetch (R8b-5); nothing written once maintenance began (R8b-6)."""
+that awaits every fetch (R8b-5); nothing written once maintenance began (R8b-6);
+removing waits for a running write (re-check RC8b-1)."""
 
 import asyncio
 import uuid
@@ -12,12 +13,18 @@ from sqlalchemy import func, select
 from app.core.db import Database
 from app.core.metrics import REGISTRY
 from app.modules.calendars.event_models import CalendarEvent
+from app.modules.calendars.lease_repository import claim
+from app.modules.calendars.models import Calendar
 from app.modules.calendars.subscription_fetch import fetch
+from app.modules.calendars.subscription_import import mirror
+from app.modules.calendars.subscription_models import CalendarSubscription
 from app.modules.calendars.subscription_repository import FetchRepository
+from app.worker import calendar_fetch
 from app.worker.calendar_fetch import CalendarFetch
+from tests.factories import login
 from tests.factories_fetch_loop import T0, Team, row_of, subscribed, team
 from tests.factories_ical import ics, vevent
-from tests.real_db import RealDb
+from tests.real_db import RealDb, waiting_for_locks
 from tests.support.clock import SettableClock
 from tests.support.ics_stub import Answer, IcsStub
 
@@ -138,3 +145,68 @@ async def test_maintenance_begun_during_a_fetch_writes_nothing(
             .where(CalendarEvent.calendar_id == sub.calendar_id)
         )
     assert written == 0
+
+
+async def test_removing_a_subscription_waits_for_its_running_write(
+    real_db: RealDb,
+    at: Team,
+    ics_egress: IcsStub,
+    clock: SettableClock,
+    make_real_client: Any,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """RC8b-1: `remove` locks the calendar before the subscription, as every path
+    does, so it waits for a running write (which holds the calendar `FOR SHARE`)."""
+    ics_egress.state.serve("/a.ics", Answer(body=FILE))
+    sub = await subscribed(real_db, at, ics_egress, "/a.ics", clock)
+    owner = await make_real_client(csrf=True)
+    await login(owner, real_db.owner_email)
+    reached, go = asyncio.Event(), asyncio.Event()
+
+    async def held_back(*args: Any) -> Any:
+        reached.set()
+        await go.wait()
+        return await mirror(*args)
+
+    monkeypatch.setattr(calendar_fetch, "mirror", held_back)
+    async with real_db.database.session_factory() as session, session.begin():
+        [(_, until)] = await claim(
+            session, CalendarSubscription, now=clock.now(), lease=calendar_fetch.LEASE, limit=1
+        )
+    one = asyncio.create_task(_loop(real_db.database, clock).one(sub.id, until))
+    await asyncio.wait_for(reached.wait(), timeout=10)
+    removing = asyncio.create_task(
+        owner.delete(f"/api/calendar-subscriptions/{sub.id}", params={"version": 1})
+    )
+    await waiting_for_locks(real_db, 1)  # it waits on the calendar the write holds
+    go.set()
+    answer, outcome = await asyncio.gather(removing, one)
+    assert (answer.status_code, outcome) == (204, "fetched"), answer.text
+    async with real_db.database.session_factory() as session:
+        assert await session.get(CalendarSubscription, sub.id) is None
+
+
+async def test_removing_takes_the_calendar_before_the_subscription(
+    real_db: RealDb, at: Team, ics_egress: IcsStub, clock: SettableClock, make_real_client: Any
+) -> None:
+    """RC8b-1: while the calendar is held (an archive, a new zone), `remove` waits
+    for it holding nothing of the subscription, so the two never wait in a circle."""
+    sub = await subscribed(real_db, at, ics_egress, "/a.ics", clock)
+    owner = await make_real_client(csrf=True)
+    await login(owner, real_db.owner_email)
+    async with real_db.database.session_factory() as holder, holder.begin():
+        await holder.execute(
+            select(Calendar.id).where(Calendar.id == sub.calendar_id).with_for_update()
+        )
+        removing = asyncio.create_task(
+            owner.delete(f"/api/calendar-subscriptions/{sub.id}", params={"version": 1})
+        )
+        await waiting_for_locks(real_db, 1)
+        async with real_db.database.session_factory() as other, other.begin():
+            free = await other.execute(
+                select(CalendarSubscription.id)
+                .where(CalendarSubscription.id == sub.id)
+                .with_for_update(nowait=True)
+            )
+            assert free.scalar_one() == sub.id
+    assert (await removing).status_code == 204

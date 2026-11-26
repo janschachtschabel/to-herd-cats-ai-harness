@@ -6,7 +6,8 @@ import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from sqlalchemy import ColumnElement, Select, exists, insert, literal, or_, select
+from sqlalchemy import ColumnElement, Select, String, all_, exists, insert, literal, or_, select
+from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.access_repository import person_holds_role
@@ -82,6 +83,15 @@ class SubscriptionRepository:
             stmt = stmt.where(CalendarSubscription.id > after)
         return list((await self.session.scalars(stmt)).all())
 
+    async def lock_calendar(self, calendar_id: uuid.UUID) -> None:
+        """A subscription's calendar, locked for a change before its subscription (the
+        one order of every path, RC8b-1; as `CalendarService` locks it)."""
+        await self.session.execute(
+            select(Calendar.id)
+            .where(Calendar.org_id == self.org_id, Calendar.id == calendar_id)
+            .with_for_update()
+        )
+
     async def calendar(self, subscription: CalendarSubscription) -> Calendar:
         found = await self.session.scalar(
             select(Calendar).where(
@@ -103,7 +113,9 @@ class SubscriptionRepository:
                 CalendarEvent.calendar_id == calendar_id,
                 CalendarEvent.series_id.is_(None),
                 CalendarEvent.deleted_at.is_(None),
-                CalendarEvent.uid.not_in(list(keep)) if keep else literal(True),
+                # one array parameter, never one per UID (RC8b-3: a statement takes
+                # at most 32,767 parameters; a file may name far more)
+                CalendarEvent.uid != all_(literal(list(keep), ARRAY(String))),
             )
             .order_by(CalendarEvent.id)
             .with_for_update(key_share=True)
@@ -206,6 +218,18 @@ class FetchRepository:
         return ToFetch(sub.id, sub.org_id, sub.url_ref, sub.etag, zone, sub.version)
 
     async def lock(self, subscription_id: uuid.UUID) -> CalendarSubscription | None:
+        """The subscription locked, its calendar first (`FOR SHARE`): every path takes
+        the calendar before its subscription (re-check M10 8b, RC8b-1). A calendar's
+        change (`FOR UPDATE`) waits for a running write, the write for the change;
+        each event the write inserts takes the calendar `FOR KEY SHARE` besides."""
+        calendar_of = (
+            select(CalendarSubscription.calendar_id)
+            .where(CalendarSubscription.id == subscription_id)
+            .scalar_subquery()
+        )
+        await self.session.execute(
+            select(Calendar.id).where(Calendar.id == calendar_of).with_for_update(read=True)
+        )
         stmt = (
             select(CalendarSubscription)
             .where(CalendarSubscription.id == subscription_id)
