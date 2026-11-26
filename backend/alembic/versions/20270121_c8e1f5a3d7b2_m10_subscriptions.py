@@ -22,7 +22,7 @@ target, so every row valid before stays valid (`tests/test_subscription_schema.p
 The previous release (1.0.0) never writes the new table, column, kind or reason.
 
 Revision ID: c8e1f5a3d7b2
-Revises: b4d6f8a2c9e3
+Revises: c5e8a2f4d6b1
 Create Date: 2027-01-21 09:00:00.000000
 """
 
@@ -32,7 +32,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "c8e1f5a3d7b2"
-down_revision: str | None = "b4d6f8a2c9e3"
+down_revision: str | None = "c5e8a2f4d6b1"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 contract_of = "9e4b6d2f8a17"
