@@ -2483,6 +2483,71 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/calendar/feeds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List My Feeds
+         * @description My feeds, newest first (revoked ones too, for a month).
+         */
+        get: operations["list_my_feeds_api_calendar_feeds_get"];
+        put?: never;
+        /**
+         * Create Feed
+         * @description A new feed (`calendar.feed`; at most 10 not revoked, 409 `calendar.feed_limit`).
+         */
+        post: operations["create_feed_api_calendar_feeds_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/calendar/feeds/{feed_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Revoke Feed
+         * @description Ends one of my feeds for good (idempotent).
+         */
+        delete: operations["revoke_feed_api_calendar_feeds__feed_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/calendar/feeds/{feed_id}.ics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Fetch Feed
+         * @description The feed as an `.ics` file, streamed, for a calendar client: HTTP Basic, the
+         *     feed's token as the password. It shows what its person may list now.
+         */
+        get: operations["fetch_feed_api_calendar_feeds__feed_id__ics_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/calendar/free-slots": {
         parameters: {
             query?: never;
@@ -4624,7 +4689,7 @@ export interface components {
          * Action
          * @enum {string}
          */
-        Action: "space.read" | "space.manage" | "page.create" | "page.edit" | "page.publish" | "page.trash" | "page.moderate" | "channel.post" | "channel.manage" | "ticket.read" | "ticket.create" | "ticket.edit" | "ticket.assign" | "calendar.read" | "calendar.write" | "calendar.moderate" | "space.create" | "directory.read" | "user.manage" | "group.manage" | "audit.read" | "page.purge" | "tag.manage" | "dm.inspect" | "ai.manage" | "agent.manage" | "skill.manage" | "backup.manage" | "calendar.manage" | "ai.use" | "agent.create_personal" | "mcp.use" | "calendar.sync";
+        Action: "space.read" | "space.manage" | "page.create" | "page.edit" | "page.publish" | "page.trash" | "page.moderate" | "channel.post" | "channel.manage" | "ticket.read" | "ticket.create" | "ticket.edit" | "ticket.assign" | "calendar.read" | "calendar.write" | "calendar.moderate" | "space.create" | "directory.read" | "user.manage" | "group.manage" | "audit.read" | "page.purge" | "tag.manage" | "dm.inspect" | "ai.manage" | "agent.manage" | "skill.manage" | "backup.manage" | "calendar.manage" | "ai.use" | "agent.create_personal" | "mcp.use" | "calendar.sync" | "calendar.feed";
         /**
          * ActivityAccount
          * @description The self-registered account a `signup` notification is about (plan M9 task 5b;
@@ -5963,16 +6028,22 @@ export interface components {
         /**
          * CalendarSettingsIn
          * @description `sync_enabled`: whether people may connect their own external calendars
-         *     (`calendar.sync`; data leaves the house).
+         *     (`calendar.sync`); `feeds_enabled`: whether they may make feeds of their calendars
+         *     for other calendar clients (`calendar.feed`). Data leaves the house either way.
+         *     A switch left out stays as it is (neither can be null).
          */
         CalendarSettingsIn: {
+            /** Feeds Enabled */
+            feeds_enabled?: boolean | null;
             /** Sync Enabled */
-            sync_enabled: boolean;
+            sync_enabled?: boolean | null;
             /** Version */
             version: number;
         };
         /** CalendarSettingsOut */
         CalendarSettingsOut: {
+            /** Feeds Enabled */
+            feeds_enabled: boolean;
             /** Sync Enabled */
             sync_enabled: boolean;
             /** Version */
@@ -7023,6 +7094,75 @@ export interface components {
          * @enum {string}
          */
         EventVisibility: "default" | "private";
+        /**
+         * FeedCreatedOut
+         * @description `secret`: the feed's token, shown this once and stored nowhere: the password of
+         *     `GET /api/calendar/feeds/{id}.ics` (any user name).
+         */
+        FeedCreatedOut: {
+            /** Busy Only */
+            busy_only: boolean;
+            /** Calendar Id */
+            calendar_id: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Last Used At */
+            last_used_at: string | null;
+            /** Revoked At */
+            revoked_at: string | null;
+            /** Secret */
+            secret: string;
+        };
+        /**
+         * FeedIn
+         * @description A feed of one calendar one lists (`calendar_id`) or of "Meine Termine" (null);
+         *     `busy_only` writes every event as busy time alone. `second_factor_code`: the
+         *     current TOTP code, needed when one has TOTP on.
+         */
+        FeedIn: {
+            /**
+             * Busy Only
+             * @default false
+             */
+            busy_only?: boolean;
+            /** Calendar Id */
+            calendar_id?: string | null;
+            /** Second Factor Code */
+            second_factor_code?: string | null;
+        };
+        /**
+         * FeedOut
+         * @description `calendar_id` null: "Meine Termine" (the events one organises or is invited
+         *     to). `last_used_at`: the minute of the last fetch.
+         */
+        FeedOut: {
+            /** Busy Only */
+            busy_only: boolean;
+            /** Calendar Id */
+            calendar_id: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Last Used At */
+            last_used_at: string | null;
+            /** Revoked At */
+            revoked_at: string | null;
+        };
         /**
          * FiguresOut
          * @description `tools_major`: the archive's pg_dump, this installation's pg_restore.
@@ -8513,6 +8653,13 @@ export interface components {
         Page_EpicOut_: {
             /** Items */
             items: components["schemas"]["EpicOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
+        /** Page[FeedOut] */
+        Page_FeedOut_: {
+            /** Items */
+            items: components["schemas"]["FeedOut"][];
             /** Next Cursor */
             next_cursor?: string | null;
         };
@@ -16784,6 +16931,138 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Page_OccurrenceOut_"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_my_feeds_api_calendar_feeds_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_FeedOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_feed_api_calendar_feeds_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeedIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedCreatedOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    revoke_feed_api_calendar_feeds__feed_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                feed_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    fetch_feed_api_calendar_feeds__feed_id__ics_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                feed_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/calendar": unknown;
+                };
+            };
+            /** @description Any refusal: `WWW-Authenticate: Basic`, no body. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

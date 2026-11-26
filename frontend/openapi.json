@@ -74,7 +74,8 @@
           "ai.use",
           "agent.create_personal",
           "mcp.use",
-          "calendar.sync"
+          "calendar.sync",
+          "calendar.feed"
         ],
         "title": "Action",
         "type": "string"
@@ -3352,11 +3353,29 @@
       },
       "CalendarSettingsIn": {
         "additionalProperties": false,
-        "description": "`sync_enabled`: whether people may connect their own external calendars\n(`calendar.sync`; data leaves the house).",
+        "description": "`sync_enabled`: whether people may connect their own external calendars\n(`calendar.sync`); `feeds_enabled`: whether they may make feeds of their calendars\nfor other calendar clients (`calendar.feed`). Data leaves the house either way.\nA switch left out stays as it is (neither can be null).",
         "properties": {
+          "feeds_enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Feeds Enabled"
+          },
           "sync_enabled": {
-            "title": "Sync Enabled",
-            "type": "boolean"
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sync Enabled"
           },
           "version": {
             "title": "Version",
@@ -3364,7 +3383,6 @@
           }
         },
         "required": [
-          "sync_enabled",
           "version"
         ],
         "title": "CalendarSettingsIn",
@@ -3372,6 +3390,10 @@
       },
       "CalendarSettingsOut": {
         "properties": {
+          "feeds_enabled": {
+            "title": "Feeds Enabled",
+            "type": "boolean"
+          },
           "sync_enabled": {
             "title": "Sync Enabled",
             "type": "boolean"
@@ -3383,6 +3405,7 @@
         },
         "required": [
           "sync_enabled",
+          "feeds_enabled",
           "version"
         ],
         "title": "CalendarSettingsOut",
@@ -6521,6 +6544,178 @@
         ],
         "title": "EventVisibility",
         "type": "string"
+      },
+      "FeedCreatedOut": {
+        "description": "`secret`: the feed's token, shown this once and stored nowhere: the password of\n`GET /api/calendar/feeds/{id}.ics` (any user name).",
+        "properties": {
+          "busy_only": {
+            "title": "Busy Only",
+            "type": "boolean"
+          },
+          "calendar_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Calendar Id"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "last_used_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Used At"
+          },
+          "revoked_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revoked At"
+          },
+          "secret": {
+            "title": "Secret",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "calendar_id",
+          "busy_only",
+          "created_at",
+          "last_used_at",
+          "revoked_at",
+          "secret"
+        ],
+        "title": "FeedCreatedOut",
+        "type": "object"
+      },
+      "FeedIn": {
+        "additionalProperties": false,
+        "description": "A feed of one calendar one lists (`calendar_id`) or of \"Meine Termine\" (null);\n`busy_only` writes every event as busy time alone. `second_factor_code`: the\ncurrent TOTP code, needed when one has TOTP on.",
+        "properties": {
+          "busy_only": {
+            "default": false,
+            "title": "Busy Only",
+            "type": "boolean"
+          },
+          "calendar_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Calendar Id"
+          },
+          "second_factor_code": {
+            "anyOf": [
+              {
+                "maxLength": 32,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Second Factor Code"
+          }
+        },
+        "title": "FeedIn",
+        "type": "object"
+      },
+      "FeedOut": {
+        "description": "`calendar_id` null: \"Meine Termine\" (the events one organises or is invited\nto). `last_used_at`: the minute of the last fetch.",
+        "properties": {
+          "busy_only": {
+            "title": "Busy Only",
+            "type": "boolean"
+          },
+          "calendar_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Calendar Id"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "last_used_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Used At"
+          },
+          "revoked_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revoked At"
+          }
+        },
+        "required": [
+          "id",
+          "calendar_id",
+          "busy_only",
+          "created_at",
+          "last_used_at",
+          "revoked_at"
+        ],
+        "title": "FeedOut",
+        "type": "object"
       },
       "FiguresOut": {
         "description": "`tools_major`: the archive's pg_dump, this installation's pg_restore.",
@@ -10317,6 +10512,33 @@
           "items"
         ],
         "title": "Page[EpicOut]",
+        "type": "object"
+      },
+      "Page_FeedOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/FeedOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "Page[FeedOut]",
         "type": "object"
       },
       "Page_FiringOut_": {
@@ -26874,6 +27096,187 @@
         "summary": "List Events",
         "tags": [
           "calendar events"
+        ]
+      }
+    },
+    "/api/calendar/feeds": {
+      "get": {
+        "description": "My feeds, newest first (revoked ones too, for a month).",
+        "operationId": "list_my_feeds_api_calendar_feeds_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_FeedOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List My Feeds",
+        "tags": [
+          "calendar feeds"
+        ]
+      },
+      "post": {
+        "description": "A new feed (`calendar.feed`; at most 10 not revoked, 409 `calendar.feed_limit`).",
+        "operationId": "create_feed_api_calendar_feeds_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeedIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedCreatedOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Feed",
+        "tags": [
+          "calendar feeds"
+        ]
+      }
+    },
+    "/api/calendar/feeds/{feed_id}": {
+      "delete": {
+        "description": "Ends one of my feeds for good (idempotent).",
+        "operationId": "revoke_feed_api_calendar_feeds__feed_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "feed_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Feed Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Revoke Feed",
+        "tags": [
+          "calendar feeds"
+        ]
+      }
+    },
+    "/api/calendar/feeds/{feed_id}.ics": {
+      "get": {
+        "description": "The feed as an `.ics` file, streamed, for a calendar client: HTTP Basic, the\nfeed's token as the password. It shows what its person may list now.",
+        "operationId": "fetch_feed_api_calendar_feeds__feed_id__ics_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "feed_id",
+            "required": true,
+            "schema": {
+              "title": "Feed Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/calendar": {}
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Any refusal: `WWW-Authenticate: Basic`, no body."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Fetch Feed",
+        "tags": [
+          "calendar feeds"
         ]
       }
     },
