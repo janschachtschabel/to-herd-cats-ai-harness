@@ -1,4 +1,4 @@
-import { isoToZoned } from '@/features/automations/zoned'
+import { isZone, isoToZoned } from '@/features/automations/zoned'
 import type { Schemas } from '@/lib/api'
 import { addDays, type Day } from '../dates'
 import { ruleChanged, WEEKDAYS, type Weekday, writeRecurrence } from '../recurrence/rrule'
@@ -70,10 +70,12 @@ export function targetOf(choice: Choice, { event, series, occurrence }: Opened):
   }
 }
 
-/** The base row's start as a wall clock in its zone (all-day: its first day). */
-function baseWall(base: StoredEvent): number {
+/** The base row's start as a wall clock in its zone (all-day: its first day); in
+ *  `read`, the zone the form read its times in, when this browser does not know it. */
+function baseWall(base: StoredEvent, read: string): number {
   if (base.all_day) return Date.parse(`${base.first_day ?? base.starts_at.slice(0, 10)}T00:00:00Z`)
-  const wall = isoToZoned(base.starts_at, base.time_zone ?? 'UTC')
+  const zone = base.time_zone ?? 'UTC'
+  const wall = isoToZoned(base.starts_at, isZone(zone) ? zone : read)
   return Date.parse(`${wall.date}T${wall.time}:00Z`)
 }
 
@@ -120,7 +122,7 @@ export function changeOf(initial: EventValues, values: EventValues, target: Targ
   if (initial.private !== values.private) body.visibility = values.private ? 'private' : 'default'
   const start =
     target.scope === 'all'
-      ? baseWall(target.base) + (startWall(values) - startWall(initial))
+      ? baseWall(target.base, initial.zone) + (startWall(values) - startWall(initial))
       : startWall(values)
   if (timesChanged(initial, values)) {
     Object.assign(body, boundsAt(values, start))
@@ -165,7 +167,7 @@ function ruleOf(
   if (now.kind === 'custom' || (!ruleIsNew(initial, values) && !kindChanged)) return {}
   const from =
     target.scope === 'all'
-      ? dayOfWall(baseWall(target.base))
+      ? dayOfWall(baseWall(target.base, initial.zone))
       : (target.occurrence?.slice(0, 10) ?? initial.startDate)
   const to =
     target.scope === 'all'

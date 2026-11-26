@@ -20,7 +20,7 @@ import {
   type Opened,
 } from './change'
 import { EventForm } from './EventForm'
-import { valuesOf, type EventValues } from './form'
+import { unknownZone, valuesOf, type EventValues } from './form'
 import { useChangeEvent } from './queries'
 import { ScopeDialog } from './ScopeDialog'
 
@@ -70,6 +70,7 @@ export function EventEdit({
       ),
     [opened.event, opened.series, occurrence.start, occurrence.end, viewerZone],
   )
+  const unread = unknownZone(opened.event, opened.series ?? opened.event)
   const [asked, setAsked] = useState<EventValues | null>(null)
   const me = useMe()
   const { people, addresses } = useMemo(() => {
@@ -115,22 +116,31 @@ export function EventEdit({
         pending={change.isPending}
         error={asked || conflict ? null : change.error}
         notice={
-          stale ? (
-            <Alert>
-              <AlertDescription className="flex flex-col items-start gap-2 text-foreground">
-                {t('calendar.form.changedMeanwhile')}
-                <Button type="button" size="sm" variant="outline" onClick={onReload}>
-                  {t('calendar.form.reload')}
-                </Button>
-              </AlertDescription>
-            </Alert>
-          ) : reloaded ? (
-            <Alert>
-              <AlertDescription className="text-foreground">
-                {t('calendar.form.reloaded')}
-              </AlertDescription>
-            </Alert>
-          ) : null
+          <>
+            {unread && (
+              <Alert>
+                <AlertDescription className="text-foreground">
+                  {t('calendar.form.zoneUnknown', { zone: unread, shown: viewerZone })}
+                </AlertDescription>
+              </Alert>
+            )}
+            {stale ? (
+              <Alert>
+                <AlertDescription className="flex flex-col items-start gap-2 text-foreground">
+                  {t('calendar.form.changedMeanwhile')}
+                  <Button type="button" size="sm" variant="outline" onClick={onReload}>
+                    {t('calendar.form.reload')}
+                  </Button>
+                </AlertDescription>
+              </Alert>
+            ) : reloaded ? (
+              <Alert>
+                <AlertDescription className="text-foreground">
+                  {t('calendar.form.reloaded')}
+                </AlertDescription>
+              </Alert>
+            ) : null}
+          </>
         }
         onSubmit={(values) => {
           change.reset()

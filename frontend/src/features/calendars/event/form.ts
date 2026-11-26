@@ -1,4 +1,4 @@
-import { isoToZoned, zonedToIso } from '@/features/automations/zoned'
+import { isZone, isoToZoned, zonedToIso } from '@/features/automations/zoned'
 import type { Schemas } from '@/lib/api'
 import { addDays, type Day } from '../dates'
 import {
@@ -76,7 +76,11 @@ export function valuesOf(
 ): EventValues {
   const start = at?.start ?? event.starts_at
   const end = at?.end ?? event.ends_at
-  const zone = event.time_zone ?? rules.time_zone ?? viewerZone
+  // A zone this browser does not know (the server's tzdata may be newer) is read in
+  // the viewer's zone; the form says so (`unknownZone`) and sends no zone unless one
+  // is chosen (R12a-7).
+  const stored = event.time_zone ?? rules.time_zone ?? viewerZone
+  const zone = isZone(stored) ? stored : viewerZone
   const times = event.all_day
     ? {
         startDate: start.slice(0, 10),
@@ -104,6 +108,13 @@ export function valuesOf(
   }
   values.recurrence = parseRecurrence(rules.rrule, rules.rdates, ruleAnchor(event, values))
   return values
+}
+
+/** The event's stored zone when this browser does not know it (the form shows its
+ *  times in the viewer's zone then); null when it does. */
+export function unknownZone(event: StoredEvent, rules: StoredEvent): string | null {
+  const stored = event.time_zone ?? rules.time_zone
+  return stored && !isZone(stored) ? stored : null
 }
 
 /** Where the form reads the rule: the form's start, but for an override the

@@ -169,6 +169,7 @@
       "reloaded": "The event was changed meanwhile. The current version is loaded; check it and then change it again.",
       "changedMeanwhile": "The event was changed while you were editing it. What you typed stays here but cannot be saved like this. Load the current version and then make your changes again.",
       "reload": "Load current version",
+      "zoneUnknown": "This browser does not know the event’s time zone ({{zone}}). The times are shown here in {{shown}}; the event keeps its time zone unless you choose another.",
       "problems": {
         "startMissing": "Please give the start's date and time.",
         "endMissing": "Please give the end's date and time.",

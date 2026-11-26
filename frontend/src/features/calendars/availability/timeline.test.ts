@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest'
+import { isoToZoned, viewerZone } from '@/features/automations/zoned'
 import { newValues } from '../event/form'
 import { peopleOf } from './people'
 import {
@@ -57,6 +58,16 @@ describe('picking a slot', () => {
       endDate: '2026-11-23',
       endTime: '15:15',
     })
+  })
+
+  test('a zone this browser does not know is read in the browser’s (R12a-7)', () => {
+    const picked = pickInterval(
+      { ...values, zone: 'Atlantis/Unlisted' },
+      { start: '2026-11-23T13:30:00Z', end: '2026-11-23T14:15:00Z' },
+      { follow: true },
+    )
+    expect(picked.zone).toBe(viewerZone())
+    expect(picked.startTime).toBe(isoToZoned('2026-11-23T13:30:00Z', viewerZone()).time)
   })
 
   test('an all-day event picked becomes one with times', () => {

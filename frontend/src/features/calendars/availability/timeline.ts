@@ -1,4 +1,4 @@
-import { isoToZoned, zonedToIso } from '@/features/automations/zoned'
+import { isZone, isoToZoned, viewerZone, zonedToIso } from '@/features/automations/zoned'
 import { addDays, dayStart, type Day } from '../dates'
 import { endWall, moveStart, startWall, toggleAllDay, type EventValues } from '../event/form'
 
@@ -33,7 +33,8 @@ export function overlapsAny(spans: readonly Interval[], interval: Interval): boo
   return spans.some((s) => ms(s.start) < ms(interval.end) && ms(interval.start) < ms(s.end))
 }
 
-/** The form with a picked slot's times in its own zone (and the slot's length): an
+/** The form with a picked slot's times in its own zone (one this browser does not
+ *  know: the browser's, R12a-7) and the slot's length: an
  *  all-day event becomes one with times; with `follow` a rule on the start's weekday
  *  follows it, as moving the start does (`form.moveStart`). */
 export function pickInterval(
@@ -41,7 +42,8 @@ export function pickInterval(
   slot: Interval,
   { follow }: { follow: boolean },
 ): EventValues {
-  const timed = values.allDay ? toggleAllDay(values, false) : values
+  const known = isZone(values.zone) ? values : { ...values, zone: viewerZone() }
+  const timed = known.allDay ? toggleAllDay(known, false) : known
   const from = isoToZoned(slot.start, timed.zone)
   const to = isoToZoned(slot.end, timed.zone)
   const moved = moveStart(timed, { startDate: from.date, startTime: from.time }, { follow })
