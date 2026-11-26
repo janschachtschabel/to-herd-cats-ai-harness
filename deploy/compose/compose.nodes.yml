@@ -79,9 +79,11 @@ x-api-env: &api-env
   HERD_OIDC_RATE_PER_MINUTE: ${HERD_OIDC_RATE_PER_MINUTE:-30}
   # The administration's archive uploads (docs/SICHERUNG.md), in bytes.
   HERD_BACKUP_UPLOAD_MAX_BYTES: ${HERD_BACKUP_UPLOAD_MAX_BYTES:-2147483648}
-  # Calendar imports (docs/KALENDER.md): largest .ics file in bytes, CPU seconds to read it.
+  # Calendar imports (docs/KALENDER.md): largest .ics file in bytes, CPU seconds to read it;
+  # private hosts a subscription's address may name (checked when it is given).
   HERD_CALENDAR_IMPORT_MAX_BYTES: ${HERD_CALENDAR_IMPORT_MAX_BYTES:-5242880}
   HERD_CALENDAR_PARSE_CPU_SECONDS: ${HERD_CALENDAR_PARSE_CPU_SECONDS:-20}
+  HERD_CALENDAR_ALLOWED_HOSTS: ${HERD_CALENDAR_ALLOWED_HOSTS:-}
 
 # AI keys for the processes that call providers: the API nodes (connection tests, model
 # lists) and the worker (agent runs). See compose.yml.
@@ -193,6 +195,12 @@ services:
       HERD_WRITE_RATE_PER_MINUTE: ${HERD_WRITE_RATE_PER_MINUTE:-120}
       # The worker exports the backups' gauges (docs/SICHERUNG.md).
       HERD_BACKUP_ALERT_AFTER_HOURS: ${HERD_BACKUP_ALERT_AFTER_HOURS:-26}
+      # Calendar subscriptions (docs/KALENDER.md): the worker fetches and reads them
+      # with the import's limits, every HERD_CALENDAR_SUBSCRIPTION_MINUTES.
+      HERD_CALENDAR_IMPORT_MAX_BYTES: ${HERD_CALENDAR_IMPORT_MAX_BYTES:-5242880}
+      HERD_CALENDAR_PARSE_CPU_SECONDS: ${HERD_CALENDAR_PARSE_CPU_SECONDS:-20}
+      HERD_CALENDAR_ALLOWED_HOSTS: ${HERD_CALENDAR_ALLOWED_HOSTS:-}
+      HERD_CALENDAR_SUBSCRIPTION_MINUTES: ${HERD_CALENDAR_SUBSCRIPTION_MINUTES:-60}
     env_file: *ai-keys
     depends_on: *after-migrate
     # The due loop removes the files of deleted attachments after their grace

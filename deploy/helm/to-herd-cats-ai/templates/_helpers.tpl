@@ -292,6 +292,17 @@ accepts it beside the current one; the collab process sends only the current one
 {{ include "herd.mcpServersEnv" . }}
 {{- end -}}
 
+{{/* Calendar imports and subscriptions (docs/KALENDER.md), API and worker: the file's
+size and the CPU time of reading it, the private hosts a subscription may name. */}}
+{{- define "herd.calendarEnv" -}}
+- name: HERD_CALENDAR_IMPORT_MAX_BYTES
+  value: {{ .Values.calendar.importMaxBytes | int64 | quote }}
+- name: HERD_CALENDAR_PARSE_CPU_SECONDS
+  value: {{ .Values.calendar.parseCpuSeconds | int64 | quote }}
+- name: HERD_CALENDAR_ALLOWED_HOSTS
+  value: {{ join "," .Values.calendar.allowedHosts | quote }}
+{{- end -}}
+
 {{/* The API container's own environment (api.env comes after, herd.withExtraEnv). */}}
 {{- define "herd.apiOwnEnv" -}}
 {{ include "herd.env" (dict "root" . "role" "api") }}
@@ -299,11 +310,7 @@ accepts it beside the current one; the collab process sends only the current one
 # The administration's archive uploads (docs/SICHERUNG.md).
 - name: HERD_BACKUP_UPLOAD_MAX_BYTES
   value: {{ .Values.backup.uploadMaxBytes | int64 | quote }}
-# Calendar imports (docs/KALENDER.md): the file's size and the CPU time of reading it.
-- name: HERD_CALENDAR_IMPORT_MAX_BYTES
-  value: {{ .Values.calendar.importMaxBytes | int64 | quote }}
-- name: HERD_CALENDAR_PARSE_CPU_SECONDS
-  value: {{ .Values.calendar.parseCpuSeconds | int64 | quote }}
+{{ include "herd.calendarEnv" . }}
 {{ include "herd.mcpApiEnv" . }}
 {{ include "herd.oidcApiEnv" . }}
 {{ include "herd.securityApiEnv" . }}
@@ -338,6 +345,10 @@ accepts it beside the current one; the collab process sends only the current one
 # The backups' gauges (docs/SICHERUNG.md): HerdBackupTooOld's limit.
 - name: HERD_BACKUP_ALERT_AFTER_HOURS
   value: {{ .Values.backup.alertAfterHours | quote }}
+# Calendar subscriptions (docs/KALENDER.md): fetched and read by the worker.
+{{ include "herd.calendarEnv" . }}
+- name: HERD_CALENDAR_SUBSCRIPTION_MINUTES
+  value: {{ .Values.calendar.subscriptionMinutes | int64 | quote }}
 {{- end -}}
 
 {{/* The collab container's own environment (collab.env comes after). */}}

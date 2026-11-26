@@ -86,8 +86,15 @@
       "additionalProperties": false,
       "description": "Calendar settings (M10)",
       "properties": {
-        "importMaxBytes": {"type": "integer", "minimum": 1024, "maximum": 104857600, "description": "HERD_CALENDAR_IMPORT_MAX_BYTES (API): largest .ics file one import takes"},
-        "parseCpuSeconds": {"type": "integer", "minimum": 1, "maximum": 300, "description": "HERD_CALENDAR_PARSE_CPU_SECONDS (API): CPU seconds the child reading an import may take"}
+        "importMaxBytes": {"type": "integer", "minimum": 1024, "maximum": 104857600, "description": "HERD_CALENDAR_IMPORT_MAX_BYTES (API and worker): largest .ics file one import or subscription takes"},
+        "parseCpuSeconds": {"type": "integer", "minimum": 1, "maximum": 300, "description": "HERD_CALENDAR_PARSE_CPU_SECONDS (API and worker): CPU seconds the child reading an import or subscription may take"},
+        "allowedHosts": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {"type": "string", "pattern": "^[A-Za-z0-9.:/-]+$", "minLength": 1, "maxLength": 253},
+          "description": "HERD_CALENDAR_ALLOWED_HOSTS (API and worker): host names or private networks (CIDR) a subscription may name"
+        },
+        "subscriptionMinutes": {"type": "integer", "minimum": 15, "maximum": 1440, "description": "HERD_CALENDAR_SUBSCRIPTION_MINUTES (worker): minutes between a subscription's fetches"}
       }
     },
     "writeLimit": {

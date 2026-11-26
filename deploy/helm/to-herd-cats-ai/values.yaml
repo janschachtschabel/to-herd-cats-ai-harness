@@ -114,11 +114,15 @@ oidc:
 
 ## @section Calendar (M10; docs/KALENDER.md)
 
-## @param calendar.importMaxBytes Largest .ics file one calendar import takes, in bytes, 1024 to 104857600 (HERD_CALENDAR_IMPORT_MAX_BYTES; API; default 5 MiB). Beyond: 413 calendar.import_too_large. An Ingress in front must take bodies this large on /api/calendars/*/import
-## @param calendar.parseCpuSeconds CPU seconds the child process that reads one import's file may take, 1 to 300 (HERD_CALENDAR_PARSE_CPU_SECONDS; API). Beyond: 422 calendar.import_too_costly, nothing is kept
+## @param calendar.importMaxBytes Largest .ics file one calendar import takes, in bytes, 1024 to 104857600 (HERD_CALENDAR_IMPORT_MAX_BYTES; API and worker; default 5 MiB). Beyond: 413 calendar.import_too_large; a subscription's answer beyond it (counted unpacked) fails as subscription.too_large. An Ingress in front must take bodies this large on /api/calendars/*/import
+## @param calendar.parseCpuSeconds CPU seconds the child process that reads one import's or subscription's file may take, 1 to 300 (HERD_CALENDAR_PARSE_CPU_SECONDS; API and worker). Beyond: 422 calendar.import_too_costly, nothing is kept
+## @param calendar.allowedHosts Private hosts a calendar subscription's address may name (an in-house calendar server): exact host names or private networks in CIDR form (HERD_CALENDAR_ALLOWED_HOSTS; API and worker). Empty: public addresses only. Link-local and metadata addresses stay refused; a listed host is dialled directly, past HERD_AI_EGRESS_PROXY, others through it. With networkPolicy.enabled, networkPolicy.aiEgress must also let the worker reach the addresses (or the proxy)
+## @param calendar.subscriptionMinutes Minutes between two fetches of a calendar subscription, 15 to 1440 (HERD_CALENDAR_SUBSCRIPTION_MINUTES; worker)
 calendar:
   importMaxBytes: 5242880
   parseCpuSeconds: 20
+  allowedHosts: []
+  subscriptionMinutes: 60
 
 ## @section Write limit (M9b; docs/SICHERHEIT.md)
 

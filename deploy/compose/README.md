@@ -254,8 +254,10 @@ live P95 ≤ 2 s, no 5xx).
 | `HERD_BACKUP_KEEP_MONTHLY` | no | `6` | Older months whose newest good archive stays, 0 to 1000 (`backup`) |
 | `HERD_BACKUP_ALERT_AFTER_HOURS` | no | `26` | Age (h) of the last good backup at which `HerdBackupTooOld` fires, exported by the worker (`app`, `worker`) |
 | `HERD_BACKUP_UPLOAD_MAX_BYTES` | no | `2147483648` | Largest archive an owner may upload under Verwaltung → Sicherung, in bytes (`app`, API nodes; they and the worker mount the volume `backups` for that page) |
-| `HERD_CALENDAR_IMPORT_MAX_BYTES` | no | `5242880` | Largest `.ics` file one calendar import takes, in bytes (413 `calendar.import_too_large`; `app`, API nodes) |
-| `HERD_CALENDAR_PARSE_CPU_SECONDS` | no | `20` | CPU seconds the child process reading one import may take (422 `calendar.import_too_costly`; `app`, API nodes) |
+| `HERD_CALENDAR_IMPORT_MAX_BYTES` | no | `5242880` | Largest `.ics` file one calendar import takes, in bytes (413 `calendar.import_too_large`), and a subscription's answer, counted unpacked (`subscription.too_large`; `app`, API nodes, worker) |
+| `HERD_CALENDAR_PARSE_CPU_SECONDS` | no | `20` | CPU seconds the child process reading one import or subscription file may take (422 `calendar.import_too_costly`; `app`, API nodes, worker) |
+| `HERD_CALENDAR_ALLOWED_HOSTS` | no | empty | Private hosts (names or CIDR, comma separated) a calendar subscription's address may name; empty: public hosts only (`app`, API nodes, worker) |
+| `HERD_CALENDAR_SUBSCRIPTION_MINUTES` | no | `60` | Minutes between two fetches of a calendar subscription, 15 to 1440 (`app`, worker) |
 | `HERD_BACKUP_OFFSITE_REPOSITORY`, `HERD_BACKUP_OFFSITE_PASSWORD` | no | empty | restic repository and its password, in `backup.env` (`backup`); empty: no offsite copy |
 | `HERD_STORAGE` | no | `local` | Where attachments live: `local` (the volume `app-data`) or `s3` (`app`, API nodes, `worker`, `backup`; `compose.s3.yml` sets it) |
 | `HERD_S3_ENDPOINT` | with `s3` | empty | The store's address, `scheme://host[:port]` without a path; requests are path-style and pass the egress guard with this host as the one private target (`compose.s3.yml`: `http://s3:8333`) |

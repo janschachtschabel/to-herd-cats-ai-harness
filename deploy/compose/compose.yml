@@ -151,10 +151,15 @@ services:
       # archive may be this large (bytes, default 2 GiB; a proxy in front needs as much).
       HERD_BACKUP_ALERT_AFTER_HOURS: ${HERD_BACKUP_ALERT_AFTER_HOURS:-26}
       HERD_BACKUP_UPLOAD_MAX_BYTES: ${HERD_BACKUP_UPLOAD_MAX_BYTES:-2147483648}
-      # Calendar imports (docs/KALENDER.md): the largest .ics file (bytes, 5 MiB) and the
-      # CPU seconds the child process reading it may take.
+      # Calendar imports and subscriptions (docs/KALENDER.md): the largest .ics file
+      # (bytes, 5 MiB; a subscription's answer counted unpacked) and the CPU seconds the
+      # child process reading it may take; private hosts (names or CIDR, comma
+      # separated) a subscription's address may name (empty: public ones only); minutes
+      # between a subscription's fetches (15 to 1440).
       HERD_CALENDAR_IMPORT_MAX_BYTES: ${HERD_CALENDAR_IMPORT_MAX_BYTES:-5242880}
       HERD_CALENDAR_PARSE_CPU_SECONDS: ${HERD_CALENDAR_PARSE_CPU_SECONDS:-20}
+      HERD_CALENDAR_ALLOWED_HOSTS: ${HERD_CALENDAR_ALLOWED_HOSTS:-}
+      HERD_CALENDAR_SUBSCRIPTION_MINUTES: ${HERD_CALENDAR_SUBSCRIPTION_MINUTES:-60}
       # Sign-in through OIDC (docs/ANMELDUNG.md): private hosts (names or CIDR, comma
       # separated) an identity provider may run on (empty: public ones only); starts
       # and callbacks per client address and minute. HERD_PUBLIC_URL must be set.
