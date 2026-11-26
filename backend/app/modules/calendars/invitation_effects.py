@@ -83,16 +83,25 @@ async def after_change(
     *,
     moved: bool,
     was: EventStatus,
+    made: Sequence[tuple[CalendarEvent, bool]] = (),
 ) -> None:
     """After a write that shows `event` (whose status was `was`): answers reset and
     the people told when it moved; told when it was cancelled by the write. The people
     of each override the write made a tombstone (a series moved or cut so that its
     occurrence went), or cancelled with its series, are told too (review M10 task 4,
-    R4-1)."""
+    R4-1). `made`: overrides the write made besides (an import's), each with whether
+    it moved from the occurrence it replaces; those are reset and told like `event`,
+    a new cancelled one told (re-check M10 task 7b, RC7b-1). Each person once."""
     cancelled = event.status == EventStatus.CANCELLED and was != EventStatus.CANCELLED
     rows = [event] if moved or cancelled else []
+    repo = AttendeeRepository(session, event.org_id)
     if moved:
-        await AttendeeRepository(session, event.org_id).reset(event.id, actor.principal)
+        await repo.reset(event.id, actor.principal)
+    for row, row_moved in made:
+        if row_moved:
+            await repo.reset(row.id, actor.principal)
+        if row_moved or (row.status == EventStatus.CANCELLED and was != EventStatus.CANCELLED):
+            rows.append(row)
     rows += [
         o
         for o in edited.reached

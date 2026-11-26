@@ -22,6 +22,7 @@ from app.modules.calendars.ical.drafts import EventDraft
 from app.modules.calendars.ical.problems import Skip
 from app.modules.calendars.recurrence import Series, SeriesInvalid
 from app.modules.calendars.recurrence_cost import Spend
+from app.modules.calendars.recurrence_series import instant
 
 ROW_WORK = 40  # a row's own work, as `expansion.ROW_WORK`
 EVENT_REFUSED = "ical.event_refused"  # a check refused it for a reason reading allows
@@ -130,3 +131,15 @@ def plan_one(series: Series, zone: str, spend: Spend, stored: Checked | None = N
         return _checked(series, zone, spend, stored)
     except ValidationFailed as refused:
         raise Skip(REFUSED.get(refused.code, EVENT_REFUSED)) from None
+
+
+def moved_from(series: Series | None, wall: datetime, row: CalendarEvent) -> bool:
+    """Whether a new override `row` lies elsewhere than the occurrence `wall` of
+    `series` (the series as its people answered it; None: unreadable, so moved)
+    that it replaces: its start, end or kind (RC7b-1, as `invitation_effects.moved`
+    judges a PATCH with `scope=this`)."""
+    if series is None:
+        return True
+    start = instant(series, wall)
+    natural = (start, start + series.duration, series.all_day)
+    return (row.starts_at, row.ends_at, row.all_day) != natural

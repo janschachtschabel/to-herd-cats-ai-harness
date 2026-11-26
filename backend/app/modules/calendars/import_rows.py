@@ -14,7 +14,9 @@ made anew or written over the series its UID names.
   a VALARM her reminders of it stay as they are). `sequence` is the file's, but at least
   one above the stored one when the time changed. Announced once with the fields it
   changed and the overrides it wrote; the invitations follow as for any change
-  (`invitation_effects.after_change`). A row whose times or content stayed is left.
+  (`invitation_effects.after_change`), a new override's as for PATCH `scope=this`:
+  moved from the occurrence it replaces, its people's answers reset and they are
+  told (RC7b-1). A row whose times or content stayed is left.
 """
 
 from collections import Counter
@@ -29,7 +31,7 @@ from app.modules.calendars.event_models import (
     EventVisibility,
 )
 from app.modules.calendars.event_repository import EventRepository, UidTaken
-from app.modules.calendars.event_times import Checked
+from app.modules.calendars.event_times import Checked, series_of
 from app.modules.calendars.event_writes import (
     CREATED,
     MAX_SEQUENCE,
@@ -49,6 +51,7 @@ from app.modules.calendars.import_plan import (
     REFUSED,
     ROW_WORK,
     Planned,
+    moved_from,
     plan,
     plan_one,
     stored_times,
@@ -56,6 +59,7 @@ from app.modules.calendars.import_plan import (
 )
 from app.modules.calendars.invitation_effects import TIME_COLUMNS, after_change
 from app.modules.calendars.models import Calendar
+from app.modules.calendars.recurrence import Series, SeriesInvalid
 from app.modules.calendars.reminder_schedule import reschedule
 from app.modules.calendars.series import ON_OVERRIDE, Edited
 from app.modules.calendars.series_rebase import store_times
@@ -165,6 +169,13 @@ async def create(
         await announce(session, actor, row, CREATED)
 
 
+def _readable(row: CalendarEvent) -> Series | None:
+    try:
+        return series_of(row)
+    except SeriesInvalid:
+        return None
+
+
 async def update(
     session: AsyncSession,
     actor: Actor,
@@ -177,6 +188,7 @@ async def update(
     """Writes the file over the series; the fields it changed, None if it changed
     nothing at all."""
     was = EventStatus(master.status)
+    answered = _readable(master)  # the series as its people answered it
     fields = write_row(master, draft.content, planned.series)
     if master.organizer_email != draft.organiser:
         master.organizer_email = draft.organiser
@@ -189,6 +201,7 @@ async def update(
     await session.flush()  # a tombstone blocks no recurrence id
     written: list[CalendarEvent] = list(gone)
     made: list[CalendarEvent] = []
+    replaced: list[tuple[CalendarEvent, bool]] = []  # made, and moved from its occurrence
     rows = [(master, draft.content)]
     for key, override in wanted.items():
         row = stored.get(key)
@@ -199,6 +212,7 @@ async def update(
             for hook in ON_OVERRIDE:  # attendees and reminders, as for an app-made one
                 await hook(session, master, row)
             made.append(row)
+            replaced.append((row, moved_from(answered, key, row)))
         elif write_row(row, override.content, planned.overrides[key]):
             row.version += 1
             written.append(row)
@@ -218,7 +232,7 @@ async def update(
         await announce(session, actor, row, CREATED)
     moved = not TIME_COLUMNS.isdisjoint(fields)
     edited = Edited(master, fields, reached=tuple(written))
-    await after_change(session, actor, master, edited, moved=moved, was=was)
+    await after_change(session, actor, master, edited, moved=moved, was=was, made=replaced)
     if reminded and PLACING_FIELDS.isdisjoint(fields):  # the announce reckoned none
         await reschedule(session, [row for row, _ in rows])
     return fields
