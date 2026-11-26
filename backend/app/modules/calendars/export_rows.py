@@ -23,7 +23,7 @@ from datetime import datetime
 
 from app.modules.calendars.attendee_models import CalendarEventAttendee
 from app.modules.calendars.event_models import CalendarEvent
-from app.modules.calendars.event_times import series_of
+from app.modules.calendars.event_times import placed_series, series_of
 from app.modules.calendars.ical.drafts import (
     AttendeeDraft,
     Content,
@@ -96,7 +96,7 @@ def export_event(
     if _hidden(series.sight, reader):
         return None
     try:
-        shape = series_of(master)
+        shape = placed_series(master)
         parts = []
         hidden: list[datetime] = []
         for override in overrides:
@@ -109,7 +109,7 @@ def export_event(
             parts.append(
                 ExportOverride(
                     recurrence_id=wall,
-                    series=series_of(override.event),
+                    series=placed_series(override.event),
                     content=_content(override),
                     redacted=override.sight is not Sight.FULL,
                 )
@@ -139,7 +139,7 @@ def as_cancelled(row: Row, reader: Reader, now: datetime) -> ExportEvent | None:
         return None
     redacted = row.sight is not Sight.FULL
     try:
-        shape = series_of(row.event)
+        shape = placed_series(row.event)
     except (SeriesInvalid, ValueError):
         return None
     return ExportEvent(

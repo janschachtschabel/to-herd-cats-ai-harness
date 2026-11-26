@@ -222,6 +222,22 @@ def series_of(event: CalendarEvent) -> Series:
     )
 
 
+def placed_series(event: CalendarEvent) -> Series:
+    """`series_of` as every reader expands and writes it (module review M10a, B-5): a
+    single row (no rule, no dates; an override too) whose wall time reads back as
+    another instant than the stored one (the second pass of a doubled hour) is that
+    instant in `UTC`, so the window, free/busy, reminders, exports and feeds all show
+    the instant it was made at. A series keeps its zone's wall time, whose doubled
+    hours read as their first pass (decision 6); comparisons with a file (`import_*`)
+    keep `series_of`."""
+    series = series_of(event)
+    if event.recurring or series.tzid is None:
+        return series
+    if zones.localise(series.start, series.tzid) == event.starts_at:
+        return series
+    return replace(series, start=event.starts_at.astimezone(UTC).replace(tzinfo=None), tzid="UTC")
+
+
 def days_of(event: CalendarEvent) -> tuple[date, date] | None:
     """An all-day event's first and last day."""
     if not event.all_day:

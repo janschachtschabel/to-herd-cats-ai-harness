@@ -9,7 +9,8 @@ Contract of `effective(rows, taken, start, end, *, viewer_zone, budget)`:
   override of those series (`EventRepository.overridden`); a window `[start, end)`;
   the zone whose days all-day events are compared by; a `Budget`.
 - Out: (occurrence, event) for every occurrence overlapping the window, unordered:
-  a series in its zone's wall time (`event_times.series_of`, `recurrence.occurrences`),
+  a series in its zone's wall time (`event_times.placed_series`, `recurrence.occurrences`;
+  a single row at its stored instant, also in a doubled hour's second pass),
   without its EXDATEs and without each occurrence an override took (wherever the
   override moved); an override row as a single event at its own time; an all-day
   event (floating on 00:00 UTC) when its days meet the window's in `viewer_zone`
@@ -31,7 +32,7 @@ from datetime import datetime
 from app.modules.calendars import recurrence
 from app.modules.calendars.event_models import CalendarEvent
 from app.modules.calendars.event_repository import ALL_DAY_REACH
-from app.modules.calendars.event_times import floating_day, series_of
+from app.modules.calendars.event_times import floating_day, placed_series
 from app.modules.calendars.recurrence import Occurrence, TooDense
 from app.modules.calendars.recurrence_jump import Counter
 
@@ -103,7 +104,7 @@ def _expand(
 ) -> list[Occurrence]:
     """The event's occurrences in the window; all-day ones by the viewer's days."""
     try:
-        series = series_of(event)
+        series = placed_series(event)
         if not event.all_day:
             return recurrence.occurrences(series, start, end, limit=room, counter=counter)
         near = recurrence.occurrences(

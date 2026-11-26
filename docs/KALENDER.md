@@ -54,7 +54,10 @@ Task 12b.
 - **Serien** nach RFC 5545: Regel ab `DAILY` (stündlich und feiner antwortet 422
   `event.rrule_unsupported`), dazu einzelne Zusatz- und Ausnahmetermine als Ortszeit der
   Zone. Entfaltet wird beim Lesen in der Ortszeit: 09:00 bleibt über die Zeitumstellung
-  09:00. Kein Vorkommen dauert über den Anfang des nächsten hinaus (422
+  09:00; eine Uhrzeit, die es in der Herbstnacht zweimal gibt, ist bei einer Serie die
+  erste. Ein einzelner Termin (und eine Ausnahme) bleibt dagegen auf dem Zeitpunkt, mit
+  dem er angelegt wurde, auch auf dem zweiten 02:30, überall: Fenster, Verfügbarkeit,
+  Erinnerungen, Export und Feeds (der Export schreibt ihn dann in UTC, `…Z`). Kein Vorkommen dauert über den Anfang des nächsten hinaus (422
   `event.series_overlaps`; gemessen an der Uhr der Zone, so bleibt eine tägliche
   24-Stunden-Schicht über die Zeitumstellung erlaubt). Geprüft werden die ersten 1.000
   Vorkommen (eine gezählte Serie ganz) und die Umgebung jedes späteren Zusatztermins.
