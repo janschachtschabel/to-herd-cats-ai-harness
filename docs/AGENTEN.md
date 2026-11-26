@@ -1509,7 +1509,12 @@ Ein Lauf arbeitet im Worker (`backend/app/worker/runs.py`,
   Antworten in zwei Abfragen): Lässt die Richtlinie sie nicht zu (der Bereich ist
   seither strenger eingestellt, der Agent nutzt eine andere Verbindung), wird die
   Antwort **weggelassen**: Sie erreicht das Modell nicht und beendet den Lauf nicht;
-  das Journal hält nur ihre Anzahl (`left_out` am Ereignis `mark`, nie eine ID).
+  das Journal hält nur die Anzahl derer, die das Verlaufsfenster gehalten hätte
+  (`left_out` am Ereignis `mark`, nie eine ID). Das gilt für die erste Übernahme:
+  Wird ein Lauf nach einer Rückfrage, einer Freigabe oder einem verlorenen Worker
+  fortgesetzt und lässt die Richtlinie nun etwas nicht mehr zu, das er schon bekommen
+  hatte, endet er mit `policy_blocked` (das Modell hat es bereits gesehen, wie nach
+  einer gelesenen Seite).
   Die Bereiche der Antworten, die bleiben, kommen in `own_spaces` des neuen Laufs
   (`read.own_spaces` am Ereignis `mark`): Sie zählen für die strengste Richtlinie und
   den Datenstandort (vor jedem Modellaufruf und jedem externen Aufruf), nicht für die
@@ -1520,13 +1525,18 @@ Ein Lauf arbeitet im Worker (`backend/app/worker/runs.py`,
   löschen (die Löschrechte bleiben, wie sie sind). Dasselbe gilt für die Antworten,
   die `read_conversation` zurückgibt (weggelassene mit einer Zeile und `left_out` am
   Aufruf, die Bereiche der übrigen als `read.own_spaces`), und für Treffer von
-  `search_past_runs` (die Bereiche ihres Laufs, Übernahme eingeschlossen; abgelehnte
-  zählt `left_out`). Nachrichten von Personen bleiben, wie sie sind; eine gelöschte
+  `search_past_runs`: Jeder Treffer, Worte des Modells wie Werkzeugergebnis, wird für
+  die Richtlinie nach seinem ganzen Lauf beurteilt (dessen `spaces` und `own_spaces`,
+  Übernahme eingeschlossen) und für Seiten und Tickets nach allem, was dieser Lauf
+  las (ein Ereignis vermerkt nur, was für seinen Lauf neu war); abgelehnte zählt
+  `left_out`, ein gefundener bringt die Bereiche seines Laufs in `own_spaces`. Nachrichten von Personen bleiben, wie sie sind; eine gelöschte
   Antwort trägt nichts. Bekannte Grenze: Mitgetragen werden nur Bereiche, nicht der
   Zustand einer Seite. Wird eine gelesene Seite später für KI gesperrt (`no_ai`), in
   den Papierkorb gelegt oder in einen strengeren Bereich verschoben, endet der Lauf,
   der sie las, aber eine spätere Antwort mit ihrem Inhalt bleibt im Verlauf, solange
-  der Bereich von damals die Verbindung zulässt.
+  der Bereich von damals die Verbindung zulässt. Antworten, die vor diesem Stand von
+  Läufen geschrieben wurden, denen Gedächtnis gegeben war, tragen dessen Bereiche
+  nicht: Ihr Journal hält keine Übernahme (nur, was ihre Werkzeuge lasen).
 - Ist die Nachricht, die einen Lauf ausgelöst hat, gelöscht, bevor er beginnt (keine
   Nachricht der Person nach der letzten Antwort), endet er mit `completed` ohne
   Aufruf, Antwort oder Hinweis.

@@ -66,7 +66,9 @@ dahin gilt:
   Verlauf, in `read_conversation` und `search_past_runs` nimmt jetzt die Richtlinie
   und den Datenstandort dessen mit, was ihr Lauf gelesen und bei seiner Übernahme
   bekommen hat: lässt die Richtlinie eines solchen Bereichs die Verbindung nicht mehr
-  zu, wird die Antwort weggelassen, wo sie bisher mitging). Er ist
+  zu, wird die Antwort weggelassen, wo sie bisher mitging; Antworten von vor dem
+  Update aus Läufen, denen Gedächtnis gegeben war, tragen dessen Bereiche nicht, ihr
+  Journal hält keine Übernahme). Er ist
   hier nur bei den Migrationen erwähnt und wird
   beschrieben, wenn M10 fertig ist.
 
