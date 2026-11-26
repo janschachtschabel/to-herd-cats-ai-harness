@@ -73,16 +73,17 @@ export function EventEdit({
   const unread = unknownZone(opened.event, opened.series ?? opened.event)
   const [asked, setAsked] = useState<EventValues | null>(null)
   const me = useMe()
+  const meId = me?.user.id
   const { people, addresses } = useMemo(() => {
     const drafts = (attendees ?? []).map(draftOf)
     const lead = opened.event.organizer
     const name =
-      lead?.type === 'user' && lead.id === me?.user.id
+      lead?.type === 'user' && lead.id === meId
         ? t('calendar.availability.you')
         : (drafts.find((d) => d.id === lead?.id)?.name ?? t('calendar.availability.organiser'))
     const kind = lead?.type === 'user' || lead?.type === 'agent' ? lead.type : null
     return peopleOf(drafts, lead && kind ? { id: lead.id, name, kind } : null)
-  }, [attendees, opened.event.organizer, me?.user.id, t])
+  }, [attendees, opened.event.organizer, meId, t])
   const choices = kind === 'override' && !opened.series ? (['this'] as Choice[]) : choicesFor(kind)
 
   const conflicted = () => {
