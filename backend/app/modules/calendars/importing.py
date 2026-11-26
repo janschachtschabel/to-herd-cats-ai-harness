@@ -2,8 +2,8 @@
 
 - Who: `calendar.moderate` in the calendar's space (`importable`; a calendar the caller
   may not see answers 404 `calendar.not_found`, an admin outside the space passes
-  `access.require`, audited). The route checks it before it reads the body and again
-  in the import's own transaction.
+  `access.require`, audited once: by the route's check before it reads the body). The
+  import checks it again in its own transaction, without a second audit.
 - Reading: `ical_bounded.parse_bounded` (a child process under a CPU-time limit, after
   the counted budget of `reading.parse`), at most `MAX_EVENTS` events in the
   calendar's zone; the route reads and scans the file and parses it before this
@@ -41,8 +41,8 @@ from dataclasses import dataclass, field
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.access import Action, Actor, require, visible_space_ids
-from app.core.errors import NotFound
+from app.core.access import Action, Actor, can, require, visible_space_ids
+from app.core.errors import Forbidden, NotFound
 from app.modules.audit.recorder import record, record_private_event_reads
 from app.modules.calendars import ical_bounded, sight
 from app.modules.calendars.event_models import CalendarEvent, EventVisibility
@@ -85,13 +85,20 @@ class ImportResult:
     skipped: Counter[str] = field(default_factory=Counter)
 
 
-async def importable(session: AsyncSession, actor: Actor, calendar_id: uuid.UUID) -> Calendar:
-    """The calendar, if the actor may import into it."""
+async def importable(
+    session: AsyncSession, actor: Actor, calendar_id: uuid.UUID, *, audit: bool = True
+) -> Calendar:
+    """The calendar, if the actor may import into it; an admin's access to the space
+    is audited by the route's check alone (`audit=False` for the import's own)."""
     calendar = await CalendarRepository(session, actor.org_id).find(
         calendar_id, visible_space_ids(actor)
     )
     if calendar is None:
         raise calendar_not_found()
+    if not audit:
+        if not await can(session, actor, Action.CALENDAR_MODERATE, calendar.space_id):
+            raise Forbidden(code="auth.permission_denied")
+        return calendar
     try:
         await require(session, actor, Action.CALENDAR_MODERATE, calendar.space_id)
     except NotFound:
@@ -103,7 +110,7 @@ async def import_ics(
     session: AsyncSession, actor: Actor, calendar_id: uuid.UUID, parsed: Parsed
 ) -> ImportResult:
     """Writes the parsed file into the calendar (see the module's contract)."""
-    calendar = await importable(session, actor, calendar_id)
+    calendar = await importable(session, actor, calendar_id, audit=False)
     result = ImportResult(skipped=Counter(parsed.problems))
     budget = Budget(IMPORT_WORK)
     for draft in parsed.events:

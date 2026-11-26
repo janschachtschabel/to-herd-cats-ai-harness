@@ -14,6 +14,7 @@ from httpx import AsyncClient
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core import access
 from app.core.config import get_settings
 from app.core.outbox import EventOutbox
 from app.core.permissions import SpaceRole
@@ -387,3 +388,28 @@ async def test_only_the_organiser_changes_visibility_by_import(
     assert own["updated"] == 1
     [shown] = await window(team.viewer_client, *NOV)
     assert shown["redacted"] is True
+
+
+async def test_an_admins_import_is_audited_once(
+    team: Team,
+    owner_user: User,
+    make_client: Any,
+    session: AsyncSession,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The route's check audits the admin's access to the space; the import's own
+    check in its transaction does not again (review M10 task 7b)."""
+    calls: list[object] = []
+    recorded = access.record_admin_access
+
+    async def counted(*args: Any) -> None:
+        calls.append(args[2])
+        await recorded(*args)
+
+    monkeypatch.setattr(access, "record_admin_access", counted)
+    admin = await logged_in(make_client, owner_user)
+    result = await import_ics(admin, team.calendar_id, ics(vevent("adm@example.com")))
+    assert result["created"] == 1
+    assert calls == [team.space.id]
+    entries = await _admin_entries(session, owner_user)
+    assert ("space.admin_access", team.space.id) in entries
