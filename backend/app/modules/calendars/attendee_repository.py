@@ -11,10 +11,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.access_repository import person_reads_space
 from app.core.principal import Principal, PrincipalType
-from app.modules.agents.models import Agent, AgentStatus
 from app.modules.calendars.attendee_models import CalendarEventAttendee, Response
 from app.modules.calendars.event_models import CalendarEvent
-from app.modules.spaces.models import SpaceMember
+from app.modules.directory.repository import DirectoryRepository, agent_name
 from app.modules.users.models import User
 
 Attendee = CalendarEventAttendee
@@ -94,16 +93,10 @@ class AttendeeRepository:
             )
             .scalar_subquery()
         )
-        agent_name = (
-            select(Agent.name)
-            .where(
-                Attendee.principal_type == PrincipalType.AGENT,
-                Agent.org_id == self.org_id,
-                Agent.id == Attendee.principal_id,
-            )
-            .scalar_subquery()
+        named_agent = agent_name(self.org_id, Attendee.principal_id).where(
+            Attendee.principal_type == PrincipalType.AGENT
         )
-        stmt = select(Attendee, name, agent_name).where(self._of(event_id))
+        stmt = select(Attendee, name, named_agent).where(self._of(event_id))
         if after is not None:
             stmt = stmt.where(Attendee.id > after)
         if only is not None:
@@ -152,20 +145,10 @@ class AttendeeRepository:
                 people = people.where(person_reads_space(literal(space_id)))
             found |= {Principal.user(i) for i in (await self.session.scalars(people)).all()}
         if agents and may.agents:
-            stmt = select(Agent.id).where(
-                Agent.org_id == self.org_id,
-                Agent.id.in_(agents),
-                Agent.status != AgentStatus.DRAFT,
-                or_(Agent.owner_user_id.is_(None), Agent.owner_user_id == viewer),
+            named = await DirectoryRepository(self.session).nameable_agents(
+                self.org_id, agents, viewer=viewer, space_id=None if may.everyone else space_id
             )
-            if not may.everyone:
-                member = select(SpaceMember.member_id).where(
-                    SpaceMember.space_id == space_id,
-                    SpaceMember.member_type == PrincipalType.AGENT,
-                    SpaceMember.member_id == Agent.id,
-                )
-                stmt = stmt.where(member.exists())
-            found |= {Principal.agent(i) for i in (await self.session.scalars(stmt)).all()}
+            found |= {Principal.agent(i) for i in named}
         return found
 
     async def copy(self, source_id: uuid.UUID, target_id: uuid.UUID) -> None:

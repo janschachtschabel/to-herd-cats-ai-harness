@@ -50,3 +50,16 @@ def test_only_the_ical_package_imports_icalendar() -> None:
     found = _importers("icalendar")
     assert {path for path in found if home not in path.parents} == set()
     assert {home / "lines.py", home / "writing.py"} <= found  # the check is not vacuous
+
+
+def test_calendars_never_import_agents() -> None:
+    """`agents` sits above `calendars` (its calendar tools and `AgentRepository.delete`
+    import calendars): which agents an asker may name is the directory's rule
+    (`DirectoryRepository.nameable_agents`, module review M10a, A-7)."""
+    root = Path(app.__file__).parent / "modules/calendars"
+    upward = {
+        path.relative_to(root)
+        for path in sorted(root.rglob("*.py"))
+        if any(name.startswith("app.modules.agents") for name in _imports(path))
+    }
+    assert upward == set()

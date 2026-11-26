@@ -22,11 +22,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import defer
 
 from app.core.principal import PrincipalType
-from app.modules.agents.models import Agent, AgentStatus
 from app.modules.calendars.attendee_models import CalendarEventAttendee, Response
 from app.modules.calendars.event_models import CalendarEvent, EventStatus
 from app.modules.calendars.event_repository import UUID_ARRAY, reaches
 from app.modules.calendars.models import Calendar, CalendarKind
+from app.modules.directory.repository import DirectoryRepository
 from app.modules.spaces.models import Space, SpaceKind
 from app.modules.users.models import User
 
@@ -71,17 +71,11 @@ class FreeBusyRepository:
         return {row[0]: row[1] for row in await self.session.execute(stmt)}
 
     async def agents(self, ids: Collection[uuid.UUID], *, viewer: uuid.UUID) -> set[uuid.UUID]:
-        """The agents among `ids` the directory shows `viewer` (one with `ai.use`): not
-        drafts, a personal agent only to its owner."""
-        if not ids:
-            return set()
-        stmt = select(Agent.id).where(
-            Agent.org_id == self.org_id,
-            Agent.id.in_(ids),
-            Agent.status != AgentStatus.DRAFT,
-            or_(Agent.owner_user_id.is_(None), Agent.owner_user_id == viewer),
+        """The agents among `ids` the directory shows `viewer` (one with `ai.use`):
+        `directory.repository.nameable`."""
+        return await DirectoryRepository(self.session).nameable_agents(
+            self.org_id, ids, viewer=viewer
         )
-        return set((await self.session.scalars(stmt)).all())
 
     async def personal_spaces(self, people: Collection[uuid.UUID]) -> dict[uuid.UUID, uuid.UUID]:
         """The personal space of each of `people`: space id → person."""

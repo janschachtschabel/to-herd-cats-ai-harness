@@ -8,17 +8,20 @@ from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.principal import PrincipalType
+from app.modules.agents.models import AgentStatus
 from app.modules.calendars.event_models import CalendarEvent
 from app.modules.calendars.models import Calendar, CalendarKind
 from app.modules.calendars.reminder_models import CalendarEventReminder
 from tests.factories import MakeUser
-from tests.factories_calendar import logged_in, new_event
+from tests.factories_agents import Bench, make_agent
+from tests.factories_calendar import logged_in, new_calendar, new_event
 from tests.factories_freebusy import DAY, busy, personal_calendar
 from tests.factories_invitations import attendees, invite, person, put_attendees, team
 from tests.factories_reminders import at, clock, remind
 from tests.factories_spaces import MakeSpace, personal_space_of
 from tests.factories_subscriptions_api import mirrored, subscribe
 from tests.support.clock import SettableClock
+from tests.test_personal_agents import created
 
 __all__ = ["clock"]
 
@@ -306,3 +309,38 @@ async def test_m10a_a_5_a_zone_change_reckons_from_the_rows_as_stored(
     )
     assert reminder is not None
     assert reminder.occurs_at == at("2026-11-28T05:00Z")  # midnight in New York
+
+
+async def test_m10a_a_7_directory_invitations_and_free_busy_name_the_same_agents(
+    bench: Bench, make_space: MakeSpace, session: AsyncSession
+) -> None:
+    """One rule (`DirectoryRepository.nameable_agents`): not a draft, not someone else's
+    personal agent; the same for the picker, an invitation and free/busy."""
+    alice = bench.people.users["alice"]
+    draft = await make_agent(session, bench.people, bench.connection.id, name="Dora")
+    draft.status = AgentStatus.DRAFT
+    await session.flush()
+    mine = await created(bench.people.alice, status="active", name="Mia")
+    bobs = await created(bench.people.bob, status="active", name="Bea")
+    candidates = {str(bench.agent.id), str(draft.id), mine["id"], bobs["id"]}
+    expected = {str(bench.agent.id), mine["id"]}
+    listed = await bench.people.alice.get("/api/directory", params={"type": "agent", "limit": 100})
+    assert listed.status_code == 200, listed.text
+    assert {e["id"] for e in listed.json()["items"]} & candidates == expected
+    space = await make_space("team", members=[(alice, "moderator")])
+    calendar = await new_calendar(bench.people.alice, space.id, "Team")
+    invitable = set()
+    for agent_id in sorted(candidates):
+        event = await new_event(bench.people.alice, calendar["id"])
+        r = await put_attendees(
+            bench.people.alice, event, [{"type": "agent", "id": agent_id}], event["version"]
+        )
+        assert r.status_code in (200, 422), r.text
+        invitable |= {agent_id} if r.status_code == 200 else set()
+    assert invitable == expected
+    r = await bench.people.alice.post(
+        "/api/calendar/freebusy",
+        json={"people": sorted(candidates), "start": DAY[0], "end": DAY[1]},
+    )
+    assert r.status_code == 200, r.text
+    assert {p["person_id"] for p in r.json()["people"]} == expected

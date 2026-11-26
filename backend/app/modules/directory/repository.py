@@ -1,11 +1,27 @@
 """People, groups and (for those with `ai.use`) agents by name, for pickers: one query
-over all of them, sorted by name."""
+over all of them, sorted by name. The one rule of which agents an asker may name
+(`nameable`: not drafts, a personal agent only its owner's, with a space only its
+members) serves the search and, by id, the calendars' invitations and free/busy
+(`nameable_agents`; module review M10a, A-7), which so never import `agents`."""
 
 import uuid
+from collections.abc import Collection
 from typing import NamedTuple
 
-from sqlalchemy import String, func, literal, or_, select, tuple_, union_all
+from sqlalchemy import (
+    ColumnElement,
+    ScalarSelect,
+    String,
+    and_,
+    func,
+    literal,
+    or_,
+    select,
+    tuple_,
+    union_all,
+)
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import InstrumentedAttribute
 
 from app.core.access_repository import person_reads_space
 from app.core.principal import PrincipalType
@@ -23,9 +39,52 @@ class DirectoryEntry(NamedTuple):
     kind: AgentKind | None = None  # an agent's kind (plan M8); None for people and groups
 
 
+def nameable(
+    org_id: uuid.UUID, viewer: uuid.UUID | None, space_id: uuid.UUID | None = None
+) -> ColumnElement[bool]:
+    """The agents `viewer` may name: of the organisation, not drafts, a personal agent
+    only its owner's; with `space_id`, only the space's members. Whether the asker may
+    see agents at all (`ai.use`) is the caller's to judge."""
+    clause = and_(
+        Agent.org_id == org_id,
+        Agent.status != AgentStatus.DRAFT,
+        or_(Agent.owner_user_id.is_(None), Agent.owner_user_id == viewer),
+    )
+    if space_id is None:
+        return clause
+    member = select(SpaceMember.member_id).where(
+        SpaceMember.space_id == space_id,
+        SpaceMember.member_type == PrincipalType.AGENT,
+        SpaceMember.member_id == Agent.id,
+    )
+    return and_(clause, member.exists())
+
+
+def agent_name(
+    org_id: uuid.UUID, agent_id: InstrumentedAttribute[uuid.UUID | None]
+) -> ScalarSelect[str]:
+    """The name of the agent `agent_id` names (a correlated column), for lists that show
+    who was named before (an attendee); none for an id that is no agent."""
+    return select(Agent.name).where(Agent.org_id == org_id, Agent.id == agent_id).scalar_subquery()
+
+
 class DirectoryRepository:
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
+
+    async def nameable_agents(
+        self,
+        org_id: uuid.UUID,
+        ids: Collection[uuid.UUID],
+        *,
+        viewer: uuid.UUID,
+        space_id: uuid.UUID | None = None,
+    ) -> set[uuid.UUID]:
+        """Which of the agents `ids` `viewer` may name (`nameable`)."""
+        if not ids:
+            return set()
+        stmt = select(Agent.id).where(nameable(org_id, viewer, space_id), Agent.id.in_(ids))
+        return set((await self.session.scalars(stmt)).all())
 
     async def search(
         self,
@@ -64,19 +123,7 @@ class DirectoryRepository:
                 Agent.id.label("id"),
                 Agent.name.label("name"),
                 Agent.kind.label("kind"),
-            ).where(
-                Agent.org_id == org_id,
-                Agent.status != AgentStatus.DRAFT,
-                Agent.name.icontains(text, autoescape=True),
-                or_(Agent.owner_user_id.is_(None), Agent.owner_user_id == viewer),
-            )
-            if space_id is not None:
-                member = select(SpaceMember.member_id).where(
-                    SpaceMember.space_id == space_id,
-                    SpaceMember.member_type == PrincipalType.AGENT,
-                    SpaceMember.member_id == Agent.id,
-                )
-                agents = agents.where(member.exists())
+            ).where(nameable(org_id, viewer, space_id), Agent.name.icontains(text, autoescape=True))
             parts.append(agents)
         if PrincipalType.GROUP in types:
             parts.append(
