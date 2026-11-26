@@ -291,6 +291,26 @@
       "saved": "Your answer is saved.",
       "conflict": "The event was changed meanwhile. The current version is loaded; check it and then answer again.",
       "moved": "The event has changed meanwhile. Check the new time and then answer again."
+    },
+    "reminders": {
+      "title": "Reminders",
+      "none": "No reminder.",
+      "row": "Reminder {{n}}",
+      "remove": "Remove reminder {{n}}",
+      "add": "Add a reminder",
+      "save": "Save reminders",
+      "saved": "Reminders saved.",
+      "conflict": "The event changed meanwhile. The current version is loaded; check it and save the reminders again.",
+      "hint": "Your reminders appear in the activity; only you see them.",
+      "atStart": "At the start",
+      "minutes_one": "{{count}} minute before",
+      "minutes_other": "{{count}} minutes before",
+      "hours_one": "{{count}} hour before",
+      "hours_other": "{{count}} hours before",
+      "days_one": "{{count}} day before",
+      "days_other": "{{count}} days before",
+      "weeks_one": "{{count}} week before",
+      "weeks_other": "{{count}} weeks before"
     }
   }
 }

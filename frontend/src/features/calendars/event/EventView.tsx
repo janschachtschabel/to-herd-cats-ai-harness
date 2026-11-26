@@ -18,6 +18,7 @@ import { calendarLabel, eventTitle, occurrenceKey, whenText, type CalendarInfo }
 import type { Occurrence } from '../queries'
 import { choicesFor, kindOf, targetOf, type Choice, type Opened } from './change'
 import { EventEdit } from './EventEdit'
+import { Reminders } from '../reminders/Reminders'
 import { useDeleteEvent, useEvent } from './queries'
 import { ScopeDialog } from './ScopeDialog'
 
@@ -205,6 +206,7 @@ function OpenedEvent({
           </p>
         </div>
       )}
+      {stored && <Reminders event={stored} />}
       {canEdit && opened && (
         <div className="flex justify-end gap-2 pt-2">
           <Button type="button" variant="outline" onClick={() => setDeleting(true)}>

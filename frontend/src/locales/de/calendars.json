@@ -291,6 +291,26 @@
       "saved": "Deine Antwort ist gespeichert.",
       "conflict": "Der Termin wurde inzwischen geändert. Die aktuelle Fassung ist geladen; prüfe sie und antworte dann erneut.",
       "moved": "Der Termin hat sich inzwischen geändert. Prüfe die neue Zeit und antworte dann erneut."
+    },
+    "reminders": {
+      "title": "Erinnerungen",
+      "none": "Keine Erinnerung.",
+      "row": "Erinnerung {{n}}",
+      "remove": "Erinnerung {{n}} entfernen",
+      "add": "Erinnerung hinzufügen",
+      "save": "Erinnerungen speichern",
+      "saved": "Erinnerungen gespeichert.",
+      "conflict": "Der Termin wurde inzwischen geändert. Die aktuelle Fassung ist geladen; prüfe sie und speichere die Erinnerungen erneut.",
+      "hint": "Deine Erinnerungen erscheinen in der Aktivität; nur du siehst sie.",
+      "atStart": "Zu Beginn",
+      "minutes_one": "{{count}} Minute vorher",
+      "minutes_other": "{{count}} Minuten vorher",
+      "hours_one": "{{count}} Stunde vorher",
+      "hours_other": "{{count}} Stunden vorher",
+      "days_one": "{{count}} Tag vorher",
+      "days_other": "{{count}} Tage vorher",
+      "weeks_one": "{{count}} Woche vorher",
+      "weeks_other": "{{count}} Wochen vorher"
     }
   }
 }
