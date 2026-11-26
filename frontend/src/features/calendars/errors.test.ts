@@ -21,11 +21,15 @@ const NOT_ANSWERS = new Set([
   'calendar.moderate',
   'calendar.manage',
   'calendar.sync',
+  'calendar.feed',
   // Audit actions.
   'calendar.private_read',
   'calendar.admin_write',
   'calendar.settings_set',
   'calendar.imported',
+  'calendar.subscribed',
+  'calendar.subscription_changed',
+  'calendar.unsubscribed',
   // Live event names.
   'calendar.changed',
   'event.invited',
@@ -37,6 +41,8 @@ const NOT_ANSWERS = new Set([
   'calendar.reminder_too_dense',
   'calendar.reminder_failed',
   'calendar.parse_failed',
+  'calendar.fetch_failed',
+  'calendar.fetch_pass_failed',
   // The file name of an event's download (`ical_router.py`).
   'event.ics',
 ])

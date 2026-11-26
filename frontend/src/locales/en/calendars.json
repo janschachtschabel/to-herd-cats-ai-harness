@@ -45,6 +45,8 @@
       "cursor_time_zone": "The view changed its time zone; please load it again from the start.",
       "window_too_dense": "This period holds too many events (more than 2,000). Choose a shorter view (week or day) or a single space.",
       "default_kept": "A default calendar stays; it cannot be archived.",
+      "feed_limit": "You already have ten feeds; revoke one before you make another.",
+      "feed_not_found": "This feed does not exist (any more).",
       "freebusy_limited": "You asked for availability very often just now (at most 60 times in 10 minutes). Try again in a few minutes.",
       "import_too_costly": "Reading this file takes too much work; nothing was imported. Split it or simplify its recurrences.",
       "import_busy": "Other calendar imports are running; please try again in a few seconds. Nothing was imported.",
