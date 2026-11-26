@@ -7,8 +7,9 @@ Einladungen, Feeds und Abos, Abgleich, Betrieb). Bisher beschreibt sie Kalender,
 Standardkalender, Rechte, Termine (anlegen, lesen, sehen; Task 3a), Einladungen und
 Antworten (Task 4), Überlagerungen (Task 9), die Kalenderseite (Task 10), den
 Termin-Dialog mit Serien-Editor und Einladungen (Task 11), Import und Export von
-iCalendar-Dateien (Task 7b) und Feeds für andere Kalenderprogramme (Task 8a); die
-Oberfläche für Import, Export und Feeds folgt mit Task 12b.
+iCalendar-Dateien (Task 7b), Feeds für andere Kalenderprogramme (Task 8a) und Abos von
+iCalendar-Adressen (Task 8b); die Oberfläche für Import, Export, Feeds und Abos folgt mit
+Task 12b.
 
 ## Kalender und Bereiche
 
@@ -808,6 +809,89 @@ einem Geheimnis in der Adresse, und das lässt das System nicht zu (Frage J2).
   oder das Ausschalten beendet, steht einmal als `calendar_feed.ended` darin (Grund,
   Anzahl, bei einer Person die IDs der Feeds).
 
+## Abos (iCalendar-Adressen)
+
+Ein Abo ist ein Kalender eines Bereichs, den der Worker aus einer `.ics`-Adresse füllt
+(Feiertage, ein Vereinskalender, der Kalender eines Partners). Anlegen, ändern,
+pausieren und beenden darf, wer `calendar.moderate` im Bereich hat (Moderatoren und
+Admins); lesen dürfen ihn alle, die den Bereich lesen.
+
+- **Anlegen:** `POST /api/spaces/<id>/calendar-subscriptions` mit `url`, `name` und
+  optional `color` und `time_zone`. Das legt einen Kalender der Art `subscription` an
+  (`kind` in der Kalenderliste; er zählt zu den 20 des Bereichs) und das Abo, das
+  sofort fällig ist. Die Adresse wird geprüft: `webcal://` wird `https://`, sonst nur
+  `https` (422 `subscription.url_not_https`), kein Benutzerteil
+  (`subscription.url_credentials`), keine private, lokale oder Link-lokale Adresse
+  (`subscription.url_private`, außer der Betrieb erlaubt den Host in
+  `HERD_CALENDAR_ALLOWED_HOSTS`), höchstens 2.048 Zeichen ohne Leer- und Steuerzeichen
+  (`subscription.url_invalid`).
+- **Die Adresse ist geheim:** Sie trägt oft einen Schlüssel. Gespeichert wird sie
+  verschlüsselt (`enc:` unter `HERD_SECRET_KEY`; ohne Schlüssel 422
+  `secrets.key_missing`) und mit `scripts/rotate_secrets.py` neu verschlüsselt. Keine
+  Antwort, kein Log und kein Audit nennt sie; gezeigt wird nur ihr Host (`host`).
+- **Lesen:** `GET /api/spaces/<id>/calendar-subscriptions` (seitenweise) und
+  `GET /api/calendar-subscriptions/<id>`: `host`, `fetched_at` (letzter gelungener
+  Abruf), `next_fetch_at`, `failures` (Fehlschläge in Folge), `last_code` (warum der
+  letzte scheiterte), `paused_at`, `version`. Wer nicht moderiert, bekommt 403
+  `auth.permission_denied`; wer den Bereich nicht sieht, 404 `subscription.not_found`.
+- **Ändern:** `PATCH /api/calendar-subscriptions/<id>` mit `version` (sonst 409
+  `subscription.version_conflict`) und `url` und/oder `paused`. Eine neue Adresse wird
+  sofort abgerufen (ETag und Fehlschläge vergessen); `paused: false` setzt fort, ebenso
+  sofort. `POST /api/calendar-subscriptions/<id>/fetch` macht es sofort fällig (und
+  setzt ein pausiertes fort). `DELETE …?version=` beendet das Abo und archiviert seinen
+  Kalender (für alle weg, wie jeder archivierte Kalender).
+- **Nur lesbar:** In einen Abo-Kalender schreibt niemand außer dem Abo, auch kein
+  Admin: Anlegen, Ändern, Löschen, Einladen und Importieren antworten 409
+  `calendar.read_only`. Eigene Erinnerungen an seine Termine setzt jede Person wie
+  sonst.
+- **Wer die Termine organisiert:** das System (`organizer.type` `system`). Darum macht
+  ein Abo-Termin niemanden belegt (Verfügbarkeit, Terminsuche), erinnert niemanden ohne
+  eigene Erinnerung und meldet niemandem eine Einladung.
+- **Der Kalender spiegelt die Datei:** Jeder Abruf geht durch denselben Weg wie ein
+  Import (nach UID abgeglichen, dieselben Grenzen, Kindprozess und Arbeitsbudget). Ein
+  Termin, dessen UID die Datei nicht mehr enthält, wird gelöscht, aber nur, wenn die
+  Datei ganz gelesen wurde: Bricht das Lesen ab (unlesbar, über 5.000 Termine, über dem
+  Budget), bleibt alles Gespeicherte. Eine Antwort, die gar kein Kalender ist (eine
+  HTML-Fehlerseite), ändert nichts (`subscription.not_calendar`). Ein Abruf steht
+  nicht im Audit (er läuft stündlich); Anlegen, Ändern und Beenden stehen dort
+  (`calendar.subscribed`, `calendar.subscription_changed` mit den Feldnamen,
+  `calendar.unsubscribed`; nur IDs).
+
+### Der Abruf im Worker
+
+Der Worker ruft Abos in einer eigenen Schleife ab (`worker/calendar_fetch.py`), nie in
+der Fälligkeitsschleife: Ein Host, der nicht antwortet, hält keine Erinnerung und keine
+Automation auf.
+
+- **Wann:** alle `HERD_CALENDAR_SUBSCRIPTION_MINUTES` (Standard 60, 15 bis 1.440) nach
+  dem letzten gelungenen Abruf. Eine Runde nimmt höchstens zwei fällige Abos
+  (`FOR UPDATE SKIP LOCKED`, geliehen für 10 Minuten): Zwei Worker rufen nie dasselbe
+  Abo zugleich ab, und das Abo eines abgestürzten Workers nimmt nach Ablauf der Leihe
+  ein anderer. Während der Wartung ruht die Schleife.
+- **Wie:** über den Ausgangswächter (`core/egress.py`: nur öffentliche Adressen, außer
+  `HERD_CALENDAR_ALLOWED_HOSTS`; sonst über `HERD_AI_EGRESS_PROXY`, wenn gesetzt), mit
+  `If-None-Match` (304: nichts wird gelesen), höchstens drei Weiterleitungen (jede neu
+  geprüft, nur https), 30 Sekunden je Schritt und 90 Sekunden insgesamt. Die Antwort
+  darf entpackt höchstens `HERD_CALENDAR_IMPORT_MAX_BYTES` groß sein; gelesen wird sie
+  im Kindprozess unter `HERD_CALENDAR_PARSE_CPU_SECONDS`, geschrieben hinter derselben
+  Schreibschranke wie Importe. Während der Host antwortet und die Datei gelesen wird,
+  ist keine Transaktion offen und keine Datenbankverbindung belegt.
+- **Fehlschläge** werden als Code gespeichert, nie als Text der Antwort
+  (`subscription.http_<Status>`, `.timeout`, `.unreachable`, `.tls`, `.blocked`,
+  `.too_large`, `.encoding`, `.too_many_redirects`, `.redirect_invalid`,
+  `.not_calendar`, `.secret_unavailable`, `.error`, `calendar.import_too_costly`). Der
+  nächste Versuch folgt nach 5, 10, 20, 40 Minuten (höchstens nach dem Abstand). Der
+  fünfte Fehlschlag in Folge pausiert das Abo und meldet es den Moderatoren des
+  Bereichs in der Aktivität („Für mich“, Grund `calendar_paused`; mit dem Host, nie der
+  Adresse). Fortsetzen (`paused: false` oder „Jetzt abrufen“) vergisst die Fehlschläge.
+- **Ändert ein Moderator das Abo während eines Abrufs** (neue Adresse, Pause), wird das
+  Ergebnis dieses Abrufs verworfen.
+- **Metrik:** `herd_calendar_subscription_fetches_total{outcome}` mit `fetched`,
+  `not_modified`, `failed`, `paused` und `busy` (die Schreibschranke war voll; das Abo
+  kommt eine Minute später wieder).
+- **Netz:** Mit `networkPolicy.enabled` (Chart) muss `networkPolicy.aiEgress` dem Worker
+  die Adressen der Abos (oder den Proxy) erlauben.
+
 ## Was Admins sehen und was im Audit steht
 
 - **Listen gelten für alle gleich, auch für Admins:** `/api/calendars` enthält nur
@@ -852,8 +936,8 @@ einem Geheimnis in der Adresse, und das lässt das System nicht zu (Frage J2).
 
 ## Schreibgrenze
 
-Anlegen, Ändern und Archivieren eines Kalenders und das Anlegen, Ändern (auch mit
-`dry_run`) und Löschen eines Termins zählen zur Schreibgrenze je Person
+Anlegen, Ändern und Archivieren eines Kalenders, das Anlegen, Ändern (auch mit
+`dry_run`) und Löschen eines Termins und jede Änderung an einem Abo zählen zur Schreibgrenze je Person
 (`HERD_WRITE_RATE_PER_MINUTE`, darüber 429 `rate.limited` mit `Retry-After`; siehe
 [`SICHERHEIT.md`](SICHERHEIT.md)), wie Seiten und Nachrichten. Lesen zählt nicht, der
 Schalter für den Abgleich als Einstellung der Verwaltung auch nicht.

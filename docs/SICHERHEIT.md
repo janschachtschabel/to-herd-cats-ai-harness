@@ -238,6 +238,7 @@ einzelne Felder hinausgehen:
 | Import (ZIP) | 100 MiB gepackt, 200 MiB entpackt, 2.000 Einträge | `HERD_IMPORT_MAX_BYTES` |
 | Skill (SKILL.md oder ZIP) | 10 MiB | – |
 | Kalender-Import (`.ics`) | 5 MiB, 5.000 Termine, gezählte Arbeit; gelesen in einem Kindprozess mit CPU- und Speichergrenze, sonst 422 `calendar.import_too_costly` | `HERD_CALENDAR_IMPORT_MAX_BYTES`, `HERD_CALENDAR_PARSE_CPU_SECONDS` |
+| Kalender-Abo (Abruf im Worker) | wie der Import, die Antwort entpackt gezählt; 3 Weiterleitungen, 30 s je Schritt, 90 s insgesamt; 2 Abrufe je Worker zugleich; alle 60 Minuten | `HERD_CALENDAR_IMPORT_MAX_BYTES`, `HERD_CALENDAR_PARSE_CPU_SECONDS`, `HERD_CALENDAR_SUBSCRIPTION_MINUTES` |
 | Listen | `limit` höchstens 100, Cursor | – |
 | Vergleich zweier Seitenversionen | 20.000 Zeilen | `HERD_DIFF_MAX_LINES` |
 | Passwort | 10 bis 200 Zeichen | – |
@@ -286,6 +287,11 @@ Kindprozess (`calendars/ical_bounded.py`: nur `PATH` und `LC_ALL` in der Umgebun
 CPU-Zeit und 1 GiB Adressraum begrenzt, höchstens zwei zugleich und vier wartend), der
 nur geprüfte Entwürfe zurückgibt; geschrieben wird je Prozess ein Import zugleich
 (`calendars/import_gate.py`); Einzelheiten in [`KALENDER.md`](KALENDER.md#import).
+Kalender-Abos (M10 Task 8b) gehen denselben Weg, nur abgerufen vom Worker: die Adresse
+`enc:` gespeichert und nur als Host gezeigt (sie trägt oft einen Schlüssel), der Abruf
+über `core/egress.py` (private Ziele nur per `HERD_CALENDAR_ALLOWED_HOSTS`) mit eigener
+Weiterleitungsschleife, ohne offene Transaktion; Fehler werden als Code gespeichert,
+nie als Text der Antwort ([`KALENDER.md`](KALENDER.md#abos-icalendar-adressen)).
 
 ## Anmeldung
 
@@ -411,6 +417,7 @@ von einem Admin zurücksetzen).
 | Prometheus, Kubelet | interner Port 9090 (`/metrics`, `/live`, `/ready`) | http im Cluster | keine; nur aus dem Cluster erreichbar (NetworkPolicy) |
 | API, Worker, Migration, Sicherung | PostgreSQL | TLS nach `HERD_DATABASE_SSLMODE` (empfohlen `verify-full`, CA aus `HERD_DATABASE_SSLROOTCERT`; J12 a) | Passwort (`HERD_DATABASE_PASSWORD_FILE`) |
 | API, Worker | KI-Anbieter, MCP-Server, OIDC-Anbieter, OAuth-Server | https über `core/egress.py` (KI optional über `HERD_AI_EGRESS_PROXY`) | Schlüssel bzw. Token des Ziels, nur an seinen Ursprung |
+| Worker | Adressen der Kalender-Abos | https über `core/egress.py` (optional über `HERD_AI_EGRESS_PROXY`) | keine; ein Schlüssel steckt allenfalls in der gespeicherten Adresse |
 | Worker | restic-Repository | Protokoll des Repositorys | `HERD_BACKUP_OFFSITE_PASSWORD` und Zugangsdaten des Speichers |
 | alle Prozesse | OTLP-Collector (optional) | `OTEL_EXPORTER_OTLP_ENDPOINT` | nach Betrieb |
 
@@ -491,7 +498,7 @@ Abmelden überall), steht zusätzlich im Audit-Log der Organisation (Datenbank, 
 | V1.3 | V1.3.3 | L2 | Daten für gefährliche Ziele bereinigen | erfüllt | Längen- und Musterprüfung aller Eingaben (Pydantic-Schemas), NUL-Sperre (`core/nul_guard.py`), Argumentlisten für Kindprozesse, Egress-Prüfung für URLs. |
 | V1.3 | V1.3.4 | L2 | SVG-Inhalte | erfüllt | SVG und HTML werden als Anhang abgelehnt (`modules/wiki/filetypes.py`, `_MARKUP`; `docs/WIKI.md` Anhänge); `tests/test_wiki_filetypes.py`, `tests/test_wiki_attachments.py`. |
 | V1.3 | V1.3.5 | L2 | Markdown und andere Skriptsprachen | erfüllt | Markdown ohne rohes HTML und mit Link-Filter (`MarkdownContent.tsx`, `MessageMarkdown.tsx` und Tests); kein CSS/XSL/BBCode von Nutzern. |
-| V1.3 | V1.3.6 | L2 | SSRF | erfüllt | Jeder Aufruf nach außen (KI, MCP, OAuth, OIDC) geht über `core/egress.py`: https, nur öffentliche Adressen (private nur per `HERD_MCP_ALLOWED_HOSTS`/`HERD_OIDC_ALLOWED_HOSTS`), Auflösung beim Verbinden geprüft, keine Weiterleitungen. `tests/test_egress.py`, `test_egress_allowance.py`, `test_mcp_egress.py`. |
+| V1.3 | V1.3.6 | L2 | SSRF | erfüllt | Jeder Aufruf nach außen (KI, MCP, OAuth, OIDC, Kalender-Abos) geht über `core/egress.py`: https, nur öffentliche Adressen (private nur per `HERD_MCP_ALLOWED_HOSTS`/`HERD_OIDC_ALLOWED_HOSTS`/`HERD_CALENDAR_ALLOWED_HOSTS`), Auflösung beim Verbinden geprüft, keine Weiterleitungen (Abos: höchstens drei, jede wie die erste geprüft). `tests/test_egress.py`, `test_egress_allowance.py`, `test_mcp_egress.py`, `test_calendar_subscription_fetch.py`. |
 | V1.3 | V1.3.7 | L2 | Template-Injektion | nicht anwendbar | Keine Template-Engine; Texte für Modelle werden als Daten gerahmt (`app/runtime/untrusted.py`), nicht als Vorlage ausgewertet. |
 | V1.3 | V1.3.8 | L2 | JNDI | nicht anwendbar | Kein Java/JNDI. |
 | V1.3 | V1.3.9 | L2 | Memcache | nicht anwendbar | Kein Memcache (Zustand nur in Postgres, ADR 0007). |
@@ -734,7 +741,7 @@ Abmelden überall), steht zusätzlich im Audit-Log der Organisation (Datenbank, 
 | V13.2 | V13.2.1 | L2 | Dienste untereinander authentifiziert | erfüllt | Collab → API trägt je Aufruf eine kurzlebige Berechtigung und das interne Token, das sich ohne Ausfall wechseln lässt (`HERD_INTERNAL_TOKEN_PREVIOUS`, `web/internal.py`; M9b Task 18, J12 c). Datenbank: eigenes Dienstkonto mit Passwort, auf Wunsch über TLS. `tests/test_internal_token_rotation.py::test_both_internal_tokens_are_accepted`. |
 | V13.2 | V13.2.2 | L2 | Geringste Rechte der Dienstkonten | erfüllt | Container laufen ohne root (uid 10001). Datenbank: getrennte Rollen als Option, die Laufzeitrolle nur mit Datenrechten (`alembic_version` nur lesend), Migration, Sicherung und Wiederherstellung mit der Rolle, die das Schema besitzt (`core/db_roles.py`, `HERD_MIGRATE_DATABASE_URL`, `HERD_DATABASE_RUNTIME_ROLE`; Compose `compose.roles.yml`, Chart `database.migrate.*`; M9b Task 18, J14). Standard eine Rolle (dokumentiert); in `compose.roles.yml` kennt der Dienst `app` (Rolle `all`) das Passwort der Migrationsrolle, die Trennung schützt dort vor SQL-Injection, nicht vor Code im Container (`SICHERUNG.md`). Kein Superuser (review M9b F2-1): Die mitgelieferten Stacks (Compose mit allen Überlagerungen, Hostinger, Chart mit `postgresql.enabled`) verbinden App, Migration und Sicherung als `herd_owner` (nur `LOGIN`, Besitzerin der Datenbank), angelegt bei jedem Start von `python -m app.stack db-owner` (`app/stack/db_owner.py`) als Superuser; so kann der Dump eines Archivs kein `COPY … TO PROGRAM` ausführen. Die Verwaltung lehnt das Einspielen als Superuser ab (409 `restore.superuser_refused`), die Kommandozeile ebenso ohne `--allow-superuser` (Risiko in `SICHERUNG.md`, „Was ein Archiv ausführen darf“). `tests/test_database_roles.py::test_the_runtime_role_cannot_alter_the_schema`, `test_the_runtime_role_only_reads_the_recorded_revision`, `tests/test_review2_m9b_dump_allowed_entry.py`, `tests/test_stack_db_owner.py`, `tests/test_hostinger_compose.py::test_the_app_never_connects_as_the_superuser`. |
 | V13.2 | V13.2.3 | L2 | Keine Standard-Zugangsdaten | erfüllt | Compose verlangt `POSTGRES_PASSWORD` und das Bootstrap-Passwort ohne Standardwert (`deploy/compose/compose.yml`); `HERD_INTERNAL_TOKEN` mindestens 32 Zeichen (`tests/test_config.py`). |
-| V13.2 | V13.2.4 | L2 | Allowlist für Ziele nach außen | erfüllt | Nach außen nur zu Zielen, die Admins eintragen (KI-Verbindungen, MCP-Server, OIDC-Anbieter, OAuth-Clients) und nur an öffentliche Adressen (private nur per Allowlist): `core/egress.py`, `core/egress_allowance.py`; im Chart zusätzlich NetworkPolicy-Egress. |
+| V13.2 | V13.2.4 | L2 | Allowlist für Ziele nach außen | erfüllt | Nach außen nur zu Zielen, die Admins eintragen (KI-Verbindungen, MCP-Server, OIDC-Anbieter, OAuth-Clients) oder Moderatoren als Kalender-Abo, und nur an öffentliche Adressen (private nur per Allowlist): `core/egress.py`, `core/egress_allowance.py`; im Chart zusätzlich NetworkPolicy-Egress. |
 | V13.2 | V13.2.5 | L2 | Server mit Allowlist | erfüllt | Wie V13.2.4; Dateien nur unter `HERD_DATA_DIR`, SPA nur aus `HERD_STATIC_DIR`. |
 | V13.3 | V13.3.1 | L2 | Geheimnisverwaltung | erfüllt | Geheimnisse aus der Umgebung bzw. Kubernetes-Secrets (`existingSecret`, `HERD_DATABASE_PASSWORD_FILE`), gespeicherte als `enc:` unter `HERD_SECRET_KEY`; nichts im Code oder Image (`.dockerignore`). `tests/test_secrets.py`, `tests/test_config.py`. |
 | V13.3 | V13.3.2 | L2 | Geringste Rechte für Geheimnisse | erfüllt | `env:`-Verweise nur auf `HERD_AI_*`/`HERD_OIDC_*`, ohne die eigenen Einstellungen (`core/secrets.py`); der Collab-Prozess bekommt nur das interne Token, restic nur seine eigene Umgebung (`app/ops`). `tests/test_secrets.py::test_env_references_are_limited_to_the_ai_prefix`. |
@@ -769,7 +776,7 @@ Abmelden überall), steht zusätzlich im Audit-Log der Organisation (Datenbank, 
 | V15.2 | V15.2.2 | L2 | Schutz der Verfügbarkeit | erfüllt | Zeit- und Größengrenzen, Hash-Warteschlange (429 `server.busy`), Budgets, Worker-Zeitgrenzen, Leases (`core/security.py`, `core/uploads.py`, `app/worker/`). `tests/test_hashing_pool.py`, `tests/test_body_limit.py`. |
 | V15.2 | V15.2.3 | L2 | Keine Test- oder Entwicklungsfunktionen | erfüllt | Testrouten nur mit `HERD_ENVIRONMENT=test` (`web/public.py`), Tests und e2e-Uhr nicht im Image (`.dockerignore`). |
 | V15.3 | V15.3.1 | L1 | Nur nötige Felder | erfüllt | `response_model`-Schemas je Route (V8.2.3). |
-| V15.3 | V15.3.2 | L2 | Weiterleitungen nicht folgen | erfüllt | Ausgehende Clients folgen keinen Weiterleitungen (`core/egress.py`). `tests/test_egress.py::test_redirects_are_not_followed`. |
+| V15.3 | V15.3.2 | L2 | Weiterleitungen nicht folgen | erfüllt | Ausgehende Clients folgen keinen Weiterleitungen (`core/egress.py`). Nur der Abruf eines Kalender-Abos folgt selbst höchstens drei, jede neu geprüft wie die erste (nur https, keine private Adresse; `calendars/subscription_fetch.py`). `tests/test_egress.py::test_redirects_are_not_followed`, `tests/test_calendar_subscription_fetch.py::test_a_redirect_to_a_private_address_is_refused`. |
 | V15.3 | V15.3.3 | L2 | Mass Assignment | erfüllt | Eigene Eingabeschemas je Aktion, Änderungen mit `extra="forbid"` (`users/schemas.py` u. a.); Services setzen Felder einzeln. |
 | V15.3 | V15.3.4 | L2 | Echte Client-Adresse | erfüllt | Wie V4.1.3; Ratenbegrenzung zählt IPv6 je /64 (`core/ratelimit.limit_key`). `tests/test_login_limits.py`. |
 | V15.3 | V15.3.5 | L2 | Typen streng | erfüllt | Pydantic, `mypy --strict`, TypeScript strict; keine losen Vergleiche. |

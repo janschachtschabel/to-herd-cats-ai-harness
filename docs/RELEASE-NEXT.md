@@ -27,7 +27,7 @@ dahin gilt:
 - Auch `RELEASE-1.0.0.md` ist nicht endgültig; beide Notizen werden zur Freigabe
   zusammengeführt.
 - Auf dem Arbeitszweig liegt außerdem der Anfang von M10 (Kalender, Tasks 1 bis 6, 7a,
-  7b, 8a, 9, 10, 11, 12a und 13a, [`KALENDER.md`](KALENDER.md); Task 9, die Überlagerungen, bringt keine
+  7b, 8a, 8b, 9, 10, 11, 12a und 13a, [`KALENDER.md`](KALENDER.md); Task 9, die Überlagerungen, bringt keine
   Migration und keine Einstellung; Task 10 ist die Kalenderseite unter „Arbeit“, Task 11
   der Termin-Dialog mit Serien-Editor und Einladungen, beide ohne Migration; Task 5
   bringt Verfügbarkeit, Terminsuche und die Zeitzone im Profil; Task 6 sind die
@@ -41,6 +41,12 @@ dahin gilt:
   Basic, hinter dem neuen Schalter `feeds_enabled` der Kalender-Einstellungen, Standard
   aus, ohne neue Einstellung; Ausschalten beendet alle Feeds, je Feed 30 Abrufe in
   10 Minuten; ein Reverse-Proxy muss den Kopf `Authorization` dorthin durchreichen;
+  Task 8b Abos von
+  `.ics`-Adressen, die der Worker in einer eigenen Schleife abruft, mit den
+  Einstellungen `HERD_CALENDAR_ALLOWED_HOSTS` (API und Worker) und
+  `HERD_CALENDAR_SUBSCRIPTION_MINUTES` (Worker), im Chart `calendar.allowedHosts` und
+  `calendar.subscriptionMinutes`; die Import-Grenzen bekommt jetzt auch der Worker;
+  Metrik `herd_calendar_subscription_fetches_total{outcome}`;
   Task 12a bringt Task 5 und 6 in die Oberfläche:
   Verfügbarkeit und „Zeit finden“ im Termin-Dialog, eigene Erinnerungen am Termin,
   Überlagerungen je Art abschaltbar, die Kalenderseite in der Zeitzone des Profils
@@ -149,7 +155,7 @@ sich keine Instanz an, schließt das Relay mit 4502 `collab.unavailable`.
 
 Vorher sichern (README, „Update einer Installation“), dann:
 
-- **Migrationen:** achtzehn neue Revisionen nach `9e4b6d2f8a17`, alle erweiternd (neue
+- **Migrationen:** neunzehn neue Revisionen nach `9e4b6d2f8a17`, alle erweiternd (neue
   Tabellen, neue Spalten mit Standard, ein Index): `a3c5e7f9b2d4` Wartung, `c4d8e1f7a2b9` TOTP,
   `daa60bc7c565` Collab-Instanzen, `e1f4a7c2b9d3`, `f2a5b8c3d6e9`, `a6c9d2e5f8b1`
   Sitzungen (letzte Nutzung, Gerät und Anmeldezeit, erneute Anmeldung), `b7d0e3f6a9c2`
@@ -161,14 +167,19 @@ Vorher sichern (README, „Update einer Installation“), dann:
   `a7c2e4f6b8d1` ein Teilindex der Zähltabelle `rate_limit_hit` (M10 Task 5) sowie
   `b4d6f8a2c9e3` `sequence` (Standard 0) und `organizer_email` eines Termins (M10
   Task 7b, Import und Export) sowie `c5e8a2f4d6b1` die Feeds (M10 Task 8a: Tabelle
-  `calendar_feed`, Spalte `calendar_setting.feeds_enabled` mit Standard aus). Drei
+  `calendar_feed`, Spalte `calendar_setting.feeds_enabled` mit Standard aus) sowie
+  `c8e1f5a3d7b2` Abos (M10 Task 8b: die Tabelle
+  `calendar_subscription`, die Art eines Kalenders `kind` mit Standard `local`, eine
+  Spalte `calendar_subscription_id` der Benachrichtigungen). Vier
   ersetzen Bedingungen: `e4b6c8d0f2a3` erweitert die
   erlaubten Gründe einer Benachrichtigung um `totp_locked` (`contract_of`
   `7c2e9a4f1b86`), `e2c7a9f4b6d1` um die fünf Kalendergründe und ihr Ziel, den Termin
   (`contract_of` `9e4b6d2f8a17`), `f3a9c6e1d8b4` den eindeutigen Index der
   Benachrichtigungen zu Terminen um das Vorkommen einer Erinnerung (`occurs_at`,
   `NULLS NOT DISTINCT`; `contract_of` `9e4b6d2f8a17`; der neue Index wird vor dem
-  Entfernen des alten gebaut); jede Zeile, die vorher galt, gilt weiter, und der
+  Entfernen des alten gebaut), `c8e1f5a3d7b2` die Gründe einer Benachrichtigung um
+  `calendar_paused` und ihr Ziel, das Abo, und die Organisatoren eines Termins um
+  `system` (`contract_of` `9e4b6d2f8a17`); jede Zeile, die vorher galt, gilt weiter, und der
   alte Code schreibt weiter nur erlaubte Werte. Ein Prozess von 1.0.0 liefe also gegen
   die neue Datenbank weiter, bis er ersetzt ist (`check_migrations.py` mit
   `RELEASED=9e4b6d2f8a17`), mit einer Lücke: Die Aktivität einer Person mit einer
