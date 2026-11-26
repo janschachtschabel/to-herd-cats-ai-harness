@@ -15,7 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession  # noqa: E402
 
 from app import launch  # noqa: E402
 from app.core.config import get_settings  # noqa: E402
-from app.core.db import get_session, make_engine  # noqa: E402
+from app.core.db import get_reading_session, get_session, make_engine  # noqa: E402
 from app.core.logging import configure_logging  # noqa: E402
 from app.core.migrations import upgrade_head  # noqa: E402
 from app.web.internal import create_internal_app, get_engine  # noqa: E402
@@ -168,6 +168,8 @@ async def make_client(session: AsyncSession) -> AsyncIterator[MakeClient]:
     _session_override = session_override(session)
 
     app.dependency_overrides[get_session] = _session_override
+    # a streamed answer reads on the test session too (it holds the test's rows)
+    app.dependency_overrides[get_reading_session] = lambda: session
     # raise_app_exceptions=False: let the 500 handler's response reach the test.
     transport = ASGITransport(app=app, raise_app_exceptions=False)
     clients: list[AsyncClient] = []

@@ -5,11 +5,12 @@ pages of series with their overrides and what the exporter attends."""
 import uuid
 from collections.abc import Sequence
 
-from sqlalchemy import ColumnElement, select
+from sqlalchemy import ColumnElement, not_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.calendars.attendee_models import CalendarEventAttendee
-from app.modules.calendars.event_models import CalendarEvent
+from app.modules.calendars.event_models import CalendarEvent, EventVisibility
+from app.modules.spaces.models import Space
 
 # Series per page of an export (each with its overrides).
 EXPORT_PAGE = 200
@@ -95,3 +96,24 @@ class TransferRepository:
         for attendee in (await self.session.scalars(stmt)).all():
             found[attendee.event_id].append(attendee)
         return found
+
+    async def private_rows(
+        self, calendar_id: uuid.UUID, attends: ColumnElement[bool]
+    ) -> list[tuple[uuid.UUID, uuid.UUID, uuid.UUID]]:
+        """The calendar's live private rows (series and overrides) the exporter does not
+        attend, as (event, space, calendar) ids: what a reader sees only as "busy" and
+        an admin in full by admin power alone."""
+        stmt = select(CalendarEvent.id, CalendarEvent.space_id, CalendarEvent.calendar_id).where(
+            CalendarEvent.org_id == self.org_id,
+            CalendarEvent.calendar_id == calendar_id,
+            CalendarEvent.deleted_at.is_(None),
+            CalendarEvent.visibility == EventVisibility.PRIVATE,
+            not_(attends),
+        )
+        return [(row[0], row[1], row[2]) for row in (await self.session.execute(stmt)).all()]
+
+    async def space_name(self, space_id: uuid.UUID) -> str:
+        """The space's name (a default calendar's file is named by its space)."""
+        stmt = select(Space.name).where(Space.org_id == self.org_id, Space.id == space_id)
+        name: str = (await self.session.execute(stmt)).scalar_one()
+        return name

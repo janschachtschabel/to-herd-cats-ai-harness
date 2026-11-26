@@ -59,33 +59,52 @@ _QUOTED_IN_CN = " '\\"  # icalendar's own (space, apostrophe) and a backslash
 def calendar_ics(events: Iterable[ExportEvent], *, name: str, now: datetime) -> Iterator[bytes]:
     """A calendar named `name`, one chunk per event (with the VTIMEZONEs it needs
     first); `now` (aware) is the moment of writing, a redacted part's DTSTAMP."""
-    yield from _stream(events, name, now)
+    writer = Writer(name=name, now=now)
+    yield writer.head()
+    for event in events:
+        yield writer.event(event)
+    yield writer.end()
 
 
 def event_ics(event: ExportEvent, *, now: datetime) -> bytes:
-    return b"".join(_stream([event], None, now))
+    writer = Writer(name=None, now=now)
+    return writer.head() + writer.event(event) + writer.end()
 
 
-def _stream(events: Iterable[ExportEvent], name: str | None, now: datetime) -> Iterator[bytes]:
-    if now.tzinfo is None:
-        raise ValueError("now must be aware: it is never read in the process's zone")
-    head = Calendar()
-    head.add("VERSION", "2.0")
-    head.add("PRODID", PRODID)
-    head.add("CALSCALE", "GREGORIAN")
-    if name is not None:
-        head.add("NAME", vText(_text(name)))
-        head.add("X-WR-CALNAME", vText(_text(name)))
-    yield head.to_ical().removesuffix(_END)
-    written: set[str] = set()
-    for event in events:
+class Writer:
+    """`calendar_ics` piece by piece, for a caller whose events arrive in pages (an
+    export streamed from the database): the head, one chunk per event (each zone's
+    VTIMEZONE before the first event naming it), the end."""
+
+    def __init__(self, *, name: str | None, now: datetime) -> None:
+        if now.tzinfo is None:
+            raise ValueError("now must be aware: it is never read in the process's zone")
+        self.name, self.now = name, now
+        self.written: set[str] = set()
+
+    def head(self) -> bytes:
+        head = Calendar()
+        head.add("VERSION", "2.0")
+        head.add("PRODID", PRODID)
+        head.add("CALSCALE", "GREGORIAN")
+        if self.name is not None:
+            head.add("NAME", vText(_text(self.name)))
+            head.add("X-WR-CALNAME", vText(_text(self.name)))
+        written: bytes = head.to_ical()
+        return written.removesuffix(_END)
+
+    def event(self, event: ExportEvent) -> bytes:
         chunk = b""
         for series in (event.series, *(o.series for o in event.overrides)):
-            if series.tzid is not None and series.tzid != _UTC and series.tzid not in written:
-                written.add(series.tzid)
-                chunk += vtimezone_out.vtimezone(series.tzid)
-        yield chunk + b"".join(part.to_ical() for part in _vevents(event, now))
-    yield _END
+            zone = series.tzid
+            if zone is not None and zone != _UTC and zone not in self.written:
+                self.written.add(zone)
+                chunk += vtimezone_out.vtimezone(zone)
+        return chunk + b"".join(part.to_ical() for part in _vevents(event, self.now))
+
+    @staticmethod
+    def end() -> bytes:
+        return _END
 
 
 def _vevents(event: ExportEvent, now: datetime) -> Iterator[Event]:

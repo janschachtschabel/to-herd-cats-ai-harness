@@ -139,6 +139,7 @@ def api_router() -> APIRouter:
     api.include_router(calendar_ical.calendar_transfer, dependencies=COUNTED)
     api.include_router(calendar_events.calendar_events, dependencies=COUNTED)
     api.include_router(calendar_events.window)
+    api.include_router(calendar_ical.event_export)  # before /events/{event_id}
     api.include_router(calendar_events.events, dependencies=COUNTED)
     api.include_router(calendar_invitations.invitations, dependencies=COUNTED)
     api.include_router(calendar_reminders.reminders, dependencies=COUNTED)

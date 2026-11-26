@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.access import Actor, actor_for
 from app.core.config import Settings, get_settings
-from app.core.db import get_session
+from app.core.db import get_reading_session, get_session
 from app.core.errors import Forbidden, Unauthorized
 from app.core.logging import bind_request_fields, log_context
 from app.modules.auth.context import AuthContext
@@ -34,6 +34,8 @@ UNATTENDED_HEADER = "x-herd-unattended"
 # requests share this boundary; dependencies that yield and need the session must use
 # the same scope (FastAPI refuses the narrower one inside a wider one).
 SessionDep = Annotated[AsyncSession, Depends(get_session, scope="function")]
+# A session for a streamed answer, open until the response was sent (`get_reading_session`).
+ReadingSessionDep = Annotated[AsyncSession, Depends(get_reading_session)]
 SettingsDep = Annotated[Settings, Depends(get_settings)]
 
 

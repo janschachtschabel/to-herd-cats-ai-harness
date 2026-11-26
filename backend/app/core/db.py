@@ -78,6 +78,18 @@ async def get_session() -> AsyncIterator[AsyncSession]:
         await run_after_commit(session)
 
 
+async def get_reading_session() -> AsyncIterator[AsyncSession]:
+    """FastAPI dependency for a streamed answer read from the database (a calendar's
+    export): a session of its own that lives until the response was sent (the
+    dependency's default scope), while the request's `get_session` has committed
+    before the first byte. It only reads: it never commits and ends rolled back."""
+    async with get_database().session_factory() as session:
+        try:
+            yield session
+        finally:
+            await session.rollback()
+
+
 def after_commit(session: AsyncSession, action: AfterCommit) -> None:
     """Run `action` once the request's transaction has committed, in a transaction of
     its own on the same session (for work that must not happen if the commit fails,

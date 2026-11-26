@@ -9,16 +9,20 @@ is one transaction, the request's own.
 """
 
 import uuid
+from typing import Any
 
 from fastapi import APIRouter, Request
+from fastapi.responses import Response, StreamingResponse
 from pydantic import BaseModel
 
 from app.core import virus_scan
+from app.core.clock import SYSTEM_CLOCK
 from app.core.config import get_settings
+from app.core.downloads import content_disposition
 from app.core.uploads import spool
-from app.modules.auth.deps import ActorDep, SessionDep
+from app.modules.auth.deps import ActorDep, ReadingSessionDep, SessionDep
 from app.modules.auth.write_limits import UPLOAD
-from app.modules.calendars import ical_bounded, importing
+from app.modules.calendars import exporting, ical_bounded, importing
 
 calendar_transfer = APIRouter(prefix="/calendars/{calendar_id}", tags=["calendar transfer"])
 
@@ -73,3 +77,39 @@ async def import_calendar(
         cpu_seconds=settings.calendar_parse_cpu_seconds,
     )
     return ImportResultOut.of(await importing.import_ics(session, actor, calendar_id, parsed))
+
+
+event_export = APIRouter(prefix="/events", tags=["calendar transfer"])
+
+_ICS = "text/calendar; charset=utf-8"
+_DOWNLOAD = {"X-Content-Type-Options": "nosniff", "Cache-Control": "private, no-cache"}
+_ICS_ANSWER: dict[int | str, dict[str, Any]] = {200: {"content": {"text/calendar": {}}}}
+
+
+@calendar_transfer.get("/export.ics", response_class=StreamingResponse, responses=_ICS_ANSWER)
+async def export_calendar(
+    calendar_id: uuid.UUID, actor: ActorDep, session: SessionDep, reading: ReadingSessionDep
+) -> StreamingResponse:
+    """The calendar as an `.ics` file (`calendar.read`), streamed: private events of
+    others as "busy" only (under a UID made for the reader); without HERD_SECRET_KEY
+    those are left out and `X-Herd-Calendar-Omitted` says how many."""
+    export = await exporting.prepare_calendar(session, actor, calendar_id, get_settings())
+    headers = {
+        **_DOWNLOAD,
+        "Content-Disposition": content_disposition("attachment", f"{export.name}.ics"),
+        "X-Herd-Calendar-Omitted": str(export.omitted),
+    }
+    chunks = exporting.calendar_chunks(reading, actor, export, SYSTEM_CLOCK.now())
+    return StreamingResponse(chunks, media_type=_ICS, headers=headers)
+
+
+@event_export.get("/{event_id}.ics", response_class=Response, responses=_ICS_ANSWER)
+async def export_event(event_id: uuid.UUID, actor: ActorDep, session: SessionDep) -> Response:
+    """The event as an `.ics` file (a series with its overrides; an override alone
+    for whoever sees only it): to pass on to an address outside the system. 503
+    `calendar.secret_key_missing` for one seen only as "busy" without HERD_SECRET_KEY."""
+    data = await exporting.export_event(
+        session, actor, event_id, get_settings(), SYSTEM_CLOCK.now()
+    )
+    headers = {**_DOWNLOAD, "Content-Disposition": content_disposition("attachment", "event.ics")}
+    return Response(data, media_type=_ICS, headers=headers)
