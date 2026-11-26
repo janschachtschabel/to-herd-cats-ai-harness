@@ -2,14 +2,16 @@
 feed's token as the password, outside the session and CSRF. Every refusal is the same
 401 with `WWW-Authenticate: Basic` and no body, by the same code path and the same
 statements; wrong tokens count per feed and address (`FailureLimiter`, the login's
-limit), so a guesser locks the feed for her address alone."""
+limit), so a guesser locks the feed for her address alone; a right token is limited to
+`FETCH_LIMIT` fetches in `FETCH_WINDOW` per feed (429, review R8a-3)."""
 
 import re
 from collections.abc import Iterator
 from contextlib import contextmanager
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
+import pytest
 from httpx import AsyncClient, Response
 from sqlalchemy import event as sa_event
 from sqlalchemy import select
@@ -17,6 +19,8 @@ from sqlalchemy.ext.asyncio import AsyncConnection, AsyncSession
 from uuid_utils.compat import uuid7
 
 from app.core.config import get_settings
+from app.core.models_base import utcnow
+from app.modules.calendars import feed_auth
 from app.modules.calendars.feed_models import CalendarFeed
 from app.modules.maintenance.cache import INACTIVE, maintenance_cache
 from app.modules.maintenance.models import MaintenanceReason
@@ -32,6 +36,7 @@ from tests.factories_feeds import (  # noqa: F401 (a fixture)
     fetch,
     new_feed,
 )
+from tests.support.clock import SettableClock
 
 ON = MaintenanceState(
     active=True,
@@ -138,6 +143,29 @@ async def test_wrong_tokens_are_counted_and_lock_the_feed_for_that_address(
     assert (await fetch(guesser, other["id"], other["secret"])).status_code == 200
     row = await session.get(CalendarFeed, made["id"])
     assert row is not None and row.revoked_at is None  # locked, not ended
+
+
+async def test_a_right_token_is_limited_per_feed_and_a_wrong_one_still_401(
+    owner: AsyncClient,
+    member_client: AsyncClient,
+    client: AsyncClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    await feeds_on(owner)
+    clock = SettableClock(utcnow())
+    monkeypatch.setattr(feed_auth, "LIMIT_CLOCK", clock)
+    monkeypatch.setattr(feed_auth, "FETCH_LIMIT", 3)
+    made, other = await new_feed(member_client), await new_feed(member_client)
+    for _ in range(3):
+        assert (await fetch(client, made["id"], made["secret"])).status_code == 200
+    clock.advance(timedelta(minutes=4))
+    limited = await fetch(client, made["id"], made["secret"])
+    assert limited.status_code == 429 and limited.content == b""
+    assert limited.headers["retry-after"] == "360"  # when the first fetch leaves the window
+    _refused(await fetch(client, made["id"], "herd_cal_guess"))  # judged after the token
+    assert (await fetch(client, other["id"], other["secret"])).status_code == 200
+    clock.advance(timedelta(minutes=6, seconds=1))
+    assert (await fetch(client, made["id"], made["secret"])).status_code == 200
 
 
 async def test_the_feed_route_needs_no_session_and_no_csrf_token(

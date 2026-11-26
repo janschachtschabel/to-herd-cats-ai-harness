@@ -14,6 +14,13 @@ feed's token as the password (any user name), outside the session and CSRF.
 - Nothing of the person's rights is kept in the feed: the actor is built from the
   person as she is now (role, groups); what the feed shows follows the lists' rule
   (`feed_serving.py`).
+- A fetch whose token matched counts against `FETCH_LIMIT` per feed in
+  `FETCH_WINDOW` (`core/ratelimit.RateLimiter`, key `long:calendar-feed:<id>`, judged
+  at the wall time `LIMIT_CLOCK`; review R8a-3): beyond it `FeedThrottled`, which the
+  route answers 429 with `Retry-After` and no body. A calendar client polls every few
+  minutes, so the limit never bites one (a handful of devices on one feed neither); it
+  bounds a token that is fetched in a loop. Judged only after the token matched, so it
+  tells a guesser nothing and leaves the refusals' sameness alone.
 - `last_used_at` is set to the minute of the fetch, at most once a minute.
 
 The clear text never leaves this module's arguments: it is not logged, stored or put
@@ -25,16 +32,17 @@ import binascii
 import hmac
 import uuid
 from dataclasses import dataclass
+from datetime import timedelta
 
 from fastapi.responses import Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.actor import Actor
-from app.core.clock import SYSTEM_CLOCK, Clock
+from app.core.clock import SYSTEM_CLOCK, Clock, WallClock
 from app.core.config import get_settings
 from app.core.failure_limit import FailureLimiter
 from app.core.principal import Principal
-from app.core.ratelimit import limit_key
+from app.core.ratelimit import LONG, RateLimiter, limit_key
 from app.modules.calendars.feed_models import DIGEST_BYTES, CalendarFeed
 from app.modules.calendars.feed_repository import FeedRepository, Looked
 from app.modules.calendars.feeds import feed_digest
@@ -45,10 +53,23 @@ BASIC = "basic "
 CHALLENGE = 'Basic realm="calendar", charset="UTF-8"'
 _NO_FEED = uuid.UUID(int=0)
 _NO_HASH = bytes(DIGEST_BYTES)
+FETCH_LIMIT = 30
+FETCH_WINDOW = timedelta(minutes=10)
+# The time the fetch limit counts by: the wall time, like every rate limit (tests set
+# a `SettableClock`).
+LIMIT_CLOCK: Clock = WallClock()
 
 
 class FeedDenied(Exception):
     """Any refusal of a fetch; never says which."""
+
+
+class FeedThrottled(Exception):
+    """A right token fetched more than `FETCH_LIMIT` times in `FETCH_WINDOW`."""
+
+    def __init__(self, retry_after: int) -> None:
+        super().__init__("calendar feed throttled")
+        self.retry_after = retry_after
 
 
 @dataclass(frozen=True, slots=True)
@@ -60,6 +81,11 @@ class Resolved:
 def denied() -> Response:
     """The one answer to every refused fetch: 401, the challenge, no body."""
     return Response(status_code=401, headers={"WWW-Authenticate": CHALLENGE})
+
+
+def throttled(refused: FeedThrottled) -> Response:
+    """429, when to come back, no body."""
+    return Response(status_code=429, headers={"Retry-After": str(refused.retry_after)})
 
 
 def password_of(authorization: str | None) -> str:
@@ -106,11 +132,22 @@ async def resolve(
         raise FeedDenied()
     await limiter.end(attempt)
     feed = looked.feed
+    await _count_fetch(session, feed.id)
     now = clock.now()
     await FeedRepository(session).touch(feed.org_id, feed.id, now.replace(second=0, microsecond=0))
     principal = Principal.user(feed.user_id)
     groups = await GroupRepository(session).group_ids_for(principal)
     return Resolved(Actor(feed.org_id, principal, looked.system_role, groups), feed)
+
+
+async def _count_fetch(session: AsyncSession, feed_id: uuid.UUID) -> None:
+    """One more fetch of the feed, else `FeedThrottled`; commits (as the failure
+    count)."""
+    limiter = RateLimiter(session, limit=FETCH_LIMIT, window=FETCH_WINDOW)
+    key = f"{LONG}calendar-feed:{feed_id}"
+    now = LIMIT_CLOCK.now()
+    if await limiter.acquire(key, now) is None:
+        raise FeedThrottled(await limiter.retry_after(key, now))
 
 
 def _usable(looked: Looked) -> bool:

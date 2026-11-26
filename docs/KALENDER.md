@@ -771,8 +771,12 @@ einem Geheimnis in der Adresse, und das lässt das System nicht zu (Frage J2).
   Feed und Absenderadresse (IPv6 je /64) mit der Grenze der Anmeldung
   (`HERD_LOGIN_RATE_LIMIT_PER_MINUTE`, je Minute); wer sie erreicht, ist für diesen Feed
   von dieser Adresse aus eine Minute gesperrt, auch mit dem richtigen Token. Andere
-  Adressen und andere Feeds bleiben frei. `last_used_at` nennt die Minute des letzten
-  Abrufs.
+  Adressen und andere Feeds bleiben frei. Mit dem richtigen Token sind **30 Abrufe je
+  Feed in 10 Minuten** erlaubt; darüber antwortet er 429 mit `Retry-After` (Sekunden bis
+  zum nächsten erlaubten Abruf) und ohne Körper. Ein Kalenderprogramm fragt alle paar
+  Minuten, auch mehrere Geräte an einem Feed bleiben weit darunter; die Grenze trifft nur
+  einen Abruf in einer Schleife. Sie wird erst nach dem richtigen Token geprüft, ein
+  falsches Token bleibt 401. `last_used_at` nennt die Minute des letzten Abrufs.
 - **Was ein Feed zeigt:** bei jedem Abruf, was die Person gerade sehen darf, nach der
   Listenregel (nie kraft Admin-Recht, auch nicht für Admins): der Kalender eines Feeds
   mit den Terminen, die sie als Mitglied liest oder zu denen sie eingeladen ist; tritt

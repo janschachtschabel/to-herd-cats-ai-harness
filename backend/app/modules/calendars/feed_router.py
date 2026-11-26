@@ -2,7 +2,8 @@
 routes: list, make, revoke) and the fetch (`feed_fetch`), which takes no session and
 no CSRF header but HTTP Basic with the feed's token as the password. Every refused
 fetch is 401 with `WWW-Authenticate: Basic` and no body (`feed_auth.denied`); a fetch
-is a read, so the write limit does not count it."""
+is a read, so the write limit does not count it; a right token is limited to
+`feed_auth.FETCH_LIMIT` fetches in `FETCH_WINDOW` (429 with `Retry-After`, no body)."""
 
 import uuid
 from datetime import datetime
@@ -28,6 +29,7 @@ _HEADERS = {"X-Content-Type-Options": "nosniff", "Cache-Control": "private, no-c
 _ANSWERS: dict[int | str, dict[str, Any]] = {
     200: {"content": {"text/calendar": {}}},
     401: {"description": "Any refusal: `WWW-Authenticate: Basic`, no body."},
+    429: {"description": "More than 30 fetches in 10 minutes: `Retry-After`, no body."},
 }
 
 
@@ -105,6 +107,8 @@ async def fetch_feed(
         )
     except feed_auth.FeedDenied:
         return feed_auth.denied()
+    except feed_auth.FeedThrottled as refused:
+        return feed_auth.throttled(refused)
     prepared = await feed_serving.prepare(session, resolved, get_settings())
     chunks = feed_serving.chunks(reading, prepared, SYSTEM_CLOCK.now())
     return StreamingResponse(chunks, media_type=_ICS, headers=_HEADERS)
