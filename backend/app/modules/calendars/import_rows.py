@@ -12,7 +12,8 @@ made anew or written over the series its UID names.
   runs the hooks `series.ON_OVERRIDE` like an override made in the app, so the
   series' attendees, answers and reminders go along, R7b-4), the file's
   addresses replace the stored ones (the system's people and agents stay), the
-  importer's reminders become the file's alarms. `sequence` is the file's, but at least
+  importer's reminders become the file's alarms when the event carries any (without
+  a VALARM her reminders of it stay as they are). `sequence` is the file's, but at least
   one above the stored one when the time changed. Announced once with the fields it
   changed and the overrides it wrote; the invitations follow as for any change
   (`invitation_effects.after_change`). A row whose times or content stayed is left.
@@ -236,7 +237,8 @@ async def create(
         rows.append((row, override.content))
     for row, content in rows:
         await set_addresses(session, row, content.attendees, notes)
-    await set_reminders(session, actor, [row for row, _ in rows], draft.alarms)
+    if draft.alarms:
+        await set_reminders(session, actor, [row for row, _ in rows], draft.alarms)
     for row, _ in rows:
         await announce(session, actor, row, CREATED)
 
@@ -282,7 +284,9 @@ async def update(
     people = False
     for row, content in rows:
         people |= await set_addresses(session, row, content.attendees, notes)
-    reminded = await set_reminders(session, actor, [row for row, _ in rows], draft.alarms)
+    reminded = bool(draft.alarms) and await set_reminders(
+        session, actor, [row for row, _ in rows], draft.alarms
+    )
     if not (fields or written or made or people or reminded):
         return None
     master.version += 1

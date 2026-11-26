@@ -6,8 +6,9 @@
   principal; decision 7). They replace the row's stored addresses; the people and
   agents invited in the system stay. Beyond the row's 100 attendees, or longer than a
   stored address may be, an address is `ical.attendee_dropped`.
-- `VALARM`s become the importing person's reminders of each row (an agent has none);
-  a file without one leaves her none (the file says when to remind).
+- `VALARM`s become the importing person's reminders of each row (an agent has none),
+  replacing hers; an event without a VALARM leaves her reminders of it as they are
+  (an outside file rarely carries alarms; the caller does not call `set_reminders`).
 """
 
 from collections import Counter

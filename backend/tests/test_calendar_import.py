@@ -29,6 +29,7 @@ from app.modules.users.models import User
 from tests.factories import MakeUser
 from tests.factories_calendar import SECRET, PrivateEvent, logged_in, new_calendar, window
 from tests.factories_ical import ics, import_file, import_ics, vevent
+from tests.factories_reminders import my_reminders, remind
 from tests.factories_spaces import MakeSpace
 from tests.support.clamd_stub import EICAR, ClamdStub
 from tests.test_event_writes import delete
@@ -325,6 +326,22 @@ async def test_an_import_without_alarms_sets_no_reminder(team: Team) -> None:
     [made] = await window(team.client, *NOV)
     mine = await team.client.get(f"/api/events/{made['event_id']}/reminders")
     assert mine.json()["minutes"] == []
+
+
+async def test_a_reimport_without_alarms_leaves_my_reminders(team: Team) -> None:
+    """An event in the file without VALARM leaves the importer's reminders of it as
+    they are (an outside file rarely carries alarms); one that carries VALARMs
+    replaces them."""
+    alarm = "BEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:x\r\nTRIGGER:-PT15M\r\nEND:VALARM"
+    await import_ics(team.client, team.calendar_id, ics(vevent("r@example.com", alarm)))
+    [made] = await window(team.client, *NOV)
+    await remind(team.client, made["event_id"], 30, 60)
+    again = await import_ics(team.client, team.calendar_id, ics(vevent("r@example.com")))
+    assert again["unchanged"] == 1, again
+    assert await my_reminders(team.client, made["event_id"]) == [30, 60]
+    alarmed = await import_ics(team.client, team.calendar_id, ics(vevent("r@example.com", alarm)))
+    assert alarmed["updated"] == 1, alarmed
+    assert await my_reminders(team.client, made["event_id"]) == [15]
 
 
 async def test_an_outside_organiser_is_kept_and_shown(team: Team) -> None:
