@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { formatDateTime } from '@/lib/format'
+import { useNow } from '@/lib/useNow'
 import type { Subscription } from './queries'
 import { lastCodeText, stateOf } from './wording'
 
@@ -10,6 +11,7 @@ export function SubscriptionFacts({ subscription }: { subscription: Subscription
   const { t, i18n } = useTranslation()
   const when = (value: string) => formatDateTime(value, i18n.language)
   const state = stateOf(subscription)
+  const now = useNow(15_000)
   return (
     <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
       <Fact label={t('calendar.subscriptions.host')}>{subscription.host}</Fact>
@@ -25,7 +27,7 @@ export function SubscriptionFacts({ subscription }: { subscription: Subscription
       </Fact>
       {state !== 'paused' && (
         <Fact label={t('calendar.subscriptions.nextFetch')}>
-          {Date.parse(subscription.next_fetch_at) <= Date.now()
+          {Date.parse(subscription.next_fetch_at) <= now
             ? t('calendar.subscriptions.soon')
             : when(subscription.next_fetch_at)}
         </Fact>
