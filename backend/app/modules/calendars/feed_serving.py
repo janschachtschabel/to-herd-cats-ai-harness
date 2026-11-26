@@ -9,7 +9,8 @@
   leaves it out (review R8a-1). Each row is judged by `sight.of`; a private event of someone else is
   "busy" only, a busy-only feed shows every row so. A redacted row is written under
   its opaque UID for this feed (`Purpose.FEED`, the feed's id as audience: never
-  joinable with an export or another feed); without `HERD_SECRET_KEY` it is left out.
+  joinable with an export or another feed); without `HERD_SECRET_KEY` it is left out,
+  and a busy-only feed answers 503 (`prepare`).
 - Order: series and single events with their overrides (an override she does not
   see is an EXDATE), then overrides she sees without their series (detached
   instances, as an event's own export writes them), then tombstones as cancelled
@@ -35,7 +36,7 @@ from app.core.config import Settings
 from app.modules.calendars import sight
 from app.modules.calendars.event_models import CalendarEvent
 from app.modules.calendars.export_rows import Reader, Row, as_cancelled, as_instance
-from app.modules.calendars.exporting import build_each, build_rows, reader_of
+from app.modules.calendars.exporting import SecretKeyMissing, build_each, build_rows, reader_of
 from app.modules.calendars.feed_auth import Resolved
 from app.modules.calendars.feed_event_repository import FeedEventRepository, FeedRule, Seen
 from app.modules.calendars.feed_models import CalendarFeed
@@ -55,9 +56,14 @@ class Prepared:
 
 
 async def prepare(session: AsyncSession, resolved: Resolved, settings: Settings) -> Prepared:
-    """The file's name (a calendar's, while its person lists it) and its reader."""
+    """The file's name (a calendar's, while its person lists it) and its reader. A
+    busy-only feed without `HERD_SECRET_KEY` (gone since it was made) is 503
+    `calendar.secret_key_missing`: a server error, so a client keeps its last copy,
+    never an empty file that drops every block (review R8a-6)."""
     actor, feed = resolved.actor, resolved.feed
     exporter = reader_of(actor, settings)
+    if feed.busy_only and exporter.key is None:
+        raise SecretKeyMissing()
     reader = Reader(str(feed.id), exporter.key, Purpose.FEED)
     name = None
     if feed.calendar_id is not None:

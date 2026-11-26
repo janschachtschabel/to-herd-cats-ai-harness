@@ -789,7 +789,9 @@ einem Geheimnis in der Adresse, und das lässt das System nicht zu (Frage J2).
   (`<32 hex>@busy.invalid`, HMAC unter `HERD_SECRET_KEY` mit der ID des Feeds: bei
   jedem Abruf gleich, in jedem anderen Feed und im Export anders). Ein Busy-only-Feed
   schreibt jeden Termin so. Ohne `HERD_SECRET_KEY` fehlen solche Termine, nie mit
-  Inhalt. Sonst steht ein Termin wie im Export darin (Zeitzonen, `SEQUENCE`, Adressen,
+  Inhalt; fällt der Schlüssel nach dem Anlegen weg, antwortet ein Busy-only-Feed (nach
+  dem richtigen Token) 503 `calendar.secret_key_missing`, damit Programme ihre letzte
+  Fassung behalten, statt alle Belegt-Zeiten zu verlieren. Sonst steht ein Termin wie im Export darin (Zeitzonen, `SEQUENCE`, Adressen,
   die eigenen Erinnerungen als `VALARM`). Ein Vorkommen, zu dem man allein eingeladen
   ist, steht als dieses eine Vorkommen darin (UID der Serie, `RECURRENCE-ID`).
   Gelöschte Termine stehen 30 Tage lang mit `STATUS:CANCELLED` und nur ihren Zeiten

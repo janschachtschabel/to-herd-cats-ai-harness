@@ -199,10 +199,20 @@ async def test_the_list_is_paged_newest_first(
 async def test_a_busy_only_feed_needs_the_secret_key(
     owner: AsyncClient,
     member_client: AsyncClient,
+    client: AsyncClient,
+    secret_key: None,
     monkeypatch,  # type: ignore[no-untyped-def]
 ) -> None:
     await feeds_on(owner)
+    busy = await new_feed(member_client, busy_only=True)
     monkeypatch.setattr(get_settings(), "secret_key", None)
     r = await member_client.post(FEEDS, json={"busy_only": True})
     assert (r.status_code, r.json()["error"]["code"]) == (503, "calendar.secret_key_missing")
-    assert (await new_feed(member_client))["busy_only"] is False
+    plain = await new_feed(member_client)
+    assert plain["busy_only"] is False
+    # The key gone later: a server error (clients keep their last copy), never an
+    # empty file that drops every block (review R8a-6); only after the token matched.
+    gone = await fetch(client, busy["id"], busy["secret"])
+    assert (gone.status_code, gone.json()["error"]["code"]) == (503, "calendar.secret_key_missing")
+    assert (await fetch(client, busy["id"], "herd_cal_guess")).status_code == 401
+    assert (await fetch(client, plain["id"], plain["secret"])).status_code == 200

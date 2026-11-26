@@ -30,6 +30,7 @@ _ANSWERS: dict[int | str, dict[str, Any]] = {
     200: {"content": {"text/calendar": {}}},
     401: {"description": "Any refusal: `WWW-Authenticate: Basic`, no body."},
     429: {"description": "More than 30 fetches in 10 minutes: `Retry-After`, no body."},
+    503: {"description": "A busy-only feed without `HERD_SECRET_KEY`."},
 }
 
 
