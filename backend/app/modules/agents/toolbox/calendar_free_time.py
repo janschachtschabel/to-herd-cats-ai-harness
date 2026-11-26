@@ -2,10 +2,11 @@
 person's busy times, never a title, a place, an id of an event, a calendar or a space.
 
 - It asks as the free-slot search does (`calendars/slot_search.py`: `directory.read`,
-  at most 50 people and 62 days, the same count of 60 queries in 10 minutes), with the
-  run's actor, whose principal is the asking person: her own queries and those of
-  every agent she asks count together. The count goes into the step's transaction
-  (`RateLimiter.admit`, `commit=False`): the step commits it with its journal entry.
+  at most 50 people and 62 days), with the run's actor, whose principal is the asking
+  person, and counts as a run (`run=True`): every agent she asks counts together
+  under her runs' own key (`freebusy.RUN_LIMIT`, 30 in 10 minutes), apart from her
+  own 60. The count goes into the step's transaction (`RateLimiter.admit`): the step
+  commits it with its journal entry.
 - Busy times are no content (decision 4): the AI policy rules content, not busy times,
   so a person whose calendars lie in a space with policy `none` is still busy (else
   she would seem free). Errors name a code, never anything of an event.
@@ -68,7 +69,7 @@ async def find_free_time(ctx: ToolContext, args: FindFreeTimeArgs) -> ToolResult
         limit=args.slots,
     )
     try:
-        found = await find_slots(ctx.session, ctx.actor, query, commit=False)
+        found = await find_slots(ctx.session, ctx.actor, query, run=True)
     except AppError as error:  # a code only
         return ToolResult(SOURCE, f"Refused: {error.code}", failed=True)
     zone = found.zone

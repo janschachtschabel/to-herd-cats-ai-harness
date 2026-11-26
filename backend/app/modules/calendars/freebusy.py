@@ -29,7 +29,10 @@ the day's answer cut to it (a narrow one does not tell an event's minute).
   (`calendar.window_too_long`) in the years 1900 to 2399; at most 60 queries in 10
   minutes per asker (`LIMIT`, PostgreSQL's rate limiter, judged at the wall time,
   `LIMIT_CLOCK`; 429 `calendar.freebusy_limited` with `Retry-After`, counted). The
-  free-slot search (`slot_search.py`) asks through the same checks and count.
+  free-slot search (`slot_search.py`) asks through the same checks and count. The
+  runs of her agents (`find_free_time`) count apart, under a key of their own for
+  her (`RUN_LIMIT` in the same 10 minutes, review M10 task 18 R18-6): they never spend
+  her own 60, nor make her own queries wait on a run step's lock of the key.
 """
 
 import uuid
@@ -60,6 +63,7 @@ from app.modules.calendars.window import FIRST_WALL, LAST_WALL
 MAX_PEOPLE = 50
 MAX_SPAN = timedelta(days=62)
 LIMIT = 60
+RUN_LIMIT = 30  # her agents' runs together, under their own key
 LIMIT_WINDOW = timedelta(minutes=10)
 LIMITED = "calendar.freebusy_limited"
 # The time the query limit counts by: the wall time, like every rate limit (tests set
@@ -131,18 +135,20 @@ def checked(people: Sequence[uuid.UUID], start: datetime, end: datetime) -> list
     return asked
 
 
-async def count(session: AsyncSession, actor: Actor, *, commit: bool = True) -> None:
+async def count(session: AsyncSession, actor: Actor, *, run: bool = False) -> None:
     """One query of the asker, else 429. A request's count commits at once (a refused
-    query is what is counted); a run's step counts inside its own transaction
-    (`commit=False`, `RateLimiter.admit`), which commits the hit with the step's
-    journal entry (an agent's `find_free_time`, plan M10 task 18). The key is the
-    actor's principal: a run acts as the person who asked, so her own queries and
-    those of every agent she asks count together (an agent cannot multiply the
-    limit)."""
-    limiter = RateLimiter(session, limit=LIMIT, window=LIMIT_WINDOW)
-    key = f"{LONG}freebusy:{actor.principal}"
+    query is what is counted), key `long:freebusy:<principal>`, `LIMIT`. A run's step
+    (`run`: an agent's `find_free_time`, plan M10 task 18) counts inside its own
+    transaction (`RateLimiter.admit`), which commits the hit with the step's journal
+    entry, under `long:freebusy-agent:<principal>` and `RUN_LIMIT`: the principal is
+    the person who asked (a run acts as her), so every agent she asks counts together
+    (an agent cannot multiply the limit), apart from her own queries, which neither
+    lose their share to her runs nor wait on a step's lock of the key."""
+    limit, name = (RUN_LIMIT, "freebusy-agent") if run else (LIMIT, "freebusy")
+    limiter = RateLimiter(session, limit=limit, window=LIMIT_WINDOW)
+    key = f"{LONG}{name}:{actor.principal}"
     now = LIMIT_CLOCK.now()
-    take = limiter.acquire if commit else limiter.admit
+    take = limiter.admit if run else limiter.acquire
     if await take(key, now) is not None:
         return
     FREEBUSY_LIMITED.inc()

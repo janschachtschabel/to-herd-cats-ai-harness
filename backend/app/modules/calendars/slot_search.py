@@ -61,10 +61,10 @@ class SlotPage:
 
 
 async def find_slots(
-    session: AsyncSession, actor: Actor, query: SlotQuery, *, commit: bool = True
+    session: AsyncSession, actor: Actor, query: SlotQuery, *, run: bool = False
 ) -> SlotPage:
-    """See the module's docstring. `commit`: as `freebusy.count` (a run's step counts
-    inside its transaction)."""
+    """See the module's docstring. `run`: as `freebusy.count` (a run's step counts
+    inside its transaction, under the runs' own key)."""
     await require(session, actor, Action.DIRECTORY_READ)
     asked = freebusy.checked(query.people, query.start, query.end)
     if query.hours.end <= query.hours.start:
@@ -74,7 +74,7 @@ async def find_slots(
     if query.zone is not None and query.zone not in zones.names():
         raise ValidationFailed(code="calendar.invalid_time_zone")
     after = _after(query.cursor)
-    await freebusy.count(session, actor, commit=commit)
+    await freebusy.count(session, actor, run=run)
     zone = query.zone or await _own_zone(session, actor)
     start = max(query.start, after) if after is not None else query.start
     # Every page reads the whole range, so a page is what one long page holds from its

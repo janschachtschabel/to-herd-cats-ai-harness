@@ -1,13 +1,15 @@
 """Plan M10 task 18: `find_free_time` gives free slots and each person's busy times,
 never a title (not in its result, its journal or anything the model is sent), busy
 despite a policy `none` (busy times are no content); refused where a guest reads
-along; counted for the asking person, inside the step's transaction."""
+along; counted for the asking person's runs apart from her own queries, inside the
+step's transaction."""
 
 import json
 
 import pytest
 from sqlalchemy import select
 
+from app.core.ratelimit import RateLimitHit
 from app.modules.agents.run_models import EventKind, RunEvent, StopReason
 from app.modules.agents.toolbox.calendar_free_time import GUESTS
 from app.modules.ai.models import AiPolicy
@@ -73,17 +75,20 @@ async def test_find_free_time_is_refused_where_a_guest_reads_along(
     assert "free slots:" in (await find_free_time(ctx, bench.people.id("bob"))).text
 
 
-async def test_find_free_time_counts_for_the_asking_person_in_the_steps_transaction(
+async def test_find_free_time_counts_her_runs_apart_in_the_steps_transaction(
     bench: Bench,
     monkeypatch: pytest.MonkeyPatch,
     limit_clock: object,  # noqa: F811
 ) -> None:
-    """Her own query and her agent's count together (her principal's key), the tool's
-    without a commit of its own (the step commits it with its journal entry); past
-    the limit the tool says so by its code, and she is refused too."""
-    monkeypatch.setattr(freebusy, "LIMIT", 2)
+    """Review R18-6: her agents' runs count together under her runs' own key
+    (`RUN_LIMIT`), apart from her own queries (`LIMIT`): neither spends the other's
+    share. The tool counts without a commit of its own (the step commits it with its
+    journal entry); past the limit it says so by its code."""
+    monkeypatch.setattr(freebusy, "LIMIT", 1)
+    monkeypatch.setattr(freebusy, "RUN_LIMIT", 2)
     alice = bench.people.alice
     assert (await ask(alice, [bench.people.id("bob")])).status_code == 200
+    assert (await ask(alice, [bench.people.id("bob")])).status_code == 429  # her own 1
     ctx = await ctx_in(bench)
 
     async def no_commit() -> None:
@@ -91,8 +96,12 @@ async def test_find_free_time_counts_for_the_asking_person_in_the_steps_transact
 
     with monkeypatch.context() as patched:
         patched.setattr(bench.session, "commit", no_commit)
-        assert "free slots:" in (await find_free_time(ctx, bench.people.id("bob"))).text
+        for _ in range(2):  # her runs' 2, untouched by her own queries
+            assert "free slots:" in (await find_free_time(ctx, bench.people.id("bob"))).text
         limited = await find_free_time(ctx, bench.people.id("bob"))
     assert limited.text == "Refused: calendar.freebusy_limited" and limited.failed
-    refused = await ask(alice, [bench.people.id("bob")])
-    assert refused.status_code == 429
+    keys = await bench.session.scalars(
+        select(RateLimitHit.key).where(RateLimitHit.key.like("long:freebusy%"))
+    )
+    principal = f"user:{bench.people.users['alice'].id}"
+    assert sorted(set(keys)) == [f"long:freebusy-agent:{principal}", f"long:freebusy:{principal}"]
