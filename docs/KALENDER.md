@@ -305,7 +305,8 @@ Task 12b.
   Eine Benachrichtigung `event_reminder` je Person, Termin und Vorkommen steht in der
   Aktivität (live über SSE), nirgends sonst; jede weitere Erinnerung an dasselbe
   Vorkommen (etwa 60 und 10 Minuten vorher) erneuert sie: wieder ungelesen, wieder
-  oben, wieder live angekündigt. Sie trägt nur IDs und den Anfang des Vorkommens
+  oben, wieder live angekündigt; 30 Tage nach dem Anfang des Vorkommens entfernt die
+  Fälligkeits-Schleife sie (in Stapeln). Sie trägt nur IDs und den Anfang des Vorkommens
   (ganztägig: dessen Tag, 00:00 UTC, überall derselbe Tag) und nennt den Titel nur,
   wer den Termin ganz sieht (sonst „Ein privater Termin beginnt bald.“). Sieht die Person den Termin nicht mehr (aus dem Bereich
   entfernt, ausgeladen, gelöscht, Kalender archiviert), wird die Erinnerung gelöscht,

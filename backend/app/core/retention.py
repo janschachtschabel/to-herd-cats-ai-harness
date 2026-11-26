@@ -89,9 +89,14 @@ RETENTION: Mapping[str, Retention] = {
     "message": Keep(_CONTENT),
     "message_mention": Keep("goes with its message"),
     "reaction": Keep("goes with its message"),
-    "notification": Keep(
-        "the person's own inbox; read and done are states, nothing deletes one but its"
-        " message, thread, proposal, account or event going"
+    # The person's own inbox: read and done are states, nothing deletes a notification
+    # but its message, thread, proposal, account or event going; only a calendar
+    # reminder's (one per person and occurrence) goes 30 days after its occurrence
+    # began (module review M10a, A-6).
+    "notification": Upkeep(
+        "occurs_at of `event_reminder` rows (every other reason stays)",
+        timedelta(days=30),
+        "app.modules.calendars.reminder_upkeep:delete_reminders_before",
     ),
     "dm_inspection": Keep(_PROOF),
     "event_outbox": Cleans(

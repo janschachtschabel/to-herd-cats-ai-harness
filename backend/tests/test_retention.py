@@ -14,7 +14,12 @@ from app.core.storage_tombstones import GRACE
 from app.models_registry import Base
 from app.modules.auth.service import ENDED_SESSION_KEEP
 from app.modules.wiki.collab_grants import EXPIRED_GRANT_KEEP
-from app.worker.due import EVENT_RETENTION, FIRING_RETENTION, MCP_CALL_RETENTION
+from app.worker.due import (
+    EVENT_RETENTION,
+    FIRING_RETENTION,
+    MCP_CALL_RETENTION,
+    REMINDER_NOTICE_RETENTION,
+)
 
 
 def _resolve(ref: str) -> object:
@@ -67,3 +72,4 @@ def test_the_code_reads_its_periods_from_the_catalogue() -> None:
     assert upkeep_after("mcp_call") == MCP_CALL_RETENTION
     assert upkeep_after("automation_firing") == FIRING_RETENTION
     assert upkeep_after("automation_event") == EVENT_RETENTION
+    assert upkeep_after("notification") == REMINDER_NOTICE_RETENTION

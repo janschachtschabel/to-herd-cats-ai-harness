@@ -71,6 +71,13 @@ dahin gilt:
   Journal hält keine Übernahme). Er ist
   hier nur bei den Migrationen erwähnt und wird
   beschrieben, wenn M10 fertig ist.
+- Die Modulprüfung M10a des Kalenderkerns (ohne Migration und ohne Einstellung): ein Abo
+  im persönlichen Bereich macht niemanden belegt; eine private oder abgesagte Ausnahme
+  bleibt es, wenn ihre Serie wieder öffentlich wird oder wieder stattfindet; Inhalt
+  einer Serie erreicht keine Ausnahme, die die Schreibende nur als „Belegt“ sieht (sie
+  bekommt dafür kein 403 mehr); ändern die Eingeladenen einer Serie die Liste einer
+  Ausnahme, steigt deren Version; Benachrichtigungen `event_reminder` entfernt die
+  Fälligkeits-Schleife 30 Tage nach dem Anfang ihres Vorkommens.
 
 ## Was neu ist
 

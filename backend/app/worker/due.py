@@ -9,8 +9,9 @@ part describes itself in its module:
 - the daily page review: `wiki/review_pass.py` (at most REVIEW_STEPS per round);
 - at most every CLEANUP_EVERY_SECONDS the cleanup, in batches of CLEANUP_BATCH: the
   automations' log (`automations/upkeep_repository.py`), `/mcp`'s call rows
-  (`mcp_tools/repository.py`), buried files (`core/storage_tombstones.py`) and expired
-  rows (`upkeep.py`), with the periods of `core/retention.py`.
+  (`mcp_tools/repository.py`), buried files (`core/storage_tombstones.py`), past
+  reminder notifications (`calendars/reminder_upkeep.py`) and expired rows
+  (`upkeep.py`), with the periods of `core/retention.py`.
 
 In maintenance (`paused`, plan M9 decision 9) a round does nothing. The time comes from
 a `Clock` (`app.core.clock`). The gauges are read every METRICS_SECONDS
@@ -37,6 +38,7 @@ from app.core.storage_tombstones import remove_buried
 from app.modules.automations.firing import Fired, fire_next, set_aside
 from app.modules.automations.metrics import automation_metrics
 from app.modules.automations.upkeep_repository import UpkeepRepository
+from app.modules.calendars.reminder_upkeep import delete_reminders_before
 from app.modules.maintenance.cache import in_maintenance
 from app.modules.mcp_tools.repository import delete_calls_before
 from app.modules.wiki.attachment_files import blob_in_use
@@ -55,6 +57,7 @@ METRICS_SECONDS = 10.0
 FIRING_RETENTION = upkeep_after("automation_firing")  # terms (with the events they took)
 EVENT_RETENTION = upkeep_after("automation_event")  # events a term took, after that term
 MCP_CALL_RETENTION = upkeep_after("mcp_call")  # `/mcp`'s call rows
+REMINDER_NOTICE_RETENTION = upkeep_after("notification")  # after a reminder's occurrence
 CLEANUP_BATCH = 1000
 CLEANUP_EVERY_SECONDS = 60.0
 
@@ -194,6 +197,7 @@ class DueLoop:
         self._last_cleanup = now
         removed = await self.cleanup()
         await self.remove_buried_files()
+        await self.remove_reminder_notices()
         await run_upkeep(  # expiry at the wall time (`upkeep.py`)
             self.database, wall=utcnow(), now=self.clock.now(), limit=self.cleanup_batch
         )
@@ -232,6 +236,12 @@ class DueLoop:
             files += removed
             if taken < limit:
                 return files
+
+    async def remove_reminder_notices(self) -> int:
+        """Remove reminder notifications whose occurrence began more than
+        REMINDER_NOTICE_RETENTION ago, batch by batch; how many."""
+        cutoff = self.clock.now() - REMINDER_NOTICE_RETENTION
+        return await self._batches(lambda s: delete_reminders_before(s, cutoff, self.cleanup_batch))
 
     async def _batches(self, step: Callable[[AsyncSession], Awaitable[int]]) -> int:
         removed = 0

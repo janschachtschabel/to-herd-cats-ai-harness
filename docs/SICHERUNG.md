@@ -312,7 +312,8 @@ eine neue Tabelle keine hat. Drei Arten:
   Konnektoren, Server) und alles, was mit seinem Elternteil geht (Versionen, Erwähnungen,
   Reaktionen, Mitgliedschaften). Benachrichtigungen bleiben auch: „gelesen“ und
   „erledigt“ sind Zustände, gelöscht wird eine nur mit ihrer Nachricht, ihrem Gespräch,
-  ihrem Vorschlag oder ihrem Konto (die Tabelle wächst also mit der Nutzung). Personen
+  ihrem Vorschlag oder ihrem Konto (die Tabelle wächst also mit der Nutzung); nur
+  Kalender-Erinnerungen gehen nach einer Frist (nächster Punkt). Personen
   werden deaktiviert, nicht gelöscht; nur ein abgelehntes, nie aktives selbst
   registriertes Konto wird gelöscht ([`ANMELDUNG.md`](ANMELDUNG.md)). Nachweise bleiben ebenfalls: `audit_log`, `usage_record`, `run`/`run_event`
   (mit Rückfragen, Freigaben, Abbrüchen), `dm_inspection`, `backup_run` (eine Zeile je
@@ -320,7 +321,8 @@ eine neue Tabelle keine hat. Drei Arten:
   Datenschutz), nicht des Codes; wer kürzen will, löscht mit SQL in einem Wartungsfenster
   und sichert vorher.
 - **Fälligkeits-Schleife** (`Upkeep`, mit Frist): `automation_event` (7 Tage nach seinem
-  Termin), `automation_firing` und `mcp_call` (90 Tage), `storage_tombstone` (48 h, dann
+  Termin), `automation_firing` und `mcp_call` (90 Tage), Benachrichtigungen
+  `event_reminder` (30 Tage nach dem Anfang ihres Vorkommens), `storage_tombstone` (48 h, dann
   die Datei, wenn sie unbenutzt ist; der Worker hängt dafür die Anhänge ein, in
   `compose.nodes.yml` das Volume `app-data`, im Chart die Anhänge-PVC, bei
   ReadWriteOnce neben einem API-Pod; auf ReadWriteOncePod bleiben solche Dateien
