@@ -78,9 +78,7 @@ async def test_an_instance_tells_nothing_about_a_private_series_of_someone_else(
     """RC7b-2: sight is judged after the occurrence is looked up, so the code says
     whether a private series she does not see has (or deleted) the occurrence named."""
     client, _, calendar_id, space, _, _ = await _team(make_client, make_user, make_space)
-    hidden = await new_event(
-        client, calendar_id, rrule="FREQ=WEEKLY;COUNT=3", visibility="private"
-    )
+    hidden = await new_event(client, calendar_id, rrule="FREQ=WEEKLY;COUNT=3", visibility="private")
     single = await new_event(client, calendar_id, visibility="private")
     other = await make_user()
     await SpaceRepository(session).set_member(
