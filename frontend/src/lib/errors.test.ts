@@ -23,6 +23,10 @@ describe('errorMessage', () => {
     ['event.occurrence_unknown', 422],
     ['event.scope_invalid', 422],
     ['event.too_many_dates', 422],
+    // Importing and exporting iCalendar files (plan M10 Task 7b).
+    ['calendar.import_too_large', 413],
+    ['calendar.import_too_costly', 422],
+    ['calendar.secret_key_missing', 503],
   ])('%s has its own text', (code, status) => {
     const t = i18n.t.bind(i18n)
     for (const locale of ['de', 'en'] as const) {

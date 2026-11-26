@@ -22,6 +22,12 @@ export const attendeesQuery = (eventId: string) =>
     retry: retryCalendar,
   })
 
+/** The event as an `.ics` file, to pass on to addresses outside the system (a series
+ *  with its overrides; `GET /api/events/{id}.ics`). */
+export function eventIcsUrl(eventId: string): string {
+  return `/api/events/${encodeURIComponent(eventId)}.ics`
+}
+
 /** The attendees of an event one sees in full (403 `event.private` otherwise). */
 export function useAttendees(eventId: string | null, { enabled = true } = {}) {
   return useQuery({ ...attendeesQuery(eventId ?? ''), enabled: enabled && eventId !== null })

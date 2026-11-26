@@ -3266,6 +3266,38 @@
         "title": "CalendarCreate",
         "type": "object"
       },
+      "CalendarImportResultOut": {
+        "description": "`created`: events made; `updated`: events the file wrote over (matched by UID);\n`unchanged`: events the file names as they are. `skipped`: what was left out, by\ncode (`ical.*`), each counted once per event (or override, or value) it concerns.",
+        "properties": {
+          "created": {
+            "title": "Created",
+            "type": "integer"
+          },
+          "skipped": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Skipped",
+            "type": "object"
+          },
+          "unchanged": {
+            "title": "Unchanged",
+            "type": "integer"
+          },
+          "updated": {
+            "title": "Updated",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "created",
+          "updated",
+          "unchanged",
+          "skipped"
+        ],
+        "title": "CalendarImportResultOut",
+        "type": "object"
+      },
       "CalendarOut": {
         "description": "`is_default`: made by the system for a personal space (\u201eMein Kalender\u201c) or the\ngeneral space; there is at most one per space, and it cannot be archived. `name`\nis null for a default nobody renamed: the interface words it. `time_zone`: the\nzone of a new event that names none.",
         "properties": {
@@ -6020,7 +6052,7 @@
         "type": "string"
       },
       "EventOut": {
-        "description": "`starts_at`/`ends_at`: the first occurrence (all-day: 00:00 UTC of `first_day`\nand of the day after `last_day`). `recurs_until`: when the last occurrence ends\n(null: endless). `series_id`: for an override (one occurrence changed on its own),\nthe series it belongs to, and `recurrence_id` the occurrence it takes the place of\n(its wall time in the series, ISO 8601 without offset); null otherwise.\n`time_zone`: the zone its series runs in (null for all-day). `redacted`: the caller\nsees only times and \"busy\"; content fields are null.",
+        "description": "`starts_at`/`ends_at`: the first occurrence (all-day: 00:00 UTC of `first_day`\nand of the day after `last_day`). `recurs_until`: when the last occurrence ends\n(null: endless). `series_id`: for an override (one occurrence changed on its own),\nthe series it belongs to, and `recurrence_id` the occurrence it takes the place of\n(its wall time in the series, ISO 8601 without offset); null otherwise.\n`time_zone`: the zone its series runs in (null for all-day). `organizer_email`: an\norganiser from outside, as an imported file names her (the `organizer` is who\nimported it). `redacted`: the caller sees only times and \"busy\"; content fields\nare null.",
         "properties": {
           "all_day": {
             "title": "All Day",
@@ -6108,6 +6140,17 @@
                 "type": "null"
               }
             ]
+          },
+          "organizer_email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Organizer Email"
           },
           "rdates": {
             "items": {
@@ -6245,6 +6288,7 @@
           "visibility",
           "busy",
           "organizer",
+          "organizer_email",
           "redacted",
           "version"
         ],
@@ -27252,6 +27296,101 @@
         ]
       }
     },
+    "/api/calendars/{calendar_id}/export.ics": {
+      "get": {
+        "description": "The calendar as an `.ics` file (`calendar.read`), streamed: private events of\nothers as \"busy\" only (under a UID made for the reader); without HERD_SECRET_KEY\nthose are left out and `X-Herd-Calendar-Omitted` says how many.",
+        "operationId": "export_calendar_api_calendars__calendar_id__export_ics_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "calendar_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Calendar Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/calendar": {}
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Export Calendar",
+        "tags": [
+          "calendar transfer"
+        ]
+      }
+    },
+    "/api/calendars/{calendar_id}/import": {
+      "post": {
+        "description": "Events from an `.ics` file (`calendar.moderate`): matched by UID, at most 5,000;\n422 `calendar.import_too_costly` for a file that takes more to read than an import\nmay spend (nothing is written).",
+        "operationId": "import_calendar_api_calendars__calendar_id__import_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "calendar_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Calendar Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "text/calendar": {
+              "schema": {
+                "format": "binary",
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarImportResultOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Import Calendar",
+        "tags": [
+          "calendar transfer"
+        ]
+      }
+    },
     "/api/channels": {
       "get": {
         "description": "The channels of every space the caller may read, by name.",
@@ -28342,6 +28481,46 @@
         "summary": "Update Event",
         "tags": [
           "calendar events"
+        ]
+      }
+    },
+    "/api/events/{event_id}.ics": {
+      "get": {
+        "description": "The event as an `.ics` file (a series with its overrides; an override alone\nfor whoever sees only it): to pass on to an address outside the system. 503\n`calendar.secret_key_missing` for one seen only as \"busy\" without HERD_SECRET_KEY.",
+        "operationId": "export_event_api_events__event_id__ics_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "event_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Event Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/calendar": {}
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Export Event",
+        "tags": [
+          "calendar transfer"
         ]
       }
     },

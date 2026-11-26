@@ -5,8 +5,8 @@ import { AgentBadge } from '@/features/agents/AgentBadge'
 import type { Draft } from './draft'
 
 /** The attendees with their answers. An address outside the system is „nicht
- *  zugestellt“: nothing here sends it an invitation (decision 7; passing the event's
- *  `.ics` on comes with the export, Task 7b). */
+ *  zugestellt“: nothing here sends it an invitation (decision 7; `Attendees` offers
+ *  the event's `.ics` to pass on). */
 export function AttendeeList({ attendees }: { attendees: Draft[] }) {
   const { t } = useTranslation()
   const headingId = useId()

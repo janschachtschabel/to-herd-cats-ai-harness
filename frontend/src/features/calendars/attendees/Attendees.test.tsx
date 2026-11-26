@@ -71,6 +71,16 @@ describe('attendees', () => {
     expect(rows[2]).toHaveTextContent('Agent')
     // A person of the system is told in the activity view: never „nicht zugestellt“.
     expect(rows[0]).not.toHaveTextContent('nicht zugestellt')
+    // The event's file, to pass on to the address (plan M10 Task 7b).
+    const file = within(dialog).getByRole('link', { name: 'Termin als .ics-Datei herunterladen' })
+    expect(file).toHaveAttribute('href', '/api/events/ev-1.ics')
+  })
+
+  test('without an address outside the system there is no file to pass on', async () => {
+    eventApi({ 'GET /api/events/ev-1/attendees': page([lea, helper]) })
+    const { dialog } = await openEvent()
+    await within(dialog).findByRole('list', { name: 'Eingeladene' })
+    expect(within(dialog).queryByRole('link', { name: /\.ics/ })).toBeNull()
   })
 
   test('invite a person found in the directory and an address, remove one, save the list', async () => {

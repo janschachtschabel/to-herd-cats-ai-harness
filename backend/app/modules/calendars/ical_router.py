@@ -34,7 +34,7 @@ _ICS_BODY = {
 }
 
 
-class ImportResultOut(BaseModel):
+class CalendarImportResultOut(BaseModel):
     """`created`: events made; `updated`: events the file wrote over (matched by UID);
     `unchanged`: events the file names as they are. `skipped`: what was left out, by
     code (`ical.*`), each counted once per event (or override, or value) it concerns."""
@@ -45,7 +45,7 @@ class ImportResultOut(BaseModel):
     skipped: dict[str, int]
 
     @classmethod
-    def of(cls, result: importing.ImportResult) -> "ImportResultOut":
+    def of(cls, result: importing.ImportResult) -> "CalendarImportResultOut":
         return cls(
             created=result.created,
             updated=result.updated,
@@ -55,11 +55,11 @@ class ImportResultOut(BaseModel):
 
 
 @calendar_transfer.post(
-    "/import", response_model=ImportResultOut, openapi_extra=_ICS_BODY, dependencies=UPLOAD
+    "/import", response_model=CalendarImportResultOut, openapi_extra=_ICS_BODY, dependencies=UPLOAD
 )
 async def import_calendar(
     calendar_id: uuid.UUID, request: Request, actor: ActorDep, session: SessionDep
-) -> ImportResultOut:
+) -> CalendarImportResultOut:
     """Events from an `.ics` file (`calendar.moderate`): matched by UID, at most 5,000;
     422 `calendar.import_too_costly` for a file that takes more to read than an import
     may spend (nothing is written)."""
@@ -76,7 +76,8 @@ async def import_calendar(
         limit=importing.MAX_EVENTS,
         cpu_seconds=settings.calendar_parse_cpu_seconds,
     )
-    return ImportResultOut.of(await importing.import_ics(session, actor, calendar_id, parsed))
+    result = await importing.import_ics(session, actor, calendar_id, parsed)
+    return CalendarImportResultOut.of(result)
 
 
 event_export = APIRouter(prefix="/events", tags=["calendar transfer"])

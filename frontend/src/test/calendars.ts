@@ -78,6 +78,7 @@ export function makeEvent(overrides: Partial<Event> = {}): Event {
     visibility: 'default',
     busy: true,
     organizer: { type: 'user', id: 'user-organiser' },
+    organizer_email: null,
     redacted: false,
     version: 1,
     ...overrides,

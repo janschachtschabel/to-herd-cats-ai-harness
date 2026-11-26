@@ -13,6 +13,8 @@
       "window_too_dense": "This period holds too many events (more than 2,000). Choose a shorter view (week or day) or a single space.",
       "default_kept": "A default calendar stays; it cannot be archived.",
       "freebusy_limited": "You asked for availability very often just now (at most 60 times in 10 minutes). Try again in a few minutes.",
+      "import_too_costly": "Reading this file takes too much work; nothing was imported. Split it or simplify its recurrences.",
+      "import_too_large": "The file is too large for a calendar import (at most 5 MiB unless the operators set otherwise).",
       "invalid_duration": "The duration is a multiple of 5 minutes (5 minutes to 24 hours) and fits into the period searched.",
       "invalid_time_zone": "The calendar does not know this time zone.",
       "invalid_window": "The period does not fit: its end must come after its start.",
@@ -21,6 +23,7 @@
       "no_people": "Choose at least one person.",
       "not_found": "This calendar does not exist (any more).",
       "overlay_kind_unknown": "The calendar does not know this kind of overlay.",
+      "secret_key_missing": "You see this event only as busy; without the installation's key (HERD_SECRET_KEY) it cannot be exported.",
       "settings_version_conflict": "The calendar settings changed meanwhile; please reload them.",
       "too_many_people": "Availability can be asked for at most 50 people at once.",
       "version_conflict": "The calendar changed meanwhile; please reload it.",
@@ -287,6 +290,7 @@
       },
       "notSent": "not delivered",
       "notSentHint": "Addresses outside the system get no invitation from here; pass the event on to them yourself.",
+      "downloadIcs": "Download the event as an .ics file",
       "unsent": "The address typed is not added yet. Add it or clear the field."
     },
     "answer": {

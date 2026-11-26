@@ -2619,6 +2619,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/calendars/{calendar_id}/export.ics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Calendar
+         * @description The calendar as an `.ics` file (`calendar.read`), streamed: private events of
+         *     others as "busy" only (under a UID made for the reader); without HERD_SECRET_KEY
+         *     those are left out and `X-Herd-Calendar-Omitted` says how many.
+         */
+        get: operations["export_calendar_api_calendars__calendar_id__export_ics_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/calendars/{calendar_id}/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import Calendar
+         * @description Events from an `.ics` file (`calendar.moderate`): matched by UID, at most 5,000;
+         *     422 `calendar.import_too_costly` for a file that takes more to read than an import
+         *     may spend (nothing is written).
+         */
+        post: operations["import_calendar_api_calendars__calendar_id__import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/channels": {
         parameters: {
             query?: never;
@@ -2847,6 +2891,28 @@ export interface paths {
          *     (`following`: the series is split).
          */
         patch: operations["update_event_api_events__event_id__patch"];
+        trace?: never;
+    };
+    "/api/events/{event_id}.ics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Event
+         * @description The event as an `.ics` file (a series with its overrides; an override alone
+         *     for whoever sees only it): to pass on to an address outside the system. 503
+         *     `calendar.secret_key_missing` for one seen only as "busy" without HERD_SECRET_KEY.
+         */
+        get: operations["export_event_api_events__event_id__ics_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/events/{event_id}/attendees": {
@@ -5847,6 +5913,24 @@ export interface components {
             time_zone?: string;
         };
         /**
+         * CalendarImportResultOut
+         * @description `created`: events made; `updated`: events the file wrote over (matched by UID);
+         *     `unchanged`: events the file names as they are. `skipped`: what was left out, by
+         *     code (`ical.*`), each counted once per event (or override, or value) it concerns.
+         */
+        CalendarImportResultOut: {
+            /** Created */
+            created: number;
+            /** Skipped */
+            skipped: {
+                [key: string]: number;
+            };
+            /** Unchanged */
+            unchanged: number;
+            /** Updated */
+            updated: number;
+        };
+        /**
          * CalendarOut
          * @description `is_default`: made by the system for a personal space („Mein Kalender“) or the
          *     general space; there is at most one per space, and it cannot be archived. `name`
@@ -6807,8 +6891,10 @@ export interface components {
          *     (null: endless). `series_id`: for an override (one occurrence changed on its own),
          *     the series it belongs to, and `recurrence_id` the occurrence it takes the place of
          *     (its wall time in the series, ISO 8601 without offset); null otherwise.
-         *     `time_zone`: the zone its series runs in (null for all-day). `redacted`: the caller
-         *     sees only times and "busy"; content fields are null.
+         *     `time_zone`: the zone its series runs in (null for all-day). `organizer_email`: an
+         *     organiser from outside, as an imported file names her (the `organizer` is who
+         *     imported it). `redacted`: the caller sees only times and "busy"; content fields
+         *     are null.
          */
         EventOut: {
             /** All Day */
@@ -6841,6 +6927,8 @@ export interface components {
             /** Location */
             location: string | null;
             organizer: components["schemas"]["OrganizerOut"] | null;
+            /** Organizer Email */
+            organizer_email: string | null;
             /** Rdates */
             rdates: string[];
             /** Recurrence Id */
@@ -16944,6 +17032,72 @@ export interface operations {
             };
         };
     };
+    export_calendar_api_calendars__calendar_id__export_ics_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                calendar_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/calendar": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_calendar_api_calendars__calendar_id__import_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                calendar_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "text/calendar": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarImportResultOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_channels_api_channels_get: {
         parameters: {
             query?: {
@@ -17532,6 +17686,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EventChangeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_event_api_events__event_id__ics_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                event_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/calendar": unknown;
                 };
             };
             /** @description Validation Error */

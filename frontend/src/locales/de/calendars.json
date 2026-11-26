@@ -13,6 +13,8 @@
       "window_too_dense": "In diesem Zeitraum liegen zu viele Termine (mehr als 2.000). Wähle eine kürzere Ansicht (Woche oder Tag) oder nur einen Bereich.",
       "default_kept": "Ein Standardkalender bleibt; er lässt sich nicht archivieren.",
       "freebusy_limited": "Du hast die Verfügbarkeit gerade sehr oft abgefragt (höchstens 60 Mal in 10 Minuten). Versuche es in ein paar Minuten erneut.",
+      "import_too_costly": "Diese Datei kostet zu viel Arbeit beim Lesen; es wurde nichts importiert. Teile sie auf oder vereinfache ihre Wiederholungen.",
+      "import_too_large": "Die Datei ist zu groß für einen Kalender-Import (höchstens 5 MiB, wenn der Betrieb nichts anderes eingestellt hat).",
       "invalid_duration": "Die Dauer ist ein Vielfaches von 5 Minuten (5 Minuten bis 24 Stunden) und passt in den gesuchten Zeitraum.",
       "invalid_time_zone": "Diese Zeitzone kennt der Kalender nicht.",
       "invalid_window": "Der Zeitraum passt nicht: Sein Ende muss nach seinem Anfang liegen.",
@@ -21,6 +23,7 @@
       "no_people": "Wähle mindestens eine Person.",
       "not_found": "Diesen Kalender gibt es nicht (mehr).",
       "overlay_kind_unknown": "Diese Art von Einblendung kennt der Kalender nicht.",
+      "secret_key_missing": "Diesen Termin siehst du nur als belegt; ohne den Schlüssel der Installation (HERD_SECRET_KEY) kann er nicht exportiert werden.",
       "settings_version_conflict": "Die Kalendereinstellungen wurden inzwischen geändert; bitte neu laden.",
       "too_many_people": "Die Verfügbarkeit lässt sich für höchstens 50 Personen auf einmal abfragen.",
       "version_conflict": "Der Kalender wurde inzwischen geändert; bitte neu laden.",
@@ -287,6 +290,7 @@
       },
       "notSent": "nicht zugestellt",
       "notSentHint": "Adressen außerhalb des Systems bekommen von hier keine Einladung; gib ihnen den Termin selbst weiter.",
+      "downloadIcs": "Termin als .ics-Datei herunterladen",
       "unsent": "Die eingegebene Adresse ist noch nicht hinzugefügt. Füge sie hinzu oder leere das Feld."
     },
     "answer": {
