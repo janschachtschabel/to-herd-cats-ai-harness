@@ -138,6 +138,7 @@ async def test_a_new_event_shows_what_was_stored(
         "visibility": "default",
         "busy": True,
         "organizer": {"type": "user", "id": str(author.id)},
+        "organizer_email": None,  # an outside organiser comes only from a file (task 7b)
         "redacted": False,
         "version": 1,
     }
