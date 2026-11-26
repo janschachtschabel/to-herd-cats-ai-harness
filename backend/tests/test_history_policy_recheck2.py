@@ -1,13 +1,11 @@
 """Second re-check of M10 task 18 (RC18-1's fix): an earlier answer carries what its
-run read into the runs it reaches. Two places where that does not hold as documented:
+run read into the runs it reaches.
 
-- RC2-18-1: the memory pages a run is given at its take-up are read by it
-  (`executor._prepare`: `journal.reads.spaces |= briefed.spaces`) but stand in no
-  journal event, so `PastRunRepository.policy_spaces` does not know them and the
-  run's answer carries nothing of them.
-- RC2-18-2: `read_conversation` takes the run of a deleted answer too, so the
-  documented way out (delete the answer) does not work once the model reads the
-  conversation.
+- RC2-18-1: the memory pages a run is given at its take-up are journaled (its
+  take-up's `mark` event, `take_up.py`), so its answer carries their space.
+- RC2-18-2: `read_conversation` takes no run of a deleted answer.
+- RC2-18-3 (ruling): an answer whose carried spaces the run's policy refuses is left
+  out (a count journaled), never ending the run; delete rights stay as they are.
 """
 
 import pytest
@@ -39,7 +37,8 @@ def _sent_since(bench: Bench, start: int) -> str:
 async def test_a_page_read_by_a_tool_blocks_the_next_run_once_its_space_is_stricter(
     bench: Bench, make_space: MakeSpace
 ) -> None:
-    """The control (passes): what the fix promises, for a page read with a tool."""
+    """The control: a page read with a tool; its space then refuses the connection,
+    so the next run is given the history without the answer and goes on."""
     await bench.locate("local")
     space, page = await space_with_page(bench, make_space, AiPolicy.RESTRICTED, ["eu", "local"])
     bench.stub.state.replies.extend(
@@ -52,17 +51,19 @@ async def test_a_page_read_by_a_tool_blocks_the_next_run_once_its_space_is_stric
     start = len(bench.stub.state.log)
     bench.stub.state.replies.append({"content": "Gern."})
     await bench.say("Danke")
-    assert await bench.run_next() == StopReason.POLICY_BLOCKED
+    assert await bench.run_next() == StopReason.COMPLETED
     assert SECRET not in _sent_since(bench, start)
+    assert (await _last_mark(bench)).content["left_out"] == 1
 
 
 async def test_memory_given_to_a_run_blocks_the_next_run_once_its_space_is_stricter(
     work: Work,
 ) -> None:
     """RC2-18-1: run 1 is given its memory page of Werkstatt and answers with its
-    words. Werkstatt then stops allowing the connection's location. Run 2 is no longer
-    given the memory, but its history holds run 1's answer: it must end
-    `policy_blocked` like the page's case above, and the words must not be sent."""
+    words; its take-up's `mark` event notes Werkstatt. Werkstatt then stops allowing
+    the connection's location. Run 2 is no longer given the memory, and its history
+    holds run 1's answer: like the page's case above, the answer is left out and the
+    words are not sent."""
     bench = work.bench
     await bench.locate("local")
     await remember(await tool_context(bench), work.space.id, f"Merke: {SECRET}.")
@@ -70,6 +71,7 @@ async def test_memory_given_to_a_run_blocks_the_next_run_once_its_space_is_stric
     await bench.say("Was weisst du?")
     assert await bench.run_next() == StopReason.COMPLETED
     assert SECRET in _sent_since(bench, 0)  # run 1 was given the memory
+    assert str(work.space.id) in (await _last_mark(bench)).content["spaces"]
     work.space.ai_policy = AiPolicy.RESTRICTED
     work.space.allowed_locations = ["eu"]
     await bench.session.flush()
@@ -78,7 +80,8 @@ async def test_memory_given_to_a_run_blocks_the_next_run_once_its_space_is_stric
     await bench.say("Danke")
     outcome = await bench.run_next()
     assert SECRET not in _sent_since(bench, start)
-    assert outcome == StopReason.POLICY_BLOCKED
+    assert outcome == StopReason.COMPLETED
+    assert (await _last_mark(bench)).content["left_out"] == 1
 
 
 async def _answered_from_a_page(bench: Bench, make_space: MakeSpace) -> tuple[Space, Message]:
@@ -117,13 +120,27 @@ async def test_a_deleted_answer_carries_nothing_through_read_conversation(
     assert outcome == StopReason.COMPLETED
 
 
-async def test_the_person_can_delete_the_answer_that_blocks_her_runs(
-    bench: Bench, make_space: MakeSpace
-) -> None:
-    """RC2-18-3: `docs/AGENTEN.md` names deleting the answer as the way out of
-    `policy_blocked`. In her DM with the agent she is not the answer's author and a DM
-    has no moderator, so she cannot (403 `message.not_author`); alone with the agent
-    "Neu beginnen" is left, in a DM of several people nothing is."""
-    _, answer = await _answered_from_a_page(bench, make_space)
+async def test_the_person_needs_not_delete_the_answer(bench: Bench, make_space: MakeSpace) -> None:
+    """RC2-18-3, ruled: the way out is automatic. Delete rights stay (she is not the
+    author of the agent's answer in her DM: 403 `message.not_author`); once the
+    answer's space refuses the connection, the next run leaves it out and goes on."""
+    space, answer = await _answered_from_a_page(bench, make_space)
     r = await bench.people.alice.delete(f"/api/messages/{answer.id}")
-    assert r.status_code == 204, r.text
+    assert r.status_code == 403, r.text
+    space.allowed_locations = ["eu"]
+    await bench.session.flush()
+    start = len(bench.stub.state.log)
+    bench.stub.state.replies.extend([call("read_conversation"), {"content": "Gern."}])
+    await bench.say("Danke")
+    assert await bench.run_next() == StopReason.COMPLETED
+    assert SECRET not in _sent_since(bench, start)
+    stmt = select(RunEvent).where(RunEvent.kind == EventKind.TOOL_CALL).order_by(RunEvent.id)
+    read = list(await bench.session.scalars(stmt))[-1]
+    assert read.content["attrs"] == {"left_out": "1"}  # a count, never an id
+
+
+async def _last_mark(bench: Bench) -> RunEvent:
+    stmt = select(RunEvent).where(RunEvent.kind == EventKind.MARK).order_by(RunEvent.id)
+    marks = list(await bench.session.scalars(stmt))
+    assert marks
+    return marks[-1]

@@ -117,34 +117,27 @@ class PastRunRepository:
         return [PastHit(r[0], r[1], r[2], EventKind(r[3]), r[4]) for r in rows]
 
     async def reads(self, run_ids: Iterable[uuid.UUID]) -> dict[uuid.UUID, RunReads]:
-        """What each of the runs read, from its tool calls' events, and whether it
-        carried the personal mark (also from a `mark` event)."""
+        """What each of the runs read, from its tool calls' events and its take-up's
+        `mark` events (what it was given, the personal mark). Only the events' `spaces`
+        and `read` are loaded, never a result's text (re-check RC2-18-4)."""
         ids = sorted(set(run_ids))
         found: dict[uuid.UUID, RunReads] = {run_id: RunReads() for run_id in ids}
         if not ids:
             return found
-        stmt = select(RunEvent.run_id, RunEvent.content).where(
+        stmt = select(RunEvent.run_id, RunEvent.content["spaces"], RunEvent.content["read"]).where(
             RunEvent.org_id == self.org_id,
             RunEvent.run_id.in_(ids),
             RunEvent.kind.in_((EventKind.TOOL_CALL, EventKind.MARK)),
         )
-        for run_id, content in await self.session.execute(stmt):
+        for run_id, spaces, read in await self.session.execute(stmt):
             into = found[run_id]
-            noted = event_reads(content)
+            noted = event_reads({"spaces": spaces, "read": read})
             into.spaces |= noted.spaces
             into.pages |= noted.pages
             into.tickets |= noted.tickets
             into.drafts |= noted.drafts
             into.personal |= noted.personal
             into.own_spaces |= noted.own_spaces
-        return found
-
-    async def policy_spaces(self, run_ids: Iterable[uuid.UUID]) -> set[uuid.UUID]:
-        """The spaces whose policy what the runs read is under (`spaces` and
-        `own_spaces`): an earlier answer's for the run it reaches (re-check RC18-1)."""
-        found: set[uuid.UUID] = set()
-        for noted in (await self.reads(run_ids)).values():
-            found |= noted.spaces | noted.own_spaces
         return found
 
 

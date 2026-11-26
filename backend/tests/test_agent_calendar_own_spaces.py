@@ -7,7 +7,7 @@ ends the run), and a later run that finds the run's words counts them too."""
 import pytest
 from sqlalchemy import select
 
-from app.modules.agents import personal_mark
+from app.modules.agents import take_up
 from app.modules.agents.journal import replay
 from app.modules.agents.run_models import EventKind, RunEvent, StopReason
 from app.modules.ai.models import AiPolicy
@@ -16,6 +16,7 @@ from tests.factories_agent_calendar import own_event, team
 from tests.factories_agents import Bench
 from tests.factories_external import call
 from tests.factories_spaces import MakeSpace, personal_space_of
+from tests.test_history_carries_policy import as_given
 from tests.test_run_replay import Crash, die_after, take_up_again
 
 WEEK = {"start": SPAN[0], "end": SPAN[1]}
@@ -68,15 +69,16 @@ async def test_a_later_run_finding_the_words_counts_her_spaces(
     personal space for the policy; with that space closed to AI since, no hit.
     (The agent belongs to a team: with no readable space at all the search finds no
     words.) The later runs' history holds the answer, which counts the space from
-    their start (re-check RC18-1, `test_agent_calendar_recheck18.py`); here it counts
-    as if the answer had left the window, so the search's own check is what refuses."""
+    their start (re-check RC18-1, `test_agent_calendar_recheck18.py`) or leaves it
+    out once the space refuses the connection; here the history is given as it is, so
+    the search's own check is what refuses (and counts the hits it left out)."""
     await team(bench, make_space, name="T")
     await own_event(bench, title="Zahnarzt")
     hers = await personal_space_of(bench.session, bench.people.users["alice"])
     bench.stub.state.replies.extend([call("list_events", **WEEK), {"content": "Montag: Zahnarzt."}])
     await bench.say("Was steht an?")
     assert await bench.run_next() == StopReason.COMPLETED
-    monkeypatch.setattr(personal_mark, "runs_in_window", lambda turns: set())
+    monkeypatch.setattr(take_up, "judged_history", as_given)
     for _ in range(2):
         bench.stub.state.replies.extend(
             [call("search_past_runs", query="Zahnarzt"), {"content": "Gefunden."}]
@@ -89,3 +91,4 @@ async def test_a_later_run_finding_the_words_counts_her_spaces(
     assert "Zahnarzt" in found.content["text"]  # marked already by its history window
     assert found.content["read"]["own_spaces"] == [str(hers.id)]
     assert "Zahnarzt" not in refused.content["text"]
+    assert int(refused.content["attrs"]["left_out"]) >= 1

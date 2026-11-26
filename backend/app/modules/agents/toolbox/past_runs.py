@@ -11,7 +11,10 @@ also notes an admin's read by admin right):
 - what a hit read counts for the run's checks like a fresh read: its spaces and its
   pages and tickets where they are now (a page locked or trashed since: no hit), the
   drafts it read (only for a run that sees drafts in their spaces now), and the
-  spaces of the person's own rows it read, for the policy (`Reads.own_spaces`).
+  spaces of the person's own rows it read, for the policy (`Reads.own_spaces`);
+  a hit whose policy refuses the run's connection is left out, counted in the
+  result's `left_out` (re-check RC2-18-3; what its run's take-up was given counts
+  too, `take_up.py`).
 The result is the asker's alone in the run view (`runs.ASKER_ONLY`) once a hit holds
 the model's words, comes from a run that carried the personal mark (module review M8
 3, H1), or from a run that noted no space (or from such a result):
@@ -115,6 +118,8 @@ async def search_past_runs(ctx: ToolContext, args: SearchPastRunsArgs) -> ToolRe
         if len(lines) == HITS:
             break
     attrs = {ASKER_ONLY: "true"} if private else {}
+    if checker.left_out:
+        attrs["left_out"] = str(checker.left_out)
     return ToolResult("past_runs", "\n".join(lines) or NOT_FOUND, attrs, frozenset(spaces))
 
 
@@ -122,6 +127,7 @@ class _Checker:
     def __init__(self, ctx: ToolContext) -> None:
         self.ctx = ctx
         self.conversations: dict[uuid.UUID, bool] = {}
+        self.left_out = 0  # hits the policy refused: a count only, journaled
 
     async def readable(self, hit: PastHit, noted: RunReads) -> set[uuid.UUID] | None:
         """The spaces the hit counts as read from now, if the run may read it."""
@@ -139,6 +145,7 @@ class _Checker:
         if governed and not connection_allowed(
             ctx.location, strictest([ANY, *await repo.policies(governed)])
         ):
+            self.left_out += 1  # its policy refuses this connection (RC2-18-3)
             return None
         if not spaces:
             return spaces

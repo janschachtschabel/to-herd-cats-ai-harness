@@ -7,21 +7,33 @@ sight or the leak rule. The history's share is journaled on the `mark` event
 (`read.own_spaces`, without `read.personal` it marks nothing), so a replay restores
 it; others never see the spaces in the run view."""
 
+import uuid
+from collections.abc import Sequence
 from typing import Any
 
 import pytest
 from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.modules.agents import personal_mark
+from app.modules.agents import take_up
 from app.modules.agents.journal import replay
 from app.modules.agents.run_models import EventKind, Run, RunEvent, StopReason
 from app.modules.agents.run_repository import RunRepository
 from app.modules.agents.toolbox.external import POLICY_REFUSED
 from app.modules.ai.models import AiPolicy
 from app.modules.spaces.models import Space
+from app.runtime.context import Turn
 from tests.factories_external import Ext, call
 from tests.factories_spaces import MakeSpace
 from tests.test_run_policy import SECRET, space_with_page
+
+
+async def as_given(
+    session: AsyncSession, org_id: uuid.UUID, turns: Sequence[Turn], *_: object
+) -> take_up.History:
+    """A history given as it is (patched over `take_up.judged_history`): no answer
+    left out, nothing carried."""
+    return take_up.History(list(turns))
 
 
 async def _read_in_run_one(ext: Ext, make_space: MakeSpace) -> tuple[Space, str]:
@@ -102,10 +114,11 @@ async def test_others_see_the_history_mark_without_its_spaces(
 async def test_read_conversation_carries_the_spaces_of_the_answers_it_returns(
     ext: Ext, make_space: MakeSpace, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """As if run 1's answer had left the history window: `read_conversation` returns
-    it, and the space its run read joins the run's `own_spaces` with the result."""
+    """With the history given as it is (nothing carried by the window):
+    `read_conversation` returns run 1's answer, and the space its run read joins the
+    run's `own_spaces` with the result."""
     space, name = await _read_in_run_one(ext, make_space)
-    monkeypatch.setattr(personal_mark, "runs_in_window", lambda turns: set())
+    monkeypatch.setattr(take_up, "judged_history", as_given)
     bench = ext.bench
     bench.stub.state.replies.extend(
         [call("read_conversation"), call(name, q=SECRET), {"content": "Erledigt."}]

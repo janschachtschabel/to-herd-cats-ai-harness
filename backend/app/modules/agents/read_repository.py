@@ -193,12 +193,18 @@ class ReadRepository:
 
     async def policies(self, space_ids: set[uuid.UUID]) -> list[Policy]:
         """The spaces' policies as they are now."""
+        return list((await self.policies_by_space(space_ids)).values())
+
+    async def policies_by_space(self, space_ids: set[uuid.UUID]) -> dict[uuid.UUID, Policy]:
+        """Each space's policy as it is now (a space gone is left out), in one
+        statement."""
         if not space_ids:
-            return []
-        stmt = select(Space.ai_policy, Space.allowed_locations).where(
+            return {}
+        stmt = select(Space.id, Space.ai_policy, Space.allowed_locations).where(
             Space.org_id == self.org_id, Space.id.in_(sorted(space_ids))
         )
-        return [Policy.of(kind, allowed) for kind, allowed in await self.session.execute(stmt)]
+        rows = await self.session.execute(stmt)
+        return {space: Policy.of(kind, allowed) for space, kind, allowed in rows}
 
     async def now(self, reads: ReadIds) -> Whereabouts:
         """Where the pages and tickets a run read are now. A page trashed, deleted or

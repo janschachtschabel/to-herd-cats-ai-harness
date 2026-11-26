@@ -16,8 +16,8 @@ content and is persisted, never only in a worker's memory.
   that moment is journaled at once, so replay, a resume after a question or a release
   and a take-up after a lost worker keep it:
   - a tool result of the person's own connector (`read.personal` on its event);
-  - its history window at its start (`in_window`): a `mark` event (`mark_event`)
-    before its first model call, written once;
+  - its history window at its start (`in_window`): `read.personal` on its take-up's
+    `mark` event (`take_up.py`) before its first model call, written once;
   - a tool that hands it personal content (`search_past_runs` finding anything of a
     marked run, `read_conversation` returning a marked message, a calendar tool
     returning her own events): the tool sets
@@ -40,13 +40,12 @@ content and is persisted, never only in a worker's memory.
 - **What the model is told** (`sections`): `PRESENT` when its history holds marked
   messages; `PERSONAL_LINES` whenever it may call a tool whose result marks lines
   `(personal) ` (`MARKS_LINES`).
-- **What earlier answers carry** (re-check RC18-1): an agent's message in the
-  history window carries what the run that wrote it read (`Message.run_id`, that
-  run's journal: `spaces` and `own_spaces`). Those spaces join the new run's
-  `Reads.own_spaces` (the strictest policy and data location only, never sight or
-  the leak rule), journaled on the same `mark` event (`read.own_spaces`); a `mark`
-  event without `read.personal` marks nothing. `read_conversation` does the same for
-  the agents' messages it returns.
+- **What earlier answers carry** (re-checks RC18-1, RC2-18-3): an agent's message
+  carries what the run that wrote it read (`carried.py`). An answer whose carried
+  spaces the run's policy refuses for its connection is left out of the history
+  window and `read_conversation` (a count only is journaled); the kept answers'
+  spaces join `Reads.own_spaces` (policy only). A `mark` event without
+  `read.personal` marks nothing.
 - **When it ends**: a run whose window and tool results hold nothing personal starts
   and stays unmarked. A later run never inherits a mark from an earlier one as such,
   only through content it is given. Since every answer of a marked run is marked, in
@@ -58,7 +57,7 @@ withheld, `messaging/inspect.py`).
 """
 
 import uuid
-from collections.abc import Iterable, Sequence
+from collections.abc import Sequence
 
 from app.runtime.context import Turn, window
 
@@ -103,18 +102,6 @@ def runs_in_window(turns: Sequence[Turn]) -> set[uuid.UUID]:
     """The runs that wrote the agents' messages of the run's history window: what
     they read counts for the policy of the run they reach (re-check RC18-1)."""
     return {turn.run for turn in window(turns) if turn.run is not None}
-
-
-def mark_event(*, personal: bool, own_spaces: Iterable[uuid.UUID] = ()) -> dict[str, object]:
-    """The journal fact of what the history gave the run: personal content (the same
-    `read.personal` a connector's result carries), and the spaces earlier runs read
-    whose answers are in it (`read.own_spaces`: for the policy only, re-check
-    RC18-1), on an event of its own."""
-    read: dict[str, object] = {"personal": True} if personal else {}
-    spaces = sorted(str(space) for space in own_spaces)
-    if spaces:
-        read["own_spaces"] = spaces
-    return {"read": read, "source": CONVERSATION}
 
 
 class ReleaseFirst(Exception):
