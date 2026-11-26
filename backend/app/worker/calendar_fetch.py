@@ -19,7 +19,9 @@ row pauses it and tells its moderators). Counted after the commit
 (`herd_calendar_subscription_fetches_total{outcome}`). In maintenance (`paused`) a
 round does nothing. The time comes from a `Clock`. At most `FETCH_AT_ONCE` + 1
 database connections at a time (the fetches' writes and a claim). Outside the
-worker's readiness, like the run and due loops.
+worker's readiness, like the run and due loops. When the worker stops, a round still
+waiting on a host is cancelled (nothing it began is written; its rows' leases run out
+and another worker takes them), so a hanging host never holds a shutdown.
 """
 
 import asyncio
@@ -78,7 +80,7 @@ class CalendarFetch:
         while not stop.is_set():
             more = False
             try:
-                more = await self.round()
+                more = await self._until_stopped(stop)
                 failures = 0
             except Exception as exc:  # the claim failed: the rows stay due
                 failures += 1
@@ -88,6 +90,20 @@ class CalendarFetch:
             wait = min(2.0**failures, MAX_ERROR_WAIT_SECONDS) if failures else POLL_SECONDS
             with suppress(TimeoutError):
                 await asyncio.wait_for(stop.wait(), timeout=wait)
+
+    async def _until_stopped(self, stop: asyncio.Event) -> bool:
+        """A round, cancelled if the worker stops first (then: False)."""
+        work = asyncio.ensure_future(self.round())
+        stopping = asyncio.ensure_future(stop.wait())
+        try:
+            await asyncio.wait({work, stopping}, return_when=asyncio.FIRST_COMPLETED)
+        finally:
+            stopping.cancel()
+            if not work.done():
+                work.cancel()
+                with suppress(asyncio.CancelledError):
+                    await work
+        return False if work.cancelled() else work.result()
 
     async def round(self) -> bool:
         """Claim and work due subscriptions; whether more may be due."""

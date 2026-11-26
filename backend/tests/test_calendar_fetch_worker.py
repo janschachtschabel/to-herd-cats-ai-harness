@@ -51,6 +51,26 @@ async def test_a_hanging_subscription_host_delays_no_reminder(
     assert (await row_of(real_db, sub.id)).last_code == "subscription.http_503"
 
 
+async def test_a_stopping_worker_does_not_wait_for_a_hanging_host(
+    real_db: RealDb, at: Team, ics_egress: IcsStub
+) -> None:
+    clock = SettableClock(T0)
+    ics_egress.state.serve("/hang.ics", Answer(hang=True))
+    sub = await subscribed(real_db, at, ics_egress, "/hang.ics", clock)
+    stop = asyncio.Event()
+    serving = asyncio.create_task(_loop(real_db.database, clock).serve(stop))
+    for _ in range(500):
+        if ics_egress.state.requests("/hang.ics"):
+            break
+        await asyncio.sleep(0.02)
+    assert ics_egress.state.requests("/hang.ics"), "the fetch never reached the host"
+    stop.set()
+    await asyncio.wait_for(serving, timeout=5)  # the fetch's 90 s are not waited for
+    row = await row_of(real_db, sub.id)
+    assert (row.fetched_at, row.failures, row.last_code) == (None, 0, None)
+    assert row.leased_until is not None  # runs out; then any worker takes it again
+
+
 async def test_the_worker_serves_the_fetch_loop(
     real_db: RealDb, at: Team, ics_egress: IcsStub
 ) -> None:

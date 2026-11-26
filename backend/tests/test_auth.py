@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core import security
 from app.core.config import Settings
 from app.core.models_base import utcnow
-from app.core.principal import Principal, PrincipalType, SystemRole
+from app.core.principal import SYSTEM_ID, Principal, PrincipalType, SystemRole
 from app.core.security import (
     dummy_password_hash,
     hash_password,
@@ -265,7 +265,8 @@ def test_principal() -> None:
     assert Principal.user(id_) == Principal(PrincipalType.USER, id_)
     assert Principal.group(id_).type is PrincipalType.GROUP
     assert str(Principal.user(id_)) == f"user:{id_}"
-    assert [t.value for t in PrincipalType] == ["user", "agent", "group"]
+    assert [t.value for t in PrincipalType] == ["user", "agent", "group", "system"]
+    assert Principal.system() == Principal(PrincipalType.SYSTEM, SYSTEM_ID)  # plan M10 task 8b
     assert [r.value for r in SystemRole] == ["owner", "admin", "member", "guest"]
 
 
