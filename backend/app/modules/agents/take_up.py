@@ -10,7 +10,8 @@ the window join `Reads.own_spaces`, and a marked message among them marks the ru
 
 Everything of that the journal does not hold yet goes on one `mark` event (`fact`):
 `spaces`, `read.pages`, `read.drafts`, `read.own_spaces`, `read.personal`, and
-`left_out` (how many answers were left out: a count, never an id). So a run's journal
+`left_out` (how many answers the window would have held were left out: a count,
+never an id). So a run's journal
 equals its `Reads`: `journal.replay` restores it, and `PastRunRepository.reads` reads
 it, which is what the run's own answers carry into later runs. A take-up again that
 adds nothing new writes nothing.
@@ -26,7 +27,7 @@ from app.modules.agents import carried, personal_mark
 from app.modules.agents.actor import Reads
 from app.modules.agents.step_records import Snapshot
 from app.modules.ai.models import DataLocation
-from app.runtime.context import Turn
+from app.runtime.context import Turn, window
 
 
 @dataclass(frozen=True, slots=True)
@@ -54,7 +55,8 @@ async def judged_history(
     judged = await carried.judge(session, org_id, runs, location)
     kept = [turn for turn in turns if turn.run not in judged.refused]
     in_window = personal_mark.runs_in_window(kept) - {own_run}
-    return History(kept, len(turns) - len(kept), frozenset(judged.spaces_of(in_window)))
+    left_out = sum(turn.run in judged.refused for turn in window(turns))  # the window's
+    return History(kept, left_out, frozenset(judged.spaces_of(in_window)))
 
 
 def fact(reads: Reads, before: Snapshot, *, left_out: int, noted: int) -> dict[str, object] | None:

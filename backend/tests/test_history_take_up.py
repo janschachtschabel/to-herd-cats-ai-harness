@@ -1,15 +1,20 @@
 """Re-checks RC2-18-1 and RC2-18-4: what a run's take-up gives it is journaled once
 (its `mark` event, `take_up.py`), so a take-up again writes no second event and a
-replay restores it; what a run read is loaded without its results' text."""
+replay restores it; what a run read is loaded without its results' text. The count
+of answers left out is over the window the run would have had (re-check 3)."""
 
 import re
+import uuid
 
 import pytest
 from sqlalchemy import event, select
 
+from app.modules.agents import carried, take_up
 from app.modules.agents.journal import replay
 from app.modules.agents.past_runs_repository import PastRunRepository
 from app.modules.agents.run_models import EventKind, Run, RunEvent, StopReason
+from app.modules.ai.models import DataLocation
+from app.runtime.context import HISTORY_CHARS, Turn
 from tests.factories_tools import tool_context
 from tests.factories_writing import Work, alone_in
 from tests.test_agent_memory import remember
@@ -65,3 +70,26 @@ async def test_reads_loads_only_spaces_and_read(work: Work) -> None:
     (sql,) = [s for s in statements if "run_event" in s]
     assert sql.count("run_event.content[") == 2  # its `spaces` and its `read`
     assert not re.search(r"run_event\.content(?!\[)", sql)  # never the whole content
+
+
+async def test_left_out_counts_only_what_the_window_would_have_held(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Two refused answers, the older one beyond the window by its length: one is
+    counted."""
+    refused, own = uuid.uuid4(), uuid.uuid4()
+
+    async def judging(*_: object) -> carried.Judged:
+        return carried.Judged(refused={refused})
+
+    monkeypatch.setattr(carried, "judge", judging)
+    long = "x" * (HISTORY_CHARS - len("Danke") - len("neu") - 1)  # "alt" no longer fits
+    turns = [
+        Turn("agent", "alt", run=refused),
+        Turn("person", long),
+        Turn("agent", "neu", run=refused),
+        Turn("person", "Danke", keep=True),
+    ]
+    given = await take_up.judged_history(None, own, turns, DataLocation.LOCAL, own)  # type: ignore[arg-type]
+    assert given.left_out == 1
+    assert [t.text for t in given.turns] == [long, "Danke"]
