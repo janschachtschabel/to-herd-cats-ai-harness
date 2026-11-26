@@ -1,6 +1,8 @@
 import { useTranslation } from 'react-i18next'
 import { AnswerButtons } from '@/features/calendars/attendees/AnswerButtons'
 import { InvitationMoved, useAnswerInvitation } from '@/features/calendars/attendees/queries'
+import { useViewerZone } from '@/features/calendars/zone'
+import { viewerZone } from '@/features/automations/zoned'
 import type { ActivityCalendarEvent, ActivityEntry } from '@/lib/api'
 import { errorMessage } from '@/lib/errors'
 import { formatDateTime, formatDay } from '@/lib/format'
@@ -36,15 +38,20 @@ export function CalendarSentence({ entry }: { entry: ActivityEntry }) {
 /** When the event begins (an all-day event: its day; a reminder: the occurrence it
  *  reminds of) and the person's own answer; an invitation to an event that still takes
  *  place offers the answers. An all-day day floats: the server names it at 00:00 UTC (a
- *  reminder's `occurs_at` too), the same day in every zone. */
+ *  reminder's `occurs_at` too), the same day in every zone. A time is shown in the
+ *  calendar's zone (the person's own, M10a-C-3), named when the browser's differs. */
 export function CalendarDetails({ entry }: { entry: ActivityEntry }) {
   const { t, i18n } = useTranslation()
+  const zone = useViewerZone()
   const event = entry.calendar_event
   if (!event) return null
   const starts = event.occurs_at ?? event.starts_at
+  const time = formatDateTime(starts, i18n.language, zone)
   const when = event.all_day
     ? formatDay(starts.slice(0, 10), i18n.language)
-    : formatDateTime(starts, i18n.language)
+    : zone === viewerZone()
+      ? time
+      : t('activity.zoned', { when: time, zone })
   const answer = (ANSWERS as readonly string[]).includes(event.response ?? '')
     ? t(`activity.invitation.answers.${event.response}`)
     : null

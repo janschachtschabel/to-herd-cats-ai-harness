@@ -22,6 +22,15 @@ function markOffered(userId: string): void {
   }
 }
 
+/** The zone calendar times are shown in, read only: the person's own (profile, plan
+ *  M10 decision 9 as changed in task 12a) when this browser knows it, else the
+ *  browser's. The activity's calendar entries use it too (M10a-C-3); only the
+ *  calendar page offers to store the browser's (`useCalendarZone`). */
+export function useViewerZone(): string {
+  const stored = useMe()?.user.time_zone ?? null
+  return stored && isZone(stored) ? stored : viewerZone()
+}
+
 /** The zone the calendar shows its days and times in: the person's own (profile,
  *  plan M10 decision 9 as changed in task 12a), else the browser's. On the first
  *  calendar visit in this browser without one, the browser's is stored for her
@@ -53,5 +62,5 @@ export function useCalendarZone(): string {
     asked.current = true
     mutate({ timeZone: viewerZone(), version: me.user.version })
   }, [me, userId, stored, mutate])
-  return stored && isZone(stored) ? stored : viewerZone()
+  return useViewerZone()
 }

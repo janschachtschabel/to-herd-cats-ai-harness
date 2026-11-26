@@ -7,10 +7,10 @@ import { renderApp } from '@/test/render'
 
 // Module review M10a, finding M10a-C-3: the calendar shows times in the person's own
 // zone (plan decision 9 as changed in task 12a) and names it; the activity's
-// invitations and reminders (task 11) still use the browser's zone and name none. With
-// a profile zone other than the browser's, the two pages give different clock times
-// for one event.
+// invitations and reminders show them in that zone too and name it where the
+// browser's differs.
 const tokyo = makeMe([], { id: 'user-me', time_zone: 'Asia/Tokyo' })
+const utc = makeMe([], { id: 'user-me', time_zone: 'UTC' })
 // 09:00 UTC is 18:00 in Tokyo; this test process (the „browser“) stands on UTC.
 const START = '2026-11-23T09:00:00Z'
 
@@ -56,6 +56,37 @@ describe('M10a-C-3: one event, one clock time on every page', () => {
       await renderApp('/activity')
       const entry = (await screen.findByText(/Planung/)).closest('li')!
       expect(entry).toHaveTextContent('18:00')
+      expect(entry).toHaveTextContent('Zeitzone Asia/Tokyo')
     },
   )
+
+  test('the activity names no zone where the browser stands on the profile’s', async () => {
+    mockApi({
+      ...shellRoutes(utc, []),
+      'GET /api/activity': page([
+        makeActivity({
+          reason: 'invitation',
+          conversation: null,
+          message_id: null,
+          author: null,
+          snippet: '',
+          calendar_event: {
+            id: 'ev-1',
+            title: 'Planung',
+            starts_at: START,
+            ends_at: '2026-11-23T10:00:00Z',
+            all_day: false,
+            cancelled: false,
+            response: 'needs_action',
+            occurs_at: null,
+            redacted: false,
+          },
+        }),
+      ]),
+    })
+    await renderApp('/activity')
+    const entry = (await screen.findByText(/Planung/)).closest('li')!
+    expect(entry).toHaveTextContent('09:00')
+    expect(entry).not.toHaveTextContent('Zeitzone')
+  })
 })

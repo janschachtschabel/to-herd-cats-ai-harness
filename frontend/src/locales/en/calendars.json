@@ -134,6 +134,7 @@
       "soon": "“{{title}}” starts soon.",
       "private": "A private event starts soon."
     },
+    "zoned": "{{when}} (time zone {{zone}})",
     "subscriptionPaused": "The calendar subscription from {{host}} is paused: five fetches in a row failed."
   },
   "nav": {

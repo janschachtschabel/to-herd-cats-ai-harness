@@ -134,6 +134,7 @@
       "soon": "„{{title}}“ beginnt bald.",
       "private": "Ein privater Termin beginnt bald."
     },
+    "zoned": "{{when}} (Zeitzone {{zone}})",
     "subscriptionPaused": "Das Kalender-Abo von {{host}} ist pausiert: Fünf Abrufe nacheinander sind gescheitert."
   },
   "nav": {
