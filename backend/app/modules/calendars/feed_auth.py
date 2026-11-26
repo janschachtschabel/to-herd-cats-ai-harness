@@ -1,10 +1,11 @@
 """A feed's fetch to the actor it reads as (plan M10 decision 11, I16): HTTP Basic, the
 feed's token as the password (any user name), outside the session and CSRF.
 
-- One path for every caller: the attempt is reserved with the failure limit of the
-  feed's id and the caller's address (`FailureLimiter`, the login's limit per minute:
-  a guesser locks the feed for her address alone); the feed is looked up by its id in
-  one statement with its person's standing and the organisation's switch; the
+- One path for every caller: the attempt is reserved with the failure limits of the
+  feed's id and the caller's address, and of the address alone (`FailureLimiter`, the
+  login's limit per minute each: a guesser locks the feed, and then every feed, for
+  her address alone, also when she varies the id; module review M10a); the feed is
+  looked up by its id in one statement with its person's standing and the organisation's switch; the
   password's SHA-256 is compared in constant time with the stored hash (with a dummy
   for an unknown id); then one decision. A wrong or missing token, an unknown or
   malformed id, a revoked feed, a deactivated person or a guest, the switch off and a
@@ -116,21 +117,17 @@ async def resolve(
     *,
     clock: Clock = SYSTEM_CLOCK,
 ) -> Resolved:
-    limiter = FailureLimiter(
-        session,
-        f"calendar-feed-fail:{feed_id}:{limit_key(address)}",
-        limit=get_settings().login_rate_limit_per_minute,
-    )
-    attempt = await limiter.begin()  # commits
-    if attempt is None:
-        raise FeedDenied()
+    limiters = _limiters(session, feed_id, address)
+    attempts = await _begin(session, limiters)  # commits
     looked = await FeedRepository(session).lookup(feed_id)
     stored = looked.feed.token_hash if looked is not None else _NO_HASH
     matches = hmac.compare_digest(stored, feed_digest(password))
     if looked is None or not (matches and _usable(looked)):
-        await limiter.fail(attempt)  # commits
+        for limiter, attempt in zip(limiters, attempts, strict=True):
+            await limiter.fail(attempt)  # commits
         raise FeedDenied()
-    await limiter.end(attempt)
+    for limiter, attempt in zip(limiters, attempts, strict=True):
+        await limiter.end(attempt)
     feed = looked.feed
     await _count_fetch(session, feed.id)
     now = clock.now()
@@ -138,6 +135,32 @@ async def resolve(
     principal = Principal.user(feed.user_id)
     groups = await GroupRepository(session).group_ids_for(principal)
     return Resolved(Actor(feed.org_id, principal, looked.system_role, groups), feed)
+
+
+def _limiters(
+    session: AsyncSession, feed_id: uuid.UUID, address: str | None
+) -> tuple[FailureLimiter, FailureLimiter]:
+    """Wrong tokens count per feed and address, and per address alone (module review
+    M10a: a guesser who varies the id is held too), each by the login's limit."""
+    limit, key = get_settings().login_rate_limit_per_minute, limit_key(address)
+    return (
+        FailureLimiter(session, f"calendar-feed-fail-addr:{key}", limit=limit),
+        FailureLimiter(session, f"calendar-feed-fail:{feed_id}:{key}", limit=limit),
+    )
+
+
+async def _begin(session: AsyncSession, limiters: tuple[FailureLimiter, ...]) -> list[uuid.UUID]:
+    """A reservation of each limiter, else `FeedDenied` (the ones made are dropped)."""
+    attempts: list[uuid.UUID] = []
+    for limiter in limiters:
+        attempt = await limiter.begin()  # commits
+        if attempt is None:
+            for made, held in zip(limiters, attempts, strict=False):
+                await made.end(held)
+            await session.commit()
+            raise FeedDenied()
+        attempts.append(attempt)
+    return attempts
 
 
 async def _count_fetch(session: AsyncSession, feed_id: uuid.UUID) -> None:

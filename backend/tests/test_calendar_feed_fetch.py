@@ -80,6 +80,7 @@ async def test_a_feed_needs_its_token_and_answers_401_alike(
     make_user: MakeUser,
     make_client: Any,
     client: AsyncClient,
+    address_client: AddressClient,  # noqa: F811
 ) -> None:
     await feeds_on(owner)
     people = [await make_user() for _ in range(5)]
@@ -87,10 +88,14 @@ async def test_a_feed_needs_its_token_and_answers_401_alike(
     wrong, revoked, gone, off, kept = [await new_feed(c) for c in clients]
     assert (await clients[1].delete(f"{FEEDS}/{revoked['id']}")).status_code == 204
     assert (await owner.post(f"/api/admin/users/{people[2].id}/deactivate")).status_code == 204
+    tried = 0
 
     async def attempt(feed_id: object, password: str | None) -> list[str]:
+        nonlocal tried
+        tried += 1  # each from an address of its own: no address's limit is reached
+        caller = await address_client(f"203.0.113.{tried}")
         with _counting(session) as statements:
-            _refused(await fetch(client, feed_id, password))
+            _refused(await fetch(caller, feed_id, password))
         return statements
 
     seen = {
@@ -141,9 +146,28 @@ async def test_wrong_tokens_are_counted_and_lock_the_feed_for_that_address(
         _refused(await fetch(guesser, made["id"], "herd_cal_guess"))
     _refused(await fetch(guesser, made["id"], made["secret"]))  # locked for this address
     assert (await fetch(elsewhere, made["id"], made["secret"])).status_code == 200
-    assert (await fetch(guesser, other["id"], other["secret"])).status_code == 200
+    # the address's failures count across feeds too (review M10a): locked for every feed
+    _refused(await fetch(guesser, other["id"], other["secret"]))
+    assert (await fetch(elsewhere, other["id"], other["secret"])).status_code == 200
     row = await session.get(CalendarFeed, made["id"])
     assert row is not None and row.revoked_at is None  # locked, not ended
+
+
+async def test_wrong_tokens_for_random_ids_lock_that_address(
+    owner: AsyncClient,
+    member_client: AsyncClient,
+    address_client: AddressClient,  # noqa: F811
+) -> None:
+    """Module review M10a (nit): the failure limit also counts per address, so a
+    guesser who varies the feed id does not escape it."""
+    await feeds_on(owner)
+    made = await new_feed(member_client)
+    guesser = await address_client("203.0.113.7")
+    elsewhere = await address_client("198.51.100.9")
+    for _ in range(get_settings().login_rate_limit_per_minute):
+        _refused(await fetch(guesser, uuid7(), "herd_cal_guess"))
+    _refused(await fetch(guesser, made["id"], made["secret"]))
+    assert (await fetch(elsewhere, made["id"], made["secret"])).status_code == 200
 
 
 async def test_a_right_token_is_limited_per_feed_and_a_wrong_one_still_401(

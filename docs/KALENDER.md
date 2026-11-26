@@ -868,10 +868,11 @@ einem Geheimnis in der Adresse, und das lässt das System nicht zu (Frage J2).
   gleich:** falsches oder fehlendes Token, unbekannte oder ungültige ID, widerrufener
   Feed, deaktivierte Person, Schalter aus und gesperrter Feed antworten 401 mit
   `WWW-Authenticate: Basic realm="calendar"` und ohne Körper. Falsche Token zählen je
-  Feed und Absenderadresse (IPv6 je /64) mit der Grenze der Anmeldung
-  (`HERD_LOGIN_RATE_LIMIT_PER_MINUTE`, je Minute); wer sie erreicht, ist für diesen Feed
-  von dieser Adresse aus eine Minute gesperrt, auch mit dem richtigen Token. Andere
-  Adressen und andere Feeds bleiben frei. Mit dem richtigen Token sind **30 Abrufe je
+  Feed und Absenderadresse (IPv6 je /64) und je Absenderadresse allein, beide mit der
+  Grenze der Anmeldung (`HERD_LOGIN_RATE_LIMIT_PER_MINUTE`, je Minute); wer eine
+  erreicht, ist für diesen Feed (bzw. für alle Feeds) von dieser Adresse aus eine Minute
+  gesperrt, auch mit dem richtigen Token. Wer bei jedem Versuch eine andere ID nimmt,
+  entgeht der Grenze also nicht. Andere Adressen bleiben frei. Mit dem richtigen Token sind **30 Abrufe je
   Feed in 10 Minuten** erlaubt; darüber antwortet er 429 mit `Retry-After` (Sekunden bis
   zum nächsten erlaubten Abruf) und ohne Körper. Ein Kalenderprogramm fragt alle paar
   Minuten, auch mehrere Geräte an einem Feed bleiben weit darunter; die Grenze trifft nur
