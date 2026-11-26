@@ -82,10 +82,8 @@ async def test_an_event_moved_earlier_after_its_reminder_fired_reminds_at_the_ne
         ends_at="2026-11-23T10:50:00+01:00",
     )
     await fire_due(session, clock)  # 15 minutes ahead: her 30 minutes are due at once
-    assert [r.occurs_at for r in await reminded(session, t.reader)] == [
-        at("2026-11-23T08:50Z"),
-        at("2026-11-23T09:00Z"),
-    ]
+    # the reminder of the old start was withdrawn with the move (re-check, RC6-2)
+    assert [r.occurs_at for r in await reminded(session, t.reader)] == [at("2026-11-23T08:50Z")]
 
 
 async def test_an_all_day_reminder_names_its_day_as_all_day_days_float(

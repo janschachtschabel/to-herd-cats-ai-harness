@@ -43,13 +43,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.outbox import EventActor
 from app.core.principal import Principal
-from app.modules.calendars.event_times import day_floating
 from app.modules.calendars.reminder_repository import (
     ReminderRepository,
     claim_due,
     claim_failed,
 )
-from app.modules.calendars.reminder_schedule import advance, rows
+from app.modules.calendars.reminder_schedule import advance, rows, shown_at
 from app.modules.messaging.notification_repository import NotificationRepository
 from app.modules.messaging.notifications import announce_as
 
@@ -96,7 +95,7 @@ async def fire_next(
     outcome: Outcome = "past" if now >= max(ends, starts + GRACE) else "sent"
     if outcome == "sent":
         notes = NotificationRepository(session, reminder.org_id)
-        shown = day_floating(starts, row.zone) if row.event.all_day else starts
+        shown = shown_at(row, starts)
         added = await notes.add_reminder(reminder.user_id, reminder.event_id, shown)
         if added is not None:
             person = EventActor(reminder.org_id, Principal.user(reminder.user_id))

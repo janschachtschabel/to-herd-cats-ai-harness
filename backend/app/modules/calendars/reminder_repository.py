@@ -143,10 +143,17 @@ class ReminderRepository:
         await self.session.delete(reminder)
         await self.session.flush()
 
-    async def copy(self, source_id: uuid.UUID, target_id: uuid.UUID) -> None:
+    async def copy(
+        self, source_id: uuid.UUID, target_id: uuid.UUID
+    ) -> set[tuple[uuid.UUID, datetime]]:
         """Every reminder of `source` (with the occurrence it last reminded of) onto
-        `target`, which has none."""
-        for reminder in (await self.session.scalars(self._of([source_id]))).all():
+        `target`, which has none; the people and occurrences reminded of so carried.
+        `source`'s are locked first (as `lock_of_events`), so a write holds them before
+        it touches their notifications, as the firing does (no cycle)."""
+        carried: set[tuple[uuid.UUID, datetime]] = set()
+        for reminder in await self.lock_of_events([source_id]):
+            if reminder.reminded_for is not None:
+                carried.add((reminder.user_id, reminder.reminded_for))
             self.session.add(
                 Reminder(
                     org_id=self.org_id,
@@ -157,6 +164,7 @@ class ReminderRepository:
                 )
             )
         await self.session.flush()
+        return carried
 
     async def lock_of_events(self, event_ids: Collection[uuid.UUID]) -> list[Reminder]:
         """Every reminder of the event rows, locked (waiting for a firing that holds
@@ -168,6 +176,22 @@ class ReminderRepository:
             .order_by(Reminder.id)
             .with_for_update()
             .execution_options(populate_existing=True)
+        )
+        return list((await self.session.scalars(stmt)).all())
+
+    async def all_day_reminded(self, calendar_id: uuid.UUID) -> list[CalendarEvent]:
+        """The calendar's live all-day rows that hold reminders, by id."""
+        held = select(Reminder.id).where(Reminder.event_id == CalendarEvent.id).exists()
+        stmt = (
+            select(CalendarEvent)
+            .where(
+                CalendarEvent.org_id == self.org_id,
+                CalendarEvent.calendar_id == calendar_id,
+                CalendarEvent.all_day.is_(True),
+                CalendarEvent.deleted_at.is_(None),
+                held,
+            )
+            .order_by(CalendarEvent.id)
         )
         return list((await self.session.scalars(stmt)).all())
 

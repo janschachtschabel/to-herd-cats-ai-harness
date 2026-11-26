@@ -18,7 +18,9 @@ of the expansion.
   Each row's occurrences are reckoned once per instant asked (`Reckoning`), however
   many reminders it has. Every write of an event that may place occurrences anew
   reckons its reminders (`reminder_effects`, through `event_writes.ON_ANNOUNCE`), so
-  a moved event moves its reminders.
+  a moved event moves its reminders. The notification of a forgotten occurrence is
+  withdrawn (`withdraw`; re-check M10 task 6, RC6-2), as it names a start the row no
+  longer has; a cancelled or deleted row keeps it.
 - `advance`: the same for one reminder the due loop just fired or skipped.
 
 The time comes from `CLOCK` (`core/clock.py`; tests set their own), the due loop's
@@ -34,14 +36,18 @@ from datetime import datetime, timedelta
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.clock import SYSTEM_CLOCK, Clock
+from app.core.outbox import EventActor
+from app.core.principal import Principal
 from app.modules.calendars.event_models import CalendarEvent, EventStatus
 from app.modules.calendars.event_repository import ALL_DAY_REACH, EventRepository
-from app.modules.calendars.event_times import floating_day
+from app.modules.calendars.event_times import day_floating, floating_day
 from app.modules.calendars.expansion import Budget, Taken, TooDense, effective
 from app.modules.calendars.recurrence import Occurrence
 from app.modules.calendars.recurrence_series import LATEST
 from app.modules.calendars.reminder_models import CalendarEventReminder
 from app.modules.calendars.reminder_repository import ReminderRepository
+from app.modules.messaging.notification_repository import NotificationRepository
+from app.modules.messaging.notifications import withdrawn_as
 
 logger = logging.getLogger(__name__)
 
@@ -129,14 +135,16 @@ def advance(
 
 def forget_moved(
     reminder: CalendarEventReminder, row: Row, now: datetime, reckoning: Reckoning
-) -> None:
+) -> datetime | None:
     """A reminded occurrence still to come that the row no longer has where it was (the
     event moved, earlier or later, or the occurrence went) is forgotten, so the
     occurrence reminds again at its new time (decision 8; review M10 task 6, R6-3);
-    one left where it was stays reminded of."""
+    one left where it was stays reminded of. The start forgotten, if any."""
     then = reminder.reminded_for
     if then is not None and then > now and not reckoning.still_occurs(row, then):
         reminder.reminded_for = None
+        return then
+    return None
 
 
 async def rows(
@@ -166,8 +174,51 @@ async def reschedule(
     await session.flush()  # the rows as the write left them
     found = await rows(session, org_id, sorted({r.event_id for r in reminders}))
     moment, reckoning = now or CLOCK.now(), Reckoning()
+    forgotten: list[Forgotten] = []
     for reminder in reminders:
         row = found[reminder.event_id]
-        forget_moved(reminder, row, moment, reckoning)
+        then = forget_moved(reminder, row, moment, reckoning)
         advance(reminder, row, moment, reckoning)
+        forgotten += [Forgotten(reminder, row, then)] if then is not None else []
     await session.flush()
+    for one in forgotten:
+        await withdraw(session, one)
+
+
+@dataclass(frozen=True, slots=True)
+class Forgotten:
+    """A reminder that forgot the occurrence starting `at` it had reminded of."""
+
+    reminder: CalendarEventReminder
+    row: Row
+    at: datetime
+
+
+def _ended(event: CalendarEvent) -> bool:
+    return event.deleted_at is not None or event.status == EventStatus.CANCELLED
+
+
+async def withdraw(session: AsyncSession, forgotten: Forgotten) -> None:
+    """The person's notification of a forgotten occurrence goes, as it names a start
+    the row no longer has (re-check M10 task 6, RC6-2), announced to her alone
+    (`activity.changed`, ids only). It stays where the row was cancelled or deleted:
+    the entry shows that. A row that takes an occurrence over (an override, the part
+    a split makes) takes its notification along first (`reminder_effects`)."""
+    reminder, row = forgotten.reminder, forgotten.row
+    if _ended(row.event):
+        return
+    shown = shown_at(row, forgotten.at)
+    notes = NotificationRepository(session, row.event.org_id)
+    if await notes.withdraw_reminder(reminder.user_id, row.event.id, shown):
+        await tell(session, row.event.org_id, reminder.user_id)
+
+
+def shown_at(row: Row, start: datetime) -> datetime:
+    """How a notification names the occurrence starting at `start`: an all-day one by
+    its floating day (review M10 task 6, R6-4)."""
+    return day_floating(start, row.zone) if row.event.all_day else start
+
+
+async def tell(session: AsyncSession, org_id: uuid.UUID, user_id: uuid.UUID) -> None:
+    """The person's activity view changed (ids only, for her alone)."""
+    await withdrawn_as(session, EventActor(org_id, Principal.user(user_id)), user_id)

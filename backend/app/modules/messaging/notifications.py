@@ -70,11 +70,15 @@ async def notify_on_message(session: AsyncSession, event: Event) -> None:
 
 
 async def _withdrawn(session: AsyncSession, event: Event, user_id: uuid.UUID) -> None:
+    await withdrawn_as(session, event.acting, user_id)
+
+
+async def withdrawn_as(session: AsyncSession, actor: Acting, user_id: uuid.UUID) -> None:
     """The person's activity view lost an entry (ids only, for that person)."""
     await emit(
         session,
         type="activity.changed",
-        actor=event.acting,
+        actor=actor,
         space_id=None,
         subject_type="user",
         subject_id=user_id,

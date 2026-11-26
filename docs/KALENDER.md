@@ -245,7 +245,9 @@ Antworten (Task 4), Überlagerungen (Task 9) und die Kalenderseite (Task 10).
   10 Minuten vorher; wer zusagt und noch keine Erinnerung an dem Termin hat, bekommt
   dieselbe. Wer absagt, verliert seine Erinnerungen an dem Termin. Ganztägige Termine
   haben keinen Standard; eine eigene Erinnerung rechnet vom Tagesbeginn in der Zone des
-  Kalenders.
+  Kalenders. Ändert sich die Zone des Kalenders, rechnen die Erinnerungen seiner
+  ganztägigen Termine neu: ein Tag, an den schon erinnert wurde, erinnert nicht noch
+  einmal, und keiner wird als anderer Tag genannt.
 - **Serien:** Eine Erinnerung an einer Serie gilt für jedes Vorkommen, das wirklich
   stattfindet: ein verschobenes Vorkommen (eine Ausnahme) erinnert einmal zur neuen
   Zeit, ein gelöschtes gar nicht. Eine Ausnahme und der abgeteilte Teil einer Serie
@@ -256,8 +258,12 @@ Antworten (Task 4), Überlagerungen (Task 9) und die Kalenderseite (Task 10).
 - **Verschieben:** Jede Änderung von Zeit, Regel, Daten oder Status (auch Löschen und
   neue Ausnahmen) rechnet den nächsten Zeitpunkt neu; Titel, Ort, Beschreibung oder
   Teilnehmende ändern nichts daran. Wird ein Vorkommen, an das schon erinnert wurde,
-  verschoben (früher oder später), erinnert es einmal zur neuen Zeit; bleibt es, wo es
-  war, kommt keine zweite Erinnerung.
+  verschoben (früher oder später), erinnert es einmal zur neuen Zeit, und die
+  Benachrichtigung zur alten Zeit verschwindet aus der Aktivität (live angekündigt);
+  bleibt es, wo es war, kommt keine zweite Erinnerung. Übernimmt eine neue Ausnahme
+  oder der abgeteilte Teil einer Serie ein Vorkommen, an das schon erinnert wurde,
+  nennt die Benachrichtigung danach diese Zeile. Ein abgesagter oder gelöschter Termin
+  behält sie (die Aktivität zeigt ihn als abgesagt).
 - **Zustellung:** Der Worker feuert fällige Erinnerungen in seiner Fälligkeits-Schleife,
   je eine in einer Transaktion (Benachrichtigung und nächster Zeitpunkt zusammen),
   genau einmal bei beliebig vielen Workern, ohne Netzaufruf, nicht in der Wartung.

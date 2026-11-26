@@ -14,7 +14,9 @@ At most `MAX_CALENDARS_PER_SPACE` calendars that are not archived per space (409
 `calendar.limit`), counted under the space's row lock. Every change names the version
 it read (409 `calendar.version_conflict`). A default calendar cannot be archived (409
 `calendar.default_kept`). A calendar's `time_zone` (IANA; 422
-`calendar.invalid_time_zone` otherwise) is the zone of a new event that names none.
+`calendar.invalid_time_zone` otherwise) is the zone of a new event that names none,
+and where its all-day days start: changing it reckons their reminders anew
+(`reminder_effects.rezone`).
 
 Known gap (review M10 task 1, R1-M2; shared with tickets and sprints): `require`
 writes an admin's `admin.access` in the request's transaction, so a refused change
@@ -43,6 +45,7 @@ from app.modules.calendars.models import (
     Calendar,
     CalendarColor,
 )
+from app.modules.calendars.reminder_effects import rezone
 from app.modules.calendars.repository import CalendarRepository
 
 EDITABLE = ("name", "color", "time_zone")
@@ -133,10 +136,13 @@ class CalendarService:
         changed = [n for n in EDITABLE if n in values and values[n] != getattr(calendar, n)]
         if not changed:
             return calendar
+        before = calendar.time_zone
         for name in changed:
             setattr(calendar, name, values[name])
         calendar.version += 1
         await self.session.flush()
+        if "time_zone" in changed:
+            await rezone(self.session, calendar, before)
         return calendar
 
     async def archive(self, actor: Actor, calendar_id: uuid.UUID, version: int) -> None:

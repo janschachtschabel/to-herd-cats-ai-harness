@@ -5,7 +5,7 @@ import uuid
 from collections.abc import Sequence
 from datetime import datetime
 
-from sqlalchemy import delete, select
+from sqlalchemy import ColumnElement, and_, delete, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -248,13 +248,7 @@ class NotificationRepository:
         one comes: unread, on top; review M10 task 6, R6-1). None: a concurrent firing
         of another of her reminders of it wrote it first."""
         await self.session.execute(
-            delete(Notification).where(
-                Notification.org_id == self.org_id,
-                Notification.user_id == user_id,
-                Notification.calendar_event_id == event_id,
-                Notification.reason == NotificationReason.EVENT_REMINDER,
-                Notification.occurs_at == occurs_at,
-            )
+            delete(Notification).where(self._reminder_of(user_id, event_id, occurs_at))
         )
         row = {
             "org_id": self.org_id,
@@ -273,3 +267,38 @@ class NotificationRepository:
         )
         added: Notification | None = await self.session.scalar(stmt)
         return added
+
+    def _reminder_of(
+        self, user_id: uuid.UUID, event_id: uuid.UUID, occurs_at: datetime
+    ) -> ColumnElement[bool]:
+        return and_(
+            Notification.org_id == self.org_id,
+            Notification.user_id == user_id,
+            Notification.calendar_event_id == event_id,
+            Notification.reason == NotificationReason.EVENT_REMINDER,
+            Notification.occurs_at == occurs_at,
+        )
+
+    async def withdraw_reminder(
+        self, user_id: uuid.UUID, event_id: uuid.UUID, occurs_at: datetime
+    ) -> bool:
+        """The person's reminder of the event row's occurrence starting at `occurs_at`
+        goes (it moved: re-check M10 task 6, RC6-2); whether there was one."""
+        stmt = delete(Notification).where(self._reminder_of(user_id, event_id, occurs_at))
+        result = await self.session.execute(stmt.returning(Notification.id))
+        return bool(result.all())
+
+    async def hand_over_reminder(
+        self, user_id: uuid.UUID, source_id: uuid.UUID, target_id: uuid.UUID, occurs_at: datetime
+    ) -> bool:
+        """The person's reminder of `source`'s occurrence starting at `occurs_at` names
+        `target`, which took that occurrence over (a new row, so it has none of its
+        own); whether there was one."""
+        stmt = (
+            update(Notification)
+            .where(self._reminder_of(user_id, source_id, occurs_at))
+            .values(calendar_event_id=target_id)
+            .execution_options(synchronize_session="fetch")
+        )
+        result = await self.session.execute(stmt.returning(Notification.id))
+        return bool(result.all())

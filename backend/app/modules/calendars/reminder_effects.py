@@ -6,7 +6,10 @@
   `event_writes.ON_ANNOUNCE`: the row announced, the overrides it names, and for an
   override its series, whose occurrences the override took).
 - A new override starts with a copy of its series' reminders, the part a split makes
-  takes them along (`copy_reminders` on `series.ON_OVERRIDE` and `series_split.CARRY`).
+  takes them along (`copy_reminders` on `series.ON_OVERRIDE` and `series_split.CARRY`),
+  with the notification of an occurrence it took over.
+- A calendar's new zone reckons its all-day rows' reminders anew (`rezone`, called by
+  `CalendarService.update`).
 - Defaults: a new event that is not all-day reminds its organiser (a person)
   `DEFAULT_MINUTES` before (`on_created`), and whoever accepts an invitation to such
   an event and has no reminders of it gets the same (`after_response`); declining
@@ -22,14 +25,17 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.actor import Actor
 from app.core.principal import PrincipalType
-from app.modules.calendars import event_writes, series, series_split
+from app.modules.calendars import event_writes, reminder_schedule, series, series_split
 from app.modules.calendars.attendee_models import Response
 from app.modules.calendars.event_models import CalendarEvent
 from app.modules.calendars.event_repository import EventRepository
+from app.modules.calendars.event_times import day_floating, floating_day
 from app.modules.calendars.event_writes import Announced
+from app.modules.calendars.models import Calendar
 from app.modules.calendars.reminder_models import DEFAULT_MINUTES
 from app.modules.calendars.reminder_repository import ReminderRepository
-from app.modules.calendars.reminder_schedule import reschedule
+from app.modules.calendars.reminder_schedule import Reckoning, reschedule, rows, shown_at, tell
+from app.modules.messaging.notification_repository import NotificationRepository
 
 
 async def reckon(
@@ -53,8 +59,37 @@ async def copy_reminders(
     session: AsyncSession, source: CalendarEvent, target: CalendarEvent
 ) -> None:
     """`series.ON_OVERRIDE` and `series_split.CARRY`: `source`'s reminders onto the new
-    row `target` (reckoned when the write announces it)."""
-    await ReminderRepository(session, source.org_id).copy(source.id, target.id)
+    row `target` (reckoned when the write announces it). A notification of an
+    occurrence still to come that `source` no longer has, as `target` took it over,
+    goes along to `target` (re-check M10 task 6, RC6-2): if `target` moved it, its
+    reckoning withdraws it; if not, it names the row that has it now."""
+    carried = await ReminderRepository(session, source.org_id).copy(source.id, target.id)
+    now = reminder_schedule.CLOCK.now()
+    ahead = sorted((user_id, at) for user_id, at in carried if at > now)
+    if not ahead:
+        return
+    row = (await rows(session, source.org_id, [source.id]))[source.id]
+    reckoning, notes = Reckoning(), NotificationRepository(session, source.org_id)
+    for user_id, at in ahead:
+        if reckoning.still_occurs(row, at):
+            continue
+        if await notes.hand_over_reminder(user_id, source.id, target.id, shown_at(row, at)):
+            await tell(session, source.org_id, user_id)
+
+
+async def rezone(session: AsyncSession, calendar: Calendar, before: str) -> None:
+    """The calendar's zone was `before`: its all-day days start at other instants now
+    (re-check M10 task 6, RC6-1). The reminders of its all-day rows are reckoned anew,
+    and the day one last reminded of stays that day (its instant moves to the day's
+    new start), so it neither reminds again nor is named as another day."""
+    repo = ReminderRepository(session, calendar.org_id)
+    events = await repo.all_day_reminded(calendar.id)
+    for reminder in await repo.lock_of_events([event.id for event in events]):
+        if reminder.reminded_for is not None:
+            day = day_floating(reminder.reminded_for, before)
+            reminder.reminded_for = floating_day(day, calendar.time_zone)
+    await session.flush()
+    await reschedule(session, events)
 
 
 async def on_created(session: AsyncSession, event: CalendarEvent) -> None:
