@@ -170,6 +170,11 @@ def _literal(host: str) -> IPAddress | None:
         return None
 
 
+def literal_address(host: str) -> IPAddress | None:
+    """`host` as an address if it is written as one (the old forms included)."""
+    return _literal(host)
+
+
 async def checked_addresses(
     rules: EgressRules,
     network: Network,
