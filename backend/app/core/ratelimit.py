@@ -32,6 +32,7 @@ from sqlalchemy import (
     Index,
     String,
     TextClause,
+    any_,
     delete,
     func,
     select,
@@ -41,7 +42,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.models_base import Base, UuidPk, utcnow
-from app.core.repository import advisory_xact_lock, locked_batch
+from app.core.repository import advisory_xact_lock
 
 WINDOW = timedelta(seconds=60)
 LONGEST_WINDOW = timedelta(minutes=10)
@@ -161,8 +162,17 @@ def stale_batches(now: datetime, limit: int | None = None) -> tuple[Delete, Dele
 
 
 def _batch(limit: int, *where: ColumnElement[bool] | TextClause) -> Delete:
-    stale = locked_batch(
-        select(RateLimitHit.id).where(*where).limit(limit).with_for_update(skip_locked=True),
-        "stale",
+    """The oldest `limit` rows of `where`, locked, then deleted by their ids. Taken in
+    the order of `hit_at`, the batch reads the index on it until it has its rows, never
+    the table, whatever the statistics say of how many match (an unordered LIMIT lets
+    the planner pick a scan of the table, which walks every hit a long window still
+    counts); the ids are one array (`ARRAY(…)`, an init plan run once, so no join
+    reads the whole table to find them either)."""
+    stale = (
+        select(RateLimitHit.id)
+        .where(*where)
+        .order_by(RateLimitHit.hit_at)
+        .limit(limit)
+        .with_for_update(skip_locked=True)
     )
-    return delete(RateLimitHit).where(RateLimitHit.id == stale.c.id)
+    return delete(RateLimitHit).where(RateLimitHit.id == any_(func.array(stale.scalar_subquery())))

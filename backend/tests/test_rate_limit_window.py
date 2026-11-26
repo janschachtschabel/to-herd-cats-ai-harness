@@ -80,17 +80,18 @@ def test_the_upkeep_keeps_hits_as_long_as_the_longest_window() -> None:
     assert upkeep_after("rate_limit_hit") == LONGEST_WINDOW == TEN_MINUTES
 
 
-async def _generic_plan(session: AsyncSession, statement: Delete) -> str:
-    """The plan PostgreSQL keeps for `statement` once it plans it generically (asyncpg
-    prepares every statement; after five runs a generic plan knows no parameter)."""
+async def _plan(session: AsyncSession, statement: Delete, mode: str) -> str:
+    """The plan PostgreSQL picks for `statement` under the production planner settings
+    (asyncpg prepares every statement: its first runs are planned with their values,
+    `force_custom_plan`; after five a generic plan that knows no parameter may stay,
+    `force_generic_plan`)."""
     compiled = statement.compile(dialect=session.get_bind().dialect)
     values = []
     for name in compiled.positiontup or ():
         value = compiled.params[name]
         values.append(f"'{value.isoformat()}'" if isinstance(value, datetime) else repr(value))
     name = f"prune_{uuid.uuid4().hex}"
-    await session.execute(text("SET LOCAL plan_cache_mode = force_generic_plan"))
-    await session.execute(text("SET LOCAL enable_seqscan = off"))
+    await session.execute(text(f"SET LOCAL plan_cache_mode = {mode}"))
     await session.execute(text(f"PREPARE {name} AS {compiled}"))
     try:
         found = await session.execute(text(f"EXPLAIN EXECUTE {name}({', '.join(values)})"))
@@ -99,16 +100,46 @@ async def _generic_plan(session: AsyncSession, statement: Delete) -> str:
         await session.execute(text(f"DEALLOCATE {name}"))
 
 
+async def _busy_table(session: AsyncSession) -> None:
+    """A table as a busy installation holds it, analysed: hits of long windows over
+    the last ten minutes, which no prune may walk, hits of the last minute, and the
+    few stale ones a check finds (the prune runs at every check). The plan follows
+    from these statistics alone, never from what earlier tests left behind."""
+    await session.execute(
+        text(
+            "INSERT INTO rate_limit_hit (id, key, hit_at) "
+            "SELECT gen_random_uuid(), :prefix || (n % 50), "
+            "CAST(:at AS timestamptz) - make_interval(secs => n % :span + :offset) "
+            "FROM generate_series(1, :rows) AS n"
+        ),
+        [
+            {"prefix": f"{LONG}freebusy:", "rows": 4000, "span": 600, "offset": 0, "at": AT},
+            {"prefix": "login:", "rows": 2000, "span": 60, "offset": 0, "at": AT},
+            {"prefix": "login:", "rows": 20, "span": 60, "offset": 60, "at": AT},
+            {"prefix": f"{LONG}freebusy:", "rows": 5, "span": 60, "offset": 600, "at": AT},
+        ],
+    )
+    await session.execute(text("ANALYZE rate_limit_hit"))
+
+
+@pytest.mark.parametrize("mode", ["force_custom_plan", "force_generic_plan"])
 async def test_the_minute_prune_never_walks_the_hits_of_a_long_window(
-    session: AsyncSession,
+    session: AsyncSession, mode: str
 ) -> None:
     """Review R5-5: the prune runs at every check of every limiter. Hits of a long
     window between a minute and ten minutes old are no stale rows, so the minute's
-    batch reads a partial index that holds no `LONG` key (even in a generic plan),
-    and the batch of every key reads the rows older than the longest window alone."""
+    batch reads a partial index that holds no `LONG` key (with its values and in a
+    generic plan), and the batch of every key reads the rows older than the longest
+    window alone; neither reads the whole table, to pick its rows or to delete them."""
+    await _busy_table(session)
     any_key, short_keys = stale_batches(AT)
-    assert "ix_rate_limit_hit_short_hit_at" in await _generic_plan(session, short_keys)
-    assert "ix_rate_limit_hit_hit_at" in await _generic_plan(session, any_key)
+    short_plan = await _plan(session, short_keys, mode)
+    assert "ix_rate_limit_hit_short_hit_at" in short_plan, short_plan
+    assert "ix_rate_limit_hit_hit_at" not in short_plan, short_plan
+    any_plan = await _plan(session, any_key, mode)
+    assert "ix_rate_limit_hit_hit_at" in any_plan, any_plan
+    for plan in (short_plan, any_plan):
+        assert "Seq Scan" not in plan, plan
 
 
 async def test_both_statements_of_a_prune_share_one_batch(
