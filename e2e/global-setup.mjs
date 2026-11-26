@@ -36,9 +36,14 @@
 // the same way over https for `localhost`; HERD_OIDC_ALLOWED_HOSTS=localhost lets the
 // app reach it, and HERD_OIDC_STUB_SECRET is the client secret a provider may name as
 // `env:` (tests/oidc-helpers.mjs).
+//
+// Calendar subscriptions (plan M10 task 12b): a small https server (public port + 8,
+// the same certificate) serves the `.ics` files of `fixtures/ics/` by name, so the
+// worker's fetch loop subscribes to a real address; HERD_CALENDAR_ALLOWED_HOSTS=localhost
+// lets the app reach it (tests/calendar-helpers.mjs).
 import { execFileSync, spawn } from "node:child_process";
 import { createServer } from "node:http";
-import { get as httpsGet } from "node:https";
+import { createServer as createTlsServer, get as httpsGet } from "node:https";
 import {
   existsSync,
   mkdirSync,
@@ -125,6 +130,24 @@ function operatorCatalogue(directory, mcpUrl) {
   writeFileSync(join(directory, "broken.yaml"), "id: broken\nname: Kaputt\nunknown_field: 1\n");
 }
 
+/** Serves `fixtures/ics/<name>.ics` over https (`text/calendar`), anything else 404. */
+function icsServer(tls) {
+  const directory = join(ROOT, "e2e", "fixtures", "ics");
+  return createTlsServer(
+    { cert: readFileSync(tls.cert), key: readFileSync(tls.key) },
+    (request, response) => {
+      const name = /^\/([a-z0-9-]+\.ics)$/.exec(request.url ?? "")?.[1];
+      const file = name && join(directory, name);
+      if (request.method !== "GET" || !file || !existsSync(file)) {
+        response.writeHead(404).end();
+        return;
+      }
+      response.writeHead(200, { "Content-Type": "text/calendar; charset=utf-8" });
+      response.end(readFileSync(file));
+    },
+  );
+}
+
 export default async function globalSetup() {
   if (!existsSync(join(DIST, "index.html"))) {
     throw new Error("frontend/dist is missing: run `npm run build` in frontend/ first");
@@ -172,6 +195,7 @@ export default async function globalSetup() {
     HERD_MCP_ALLOWED_HOSTS: "localhost",
     HERD_MCP_CATALOG_DIR: catalogDir,
     HERD_OIDC_ALLOWED_HOSTS: "localhost",
+    HERD_CALENDAR_ALLOWED_HOSTS: "localhost",
     HERD_OIDC_STUB_SECRET: "oidc-SECRET-value-7",
     // Every person of every spec signs in from the one address 127.0.0.1, and the
     // limit per client address (30 attempts a minute, the second step of a TOTP
@@ -284,9 +308,13 @@ export default async function globalSetup() {
   const mcpStub = tlsStub("tests.support.mcp_stub", port + 5);
   const oauthStub = tlsStub("tests.support.oauth_stub", port + 6);
   const oidcStub = tlsStub("tests.support.oidc_stub", port + 7);
+  const icsStub = icsServer(tls);
+  await new Promise((resolve) => icsStub.listen(port + 8, "127.0.0.1", resolve));
   const teardown = async () => {
     control.closeAllConnections();
     await new Promise((resolve) => control.close(resolve));
+    icsStub.closeAllConnections();
+    await new Promise((resolve) => icsStub.close(resolve));
     await restarting;
     if (app.child.exitCode === null) killGroup(app.child, "SIGTERM");
     if (stub.exitCode === null) stub.kill("SIGTERM");
