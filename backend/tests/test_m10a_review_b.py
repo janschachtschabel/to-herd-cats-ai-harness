@@ -123,7 +123,7 @@ async def test_a_subscription_paused_right_after_its_claim_is_not_fetched(
     sub = await subscribed(real_db, loop_team, ics_egress, "/a.ics", clock)
     database = real_db.database
     async with database.session_factory() as session, session.begin():
-        [(claimed, until)] = await claim(
+        [(claimed, until, version)] = await claim(
             session, CalendarSubscription, now=clock.now(), lease=LEASE, limit=2
         )
     async with database.session_factory() as session:
@@ -134,7 +134,7 @@ async def test_a_subscription_paused_right_after_its_claim_is_not_fetched(
         )
         await session.commit()
 
-    await CalendarFetch(database, clock=clock, paused=lambda: False).one(claimed, until)
+    await CalendarFetch(database, clock=clock, paused=lambda: False).one(claimed, until, version)
 
     assert (await row_of(real_db, sub.id)).paused_at is not None
     assert ics_egress.state.requests("/a.ics") == []

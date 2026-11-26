@@ -241,12 +241,19 @@ class FetchRepository:
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
 
-    async def to_fetch(self, subscription_id: uuid.UUID) -> ToFetch | None:
+    async def to_fetch(self, subscription_id: uuid.UUID, version: int) -> ToFetch | None:
+        """What to fetch of the claimed row, or None when it changed since its claim
+        (`version`) or is paused: a moderator's change between the claim and this read
+        takes the fetch (module review M10a, B-3)."""
         row = (
             await self.session.execute(
                 select(CalendarSubscription, Calendar.time_zone)
                 .join(Calendar, Calendar.id == CalendarSubscription.calendar_id)
-                .where(CalendarSubscription.id == subscription_id)
+                .where(
+                    CalendarSubscription.id == subscription_id,
+                    CalendarSubscription.version == version,
+                    CalendarSubscription.paused_at.is_(None),
+                )
             )
         ).first()
         if row is None:

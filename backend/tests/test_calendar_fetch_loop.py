@@ -238,5 +238,5 @@ async def test_a_fetch_that_outlived_its_lease_or_a_change_writes_nothing(
     assert await _events(real_db, sub.calendar_id) == []
 
     loop = _loop(real_db.database, clock)
-    assert await loop.one(sub.id, clock.now() + timedelta(minutes=3)) is None  # not our lease
+    assert await loop.one(sub.id, clock.now() + timedelta(minutes=3), 2) is None  # not our lease
     assert (await row_of(real_db, sub.id)).fetched_at is None

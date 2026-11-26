@@ -98,10 +98,10 @@ async def test_a_round_awaits_every_fetch_even_when_one_raises(
     sound = await subscribed(real_db, at, ics_egress, "/b.ics", clock)
     original = FetchRepository.to_fetch
 
-    async def failing(self: FetchRepository, subscription_id: uuid.UUID) -> Any:
+    async def failing(self: FetchRepository, subscription_id: uuid.UUID, version: int) -> Any:
         if subscription_id == broken.id:
             raise RuntimeError("database gone")
-        return await original(self, subscription_id)
+        return await original(self, subscription_id, version)
 
     async def slow(url: str, **kw: Any) -> Any:
         await asyncio.sleep(0.2)  # still fetching when its sibling raises
@@ -170,10 +170,10 @@ async def test_removing_a_subscription_waits_for_its_running_write(
 
     monkeypatch.setattr(calendar_fetch, "mirror", held_back)
     async with real_db.database.session_factory() as session, session.begin():
-        [(_, until)] = await claim(
+        [(_, until, version)] = await claim(
             session, CalendarSubscription, now=clock.now(), lease=calendar_fetch.LEASE, limit=1
         )
-    one = asyncio.create_task(_loop(real_db.database, clock).one(sub.id, until))
+    one = asyncio.create_task(_loop(real_db.database, clock).one(sub.id, until, version))
     await asyncio.wait_for(reached.wait(), timeout=10)
     removing = asyncio.create_task(
         owner.delete(f"/api/calendar-subscriptions/{sub.id}", params={"version": 1})

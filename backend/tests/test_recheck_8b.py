@@ -66,7 +66,7 @@ async def test_a_calendar_change_waits_for_a_running_write_and_never_deadlocks_w
 
     monkeypatch.setattr(calendar_fetch, "mirror", held_back)
     loop = CalendarFetch(real_db.database, clock=clock, paused=lambda: False)
-    one = asyncio.create_task(loop.one(sub.id, await _claimed(real_db, clock)))
+    one = asyncio.create_task(loop.one(sub.id, *await _claimed(real_db, clock)))
     await asyncio.wait_for(reached.wait(), timeout=10)
     url = f"/api/calendars/{sub.calendar_id}"
     if change == "time_zone":
@@ -88,14 +88,14 @@ async def test_a_calendar_change_waits_for_a_running_write_and_never_deadlocks_w
 
 async def _claimed(real_db: RealDb, clock: SettableClock) -> Any:
     async with real_db.database.session_factory() as session, session.begin():
-        [(_, until)] = await claim(
+        [(_, until, version)] = await claim(
             session,
             CalendarSubscription,
             now=clock.now(),
             lease=calendar_fetch.LEASE,
             limit=1,
         )
-    return until
+    return until, version
 
 
 def test_occurrences_left_out_without_their_series_name_their_uid() -> None:

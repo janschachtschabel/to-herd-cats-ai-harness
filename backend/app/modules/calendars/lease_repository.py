@@ -7,7 +7,9 @@ leases them until `now + lease` in one statement: two workers never take one row
 a row whose worker died is taken again once its lease ran out. The caller commits at
 once (no transaction stays open while it works the rows) and, when it finishes a row,
 checks that the lease it set is still the row's (`leased_until`), so a worker that
-outlived its lease writes nothing.
+outlived its lease writes nothing. Each row comes with the `version` it had when
+claimed: a change between the claim and the caller's next read (a pause, say) is not
+read as the row's own state (module review M10a, B-3).
 """
 
 import uuid
@@ -20,9 +22,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 async def claim(
     session: AsyncSession, model: Any, *, now: datetime, lease: timedelta, limit: int
-) -> list[tuple[uuid.UUID, datetime]]:
-    """The ids claimed, each with the lease set on it (`leased_until`). `model`: a
-    mapped class with the columns `id` and `leased_until` and the class methods
+) -> list[tuple[uuid.UUID, datetime, int]]:
+    """The ids claimed, each with the lease set on it (`leased_until`) and its
+    `version`. `model`: a mapped class with the columns `id`, `leased_until` and
+    `version` and the class methods
     `due(now)` (when a row is due, SQL) and `due_order()` (oldest due first)."""
     until = now + lease
     picked = (
@@ -39,7 +42,7 @@ async def claim(
         update(model)
         .where(model.id.in_(picked.scalar_subquery()))
         .values(leased_until=until)
-        .returning(model.id)
+        .returning(model.id, model.version)
         .execution_options(synchronize_session=False)
     )
-    return [(row_id, until) for row_id in (await session.scalars(stmt)).all()]
+    return [(row_id, until, version) for row_id, version in (await session.execute(stmt)).all()]

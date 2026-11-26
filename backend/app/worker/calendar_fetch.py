@@ -5,7 +5,8 @@ A round claims up to `FETCH_AT_ONCE` due subscriptions (`lease_repository.claim`
 `SKIP LOCKED`, leased for `LEASE`; a short transaction, committed at once) and works
 them at the same time, each:
 
-1. reads what the fetch needs (a short transaction) and resolves the address (`enc:`);
+1. reads what the fetch needs (a short transaction) and resolves the address (`enc:`),
+   nothing when the row is paused or changed since its claim (review M10a, B-3);
 2. fetches (`subscription_fetch.fetch`) with **no transaction open** and no pooled
    connection held: a hanging host holds nothing but its own task;
 3. reads the file in a child process under limits (`ical_bounded.parse_bounded`, the
@@ -124,7 +125,8 @@ class CalendarFetch:
         # Every fetch is awaited, even when another raised (a database error): none is
         # left running unawaited past its round or a worker's stop (review 8b, R8b-5).
         outcomes = await asyncio.gather(
-            *(self.one(sid, until) for sid, until in claimed), return_exceptions=True
+            *(self.one(sid, until, version) for sid, until, version in claimed),
+            return_exceptions=True,
         )
         errors = [o for o in outcomes if isinstance(o, BaseException)]
         for outcome in outcomes:
@@ -134,11 +136,12 @@ class CalendarFetch:
             raise errors[0]
         return len(claimed) == FETCH_AT_ONCE
 
-    async def one(self, subscription_id: uuid.UUID, until: datetime) -> str | None:
-        """Fetch one claimed subscription; its outcome once committed (None: it was
-        no longer ours, nothing written)."""
+    async def one(self, subscription_id: uuid.UUID, until: datetime, version: int) -> str | None:
+        """Fetch one claimed subscription (claimed at `version`); its outcome once
+        committed (None: it was no longer ours, or changed since the claim: nothing
+        written)."""
         async with self.database.session_factory() as session, session.begin():
-            found = await FetchRepository(session).to_fetch(subscription_id)
+            found = await FetchRepository(session).to_fetch(subscription_id, version)
         if found is None:
             return None
         try:
