@@ -20,10 +20,11 @@
   alone it is `calendar.private_read`, written in the import's transaction after the
   event's savepoint (kept when the event is refused); a write over it is
   `calendar.admin_write` too (change `import`).
-- Work: every event's times are checked as on every write path, and what the checks
-  scan is charged to one budget per import (`IMPORT_WORK`, counted as
-  `recurrence_cost` prices it, never the clock); once it is spent, the event being
-  written and every later one are `ical.over_budget`.
+- Work: every event's times are checked as on every write path, except a row whose
+  stored times are the file's (they passed the checks when written: only its row work
+  is charged, R7b-3), and what the checks scan is charged to one budget per import
+  (`IMPORT_WORK`, counted as `recurrence_cost` prices it, never the clock); once it
+  is spent, the event being written and every later one are `ical.over_budget`.
 - The result counts what was made, written over and left as it was, and everything
   left out by code (the reader's codes and `IMPORT_CODES`). One `calendar.imported`
   audit entry holds the counts. Services never commit: the caller owns the
@@ -59,8 +60,9 @@ __all__ = ["ical_bounded"]
 
 MAX_EVENTS = 5000
 # Counted work of one import's checks (about a microsecond each: 5,000 single events
-# cost 200,000, an ordinary weekly series about 6,000, a rule matching once in years
-# up to 300,000).
+# cost 200,000, an endless weekly or yearly series under 200 (`recurrence_gaps.gap_floor`),
+# one with more occurrences per period about 6,000, a rule matching once in years up to
+# 300,000; a row the file leaves as stored costs its row work alone).
 IMPORT_WORK = 10_000_000
 
 PRIVATE_UNTOUCHED = "ical.private_untouched"
@@ -150,15 +152,17 @@ async def _one(
     notes: Counter[str],
     peeked: list[CalendarEvent],
 ) -> str:
-    planned = plan(draft, calendar.time_zone, budget.spend)
     master = await TransferRepository(session, actor.org_id).series_by_uid(calendar.id, draft.uid)
     if master is None:
+        planned = plan(draft, calendar.time_zone, budget.spend)
         await create(session, actor, calendar, draft, planned, notes)
         return "created"
     overrides = await EventRepository(session, actor.org_id).overrides_of(master.id)
     seen, by_power = await _require_full_sight(session, actor, [master, *overrides])
     peeked.extend(by_power)
     _require_visibility(actor, master, overrides, draft)
+    stored = {None: master, **{o.recurrence_id: o for o in overrides}}
+    planned = plan(draft, calendar.time_zone, budget.spend, stored)
     fields = await update(session, actor, master, overrides, draft, planned, notes)
     if fields is None:
         return "unchanged"

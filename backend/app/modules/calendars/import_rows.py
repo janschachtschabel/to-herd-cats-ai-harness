@@ -17,8 +17,8 @@ made anew or written over the series its UID names.
 """
 
 from collections import Counter
-from collections.abc import Sequence
-from dataclasses import dataclass
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -34,7 +34,7 @@ from app.modules.calendars.event_models import (
     EventVisibility,
 )
 from app.modules.calendars.event_repository import EventRepository, UidTaken
-from app.modules.calendars.event_times import Checked, Times, check
+from app.modules.calendars.event_times import Checked, Times, check, series_of
 from app.modules.calendars.event_writes import (
     CREATED,
     MAX_SEQUENCE,
@@ -51,7 +51,7 @@ from app.modules.calendars.ical.problems import Skip
 from app.modules.calendars.import_people import set_addresses, set_reminders
 from app.modules.calendars.invitation_effects import TIME_COLUMNS, after_change
 from app.modules.calendars.models import Calendar
-from app.modules.calendars.recurrence import Series
+from app.modules.calendars.recurrence import Series, SeriesInvalid
 from app.modules.calendars.recurrence_cost import Spend
 from app.modules.calendars.reminder_schedule import reschedule
 from app.modules.calendars.series import Edited
@@ -97,15 +97,56 @@ def times_of(series: Series) -> Times:
     )
 
 
-def plan(draft: EventDraft, zone: str, spend: Spend) -> Planned:
+def _stored(row: CalendarEvent | None, series: Series) -> Checked | None:
+    """The stored row's times, if they are the file's (passed every check when they
+    were written, so they are not checked again)."""
+    if row is None:
+        return None
+    try:
+        stored = series_of(row)
+    except SeriesInvalid:
+        return None
+    wanted = replace(
+        series,
+        rdates=tuple(sorted(set(series.rdates))),
+        exdates=tuple(sorted(set(series.exdates))),
+    )
+    if stored != wanted:
+        return None
+    return Checked(
+        starts_at=row.starts_at,
+        ends_at=row.ends_at,
+        tzid=row.tzid,
+        rrule=row.rrule,
+        rdates=tuple(row.rdates),
+        exdates=tuple(row.exdates),
+        recurs_until=row.recurs_until,
+        series=stored,
+    )
+
+
+def _checked(series: Series, zone: str, spend: Spend, row: CalendarEvent | None) -> Checked:
+    return _stored(row, series) or check(times_of(series), zone, spend=spend)
+
+
+def plan(
+    draft: EventDraft,
+    zone: str,
+    spend: Spend,
+    stored: Mapping[datetime | None, CalendarEvent] | None = None,
+) -> Planned:
+    """`stored`: the rows the file is written over, by recurrence id (None: the
+    series); a row whose times are the file's costs its row work alone (R7b-3)."""
     series = draft.series
     if len(series.rdates) > DATES_MAX or len(series.exdates) > DATES_MAX:
         raise Skip(problems.OVER_LIMIT)
+    rows = stored or {}
     spend(ROW_WORK * (1 + len(draft.overrides)))
     try:
-        checked = check(times_of(series), zone, spend=spend)
+        checked = _checked(series, zone, spend, rows.get(None))
         overrides = {
-            o.recurrence_id: check(times_of(o.series), zone, spend=spend) for o in draft.overrides
+            o.recurrence_id: _checked(o.series, zone, spend, rows.get(o.recurrence_id))
+            for o in draft.overrides
         }
     except ValidationFailed as refused:
         raise Skip(REFUSED.get(refused.code, EVENT_REFUSED)) from None
