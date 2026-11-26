@@ -21,15 +21,15 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.access import Action, Actor, require
 from app.core.access_events import access_changed
+from app.core.clock import SYSTEM_CLOCK, Clock
 from app.core.errors import Conflict, Forbidden, NotFound
-from app.core.models_base import utcnow
 from app.core.pagination import Page, PageParams, decode_id_cursor, id_page
 from app.core.password_check import context_words, refuse_guessable
 from app.core.principal import SystemRole
 from app.core.security import hash_password_async
 from app.modules.audit.recorder import changes, record, snapshot
 from app.modules.auth.repository import SessionRepository
-from app.modules.calendars.feed_repository import FeedRepository
+from app.modules.calendars.feed_ending import end_feeds_of_person
 from app.modules.orgs.repository import OrganizationRepository
 from app.modules.spaces.service import SpaceService
 from app.modules.totp.repository import ChallengeRepository, TotpRepository
@@ -43,8 +43,9 @@ _AUDITED_FIELDS = ("name", "system_role", "locale")
 
 
 class UserService:
-    def __init__(self, session: AsyncSession) -> None:
+    def __init__(self, session: AsyncSession, clock: Clock = SYSTEM_CLOCK) -> None:
         self.session = session
+        self.clock = clock
         self.users = UserRepository(session)
         self.sessions = SessionRepository(session)
 
@@ -136,16 +137,19 @@ class UserService:
 
     async def deactivate(self, actor: Actor, user_id: uuid.UUID) -> None:
         """Deactivated people are logged out at once: all their sessions are deleted,
-        and their calendar feeds end for good (plan M10 decision 13, I15)."""
+        and their calendar feeds end for good, audited (plan M10 decision 13, I15;
+        `calendars/feed_ending.py`)."""
         user = await self._activity_target(actor, user_id)
         await self._keep_an_owner(user)
         await self.sessions.delete_for_user(actor.org_id, user.id)
-        await FeedRepository(self.session).revoke_of_user(actor.org_id, user.id, utcnow())
         if user.is_active:
             user.is_active = False
             user.version += 1
             await self.session.flush()
             await self._audit(actor, "user.deactivated", user)
+        # After her row is written: a feed made meanwhile (which holds her row FOR SHARE
+        # until it commits) is ended too, or sees her inactive (`feeds.create`).
+        await end_feeds_of_person(self.session, actor, user.id, self.clock.now())
 
     async def reset_totp(self, actor: Actor, user_id: uuid.UUID) -> None:
         """The person's TOTP and recovery codes are gone (a lost device, ASVS 5.0

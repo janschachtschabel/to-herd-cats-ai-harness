@@ -111,8 +111,10 @@ class FeedRepository:
         )
         return (await self.session.scalar(stmt)) is not None
 
-    async def revoke_of_user(self, org_id: uuid.UUID, user_id: uuid.UUID, now: datetime) -> int:
-        """Revoke every feed of the person not yet revoked: how many this call did."""
+    async def revoke_of_user(
+        self, org_id: uuid.UUID, user_id: uuid.UUID, now: datetime
+    ) -> list[uuid.UUID]:
+        """Revoke every feed of the person not yet revoked: the ones this call did."""
         stmt = (
             update(CalendarFeed)
             .where(
@@ -123,4 +125,4 @@ class FeedRepository:
             .values(revoked_at=now)
             .returning(CalendarFeed.id)
         )
-        return len((await self.session.scalars(stmt)).all())
+        return list((await self.session.scalars(stmt)).all())
