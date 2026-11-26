@@ -56,6 +56,10 @@ ship without a decision on who may call it. Guards:
 - `feed`: a calendar feed's fetch (plan M10 task 8a): no session, HTTP Basic with the
   feed's token; anything else answers 401 with `WWW-Authenticate: Basic` and no body.
   One's own feeds (`/api/calendar/feeds`) are `session` (making one: `calendar.feed`).
+- `subscription`: `calendar.moderate` in the subscription's space; whoever does not
+  see the space (or the subscription's calendar is archived) gets 404
+  `subscription.not_found`, as for an id nobody has; a reader of the space 403 (plan
+  M10 task 8b). The space's list and making one are `space`.
 - `backup`: `backup.manage` (owners only); everyone else, admins included, gets 404
   `backup.not_found`, as for an unknown archive (plan M9 task 13).
 Every unsafe method also needs the CSRF header (→ 403 `auth.csrf`).
@@ -197,6 +201,12 @@ ROUTES: list[tuple[str, str, str]] = [
     ("POST", "/api/calendars/{calendar_id}/events", "calendar"),
     ("POST", "/api/calendars/{calendar_id}/import", "calendar"),
     ("GET", "/api/calendars/{calendar_id}/export.ics", "calendar"),
+    ("GET", "/api/spaces/{space_id}/calendar-subscriptions", "space"),
+    ("POST", "/api/spaces/{space_id}/calendar-subscriptions", "space"),
+    ("GET", "/api/calendar-subscriptions/{subscription_id}", "subscription"),
+    ("PATCH", "/api/calendar-subscriptions/{subscription_id}", "subscription"),
+    ("DELETE", "/api/calendar-subscriptions/{subscription_id}", "subscription"),
+    ("POST", "/api/calendar-subscriptions/{subscription_id}/fetch", "subscription"),
     ("GET", "/api/calendar/events", "session"),
     ("GET", "/api/calendar/overlays", "session"),
     ("POST", "/api/calendar/freebusy", "session"),
@@ -391,6 +401,7 @@ def concrete(
     skill_id: object | None = None,
     calendar_id: object | None = None,
     event_id: object | None = None,
+    subscription_id: object | None = None,
 ) -> str:
     versioned_delete = template in (
         "/api/ai/connections/{connection_id}",
@@ -404,6 +415,7 @@ def concrete(
         "/api/automations/{automation_id}",
         "/api/calendars/{calendar_id}",
         "/api/events/{event_id}",  # GET and PATCH ignore the query
+        "/api/calendar-subscriptions/{subscription_id}",
     )
     ids = {
         "{message_id}": str(message_id or uuid7()),
@@ -433,6 +445,7 @@ def concrete(
         "{calendar_id}": str(calendar_id or uuid7()),
         "{event_id}": str(event_id or uuid7()),
         "{feed_id}": str(uuid7()),
+        "{subscription_id}": str(subscription_id or uuid7()),
         "{agent_id}": str(uuid7()),
         "{run_id}": str(uuid7()),
         "{approval_id}": str(uuid7()),
@@ -513,6 +526,11 @@ BODIES: dict[tuple[str, str], dict[str, object]] = {
         "ends_at": "2026-11-23T11:00:00Z",
     },
     ("PATCH", "/api/events/{event_id}"): {"title": "X", "version": 1},
+    ("POST", "/api/spaces/{space_id}/calendar-subscriptions"): {
+        "url": "https://cal.example.org/a.ics",
+        "name": "X",
+    },
+    ("PATCH", "/api/calendar-subscriptions/{subscription_id}"): {"paused": True, "version": 1},
     ("PUT", "/api/events/{event_id}/attendees"): {"version": 1, "attendees": []},
     ("POST", "/api/events/{event_id}/response"): {"response": "accepted", "version": 1},
     ("PUT", "/api/events/{event_id}/reminders"): {"minutes": [10], "version": 1},
