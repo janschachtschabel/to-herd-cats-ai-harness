@@ -48,15 +48,16 @@ _COLORS = ", ".join(f"'{c.value}'" for c in CalendarColor)
 class CalendarKind(StrEnum):
     """`local`: its events are written here; `subscription`: filled from an `.ics`
     address by the worker alone, read-only for everyone (plan M10 decision 11, task
-    8b). The database knows `external` too (a linked calendar, Task 13b): a kind gets
-    its member here with its reader."""
+    8b); `external`: a linked calendar (Task 13b), read-only here like every kind
+    but `local` until that task writes through it."""
 
     LOCAL = "local"
     SUBSCRIPTION = "subscription"
+    EXTERNAL = "external"
 
 
-# Every kind the database accepts: the members above and the one a later task reads.
-STORED_KINDS = (*(kind.value for kind in CalendarKind), "external")
+# Every kind the database accepts.
+STORED_KINDS = tuple(kind.value for kind in CalendarKind)
 
 
 class Calendar(UuidPk, OrgScoped, Base):

@@ -124,7 +124,7 @@ def private() -> Forbidden:
 
 
 def read_only() -> Conflict:
-    """A calendar whose events nobody writes here (a subscription, task 8b)."""
+    """A calendar whose events nobody writes here (every kind but `local`)."""
     return Conflict("The calendar is filled from elsewhere", code="calendar.read_only")
 
 

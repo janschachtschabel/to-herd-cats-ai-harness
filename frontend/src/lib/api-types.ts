@@ -6097,19 +6097,20 @@ export interface components {
          * CalendarKind
          * @description `local`: its events are written here; `subscription`: filled from an `.ics`
          *     address by the worker alone, read-only for everyone (plan M10 decision 11, task
-         *     8b). The database knows `external` too (a linked calendar, Task 13b): a kind gets
-         *     its member here with its reader.
+         *     8b); `external`: a linked calendar (Task 13b), read-only here like every kind
+         *     but `local` until that task writes through it.
          * @enum {string}
          */
-        CalendarKind: "local" | "subscription";
+        CalendarKind: "local" | "subscription" | "external";
         /**
          * CalendarOut
          * @description `is_default`: made by the system for a personal space („Mein Kalender“) or the
          *     general space; there is at most one per space, and it cannot be archived. `name`
          *     is null for a default nobody renamed: the interface words it. `time_zone`: the
          *     zone of a new event that names none. `kind`: `local` (its events are written
-         *     here) or `subscription` (filled from an `.ics` address; read-only: every write of
-         *     its events is 409 `calendar.read_only`).
+         *     here), `subscription` (filled from an `.ics` address) or `external` (a linked
+         *     calendar, Task 13b); every kind but `local` is read-only: every write of its
+         *     events is 409 `calendar.read_only`.
          */
         CalendarOut: {
             color: components["schemas"]["CalendarColor"];

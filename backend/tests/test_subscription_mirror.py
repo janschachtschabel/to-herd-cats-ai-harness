@@ -6,12 +6,13 @@ calendar changes nothing; a first empty answer neither."""
 from typing import Any
 
 import pytest
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.principal import SYSTEM_ID, PrincipalType
 from app.modules.audit.models import AuditLog
 from app.modules.calendars import importing
+from app.modules.calendars.models import Calendar
 from app.modules.calendars.subscription_fetch import FetchFailed
 from tests.factories_calendar import window
 from tests.factories_ical import ics, import_file, vevent
@@ -160,3 +161,30 @@ async def test_a_write_that_left_events_out_is_partial(
     assert (await mirrored(session, made["id"], ics(HOLIDAY, hourly))).partial
     nameless = HOLIDAY.replace("UID:frei@example.com\r\n", "")
     assert (await mirrored(session, made["id"], ics(WEEKLY, nameless))).partial
+
+
+async def test_an_external_calendar_is_listed_and_read_only(
+    moderated: Moderated, session: AsyncSession
+) -> None:
+    """R8b-8: the database admits `external` (Task 13b); every reader knows it."""
+    made = await subscribe(moderated.client, moderated.space.id)
+    await mirrored(session, made["id"], ics(HOLIDAY))
+    await session.execute(
+        update(Calendar).where(Calendar.id == made["calendar_id"]).values(kind="external")
+    )
+    calendars = (await moderated.client.get("/api/calendars")).json()["items"]
+    [listed] = [c for c in calendars if c["id"] == made["calendar_id"]]
+    assert listed["kind"] == "external"
+    [row] = await live_rows(session, made["calendar_id"])
+    one = (await moderated.client.get(f"/api/events/{row.id}")).json()
+    body = {
+        "title": "Eigener Termin",
+        "starts_at": "2026-11-23T10:00:00+01:00",
+        "ends_at": "2026-11-23T11:00:00+01:00",
+        "time_zone": "Europe/Berlin",
+    }
+    refused = [
+        await moderated.client.post(f"/api/calendars/{made['calendar_id']}/events", json=body),
+        await patch(moderated.client, one, title="Anders"),
+    ]
+    assert [_code(r) for r in refused] == [(409, "calendar.read_only")] * 2

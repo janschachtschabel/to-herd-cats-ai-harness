@@ -27,8 +27,9 @@ class CalendarOut(BaseModel):
     general space; there is at most one per space, and it cannot be archived. `name`
     is null for a default nobody renamed: the interface words it. `time_zone`: the
     zone of a new event that names none. `kind`: `local` (its events are written
-    here) or `subscription` (filled from an `.ics` address; read-only: every write of
-    its events is 409 `calendar.read_only`)."""
+    here), `subscription` (filled from an `.ics` address) or `external` (a linked
+    calendar, Task 13b); every kind but `local` is read-only: every write of its
+    events is 409 `calendar.read_only`."""
 
     id: uuid.UUID
     space_id: uuid.UUID

@@ -213,7 +213,7 @@ class Notification(UuidPk, OrgScoped, Base):
         PG_UUID(as_uuid=True), ForeignKey("calendar_event.id", ondelete="CASCADE")
     )
     # A calendar subscription that was paused after failing (plan M10 task 8b); who
-    # sees it: whoever moderates its space now (`messaging/activity_calendar.py`).
+    # sees it: whoever moderates its space now (`messaging/activity_subscriptions.py`).
     calendar_subscription_id: Mapped[uuid.UUID | None] = mapped_column(
         PG_UUID(as_uuid=True), ForeignKey("calendar_subscription.id", ondelete="CASCADE")
     )

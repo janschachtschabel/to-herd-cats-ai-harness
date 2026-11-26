@@ -3347,16 +3347,17 @@
         "type": "object"
       },
       "CalendarKind": {
-        "description": "`local`: its events are written here; `subscription`: filled from an `.ics`\naddress by the worker alone, read-only for everyone (plan M10 decision 11, task\n8b). The database knows `external` too (a linked calendar, Task 13b): a kind gets\nits member here with its reader.",
+        "description": "`local`: its events are written here; `subscription`: filled from an `.ics`\naddress by the worker alone, read-only for everyone (plan M10 decision 11, task\n8b); `external`: a linked calendar (Task 13b), read-only here like every kind\nbut `local` until that task writes through it.",
         "enum": [
           "local",
-          "subscription"
+          "subscription",
+          "external"
         ],
         "title": "CalendarKind",
         "type": "string"
       },
       "CalendarOut": {
-        "description": "`is_default`: made by the system for a personal space (\u201eMein Kalender\u201c) or the\ngeneral space; there is at most one per space, and it cannot be archived. `name`\nis null for a default nobody renamed: the interface words it. `time_zone`: the\nzone of a new event that names none. `kind`: `local` (its events are written\nhere) or `subscription` (filled from an `.ics` address; read-only: every write of\nits events is 409 `calendar.read_only`).",
+        "description": "`is_default`: made by the system for a personal space (\u201eMein Kalender\u201c) or the\ngeneral space; there is at most one per space, and it cannot be archived. `name`\nis null for a default nobody renamed: the interface words it. `time_zone`: the\nzone of a new event that names none. `kind`: `local` (its events are written\nhere), `subscription` (filled from an `.ics` address) or `external` (a linked\ncalendar, Task 13b); every kind but `local` is read-only: every write of its\nevents is 409 `calendar.read_only`.",
         "properties": {
           "color": {
             "$ref": "#/components/schemas/CalendarColor"
