@@ -264,3 +264,15 @@ async def test_the_calendar_export_holds_no_transaction_while_any_chunk_is_sent(
     data = await export_ics(client, mine["id"])
     assert data.decode().count("BEGIN:VEVENT") == 3
     assert open_at == [False] * 4
+
+
+async def test_every_ics_answer_is_stored_nowhere(
+    make_client: Any, make_user: MakeUser, make_space: MakeSpace
+) -> None:
+    """Module review M10a, C-9: an event's and a calendar's `.ics` carry content a
+    shared cache must never keep: `Cache-Control: no-store`."""
+    client, _, calendar_id, _ = await _team(make_client, make_user, make_space)
+    event = await new_event(client, calendar_id, title="Abstimmung")
+    for url in (f"/api/events/{event['id']}.ics", f"/api/calendars/{calendar_id}/export.ics"):
+        r = await client.get(url)
+        assert (r.status_code, r.headers["cache-control"]) == (200, "no-store"), url

@@ -85,7 +85,7 @@ async def import_calendar(
 event_export = APIRouter(prefix="/events", tags=["calendar transfer"])
 
 _ICS = "text/calendar; charset=utf-8"
-_DOWNLOAD = {"X-Content-Type-Options": "nosniff", "Cache-Control": "private, no-cache"}
+_DOWNLOAD = {"X-Content-Type-Options": "nosniff", "Cache-Control": "no-store"}
 _ICS_ANSWER: dict[int | str, dict[str, Any]] = {200: {"content": {"text/calendar": {}}}}
 
 

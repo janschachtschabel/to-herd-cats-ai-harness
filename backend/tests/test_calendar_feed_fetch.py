@@ -201,7 +201,7 @@ async def test_the_feed_route_needs_no_session_and_no_csrf_token(
     got = await fetch(client, made["id"], made["secret"])  # no cookie, no CSRF header
     assert got.status_code == 200, got.text
     assert got.headers["content-type"] == "text/calendar; charset=utf-8"
-    assert got.headers["cache-control"] == "private, no-cache"
+    assert got.headers["cache-control"] == "no-store"  # review M10a, C-9
     assert got.content.startswith(b"BEGIN:VCALENDAR")
     _refused(await fetch(member_client, made["id"], None))  # her session is no way in
     _refused(await fetch(owner, made["id"], "herd_cal_x"))

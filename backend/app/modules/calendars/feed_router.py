@@ -25,7 +25,7 @@ feeds = APIRouter(prefix="/calendar/feeds", tags=["calendar feeds"])
 feed_fetch = APIRouter(prefix="/calendar/feeds", tags=["calendar feeds"])
 
 _ICS = "text/calendar; charset=utf-8"
-_HEADERS = {"X-Content-Type-Options": "nosniff", "Cache-Control": "private, no-cache"}
+_HEADERS = {"X-Content-Type-Options": "nosniff", "Cache-Control": "no-store"}
 _ANSWERS: dict[int | str, dict[str, Any]] = {
     200: {"content": {"text/calendar": {}}},
     401: {"description": "Any refusal: `WWW-Authenticate: Basic`, no body."},

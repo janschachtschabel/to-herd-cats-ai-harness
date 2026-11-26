@@ -727,6 +727,8 @@ an (nur, wofür man das Recht hat; ohne jedes Recht fehlen Menü und Knopf ganz)
   ihr erstes Stück gesendet wird: Ein langsamer Empfänger hält keine Verbindung des
   Pools. Der Dateiname ist der Name des Kalenders (ein
   Standardkalender: der Name seines Bereichs).
+- **Kein Zwischenspeicher:** Beide Exporte und jeder Feed antworten mit
+  `Cache-Control: no-store`; kein Browser und kein Proxy behält die Datei.
 - **Inhalt:** je Zone eine `VTIMEZONE` (1900–2399), `SEQUENCE` (steigt mit jeder
   Änderung von Zeit, Serie oder Status, nicht mit Titel oder Text), der Organisator von
   außen (`ORGANIZER`, nur wenn der Termin aus einer Datei mit einem stammt), die
