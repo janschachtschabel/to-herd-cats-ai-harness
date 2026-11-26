@@ -15,8 +15,11 @@
   never overwritten), or the file changes the visibility of one she neither organises
   nor administers (`ical.visibility_organiser_only`); any other UID, a tombstone's
   too, makes a new event (`import_rows.create`) organised by the importer, with the
-  file's organiser kept as `organizer_email`. A write over a private event by admin
-  power alone is audited (`calendar.admin_write`, change `import`).
+  file's organiser kept as `organizer_email`. Matching reads a private event (an
+  unchanged answer says the file holds its content): seen in full by admin power
+  alone it is `calendar.private_read`, written in the import's transaction after the
+  event's savepoint (kept when the event is refused); a write over it is
+  `calendar.admin_write` too (change `import`).
 - Work: every event's times are checked as on every write path, and what the checks
   scan is charged to one budget per import (`IMPORT_WORK`, counted as
   `recurrence_cost` prices it, never the clock); once it is spent, the event being
@@ -35,7 +38,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.access import Action, Actor, require, visible_space_ids
 from app.core.errors import NotFound
-from app.modules.audit.recorder import record
+from app.modules.audit.recorder import record, record_private_event_reads
 from app.modules.calendars import ical_bounded, sight
 from app.modules.calendars.event_models import CalendarEvent, EventVisibility
 from app.modules.calendars.event_repository import EventRepository
@@ -102,12 +105,17 @@ async def import_ics(
             result.skipped[problems.OVER_BUDGET] += 1
             continue
         notes: Counter[str] = Counter()
+        peeked: list[CalendarEvent] = []
         try:
             async with session.begin_nested():
-                outcome = await _one(session, actor, calendar, draft, budget, notes)
+                outcome = await _one(session, actor, calendar, draft, budget, notes, peeked)
         except Skip as skip:
             result.skipped[skip.code] += 1
             continue
+        finally:
+            if peeked:  # outside the savepoint: the read happened, refused or not
+                ids = [(e.id, e.space_id, e.calendar_id) for e in peeked]
+                await record_private_event_reads(session, actor, ids)
         result.skipped.update(notes)
         if outcome == "created":
             result.created += 1
@@ -140,6 +148,7 @@ async def _one(
     draft: EventDraft,
     budget: Budget,
     notes: Counter[str],
+    peeked: list[CalendarEvent],
 ) -> str:
     planned = plan(draft, calendar.time_zone, budget.spend)
     master = await TransferRepository(session, actor.org_id).series_by_uid(calendar.id, draft.uid)
@@ -147,7 +156,8 @@ async def _one(
         await create(session, actor, calendar, draft, planned, notes)
         return "created"
     overrides = await EventRepository(session, actor.org_id).overrides_of(master.id)
-    seen = await _require_full_sight(session, actor, [master, *overrides])
+    seen, by_power = await _require_full_sight(session, actor, [master, *overrides])
+    peeked.extend(by_power)
     _require_visibility(actor, master, overrides, draft)
     fields = await update(session, actor, master, overrides, draft, planned, notes)
     if fields is None:
@@ -159,25 +169,28 @@ async def _one(
         change="import",
         scope=Scope.ALL,
         fields=fields,
-        overrides_by_power=any(
-            sight.by_admin_power(actor, o, reads=True, attends=False, named=True) for o in overrides
-        ),
+        overrides_by_power=any(row is not master for row in by_power),
     )
     return "updated"
 
 
 async def _require_full_sight(
     session: AsyncSession, actor: Actor, rows: list[CalendarEvent]
-) -> Seen:
+) -> tuple[Seen, list[CalendarEvent]]:
     """The series as the importer sees it, if she sees it and every override in full
-    (the import reads the space: it passed `calendar.moderate` there)."""
+    (the import reads the space: it passed `calendar.moderate` there), and the rows
+    she sees in full by admin power alone."""
     attended = await EventRepository(session, actor.org_id).attended(rows, sight.attends_sql(actor))
+    by_power = []
     for row in rows:
-        shown = sight.of(actor, row, reads=True, attends=row.id in attended, named=True)
+        attends = row.id in attended
+        shown = sight.of(actor, row, reads=True, attends=attends, named=True)
         if shown is not Sight.FULL:
             raise Skip(PRIVATE_UNTOUCHED)
+        if sight.by_admin_power(actor, row, reads=True, attends=attends, named=True):
+            by_power.append(row)
     master = rows[0]
-    return Seen(master, Sight.FULL, attends=master.id in attended)
+    return Seen(master, Sight.FULL, attends=master.id in attended), by_power
 
 
 def _require_visibility(

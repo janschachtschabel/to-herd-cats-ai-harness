@@ -5,6 +5,7 @@ new one), at most `HERD_CALENDAR_IMPORT_MAX_BYTES` and 5,000 events; whatever is
 out is counted by code, never dropped silently. Attendees become addresses that
 nothing sends to; alarms become the importer's reminders."""
 
+import uuid
 from dataclasses import dataclass
 from typing import Any
 
@@ -17,8 +18,11 @@ from app.core.config import get_settings
 from app.core.outbox import EventOutbox
 from app.core.permissions import SpaceRole
 from app.core.principal import Principal
+from app.modules.audit.models import AuditLog
 from app.modules.calendars import importing
 from app.modules.calendars.event_models import CalendarEvent
+from app.modules.calendars.ical.problems import Skip
+from app.modules.calendars.import_rows import EVENT_REFUSED
 from app.modules.spaces.models import Space
 from app.modules.spaces.repository import SpaceRepository
 from app.modules.users.models import User
@@ -229,6 +233,49 @@ async def test_import_never_overwrites_a_private_event_the_importer_cannot_see(
     assert (result["created"], result["updated"]) == (0, 0)
     kept = (await p.organiser_client.get(f"/api/events/{p.event['id']}")).json()
     assert kept["title"] == f"{SECRET}-Titel" and kept["version"] == p.event["version"]
+
+
+async def _admin_entries(session: AsyncSession, admin: User) -> set[tuple[str, object]]:
+    rows = await session.execute(
+        select(AuditLog.action, AuditLog.target_id).where(AuditLog.actor_id == admin.id)
+    )
+    return {(action, target) for action, target in rows.all()}
+
+
+async def test_an_admins_import_over_a_private_event_reads_it_and_is_audited(
+    private_event: PrivateEvent, owner_user: User, make_client: Any, session: AsyncSession
+) -> None:
+    """Writing over a private event by admin power reads it (an unchanged answer says
+    the file matches it): `calendar.private_read` besides `calendar.admin_write`."""
+    p = private_event
+    admin = await logged_in(make_client, owner_user)
+    data = ics(vevent(p.event["uid"], "SUMMARY:Überschrieben", "RRULE:FREQ=WEEKLY;COUNT=4"))
+    result = await import_ics(admin, p.calendar["id"], data)
+    assert result["updated"] == 1, result
+    event_id = uuid.UUID(p.event["id"])
+    entries = await _admin_entries(session, owner_user)
+    assert {("calendar.private_read", event_id), ("calendar.admin_write", event_id)} <= entries
+
+
+async def test_an_admins_refused_import_over_a_private_event_keeps_the_read(
+    private_event: PrivateEvent,
+    owner_user: User,
+    make_client: Any,
+    session: AsyncSession,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    p = private_event
+
+    async def refused(*_: Any, **__: Any) -> None:
+        raise Skip(EVENT_REFUSED)
+
+    monkeypatch.setattr(importing, "update", refused)
+    admin = await logged_in(make_client, owner_user)
+    data = ics(vevent(p.event["uid"], "SUMMARY:Überschrieben", "RRULE:FREQ=WEEKLY;COUNT=4"))
+    result = await import_ics(admin, p.calendar["id"], data)
+    assert result["skipped"] == {EVENT_REFUSED: 1}, result
+    entries = await _admin_entries(session, owner_user)
+    assert ("calendar.private_read", uuid.UUID(p.event["id"])) in entries
 
 
 async def test_imported_attendees_are_addresses_never_sent(

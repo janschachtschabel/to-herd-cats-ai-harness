@@ -683,9 +683,11 @@ Sicherungspunkt, ein abgelehnter hinterlässt nichts, die anderen bleiben.
 - **Arbeit:** Was die Prüfungen aller Termine einer Datei durchgehen, wird gezählt
   (rund eine Million Schritte je Sekunde, 10 Millionen je Import); ist das verbraucht,
   sind der Termin und alle späteren `ical.over_budget`.
-- **Audit:** `calendar.imported` (Ziel der Kalender, dazu nur die Zahlen); ein
-  Überschreiben kraft Admin-Recht zusätzlich `calendar.admin_write` mit der Art
-  `import`.
+- **Audit:** `calendar.imported` (Ziel der Kalender, dazu nur die Zahlen). Trifft die
+  UID einen privaten Termin, den ein Admin nur kraft Admin-Recht voll sieht, hat der
+  Import ihn gelesen (schon `unchanged` verrät, dass die Datei ihm gleicht):
+  `calendar.private_read`, auch wenn der Termin danach abgelehnt wird; ein
+  Überschreiben zusätzlich `calendar.admin_write` mit der Art `import`.
 - **Zählt:** zur Schreibgrenze und zur Upload-Grenze je Person
   (`HERD_UPLOAD_RATE_PER_MINUTE`).
 
