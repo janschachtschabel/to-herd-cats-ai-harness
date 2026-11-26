@@ -179,6 +179,9 @@ RETENTION: Mapping[str, Retention] = {
         " its tombstone's upkeep) and with the person; the due loop deletes those of"
         " someone who no longer sees the event"
     ),
+    "calendar_subscription": Keep(
+        _SETTING.replace("an admin", "a moderator") + "; goes with its calendar (cascade)"
+    ),
 }
 
 

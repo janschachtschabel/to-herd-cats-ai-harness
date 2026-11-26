@@ -28,7 +28,10 @@ event came due; it names the event and the start of the occurrence it reminds of
 belong to its space (for a private event I do not attend: times only). The database
 knows two more calendar reasons that later tasks read (`event_proposal`,
 `calendar_sync`): a reason gets its member here with its reader, and the activity view
-lists only the reasons it knows.
+lists only the reasons it knows. `calendar_paused` (plan M10 task 8b): a calendar
+subscription failed five times in a row and was paused; it names the subscription,
+`calendar_subscription_id`, for the moderators of its space (by their membership),
+and is seen while the person moderates that space.
 
 A person gets at most one notification per message and reason: the unique key is
 what makes the outbox handler that writes them idempotent (an event handled twice
@@ -71,6 +74,7 @@ class NotificationReason(StrEnum):
     INVITATION = "invitation"  # invited to an event; its time changed; it was called off
     INVITE_REPLY = "invite_reply"  # an attendee of my event declined or said "maybe"
     EVENT_REMINDER = "event_reminder"  # one of my reminders of an event came due
+    CALENDAR_PAUSED = "calendar_paused"  # a calendar subscription I moderate was paused
 
 
 # Every reason the database accepts: the members above and those later releases read
@@ -100,11 +104,18 @@ _TARGET_BEFORE_EVENTS = (
     " AND proposal_id IS NULL AND skill_proposal_id IS NULL AND space_id IS NULL"
     " AND automation_id IS NULL)"
 )
-TARGET = (
+_TARGET_BEFORE_SUBSCRIPTIONS = (
     f"(calendar_event_id IS NULL AND ({_TARGET_BEFORE_EVENTS}))"
     " OR (calendar_event_id IS NOT NULL AND message_id IS NULL AND conversation_id IS NULL"
     " AND proposal_id IS NULL AND skill_proposal_id IS NULL AND space_id IS NULL"
     " AND automation_id IS NULL AND account_id IS NULL)"
+)
+TARGET = (
+    f"(calendar_subscription_id IS NULL AND ({_TARGET_BEFORE_SUBSCRIPTIONS}))"
+    " OR (calendar_subscription_id IS NOT NULL AND message_id IS NULL"
+    " AND conversation_id IS NULL AND proposal_id IS NULL AND skill_proposal_id IS NULL"
+    " AND space_id IS NULL AND automation_id IS NULL AND account_id IS NULL"
+    " AND calendar_event_id IS NULL)"
 )
 
 
@@ -162,6 +173,7 @@ class Notification(UuidPk, OrgScoped, Base):
             postgresql_nulls_not_distinct=True,
         ),
         Index("ix_notification_calendar_event_id", "calendar_event_id"),
+        Index("ix_notification_calendar_subscription_id", "calendar_subscription_id"),
     )
 
     user_id: Mapped[uuid.UUID] = mapped_column(
@@ -199,6 +211,11 @@ class Notification(UuidPk, OrgScoped, Base):
     # An event (plan M10 task 4); who sees it: whoever attends that event row now.
     calendar_event_id: Mapped[uuid.UUID | None] = mapped_column(
         PG_UUID(as_uuid=True), ForeignKey("calendar_event.id", ondelete="CASCADE")
+    )
+    # A calendar subscription that was paused after failing (plan M10 task 8b); who
+    # sees it: whoever moderates its space now (`messaging/activity_calendar.py`).
+    calendar_subscription_id: Mapped[uuid.UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("calendar_subscription.id", ondelete="CASCADE")
     )
     # The start of the occurrence a reminder is about (plan M10 task 6; all-day: its
     # day at 00:00 UTC, as all-day days float); NULL otherwise.

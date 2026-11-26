@@ -45,6 +45,20 @@ class CalendarColor(StrEnum):
 _COLORS = ", ".join(f"'{c.value}'" for c in CalendarColor)
 
 
+class CalendarKind(StrEnum):
+    """`local`: its events are written here; `subscription`: filled from an `.ics`
+    address by the worker alone, read-only for everyone (plan M10 decision 11, task
+    8b). The database knows `external` too (a linked calendar, Task 13b): a kind gets
+    its member here with its reader."""
+
+    LOCAL = "local"
+    SUBSCRIPTION = "subscription"
+
+
+# Every kind the database accepts: the members above and the one a later task reads.
+STORED_KINDS = (*(kind.value for kind in CalendarKind), "external")
+
+
 class Calendar(UuidPk, OrgScoped, Base):
     """A calendar of a space: a personal space's is a personal calendar, a team space's
     a team calendar, an open space's the organisation's. At most
@@ -58,6 +72,9 @@ class Calendar(UuidPk, OrgScoped, Base):
     __table_args__ = (
         CheckConstraint(f"color IN ({_COLORS})", name="color"),
         CheckConstraint("name IS NOT NULL OR is_default", name="name"),
+        CheckConstraint(
+            "kind IN (" + ", ".join(f"'{kind}'" for kind in STORED_KINDS) + ")", name="kind"
+        ),
         UniqueConstraint("id", "space_id"),  # what an event's calendar refers to
         Index("ix_calendar_space_id", "space_id"),
         Index(
@@ -85,6 +102,11 @@ class Calendar(UuidPk, OrgScoped, Base):
         nullable=False,
         default=DEFAULT_TIME_ZONE,
         server_default=DEFAULT_TIME_ZONE,
+    )
+    # Who writes its events (`CalendarKind`): a `subscription` calendar is read-only
+    # (409 `calendar.read_only` for every write, `event_writes.require_writable`).
+    kind: Mapped[CalendarKind] = mapped_column(
+        String(16), nullable=False, default=CalendarKind.LOCAL, server_default="local"
     )
     version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
 

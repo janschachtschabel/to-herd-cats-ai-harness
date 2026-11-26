@@ -72,7 +72,9 @@ class CalendarEvent(UuidPk, OrgScoped, Base):
     __table_args__ = (
         CheckConstraint(f"status IN ({_values(EventStatus)})", name="status"),
         CheckConstraint(f"visibility IN ({_values(EventVisibility)})", name="visibility"),
-        CheckConstraint("organizer_type IN ('user', 'agent')", name="organizer_type"),
+        CheckConstraint(
+            "organizer_type IN ('user', 'agent', 'system')", name="organizer_type"
+        ),
         CheckConstraint("ends_at >= starts_at", name="times"),
         CheckConstraint("all_day = (tzid IS NULL)", name="zone"),
         CheckConstraint("(series_id IS NULL) = (recurrence_id IS NULL)", name="override"),
@@ -146,6 +148,8 @@ class CalendarEvent(UuidPk, OrgScoped, Base):
     busy: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     organizer_type: Mapped[PrincipalType] = mapped_column(String(16), nullable=False)
     organizer_id: Mapped[uuid.UUID] = mapped_column(PG_UUID(as_uuid=True), nullable=False)
+    # `system` (id `principal.SYSTEM_ID`) for the events a subscription's fetch writes
+    # (task 8b): nobody is busy by them, reminded of them or sees them by organising.
     # An organiser from outside (an imported file names her address; task 7b): shown
     # with the event and written as ORGANIZER. The organiser principal stays who
     # imported it.

@@ -27,6 +27,7 @@ from app.modules.calendars.event_models import CalendarEvent
 from app.modules.calendars.feed_models import CalendarFeed
 from app.modules.calendars.models import Calendar, CalendarSetting
 from app.modules.calendars.reminder_models import CalendarEventReminder
+from app.modules.calendars.subscription_models import CalendarSubscription
 from app.modules.connectors.models import Connector
 from app.modules.groups.models import Group, GroupMember
 from app.modules.maintenance.models import Maintenance
@@ -81,6 +82,7 @@ __all__ = [
     "CalendarEventAttendee",
     "CalendarEventReminder",
     "CalendarFeed",
+    "CalendarSubscription",
     "AgentTool",
     "AiBudget",
     "AiConnection",
