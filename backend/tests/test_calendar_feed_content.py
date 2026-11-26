@@ -13,7 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.modules.calendars import feed_event_repository
 from app.modules.calendars.ical import reading
 from app.modules.users.models import User
-from tests.factories import MakeUser
+from tests.factories import MakeUser, login
 from tests.factories_calendar import logged_in, new_calendar, new_event
 from tests.factories_feeds import feeds_on, fetch, new_feed, unfolded
 from tests.factories_spaces import MakeSpace, personal_space_of
@@ -195,3 +195,23 @@ async def test_a_feed_streams_page_by_page(
     text = await _feed_text(client, await new_feed(member_client, calendar_id=calendar["id"]))
     assert text.count("BEGIN:VEVENT") == 5
     assert all(f"SUMMARY:{t}" in text for t in titles)
+
+
+async def test_a_feed_streams_on_its_own_session(
+    real_db: Any, make_real_client: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """On the production boundary: the request's session (the token check) ends before
+    the body is sent, the stream reads on a session of its own, a page at a time."""
+    owner = await make_real_client(csrf=True)
+    await login(owner, real_db.owner_email)
+    await feeds_on(owner)
+    member = await make_real_client(csrf=True)
+    await login(member, real_db.member_email)
+    [mine] = (await member.get("/api/calendars")).json()["items"]
+    for n in range(3):
+        await new_event(member, mine["id"], title=f"Termin {n}")
+    monkeypatch.setattr(feed_event_repository, "FEED_PAGE", 2)
+    feed = await new_feed(member, calendar_id=mine["id"])
+    anonymous = await make_real_client()
+    text = await _feed_text(anonymous, feed)
+    assert text.count("BEGIN:VEVENT") == 3 and text.endswith("END:VCALENDAR\r\n")
