@@ -632,8 +632,11 @@ an (nur, wofür man das Recht hat; ohne jedes Recht fehlen Menü und Knopf ganz)
 - **Neuer Kalender, Bearbeiten:** Bereich, Name, eine der acht Farben (je mit Namen,
   nie nur die Farbe) und Zeitzone. Bearbeiten schickt nur, was sich gegenüber dem
   geöffneten Stand geändert hat, mit dessen Version; ein Standardkalender behält seinen
-  Namen, solange das Feld leer bleibt. Hat jemand den Kalender inzwischen geändert
-  (409), sagt der Dialog es und bietet „Aktuelle Fassung laden“: die Eingaben bleiben,
+  Namen, solange das Feld leer bleibt; hat ein Standardkalender einmal einen Namen
+  bekommen, lehnt der Dialog ein leeres Feld mit einem Satz ab und schickt nichts
+  (die Schnittstelle kann einen Namen nicht wieder leeren). Hat jemand den Kalender
+  inzwischen geändert (409), sagt der Dialog es und bietet „Aktuelle Fassung laden“:
+  die Eingaben bleiben, der Dialog nennt die Felder, die der andere geändert hat,
   gespeichert wird dann auf der neuen Version, und was der andere geändert hat, wird
   nicht zurückgeschrieben. 409 `calendar.limit` („höchstens 20 Kalender“) und
   `calendar.default_kept` sind in Worten gesagt; Archivieren fragt vorher.
@@ -649,7 +652,9 @@ an (nur, wofür man das Recht hat; ohne jedes Recht fehlen Menü und Knopf ganz)
   „Pausiert seit …“, „Noch nicht abgerufen“), den letzten gelungenen Abruf (oder „noch
   keiner“), den nächsten, gescheiterte Abrufe in Folge und den letzten Fehler in
   Worten (`subscription.http_<Status>`: „Die Adresse antwortete mit dem HTTP-Status
-  <n>.“). Solange ein Abruf fällig ist, fragt der Dialog alle 5 Sekunden nach.
+  <n>.“). Solange ein Abruf fällig ist, fragt der Dialog alle 5 Sekunden nach; wird
+  einer erst später fällig, fragt er zu diesem Zeitpunkt wieder (höchstens eine Stunde
+  voraus). Die Adresse behält die Seite nirgends, sobald ihr Dialog zu ist.
   „Jetzt abrufen“, „Pausieren“/„Fortsetzen“, „Adresse ändern“ (die neue Adresse ersetzt
   die alte ganz) und „Abo beenden …“ (fragt vorher). Ein 409 bietet „Aktuelle Fassung
   laden“. Ohne `HERD_SECRET_KEY` sagt der Dialog, dass Abos den Schlüssel der
@@ -661,12 +666,17 @@ an (nur, wofür man das Recht hat; ohne jedes Recht fehlen Menü und Knopf ganz)
   hat, deren aktueller Code (wie bei Zugangstoken). Danach zeigt der Dialog **ein
   einziges Mal** Adresse, Benutzername (die ID des Feeds; das Programm darf jeden
   Namen schicken) und das Token als Passwort, jedes mit „Kopieren“, und sagt, dass es
-  nicht wieder angezeigt wird; „Fertig“ vergisst es. „Feed „<Name>“ widerrufen“ fragt
+  nicht wieder angezeigt wird; „Fertig“ vergisst es (auch im Zwischenspeicher der
+  Seite). Wer den Dialog sonst schließt (Escape, daneben klicken), wird vorher gefragt. „Feed „<Name>“ widerrufen“ fragt
   vorher. Fehlender Schlüssel, zehn Feeds und ein fehlender Code sind in Worten gesagt.
 - **Verwaltung:** „Kalender-Einstellungen“ (`/admin/calendar`, `calendar.manage`)
   schaltet „Eigene Kalender verbinden“ (`sync_enabled`) und „Feeds für andere
-  Kalender-Apps“ (`feeds_enabled`); gespeichert wird nur, was sich geändert hat, mit
-  der Version. Feeds ausschalten fragt vorher, weil es jeden Feed beendet.
+  Kalender-Apps“ (`feeds_enabled`); gespeichert wird nur, was man selbst umgeschaltet
+  hat, mit der Version. Nach einem 409 zeigt die Seite die anderen Schalter, wie sie
+  jetzt stehen, und schreibt sie nicht zurück. Feeds ausschalten fragt vorher, weil es
+  jeden Feed beendet (nur, wenn man sie selbst ausschaltet; scheitert das Speichern,
+  steht der Grund im Dialog). Nach dem Speichern gelten die eigenen Rechte sofort
+  (etwa „Feeds …“).
 
 ## Import und Export (iCalendar)
 
