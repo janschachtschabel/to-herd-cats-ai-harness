@@ -28,7 +28,7 @@ import uuid
 from dataclasses import dataclass
 from enum import StrEnum
 
-from sqlalchemy import ColumnElement, and_, or_, select, true, union
+from sqlalchemy import ColumnElement, Select, and_, or_, select, true, union
 from sqlalchemy.orm import aliased
 
 from app.core.access import member_space_ids, visible_space_ids
@@ -40,6 +40,10 @@ from app.modules.calendars.attendee_models import CalendarEventAttendee
 from app.modules.calendars.event_models import CalendarEvent, EventVisibility
 from app.modules.calendars.models import Calendar
 from app.modules.users.models import User
+
+type SpaceIds = Select[uuid.UUID]
+"""A statement naming space ids (`ai/policy_filters.ai_space_ids`): `window_sql`'s
+`among`, so a service passes it on without building SQL."""
 
 
 class Sight(StrEnum):
@@ -181,15 +185,18 @@ def named_events_sql(space_id: uuid.UUID) -> ColumnElement[bool]:
 
 
 def window_sql(
-    actor: Actor, *, space_id: uuid.UUID | None, mine: bool
+    actor: Actor, *, space_id: uuid.UUID | None, mine: bool, among: SpaceIds | None = None
 ) -> tuple[ColumnElement[bool], ColumnElement[bool]]:
     """(rule, reads) of a window (whose statement joins `calendar`): the named space's
     events, all read (after `require`), or the lists' rule with its calendar guard and
-    `reads_sql` per row; `mine` keeps what the actor attends."""
+    `reads_sql` per row; `mine` keeps what the actor attends, `among` only events of
+    those spaces (an agent's calendar tools: what AI may read, task 18)."""
     if space_id is None:
         rule = and_(listed_events_sql(actor), listed_calendars_sql(actor))
     else:
         rule = named_events_sql(space_id)
+    if among is not None:
+        rule = and_(rule, CalendarEvent.space_id.in_(among))
     reads: ColumnElement[bool] = reads_sql(actor) if space_id is None else true()
     return (and_(rule, attends_sql(actor)) if mine else rule), reads
 

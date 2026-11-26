@@ -38,7 +38,6 @@ import uuid
 from collections.abc import Callable
 from datetime import datetime
 
-from sqlalchemy import Select, and_
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import pagination
@@ -53,7 +52,7 @@ from app.modules.calendars.event_schemas import OccurrenceOut
 from app.modules.calendars.metrics import WINDOW_TOO_DENSE
 from app.modules.calendars.recurrence import Occurrence
 from app.modules.calendars.recurrence_series import bounded
-from app.modules.calendars.sight import Sight
+from app.modules.calendars.sight import Sight, SpaceIds
 
 MAX_OCCURRENCES = expansion.MAX_OCCURRENCES  # 2,000
 VIEWER_ZONE = "UTC"
@@ -84,7 +83,7 @@ async def list_window(
     params: PageParams,
     viewer_zone: str | None = None,
     budget: expansion.Budget | None = None,
-    among: Select[uuid.UUID] | None = None,
+    among: SpaceIds | None = None,
     judge: Judge | None = None,
 ) -> pagination.Page[OccurrenceOut]:
     """See the module's docstring. `budget`: a caller that measures hands its own in
@@ -111,9 +110,7 @@ async def list_window(
     named = space_id is not None
     if space_id is not None:
         await require(session, actor, Action.CALENDAR_READ, space_id)
-    rule, reads = sight.window_sql(actor, space_id=space_id, mine=mine)
-    if among is not None:
-        rule = and_(rule, CalendarEvent.space_id.in_(among))
+    rule, reads = sight.window_sql(actor, space_id=space_id, mine=mine, among=among)
     repo = EventRepository(session, actor.org_id)
     budget = budget if budget is not None else expansion.Budget()
     rows = await repo.in_window(
