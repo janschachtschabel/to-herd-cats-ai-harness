@@ -7,10 +7,14 @@ guard, its own redirect loop, the size counted after unpacking.
 - Redirects (301, 302, 303, 307, 308) are followed here, at most `MAX_REDIRECTS`, each
   target normalised like a stored address (https only, no user part) and dialled
   through the guard on its own; a fourth is `subscription.too_many_redirects`.
-- `If-None-Match` with the stored ETag; 304 is `NotModified`. Only `gzip`, `deflate`
+- `If-None-Match` with the stored ETag, only to the stored address's host (a redirect
+  to another host is asked without it); 304 is `NotModified`. Only `gzip`, `deflate`
   and no encoding are asked for and taken; the answer is unpacked here, in slices of
   at most `limit` bytes, so an answer that is small packed and huge unpacked stops at
-  the limit (`subscription.too_large`).
+  the limit (`subscription.too_large`). The bytes as sent count against the limit
+  too, and a packed stream must end where the answer ends: anything after its end (a
+  second member, padding, garbage) or an answer that ends before it is
+  `subscription.encoding`, and reading stops at once.
 - A failure is `FetchFailed(code)` with a fixed code, never text of the answer (an
   answer's text could carry an internal page back): the status as a number
   (`subscription.http_404`), or `subscription.timeout`, `.unreachable`, `.tls`,
@@ -30,7 +34,7 @@ from app.core import egress
 from app.core.config import Settings
 from app.core.egress import EgressBlocked
 from app.core.errors import ValidationFailed
-from app.modules.calendars.subscription_urls import normalise, rules_for
+from app.modules.calendars.subscription_urls import host_of, normalise, rules_for
 
 MAX_REDIRECTS = 3
 REDIRECTS = frozenset({301, 302, 303, 307, 308})
@@ -77,10 +81,12 @@ async def fetch(
 
 
 async def _follow(url: str, etag: str | None, settings: Settings) -> Fetched | NotModified:
+    stored_host = host_of(url)
     for _ in range(MAX_REDIRECTS + 1):
         rules, proxy = rules_for(url, settings)
+        asked = etag if host_of(url) == stored_host else None  # the ETag is that host's
         async with egress.client(rules, timeout=TIMEOUT_SECONDS, proxy=proxy) as client:
-            outcome = await _get(client, url, etag, settings)
+            outcome = await _get(client, url, asked, settings)
         if not isinstance(outcome, str):
             return outcome
         url = outcome
@@ -158,7 +164,9 @@ def _decoder(encoding: str) -> "zlib._Decompress | None":
 
 
 async def _read(answer: httpx.Response, limit: int) -> bytes:
-    """The body, unpacked, at most `limit` bytes (else `subscription.too_large`)."""
+    """The body, unpacked, at most `limit` bytes (else `subscription.too_large`), sent
+    in at most `limit` bytes too; a packed stream ends exactly where the answer does
+    (else `subscription.encoding`)."""
     declared = answer.headers.get("content-length")
     if (
         declared is not None
@@ -169,8 +177,13 @@ async def _read(answer: httpx.Response, limit: int) -> bytes:
         raise _failed("too_large")
     decoder = _decoder(answer.headers.get("content-encoding", ""))
     parts: list[bytes] = []
-    size = 0
+    size = sent = 0
     async for raw in answer.aiter_raw():
+        sent += len(raw)
+        if sent > limit:
+            raise _failed("too_large")
+        if decoder is not None and decoder.eof and raw:
+            raise _failed("encoding")  # bytes after the packed stream's end
         chunks = [raw] if decoder is None else _inflate(decoder, raw, limit - size)
         for chunk in chunks:
             size += len(chunk)
@@ -178,6 +191,8 @@ async def _read(answer: httpx.Response, limit: int) -> bytes:
                 raise _failed("too_large")
             parts.append(chunk)
     if decoder is not None:
+        if not decoder.eof:
+            raise _failed("encoding")  # the answer ended inside the packed stream
         try:
             tail = decoder.flush()
         except zlib.error:
@@ -201,6 +216,8 @@ def _inflate(decoder: "zlib._Decompress", data: bytes, room: int) -> list[bytes]
             made += len(chunk)
             if made > room:
                 return out
+            if decoder.unused_data:
+                raise _failed("encoding")  # bytes after the packed stream's end
             data = decoder.unconsumed_tail
     except zlib.error:
         raise _failed("encoding") from None
