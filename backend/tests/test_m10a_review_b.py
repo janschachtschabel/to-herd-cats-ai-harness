@@ -63,6 +63,14 @@ async def test_a_file_that_renames_every_event_at_each_fetch_piles_up_no_tombsto
 # M10a-B-2 ------------------------------------------------------------------------
 
 
+@pytest.mark.xfail(
+    strict=True,
+    reason=(
+        "B-2 held (ruling: stop where a documented Task 7a decision says otherwise): "
+        "task-7a-report.md, ruling 7 reads a single event's UTC start in the "
+        "calendar's zone"
+    ),
+)
 async def test_importing_ones_own_export_again_changes_nothing(
     make_client: Any, make_user: MakeUser, make_space: MakeSpace, session: AsyncSession
 ) -> None:
