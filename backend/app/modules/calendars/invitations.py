@@ -37,7 +37,12 @@ from app.modules.calendars.attendee_lists import (
     too_many,
 )
 from app.modules.calendars.attendee_models import MAX_ATTENDEES, Response
-from app.modules.calendars.attendee_repository import AttendeeRepository, Known, Listed
+from app.modules.calendars.attendee_repository import (
+    AddressTaken,
+    AttendeeRepository,
+    Known,
+    Listed,
+)
 from app.modules.calendars.event_models import CalendarEvent
 from app.modules.calendars.event_repository import EventRepository
 from app.modules.calendars.event_writes import (
@@ -171,4 +176,9 @@ class InvitationService:
         await repo.remove(removed)
         for attendee, invitee in change.changed:
             change_row(attendee, invitee)
-        await repo.add(new_row(event.org_id, event.id, invitee) for invitee in added)
+        try:
+            await repo.add(new_row(event.org_id, event.id, invitee) for invitee in added)
+        except AddressTaken:  # the database folds two addresses into one (an ICU `lower`)
+            raise ValidationFailed(
+                "An attendee is named twice", code="event.attendee_duplicate"
+            ) from None

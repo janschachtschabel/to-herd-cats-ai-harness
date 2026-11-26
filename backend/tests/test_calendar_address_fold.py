@@ -61,3 +61,23 @@ async def test_an_event_the_database_refuses_is_skipped_alone(
     result = await import_ics(client, calendar_id, data)
     assert result["created"] == 1 and result["skipped"] == {"ical.event_rejected": 1}, result
     assert [o["title"] for o in await window(client, *NOV)] == ["B"]
+
+
+async def test_a_pair_the_database_alone_holds_for_one_is_named_twice(
+    make_client: Any, make_user: MakeUser, make_space: MakeSpace, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A database whose `lower` folds more than `fold_address` (ICU: `İ` to `i̇`) lets
+    a pair pass Python that its index refuses: the PUT is 422 as for any duplicate,
+    never 500, and the event stays as it was. Forced here by folding nothing."""
+    from app.modules.calendars import attendee_lists
+
+    monkeypatch.setattr(attendee_lists, "fold_address", lambda email: email)
+    client, _, calendar_id, _, _, _ = await _team(make_client, make_user, make_space)
+    made = await new_event(client, calendar_id)
+    twice = [{"type": "email", "email": e} for e in ("Anna@example.org", "anna@example.org")]
+    r = await put_attendees(client, made, twice, made["version"])
+    assert r.status_code == 422 and r.json()["error"]["code"] == "event.attendee_duplicate"
+    after = (await client.get(f"/api/events/{made['id']}")).json()
+    assert after["version"] == made["version"]
+    one = [{"type": "email", "email": "anna@example.org"}]
+    assert (await put_attendees(client, made, one, made["version"])).status_code == 200

@@ -27,10 +27,11 @@ from app.modules.calendars.attendee_models import (
     Response,
     fold_address,
 )
-from app.modules.calendars.attendee_repository import AttendeeRepository
+from app.modules.calendars.attendee_repository import AddressTaken, AttendeeRepository
 from app.modules.calendars.event_models import CalendarEvent
 from app.modules.calendars.ical import problems
 from app.modules.calendars.ical.drafts import AttendeeDraft
+from app.modules.calendars.ical.problems import Skip
 from app.modules.calendars.reminder_repository import ReminderRepository
 from app.modules.calendars.reminders import check_minutes
 
@@ -77,7 +78,10 @@ async def set_addresses(
             row_of.name, row_of.role, row_of.response = values
             changed = True
     await repo.remove(gone)
-    await repo.add(added)
+    try:
+        await repo.add(added)
+    except AddressTaken:  # as the database folds them: the event is skipped (R7b-7)
+        raise Skip(problems.EVENT_REJECTED) from None
     return changed or bool(added)
 
 

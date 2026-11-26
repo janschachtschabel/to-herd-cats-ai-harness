@@ -6,6 +6,7 @@ from collections.abc import Collection, Iterable
 from dataclasses import dataclass
 
 from sqlalchemy import ColumnElement, and_, delete, literal, or_, select, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.access_repository import person_reads_space
@@ -17,6 +18,11 @@ from app.modules.spaces.models import SpaceMember
 from app.modules.users.models import User
 
 Attendee = CalendarEventAttendee
+EMAIL_INDEX = "uq_calendar_event_attendee_email"
+
+
+class AddressTaken(Exception):
+    """The event row already holds the address, as the database folds it."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -233,5 +239,15 @@ class AttendeeRepository:
             )
 
     async def add(self, attendees: Iterable[Attendee]) -> None:
-        self.session.add_all(list(attendees))
-        await self.session.flush()
+        """Stores the rows; `AddressTaken` when the unique index holds two of them (or
+        one and a stored one) for one address, which `fold_address` let pass (a
+        database whose `lower` folds otherwise, e.g. under ICU). The rest of the
+        transaction stays (a savepoint)."""
+        try:
+            async with self.session.begin_nested():
+                self.session.add_all(list(attendees))
+                await self.session.flush()
+        except IntegrityError as exc:
+            if EMAIL_INDEX in str(exc.orig):
+                raise AddressTaken from None
+            raise
