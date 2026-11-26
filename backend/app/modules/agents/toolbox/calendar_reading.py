@@ -19,7 +19,8 @@ them, task 20; there nothing is alone).
   result is framed `<untrusted source="calendar">` by the loop, like any tool result.
 - Whatever a tool may not see answers like an unknown id ("not found"). Alone with
   her, `list_events`' first page says how many of her own events it left out for the
-  run's scope (`LEFT_OUT`, a count only; review R18-5).
+  run's scope (`LEFT_OUT`, a count only; review R18-5); like her own rows, the count
+  marks the run (re-check RC18-2).
 """
 
 import uuid
@@ -156,6 +157,7 @@ async def list_events(ctx: CallContext, args: ListEventsArgs) -> ToolResult:
         lines.append("No events.")
     if seen.left_out and args.cursor is None:  # alone with her: a count, nothing more
         lines.append(LEFT_OUT.format(count=len(seen.left_out)))
+        own = True  # the count is of hers too: it marks the run (re-check RC18-2)
     if page.next_cursor:
         lines.append(f"(more: call again with cursor={page.next_cursor})")
     return _result(ctx, lines, (spaces, hers), own, attrs)
@@ -210,13 +212,15 @@ def _result(
 
 async def _attendees(ctx: CallContext, event: CalendarEvent) -> str:
     """Each attendee by name, kind, role and answer; an address never by itself (it
-    may be all a stranger's line says): unnamed, it is "external attendee <n>"."""
+    may be all a stranger's line says): unnamed, or named with something that holds
+    an `@` (a file's CN is often the address, re-check RC18-3), it is "external
+    attendee <n>"."""
     rows = await AttendeeRepository(ctx.session, ctx.actor.org_id).page(event.id, None, ATTENDEES)
     shown, unnamed = [], 0
     for row in rows:
         kind = row.attendee.principal_type
         label = row.name.strip()
-        if kind is None and not label:
+        if kind is None and (not label or "@" in label):
             unnamed += 1
             label = f"external attendee {unnamed}"
         what = "external" if kind is None else str(kind)
