@@ -242,6 +242,8 @@ einzelne Felder hinausgehen:
 | Vergleich zweier Seitenversionen | 20.000 Zeilen | `HERD_DIFF_MAX_LINES` |
 | Passwort | 10 bis 200 Zeichen | – |
 | Anmeldeversuche | 30 je Adresse und Minute, 5 Fehlversuche je Adresse und E-Mail | `HERD_LOGIN_IP_RATE_LIMIT_PER_MINUTE`, `HERD_LOGIN_RATE_LIMIT_PER_MINUTE` |
+| Abruf eines Kalender-Feeds | 5 falsche Token je Feed und Adresse und Minute, dann für diese Adresse gesperrt (401 wie jede Ablehnung) | `HERD_LOGIN_RATE_LIMIT_PER_MINUTE` |
+| Kalender-Feeds | 10 nicht widerrufene je Person, sonst 409 `calendar.feed_limit` | – |
 | Falsches altes Passwort im Profil | wie Fehlversuche je Person | – |
 | OIDC-Starts und Rückrufe | 30 je Adresse und Minute | `HERD_OIDC_RATE_PER_MINUTE` |
 | Gleichzeitiges Passwort-Hashing | 2 je Prozess, 16 wartend, sonst 429 `server.busy` | `HERD_PASSWORD_HASH_CONCURRENCY`, `HERD_PASSWORD_HASH_QUEUE` |
@@ -293,11 +295,14 @@ Wege, auf denen sich jemand gegenüber der App ausweist (es gibt keine weiteren)
 | E-Mail und Passwort | Personen mit lokalem Passwort | `POST /api/auth/login` (mit TOTP danach `POST /api/auth/login/second-factor`) | Sitzungs-Cookie |
 | OIDC (Google, allgemeiner Anbieter) | Personen mit verknüpfter Identität | `/api/auth/oidc/<Schlüssel>/…`, [`ANMELDUNG.md`](ANMELDUNG.md) | Sitzungs-Cookie |
 | Zugangstoken `herd_pat_`/`herd_agt_` | Personen und externe Agenten | nur `/mcp`, [`MCP.md`](MCP.md) | `Authorization: Bearer` |
+| Feed-Token `herd_cal_` | Kalenderprogramme einer Person | nur `GET /api/calendar/feeds/<id>.ics`, [`KALENDER.md`](KALENDER.md#feeds-abruf-aus-anderen-kalenderprogrammen) | HTTP Basic (Token als Passwort) |
 | Collab-Berechtigung `herd_cg_` | der Collab-Prozess im Namen einer Person | nur `/internal/collab/*` | `Authorization: Bearer` |
 | Internes Token | Collab-Prozess, Proben | nur der interne Port | `X-Herd-Internal-Token` |
 
 Das Sitzungs-Cookie nehmen nur die öffentliche API (mit `/api/stream`) und das Relay
-`/collab` an; `/mcp` nimmt nur Zugangstoken, der interne Port nur das interne Token. Es gibt keine
+`/collab` an; `/mcp` nimmt nur Zugangstoken, der Abruf eines Feeds nur sein Feed-Token
+(kein Cookie, eine Ablehnung ist immer dieselbe 401 ohne Körper), der interne Port nur
+das interne Token. Es gibt keine
 Standardkonten: das erste Konto entsteht nur aus `HERD_BOOTSTRAP_ADMIN_EMAIL` und
 `HERD_BOOTSTRAP_ADMIN_PASSWORD`.
 
@@ -375,7 +380,7 @@ Inventar (eigener Code verwendet nur diese Verfahren, alle aus erprobten Bibliot
 | Zweck | Verfahren | Schlüssel bzw. Zufall | Code |
 |---|---|---|---|
 | Passwörter | argon2id, Bibliotheksstandard (RFC 9106: 64 MiB, t=3, p=4), Rehash bei neuen Parametern | Salz je Hash | `core/security.py` (`argon2-cffi`) |
-| Sitzungs-, Zugangs-, Collab-Token | 256 Bit aus `secrets`, gespeichert als SHA-256, Vergleich in konstanter Zeit | – | `core/security.py`, `tokens/values.py`, `wiki/collab_grants.py` |
+| Sitzungs-, Zugangs-, Feed-, Collab-Token | 256 Bit aus `secrets`, gespeichert als SHA-256, Vergleich in konstanter Zeit | – | `core/security.py`, `tokens/values.py`, `calendars/feeds.py`, `wiki/collab_grants.py` |
 | Gespeicherte Geheimnisse (`enc:`) | Fernet (AES-128-CBC, HMAC-SHA256) | aus `HERD_SECRET_KEY` per HKDF-SHA256 | `core/secrets.py` (`cryptography`) |
 | OIDC `state`, `nonce`, PKCE, Bindungs-Cookie | 256 Bit aus `secrets`, S256 | – | `oidc/flow.py` |
 | OAuth der Konnektoren | `state` und PKCE S256 | – | `oauth/flow.py`, `oauth/protocol.py` |
@@ -416,7 +421,7 @@ Ziele nach außen trägt nur die Verwaltung ein; die Egress-Sperre lässt nur ht
 
 | Klasse | Beispiele | Schutz |
 |---|---|---|
-| Anmeldegeheimnisse | Passwörter, Sitzungs-, Zugangs- und Collab-Token, internes Token, `HERD_SECRET_KEY` | Nur Hash gespeichert (argon2id bzw. SHA-256) oder nur in der Umgebung; nie in Protokollen, URLs, Fehlern oder dem Audit; Zugangstoken einmal angezeigt |
+| Anmeldegeheimnisse | Passwörter, Sitzungs-, Zugangs-, Feed- und Collab-Token, internes Token, `HERD_SECRET_KEY` | Nur Hash gespeichert (argon2id bzw. SHA-256) oder nur in der Umgebung; nie in Protokollen, URLs, Fehlern oder dem Audit; Zugangs- und Feed-Token einmal angezeigt |
 | Zugangsdaten Dritter | KI-Schlüssel, Client-Secrets, Token der Konnektoren | `enc:` (Fernet) oder `env:`-Verweis; Klartext nur im Moment des Aufrufs und nur an den eingetragenen Ursprung |
 | Inhalte | Seiten, Nachrichten und DMs, Tickets, Anhänge, Läufe, Skills, Gedächtnis | Je Organisation, Rechte in SQL gefiltert; nie in Protokollen, Outbox, `NOTIFY` oder Metriken; an KI nur nach Richtlinie und `no_ai`; Admin-Einsicht in DMs nur auditiert; Sicherungen im Volume unverschlüsselt (Datenträger des Betriebs), offsite verschlüsselt |
 | Personenbezogene Stammdaten | Name, E-Mail, Rollen, OIDC-Subjekt, Adressen im Audit | Je Organisation; Protokolle nennen nur IDs; Aufbewahrung nach dem Katalog `core/retention.py` |
@@ -570,9 +575,9 @@ Abmelden überall), steht zusätzlich im Audit-Log der Organisation (Datenbank, 
 
 | Kapitel | Nummer | Stufe | Thema | Status | Beleg |
 |---|---|---|---|---|---|
-| V6.1 | V6.1.1 | L1 | Schutz gegen Raten dokumentiert | erfüllt | Abschnitt „Anmeldung“: Grenzen je Adresse und je Adresse+Konto, Ausgang ohne fremde Sperre, Einstellungen. |
+| V6.1 | V6.1.1 | L1 | Schutz gegen Raten dokumentiert | erfüllt | Abschnitt „Anmeldung“: Grenzen je Adresse und je Adresse+Konto, Ausgang ohne fremde Sperre, Einstellungen; Feed-Token je Feed und Adresse (Tabelle „Grenzen“). |
 | V6.1 | V6.1.2 | L2 | Liste kontextbezogener Wörter dokumentiert | erfüllt | Abschnitt „Anmeldung“, Passwortregeln. |
-| V6.1 | V6.1.3 | L2 | Alle Anmeldewege dokumentiert | erfüllt | Abschnitt „Anmeldung“ (Passwort mit optionalem TOTP, OIDC, Zugangstoken für `/mcp`, Collab-Berechtigung, internes Token); `docs/ANMELDUNG.md`, `docs/MCP.md`. |
+| V6.1 | V6.1.3 | L2 | Alle Anmeldewege dokumentiert | erfüllt | Abschnitt „Anmeldung“ (Passwort mit optionalem TOTP, OIDC, Zugangstoken für `/mcp`, Feed-Token für den Abruf eines Kalender-Feeds, Collab-Berechtigung, internes Token); `docs/ANMELDUNG.md`, `docs/MCP.md`, `docs/KALENDER.md`. |
 | V6.2 | V6.2.1 | L1 | Mindestens 8 Zeichen | erfüllt | Mindestens 10 (`core/password_rule.py`). `tests/test_users.py::test_create_validates_input`. |
 | V6.2 | V6.2.2 | L1 | Passwort änderbar | erfüllt | `POST /api/auth/me/password` und Profil (`users/profile.py`, `features/profile/PasswordForm.tsx`). `tests/test_profile.py`. |
 | V6.2 | V6.2.3 | L1 | Änderung braucht altes und neues Passwort | erfüllt | `PasswordChangeIn` verlangt beide; falsches altes 422 `auth.wrong_password`, Fehlversuche begrenzt. `tests/test_profile.py`. |
@@ -588,7 +593,7 @@ Abmelden überall), steht zusätzlich im Audit-Log der Organisation (Datenbank, 
 | V6.3 | V6.3.1 | L1 | Schutz gegen Credential Stuffing umgesetzt | erfüllt | `auth/service.py` (Grenzen je Adresse und je Adresse+Konto, Dummy-Hash bei unbekannten Konten), OIDC je Adresse. `tests/test_login_limits.py`, `tests/test_auth.py::test_login_is_rate_limited`. Der zweite Faktor: 5 falsche Codes je Minute, 10 in 24 Stunden sperren ihn für eine Stunde (`totp/factor.py`). `tests/test_totp_lock.py`. |
 | V6.3 | V6.3.2 | L1 | Keine Standardkonten | erfüllt | Das erste Konto entsteht nur aus `HERD_BOOTSTRAP_ADMIN_EMAIL`/`_PASSWORD` (Compose verlangt beide, kein Standardwert). `tests/test_auth.py::test_bootstrap_without_credentials_creates_nothing`. |
 | V6.3 | V6.3.3 | L2 | Mehr-Faktor-Anmeldung | Lücke | TOTP gibt es für jede Person mit Passwort (M9b Task 16, `totp/`), aber freiwillig: Jans Antwort J3 (nur optional, auch für Owner und Admins). Über OIDC leistet den zweiten Faktor der Anbieter. Dokumentierte Abweichung. |
-| V6.3 | V6.3.4 | L2 | Keine undokumentierten Wege, gleiche Stärke | erfüllt | Abschnitt „Anmeldung“ nennt alle Wege; `/mcp` nimmt nur Zugangstoken, `/internal` nur das interne Token, alles andere nur die Sitzung. Wer TOTP eingeschaltet hat, gibt den Code nach dem Passwort und nach einem OIDC-Anbieter, und für jedes neue Zugangstoken (`totp/gate.py`). `tests/test_totp_oidc.py`, `tests/test_totp_tokens.py`. |
+| V6.3 | V6.3.4 | L2 | Keine undokumentierten Wege, gleiche Stärke | erfüllt | Abschnitt „Anmeldung“ nennt alle Wege; `/mcp` nimmt nur Zugangstoken, der Abruf eines Feeds nur sein Feed-Token, `/internal` nur das interne Token, alles andere nur die Sitzung. Wer TOTP eingeschaltet hat, gibt den Code nach dem Passwort und nach einem OIDC-Anbieter, und für jedes neue Zugangstoken und jeden neuen Feed (`totp/gate.py`). Ein Feed-Token zählt Fehlversuche wie die Anmeldung und antwortet auf jede Ablehnung gleich (`calendars/feed_auth.py`). `tests/test_totp_oidc.py`, `tests/test_totp_tokens.py`, `tests/test_calendar_feeds.py`, `tests/test_calendar_feed_fetch.py`. |
 | V6.4 | V6.4.1 | L1 | Erstpasswörter | nicht anwendbar | Das System erzeugt keine Erstpasswörter oder Aktivierungscodes (Admins setzen ein Passwort, oder die Person meldet sich über OIDC an). |
 | V6.4 | V6.4.2 | L1 | Keine Passworthinweise/Sicherheitsfragen | erfüllt | Gibt es nicht. |
 | V6.4 | V6.4.3 | L2 | Sicheres Zurücksetzen | erfüllt | Kein Selbstbedienungs-Reset; ein Admin (`user.manage`, das Passwort eines Owners nur ein Owner) setzt ein neues, alle Sitzungen enden, Audit `user.password_changed` (`users/service.py`). `tests/test_users.py`. |

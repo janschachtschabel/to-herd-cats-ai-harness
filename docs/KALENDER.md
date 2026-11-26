@@ -6,8 +6,9 @@ Seite wächst mit jeder Aufgabe; vollständig wird sie mit Task 21 (Bedienung, S
 Einladungen, Feeds und Abos, Abgleich, Betrieb). Bisher beschreibt sie Kalender,
 Standardkalender, Rechte, Termine (anlegen, lesen, sehen; Task 3a), Einladungen und
 Antworten (Task 4), Überlagerungen (Task 9), die Kalenderseite (Task 10), den
-Termin-Dialog mit Serien-Editor und Einladungen (Task 11) und Import und Export von
-iCalendar-Dateien (Task 7b; die Oberfläche dafür folgt mit Task 12b).
+Termin-Dialog mit Serien-Editor und Einladungen (Task 11), Import und Export von
+iCalendar-Dateien (Task 7b) und Feeds für andere Kalenderprogramme (Task 8a); die
+Oberfläche für Import, Export und Feeds folgt mit Task 12b.
 
 ## Kalender und Bereiche
 
@@ -736,6 +737,66 @@ Sicherungspunkt, ein abgelehnter hinterlässt nichts, die anderen bleiben.
 - **Zählt:** zur Schreibgrenze und zur Upload-Grenze je Person
   (`HERD_UPLOAD_RATE_PER_MINUTE`).
 
+## Feeds (Abruf aus anderen Kalenderprogrammen)
+
+Ein Feed ist eine eigene Adresse, unter der ein Kalenderprogramm (Thunderbird, Apple
+Kalender, Nextcloud) die eigenen Termine regelmäßig als `.ics` abholt. Google Kalender
+und Outlook können das nicht: Sie abonnieren nur Adressen ohne Anmeldung, also mit
+einem Geheimnis in der Adresse, und das lässt das System nicht zu (Frage J2).
+
+- **Schalter:** Feeds gibt es nur, solange ein Admin sie eingeschaltet hat
+  (`PUT /api/admin/calendar-settings` mit `feeds_enabled`, Recht `calendar.manage`;
+  Standard aus, weil Daten das Haus verlassen; jedes Umschalten steht im Audit als
+  `calendar.settings_set`). Dann hat jede aktive Person außer Gästen das Recht
+  `calendar.feed`. Ist der Schalter aus, antwortet jeder Feed 401; schaltet ein Admin
+  ihn wieder ein, gelten die nicht widerrufenen Feeds wieder.
+- **Anlegen:** `POST /api/calendar/feeds` mit `calendar_id` (ein Kalender eines
+  Bereichs, in dem man Mitglied ist, sonst 404 `calendar.not_found`, auch für Admins)
+  oder ohne (`null`: **„Meine Termine“**, alle Termine, die man organisiert oder zu denen
+  man eingeladen ist, über alle Kalender), dazu wahlweise `busy_only` (nur
+  Belegt-Zeiten). Wer TOTP eingeschaltet hat, gibt den aktuellen Code mit
+  (`second_factor_code`; ohne 403 `auth.second_factor_required`, falsch 422
+  `auth.second_factor_invalid`), wie bei einem Zugangstoken. Höchstens **10 Feeds je
+  Person** (widerrufene zählen nicht; darüber 409 `calendar.feed_limit`). Ein
+  Busy-only-Feed braucht `HERD_SECRET_KEY` (sonst 503 `calendar.secret_key_missing`).
+  Die Antwort enthält einmal das Token (`secret`, beginnt mit `herd_cal_`); gespeichert
+  ist nur sein SHA-256, niemand kann es später noch einmal anzeigen.
+- **Abrufen:** `GET /api/calendar/feeds/<id>.ics` mit **HTTP Basic**: das Token als
+  Passwort, der Benutzername ist beliebig. Die Adresse enthält kein Geheimnis. Der
+  Abruf braucht keine Sitzung und keinen CSRF-Kopf, zählt nicht zur Schreibgrenze und
+  antwortet im Wartungsmodus 503 wie jede Anfrage an `/api`. **Jede Ablehnung ist
+  gleich:** falsches oder fehlendes Token, unbekannte oder ungültige ID, widerrufener
+  Feed, deaktivierte Person, Schalter aus und gesperrter Feed antworten 401 mit
+  `WWW-Authenticate: Basic realm="calendar"` und ohne Körper. Falsche Token zählen je
+  Feed und Absenderadresse (IPv6 je /64) mit der Grenze der Anmeldung
+  (`HERD_LOGIN_RATE_LIMIT_PER_MINUTE`, je Minute); wer sie erreicht, ist für diesen Feed
+  von dieser Adresse aus eine Minute gesperrt, auch mit dem richtigen Token. Andere
+  Adressen und andere Feeds bleiben frei. `last_used_at` nennt die Minute des letzten
+  Abrufs.
+- **Was ein Feed zeigt:** bei jedem Abruf, was die Person gerade sehen darf, nach der
+  Listenregel (nie kraft Admin-Recht, auch nicht für Admins): der Kalender eines Feeds
+  mit den Terminen, die sie als Mitglied liest oder zu denen sie eingeladen ist; tritt
+  sie aus dem Bereich aus, ist der Feed leer (und ohne Namen). Archivierte Kalender
+  zeigen nichts. Private Termine anderer stehen nur als „Belegt“ darin (Zeiten,
+  `TRANSP`, `CLASS:PRIVATE`, Status), unter einer UID, die für diesen Feed gemacht ist
+  (`<32 hex>@busy.invalid`, HMAC unter `HERD_SECRET_KEY` mit der ID des Feeds: bei
+  jedem Abruf gleich, in jedem anderen Feed und im Export anders). Ein Busy-only-Feed
+  schreibt jeden Termin so. Ohne `HERD_SECRET_KEY` fehlen solche Termine, nie mit
+  Inhalt. Sonst steht ein Termin wie im Export darin (Zeitzonen, `SEQUENCE`, Adressen,
+  die eigenen Erinnerungen als `VALARM`). Ein Vorkommen, zu dem man allein eingeladen
+  ist, steht als dieses eine Vorkommen darin (UID der Serie, `RECURRENCE-ID`).
+  Gelöschte Termine stehen 30 Tage lang mit `STATUS:CANCELLED` und nur ihren Zeiten
+  darin, damit Programme sie entfernen; jede UID steht einmal in der Datei.
+- **Gestreamt** wie der Export eines Kalenders (200 Serien je Seite, eine eigene
+  lesende Sitzung, keine Verbindung offen, während der Empfänger liest).
+- **Liste und Widerruf:** `GET /api/calendar/feeds` (die eigenen, neueste zuerst,
+  widerrufene noch 30 Tage) und `DELETE /api/calendar/feeds/<id>` (einmal wirksam,
+  danach ohne Wirkung; fremde Feeds 404 `calendar.feed_not_found`). Beides geht auch,
+  wenn der Schalter aus ist. **Deaktiviert ein Admin eine Person, sind ihre Feeds
+  widerrufen**; nach dem Reaktivieren legt sie neue an. Anlegen und Widerrufen stehen
+  im Audit (`calendar_feed.created` mit Kalender und `busy_only`, `calendar_feed.revoked`;
+  nie das Token oder sein Hash) und zählen zur Schreibgrenze.
+
 ## Was Admins sehen und was im Audit steht
 
 - **Listen gelten für alle gleich, auch für Admins:** `/api/calendars` enthält nur
@@ -771,8 +832,11 @@ Sicherungspunkt, ein abgelehnter hinterlässt nichts, die anderen bleiben.
   Das gilt auch, wenn erst eine Ausnahme, die die Änderung der Serie mitschreibt, nur
   kraft Admin-Recht sichtbar ist. Eine Änderung, die nichts ändert, schreibt keinen
   Eintrag.
-- **Der Schalter für den Abgleich** (`PUT /api/admin/calendar-settings`, Recht
-  `calendar.manage`) steht im Audit (`calendar.settings_set`), wenn er sich ändert.
+- **Die Schalter für den Abgleich und die Feeds** (`PUT /api/admin/calendar-settings`,
+  Recht `calendar.manage`; ein ausgelassener Schalter bleibt) stehen im Audit
+  (`calendar.settings_set`), wenn sie sich ändern.
+- **Feeds von Admins** enthalten nur, was ihre Listen enthalten: keine Kalender fremder
+  Bereiche, private Termine anderer nur als „Belegt“.
 
 ## Schreibgrenze
 
