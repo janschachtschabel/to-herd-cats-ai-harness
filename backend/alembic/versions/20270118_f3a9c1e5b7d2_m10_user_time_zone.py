@@ -5,7 +5,7 @@ all-day busy times; the profile shows and sets it.
 Expand only: one nullable column. The previous release (1.0.0) never names it.
 
 Revision ID: f3a9c1e5b7d2
-Revises: e2c7a9f4b6d1
+Revises: f3a9c6e1d8b4
 Create Date: 2027-01-18 09:00:00.000000
 """
 
@@ -15,7 +15,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "f3a9c1e5b7d2"
-down_revision: str | None = "e2c7a9f4b6d1"
+down_revision: str | None = "f3a9c6e1d8b4"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
