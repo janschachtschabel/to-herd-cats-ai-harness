@@ -1,7 +1,10 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, test } from 'vitest'
+import { viewerZone } from '@/features/automations/zoned'
+import { dayStart } from '@/features/calendars/dates'
 import type { Me } from '@/lib/api'
 import { apiError, type Call, makeMe, mockApi, page } from '@/test/api'
+import { shellRoutes } from '@/test/messaging'
 import { renderApp } from '@/test/render'
 
 const TOTP_OFF = { enabled_at: null, recovery_codes_left: 0, unavailable: null }
@@ -89,5 +92,57 @@ describe('the time zone in the profile', () => {
     expect(screen.getByLabelText('Zeitzone')).toHaveValue('Europe/Berlin')
     await user.click(within(alert).getByRole('button', { name: 'Schließen' }))
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+})
+
+/** The calendar's API around a person; PATCH stores the zone as the server would. */
+function calendarVisit(me: Me) {
+  let stored = me
+  const api = mockApi({
+    ...shellRoutes(me, []),
+    'GET /api/auth/me': () => stored,
+    'PATCH /api/auth/me': (call: Call) => {
+      const body = call.body as { time_zone?: string | null; version: number }
+      stored = { ...stored, user: { ...stored.user, ...body, version: body.version + 1 } }
+      return stored
+    },
+    'GET /api/calendars': page([]),
+    'GET /api/calendar/events': page([]),
+    'GET /api/calendar/overlays': page([]),
+  })
+  return { api, stored: () => stored }
+}
+
+describe('the time zone and the calendar', () => {
+  test('the first calendar visit without a zone stores the browser’s', async () => {
+    const visit = calendarVisit(makeMe([], { id: 'user-zone-1', time_zone: null }))
+    await renderApp('/calendar?date=2026-11-19')
+    await waitFor(() =>
+      expect(visit.api.find('PATCH', '/api/auth/me').map((c) => c.body)).toEqual([
+        { time_zone: viewerZone(), version: 1 },
+      ]),
+    )
+    await waitFor(() => expect(visit.stored().user.time_zone).toBe(viewerZone()))
+  })
+
+  test('the calendar shows its days in the profile’s zone and stores nothing', async () => {
+    const visit = calendarVisit(makeMe([], { id: 'user-zone-2', time_zone: 'Pacific/Auckland' }))
+    await renderApp('/calendar?date=2026-11-19')
+    await waitFor(() => expect(visit.api.find('GET', '/api/calendar/events')).not.toHaveLength(0))
+    const asked = visit.api.find('GET', '/api/calendar/events')[0]!
+    expect(asked.query.get('time_zone')).toBe('Pacific/Auckland')
+    expect(asked.query.get('from')).toBe(dayStart('2026-10-26', 'Pacific/Auckland'))
+    expect(visit.api.find('PATCH', '/api/auth/me')).toHaveLength(0)
+  })
+
+  test('a zone cleared in the profile is not set again by the calendar in this browser', async () => {
+    const first = calendarVisit(makeMe([], { id: 'user-zone-3', time_zone: null }))
+    await renderApp('/calendar?date=2026-11-19')
+    await waitFor(() => expect(first.api.find('PATCH', '/api/auth/me')).toHaveLength(1))
+    cleanup()
+    const again = calendarVisit(makeMe([], { id: 'user-zone-3', time_zone: null }))
+    await renderApp('/calendar?date=2026-11-19')
+    await waitFor(() => expect(again.api.find('GET', '/api/calendar/events')).not.toHaveLength(0))
+    expect(again.api.find('PATCH', '/api/auth/me')).toHaveLength(0)
   })
 })

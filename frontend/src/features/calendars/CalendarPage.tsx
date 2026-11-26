@@ -3,7 +3,6 @@ import { Plus } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
-import { viewerZone } from '@/features/automations/zoned'
 import { ErrorState, LoadingState, PageHeader } from '@/features/shared/states'
 import { useDebouncedValue } from '@/lib/useDebouncedValue'
 import { CalendarList } from './CalendarList'
@@ -20,6 +19,7 @@ import { DayView } from './views/DayView'
 import { MonthView } from './views/MonthView'
 import { WeekView } from './views/WeekView'
 import { useHiddenCalendars } from './visibility'
+import { useCalendarZone } from './zone'
 
 /** The calendar (`/calendar`, plan M10 decision 17): the calendars of one's spaces, or
  *  with `space` one space's (the named way, audited for an admin outside it), in four
@@ -34,7 +34,7 @@ export function CalendarPage({
 }) {
   const { t, i18n } = useTranslation()
   const locale = i18n.language
-  const zone = useMemo(() => viewerZone(), [])
+  const zone = useCalendarZone()
   const today = todayIn(zone)
   const view = search.view ?? 'month'
   const anchor = search.date ?? today

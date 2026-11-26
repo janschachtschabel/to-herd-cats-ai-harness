@@ -10,7 +10,21 @@
     "calendar": {
       "window_out_of_range": "The calendar spans the years 1900 to 2399.",
       "cursor_time_zone": "The view changed its time zone; please load it again from the start.",
-      "window_too_dense": "This period holds too many events (more than 2,000). Choose a shorter view (week or day) or a single space."
+      "window_too_dense": "This period holds too many events (more than 2,000). Choose a shorter view (week or day) or a single space.",
+      "default_kept": "A default calendar stays; it cannot be archived.",
+      "freebusy_limited": "You asked for availability very often just now (at most 60 times in 10 minutes). Try again in a few minutes.",
+      "invalid_duration": "The duration is a multiple of 5 minutes (5 minutes to 24 hours) and fits into the period searched.",
+      "invalid_time_zone": "The calendar does not know this time zone.",
+      "invalid_window": "The period does not fit: its end must come after its start.",
+      "invalid_working_hours": "The working hours do not fit: their end must come after their start.",
+      "limit": "A space has at most 20 calendars.",
+      "no_people": "Choose at least one person.",
+      "not_found": "This calendar does not exist (any more).",
+      "overlay_kind_unknown": "The calendar does not know this kind of overlay.",
+      "settings_version_conflict": "The calendar settings changed meanwhile; please reload them.",
+      "too_many_people": "Availability can be asked for at most 50 people at once.",
+      "version_conflict": "The calendar changed meanwhile; please reload it.",
+      "window_too_long": "Availability can be asked for at most 62 days at once."
     },
     "event": {
       "too_long": "An event lasts a year and a day at most.",
@@ -32,7 +46,10 @@
       "invalid_time_zone": "The calendar does not know this time zone.",
       "time_out_of_range": "Events lie in the years 1900 to 2399.",
       "rrule_invalid": "This repetition is not a valid rule.",
-      "rrule_unsupported": "The calendar cannot repeat like this (at most daily, at most 5,000 times)."
+      "rrule_unsupported": "The calendar cannot repeat like this (at most daily, at most 5,000 times).",
+      "reminders_invalid": "Reminders: at most three, each once, from 0 minutes to 4 weeks before.",
+      "reminders_people_only": "Only people have reminders.",
+      "uid_taken": "This calendar already holds an event with this identifier (UID)."
     }
   },
   "activity": {
