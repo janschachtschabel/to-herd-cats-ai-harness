@@ -299,6 +299,11 @@ accepts it beside the current one; the collab process sends only the current one
 # The administration's archive uploads (docs/SICHERUNG.md).
 - name: HERD_BACKUP_UPLOAD_MAX_BYTES
   value: {{ .Values.backup.uploadMaxBytes | int64 | quote }}
+# Calendar imports (docs/KALENDER.md): the file's size and the CPU time of reading it.
+- name: HERD_CALENDAR_IMPORT_MAX_BYTES
+  value: {{ .Values.calendar.importMaxBytes | int64 | quote }}
+- name: HERD_CALENDAR_PARSE_CPU_SECONDS
+  value: {{ .Values.calendar.parseCpuSeconds | int64 | quote }}
 {{ include "herd.mcpApiEnv" . }}
 {{ include "herd.oidcApiEnv" . }}
 {{ include "herd.securityApiEnv" . }}

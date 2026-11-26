@@ -21,6 +21,26 @@ grep -A1 -- "- name: HERD_BACKUP_UPLOAD_MAX_BYTES" <<<"$(doc Deployment t-to-her
   | grep -q 'value: "5368709120"' || fail "backup.uploadMaxBytes is not passed on (or not as an integer)"
 if out=$(render --set backup.uploadMaxBytes=0); then fail "backup.uploadMaxBytes=0 rendered"; fi
 
+# Calendar imports (plan M10 Task 7b): size and CPU limits reach the API alone.
+out=$(render)
+api=$(doc Deployment t-to-herd-cats-ai-api "$out")
+grep -A1 -- "- name: HERD_CALENDAR_IMPORT_MAX_BYTES" <<<"$api" | grep -q 'value: "5242880"' \
+  || fail "the API lacks HERD_CALENDAR_IMPORT_MAX_BYTES (5 MiB by default)"
+grep -A1 -- "- name: HERD_CALENDAR_PARSE_CPU_SECONDS" <<<"$api" | grep -q 'value: "20"' \
+  || fail "the API lacks HERD_CALENDAR_PARSE_CPU_SECONDS (20 by default)"
+for name in worker collab; do
+  grep -q "HERD_CALENDAR_IMPORT_MAX_BYTES\|HERD_CALENDAR_PARSE_CPU_SECONDS" \
+    <<<"$(doc Deployment "t-to-herd-cats-ai-$name" "$out")" && fail "the $name gets the calendar import limits"
+done
+out=$(render --set calendar.importMaxBytes=10485760 --set calendar.parseCpuSeconds=40)
+api=$(doc Deployment t-to-herd-cats-ai-api "$out")
+grep -A1 -- "- name: HERD_CALENDAR_IMPORT_MAX_BYTES" <<<"$api" | grep -q 'value: "10485760"' \
+  || fail "calendar.importMaxBytes is not passed on (or not as an integer)"
+grep -A1 -- "- name: HERD_CALENDAR_PARSE_CPU_SECONDS" <<<"$api" | grep -q 'value: "40"' \
+  || fail "calendar.parseCpuSeconds is not passed on"
+if out=$(render --set calendar.importMaxBytes=100); then fail "calendar.importMaxBytes=100 rendered"; fi
+if out=$(render --set calendar.parseCpuSeconds=0); then fail "calendar.parseCpuSeconds=0 rendered"; fi
+
 # The default ReadWriteOnce claim stays the CronJob's: no API or worker pod mounts it.
 out=$(render)
 for name in api worker; do

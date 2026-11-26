@@ -664,6 +664,9 @@ Sicherungspunkt, ein abgelehnter hinterlässt nichts, die anderen bleiben.
   1 GiB Speicher; der Prozess bekommt keine Umgebungsvariablen außer `PATH` und
   `LC_ALL`. Überschreitet er sie oder bricht er ab, ist der Import 422
   `calendar.import_too_costly` und schreibt nichts.
+- **Einstellungen:** beide nur für die API, mit Standard (in beiden Compose-Dateien;
+  im Chart `calendar.importMaxBytes` und `calendar.parseCpuSeconds`). Ein Ingress oder
+  Proxy davor muss Rümpfe dieser Größe auf `/api/calendars/*/import` annehmen.
 - **Abgleich über die UID:** Eine Serie mit der UID der Datei wird überschrieben
   (Inhalt, Zeiten, Ausnahmen, Adressen, die eigenen Erinnerungen), es sei denn, die
   Importierende sieht sie und jede ihrer Ausnahmen nicht voll (`ical.private_untouched`,

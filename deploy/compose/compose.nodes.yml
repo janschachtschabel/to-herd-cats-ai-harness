@@ -79,6 +79,9 @@ x-api-env: &api-env
   HERD_OIDC_RATE_PER_MINUTE: ${HERD_OIDC_RATE_PER_MINUTE:-30}
   # The administration's archive uploads (docs/SICHERUNG.md), in bytes.
   HERD_BACKUP_UPLOAD_MAX_BYTES: ${HERD_BACKUP_UPLOAD_MAX_BYTES:-2147483648}
+  # Calendar imports (docs/KALENDER.md): largest .ics file in bytes, CPU seconds to read it.
+  HERD_CALENDAR_IMPORT_MAX_BYTES: ${HERD_CALENDAR_IMPORT_MAX_BYTES:-5242880}
+  HERD_CALENDAR_PARSE_CPU_SECONDS: ${HERD_CALENDAR_PARSE_CPU_SECONDS:-20}
 
 # AI keys for the processes that call providers: the API nodes (connection tests, model
 # lists) and the worker (agent runs). See compose.yml.

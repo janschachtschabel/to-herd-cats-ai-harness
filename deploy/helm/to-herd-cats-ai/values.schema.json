@@ -81,6 +81,15 @@
       "required": ["replicas", "autoscaling", "resources", "cookieSecure", "forwardedAllowIps", "sessionIdleHours", "env"],
       "description": "The API Deployment (HERD_ROLE=api)"
     },
+    "calendar": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Calendar settings (M10)",
+      "properties": {
+        "importMaxBytes": {"type": "integer", "minimum": 1024, "maximum": 104857600, "description": "HERD_CALENDAR_IMPORT_MAX_BYTES (API): largest .ics file one import takes"},
+        "parseCpuSeconds": {"type": "integer", "minimum": 1, "maximum": 300, "description": "HERD_CALENDAR_PARSE_CPU_SECONDS (API): CPU seconds the child reading an import may take"}
+      }
+    },
     "writeLimit": {
       "type": "object",
       "additionalProperties": false,
@@ -555,5 +564,5 @@
       "description": "OpenTelemetry"
     }
   },
-  "required": ["image", "imagePullSecrets", "api", "worker", "ai", "mcp", "oidc", "writeLimit", "virusScan", "publicUrl", "persistence", "s3", "backup", "podDisruptionBudget", "collab", "secrets", "database", "postgresql", "ingress", "networkPolicy", "metrics", "tracing"]
+  "required": ["image", "imagePullSecrets", "api", "worker", "ai", "mcp", "oidc", "calendar", "writeLimit", "virusScan", "publicUrl", "persistence", "s3", "backup", "podDisruptionBudget", "collab", "secrets", "database", "postgresql", "ingress", "networkPolicy", "metrics", "tracing"]
 }

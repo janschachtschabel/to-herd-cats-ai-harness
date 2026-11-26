@@ -112,6 +112,14 @@ oidc:
   existingSecret: ""
   egress: []
 
+## @section Calendar (M10; docs/KALENDER.md)
+
+## @param calendar.importMaxBytes Largest .ics file one calendar import takes, in bytes, 1024 to 104857600 (HERD_CALENDAR_IMPORT_MAX_BYTES; API; default 5 MiB). Beyond: 413 calendar.import_too_large. An Ingress in front must take bodies this large on /api/calendars/*/import
+## @param calendar.parseCpuSeconds CPU seconds the child process that reads one import's file may take, 1 to 300 (HERD_CALENDAR_PARSE_CPU_SECONDS; API). Beyond: 422 calendar.import_too_costly, nothing is kept
+calendar:
+  importMaxBytes: 5242880
+  parseCpuSeconds: 20
+
 ## @section Write limit (M9b; docs/SICHERHEIT.md)
 
 ## @param writeLimit.perMinute Writes to content (pages, messages, reactions, tickets, proposals, tags) one person, or one agent on its own count, may make per minute, counted in PostgreSQL across all pods, 1 to 100000 (HERD_WRITE_RATE_PER_MINUTE; API and worker). Beyond: 429 rate.limited with Retry-After; an agent's tool is refused and writes nothing

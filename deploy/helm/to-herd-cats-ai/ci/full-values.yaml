@@ -82,6 +82,9 @@ s3:
       ports:
         - port: 443
           protocol: TCP
+calendar:
+  importMaxBytes: 10485760
+  parseCpuSeconds: 30
 backup:
   schedule: "15 1 * * *"
   alertAfterHours: 25
