@@ -15,6 +15,8 @@ export const calendarKeys = {
   /** Ticket due days, sprints and automation terms beside the events (task 12a). */
   overlays: ['calendars', 'overlays'] as const,
   overlay: (params: object) => ['calendars', 'overlays', params] as const,
+  /** A space's subscriptions (task 12b; `calendar.moderate`). */
+  subscriptions: (spaceId: string) => ['calendars', 'subscriptions', spaceId] as const,
   /** One event (Task 11 shows it). */
   events: ['calendars', 'event'] as const,
   event: (eventId: string) => ['calendars', 'event', eventId] as const,

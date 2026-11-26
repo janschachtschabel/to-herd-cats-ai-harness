@@ -484,6 +484,47 @@
       "teal": "Teal",
       "pink": "Pink",
       "slate": "Slate"
+    },
+    "subscriptions": {
+      "create": "Subscribe to a calendar …",
+      "createTitle": "Subscribe to a calendar",
+      "createDescription": "A subscription fills a calendar of its own in the space from an .ics address (holidays, a club's calendar) and fetches it again regularly. Nobody writes into this calendar.",
+      "createSubmit": "Subscribe",
+      "url": "Address",
+      "newUrl": "New address",
+      "urlHint": "https:// or webcal://, without user name and password. The address is stored encrypted; afterwards the calendar shows only its host.",
+      "manage": "Manage subscription …",
+      "title": "Subscription “{{name}}”",
+      "description": "Only the address's host is shown. The calendar fetches it again regularly; after five failed fetches in a row it pauses the subscription and tells the space's moderators.",
+      "gone": "This calendar has no subscription (any more).",
+      "host": "Address host",
+      "state": "State",
+      "states": {
+        "active": "Active",
+        "waiting": "Not fetched yet",
+        "paused": "Paused since {{when}}"
+      },
+      "fetchedAt": "Last successful fetch",
+      "neverFetched": "none yet",
+      "nextFetch": "Next fetch",
+      "soon": "shortly",
+      "failuresLabel": "Failures",
+      "failures_one": "{{count}} fetch failed",
+      "failures_other": "{{count}} fetches failed in a row",
+      "lastError": "Last error",
+      "httpStatus": "The address answered with HTTP status {{status}}.",
+      "unknownCode": "The fetch failed (code {{code}}).",
+      "keyMissing": "Without the installation's key (HERD_SECRET_KEY) the calendar cannot store a subscription address: it is kept only encrypted. Ask the operator to set it.",
+      "fetchNow": "Fetch now",
+      "fetchQueued": "The fetch is queued; the calendar follows shortly.",
+      "pause": "Pause",
+      "resume": "Resume",
+      "changeAddress": "Change address",
+      "saveAddress": "Save address",
+      "endItem": "End subscription …",
+      "end": "End subscription",
+      "endTitle": "End subscription “{{name}}”?",
+      "endText": "The subscription ends, and its calendar is archived with its events for everyone. It cannot be brought back here."
     }
   }
 }

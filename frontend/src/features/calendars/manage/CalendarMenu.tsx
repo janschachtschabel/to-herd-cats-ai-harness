@@ -1,4 +1,4 @@
-import { Archive, Download, MoreHorizontal, Pencil, Upload } from 'lucide-react'
+import { Archive, Download, MoreHorizontal, Pencil, Rss, Upload } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
@@ -10,6 +10,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import type { CalendarGroup } from '../CalendarList'
 import { ImportDialog } from '../transfer/ImportDialog'
+import { SubscriptionDialog } from '../subscriptions/SubscriptionDialog'
 import { calendarExportUrl } from '../transfer/queries'
 import { ArchiveCalendarDialog } from './ArchiveCalendarDialog'
 import { EditCalendarDialog } from './EditCalendarDialog'
@@ -17,14 +18,15 @@ import { EditCalendarDialog } from './EditCalendarDialog'
 type Listed = CalendarGroup['calendars'][number]
 
 /** What one may do with one listed calendar: export it (everyone who reads it); with
- *  `moderate` change it, archive it (never a default) and import into it (a local
- *  calendar only). */
+ *  `moderate` change it, archive it (never a default), import into it (a local
+ *  calendar only) and look after its subscription (a subscription's calendar). */
 export function CalendarMenu({ calendar }: { calendar: Listed }) {
   const { t } = useTranslation()
-  const [open, setOpen] = useState<'import' | 'edit' | 'archive' | null>(null)
+  const [open, setOpen] = useState<'import' | 'edit' | 'archive' | 'subscription' | null>(null)
   const show = (which: typeof open) => (next: boolean) => setOpen(next ? which : null)
   const moderate = Boolean(calendar.abilities?.moderate)
   const local = calendar.source.kind === 'local'
+  const subscribed = moderate && calendar.source.kind === 'subscription'
   return (
     <>
       <DropdownMenu>
@@ -52,6 +54,12 @@ export function CalendarMenu({ calendar }: { calendar: Listed }) {
               {t('calendar.transfer.import')}
             </DropdownMenuItem>
           )}
+          {subscribed && (
+            <DropdownMenuItem onSelect={() => setOpen('subscription')}>
+              <Rss aria-hidden />
+              {t('calendar.subscriptions.manage')}
+            </DropdownMenuItem>
+          )}
           {moderate && (
             <DropdownMenuItem onSelect={() => setOpen('edit')}>
               <Pencil aria-hidden />
@@ -72,6 +80,15 @@ export function CalendarMenu({ calendar }: { calendar: Listed }) {
           name={calendar.label}
           open={open === 'import'}
           onOpenChange={show('import')}
+        />
+      )}
+      {subscribed && (
+        <SubscriptionDialog
+          calendarId={calendar.id}
+          spaceId={calendar.source.space_id}
+          label={calendar.label}
+          open={open === 'subscription'}
+          onOpenChange={show('subscription')}
         />
       )}
       {moderate && (

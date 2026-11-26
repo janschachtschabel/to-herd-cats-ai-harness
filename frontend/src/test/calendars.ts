@@ -6,6 +6,8 @@ type Calendar = Schemas['CalendarOut']
 type Occurrence = Schemas['OccurrenceOut']
 type Event = Schemas['EventOut']
 type Attendee = Schemas['AttendeeOut']
+type Subscription = Schemas['SubscriptionOut']
+type Feed = Schemas['FeedOut']
 
 let counter = 0
 const nextId = () => `00000000-0000-4000-8000-${String(++counter).padStart(12, '0')}`
@@ -97,6 +99,36 @@ export function makeAttendee(overrides: Partial<Attendee> = {}): Attendee {
     role: 'required',
     response: 'needs_action',
     delivery: 'internal',
+    ...overrides,
+  }
+}
+
+/** A calendar subscription that works: fetched once, due again in the future. */
+export function makeSubscription(overrides: Partial<Subscription> = {}): Subscription {
+  return {
+    id: nextId(),
+    calendar_id: 'cal-1',
+    space_id: 'space-team',
+    host: 'feiertage.example',
+    fetched_at: '2026-11-18T08:00:00Z',
+    next_fetch_at: '2030-01-01T00:00:00Z',
+    failures: 0,
+    last_code: null,
+    paused_at: null,
+    version: 1,
+    ...overrides,
+  }
+}
+
+/** One of my feeds: „Meine Termine“ in full, never fetched. */
+export function makeFeed(overrides: Partial<Feed> = {}): Feed {
+  return {
+    id: nextId(),
+    calendar_id: null,
+    busy_only: false,
+    created_at: '2026-11-18T08:00:00Z',
+    last_used_at: null,
+    revoked_at: null,
     ...overrides,
   }
 }

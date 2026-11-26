@@ -484,6 +484,47 @@
       "teal": "Petrol",
       "pink": "Pink",
       "slate": "Schiefergrau"
+    },
+    "subscriptions": {
+      "create": "Kalender abonnieren …",
+      "createTitle": "Kalender abonnieren",
+      "createDescription": "Ein Abo füllt einen eigenen Kalender des Bereichs aus einer .ics-Adresse (etwa Feiertage oder ein Vereinskalender) und ruft sie regelmäßig neu ab. Niemand schreibt in diesen Kalender.",
+      "createSubmit": "Abonnieren",
+      "url": "Adresse",
+      "newUrl": "Neue Adresse",
+      "urlHint": "https:// oder webcal://, ohne Benutzernamen und Passwort. Die Adresse wird verschlüsselt gespeichert; danach zeigt der Kalender nur noch ihren Host.",
+      "manage": "Abo verwalten …",
+      "title": "Abo „{{name}}“",
+      "description": "Von der Adresse wird nur der Host gezeigt. Der Kalender ruft sie regelmäßig neu ab; nach fünf gescheiterten Abrufen in Folge pausiert er das Abo und sagt es den Moderatoren des Bereichs.",
+      "gone": "Zu diesem Kalender gibt es kein Abo (mehr).",
+      "host": "Host der Adresse",
+      "state": "Zustand",
+      "states": {
+        "active": "Aktiv",
+        "waiting": "Noch nicht abgerufen",
+        "paused": "Pausiert seit {{when}}"
+      },
+      "fetchedAt": "Letzter gelungener Abruf",
+      "neverFetched": "noch keiner",
+      "nextFetch": "Nächster Abruf",
+      "soon": "gleich",
+      "failuresLabel": "Fehlschläge",
+      "failures_one": "{{count}} Abruf gescheitert",
+      "failures_other": "{{count}} Abrufe in Folge gescheitert",
+      "lastError": "Letzter Fehler",
+      "httpStatus": "Die Adresse antwortete mit dem HTTP-Status {{status}}.",
+      "unknownCode": "Der Abruf ist gescheitert (Code {{code}}).",
+      "keyMissing": "Ohne den Schlüssel der Installation (HERD_SECRET_KEY) kann der Kalender keine Abo-Adresse speichern: sie wird nur verschlüsselt aufbewahrt. Bitte den Betrieb, ihn zu setzen.",
+      "fetchNow": "Jetzt abrufen",
+      "fetchQueued": "Der Abruf ist angestoßen; der Kalender folgt in Kürze.",
+      "pause": "Pausieren",
+      "resume": "Fortsetzen",
+      "changeAddress": "Adresse ändern",
+      "saveAddress": "Adresse speichern",
+      "endItem": "Abo beenden …",
+      "end": "Abo beenden",
+      "endTitle": "Abo „{{name}}“ beenden?",
+      "endText": "Das Abo endet, und sein Kalender wird mit seinen Terminen für alle archiviert. Zurückholen lässt er sich hier nicht."
     }
   }
 }
