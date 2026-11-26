@@ -474,7 +474,9 @@
       "archive": "Archivieren",
       "archiveTitle": "Kalender „{{name}}“ archivieren?",
       "archiveText": "Der Kalender und seine Termine verschwinden für alle aus jeder Liste. Zurückholen lässt er sich hier nicht.",
-      "archiveSubscriptionText": "Der Kalender und seine Termine verschwinden für alle aus jeder Liste, und das Abo endet. Zurückholen lässt er sich hier nicht."
+      "archiveSubscriptionText": "Der Kalender und seine Termine verschwinden für alle aus jeder Liste, und das Abo endet. Zurückholen lässt er sich hier nicht.",
+      "defaultNameKept": "Ein Standardkalender, der einmal einen Namen bekommen hat, behält einen: Gib einen Namen ein.",
+      "changedMeanwhile": "Inzwischen hat jemand anderes geändert: {{fields}}. Deine Eingaben bleiben stehen; gespeichert wird nur, was du selbst änderst."
     },
     "tones": {
       "blue": "Blau",

@@ -136,6 +136,10 @@ describe('changing a calendar', () => {
       expect(within(dialog).queryByRole('button', { name: 'Aktuelle Fassung laden' })).toBeNull(),
     )
     expect(name).toHaveValue('Birne')
+    // The form names what someone else changed; it still shows what one typed.
+    expect(within(dialog).getByRole('status')).toHaveTextContent(
+      'Inzwischen hat jemand anderes geändert: Farbe.',
+    )
     await user.click(within(dialog).getByRole('button', { name: 'Speichern' }))
     await waitFor(() => expect(api.find('PATCH', '/api/calendars/cal-team')).toHaveLength(2))
     // The tone someone else set meanwhile is not sent back over.
@@ -143,6 +147,20 @@ describe('changing a calendar', () => {
       name: 'Birne',
       version: 2,
     })
+  })
+
+  test('a renamed default cannot lose its name: refused in words, nothing sent', async () => {
+    const renamed = makeCalendar({ ...own, name: 'Privat' })
+    const api = manageApi({ 'GET /api/calendars': page([renamed, apfel, manual]) })
+    const { user } = await rowAction('Privat', 'Bearbeiten …')
+    const dialog = await screen.findByRole('dialog', { name: 'Kalender „Privat“ bearbeiten' })
+    await user.clear(within(dialog).getByRole('textbox', { name: 'Name' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Speichern' }))
+    expect(
+      await within(dialog).findByText(/Ein Standardkalender, der einmal einen Namen bekommen hat/),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: 'Kalender „Privat“ bearbeiten' })).toBeVisible()
+    expect(api.find('PATCH', '/api/calendars/cal-me')).toHaveLength(0)
   })
 
   test('archiving asks first and names the version; a default offers no archiving', async () => {

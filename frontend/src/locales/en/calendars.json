@@ -474,7 +474,9 @@
       "archive": "Archive",
       "archiveTitle": "Archive calendar “{{name}}”?",
       "archiveText": "The calendar and its events disappear from every list for everyone. It cannot be brought back here.",
-      "archiveSubscriptionText": "The calendar and its events disappear from every list for everyone, and the subscription ends. It cannot be brought back here."
+      "archiveSubscriptionText": "The calendar and its events disappear from every list for everyone, and the subscription ends. It cannot be brought back here.",
+      "defaultNameKept": "A default calendar that was once given a name keeps one: enter a name.",
+      "changedMeanwhile": "Someone else changed meanwhile: {{fields}}. What you typed stays; saving sends only what you changed yourself."
     },
     "tones": {
       "blue": "Blue",

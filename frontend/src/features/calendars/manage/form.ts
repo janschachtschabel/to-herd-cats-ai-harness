@@ -43,8 +43,9 @@ export function createBody(values: CalendarValues): Schemas['CalendarCreate'] {
 
 /** Only what one changed in the form opened with `opened`, at `version` (the opened
  *  one, or after a 409 the current one): a field someone else changed meanwhile is not
- *  written back over. A default calendar's empty name stays unnamed; any other
- *  calendar's empty name goes, and the body's schema refuses it. */
+ *  written back over. An unnamed default calendar's empty name stays unnamed (a
+ *  named default's is refused first, `nameProblem`); any other calendar's empty name
+ *  goes, and the body's schema refuses it. */
 export function changesOf(
   opened: Calendar,
   values: CalendarValues,
@@ -57,4 +58,21 @@ export function changesOf(
     ...(values.time_zone !== opened.time_zone ? { time_zone: values.time_zone } : {}),
     version,
   }
+}
+
+/** Why the form cannot go as typed: a default calendar that has a name cannot lose it
+ *  (the API cannot set a name back to null), so an empty name is refused rather than
+ *  dropped as if nothing had changed. */
+export function nameProblem(opened: Calendar, values: CalendarValues): 'defaultNameKept' | null {
+  return opened.is_default && opened.name !== null && !values.name.trim() ? 'defaultNameKept' : null
+}
+
+export type CalendarField = 'name' | 'color' | 'time_zone'
+
+/** The fields the current row holds differently from the row as opened (someone else
+ *  changed them meanwhile), in the form's order. */
+export function changedMeanwhile(opened: Calendar, current: Calendar): CalendarField[] {
+  return (['name', 'color', 'time_zone'] as const).filter(
+    (field) => opened[field] !== current[field],
+  )
 }
