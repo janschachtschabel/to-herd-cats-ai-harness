@@ -44,6 +44,7 @@ from app.modules.calendars.models import (
     MAX_CALENDARS_PER_SPACE,
     Calendar,
     CalendarColor,
+    CalendarKind,
 )
 from app.modules.calendars.reminder_effects import rezone
 from app.modules.calendars.repository import CalendarRepository
@@ -56,6 +57,7 @@ class NewCalendar:
     name: str
     color: CalendarColor = CalendarColor.BLUE
     time_zone: str = DEFAULT_TIME_ZONE
+    kind: CalendarKind = CalendarKind.LOCAL  # `subscription`: made by its subscription
 
 
 def calendar_not_found() -> NotFound:
@@ -123,6 +125,7 @@ class CalendarService:
                 name=new.name,
                 color=new.color,
                 time_zone=new.time_zone,
+                kind=new.kind,
             )
         )
 

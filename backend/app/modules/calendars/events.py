@@ -42,6 +42,7 @@ from app.modules.calendars.event_writes import (
     announce,
     audit_admin_write,
     new_uid,
+    read_only,
     refusals_roll_back,
     require_version,
     require_writable,
@@ -52,6 +53,7 @@ from app.modules.calendars.invitation_effects import (
     moved,
     named_times,
 )
+from app.modules.calendars.models import CalendarKind
 from app.modules.calendars.reminder_effects import on_created
 from app.modules.calendars.repository import CalendarRepository
 from app.modules.calendars.series_reach import require_full_sight
@@ -96,6 +98,8 @@ class EventService:
             await require(self.session, actor, Action.CALENDAR_WRITE, calendar.space_id)
         except NotFound:
             raise calendar_not_found() from None
+        if calendar.kind != CalendarKind.LOCAL:
+            raise read_only()
         checked = check(new.times, calendar.time_zone)
         event = CalendarEvent(
             org_id=actor.org_id,

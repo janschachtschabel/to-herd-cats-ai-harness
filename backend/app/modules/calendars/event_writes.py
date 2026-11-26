@@ -6,6 +6,8 @@
   only its organiser or an admin acting for herself on the named way (every by-id write
   is that way; 403 `event.visibility_organiser_only`). Every later write path
   (attendees, import, agent tools) calls this one function.
+  A calendar of a kind other than `local` (a subscription, task 8b) is read-only: 409
+  `calendar.read_only`, said only to someone who may write there.
 - `require_version`: the version the client read, else 409 `event.version_conflict`
   with `current_version` (said only to someone who passed `require_writable`).
 - `refusals_roll_back`: a write runs in a savepoint; a refusal (any `AppError`) rolls
@@ -43,6 +45,8 @@ from app.core.outbox import emit
 from app.modules.audit.recorder import record_event_admin_write
 from app.modules.calendars import sight
 from app.modules.calendars.event_models import CalendarEvent
+from app.modules.calendars.models import CalendarKind
+from app.modules.calendars.repository import CalendarRepository
 from app.modules.calendars.sight import Seen, Sight
 
 UID_DOMAIN = "to-herd-cats-ai"
@@ -119,6 +123,11 @@ def private() -> Forbidden:
     return Forbidden(code="event.private")
 
 
+def read_only() -> Conflict:
+    """A calendar whose events nobody writes here (a subscription, task 8b)."""
+    return Conflict("The calendar is filled from elsewhere", code="calendar.read_only")
+
+
 async def require_writable(
     session: AsyncSession, actor: Actor, seen: Seen, *, changes_visibility: bool = False
 ) -> None:
@@ -130,6 +139,11 @@ async def require_writable(
         await require(session, actor, Action.CALENDAR_WRITE, event.space_id)
     except (NotFound, Forbidden):
         raise Forbidden(code="auth.permission_denied") from None
+    if await CalendarRepository(session, actor.org_id).kind_of(event.calendar_id) not in (
+        CalendarKind.LOCAL,
+        None,
+    ):
+        raise read_only()
     if changes_visibility and not (sight.organises(actor, event) or sight.admin_power(actor)):
         raise Forbidden(code="event.visibility_organiser_only")
 

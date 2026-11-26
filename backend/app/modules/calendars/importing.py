@@ -54,7 +54,7 @@ from app.modules.audit.recorder import record, record_private_event_reads
 from app.modules.calendars import ical_bounded
 from app.modules.calendars.event_models import CalendarEvent
 from app.modules.calendars.event_repository import EventRepository
-from app.modules.calendars.event_writes import Scope, audit_admin_write
+from app.modules.calendars.event_writes import Scope, audit_admin_write, read_only
 from app.modules.calendars.ical import problems
 from app.modules.calendars.ical.budget import Budget
 from app.modules.calendars.ical.drafts import EventDraft, InstanceDraft
@@ -75,7 +75,7 @@ from app.modules.calendars.import_rows import (
     stored_times,
     update,
 )
-from app.modules.calendars.models import Calendar
+from app.modules.calendars.models import Calendar, CalendarKind
 from app.modules.calendars.repository import CalendarRepository
 from app.modules.calendars.service import calendar_not_found
 from app.modules.calendars.transfer_repository import TransferRepository
@@ -116,11 +116,13 @@ async def importable(
     if not audit:
         if not await can(session, actor, Action.CALENDAR_MODERATE, calendar.space_id):
             raise Forbidden(code="auth.permission_denied")
-        return calendar
-    try:
-        await require(session, actor, Action.CALENDAR_MODERATE, calendar.space_id)
-    except NotFound:
-        raise calendar_not_found() from None
+    else:
+        try:
+            await require(session, actor, Action.CALENDAR_MODERATE, calendar.space_id)
+        except NotFound:
+            raise calendar_not_found() from None
+    if calendar.kind != CalendarKind.LOCAL:  # a subscription is filled by its fetch alone
+        raise read_only()
     return calendar
 
 
@@ -129,6 +131,30 @@ async def import_ics(
 ) -> ImportResult:
     """Writes the parsed file into the calendar (see the module's contract)."""
     calendar = await importable(session, actor, calendar_id, audit=False)
+    result = await write_parsed(session, actor, calendar, parsed)
+    await record(
+        session,
+        actor,
+        "calendar.imported",
+        "calendar",
+        calendar.id,
+        {
+            "space_id": str(calendar.space_id),
+            "created": result.created,
+            "updated": result.updated,
+            "unchanged": result.unchanged,
+            "skipped": sum(result.skipped.values()),
+        },
+    )
+    return result
+
+
+async def write_parsed(
+    session: AsyncSession, actor: Actor, calendar: Calendar, parsed: Parsed
+) -> ImportResult:
+    """The events of `parsed` written into `calendar` by `actor`, whose right to it the
+    caller checked: a person's import (`import_ics`) or a subscription's fetch, which
+    writes as the system (`subscription_import.py`, plan M10 task 8b)."""
     result = ImportResult(skipped=Counter(parsed.problems))
     budget = Budget(IMPORT_WORK)
     for draft in parsed.events:
@@ -163,20 +189,6 @@ async def import_ics(
         else:
             result.unchanged += 1
     result.skipped = +result.skipped
-    await record(
-        session,
-        actor,
-        "calendar.imported",
-        "calendar",
-        calendar.id,
-        {
-            "space_id": str(calendar.space_id),
-            "created": result.created,
-            "updated": result.updated,
-            "unchanged": result.unchanged,
-            "skipped": sum(result.skipped.values()),
-        },
-    )
     return result
 
 

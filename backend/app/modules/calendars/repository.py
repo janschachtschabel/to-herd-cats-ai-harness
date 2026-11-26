@@ -7,7 +7,12 @@ from sqlalchemy import Select, and_, exists, func, or_, select, text
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.modules.calendars.models import MAX_CALENDARS_PER_SPACE, Calendar, CalendarColor
+from app.modules.calendars.models import (
+    MAX_CALENDARS_PER_SPACE,
+    Calendar,
+    CalendarColor,
+    CalendarKind,
+)
 from app.modules.spaces.models import Space, SpaceKind
 
 
@@ -48,6 +53,13 @@ class CalendarRepository:
         if lock:
             stmt = stmt.with_for_update(of=Calendar).execution_options(populate_existing=True)
         return await self.session.scalar(stmt)
+
+    async def kind_of(self, calendar_id: uuid.UUID) -> CalendarKind | None:
+        """The calendar's kind (any calendar of the organisation, archived too)."""
+        found = await self.session.scalar(
+            select(Calendar.kind).where(Calendar.org_id == self.org_id, Calendar.id == calendar_id)
+        )
+        return CalendarKind(found) if found is not None else None
 
     async def count_active(self, space_id: uuid.UUID) -> int:
         stmt = select(func.count()).where(

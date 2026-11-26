@@ -19,6 +19,7 @@ from datetime import datetime
 
 from sqlalchemy import (
     CheckConstraint,
+    ColumnElement,
     DateTime,
     ForeignKey,
     ForeignKeyConstraint,
@@ -26,12 +27,14 @@ from sqlalchemy import (
     Integer,
     String,
     UniqueConstraint,
+    exists,
     text,
 )
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.models_base import Base, OrgScoped, UuidPk
+from app.modules.calendars.models import Calendar
 
 MAX_FAILURES = 5
 HOST_MAX = 255
@@ -73,3 +76,14 @@ class CalendarSubscription(UuidPk, OrgScoped, Base):
     fetched_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     paused_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+
+    @classmethod
+    def due(cls, now: datetime) -> ColumnElement[bool]:
+        """Due to be fetched (`lease_repository.claim`): not paused, its time come, its
+        calendar not archived."""
+        live = exists().where(Calendar.id == cls.calendar_id, Calendar.archived_at.is_(None))
+        return cls.paused_at.is_(None) & (cls.next_fetch_at <= now) & live
+
+    @classmethod
+    def due_order(cls) -> ColumnElement[datetime]:
+        return cls.next_fetch_at.expression

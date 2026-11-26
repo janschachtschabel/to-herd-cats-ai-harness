@@ -11,6 +11,7 @@ from app.modules.calendars.models import (
     TIME_ZONE_MAX,
     Calendar,
     CalendarColor,
+    CalendarKind,
 )
 from app.modules.calendars.settings import CalendarSettings
 
@@ -25,7 +26,9 @@ class CalendarOut(BaseModel):
     """`is_default`: made by the system for a personal space („Mein Kalender“) or the
     general space; there is at most one per space, and it cannot be archived. `name`
     is null for a default nobody renamed: the interface words it. `time_zone`: the
-    zone of a new event that names none."""
+    zone of a new event that names none. `kind`: `local` (its events are written
+    here) or `subscription` (filled from an `.ics` address; read-only: every write of
+    its events is 409 `calendar.read_only`)."""
 
     id: uuid.UUID
     space_id: uuid.UUID
@@ -33,6 +36,7 @@ class CalendarOut(BaseModel):
     color: CalendarColor
     is_default: bool
     time_zone: str
+    kind: CalendarKind
     version: int
 
     @classmethod
@@ -44,6 +48,7 @@ class CalendarOut(BaseModel):
             color=CalendarColor(calendar.color),
             is_default=calendar.is_default,
             time_zone=calendar.time_zone,
+            kind=CalendarKind(calendar.kind),
             version=calendar.version,
         )
 

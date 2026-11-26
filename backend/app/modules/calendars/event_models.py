@@ -72,9 +72,7 @@ class CalendarEvent(UuidPk, OrgScoped, Base):
     __table_args__ = (
         CheckConstraint(f"status IN ({_values(EventStatus)})", name="status"),
         CheckConstraint(f"visibility IN ({_values(EventVisibility)})", name="visibility"),
-        CheckConstraint(
-            "organizer_type IN ('user', 'agent', 'system')", name="organizer_type"
-        ),
+        CheckConstraint("organizer_type IN ('user', 'agent', 'system')", name="organizer_type"),
         CheckConstraint("ends_at >= starts_at", name="times"),
         CheckConstraint("all_day = (tzid IS NULL)", name="zone"),
         CheckConstraint("(series_id IS NULL) = (recurrence_id IS NULL)", name="override"),

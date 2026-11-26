@@ -1,0 +1,68 @@
+"""A subscription's file written into its calendar (plan M10 decision 11, task 8b):
+through the one import path (`importing.write_parsed`, task 7b: matched by UID, every
+row's times checked against the import's work budget, each event in a savepoint,
+announced through `event_writes.ON_ANNOUNCE`, so reminders reckon), acting as the
+system (`system_actor`): it organises every event it writes, so nobody is busy by them
+or reminded of them unless she sets a reminder, and the calendar is read-only for
+everyone else (`calendar.read_only`).
+
+- The calendar mirrors the file: a live series whose UID the file no longer holds is
+  deleted (a tombstone, announced). Only when the file was read whole: when reading
+  stopped early (`PARTIAL`: unreadable, over the limit or the budget) the UIDs of what
+  was not read are unknown, and nothing is deleted. An event of the file that could
+  not be written keeps its stored row.
+- A file that holds no calendar at all (an HTML page, say) is refused
+  (`subscription.not_calendar`) and changes nothing: a server's error page never
+  empties a calendar.
+- No `calendar.imported` audit per fetch (a subscription fetches every hour); the
+  people's changes to a subscription are audited (`subscriptions.py`).
+"""
+
+import uuid
+from dataclasses import dataclass
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.actor import Actor
+from app.core.principal import Principal, SystemRole
+from app.modules.calendars import importing
+from app.modules.calendars.ical import problems
+from app.modules.calendars.ical.reading import Parsed
+from app.modules.calendars.series import end_series
+from app.modules.calendars.subscription_fetch import FetchFailed
+from app.modules.calendars.subscription_models import CalendarSubscription
+from app.modules.calendars.subscription_repository import SubscriptionRepository
+
+PARTIAL = frozenset(
+    {problems.UNREADABLE, problems.OVER_LIMIT, problems.OVER_BUDGET, problems.EVENT_UNREADABLE}
+)
+
+
+@dataclass(frozen=True, slots=True)
+class Mirrored:
+    result: importing.ImportResult
+    removed: int
+
+
+def system_actor(org_id: uuid.UUID) -> Actor:
+    """The installation as the actor of a fetch: no rights of its own, no groups."""
+    return Actor(org_id, Principal.system(), SystemRole.MEMBER, frozenset())
+
+
+async def mirror(
+    session: AsyncSession, subscription: CalendarSubscription, parsed: Parsed
+) -> Mirrored:
+    """Writes the file into the subscription's calendar (the caller's transaction)."""
+    if not parsed.events and problems.UNREADABLE in parsed.problems:
+        raise FetchFailed("subscription.not_calendar")
+    repo = SubscriptionRepository(session, subscription.org_id)
+    calendar = await repo.calendar(subscription)
+    actor = system_actor(subscription.org_id)
+    result = await importing.write_parsed(session, actor, calendar, parsed)
+    removed = 0
+    if PARTIAL.isdisjoint(parsed.problems):
+        keep = sorted({draft.uid for draft in parsed.events})
+        for stale in await repo.stale_series(calendar.id, keep):
+            await end_series(session, actor, stale, ())
+            removed += 1
+    return Mirrored(result, removed)

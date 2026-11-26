@@ -65,6 +65,7 @@ from tests.factories_sessions import session_time  # noqa: E402, F401
 from tests.factories_skills import lab  # noqa: E402, F401
 from tests.factories_spaces import make_space, open_space, team_space  # noqa: E402, F401
 from tests.factories_subscriptions import _ics_stub, ics_egress, ics_stub  # noqa: E402, F401
+from tests.factories_subscriptions_api import moderated, subscription_key  # noqa: E402, F401
 from tests.factories_tickets import desk  # noqa: E402, F401
 from tests.factories_totp import totp_time  # noqa: E402, F401
 from tests.factories_wiki import wiki  # noqa: E402, F401

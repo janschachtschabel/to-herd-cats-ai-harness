@@ -1,0 +1,201 @@
+"""The SQL of calendar subscriptions (plan M10 task 8b): the routes' (org-scoped,
+`SubscriptionRepository`) and the fetch loop's (`FetchRepository`: one row by id
+across organisations, as the loop claims them)."""
+
+import uuid
+from collections.abc import Sequence
+from dataclasses import dataclass
+
+from sqlalchemy import ColumnElement, Select, exists, insert, literal, or_, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.access_repository import person_holds_role
+from app.core.permissions import SpaceRole
+from app.core.principal import PrincipalType
+from app.modules.calendars.event_models import CalendarEvent
+from app.modules.calendars.models import Calendar
+from app.modules.calendars.subscription_models import CalendarSubscription
+from app.modules.groups.models import GroupMember
+from app.modules.messaging.notification_models import Notification, NotificationReason
+from app.modules.spaces.models import SpaceMember
+from app.modules.users.models import User
+
+MODERATING = (SpaceRole.MODERATOR, SpaceRole.ADMIN)
+
+
+class SubscriptionRepository:
+    def __init__(self, session: AsyncSession, org_id: uuid.UUID) -> None:
+        self.session = session
+        self.org_id = org_id
+
+    async def add(self, subscription: CalendarSubscription) -> CalendarSubscription:
+        self.session.add(subscription)
+        await self.session.flush()
+        return subscription
+
+    async def find(
+        self, subscription_id: uuid.UUID, space_ids: Select[uuid.UUID], *, lock: bool = False
+    ) -> CalendarSubscription | None:
+        """The subscription if its calendar is not archived and lies in one of
+        `space_ids`, in one statement (one the caller may not see costs what an unknown
+        id costs)."""
+        stmt = select(CalendarSubscription).where(
+            CalendarSubscription.org_id == self.org_id,
+            CalendarSubscription.id == subscription_id,
+            CalendarSubscription.space_id.in_(space_ids),
+            _live_calendar(),
+        )
+        if lock:
+            stmt = stmt.with_for_update(of=CalendarSubscription).execution_options(
+                populate_existing=True
+            )
+        return await self.session.scalar(stmt)
+
+    async def page(
+        self, space_id: uuid.UUID, after: uuid.UUID | None, limit: int
+    ) -> list[CalendarSubscription]:
+        stmt = (
+            select(CalendarSubscription)
+            .where(
+                CalendarSubscription.org_id == self.org_id,
+                CalendarSubscription.space_id == space_id,
+                _live_calendar(),
+            )
+            .order_by(CalendarSubscription.id)
+            .limit(limit)
+        )
+        if after is not None:
+            stmt = stmt.where(CalendarSubscription.id > after)
+        return list((await self.session.scalars(stmt)).all())
+
+    async def calendar(self, subscription: CalendarSubscription) -> Calendar:
+        found = await self.session.scalar(
+            select(Calendar).where(
+                Calendar.org_id == self.org_id, Calendar.id == subscription.calendar_id
+            )
+        )
+        assert found is not None  # the foreign key
+        return found
+
+    async def stale_series(
+        self, calendar_id: uuid.UUID, keep: Sequence[str]
+    ) -> list[CalendarEvent]:
+        """The calendar's live series and single events whose UID is not in `keep`,
+        locked like every write's lock of an event row (`FOR NO KEY UPDATE`)."""
+        stmt = (
+            select(CalendarEvent)
+            .where(
+                CalendarEvent.org_id == self.org_id,
+                CalendarEvent.calendar_id == calendar_id,
+                CalendarEvent.series_id.is_(None),
+                CalendarEvent.deleted_at.is_(None),
+                CalendarEvent.uid.not_in(list(keep)) if keep else literal(True),
+            )
+            .order_by(CalendarEvent.id)
+            .with_for_update(key_share=True)
+            .execution_options(populate_existing=True)
+        )
+        return list((await self.session.scalars(stmt)).all())
+
+    async def moderators(self, space_id: uuid.UUID) -> list[uuid.UUID]:
+        """The active people who moderate the space through a membership of their own
+        or of a group (`moderator` or `admin`) and hold that role there now. System
+        admins without such a membership are left out, as for page proposals: they
+        moderate everywhere and would hear of every space's subscriptions."""
+        direct = exists().where(
+            SpaceMember.space_id == space_id,
+            SpaceMember.member_type == PrincipalType.USER,
+            SpaceMember.member_id == User.id,
+            SpaceMember.role.in_(MODERATING),
+        )
+        through_group = exists().where(
+            SpaceMember.space_id == space_id,
+            SpaceMember.member_type == PrincipalType.GROUP,
+            SpaceMember.role.in_(MODERATING),
+            GroupMember.group_id == SpaceMember.member_id,
+            GroupMember.member_type == PrincipalType.USER,
+            GroupMember.member_id == User.id,
+        )
+        stmt = (
+            select(User.id)
+            .where(
+                User.org_id == self.org_id,
+                or_(direct, through_group),
+                person_holds_role(literal(space_id), SpaceRole.MODERATOR),
+            )
+            .order_by(User.id)
+        )
+        return list((await self.session.scalars(stmt)).all())
+
+    async def tell_paused(
+        self, subscription_id: uuid.UUID, user_ids: Sequence[uuid.UUID]
+    ) -> list[Notification]:
+        """One `calendar_paused` notification per person (each pause tells again)."""
+        if not user_ids:
+            return []
+        rows = [
+            {
+                "org_id": self.org_id,
+                "user_id": user_id,
+                "reason": NotificationReason.CALENDAR_PAUSED,
+                "calendar_subscription_id": subscription_id,
+            }
+            for user_id in user_ids
+        ]
+        stmt = insert(Notification).values(rows).returning(Notification)
+        return list((await self.session.scalars(stmt)).all())
+
+
+def _live_calendar() -> ColumnElement[bool]:
+    return exists().where(
+        Calendar.id == CalendarSubscription.calendar_id, Calendar.archived_at.is_(None)
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class ToFetch:
+    """What a fetch needs of a claimed subscription, copied out of its row (no session
+    is held while the address answers)."""
+
+    id: uuid.UUID
+    org_id: uuid.UUID
+    url_ref: str
+    etag: str | None
+    time_zone: str
+    version: int
+
+
+async def all_subscriptions(session: AsyncSession) -> list[CalendarSubscription]:
+    """Every subscription, in every organisation, locked: for the key rotation
+    (`scripts/rotate_secrets.py`; the addresses are always `enc:`)."""
+    stmt = select(CalendarSubscription).order_by(CalendarSubscription.id).with_for_update()
+    return list((await session.scalars(stmt)).all())
+
+
+class FetchRepository:
+    """The loop's rows by id, across organisations (it claims them so)."""
+
+    def __init__(self, session: AsyncSession) -> None:
+        self.session = session
+
+    async def to_fetch(self, subscription_id: uuid.UUID) -> ToFetch | None:
+        row = (
+            await self.session.execute(
+                select(CalendarSubscription, Calendar.time_zone)
+                .join(Calendar, Calendar.id == CalendarSubscription.calendar_id)
+                .where(CalendarSubscription.id == subscription_id)
+            )
+        ).first()
+        if row is None:
+            return None
+        sub, zone = row
+        return ToFetch(sub.id, sub.org_id, sub.url_ref, sub.etag, zone, sub.version)
+
+    async def lock(self, subscription_id: uuid.UUID) -> CalendarSubscription | None:
+        stmt = (
+            select(CalendarSubscription)
+            .where(CalendarSubscription.id == subscription_id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        return await self.session.scalar(stmt)
