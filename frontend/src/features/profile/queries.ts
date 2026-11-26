@@ -55,14 +55,18 @@ export function useChangeLocale() {
 }
 
 /** Stores the person's own time zone (null: none), read by the calendar's working
- *  hours and her all-day busy times; `me` holds the zone once stored. */
-export function useChangeTimeZone() {
+ *  hours and her all-day busy times; `me` holds the zone once stored. `onSettled` is
+ *  the mutation's own: it runs even when the caller has unmounted meanwhile. */
+export function useChangeTimeZone({
+  onSettled,
+}: { onSettled?: (error: Error | null) => void } = {}) {
   const queryClient = useQueryClient()
   const storeProfile = useStoreProfile()
   return useMutation({
     mutationFn: ({ timeZone, version }: { timeZone: string | null; version: number }) =>
       storeProfile({ time_zone: timeZone }, version),
     onSuccess: (me: Me) => queryClient.setQueryData(meQuery.queryKey, me),
+    onSettled: (_data, error) => onSettled?.(error),
   })
 }
 

@@ -145,4 +145,28 @@ describe('the time zone and the calendar', () => {
     await waitFor(() => expect(again.api.find('GET', '/api/calendar/events')).not.toHaveLength(0))
     expect(again.api.find('PATCH', '/api/auth/me')).toHaveLength(0)
   })
+
+  test('leaving the calendar before the zone is stored still marks this browser', async () => {
+    const me = makeMe([], { id: 'user-zone-4', time_zone: null })
+    let answer: (value: unknown) => void = () => {}
+    const first = mockApi({
+      ...shellRoutes(me, []),
+      'GET /api/auth/me': me,
+      'PATCH /api/auth/me': () => new Promise((resolve) => (answer = resolve)),
+      'GET /api/calendars': page([]),
+      'GET /api/calendar/events': page([]),
+      'GET /api/calendar/overlays': page([]),
+    })
+    await renderApp('/calendar?date=2026-11-19')
+    await waitFor(() => expect(first.find('PATCH', '/api/auth/me')).toHaveLength(1))
+    cleanup() // she leaves before the answer comes
+    answer({ ...me, user: { ...me.user, time_zone: viewerZone(), version: 2 } })
+    await waitFor(() =>
+      expect(localStorage.getItem('herd.calendar.zoneOffered:user-zone-4')).not.toBeNull(),
+    )
+    const again = calendarVisit(makeMe([], { id: 'user-zone-4', time_zone: null }))
+    await renderApp('/calendar?date=2026-11-19')
+    await waitFor(() => expect(again.api.find('GET', '/api/calendar/events')).not.toHaveLength(0))
+    expect(again.api.find('PATCH', '/api/auth/me')).toHaveLength(0)
+  })
 })

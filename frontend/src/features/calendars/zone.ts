@@ -23,29 +23,35 @@ function markOffered(userId: string): void {
 }
 
 /** The zone the calendar shows its days and times in: the person's own (profile,
- *  plan M10 decision 9), else the browser's. On the first calendar visit in this
- *  browser without one, the browser's is stored for her (working hours and all-day
- *  busy times read it); one she clears in the profile afterwards stays cleared here. */
+ *  plan M10 decision 9 as changed in task 12a), else the browser's. On the first
+ *  calendar visit in this browser without one, the browser's is stored for her
+ *  (working hours and all-day busy times read it). This browser counts as offered
+ *  once that question settled (stored, or refused as a zone the server does not
+ *  know, 422) and whenever the calendar sees a stored zone: one she clears in the
+ *  profile afterwards stays cleared here (R12a-5). Another browser may still offer
+ *  its own once (the marker lives in this browser alone). */
 export function useCalendarZone(): string {
   const me = useMe()
-  const change = useChangeTimeZone()
-  const asked = useRef(false)
   const userId = me?.user.id
   const stored = me?.user.time_zone ?? null
-  const { mutate } = change
+  const { mutate } = useChangeTimeZone({
+    // The mutation's own callback: it runs even after the calendar was left. A
+    // conflict, a limit or a failure asks again on a later visit.
+    onSettled: (error) => {
+      if (userId && (!error || (error instanceof ApiError && error.status === 422)))
+        markOffered(userId)
+    },
+  })
+  const asked = useRef(false)
   useEffect(() => {
-    if (!me || !userId || stored !== null || asked.current || offered(userId)) return
+    if (!me || !userId) return
+    if (stored !== null) {
+      markOffered(userId)
+      return
+    }
+    if (asked.current || offered(userId)) return
     asked.current = true
-    mutate(
-      { timeZone: viewerZone(), version: me.user.version },
-      {
-        // Asked once: stored, or refused as a zone the server does not know (422);
-        // a conflict, a limit or a failure asks again on a later visit.
-        onSettled: (_, error) => {
-          if (!error || (error instanceof ApiError && error.status === 422)) markOffered(userId)
-        },
-      },
-    )
+    mutate({ timeZone: viewerZone(), version: me.user.version })
   }, [me, userId, stored, mutate])
   return stored && isZone(stored) ? stored : viewerZone()
 }
