@@ -21,13 +21,16 @@ CURSOR_MAX = 200
 
 class FreeBusyIn(BaseModel):
     """Whose busy times in `[start, end)`: people (user ids; an agent's id answers an
-    empty list), at most 50, at most 62 days."""
+    empty list), at most 50, at most 62 days. `except_event`: the event being changed;
+    its rows (a series with its overrides) are left out when the asker sees it in full,
+    otherwise the id is ignored without a word."""
 
     model_config = ConfigDict(extra="forbid")
 
     people: list[uuid.UUID] = Field(max_length=PEOPLE_PARSED)
     start: AwareDatetime
     end: AwareDatetime
+    except_event: uuid.UUID | None = None
 
 
 class BusyOut(BaseModel):

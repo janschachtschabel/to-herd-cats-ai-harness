@@ -47,3 +47,45 @@ async def test_a_private_event_is_only_busy_through_the_free_slot_search(
     ]
     for trace in (SECRET, case.event["id"], case.calendar["id"]):
         assert trace not in r.text
+
+
+async def test_a_private_event_is_left_out_only_by_who_sees_it_in_full(
+    private_event: PrivateEvent,
+) -> None:
+    """`except_event` (review M10 task 12a R12a-2) leaves the event out only for its
+    organiser; a reader of its calendar (busy sight) and an outsider get the answer
+    without the parameter, so naming the id tells them nothing."""
+    case = private_event
+    people = [case.organiser]
+    for client in (case.reader_client, case.outsider_client):
+        body = {
+            "people": [str(case.organiser.id)],
+            "start": case.start,
+            "end": case.end,
+            "except_event": case.event["id"],
+        }
+        r = await client.post("/api/calendar/freebusy", json=body)
+        assert r.status_code == 200, r.text
+        assert r.json() == (await ask(client, people, case.start, case.end)).json()
+        slots = {
+            "people": [str(case.organiser.id)],
+            "start": "2026-11-23T10:00:00+01:00",
+            "end": "2026-11-23T12:00:00+01:00",
+            "duration_minutes": 60,
+            "time_zone": "Europe/Berlin",
+            "except_event": case.event["id"],
+        }
+        r = await client.post("/api/calendar/free-slots", json=slots)
+        assert r.status_code == 200, r.text
+        assert [i["start"] for i in r.json()["items"]] == ["2026-11-23T10:00:00Z"]
+        for trace in (SECRET, case.calendar["id"]):
+            assert trace not in r.text
+    body = {
+        "people": [str(case.organiser.id)],
+        "start": case.start,
+        "end": case.end,
+        "except_event": case.event["id"],
+    }
+    r = await case.organiser_client.post("/api/calendar/freebusy", json=body)
+    assert r.status_code == 200, r.text
+    assert r.json()["people"] == [{"person_id": str(case.organiser.id), "busy": []}]

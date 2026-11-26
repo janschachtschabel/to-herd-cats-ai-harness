@@ -15,6 +15,7 @@ decisions 4 and 6; `freebusy.py` rounds, merges and cuts them).
 """
 
 import uuid
+from collections.abc import Collection
 from dataclasses import dataclass, field
 from datetime import datetime
 
@@ -47,13 +48,18 @@ async def spans_of(
     persons: dict[uuid.UUID, str | None],
     start: datetime,
     end: datetime,
+    *,
+    left_out: Collection[uuid.UUID] = (),
 ) -> Spans:
-    """See the module's docstring; `persons` maps each person to her own zone."""
+    """See the module's docstring; `persons` maps each person to her own zone; the rows
+    `left_out` (the event being changed) make nobody busy."""
     if not persons:
         return Spans()
     spaces = await repo.personal_spaces(persons)
     budget = expansion.Budget(occurrences=expansion.MAX_OCCURRENCES)
-    rows = await repo.busy_rows(persons, spaces, start, end, limit=budget.rows_allowed() + 1)
+    rows = await repo.busy_rows(
+        persons, spaces, start, end, limit=budget.rows_allowed() + 1, left_out=left_out
+    )
     taken = await EventRepository(session, repo.org_id).overridden(
         [event.id for event, _ in rows if event.recurring]
     )

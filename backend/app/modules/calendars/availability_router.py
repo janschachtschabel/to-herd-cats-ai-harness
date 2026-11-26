@@ -27,10 +27,13 @@ availability = APIRouter(prefix="/calendar", tags=["calendars"])
 async def ask_free_busy(body: FreeBusyIn, actor: ActorDep, session: SessionDep) -> FreeBusyOut:
     """Each person's busy times in `[start, end)`: instants only, merged and rounded
     outward to 5 minutes; agents always free, ids the asker may not find left out,
-    people whose calendar is too dense to compute named in `not_computable`.
+    people whose calendar is too dense to compute named in `not_computable`;
+    `except_event`, the event being changed, left out when the asker sees it in full.
     `directory.read` (403), at most 50 people and 62 days (422), 60 queries in 10
     minutes (429 `calendar.freebusy_limited`)."""
-    found = await freebusy.busy(session, actor, body.people, body.start, body.end)
+    found = await freebusy.busy(
+        session, actor, body.people, body.start, body.end, except_event=body.except_event
+    )
     return FreeBusyOut(
         people=[
             PersonBusyOut(person_id=person, busy=[BusyOut.of(i) for i in spans])
@@ -61,6 +64,7 @@ async def find_free_slots(body: FreeSlotsIn, actor: ActorDep, session: SessionDe
         hours=hours,
         limit=body.limit,
         cursor=body.cursor,
+        except_event=body.except_event,
     )
     page = await find_slots(session, actor, query)
     return FreeSlotsOut(

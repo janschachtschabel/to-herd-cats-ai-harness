@@ -6,7 +6,17 @@ import uuid
 from collections.abc import Collection, Sequence
 from datetime import datetime
 
-from sqlalchemy import BindParameter, ColumnElement, and_, any_, bindparam, func, or_, select
+from sqlalchemy import (
+    BindParameter,
+    ColumnElement,
+    all_,
+    and_,
+    any_,
+    bindparam,
+    func,
+    or_,
+    select,
+)
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import defer
 
@@ -68,13 +78,14 @@ class FreeBusyRepository:
         end: datetime,
         *,
         limit: int,
+        left_out: Collection[uuid.UUID] = (),
     ) -> list[tuple[CalendarEvent, list[uuid.UUID]]]:
         """Live, busy, not cancelled event rows that can reach `[start, end)` (all-day
         ones within `ALL_DAY_REACH`) and make one of `people` busy: in one of their
         personal `spaces`, organised by one of them, or one of them invited and not
         declined. Each row comes with those of `people` invited to it and not declined
         (an override has attendees of its own); at most `limit` rows, without their
-        description."""
+        description; none of the rows `left_out`."""
         ids = bindparam("busy_people", list(people), type_=UUID_ARRAY)
         invited = (
             select(func.array_agg(Attendee.principal_id))
@@ -107,8 +118,24 @@ class FreeBusyRepository:
             .order_by(CalendarEvent.starts_at, CalendarEvent.id)
             .limit(limit)
         )
+        if left_out:
+            kept = bindparam("busy_left_out", list(left_out), type_=UUID_ARRAY)
+            stmt = stmt.where(CalendarEvent.id != all_(kept))
         rows = await self.session.execute(stmt)
         return [(row[0], [i for i in row[1] or () if i is not None]) for row in rows]
+
+    async def rows_of(self, event_id: uuid.UUID, full: ColumnElement[bool]) -> set[uuid.UUID]:
+        """The live row `event_id` and, for a series, its live overrides, each only if
+        it passes `full` (the asker sees it in full); none if the row itself does not.
+        One statement: an id one may not see costs what an unknown id costs."""
+        stmt = select(CalendarEvent.id).where(
+            CalendarEvent.org_id == self.org_id,
+            CalendarEvent.deleted_at.is_(None),
+            or_(CalendarEvent.id == event_id, CalendarEvent.series_id == event_id),
+            full,
+        )
+        found = set((await self.session.scalars(stmt)).all())
+        return found if event_id in found else set()
 
 
 def _answered(org_id: uuid.UUID, ids: BindParameter[Sequence[uuid.UUID]]) -> ColumnElement[bool]:
