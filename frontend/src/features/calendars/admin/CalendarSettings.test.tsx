@@ -87,6 +87,31 @@ describe('the calendar settings of the administration', () => {
     })
   })
 
+  test('after a 409 a switch one left alone shows the fresh row and asks nothing', async () => {
+    let stored = { sync_enabled: false, feeds_enabled: false, version: 1 }
+    const api = settingsApi({
+      'GET /api/admin/calendar-settings': () => stored,
+      'PUT /api/admin/calendar-settings': (call: Call) =>
+        (call.body as { version: number }).version === stored.version
+          ? { ...stored, ...(call.body as object), version: stored.version + 1 }
+          : apiError(409, 'calendar.settings_version_conflict'),
+    })
+    const { form, user } = await openSettings()
+    const sync = within(form).getByRole('checkbox', { name: /Eigene Kalender verbinden/ })
+    const feeds = within(form).getByRole('checkbox', { name: /Feeds für andere Kalender-Apps/ })
+    await user.click(sync)
+    stored = { sync_enabled: false, feeds_enabled: true, version: 2 }
+    await user.click(within(form).getByRole('button', { name: 'Speichern' }))
+    await user.click(await within(form).findByRole('button', { name: 'Aktuelle Fassung laden' }))
+    await waitFor(() => expect(feeds).toBeChecked())
+    expect(sync).toBeChecked()
+    // Ticking sync off again leaves nothing of hers to send.
+    await user.click(sync)
+    expect(within(form).getByRole('button', { name: 'Speichern' })).toBeDisabled()
+    expect(api.find('PUT', '/api/admin/calendar-settings')).toHaveLength(1)
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
   test('without calendar.manage the page does not exist', async () => {
     settingsApi({}, makeMe(['user.manage']))
     await renderApp('/admin/calendar')

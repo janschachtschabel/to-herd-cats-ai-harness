@@ -7,6 +7,7 @@ import { SaveError } from '@/features/shared/forms'
 import {
   calendarSettingsQuery,
   settingsBody,
+  shownSwitches,
   useSaveCalendarSettings,
   type CalendarSettings,
   type Switches,
@@ -14,33 +15,48 @@ import {
 
 /** The two switches, both off by default because data leaves the house: people
  *  connecting their own external calendars (`calendar.sync`) and feeds for other
- *  calendar apps (`calendar.feed`). Only what changed is sent, at the version read;
- *  after a 409 the current version is loaded and the choice kept. Switching feeds off
- *  ends every feed (no token comes back with the switch), so it is asked first. */
+ *  calendar apps (`calendar.feed`). Only the switches the person touched are sent (a
+ *  difference from the row as she opened it), at the version read; after a 409 the
+ *  current version is loaded, her switches kept and the others shown as stored now.
+ *  Switching feeds off ends every feed (no token comes back with the switch), so it is
+ *  asked first, and only when she switched them off herself. */
 export function CalendarSettingsForm({ settings }: { settings: CalendarSettings }) {
   const { t } = useTranslation()
   const id = useId()
   const queryClient = useQueryClient()
   const save = useSaveCalendarSettings()
-  const [chosen, setChosen] = useState<Switches>({
-    sync_enabled: settings.sync_enabled,
-    feeds_enabled: settings.feeds_enabled,
-  })
+  const [opened, setOpened] = useState<Switches>(settings)
+  const [touched, setTouched] = useState<Partial<Switches>>({})
   const [confirming, setConfirming] = useState(false)
-  const body = settingsBody(settings, chosen, settings.version)
+  const shown = shownSwitches(settings, touched)
+  const body = settingsBody(opened, touched, settings.version)
   const changed = Object.keys(body).length > 1
-  const send = () => save.mutate(body, { onSuccess: () => setConfirming(false) })
+  const send = () =>
+    save.mutate(body, {
+      onSuccess: (saved) => {
+        setConfirming(false)
+        setOpened(saved)
+        setTouched({})
+      },
+    })
   const submit = (event: FormEvent) => {
     event.preventDefault()
-    if (body.feeds_enabled === false) setConfirming(true)
-    else send()
+    if (body.feeds_enabled === false) {
+      save.reset()
+      setConfirming(true)
+    } else send()
   }
   const reload = async () => {
+    setConfirming(false)
     await queryClient.fetchQuery({ ...calendarSettingsQuery, staleTime: 0 })
     save.reset()
   }
+  // A switch set back to how it was opened is untouched again: it follows the row.
   const toggle = (name: keyof Switches) => (on: boolean) =>
-    setChosen((was) => ({ ...was, [name]: on }))
+    setTouched((was) => {
+      const { [name]: _dropped, ...rest } = was
+      return on === opened[name] ? rest : { ...rest, [name]: on }
+    })
 
   return (
     <form
@@ -54,15 +70,15 @@ export function CalendarSettingsForm({ settings }: { settings: CalendarSettings 
         </h2>
         <p className="text-sm text-muted-foreground">{t('calendar.admin.hint')}</p>
       </div>
-      <Switch checked={chosen.sync_enabled} onChange={toggle('sync_enabled')}>
+      <Switch checked={shown.sync_enabled} onChange={toggle('sync_enabled')}>
         <span className="font-medium">{t('calendar.admin.sync')}</span>
         <span className="block text-xs text-muted-foreground">{t('calendar.admin.syncHint')}</span>
       </Switch>
-      <Switch checked={chosen.feeds_enabled} onChange={toggle('feeds_enabled')}>
+      <Switch checked={shown.feeds_enabled} onChange={toggle('feeds_enabled')}>
         <span className="font-medium">{t('calendar.admin.feeds')}</span>
         <span className="block text-xs text-muted-foreground">{t('calendar.admin.feedsHint')}</span>
       </Switch>
-      <SaveError error={save.error} onReload={() => void reload()} />
+      {!confirming && <SaveError error={save.error} onReload={() => void reload()} />}
       <div>
         <Button type="submit" size="sm" disabled={save.isPending || !changed}>
           {t('actions.save')}
@@ -76,7 +92,10 @@ export function CalendarSettingsForm({ settings }: { settings: CalendarSettings 
         confirmLabel={t('calendar.admin.feedsOff')}
         destructive
         pending={save.isPending}
-        error={null}
+        error={save.error}
+        errorView={
+          save.error ? <SaveError error={save.error} onReload={() => void reload()} /> : undefined
+        }
         onConfirm={send}
       />
     </form>
