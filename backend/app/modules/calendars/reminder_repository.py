@@ -244,12 +244,16 @@ class ReminderRepository:
     async def events(
         self, event_ids: Sequence[uuid.UUID]
     ) -> dict[uuid.UUID, tuple[CalendarEvent, str]]:
-        """The event rows (tombstones too) with their calendar's zone, by id."""
+        """The event rows (tombstones too) with their calendar's zone, by id, as stored
+        now: read after their reminders are locked, so a write that held those locks and
+        committed meanwhile shows, not the rows as the session first held them (review
+        M10a-A-5; the session's own changes are flushed before)."""
         if not event_ids:
             return {}
         stmt = (
             select(CalendarEvent, Calendar.time_zone)
             .join(Calendar, Calendar.id == CalendarEvent.calendar_id)
             .where(CalendarEvent.org_id == self.org_id, CalendarEvent.id.in_(list(event_ids)))
+            .execution_options(populate_existing=True)
         )
         return {row[0].id: (row[0], row[1]) for row in (await self.session.execute(stmt)).all()}

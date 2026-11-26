@@ -4,18 +4,23 @@ import uuid
 from typing import Any
 
 from httpx import AsyncClient
-from sqlalchemy import update
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.principal import PrincipalType
 from app.modules.calendars.event_models import CalendarEvent
 from app.modules.calendars.models import Calendar, CalendarKind
+from app.modules.calendars.reminder_models import CalendarEventReminder
 from tests.factories import MakeUser
 from tests.factories_calendar import logged_in, new_event
 from tests.factories_freebusy import DAY, busy, personal_calendar
 from tests.factories_invitations import attendees, invite, person, put_attendees, team
+from tests.factories_reminders import at, clock, remind
 from tests.factories_spaces import MakeSpace, personal_space_of
 from tests.factories_subscriptions_api import mirrored, subscribe
+from tests.support.clock import SettableClock
+
+__all__ = ["clock"]
 
 BUSY_FILE = b"""BEGIN:VCALENDAR
 VERSION:2.0
@@ -252,3 +257,52 @@ async def test_m10a_a_4_b_content_passes_over_an_override_the_writer_sees_busy(
     await _patch(t.organiser_client, series["id"], {"scope": "all"}, location="Raum 3")
     reached = (await t.organiser_client.get(f"/api/events/{hidden['id']}")).json()
     assert reached["location"] == "Raum 3"
+
+
+async def test_m10a_a_5_a_zone_change_reckons_from_the_rows_as_stored(
+    make_client: Any,
+    make_user: MakeUser,
+    make_space: MakeSpace,
+    session: AsyncSession,
+    clock: SettableClock,
+) -> None:
+    """A zone change reads the all-day rows, then waits for their reminders, which a
+    write may hold and commit new days meanwhile. Reckoning must read the rows as now
+    stored, not as the session first held them (here: a row the session holds, moved
+    by another connection's write)."""
+    t = await team(make_client, make_user, make_space)  # the calendar: Europe/Berlin
+    event = await new_event(
+        t.organiser_client,
+        t.calendar["id"],
+        starts_at=None,
+        ends_at=None,
+        time_zone=None,
+        all_day=True,
+        first_day="2026-11-24",
+        last_day="2026-11-24",
+    )
+    await remind(t.reader_client, event["id"], 60)
+    event_id = uuid.UUID(event["id"])
+    held = await session.get(CalendarEvent, event_id)  # the session holds the row
+    assert held is not None
+    moved = {
+        "starts_at": at("2026-11-28T00:00Z"),
+        "ends_at": at("2026-11-29T00:00Z"),
+        "recurs_until": at("2026-11-29T00:00Z"),
+    }
+    await session.execute(  # as another connection's committed write
+        update(CalendarEvent)
+        .where(CalendarEvent.id == event_id)
+        .values(**moved)
+        .execution_options(synchronize_session=False)
+    )
+    r = await t.organiser_client.patch(
+        f"/api/calendars/{t.calendar['id']}",
+        json={"time_zone": "America/New_York", "version": t.calendar["version"]},
+    )
+    assert r.status_code == 200, r.text
+    reminder = await session.scalar(
+        select(CalendarEventReminder).where(CalendarEventReminder.event_id == event_id)
+    )
+    assert reminder is not None
+    assert reminder.occurs_at == at("2026-11-28T05:00Z")  # midnight in New York
