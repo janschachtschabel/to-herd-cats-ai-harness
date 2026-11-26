@@ -9,8 +9,10 @@
   space as the source (policy and rights checks of the run cover it); a DM counts as
   the person's own content, as the history does. A message marked personal is shown
   as such and marks the run (`personal_mark.py`; the host journals it with the
-  result). Nothing from before the conversation's fresh start (`fresh_start.py`), nor
-  the thread of a message from before it (module review M8 4, K3).
+  result); an agent's message brings the spaces its run read into the run's
+  `own_spaces` (the policy only, re-check RC18-1). Nothing from before the
+  conversation's fresh start (`fresh_start.py`), nor the thread of a message from
+  before it (module review M8 4, K3).
 - `submit_result`: the run's result. It ends the run (`completed`) with its text as
   the answer; no call after it runs. Recorded like any tool call, so a run taken up
   again after it answers with it once, without a model call.
@@ -25,6 +27,7 @@ from pydantic import BaseModel, ConfigDict, StringConstraints, field_validator, 
 from app.core.errors import NotFound
 from app.core.pagination import PageParams
 from app.core.principal import PrincipalType
+from app.modules.agents.past_runs_repository import PastRunRepository
 from app.modules.agents.personal_mark import PERSONAL_LINE
 from app.modules.agents.toolbox.base import NOT_FOUND, ToolContext
 from app.modules.messaging.models import MAX_BODY_CHARS, Message, MessageKind
@@ -92,6 +95,10 @@ async def read_conversation(ctx: ToolContext, args: ReadConversationArgs) -> Too
     lines = [_line(v.message, v.author_name) for v in views]
     if any(v.message.personal for v in views):
         ctx.reads.personal = True
+    earlier = {v.message.run_id for v in views if v.message.run_id is not None} - {ctx.run.id}
+    if earlier:  # what the runs that wrote them read: its policy too (re-check RC18-1)
+        policed = await PastRunRepository(ctx.session, ctx.run.org_id).policy_spaces(earlier)
+        ctx.reads.own_spaces |= policed
     spaces: frozenset[uuid.UUID] = frozenset()
     if conversation.space_id is not None:
         ctx.reads.spaces.add(conversation.space_id)

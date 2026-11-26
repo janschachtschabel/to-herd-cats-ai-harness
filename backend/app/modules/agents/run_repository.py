@@ -11,7 +11,7 @@ from uuid_utils.compat import uuid7
 
 from app.core.models_base import utcnow
 from app.modules.agents.models import Agent
-from app.modules.agents.run_models import LANE, EventKind, Run, RunEvent, RunState
+from app.modules.agents.run_models import LANE, Run, RunEvent, RunState
 
 QUEUED = text("state = 'queued'")
 
@@ -183,14 +183,15 @@ class RunRepository:
         return list((await self.session.scalars(stmt)).all())
 
     async def marked(self, run_id: uuid.UUID) -> bool:
-        """Whether the run carries the personal mark: a `mark` event, or a tool call's
-        event noting `read.personal` (`agents/personal_mark.py`)."""
+        """Whether the run carries the personal mark: an event (a `mark` event or a
+        tool call's) noting `read.personal` (`agents/personal_mark.py`; a `mark` event
+        that notes only earlier answers' spaces marks nothing, re-check RC18-1)."""
         personal = RunEvent.content["read"]["personal"].as_boolean().is_(True)
         stmt = select(
             exists().where(
                 RunEvent.org_id == self.org_id,
                 RunEvent.run_id == run_id,
-                (RunEvent.kind == EventKind.MARK) | personal,
+                personal,
             )
         )
         return bool(await self.session.scalar(stmt))

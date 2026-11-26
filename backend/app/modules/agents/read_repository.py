@@ -40,7 +40,9 @@ class Whereabouts:
 @dataclass(frozen=True, slots=True)
 class Said:
     """A message as a run reads it: whether an agent wrote it, its author (id and name
-    as they are now; None once gone), its text, and whether it is marked personal."""
+    as they are now; None once gone), its text, whether it is marked personal, and the
+    run that wrote it (an agent's: what that run read counts for the policy of a run
+    it reaches, re-check RC18-1)."""
 
     by_agent: bool
     text: str
@@ -48,6 +50,7 @@ class Said:
     author_name: str | None = None
     message_id: uuid.UUID | None = None
     personal: bool = False
+    run_id: uuid.UUID | None = None
 
 
 class ReadRepository:
@@ -88,6 +91,7 @@ class ReadRepository:
                 Message.id,
                 Message.personal,
                 at,
+                Message.run_id,
             )
             .where(
                 Message.org_id == self.org_id,
@@ -104,8 +108,8 @@ class ReadRepository:
         rows = list(reversed((await self.session.execute(stmt)).all()))
         rows.sort(key=lambda row: row[6] or until)  # stable: one moment keeps its order
         return [
-            Said(k == MessageKind.AGENT, body, by, name, mid, marked)
-            for k, body, by, name, mid, marked, _ in rows
+            Said(k == MessageKind.AGENT, body, by, name, mid, marked, run)
+            for k, body, by, name, mid, marked, _, run in rows
         ]
 
     async def thread_root(self, trigger_id: uuid.UUID, *, lock: bool = False) -> Message | None:
@@ -138,6 +142,7 @@ class ReadRepository:
                 self._author_name(),
                 Message.id,
                 Message.personal,
+                Message.run_id,
             )
             .where(
                 Message.org_id == self.org_id,
@@ -151,8 +156,8 @@ class ReadRepository:
         )
         rows = reversed((await self.session.execute(stmt)).all())
         return [
-            Said(k == MessageKind.AGENT, body, by, name, mid, marked)
-            for k, body, by, name, mid, marked in rows
+            Said(k == MessageKind.AGENT, body, by, name, mid, marked, run)
+            for k, body, by, name, mid, marked, run in rows
         ]
 
     async def person_name(self, user_id: uuid.UUID) -> str | None:

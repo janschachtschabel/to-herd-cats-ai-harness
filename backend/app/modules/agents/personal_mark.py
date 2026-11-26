@@ -40,6 +40,13 @@ content and is persisted, never only in a worker's memory.
 - **What the model is told** (`sections`): `PRESENT` when its history holds marked
   messages; `PERSONAL_LINES` whenever it may call a tool whose result marks lines
   `(personal) ` (`MARKS_LINES`).
+- **What earlier answers carry** (re-check RC18-1): an agent's message in the
+  history window carries what the run that wrote it read (`Message.run_id`, that
+  run's journal: `spaces` and `own_spaces`). Those spaces join the new run's
+  `Reads.own_spaces` (the strictest policy and data location only, never sight or
+  the leak rule), journaled on the same `mark` event (`read.own_spaces`); a `mark`
+  event without `read.personal` marks nothing. `read_conversation` does the same for
+  the agents' messages it returns.
 - **When it ends**: a run whose window and tool results hold nothing personal starts
   and stays unmarked. A later run never inherits a mark from an earlier one as such,
   only through content it is given. Since every answer of a marked run is marked, in
@@ -50,7 +57,8 @@ message is who reads the DM (the person; an admin's audited inspection sees it
 withheld, `messaging/inspect.py`).
 """
 
-from collections.abc import Sequence
+import uuid
+from collections.abc import Iterable, Sequence
 
 from app.runtime.context import Turn, window
 
@@ -91,10 +99,22 @@ def in_window(turns: Sequence[Turn]) -> bool:
     return any(turn.flagged for turn in window(turns))
 
 
-def mark_event() -> dict[str, object]:
-    """The journal fact that the history gave the run personal content: the same
-    `read.personal` a connector's result carries, on an event of its own."""
-    return {"read": {"personal": True}, "source": CONVERSATION}
+def runs_in_window(turns: Sequence[Turn]) -> set[uuid.UUID]:
+    """The runs that wrote the agents' messages of the run's history window: what
+    they read counts for the policy of the run they reach (re-check RC18-1)."""
+    return {turn.run for turn in window(turns) if turn.run is not None}
+
+
+def mark_event(*, personal: bool, own_spaces: Iterable[uuid.UUID] = ()) -> dict[str, object]:
+    """The journal fact of what the history gave the run: personal content (the same
+    `read.personal` a connector's result carries), and the spaces earlier runs read
+    whose answers are in it (`read.own_spaces`: for the policy only, re-check
+    RC18-1), on an event of its own."""
+    read: dict[str, object] = {"personal": True} if personal else {}
+    spaces = sorted(str(space) for space in own_spaces)
+    if spaces:
+        read["own_spaces"] = spaces
+    return {"read": read, "source": CONVERSATION}
 
 
 class ReleaseFirst(Exception):

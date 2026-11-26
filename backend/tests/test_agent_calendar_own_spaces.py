@@ -7,6 +7,7 @@ ends the run), and a later run that finds the run's words counts them too."""
 import pytest
 from sqlalchemy import select
 
+from app.modules.agents import personal_mark
 from app.modules.agents.journal import replay
 from app.modules.agents.run_models import EventKind, RunEvent, StopReason
 from app.modules.ai.models import AiPolicy
@@ -60,19 +61,22 @@ async def test_a_policy_tightened_after_the_read_ends_the_run(
 
 
 async def test_a_later_run_finding_the_words_counts_her_spaces(
-    bench: Bench, make_space: MakeSpace
+    bench: Bench, make_space: MakeSpace, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The first run read her own event and answered with it; a later run alone with
     the agent finds that answer in `search_past_runs` and counts her
     personal space for the policy; with that space closed to AI since, no hit.
     (The agent belongs to a team: with no readable space at all the search finds no
-    words.)"""
+    words.) The later runs' history holds the answer, which counts the space from
+    their start (re-check RC18-1, `test_agent_calendar_recheck18.py`); here it counts
+    as if the answer had left the window, so the search's own check is what refuses."""
     await team(bench, make_space, name="T")
     await own_event(bench, title="Zahnarzt")
     hers = await personal_space_of(bench.session, bench.people.users["alice"])
     bench.stub.state.replies.extend([call("list_events", **WEEK), {"content": "Montag: Zahnarzt."}])
     await bench.say("Was steht an?")
     assert await bench.run_next() == StopReason.COMPLETED
+    monkeypatch.setattr(personal_mark, "runs_in_window", lambda turns: set())
     for _ in range(2):
         bench.stub.state.replies.extend(
             [call("search_past_runs", query="Zahnarzt"), {"content": "Gefunden."}]

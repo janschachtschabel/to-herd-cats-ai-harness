@@ -139,6 +139,14 @@ class PastRunRepository:
             into.own_spaces |= noted.own_spaces
         return found
 
+    async def policy_spaces(self, run_ids: Iterable[uuid.UUID]) -> set[uuid.UUID]:
+        """The spaces whose policy what the runs read is under (`spaces` and
+        `own_spaces`): an earlier answer's for the run it reaches (re-check RC18-1)."""
+        found: set[uuid.UUID] = set()
+        for noted in (await self.reads(run_ids)).values():
+            found |= noted.spaces | noted.own_spaces
+        return found
+
 
 def event_reads(content: dict[str, Any]) -> RunReads:
     """What one tool call's event notes it read."""

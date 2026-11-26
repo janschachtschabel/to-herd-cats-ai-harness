@@ -113,6 +113,11 @@ class RunService:
             if hidden:
                 return ShownEvent(event, kept, True)
             return ShownEvent(event, {**kept, "attrs": attrs, "text": content.get("text")}, False)
+        if event.kind == EventKind.MARK:  # never the spaces earlier answers carried
+            personal = (content.get("read") or {}).get("personal") is True
+            return ShownEvent(
+                event, {**_pick(content, ("source",)), "read": {"personal": personal}}, False
+            )
         return ShownEvent(event, content, False)
 
     async def _may_read_all(self, actor: Actor, content: dict[str, Any]) -> bool:
