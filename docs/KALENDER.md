@@ -4,12 +4,15 @@ Der Kalender entsteht mit Meilenstein 10 (Plan
 `docs/superpowers/plans/2026-11-18-m10-kalender.md`, Entscheidungen 2 und 3). Diese
 Seite wächst mit jeder Aufgabe; vollständig wird sie mit Task 21 (Bedienung, Serien,
 Einladungen, Feeds und Abos, Abgleich, Betrieb). Bisher beschreibt sie Kalender,
-Standardkalender, Rechte, Termine (anlegen, lesen, sehen; Task 3a), Einladungen und
-Antworten (Task 4), Überlagerungen (Task 9), die Kalenderseite (Task 10), den
-Termin-Dialog mit Serien-Editor und Einladungen (Task 11), Import und Export von
-iCalendar-Dateien (Task 7b), Feeds für andere Kalenderprogramme (Task 8a) und Abos von
-iCalendar-Adressen (Task 8b); die Oberfläche für Import, Export, Feeds und Abos folgt mit
-Task 12b.
+Standardkalender, Rechte, Termine (anlegen, lesen, sehen, ändern; Tasks 3a bis 3c),
+Einladungen und Antworten (Task 4), Verfügbarkeit, Terminsuche und die Zeitzone der
+Person (Task 5), Erinnerungen (Task 6), Import und Export von iCalendar-Dateien
+(Task 7b), Feeds für andere Kalenderprogramme (Task 8a), Abos von iCalendar-Adressen
+(Task 8b), Überlagerungen (Task 9), die Kalenderseite (Task 10), den Termin-Dialog mit
+Serien-Editor und Einladungen (Task 11), Erinnerungen, Verfügbarkeit und Überlagerungen
+in der Oberfläche (Task 12a), das Verwalten von Kalendern, Import, Export, Feeds und
+Abos in der Oberfläche (Task 12b), die Grundlage für Zugänge zu externen Kalendern
+(Task 13a) und das Lesen von Kalendern durch Agenten (Task 18).
 
 ## Kalender und Bereiche
 
@@ -557,7 +560,8 @@ Aufruf.
 - **Anlegen:** „Neuer Termin“ steht oben auf der Seite, sobald man in einem der
   gezeigten Kalender schreiben darf (Autorrolle im Bereich, `calendar.write`), und
   bietet nur solche Kalender an; Abos und Kalender externer Konten nie. Der Termin beginnt am gewählten Tag um 9 Uhr in der
-  Zeitzone des Browsers; Titel, ganztägig, Beginn und Ende (ein verschobener Beginn
+  Zeitzone der Person (Profil, ohne Angabe die des Browsers; siehe „Zeitzone der
+  Person“); Titel, ganztägig, Beginn und Ende (ein verschobener Beginn
   nimmt das Ende mit), Zeitzone, Wiederholung, Ort, Beschreibung, Status, „Als belegt
   zeigen“ (ganztägige Termine sind im Standard frei) und „Privat“. Eingeladene gibt
   man gleich mit an; sie werden nach dem Anlegen gespeichert. Scheitert das, bleibt
@@ -594,10 +598,18 @@ Aufruf.
   „an einem Tag“ ist der letzte Tag, an dem ein Termin beginnen kann; bei einer
   abgeteilten Serie (sie endet eine Sekunde vor der Teilung) ist das ihr letzter
   Termin vor der Teilung.
-- **Gleichzeitig geändert:** Das Formular arbeitet mit dem Termin, wie er beim Öffnen
-  war; eine Aktualisierung im Hintergrund löscht keine Eingaben. Ändert jemand den
-  Termin inzwischen, sagt das Formular es und bietet „Aktuelle Fassung laden“ an
-  (Eingaben gehen dabei verloren). Antwortet der Server beim Speichern oder bei der
+- **Gleichzeitig geändert:** Der geöffnete Termin zeigt seine Zeiten, wie sie jetzt
+  sind: Verschiebt jemand anderes ihn, während er offen ist, zeigt der Dialog die neue
+  Zeit (ein einzelner Termin aus seinem gespeicherten Stand, ein Serientermin aus dem
+  Zeitraum der Seite, gefunden an seiner Kennung in der Serie). Gibt es ihn so nicht
+  mehr (gelöscht, oder die Serie ist so verschoben, dass kein Termin mehr an seiner
+  Stelle steht), sagt der Dialog „Diesen Termin gibt es so nicht mehr.“ und bietet
+  „Schließen“ an. Das Formular arbeitet mit dem Termin und seinen Zeiten, wie sie beim
+  Öffnen des Formulars waren; eine Aktualisierung im Hintergrund löscht keine
+  Eingaben. Ändert jemand den Termin oder verschieben sich die geöffneten Zeiten
+  inzwischen, sagt das Formular es und bietet „Aktuelle Fassung laden“ an (Eingaben
+  gehen dabei verloren, geladen werden auch die neuen Zeiten); gespeichert wird nie
+  von Zeiten aus, die man nicht gesehen hat. Antwortet der Server beim Speichern oder bei der
   Vorab-Rechnung mit 409 `event.version_conflict`, lädt der Dialog die aktuelle
   Fassung, zeigt sie im Formular und sagt es; ebenso beim Antworten.
 - **Eingeladene:** „Eingeladene bearbeiten“ sucht Personen und (mit KI-Zugang) Agenten
@@ -609,7 +621,25 @@ Aufruf.
   im Dialog, siehe „Export“).
 - **Aktivität:** Eine Einladung unter „Für mich“ hat dieselben Antwortknöpfe. Vor dem
   Antworten liest die Seite den Termin; hat sich seine Zeit seit dem Eintrag geändert,
-  antwortet sie nicht, sondern bittet, die neue Zeit zu prüfen.
+  antwortet sie nicht, sondern bittet, die neue Zeit zu prüfen. Einladungen und
+  Erinnerungen nennen ihre Zeit in derselben Zone wie die Kalenderseite (der Zeitzone
+  der Person) und, steht der Browser auf einer anderen, die Zone dazu
+  („23.11.2026, 18:00 (Zeitzone Asia/Tokyo)“). „Öffnen“ an einer Einladung, einer Antwort
+  oder einer Erinnerung öffnet den Termin an seinem Tag im Kalender (eine Erinnerung
+  das Vorkommen, an das sie erinnert; die Adresse nennt ihn mit `event` und
+  `occurrence`, die Seite nimmt beides heraus, sobald sie ihn geöffnet hat), „Öffnen“
+  an „Abo pausiert“ den Kalender seines Bereichs mit dem Dialog des Abos
+  (`subscription`).
+- **Tastatur:** Schließt man einen Termin oder „Neuer Termin“, steht der Fokus wieder
+  auf dem Knopf, der den Dialog geöffnet hat; gibt es ihn nicht mehr (der Termin ist
+  verschoben oder gelöscht), auf der Überschrift des Zeitraums. Öffnet die
+  Eingabetaste einen Tag des Monats (oder ein Klick auf einen Tag der Woche), steht
+  der Fokus auf der Überschrift dieses Tages.
+- **Der Tag, an dem die Uhr zurückgestellt wird:** Eine Uhrzeit, die die Uhr an diesem
+  Tag zweimal zeigt, nennt ihre Zonenzeit („02:30 MESZ–02:30 MEZ“); in Woche und Tag
+  ist ein Termin mindestens so hoch, wie er dauert. Das Formular vergleicht Beginn und
+  Ende als Zeitpunkte und behält die geöffneten, solange ihre Felder sie zeigen; eine
+  getippte doppelte Uhrzeit ist die erste, wie der Server sie liest.
 - **Erinnerungen:** Unter dem geöffneten Termin stehen die eigenen Erinnerungen (für
   jeden Termin der eigenen Listen, auch einen nur als belegt gesehenen): bis zu drei,
   je „Zu Beginn“, 5, 10, 15 oder 30 Minuten, 1 oder 2 Stunden, 1 oder 2 Tage oder
@@ -1092,10 +1122,15 @@ Automation auf.
 ## Schreibgrenze
 
 Anlegen, Ändern und Archivieren eines Kalenders, das Anlegen, Ändern (auch mit
-`dry_run`) und Löschen eines Termins und jede Änderung an einem Abo zählen zur Schreibgrenze je Person
-(`HERD_WRITE_RATE_PER_MINUTE`, darüber 429 `rate.limited` mit `Retry-After`; siehe
-[`SICHERHEIT.md`](SICHERHEIT.md)), wie Seiten und Nachrichten. Lesen zählt nicht, der
-Schalter für den Abgleich als Einstellung der Verwaltung auch nicht.
+`dry_run`) und Löschen eines Termins, das Speichern der Eingeladenen, eine Antwort auf
+eine Einladung, das Speichern der eigenen Erinnerungen, ein Import (er zählt zudem zur
+Grenze für Hochladen, `HERD_UPLOAD_RATE_PER_MINUTE`), das Anlegen und Widerrufen eines
+Feeds und jede Änderung an einem Abo (auch „Jetzt abrufen“) zählen zur Schreibgrenze
+je Person (`HERD_WRITE_RATE_PER_MINUTE`, darüber 429 `rate.limited` mit `Retry-After`;
+siehe [`SICHERHEIT.md`](SICHERHEIT.md)), wie Seiten und Nachrichten. Lesen zählt nicht,
+auch nicht die Abfragen von Verfügbarkeit und freien Zeiten (sie haben ihre eigene
+Grenze, siehe „Verfügbarkeit und Terminsuche“); der Schalter für Abgleich und Feeds als
+Einstellung der Verwaltung zählt auch nicht.
 
 ## Zugänge zu externen Kalendern (Grundlage)
 
