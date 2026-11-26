@@ -8,7 +8,9 @@ made anew or written over the series its UID names.
 - `create`: the series, its overrides, the addresses and the importer's reminders;
   each row announced as made (`event_writes.announce`, so the hooks reckon reminders).
 - `update`: the series takes the file's content and times, its overrides are matched
-  by recurrence id (changed, made, or tombstones where the file has none), the file's
+  by recurrence id (changed, made, or tombstones where the file has none; a new one
+  runs the hooks `series.ON_OVERRIDE` like an override made in the app, so the
+  series' attendees, answers and reminders go along, R7b-4), the file's
   addresses replace the stored ones (the system's people and agents stay), the
   importer's reminders become the file's alarms. `sequence` is the file's, but at least
   one above the stored one when the time changed. Announced once with the fields it
@@ -26,7 +28,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.actor import Actor
 from app.core.errors import ValidationFailed
 from app.modules.calendars import zones
-from app.modules.calendars.attendee_repository import AttendeeRepository
 from app.modules.calendars.event_models import (
     DATES_MAX,
     CalendarEvent,
@@ -54,7 +55,7 @@ from app.modules.calendars.models import Calendar
 from app.modules.calendars.recurrence import Series, SeriesInvalid
 from app.modules.calendars.recurrence_cost import Spend
 from app.modules.calendars.reminder_schedule import reschedule
-from app.modules.calendars.series import Edited
+from app.modules.calendars.series import ON_OVERRIDE, Edited
 from app.modules.calendars.series_rebase import store_times
 
 ROW_WORK = 40  # a row's own work, as `expansion.ROW_WORK`
@@ -271,7 +272,8 @@ async def update(
             row = _override(master, override)
             _write(row, override.content, planned.overrides[key], fresh=True)
             await _add(session, row)
-            await AttendeeRepository(session, row.org_id).copy(master.id, row.id)
+            for hook in ON_OVERRIDE:  # attendees and reminders, as for an app-made one
+                await hook(session, master, row)
             made.append(row)
         elif _write(row, override.content, planned.overrides[key]):
             row.version += 1
