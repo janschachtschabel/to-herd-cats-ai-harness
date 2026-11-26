@@ -857,8 +857,10 @@ Admins); lesen dürfen ihn alle, die den Bereich lesen.
   Termin, dessen UID die Datei nicht mehr enthält, wird gelöscht. Ein Termin, den die
   Datei noch enthält, der aber ausgelassen wurde (eine nicht unterstützte Regel, eine
   unbekannte Zeitzone, über 5.000 Termine, über dem Budget, beim Schreiben
-  abgelehnt), behält seine gespeicherte Fassung. Fehlt einem ausgelassenen Termin die
-  lesbare UID (oder ist eine Zeile kaputt), wird bei diesem Abruf gar nichts gelöscht.
+  abgelehnt; auch einzelne Vorkommen ohne ihre Serie, die alle ausgelassen wurden),
+  behält seine gespeicherte Fassung. Fehlt einem Termin der Datei die lesbare UID,
+  wird bei diesem Abruf gar nichts gelöscht; eine kaputte Zeile in einem Termin mit
+  UID hält das Löschen nicht auf.
   Eine Antwort, die gar kein Kalender ist (eine HTML-Fehlerseite), ändert nichts
   (`subscription.not_calendar`). Ein Kalender ohne Termine leert das Abo erst, wenn
   schon die Antwort davor leer war: Die erste leere Antwort ändert nichts (Ergebnis
@@ -907,6 +909,8 @@ Automation auf.
 - **Ändert ein Moderator das Abo während eines Abrufs** (neue Adresse, Pause, eine neue
   Zeitzone des Kalenders), wird das Ergebnis dieses Abrufs verworfen. Ebenso schreibt
   ein Abruf nichts, wenn die Wartung währenddessen begann; seine Leihe läuft dann ab.
+  Ändern, Archivieren oder Beenden während ein Abruf gerade schreibt, wartet, bis er
+  fertig ist (erst der Kalender, dann das Abo, auf jedem Weg), und scheitert nicht.
 - **Den Kalender archivieren** (`DELETE /api/calendars/<id>`) beendet sein Abo in
   derselben Transaktion (die Adresse wird gelöscht; `calendar.unsubscribed`).
 - **Metrik:** `herd_calendar_subscription_fetches_total{outcome}` mit `fetched`,
