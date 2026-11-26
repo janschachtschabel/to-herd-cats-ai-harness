@@ -171,22 +171,50 @@ async def _build(
 
     rows = [(e, seen(e, a)) for e, a in series]
     parts = [(e, seen(e, a)) for e, a in overrides]
-    full = [e.id for e, s in [*rows, *parts] if s is Sight.FULL]
+    return await build_rows(session, actor, rows, parts, reader, now)
+
+
+async def build_rows(
+    session: AsyncSession,
+    actor: Actor,
+    series: Sequence[tuple[CalendarEvent, Sight]],
+    overrides: Sequence[tuple[CalendarEvent, Sight]],
+    reader: Reader,
+    now: datetime,
+) -> list[ExportEvent]:
+    """Each series (with its overrides) as judged for its reader (the caller's
+    `sight.of`), written by `export_rows`: addresses for rows she sees in full, her
+    own reminders as alarms; what cannot be written for her is left out. Shared by
+    the export and the feeds (task 8a)."""
+    built = await build_each(session, actor, series, overrides, reader, now)
+    return [made for made in built if made is not None]
+
+
+async def build_each(
+    session: AsyncSession,
+    actor: Actor,
+    series: Sequence[tuple[CalendarEvent, Sight]],
+    overrides: Sequence[tuple[CalendarEvent, Sight]],
+    reader: Reader,
+    now: datetime,
+) -> list[ExportEvent | None]:
+    """`build_rows`, one entry per series in order (None: not written for her)."""
+    full = [e.id for e, s in [*series, *overrides] if s is Sight.FULL]
     repo = TransferRepository(session, actor.org_id)
     addresses = await repo.addresses_of(full)
-    alarms = await _alarms(session, actor, [e.id for e, _ in rows])
+    alarms = await _alarms(session, actor, [e.id for e, _ in series])
     by_series: dict[uuid.UUID, list[Row]] = {}
-    for event, shown in parts:
+    for event, shown in overrides:
         if event.series_id is not None:
             by_series.setdefault(event.series_id, []).append(
                 Row(event, shown, addresses.get(event.id, ()))
             )
-    built = []
-    for event, shown in rows:
+    built: list[ExportEvent | None] = []
+    for event, shown in series:
         row = Row(event, shown, addresses.get(event.id, ()))
-        made = as_export(row, by_series.get(event.id, []), alarms.get(event.id, []), reader, now)
-        if made is not None:
-            built.append(made)
+        built.append(
+            as_export(row, by_series.get(event.id, []), alarms.get(event.id, []), reader, now)
+        )
     return built
 
 

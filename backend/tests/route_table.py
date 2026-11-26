@@ -53,6 +53,9 @@ ship without a decision on who may call it. Guards:
 - `token`: `mcp.use` (the organisation's MCP switch on; no guest); everyone else gets
   404 `token.not_found`, as for an unknown id (plan M8 task 1). The admins' list of
   every token and the MCP settings are `ai`.
+- `feed`: a calendar feed's fetch (plan M10 task 8a): no session, HTTP Basic with the
+  feed's token; anything else answers 401 with `WWW-Authenticate: Basic` and no body.
+  One's own feeds (`/api/calendar/feeds`) are `session` (making one: `calendar.feed`).
 - `backup`: `backup.manage` (owners only); everyone else, admins included, gets 404
   `backup.not_found`, as for an unknown archive (plan M9 task 13).
 Every unsafe method also needs the CSRF header (→ 403 `auth.csrf`).
@@ -198,6 +201,10 @@ ROUTES: list[tuple[str, str, str]] = [
     ("GET", "/api/calendar/overlays", "session"),
     ("POST", "/api/calendar/freebusy", "session"),
     ("POST", "/api/calendar/free-slots", "session"),
+    ("GET", "/api/calendar/feeds", "session"),
+    ("POST", "/api/calendar/feeds", "session"),
+    ("DELETE", "/api/calendar/feeds/{feed_id}", "session"),
+    ("GET", "/api/calendar/feeds/{feed_id}.ics", "feed"),
     ("GET", "/api/events/{event_id}", "event"),
     ("PATCH", "/api/events/{event_id}", "event"),
     ("DELETE", "/api/events/{event_id}", "event"),
@@ -425,6 +432,7 @@ def concrete(
         "{sprint_id}": str(sprint_id or uuid7()),
         "{calendar_id}": str(calendar_id or uuid7()),
         "{event_id}": str(event_id or uuid7()),
+        "{feed_id}": str(uuid7()),
         "{agent_id}": str(uuid7()),
         "{run_id}": str(uuid7()),
         "{approval_id}": str(uuid7()),

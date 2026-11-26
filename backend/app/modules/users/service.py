@@ -22,12 +22,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.access import Action, Actor, require
 from app.core.access_events import access_changed
 from app.core.errors import Conflict, Forbidden, NotFound
+from app.core.models_base import utcnow
 from app.core.pagination import Page, PageParams, decode_id_cursor, id_page
 from app.core.password_check import context_words, refuse_guessable
 from app.core.principal import SystemRole
 from app.core.security import hash_password_async
 from app.modules.audit.recorder import changes, record, snapshot
 from app.modules.auth.repository import SessionRepository
+from app.modules.calendars.feed_repository import FeedRepository
 from app.modules.orgs.repository import OrganizationRepository
 from app.modules.spaces.service import SpaceService
 from app.modules.totp.repository import ChallengeRepository, TotpRepository
@@ -133,10 +135,12 @@ class UserService:
         await self._audit(actor, "user.signed_out", user)
 
     async def deactivate(self, actor: Actor, user_id: uuid.UUID) -> None:
-        """Deactivated people are logged out at once: all their sessions are deleted."""
+        """Deactivated people are logged out at once: all their sessions are deleted,
+        and their calendar feeds end for good (plan M10 decision 13, I15)."""
         user = await self._activity_target(actor, user_id)
         await self._keep_an_owner(user)
         await self.sessions.delete_for_user(actor.org_id, user.id)
+        await FeedRepository(self.session).revoke_of_user(actor.org_id, user.id, utcnow())
         if user.is_active:
             user.is_active = False
             user.version += 1

@@ -12,6 +12,9 @@
   left out (`None`) and a redacted override as one she does not see; never a plain
   copy. The caller counts what it left out.
 - `stamp` (DTSTAMP) is the moment of writing: a row keeps no time of its last change.
+- A feed (task 8a) writes the same way for its reader under `Purpose.FEED` (the feed's
+  id as audience), and a tombstone as cancelled (`as_cancelled`): its times and
+  `STATUS:CANCELLED`, under the UID the reader knew it by.
 """
 
 from collections.abc import Sequence
@@ -38,11 +41,12 @@ from app.modules.calendars.sight import Sight
 
 @dataclass(frozen=True, slots=True)
 class Reader:
-    """Who the export is for: her id (the opaque UIDs' audience) and the key for them
-    (None without `HERD_SECRET_KEY`)."""
+    """Who the export is for: the opaque UIDs' audience (the exporter's id, or a feed's
+    id with `Purpose.FEED`) and the key for them (None without `HERD_SECRET_KEY`)."""
 
     audience: str
     key: bytes | None
+    purpose: Purpose = Purpose.EXPORT
 
 
 @dataclass(frozen=True, slots=True)
@@ -114,11 +118,6 @@ def export_event(
         return None
     if hidden:
         shape = replace(shape, exdates=tuple(sorted({*shape.exdates, *hidden})))
-    opaque = None
-    if redacted and reader.key is not None:
-        opaque = opaque_uid(
-            master.uid, key=reader.key, purpose=Purpose.EXPORT, audience=reader.audience
-        )
     return ExportEvent(
         uid=master.uid,
         series=shape,
@@ -128,8 +127,35 @@ def export_event(
         overrides=tuple(parts),
         alarms=tuple(alarms) if not redacted else (),
         redacted=redacted,
-        opaque_uid=opaque,
+        opaque_uid=_opaque(master, redacted, reader),
     )
+
+
+def as_cancelled(row: Row, reader: Reader, now: datetime) -> ExportEvent | None:
+    """A deleted series or single event (a tombstone) as its reader sees it: its times
+    and "cancelled", nothing else, under the UID she knew it by (her opaque one when
+    she sees it as "busy"); None when it cannot be written for her."""
+    if _hidden(row.sight, reader):
+        return None
+    redacted = row.sight is not Sight.FULL
+    try:
+        shape = series_of(row.event)
+    except (SeriesInvalid, ValueError):
+        return None
+    return ExportEvent(
+        uid=row.event.uid,
+        series=shape,
+        content=Content(status=Status.CANCELLED, busy=row.event.busy),
+        stamp=now,
+        redacted=redacted,
+        opaque_uid=_opaque(row.event, redacted, reader),
+    )
+
+
+def _opaque(master: CalendarEvent, redacted: bool, reader: Reader) -> str | None:
+    if not redacted or reader.key is None:
+        return None
+    return opaque_uid(master.uid, key=reader.key, purpose=reader.purpose, audience=reader.audience)
 
 
 def as_instance(
