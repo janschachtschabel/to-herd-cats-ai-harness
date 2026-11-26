@@ -1016,6 +1016,11 @@ Automation auf.
   ausgelassen (oder war die Antwort die erste leere), wird er verworfen, und der
   nächste Abruf liest die Datei wieder ganz. Ebenso nach einer neuen Zeitzone des
   Kalenders (schwebende Zeiten der Datei wurden in der alten gelesen).
+- **Dieselbe Antwort noch einmal:** Viele Server senden keinen ETag. Darum merkt sich
+  das Abo wie den ETag den SHA-256 der zuletzt ganz geschriebenen Antwort; ist die
+  nächste Antwort Byte für Byte dieselbe, wird sie weder gelesen noch geschrieben
+  (Ergebnis `unchanged`). Eine neue Adresse, eine neue Zeitzone und ein Abruf, der
+  einen Termin ausließ, vergessen ihn.
 - **Ändert ein Moderator das Abo während eines Abrufs** (neue Adresse, Pause, eine neue
   Zeitzone des Kalenders), wird das Ergebnis dieses Abrufs verworfen. Ebenso schreibt
   ein Abruf nichts, wenn die Wartung währenddessen begann; seine Leihe läuft dann ab.
@@ -1024,7 +1029,8 @@ Automation auf.
 - **Den Kalender archivieren** (`DELETE /api/calendars/<id>`) beendet sein Abo in
   derselben Transaktion (die Adresse wird gelöscht; `calendar.unsubscribed`).
 - **Metrik:** `herd_calendar_subscription_fetches_total{outcome}` mit `fetched`,
-  `not_modified`, `unchanged` (die erste leere Antwort), `failed`, `paused` und `busy`
+  `not_modified`, `unchanged` (die erste leere Antwort oder dieselbe Antwort wie
+  zuletzt), `failed`, `paused` und `busy`
   (die Schreibschranke war voll; das Abo kommt eine Minute später wieder).
 - **Netz:** Mit `networkPolicy.enabled` (Chart) muss `networkPolicy.aiEgress` dem Worker
   die Adressen der Abos (oder den Proxy) erlauben.

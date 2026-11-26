@@ -4,6 +4,7 @@ that awaits every fetch (R8b-5); nothing written once maintenance began (R8b-6);
 removing waits for a running write (re-check RC8b-1)."""
 
 import asyncio
+import hashlib
 import uuid
 from typing import Any
 
@@ -60,12 +61,43 @@ async def test_the_etag_is_kept_only_for_a_file_written_whole(
     await loop.round()
     row = await row_of(real_db, sub.id)
     assert (row.etag, row.fetched_at) == (None, T0)  # an event left out: read whole again
+    assert row.body_sha256 is None  # nor is its body remembered (review M10a, B-6)
 
     clock.advance(row.next_fetch_at - T0)
     ics_egress.state.serve("/a.ics", Answer(body=FILE, headers={"etag": '"v2"'}))
     await loop.round()
     assert ics_egress.state.requests("/a.ics")[-1].get("if-none-match") is None
-    assert (await row_of(real_db, sub.id)).etag == '"v2"'
+    row = await row_of(real_db, sub.id)
+    assert (row.etag, row.body_sha256) == ('"v2"', hashlib.sha256(FILE).digest())
+
+
+async def test_the_same_body_again_is_unchanged_and_not_read(
+    real_db: RealDb, at: Team, ics_egress: IcsStub, clock: SettableClock
+) -> None:
+    """Module review M10a, B-6: a body equal to the last one written whole (no ETag
+    needed) is neither parsed nor written: `unchanged`."""
+    ics_egress.state.serve("/a.ics", Answer(body=FILE))
+    sub = await subscribed(real_db, at, ics_egress, "/a.ics", clock)
+    loop = _loop(real_db.database, clock)
+    await loop.round()
+    async with real_db.database.session_factory() as session, session.begin():
+        event = await session.scalar(
+            select(CalendarEvent).where(
+                CalendarEvent.calendar_id == sub.calendar_id, CalendarEvent.title == "Eins"
+            )
+        )
+        assert event is not None
+        event.title = "Von Hand"  # what a write would put back
+    clock.advance((await row_of(real_db, sub.id)).next_fetch_at - T0)
+    unchanged = _counted("unchanged")
+    await loop.round()
+    row = await row_of(real_db, sub.id)
+    assert (row.fetched_at, _counted("unchanged")) == (clock.now(), unchanged + 1)
+    async with real_db.database.session_factory() as session:
+        titles = await session.scalars(
+            select(CalendarEvent.title).where(CalendarEvent.calendar_id == sub.calendar_id)
+        )
+        assert sorted(titles) == ["Von Hand", "Zwei"]
 
 
 async def test_a_first_empty_answer_is_counted_unchanged_and_keeps_no_etag(

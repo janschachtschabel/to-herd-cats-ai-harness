@@ -122,7 +122,7 @@ class SubscriptionService:
             if clean != _stored(subscription):
                 subscription.url_ref = secrets.encrypt(clean)
                 subscription.host = host_of(clean)
-                subscription.etag = None
+                subscription.etag = subscription.body_sha256 = None
                 self._due_now(subscription)
                 changed.append("url")
         if paused is not None and paused != (subscription.paused_at is not None):

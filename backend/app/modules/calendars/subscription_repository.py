@@ -226,6 +226,7 @@ class ToFetch:
     etag: str | None
     time_zone: str
     version: int
+    body_sha256: bytes | None = None
 
 
 async def all_subscriptions(session: AsyncSession) -> list[CalendarSubscription]:
@@ -259,7 +260,9 @@ class FetchRepository:
         if row is None:
             return None
         sub, zone = row
-        return ToFetch(sub.id, sub.org_id, sub.url_ref, sub.etag, zone, sub.version)
+        return ToFetch(
+            sub.id, sub.org_id, sub.url_ref, sub.etag, zone, sub.version, sub.body_sha256
+        )
 
     async def lock(self, subscription_id: uuid.UUID) -> CalendarSubscription | None:
         """The subscription locked, its calendar first (`FOR SHARE`): every path takes

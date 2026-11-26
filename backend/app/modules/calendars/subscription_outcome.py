@@ -48,9 +48,16 @@ async def held(
 
 
 def succeeded(
-    row: CalendarSubscription, now: datetime, interval: timedelta, etag: str | None
+    row: CalendarSubscription,
+    now: datetime,
+    interval: timedelta,
+    etag: str | None,
+    digest: bytes | None,
 ) -> None:
+    """A fetch that worked: due again after `interval`; the ETag and the body's digest
+    kept only for a file written whole (None otherwise)."""
     row.etag = etag
+    row.body_sha256 = digest
     row.fetched_at = now
     row.failures = 0
     row.last_code = None

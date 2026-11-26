@@ -195,7 +195,9 @@ Vorher sichern (README, „Update einer Installation“), dann:
   `c8e1f5a3d7b2` Abos (M10 Task 8b: die Tabelle
   `calendar_subscription` mit `answered_empty` (Standard `false`: ob die letzte
   Antwort ein leerer Kalender war), die Art eines Kalenders `kind` mit Standard `local`, eine
-  Spalte `calendar_subscription_id` der Benachrichtigungen). Vier
+  Spalte `calendar_subscription_id` der Benachrichtigungen) sowie `d9f2b4c6e8a1` den
+  SHA-256 der zuletzt ganz geschriebenen Antwort eines Abos
+  (`calendar_subscription.body_sha256`, ohne Standard; M10a). Vier
   ersetzen Bedingungen: `e4b6c8d0f2a3` erweitert die
   erlaubten Gründe einer Benachrichtigung um `totp_locked` (`contract_of`
   `7c2e9a4f1b86`), `e2c7a9f4b6d1` um die fünf Kalendergründe und ihr Ziel, den Termin

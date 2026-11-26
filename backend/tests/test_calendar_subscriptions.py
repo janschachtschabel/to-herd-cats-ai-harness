@@ -110,6 +110,7 @@ async def test_updating_a_subscription_with_a_stale_version_answers_409(
     made = await subscribe(moderated.client, moderated.space.id)
     row = await _row(session, made["id"])
     row.etag, row.failures, row.last_code = '"v1"', 2, "subscription.http_500"
+    row.body_sha256 = bytes(32)
     row.next_fetch_at += timedelta(hours=1)
     await session.flush()
 
@@ -126,6 +127,7 @@ async def test_updating_a_subscription_with_a_stale_version_answers_409(
     )
     row = await _row(session, made["id"])
     assert row.etag is None and row.next_fetch_at <= SYSTEM_CLOCK.now()  # due at once
+    assert row.body_sha256 is None  # the new address's file is read (review M10a, B-6)
     stale = await moderated.client.patch(
         f"{BASE}/{made['id']}", json={"paused": True, "version": 1}
     )
@@ -248,7 +250,7 @@ async def test_a_new_zone_makes_the_subscription_read_its_file_whole_again(
     begun before takes nothing (`version` rises)."""
     made = await subscribe(moderated.client, moderated.space.id)
     row = await _row(session, made["id"])
-    row.etag = '"v1"'
+    row.etag, row.body_sha256 = '"v1"', bytes(32)
     await session.flush()
     listed = (await moderated.client.get("/api/calendars")).json()["items"]
     [calendar] = [c for c in listed if c["id"] == made["calendar_id"]]
@@ -263,4 +265,4 @@ async def test_a_new_zone_makes_the_subscription_read_its_file_whole_again(
     )
     assert r.status_code == 200, r.text
     row = await _row(session, made["id"])
-    assert (row.etag, row.version) == (None, 2)
+    assert (row.etag, row.body_sha256, row.version) == (None, None, 2)

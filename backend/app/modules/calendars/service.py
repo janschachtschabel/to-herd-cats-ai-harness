@@ -155,12 +155,12 @@ class CalendarService:
 
     async def _reread(self, actor: Actor, calendar: Calendar) -> None:
         """A subscription's file is read whole again after its calendar's zone changed
-        (floating times were read in the old one): its ETag goes, and a fetch begun
+        (floating times were read in the old one): its ETag and body digest go, and a fetch begun
         before takes nothing (`version` rises; review M10 8b, R8b-7)."""
         repo = SubscriptionRepository(self.session, actor.org_id)
         subscription = await repo.of_calendar(calendar.id)
         if subscription is not None:
-            subscription.etag = None
+            subscription.etag = subscription.body_sha256 = None
             subscription.version += 1
             await self.session.flush()
 

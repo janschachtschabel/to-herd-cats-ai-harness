@@ -5,6 +5,9 @@ loop (`worker/calendar_fetch.py`).
 - `url_ref`: the address as `enc:` under `HERD_SECRET_KEY` (such addresses often carry
   a secret; rotated by `scripts/rotate_secrets.py`); `host` is what the interface shows.
 - `etag`: the last answer's ETag, sent as `If-None-Match` (304: nothing is read).
+- `body_sha256`: the SHA-256 of the last body written whole (module review M10a,
+  B-6): an answer with the same body is `unchanged`, neither parsed nor written. Kept
+  like the ETag: none after a partial write, gone with a new address or zone.
 - `next_fetch_at`: when it is due; `leased_until`: a worker holds it until then
   (`lease_repository.claim`, `SKIP LOCKED`), so two never fetch it at once.
 - `failures`: failed fetches in a row (backed off from the `Clock`); at
@@ -29,6 +32,7 @@ from sqlalchemy import (
     ForeignKeyConstraint,
     Index,
     Integer,
+    LargeBinary,
     String,
     UniqueConstraint,
     exists,
@@ -44,6 +48,7 @@ MAX_FAILURES = 5
 HOST_MAX = 255
 ETAG_MAX = 256
 CODE_MAX = 64
+DIGEST_BYTES = 32  # SHA-256
 
 
 class CalendarSubscription(UuidPk, OrgScoped, Base):
@@ -56,6 +61,7 @@ class CalendarSubscription(UuidPk, OrgScoped, Base):
             ondelete="CASCADE",
         ),
         CheckConstraint("failures >= 0", name="failures"),
+        CheckConstraint(f"octet_length(body_sha256) = {DIGEST_BYTES}", name="body_sha256"),
         Index("ix_calendar_subscription_space_id", "space_id", "id"),
         Index(
             "ix_calendar_subscription_due",
@@ -71,6 +77,7 @@ class CalendarSubscription(UuidPk, OrgScoped, Base):
     url_ref: Mapped[str] = mapped_column(String, nullable=False)
     host: Mapped[str] = mapped_column(String(HOST_MAX), nullable=False)
     etag: Mapped[str | None] = mapped_column(String(ETAG_MAX))
+    body_sha256: Mapped[bytes | None] = mapped_column(LargeBinary)
     next_fetch_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     leased_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     failures: Mapped[int] = mapped_column(

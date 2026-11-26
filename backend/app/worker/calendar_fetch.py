@@ -14,8 +14,10 @@ them at the same time, each:
 4. writes it in one transaction, behind the import's write gate
    (`import_gate.writing`): the row locked and still its own (`subscription_outcome.held`),
    the file mirrored as the system (`subscription_import.mirror`), the outcome kept;
-   the ETag only when the file was written whole (not `partial`, not a first empty
-   answer, which counts as `unchanged`).
+   the ETag and the body's SHA-256 only when the file was written whole (not
+   `partial`, not a first empty answer, which counts as `unchanged`). A body equal to
+   the last one written whole is `unchanged` at once: neither parsed nor written
+   (module review M10a, B-6; many servers send no ETag).
 
 A failure is kept as its code (`subscription_outcome.failed`: backoff, the fifth in a
 row pauses it and tells its moderators). Counted after the commit
@@ -30,6 +32,7 @@ so a hanging host never holds a shutdown.
 """
 
 import asyncio
+import hashlib
 import logging
 import uuid
 from collections.abc import Awaitable, Callable
@@ -62,6 +65,10 @@ MAX_ERROR_WAIT_SECONDS = 60.0
 ERROR = "subscription.error"  # a failure of our own (logged with its class)
 
 type Fetcher = Callable[..., Awaitable[Fetched | NotModified]]
+
+
+def _digest(body: bytes) -> bytes:
+    return hashlib.sha256(body).digest()
 
 
 class CalendarFetch:
@@ -146,6 +153,8 @@ class CalendarFetch:
             return None
         try:
             got = await self._fetch(found)
+            if isinstance(got, Fetched) and _digest(got.body) == found.body_sha256:
+                return await self._write(found, until, got, None)  # the same body: unchanged
             if isinstance(got, Fetched):
                 parsed = await ical_bounded.parse_bounded(
                     got.body,
@@ -188,13 +197,18 @@ class CalendarFetch:
             state, row = await held(session, found.id, until, found.version)
             if state is not Held.OURS or row is None:
                 return None
+            now = self.clock.now()
             if isinstance(got, Fetched):
-                assert parsed is not None
+                if parsed is None:  # the body written last
+                    succeeded(row, now, interval, got.etag, found.body_sha256)
+                    return "unchanged"
                 written = await mirror(session, row, parsed)
-                whole = not (written.partial or written.held_empty)
-                succeeded(row, self.clock.now(), interval, got.etag if whole else None)
+                if written.partial or written.held_empty:
+                    succeeded(row, now, interval, None, None)
+                else:
+                    succeeded(row, now, interval, got.etag, _digest(got.body))
                 return "unchanged" if written.held_empty else "fetched"
-            succeeded(row, self.clock.now(), interval, found.etag)
+            succeeded(row, now, interval, found.etag, found.body_sha256)
             return "not_modified"
 
     async def _failed(self, found: ToFetch, until: datetime, code: str) -> str | None:
