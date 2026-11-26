@@ -120,6 +120,7 @@
       "series": "Part of a series",
       "location": "Location",
       "calendar": "Calendar",
+      "organiserAddress": "Organised by",
       "redacted": "You see this event only as busy.",
       "cancelledNote": "This event is cancelled.",
       "otherCalendar": "Calendar",

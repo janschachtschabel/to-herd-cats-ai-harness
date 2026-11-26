@@ -120,6 +120,7 @@
       "series": "Teil einer Serie",
       "location": "Ort",
       "calendar": "Kalender",
+      "organiserAddress": "Organisiert von",
       "redacted": "Du siehst diesen Termin nur als belegt.",
       "cancelledNote": "Dieser Termin ist abgesagt.",
       "otherCalendar": "Kalender",

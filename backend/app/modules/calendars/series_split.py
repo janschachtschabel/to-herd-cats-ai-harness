@@ -143,6 +143,7 @@ async def split(
             uid=new_uid(),
             organizer_type=event.organizer_type,
             organizer_id=event.organizer_id,
+            organizer_email=event.organizer_email,
             version=1,
             **content,
         )

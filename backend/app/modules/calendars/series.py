@@ -184,6 +184,7 @@ async def add_override(
         recurrence_id=wall,
         organizer_type=series.organizer_type,
         organizer_id=series.organizer_id,
+        organizer_email=series.organizer_email,
         version=1,
         # starts at its series' SEQUENCE, above it when the change names its time
         sequence=series.sequence,

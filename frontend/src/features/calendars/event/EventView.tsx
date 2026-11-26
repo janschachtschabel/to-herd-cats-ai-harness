@@ -158,6 +158,12 @@ function OpenedEvent({
         )}
         <dt className="text-muted-foreground">{t('calendar.event.calendar')}</dt>
         <dd>{calendarLabel(t, calendar)}</dd>
+        {full && stored?.organizer_email && (
+          <>
+            <dt className="text-muted-foreground">{t('calendar.event.organiserAddress')}</dt>
+            <dd>{stored.organizer_email}</dd>
+          </>
+        )}
       </dl>
       {stored?.description && (
         <div className="text-sm">

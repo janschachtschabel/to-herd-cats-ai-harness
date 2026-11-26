@@ -297,3 +297,19 @@ describe('event view: changing', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   })
 })
+
+describe('event view: an organiser outside the system (plan M10 Task 7b)', () => {
+  test('an imported event names its organiser by address', async () => {
+    eventApi({ 'GET /api/events/series': { ...series, organizer_email: 'chefin@example.org' } })
+    const { dialog } = await openEvent()
+    const term = await within(dialog).findByText('Organisiert von')
+    expect(term.nextElementSibling).toHaveTextContent('chefin@example.org')
+  })
+
+  test('without one, no line', async () => {
+    eventApi()
+    const { dialog } = await openEvent()
+    await within(dialog).findByText('Apfel')
+    expect(within(dialog).queryByText('Organisiert von')).toBeNull()
+  })
+})
