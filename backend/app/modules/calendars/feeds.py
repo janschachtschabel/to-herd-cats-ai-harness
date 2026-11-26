@@ -90,6 +90,10 @@ class FeedService:
         await require_second_factor(self.session, actor, code)  # commits its count
         await advisory_xact_lock(self.session, f"calendar-feeds:{actor.principal.id}")
         await self._still_may_feed(actor)
+        if data.calendar_id is not None:  # archived meanwhile (it ends its feeds): 404
+            calendars = CalendarRepository(self.session, actor.org_id)
+            if await calendars.find(data.calendar_id, member_space_ids(actor), lock=True) is None:
+                raise calendar_not_found()
         await self._below_limit(actor)
         secret = new_secret()
         feed = await self.repo.add(

@@ -4,6 +4,7 @@ the switch; deactivating a person ends hers. Each is audited once as
 `calendar_feed.ended`, ids and counts only, at the time of the service's clock. A
 switch turned off while a new feed's code is checked refuses the feed."""
 
+import uuid
 from datetime import UTC, datetime
 from typing import Any
 
@@ -16,14 +17,16 @@ from app.modules.audit.models import AuditLog
 from app.modules.calendars import feeds
 from app.modules.calendars.feed_models import CalendarFeed
 from app.modules.calendars.feed_repository import FeedRepository
+from app.modules.calendars.models import Calendar
 from app.modules.calendars.setting_repository import CalendarSettingRepository
 from app.modules.users.models import User
 from app.modules.users.schemas import UserUpdate
 from app.modules.users.service import UserService
 from tests.factories import MakeUser
-from tests.factories_calendar import actor_of, logged_in
+from tests.factories_calendar import actor_of, logged_in, new_calendar
 from tests.factories_feeds import FEEDS, SETTINGS, feeds_on, fetch, new_feed
 from tests.factories_overlays import sent
+from tests.factories_spaces import MakeSpace
 from tests.support.clock import SettableClock
 
 AT = datetime(2026, 12, 1, 8, 30, tzinfo=UTC)
@@ -171,3 +174,62 @@ async def test_ending_feeds_locks_them_in_id_order_first(
     touching = [s for s in statements if "calendar_feed" in s]
     assert "ORDER BY calendar_feed.id" in touching[0] and "FOR UPDATE" in touching[0]
     assert touching[1].lstrip().startswith("UPDATE calendar_feed")
+
+
+async def test_archiving_a_calendar_ends_its_feeds(
+    session: AsyncSession,
+    owner: AsyncClient,
+    member_client: AsyncClient,
+    member: User,
+    make_space: MakeSpace,
+) -> None:
+    """Module review M10a (nit): a feed of an archived calendar answers an empty file
+    and counts toward the person's ten; archiving ends it, audited as for the switch."""
+    await feeds_on(owner)
+    team = await make_space("team", members=[(member, "moderator")])
+    made = await new_calendar(member_client, team.id)
+    ended, kept = (
+        await new_feed(member_client, calendar_id=made["id"]),
+        await new_feed(member_client),
+    )
+    r = await member_client.delete(
+        f"/api/calendars/{made['id']}", params={"version": made["version"]}
+    )
+    assert r.status_code == 204, r.text
+    assert await _ended(session) == [
+        ("calendar", uuid.UUID(made["id"]), {"reason": "calendar_archived", "count": 1})
+    ]
+    rows = {
+        feed["id"]: await session.get(CalendarFeed, feed["id"], populate_existing=True)
+        for feed in (ended, kept)
+    }
+    assert [(row is not None and row.revoked_at is not None) for row in rows.values()] == [
+        True,
+        False,
+    ]
+
+
+async def test_a_calendar_archived_while_the_code_is_checked_refuses_its_feed(
+    session: AsyncSession,
+    owner: AsyncClient,
+    member_client: AsyncClient,
+    member: User,
+    make_space: MakeSpace,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    await feeds_on(owner)
+    team = await make_space("team", members=[(member, "moderator")])
+    made = await new_calendar(member_client, team.id)
+    checked = feeds.require_second_factor
+
+    async def _meanwhile(*args: Any) -> None:
+        await checked(*args)
+        row = await session.get(Calendar, uuid.UUID(made["id"]))
+        assert row is not None
+        row.archived_at = AT  # archived by a moderator while the code was checked
+        await session.flush()
+
+    monkeypatch.setattr(feeds, "require_second_factor", _meanwhile)
+    refused = await member_client.post(FEEDS, json={"calendar_id": made["id"]})
+    assert (refused.status_code, refused.json()["error"]["code"]) == (404, "calendar.not_found")
+    assert (await session.scalars(select(CalendarFeed))).all() == []

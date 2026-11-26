@@ -119,6 +119,14 @@ class FeedRepository:
             now, CalendarFeed.org_id == org_id, CalendarFeed.user_id == user_id
         )
 
+    async def revoke_of_calendar(
+        self, org_id: uuid.UUID, calendar_id: uuid.UUID, now: datetime
+    ) -> list[uuid.UUID]:
+        """Revoke every live feed of the calendar: the ones this call did."""
+        return await self._revoke(
+            now, CalendarFeed.org_id == org_id, CalendarFeed.calendar_id == calendar_id
+        )
+
     async def revoke_all(self, org_id: uuid.UUID, now: datetime) -> int:
         """Revoke every feed of the organisation not yet revoked: how many this call did."""
         return len(await self._revoke(now, CalendarFeed.org_id == org_id))

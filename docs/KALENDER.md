@@ -880,8 +880,10 @@ einem Geheimnis in der Adresse, und das lässt das System nicht zu (Frage J2).
 - **Was ein Feed zeigt:** bei jedem Abruf, was die Person gerade sehen darf, nach der
   Listenregel (nie kraft Admin-Recht, auch nicht für Admins): der Kalender eines Feeds
   mit den Terminen, die sie als Mitglied liest oder zu denen sie eingeladen ist; tritt
-  sie aus dem Bereich aus, ist der Feed leer (und ohne Namen). Archivierte Kalender
-  zeigen nichts. Private Termine anderer stehen nur als „Belegt“ darin (Zeiten,
+  sie aus dem Bereich aus, ist der Feed leer (und ohne Namen). **Archivieren eines
+  Kalenders beendet seine Feeds** (einmal im Audit als `calendar_feed.ended`, Grund
+  `calendar_archived`, mit der Anzahl); ein Feed, der gerade dafür angelegt wird,
+  bekommt 404. Private Termine anderer stehen nur als „Belegt“ darin (Zeiten,
   `TRANSP`, `CLASS:PRIVATE`, Status), unter einer UID, die für diesen Feed gemacht ist
   (`<32 hex>@busy.invalid`, HMAC unter `HERD_SECRET_KEY` mit der ID des Feeds: bei
   jedem Abruf gleich, in jedem anderen Feed und im Export anders). Ein Busy-only-Feed
@@ -904,7 +906,7 @@ einem Geheimnis in der Adresse, und das lässt das System nicht zu (Frage J2).
   im Audit (`calendar_feed.created` mit Kalender und `busy_only`, `calendar_feed.revoked`;
   nie das Token oder sein Hash) und zählen zur Schreibgrenze; was eine Deaktivierung
   oder das Ausschalten beendet, steht einmal als `calendar_feed.ended` darin (Grund
-  `user_deactivated`, `role_guest` oder `feeds_disabled`, Anzahl, bei einer Person die
+  `user_deactivated`, `role_guest`, `feeds_disabled` oder `calendar_archived`, Anzahl, bei einer Person die
   IDs der Feeds).
 
 ## Abos (iCalendar-Adressen)

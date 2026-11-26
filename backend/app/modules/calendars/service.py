@@ -40,6 +40,7 @@ from app.core.models_base import utcnow
 from app.core.pagination import PageParams, decode_id_cursor
 from app.modules.calendars import zones
 from app.modules.calendars.defaults import ensure_default, ensure_defaults, wants_default
+from app.modules.calendars.feed_ending import end_feeds_of_calendar
 from app.modules.calendars.models import (
     DEFAULT_TIME_ZONE,
     MAX_CALENDARS_PER_SPACE,
@@ -172,6 +173,7 @@ class CalendarService:
             raise Conflict("A default calendar is kept", code="calendar.default_kept")
         calendar.archived_at = utcnow()
         calendar.version += 1
+        await end_feeds_of_calendar(self.session, actor, calendar.id, calendar.archived_at)
         subscription = await SubscriptionRepository(self.session, actor.org_id).of_calendar(
             calendar.id
         )
