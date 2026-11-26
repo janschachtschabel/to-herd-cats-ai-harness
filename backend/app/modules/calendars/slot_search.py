@@ -50,13 +50,21 @@ class SlotQuery:
 
 @dataclass(frozen=True, slots=True)
 class SlotPage:
+    """`busy` and `zone`: each person's busy times the slots were laid through, and
+    the zone of the working hours (an agent's `find_free_time` names both)."""
+
     slots: list[Interval]
     cursor: str | None
     not_considered: list[uuid.UUID]
+    busy: dict[uuid.UUID, list[Interval]]
+    zone: str
 
 
-async def find_slots(session: AsyncSession, actor: Actor, query: SlotQuery) -> SlotPage:
-    """See the module's docstring."""
+async def find_slots(
+    session: AsyncSession, actor: Actor, query: SlotQuery, *, commit: bool = True
+) -> SlotPage:
+    """See the module's docstring. `commit`: as `freebusy.count` (a run's step counts
+    inside its transaction)."""
     await require(session, actor, Action.DIRECTORY_READ)
     asked = freebusy.checked(query.people, query.start, query.end)
     if query.hours.end <= query.hours.start:
@@ -66,7 +74,7 @@ async def find_slots(session: AsyncSession, actor: Actor, query: SlotQuery) -> S
     if query.zone is not None and query.zone not in zones.names():
         raise ValidationFailed(code="calendar.invalid_time_zone")
     after = _after(query.cursor)
-    await freebusy.count(session, actor)
+    await freebusy.count(session, actor, commit=commit)
     zone = query.zone or await _own_zone(session, actor)
     start = max(query.start, after) if after is not None else query.start
     # Every page reads the whole range, so a page is what one long page holds from its
@@ -81,7 +89,7 @@ async def find_slots(session: AsyncSession, actor: Actor, query: SlotQuery) -> S
         except_occurrence=query.except_occurrence,
     )
     if start >= query.end:
-        return SlotPage([], None, known.not_computable)
+        return SlotPage([], None, known.not_computable, known.busy, zone)
     found = free_slots(
         known.busy,
         start=start,
@@ -94,7 +102,7 @@ async def find_slots(session: AsyncSession, actor: Actor, query: SlotQuery) -> S
     page = found[: query.limit]
     more = len(found) > query.limit
     cursor = encode_parts_cursor(page[-1].end.isoformat()) if more else None
-    return SlotPage(page, cursor, known.not_computable)
+    return SlotPage(page, cursor, known.not_computable, known.busy, zone)
 
 
 async def _own_zone(session: AsyncSession, actor: Actor) -> str:

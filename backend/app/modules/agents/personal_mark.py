@@ -3,7 +3,11 @@
 content and is persisted, never only in a worker's memory.
 
 - **Where content is personal**: a result of the asking person's own connector
-  (`external_step.py`, journaled as `read.personal`), and every message a marked run
+  (`external_step.py`, journaled as `read.personal`), a calendar tool's result that
+  holds her own events in full (`calendars/agent_sight.py`, plan M10 task 18: only
+  where she is alone with the agent; the whole result marks the run, journaled as
+  `read.personal`, so the calendar tools are not in `MARKS_LINES`; their lines say
+  "(yours)"), and every message a marked run
   writes (its answer, a message into its own conversation, its question):
   `message.personal`. Such a message can exist only where the person is alone with the
   agent, since a marked run writes into its own conversation only there
@@ -15,7 +19,8 @@ content and is persisted, never only in a worker's memory.
   - its history window at its start (`in_window`): a `mark` event (`mark_event`)
     before its first model call, written once;
   - a tool that hands it personal content (`search_past_runs` finding anything of a
-    marked run, `read_conversation` returning a marked message): the tool sets
+    marked run, `read_conversation` returning a marked message, a calendar tool
+    returning her own events): the tool sets
     `Reads.personal` and the host journals `read.personal` with its result.
 - **What it holds back** (finding G2): every write but into its own conversation
   alone with her (a channel, a ticket, a page, a proposal, a memory page, a skill, her

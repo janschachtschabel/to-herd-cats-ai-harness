@@ -428,7 +428,26 @@ die gezählte Arbeit der Entfaltung begrenzt (etwa 12.500 Terminzeilen, 422
 `calendar.window_too_dense`); 50 Personen mit je einem täglichen Termin über 62 Tage
 liegen weit darunter. Die
 KI-Richtlinie eines Bereichs regelt Inhalte, nicht Belegt-Zeiten; über `/mcp` gibt es
-keine Verfügbarkeit.
+keine Verfügbarkeit. Ein Agent fragt mit `find_free_time` als die Person, die ihn
+fragt, und zählt zu ihrer Grenze (siehe „Agenten lesen Kalender“).
+
+## Agenten lesen Kalender
+
+Seit M10 Task 18 haben Agenten ab Stufe 1 vier lesende Werkzeuge: `list_calendars`,
+`list_events`, `read_event` und `find_free_time` (Einzelheiten in
+[`AGENTEN.md`](AGENTEN.md#kalender-lesen-seit-m10)). Kurz:
+
+- Ein Agent liest Kalender von Bereichen wie alles andere: nach der Listenregel (nie
+  Admin-Recht), im Lesebereich seines Laufs und nur, wo die KI-Richtlinie des Bereichs
+  es zulässt. Private Termine anderer sind für ihn immer nur „belegt“.
+- **Die eigenen Termine der fragenden Person** (ihr persönlicher Kalender, Termine, die
+  sie nur als Organisatorin oder Eingeladene voll sieht) liest ein Agent, auch ihr
+  persönlicher, nur in ihrer Direktnachricht allein mit ihm; der Lauf trägt danach die
+  persönliche Marke, und alles, was er anderswohin schreiben will, wartet auf ihre
+  Freigabe. In einem Kanal oder Thread sind es nur Belegt-Zeiten.
+- `find_free_time` nennt freie Zeiten und je Person Belegt-Zeiten, nie Titel; nicht, wo
+  ein Gast mitliest. Seine Abfragen zählen zur Grenze der fragenden Person (60 in 10
+  Minuten, ihre eigenen und die ihrer Agenten zusammen).
 
 ## Zeitzone der Person
 

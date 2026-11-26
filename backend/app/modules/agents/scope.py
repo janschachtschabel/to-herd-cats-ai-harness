@@ -117,3 +117,16 @@ async def organisation_audience(session: AsyncSession, org_id: uuid.UUID) -> set
 def _only(roles: dict[uuid.UUID, SpaceRole], spaces: set[uuid.UUID]) -> ReadScope:
     """The agent's roles in these spaces only, and no drafts (a place of several)."""
     return ReadScope.of({sid: r for sid, r in roles.items() if sid in spaces}, drafts=False)
+
+
+async def guest_reads_along(session: AsyncSession, org_id: uuid.UUID, place: Place) -> bool:
+    """Whether a guest is in the place's audience: a guest member of its space (directly
+    or through a group), or a guest among a DM's people. Alone, only the person reads
+    (a guest herself is refused by her own rights)."""
+    repo = ScopeRepository(session, org_id)
+    if place.kind == PlaceKind.SPACE:
+        assert place.space_id is not None
+        return await repo.has_guests(place.space_id)
+    if place.kind == PlaceKind.DM:
+        return await repo.any_guest(place.people)
+    return False

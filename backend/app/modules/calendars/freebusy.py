@@ -131,13 +131,19 @@ def checked(people: Sequence[uuid.UUID], start: datetime, end: datetime) -> list
     return asked
 
 
-async def count(session: AsyncSession, actor: Actor) -> None:
-    """One query of the asker, else 429; commits (a refused query is what is
-    counted)."""
+async def count(session: AsyncSession, actor: Actor, *, commit: bool = True) -> None:
+    """One query of the asker, else 429. A request's count commits at once (a refused
+    query is what is counted); a run's step counts inside its own transaction
+    (`commit=False`, `RateLimiter.admit`), which commits the hit with the step's
+    journal entry (an agent's `find_free_time`, plan M10 task 18). The key is the
+    actor's principal: a run acts as the person who asked, so her own queries and
+    those of every agent she asks count together (an agent cannot multiply the
+    limit)."""
     limiter = RateLimiter(session, limit=LIMIT, window=LIMIT_WINDOW)
     key = f"{LONG}freebusy:{actor.principal}"
     now = LIMIT_CLOCK.now()
-    if await limiter.acquire(key, now) is not None:
+    take = limiter.acquire if commit else limiter.admit
+    if await take(key, now) is not None:
         return
     FREEBUSY_LIMITED.inc()
     refused = RateLimited(code=LIMITED)

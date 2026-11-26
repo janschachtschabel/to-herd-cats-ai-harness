@@ -1,0 +1,93 @@
+"""Plan M10 decision 20, task 18: `calendars/agent_sight.py` is the one place that reads
+with the asking person's actor without the run's scope, and only where she is alone
+with the agent. Checked in the code (no other module drops an actor's scope, builds an
+actor without one on a run's path, or imports `agent_sight` but the calendar tools)
+and in a call (outside the DM alone, the reader keeps the run's scope)."""
+
+import ast
+from pathlib import Path
+
+import app
+from app.modules.calendars import agent_sight
+from tests.factories_agent_calendar import ctx_in
+from tests.factories_agents import Bench
+from tests.factories_spaces import MakeSpace
+from tests.test_run_scope_places import channel_in
+
+ROOT = Path(app.__file__).parent
+SIGHT = Path("modules/calendars/agent_sight.py")
+# Where a run's (or a token's) calls are served: an actor built here must carry a scope.
+RUN_PATHS = ("modules/agents", "modules/mcp_tools", "runtime", "mcp")
+# Who may import `agent_sight`: the calendar tools (and `/mcp` with them, task 20).
+IMPORTERS = {Path("modules/agents/toolbox/calendar_reading.py")}
+
+
+def _imports(path: Path) -> set[str]:
+    """Every module a file imports, `from a import b` also as `a.b`."""
+    found: set[str] = set()
+    for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+        if isinstance(node, ast.Import):
+            found |= {alias.name for alias in node.names}
+        elif isinstance(node, ast.ImportFrom) and node.module:
+            found |= {node.module, *(f"{node.module}.{a.name}" for a in node.names)}
+    return found
+
+
+def _calls(path: Path) -> list[ast.Call]:
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    return [node for node in ast.walk(tree) if isinstance(node, ast.Call)]
+
+
+def _name(call: ast.Call) -> str:
+    func = call.func
+    return func.attr if isinstance(func, ast.Attribute) else getattr(func, "id", "")
+
+
+def _drops_scope(call: ast.Call) -> bool:
+    """`replace(actor, read_scope=…)` or `Actor(…, read_scope=None)`."""
+    return any(k.arg == "read_scope" for k in call.keywords) and _name(call) in (
+        "replace",
+        "Actor",
+    )
+
+
+def _unscoped_actor(call: ast.Call) -> bool:
+    """`Actor(org, principal, role, groups)` without a read scope, or `actor_for`."""
+    if _name(call) == "actor_for":
+        return True
+    scoped = len(call.args) >= 5 or any(k.arg == "read_scope" for k in call.keywords)
+    return _name(call) == "Actor" and not scoped
+
+
+def test_only_agent_sight_reads_with_the_askers_unscoped_actor() -> None:
+    files = sorted(ROOT.rglob("*.py"))
+    dropping = {str(p.relative_to(ROOT)) for p in files for c in _calls(p) if _drops_scope(c)}
+    assert dropping == {str(SIGHT)}
+    on_run_paths = {
+        str(p.relative_to(ROOT))
+        for p in files
+        if str(p.relative_to(ROOT)).startswith(RUN_PATHS)
+        for c in _calls(p)
+        if _unscoped_actor(c)
+    }
+    assert on_run_paths == set()
+    importers = {
+        p.relative_to(ROOT)
+        for p in files
+        if any(name.endswith("calendars.agent_sight") for name in _imports(p))
+    }
+    assert importers == IMPORTERS
+
+
+async def test_outside_the_dm_alone_the_reader_keeps_the_runs_scope(
+    bench: Bench, make_space: MakeSpace
+) -> None:
+    space = await make_space("team", members=[(bench.people.users["alice"], "editor")])
+    await bench.join(space)
+    channel = await ctx_in(bench, (await channel_in(bench, space)).id)
+    seen = await agent_sight.for_call(channel, alone_with=await channel.alone_with())
+    assert seen.reader is channel.actor and seen.reader.read_scope is not None
+    alone = await ctx_in(bench)
+    assert await alone.alone_with() == bench.people.users["alice"].id
+    there = await agent_sight.for_call(alone, alone_with=await alone.alone_with())
+    assert there.reader.read_scope is None and there.reader.principal == alone.actor.principal

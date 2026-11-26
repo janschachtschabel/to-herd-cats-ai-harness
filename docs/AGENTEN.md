@@ -376,6 +376,8 @@ oder `confirm` an und prüft die Freigabe vor jedem Aufruf neu (entzogen:
 | `list_tree` | 1 | lesen | lesbare Bereiche; Seiten eines Bereichs nach Pfad (ohne Inhalt) |
 | `list_versions` | 1 | lesen | Versionen einer Seite (ohne Inhalt; nur mit `page.edit`) |
 | `search_tickets` | 1 | lesen | Tickets nach Text und Filtern |
+| `list_calendars`, `list_events`, `read_event` | 1 | lesen | Kalender, Termine eines Zeitraums (höchstens 62 Tage), ein Termin (seit M10, siehe „Kalender lesen“) |
+| `find_free_time` | 1 | lesen | freie Zeiten und Belegt-Zeiten je Person, nie Titel (seit M10) |
 | `read_conversation` | 1 | lesen | nur das Gespräch bzw. den Thread des Laufs |
 | `search_past_runs` | 1 | lesen | frühere Läufe dieses Agenten für dieselbe Person |
 | `load_skill` | 1 | lesen | Text eines Skills, in Teilen zu höchstens 7.000 Zeichen |
@@ -394,13 +396,50 @@ oder `confirm` an und prüft die Freigabe vor jedem Aufruf neu (entzogen:
 | `ext_…` (externes Werkzeug, `read`) | 2 | lesen | Aufruf eines externen MCP-Werkzeugs; nur mit Eintrag |
 | `ext_…` (externes Werkzeug, `write`) | 4 | schreiben | Aufruf eines externen MCP-Werkzeugs; nur mit Eintrag, immer mit Freigabe |
 
+#### Kalender lesen (seit M10)
+
+Vier lesende Werkzeuge der Stufe 1 (Plan M10, Entscheidung 20; `calendars/agent_sight.py`
+entscheidet, was ein Werkzeug sieht, `agents/toolbox/calendar_reading.py` und
+`calendar_free_time.py`):
+
+- **`list_calendars`**, **`list_events`** (Zeitraum mit Offset, höchstens 62 Tage, Seiten
+  zu 50 Vorkommen, Zeiten in `time_zone` oder der Zone der Person, sonst UTC),
+  **`read_event`** (Zeit, Regel, Ort, Status, Eingeladene mit Antwort, Text). Sie lesen
+  wie jedes Werkzeug: Listenregel der Kalender (nie Admin-Recht), Lesebereich des Laufs,
+  nur Bereiche, deren KI-Richtlinie die Verbindung des Laufs zulässt (in der Abfrage).
+  Private Termine anderer sind nur „busy“, ohne Titel, Ort, Text. Jeder zurückgegebene
+  Termin vermerkt seinen Bereich als gelesen: die Publikumsregel (`LEAKS`) und die
+  strengste Richtlinie greifen wie nach einer gelesenen Seite.
+- **Eigenes der fragenden Person** (Kalender ihres persönlichen Bereichs, Termine, die
+  sie nur als Organisatorin oder Eingeladene voll sieht, auch ein privater Termin eines
+  Bereichs, zu dem sie eingeladen ist) ist persönlicher Inhalt, für jeden Agenten, auch
+  ihren persönlichen: voll nur in der Direktnachricht allein mit dem Agenten, dort mit
+  „(yours)“ markiert, und das Ergebnis setzt die persönliche Marke (`read.personal` im
+  Journal, siehe „Was über den eigenen Konnektor kam“): jedes Schreiben anderswohin wartet auf ihre
+  Freigabe. Überall sonst sind es nur Belegt-Zeiten (und nur, was der Lauf ohnehin
+  erreicht). Damit ein anderer Agent ihren persönlichen Kalender in der Direktnachricht
+  lesen kann, liest `agent_sight` dort mit ihrem Akteur **ohne** Lesebereich des Laufs
+  und wendet den Lesebereich selbst auf alles an, was nicht ihres ist: die eine
+  Ausnahme neben `core/access.py`, nur dort.
+- **`find_free_time`**: freie Zeiträume (Arbeitszeit Montag bis Freitag, 9 bis 17 Uhr in
+  `time_zone` oder der Zone der Person) und je Person die Belegt-Zeiten, nie Titel, auch
+  nicht in Fehlern (nur Codes); Personen als IDs (wie in Erwähnungen), die fragende
+  Person mit `with_me` (Standard). Belegt-Zeiten sind kein Inhalt: Auch Termine in einem
+  Bereich mit Richtlinie `none` machen belegt. Verweigert, wo ein Gast mitliest. Es zählt
+  wie die Terminsuche der Person (60 Abfragen in 10 Minuten, Schlüssel ihr Principal:
+  ihre eigenen Abfragen und die aller Agenten, die sie fragt, zusammen), in der
+  Transaktion des Schritts. Nicht über `/mcp`.
+
+Alles, was die Werkzeuge aus Terminen zeigen, kommt gerahmt
+(`<untrusted source="calendar">`): Titel und Texte stammen oft von außen.
+
 #### Externe Werkzeuge (seit M8)
 
 Freigegebene Werkzeuge externer MCP-Server ([`MCP.md`](MCP.md#externe-mcp-server))
 erscheinen in derselben Liste, nach dem Katalog, mit `external` (Server-ID und -Name,
 Werkzeug-ID und -Name, `usable`, `left_out`). Die Liste hat keine Seiten, sondern eine feste
 Obergrenze: sie ist ein Dokument mit der Version des Agenten, das `PUT` als Ganzes
-ersetzt, und Seiten würden das teilen. Gezeigt werden die 22 Werkzeuge des Katalogs, die
+ersetzt, und Seiten würden das teilen. Gezeigt werden die 26 Werkzeuge des Katalogs, die
 freigegebenen externen Werkzeuge (höchstens 200 je Organisation, siehe
 [`MCP.md`](MCP.md#externe-mcp-server)) und Werkzeuge mit Eintrag (höchstens 100 je
 `PUT`); gelesen werden in SQL nur diese. Ihr Name im Lauf und in den Einträgen ist
@@ -505,7 +544,7 @@ das Modell sieht:
 
 | Werkzeug | nach einem Entwurf aus X |
 |---|---|
-| `search`, `read_page`, `read_ticket`, `list_tree`, `list_versions`, `search_tickets`, `read_conversation`, `search_past_runs`, `load_skill` | lesen, keine Prüfung |
+| `search`, `read_page`, `read_ticket`, `list_tree`, `list_versions`, `search_tickets`, `list_calendars`, `list_events`, `read_event`, `find_free_time`, `read_conversation`, `search_past_runs`, `load_skill` | lesen, keine Prüfung |
 | `ask_user`, `submit_result`, die Antwort | erlaubt (eigenes Gespräch) |
 | `post_message` | ins eigene Gespräch erlaubt, in einen Kanal abgelehnt |
 | `propose_page_change` | zu einer Seite von X erlaubt, sonst abgelehnt |
@@ -559,7 +598,9 @@ gebeten, das ohnehin abgelehnt würde.
 Die Marke folgt dem Inhalt und ist gespeichert, nie nur im Gedächtnis eines Workers
 (Review M8 2, Befund G1; `agents/personal_mark.py`):
 
-- **Persönliche Inhalte** sind ein Ergebnis des eigenen Konnektors und jede Nachricht,
+- **Persönliche Inhalte** sind ein Ergebnis des eigenen Konnektors, ihre eigenen
+  Termine aus einem Kalender-Werkzeug (seit M10, siehe „Kalender lesen“; das ganze
+  Ergebnis, nicht zeilenweise) und jede Nachricht,
   die ein markierter Lauf schreibt (Antwort, `post_message` ins eigene Gespräch,
   Rückfrage): Sie trägt `message.personal` (in der API `personal: true`). Solche
   Nachrichten gibt es nur in der Direktnachricht allein mit dem Agenten.

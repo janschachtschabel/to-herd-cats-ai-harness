@@ -28,11 +28,17 @@ of the events the caller may list, by (start, event id), a page at a time.
   from a later cursor (any instant and id is one) may answer 200. That shows nothing
   new and keeps every call bounded; a 200 on a later page does not mean the window
   fits (review M10 task 3c, R3c-5).
+- An agent's calendar tools (`agent_sight.py`, plan M10 task 18) pass `among`, the
+  spaces AI may read (`ai/policy_filters.ai_space_ids`, in the statement), and
+  `judge`, their own decision on how much of each row they see (in place of
+  `sight.of`; only on the lists' rule, never the named way or a title search).
 """
 
 import uuid
+from collections.abc import Callable
 from datetime import datetime
 
+from sqlalchemy import Select, and_
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import pagination
@@ -55,6 +61,9 @@ FIRST_WALL = datetime(recurrence.FIRST_YEAR, 1, 1)
 LAST_WALL = datetime(recurrence.LAST_YEAR + 1, 1, 1)
 
 type Found = tuple[Occurrence, CalendarEvent, Sight]
+# How much of a row the caller sees, from the row and whether it reads its space and
+# attends it (by default `sight.of` on the lists' rule or the named way).
+type Judge = Callable[[CalendarEvent, bool, bool], Sight]
 
 
 def too_dense() -> ValidationFailed:
@@ -75,9 +84,15 @@ async def list_window(
     params: PageParams,
     viewer_zone: str | None = None,
     budget: expansion.Budget | None = None,
+    among: Select[uuid.UUID] | None = None,
+    judge: Judge | None = None,
 ) -> pagination.Page[OccurrenceOut]:
     """See the module's docstring. `budget`: a caller that measures hands its own in
-    and reads what the call spent (rows, candidates); a new one otherwise."""
+    and reads what the call spent (rows, candidates); a new one otherwise. `among`:
+    only events of these spaces; `judge`: in place of `sight.of` (lists only)."""
+    if judge is not None and (space_id is not None or query is not None):
+        # the named way counts admin power, a title search filters by `sight.full_sql`
+        raise ValueError("a judge decides on the lists' rule only, without a title search")
     if not (_in_years(start) and _in_years(end)):
         raise ValidationFailed(code="calendar.window_out_of_range")
     if end <= start:
@@ -97,6 +112,8 @@ async def list_window(
     if space_id is not None:
         await require(session, actor, Action.CALENDAR_READ, space_id)
     rule, reads = sight.window_sql(actor, space_id=space_id, mine=mine)
+    if among is not None:
+        rule = and_(rule, CalendarEvent.space_id.in_(among))
     repo = EventRepository(session, actor.org_id)
     budget = budget if budget is not None else expansion.Budget()
     rows = await repo.in_window(
@@ -113,7 +130,11 @@ async def list_window(
     seen: dict[uuid.UUID, Sight] = {}
     facts = {event.id: (reading, attending) for event, reading, attending in rows}
     for event, reading, attending in rows:
-        found_sight = sight.of(actor, event, reads=reading, attends=attending, named=named)
+        found_sight = (
+            judge(event, reading, attending)
+            if judge is not None
+            else sight.of(actor, event, reads=reading, attends=attending, named=named)
+        )
         if found_sight is not Sight.NONE:
             seen[event.id] = found_sight
     shown = [event for event, _, _ in rows if event.id in seen]

@@ -56,7 +56,11 @@ dahin gilt:
   und archivieren, Import mit Ergebnis und Export als Link, Abos (nur ihr Host wird
   gezeigt), Feeds mit dem Token genau einmal, und die Seite „Kalender-Einstellungen“
   der Verwaltung (`/admin/calendar`) für Abgleich und Feeds; Abos und externe Kalender
-  sind in der Oberfläche nur zu lesen; ohne Migration und ohne Einstellung). Er ist
+  sind in der Oberfläche nur zu lesen; ohne Migration und ohne Einstellung; Task 18
+  gibt Agenten vier lesende Kalender-Werkzeuge, `list_calendars`, `list_events`,
+  `read_event` und `find_free_time`, Stufe 1, ohne Migration und ohne Einstellung: der
+  Werkzeugkatalog hat jetzt 26 Werkzeuge; jeder Agent hat sie mit seiner Stufe, wer sie
+  einem Agenten nicht geben will, sperrt sie unter „Werkzeugfreigaben“). Er ist
   hier nur bei den Migrationen erwähnt und wird
   beschrieben, wenn M10 fertig ist.
 

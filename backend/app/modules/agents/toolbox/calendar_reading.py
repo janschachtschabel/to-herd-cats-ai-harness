@@ -1,0 +1,212 @@
+"""The calendar's reading tools (plan M10 decision 20, task 18): `list_calendars`,
+`list_events`, `read_event` (`find_free_time`: `calendar_free_time.py`).
+
+What they see is decided in one place, `calendars/agent_sight.py`: the lists' rule
+within the run's read scope and the AI policy (in the statement), a private event of
+others busy only, and the asking person's own events (her personal calendars, events
+she sees in full only as organiser or attendee) in full only where she is alone with
+the agent, busy times anywhere else. They take a `CallContext` (so `/mcp` can serve
+them, task 20; there nothing is alone).
+
+- Every event a tool returns notes its space as read (`Reads.spaces`), so the leak rule
+  (`writing.leaks_into`) and the strictest policy see it; the asking person's own
+  events in full mark the run (`Reads.personal`, journaled `read.personal`), the whole
+  result, not line by line.
+- Titles, places and texts often come from outside (imports, subscriptions): every
+  result is framed `<untrusted source="calendar">` by the loop, like any tool result.
+- Whatever a tool may not see answers like an unknown id ("not found").
+"""
+
+import uuid
+from datetime import UTC, datetime, timedelta
+from typing import Annotated, Self
+
+from pydantic import AwareDatetime, BaseModel, ConfigDict, StringConstraints, model_validator
+
+from app.core.errors import AppError
+from app.core.pagination import PageParams
+from app.modules.agents.toolbox.base import NOT_FOUND, CallContext
+from app.modules.calendars import agent_sight, zones
+from app.modules.calendars.agent_sight import AgentSight
+from app.modules.calendars.attendee_repository import AttendeeRepository
+from app.modules.calendars.event_models import CalendarEvent, EventVisibility
+from app.modules.calendars.freebusy_repository import FreeBusyRepository
+from app.modules.calendars.sight import Sight
+from app.runtime.loop import ToolResult
+
+SOURCE = "calendar"
+CALENDARS = 50
+EVENTS = 50
+ATTENDEES = 100
+MAX_SPAN = timedelta(days=62)
+OWN = (
+    "Events marked (yours) are the person's own: for her alone. Anything you write "
+    "anywhere else waits for her release of exactly that text."
+)
+Zone = Annotated[str, StringConstraints(strip_whitespace=True, max_length=64)]
+Cursor = Annotated[str, StringConstraints(max_length=500)]
+
+
+class ListCalendarsArgs(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    cursor: Cursor | None = None
+
+
+class ListEventsArgs(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    start: AwareDatetime
+    end: AwareDatetime
+    calendar_id: uuid.UUID | None = None
+    time_zone: Zone | None = None
+    cursor: Cursor | None = None
+
+    @model_validator(mode="after")
+    def _span(self) -> Self:
+        if not timedelta(0) < self.end - self.start <= MAX_SPAN:
+            raise ValueError("end after start, at most 62 days")
+        return self
+
+
+class ReadEventArgs(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    event_id: uuid.UUID
+
+
+async def _sight(ctx: CallContext) -> AgentSight:
+    return await agent_sight.for_call(ctx, alone_with=await ctx.alone_with())
+
+
+async def list_calendars(ctx: CallContext, args: ListCalendarsArgs) -> ToolResult:
+    seen = await _sight(ctx)
+    try:
+        listed = await seen.calendars(PageParams(limit=CALENDARS, cursor=args.cursor))
+    except AppError:
+        return ToolResult(SOURCE, "Invalid cursor.", failed=True)
+    lines, spaces, own = [], set(), False
+    for row in listed.items:
+        calendar = row.calendar
+        if seen.notes(calendar.space_id):
+            spaces.add(calendar.space_id)
+        line = f"- calendar id={calendar.id} space={row.space_name!r} zone={calendar.time_zone}"
+        if calendar.space_id in seen.personal_spaces:
+            if not seen.alone:  # her own: busy times only, here
+                lines.append(f"{line} (the person's own: busy times only here)")
+                continue
+            own = True
+            line += " (yours)"
+        name = calendar.name if calendar.name is not None else "(default calendar)"
+        lines.append(f"{line} name={name!r}")
+    if listed.next_cursor:
+        lines.append(f"(more: call again with cursor={listed.next_cursor})")
+    return _result(ctx, lines, spaces, own, {})
+
+
+async def list_events(ctx: CallContext, args: ListEventsArgs) -> ToolResult:
+    seen = await _sight(ctx)
+    zone = args.time_zone or await _own_zone(ctx)
+    attrs = {"from": args.start.isoformat(), "to": args.end.isoformat()}
+    if zone not in zones.names():
+        return ToolResult(SOURCE, "Unknown time zone.", attrs, failed=True)
+    try:
+        page = await seen.window(
+            args.start,
+            args.end,
+            calendar_id=args.calendar_id,
+            params=PageParams(limit=EVENTS, cursor=args.cursor),
+            viewer_zone=zone,
+        )
+    except AppError as error:  # a code only: never anything of an event
+        return ToolResult(SOURCE, f"Refused: {error.code}", attrs, failed=True)
+    lines, spaces, own = [f"(times in {zone})"], set(), False
+    for item in page.items:
+        shown = seen.shown[item.event_id]
+        if seen.notes(item.space_id):
+            spaces.add(item.space_id)
+        at = when(item.start, item.end, item.all_day, zone)
+        if shown.sight is not Sight.FULL:
+            lines.append(f"- busy {at} event id={item.event_id} (no details)")
+            continue
+        own |= shown.own
+        mark = " (yours)" if shown.own else ""
+        line = f"- {at} title={item.title!r} event id={item.event_id}{mark}"
+        if item.location:
+            line += f" location={item.location!r}"
+        if item.status != "confirmed":
+            line += f" status={item.status}"
+        lines.append(line)
+    if len(lines) == 1:
+        lines.append("No events.")
+    if page.next_cursor:
+        lines.append(f"(more: call again with cursor={page.next_cursor})")
+    return _result(ctx, lines, spaces, own, attrs)
+
+
+async def read_event(ctx: CallContext, args: ReadEventArgs) -> ToolResult:
+    seen = await _sight(ctx)
+    attrs = {"id": str(args.event_id)}
+    found = await seen.event(args.event_id)
+    if found is None:
+        return ToolResult(SOURCE, NOT_FOUND, attrs)
+    event, shown = found
+    zone = event.tzid or "UTC"
+    spaces = {event.space_id} if seen.notes(event.space_id) else set()
+    at = when(event.starts_at, event.ends_at, event.all_day, zone)
+    at += "" if event.all_day else f" ({zone})"
+    if shown.sight is not Sight.FULL:
+        lines = [f"busy {at}", f"recurrence: {event.rrule or '-'}", "(no details)"]
+        return _result(ctx, lines, spaces, False, attrs)
+    lines = [
+        f"title: {event.title}" + (" (yours)" if shown.own else ""),
+        f"when: {at}" + (" (first occurrence)" if event.recurring else ""),
+        f"recurrence: {event.rrule or '-'}",
+        f"location: {event.location or '-'}",
+        f"status: {event.status}",
+        f"private: {'yes' if event.visibility == EventVisibility.PRIVATE else 'no'}",
+        f"busy: {'yes' if event.busy else 'no'}",
+        f"attendees: {await _attendees(ctx, event)}",
+    ]
+    text = "\n".join(lines) + "\n\n" + (event.description or "")
+    return _result(ctx, [text], spaces, shown.own, attrs)
+
+
+def _result(
+    ctx: CallContext,
+    lines: list[str],
+    spaces: set[uuid.UUID],
+    own: bool,
+    attrs: dict[str, str],
+) -> ToolResult:
+    """The result, noting what was read: its spaces, and the mark for her own."""
+    ctx.reads.spaces |= spaces
+    if own:
+        ctx.reads.personal = True
+        lines = [OWN, *lines]
+    return ToolResult(SOURCE, "\n".join(lines) or NOT_FOUND, attrs, frozenset(spaces))
+
+
+async def _attendees(ctx: CallContext, event: CalendarEvent) -> str:
+    rows = await AttendeeRepository(ctx.session, ctx.actor.org_id).page(event.id, None, ATTENDEES)
+    return ", ".join(f"{row.name} ({row.attendee.response})" for row in rows) or "-"
+
+
+async def _own_zone(ctx: CallContext) -> str:
+    """The asking person's own zone (`app_user.time_zone`), else UTC."""
+    me = ctx.actor.principal.id
+    own = (await FreeBusyRepository(ctx.session, ctx.actor.org_id).zones_of([me])).get(me)
+    return own if own is not None and own in zones.names() else "UTC"
+
+
+def when(start: datetime, end: datetime, all_day: bool, zone: str) -> str:
+    """An occurrence's time: an all-day one by its days (they float on UTC days), any
+    other in `zone`."""
+    if all_day:
+        first, last = start.astimezone(UTC).date(), (end.astimezone(UTC) - timedelta(days=1))
+        days = first.isoformat() if last.date() <= first else f"{first} to {last.date()}"
+        return f"all day {days}"
+    tz = zones.zone(zone) if zone in zones.names() else UTC
+    begins, ends = start.astimezone(tz), end.astimezone(tz)
+    shown_end = f"{ends:%H:%M}" if ends.date() == begins.date() else f"{ends:%Y-%m-%d %H:%M}"
+    return f"{begins:%Y-%m-%d %H:%M}–{shown_end}"

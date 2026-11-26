@@ -5,7 +5,7 @@ its grants allow (`policy.py`), and a call to any other name is a bad call.
 
 To add a tool: write its arguments' model and its `run` (see `base.py`; reading tools
 in `reading.py`, `listing.py`, `conversation.py`, `past_runs.py`,
-`skill_tools.py`), and list it here
+`skill_tools.py`, `calendar_reading.py`, `calendar_free_time.py`), and list it here
 with its description, level and effect. A writing tool writes through the services
 with `ctx.actor` in `ctx.session` (its effect and its journal entry commit together);
 it checks its rights itself, before it writes.
@@ -13,6 +13,8 @@ it checks its rights itself, before it writes.
 
 from app.core.permissions import Action
 from app.modules.agents.toolbox import (
+    calendar_free_time,
+    calendar_reading,
     conversation,
     listing,
     memory_tools,
@@ -84,6 +86,48 @@ CATALOG: dict[str, ToolSpec] = {
             "priority and assignee, last changed first.",
             listing.SearchTicketsArgs,
             listing.search_tickets,
+            1,
+            READ,
+        ),
+        ToolSpec(
+            "list_calendars",
+            "The calendars you may read here: id, name, space and time zone (where you "
+            "are alone with the person, her own calendars too). A long list comes in "
+            "pages: pass the cursor you were given.",
+            calendar_reading.ListCalendarsArgs,
+            calendar_reading.list_calendars,
+            1,
+            READ,
+        ),
+        ToolSpec(
+            "list_events",
+            "The events from start to end (ISO 8601 with offset, at most 62 days apart), "
+            "of one calendar (calendar_id) or of all you may read, earliest first: time, "
+            "title, place and id. Others' private events, and anywhere but alone with the "
+            "person her own, show only as busy. Pass the cursor you were given for more.",
+            calendar_reading.ListEventsArgs,
+            calendar_reading.list_events,
+            1,
+            READ,
+        ),
+        ToolSpec(
+            "read_event",
+            "Read one event by its id (from list_events): its time, recurrence, place, "
+            "status, attendees and text, as far as you may see it.",
+            calendar_reading.ReadEventArgs,
+            calendar_reading.read_event,
+            1,
+            READ,
+        ),
+        ToolSpec(
+            "find_free_time",
+            "Find free times for a meeting of duration_minutes between start and end (at "
+            "most 62 days apart): for the person who asked (unless with_me is false) and "
+            "the people named by their ids (as in mentions). Returns free slots in "
+            "working hours (Monday to Friday, 9 to 17, in time_zone or the person's own) "
+            "and each person's busy times, never what they are busy with.",
+            calendar_free_time.FindFreeTimeArgs,
+            calendar_free_time.find_free_time,
             1,
             READ,
         ),

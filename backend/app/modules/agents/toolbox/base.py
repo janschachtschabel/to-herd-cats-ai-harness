@@ -43,6 +43,7 @@ from app.core.permissions import Action
 from app.core.principal import Principal
 from app.modules.agents.actor import Reads
 from app.modules.agents.repository import AgentRepository
+from app.modules.agents.scope import PlaceKind, place_of
 from app.modules.ai.models import DataLocation
 from app.modules.wiki.models import VersionSource
 from app.runtime.loop import ToolResult
@@ -108,6 +109,12 @@ class CallContext:
     def agent_self(self) -> uuid.UUID | None:
         """The agent a caller acts as, where "me" means an agent rather than the
         actor (an agent token at `/mcp`); a run's "me" is its asker."""
+        return None
+
+    async def alone_with(self) -> uuid.UUID | None:
+        """The person the caller answers alone, if it does: a run in her DM alone with
+        its agent (the place `ALONE`). Only there does a tool hand over what is hers
+        alone (her calendars: `calendars/agent_sight.py`); None outside a run."""
         return None
 
 
@@ -186,6 +193,11 @@ class ToolContext(WriteContext):
 
     def answers_in(self, conversation_id: uuid.UUID) -> bool:
         return conversation_id == self.run.conversation_id
+
+    async def alone_with(self) -> uuid.UUID | None:
+        run = self.run
+        place = await place_of(self.session, run.org_id, run.conversation_id, run.user_id)
+        return run.user_id if place is not None and place.kind == PlaceKind.ALONE else None
 
     async def posts_in(self, space_id: uuid.UUID) -> bool:
         """In a channel of a space the agent is a member of."""

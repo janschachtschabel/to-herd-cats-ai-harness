@@ -1,6 +1,7 @@
 """The SQL of a run's audience (`scope.py`): what its conversation is, who takes part
 in a direct message, which spaces all of them read, the open spaces, and whether a
-space has guests among its members. Scoped by the organisation."""
+space has guests among its members (or a direct message among its people). Scoped by
+the organisation."""
 
 import uuid
 
@@ -120,6 +121,17 @@ class ScopeRepository:
                         SpaceMember.member_id.in_(in_group),
                     ),
                 ),
+            )
+        )
+        return bool(await self.session.scalar(stmt))
+
+    async def any_guest(self, people: frozenset[uuid.UUID]) -> bool:
+        """Whether one of the people is a guest."""
+        stmt = select(
+            exists().where(
+                User.org_id == self.org_id,
+                User.id.in_(sorted(people)),
+                User.system_role == SystemRole.GUEST,
             )
         )
         return bool(await self.session.scalar(stmt))
