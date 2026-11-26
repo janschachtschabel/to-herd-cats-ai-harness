@@ -18,21 +18,26 @@ import { calendarLabel, eventTitle, occurrenceKey, whenText, type CalendarInfo }
 import type { Occurrence } from '../queries'
 import { choicesFor, kindOf, targetOf, type Choice, type Opened } from './change'
 import { EventEdit } from './EventEdit'
+import { currentOf, timesMoved, type InWindow } from './live'
 import { Reminders } from '../reminders/Reminders'
 import { useDeleteEvent, useEvent } from './queries'
 import { ScopeDialog } from './ScopeDialog'
+import { Gone, Notes } from './ViewNotes'
 
 /** An opened occurrence (plan M10 task 11): what one sees of it, its attendees and
  *  one's answer; with `calendar.write` in its space (from `my_role`) and full sight
  *  also changing and deleting. A redacted event, or one whose attendees answer 403
- *  `event.private`, offers no editing. */
+ *  `event.private`, offers no editing. Its times follow the event as it is refreshed
+ *  (`found`: what the window holds of it now; M10a-C-1). */
 export function EventView({
   occurrence,
+  found = null,
   calendar,
   zone,
   onClose,
 }: {
   occurrence: Occurrence | null
+  found?: InWindow
   calendar: CalendarInfo | undefined
   zone: string
   onClose: () => void
@@ -44,6 +49,7 @@ export function EventView({
           <OpenedEvent
             key={occurrenceKey(occurrence)}
             occurrence={occurrence}
+            found={found}
             calendar={calendar}
             zone={zone}
             onClose={onClose}
@@ -55,12 +61,14 @@ export function EventView({
 }
 
 function OpenedEvent({
-  occurrence,
+  occurrence: clicked,
+  found,
   calendar,
   zone,
   onClose,
 }: {
   occurrence: Occurrence
+  found: InWindow
   calendar: CalendarInfo | undefined
   zone: string
   onClose: () => void
@@ -69,11 +77,18 @@ function OpenedEvent({
   const me = useMe()
   // Editing works on the event as it was opened (R11-3): a refresh never remounts
   // the form; `round` re-keys it only when one reloads (a 409 or the notice).
-  const [editing, setEditing] = useState<{ opened: Opened; round: number } | null>(null)
+  const [editing, setEditing] = useState<{
+    opened: Opened
+    occurrence: Occurrence
+    round: number
+  } | null>(null)
   const [deleting, setDeleting] = useState(false)
   const [reloaded, setReloaded] = useState(false)
-  const event = useEvent(occurrence.event_id)
+  const event = useEvent(clicked.event_id)
   const stored = event.data
+  const deleted = event.error instanceof ApiError && event.error.code === 'event.not_found'
+  const current = deleted ? 'gone' : currentOf(clicked, stored, found)
+  const occurrence = current === 'gone' ? clicked : current
   const series = useEvent(stored?.series_id ?? null)
   const attendees = useAttendees(stored?.id ?? null, {
     enabled: Boolean(stored && !stored.redacted),
@@ -97,9 +112,11 @@ function OpenedEvent({
       ? stored.title?.trim() || t('calendar.event.untitled')
       : eventTitle(t, occurrence)
 
+  if (current === 'gone') return <Gone title={title} onClose={onClose} />
+
   if (editing && opened) {
-    const reload = (fresh: Opened, notice: boolean) => {
-      setEditing({ opened: fresh, round: editing.round + 1 })
+    const reload = (fresh: Opened, freshOccurrence: Occurrence, notice: boolean) => {
+      setEditing({ opened: fresh, occurrence: freshOccurrence, round: editing.round + 1 })
       setReloaded(notice)
     }
     return (
@@ -111,28 +128,30 @@ function OpenedEvent({
         <EventEdit
           key={editing.round}
           opened={editing.opened}
-          occurrence={occurrence}
+          occurrence={editing.occurrence}
           viewerZone={zone}
           privateLocked={!organises && !hasPermission(me, 'calendar.manage')}
           attendees={attendees.data}
           reloaded={reloaded}
-          stale={changedSince(editing.opened, opened)}
-          onReload={() => reload(opened, false)}
+          stale={changedSince(editing.opened, opened) || timesMoved(editing.occurrence, occurrence)}
+          onReload={() => reload(opened, occurrence, false)}
           onConflict={() =>
             // The notice comes with the fresh values: the form is re-keyed with them.
             void Promise.all([
               event.refetch({ cancelRefetch: false }),
               stored?.series_id ? series.refetch({ cancelRefetch: false }) : null,
-            ]).then(([fresh, freshSeries]) =>
+            ]).then(([fresh, freshSeries]) => {
+              const now = currentOf(clicked, fresh.data, found)
               reload(
                 {
                   ...opened,
                   event: fresh.data ?? opened.event,
                   series: freshSeries?.data ?? opened.series,
                 },
+                now === 'gone' ? occurrence : now,
                 true,
-              ),
-            )
+              )
+            })
           }
           onDone={onClose}
           onCancel={() => setEditing(null)}
@@ -228,7 +247,7 @@ function OpenedEvent({
             type="button"
             onClick={() => {
               setReloaded(false)
-              setEditing({ opened, round: 0 })
+              setEditing({ opened, occurrence, round: 0 })
             }}
           >
             {t('calendar.view.edit')}
@@ -250,30 +269,6 @@ function OpenedEvent({
           onConfirm={(choice) => remove.mutate(targetOf(choice, opened), { onSuccess: onClose })}
         />
       )}
-    </>
-  )
-}
-
-function Notes({
-  occurrence,
-  kind,
-  cancelled,
-}: {
-  occurrence: Occurrence
-  kind: string
-  cancelled: boolean
-}) {
-  const { t } = useTranslation()
-  return (
-    <>
-      {kind === 'override' ? (
-        <p className="text-sm text-muted-foreground">{t('calendar.view.override')}</p>
-      ) : (
-        occurrence.recurring && (
-          <p className="text-sm text-muted-foreground">{t('calendar.event.series')}</p>
-        )
-      )}
-      {cancelled && <p className="text-sm font-medium">{t('calendar.event.cancelledNote')}</p>}
     </>
   )
 }

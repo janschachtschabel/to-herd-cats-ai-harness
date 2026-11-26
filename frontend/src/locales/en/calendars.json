@@ -313,6 +313,7 @@
       "confirmDelete": "Delete"
     },
     "view": {
+      "gone": "This event no longer exists as it was.",
       "edit": "Edit",
       "delete": "Delete",
       "description": "Description",

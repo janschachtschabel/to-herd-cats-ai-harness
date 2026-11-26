@@ -313,6 +313,7 @@
       "confirmDelete": "Löschen"
     },
     "view": {
+      "gone": "Diesen Termin gibt es so nicht mehr.",
       "edit": "Bearbeiten",
       "delete": "Löschen",
       "description": "Beschreibung",

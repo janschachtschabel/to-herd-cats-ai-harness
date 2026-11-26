@@ -11,6 +11,7 @@ import { rangeOf, shiftAnchor, todayIn, windowOf, type CalendarView, type Day } 
 import { formatDay, formatDays, formatMonth } from './display'
 import { CalendarActions } from './manage/CalendarActions'
 import { EventDialog } from './event/EventDialog'
+import { inWindow } from './event/live'
 import { EventView } from './event/EventView'
 import { OverlaySwitches } from './overlays/OverlaySwitches'
 import { useCalendarOverlays } from './overlays/useCalendarOverlays'
@@ -89,6 +90,10 @@ export function CalendarPage({
   const answered = !events.isPending && !events.isPlaceholder && !events.isError
   // Nor while overlays are listed (R12a-6).
   const empty = answered && !events.hasMore && occurrences.length === 0 && !shared.overlays?.size
+  // The opened occurrence as the window holds it now (M10a-C-1).
+  const found = opened
+    ? inWindow(opened, events.items, { answered, complete: !events.hasMore })
+    : null
 
   return (
     <div>
@@ -209,6 +214,7 @@ export function CalendarPage({
       </div>
       <EventView
         occurrence={opened}
+        found={found}
         calendar={opened ? sources.infos.get(opened.calendar_id) : undefined}
         zone={zone}
         onClose={() => setOpened(null)}
