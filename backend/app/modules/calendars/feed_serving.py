@@ -4,7 +4,9 @@
   admin power: `named=False`): a calendar's feed holds the calendar's events she reads
   as a member or attends (`sight.listed_events_sql`), "Meine Termine" those she
   organises or is invited to (`sight.attends_sql`), only in calendars that are not
-  archived. Each row is judged by `sight.of`; a private event of someone else is
+  archived. In "Meine Termine" an override she does not attend (taken off one
+  occurrence) is not hers: an EXDATE of its series, as the window with `mine=true`
+  leaves it out (review R8a-1). Each row is judged by `sight.of`; a private event of someone else is
   "busy" only, a busy-only feed shows every row so. A redacted row is written under
   its opaque UID for this feed (`Purpose.FEED`, the feed's id as audience: never
   joinable with an export or another feed); without `HERD_SECRET_KEY` it is left out.
@@ -124,6 +126,8 @@ def _judged(prepared: Prepared, rows: Sequence[Seen]) -> list[tuple[CalendarEven
 def _sight(
     actor: Actor, feed: CalendarFeed, event: CalendarEvent, attends: bool, reads: bool
 ) -> Sight:
+    if feed.calendar_id is None and not attends:
+        return Sight.NONE  # "Meine Termine": an override she was taken off is an EXDATE
     shown = sight.of(actor, event, reads=reads, attends=attends, named=False)
     return Sight.BUSY if feed.busy_only and shown is Sight.FULL else shown
 
