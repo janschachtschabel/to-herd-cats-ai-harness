@@ -1,6 +1,7 @@
 """The due loop's expiry upkeep (plan M9 task 8): login sessions, OAuth and OIDC flows,
-collab grants, rate-limit hits, AI rate windows, sign-ins waiting for a second factor
-and calendar events deleted 30 days ago go once their time column is older than the catalogue's period, across
+collab grants, rate-limit hits, AI rate windows, sign-ins waiting for a second factor,
+calendar events deleted and calendar feeds revoked 30 days ago go once their time
+column is older than the catalogue's period, across
 organisations, in bounded batches; younger rows stay. `remove_expired` is given its time; the due loop gives it the wall time, never
 its `SettableClock`."""
 
@@ -22,6 +23,7 @@ from app.modules.agents.run_control_models import RateWindow
 from app.modules.ai.models import AiConnection
 from app.modules.auth.models import UserSession
 from app.modules.calendars.event_models import CalendarEvent
+from app.modules.calendars.feed_models import CalendarFeed
 from app.modules.calendars.models import Calendar, CalendarColor
 from app.modules.connectors.models import AuthKind, Connector, ConnectorScope
 from app.modules.oauth.models import OAuthClient, OAuthFlow
@@ -184,8 +186,16 @@ async def _tombstone(session: AsyncSession, org: Organization, user: User, at: d
     )
 
 
+async def _revoked_feed(session: AsyncSession, org: Organization, user: User, at: datetime) -> Base:
+    """A calendar feed revoked at `at`."""
+    return CalendarFeed(
+        org_id=org.id, user_id=user.id, token_hash=secrets.token_bytes(32), revoked_at=at
+    )
+
+
 MAKERS: dict[str, Make] = {
     "calendar_event": _tombstone,
+    "calendar_feed": _revoked_feed,
     "user_session": _login,
     "rate_limit_hit": _hit,
     "ai_rate_window": _window,
