@@ -13,7 +13,8 @@
   series with the file's UID is written over (`import_rows.update`) unless the
   importer does not see it and every override in full (`ical.private_untouched`,
   never overwritten), or the file changes the visibility of one she neither organises
-  nor administers (`ical.visibility_organiser_only`); any other UID, a tombstone's
+  nor administers, an occurrence it overrides anew included
+  (`ical.visibility_organiser_only`); any other UID, a tombstone's
   too, makes a new event (`import_rows.create`) organised by the importer, with the
   file's organiser kept as `organizer_email`. Matching reads a private event (an
   unchanged answer says the file holds its content): seen in full by admin power
@@ -200,13 +201,15 @@ async def _require_full_sight(
 def _require_visibility(
     actor: Actor, master: CalendarEvent, overrides: list[CalendarEvent], draft: EventDraft
 ) -> None:
-    """Only its organiser or an admin changes an event's visibility (task 3b)."""
+    """Only its organiser or an admin changes an event's visibility (task 3b): the
+    series', a stored override's, or that of an occurrence the file overrides anew
+    (its visibility would be the series', R7b-5)."""
     if sight.organises(actor, master) or sight.admin_power(actor):
         return
-    wanted = {o.recurrence_id: o.content.visibility.value for o in draft.overrides}
     if EventVisibility(draft.content.visibility.value) != master.visibility:
         raise Skip(VISIBILITY_ORGANISER_ONLY)
-    for override in overrides:
-        value = wanted.get(override.recurrence_id) if override.recurrence_id else None
-        if value is not None and value != override.visibility:
+    stored = {o.recurrence_id: o.visibility for o in overrides}
+    for override in draft.overrides:
+        now = stored.get(override.recurrence_id, master.visibility)
+        if EventVisibility(override.content.visibility.value) != now:
             raise Skip(VISIBILITY_ORGANISER_ONLY)
