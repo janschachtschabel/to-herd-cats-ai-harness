@@ -15,7 +15,7 @@ from dataclasses import dataclass
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.access import Action, Actor, can, member_space_ids
+from app.core.access import Action, Actor, can, member_space_ids, space_ids_with
 from app.core.errors import NotFound
 from app.core.outbox import emit
 from app.core.pagination import Page, PageParams, decode_id_cursor, id_page
@@ -49,6 +49,7 @@ class ActivityService:
             automations,
             manages_users=manages_users,
             member_spaces=member_space_ids(actor),
+            moderated_spaces=space_ids_with(actor, Action.CALENDAR_MODERATE),
         )
 
     async def list(

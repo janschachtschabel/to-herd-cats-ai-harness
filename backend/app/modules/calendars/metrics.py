@@ -26,3 +26,13 @@ FREEBUSY_LIMITED = Counter(
     "(429 calendar.freebusy_limited).",
     registry=REGISTRY,
 )
+
+SUBSCRIPTION_FETCHES = Counter(
+    "herd_calendar_subscription_fetches",
+    "Fetches of calendar subscriptions the worker made, by outcome: fetched (read and "
+    "written), not_modified (304), failed (the code is kept on the subscription), "
+    "paused (failed for the fifth time in a row: paused, its moderators told), busy (the "
+    "process's import slots were full: due again soon, not counted as a failure).",
+    ["outcome"],
+    registry=REGISTRY,
+)

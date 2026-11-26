@@ -16,7 +16,9 @@ it is paused now. One bound to an account awaiting approval (plan M9 task 5b) is
 seen while the person holds `user.manage`; the account is its author, and whether
 it still waits comes with it. One bound to a calendar event (plan M10 task 4) is seen
 while the person attends that event row, a reminder also while she belongs to its
-space (`activity_calendar.py`). Only reasons this
+space (`activity_calendar.py`). One bound to a calendar subscription (it was paused,
+plan M10 task 8b) is seen while the person moderates its space
+(`activity_subscriptions.py`). Only reasons this
 release knows are listed (a later release may write others, plan M10 decision 7).
 """
 
@@ -48,8 +50,9 @@ from sqlalchemy.orm import aliased
 
 from app.modules.automations.sight import AutomationSight
 from app.modules.automations.sight import seen as automation_seen
-from app.modules.messaging import activity_calendar
+from app.modules.messaging import activity_calendar, activity_subscriptions
 from app.modules.messaging.activity_calendar import EventEntry
+from app.modules.messaging.activity_subscriptions import SubscriptionEntry
 from app.modules.messaging.models import Conversation, ConversationKind, Message, MessageKind
 from app.modules.messaging.notification_models import Notification, NotificationReason
 from app.modules.messaging.repository import ConversationScope, visible_conversations
@@ -109,6 +112,7 @@ class ActivityEntry:
     automation_paused: str | None = None  # an automation's: why it is paused now
     account_awaiting: bool | None = None  # an account's: whether it still awaits approval
     calendar_event: EventEntry | None = None  # a calendar event's (plan M10 task 4)
+    calendar_subscription: SubscriptionEntry | None = None  # paused (plan M10 task 8b)
 
 
 class ActivityRepository:
@@ -121,6 +125,7 @@ class ActivityRepository:
         *,
         manages_users: bool = False,
         member_spaces: Select[uuid.UUID] | None = None,
+        moderated_spaces: Select[uuid.UUID] | None = None,
     ) -> None:
         self.session = session
         self.scope = scope
@@ -128,6 +133,7 @@ class ActivityRepository:
         self.automations = automations
         self.manages_users = manages_users
         self.member_spaces = member_spaces  # a reminder's event: her lists' spaces
+        self.moderated_spaces = moderated_spaces  # a paused subscription's: she moderates
 
     def _mine(self) -> ColumnElement[bool]:
         # Self-contained subqueries: the list joins `conversation` and `message` too.
@@ -185,11 +191,20 @@ class ActivityRepository:
             or_(true() if self.manages_users else false(), own_lock),
         )
         about_event = activity_calendar.seen(self.scope.principal.id, self.member_spaces)
+        about_subscription = activity_subscriptions.seen(self.moderated_spaces)
         return and_(
             Notification.org_id == self.scope.org_id,
             Notification.user_id == self.scope.principal.id,
             Notification.reason.in_(KNOWN),
-            or_(bound, about_proposal, about_skill, about_automation, about_account, about_event),
+            or_(
+                bound,
+                about_proposal,
+                about_skill,
+                about_automation,
+                about_account,
+                about_event,
+                about_subscription,
+            ),
         )
 
     async def page(
@@ -241,6 +256,7 @@ class ActivityRepository:
                 AUTOMATION.c.paused_reason,
                 case((about_account, User.awaiting_approval_since.is_not(None)), else_=None),
                 *activity_calendar.columns(self.scope.principal.id),
+                *activity_subscriptions.columns(),
             )
             .outerjoin(Conversation, Conversation.id == Notification.conversation_id)
             .outerjoin(Message, Message.id == Notification.message_id)
@@ -250,6 +266,10 @@ class ActivityRepository:
             .outerjoin(
                 activity_calendar.EVENT,
                 activity_calendar.EVENT.c.id == Notification.calendar_event_id,
+            )
+            .outerjoin(
+                activity_subscriptions.SUBSCRIPTION,
+                activity_subscriptions.SUBSCRIPTION.c.id == Notification.calendar_subscription_id,
             )
             .outerjoin(User, and_(User.id == author_id, User.org_id == Notification.org_id))
             .where(self._mine())
@@ -261,7 +281,11 @@ class ActivityRepository:
         if before is not None:
             stmt = stmt.where(Notification.id < before)
         return [
-            replace(ActivityEntry(*row[:13]), calendar_event=activity_calendar.entry(row[13:]))
+            replace(
+                ActivityEntry(*row[:13]),
+                calendar_event=activity_calendar.entry(row[13:22]),
+                calendar_subscription=activity_subscriptions.entry(row[22:]),
+            )
             for row in await self.session.execute(stmt)
         ]
 

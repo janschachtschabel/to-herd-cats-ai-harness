@@ -27,7 +27,9 @@ adds up to `HERD_RUN_CONCURRENCY` + 3 database connections. Automations that com
 due fire in the due loop (`due.py`), also outside `ready`, with up to two connections
 (firing, gauges). An owner's "Jetzt sichern" is taken up by a loop of its own
 (`modules/backups/jobs.py`), also outside `ready`, with up to two connections while a
-backup runs.
+backup runs. Calendar subscriptions are fetched by a loop of their own
+(`calendar_fetch.py`, plan M10 I8), also outside `ready`, never in the due loop: up to
+`calendar_fetch.FETCH_AT_ONCE` + 1 connections, none while a host answers.
 
 In maintenance (plan M9 decision 9) the loops pause: the process's maintenance cache
 (`modules/maintenance/cache.py`), which the worker runs, tells them; a paused pass
@@ -48,6 +50,7 @@ from app.core.outbox import OUTBOX_CHANNEL
 from app.modules.backups.jobs import BackupJobLoop
 from app.modules.backups.metrics import update_backup_metrics
 from app.modules.maintenance.cache import maintenance_cache
+from app.worker.calendar_fetch import CalendarFetch
 from app.worker.dispatcher import Dispatcher
 from app.worker.due import DueLoop
 from app.worker.metrics import worker_metrics
@@ -80,11 +83,13 @@ class Worker:
         runs: RunLoop | None = None,
         due: DueLoop | None = None,
         backups: BackupJobLoop | None = None,
+        fetching: CalendarFetch | None = None,
     ) -> None:
         self.dispatcher = dispatcher
         self.runs = runs
         self.due = due
         self.backups = backups
+        self.fetching = fetching
         self.metrics = worker_metrics()  # only processes with a worker export these
         self._running = False
         self._stop = asyncio.Event()
@@ -135,6 +140,7 @@ class Worker:
         running = asyncio.create_task(self.runs.serve(self._stop)) if self.runs else None
         firing = asyncio.create_task(self.due.serve(self._stop)) if self.due else None
         backing = asyncio.create_task(self.backups.serve(self._stop)) if self.backups else None
+        fetching = asyncio.create_task(self.fetching.serve(self._stop)) if self.fetching else None
         loops = [asyncio.create_task(self._loop(ROUTER, self._route_pass))]
         for handler in self.dispatcher.handlers:
             loops.append(asyncio.create_task(self._loop(handler.name, self._lane_pass(handler))))
@@ -147,7 +153,7 @@ class Worker:
             metering.cancel()
             for task in loops:
                 task.cancel()
-            extra = [task for task in (running, firing, backing) if task is not None]
+            extra = [task for task in (running, firing, backing, fetching) if task is not None]
             for task in (listening, metering, *loops, *extra):
                 with suppress(asyncio.CancelledError):
                     await task
@@ -228,4 +234,6 @@ def create_worker(database: Database) -> Worker:
     timeout = settings.worker_handler_timeout_seconds
     runs = RunLoop(database, concurrency=settings.run_concurrency, lease=settings.run_lease_seconds)
     dispatcher = Dispatcher(database, handler_timeout=timeout)
-    return Worker(dispatcher, runs, DueLoop(database), BackupJobLoop(database))
+    return Worker(
+        dispatcher, runs, DueLoop(database), BackupJobLoop(database), CalendarFetch(database)
+    )

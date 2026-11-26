@@ -83,6 +83,19 @@ class ActivityCalendarEvent(BaseModel):
     redacted: bool
 
 
+class ActivityCalendarSubscription(BaseModel):
+    """The calendar subscription a `calendar_paused` notification is about (plan M10
+    task 8b: it failed five times in a row and was paused; its address:
+    `/api/calendar-subscriptions/{id}`); shown while the person moderates its space.
+    `host`: the address's host; `paused`: whether it is still paused now."""
+
+    id: uuid.UUID
+    calendar_id: uuid.UUID
+    space_id: uuid.UUID
+    host: str
+    paused: bool
+
+
 class ActivityOut(BaseModel):
     """A notification: why, where, from whom, and the first 140 characters of the
     message's Markdown. `parent_id`: the thread the message is in (null: top level).
@@ -91,8 +104,8 @@ class ActivityOut(BaseModel):
     level has no conversation and no message, but `proposal` (plan M6); a
     `skill_proposal` has `skill_proposal` instead (plan M6 task 9), an `automation`
     the automation (plan M7), a `signup` the waiting account (plan M9), an
-    `invitation`, `invite_reply` or `event_reminder` the calendar event (plan M10);
-    `author` may be an
+    `invitation`, `invite_reply` or `event_reminder` the calendar event (plan M10), a
+    `calendar_paused` the calendar subscription; `author` may be an
     agent (`type`)."""
 
     id: uuid.UUID
@@ -107,6 +120,7 @@ class ActivityOut(BaseModel):
     automation: ActivityAutomation | None = None
     account: ActivityAccount | None = None
     calendar_event: ActivityCalendarEvent | None = None
+    calendar_subscription: ActivityCalendarSubscription | None = None
     parent_id: uuid.UUID | None
     author: ActivityAuthor | None
     snippet: str
@@ -156,6 +170,16 @@ class ActivityOut(BaseModel):
                 occurs_at=event.occurs_at,
                 redacted=event.redacted,
             )
+        found = entry.calendar_subscription
+        subscription = None
+        if found is not None:
+            subscription = ActivityCalendarSubscription(
+                id=found.id,
+                calendar_id=found.calendar_id,
+                space_id=found.space_id,
+                host=found.host,
+                paused=found.paused,
+            )
         return cls(
             id=n.id,
             reason=n.reason,
@@ -168,6 +192,7 @@ class ActivityOut(BaseModel):
             automation=automation,
             account=account,
             calendar_event=calendar_event,
+            calendar_subscription=subscription,
             message_id=n.message_id,
             parent_id=entry.parent_id,
             author=author,
