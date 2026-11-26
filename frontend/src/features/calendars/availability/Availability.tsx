@@ -1,5 +1,6 @@
 import { useId, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
+import { isZone, viewerZone } from '@/features/automations/zoned'
 import { Button } from '@/components/ui/button'
 import { ApiError } from '@/lib/api'
 import { errorMessage } from '@/lib/errors'
@@ -9,14 +10,12 @@ import type { EventValues } from '../event/form'
 import { FindTime } from './FindTime'
 import { PersonRow, type Known, type Person } from './PersonRow'
 import { useFreeBusy } from './queries'
-import { eventInterval, searchWindow, type Interval } from './timeline'
+import { eventInterval, hourMarks, searchWindow, type Interval } from './timeline'
 
 export type { Person } from './PersonRow'
 
 /** The API asks for at most 50 people at once. */
 export const MAX_PEOPLE = 50
-
-const HOURS = [0, 6, 12, 18, 24]
 
 /** The attendees' availability on the event's first day in the form's zone (plan M10
  *  decision 4, task 12a): busy bars without titles, the event's own time outlined,
@@ -40,12 +39,18 @@ export function Availability({
   const { t, i18n } = useTranslation()
   const headingId = useId()
   const zone = values.zone
+  // Times are shown in the event's zone; one this browser does not know (the server
+  // may) in the browser's own, so that nothing fails to draw.
+  const shownZone = isZone(zone) ? zone : viewerZone()
   const asked = useMemo(() => people.slice(0, MAX_PEOPLE), [people])
   const ids = useMemo(() => asked.map((p) => p.id), [asked])
   const day = useDebouncedValue(values.startDate, 400)
   const span = useMemo(
-    () => (/^\d{4}-\d{2}-\d{2}$/.test(day) ? searchWindow({ first: day, last: day, zone }) : null),
-    [day, zone],
+    () =>
+      /^\d{4}-\d{2}-\d{2}$/.test(day)
+        ? searchWindow({ first: day, last: day, zone: shownZone })
+        : null,
+    [day, shownZone],
   )
   const busy = useFreeBusy(ids, span?.start ?? '', span?.end ?? '', {
     enabled: span !== null,
@@ -67,11 +72,17 @@ export function Availability({
         <h3 id={headingId} className="text-sm font-medium">
           {t('calendar.availability.title')}
         </h3>
-        <FindTime people={asked} values={values} onPick={onPick} />
+        <FindTime
+          people={asked}
+          values={values}
+          shownZone={shownZone}
+          editing={editing}
+          onPick={onPick}
+        />
       </div>
       {span && (
         <p className="text-xs text-muted-foreground">
-          {t('calendar.availability.day', { day: formatDay(day, i18n.language), zone })}
+          {t('calendar.availability.day', { day: formatDay(day, i18n.language), zone: shownZone })}
           {editing && ` ${t('calendar.availability.editing')}`}
         </p>
       )}
@@ -100,11 +111,11 @@ export function Availability({
             >
               <span />
               <span className="relative h-4">
-                {HOURS.map((hour) => (
+                {hourMarks(day, shownZone).map(({ hour, left }) => (
                   <span
                     key={hour}
                     className="absolute -translate-x-1/2 tabular-nums first:translate-x-0 last:-translate-x-full"
-                    style={{ left: `${(hour / 24) * 100}%` }}
+                    style={{ left: `${left}%` }}
                   >
                     {String(hour).padStart(2, '0')}
                   </span>
@@ -118,7 +129,7 @@ export function Availability({
                 known={knownOf(person.id)}
                 day={span}
                 event={event}
-                zone={zone}
+                zone={shownZone}
               />
             ))}
           </div>

@@ -101,4 +101,16 @@ describe('find time', () => {
     await user.click(within(find).getByRole('button', { name: 'Suchen' }))
     expect(await within(find).findByText(/höchstens 60 Mal in 10 Minuten/)).toBeInTheDocument()
   })
+
+  test('each press of „Suchen“ asks again, also with the same values', async () => {
+    const api = availabilityApi({
+      ...FREE,
+      'POST /api/calendar/free-slots': { items: [], next_cursor: null, not_considered: [] },
+    })
+    const { user, find } = await openFindTime()
+    await user.click(within(find).getByRole('button', { name: 'Suchen' }))
+    await within(find).findByText(/Keine gemeinsame freie Zeit/)
+    await user.click(within(find).getByRole('button', { name: 'Suchen' }))
+    await waitFor(() => expect(api.find('POST', '/api/calendar/free-slots')).toHaveLength(2))
+  })
 })

@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, test } from 'vitest'
 import type { Schemas } from '@/lib/api'
 import { makeMe, makeSpace, mockApi, page, type Call } from '@/test/api'
-import { makeCalendar } from '@/test/calendars'
+import { makeCalendar, makeOccurrence } from '@/test/calendars'
 import { shellRoutes } from '@/test/messaging'
 import { renderApp } from '@/test/render'
 import { overlaysByDay } from './place'
@@ -132,6 +132,40 @@ describe('overlays in the calendar', () => {
       await screen.findByRole('heading', { name: 'Donnerstag, 19. November 2026' }),
     ).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /^HC-12 Angebot prüfen/ })).toBeInTheDocument()
+  })
+})
+
+describe('overlays beside a search and a paged agenda', () => {
+  test('a title search shows no overlays', async () => {
+    overlayApi()
+    const { user } = await renderApp('/calendar?date=2026-11-19&view=week')
+    await screen.findByRole('link', { name: /^HC-12/ })
+    await user.type(screen.getByRole('searchbox', { name: 'Termine suchen' }), 'Budget')
+    await waitFor(() => expect(screen.queryByRole('link', { name: /^HC-12/ })).toBeNull())
+  })
+
+  test('while the agenda has more to load, overlays stop at the last day loaded', async () => {
+    const me = makeMe([], { id: 'user-me', time_zone: ZONE })
+    mockApi({
+      ...shellRoutes(me, [team]),
+      'GET /api/calendars': page([apfel]),
+      'GET /api/calendar/events': page(
+        [
+          makeOccurrence({
+            title: 'Frühtermin',
+            calendar_id: 'cal-team',
+            start: '2026-11-17T09:00:00Z',
+            end: '2026-11-17T10:00:00Z',
+          }),
+        ],
+        'more',
+      ),
+      'GET /api/calendar/overlays': page([ticket]),
+    })
+    await renderApp('/calendar?date=2026-11-16&view=agenda')
+    await screen.findByRole('button', { name: /Frühtermin/ })
+    expect(screen.getByRole('button', { name: 'Weitere Termine laden' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /^HC-12/ })).toBeNull()
   })
 })
 

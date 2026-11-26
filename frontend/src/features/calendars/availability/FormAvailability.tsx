@@ -30,9 +30,12 @@ export function FormAvailability({
       editing={editing}
       onPick={(slot) => {
         const before = form.getValues()
+        // After a refused save, the picked times are checked at once (no stale error).
+        const shouldValidate = form.formState.isSubmitted
         const next = pickInterval(before, slot, { follow })
         for (const key of Object.keys(next) as (keyof EventValues)[]) {
-          if (next[key] !== before[key]) form.setValue(key, next[key], { shouldDirty: true })
+          if (next[key] !== before[key])
+            form.setValue(key, next[key], { shouldDirty: true, shouldValidate })
         }
       }}
     />

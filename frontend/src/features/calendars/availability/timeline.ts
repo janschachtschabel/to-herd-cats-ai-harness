@@ -110,3 +110,18 @@ export function eventInterval(values: EventValues): Interval | null {
   const end = zonedToIso(values.endDate, values.endTime, values.zone)
   return start && end && start < end ? { start, end } : null
 }
+
+/** The hour scale's marks for `day` in `zone`: each wall hour where it lies on the
+ *  day's real length (23 or 25 hours on a clock change), in percent. */
+export function hourMarks(day: Day, zone: string, hours: readonly number[] = [0, 6, 12, 18, 24]) {
+  const span = searchWindow({ first: day, last: day, zone })
+  const start = ms(span.start)
+  const length = ms(span.end) - start
+  return hours.map((hour) => {
+    const at =
+      hour === 24
+        ? span.end
+        : (zonedToIso(day, `${String(hour).padStart(2, '0')}:00`, zone) ?? span.start)
+    return { hour, left: ((ms(at) - start) / length) * 100 }
+  })
+}

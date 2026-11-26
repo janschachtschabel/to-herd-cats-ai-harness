@@ -38,10 +38,16 @@ const FIELD_OF: Record<string, 'duration' | 'last' | 'to'> = {
 export function FindTime({
   people,
   values,
+  shownZone,
+  editing,
   onPick,
 }: {
   people: Person[]
   values: EventValues
+  /** Where slots are shown: the event's zone, or the browser's if it does not know it. */
+  shownZone: string
+  /** Changing an event: it counts as busy at its stored time. */
+  editing: boolean
   onPick: (slot: Interval) => void
 }) {
   const { t } = useTranslation()
@@ -63,12 +69,14 @@ export function FindTime({
             <DialogTitle>{t('calendar.findTime.title')}</DialogTitle>
             <DialogDescription>
               {t('calendar.findTime.description', { zone: values.zone })}
+              {editing && ` ${t('calendar.availability.editing')}`}
             </DialogDescription>
           </DialogHeader>
           {open && (
             <Search
               people={people}
               values={values}
+              shownZone={shownZone}
               onPick={(slot) => {
                 onPick(slot)
                 setOpen(false)
@@ -84,10 +92,12 @@ export function FindTime({
 function Search({
   people,
   values,
+  shownZone,
   onPick,
 }: {
   people: Person[]
   values: EventValues
+  shownZone: string
   onPick: (slot: Interval) => void
 }) {
   const { t } = useTranslation()
@@ -99,7 +109,7 @@ function Search({
   const [to, setTo] = useState('17:00')
   const [weekends, setWeekends] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
-  const [asked, setAsked] = useState<FreeSlotsIn | null>(null)
+  const [asked, setAsked] = useState<{ input: FreeSlotsIn; round: number } | null>(null)
   const errorAt = (field: 'duration' | 'last' | 'to') =>
     problem && FIELD_OF[problem] === field ? t(`errors.${problem}`) : undefined
 
@@ -109,7 +119,7 @@ function Search({
     setProblem(found)
     if (found) return
     const span = searchWindow({ first, last, zone })
-    setAsked({
+    const input: FreeSlotsIn = {
       people: people.map((p) => p.id),
       start: span.start,
       end: span.end,
@@ -117,7 +127,9 @@ function Search({
       hours: { days: weekends ? EVERY_DAY : WEEKDAYS, start: from, end: to },
       time_zone: zone,
       limit: 10,
-    })
+    }
+    // Each press asks once more (a round of its own), never an answer kept from before.
+    setAsked((before) => ({ input, round: (before?.round ?? 0) + 1 }))
   }
 
   return (
@@ -194,7 +206,15 @@ function Search({
           {t('calendar.findTime.search')}
         </Button>
       </form>
-      {asked && <SlotList input={asked} people={people} zone={zone} onPick={onPick} />}
+      {asked && (
+        <SlotList
+          input={asked.input}
+          round={asked.round}
+          people={people}
+          zone={shownZone}
+          onPick={onPick}
+        />
+      )}
     </div>
   )
 }

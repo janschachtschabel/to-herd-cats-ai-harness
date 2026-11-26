@@ -10,17 +10,19 @@ import type { Interval } from './timeline'
  *  who was left out (too dense to compute) by name. */
 export function SlotList({
   input,
+  round,
   people,
   zone,
   onPick,
 }: {
   input: FreeSlotsIn
+  round: number
   people: Person[]
   zone: string
   onPick: (slot: Interval) => void
 }) {
   const { t, i18n } = useTranslation()
-  const slots = useFreeSlots(input)
+  const slots = useFreeSlots(input, round)
   if (slots.isPending) return <p className="text-sm text-muted-foreground">{t('states.loading')}</p>
   if (slots.isError && !slots.data) {
     const limited = slots.error instanceof ApiError && slots.error.status === 429

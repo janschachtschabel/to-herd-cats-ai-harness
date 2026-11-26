@@ -5,7 +5,10 @@ import { availabilityApi } from '@/test/availability'
 import { makeAttendee, makeCalendar, makeEvent, makeOccurrence } from '@/test/calendars'
 import { shellRoutes } from '@/test/messaging'
 import { renderApp } from '@/test/render'
+import { renderWithQuery } from '@/test/withQuery'
 import { dayStart } from '../dates'
+import { newValues } from '../event/form'
+import { Availability } from './Availability'
 
 const ZONE = 'Europe/Berlin'
 
@@ -32,6 +35,33 @@ async function invite(
 }
 
 describe('availability in the event dialog', () => {
+  test('a zone this browser does not know is drawn in the browser’s, not dropped', async () => {
+    mockApi({
+      'POST /api/calendar/freebusy': {
+        people: [
+          {
+            person_id: 'user-me',
+            busy: [{ start: '2026-11-19T13:00:00Z', end: '2026-11-19T14:00:00Z' }],
+          },
+        ],
+        not_computable: [],
+      },
+    })
+    const values = { ...newValues({ calendarId: 'c', day: '2026-11-19', zone: 'UTC' }) }
+    renderWithQuery(
+      <Availability
+        people={[{ id: 'user-me', name: 'Du', kind: 'user' }]}
+        addresses={[]}
+        values={{ ...values, zone: 'Atlantis/Unlisted' }}
+        onPick={() => {}}
+      />,
+    )
+    const mine = await screen.findByRole('group', { name: 'Du' })
+    expect(await within(mine).findByRole('list', { name: 'Belegt' })).toHaveTextContent(
+      '13:00–14:00',
+    )
+  })
+
   test('busy bars of each person on the event’s day, times only, a clash said in words', async () => {
     const api = availabilityApi({
       'POST /api/calendar/freebusy': (call: { body: { people: string[] } }) => ({
@@ -135,6 +165,7 @@ describe('availability in the event dialog', () => {
       }),
       'GET /api/events/ev/attendees': page([
         makeAttendee({ principal_id: 'user-lea', name: 'Lea Löwe' }),
+        makeAttendee({ principal_id: 'user-ben', name: 'Ben Berg', response: 'declined' }),
       ]),
       'POST /api/calendar/freebusy': {
         people: [
@@ -157,6 +188,14 @@ describe('availability in the event dialog', () => {
       expect(api.find('POST', '/api/calendar/freebusy').at(-1)!.body).toMatchObject({
         people: ['user-me', 'user-lea'],
       }),
+    )
+    // Who declined does not come and is not asked.
+    expect(within(section).queryByRole('group', { name: 'Ben Berg' })).toBeNull()
+    await user.click(within(section).getByRole('button', { name: 'Zeit finden' }))
+    expect(
+      within(await screen.findByRole('dialog', { name: 'Zeit finden' })).getByText(
+        /auch dieser Termin zu seiner bisherigen Zeit/,
+      ),
     )
   })
 })

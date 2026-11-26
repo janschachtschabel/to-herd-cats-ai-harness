@@ -79,7 +79,8 @@ export function CalendarPage({
     zone,
     today,
     onOpen: setOpened,
-    overlays: overlays.days,
+    // A title search shows what matches it alone.
+    overlays: q ? undefined : overlays.days,
   }
   const allHidden = listed.length > 0 && listed.every((c) => hidden.has(c.id))
   // Only a window that answered for what is shown may say it is empty.

@@ -41,19 +41,26 @@ export function AgendaView({
 }) {
   const { t, i18n } = useTranslation()
   const locale = i18n.language
-  // The days that hold events or overlays.
+  // The days that hold events or overlays; while more events are to load, overlays
+  // stop at the last day loaded, so no day looks complete before its events came.
   const days = useMemo(() => {
     const grouped = byDay(occurrences, zone, byStart)
-    const all = new Set([...grouped.keys(), ...(overlays?.keys() ?? [])])
+    const loaded = [...grouped.keys()].sort().at(-1)
+    const until = hasMore ? (loaded ?? '') : last
+    const lying = [...(overlays?.keys() ?? [])].filter((day) => day <= until)
+    const all = new Set([...grouped.keys(), ...lying])
     return [...all]
       .filter((day) => day >= first && day <= last)
       .sort((a, b) => a.localeCompare(b))
-      .map((day) => [day, grouped.get(day) ?? []] as const)
-  }, [occurrences, overlays, zone, first, last])
+      .map(
+        (day) =>
+          [day, grouped.get(day) ?? [], day <= until ? (overlays?.get(day) ?? []) : []] as const,
+      )
+  }, [occurrences, overlays, zone, first, last, hasMore])
 
   return (
     <div className="flex flex-col gap-4">
-      {days.map(([day, list]) => {
+      {days.map(([day, list, lying]) => {
         const name = formatDay(day, locale)
         return (
           <section key={day} aria-labelledby={`agenda-${day}`}>
@@ -68,7 +75,7 @@ export function AgendaView({
               {name}
             </h3>
             <ul aria-label={name} className="flex flex-col gap-0.5">
-              {(overlays?.get(day) ?? []).map((overlay) => (
+              {lying.map((overlay) => (
                 <li key={`${overlay.kind}/${overlay.id}`}>
                   <OverlayChip overlay={overlay} zone={zone} variant="row" />
                 </li>

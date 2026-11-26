@@ -1,6 +1,14 @@
 import { describe, expect, test } from 'vitest'
 import { newValues } from '../event/form'
-import { barsOn, defaultDuration, overlapsAny, pickInterval, searchProblem } from './timeline'
+import { peopleOf } from './people'
+import {
+  barsOn,
+  defaultDuration,
+  hourMarks,
+  overlapsAny,
+  pickInterval,
+  searchProblem,
+} from './timeline'
 
 const day = { from: '2026-11-19T00:00:00Z', to: '2026-11-20T00:00:00Z' }
 
@@ -172,4 +180,32 @@ describe('the search', () => {
       'calendar.invalid_window',
     ],
   ])('%o → %s', (search, problem) => expect(searchProblem(search)).toBe(problem))
+})
+
+describe('the hour scale', () => {
+  test('marks lie where the wall hours are, also on a 23-hour day', () => {
+    expect(hourMarks('2026-11-19', 'Europe/Berlin').map((m) => Math.round(m.left))).toEqual([
+      0, 25, 50, 75, 100,
+    ])
+    // 29 March 2026 in Berlin: 02:00 is skipped, so 12:00 lies at 11 of 23 hours.
+    const spring = hourMarks('2026-03-29', 'Europe/Berlin')
+    expect(spring.map((m) => m.hour)).toEqual([0, 6, 12, 18, 24])
+    expect(spring[2]!.left).toBeCloseTo((11 / 23) * 100)
+  })
+})
+
+describe('whose availability shows', () => {
+  test('the lead first, each invited once, declined ones and addresses apart', () => {
+    const { people, addresses } = peopleOf(
+      [
+        { type: 'user', id: 'user-me', email: null, name: 'Mia' },
+        { type: 'user', id: 'user-ben', email: null, name: 'Ben', response: 'declined' },
+        { type: 'agent', id: 'agent-1', email: null, name: 'Protokollant' },
+        { type: 'email', id: null, email: 'gast@example.org', name: 'Gast' },
+      ],
+      { id: 'user-me', name: 'Du', kind: 'user' },
+    )
+    expect(people.map((p) => p.id)).toEqual(['user-me', 'agent-1'])
+    expect(addresses).toEqual(['Gast <gast@example.org>'])
+  })
 })

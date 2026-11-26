@@ -34,10 +34,11 @@ export function useFreeBusy(
 }
 
 /** Free slots where everyone asked is free, page by page („Weitere Vorschläge“);
- *  asked only once `input` is given (the search's button), never again by itself. */
-export function useFreeSlots(input: FreeSlotsIn | null) {
+ *  asked only once `input` is given (the search's button), never again by itself;
+ *  each `round` (a press of the button) asks afresh, and nothing is kept after. */
+export function useFreeSlots(input: FreeSlotsIn | null, round = 0) {
   return useInfiniteQuery({
-    queryKey: ['calendar-free-slots', input] as const,
+    queryKey: ['calendar-free-slots', input, round] as const,
     queryFn: async ({ pageParam }) =>
       unwrap(
         await api.POST('/api/calendar/free-slots', {
@@ -49,6 +50,7 @@ export function useFreeSlots(input: FreeSlotsIn | null) {
     enabled: input !== null,
     retry: retryCalendar,
     staleTime: Infinity,
+    gcTime: 0,
     refetchOnWindowFocus: false,
   })
 }

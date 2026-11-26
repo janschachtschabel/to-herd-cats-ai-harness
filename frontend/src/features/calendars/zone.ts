@@ -39,9 +39,10 @@ export function useCalendarZone(): string {
     mutate(
       { timeZone: viewerZone(), version: me.user.version },
       {
-        // Asked once: stored, or refused by the server (a zone it does not know).
+        // Asked once: stored, or refused as a zone the server does not know (422);
+        // a conflict, a limit or a failure asks again on a later visit.
         onSettled: (_, error) => {
-          if (!error || (error instanceof ApiError && error.status < 500)) markOffered(userId)
+          if (!error || (error instanceof ApiError && error.status === 422)) markOffered(userId)
         },
       },
     )
