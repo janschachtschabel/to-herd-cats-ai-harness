@@ -2,7 +2,7 @@ import type { TFunction } from 'i18next'
 import type { Schemas } from '@/lib/api'
 import type { CalendarAbilities } from './abilities'
 import { clockTime, repeatsOnClock } from './clock'
-import { dayOf, daysOf, type Day } from './dates'
+import { dayOf, daysOf, type CalendarView, type Day } from './dates'
 import type { Occurrence } from './queries'
 
 export type CalendarColor = Schemas['CalendarColor']
@@ -165,4 +165,16 @@ export function byStart(a: Occurrence, b: Occurrence): number {
 /** A stable key for an occurrence: an event and which of its occurrences. */
 export function occurrenceKey(occurrence: Occurrence): string {
   return `${occurrence.event_id}/${occurrence.recurrence_id ?? occurrence.start}`
+}
+
+/** The toolbar's name of the period a view shows. */
+export function periodTitle(
+  view: CalendarView,
+  anchor: Day,
+  range: { first: Day; last: Day },
+  locale: string,
+): string {
+  if (view === 'month') return formatMonth(anchor, locale)
+  if (view === 'day') return formatDay(anchor, locale)
+  return formatDays(range.first, range.last, locale)
 }

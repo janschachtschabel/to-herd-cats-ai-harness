@@ -2,7 +2,8 @@ import { useTranslation } from 'react-i18next'
 import { AnswerButtons } from '@/features/calendars/attendees/AnswerButtons'
 import { InvitationMoved, useAnswerInvitation } from '@/features/calendars/attendees/queries'
 import { useViewerZone } from '@/features/calendars/zone'
-import { viewerZone } from '@/features/automations/zoned'
+import { isoToZoned, viewerZone } from '@/features/automations/zoned'
+import type { CalendarSearch } from '@/features/calendars/search'
 import type { ActivityCalendarEvent, ActivityEntry } from '@/lib/api'
 import { errorMessage } from '@/lib/errors'
 import { formatDateTime, formatDay } from '@/lib/format'
@@ -33,6 +34,26 @@ export function CalendarSentence({ entry }: { entry: ActivityEntry }) {
         : t('activity.invitation.invited', { title })}
     </>
   )
+}
+
+/** Where „Öffnen“ leads for a calendar entry (review M10a-C-8): an event to its day in
+ *  the calendar (in `zone`, the calendar's; an all-day one its floating day), a
+ *  reminder to the occurrence it reminds of; a paused subscription to its space's
+ *  calendar with the subscription's dialog. Null for any other entry. */
+export function calendarTarget(entry: ActivityEntry, zone: string): CalendarSearch | null {
+  const subscription = entry.calendar_subscription
+  if (entry.reason === 'calendar_paused' && subscription)
+    return { space: subscription.space_id, subscription: subscription.calendar_id }
+  const event = entry.calendar_event
+  if (!event) return null
+  const starts = event.occurs_at ?? event.starts_at
+  const date = event.all_day ? starts.slice(0, 10) : isoToZoned(starts, zone).date
+  return {
+    view: 'day',
+    date,
+    event: event.id,
+    ...(event.occurs_at ? { occurrence: event.occurs_at } : {}),
+  }
 }
 
 /** When the event begins (an all-day event: its day; a reminder: the occurrence it

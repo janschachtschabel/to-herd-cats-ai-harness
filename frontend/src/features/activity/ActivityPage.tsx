@@ -27,7 +27,8 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { AgentBadge } from '@/features/agents/AgentBadge'
 import { useMe } from '@/features/auth/queries'
-import { CalendarDetails, CalendarSentence } from './CalendarSentences'
+import { CalendarDetails, CalendarSentence, calendarTarget } from './CalendarSentences'
+import { useViewerZone } from '@/features/calendars/zone'
 import { AutomationSentence, ReviewDueSentence } from './Sentences'
 import { signupText } from './wording'
 import { conversationLabel } from '@/features/messaging/display'
@@ -173,7 +174,9 @@ function ActivityItem({
   const Icon = REASON_ICONS[entry.reason]
   const where = whereOf(t, entry, me?.user.id, spaceNames)
   const author = entry.author?.name ?? null
+  const calendar = calendarTarget(entry, useViewerZone())
   const opens = Boolean(
+    calendar ||
     (entry.conversation && entry.message_id) ||
     entry.skill_proposal ||
     entry.proposal ||
@@ -185,6 +188,8 @@ function ActivityItem({
     if (!entry.read_at) read.mutate()
     if (entry.conversation && entry.message_id) {
       open(messageTarget(entry.conversation, entry.message_id, entry.parent_id))
+    } else if (calendar) {
+      void navigate({ to: '/calendar', search: calendar })
     } else if (entry.skill_proposal) {
       const proposalId = entry.skill_proposal.id
       void navigate({ to: '/skill-proposals/$proposalId', params: { proposalId } })

@@ -131,7 +131,8 @@ const ticketRoute = createRoute({
   },
 })
 
-/** The calendar (plan M10): view and day in the address; `space` names one space. */
+/** The calendar (plan M10): view and day in the address; `space` names one space;
+ *  `event` and `subscription` open one (M10a-C-8). */
 const calendarRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/calendar',
@@ -140,7 +141,12 @@ const calendarRoute = createRoute({
   component: function CalendarRoute() {
     const search = calendarRoute.useSearch()
     const navigate = calendarRoute.useNavigate()
-    return <CalendarPage search={search} onSearch={(next) => void navigate({ search: next })} />
+    return (
+      <CalendarPage
+        search={search}
+        onSearch={(next, options) => void navigate({ search: next, replace: options?.replace })}
+      />
+    )
   },
 })
 

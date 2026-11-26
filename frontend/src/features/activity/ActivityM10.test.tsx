@@ -51,7 +51,7 @@ describe('activity entries of M10 (invitations)', () => {
     const invited = (await screen.findByText('Du bist zu „Planung“ eingeladen.')).closest('li')!
     expect(invited).toHaveTextContent('Deine Antwort: noch offen')
     expect(invited).not.toHaveTextContent('Unbekannt')
-    expect(within(invited).queryByRole('button', { name: 'Öffnen' })).toBeNull()
+    expect(within(invited).getByRole('button', { name: 'Öffnen' })).toBeInTheDocument()
     const cancelled = screen.getByText('„Sommerfest“ wurde abgesagt.').closest('li')!
     expect(cancelled).not.toHaveTextContent('Deine Antwort')
     const allDay = screen.getByText('Du bist zu „Klausur“ eingeladen.').closest('li')!

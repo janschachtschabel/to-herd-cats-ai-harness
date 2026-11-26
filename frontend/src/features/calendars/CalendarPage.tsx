@@ -1,15 +1,15 @@
 import { Link } from '@tanstack/react-router'
 import { Plus } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { ErrorState, LoadingState, PageHeader } from '@/features/shared/states'
 import { errorMessage } from '@/lib/errors'
 import { useDebouncedValue } from '@/lib/useDebouncedValue'
-import { CalendarList } from './CalendarList'
+import { CalendarList, type CalendarGroup } from './CalendarList'
 import { useReturnFocus } from './focus'
-import { rangeOf, shiftAnchor, todayIn, windowOf, type CalendarView, type Day } from './dates'
-import { formatDay, formatDays, formatMonth } from './display'
+import { rangeOf, shiftAnchor, todayIn, windowOf, type Day } from './dates'
+import { periodTitle } from './display'
 import { CalendarActions } from './manage/CalendarActions'
 import { EventDialog } from './event/EventDialog'
 import { inWindow } from './event/live'
@@ -25,6 +25,8 @@ import { DayView } from './views/DayView'
 import { MonthView } from './views/MonthView'
 import { WeekView } from './views/WeekView'
 import { useHiddenCalendars } from './visibility'
+import { useLinkedEvent, useLinkedSubscription } from './linked'
+import { SubscriptionDialog } from './subscriptions/SubscriptionDialog'
 import { useCalendarZone } from './zone'
 import { ZoneNote } from './ZoneNote'
 
@@ -37,7 +39,7 @@ export function CalendarPage({
   onSearch,
 }: {
   search: CalendarSearch
-  onSearch: (next: CalendarSearch) => void
+  onSearch: (next: CalendarSearch, options?: { replace?: boolean }) => void
 }) {
   const { t, i18n } = useTranslation()
   const locale = i18n.language
@@ -57,6 +59,7 @@ export function CalendarPage({
   const eventFocus = useReturnFocus(heading)
   const createFocus = useReturnFocus(heading)
   const focusHeading = useRef(false)
+  const [subscribed, setSubscribed] = useState<CalendarGroup['calendars'][number] | null>(null)
 
   const listed = sources.calendars.items
   // Where a new event may go: calendars of spaces where `my_role` gives calendar.write.
@@ -80,6 +83,37 @@ export function CalendarPage({
   )
 
   const go = (next: Partial<CalendarSearch>) => onSearch({ ...search, ...next })
+  const { remember } = eventFocus
+  const openEvent = useCallback(
+    (occurrence: Occurrence) => {
+      remember()
+      setOpened(occurrence)
+    },
+    [remember],
+  )
+  // Opened from the address (the activity's „Öffnen“, M10a-C-8), then taken out of it.
+  const leave = useCallback(
+    (keys: Partial<CalendarSearch>) => onSearch({ ...search, ...keys }, { replace: true }),
+    [search, onSearch],
+  )
+  useLinkedEvent({
+    eventId: search.event,
+    at: search.occurrence,
+    items: events.items,
+    settled:
+      !events.isPending &&
+      !events.isPlaceholder &&
+      (!events.hasMore || view === 'agenda' || events.isError),
+    onOpen: openEvent,
+    onDone: useCallback(() => leave({ event: undefined, occurrence: undefined }), [leave]),
+  })
+  useLinkedSubscription({
+    calendarId: search.subscription,
+    groups: sources.groups,
+    known: !sources.calendars.isPending && !sources.spaces.isPending,
+    onOpen: setSubscribed,
+    onDone: useCallback(() => leave({ subscription: undefined }), [leave]),
+  })
   // The day replaces what opened it (a month's cell, a week's day): the focus goes to
   // its heading, never back to the top of the document.
   const openDay = (day: Day) => {
@@ -97,10 +131,7 @@ export function CalendarPage({
     calendars: sources.infos,
     zone,
     today,
-    onOpen: (occurrence: Occurrence) => {
-      eventFocus.remember()
-      setOpened(occurrence)
-    },
+    onOpen: openEvent,
     // A title search shows what matches it alone.
     overlays: q ? undefined : overlays.days,
   }
@@ -254,17 +285,15 @@ export function CalendarPage({
         zone={zone}
         onCloseAutoFocus={createFocus.onCloseAutoFocus}
       />
+      {subscribed && (
+        <SubscriptionDialog
+          calendarId={subscribed.id}
+          spaceId={subscribed.source.space_id}
+          label={subscribed.label}
+          open
+          onOpenChange={(open) => !open && setSubscribed(null)}
+        />
+      )}
     </div>
   )
-}
-
-function periodTitle(
-  view: CalendarView,
-  anchor: Day,
-  range: { first: Day; last: Day },
-  locale: string,
-): string {
-  if (view === 'month') return formatMonth(anchor, locale)
-  if (view === 'day') return formatDay(anchor, locale)
-  return formatDays(range.first, range.last, locale)
 }
