@@ -1,14 +1,18 @@
 import { ChevronLeft, ChevronRight, Search } from 'lucide-react'
+import type { Ref } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
 import { VIEWS, type CalendarView } from './dates'
 
-/** Today, back and on, the period's name, the view, and a title search. */
+/** Today, back and on, the period's name, the view, and a title search. The name is
+ *  a heading the page may focus (`headingRef`: after opening a day, or when what a
+ *  closed dialog came from is gone). */
 export function Toolbar({
   view,
   title,
+  headingRef,
   query,
   onToday,
   onStep,
@@ -17,6 +21,7 @@ export function Toolbar({
 }: {
   view: CalendarView
   title: string
+  headingRef?: Ref<HTMLHeadingElement>
   query: string
   onToday: () => void
   onStep: (step: 1 | -1) => void
@@ -51,7 +56,12 @@ export function Toolbar({
           <ChevronRight aria-hidden />
         </Button>
       </div>
-      <h2 className="flex-1 text-lg font-semibold whitespace-nowrap" aria-live="polite">
+      <h2
+        ref={headingRef}
+        tabIndex={-1}
+        className="flex-1 rounded-sm text-lg font-semibold whitespace-nowrap focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        aria-live="polite"
+      >
         {title}
       </h2>
       <div className="relative">

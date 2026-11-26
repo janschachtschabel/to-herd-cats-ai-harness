@@ -1,12 +1,13 @@
 import { Link } from '@tanstack/react-router'
 import { Plus } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { ErrorState, LoadingState, PageHeader } from '@/features/shared/states'
 import { errorMessage } from '@/lib/errors'
 import { useDebouncedValue } from '@/lib/useDebouncedValue'
 import { CalendarList } from './CalendarList'
+import { useReturnFocus } from './focus'
 import { rangeOf, shiftAnchor, todayIn, windowOf, type CalendarView, type Day } from './dates'
 import { formatDay, formatDays, formatMonth } from './display'
 import { CalendarActions } from './manage/CalendarActions'
@@ -51,6 +52,11 @@ export function CalendarPage({
   const q = useDebouncedValue(query.trim(), 300)
   const [opened, setOpened] = useState<Occurrence | null>(null)
   const [creating, setCreating] = useState(false)
+  // The focus after a dialog closes and after a day opens (M10a-C-2, M10a-C-6).
+  const heading = useRef<HTMLHeadingElement>(null)
+  const eventFocus = useReturnFocus(heading)
+  const createFocus = useReturnFocus(heading)
+  const focusHeading = useRef(false)
 
   const listed = sources.calendars.items
   // Where a new event may go: calendars of spaces where `my_role` gives calendar.write.
@@ -74,14 +80,27 @@ export function CalendarPage({
   )
 
   const go = (next: Partial<CalendarSearch>) => onSearch({ ...search, ...next })
-  const openDay = (day: Day) => go({ view: 'day', date: day })
+  // The day replaces what opened it (a month's cell, a week's day): the focus goes to
+  // its heading, never back to the top of the document.
+  const openDay = (day: Day) => {
+    focusHeading.current = true
+    go({ view: 'day', date: day })
+  }
+  useEffect(() => {
+    if (!focusHeading.current) return
+    focusHeading.current = false
+    heading.current?.focus()
+  }, [view, anchor])
   const overlays = useCalendarOverlays({ range, zone, spaceId: search.space })
   const shared = {
     occurrences,
     calendars: sources.infos,
     zone,
     today,
-    onOpen: setOpened,
+    onOpen: (occurrence: Occurrence) => {
+      eventFocus.remember()
+      setOpened(occurrence)
+    },
     // A title search shows what matches it alone.
     overlays: q ? undefined : overlays.days,
   }
@@ -107,7 +126,13 @@ export function CalendarPage({
           <>
             <CalendarActions spaces={sources.moderated} zone={zone} />
             {writable.length > 0 && (
-              <Button type="button" onClick={() => setCreating(true)}>
+              <Button
+                type="button"
+                onClick={() => {
+                  createFocus.remember()
+                  setCreating(true)
+                }}
+              >
                 <Plus aria-hidden />
                 {t('calendar.create')}
               </Button>
@@ -160,6 +185,7 @@ export function CalendarPage({
           <Toolbar
             view={view}
             title={periodTitle(view, anchor, range, locale)}
+            headingRef={heading}
             query={query}
             onToday={() => go({ date: undefined })}
             onStep={(step) => go({ date: shiftAnchor(view, anchor, step) })}
@@ -218,6 +244,7 @@ export function CalendarPage({
         calendar={opened ? sources.infos.get(opened.calendar_id) : undefined}
         zone={zone}
         onClose={() => setOpened(null)}
+        onCloseAutoFocus={eventFocus.onCloseAutoFocus}
       />
       <EventDialog
         open={creating}
@@ -225,6 +252,7 @@ export function CalendarPage({
         calendars={writable}
         day={anchor}
         zone={zone}
+        onCloseAutoFocus={createFocus.onCloseAutoFocus}
       />
     </div>
   )

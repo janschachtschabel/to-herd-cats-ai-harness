@@ -35,17 +35,23 @@ export function EventView({
   calendar,
   zone,
   onClose,
+  onCloseAutoFocus,
 }: {
   occurrence: Occurrence | null
   found?: InWindow
   calendar: CalendarInfo | undefined
   zone: string
   onClose: () => void
+  /** Where the focus goes on closing (the dialog has no trigger to return to). */
+  onCloseAutoFocus?: (event: Event) => void
 }) {
   return (
     <Dialog open={occurrence !== null} onOpenChange={(open) => !open && onClose()}>
       {occurrence && (
-        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+        <DialogContent
+          className="max-h-[90vh] overflow-y-auto sm:max-w-lg"
+          onCloseAutoFocus={onCloseAutoFocus}
+        >
           <OpenedEvent
             key={occurrenceKey(occurrence)}
             occurrence={occurrence}

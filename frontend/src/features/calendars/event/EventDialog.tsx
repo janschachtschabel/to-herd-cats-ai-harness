@@ -34,17 +34,23 @@ export function EventDialog({
   calendars,
   day,
   zone,
+  onCloseAutoFocus,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   calendars: WritableCalendar[]
   day: Day
   zone: string
+  /** Where the focus goes on closing (the dialog has no trigger to return to). */
+  onCloseAutoFocus?: (event: Event) => void
 }) {
   const { t } = useTranslation()
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+      <DialogContent
+        className="max-h-[90vh] overflow-y-auto sm:max-w-lg"
+        onCloseAutoFocus={onCloseAutoFocus}
+      >
         <DialogHeader>
           <DialogTitle>{t('calendar.form.titleCreate')}</DialogTitle>
           <DialogDescription>{t('calendar.form.descriptionCreate')}</DialogDescription>
