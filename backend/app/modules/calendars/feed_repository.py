@@ -7,7 +7,7 @@ import uuid
 from dataclasses import dataclass
 from datetime import datetime
 
-from sqlalchemy import and_, false, func, or_, select, update
+from sqlalchemy import ColumnElement, and_, false, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.principal import SystemRole
@@ -115,24 +115,31 @@ class FeedRepository:
         self, org_id: uuid.UUID, user_id: uuid.UUID, now: datetime
     ) -> list[uuid.UUID]:
         """Revoke every feed of the person not yet revoked: the ones this call did."""
+        return await self._revoke(
+            now, CalendarFeed.org_id == org_id, CalendarFeed.user_id == user_id
+        )
+
+    async def revoke_all(self, org_id: uuid.UUID, now: datetime) -> int:
+        """Revoke every feed of the organisation not yet revoked: how many this call did."""
+        return len(await self._revoke(now, CalendarFeed.org_id == org_id))
+
+    async def _revoke(self, now: datetime, *where: ColumnElement[bool]) -> list[uuid.UUID]:
+        """The live feeds matching `where`, locked in id order first, then revoked: two
+        such calls (switching feeds off, deactivating a person) never each hold a row
+        the other waits for (module review M10a, B-7)."""
+        locked = (
+            select(CalendarFeed.id)
+            .where(*where, CalendarFeed.revoked_at.is_(None))
+            .order_by(CalendarFeed.id)
+            .with_for_update()
+        )
+        ids = list((await self.session.scalars(locked)).all())
+        if not ids:
+            return []
         stmt = (
             update(CalendarFeed)
-            .where(
-                CalendarFeed.org_id == org_id,
-                CalendarFeed.user_id == user_id,
-                CalendarFeed.revoked_at.is_(None),
-            )
+            .where(CalendarFeed.id.in_(ids), CalendarFeed.revoked_at.is_(None))
             .values(revoked_at=now)
             .returning(CalendarFeed.id)
         )
         return list((await self.session.scalars(stmt)).all())
-
-    async def revoke_all(self, org_id: uuid.UUID, now: datetime) -> int:
-        """Revoke every feed of the organisation not yet revoked: how many this call did."""
-        stmt = (
-            update(CalendarFeed)
-            .where(CalendarFeed.org_id == org_id, CalendarFeed.revoked_at.is_(None))
-            .values(revoked_at=now)
-            .returning(CalendarFeed.id)
-        )
-        return len((await self.session.scalars(stmt)).all())

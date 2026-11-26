@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.modules.audit.models import AuditLog
 from app.modules.calendars import feeds
 from app.modules.calendars.feed_models import CalendarFeed
+from app.modules.calendars.feed_repository import FeedRepository
 from app.modules.calendars.setting_repository import CalendarSettingRepository
 from app.modules.users.models import User
 from app.modules.users.schemas import UserUpdate
@@ -22,6 +23,7 @@ from app.modules.users.service import UserService
 from tests.factories import MakeUser
 from tests.factories_calendar import actor_of, logged_in
 from tests.factories_feeds import FEEDS, SETTINGS, feeds_on, fetch, new_feed
+from tests.factories_overlays import sent
 from tests.support.clock import SettableClock
 
 AT = datetime(2026, 12, 1, 8, 30, tzinfo=UTC)
@@ -143,3 +145,29 @@ async def test_making_a_person_a_guest_ends_her_feeds_audited_at_the_clock(
     ]
     row = await session.get(CalendarFeed, made["id"], populate_existing=True)
     assert row is not None and row.revoked_at == AT
+
+
+@pytest.mark.parametrize("ending", ["person", "organisation"])
+async def test_ending_feeds_locks_them_in_id_order_first(
+    session: AsyncSession,
+    owner: AsyncClient,
+    member_client: AsyncClient,
+    member: User,
+    owner_user: User,
+    ending: str,
+) -> None:
+    """Module review M10a, B-7: switching feeds off and deactivating a person both
+    revoke many feed rows; each locks its rows in id order before it writes them, so
+    the two never hold one row each while waiting for the other's."""
+    await feeds_on(owner)
+    for _ in range(2):
+        await new_feed(member_client)
+    repo = FeedRepository(session)
+    with sent(session) as statements:
+        if ending == "person":
+            await repo.revoke_of_user(owner_user.org_id, member.id, AT)
+        else:
+            await repo.revoke_all(owner_user.org_id, AT)
+    touching = [s for s in statements if "calendar_feed" in s]
+    assert "ORDER BY calendar_feed.id" in touching[0] and "FOR UPDATE" in touching[0]
+    assert touching[1].lstrip().startswith("UPDATE calendar_feed")
