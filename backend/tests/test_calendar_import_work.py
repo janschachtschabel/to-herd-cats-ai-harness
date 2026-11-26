@@ -27,12 +27,12 @@ def test_a_row_the_file_leaves_as_it_was_costs_its_row_work_alone() -> None:
     row = CalendarEvent()
     store_times(row, check(import_rows.times_of(draft.series), ZONE))
     spent: list[int] = []
-    planned = import_rows.plan(draft, ZONE, spent.append, {None: row})
+    planned = import_rows.plan(draft, ZONE, spent.append, import_rows.stored_times({None: row}))
     assert spent == [import_rows.ROW_WORK]
     assert planned.series.rrule == row.rrule and planned.series.series == draft.series
     moved = _draft("RRULE:FREQ=MONTHLY;BYDAY=-2FR")
     spent.clear()
-    import_rows.plan(moved, ZONE, spent.append, {None: row})
+    import_rows.plan(moved, ZONE, spent.append, import_rows.stored_times({None: row}))
     assert sum(spent) > import_rows.ROW_WORK  # times that changed are checked
 
 

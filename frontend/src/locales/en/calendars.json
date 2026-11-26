@@ -47,6 +47,7 @@
       "default_kept": "A default calendar stays; it cannot be archived.",
       "freebusy_limited": "You asked for availability very often just now (at most 60 times in 10 minutes). Try again in a few minutes.",
       "import_too_costly": "Reading this file takes too much work; nothing was imported. Split it or simplify its recurrences.",
+      "import_busy": "Other calendar imports are running; please try again in a few seconds. Nothing was imported.",
       "import_too_large": "The file is too large for a calendar import (at most 5 MiB unless the operators set otherwise).",
       "invalid_duration": "The duration is a multiple of 5 minutes (5 minutes to 24 hours) and fits into the period searched.",
       "invalid_time_zone": "The calendar does not know this time zone.",

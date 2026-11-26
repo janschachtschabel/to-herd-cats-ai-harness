@@ -12,7 +12,7 @@ from app.modules.calendars import importing
 from app.modules.calendars.ical import problems
 
 LOCALES = Path(__file__).resolve().parents[2] / "frontend" / "src" / "locales"
-ROUTE_ERRORS = ("calendar.import_too_large", "calendar.import_too_costly")
+ROUTE_ERRORS = ("calendar.import_too_large", "calendar.import_too_costly", "calendar.import_busy")
 
 
 def _texts(locale: str) -> dict[str, Any]:

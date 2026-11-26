@@ -47,6 +47,7 @@
       "default_kept": "Ein Standardkalender bleibt; er lässt sich nicht archivieren.",
       "freebusy_limited": "Du hast die Verfügbarkeit gerade sehr oft abgefragt (höchstens 60 Mal in 10 Minuten). Versuche es in ein paar Minuten erneut.",
       "import_too_costly": "Diese Datei kostet zu viel Arbeit beim Lesen; es wurde nichts importiert. Teile sie auf oder vereinfache ihre Wiederholungen.",
+      "import_busy": "Gerade laufen andere Kalender-Importe; bitte versuche es in ein paar Sekunden noch einmal. Es wurde nichts importiert.",
       "import_too_large": "Die Datei ist zu groß für einen Kalender-Import (höchstens 5 MiB, wenn der Betrieb nichts anderes eingestellt hat).",
       "invalid_duration": "Die Dauer ist ein Vielfaches von 5 Minuten (5 Minuten bis 24 Stunden) und passt in den gesuchten Zeitraum.",
       "invalid_time_zone": "Diese Zeitzone kennt der Kalender nicht.",

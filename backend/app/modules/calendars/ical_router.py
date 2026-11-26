@@ -22,7 +22,7 @@ from app.core.downloads import content_disposition
 from app.core.uploads import spool
 from app.modules.auth.deps import ActorDep, ReadingSessionDep, SessionDep
 from app.modules.auth.write_limits import UPLOAD
-from app.modules.calendars import exporting, ical_bounded, importing
+from app.modules.calendars import exporting, ical_bounded, import_gate, importing
 
 calendar_transfer = APIRouter(prefix="/calendars/{calendar_id}", tags=["calendar transfer"])
 
@@ -62,7 +62,8 @@ async def import_calendar(
 ) -> CalendarImportResultOut:
     """Events from an `.ics` file (`calendar.moderate`): matched by UID, at most 5,000;
     422 `calendar.import_too_costly` for a file that takes more to read than an import
-    may spend (nothing is written)."""
+    may spend (nothing is written); 429 `calendar.import_busy` with `Retry-After` while
+    other imports fill the process's slots and queue."""
     settings = get_settings()
     zone = (await importing.importable(session, actor, calendar_id)).time_zone
     await session.commit()  # the caller's transaction: no pooled connection held from here
@@ -76,7 +77,8 @@ async def import_calendar(
         limit=importing.MAX_EVENTS,
         cpu_seconds=settings.calendar_parse_cpu_seconds,
     )
-    result = await importing.import_ics(session, actor, calendar_id, parsed)
+    async with import_gate.writing().slot():  # waits holding no connection
+        result = await importing.import_ics(session, actor, calendar_id, parsed)
     return CalendarImportResultOut.of(result)
 
 

@@ -99,46 +99,50 @@ def times_of(series: Series) -> Times:
     )
 
 
-def _stored(row: CalendarEvent | None, series: Series) -> Checked | None:
-    """The stored row's times, if they are the file's (passed every check when they
-    were written, so they are not checked again)."""
-    if row is None:
-        return None
-    try:
-        stored = series_of(row)
-    except SeriesInvalid:
-        return None
+def stored_times(rows: Mapping[datetime | None, CalendarEvent]) -> dict[datetime | None, Checked]:
+    """The stored rows' times as checked, by recurrence id (None: the series). Read
+    where the rows live (the event loop); `plan` may then run in a thread."""
+    found: dict[datetime | None, Checked] = {}
+    for key, row in rows.items():
+        try:
+            series = series_of(row)
+        except SeriesInvalid:
+            continue
+        found[key] = Checked(
+            starts_at=row.starts_at,
+            ends_at=row.ends_at,
+            tzid=row.tzid,
+            rrule=row.rrule,
+            rdates=tuple(row.rdates),
+            exdates=tuple(row.exdates),
+            recurs_until=row.recurs_until,
+            series=series,
+        )
+    return found
+
+
+def _checked(series: Series, zone: str, spend: Spend, stored: Checked | None) -> Checked:
+    """`stored` if they are the file's times (they passed every check when written, so
+    they are not checked again), else the file's times checked."""
     wanted = replace(
         series,
         rdates=tuple(sorted(set(series.rdates))),
         exdates=tuple(sorted(set(series.exdates))),
     )
-    if stored != wanted:
-        return None
-    return Checked(
-        starts_at=row.starts_at,
-        ends_at=row.ends_at,
-        tzid=row.tzid,
-        rrule=row.rrule,
-        rdates=tuple(row.rdates),
-        exdates=tuple(row.exdates),
-        recurs_until=row.recurs_until,
-        series=stored,
-    )
-
-
-def _checked(series: Series, zone: str, spend: Spend, row: CalendarEvent | None) -> Checked:
-    return _stored(row, series) or check(times_of(series), zone, spend=spend)
+    if stored is not None and stored.series == wanted:
+        return stored
+    return check(times_of(series), zone, spend=spend)
 
 
 def plan(
     draft: EventDraft,
     zone: str,
     spend: Spend,
-    stored: Mapping[datetime | None, CalendarEvent] | None = None,
+    stored: Mapping[datetime | None, Checked] | None = None,
 ) -> Planned:
-    """`stored`: the rows the file is written over, by recurrence id (None: the
-    series); a row whose times are the file's costs its row work alone (R7b-3)."""
+    """`stored`: the times of the rows the file is written over (`stored_times`); a
+    row whose times are the file's costs its row work alone (R7b-3). Pure: it touches
+    no row and no session, so `importing` runs it in a worker thread."""
     series = draft.series
     if len(series.rdates) > DATES_MAX or len(series.exdates) > DATES_MAX:
         raise Skip(problems.OVER_LIMIT)

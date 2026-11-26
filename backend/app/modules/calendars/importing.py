@@ -28,12 +28,17 @@
   is charged, R7b-3), and what the checks scan is charged to one budget per import
   (`IMPORT_WORK`, counted as `recurrence_cost` prices it, never the clock); once it
   is spent, the event being written and every later one are `ical.over_budget`.
+  The checks of each event run in a worker thread (`asyncio.to_thread`: `plan` is
+  pure), so the event loop serves other requests meanwhile; between events the
+  import awaits its savepoints. One import's write phase runs at a time per process
+  (`import_gate.writing`, R7b-3).
 - The result counts what was made, written over and left as it was, and everything
   left out by code (the reader's codes and `IMPORT_CODES`). One `calendar.imported`
   audit entry holds the counts. Services never commit: the caller owns the
   transaction.
 """
 
+import asyncio
 import uuid
 from collections import Counter
 from dataclasses import dataclass, field
@@ -53,7 +58,14 @@ from app.modules.calendars.ical.budget import Budget
 from app.modules.calendars.ical.drafts import EventDraft
 from app.modules.calendars.ical.problems import Skip
 from app.modules.calendars.ical.reading import Parsed
-from app.modules.calendars.import_rows import EVENT_REFUSED, REFUSED, create, plan, update
+from app.modules.calendars.import_rows import (
+    EVENT_REFUSED,
+    REFUSED,
+    create,
+    plan,
+    stored_times,
+    update,
+)
 from app.modules.calendars.models import Calendar
 from app.modules.calendars.repository import CalendarRepository
 from app.modules.calendars.service import calendar_not_found
@@ -168,15 +180,15 @@ async def _one(
 ) -> str:
     master = await TransferRepository(session, actor.org_id).series_by_uid(calendar.id, draft.uid)
     if master is None:
-        planned = plan(draft, calendar.time_zone, budget.spend)
+        planned = await asyncio.to_thread(plan, draft, calendar.time_zone, budget.spend)
         await create(session, actor, calendar, draft, planned, notes)
         return "created"
     overrides = await EventRepository(session, actor.org_id).overrides_of(master.id)
     seen, by_power = await _require_full_sight(session, actor, [master, *overrides])
     peeked.extend(by_power)
     _require_visibility(actor, master, overrides, draft)
-    stored = {None: master, **{o.recurrence_id: o for o in overrides}}
-    planned = plan(draft, calendar.time_zone, budget.spend, stored)
+    stored = stored_times({None: master, **{o.recurrence_id: o for o in overrides}})
+    planned = await asyncio.to_thread(plan, draft, calendar.time_zone, budget.spend, stored)
     fields = await update(session, actor, master, overrides, draft, planned, notes)
     if fields is None:
         return "unchanged"
