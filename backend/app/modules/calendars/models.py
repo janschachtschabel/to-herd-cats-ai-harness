@@ -91,8 +91,9 @@ class Calendar(UuidPk, OrgScoped, Base):
 
 class CalendarSetting(Base):
     """The organisation's calendar switches, set with `calendar.manage` (audited):
-    `sync_enabled` gives `calendar.sync` to every active person but guests (decision
-    2; off by default, because data leaves the house). Without a row: off."""
+    `sync_enabled` gives `calendar.sync` and `feeds_enabled` gives `calendar.feed` to
+    every active person but guests (decision 2; both off by default, because data
+    leaves the house). Without a row: off."""
 
     __tablename__ = "calendar_setting"
 
@@ -100,6 +101,9 @@ class CalendarSetting(Base):
         PG_UUID(as_uuid=True), ForeignKey("organization.id", ondelete="CASCADE"), primary_key=True
     )
     sync_enabled: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
+    feeds_enabled: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default=text("false")
     )
     version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)

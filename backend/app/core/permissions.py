@@ -50,6 +50,9 @@ class Action(StrEnum):
     # Connecting one's own external calendars (plan M10 decision 2): derived, every
     # active person but guests while the organisation's sync switch is on.
     CALENDAR_SYNC = "calendar.sync"
+    # One's own outgoing iCalendar feeds (plan M10 decision 11): derived likewise, with
+    # the organisation's feeds switch.
+    CALENDAR_FEED = "calendar.feed"
 
 
 class SpaceRole(StrEnum):
@@ -124,9 +127,16 @@ ADMIN_ROLES: frozenset[SystemRole] = frozenset({SystemRole.OWNER, SystemRole.ADM
 # person's AI assignment, plan M5 decision 5; `agent.create_personal` from `ai.use`
 # and the organisation's switch, plan M6 decision 13; `mcp.use` from the
 # organisation's MCP switch, plan M8 decision 5; `calendar.sync` from the
-# organisation's calendar sync switch, plan M10 decision 2).
+# organisation's calendar sync switch and `calendar.feed` from its feeds switch, plan
+# M10 decision 2).
 DERIVED_ACTIONS: frozenset[Action] = frozenset(
-    {Action.AI_USE, Action.AGENT_CREATE_PERSONAL, Action.MCP_USE, Action.CALENDAR_SYNC}
+    {
+        Action.AI_USE,
+        Action.AGENT_CREATE_PERSONAL,
+        Action.MCP_USE,
+        Action.CALENDAR_SYNC,
+        Action.CALENDAR_FEED,
+    }
 )
 
 # System-wide actions only the owner holds (an admin holds every other one).

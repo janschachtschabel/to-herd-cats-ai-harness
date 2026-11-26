@@ -76,11 +76,15 @@ async def test_calendar_sync_follows_the_organisation_switch(
     r = await member_client.put(url, json={"sync_enabled": True, "version": 1})
     assert (r.status_code, r.json()["error"]["code"]) == (403, "auth.permission_denied")
     assert (await member_client.get(url)).status_code == 403
-    assert (await owner.get(url)).json() == {"sync_enabled": False, "version": 1}
+    assert (await owner.get(url)).json() == {
+        "sync_enabled": False,
+        "feeds_enabled": False,
+        "version": 1,
+    }
 
     r = await owner.put(url, json={"sync_enabled": True, "version": 1})
     assert r.status_code == 200, r.text
-    assert r.json() == {"sync_enabled": True, "version": 2}
+    assert r.json() == {"sync_enabled": True, "feeds_enabled": False, "version": 2}
     assert "calendar.sync" in await permissions(owner)
     assert "calendar.sync" in await permissions(member_client)
     assert "calendar.sync" not in await permissions(guest_client)  # guests never

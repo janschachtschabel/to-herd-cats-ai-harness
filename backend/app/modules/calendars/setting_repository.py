@@ -14,12 +14,14 @@ from app.modules.users.models import User
 
 
 @dataclass(frozen=True, slots=True)
-class SyncStanding:
-    """What decides a person's `calendar.sync` (`standing.may_sync`)."""
+class CalendarStanding:
+    """What decides a person's `calendar.sync` and `calendar.feed` (`standing.py`):
+    her activity and role and the organisation's two switches."""
 
     is_active: bool
     system_role: SystemRole
-    enabled: bool
+    sync_enabled: bool
+    feeds_enabled: bool
 
 
 class CalendarSettingRepository:
@@ -31,14 +33,15 @@ class CalendarSettingRepository:
         stmt = select(CalendarSetting).where(CalendarSetting.org_id == self.org_id)
         return await self.session.scalar(stmt)
 
-    async def standing(self, user_id: uuid.UUID) -> SyncStanding | None:
-        """The person's activity and role and the switch, in one statement (None: no
+    async def standing(self, user_id: uuid.UUID) -> CalendarStanding | None:
+        """The person's activity and role and the switches, in one statement (None: no
         such person here)."""
         stmt = (
             select(
                 User.is_active,
                 User.system_role,
                 func.coalesce(CalendarSetting.sync_enabled, false()),
+                func.coalesce(CalendarSetting.feeds_enabled, false()),
             )
             .outerjoin(CalendarSetting, CalendarSetting.org_id == User.org_id)
             .where(User.org_id == self.org_id, User.id == user_id)
@@ -46,7 +49,7 @@ class CalendarSettingRepository:
         row = (await self.session.execute(stmt)).one_or_none()
         if row is None:
             return None
-        return SyncStanding(bool(row[0]), SystemRole(row[1]), bool(row[2]))
+        return CalendarStanding(bool(row[0]), SystemRole(row[1]), bool(row[2]), bool(row[3]))
 
     async def lock(self) -> CalendarSetting:
         """The row, created at version 1 if missing, locked until the transaction ends."""

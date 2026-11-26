@@ -79,18 +79,40 @@ class CalendarUpdate(BaseModel):
 
 class CalendarSettingsOut(BaseModel):
     sync_enabled: bool
+    feeds_enabled: bool
     version: int
 
     @classmethod
     def of(cls, found: CalendarSettings) -> "CalendarSettingsOut":
-        return cls(sync_enabled=found.sync_enabled, version=found.version)
+        return cls(
+            sync_enabled=found.sync_enabled,
+            feeds_enabled=found.feeds_enabled,
+            version=found.version,
+        )
 
 
 class CalendarSettingsIn(BaseModel):
     """`sync_enabled`: whether people may connect their own external calendars
-    (`calendar.sync`; data leaves the house)."""
+    (`calendar.sync`); `feeds_enabled`: whether they may make feeds of their calendars
+    for other calendar clients (`calendar.feed`). Data leaves the house either way.
+    A switch left out stays as it is (neither can be null)."""
 
     model_config = ConfigDict(extra="forbid")
 
-    sync_enabled: bool
+    sync_enabled: bool | None = None
+    feeds_enabled: bool | None = None
     version: int
+
+    @field_validator("sync_enabled", "feeds_enabled")
+    @classmethod
+    def _not_null(cls, value: object) -> object:
+        if value is None:  # runs only for fields the client sent
+            raise ValueError("cannot be null")
+        return value
+
+    def values(self) -> dict[str, bool]:
+        return {
+            name: bool(getattr(self, name))
+            for name in ("sync_enabled", "feeds_enabled")
+            if name in self.model_fields_set
+        }

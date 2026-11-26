@@ -172,6 +172,8 @@ RETENTION: Mapping[str, Retention] = {
     "calendar_event_attendee": Keep(
         "an event's invitations and answers; go with the event (also its tombstone's upkeep)"
     ),
+    # A revoked feed stays listed for a month (its person sees what she ended), then goes.
+    "calendar_feed": Upkeep("revoked_at", timedelta(days=30), EXPIRY),
     "calendar_event_reminder": Keep(
         "a person's reminders of an event, at most three per row; go with the event (also"
         " its tombstone's upkeep) and with the person; the due loop deletes those of"

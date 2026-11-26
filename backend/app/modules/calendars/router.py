@@ -83,5 +83,5 @@ async def get_calendar_settings(actor: ActorDep, session: SessionDep) -> Calenda
 async def set_calendar_settings(
     body: CalendarSettingsIn, actor: ActorDep, session: SessionDep
 ) -> CalendarSettingsOut:
-    found = await CalendarSettingsService(session).set(actor, body.sync_enabled, body.version)
+    found = await CalendarSettingsService(session).set(actor, body.values(), body.version)
     return CalendarSettingsOut.of(found)
