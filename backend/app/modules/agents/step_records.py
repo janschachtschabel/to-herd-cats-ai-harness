@@ -63,9 +63,11 @@ def tool_content(
     read: tuple[set[uuid.UUID], set[uuid.UUID], set[uuid.UUID]] = (set(), set(), set()),
     *,
     personal: bool = False,
+    own_spaces: set[uuid.UUID] | None = None,
 ) -> dict[str, object]:
     """`read`: the pages, tickets and drafts' spaces the call read (new to the run);
-    `personal`: its result came through the asking person's own connector."""
+    `personal`: its result came through the asking person's own connector (or holds
+    her own rows); `own_spaces`: the spaces of her own rows it read (new to the run)."""
     noted: dict[str, object] = {
         "pages": sorted(str(p) for p in read[0]),
         "tickets": sorted(str(t) for t in read[1]),
@@ -73,6 +75,8 @@ def tool_content(
     }
     if personal:
         noted["personal"] = True
+    if own_spaces:
+        noted["own_spaces"] = sorted(str(s) for s in own_spaces)
     content: dict[str, object] = {
         "step": step,
         "call_id": call.id,
@@ -94,14 +98,14 @@ Snapshot = tuple[tuple[set[uuid.UUID], ...], bool]
 
 
 def snapshot(reads: Reads) -> Snapshot:
-    sets = (reads.spaces, reads.pages, reads.tickets, reads.drafts)
+    sets = (reads.spaces, reads.pages, reads.tickets, reads.drafts, reads.own_spaces)
     return tuple(set(s) for s in sets), reads.personal
 
 
 def restore(reads: Reads, saved: Snapshot) -> None:
     """What the run had read before a step that was rolled back (in place: the step's
     tool context shares the object)."""
-    sets = (reads.spaces, reads.pages, reads.tickets, reads.drafts)
+    sets = (reads.spaces, reads.pages, reads.tickets, reads.drafts, reads.own_spaces)
     for now, then in zip(sets, saved[0], strict=True):
         now.clear()
         now.update(then)

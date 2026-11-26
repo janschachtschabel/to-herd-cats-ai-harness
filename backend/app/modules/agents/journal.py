@@ -47,6 +47,7 @@ def replay(events: Iterable[RunEvent]) -> Replay:
             reads.tickets |= _ids(read.get("tickets"))
             reads.drafts |= _ids(read.get("drafts"))
             reads.personal |= read.get("personal") is True
+            reads.own_spaces |= _ids(read.get("own_spaces"))
         elif event.kind == EventKind.MARK:  # the history gave it personal content
             reads.personal |= (content.get("read") or {}).get("personal") is True
     steps: list[Recorded] = []

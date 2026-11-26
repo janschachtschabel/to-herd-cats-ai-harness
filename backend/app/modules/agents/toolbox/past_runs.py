@@ -9,8 +9,9 @@ also notes an admin's read by admin right):
 - the model's own words (its text, a final result) while every space its run read is,
   as they may repeat any of it;
 - what a hit read counts for the run's checks like a fresh read: its spaces and its
-  pages and tickets where they are now (a page locked or trashed since: no hit), and
-  the drafts it read (only for a run that sees drafts in their spaces now).
+  pages and tickets where they are now (a page locked or trashed since: no hit), the
+  drafts it read (only for a run that sees drafts in their spaces now), and the
+  spaces of the person's own rows it read, for the policy (`Reads.own_spaces`).
 The result is the asker's alone in the run view (`runs.ASKER_ONLY`) once a hit holds
 the model's words, comes from a run that carried the personal mark (module review M8
 3, H1), or from a run that noted no space (or from such a result):
@@ -109,6 +110,7 @@ async def search_past_runs(ctx: ToolContext, args: SearchPastRunsArgs) -> ToolRe
         ctx.reads.pages |= noted.pages
         ctx.reads.tickets |= noted.tickets
         ctx.reads.drafts |= noted.drafts
+        ctx.reads.own_spaces |= noted.own_spaces
         lines.append((PERSONAL_LINE if personal else "") + _line(hit, args.query))
         if len(lines) == HITS:
             break
@@ -133,10 +135,13 @@ class _Checker:
         spaces = noted.spaces | now.spaces
         if not _words(hit) and not noted.spaces:  # a result that noted no space: never
             return None
+        governed = spaces | noted.own_spaces  # her own rows' spaces: the policy only
+        if governed and not connection_allowed(
+            ctx.location, strictest([ANY, *await repo.policies(governed)])
+        ):
+            return None
         if not spaces:
             return spaces
-        if not connection_allowed(ctx.location, strictest([ANY, *await repo.policies(spaces)])):
-            return None
         return spaces if await may_read_all(ctx.session, ctx.actor, spaces) else None
 
     async def _sees(self, conversation_id: uuid.UUID) -> bool:

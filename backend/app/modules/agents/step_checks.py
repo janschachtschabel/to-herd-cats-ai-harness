@@ -82,13 +82,16 @@ async def check_policy(session: AsyncSession, run: Working, location: DataLocati
 
 async def policy_allows(session: AsyncSession, run: Working, location: DataLocation) -> bool:
     """Whether what the run read may go to `location` now (an external tool's server,
-    plan M8 decision 8); a page read since locked for AI, trashed or deleted, or a
-    ticket deleted, ends the run (`policy_blocked`) as before a model call."""
+    plan M8 decision 8), the spaces of the person's own rows it read included (plan
+    M10 decision 20: the mark says who may read them, not where they may go); a page
+    read since locked for AI, trashed or deleted, or a ticket deleted, ends the run
+    (`policy_blocked`) as before a model call."""
     repo = ReadRepository(session, run.claimed.org_id)
     now = await repo.now(run.reads)
     if now.blocked:
         raise Halt("policy_blocked")
-    policy = strictest([ANY, *await repo.policies(run.reads.spaces | now.spaces)])
+    read = run.reads.spaces | run.reads.own_spaces | now.spaces
+    policy = strictest([ANY, *await repo.policies(read)])
     return connection_allowed(location, policy)
 
 

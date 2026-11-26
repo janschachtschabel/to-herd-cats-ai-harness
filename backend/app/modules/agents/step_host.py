@@ -187,6 +187,7 @@ class RunHost:
             location = await location_of(steps, self.run)
             reads = self.run.reads
             pages, tickets, drafts = set(reads.pages), set(reads.tickets), set(reads.drafts)
+            own_spaces = set(reads.own_spaces)
             marked = reads.personal
             ctx = ToolContext(session, actor, location, reads, self.ref(), CallRef(step, call.id))
             started = time.perf_counter()
@@ -207,7 +208,10 @@ class RunHost:
             read = (reads.pages - pages, reads.tickets - tickets, reads.drafts - drafts)
             # a tool that handed the run personal content marks it, journaled with it
             personal = reads.personal and not marked
-            content = tool_content(step, call, args, result, duration_ms, read, personal=personal)
+            own = reads.own_spaces - own_spaces
+            content = tool_content(
+                step, call, args, result, duration_ms, read, personal=personal, own_spaces=own
+            )
             await steps.event(self.next_seq(), EventKind.TOOL_CALL, content)
             steps.keep(run)
             return result

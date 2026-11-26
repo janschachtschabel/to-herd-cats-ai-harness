@@ -85,11 +85,13 @@ async def list_calendars(ctx: CallContext, args: ListCalendarsArgs) -> ToolResul
         listed = await seen.calendars(PageParams(limit=CALENDARS, cursor=args.cursor))
     except AppError:
         return ToolResult(SOURCE, "Invalid cursor.", failed=True)
-    lines, spaces, own = [], set(), False
+    lines: list[str] = []
+    spaces: set[uuid.UUID] = set()
+    hers: set[uuid.UUID] = set()
+    own = False
     for row in listed.items:
         calendar = row.calendar
-        if seen.notes(calendar.space_id):
-            spaces.add(calendar.space_id)
+        (spaces if seen.notes(calendar.space_id) else hers).add(calendar.space_id)
         line = f"- calendar id={calendar.id} space={row.space_name!r} zone={calendar.time_zone}"
         if calendar.space_id in seen.personal_spaces:
             if not seen.alone:  # her own: busy times only, here
@@ -101,7 +103,7 @@ async def list_calendars(ctx: CallContext, args: ListCalendarsArgs) -> ToolResul
         lines.append(f"{line} name={name!r}")
     if listed.next_cursor:
         lines.append(f"(more: call again with cursor={listed.next_cursor})")
-    return _result(ctx, lines, spaces, own, {})
+    return _result(ctx, lines, (spaces, hers), own, {})
 
 
 async def list_events(ctx: CallContext, args: ListEventsArgs) -> ToolResult:
@@ -120,11 +122,13 @@ async def list_events(ctx: CallContext, args: ListEventsArgs) -> ToolResult:
         )
     except AppError as error:  # a code only: never anything of an event
         return ToolResult(SOURCE, f"Refused: {error.code}", attrs, failed=True)
-    lines, spaces, own = [f"(times in {zone})"], set(), False
+    lines = [f"(times in {zone})"]
+    spaces: set[uuid.UUID] = set()
+    hers: set[uuid.UUID] = set()
+    own = False
     for item in page.items:
         shown = seen.shown[item.event_id]
-        if seen.notes(item.space_id):
-            spaces.add(item.space_id)
+        (spaces if seen.notes(item.space_id) else hers).add(item.space_id)
         at = when(item.start, item.end, item.all_day, zone)
         if shown.sight is not Sight.FULL:
             lines.append(f"- busy {at} event id={item.event_id} (no details)")
@@ -141,7 +145,7 @@ async def list_events(ctx: CallContext, args: ListEventsArgs) -> ToolResult:
         lines.append("No events.")
     if page.next_cursor:
         lines.append(f"(more: call again with cursor={page.next_cursor})")
-    return _result(ctx, lines, spaces, own, attrs)
+    return _result(ctx, lines, (spaces, hers), own, attrs)
 
 
 async def read_event(ctx: CallContext, args: ReadEventArgs) -> ToolResult:
@@ -152,12 +156,13 @@ async def read_event(ctx: CallContext, args: ReadEventArgs) -> ToolResult:
         return ToolResult(SOURCE, NOT_FOUND, attrs)
     event, shown = found
     zone = event.tzid or "UTC"
-    spaces = {event.space_id} if seen.notes(event.space_id) else set()
+    noted = seen.notes(event.space_id)
+    read = ({event.space_id}, set()) if noted else (set(), {event.space_id})
     at = when(event.starts_at, event.ends_at, event.all_day, zone)
     at += "" if event.all_day else f" ({zone})"
     if shown.sight is not Sight.FULL:
         lines = [f"busy {at}", f"recurrence: {event.rrule or '-'}", "(no details)"]
-        return _result(ctx, lines, spaces, False, attrs)
+        return _result(ctx, lines, read, False, attrs)
     lines = [
         f"title: {event.title}" + (" (yours)" if shown.own else ""),
         f"when: {at}" + (" (first occurrence)" if event.recurring else ""),
@@ -169,18 +174,22 @@ async def read_event(ctx: CallContext, args: ReadEventArgs) -> ToolResult:
         f"attendees: {await _attendees(ctx, event)}",
     ]
     text = "\n".join(lines) + "\n\n" + (event.description or "")
-    return _result(ctx, [text], spaces, shown.own, attrs)
+    return _result(ctx, [text], read, shown.own, attrs)
 
 
 def _result(
     ctx: CallContext,
     lines: list[str],
-    spaces: set[uuid.UUID],
+    read: tuple[set[uuid.UUID], set[uuid.UUID]],
     own: bool,
     attrs: dict[str, str],
 ) -> ToolResult:
-    """The result, noting what was read: its spaces, and the mark for her own."""
+    """The result, noting what was read: the spaces read by their rule, the spaces of
+    her own rows (`Reads.own_spaces`: the policy counts them, the mark says who may
+    read them), and the mark for her own."""
+    spaces, hers = read
     ctx.reads.spaces |= spaces
+    ctx.reads.own_spaces |= hers
     if own:
         ctx.reads.personal = True
         lines = [OWN, *lines]

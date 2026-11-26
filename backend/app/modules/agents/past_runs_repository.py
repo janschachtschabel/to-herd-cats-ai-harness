@@ -30,13 +30,15 @@ class PastHit:
 class RunReads:
     """What a run's tool calls read: their spaces, pages and tickets, the spaces of
     the drafts among them, and whether one read through the asking person's own
-    connector (the personal mark)."""
+    connector (the personal mark), and the spaces of the person's own rows it read
+    (`Reads.own_spaces`: for the policy only)."""
 
     spaces: set[uuid.UUID] = field(default_factory=set)
     pages: set[uuid.UUID] = field(default_factory=set)
     tickets: set[uuid.UUID] = field(default_factory=set)
     drafts: set[uuid.UUID] = field(default_factory=set)
     personal: bool = False
+    own_spaces: set[uuid.UUID] = field(default_factory=set)
 
 
 def _escaped(text: str) -> str:
@@ -134,6 +136,7 @@ class PastRunRepository:
             into.tickets |= noted.tickets
             into.drafts |= noted.drafts
             into.personal |= noted.personal
+            into.own_spaces |= noted.own_spaces
         return found
 
 
@@ -146,6 +149,7 @@ def event_reads(content: dict[str, Any]) -> RunReads:
         _ids(read.get("tickets")),
         _ids(read.get("drafts")),
         read.get("personal") is True,
+        _ids(read.get("own_spaces")),
     )
 
 
