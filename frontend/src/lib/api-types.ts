@@ -2459,6 +2459,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/calendar-subscriptions/{subscription_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Subscription */
+        get: operations["get_subscription_api_calendar_subscriptions__subscription_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Remove Subscription
+         * @description Ends the subscription and archives its calendar.
+         */
+        delete: operations["remove_subscription_api_calendar_subscriptions__subscription_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Subscription */
+        patch: operations["update_subscription_api_calendar_subscriptions__subscription_id__patch"];
+        trace?: never;
+    };
+    "/api/calendar-subscriptions/{subscription_id}/fetch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Fetch Subscription
+         * @description Due at once (a paused one resumes): the worker fetches it in its next round.
+         */
+        post: operations["fetch_subscription_api_calendar_subscriptions__subscription_id__fetch_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/calendar/events": {
         parameters: {
             query?: never;
@@ -3984,6 +4026,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/spaces/{space_id}/calendar-subscriptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Subscriptions
+         * @description The space's subscriptions (`calendar.moderate`).
+         */
+        get: operations["list_subscriptions_api_spaces__space_id__calendar_subscriptions_get"];
+        put?: never;
+        /**
+         * Create Subscription
+         * @description A new read-only calendar of the space, filled from the address by the worker
+         *     (first fetch at once, then every `HERD_CALENDAR_SUBSCRIPTION_MINUTES`).
+         */
+        post: operations["create_subscription_api_spaces__space_id__calendar_subscriptions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/spaces/{space_id}/calendars": {
         parameters: {
             query?: never;
@@ -4772,6 +4839,34 @@ export interface components {
             title: string | null;
         };
         /**
+         * ActivityCalendarSubscription
+         * @description The calendar subscription a `calendar_paused` notification is about (plan M10
+         *     task 8b: it failed five times in a row and was paused; its address:
+         *     `/api/calendar-subscriptions/{id}`); shown while the person moderates its space.
+         *     `host`: the address's host; `paused`: whether it is still paused now.
+         */
+        ActivityCalendarSubscription: {
+            /**
+             * Calendar Id
+             * Format: uuid
+             */
+            calendar_id: string;
+            /** Host */
+            host: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Paused */
+            paused: boolean;
+            /**
+             * Space Id
+             * Format: uuid
+             */
+            space_id: string;
+        };
+        /**
          * ActivityConversation
          * @description `name` is null for a direct message and a page or ticket thread; `page_id` names
          *     a page thread's page, `ticket_number` a ticket thread's ticket (null for other
@@ -4812,8 +4907,8 @@ export interface components {
          *     level has no conversation and no message, but `proposal` (plan M6); a
          *     `skill_proposal` has `skill_proposal` instead (plan M6 task 9), an `automation`
          *     the automation (plan M7), a `signup` the waiting account (plan M9), an
-         *     `invitation`, `invite_reply` or `event_reminder` the calendar event (plan M10);
-         *     `author` may be an
+         *     `invitation`, `invite_reply` or `event_reminder` the calendar event (plan M10), a
+         *     `calendar_paused` the calendar subscription; `author` may be an
          *     agent (`type`).
          */
         ActivityOut: {
@@ -4821,6 +4916,7 @@ export interface components {
             author: components["schemas"]["ActivityAuthor"] | null;
             automation?: components["schemas"]["ActivityAutomation"] | null;
             calendar_event?: components["schemas"]["ActivityCalendarEvent"] | null;
+            calendar_subscription?: components["schemas"]["ActivityCalendarSubscription"] | null;
             conversation: components["schemas"]["ActivityConversation"] | null;
             /**
              * Created At
@@ -5998,11 +6094,22 @@ export interface components {
             updated: number;
         };
         /**
+         * CalendarKind
+         * @description `local`: its events are written here; `subscription`: filled from an `.ics`
+         *     address by the worker alone, read-only for everyone (plan M10 decision 11, task
+         *     8b). The database knows `external` too (a linked calendar, Task 13b): a kind gets
+         *     its member here with its reader.
+         * @enum {string}
+         */
+        CalendarKind: "local" | "subscription";
+        /**
          * CalendarOut
          * @description `is_default`: made by the system for a personal space („Mein Kalender“) or the
          *     general space; there is at most one per space, and it cannot be archived. `name`
          *     is null for a default nobody renamed: the interface words it. `time_zone`: the
-         *     zone of a new event that names none.
+         *     zone of a new event that names none. `kind`: `local` (its events are written
+         *     here) or `subscription` (filled from an `.ics` address; read-only: every write of
+         *     its events is 409 `calendar.read_only`).
          */
         CalendarOut: {
             color: components["schemas"]["CalendarColor"];
@@ -6013,6 +6120,7 @@ export interface components {
             id: string;
             /** Is Default */
             is_default: boolean;
+            kind: components["schemas"]["CalendarKind"];
             /** Name */
             name: string | null;
             /**
@@ -8159,7 +8267,7 @@ export interface components {
          * NotificationReason
          * @enum {string}
          */
-        NotificationReason: "mention" | "reply" | "assignment" | "ticket_comment" | "proposal" | "approval" | "question" | "run_stopped" | "skill_proposal" | "automation" | "review_due" | "signup" | "totp_locked" | "invitation" | "invite_reply" | "event_reminder";
+        NotificationReason: "mention" | "reply" | "assignment" | "ticket_comment" | "proposal" | "approval" | "question" | "run_stopped" | "skill_proposal" | "automation" | "review_due" | "signup" | "totp_locked" | "invitation" | "invite_reply" | "event_reminder" | "calendar_paused";
         /** OAuthSpec */
         OAuthSpec: {
             /** Authorization Endpoint */
@@ -8845,6 +8953,13 @@ export interface components {
             /** Next Cursor */
             next_cursor?: string | null;
         };
+        /** Page[SubscriptionOut] */
+        Page_SubscriptionOut_: {
+            /** Items */
+            items: components["schemas"]["SubscriptionOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
         /** Page[TagOut] */
         Page_TagOut_: {
             /** Items */
@@ -9108,7 +9223,7 @@ export interface components {
          * PrincipalType
          * @enum {string}
          */
-        PrincipalType: "user" | "agent" | "group";
+        PrincipalType: "user" | "agent" | "group" | "system";
         /**
          * Priority
          * @enum {string}
@@ -10635,6 +10750,82 @@ export interface components {
          * @enum {string}
          */
         StopReason: "completed" | "max_steps" | "deadline" | "no_progress" | "rights_revoked" | "policy_blocked" | "provider_refused" | "error" | "cancelled" | "waiting_timeout" | "approval_expired" | "budget";
+        /**
+         * SubscriptionCreate
+         * @description A new calendar of the space filled from an `.ics` address (`calendar.moderate`;
+         *     counts toward the space's 20 calendars). `url`: `https://` or `webcal://`, no user
+         *     part (422 `subscription.url_not_https`, `.url_credentials`, `.url_private`,
+         *     `.url_invalid`).
+         */
+        SubscriptionCreate: {
+            /** @default blue */
+            color?: components["schemas"]["CalendarColor"];
+            /** Name */
+            name: string;
+            /**
+             * Time Zone
+             * @default Europe/Berlin
+             */
+            time_zone?: string;
+            /** Url */
+            url: string;
+        };
+        /**
+         * SubscriptionOut
+         * @description `host`: the address's host (the address itself is never shown: it may hold a
+         *     secret). `fetched_at`: the last fetch that worked (null: none yet);
+         *     `next_fetch_at`: when it is due; `failures`: failed fetches in a row (at 5 it is
+         *     paused and the space's moderators are told); `last_code`: why the last fetch
+         *     failed (`subscription.*`, `calendar.import_too_costly`; null after one that worked);
+         *     `paused_at`: since when it is paused (null: running).
+         */
+        SubscriptionOut: {
+            /**
+             * Calendar Id
+             * Format: uuid
+             */
+            calendar_id: string;
+            /** Failures */
+            failures: number;
+            /** Fetched At */
+            fetched_at: string | null;
+            /** Host */
+            host: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Last Code */
+            last_code: string | null;
+            /**
+             * Next Fetch At
+             * Format: date-time
+             */
+            next_fetch_at: string;
+            /** Paused At */
+            paused_at: string | null;
+            /**
+             * Space Id
+             * Format: uuid
+             */
+            space_id: string;
+            /** Version */
+            version: number;
+        };
+        /**
+         * SubscriptionUpdate
+         * @description A new address and/or `paused` (false: resume; its failures are forgotten and it
+         *     is fetched at once). Fields left out stay; neither can be null.
+         */
+        SubscriptionUpdate: {
+            /** Paused */
+            paused?: boolean | null;
+            /** Url */
+            url?: string | null;
+            /** Version */
+            version: number;
+        };
         /**
          * SystemEntryOut
          * @description A system message's timeline entry, for the client to word: `key` is the page or
@@ -16901,6 +17092,134 @@ export interface operations {
             };
         };
     };
+    get_subscription_api_calendar_subscriptions__subscription_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                subscription_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubscriptionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_subscription_api_calendar_subscriptions__subscription_id__delete: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header?: never;
+            path: {
+                subscription_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_subscription_api_calendar_subscriptions__subscription_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                subscription_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubscriptionUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubscriptionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    fetch_subscription_api_calendar_subscriptions__subscription_id__fetch_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                subscription_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubscriptionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_events_api_calendar_events_get: {
         parameters: {
             query: {
@@ -20179,6 +20498,75 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Page_TicketSummaryOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_subscriptions_api_spaces__space_id__calendar_subscriptions_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path: {
+                space_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_SubscriptionOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_subscription_api_spaces__space_id__calendar_subscriptions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubscriptionCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubscriptionOut"];
                 };
             };
             /** @description Validation Error */

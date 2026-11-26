@@ -229,6 +229,43 @@
         "title": "ActivityCalendarEvent",
         "type": "object"
       },
+      "ActivityCalendarSubscription": {
+        "description": "The calendar subscription a `calendar_paused` notification is about (plan M10\ntask 8b: it failed five times in a row and was paused; its address:\n`/api/calendar-subscriptions/{id}`); shown while the person moderates its space.\n`host`: the address's host; `paused`: whether it is still paused now.",
+        "properties": {
+          "calendar_id": {
+            "format": "uuid",
+            "title": "Calendar Id",
+            "type": "string"
+          },
+          "host": {
+            "title": "Host",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "paused": {
+            "title": "Paused",
+            "type": "boolean"
+          },
+          "space_id": {
+            "format": "uuid",
+            "title": "Space Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "calendar_id",
+          "space_id",
+          "host",
+          "paused"
+        ],
+        "title": "ActivityCalendarSubscription",
+        "type": "object"
+      },
       "ActivityConversation": {
         "description": "`name` is null for a direct message and a page or ticket thread; `page_id` names\na page thread's page, `ticket_number` a ticket thread's ticket (null for other\nkinds; the ticket's address is `/tickets/<number>`).",
         "properties": {
@@ -318,7 +355,7 @@
         "type": "object"
       },
       "ActivityOut": {
-        "description": "A notification: why, where, from whom, and the first 140 characters of the\nmessage's Markdown. `parent_id`: the thread the message is in (null: top level).\n`read_at`/`done_at`: null until marked. An `assignment` points at a timeline entry:\n`author` is who assigned, `snippet` is empty. A `proposal` for a new page at the top\nlevel has no conversation and no message, but `proposal` (plan M6); a\n`skill_proposal` has `skill_proposal` instead (plan M6 task 9), an `automation`\nthe automation (plan M7), a `signup` the waiting account (plan M9), an\n`invitation`, `invite_reply` or `event_reminder` the calendar event (plan M10);\n`author` may be an\nagent (`type`).",
+        "description": "A notification: why, where, from whom, and the first 140 characters of the\nmessage's Markdown. `parent_id`: the thread the message is in (null: top level).\n`read_at`/`done_at`: null until marked. An `assignment` points at a timeline entry:\n`author` is who assigned, `snippet` is empty. A `proposal` for a new page at the top\nlevel has no conversation and no message, but `proposal` (plan M6); a\n`skill_proposal` has `skill_proposal` instead (plan M6 task 9), an `automation`\nthe automation (plan M7), a `signup` the waiting account (plan M9), an\n`invitation`, `invite_reply` or `event_reminder` the calendar event (plan M10), a\n`calendar_paused` the calendar subscription; `author` may be an\nagent (`type`).",
         "properties": {
           "account": {
             "anyOf": [
@@ -354,6 +391,16 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/ActivityCalendarEvent"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "calendar_subscription": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ActivityCalendarSubscription"
               },
               {
                 "type": "null"
@@ -3299,8 +3346,17 @@
         "title": "CalendarImportResultOut",
         "type": "object"
       },
+      "CalendarKind": {
+        "description": "`local`: its events are written here; `subscription`: filled from an `.ics`\naddress by the worker alone, read-only for everyone (plan M10 decision 11, task\n8b). The database knows `external` too (a linked calendar, Task 13b): a kind gets\nits member here with its reader.",
+        "enum": [
+          "local",
+          "subscription"
+        ],
+        "title": "CalendarKind",
+        "type": "string"
+      },
       "CalendarOut": {
-        "description": "`is_default`: made by the system for a personal space (\u201eMein Kalender\u201c) or the\ngeneral space; there is at most one per space, and it cannot be archived. `name`\nis null for a default nobody renamed: the interface words it. `time_zone`: the\nzone of a new event that names none.",
+        "description": "`is_default`: made by the system for a personal space (\u201eMein Kalender\u201c) or the\ngeneral space; there is at most one per space, and it cannot be archived. `name`\nis null for a default nobody renamed: the interface words it. `time_zone`: the\nzone of a new event that names none. `kind`: `local` (its events are written\nhere) or `subscription` (filled from an `.ics` address; read-only: every write of\nits events is 409 `calendar.read_only`).",
         "properties": {
           "color": {
             "$ref": "#/components/schemas/CalendarColor"
@@ -3313,6 +3369,9 @@
           "is_default": {
             "title": "Is Default",
             "type": "boolean"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/CalendarKind"
           },
           "name": {
             "anyOf": [
@@ -3346,6 +3405,7 @@
           "color",
           "is_default",
           "time_zone",
+          "kind",
           "version"
         ],
         "title": "CalendarOut",
@@ -9137,7 +9197,8 @@
           "totp_locked",
           "invitation",
           "invite_reply",
-          "event_reminder"
+          "event_reminder",
+          "calendar_paused"
         ],
         "title": "NotificationReason",
         "type": "string"
@@ -11243,6 +11304,33 @@
         "title": "Page[StatusOut]",
         "type": "object"
       },
+      "Page_SubscriptionOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SubscriptionOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "Page[SubscriptionOut]",
+        "type": "object"
+      },
       "Page_TagOut_": {
         "properties": {
           "items": {
@@ -11964,7 +12052,8 @@
         "enum": [
           "user",
           "agent",
-          "group"
+          "group",
+          "system"
         ],
         "title": "PrincipalType",
         "type": "string"
@@ -16046,6 +16135,166 @@
         ],
         "title": "StopReason",
         "type": "string"
+      },
+      "SubscriptionCreate": {
+        "additionalProperties": false,
+        "description": "A new calendar of the space filled from an `.ics` address (`calendar.moderate`;\ncounts toward the space's 20 calendars). `url`: `https://` or `webcal://`, no user\npart (422 `subscription.url_not_https`, `.url_credentials`, `.url_private`,\n`.url_invalid`).",
+        "properties": {
+          "color": {
+            "$ref": "#/components/schemas/CalendarColor",
+            "default": "blue"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "time_zone": {
+            "default": "Europe/Berlin",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Time Zone",
+            "type": "string"
+          },
+          "url": {
+            "maxLength": 2112,
+            "minLength": 1,
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "name"
+        ],
+        "title": "SubscriptionCreate",
+        "type": "object"
+      },
+      "SubscriptionOut": {
+        "description": "`host`: the address's host (the address itself is never shown: it may hold a\nsecret). `fetched_at`: the last fetch that worked (null: none yet);\n`next_fetch_at`: when it is due; `failures`: failed fetches in a row (at 5 it is\npaused and the space's moderators are told); `last_code`: why the last fetch\nfailed (`subscription.*`, `calendar.import_too_costly`; null after one that worked);\n`paused_at`: since when it is paused (null: running).",
+        "properties": {
+          "calendar_id": {
+            "format": "uuid",
+            "title": "Calendar Id",
+            "type": "string"
+          },
+          "failures": {
+            "title": "Failures",
+            "type": "integer"
+          },
+          "fetched_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fetched At"
+          },
+          "host": {
+            "title": "Host",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "last_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Code"
+          },
+          "next_fetch_at": {
+            "format": "date-time",
+            "title": "Next Fetch At",
+            "type": "string"
+          },
+          "paused_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paused At"
+          },
+          "space_id": {
+            "format": "uuid",
+            "title": "Space Id",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "calendar_id",
+          "space_id",
+          "host",
+          "fetched_at",
+          "next_fetch_at",
+          "failures",
+          "last_code",
+          "paused_at",
+          "version"
+        ],
+        "title": "SubscriptionOut",
+        "type": "object"
+      },
+      "SubscriptionUpdate": {
+        "additionalProperties": false,
+        "description": "A new address and/or `paused` (false: resume; its failures are forgotten and it\nis fetched at once). Fields left out stay; neither can be null.",
+        "properties": {
+          "paused": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paused"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "maxLength": 2112,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version"
+        ],
+        "title": "SubscriptionUpdate",
+        "type": "object"
       },
       "SystemEntryOut": {
         "description": "A system message's timeline entry, for the client to word: `key` is the page or\nticket event (`page.published`, `ticket.status_changed`, ...), `actor` who caused\nit (null if unknown; an agent with `type` `agent`), `number` the restored version\n(only for `page.version_restored`), `old`/`new` what a ticket field changed from\nand to (null where there was nothing, and always for title and description),\n`run_id` the agent's run that made a ticket change (plan M6 task 6),\n`automation_id` the automation whose term `automation.started` opened (plan M7;\n`actor` is its owner), `budget_scope` whose daily limit stopped a run\n(`run.stopped` to `budget`: `user`, `agent` or `organisation`), `stop_detail` why\nbeyond the reason (`run.stopped` to `policy_blocked`: `personal_connector`, the\nanswer held what the asking person read with her own connector).",
@@ -26928,6 +27177,188 @@
         ]
       }
     },
+    "/api/calendar-subscriptions/{subscription_id}": {
+      "delete": {
+        "description": "Ends the subscription and archives its calendar.",
+        "operationId": "remove_subscription_api_calendar_subscriptions__subscription_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "subscription_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Subscription Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "title": "Version",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Remove Subscription",
+        "tags": [
+          "calendar subscriptions"
+        ]
+      },
+      "get": {
+        "operationId": "get_subscription_api_calendar_subscriptions__subscription_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "subscription_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Subscription Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubscriptionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Subscription",
+        "tags": [
+          "calendar subscriptions"
+        ]
+      },
+      "patch": {
+        "operationId": "update_subscription_api_calendar_subscriptions__subscription_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "subscription_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Subscription Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubscriptionUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubscriptionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Subscription",
+        "tags": [
+          "calendar subscriptions"
+        ]
+      }
+    },
+    "/api/calendar-subscriptions/{subscription_id}/fetch": {
+      "post": {
+        "description": "Due at once (a paused one resumes): the worker fetches it in its next round.",
+        "operationId": "fetch_subscription_api_calendar_subscriptions__subscription_id__fetch_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "subscription_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Subscription Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubscriptionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Fetch Subscription",
+        "tags": [
+          "calendar subscriptions"
+        ]
+      }
+    },
     "/api/calendar/events": {
       "get": {
         "description": "Every occurrence overlapping `[from, to)` of the events one may list (member\nspaces and the events one organises or is invited to; another space's only by\nnaming it with `space_id`; `mine`: only one's own and those one is invited to), by\nstart. Private events of others come `redacted`; `q` searches titles one sees. A\ncursor holds `time_zone` and is valid with it only (422 `calendar.cursor_time_zone`).",
@@ -32872,6 +33303,130 @@
         "summary": "Board Column",
         "tags": [
           "tickets"
+        ]
+      }
+    },
+    "/api/spaces/{space_id}/calendar-subscriptions": {
+      "get": {
+        "description": "The space's subscriptions (`calendar.moderate`).",
+        "operationId": "list_subscriptions_api_spaces__space_id__calendar_subscriptions_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "space_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Space Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_SubscriptionOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Subscriptions",
+        "tags": [
+          "calendar subscriptions"
+        ]
+      },
+      "post": {
+        "description": "A new read-only calendar of the space, filled from the address by the worker\n(first fetch at once, then every `HERD_CALENDAR_SUBSCRIPTION_MINUTES`).",
+        "operationId": "create_subscription_api_spaces__space_id__calendar_subscriptions_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "space_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Space Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubscriptionCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubscriptionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Subscription",
+        "tags": [
+          "calendar subscriptions"
         ]
       }
     },

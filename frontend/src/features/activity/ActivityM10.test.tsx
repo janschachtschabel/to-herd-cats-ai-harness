@@ -179,3 +179,34 @@ describe('activity entries of M10 (an all-day reminder)', () => {
     expect(soon).not.toHaveTextContent('23.11.2026')
   })
 })
+
+describe('activity entries of M10 (a paused subscription)', () => {
+  test('names the subscription by its host, never its address, and no author', async () => {
+    mockApi({
+      ...shellRoutes(makeMe([])),
+      'GET /api/activity': page([
+        makeActivity({
+          reason: 'calendar_paused',
+          conversation: null,
+          message_id: null,
+          author: null,
+          snippet: '',
+          calendar_subscription: {
+            id: 'sub-1',
+            calendar_id: 'cal-1',
+            space_id: 'space-1',
+            host: 'feiertage.example.org',
+            paused: true,
+          },
+        }),
+      ]),
+    })
+    await renderApp('/activity')
+    const entry = (
+      await screen.findByText(
+        'Das Kalender-Abo von feiertage.example.org ist pausiert: Fünf Abrufe nacheinander sind gescheitert.',
+      )
+    ).closest('li')!
+    expect(entry).not.toHaveTextContent('Unbekannt')
+  })
+})

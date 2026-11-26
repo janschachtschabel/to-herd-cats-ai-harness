@@ -61,7 +61,8 @@
       "settings_version_conflict": "The calendar settings changed meanwhile; please reload them.",
       "too_many_people": "Availability can be asked for at most 50 people at once.",
       "version_conflict": "The calendar changed meanwhile; please reload it.",
-      "window_too_long": "Availability can be asked for at most 62 days at once."
+      "window_too_long": "Availability can be asked for at most 62 days at once.",
+      "read_only": "This calendar is a subscription: it is filled from its address, and nobody writes into it."
     },
     "event": {
       "too_long": "An event lasts a year and a day at most.",
@@ -87,13 +88,33 @@
       "reminders_invalid": "Reminders: at most three, each once, from 0 minutes to 4 weeks before.",
       "reminders_people_only": "Only people have reminders.",
       "uid_taken": "This calendar already holds an event with this identifier (UID)."
+    },
+    "subscription": {
+      "url_invalid": "The calendar cannot fetch this address (at most 2,048 characters, no spaces).",
+      "url_not_https": "Subscriptions work over https:// only (webcal:// becomes https://).",
+      "url_credentials": "The address must not hold a user name or password.",
+      "url_private": "This address lies in an internal network; the calendar fetches it only if the operators allow it.",
+      "not_found": "This subscription does not exist (any more).",
+      "version_conflict": "The subscription was changed meanwhile; please reload.",
+      "not_calendar": "The address returns no calendar (perhaps an error page); the calendar stayed as it was.",
+      "timeout": "The address did not answer in time.",
+      "unreachable": "The address could not be reached.",
+      "tls": "The secure connection to the address failed (certificate).",
+      "blocked": "The address (or a redirect) points to a target the calendar may not fetch.",
+      "too_large": "The file at the address is too large (at most 5 MiB unless the operators set otherwise).",
+      "encoding": "The address's answer was packed unreadably.",
+      "too_many_redirects": "The address redirects too often (at most three times).",
+      "redirect_invalid": "The address redirects to an address that cannot be a subscription.",
+      "secret_unavailable": "The stored address can no longer be decrypted; please enter the address again.",
+      "error": "The fetch failed through an error on our side."
     }
   },
   "activity": {
     "reasons": {
       "invitation": "Invitation",
       "invite_reply": "Reply to an invitation",
-      "event_reminder": "Reminder of an event"
+      "event_reminder": "Reminder of an event",
+      "calendar_paused": "Subscription paused"
     },
     "invitation": {
       "invited": "You are invited to “{{title}}”.",
@@ -110,7 +131,8 @@
     "reminder": {
       "soon": "“{{title}}” starts soon.",
       "private": "A private event starts soon."
-    }
+    },
+    "subscriptionPaused": "The calendar subscription from {{host}} is paused: five fetches in a row failed."
   },
   "nav": {
     "calendar": "Calendar"

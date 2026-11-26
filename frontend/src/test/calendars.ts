@@ -17,6 +17,7 @@ export function makeCalendar(overrides: Partial<Calendar> = {}): Calendar {
     name: 'Team',
     color: 'blue',
     is_default: false,
+    kind: 'local',
     time_zone: 'Europe/Berlin',
     version: 1,
     ...overrides,

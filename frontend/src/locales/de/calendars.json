@@ -61,7 +61,8 @@
       "settings_version_conflict": "Die Kalendereinstellungen wurden inzwischen geändert; bitte neu laden.",
       "too_many_people": "Die Verfügbarkeit lässt sich für höchstens 50 Personen auf einmal abfragen.",
       "version_conflict": "Der Kalender wurde inzwischen geändert; bitte neu laden.",
-      "window_too_long": "Die Verfügbarkeit lässt sich für höchstens 62 Tage auf einmal abfragen."
+      "window_too_long": "Die Verfügbarkeit lässt sich für höchstens 62 Tage auf einmal abfragen.",
+      "read_only": "Dieser Kalender ist ein Abo: Er wird aus seiner Adresse gefüllt, und niemand schreibt hinein."
     },
     "event": {
       "too_long": "Ein Termin dauert höchstens ein Jahr und einen Tag.",
@@ -87,13 +88,33 @@
       "reminders_invalid": "Erinnerungen: höchstens drei, jede einmal, von 0 Minuten bis 4 Wochen vorher.",
       "reminders_people_only": "Erinnerungen gibt es nur für Personen.",
       "uid_taken": "In diesem Kalender gibt es schon einen Termin mit dieser Kennung (UID)."
+    },
+    "subscription": {
+      "url_invalid": "Diese Adresse kann der Kalender nicht abrufen (höchstens 2.048 Zeichen, ohne Leerzeichen).",
+      "url_not_https": "Abos gehen nur über https:// (webcal:// wird zu https://).",
+      "url_credentials": "Die Adresse darf keinen Benutzernamen und kein Passwort enthalten.",
+      "url_private": "Diese Adresse liegt in einem internen Netz; abrufen darf der Kalender sie nur, wenn der Betrieb sie freigibt.",
+      "not_found": "Dieses Abo gibt es nicht (mehr).",
+      "version_conflict": "Das Abo wurde inzwischen geändert; bitte neu laden.",
+      "not_calendar": "Die Adresse liefert keinen Kalender (vielleicht eine Fehlerseite); der Kalender blieb, wie er war.",
+      "timeout": "Die Adresse hat nicht rechtzeitig geantwortet.",
+      "unreachable": "Die Adresse war nicht erreichbar.",
+      "tls": "Die sichere Verbindung zur Adresse ist gescheitert (Zertifikat).",
+      "blocked": "Die Adresse (oder eine Weiterleitung) zeigt auf ein Ziel, das der Kalender nicht abrufen darf.",
+      "too_large": "Die Datei an der Adresse ist zu groß (höchstens 5 MiB, wenn der Betrieb nichts anderes eingestellt hat).",
+      "encoding": "Die Antwort der Adresse war nicht lesbar verpackt.",
+      "too_many_redirects": "Die Adresse leitet zu oft weiter (höchstens dreimal).",
+      "redirect_invalid": "Die Adresse leitet auf eine Adresse weiter, die kein Abo sein kann.",
+      "secret_unavailable": "Die gespeicherte Adresse lässt sich nicht mehr entschlüsseln; bitte die Adresse neu eingeben.",
+      "error": "Der Abruf ist an einem Fehler bei uns gescheitert."
     }
   },
   "activity": {
     "reasons": {
       "invitation": "Einladung",
       "invite_reply": "Antwort auf eine Einladung",
-      "event_reminder": "Erinnerung an einen Termin"
+      "event_reminder": "Erinnerung an einen Termin",
+      "calendar_paused": "Abo pausiert"
     },
     "invitation": {
       "invited": "Du bist zu „{{title}}“ eingeladen.",
@@ -110,7 +131,8 @@
     "reminder": {
       "soon": "„{{title}}“ beginnt bald.",
       "private": "Ein privater Termin beginnt bald."
-    }
+    },
+    "subscriptionPaused": "Das Kalender-Abo von {{host}} ist pausiert: Fünf Abrufe nacheinander sind gescheitert."
   },
   "nav": {
     "calendar": "Kalender"
