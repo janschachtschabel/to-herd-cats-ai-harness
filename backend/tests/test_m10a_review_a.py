@@ -1,13 +1,18 @@
 """M10a module review, area A (the calendar core): findings shown as failing tests."""
 
+import uuid
 from typing import Any
 
 from httpx import AsyncClient
+from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.principal import PrincipalType
+from app.modules.calendars.event_models import CalendarEvent
+from app.modules.calendars.models import Calendar, CalendarKind
 from tests.factories import MakeUser
 from tests.factories_calendar import logged_in, new_event
-from tests.factories_freebusy import DAY, busy
+from tests.factories_freebusy import DAY, busy, personal_calendar
 from tests.factories_invitations import attendees, invite, person, put_attendees, team
 from tests.factories_spaces import MakeSpace, personal_space_of
 from tests.factories_subscriptions_api import mirrored, subscribe
@@ -42,6 +47,30 @@ async def test_m10a_a_1_a_subscribed_event_makes_nobody_busy(
     await mirrored(session, made["id"], BUSY_FILE)
     asking = await logged_in(make_client, asker)
     assert (await busy(asking, [owner], *DAY))[str(owner.id)] == []
+
+
+async def test_m10a_a_1_b_a_linked_calendar_in_a_personal_space_makes_its_owner_busy(
+    make_client: Any, make_user: MakeUser, session: AsyncSession
+) -> None:
+    """Decision 4's „auch gespiegelte“ are linked (`external`) calendars: their events
+    make the owner of the personal space busy whoever organises them."""
+    owner, asker = await make_user(), await make_user()
+    client = await logged_in(make_client, owner)
+    own = uuid.UUID(await personal_calendar(client, session, owner))
+    made = await new_event(
+        client, str(own), starts_at="2026-11-23T09:00:00Z", ends_at="2026-11-23T10:00:00Z"
+    )
+    await session.execute(
+        update(Calendar).where(Calendar.id == own).values(kind=CalendarKind.EXTERNAL)
+    )
+    await session.execute(
+        update(CalendarEvent)
+        .where(CalendarEvent.id == uuid.UUID(made["id"]))
+        .values(organizer_type=PrincipalType.SYSTEM, organizer_id=uuid.UUID(int=0))
+    )
+    asking = await logged_in(make_client, asker)
+    found = await busy(asking, [owner], *DAY)
+    assert found[str(owner.id)] == [("2026-11-23T09:00:00Z", "2026-11-23T10:00:00Z")]
 
 
 async def test_m10a_a_2_a_series_attendee_change_is_a_change_of_the_override(

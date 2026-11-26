@@ -26,11 +26,24 @@ from app.modules.agents.models import Agent, AgentStatus
 from app.modules.calendars.attendee_models import CalendarEventAttendee, Response
 from app.modules.calendars.event_models import CalendarEvent, EventStatus
 from app.modules.calendars.event_repository import UUID_ARRAY, reaches
-from app.modules.calendars.models import Calendar
+from app.modules.calendars.models import Calendar, CalendarKind
 from app.modules.spaces.models import Space, SpaceKind
 from app.modules.users.models import User
 
 Attendee = CalendarEventAttendee
+
+# The kinds whose events make the owner of the personal space busy (decision 4: its own
+# and linked ones; a subscription's are the system's, review M10a-A-1).
+PERSONAL_BUSY_KINDS = (CalendarKind.LOCAL, CalendarKind.EXTERNAL)
+
+
+class BusyRow(NamedTuple):
+    """A row that can make someone busy: those of the people asked about invited to it
+    and not declined, and whether it makes the owner of its personal space busy."""
+
+    event: CalendarEvent
+    invited: list[uuid.UUID]
+    owners_busy: bool
 
 
 class NamedRow(NamedTuple):
@@ -90,21 +103,23 @@ class FreeBusyRepository:
         *,
         limit: int,
         left_out: Collection[uuid.UUID] = (),
-    ) -> list[tuple[CalendarEvent, list[uuid.UUID]]]:
+    ) -> list[BusyRow]:
         """Live, busy, not cancelled event rows that can reach `[start, end)` (all-day
-        ones within `ALL_DAY_REACH`) and make one of `people` busy: in one of their
-        personal `spaces`, organised by one of them, or one of them invited and not
-        declined. Each row comes with those of `people` invited to it and not declined
-        (an override has attendees of its own); at most `limit` rows, without their
-        description; none of the rows `left_out`."""
+        ones within `ALL_DAY_REACH`) and make one of `people` busy: in a calendar of
+        `PERSONAL_BUSY_KINDS` in one of their personal `spaces`, organised by one of
+        them, or one of them invited and not declined. Each row comes with those of
+        `people` invited to it and not declined (an override has attendees of its
+        own); at most `limit` rows, without their description; none of the rows
+        `left_out`."""
         ids = bindparam("busy_people", list(people), type_=UUID_ARRAY)
         invited = (
             select(func.array_agg(Attendee.principal_id))
             .where(_answered(self.org_id, ids), Attendee.event_id == CalendarEvent.id)
             .scalar_subquery()
         )
+        owners_busy = Calendar.kind.in_(PERSONAL_BUSY_KINDS)
         stmt = (
-            select(CalendarEvent, invited)
+            select(CalendarEvent, invited, owners_busy)
             .options(defer(CalendarEvent.description, raiseload=True))
             .join(Calendar, Calendar.id == CalendarEvent.calendar_id)
             .where(
@@ -115,8 +130,11 @@ class FreeBusyRepository:
                 CalendarEvent.status != EventStatus.CANCELLED,
                 reaches(start, end),
                 or_(
-                    CalendarEvent.space_id
-                    == any_(bindparam("busy_spaces", list(spaces), type_=UUID_ARRAY)),
+                    and_(
+                        CalendarEvent.space_id
+                        == any_(bindparam("busy_spaces", list(spaces), type_=UUID_ARRAY)),
+                        owners_busy,
+                    ),
                     and_(
                         CalendarEvent.organizer_type == PrincipalType.USER,
                         CalendarEvent.organizer_id == any_(ids),
@@ -133,7 +151,10 @@ class FreeBusyRepository:
             kept = bindparam("busy_left_out", list(left_out), type_=UUID_ARRAY)
             stmt = stmt.where(CalendarEvent.id != all_(kept))
         rows = await self.session.execute(stmt)
-        return [(row[0], [i for i in row[1] or () if i is not None]) for row in rows]
+        return [
+            BusyRow(row[0], [i for i in row[1] or () if i is not None], bool(row[2]))
+            for row in rows
+        ]
 
     async def rows_of(self, event_id: uuid.UUID, full: ColumnElement[bool]) -> list[NamedRow]:
         """The live row `event_id` and, for a series, its live overrides, each only if
