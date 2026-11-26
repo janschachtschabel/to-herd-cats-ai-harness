@@ -46,6 +46,7 @@ DESCRIPTION_MAX = 20_000
 RRULE_MAX = 500
 DATES_MAX = 500  # RDATEs, and EXDATEs, per series
 TZID_MAX = 64
+EMAIL_MAX = 320  # an address (RFC 5321)
 
 
 class EventStatus(StrEnum):
@@ -75,6 +76,7 @@ class CalendarEvent(UuidPk, OrgScoped, Base):
         CheckConstraint("ends_at >= starts_at", name="times"),
         CheckConstraint("all_day = (tzid IS NULL)", name="zone"),
         CheckConstraint("(series_id IS NULL) = (recurrence_id IS NULL)", name="override"),
+        CheckConstraint("sequence >= 0", name="sequence"),
         ForeignKeyConstraint(
             ["calendar_id", "space_id"],
             ["calendar.id", "calendar.space_id"],
@@ -144,6 +146,15 @@ class CalendarEvent(UuidPk, OrgScoped, Base):
     busy: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     organizer_type: Mapped[PrincipalType] = mapped_column(String(16), nullable=False)
     organizer_id: Mapped[uuid.UUID] = mapped_column(PG_UUID(as_uuid=True), nullable=False)
+    # An organiser from outside (an imported file names her address; task 7b): shown
+    # with the event and written as ORGANIZER. The organiser principal stays who
+    # imported it.
+    organizer_email: Mapped[str | None] = mapped_column(String(EMAIL_MAX))
+    # iCalendar's SEQUENCE (RFC 5545 3.8.7.4): rises with every change of when the row
+    # happens (`event_writes.PLACING_FIELDS`), on every write path; written by the export.
+    sequence: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default=text("0")
+    )
     version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 

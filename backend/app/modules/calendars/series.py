@@ -51,6 +51,7 @@ from app.modules.calendars.event_writes import (
     Change,
     announce,
     changed_fields,
+    raise_sequence,
     snapshot,
     stored_names,
     tombstone,
@@ -152,6 +153,7 @@ async def change_all(
         await move_overrides(session, rebased)
     apply(spreading)
     fields = changed_fields(before, event)
+    raise_sequence(event, fields)
     if empty:  # every occurrence deleted: the series goes (R3b-7)
         written = await end_series(session, actor, event, reached)
         return Edited(event, fields, dropped, written)
@@ -183,8 +185,11 @@ async def add_override(
         organizer_type=series.organizer_type,
         organizer_id=series.organizer_id,
         version=1,
+        # starts at its series' SEQUENCE, above it when the change names its time
+        sequence=series.sequence,
         **content,
     )
+    raise_sequence(row, stored_names(n for n in change.values if n in TIME_FIELDS or n == "status"))
     store_times(row, times)
     try:
         await EventRepository(session, series.org_id).add(row)
@@ -240,6 +245,7 @@ async def delete_one(
     if found is not None:
         tombstone(found)
     series.recurs_until = until_of(series)
+    raise_sequence(series, ["exdates"])
     series.version += 1
     await session.flush()
     await announce(session, actor, series, UPDATED, ["exdates"], overrides=reached)

@@ -21,7 +21,7 @@ from app.core.actor import Actor
 from app.modules.calendars import sight
 from app.modules.calendars.event_models import CalendarEvent, EventStatus, EventVisibility
 from app.modules.calendars.event_repository import EventRepository
-from app.modules.calendars.event_writes import private
+from app.modules.calendars.event_writes import private, raise_sequence
 from app.modules.calendars.sight import Sight
 
 # Values a series' change gives every override, whatever the override holds.
@@ -73,4 +73,5 @@ def apply(reached: Sequence[tuple[CalendarEvent, Mapping[str, Any]]]) -> None:
     for override, values in reached:
         for name, value in values.items():
             setattr(override, name, value)
+        raise_sequence(override, values)
         override.version += 1

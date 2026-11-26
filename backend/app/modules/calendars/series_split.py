@@ -44,6 +44,7 @@ from app.modules.calendars.event_writes import (
     announce,
     changed_fields,
     new_uid,
+    raise_sequence,
     snapshot,
     stored_names,
     tombstone,
@@ -149,6 +150,7 @@ async def split(
         await repo.add(new)  # a new UID is free
     store_times(event, old)
     fields = changed_fields(before, event)
+    raise_sequence(event, fields)
     if not (new or fields or reached or strays):
         return Edited(event, [], counts, (), wrote=False)
     event.version += 1
@@ -183,8 +185,9 @@ async def truncate(
         tombstone(override)
     before = snapshot(event)
     store_times(event, old)
+    fields = changed_fields(before, event)
+    raise_sequence(event, fields)
     event.version += 1
     await session.flush()
-    fields = changed_fields(before, event)
     await announce(session, actor, event, UPDATED, fields, overrides=reached)
     return Edited(event, fields, reached=reached)

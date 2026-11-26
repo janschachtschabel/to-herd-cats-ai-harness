@@ -22,6 +22,8 @@
   (`deleted_at`) for 30 days (`core/retention.py`). Every write announces itself
   (`announce`), and the hooks `ON_ANNOUNCE` run then with the rows it wrote (Task 6:
   their reminders reckoned anew, `reminder_effects.reckon`).
+- `raise_sequence`: iCalendar's SEQUENCE of a row rises with each change of when it
+  happens (task 7b); every write path that changes a row's times calls it.
 """
 
 from collections.abc import AsyncIterator, Awaitable, Callable, Iterable, Mapping, Sequence
@@ -164,6 +166,18 @@ def snapshot(event: CalendarEvent) -> dict[str, Any]:
 
 def changed_fields(before: Mapping[str, Any], event: CalendarEvent) -> list[str]:
     return sorted(name for name, old in before.items() if getattr(event, name) != old)
+
+
+# iCalendar's SEQUENCE is a signed 32-bit integer (RFC 5545 3.8.7.4).
+MAX_SEQUENCE = 2**31 - 1
+
+
+def raise_sequence(row: CalendarEvent, fields: Iterable[str]) -> None:
+    """The row's `sequence` rises when a write changed when it happens (a field of
+    `PLACING_FIELDS`: start, end, zone, rule, dates or status; RFC 5545 3.8.7.4), on
+    every write path; a change of its content alone leaves it."""
+    if not PLACING_FIELDS.isdisjoint(fields) and row.sequence < MAX_SEQUENCE:
+        row.sequence += 1
 
 
 def tombstone(event: CalendarEvent) -> None:
