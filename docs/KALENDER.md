@@ -950,7 +950,10 @@ Admins); lesen dürfen ihn alle, die den Bereich lesen.
   Kalender zeigt seine privaten Termine also als Blöcke.
 - **Der Kalender spiegelt die Datei:** Jeder Abruf geht durch denselben Weg wie ein
   Import (nach UID abgeglichen, dieselben Grenzen, Kindprozess und Arbeitsbudget). Ein
-  Termin, dessen UID die Datei nicht mehr enthält, wird gelöscht. Ein Termin, den die
+  Termin, dessen UID die Datei nicht mehr enthält, wird ganz gelöscht, ohne Grabstein:
+  mit seinen Ausnahmen, Adressen, Erinnerungen und deren Benachrichtigungen. Feeds
+  führen ihn danach einfach nicht mehr (kein `STATUS:CANCELLED`). So häuft eine Quelle,
+  die ihren Terminen bei jedem Abruf neue UIDs gibt, nichts an. Ein Termin, den die
   Datei noch enthält, der aber ausgelassen wurde (eine nicht unterstützte Regel, eine
   unbekannte Zeitzone, über 5.000 Termine, über dem Budget, beim Schreiben
   abgelehnt; auch einzelne Vorkommen ohne ihre Serie, die alle ausgelassen wurden),

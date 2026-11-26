@@ -7,7 +7,11 @@ or reminded of them unless she sets a reminder, and the calendar is read-only fo
 everyone else (`calendar.read_only`).
 
 - The calendar mirrors the file: a live series whose UID the file no longer holds is
-  deleted (a tombstone, announced). An event the file holds but that was left out,
+  deleted outright, with no tombstone (module review M10a, B-1: a source that renames
+  its events at every request would otherwise pile up a generation per fetch); its
+  overrides, attendees, reminders and notifications go by the foreign keys, the
+  deletion is announced with ids only, and whoever held a notification of it is told
+  her activity changed. An event the file holds but that was left out,
   by the reader for any reason (`Parsed.left_out`: skipped, over the limit or the
   budget) or when writing (refused, over the budget), keeps its stored row. When an
   event may have been left out whose UID is not known (`Parsed.uid_unknown`: no UID,
@@ -26,6 +30,7 @@ everyone else (`calendar.read_only`).
 """
 
 import uuid
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -33,9 +38,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.actor import Actor
 from app.core.principal import Principal, SystemRole
 from app.modules.calendars import importing
+from app.modules.calendars.event_models import CalendarEvent
+from app.modules.calendars.event_repository import EventRepository
+from app.modules.calendars.event_writes import DELETED, emit_change
 from app.modules.calendars.ical import problems
 from app.modules.calendars.ical.reading import Parsed
-from app.modules.calendars.series import end_series
+from app.modules.calendars.reminder_schedule import tell
 from app.modules.calendars.subscription_fetch import FetchFailed
 from app.modules.calendars.subscription_models import CalendarSubscription
 from app.modules.calendars.subscription_repository import SubscriptionRepository
@@ -72,8 +80,28 @@ async def mirror(
     removed = 0
     if not parsed.uid_unknown:
         keep = sorted({draft.uid for draft in parsed.events} | parsed.left_out)
-        for stale in await repo.stale_series(calendar.id, keep):
-            await end_series(session, actor, stale, ())
-            removed += 1
+        removed = await _remove(session, actor, repo, await repo.stale_series(calendar.id, keep))
     partial = bool(parsed.left_out) or parsed.uid_unknown or result.left_out > 0
     return Mirrored(result, removed, partial=partial)
+
+
+async def _remove(
+    session: AsyncSession,
+    actor: Actor,
+    repo: SubscriptionRepository,
+    stale: Sequence[CalendarEvent],
+) -> int:
+    """Deletes the stale series outright (B-1), announced first with the live
+    overrides that go along; the number deleted."""
+    if not stale:
+        return 0
+    ids = [series.id for series in stale]
+    noted = await repo.noted_people(ids)
+    events = EventRepository(session, repo.org_id)
+    for series in stale:
+        overrides = await events.overrides_of(series.id)
+        await emit_change(session, actor, series, DELETED, overrides=overrides)
+    await repo.delete_events(ids)
+    for user_id in noted:
+        await tell(session, repo.org_id, user_id)
+    return len(stale)

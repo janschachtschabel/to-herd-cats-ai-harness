@@ -3,23 +3,32 @@ path as the system, the calendar read-only for everyone, the file mirrored (what
 no longer holds is deleted, what was left out kept), and an answer that is no
 calendar changes nothing; a first empty answer neither."""
 
+from datetime import UTC, datetime
 from typing import Any
 
 import pytest
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.outbox import EventOutbox
 from app.core.principal import SYSTEM_ID, PrincipalType
 from app.modules.audit.models import AuditLog
 from app.modules.calendars import importing
+from app.modules.calendars.attendee_models import CalendarEventAttendee
+from app.modules.calendars.event_models import CalendarEvent
 from app.modules.calendars.models import Calendar
+from app.modules.calendars.reminder_models import CalendarEventReminder
 from app.modules.calendars.subscription_fetch import FetchFailed
+from app.modules.messaging.notification_models import Notification
 from tests.factories_calendar import window
 from tests.factories_ical import ics, import_file, vevent
 from tests.factories_invitations import person, put_attendees
-from tests.factories_reminders import remind
+from tests.factories_reminders import clock, fire_due, remind, reminded
 from tests.factories_subscriptions_api import Moderated, live_rows, mirrored, subscribe
+from tests.support.clock import SettableClock
 from tests.test_event_writes import delete, patch
+
+__all__ = ["clock"]
 
 NOV = ("2026-11-16T00:00:00Z", "2026-12-31T00:00:00Z")
 WEEKLY = vevent(
@@ -188,3 +197,58 @@ async def test_an_external_calendar_is_listed_and_read_only(
         await patch(moderated.client, one, title="Anders"),
     ]
     assert [_code(r) for r in refused] == [(409, "calendar.read_only")] * 2
+
+
+async def test_an_event_that_left_the_file_is_deleted_with_all_that_hangs_on_it(
+    moderated: Moderated, session: AsyncSession, clock: SettableClock
+) -> None:
+    """Ruling M10a B-1: a mirror keeps no tombstone. An event whose UID left the file
+    goes whole (its overrides, attendees, reminders and their notifications by the
+    foreign keys), announced with ids only; feeds stop listing it."""
+    made = await subscribe(moderated.client, moderated.space.id)
+    moved = vevent(
+        "jour@example.com",
+        "SUMMARY:Jour fixe (verlegt)",
+        "RECURRENCE-ID;TZID=Europe/Berlin:20261130T090000",
+        start="20261130T110000",
+    )
+    holiday = vevent(
+        "frei@example.com",
+        "SUMMARY:Feiertag",
+        "ATTENDEE;CN=A:mailto:a@example.com",
+        start="20261120T100000",
+    )
+    await mirrored(session, made["id"], ics(WEEKLY, moved, holiday))
+    rows = await live_rows(session, made["calendar_id"])
+    gone = {r.id for r in rows}
+    [kept_holiday] = [r for r in rows if r.uid == "frei@example.com"]
+    await remind(moderated.viewer_client, kept_holiday.id, 30)
+    clock.set(datetime(2026, 11, 20, 8, 45, tzinfo=UTC))
+    assert len(await fire_due(session, clock)) == 1
+    assert len(await reminded(session, moderated.viewer)) == 1
+
+    again = await mirrored(session, made["id"], ics(vevent("neu@example.com", "SUMMARY:Neu")))
+
+    assert again.removed == 2
+    left = await session.scalars(
+        select(CalendarEvent.uid).where(CalendarEvent.calendar_id == made["calendar_id"])
+    )
+    assert list(left) == ["neu@example.com"]  # no tombstone, no override
+    for table, column in (
+        (CalendarEventReminder, CalendarEventReminder.event_id),
+        (CalendarEventAttendee, CalendarEventAttendee.event_id),
+        (Notification, Notification.calendar_event_id),
+    ):
+        count = await session.scalar(
+            select(func.count()).select_from(table).where(column.in_(gone))
+        )
+        assert count == 0, table
+    announced = (
+        await session.scalars(
+            select(EventOutbox).where(
+                EventOutbox.type == "calendar_event.deleted", EventOutbox.subject_id.in_(gone)
+            )
+        )
+    ).all()
+    assert {e.subject_id for e in announced} == {r.id for r in rows if r.series_id is None}
+    assert all(set(e.payload) <= {"calendar_id", "overrides"} for e in announced)

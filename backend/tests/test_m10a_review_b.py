@@ -55,9 +55,9 @@ async def test_a_file_that_renames_every_event_at_each_fetch_piles_up_no_tombsto
         .select_from(CalendarEvent)
         .where(CalendarEvent.calendar_id == uuid.UUID(made["calendar_id"]))
     )
-    # the calendar holds three events; what a mirror keeps beside them is bounded by
-    # the file, not by how often it was fetched
-    assert stored is not None and stored <= 2 * events, stored
+    # an event whose UID left the file is deleted outright (ruling B-1): the calendar
+    # holds the file's three events and nothing beside them
+    assert stored == events, stored
 
 
 # M10a-B-2 ------------------------------------------------------------------------

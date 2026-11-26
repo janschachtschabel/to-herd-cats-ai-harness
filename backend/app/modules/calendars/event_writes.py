@@ -211,12 +211,28 @@ async def announce(
     """The outbox event of a change: ids, for an update the fields' names, and for a
     series the ids of the overrides the change wrote too (moved, re-homed, changed or
     made tombstones; review M10 task 3b, R3b-12)."""
+    written, names = list(overrides), frozenset(fields or ())
+    await emit_change(session, actor, event, kind, names, overrides=written)
+    for hook in ON_ANNOUNCE:
+        await hook(session, event, written, Announced(kind, names))
+
+
+async def emit_change(
+    session: AsyncSession,
+    actor: Actor,
+    event: CalendarEvent,
+    kind: str,
+    fields: Iterable[str] | None = None,
+    *,
+    overrides: Iterable[CalendarEvent] = (),
+) -> None:
+    """`announce`'s outbox event alone, without the hooks: for a row deleted outright
+    (a subscription's event that left its file), where nothing is left to reckon."""
     payload: dict[str, Any] = {"calendar_id": str(event.calendar_id)}
     names = frozenset(fields or ())
     if kind == UPDATED:
         payload["fields"] = sorted(names)
-    written = list(overrides)
-    touched = sorted({str(override.id) for override in written})
+    touched = sorted({str(override.id) for override in overrides})
     if touched:
         payload["overrides"] = touched
     await emit(
@@ -228,8 +244,6 @@ async def announce(
         subject_id=event.id,
         payload=payload,
     )
-    for hook in ON_ANNOUNCE:
-        await hook(session, event, written, Announced(kind, names))
 
 
 async def audit_admin_write(
