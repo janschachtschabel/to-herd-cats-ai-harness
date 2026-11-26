@@ -137,7 +137,8 @@
     "subscriptionPaused": "The calendar subscription from {{host}} is paused: five fetches in a row failed."
   },
   "nav": {
-    "calendar": "Calendar"
+    "calendar": "Calendar",
+    "calendarSettings": "Calendar settings"
   },
   "calendar": {
     "title": "Calendar",
@@ -564,6 +565,18 @@
         "done": "Done"
       },
       "keyMissing": "A busy-only feed needs the installation's key (HERD_SECRET_KEY), which is missing here. Ask the operator to set it, or make a feed with content."
+    },
+    "admin": {
+      "pageTitle": "Calendar settings",
+      "title": "Sync and feeds",
+      "hint": "Both start off, because events leave the house with them. Every change is in the audit.",
+      "sync": "Connect one's own calendars",
+      "syncHint": "People (except guests) may connect their external calendars. Switching off pauses every connection; nothing is deleted.",
+      "feeds": "Feeds for other calendar apps",
+      "feedsHint": "People (except guests) may make feeds of their calendars that other apps fetch with a password. Switching off ends every feed for good.",
+      "feedsOffTitle": "Switch feeds off?",
+      "feedsOffText": "Every feed of the organisation ends at once and does not come back when feeds are switched on again: whoever still wants one then makes a new one.",
+      "feedsOff": "Switch off"
     }
   }
 }

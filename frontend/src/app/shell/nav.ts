@@ -36,6 +36,7 @@ export const NAV_SECTIONS: readonly NavSection[] = [
       'ai.manage',
       'agent.manage',
       'skill.manage',
+      'calendar.manage',
       'backup.manage',
     ],
   },
@@ -52,6 +53,7 @@ export interface AdminLink {
     | '/admin/ai'
     | '/admin/agents'
     | '/admin/skills'
+    | '/admin/calendar'
     | '/admin/backup'
   labelKey:
     | 'nav.users'
@@ -63,6 +65,7 @@ export interface AdminLink {
     | 'nav.ai'
     | 'nav.agents'
     | 'nav.skills'
+    | 'nav.calendarSettings'
     | 'nav.backup'
   permission: Permission
 }
@@ -77,6 +80,7 @@ export const ADMIN_LINKS: readonly AdminLink[] = [
   { to: '/admin/ai', labelKey: 'nav.ai', permission: 'ai.manage' },
   { to: '/admin/agents', labelKey: 'nav.agents', permission: 'agent.manage' },
   { to: '/admin/skills', labelKey: 'nav.skills', permission: 'skill.manage' },
+  { to: '/admin/calendar', labelKey: 'nav.calendarSettings', permission: 'calendar.manage' },
   // Owners only (plan M9 decision 10): an archive holds every direct message.
   { to: '/admin/backup', labelKey: 'nav.backup', permission: 'backup.manage' },
 ]

@@ -137,7 +137,8 @@
     "subscriptionPaused": "Das Kalender-Abo von {{host}} ist pausiert: Fünf Abrufe nacheinander sind gescheitert."
   },
   "nav": {
-    "calendar": "Kalender"
+    "calendar": "Kalender",
+    "calendarSettings": "Kalender-Einstellungen"
   },
   "calendar": {
     "title": "Kalender",
@@ -564,6 +565,18 @@
         "done": "Fertig"
       },
       "keyMissing": "Ein Nur-belegt-Feed braucht den Schlüssel der Installation (HERD_SECRET_KEY), der hier fehlt. Bitte den Betrieb, ihn zu setzen, oder leg einen Feed mit Inhalt an."
+    },
+    "admin": {
+      "pageTitle": "Kalender-Einstellungen",
+      "title": "Abgleich und Feeds",
+      "hint": "Beides ist zunächst aus, weil dabei Termine das Haus verlassen. Jede Änderung steht im Audit.",
+      "sync": "Eigene Kalender verbinden",
+      "syncHint": "Personen (außer Gästen) dürfen ihre externen Kalender verbinden. Ausschalten hält jede Verbindung an; gelöscht wird nichts.",
+      "feeds": "Feeds für andere Kalender-Apps",
+      "feedsHint": "Personen (außer Gästen) dürfen Feeds ihrer Kalender anlegen, die andere Apps mit einem Passwort abrufen. Ausschalten beendet jeden Feed für immer.",
+      "feedsOffTitle": "Feeds ausschalten?",
+      "feedsOffText": "Jeder Feed der Organisation endet sofort und kommt auch nicht zurück, wenn die Feeds wieder eingeschaltet werden: Wer weiter einen Feed will, legt dann einen neuen an.",
+      "feedsOff": "Ausschalten"
     }
   }
 }

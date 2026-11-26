@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import {
   Bot,
+  CalendarCog,
   DatabaseBackup,
   Eye,
   History,
@@ -37,6 +38,7 @@ const ADMIN_ICONS: Record<AdminLink['to'], typeof UserRound> = {
   '/admin/ai': Sparkles,
   '/admin/agents': Bot,
   '/admin/skills': ScrollText,
+  '/admin/calendar': CalendarCog,
   '/admin/backup': DatabaseBackup,
 }
 

@@ -60,6 +60,11 @@ const AgentAdminPage = lazyRouteComponent(
   'AgentAdminPage',
 )
 
+const CalendarSettingsPage = lazyRouteComponent(
+  () => import('@/features/calendars/admin/CalendarSettingsPage'),
+  'CalendarSettingsPage',
+)
+
 const BackupPage = lazyRouteComponent(() => import('@/features/backup/BackupPage'), 'BackupPage')
 
 const SkillsAdminPage = lazyRouteComponent(
@@ -266,6 +271,15 @@ const skillsRoute = createRoute({
   },
 })
 
+/** The calendar switches (plan M10 task 12b): syncing one's own external calendars and
+ *  feeds for other calendar apps (`calendar.manage`). */
+const calendarSettingsRoute = createRoute({
+  getParentRoute: () => adminRoute,
+  path: '/calendar',
+  loader: ({ context }) => requirePermission(context.me, 'calendar.manage'),
+  component: CalendarSettingsPage,
+})
+
 /** Backups of the installation (plan M9 task 13): owners only (`backup.manage`). */
 const backupRoute = createRoute({
   getParentRoute: () => adminRoute,
@@ -296,5 +310,6 @@ export const adminTree = adminRoute.addChildren([
   agentsRoute,
   agentRoute,
   skillsRoute,
+  calendarSettingsRoute,
   backupRoute,
 ])
