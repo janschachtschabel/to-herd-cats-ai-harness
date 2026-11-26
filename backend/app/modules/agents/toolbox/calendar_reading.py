@@ -200,8 +200,19 @@ def _result(
 
 
 async def _attendees(ctx: CallContext, event: CalendarEvent) -> str:
+    """Each attendee by name, kind, role and answer; an address never by itself (it
+    may be all a stranger's line says): unnamed, it is "external attendee <n>"."""
     rows = await AttendeeRepository(ctx.session, ctx.actor.org_id).page(event.id, None, ATTENDEES)
-    return ", ".join(f"{row.name} ({row.attendee.response})" for row in rows) or "-"
+    shown, unnamed = [], 0
+    for row in rows:
+        kind = row.attendee.principal_type
+        label = row.name.strip()
+        if kind is None and not label:
+            unnamed += 1
+            label = f"external attendee {unnamed}"
+        what = "external" if kind is None else str(kind)
+        shown.append(f"{label} ({what}, {row.attendee.role}, {row.attendee.response})")
+    return ", ".join(shown) or "-"
 
 
 async def _own_zone(ctx: CallContext) -> str:
