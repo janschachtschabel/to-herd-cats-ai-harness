@@ -401,6 +401,14 @@ Personen, deren Kalender zu dicht ist (wie `not_computable` oben), bleiben bei d
 Suche außen vor: die Vorschläge gelten für die anderen, und jede Seite nennt sie in
 `not_considered`.
 
+Beide Routen nehmen `except_event` (die ID eines Termins), damit beim Ändern eines
+Termins der Termin selbst niemanden belegt: Seine Zeilen (der genannte Termin und, bei
+einer Serie, ihre Ausnahmen) bleiben außen vor, jede aber nur, wenn die Fragende sie
+ganz sieht (als Organisatorin, Eingeladene oder, bei einem nicht privaten Termin, als
+Leserin seines Bereichs; nie kraft Admin-Recht). Jede andere ID wird stillschweigend
+übergangen: die Antwort ist dieselbe wie ohne sie, ohne Fehler, so verrät eine
+geratene ID nichts.
+
 Fragen darf, wer `directory.read` hat (alle außer Gästen, sonst 403), für höchstens 50
 Personen (422 `calendar.too_many_people`, keine: `calendar.no_people`) und 62 Tage (422
 `calendar.window_too_long`). Gegen Ausforschen gilt je Fragende eine Grenze von 60
@@ -421,12 +429,18 @@ Im Profil wählt jede Person ihre Zeitzone (IANA-Name, oder „Nicht festgelegt�
 `users.invalid_time_zone`; die Änderung steht im Audit wie die Sprache). Gelesen wird
 sie von den Arbeitszeiten der Terminsuche und den ganztägigen Terminen in ihrer
 Verfügbarkeit, und die Kalenderseite zeigt ihre Tage und Zeiten in ihr (ohne Angabe in
-der Zone des Browsers). Beim ersten Aufruf des Kalenders ohne Zeitzone speichert die
-Seite die des Browsers für die Person; das geschieht je Browser einmal: Wer die Zone
-danach im Profil löscht, bekommt sie in diesem Browser nicht wieder gesetzt (ein
-anderer Browser setzt sie beim ersten Kalenderaufruf erneut). Lehnt der Server die Zone
-des Browsers ab (422), versucht die Seite es in diesem Browser nicht noch einmal; ein
-Konflikt, eine Grenze oder ein Ausfall versucht es beim nächsten Aufruf.
+der Zone des Browsers); sie nennt die Zone („Zeiten in Europe/Berlin.“), und steht der
+Browser auf einer anderen, sagt sie das mit einem Link „Im Profil ändern“ (wer reist,
+sieht so weiter die Zeiten der eigenen Zone, bis sie sie im Profil ändert). Beim ersten
+Aufruf des Kalenders ohne Zeitzone speichert die Seite die des Browsers für die Person;
+das geschieht je Browser einmal: Hat der Kalender in diesem Browser schon einmal eine
+gespeicherte Zone gesehen oder selbst eine gespeichert (auch wenn man die Seite vor der
+Antwort verlassen hat), bekommt man eine im Profil gelöschte Zone hier nicht wieder
+gesetzt. Ein anderer Browser, in dem der Kalender noch nie offen war, setzt sie beim
+ersten Kalenderaufruf erneut; so ist es gewollt (die Merkhilfe liegt im Browser). Lehnt
+der Server die Zone des Browsers ab (422), versucht die Seite es in diesem Browser nicht
+noch einmal; ein Konflikt, eine Grenze oder ein Ausfall versucht es beim nächsten
+Aufruf.
 
 ## Die Kalenderseite
 
@@ -439,8 +453,9 @@ Konflikt, eine Grenze oder ein Ausfall versucht es beim nächsten Aufruf.
   Ansicht und Tag stehen in der Adresse (`view`, `date`), „Heute“, „Voriger“ und
   „Nächster Zeitraum“ blättern. Die Wochen beginnen nach der Sprache (Deutsch: Montag,
   Englisch: Sonntag). Zeiten zeigt die Seite in der Zeitzone der Person (Profil, ohne
-  Angabe die des Browsers, siehe „Zeitzone der Person“) und fragt den Zeitraum in ihr
-  an (`time_zone`); ganztägige Termine bleiben in jeder Zone auf ihren Tagen.
+  Angabe die des Browsers, siehe „Zeitzone der Person“), nennt sie unter dem Titel und
+  fragt den Zeitraum in ihr an (`time_zone`); ganztägige Termine bleiben in jeder Zone
+  auf ihren Tagen.
 - **Kalenderliste:** je Bereich gruppiert, mit Farbe und einem Schalter zum Ein- und
   Ausblenden (im Browser gemerkt). „nur lesen“ steht an Kalendern, deren Bereich einem
   nur die Leserolle gibt. Ausblenden filtert, was schon geladen ist: Die Seite fragt
@@ -449,7 +464,9 @@ Konflikt, eine Grenze oder ein Ausfall versucht es beim nächsten Aufruf.
   der Bereiche nicht geladen sind, rät die Liste nichts: ein Standardkalender heißt
   dann „Standardkalender“, ohne „nur lesen“; scheitert das Laden, steht der Fehler mit
   „Erneut versuchen“ darüber.
-- **Monat:** je Tag höchstens drei Termine, darüber „+N weitere“ (öffnet den Tag).
+- **Monat:** je Tag höchstens drei Zeilen, zuerst Termine, darunter höchstens eine
+  Überlagerung in dem, was die Termine frei lassen; der Rest zählt zu „+N weitere“
+  (öffnet den Tag).
   Tastatur: Pfeiltasten wählen einen Tag (über den Rand blättert der Monat), Pos1 und
   Ende springen an den Rand der Woche, die Eingabetaste öffnet den Tag (der Hinweis
   steht unter dem Raster und ist seine Beschreibung). Ein Termin über Mitternacht
@@ -469,18 +486,21 @@ Konflikt, eine Grenze oder ein Ausfall versucht es beim nächsten Aufruf.
   Ansicht (Woche oder Tag) oder einem einzelnen Bereich, behält, was sie schon geladen
   hat, und fragt eine solche Ablehnung (4xx) nicht ein zweites Mal an. Beim Blättern
   bleibt die Ansicht stehen, bis der neue Zeitraum da ist („Wird geladen …“ in der
-  Statuszeile); „Keine Termine“ sagt sie erst, wenn der Zeitraum geantwortet hat.
+  Statuszeile); „Keine Termine“ sagt sie erst, wenn der Zeitraum geantwortet hat und
+  auch keine Überlagerung darin steht.
 - **Überlagerungen:** Unter der Kalenderliste schaltet „Im Kalender einblenden“
   Ticket-Fälligkeiten, Sprints und (mit `ai.use` oder `agent.manage`) Automationen je
   Art ein und aus (im Browser gemerkt, anfangs alle an); eine abgeschaltete Art wird
   nicht angefragt, keine Art an: keine Anfrage. Sie stehen gestrichelt mit einem
-  Symbol vor den Terminen eines Tages (im Monat zählen sie zu den drei, in Woche und
+  Symbol (im Monat nach den Terminen eines Tages, höchstens eine Zeile, in Woche und
   Tag in der Ganztägig-Zeile, in der Agenda unter dem Tag), jede ein Link: zum Ticket
   (`/tickets/<Nummer>`), zu den Sprints ihres Bereichs oder zur Automation; der Name
   sagt, was es ist („Ticket fällig“, „Sprint, 30. Nov. – 11. Dez.“, „nächster Termin
   einer Automation“ mit Uhrzeit). Im Bereichsfilter zeigt die Seite nur die des
   Bereichs, bei einer Titelsuche keine; die Agenda zeigt sie nur bis zum letzten
-  geladenen Tag, solange weitere Termine nachzuladen sind.
+  geladenen Tag, solange weitere Termine nachzuladen sind. Live laden sie neu, wenn
+  sich ein Ticket, ein Sprint oder eine Automation ändert (`ticket.*`,
+  `sprint.changed`, `automation.changed`, nur IDs).
 - **Live:** Ändert sich ein Kalender oder ein Termin in einem Bereich, lädt die Seite
   die betroffenen Listen und Zeiträume neu (`calendar.changed` mit Bereich und Kalender,
   nur IDs); eine Einladung (`event.invited`) lädt alle Kalenderansichten neu.
@@ -564,15 +584,19 @@ Konflikt, eine Grenze oder ein Ausfall versucht es beim nächsten Aufruf.
   eingeladenen Personen und Agenten, die nicht abgesagt haben, höchstens 50; Agenten
   heißen „Agent, immer frei“, eine Person mit zu dichtem Kalender „Nicht berechenbar“,
   eine, die das Verzeichnis nicht zeigt, „Verfügbarkeit nicht bekannt“; Adressen
-  außerhalb des Systems stehen darunter ohne Verfügbarkeit. Beim Ändern zählt der
-  Termin selbst zu seiner bisherigen Zeit mit (der Server nimmt keinen Termin aus);
-  der Dialog sagt das. Jede Abfrage zählt zur Grenze (60 in 10 Minuten): Die Seite
-  fragt je Tag und Personenliste einmal und behält die Antwort eine Minute; bei 429
-  sagt sie es und bietet „Erneut versuchen“.
+  außerhalb des Systems stehen darunter ohne Verfügbarkeit. Gefragt wird jeder Tag,
+  den der Termin berührt (höchstens 62), und „Frei“ oder „Belegt“ steht nur, wenn die
+  Antwort den ganzen Termin abdeckt und zu den Zeiten im Formular gehört (nach einer
+  Änderung erst, wenn neu gefragt ist). Beim Ändern schickt der Dialog den Termin als
+  `except_event`: Er selbst belegt niemanden, und „Zeit finden“ bietet auch seine
+  bisherige Zeit an. Jede Abfrage zählt zur Grenze (60 in 10 Minuten): Die Seite
+  fragt je Zeitraum und Personenliste einmal und behält die Antwort eine Minute; bei
+  429 sagt sie es und bietet „Erneut versuchen“.
 - **Zeit finden:** sucht gemeinsame freie Zeiten derselben Personen: Dauer in Minuten
   (anfangs die des Termins, sonst 60; ein Vielfaches von 5 bis 1.440, sonst sagt der
   Dialog es, ohne zu fragen), Zeitraum (anfangs 14 Tage ab dem Tag des Termins,
-  höchstens 62), Arbeitszeit (anfangs 9 bis 17 Uhr) und „Auch am Wochenende“, in der
+  höchstens 62; gesucht wird frühestens ab jetzt, auf 5 Minuten aufgerundet, und ist
+  der ganze Zeitraum vorbei, sagt der Dialog es, ohne zu fragen), Arbeitszeit (anfangs 9 bis 17 Uhr) und „Auch am Wochenende“, in der
   Zone des Termins. „Suchen“ fragt jedes Mal neu (nichts aus einer früheren Suche),
   „Weitere Vorschläge“ holt die nächste Seite; wer zu dichte Kalender hat, steht als
   „Nicht berücksichtigt“ dabei. Ein gewählter Vorschlag wird Beginn und Ende des

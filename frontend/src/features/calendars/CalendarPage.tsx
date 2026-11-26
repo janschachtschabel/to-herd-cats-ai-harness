@@ -23,6 +23,7 @@ import { MonthView } from './views/MonthView'
 import { WeekView } from './views/WeekView'
 import { useHiddenCalendars } from './visibility'
 import { useCalendarZone } from './zone'
+import { ZoneNote } from './ZoneNote'
 
 /** The calendar (`/calendar`, plan M10 decision 17): the calendars of one's spaces, or
  *  with `space` one space's (the named way, audited for an admin outside it), in four
@@ -105,6 +106,7 @@ export function CalendarPage({
           )
         }
       >
+        <ZoneNote zone={zone} />
         {search.space && (
           <Link
             to="/calendar"

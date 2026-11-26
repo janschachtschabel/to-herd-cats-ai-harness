@@ -169,4 +169,21 @@ describe('the time zone and the calendar', () => {
     await waitFor(() => expect(again.api.find('GET', '/api/calendar/events')).not.toHaveLength(0))
     expect(again.api.find('PATCH', '/api/auth/me')).toHaveLength(0)
   })
+
+  test('the calendar names its zone, and links to the profile when the browser’s differs', async () => {
+    const other = viewerZone() === 'Pacific/Auckland' ? 'Asia/Tokyo' : 'Pacific/Auckland'
+    calendarVisit(makeMe([], { id: 'user-zone-5', time_zone: other }))
+    await renderApp('/calendar?date=2026-11-19')
+    const note = await screen.findByText(new RegExp(`Zeiten in ${other}`))
+    expect(note).toHaveTextContent(viewerZone())
+    expect(within(note).getByRole('link', { name: 'Im Profil ändern' })).toHaveAttribute(
+      'href',
+      '/profile',
+    )
+    cleanup()
+    calendarVisit(makeMe([], { id: 'user-zone-6', time_zone: viewerZone() }))
+    await renderApp('/calendar?date=2026-11-19')
+    const same = await screen.findByText(new RegExp(`Zeiten in ${viewerZone()}`))
+    expect(within(same).queryByRole('link')).toBeNull()
+  })
 })

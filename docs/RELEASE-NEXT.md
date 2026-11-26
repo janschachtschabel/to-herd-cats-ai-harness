@@ -33,8 +33,9 @@ dahin gilt:
   bringt Verfügbarkeit, Terminsuche und die Zeitzone im Profil; Task 6 sind die
   Erinnerungen, die der Worker feuert; Task 12a bringt sie in die Oberfläche:
   Verfügbarkeit und „Zeit finden“ im Termin-Dialog, eigene Erinnerungen am Termin,
-  Überlagerungen je Art abschaltbar, die Kalenderseite in der Zeitzone des Profils,
-  ohne Migration und ohne Einstellung). Er ist
+  Überlagerungen je Art abschaltbar, die Kalenderseite in der Zeitzone des Profils
+  (sie nennt die Zone), dazu `except_event` an Verfügbarkeit und Terminsuche, damit
+  der geänderte Termin niemanden belegt; ohne Migration und ohne Einstellung). Er ist
   hier nur bei den Migrationen erwähnt und wird
   beschrieben, wenn M10 fertig ist.
 

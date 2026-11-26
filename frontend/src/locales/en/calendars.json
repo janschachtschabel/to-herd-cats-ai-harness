@@ -82,6 +82,11 @@
     "title": "Calendar",
     "named": "Calendars of the space {{space}}",
     "showAll": "All my calendars",
+    "zone": {
+      "shown": "Times in {{zone}}.",
+      "differs": "This browser is set to {{zone}}.",
+      "change": "Change in your profile"
+    },
     "views": {
       "label": "View",
       "month": "Month",
