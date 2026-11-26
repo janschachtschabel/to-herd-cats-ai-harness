@@ -5,6 +5,7 @@ import type { Day } from '../dates'
 import { byStart, formatDay, occurrenceKey } from '../display'
 import { byDay, columns, inAllDayRow, segmentOn } from '../layout'
 import type { Occurrence } from '../queries'
+import { OverlayChip } from '../overlays/OverlayChip'
 import { EventChip } from './EventChip'
 import type { ViewProps } from './types'
 
@@ -29,6 +30,7 @@ export function TimeGrid({
   today,
   onOpen,
   onOpenDay,
+  overlays,
 }: ViewProps & { days: Day[]; onOpenDay?: ((day: Day) => void) | undefined }) {
   const { t, i18n } = useTranslation()
   const locale = i18n.language
@@ -84,6 +86,11 @@ export function TimeGrid({
             aria-label={t('calendar.week.allDayOf', { day: formatDay(day, locale) })}
             className="flex min-w-0 flex-col gap-0.5 border-l p-0.5"
           >
+            {(overlays?.get(day) ?? []).map((overlay) => (
+              <li key={`${overlay.kind}/${overlay.id}`}>
+                <OverlayChip overlay={overlay} zone={zone} variant="line" />
+              </li>
+            ))}
             {(allDay.get(day) ?? []).map((occurrence) => (
               <li key={occurrenceKey(occurrence)}>
                 <EventChip

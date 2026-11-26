@@ -62,12 +62,14 @@ describe('calendar page while things load', () => {
       'GET /api/spaces': calendarSpaces(() => new Promise(() => {})),
       'GET /api/calendars': page([own]),
       'GET /api/calendar/events': page([]),
+      'GET /api/calendar/overlays': page([]),
     })
     await renderApp('/calendar?date=2026-11-19')
     await screen.findByRole('grid', { name: 'November 2026' })
     expect(screen.getAllByRole('status', { name: 'Wird geladen …' }).length).toBeGreaterThan(0)
     expect(screen.queryByRole('region', { name: 'Kalender' })).toBeNull()
-    expect(screen.queryByRole('checkbox')).toBeNull()
+    // No calendar's switch (the overlays' switches do not wait for the spaces).
+    expect(screen.queryByRole('checkbox', { name: /Kalender/ })).toBeNull()
   })
 
   test('failed spaces show their error with a retry and no guessed names', async () => {
@@ -77,6 +79,7 @@ describe('calendar page while things load', () => {
       'GET /api/spaces': calendarSpaces(() => (fail ? apiError(500, 'internal') : page([mine]))),
       'GET /api/calendars': page([own]),
       'GET /api/calendar/events': page([]),
+      'GET /api/calendar/overlays': page([]),
     })
     const { user } = await renderApp('/calendar?date=2026-11-19')
     const list = await screen.findByRole('group', { name: 'Bereich (Name nicht geladen)' })

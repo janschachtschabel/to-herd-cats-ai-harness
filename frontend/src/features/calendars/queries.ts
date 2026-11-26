@@ -77,7 +77,10 @@ export function retryCalendar(failures: number, error: Error): boolean {
 /** A paged list; `everything`: each next page is fetched as soon as the one before
  *  arrived (what is loaded shows at once), until the last or an error. `keep`: while
  *  other params load, the last answer stays (`isPlaceholder`), so a view stays put. */
-function useLoaded<T>(options: Paged<T>, { everything = true, enabled = true, keep = false } = {}) {
+export function useLoaded<T>(
+  options: Paged<T>,
+  { everything = true, enabled = true, keep = false } = {},
+) {
   const query = useInfiniteQuery({
     ...options,
     enabled,

@@ -311,6 +311,21 @@
       "days_other": "{{count}} Tage vorher",
       "weeks_one": "{{count}} Woche vorher",
       "weeks_other": "{{count}} Wochen vorher"
+    },
+    "overlays": {
+      "title": "Im Kalender einblenden",
+      "kinds": {
+        "tickets": "Ticket-Fälligkeiten",
+        "sprints": "Sprints",
+        "automations": "Automationen"
+      },
+      "what": {
+        "tickets": "Ticket fällig",
+        "sprints": "Sprint",
+        "automations": "nächster Termin einer Automation"
+      },
+      "sprintOn": "Sprint, {{days}}",
+      "failed": "Die Einblendungen konnten nicht geladen werden."
     }
   }
 }

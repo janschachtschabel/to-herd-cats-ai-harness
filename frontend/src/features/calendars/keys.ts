@@ -12,6 +12,9 @@ export const calendarKeys = {
   /** The window's occurrences, keyed by what is asked. */
   windows: ['calendars', 'window'] as const,
   window: (params: object) => ['calendars', 'window', params] as const,
+  /** Ticket due days, sprints and automation terms beside the events (task 12a). */
+  overlays: ['calendars', 'overlays'] as const,
+  overlay: (params: object) => ['calendars', 'overlays', params] as const,
   /** One event (Task 11 shows it). */
   events: ['calendars', 'event'] as const,
   event: (eventId: string) => ['calendars', 'event', eventId] as const,

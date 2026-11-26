@@ -4,12 +4,15 @@ import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { ErrorState, LoadingState, PageHeader } from '@/features/shared/states'
+import { errorMessage } from '@/lib/errors'
 import { useDebouncedValue } from '@/lib/useDebouncedValue'
 import { CalendarList } from './CalendarList'
 import { rangeOf, shiftAnchor, todayIn, windowOf, type CalendarView, type Day } from './dates'
 import { formatDay, formatDays, formatMonth } from './display'
 import { EventDialog } from './event/EventDialog'
 import { EventView } from './event/EventView'
+import { OverlaySwitches } from './overlays/OverlaySwitches'
+import { useCalendarOverlays } from './overlays/useCalendarOverlays'
 import { useCalendarSources } from './sources'
 import { useWindow, type Occurrence } from './queries'
 import type { CalendarSearch } from './search'
@@ -38,7 +41,7 @@ export function CalendarPage({
   const today = todayIn(zone)
   const view = search.view ?? 'month'
   const anchor = search.date ?? today
-  const range = rangeOf(view, anchor, locale)
+  const range = useMemo(() => rangeOf(view, anchor, locale), [view, anchor, locale])
   const sources = useCalendarSources(search.space)
   const { hidden, toggle } = useHiddenCalendars()
   const [query, setQuery] = useState('')
@@ -69,7 +72,15 @@ export function CalendarPage({
 
   const go = (next: Partial<CalendarSearch>) => onSearch({ ...search, ...next })
   const openDay = (day: Day) => go({ view: 'day', date: day })
-  const shared = { occurrences, calendars: sources.infos, zone, today, onOpen: setOpened }
+  const overlays = useCalendarOverlays({ range, zone, spaceId: search.space })
+  const shared = {
+    occurrences,
+    calendars: sources.infos,
+    zone,
+    today,
+    onOpen: setOpened,
+    overlays: overlays.days,
+  }
   const allHidden = listed.length > 0 && listed.every((c) => hidden.has(c.id))
   // Only a window that answered for what is shown may say it is empty.
   const answered = !events.isPending && !events.isPlaceholder && !events.isError
@@ -116,6 +127,21 @@ export function CalendarPage({
               <CalendarList groups={sources.groups} hidden={hidden} onToggle={toggle} />
             </div>
           )}
+          <div className="mt-4 flex flex-col gap-2">
+            <OverlaySwitches
+              kinds={overlays.kinds}
+              hidden={overlays.hidden}
+              onToggle={overlays.toggle}
+            />
+            {overlays.error && (
+              <p role="alert" className="text-sm text-destructive">
+                {t('calendar.overlays.failed')} {errorMessage(t, overlays.error)}{' '}
+                <button type="button" className="underline" onClick={overlays.refetch}>
+                  {t('actions.retry')}
+                </button>
+              </p>
+            )}
+          </div>
         </aside>
         <div className="min-w-0 flex-1">
           <Toolbar

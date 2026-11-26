@@ -4,6 +4,8 @@ import { cn } from '@/lib/utils'
 import { addDays, monthGrid, startOfWeek, type Day } from '../dates'
 import { byStart, formatDay, formatMonth } from '../display'
 import { byDay } from '../layout'
+import { OverlayChip } from '../overlays/OverlayChip'
+import type { Overlay } from '../overlays/place'
 import type { Occurrence } from '../queries'
 import { EventChip } from './EventChip'
 import type { ViewProps } from './types'
@@ -25,6 +27,7 @@ export function MonthView({
   calendars,
   zone,
   onOpen,
+  overlays,
   onOpenDay,
   onAnchor,
 }: ViewProps & {
@@ -98,6 +101,7 @@ export function MonthView({
                 today={day === today}
                 focusable={day === focused}
                 occurrences={days.get(day) ?? []}
+                overlays={overlays?.get(day) ?? []}
                 register={(element) => {
                   if (element) cells.current.set(day, element)
                   else cells.current.delete(day)
@@ -124,6 +128,7 @@ function MonthCell({
   today,
   focusable,
   occurrences,
+  overlays,
   register,
   onKeyDown,
   onFocus,
@@ -135,6 +140,7 @@ function MonthCell({
   today: boolean
   focusable: boolean
   occurrences: Occurrence[]
+  overlays: Overlay[]
   register: (element: HTMLElement | null) => void
   onKeyDown: (event: KeyboardEvent<HTMLElement>) => void
   onFocus: () => void
@@ -142,8 +148,10 @@ function MonthCell({
   view: Pick<ViewProps, 'calendars' | 'zone' | 'onOpen'>
 }) {
   const { t, i18n } = useTranslation()
-  const shown = occurrences.slice(0, MAX_SHOWN)
-  const more = occurrences.length - shown.length
+  // Overlays come first and count toward the day's three, like events.
+  const lying = overlays.slice(0, MAX_SHOWN)
+  const shown = occurrences.slice(0, MAX_SHOWN - lying.length)
+  const more = overlays.length + occurrences.length - lying.length - shown.length
   const name = formatDay(day, i18n.language)
   return (
     <div
@@ -168,8 +176,13 @@ function MonthCell({
         {Number(day.slice(8))}
       </span>
       <span className="sr-only">{name}</span>
-      {shown.length > 0 && (
+      {lying.length + shown.length > 0 && (
         <ul className="flex flex-col gap-0.5">
+          {lying.map((overlay) => (
+            <li key={`${overlay.kind}/${overlay.id}`}>
+              <OverlayChip overlay={overlay} zone={view.zone} variant="line" tabIndex={-1} />
+            </li>
+          ))}
           {shown.map((occurrence) => (
             <li key={`${occurrence.event_id}/${occurrence.start}`}>
               <EventChip

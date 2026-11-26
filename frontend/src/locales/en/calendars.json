@@ -311,6 +311,21 @@
       "days_other": "{{count}} days before",
       "weeks_one": "{{count}} week before",
       "weeks_other": "{{count}} weeks before"
+    },
+    "overlays": {
+      "title": "Show in the calendar",
+      "kinds": {
+        "tickets": "Ticket due dates",
+        "sprints": "Sprints",
+        "automations": "Automations"
+      },
+      "what": {
+        "tickets": "ticket due",
+        "sprints": "sprint",
+        "automations": "next term of an automation"
+      },
+      "sprintOn": "sprint, {{days}}",
+      "failed": "The overlays could not be loaded."
     }
   }
 }

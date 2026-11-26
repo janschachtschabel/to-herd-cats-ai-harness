@@ -14,6 +14,7 @@ import {
   type CalendarInfo,
 } from '../display'
 import { byDay } from '../layout'
+import { OverlayChip } from '../overlays/OverlayChip'
 import type { Occurrence } from '../queries'
 import type { ViewProps } from './types'
 
@@ -27,6 +28,7 @@ export function AgendaView({
   calendars,
   zone,
   onOpen,
+  overlays,
   hasMore,
   loadingMore,
   onLoadMore,
@@ -39,12 +41,15 @@ export function AgendaView({
 }) {
   const { t, i18n } = useTranslation()
   const locale = i18n.language
+  // The days that hold events or overlays.
   const days = useMemo(() => {
     const grouped = byDay(occurrences, zone, byStart)
-    return [...grouped.entries()]
-      .filter(([day]) => day >= first && day <= last)
-      .sort(([a], [b]) => a.localeCompare(b))
-  }, [occurrences, zone, first, last])
+    const all = new Set([...grouped.keys(), ...(overlays?.keys() ?? [])])
+    return [...all]
+      .filter((day) => day >= first && day <= last)
+      .sort((a, b) => a.localeCompare(b))
+      .map((day) => [day, grouped.get(day) ?? []] as const)
+  }, [occurrences, overlays, zone, first, last])
 
   return (
     <div className="flex flex-col gap-4">
@@ -62,7 +67,12 @@ export function AgendaView({
             >
               {name}
             </h3>
-            <ul aria-label={name} className="flex flex-col">
+            <ul aria-label={name} className="flex flex-col gap-0.5">
+              {(overlays?.get(day) ?? []).map((overlay) => (
+                <li key={`${overlay.kind}/${overlay.id}`}>
+                  <OverlayChip overlay={overlay} zone={zone} variant="row" />
+                </li>
+              ))}
               {list.map((occurrence) => (
                 <li key={occurrenceKey(occurrence)}>
                   <AgendaRow
