@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, test } from 'vitest'
 import i18n from '@/lib/i18n'
-import { apiError, makeMe, makeSpace, mockApi, page } from '@/test/api'
+import { apiError, type Call, makeMe, makeSpace, mockApi, page } from '@/test/api'
 import { makeCalendar, makeEvent, makeOccurrence } from '@/test/calendars'
 import { shellRoutes } from '@/test/messaging'
 import { renderApp } from '@/test/render'
@@ -82,9 +82,14 @@ describe('reminders in the event view', () => {
     )
   })
 
-  test('a 409 reloads the event and says so', async () => {
+  test('a 409 reloads the event, says so, and the next save goes at the new version', async () => {
+    let version = 4
     const api = reminderApi({
-      'PUT /api/events/ev/reminders': apiError(409, 'event.version_conflict'),
+      'GET /api/events/ev': () => ({ ...event, version }),
+      'PUT /api/events/ev/reminders': (call: Call) =>
+        (call.body as { version: number }).version === version
+          ? { minutes: [0] }
+          : apiError(409, 'event.version_conflict'),
     })
     const { user, section } = await openEvent()
     await user.selectOptions(
@@ -92,11 +97,21 @@ describe('reminders in the event view', () => {
       'Zu Beginn',
     )
     expect(api.find('GET', '/api/events/ev')).toHaveLength(1)
+    version = 5 // someone changed the event meanwhile
     await user.click(within(section).getByRole('button', { name: 'Erinnerungen speichern' }))
     expect(
       await within(section).findByText(/Der Termin wurde inzwischen geändert/),
     ).toBeInTheDocument()
     await waitFor(() => expect(api.find('GET', '/api/events/ev')).toHaveLength(2))
+    // The choice stayed; saving again goes out at the version read anew.
+    expect(within(section).getByRole('combobox', { name: 'Erinnerung 1' })).toHaveValue('0')
+    await user.click(within(section).getByRole('button', { name: 'Erinnerungen speichern' }))
+    await waitFor(() =>
+      expect(api.find('PUT', '/api/events/ev/reminders').map((c) => c.body)).toEqual([
+        { minutes: [0], version: 4 },
+        { minutes: [0], version: 5 },
+      ]),
+    )
   })
 
   test('an event outside one’s lists has no reminders section', async () => {

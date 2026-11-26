@@ -1,55 +1,60 @@
 import { describe, expect, test } from 'vitest'
 import i18n from '@/lib/i18n'
 
-/** Every `calendar.*` and `event.*` code an answer to the calendar's interface can
- *  carry (`backend/app/modules/calendars`, `ValidationFailed`/`Conflict`/`NotFound`/
- *  `Forbidden`/`RateLimited`); audit actions, rights and log names are no answers. */
-const CODES = [
-  'calendar.cursor_time_zone',
-  'calendar.default_kept',
-  'calendar.freebusy_limited',
-  'calendar.invalid_duration',
-  'calendar.invalid_time_zone',
-  'calendar.invalid_window',
-  'calendar.invalid_working_hours',
-  'calendar.limit',
-  'calendar.no_people',
-  'calendar.not_found',
-  'calendar.overlay_kind_unknown',
-  'calendar.settings_version_conflict',
-  'calendar.too_many_people',
-  'calendar.version_conflict',
-  'calendar.window_out_of_range',
-  'calendar.window_too_dense',
-  'calendar.window_too_long',
-  'event.attendee_duplicate',
-  'event.attendee_unknown',
-  'event.invalid_time',
-  'event.invalid_time_zone',
-  'event.not_found',
-  'event.not_invited',
-  'event.occurrence_overridden',
-  'event.occurrence_required',
-  'event.occurrence_unknown',
-  'event.private',
-  'event.reminders_invalid',
-  'event.reminders_people_only',
-  'event.rrule_invalid',
-  'event.rrule_unsupported',
-  'event.scope_invalid',
-  'event.series_overlaps',
-  'event.time_out_of_range',
-  'event.too_long',
-  'event.too_many_attendees',
-  'event.too_many_dates',
-  'event.uid_taken',
-  'event.version_conflict',
-  'event.visibility_organiser_only',
-]
+/** The backend's source, read as text: every `calendar.*` and `event.*` code an answer
+ *  can carry is a string literal there (`ValidationFailed`/`Conflict`/`NotFound`/
+ *  `Forbidden`/`RateLimited` codes, `SeriesInvalid`/`RuleInvalid` ones that become
+ *  422s). A code added there without a text fails this test (review M10 task 12a,
+ *  R12a-10). */
+const SOURCES = import.meta.glob<string>('../../../../backend/app/**/*.py', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+})
+
+/** Literals of the same shape that are no answers, each with what it is. A new one
+ *  that is no answer either belongs here. */
+const NOT_ANSWERS = new Set([
+  // Rights (`core/permissions.py`).
+  'calendar.read',
+  'calendar.write',
+  'calendar.moderate',
+  'calendar.manage',
+  'calendar.sync',
+  // Audit actions.
+  'calendar.private_read',
+  'calendar.admin_write',
+  'calendar.settings_set',
+  // Live event names.
+  'calendar.changed',
+  'event.invited',
+  // Columns of a composite foreign key (`event_models.py`).
+  'calendar.id',
+  'calendar.space_id',
+  // Log messages.
+  'calendar.series_unreadable',
+  'calendar.reminder_too_dense',
+  'calendar.reminder_failed',
+])
+
+function backendCodes(): string[] {
+  const found = new Set<string>()
+  for (const text of Object.values(SOURCES))
+    for (const match of text.matchAll(/["']((?:calendar|event)\.[a-z_]+)["']/g))
+      found.add(match[1]!)
+  return [...found].filter((code) => !NOT_ANSWERS.has(code)).sort()
+}
 
 describe('calendar error texts', () => {
+  test('the backend is read, and its codes are found', () => {
+    expect(Object.keys(SOURCES).length).toBeGreaterThan(100)
+    expect(backendCodes()).toEqual(
+      expect.arrayContaining(['calendar.freebusy_limited', 'event.version_conflict']),
+    )
+  })
+
   test.each(['de', 'en'])('every code the calendar can answer is worded in %s', (lng) => {
-    const missing = CODES.filter((code) => !i18n.exists(`errors.${code}`, { lng }))
+    const missing = backendCodes().filter((code) => !i18n.exists(`errors.${code}`, { lng }))
     expect(missing).toEqual([])
   })
 })

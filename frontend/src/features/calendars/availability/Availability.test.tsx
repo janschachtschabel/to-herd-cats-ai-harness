@@ -63,7 +63,7 @@ describe('availability in the event dialog', () => {
     )
   })
 
-  test('busy bars of each person on the event’s day, times only, a clash said in words', async () => {
+  test('busy bars of each person on the event’s day, listed as times, a clash said in words', async () => {
     const api = availabilityApi({
       'POST /api/calendar/freebusy': (call: { body: { people: string[] } }) => ({
         people: call.body.people.map((id) => ({
