@@ -34,7 +34,9 @@ dahin gilt:
   Erinnerungen, die der Worker feuert; Task 7b Import und Export von `.ics`-Dateien mit
   den Einstellungen `HERD_CALENDAR_IMPORT_MAX_BYTES` und
   `HERD_CALENDAR_PARSE_CPU_SECONDS`, nur API; in beiden Compose-Dateien und im Chart als
-  `calendar.importMaxBytes` und `calendar.parseCpuSeconds`;
+  `calendar.importMaxBytes` und `calendar.parseCpuSeconds`; je API-Prozess schreibt ein
+  Import zugleich, wer keinen Platz bekommt, erhält 429 `calendar.import_busy`; eine
+  exportierte Ausnahme ist ein einzelnes Vorkommen ihrer Serie;
   Task 12a bringt Task 5 und 6 in die Oberfläche:
   Verfügbarkeit und „Zeit finden“ im Termin-Dialog, eigene Erinnerungen am Termin,
   Überlagerungen je Art abschaltbar, die Kalenderseite in der Zeitzone des Profils

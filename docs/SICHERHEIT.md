@@ -245,6 +245,7 @@ einzelne Felder hinausgehen:
 | Falsches altes Passwort im Profil | wie Fehlversuche je Person | – |
 | OIDC-Starts und Rückrufe | 30 je Adresse und Minute | `HERD_OIDC_RATE_PER_MINUTE` |
 | Gleichzeitiges Passwort-Hashing | 2 je Prozess, 16 wartend, sonst 429 `server.busy` | `HERD_PASSWORD_HASH_CONCURRENCY`, `HERD_PASSWORD_HASH_QUEUE` |
+| Gleichzeitige Kalender-Importe | je Prozess 2 lesend und 1 schreibend, je 4 wartend (höchstens 10 s), sonst 429 `calendar.import_busy` mit `Retry-After` | – |
 | `/mcp` | 120 Aufrufe je Token und Minute | `HERD_MCP_RATE_PER_MINUTE` |
 | Schreibvorgänge an Inhalten (Seiten, Nachrichten, Tickets, Kalender …) | 120 je Person oder Agent und Minute, sonst 429 `rate.limited` mit `Retry-After` | `HERD_WRITE_RATE_PER_MINUTE` |
 | Uploads (Anhänge, Importe) | 30 je Person und Minute, getrennt gezählt | `HERD_UPLOAD_RATE_PER_MINUTE` |
@@ -279,8 +280,9 @@ hochgeladene Sicherungsarchive nicht, siehe J11). Einzelheiten: [`WIKI.md`](WIKI
 Kalender-Importe (`.ics`, M10 Task 7b) werden ebenso gescannt, bevor eine Transaktion
 wartet, und nie gespeichert: Gelesen wird die Datei nachsichtig, aber in einem
 Kindprozess (`calendars/ical_bounded.py`: nur `PATH` und `LC_ALL` in der Umgebung,
-CPU-Zeit und 1 GiB Adressraum begrenzt, höchstens zwei zugleich), der nur geprüfte
-Entwürfe zurückgibt; Einzelheiten in [`KALENDER.md`](KALENDER.md#import).
+CPU-Zeit und 1 GiB Adressraum begrenzt, höchstens zwei zugleich und vier wartend), der
+nur geprüfte Entwürfe zurückgibt; geschrieben wird je Prozess ein Import zugleich
+(`calendars/import_gate.py`); Einzelheiten in [`KALENDER.md`](KALENDER.md#import).
 
 ## Anmeldung
 

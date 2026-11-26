@@ -616,13 +616,18 @@ Aufruf.
 
 - **Ein Termin:** `GET /api/events/<id>.ics` (wer den Termin per ID abrufen darf, sonst
   404 `event.not_found`; ein Admin auf dem benannten Weg, mit Audit). Eine Serie kommt
-  mit ihren Ausnahmen; eine Ausnahme kommt mit ihrer Serie, wenn man die Serie sieht,
-  sonst allein. Gedacht zum Weitergeben an Adressen außerhalb des Systems.
+  mit ihren Ausnahmen. Eine Ausnahme kommt immer allein, als einzelnes Vorkommen ihrer
+  Serie (RFC 5545 „detached instance“): die UID der Serie (wer sie nur als „Belegt“
+  sieht: ihre eigene UID für diese Serie) und `RECURRENCE-ID` in der Form der Serie,
+  nie eine eigene Serie. Wer die Datei einliest, ersetzt damit nur dieses Vorkommen.
+  Gedacht zum Weitergeben an Adressen außerhalb des Systems.
 - **Ein Kalender:** `GET /api/calendars/<id>/export.ics` (`calendar.read`; ein Admin
   außerhalb des Bereichs auf dem benannten Weg, mit Audit). Die Datei wird gestreamt,
-  Seite für Seite (200 Serien je Seite) auf einer eigenen lesenden
-  Datenbankverbindung, die so lange lebt wie die Antwort; die Transaktion der Anfrage
-  ist vor dem ersten Byte beendet. Der Dateiname ist der Name des Kalenders (ein
+  Seite für Seite (200 Serien je Seite) auf einer eigenen lesenden Sitzung, die so
+  lange lebt wie die Antwort; die Transaktion der Anfrage ist vor dem ersten Byte
+  beendet, und jede Seite gibt ihre Verbindung zurück, sobald sie geladen ist, bevor
+  ihr erstes Stück gesendet wird: Ein langsamer Empfänger hält keine Verbindung des
+  Pools. Der Dateiname ist der Name des Kalenders (ein
   Standardkalender: der Name seines Bereichs).
 - **Inhalt:** je Zone eine `VTIMEZONE` (1900–2399), `SEQUENCE` (steigt mit jeder
   Änderung von Zeit, Serie oder Status, nicht mit Titel oder Text), der Organisator von
@@ -659,11 +664,18 @@ Sicherungspunkt, ein abgelehnter hinterlässt nichts, die anderen bleiben.
   ankommt, geprüft (`HERD_CLAMAV_ADDRESS`, ein Fund 422 `attachment.rejected_by_scan`)
   und gelesen wird, hält die Anfrage keine Datenbankverbindung.
 - **Lesen in einem Kindprozess:** Die Datei wird in einem eigenen Prozess gelesen,
-  höchstens zwei zugleich je API-Prozess, mit gezählter Arbeit und zusätzlich unter
+  höchstens zwei zugleich je API-Prozess (bis zu vier weitere warten, jede höchstens
+  10 Sekunden), mit gezählter Arbeit und zusätzlich unter
   einer CPU-Grenze von `HERD_CALENDAR_PARSE_CPU_SECONDS` (Standard 20, 1 bis 300) und
   1 GiB Speicher; der Prozess bekommt keine Umgebungsvariablen außer `PATH` und
   `LC_ALL`. Überschreitet er sie oder bricht er ab, ist der Import 422
   `calendar.import_too_costly` und schreibt nichts.
+- **Schreiben, eins nach dem anderen:** Je API-Prozess schreibt höchstens ein Import
+  zugleich (bis zu vier weitere warten, jeder höchstens 10 Sekunden, ohne
+  Datenbankverbindung). Wer keinen Platz bekommt, erhält 429 `calendar.import_busy`
+  mit `Retry-After: 5`, und nichts wird geschrieben. Die Prüfungen jedes Termins
+  laufen in einem Hilfsthread; zwischen zwei Terminen wartet der Import auf die
+  Datenbank, sodass der Prozess derweil andere Anfragen bedient.
 - **Einstellungen:** beide nur für die API, mit Standard (in beiden Compose-Dateien;
   im Chart `calendar.importMaxBytes` und `calendar.parseCpuSeconds`). Ein Ingress oder
   Proxy davor muss Rümpfe dieser Größe auf `/api/calendars/*/import` annehmen.
@@ -675,18 +687,43 @@ Sicherungspunkt, ein abgelehnter hinterlässt nichts, die anderen bleiben.
   nichts ändert, zählt als `unchanged`. Jede andere UID, auch die eines gelöschten
   Termins, wird ein neuer Termin, organisiert von der Importierenden; der Organisator
   der Datei bleibt als `organizer_email` erhalten (im Termin zu sehen, beim Export
-  wieder `ORGANIZER`).
+  wieder `ORGANIZER`; auch Ausnahmen und abgespaltene Teile einer solchen Serie
+  behalten ihn).
+- **Einzelne Vorkommen ohne Serie:** Steht in der Datei ein Vorkommen
+  (`RECURRENCE-ID`) ohne seine Serie, etwa der Export einer Ausnahme oder eine
+  Einladung zu einem Vorkommen, wird es die Ausnahme dieses Vorkommens der
+  gespeicherten Serie mit derselben UID im Kalender; die Serie selbst bleibt, wie sie
+  ist. Gibt es die Serie im Kalender nicht: `ical.override_orphaned`; nennt die Datei
+  ein Vorkommen, das die Serie nicht hat (oder gelöscht hat):
+  `ical.override_unmatched`. Es gelten dieselben Regeln wie für Ausnahmen in einer
+  Serie (volle Sicht, Sichtbarkeit, Zeitprüfung, Erinnerungen).
+- **Ausnahmen aus der Datei** übernehmen beim Anlegen die Eingeladenen, Antworten und
+  Erinnerungen ihrer Serie wie eine in der App angelegte; eine neue private Ausnahme
+  (`CLASS:PRIVATE`) einer Serie, die es nicht ist, legt nur die Organisatorin oder ein
+  Admin an (sonst `ical.visibility_organiser_only`).
 - **Was übernommen wird:** `ATTENDEE` werden Adressen (nie zugestellt, `not_sent`;
-  mehr als 100 oder zu lange Adressen: `ical.attendee_dropped`), `VALARM` werden
-  Erinnerungen der importierenden Person (nicht für Agenten), `SEQUENCE` der Datei
+  mehr als 100 oder zu lange Adressen: `ical.attendee_dropped`; Groß- und
+  Kleinschreibung zählt wie in der Datenbank, `lower()`), `VALARM` ersetzen die
+  Erinnerungen der importierenden Person an diesem Termin (nicht für Agenten); ein
+  Termin ohne `VALARM` lässt ihre Erinnerungen daran, wie sie sind (Dateien von
+  außen haben selten welche), `SEQUENCE` der Datei
   (bei einem neuen Termin wie in der Datei, sonst mindestens eins mehr als gespeichert,
   wenn sich die Zeit ändert). Jeder Termin geht durch dieselben Prüfungen wie beim
   Anlegen (Zeiten, Regel, Überlappung); was sie ablehnen, zählt als `ical.too_long`,
-  `ical.series_overlaps`, ein Regel-Code oder `ical.event_refused`.
+  `ical.series_overlaps`, ein Regel-Code oder `ical.event_refused`. Weist die
+  Datenbank einen Termin ab (eine Bedingung, die die Prüfungen nicht kennen), fällt nur
+  er weg (`ical.event_rejected`); jeder andere Datenbankfehler lässt den ganzen Import
+  scheitern. Für jeden Code gibt es einen Text auf Deutsch und Englisch
+  (`calendars.importSkipped`).
 - **Arbeit:** Was die Prüfungen aller Termine einer Datei durchgehen, wird gezählt
   (rund eine Million Schritte je Sekunde, 10 Millionen je Import); ist das verbraucht,
-  sind der Termin und alle späteren `ical.over_budget`.
-- **Audit:** `calendar.imported` (Ziel der Kalender, dazu nur die Zahlen). Trifft die
+  sind der Termin und alle späteren `ical.over_budget`. Ein Termin, dessen Zeiten
+  gespeichert schon so stehen, kostet nur seine Zeile und wird nicht erneut geprüft;
+  eine endlose Regel mit höchstens einem Vorkommen je Zeitraum (wöchentlich an einem
+  Tag, jährlich an einem Datum) prüft nur ihre ersten zwei Vorkommen. So passen 5.000
+  endlose Wochen- oder Jahresserien (Geburtstage) in einen Import, auch wiederholt.
+- **Audit:** `calendar.imported` (Ziel der Kalender, dazu nur die Zahlen); der Zugriff
+  eines Admins auf einen fremden Bereich steht einmal je Import im Audit. Trifft die
   UID einen privaten Termin, den ein Admin nur kraft Admin-Recht voll sieht, hat der
   Import ihn gelesen (schon `unchanged` verrät, dass die Datei ihm gleicht):
   `calendar.private_read`, auch wenn der Termin danach abgelehnt wird; ein
