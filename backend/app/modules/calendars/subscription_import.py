@@ -7,10 +7,11 @@ or reminded of them unless she sets a reminder, and the calendar is read-only fo
 everyone else (`calendar.read_only`).
 
 - The calendar mirrors the file: a live series whose UID the file no longer holds is
-  deleted (a tombstone, announced). Only when the file was read whole: when reading
-  stopped early (`PARTIAL`: unreadable, over the limit or the budget) the UIDs of what
-  was not read are unknown, and nothing is deleted. An event of the file that could
-  not be written keeps its stored row.
+  deleted (a tombstone, announced). An event the file holds but that was left out,
+  by the reader for any reason (`Parsed.left_out`: skipped, over the limit or the
+  budget) or when writing (refused, over the budget), keeps its stored row. When an
+  event may have been left out whose UID is not known (`Parsed.uid_unknown`: no UID,
+  a broken line, no calendar), nothing is deleted at all (review M10 task 8b, R8b-2).
 - A file that holds no calendar at all (an HTML page, say) is refused
   (`subscription.not_calendar`) and changes nothing: a server's error page never
   empties a calendar.
@@ -32,10 +33,6 @@ from app.modules.calendars.series import end_series
 from app.modules.calendars.subscription_fetch import FetchFailed
 from app.modules.calendars.subscription_models import CalendarSubscription
 from app.modules.calendars.subscription_repository import SubscriptionRepository
-
-PARTIAL = frozenset(
-    {problems.UNREADABLE, problems.OVER_LIMIT, problems.OVER_BUDGET, problems.EVENT_UNREADABLE}
-)
 
 
 @dataclass(frozen=True, slots=True)
@@ -60,8 +57,8 @@ async def mirror(
     actor = system_actor(subscription.org_id)
     result = await importing.write_parsed(session, actor, calendar, parsed)
     removed = 0
-    if PARTIAL.isdisjoint(parsed.problems):
-        keep = sorted({draft.uid for draft in parsed.events})
+    if not parsed.uid_unknown:
+        keep = sorted({draft.uid for draft in parsed.events} | parsed.left_out)
         for stale in await repo.stale_series(calendar.id, keep):
             await end_series(session, actor, stale, ())
             removed += 1

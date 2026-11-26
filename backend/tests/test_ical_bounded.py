@@ -11,6 +11,7 @@ import pytest
 from app.core.errors import ValidationFailed
 from app.modules.calendars import ical_bounded, zones
 from app.modules.calendars.ical import reading, transport
+from tests.factories_ical import ics, vevent
 from tests.support import ical_hostile, ical_hostile_caps
 
 DATA = Path(__file__).parent / "data" / "ical"
@@ -41,6 +42,18 @@ def test_transport_refuses_what_it_did_not_write(answer: bytes) -> None:
         transport.load(answer)
 
 
+def test_the_reader_names_what_it_left_out_and_when_it_cannot() -> None:
+    kept = vevent("kept@example.com")
+    hourly = vevent("hourly@example.com", "RRULE:FREQ=HOURLY")
+    parsed = reading.parse(ics(kept, hourly), default_zone="Europe/Berlin", limit=10)
+    assert [e.uid for e in parsed.events] == ["kept@example.com"]
+    assert parsed.left_out == {"hourly@example.com"} and not parsed.uid_unknown
+    assert transport.load(transport.dump(parsed)) == parsed
+    nameless = kept.replace("UID:kept@example.com\r\n", "")
+    for unknown in (ics(nameless, hourly), b"<html></html>"):
+        assert reading.parse(unknown, default_zone="UTC", limit=10).uid_unknown
+
+
 def test_transport_checks_each_series_again() -> None:
     parsed = reading.parse((DATA / "google.ics").read_bytes(), default_zone="UTC", limit=5)
     text = transport.dump(parsed).decode()
@@ -63,6 +76,7 @@ async def test_the_child_keeps_to_the_limit_of_events() -> None:
     got = await ical_bounded.parse_bounded(data, default_zone="UTC", limit=3, cpu_seconds=20)
     assert len(got.events) == 3
     assert got.problems["ical.over_limit"] > 0
+    assert len(got.left_out) == got.problems["ical.over_limit"]  # their UIDs carried back
 
 
 async def test_a_child_past_its_cpu_time_keeps_nothing() -> None:

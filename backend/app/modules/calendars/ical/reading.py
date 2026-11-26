@@ -8,6 +8,13 @@ EXDATE). A group without its series is one `InstanceDraft` per occurrence
 (`reading_instances`, R7b-1). Up to `limit` events are read; every group after that counts as
 `ical.over_limit` without being parsed. Times: `times`; zones: `zones`; texts,
 attendees and alarms: `content`.
+
+`Parsed.left_out` names the UID of every group read from the file but left out whole
+(skipped by any code, over the limit or the budget); `Parsed.uid_unknown` says that
+some event may have been left out whose UID is not known (no calendar, an event
+without a readable UID, a broken content line). A subscription's mirror keeps the
+stored rows of `left_out` and deletes nothing while `uid_unknown` (review M10 task 8b,
+R8b-2).
 """
 
 from collections import Counter
@@ -31,11 +38,19 @@ from app.modules.calendars.ical.reading_series import occurrences, read_series
 from app.modules.calendars.ical.zones import Resolver
 from app.modules.calendars.recurrence import Series
 
+# Codes after which an event may be missing whose UID is not known.
+UID_UNKNOWN = frozenset({problems.UNREADABLE, problems.UID_MISSING, problems.LINE_UNREADABLE})
+
 
 @dataclass(frozen=True, slots=True)
 class Parsed:
     events: list[EventDraft | InstanceDraft]
     problems: Counter[str]
+    left_out: frozenset[str] = frozenset()
+
+    @property
+    def uid_unknown(self) -> bool:
+        return not UID_UNKNOWN.isdisjoint(self.problems)
 
 
 @dataclass(slots=True)
@@ -75,12 +90,15 @@ def parse(data: bytes, *, default_zone: str, limit: int) -> Parsed:
     resolver = Resolver(timezones)
     budget = Budget()
     drafts: list[EventDraft | InstanceDraft] = []
+    left_out: set[str] = set()
     for uid, group in _groups(events, found).items():
         if len(drafts) >= limit:
             found[problems.OVER_LIMIT] += 1
+            left_out.add(uid)
             continue
         if budget.exhausted:
             found[problems.OVER_BUDGET] += 1
+            left_out.add(uid)
             continue
         notes: Counter[str] = Counter()
         try:
@@ -95,10 +113,12 @@ def parse(data: bytes, *, default_zone: str, limit: int) -> Parsed:
             found.update(notes)
         except Skip as skip:
             found[skip.code] += 1
+            left_out.add(uid)
         except (ValueError, ArithmeticError, LookupError, RecursionError):
             found[problems.EVENT_UNREADABLE] += 1  # the last guard: never raise for a file
+            left_out.add(uid)
         found[problems.LINE_UNREADABLE] += sum(_broken(part) for part in group.parts())
-    return Parsed(drafts, +found)
+    return Parsed(drafts, +found, frozenset(left_out))
 
 
 def _groups(events: list[lines.Component], found: Counter[str]) -> dict[str, _Group]:

@@ -101,6 +101,7 @@ class ImportResult:
     updated: int = 0
     unchanged: int = 0
     skipped: Counter[str] = field(default_factory=Counter)
+    left_out: int = 0  # events of the file not written (beyond the budget or refused)
 
 
 async def importable(
@@ -160,6 +161,7 @@ async def write_parsed(
     for draft in parsed.events:
         if budget.exhausted:
             result.skipped[problems.OVER_BUDGET] += 1
+            result.left_out += 1
             continue
         notes: Counter[str] = Counter()
         peeked: list[CalendarEvent] = []
@@ -173,9 +175,11 @@ async def write_parsed(
                     outcome = await _one(session, actor, calendar, draft, budget, notes, peeked)
         except Skip as skip:
             result.skipped[skip.code] += 1
+            result.left_out += 1
             continue
         except IntegrityError:  # its savepoint is rolled back; other errors fail it all
             result.skipped[problems.EVENT_REJECTED] += 1
+            result.left_out += 1
             continue
         finally:
             if peeked:  # outside the savepoint: the read happened, refused or not

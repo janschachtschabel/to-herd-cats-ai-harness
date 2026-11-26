@@ -1,6 +1,6 @@
 """A subscription's file in its calendar (plan M10 task 8b): written through the import
 path as the system, the calendar read-only for everyone, the file mirrored (what it
-no longer holds is deleted unless reading stopped early), and an answer that is no
+no longer holds is deleted, what was left out kept), and an answer that is no
 calendar changes nothing."""
 
 from typing import Any
@@ -85,7 +85,7 @@ async def test_the_calendar_mirrors_the_file(moderated: Moderated, session: Asyn
     assert [o["title"] for o in seen] == ["Feiertag (verlegt)"]
 
 
-async def test_a_file_read_in_part_deletes_nothing(
+async def test_a_file_read_in_part_deletes_only_what_it_no_longer_holds(
     moderated: Moderated, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     made = await subscribe(moderated.client, moderated.space.id)
@@ -94,9 +94,33 @@ async def test_a_file_read_in_part_deletes_nothing(
     other = vevent("neu@example.com", "SUMMARY:Neu", start="20261127T100000")
     partly = await mirrored(session, made["id"], ics(other, HOLIDAY))
     assert partly.result.skipped == {"ical.over_limit": 1}
-    assert partly.removed == 0  # the UIDs past the limit are unknown: nothing goes
+    # the event past the limit keeps its row; the one the file no longer holds goes
+    assert partly.removed == 1
     uids = [r.uid for r in await live_rows(session, made["calendar_id"])]
-    assert uids == ["frei@example.com", "jour@example.com", "neu@example.com"]
+    assert uids == ["frei@example.com", "neu@example.com"]
+
+
+async def test_an_event_without_a_readable_uid_holds_every_deletion(
+    moderated: Moderated, session: AsyncSession
+) -> None:
+    made = await subscribe(moderated.client, moderated.space.id)
+    await mirrored(session, made["id"], ics(WEEKLY, HOLIDAY))
+    nameless = HOLIDAY.replace("UID:frei@example.com\r\n", "")
+    held = await mirrored(session, made["id"], ics(nameless))
+    assert held.result.skipped == {"ical.uid_missing": 1}
+    assert held.removed == 0  # which stored event it was is unknown: nothing goes
+    assert len(await live_rows(session, made["calendar_id"])) == 2
+
+
+async def test_an_event_refused_when_written_keeps_its_row(
+    moderated: Moderated, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    made = await subscribe(moderated.client, moderated.space.id)
+    await mirrored(session, made["id"], ics(WEEKLY, HOLIDAY))
+    monkeypatch.setattr(importing, "IMPORT_WORK", -1)  # the budget spent at once
+    spent = await mirrored(session, made["id"], ics(WEEKLY, HOLIDAY))
+    assert (spent.result.left_out, spent.removed) == (2, 0)
+    assert len(await live_rows(session, made["calendar_id"])) == 2
 
 
 async def test_an_answer_that_is_no_calendar_changes_nothing(

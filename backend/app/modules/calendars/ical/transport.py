@@ -34,7 +34,11 @@ class TransportError(ValueError):
 
 def dump(parsed: Parsed) -> bytes:
     events = [_instance(e) if isinstance(e, InstanceDraft) else _event(e) for e in parsed.events]
-    body = {"events": events, "problems": dict(parsed.problems)}
+    body = {
+        "events": events,
+        "problems": dict(parsed.problems),
+        "left_out": sorted(parsed.left_out),
+    }
     return json.dumps(body, ensure_ascii=False, separators=(",", ":")).encode()
 
 
@@ -45,9 +49,10 @@ def load(data: bytes) -> Parsed:
         problems = Counter(
             {_str(code): _int(count) for code, count in _dict(body["problems"]).items()}
         )
+        left_out = frozenset(_str(uid) for uid in _list(body["left_out"]))
     except (KeyError, TypeError, ValueError, SeriesInvalid, RecursionError) as exc:
         raise TransportError("unreadable answer") from exc
-    return Parsed(events, problems)
+    return Parsed(events, problems, left_out)
 
 
 def _wall(value: datetime) -> str:
