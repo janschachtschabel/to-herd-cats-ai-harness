@@ -167,7 +167,8 @@
       "readOnly": "nur lesen",
       "empty": "Noch keine Kalender.",
       "unknownSpace": "Weiterer Bereich",
-      "spaceNotLoaded": "Bereich (Name nicht geladen)"
+      "spaceNotLoaded": "Bereich (Name nicht geladen)",
+      "subscription": "Abo"
     },
     "event": {
       "busy": "Belegt",

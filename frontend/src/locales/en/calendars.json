@@ -167,7 +167,8 @@
       "readOnly": "read only",
       "empty": "No calendars yet.",
       "unknownSpace": "Another space",
-      "spaceNotLoaded": "Space (name not loaded)"
+      "spaceNotLoaded": "Space (name not loaded)",
+      "subscription": "subscription"
     },
     "event": {
       "busy": "Busy",

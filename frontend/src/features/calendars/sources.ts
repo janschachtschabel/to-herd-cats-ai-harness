@@ -49,7 +49,7 @@ export function useCalendarSources(spaceId: string | undefined) {
       const info: CalendarInfo = {
         label: calendarName(t, calendar, space?.kind),
         color: calendar.color,
-        abilities: space ? calendarAbilities(space.my_role) : null,
+        abilities: space ? calendarAbilities(space.my_role, calendar.kind) : null,
       }
       infos.set(calendar.id, info)
       const group = bySpace.get(calendar.space_id) ?? {
@@ -61,7 +61,7 @@ export function useCalendarSources(spaceId: string | undefined) {
             : space.name,
         calendars: [],
       }
-      group.calendars.push({ id: calendar.id, ...info })
+      group.calendars.push({ id: calendar.id, ...info, source: calendar })
       bySpace.set(calendar.space_id, group)
     }
     const rank = (group: CalendarGroup) => {

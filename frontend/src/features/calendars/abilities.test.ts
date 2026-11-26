@@ -9,4 +9,16 @@ describe('calendar abilities', () => {
     expect(calendarAbilities('moderator')).toEqual({ read: true, write: true, moderate: true })
     expect(calendarAbilities('admin')).toEqual({ read: true, write: true, moderate: true })
   })
+
+  test('a subscription or an external calendar takes no events, whoever one is', () => {
+    for (const kind of ['subscription', 'external'] as const) {
+      expect(calendarAbilities('admin', kind)).toEqual({
+        read: true,
+        write: false,
+        moderate: true,
+      })
+      expect(calendarAbilities('editor', kind).write).toBe(false)
+    }
+    expect(calendarAbilities('editor', 'local').write).toBe(true)
+  })
 })

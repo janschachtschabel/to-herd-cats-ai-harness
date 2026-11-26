@@ -1,11 +1,13 @@
 import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/utils'
 import { TONE_DOT, type CalendarInfo } from './display'
+import type { Calendar } from './queries'
 
 export interface CalendarGroup {
   spaceId: string
   spaceName: string
-  calendars: (CalendarInfo & { id: string })[]
+  /** `source`: the calendar as the API gave it (kind, default, version). */
+  calendars: (CalendarInfo & { id: string; source: Calendar })[]
 }
 
 /** The calendars by space, each with a switch to show or hide it; a calendar one may
@@ -49,10 +51,17 @@ export function CalendarList({
                 className={cn('size-2.5 shrink-0 rounded-full', TONE_DOT[calendar.color])}
               />
               <span className="min-w-0 flex-1 truncate">{calendar.label}</span>{' '}
-              {calendar.abilities && !calendar.abilities.write && (
+              {calendar.source.kind === 'subscription' ? (
                 <span className="shrink-0 text-xs text-muted-foreground">
-                  {t('calendar.list.readOnly')}
+                  {t('calendar.list.subscription')}
                 </span>
+              ) : (
+                (calendar.source.kind !== 'local' ||
+                  (calendar.abilities && !calendar.abilities.write)) && (
+                  <span className="shrink-0 text-xs text-muted-foreground">
+                    {t('calendar.list.readOnly')}
+                  </span>
+                )
               )}
             </label>
           ))}
