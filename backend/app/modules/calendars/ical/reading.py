@@ -12,7 +12,7 @@ attendees and alarms: `content`.
 `Parsed.left_out` names the UID of every group read from the file but left out whole
 (skipped by any code, over the limit or the budget); `Parsed.uid_unknown` says that
 some event may have been left out whose UID is not known (no calendar, an event
-without a readable UID, a broken content line). A subscription's mirror keeps the
+without a readable UID). A subscription's mirror keeps the
 stored rows of `left_out` and deletes nothing while `uid_unknown` (review M10 task 8b,
 R8b-2).
 """
@@ -39,7 +39,9 @@ from app.modules.calendars.ical.zones import Resolver
 from app.modules.calendars.recurrence import Series
 
 # Codes after which an event may be missing whose UID is not known.
-UID_UNKNOWN = frozenset({problems.UNREADABLE, problems.UID_MISSING, problems.LINE_UNREADABLE})
+# A broken content line is counted in a group whose UID is known (a broken UID line
+# is `ical.uid_missing` already), so it is not one of them (re-check M10 8b, RC8b-4).
+UID_UNKNOWN = frozenset({problems.UNREADABLE, problems.UID_MISSING})
 
 
 @dataclass(frozen=True, slots=True)
@@ -105,6 +107,8 @@ def parse(data: bytes, *, default_zone: str, limit: int) -> Parsed:
             frame = times.Frame.of(default_zone, resolver, group.parts(), budget)
             if group.master is None:  # occurrences without their series (R7b-1)
                 alone = instances(uid, group.overrides, frame, notes)
+                if not alone:  # every occurrence skipped: left out whole (RC8b-2)
+                    left_out.add(uid)
                 room = limit - len(drafts)
                 drafts.extend(alone[:room])
                 notes[problems.OVER_LIMIT] += max(len(alone) - room, 0)
