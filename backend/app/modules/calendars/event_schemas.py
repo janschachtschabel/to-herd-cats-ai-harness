@@ -144,8 +144,10 @@ class EventOut(BaseModel):
     (null: endless). `series_id`: for an override (one occurrence changed on its own),
     the series it belongs to, and `recurrence_id` the occurrence it takes the place of
     (its wall time in the series, ISO 8601 without offset); null otherwise.
-    `time_zone`: the zone its series runs in (null for all-day). `redacted`: the caller
-    sees only times and "busy"; content fields are null."""
+    `time_zone`: the zone its series runs in (null for all-day). `organizer_email`: an
+    organiser from outside, as an imported file names her (the `organizer` is who
+    imported it). `redacted`: the caller sees only times and "busy"; content fields
+    are null."""
 
     id: uuid.UUID
     calendar_id: uuid.UUID
@@ -170,6 +172,7 @@ class EventOut(BaseModel):
     visibility: EventVisibility
     busy: bool
     organizer: OrganizerOut | None
+    organizer_email: str | None
     redacted: bool
     version: int
 
@@ -203,6 +206,7 @@ class EventOut(BaseModel):
             organizer=OrganizerOut(type=event.organizer_type, id=event.organizer_id)
             if full
             else None,
+            organizer_email=event.organizer_email if full else None,
             redacted=not full,
             version=event.version,
         )

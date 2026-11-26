@@ -1,0 +1,195 @@
+"""Importing an iCalendar file into a calendar (plan M10 task 7b, decision 10).
+
+- Who: `calendar.moderate` in the calendar's space (`importable`; a calendar the caller
+  may not see answers 404 `calendar.not_found`, an admin outside the space passes
+  `access.require`, audited). The route checks it before it reads the body and again
+  in the import's own transaction.
+- Reading: `ical_bounded.parse_bounded` (a child process under a CPU-time limit, after
+  the counted budget of `reading.parse`), at most `MAX_EVENTS` events in the
+  calendar's zone; the route reads and scans the file and parses it before this
+  transaction begins (no pooled connection waits on it).
+- Writing (`import_ics`): one transaction, each event in a savepoint of its own (a
+  refused event leaves nothing behind and the others stand). Matched by UID: a live
+  series with the file's UID is written over (`import_rows.update`) unless the
+  importer does not see it and every override in full (`ical.private_untouched`,
+  never overwritten), or the file changes the visibility of one she neither organises
+  nor administers (`ical.visibility_organiser_only`); any other UID, a tombstone's
+  too, makes a new event (`import_rows.create`) organised by the importer, with the
+  file's organiser kept as `organizer_email`. A write over a private event by admin
+  power alone is audited (`calendar.admin_write`, change `import`).
+- Work: every event's times are checked as on every write path, and what the checks
+  scan is charged to one budget per import (`IMPORT_WORK`, counted as
+  `recurrence_cost` prices it, never the clock); once it is spent, the event being
+  written and every later one are `ical.over_budget`.
+- The result counts what was made, written over and left as it was, and everything
+  left out by code (the reader's codes and `IMPORT_CODES`). One `calendar.imported`
+  audit entry holds the counts. Services never commit: the caller owns the
+  transaction.
+"""
+
+import uuid
+from collections import Counter
+from dataclasses import dataclass, field
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.access import Action, Actor, require, visible_space_ids
+from app.core.errors import NotFound
+from app.modules.audit.recorder import record
+from app.modules.calendars import ical_bounded, sight
+from app.modules.calendars.event_models import CalendarEvent, EventVisibility
+from app.modules.calendars.event_repository import EventRepository
+from app.modules.calendars.event_writes import Scope, audit_admin_write
+from app.modules.calendars.ical import problems
+from app.modules.calendars.ical.budget import Budget
+from app.modules.calendars.ical.drafts import EventDraft
+from app.modules.calendars.ical.problems import Skip
+from app.modules.calendars.ical.reading import Parsed
+from app.modules.calendars.import_rows import EVENT_REFUSED, REFUSED, create, plan, update
+from app.modules.calendars.models import Calendar
+from app.modules.calendars.repository import CalendarRepository
+from app.modules.calendars.service import calendar_not_found
+from app.modules.calendars.sight import Seen, Sight
+from app.modules.calendars.transfer_repository import TransferRepository
+
+__all__ = ["ical_bounded"]
+
+MAX_EVENTS = 5000
+# Counted work of one import's checks (about a microsecond each: 5,000 single events
+# cost 200,000, an ordinary weekly series about 6,000, a rule matching once in years
+# up to 300,000).
+IMPORT_WORK = 10_000_000
+
+PRIVATE_UNTOUCHED = "ical.private_untouched"
+VISIBILITY_ORGANISER_ONLY = "ical.visibility_organiser_only"
+# What an import leaves out besides what reading counts (`problems.CODES`).
+IMPORT_CODES = frozenset(
+    {PRIVATE_UNTOUCHED, VISIBILITY_ORGANISER_ONLY, EVENT_REFUSED, *REFUSED.values()}
+)
+
+
+@dataclass(slots=True)
+class ImportResult:
+    created: int = 0
+    updated: int = 0
+    unchanged: int = 0
+    skipped: Counter[str] = field(default_factory=Counter)
+
+
+async def importable(session: AsyncSession, actor: Actor, calendar_id: uuid.UUID) -> Calendar:
+    """The calendar, if the actor may import into it."""
+    calendar = await CalendarRepository(session, actor.org_id).find(
+        calendar_id, visible_space_ids(actor)
+    )
+    if calendar is None:
+        raise calendar_not_found()
+    try:
+        await require(session, actor, Action.CALENDAR_MODERATE, calendar.space_id)
+    except NotFound:
+        raise calendar_not_found() from None
+    return calendar
+
+
+async def import_ics(
+    session: AsyncSession, actor: Actor, calendar_id: uuid.UUID, parsed: Parsed
+) -> ImportResult:
+    """Writes the parsed file into the calendar (see the module's contract)."""
+    calendar = await importable(session, actor, calendar_id)
+    result = ImportResult(skipped=Counter(parsed.problems))
+    budget = Budget(IMPORT_WORK)
+    for draft in parsed.events:
+        if budget.exhausted:
+            result.skipped[problems.OVER_BUDGET] += 1
+            continue
+        notes: Counter[str] = Counter()
+        try:
+            async with session.begin_nested():
+                outcome = await _one(session, actor, calendar, draft, budget, notes)
+        except Skip as skip:
+            result.skipped[skip.code] += 1
+            continue
+        result.skipped.update(notes)
+        if outcome == "created":
+            result.created += 1
+        elif outcome == "updated":
+            result.updated += 1
+        else:
+            result.unchanged += 1
+    result.skipped = +result.skipped
+    await record(
+        session,
+        actor,
+        "calendar.imported",
+        "calendar",
+        calendar.id,
+        {
+            "space_id": str(calendar.space_id),
+            "created": result.created,
+            "updated": result.updated,
+            "unchanged": result.unchanged,
+            "skipped": sum(result.skipped.values()),
+        },
+    )
+    return result
+
+
+async def _one(
+    session: AsyncSession,
+    actor: Actor,
+    calendar: Calendar,
+    draft: EventDraft,
+    budget: Budget,
+    notes: Counter[str],
+) -> str:
+    planned = plan(draft, calendar.time_zone, budget.spend)
+    master = await TransferRepository(session, actor.org_id).series_by_uid(calendar.id, draft.uid)
+    if master is None:
+        await create(session, actor, calendar, draft, planned, notes)
+        return "created"
+    overrides = await EventRepository(session, actor.org_id).overrides_of(master.id)
+    seen = await _require_full_sight(session, actor, [master, *overrides])
+    _require_visibility(actor, master, overrides, draft)
+    fields = await update(session, actor, master, overrides, draft, planned, notes)
+    if fields is None:
+        return "unchanged"
+    await audit_admin_write(
+        session,
+        actor,
+        seen,
+        change="import",
+        scope=Scope.ALL,
+        fields=fields,
+        overrides_by_power=any(
+            sight.by_admin_power(actor, o, reads=True, attends=False, named=True) for o in overrides
+        ),
+    )
+    return "updated"
+
+
+async def _require_full_sight(
+    session: AsyncSession, actor: Actor, rows: list[CalendarEvent]
+) -> Seen:
+    """The series as the importer sees it, if she sees it and every override in full
+    (the import reads the space: it passed `calendar.moderate` there)."""
+    attended = await EventRepository(session, actor.org_id).attended(rows, sight.attends_sql(actor))
+    for row in rows:
+        shown = sight.of(actor, row, reads=True, attends=row.id in attended, named=True)
+        if shown is not Sight.FULL:
+            raise Skip(PRIVATE_UNTOUCHED)
+    master = rows[0]
+    return Seen(master, Sight.FULL, attends=master.id in attended)
+
+
+def _require_visibility(
+    actor: Actor, master: CalendarEvent, overrides: list[CalendarEvent], draft: EventDraft
+) -> None:
+    """Only its organiser or an admin changes an event's visibility (task 3b)."""
+    if sight.organises(actor, master) or sight.admin_power(actor):
+        return
+    wanted = {o.recurrence_id: o.content.visibility.value for o in draft.overrides}
+    if EventVisibility(draft.content.visibility.value) != master.visibility:
+        raise Skip(VISIBILITY_ORGANISER_ONLY)
+    for override in overrides:
+        value = wanted.get(override.recurrence_id) if override.recurrence_id else None
+        if value is not None and value != override.visibility:
+            raise Skip(VISIBILITY_ORGANISER_ONLY)

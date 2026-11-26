@@ -34,6 +34,7 @@ from app.modules.backups.replacing import replace_runner
 from app.modules.backups.router import router as backups_router
 from app.modules.calendars import availability_router as calendar_availability
 from app.modules.calendars import event_router as calendar_events
+from app.modules.calendars import ical_router as calendar_ical
 from app.modules.calendars import invitation_router as calendar_invitations
 from app.modules.calendars import overlay_router as calendar_overlays
 from app.modules.calendars import reminder_router as calendar_reminders
@@ -135,6 +136,7 @@ def api_router() -> APIRouter:
     api.include_router(calendars.calendars, dependencies=COUNTED)
     api.include_router(calendars.space_calendars, dependencies=COUNTED)
     api.include_router(calendars.calendar_settings)
+    api.include_router(calendar_ical.calendar_transfer, dependencies=COUNTED)
     api.include_router(calendar_events.calendar_events, dependencies=COUNTED)
     api.include_router(calendar_events.window)
     api.include_router(calendar_events.events, dependencies=COUNTED)
@@ -187,6 +189,11 @@ def body_limits(settings: Settings) -> list[RouteLimit]:
         ),
         RouteLimit("POST", re.compile(r"/api/spaces/[^/]+/import"), settings.import_max_bytes),
         RouteLimit("POST", re.compile(r"/api/skills/import"), SKILL_IMPORT_MAX_BYTES),
+        RouteLimit(
+            "POST",
+            re.compile(r"/api/calendars/[^/]+/import"),
+            settings.calendar_import_max_bytes,
+        ),
         RouteLimit("POST", re.compile(r"/api/backups/archives"), settings.backup_upload_max_bytes),
     ]
 

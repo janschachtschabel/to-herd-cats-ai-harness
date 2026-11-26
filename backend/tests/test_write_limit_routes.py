@@ -17,6 +17,7 @@ UPLOADS = frozenset(
         ("POST", "/api/pages/{page_id}/attachments"),
         ("POST", "/api/spaces/{space_id}/import"),
         ("POST", "/api/skills/import"),
+        ("POST", "/api/calendars/{calendar_id}/import"),
     }
 )
 
