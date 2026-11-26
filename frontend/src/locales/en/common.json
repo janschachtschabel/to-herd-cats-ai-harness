@@ -124,7 +124,7 @@
     "timeZone": {
       "label": "Time zone",
       "none": "Not set",
-      "hint": "For the working hours of the free-time search and all-day events in your availability. Without one, UTC applies.",
+      "hint": "The calendar shows its days and times in it (without one, in the browser’s time zone); it also applies to the working hours of the free-time search and all-day events in your availability (without one, UTC).",
       "notSaved": "The time zone was not saved."
     },
     "password": {

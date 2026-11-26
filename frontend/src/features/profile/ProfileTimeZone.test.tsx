@@ -43,7 +43,7 @@ describe('the time zone in the profile', () => {
     expect(within(select).getByRole('option', { name: 'Nicht festgelegt' })).toBeInTheDocument()
     expect(
       screen.getByText(/Arbeitszeiten der Terminsuche und ganztägige Termine/),
-    ).toBeInTheDocument()
+    ).toHaveTextContent('Der Kalender zeigt seine Tage und Zeiten darin')
     await user.selectOptions(select, 'Europe/Berlin')
     await waitFor(() =>
       expect(api.find('PATCH', '/api/auth/me')[0]?.body).toEqual({

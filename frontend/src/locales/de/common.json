@@ -124,7 +124,7 @@
     "timeZone": {
       "label": "Zeitzone",
       "none": "Nicht festgelegt",
-      "hint": "Für die Arbeitszeiten der Terminsuche und ganztägige Termine in deiner Verfügbarkeit. Ohne Angabe gilt UTC.",
+      "hint": "Der Kalender zeigt seine Tage und Zeiten darin (ohne Angabe in der Zeitzone des Browsers); sie gilt auch für die Arbeitszeiten der Terminsuche und ganztägige Termine in deiner Verfügbarkeit (ohne Angabe UTC).",
       "notSaved": "Die Zeitzone wurde nicht gespeichert."
     },
     "password": {
