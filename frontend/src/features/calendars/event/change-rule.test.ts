@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 import { makeEvent } from '@/test/calendars'
 import { parseRecurrence } from '../recurrence/rrule'
 import { changeOf, ruleIsNew, targetOf } from './change'
-import { edit, series, third, ZONE } from './fixtures'
+import { edit, series, third, ZONE } from './fixtures.test-helper'
 import { anchorOf, moveStart, valuesOf } from './form'
 
 describe('the rule a change sends', () => {

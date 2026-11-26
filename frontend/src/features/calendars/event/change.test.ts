@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { makeEvent } from '@/test/calendars'
 import { changeOf, choicesFor, kindOf, targetOf } from './change'
-import { edit, series, third, ZONE } from './fixtures'
+import { edit, series, third, ZONE } from './fixtures.test-helper'
 import { valuesOf } from './form'
 
 // Where a change goes and which times it sends (the rule: `change-rule.test.ts`).

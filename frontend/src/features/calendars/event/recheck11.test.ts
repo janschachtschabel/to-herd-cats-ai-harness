@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { makeEvent } from '@/test/calendars'
 import { changeOf, targetOf } from './change'
-import { edit, series, third, ZONE } from './fixtures'
+import { edit, series, third, ZONE } from './fixtures.test-helper'
 import { valuesOf } from './form'
 
 // Re-check of the fix wave of M10 task 11 (53c2cfd): `ruleOf` sends a rule only when

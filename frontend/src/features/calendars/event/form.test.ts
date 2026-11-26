@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { makeEvent } from '@/test/calendars'
-import { edit, series, third, ZONE } from './fixtures'
+import { edit, series, third, ZONE } from './fixtures.test-helper'
 import { createBody, moveStart, newValues, problemsOf, toggleAllDay, valuesOf } from './form'
 
 const base = newValues({ calendarId: 'cal', day: '2026-11-19', zone: 'Europe/Berlin' })
