@@ -220,3 +220,22 @@ async def test_removing_a_subscription_archives_its_calendar(
     assert export.status_code == 404  # archived: gone for everyone
     actions = (await session.scalars(select(AuditLog.action).order_by(AuditLog.id))).all()
     assert "calendar.subscribed" in actions and "calendar.unsubscribed" in actions
+
+
+async def test_archiving_the_calendar_ends_its_subscription(
+    moderated: Moderated, session: AsyncSession
+) -> None:
+    """R8b-3: the calendar route archives a subscription's calendar and deletes the
+    subscription with it (its address too), audited like removing it."""
+    made = await subscribe(moderated.client, moderated.space.id)
+    listed = (await moderated.client.get("/api/calendars")).json()["items"]
+    [calendar] = [c for c in listed if c["id"] == made["calendar_id"]]
+    r = await moderated.client.delete(
+        f"/api/calendars/{calendar['id']}", params={"version": calendar["version"]}
+    )
+    assert r.status_code == 204, r.text
+    assert (await session.scalars(select(CalendarSubscription))).all() == []
+    gone = await session.scalars(
+        select(AuditLog.details).where(AuditLog.action == "calendar.unsubscribed")
+    )
+    assert list(gone) == [{"space_id": str(moderated.space.id), "calendar_id": calendar["id"]}]

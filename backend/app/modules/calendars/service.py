@@ -13,7 +13,9 @@ reaches only by naming the space (`list_in`, `readable`), which goes through
 At most `MAX_CALENDARS_PER_SPACE` calendars that are not archived per space (409
 `calendar.limit`), counted under the space's row lock. Every change names the version
 it read (409 `calendar.version_conflict`). A default calendar cannot be archived (409
-`calendar.default_kept`). A calendar's `time_zone` (IANA; 422
+`calendar.default_kept`). Archiving a subscription's calendar ends the subscription
+in the same transaction (deleted, its address with it; `calendar.unsubscribed`). A
+calendar's `time_zone` (IANA; 422
 `calendar.invalid_time_zone` otherwise) is the zone of a new event that names none,
 and where its all-day days start: changing it reckons their reminders anew
 (`reminder_effects.rezone`).
@@ -48,6 +50,8 @@ from app.modules.calendars.models import (
 )
 from app.modules.calendars.reminder_effects import rezone
 from app.modules.calendars.repository import CalendarRepository
+from app.modules.calendars.subscription_audit import audit_subscription
+from app.modules.calendars.subscription_repository import SubscriptionRepository
 
 EDITABLE = ("name", "color", "time_zone")
 
@@ -157,6 +161,12 @@ class CalendarService:
             raise Conflict("A default calendar is kept", code="calendar.default_kept")
         calendar.archived_at = utcnow()
         calendar.version += 1
+        subscription = await SubscriptionRepository(self.session, actor.org_id).of_calendar(
+            calendar.id
+        )
+        if subscription is not None:  # its address goes with it (review M10 8b, R8b-3)
+            await audit_subscription(self.session, actor, "calendar.unsubscribed", subscription)
+            await self.session.delete(subscription)
         await self.session.flush()
 
     async def _managed(self, actor: Actor, calendar_id: uuid.UUID, version: int) -> Calendar:

@@ -13,7 +13,8 @@ from an `.ics` address by the worker (`worker/calendar_fetch.py`).
   (fetched anew at once, the ETag and failures forgotten) and/or pausing or resuming
   (resuming forgets the failures and makes it due at once). `fetch_now` makes it due
   at once (and resumes it). `remove` deletes the subscription and archives its
-  calendar (gone for everyone; its rows stay, like any archived calendar's).
+  calendar (gone for everyone; its rows stay, like any archived calendar's); archiving
+  the calendar itself (`CalendarService.archive`) ends its subscription the same way.
 - Audited with ids only (never the address): `calendar.subscribed`,
   `calendar.subscription_changed` (the fields' names), `calendar.unsubscribed`.
 Services never commit: the caller owns the transaction.
@@ -32,9 +33,9 @@ from app.core.config import get_settings
 from app.core.errors import Conflict, NotFound
 from app.core.models_base import utcnow
 from app.core.pagination import PageParams, decode_id_cursor
-from app.modules.audit.recorder import record
 from app.modules.calendars.models import DEFAULT_TIME_ZONE, CalendarColor, CalendarKind
 from app.modules.calendars.service import CalendarService, NewCalendar
+from app.modules.calendars.subscription_audit import audit_subscription
 from app.modules.calendars.subscription_models import CalendarSubscription
 from app.modules.calendars.subscription_repository import SubscriptionRepository
 from app.modules.calendars.subscription_urls import host_of, normalise
@@ -189,10 +190,4 @@ class SubscriptionService:
         subscription: CalendarSubscription,
         fields: "builtins.list[str] | None" = None,
     ) -> None:
-        details: dict[str, object] = {
-            "space_id": str(subscription.space_id),
-            "calendar_id": str(subscription.calendar_id),
-        }
-        if fields is not None:
-            details["fields"] = fields
-        await record(self.session, actor, action, "calendar_subscription", subscription.id, details)
+        await audit_subscription(self.session, actor, action, subscription, fields)

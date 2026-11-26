@@ -51,6 +51,19 @@ class SubscriptionRepository:
             )
         return await self.session.scalar(stmt)
 
+    async def of_calendar(self, calendar_id: uuid.UUID) -> CalendarSubscription | None:
+        """The calendar's subscription, locked (archiving the calendar ends it)."""
+        stmt = (
+            select(CalendarSubscription)
+            .where(
+                CalendarSubscription.org_id == self.org_id,
+                CalendarSubscription.calendar_id == calendar_id,
+            )
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        return await self.session.scalar(stmt)
+
     async def page(
         self, space_id: uuid.UUID, after: uuid.UUID | None, limit: int
     ) -> list[CalendarSubscription]:
