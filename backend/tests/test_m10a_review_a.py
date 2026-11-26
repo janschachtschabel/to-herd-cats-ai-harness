@@ -104,6 +104,28 @@ async def test_m10a_a_2_a_series_attendee_change_is_a_change_of_the_override(
     assert stale.status_code == 409, stale.text
 
 
+async def test_m10a_a_2_b_an_override_the_series_change_leaves_keeps_its_version(
+    make_client: Any, make_user: MakeUser, make_space: MakeSpace
+) -> None:
+    """Only an override whose list the series' change alters is raised: an open form of
+    another occurrence stays valid."""
+    t = await team(make_client, make_user, make_space)
+    series = await new_event(
+        t.organiser_client, t.calendar["id"], title="Jour fixe", rrule="FREQ=WEEKLY;COUNT=4"
+    )
+    series = await invite(t.organiser_client, series, person(t.reader))
+    r = await t.organiser_client.patch(
+        f"/api/events/{series['id']}",
+        params={"scope": "this", "occurrence": "2026-11-30T10:00:00"},
+        json={"version": series["version"], "title": "Ohne Leser"},
+    )
+    assert r.status_code == 200, r.text
+    override = await invite(t.organiser_client, r.json()["event"])  # nobody comes to it
+    await invite(t.organiser_client, series)  # the reader goes: nothing to take off here
+    after = (await t.organiser_client.get(f"/api/events/{override['id']}")).json()
+    assert after["version"] == override["version"]
+
+
 async def _patch(client: AsyncClient, event_id: str, params: dict[str, str], **body: Any) -> Any:
     version = (await client.get(f"/api/events/{event_id}")).json()["version"]
     r = await client.patch(

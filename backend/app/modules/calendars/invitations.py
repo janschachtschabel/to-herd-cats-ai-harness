@@ -7,7 +7,8 @@ on the named way (`events.EventService`).
   (with `directory.read` any active person; without it, a guest's case, only readers
   of the event's space; agents only with `ai.use`; 422 `event.attendee_unknown`, as
   for an id that names nobody). On a series the change (who comes, who goes) reaches
-  its overrides too, which needs full sight of each (`series_reach`). New people are
+  its overrides too, which needs full sight of each (`series_reach`); an override
+  whose list it alters has its version raised too (review M10a-A-2). New people are
   told (`invitation`); agents are accepted at once and start nothing.
 - Reading the attendee list needs full sight of the event (403 `event.private`).
 - Answering needs a row of one's own on the event row (403 `event.not_invited`) and
@@ -83,8 +84,9 @@ class InvitationService:
             overrides = await self._overrides(event)
             by_power = await require_full_sight(self.session, actor, overrides)
             await self._apply(event, change)
-            for override in overrides:
-                await self._apply(override, self._reaching(change), partial=True)
+            for override in overrides:  # a list it changes is a change of the override
+                if await self._apply(override, self._reaching(change), partial=True):
+                    override.version += 1
             event.version += 1
             await self.session.flush()
             await announce(self.session, actor, event, UPDATED, [ATTENDEES], overrides=overrides)
@@ -162,9 +164,9 @@ class InvitationService:
         """What of a series' change reaches an override: who comes and who goes."""
         return Diff(added=change.added, removed=change.removed)
 
-    async def _apply(self, event: CalendarEvent, change: Diff, *, partial: bool = False) -> None:
+    async def _apply(self, event: CalendarEvent, change: Diff, *, partial: bool = False) -> bool:
         """Writes `change` onto the event row's attendees (an override's: by who the
-        attendee is, adding only who is not there yet)."""
+        attendee is, adding only who is not there yet); whether it changed any."""
         repo = AttendeeRepository(self.session, event.org_id)
         current = await repo.of_event(event.id) if partial else []
         have = {key_of(attendee): attendee for attendee in current}
@@ -182,3 +184,4 @@ class InvitationService:
             raise ValidationFailed(
                 "An attendee is named twice", code="event.attendee_duplicate"
             ) from None
+        return bool(removed or added or change.changed)
