@@ -10,9 +10,14 @@ more per month crossed. A wall time passing through the expansion's generators c
 about six calls.
 """
 
+from collections.abc import Callable
 from datetime import datetime
 
+from app.modules.calendars.recurrence_jump import Counter
 from app.modules.calendars.recurrence_rule import Freq, ParsedRule
+
+# Where counted work is charged (an import's bound, `ical.budget.Budget.spend`).
+type Spend = Callable[[int], None]
 
 _BASE = {Freq.DAILY: 1, Freq.WEEKLY: 2, Freq.MONTHLY: 4, Freq.YEARLY: 25}
 _DAYS = {Freq.DAILY: 1, Freq.WEEKLY: 7, Freq.MONTHLY: 28, Freq.YEARLY: 365}
@@ -29,3 +34,12 @@ def periods(rule: ParsedRule, begin: datetime, end: datetime) -> int:
     """What scanning `rule` from `begin` to `end` costs (whole periods in between)."""
     days = max((end - begin).days, 0)
     return days // (_DAYS[rule.freq] * rule.interval) * period(rule)
+
+
+def scan(rule: ParsedRule | None, lo: datetime, counter: Counter) -> int:
+    """What one pass over a series from `lo` cost: the periods its rule scanned up to
+    where it reached (`Counter.reached`) and the wall times it passed on."""
+    found = counter.candidates * WALL
+    if rule is None:
+        return found
+    return period(rule) + periods(rule, lo, counter.reached or lo) + found

@@ -29,6 +29,7 @@ from app.core.errors import ValidationFailed
 from app.modules.calendars import recurrence, zones
 from app.modules.calendars.event_models import CalendarEvent
 from app.modules.calendars.recurrence import FIRST_YEAR, LAST_YEAR, Series
+from app.modules.calendars.recurrence_cost import Spend
 from app.modules.calendars.recurrence_gaps import overlaps_itself
 
 # The longest one event may last (review M10 task 3a, R3a-1): a year and a day, so a
@@ -105,8 +106,10 @@ def in_years(moment: datetime) -> bool:
     return FIRST_YEAR <= moment.year <= LAST_YEAR
 
 
-def check(times: Times, default_zone: str) -> Checked:
-    """The stored form of `times`, or 422 with the problem's code."""
+def check(times: Times, default_zone: str, *, spend: Spend | None = None) -> Checked:
+    """The stored form of `times`, or 422 with the problem's code. `spend` is charged
+    the counted work of each pass over the series (an import bounds its work, task
+    7b); a pass is charged once it ran."""
     starts_at, ends_at, wall, tzid = _bounds(times, default_zone)
     if any(d.tzinfo is None and d < wall for d in times.rdates):
         raise invalid("event.invalid_time")
@@ -120,14 +123,14 @@ def check(times: Times, default_zone: str) -> Checked:
             rdates=times.rdates,
             exdates=times.exdates,
         )
-        recurrence.check_series(series)
+        recurrence.check_series(series, spend=spend)
         rule = recurrence.check_rule(times.rrule) if times.rrule else None
     except recurrence.SeriesInvalid as exc:
         raise invalid(exc.code) from None
     if series.duration > MAX_DURATION:
         raise invalid("event.too_long")
     recurring = rule is not None or bool(times.rdates)
-    if recurring and overlaps_itself(series):
+    if recurring and overlaps_itself(series, spend=spend):
         raise invalid("event.series_overlaps")
     return Checked(
         starts_at=starts_at,
@@ -136,7 +139,7 @@ def check(times: Times, default_zone: str) -> Checked:
         rrule=rule,
         rdates=tuple(sorted(set(times.rdates))),
         exdates=tuple(sorted(set(times.exdates))),
-        recurs_until=recurrence.last_end(series) if recurring else ends_at,
+        recurs_until=recurrence.last_end(series, spend=spend) if recurring else ends_at,
         series=series,
     )
 

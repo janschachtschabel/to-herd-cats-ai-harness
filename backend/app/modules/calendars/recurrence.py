@@ -33,6 +33,8 @@ from collections.abc import Iterator, Sequence
 from datetime import UTC, date, datetime, time, timedelta
 from itertools import chain, islice
 
+from app.modules.calendars import recurrence_cost
+from app.modules.calendars.recurrence_cost import Spend
 from app.modules.calendars.recurrence_jump import Counter, counted_jump, jump
 from app.modules.calendars.recurrence_rule import (
     FIRST_YEAR,
@@ -140,14 +142,18 @@ def walls(
         previous = wall
 
 
-def check_series(series: Series) -> datetime | None:
+def check_series(series: Series, *, spend: Spend | None = None) -> datetime | None:
     """Refuses a rule that never matches (`event.rrule_invalid`): its every expansion
     would scan to the horizon. Every path that writes a series calls it (Tasks 3a, 3b,
-    7b, 13b). Returns the rule's first match (how far the check scanned)."""
+    7b, 13b). Returns the rule's first match (how far the check scanned); `spend` is
+    charged what the scan cost (`recurrence_cost.scan`)."""
     rule = series.rule
     if rule is None:
         return None
-    first = next(matches(rule, series.start, series.start, HORIZON, Counter()), None)
+    counter = Counter()
+    first = next(matches(rule, series.start, series.start, HORIZON, counter), None)
+    if spend is not None:
+        spend(recurrence_cost.scan(rule, series.start, counter))
     if first is None:
         raise RuleInvalid("event.rrule_invalid")
     return first
@@ -194,19 +200,26 @@ def next_after(series: Series, after: datetime) -> Occurrence | None:
     return best
 
 
-def last_end(series: Series, *, cap: int = LAST_END_CAP) -> datetime | None:
+def last_end(
+    series: Series, *, cap: int = LAST_END_CAP, spend: Spend | None = None
+) -> datetime | None:
     """When the series' last occurrence ends; None if it is endless or has more than
-    `cap` occurrences (besides its RDATEs)."""
+    `cap` occurrences (besides its RDATEs). `spend` is charged what the pass cost."""
     rule = series.rule
     if rule is not None and rule.count is None and rule.until is None:
         return None
     lo = min((series.start, *series.rdates))
-    ends = []
-    for number, wall in enumerate(walls(series, lo, HORIZON, Counter()), start=1):
-        if rule is not None and number > cap + len(series.rdates):
-            return None
-        ends.append(instant(series, wall) + series.duration)
-    return max(ends, default=instant(series, series.start) + series.duration)
+    counter = Counter()
+    try:
+        ends = []
+        for number, wall in enumerate(walls(series, lo, HORIZON, counter), start=1):
+            if rule is not None and number > cap + len(series.rdates):
+                return None
+            ends.append(instant(series, wall) + series.duration)
+        return max(ends, default=instant(series, series.start) + series.duration)
+    finally:
+        if spend is not None:
+            spend(recurrence_cost.scan(rule, series.start, counter) + len(series.rdates))
 
 
 def is_occurrence(series: Series, recurrence_id: datetime) -> bool:
