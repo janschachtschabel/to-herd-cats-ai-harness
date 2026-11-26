@@ -4,13 +4,19 @@ times alone for a busy-only feed, deleted events as cancelled, an occurrence one
 invited to alone as that occurrence."""
 
 import re
+import uuid
 from typing import Any
 
 import pytest
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.modules.calendars import feed_event_repository
+from app.core.actor import Actor
+from app.core.principal import Principal
+from app.modules.calendars import feed_event_repository, feed_serving
+from app.modules.calendars.feed_auth import Resolved
+from app.modules.calendars.feed_event_repository import FeedEventRepository
+from app.modules.calendars.feed_models import CalendarFeed
 from app.modules.calendars.ical import reading
 from app.modules.users.models import User
 from tests.factories import MakeUser, login
@@ -153,6 +159,7 @@ async def test_an_occurrence_one_is_invited_to_alone_goes_as_that_occurrence(
     owner: AsyncClient,
     member_client: AsyncClient,
     member: User,
+    session: AsyncSession,
     make_user: MakeUser,
     make_space: MakeSpace,
     make_client: Any,
@@ -175,6 +182,18 @@ async def test_an_occurrence_one_is_invited_to_alone_goes_as_that_occurrence(
     assert text.count("BEGIN:VEVENT") == 1 and "SUMMARY:Diese Woche" in text
     assert "RECURRENCE-ID;TZID=Europe/Berlin:20261130T100000" in text
     assert f"UID:{series['uid']}" in text and "RRULE:FREQ=WEEKLY" not in text
+
+    # It is lone only while its series is not in the feed (the NOT EXISTS, R8a-4).
+    actor = Actor(member.org_id, Principal.user(member.id), member.system_role, frozenset())
+    rule = feed_serving.rule_of(Resolved(actor, CalendarFeed(user_id=member.id)))
+    lone = FeedEventRepository(session, member.org_id)
+    assert [e.id for e, _, _ in await lone.lone_page(rule, None)] == [
+        uuid.UUID(changed.json()["event"]["id"])
+    ]
+    await _attendees(theirs, series, [member])
+    assert await lone.lone_page(rule, None) == []
+    text = await _feed_text(client, await new_feed(member_client))
+    assert text.count("BEGIN:VEVENT") == 2 and "RRULE:FREQ=WEEKLY" in text
 
 
 async def test_a_feed_streams_page_by_page(

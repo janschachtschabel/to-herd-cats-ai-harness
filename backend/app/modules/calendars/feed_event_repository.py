@@ -8,14 +8,19 @@ import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from sqlalchemy import ColumnElement, Result, Select, and_, select
+from sqlalchemy import ColumnElement, Result, Select, and_, exists, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.sql.util import ClauseAdapter
 
 from app.modules.calendars.event_models import CalendarEvent
 from app.modules.calendars.models import Calendar
 
 # Rows per page of a feed (series with their overrides, lone overrides, tombstones).
 FEED_PAGE = 200
+# A lone override's series, judged by the feed's rule in a correlated NOT EXISTS (made
+# once: an alias is a reference cycle).
+_SERIES = CalendarEvent.__table__.alias("feed_series")
+_ON_SERIES = ClauseAdapter(_SERIES)
 
 
 @dataclass(frozen=True, slots=True)
@@ -45,22 +50,18 @@ class FeedEventRepository:
         return await self._page(stmt, after)
 
     async def lone_page(self, rule: FeedRule, after: uuid.UUID | None) -> list[Seen]:
-        """A page of live overrides the rule passes whose series it does not."""
-        series = (
-            select(CalendarEvent.id)
-            .where(
-                CalendarEvent.org_id == self.org_id,
-                CalendarEvent.series_id.is_(None),
-                _live(),
-                rule.where,
-            )
-            .correlate(None)
+        """A page of live overrides the rule passes whose series it does not (a
+        correlated NOT EXISTS on the series row, review R8a-4)."""
+        series = _SERIES.c
+        passes = exists().where(
+            series.id == CalendarEvent.series_id,
+            series.org_id == self.org_id,
+            series.series_id.is_(None),
+            series.deleted_at.is_(None),
+            _ON_SERIES.traverse(rule.where),
         )
         stmt = self._select(rule).where(
-            rule.where,
-            CalendarEvent.series_id.is_not(None),
-            _live(),
-            CalendarEvent.series_id.not_in(series),
+            rule.where, CalendarEvent.series_id.is_not(None), _live(), ~passes
         )
         return await self._page(stmt, after)
 
