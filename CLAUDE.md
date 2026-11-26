@@ -12,9 +12,10 @@ M5 Tasks 1–7, M6, M7 and M8 (plans `docs/superpowers/plans/2026-11-12-m1-funda
 are built and make v1.0.0 (version 1.0.0, `backend/alembic/RELEASED` = `9e4b6d2f8a17`,
 release note `docs/RELEASE-1.0.0.md`; the tag is not published: Jan tags only when the
 whole app is finished); M9b (Tasks 12 to 19, closed by Task 17: docs, Steckbrief, spec,
-demo `docs/demo/m9.md`) and M10 Tasks 1–6, 7a, 7b, 8a, 8b, 9, 10, 11, 12a and 13a (`2026-11-18-m10-kalender.md`) are built
+demo `docs/demo/m9.md`) and M10 Tasks 1–6, 7a, 7b, 8a, 8b, 9, 10, 11, 12a, 12b and 13a (`2026-11-18-m10-kalender.md`) are built
 after it, collected for operators of 1.0.0 builds in `docs/RELEASE-NEXT.md` (unreleased;
-versions and `RELEASED` unchanged); next are M10 Task 12b, Tasks 13b onwards and M5
+versions and `RELEASED` unchanged); next are the M10a module review, M10 Task 18 (in review) and
+Tasks 13b onwards, and M5
 Tasks 8–12.
 Present: identity, groups, spaces, roles, `can()`, audit (M1); the wiki: pages and tree, Markdown and live editor (`collab/`
 process, generations), versions, trash, tags, attachments (`HERD_DATA_DIR`), full-text
@@ -615,6 +616,36 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
   `calendar.*`/`event.*` literal in `backend/app` is worded or on the commented
   `NOT_ANSWERS` list (`calendars/errors.test.ts` reads the backend through
   `import.meta.glob`; `vite.config.ts` allows `backend/app` under Vitest only).
+- Calendar UI of M10 Task 12b (`features/calendars/{manage,transfer,subscriptions,feeds,admin}`,
+  each with its own `queries.ts`): `calendarAbilities(my_role, kind)` gives `write`
+  to `local` calendars only, so subscription and external calendars never offer
+  „Neuer Termin“, edit/delete or a target (the list marks them „Abo“/„nur lesen“).
+  The page header's „Kalender verwalten“ (`manage/CalendarActions`: new calendar and
+  subscribe in `sources.moderated` spaces, own personal space first; „Feeds …“ with
+  `calendar.feed`) and a menu per listed calendar (`manage/CalendarMenu`: export link
+  `transfer.calendarExportUrl`; with moderate: import (local), „Abo verwalten …“
+  (subscription), edit, archive (never a default)). `manage/form.changesOf(opened,
+  values, version)` sends only what changed against the opened row, so a 409's
+  reload takes only the version and keeps the input, and `changedMeanwhile` names the
+  fields the fresh row changed; a named default's empty name is refused in words
+  (`nameProblem`; the API cannot null a name). Import posts the raw file
+  (`text/calendar`), the result in a `role="status"` with every skipped code worded
+  (`calendars.importSkipped.<code>`, else `transfer.unknownCode`; any 413 is
+  `import_too_large`). Subscriptions show only `host`; `useSubscriptions` asks again by
+  `pollDelay` (every 5 s while one is due, else when the earliest comes due, ≤ 1 h);
+  `subscription.http_<n>` is worded with its status. Feeds: the token and Basic user
+  (the feed id) only in `FeedsDialog`'s state until „Fertig“ (closing otherwise asks
+  first); a TOTP code field when `useTotpStatus().enabled_at`. Mutations carrying a
+  secret (feed creation, subscribe, a subscription's update) have `gcTime: 0`, as
+  access tokens. The admin page `/admin/calendar` (`calendar.manage`) PUTs only the
+  switches the person touched (`settingsBody(opened, touched, version)`; untouched
+  ones show the stored row, also after a 409's reload), asks before switching feeds
+  off only when she did, shows a refusal in that dialog and invalidates `/auth/me`. The event's `.ics` link is in `EventView`
+  (`attendees/queries.eventIcsUrl`). e2e `tests/calendar-transfer.spec.mjs`:
+  `global-setup.mjs` serves `e2e/fixtures/ics/*.ics` over https on public port + 8,
+  listening before anything else starts (`listenOn`: a taken port fails in words)
+  (`HERD_CALENDAR_ALLOWED_HOSTS=localhost`; `calendar-helpers.mjs`, whose
+  `clearSpaceCalendars` the spec runs afterwards).
 - Heap: `app/core/heap.freeze_startup_heap` (gc.collect + gc.freeze) runs in
   `app.launch.serve` once the servers are built (api, all, worker): full collections no
   longer walk the start-up heap (200–300 ms each before); `scripts/measure_calendar.py`
