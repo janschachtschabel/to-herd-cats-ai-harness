@@ -14,7 +14,13 @@ everyone else (`calendar.read_only`).
   a broken line, no calendar), nothing is deleted at all (review M10 task 8b, R8b-2).
 - A file that holds no calendar at all (an HTML page, say) is refused
   (`subscription.not_calendar`) and changes nothing: a server's error page never
-  empties a calendar.
+  empties a calendar. A calendar without events empties it only when the answer
+  before was empty too (`answered_empty`): the first empty answer writes nothing
+  (`Mirrored.held_empty`), so a server's empty error answer never wipes the people's
+  reminders at once (review M10 task 8b, R8b-7).
+- `Mirrored.partial`: an event of the file was left out (by the reader or the
+  write) or may have been; the fetch then keeps no ETag, so the next one reads the
+  file whole again.
 - No `calendar.imported` audit per fetch (a subscription fetches every hour); the
   people's changes to a subscription are audited (`subscriptions.py`).
 """
@@ -39,6 +45,8 @@ from app.modules.calendars.subscription_repository import SubscriptionRepository
 class Mirrored:
     result: importing.ImportResult
     removed: int
+    partial: bool = False
+    held_empty: bool = False
 
 
 def system_actor(org_id: uuid.UUID) -> Actor:
@@ -52,6 +60,11 @@ async def mirror(
     """Writes the file into the subscription's calendar (the caller's transaction)."""
     if not parsed.events and problems.UNREADABLE in parsed.problems:
         raise FetchFailed("subscription.not_calendar")
+    empty = not parsed.events and not parsed.left_out and not parsed.uid_unknown
+    if empty and not subscription.answered_empty:
+        subscription.answered_empty = True
+        return Mirrored(importing.ImportResult(), 0, held_empty=True)
+    subscription.answered_empty = empty
     repo = SubscriptionRepository(session, subscription.org_id)
     calendar = await repo.calendar(subscription)
     actor = system_actor(subscription.org_id)
@@ -62,4 +75,5 @@ async def mirror(
         for stale in await repo.stale_series(calendar.id, keep):
             await end_series(session, actor, stale, ())
             removed += 1
-    return Mirrored(result, removed)
+    partial = bool(parsed.left_out) or parsed.uid_unknown or result.left_out > 0
+    return Mirrored(result, removed, partial=partial)

@@ -52,7 +52,8 @@ class SubscriptionRepository:
         return await self.session.scalar(stmt)
 
     async def of_calendar(self, calendar_id: uuid.UUID) -> CalendarSubscription | None:
-        """The calendar's subscription, locked (archiving the calendar ends it)."""
+        """The calendar's subscription, locked (archiving the calendar ends it, a new
+        zone makes it read the file whole again)."""
         stmt = (
             select(CalendarSubscription)
             .where(

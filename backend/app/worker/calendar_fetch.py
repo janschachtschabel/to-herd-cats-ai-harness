@@ -12,7 +12,9 @@ them at the same time, each:
    import's gate of parsing slots), still with no transaction;
 4. writes it in one transaction, behind the import's write gate
    (`import_gate.writing`): the row locked and still its own (`subscription_outcome.held`),
-   the file mirrored as the system (`subscription_import.mirror`), the outcome kept.
+   the file mirrored as the system (`subscription_import.mirror`), the outcome kept;
+   the ETag only when the file was written whole (not `partial`, not a first empty
+   answer, which counts as `unchanged`).
 
 A failure is kept as its code (`subscription_outcome.failed`: backoff, the fifth in a
 row pauses it and tells its moderators). Counted after the commit
@@ -174,9 +176,10 @@ class CalendarFetch:
                 return None
             if isinstance(got, Fetched):
                 assert parsed is not None
-                await mirror(session, row, parsed)
-                succeeded(row, self.clock.now(), interval, got.etag)
-                return "fetched"
+                written = await mirror(session, row, parsed)
+                whole = not (written.partial or written.held_empty)
+                succeeded(row, self.clock.now(), interval, got.etag if whole else None)
+                return "unchanged" if written.held_empty else "fetched"
             succeeded(row, self.clock.now(), interval, found.etag)
             return "not_modified"
 

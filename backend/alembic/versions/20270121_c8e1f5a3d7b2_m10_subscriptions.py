@@ -5,7 +5,8 @@ address by the worker.
   subscription calendar is read-only.
 - `calendar_subscription`: one per calendar (cascading with it), the address `enc:`,
   its host, the ETag, when it is due, the lease, failures in a row, the last code,
-  the last fetch, the pause, `version`.
+  the last fetch, the pause, whether the last answer was an empty calendar,
+  `version`.
 - `calendar_event.organizer_type` admits `system`: the events a fetch writes are the
   installation's, nobody's (nobody is busy by them or reminded of them).
 - `notification.calendar_subscription_id` (nullable, cascading): the activity entry
@@ -102,6 +103,7 @@ def upgrade() -> None:
         sa.Column("last_code", sa.String(length=64), nullable=True),
         sa.Column("fetched_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("paused_at", sa.DateTime(timezone=True), nullable=True),
+        sa.Column("answered_empty", sa.Boolean(), server_default=sa.text("false"), nullable=False),
         sa.Column("version", sa.Integer(), nullable=False),
         sa.Column("id", sa.UUID(), nullable=False),
         sa.Column("org_id", sa.UUID(), nullable=False),

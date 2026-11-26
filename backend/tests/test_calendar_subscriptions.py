@@ -239,3 +239,28 @@ async def test_archiving_the_calendar_ends_its_subscription(
         select(AuditLog.details).where(AuditLog.action == "calendar.unsubscribed")
     )
     assert list(gone) == [{"space_id": str(moderated.space.id), "calendar_id": calendar["id"]}]
+
+
+async def test_a_new_zone_makes_the_subscription_read_its_file_whole_again(
+    moderated: Moderated, session: AsyncSession
+) -> None:
+    """R8b-7: floating times were read in the old zone, so the ETag goes and a fetch
+    begun before takes nothing (`version` rises)."""
+    made = await subscribe(moderated.client, moderated.space.id)
+    row = await _row(session, made["id"])
+    row.etag = '"v1"'
+    await session.flush()
+    listed = (await moderated.client.get("/api/calendars")).json()["items"]
+    [calendar] = [c for c in listed if c["id"] == made["calendar_id"]]
+    renamed = await moderated.client.patch(
+        f"/api/calendars/{calendar['id']}", json={"name": "Neu", "version": calendar["version"]}
+    )
+    assert renamed.status_code == 200, renamed.text
+    assert ((row := await _row(session, made["id"])).etag, row.version) == ('"v1"', 1)
+    r = await moderated.client.patch(
+        f"/api/calendars/{calendar['id']}",
+        json={"time_zone": "America/New_York", "version": renamed.json()["version"]},
+    )
+    assert r.status_code == 200, r.text
+    row = await _row(session, made["id"])
+    assert (row.etag, row.version) == (None, 2)

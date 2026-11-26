@@ -30,7 +30,8 @@ FREEBUSY_LIMITED = Counter(
 SUBSCRIPTION_FETCHES = Counter(
     "herd_calendar_subscription_fetches",
     "Fetches of calendar subscriptions the worker made, by outcome: fetched (read and "
-    "written), not_modified (304), failed (the code is kept on the subscription), "
+    "written), not_modified (304), unchanged (a first answer without events: nothing "
+    "written until the next one is empty too), failed (the code is kept on the subscription), "
     "paused (failed for the fifth time in a row: paused, its moderators told), busy (the "
     "process's import slots were full: due again soon, not counted as a failure).",
     ["outcome"],

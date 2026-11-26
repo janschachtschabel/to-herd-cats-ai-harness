@@ -1,7 +1,7 @@
 """A subscription's file in its calendar (plan M10 task 8b): written through the import
 path as the system, the calendar read-only for everyone, the file mirrored (what it
 no longer holds is deleted, what was left out kept), and an answer that is no
-calendar changes nothing."""
+calendar changes nothing; a first empty answer neither."""
 
 from typing import Any
 
@@ -133,6 +133,30 @@ async def test_an_answer_that_is_no_calendar_changes_nothing(
             await mirrored(session, made["id"], page)
         assert caught.value.code == "subscription.not_calendar"
     assert len(await live_rows(session, made["calendar_id"])) == 2
-    # a calendar without events is a calendar: it empties the subscription
+
+
+async def test_only_a_second_empty_answer_in_a_row_empties_the_calendar(
+    moderated: Moderated, session: AsyncSession
+) -> None:
+    made = await subscribe(moderated.client, moderated.space.id)
+    await mirrored(session, made["id"], ics(WEEKLY, HOLIDAY))
+    first = await mirrored(session, made["id"], ics())
+    assert (first.held_empty, first.removed) == (True, 0)  # an error page, maybe
+    assert len(await live_rows(session, made["calendar_id"])) == 2
+    await mirrored(session, made["id"], ics(HOLIDAY))  # not empty: the count starts anew
+    assert (await mirrored(session, made["id"], ics())).held_empty
+    # a calendar without events, twice in a row: it empties the subscription
     emptied = await mirrored(session, made["id"], ics())
-    assert emptied.removed == 2 and await live_rows(session, made["calendar_id"]) == []
+    assert (emptied.held_empty, emptied.removed) == (False, 1)
+    assert await live_rows(session, made["calendar_id"]) == []
+
+
+async def test_a_write_that_left_events_out_is_partial(
+    moderated: Moderated, session: AsyncSession
+) -> None:
+    made = await subscribe(moderated.client, moderated.space.id)
+    assert not (await mirrored(session, made["id"], ics(WEEKLY, HOLIDAY))).partial
+    hourly = vevent("stunde@example.com", "RRULE:FREQ=HOURLY")
+    assert (await mirrored(session, made["id"], ics(HOLIDAY, hourly))).partial
+    nameless = HOLIDAY.replace("UID:frei@example.com\r\n", "")
+    assert (await mirrored(session, made["id"], ics(WEEKLY, nameless))).partial

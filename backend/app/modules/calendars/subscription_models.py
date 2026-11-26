@@ -11,6 +11,9 @@ loop (`worker/calendar_fetch.py`).
   `MAX_FAILURES` it is paused (`paused_at`) and the space's moderators are told;
   `last_code`: the last failure's code (`subscription.*`, `calendar.*`), never text of
   an answer; `fetched_at`: the last fetch that worked (a 304 too).
+- `answered_empty`: the last answer was a calendar without events. A first empty
+  answer changes nothing; only a second one in a row empties the calendar
+  (`subscription_import.mirror`), so a server's empty error page never wipes it.
 - One per calendar; it goes with its calendar (cascade), `version` guards changes.
 """
 
@@ -18,6 +21,7 @@ import uuid
 from datetime import datetime
 
 from sqlalchemy import (
+    Boolean,
     CheckConstraint,
     ColumnElement,
     DateTime,
@@ -75,6 +79,9 @@ class CalendarSubscription(UuidPk, OrgScoped, Base):
     last_code: Mapped[str | None] = mapped_column(String(CODE_MAX))
     fetched_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     paused_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    answered_empty: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
     version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
 
     @classmethod

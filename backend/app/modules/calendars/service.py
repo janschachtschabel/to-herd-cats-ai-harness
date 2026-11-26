@@ -18,7 +18,7 @@ in the same transaction (deleted, its address with it; `calendar.unsubscribed`).
 calendar's `time_zone` (IANA; 422
 `calendar.invalid_time_zone` otherwise) is the zone of a new event that names none,
 and where its all-day days start: changing it reckons their reminders anew
-(`reminder_effects.rezone`).
+(`reminder_effects.rezone`) and makes a subscription read its file whole again.
 
 Known gap (review M10 task 1, R1-M2; shared with tickets and sprints): `require`
 writes an admin's `admin.access` in the request's transaction, so a refused change
@@ -150,7 +150,19 @@ class CalendarService:
         await self.session.flush()
         if "time_zone" in changed:
             await rezone(self.session, calendar, before)
+            await self._reread(actor, calendar)
         return calendar
+
+    async def _reread(self, actor: Actor, calendar: Calendar) -> None:
+        """A subscription's file is read whole again after its calendar's zone changed
+        (floating times were read in the old one): its ETag goes, and a fetch begun
+        before takes nothing (`version` rises; review M10 8b, R8b-7)."""
+        repo = SubscriptionRepository(self.session, actor.org_id)
+        subscription = await repo.of_calendar(calendar.id)
+        if subscription is not None:
+            subscription.etag = None
+            subscription.version += 1
+            await self.session.flush()
 
     async def archive(self, actor: Actor, calendar_id: uuid.UUID, version: int) -> None:
         """Gone for everyone: out of every list, 404 by id; its rows stay. A default
