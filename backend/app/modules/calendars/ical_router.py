@@ -108,8 +108,9 @@ async def export_calendar(
 
 @event_export.get("/{event_id}.ics", response_class=Response, responses=_ICS_ANSWER)
 async def export_event(event_id: uuid.UUID, actor: ActorDep, session: SessionDep) -> Response:
-    """The event as an `.ics` file (a series with its overrides; an override alone
-    for whoever sees only it): to pass on to an address outside the system. 503
+    """The event as an `.ics` file (a series with its overrides; an override always
+    alone, as one occurrence of its series: the series' UID and its RECURRENCE-ID):
+    to pass on to an address outside the system. 503
     `calendar.secret_key_missing` for one seen only as "busy" without HERD_SECRET_KEY."""
     data = await exporting.export_event(
         session, actor, event_id, get_settings(), SYSTEM_CLOCK.now()

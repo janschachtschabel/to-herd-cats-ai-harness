@@ -2903,8 +2903,9 @@ export interface paths {
         };
         /**
          * Export Event
-         * @description The event as an `.ics` file (a series with its overrides; an override alone
-         *     for whoever sees only it): to pass on to an address outside the system. 503
+         * @description The event as an `.ics` file (a series with its overrides; an override always
+         *     alone, as one occurrence of its series: the series' UID and its RECURRENCE-ID):
+         *     to pass on to an address outside the system. 503
          *     `calendar.secret_key_missing` for one seen only as "busy" without HERD_SECRET_KEY.
          */
         get: operations["export_event_api_events__event_id__ics_get"];

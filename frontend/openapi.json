@@ -28486,7 +28486,7 @@
     },
     "/api/events/{event_id}.ics": {
       "get": {
-        "description": "The event as an `.ics` file (a series with its overrides; an override alone\nfor whoever sees only it): to pass on to an address outside the system. 503\n`calendar.secret_key_missing` for one seen only as \"busy\" without HERD_SECRET_KEY.",
+        "description": "The event as an `.ics` file (a series with its overrides; an override always\nalone, as one occurrence of its series: the series' UID and its RECURRENCE-ID):\nto pass on to an address outside the system. 503\n`calendar.secret_key_missing` for one seen only as \"busy\" without HERD_SECRET_KEY.",
         "operationId": "export_event_api_events__event_id__ics_get",
         "parameters": [
           {
