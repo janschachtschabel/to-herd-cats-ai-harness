@@ -17,6 +17,8 @@ export const calendarKeys = {
   overlay: (params: object) => ['calendars', 'overlays', params] as const,
   /** A space's subscriptions (task 12b; `calendar.moderate`). */
   subscriptions: (spaceId: string) => ['calendars', 'subscriptions', spaceId] as const,
+  /** One's own feeds (task 12b). */
+  feeds: ['calendars', 'feeds'] as const,
   /** One event (Task 11 shows it). */
   events: ['calendars', 'event'] as const,
   event: (eventId: string) => ['calendars', 'event', eventId] as const,

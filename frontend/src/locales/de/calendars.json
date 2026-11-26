@@ -525,6 +525,45 @@
       "end": "Abo beenden",
       "endTitle": "Abo „{{name}}“ beenden?",
       "endText": "Das Abo endet, und sein Kalender wird mit seinen Terminen für alle archiviert. Zurückholen lässt er sich hier nicht."
+    },
+    "feeds": {
+      "menu": "Feeds …",
+      "title": "Feeds für andere Kalender-Apps",
+      "description": "Ein Feed gibt einen deiner Kalender oder „Meine Termine“ an eine andere Kalender-App (etwa Thunderbird, Apple Kalender oder Nextcloud), die ihn mit Benutzername und Passwort abruft. Er zeigt bei jedem Abruf, was du gerade sehen darfst. Höchstens zehn Feeds.",
+      "create": "Neuer Feed",
+      "createSubmit": "Feed anlegen",
+      "calendar": "Kalender",
+      "calendarHint": "„Meine Termine“: was du organisierst oder wozu du eingeladen bist, aus allen Kalendern.",
+      "mine": "Meine Termine",
+      "busyOnly": "Nur belegte Zeiten",
+      "busyOnlyHint": "Der Feed nennt nur Zeiten, keinen Titel, Ort oder Text.",
+      "full": "Mit Inhalt",
+      "codeHint": "Für einen neuen Feed brauchst du deinen zweiten Faktor, wie für ein Zugangstoken.",
+      "empty": "Noch keine Feeds.",
+      "created": "Angelegt",
+      "lastUsed": "Zuletzt abgerufen",
+      "never": "noch nie",
+      "revoked": "Widerrufen",
+      "revokedAt": "Widerrufen am {{when}}; er verschwindet nach einem Monat aus der Liste.",
+      "revokeShort": "Widerrufen",
+      "revokeNamed": "Feed „{{name}}“ widerrufen",
+      "revoke": "Widerrufen",
+      "revokeTitle": "Feed widerrufen?",
+      "revokeText": "Der Feed „{{name}}“ antwortet ab sofort keiner App mehr. Das lässt sich nicht zurücknehmen; leg bei Bedarf einen neuen an.",
+      "secret": {
+        "title": "Zugang zum neuen Feed",
+        "warning": "Das Passwort steht hier nur dieses eine Mal; gespeichert wird nur ein Abdruck. Trag es jetzt in deiner Kalender-App ein. Wer es kennt, kann den Feed lesen; geht es verloren, widerrufe den Feed und leg einen neuen an.",
+        "address": "Adresse",
+        "user": "Benutzername",
+        "userHint": "Der Benutzername ist beliebig; geprüft wird nur das Passwort.",
+        "password": "Passwort (Token)",
+        "copyAddress": "Adresse kopieren",
+        "copyUser": "Benutzernamen kopieren",
+        "copyPassword": "Passwort kopieren",
+        "clients": "Die App ruft die Adresse mit HTTP-Basic-Anmeldung ab (in Thunderbird, Apple Kalender und Nextcloud: ein Kalender „im Netzwerk“ bzw. ein Abo). Google Kalender und Outlook können das nicht.",
+        "done": "Fertig"
+      },
+      "keyMissing": "Ein Nur-belegt-Feed braucht den Schlüssel der Installation (HERD_SECRET_KEY), der hier fehlt. Bitte den Betrieb, ihn zu setzen, oder leg einen Feed mit Inhalt an."
     }
   }
 }

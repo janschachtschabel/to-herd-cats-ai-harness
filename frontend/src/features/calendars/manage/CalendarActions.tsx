@@ -1,4 +1,4 @@
-import { Plus, Rss, Settings2 } from 'lucide-react'
+import { Plus, Rss, Settings2, Share2 } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
@@ -9,16 +9,21 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import type { SpaceChoice } from './CalendarFields'
+import { usePermission } from '@/features/auth/queries'
+import { FeedsDialog } from '../feeds/FeedsDialog'
 import { SubscribeDialog } from '../subscriptions/SubscribeDialog'
 import { CreateCalendarDialog } from './CreateCalendarDialog'
 
 /** The page's own actions beside „Neuer Termin“: a new calendar or a subscription in
- *  a space one moderates (`spaces`). Nothing is shown when nothing is offered. */
+ *  a space one moderates (`spaces`), and one's feeds (`calendar.feed` in `/auth/me`).
+ *  Nothing is shown when nothing is offered. */
 export function CalendarActions({ spaces, zone }: { spaces: SpaceChoice[]; zone: string }) {
   const { t } = useTranslation()
-  const [open, setOpen] = useState<'create' | 'subscribe' | null>(null)
+  const feeds = usePermission('calendar.feed')
+  const [open, setOpen] = useState<'create' | 'subscribe' | 'feeds' | null>(null)
   const show = (which: typeof open) => (next: boolean) => setOpen(next ? which : null)
-  if (spaces.length === 0) return null
+  const moderates = spaces.length > 0
+  if (!moderates && !feeds) return null
   return (
     <>
       <DropdownMenu>
@@ -29,14 +34,24 @@ export function CalendarActions({ spaces, zone }: { spaces: SpaceChoice[]; zone:
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          <DropdownMenuItem onSelect={() => setOpen('create')}>
-            <Plus aria-hidden />
-            {t('calendar.manage.create')}
-          </DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => setOpen('subscribe')}>
-            <Rss aria-hidden />
-            {t('calendar.subscriptions.create')}
-          </DropdownMenuItem>
+          {moderates && (
+            <DropdownMenuItem onSelect={() => setOpen('create')}>
+              <Plus aria-hidden />
+              {t('calendar.manage.create')}
+            </DropdownMenuItem>
+          )}
+          {moderates && (
+            <DropdownMenuItem onSelect={() => setOpen('subscribe')}>
+              <Rss aria-hidden />
+              {t('calendar.subscriptions.create')}
+            </DropdownMenuItem>
+          )}
+          {feeds && (
+            <DropdownMenuItem onSelect={() => setOpen('feeds')}>
+              <Share2 aria-hidden />
+              {t('calendar.feeds.menu')}
+            </DropdownMenuItem>
+          )}
         </DropdownMenuContent>
       </DropdownMenu>
       <CreateCalendarDialog
@@ -51,6 +66,7 @@ export function CalendarActions({ spaces, zone }: { spaces: SpaceChoice[]; zone:
         zone={zone}
         onOpenChange={show('subscribe')}
       />
+      {feeds && <FeedsDialog open={open === 'feeds'} onOpenChange={show('feeds')} />}
     </>
   )
 }

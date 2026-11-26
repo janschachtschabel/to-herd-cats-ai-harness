@@ -525,6 +525,45 @@
       "end": "End subscription",
       "endTitle": "End subscription “{{name}}”?",
       "endText": "The subscription ends, and its calendar is archived with its events for everyone. It cannot be brought back here."
+    },
+    "feeds": {
+      "menu": "Feeds …",
+      "title": "Feeds for other calendar apps",
+      "description": "A feed gives one of your calendars or “My events” to another calendar app (Thunderbird, Apple Calendar or Nextcloud, say), which fetches it with a user name and password. At every fetch it shows what you may see right then. At most ten feeds.",
+      "create": "New feed",
+      "createSubmit": "Create feed",
+      "calendar": "Calendar",
+      "calendarHint": "“My events”: what you organise or are invited to, from every calendar.",
+      "mine": "My events",
+      "busyOnly": "Busy times only",
+      "busyOnlyHint": "The feed names times only, no title, place or text.",
+      "full": "With content",
+      "codeHint": "A new feed needs your second factor, as an access token does.",
+      "empty": "No feeds yet.",
+      "created": "Created",
+      "lastUsed": "Last fetched",
+      "never": "never",
+      "revoked": "Revoked",
+      "revokedAt": "Revoked on {{when}}; it leaves the list after a month.",
+      "revokeShort": "Revoke",
+      "revokeNamed": "Revoke feed “{{name}}”",
+      "revoke": "Revoke",
+      "revokeTitle": "Revoke feed?",
+      "revokeText": "The feed “{{name}}” answers no app from now on. This cannot be undone; make a new one if you need it.",
+      "secret": {
+        "title": "Access to the new feed",
+        "warning": "The password shows here this once only; only a digest is stored. Enter it in your calendar app now. Whoever knows it can read the feed; if it gets lost, revoke the feed and make a new one.",
+        "address": "Address",
+        "user": "User name",
+        "userHint": "Any user name works; only the password is checked.",
+        "password": "Password (token)",
+        "copyAddress": "Copy address",
+        "copyUser": "Copy user name",
+        "copyPassword": "Copy password",
+        "clients": "The app fetches the address with HTTP Basic sign-in (in Thunderbird, Apple Calendar and Nextcloud: a network calendar or a subscription). Google Calendar and Outlook cannot do this.",
+        "done": "Done"
+      },
+      "keyMissing": "A busy-only feed needs the installation's key (HERD_SECRET_KEY), which is missing here. Ask the operator to set it, or make a feed with content."
     }
   }
 }
