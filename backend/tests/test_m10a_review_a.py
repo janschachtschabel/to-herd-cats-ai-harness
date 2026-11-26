@@ -194,3 +194,61 @@ async def test_m10a_a_4_a_series_change_does_not_answer_by_a_private_override_s_
         if r.status_code != 200:  # leave the guess behind for the next round
             await _patch(t.organiser_client, series["id"], {"scope": "all"}, title="Jour fixe")
     assert answers["GEHEIM Kandidat A"] == answers["GEHEIM Kandidat B"], answers
+
+
+async def test_m10a_a_3_b_an_occurrence_cancelled_on_its_own_stays_cancelled(
+    make_client: Any, make_user: MakeUser, make_space: MakeSpace
+) -> None:
+    """Calling the series off reaches every occurrence; confirming it again reaches
+    none that is cancelled (fail-closed, ruling A-3)."""
+    t = await team(make_client, make_user, make_space)
+    series = await new_event(
+        t.organiser_client, t.calendar["id"], title="Jour fixe", rrule="FREQ=WEEKLY;COUNT=4"
+    )
+    off = await _patch(
+        t.organiser_client,
+        series["id"],
+        {"scope": "this", "occurrence": "2026-11-30T10:00:00"},
+        status="cancelled",
+    )
+    await _patch(t.organiser_client, series["id"], {"scope": "all"}, status="cancelled")
+    await _patch(t.organiser_client, series["id"], {"scope": "all"}, status="confirmed")
+    after = (await t.organiser_client.get(f"/api/events/{off['id']}")).json()
+    assert after["status"] == "cancelled"
+
+
+async def test_m10a_a_4_b_content_passes_over_an_override_the_writer_sees_busy(
+    make_client: Any, make_user: MakeUser, make_space: MakeSpace
+) -> None:
+    """A private override that followed the series' content keeps it when a writer who
+    sees it only as busy changes the series (200, not 403); its organiser's change,
+    who sees it in full, reaches it."""
+    t = await team(make_client, make_user, make_space)
+    series = await new_event(
+        t.organiser_client,
+        t.calendar["id"],
+        title="Jour fixe",
+        location="Raum 1",
+        rrule="FREQ=WEEKLY;COUNT=4",
+    )
+    hidden = await _patch(
+        t.organiser_client,
+        series["id"],
+        {"scope": "this", "occurrence": "2026-11-30T10:00:00"},
+        visibility="private",
+    )
+    version = (await t.writer_client.get(f"/api/events/{series['id']}")).json()["version"]
+    for dry_run in ("true", "false"):
+        r = await t.writer_client.patch(
+            f"/api/events/{series['id']}",
+            params={"scope": "all", "dry_run": dry_run},
+            json={"version": version, "title": "Neu", "location": "Raum 2", "busy": False},
+        )
+        assert r.status_code == 200, r.text
+    kept = (await t.organiser_client.get(f"/api/events/{hidden['id']}")).json()
+    assert (kept["title"], kept["location"], kept["busy"]) == ("Jour fixe", "Raum 1", True)
+    assert kept["version"] == hidden["version"]
+    await _patch(t.organiser_client, series["id"], {"scope": "all"}, location="Raum 1")
+    await _patch(t.organiser_client, series["id"], {"scope": "all"}, location="Raum 3")
+    reached = (await t.organiser_client.get(f"/api/events/{hidden['id']}")).json()
+    assert reached["location"] == "Raum 3"

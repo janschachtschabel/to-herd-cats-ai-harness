@@ -5,8 +5,9 @@
   one, the whole operation is 403 `event.private`, in a dry run too, and nothing is
   written. Admin power that shows such an override is audited.
 - `scope=all` content reaches each override field that still holds the series' old
-  value; private and cancelled reach every override; "this and the following" reaches
-  the overrides it carries the same way.
+  value; private and cancelled reach every override, and an override private or
+  cancelled stays so (review M10a-A-3); "this and the following" reaches the overrides
+  it carries the same way.
 - An EXDATE sent for an overridden occurrence drops the override.
 - The series' outbox event names the overrides the operation wrote (ids only).
 """
@@ -171,7 +172,7 @@ async def test_cancelling_a_series_reaches_every_override(
     make_client: Any, make_user: MakeUser, make_space: MakeSpace
 ) -> None:
     """A tentative override is cancelled with its series (whatever it held); confirming
-    the series again reaches it like any field that holds the series' old value."""
+    the series again reaches no cancelled override (fail-closed, review M10a-A-3)."""
     team = await _team(make_client, make_user, make_space)
     client = team.organiser_client
     made = await new_event(client, team.calendar["id"], rrule="FREQ=WEEKLY;COUNT=4", **MONDAYS)
@@ -185,7 +186,7 @@ async def test_cancelling_a_series_reaches_every_override(
     assert (await client.get(f"/api/events/{override['id']}")).json()["status"] == "cancelled"
     series = (await client.get(f"/api/events/{made['id']}")).json()
     assert (await patch(client, series, status="confirmed")).status_code == 200
-    assert (await client.get(f"/api/events/{override['id']}")).json()["status"] == "confirmed"
+    assert (await client.get(f"/api/events/{override['id']}")).json()["status"] == "cancelled"
 
 
 async def test_this_and_the_following_reaches_the_overrides_it_carries(

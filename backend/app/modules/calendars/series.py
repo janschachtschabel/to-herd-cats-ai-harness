@@ -8,7 +8,9 @@ or one occurrence deleted. Splitting it is `series_split`.
   start and what no longer names an occurrence is dropped (`series_rebase.rebase`; an
   override whose occurrence an EXDATE deletes too); the answer counts it (`Dropped`),
   and `dry_run` only counts. Its content reaches its overrides (`series_reach.spread`:
-  each field an override did not change itself; private and cancelled everywhere).
+  each field an override did not change itself, only where the writer sees it in
+  full; private and cancelled everywhere, and an override private or cancelled stays
+  so).
 - `override` (`scope=this`) adds an override: a row of its own with the series' UID,
   content and organiser, at the occurrence's time unless the change names another; it
   is no series (naming `rrule`, `rdates` or `exdates` is 422 `event.scope_invalid`).
@@ -57,7 +59,7 @@ from app.modules.calendars.event_writes import (
     tombstone,
 )
 from app.modules.calendars.series_cut import first_live
-from app.modules.calendars.series_reach import apply, spread
+from app.modules.calendars.series_reach import apply, spreading
 from app.modules.calendars.series_rebase import (
     Dropped,
     Rebased,
@@ -140,8 +142,8 @@ async def change_all(
         )
     before = snapshot(event)
     kept = [o for o in overrides if rebased is None or o not in rebased.dropped]
-    spreading = spread(before, content, kept)
-    reached = _unique([*(rebased.written() if rebased else []), *(o for o, _ in spreading)])
+    spread_to = await spreading(session, actor, before, content, kept)
+    reached = _unique([*(rebased.written() if rebased else []), *(o for o, _ in spread_to)])
     dropped = rebased.counts() if rebased else Dropped()
     empty = rebased is not None and event.recurring and first_live(rebased.checked.series) is None
     if dry_run:
@@ -151,7 +153,7 @@ async def change_all(
     if rebased is not None:
         store_times(event, rebased.checked)
         await move_overrides(session, rebased)
-    apply(spreading)
+    apply(spread_to)
     fields = changed_fields(before, event)
     raise_sequence(event, fields)
     if empty:  # every occurrence deleted: the series goes (R3b-7)

@@ -53,7 +53,7 @@ from app.modules.calendars.recurrence import Series
 from app.modules.calendars.series import Edited, add_override
 from app.modules.calendars.series_cut import Cut, cut
 from app.modules.calendars.series_effect import effect_of, moved_to, occurrence_after
-from app.modules.calendars.series_reach import apply, spread
+from app.modules.calendars.series_reach import apply, spreading
 from app.modules.calendars.series_rebase import (
     Dropped,
     Rebased,
@@ -120,9 +120,9 @@ async def split(
     orphans = carried if rebased is None else []  # overrides of deleted occurrences
     before = snapshot(event)
     kept = [*staying, *(o for o, _ in (rebased.moved if rebased else []))]
-    spreading = spread(before, change.content(), kept)
+    spread_to = await spreading(session, actor, before, change.content(), kept)
     reached = _unique(
-        [*(rebased.written(rehomed=True) if rebased else []), *orphans, *(o for o, _ in spreading)]
+        [*(rebased.written(rehomed=True) if rebased else []), *orphans, *(o for o, _ in spread_to)]
     )
     taken = {o.recurrence_id for o in staying}
     strays = {
@@ -160,7 +160,7 @@ async def split(
         await move_overrides(session, rebased, to=new)
     for orphan in orphans:
         tombstone(orphan)
-    apply(spreading)
+    apply(spread_to)
     added = [await add_override(session, actor, event, r, change, t) for r, t in strays.items()]
     if new is not None:
         for carry in CARRY:

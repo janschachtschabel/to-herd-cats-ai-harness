@@ -137,7 +137,9 @@ Task 12b.
     `dropped_overrides`). Der Inhalt erreicht die Ausnahmen: Jedes Feld (Titel, Ort,
     Text, Status, Sichtbarkeit, `busy`), das eine Ausnahme noch mit dem alten Wert der
     Serie hält, bekommt den neuen; was eine Ausnahme selbst geändert hat, bleibt.
-    `visibility=private` und `status=cancelled` erreichen jede Ausnahme.
+    `visibility=private` und `status=cancelled` erreichen jede Ausnahme; umgekehrt
+    bleibt eine private Ausnahme privat, wenn die Serie wieder öffentlich wird, und eine
+    abgesagte abgesagt, wenn die Serie wieder stattfindet (öffnen muss man sie einzeln).
   - `scope=this` legt eine Ausnahme an: eine eigene Zeile mit UID, Inhalt und
     Organisatorin der Serie, zur Zeit des Vorkommens, wenn die Änderung keine andere
     nennt; sie ist keine Serie (`rrule`, `rdates`, `exdates` antworten 422
@@ -175,7 +177,10 @@ Task 12b.
     mitnehmen, ihren Inhalt ändern), braucht auch für diese Ausnahme volle Sicht. Sieht
     die Schreibende eine davon nur als „Belegt“ (eine private Ausnahme einer anderen),
     antwortet die ganze Änderung 403 `event.private`, ohne zu sagen, welche, auch mit
-    `dry_run=true`, und nichts wird geschrieben.
+    `dry_run=true`, und nichts wird geschrieben. Inhalt (Titel, Ort, Text, `busy`,
+    vorläufig/bestätigt) erreicht eine solche Ausnahme nie: Sie behält ihren eigenen,
+    und die Antwort hängt nie davon ab, was sie hält. Zeiten, Regel, „privat“ und
+    „abgesagt“ erreichen sie wie jede andere (die sieht man auch als „Belegt“).
   - Bleibt einer Serie kein Vorkommen (alle einzeln gelöscht, oder gesendete
     `exdates` treffen alle), wird sie samt Ausnahmen zum Grabstein.
   - Ein fehlendes Vorkommen ist 422 `event.occurrence_required`, eines, das es nicht
@@ -212,7 +217,8 @@ Task 12b.
   Bereich des Kalenders liest. Agenten nur mit `ai.use`, keine Entwürfe, ein
   persönlicher Agent nur von seiner Besitzerin (ein Gast: nur Agenten des Bereichs).
   Wen man nicht einladen kann, antwortet 422 `event.attendee_unknown`. Die Liste zu
-  setzen erhöht die Version des Termins.
+  setzen erhöht die Version des Termins, bei einer Serie auch die jeder Ausnahme, deren
+  Liste sich dadurch ändert.
 - **Lesen** (`GET /api/events/<id>/attendees`, seitenweise) darf, wer den Termin ganz
   sieht (bei „Belegt“ 403 `event.private`). Personen und Agenten erscheinen mit
   `principal_id` und Namen, nie mit ihrer Adresse; Adressen mit `email` und dem
