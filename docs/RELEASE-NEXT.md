@@ -169,7 +169,8 @@ Vorher sichern (README, „Update einer Installation“), dann:
   Task 7b, Import und Export) sowie `c5e8a2f4d6b1` die Feeds (M10 Task 8a: Tabelle
   `calendar_feed`, Spalte `calendar_setting.feeds_enabled` mit Standard aus) sowie
   `c8e1f5a3d7b2` Abos (M10 Task 8b: die Tabelle
-  `calendar_subscription`, die Art eines Kalenders `kind` mit Standard `local`, eine
+  `calendar_subscription` mit `answered_empty` (Standard `false`: ob die letzte
+  Antwort ein leerer Kalender war), die Art eines Kalenders `kind` mit Standard `local`, eine
   Spalte `calendar_subscription_id` der Benachrichtigungen). Vier
   ersetzen Bedingungen: `e4b6c8d0f2a3` erweitert die
   erlaubten Gründe einer Benachrichtigung um `totp_locked` (`contract_of`

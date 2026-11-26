@@ -238,7 +238,7 @@ einzelne Felder hinausgehen:
 | Import (ZIP) | 100 MiB gepackt, 200 MiB entpackt, 2.000 Einträge | `HERD_IMPORT_MAX_BYTES` |
 | Skill (SKILL.md oder ZIP) | 10 MiB | – |
 | Kalender-Import (`.ics`) | 5 MiB, 5.000 Termine, gezählte Arbeit; gelesen in einem Kindprozess mit CPU- und Speichergrenze, sonst 422 `calendar.import_too_costly` | `HERD_CALENDAR_IMPORT_MAX_BYTES`, `HERD_CALENDAR_PARSE_CPU_SECONDS` |
-| Kalender-Abo (Abruf im Worker) | wie der Import, die Antwort entpackt gezählt; 3 Weiterleitungen, 30 s je Schritt, 90 s insgesamt; 2 Abrufe je Worker zugleich; alle 60 Minuten | `HERD_CALENDAR_IMPORT_MAX_BYTES`, `HERD_CALENDAR_PARSE_CPU_SECONDS`, `HERD_CALENDAR_SUBSCRIPTION_MINUTES` |
+| Kalender-Abo (Abruf im Worker) | wie der Import, die Antwort gepackt und entpackt gezählt, Daten hinter dem Ende eines gepackten Stroms abgelehnt (`subscription.encoding`); 3 Weiterleitungen, 30 s je Schritt, 90 s insgesamt; 2 Abrufe je Worker zugleich; alle 60 Minuten | `HERD_CALENDAR_IMPORT_MAX_BYTES`, `HERD_CALENDAR_PARSE_CPU_SECONDS`, `HERD_CALENDAR_SUBSCRIPTION_MINUTES` |
 | Listen | `limit` höchstens 100, Cursor | – |
 | Vergleich zweier Seitenversionen | 20.000 Zeilen | `HERD_DIFF_MAX_LINES` |
 | Passwort | 10 bis 200 Zeichen | – |

@@ -847,12 +847,23 @@ Admins); lesen dürfen ihn alle, die den Bereich lesen.
 - **Wer die Termine organisiert:** das System (`organizer.type` `system`). Darum macht
   ein Abo-Termin niemanden belegt (Verfügbarkeit, Terminsuche), erinnert niemanden ohne
   eigene Erinnerung und meldet niemandem eine Einladung.
+- **Private Termine der Datei** (`CLASS:PRIVATE`) werden privat gespeichert, mit dem
+  System als Organisator: Alle, auch die Moderatoren des Abos, sehen sie nur als
+  „Belegt“ (Zeiten ohne Inhalt); den Inhalt sieht nur ein Admin auf dem benannten Weg,
+  und das steht im Audit (`calendar.private_read`). Ein abonnierter persönlicher
+  Kalender zeigt seine privaten Termine also als Blöcke.
 - **Der Kalender spiegelt die Datei:** Jeder Abruf geht durch denselben Weg wie ein
   Import (nach UID abgeglichen, dieselben Grenzen, Kindprozess und Arbeitsbudget). Ein
-  Termin, dessen UID die Datei nicht mehr enthält, wird gelöscht, aber nur, wenn die
-  Datei ganz gelesen wurde: Bricht das Lesen ab (unlesbar, über 5.000 Termine, über dem
-  Budget), bleibt alles Gespeicherte. Eine Antwort, die gar kein Kalender ist (eine
-  HTML-Fehlerseite), ändert nichts (`subscription.not_calendar`). Ein Abruf steht
+  Termin, dessen UID die Datei nicht mehr enthält, wird gelöscht. Ein Termin, den die
+  Datei noch enthält, der aber ausgelassen wurde (eine nicht unterstützte Regel, eine
+  unbekannte Zeitzone, über 5.000 Termine, über dem Budget, beim Schreiben
+  abgelehnt), behält seine gespeicherte Fassung. Fehlt einem ausgelassenen Termin die
+  lesbare UID (oder ist eine Zeile kaputt), wird bei diesem Abruf gar nichts gelöscht.
+  Eine Antwort, die gar kein Kalender ist (eine HTML-Fehlerseite), ändert nichts
+  (`subscription.not_calendar`). Ein Kalender ohne Termine leert das Abo erst, wenn
+  schon die Antwort davor leer war: Die erste leere Antwort ändert nichts (Ergebnis
+  `unchanged`), damit eine leere Fehlerantwort eines Servers nicht auf einen Schlag
+  alle Termine und die Erinnerungen der Leute löscht. Ein Abruf steht
   nicht im Audit (er läuft stündlich); Anlegen, Ändern und Beenden stehen dort
   (`calendar.subscribed`, `calendar.subscription_changed` mit den Feldnamen,
   `calendar.unsubscribed`; nur IDs).
@@ -870,9 +881,12 @@ Automation auf.
   ein anderer. Während der Wartung ruht die Schleife.
 - **Wie:** über den Ausgangswächter (`core/egress.py`: nur öffentliche Adressen, außer
   `HERD_CALENDAR_ALLOWED_HOSTS`; sonst über `HERD_AI_EGRESS_PROXY`, wenn gesetzt), mit
-  `If-None-Match` (304: nichts wird gelesen), höchstens drei Weiterleitungen (jede neu
-  geprüft, nur https), 30 Sekunden je Schritt und 90 Sekunden insgesamt. Die Antwort
-  darf entpackt höchstens `HERD_CALENDAR_IMPORT_MAX_BYTES` groß sein; gelesen wird sie
+  `If-None-Match` (304: nichts wird gelesen; einer Weiterleitung auf einen anderen
+  Host wird kein ETag mitgegeben), höchstens drei Weiterleitungen (jede neu geprüft,
+  nur https), 30 Sekunden je Schritt und 90 Sekunden insgesamt. Die Antwort darf
+  gepackt wie entpackt höchstens `HERD_CALENDAR_IMPORT_MAX_BYTES` groß sein; Daten
+  hinter dem Ende eines gzip- oder deflate-Stroms und ein abgeschnittener Strom sind
+  `subscription.encoding` (das Lesen endet sofort). Gelesen wird sie
   im Kindprozess unter `HERD_CALENDAR_PARSE_CPU_SECONDS`, geschrieben hinter derselben
   Schreibschranke wie Importe. Während der Host antwortet und die Datei gelesen wird,
   ist keine Transaktion offen und keine Datenbankverbindung belegt.
@@ -884,11 +898,20 @@ Automation auf.
   fünfte Fehlschlag in Folge pausiert das Abo und meldet es den Moderatoren des
   Bereichs in der Aktivität („Für mich“, Grund `calendar_paused`; mit dem Host, nie der
   Adresse). Fortsetzen (`paused: false` oder „Jetzt abrufen“) vergisst die Fehlschläge.
-- **Ändert ein Moderator das Abo während eines Abrufs** (neue Adresse, Pause), wird das
-  Ergebnis dieses Abrufs verworfen.
+  Ein Ausfall des Hosts von etwa 75 Minuten (5 + 10 + 20 + 40) pausiert ein Abo also,
+  bis ein Moderator es fortsetzt.
+- **Der ETag** bleibt nur, wenn die Datei ganz geschrieben wurde. Wurde ein Termin
+  ausgelassen (oder war die Antwort die erste leere), wird er verworfen, und der
+  nächste Abruf liest die Datei wieder ganz. Ebenso nach einer neuen Zeitzone des
+  Kalenders (schwebende Zeiten der Datei wurden in der alten gelesen).
+- **Ändert ein Moderator das Abo während eines Abrufs** (neue Adresse, Pause, eine neue
+  Zeitzone des Kalenders), wird das Ergebnis dieses Abrufs verworfen. Ebenso schreibt
+  ein Abruf nichts, wenn die Wartung währenddessen begann; seine Leihe läuft dann ab.
+- **Den Kalender archivieren** (`DELETE /api/calendars/<id>`) beendet sein Abo in
+  derselben Transaktion (die Adresse wird gelöscht; `calendar.unsubscribed`).
 - **Metrik:** `herd_calendar_subscription_fetches_total{outcome}` mit `fetched`,
-  `not_modified`, `failed`, `paused` und `busy` (die Schreibschranke war voll; das Abo
-  kommt eine Minute später wieder).
+  `not_modified`, `unchanged` (die erste leere Antwort), `failed`, `paused` und `busy`
+  (die Schreibschranke war voll; das Abo kommt eine Minute später wieder).
 - **Netz:** Mit `networkPolicy.enabled` (Chart) muss `networkPolicy.aiEgress` dem Worker
   die Adressen der Abos (oder den Proxy) erlauben.
 
