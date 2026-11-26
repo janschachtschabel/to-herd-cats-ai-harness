@@ -12,9 +12,9 @@ M5 Tasks 1–7, M6, M7 and M8 (plans `docs/superpowers/plans/2026-11-12-m1-funda
 are built and make v1.0.0 (version 1.0.0, `backend/alembic/RELEASED` = `9e4b6d2f8a17`,
 release note `docs/RELEASE-1.0.0.md`; the tag is not published: Jan tags only when the
 whole app is finished); M9b (Tasks 12 to 19, closed by Task 17: docs, Steckbrief, spec,
-demo `docs/demo/m9.md`) and M10 Tasks 1–6, 7a, 7b, 9, 10, 11, 12a and 13a (`2026-11-18-m10-kalender.md`) are built
+demo `docs/demo/m9.md`) and M10 Tasks 1–6, 7a, 7b, 8a, 8b, 9, 10, 11, 12a and 13a (`2026-11-18-m10-kalender.md`) are built
 after it, collected for operators of 1.0.0 builds in `docs/RELEASE-NEXT.md` (unreleased;
-versions and `RELEASED` unchanged); next are M10 from Task 8a (with 12b and 13b) and M5
+versions and `RELEASED` unchanged); next are M10 Task 12b, Tasks 13b onwards and M5
 Tasks 8–12.
 Present: identity, groups, spaces, roles, `can()`, audit (M1); the wiki: pages and tree, Markdown and live editor (`collab/`
 process, generations), versions, trash, tags, attachments (`HERD_DATA_DIR`), full-text
@@ -75,7 +75,9 @@ writing iCalendar as pure
 functions on `icalendar` (Task 7a); importing and exporting `.ics` files (a calendar's
 import by UID, read in a child process under limits; one event's and a whole
 calendar's export, streamed; private events as busy under a UID made for the reader)
-(Task 7b); overlays of ticket due dates, sprints and
+(Task 7b); feeds of a calendar or „Meine Termine“ for other calendar clients, fetched
+with HTTP Basic (Task 8a); subscriptions of a space to `.ics` addresses, read-only
+calendars the worker's own fetch loop fills as the system (Task 8b); overlays of ticket due dates, sprints and
 automation terms, stored nowhere (Task 9); the calendar page with month, week, day and
 agenda views, the calendar list and live refresh (Task 10); the event dialog with the
 series editor, attendees and answers, also in the activity view (Task 11); a purpose on connectors and OAuth apps, so
@@ -125,8 +127,9 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
   at most 20 not archived per space, 409 `calendar.limit`; archived = 404 for
   everyone), rights `calendar.read` (viewer), `calendar.write` (editor),
   `calendar.moderate` (moderator), `calendar.manage` (admins) and the derived
-  `calendar.sync` (active non-guests while `calendar_setting.sync_enabled` is on,
-  `calendars/standing.py`; `PUT /api/admin/calendar-settings`, audited). Defaults (one
+  `calendar.sync` and `calendar.feed` (active non-guests while
+  `calendar_setting.sync_enabled` resp. `feeds_enabled` is on, `calendars/standing.py`;
+  `PUT /api/admin/calendar-settings`, a switch left out stays, audited). Defaults (one
   in the own personal space, one in „Allgemein“) are made by the first list call of a
   person acting for herself (`calendars/defaults.py`, space row lock plus a partial
   unique index); they have no stored name (`name` null, the frontend words them:
@@ -297,8 +300,8 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
     `export_rows.as_instance`) and `GET /api/calendars/{id}/export.ics`
     (`calendar.read`), streamed by `exporting.calendar_chunks` (`ical.writing.Writer`,
     `EXPORT_PAGE` 200 series a page) on `core/db.get_reading_session`; each page's
-    transaction is rolled back before its first chunk is sent (no idle connection
-    while the reader reads; tests override it with `tests/app_session.
+    transaction is rolled back before its first chunk is sent, and once more before
+    `END:VCALENDAR` (no idle connection while the reader reads; tests override it with `tests/app_session.
     reading_session_override`, a session beside the test's).
   - Every row goes through `sight.of(..., named=True)` (`export_rows`, pure): BUSY is
     redacted under `opaque_uid(..., purpose=Purpose.EXPORT, audience=<exporter id>)`,
@@ -309,9 +312,148 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
     (`CalendarExport.audited`; a later private row goes as BUSY). Proof:
     `tests/test_private_path_ical.py`. DTSTAMP is the export's moment; only the
     exporter's own reminders become VALARMs.
-  - Settings (`core/config_calendar.py`) are API only: both Compose files and the
-    chart (`calendar.importMaxBytes`, `calendar.parseCpuSeconds`). The import and
-    export UI is Task 12b.
+  - Settings (`core/config_calendar.py`): the import limits go to the API and, since
+    Task 8b, the worker (both Compose files, the chart's `herd.calendarEnv`:
+    `calendar.importMaxBytes`, `calendar.parseCpuSeconds`). The import and export UI
+    is Task 12b.
+- Feeds (M10 Task 8a, `calendars/{feed_models,feeds,feed_repository,feed_auth,
+  feed_serving,feed_event_repository,feed_ending,feed_router}.py`): `calendar_feed` (a
+  person's, `calendar_id` or NULL = „Meine Termine“, `busy_only`, SHA-256 of a
+  `herd_cal_` token shown once, `last_used_at` to the minute, `revoked_at`; revoked rows
+  go after 30 days). `GET|POST /api/calendar/feeds`, `DELETE …/{id}` (COUNTED; list and
+  revoke work while the switch is off): making one needs `calendar.feed`, a calendar of
+  `member_space_ids` (else 404 `calendar.not_found`), `require_second_factor` and < 10
+  live (409 `calendar.feed_limit`, recounted under an advisory lock after the code, and
+  `calendar.feed` judged again on the person's row and the switch held FOR SHARE,
+  `CalendarSettingRepository.standing_held`); busy-only needs `HERD_SECRET_KEY` (503).
+  Feeds end without their person in `feed_ending.py`, audited once as
+  `calendar_feed.ended` (ids and counts): switching feeds off ends every live feed (no
+  token comes back with the switch), deactivating a person ends hers (after writing her
+  row, at the service's `Clock`).
+  - The fetch `GET /api/calendar/feeds/{feed_id}.ics` (router `feed_fetch`, no
+    COUNTED, no session): `feed_auth.resolve` reserves a `FailureLimiter` attempt
+    (`calendar-feed-fail:<id>:<limit_key(address)>`, the login limit), looks the feed
+    up in one statement with its person and the switch, compares the Basic password's
+    hash in constant time (a dummy for an unknown or malformed id) and raises
+    `FeedDenied` for every refusal; the route answers `feed_auth.denied()` (401,
+    `WWW-Authenticate: Basic`, no body). Every refusal but the lock runs the same
+    statements (`tests/test_calendar_feed_fetch.py` compares them); keep it so. Only
+    after the token matched: `FETCH_LIMIT` 30 fetches per feed in 10 minutes
+    (`RateLimiter`, key `long:calendar-feed:<id>`, `feed_auth.LIMIT_CLOCK` a
+    `WallClock`; 429 `Retry-After`, no body) and a busy-only feed without
+    `HERD_SECRET_KEY` 503 `calendar.secret_key_missing` (`feed_serving.prepare`).
+  - `feed_serving`: the lists' rule at every fetch (`named=False`, never admin
+    power): a calendar's `listed_events_sql` or „Meine Termine“'s `attends_sql` (there
+    an override she does not attend is NONE, an EXDATE, as `mine=true`), in calendars
+    not archived; series with overrides, then overrides seen without their series
+    (detached instances; `lone_page` judges the series by a correlated NOT EXISTS on a
+    module-level table alias, the rule adapted with `ClauseAdapter`), then tombstones
+    as `STATUS:CANCELLED` (`export_rows.as_cancelled`), each UID once. Rows are written
+    by `exporting.build_rows` under `Reader(feed id, key, Purpose.FEED)`; busy-only
+    turns FULL into BUSY. Streamed like the export (rollback per page and before the
+    last chunk, `FEED_PAGE` 200). Proof: `tests/test_private_path_feeds.py`. The UI is
+    Task 12b.
+- Calendar subscriptions (M10 Task 8b, decision 11, I8; `modules/calendars`):
+  - `calendar_subscription` (one per calendar, `(calendar_id, space_id)` foreign key,
+    cascade): `url_ref` (`enc:` only, `secrets.encrypt`; 422 `secrets.key_missing`
+    without a key; rotated by `ai/secret_rotation.py`), `host` (all anyone is shown:
+    the address may hold a secret, never in an answer, log or audit), `etag`,
+    `next_fetch_at`, `leased_until`, `failures`, `last_code`, `fetched_at`,
+    `paused_at`, `answered_empty`, `version`. `calendar.kind`
+    `local`|`subscription`|`external` (`CalendarKind`, every member the database
+    admits; `external` is Task 13b's); a non-local calendar is read-only for everyone (409 `calendar.read_only` from
+    `event_writes.read_only()` in `require_writable`, `EventService.create` and
+    `importing.importable`); a person's own reminders stay allowed.
+  - `subscription_urls.normalise` (webcal → https, https only, no user part, IDNA
+    host ≤ 253 characters, port 0 refused, `:443` dropped, ≤ 2,048 printable
+    characters, a literal private address or
+    `localhost` refused unless `HERD_CALENDAR_ALLOWED_HOSTS` lists it; codes
+    `subscription.url_*`); `rules_for` gives the egress rules (the allowance) and the
+    proxy (`HERD_AI_EGRESS_PROXY` unless the allowance covers the host).
+  - `SubscriptionService` (`subscriptions.py`, routes `subscription_router.py`,
+    `COUNTED`, guard `subscription` in `tests/route_table.py`): `calendar.moderate`
+    (a reader 403, an unseen space or archived calendar 404 `subscription.not_found`);
+    create makes the calendar through `CalendarService.create` (counts toward the 20)
+    and the row due at once; `update` (`version`, 409
+    `subscription.version_conflict`): a new address forgets the ETag and failures and
+    is due at once, `paused` pauses or resumes; `fetch_now` (POST `…/fetch`, 202) is
+    due at once and resumes; `remove` deletes the row and archives the calendar.
+    Archiving the calendar (`CalendarService.archive`) deletes its subscription in the
+    same transaction (`calendar.unsubscribed`); a new calendar `time_zone` drops the
+    ETag and raises the subscription's `version` (floating times are read again).
+    Audits `calendar.subscribed`, `calendar.subscription_changed` (field names),
+    `calendar.unsubscribed`, ids only.
+  - The system as importer: `PrincipalType.SYSTEM` (`Principal.system()`, id
+    `UUID(int=0)`; output only, no input schema accepts it) acts through
+    `subscription_import.system_actor` (`SystemRole.MEMBER`, no groups), so it
+    organises every event it writes: nobody is busy by them (free/busy counts `user`
+    organisers), no default reminder, no invitation notice, `sight.organises` gives
+    it FULL sight of its own rows. `calendar_event.organizer_type` admits `system`.
+  - `subscription_import.mirror`: a file with no event and `ical.unreadable` is
+    `subscription.not_calendar` (nothing changes); a valid calendar without events
+    empties the mirror only when `answered_empty` says the answer before was empty
+    too (the first writes nothing: `Mirrored.held_empty`, outcome `unchanged`); else
+    `importing.write_parsed` (the one import path, shared with `import_ics`; no
+    `calendar.imported` audit per fetch) and every live series whose UID the file
+    lacks ends (`series.end_series`, a tombstone, announced), keeping the UIDs the
+    reader left out (`reading.Parsed.left_out`: skipped for any code, over limit or
+    budget, a group of lone occurrences all skipped; carried by `ical/transport.py`;
+    the kept UIDs go as one array parameter, `uid <> ALL(…)`) and holding every
+    deletion while `Parsed.uid_unknown` (no readable UID, no calendar; a broken line
+    in an event with a UID is not one). A write that
+    left an event out (`Mirrored.partial`, `ImportResult.left_out`) keeps no ETag.
+    `CLASS:PRIVATE` events of a file are private with the system as organiser: busy
+    only for everyone but an admin on the named way (`docs/KALENDER.md`).
+  - Fetching (`subscription_fetch.fetch`): through `core/egress.py`, its own
+    redirect loop (≤ 3, each target through `normalise`: private `blocked`, else
+    `redirect_invalid`), `If-None-Match`, 30 s a request and 90 s in all, the body
+    inflated (gzip/deflate) in bounded slices and counted packed and unpacked against
+    `HERD_CALENDAR_IMPORT_MAX_BYTES` (data after the stream's end or a cut stream:
+    `encoding`, reading stops); `If-None-Match` only to the stored address's host;
+    failures are codes only (`FetchFailed`:
+    `subscription.http_<status>`, `timeout`, `unreachable`, `tls`, `blocked`,
+    `too_large`, `encoding`, `too_many_redirects`, `redirect_invalid`), never the
+    answer's text. Tests: `tests/support/ics_stub.py` (https for `ics.test`,
+    `other.test`, `private.test`; fixtures `ics_stub`, `ics_egress` in
+    `tests/factories_subscriptions.py`; `subscription_key`, `moderated` in
+    `factories_subscriptions_api.py`; the loop's in `factories_fetch_loop.py`).
+  - The loop (`worker/calendar_fetch.CalendarFetch`, a worker task of its own beside
+    the due loop, which never calls the network; paused in maintenance, asked again
+    right before each write (a fetch begun before writes nothing, its lease runs
+    out); a round still waiting on a host is cancelled when the worker stops; a round
+    gathers its fetches with `return_exceptions`, so none outlives it; time from a
+    `Clock`): `lease_repository.claim` (generic: a model with `id`, `leased_until`,
+    `due(now)`, `due_order()`; `FOR UPDATE SKIP LOCKED`, leased `LEASE` 10 min,
+    committed at once; Task 13b reuses it) takes `FETCH_AT_ONCE` (2), worked
+    together: `FetchRepository.to_fetch` copies what the fetch needs (`ToFetch`) in a
+    short transaction; the fetch and `ical_bounded.parse_bounded` run with no
+    transaction and no pooled connection; the write runs behind
+    `import_gate.writing()` in one transaction (`ImportBusy`: released, due in
+    1 min, `busy`). `subscription_outcome.held` locks the row (its calendar first,
+    `FOR SHARE`: every path takes the calendar before its subscription, `remove`,
+    `archive` and a new zone `FOR UPDATE`) and writes only for the
+    lease and version the fetch began with (a moderator's change meanwhile releases
+    it, a lost lease writes nothing). `succeeded` (due again
+    `HERD_CALENDAR_SUBSCRIPTION_MINUTES`, 60, 15–1,440, worker only), `failed`
+    (backoff 5 min doubling to the interval; the fifth in a row (`MAX_FAILURES`)
+    sets `paused_at`, raises `version` and inserts one `calendar_paused` notification
+    per moderator of the space now (membership of her own or a group, moderator or
+    admin, `person_holds_role`; system admins without one are left out), announced
+    as the system). Counted after the commit:
+    `herd_calendar_subscription_fetches_total{outcome}` (`fetched`,
+    `not_modified`, `unchanged`, `failed`, `paused`, `busy`).
+  - Notification reason `calendar_paused` with its own target
+    `notification.calendar_subscription_id` (migration `c8e1f5a3d7b2`, `contract_of`
+    `9e4b6d2f8a17`: the reason, target and organiser checks only widen); the activity
+    lists it while the person moderates the space (`moderated_spaces`,
+    `messaging/activity_subscriptions.py`, table stubs; who sees any entry is
+    `messaging/activity_sight.mine`, split from `activity_repository.py`) and shows the host
+    (`ActivityOut.calendar_subscription`).
+  - Settings: `HERD_CALENDAR_ALLOWED_HOSTS` (API and worker) and
+    `HERD_CALENDAR_SUBSCRIPTION_MINUTES` (worker) in both Compose files and the chart
+    (`calendar.allowedHosts`, `calendar.subscriptionMinutes`; with
+    `networkPolicy.enabled` the worker reaches addresses through
+    `networkPolicy.aiEgress`); not in the Hostinger stack. The UI is Task 12b.
 - Overlays (M10 Task 9, `calendars/overlays.py`, `GET /api/calendar/overlays`): open
   tickets' due days, sprints and active automations' next terms in `[from, to)` days,
   stored nowhere, one statement per kind in the module's own repository
