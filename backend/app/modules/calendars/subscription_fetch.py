@@ -7,13 +7,14 @@ guard, its own redirect loop, the size counted after unpacking.
 - Redirects (301, 302, 303, 307, 308) are followed here, at most `MAX_REDIRECTS`, each
   target normalised like a stored address (https only, no user part) and dialled
   through the guard on its own; a fourth is `subscription.too_many_redirects`.
-- `If-None-Match` with the stored ETag, only to the stored address's host (a redirect
-  to another host is asked without it); 304 is `NotModified`. Only `gzip`, `deflate`
-  and no encoding are asked for and taken; the answer is unpacked here, in slices of
-  at most `limit` bytes, so an answer that is small packed and huge unpacked stops at
-  the limit (`subscription.too_large`). The bytes as sent count against the limit
-  too, and a packed stream must end where the answer ends: anything after its end (a
-  second member, padding, garbage) or an answer that ends before it is
+- `If-None-Match` with the stored ETag, only to the stored address's host (a redirect to
+  another host is asked without it, and an ETag that host answers is not kept); 304 is
+  `NotModified`. Requests name the product (`User-Agent: to-herd-cats-ai/<version>`).
+  Only `gzip`, `deflate` and no encoding are asked for and taken; the answer is unpacked
+  here, in slices of at most `limit` bytes, so an answer that is small packed and huge
+  unpacked stops at the limit (`subscription.too_large`). The bytes as sent count
+  against the limit too, and a packed stream must end where the answer ends: anything
+  after its end (a second member, padding, garbage) or an answer that ends before it is
   `subscription.encoding`, and reading stops at once.
 - A failure is `FetchFailed(code)` with a fixed code, never text of the answer (an
   answer's text could carry an internal page back): the status as a number
@@ -34,7 +35,9 @@ from app.core import egress
 from app.core.config import Settings
 from app.core.egress import EgressBlocked
 from app.core.errors import ValidationFailed
+from app.core.telemetry import SERVICE_NAME
 from app.modules.calendars.subscription_urls import host_of, normalise, rules_for
+from app.version import app_version
 
 MAX_REDIRECTS = 3
 REDIRECTS = frozenset({301, 302, 303, 307, 308})
@@ -87,6 +90,8 @@ async def _follow(url: str, etag: str | None, settings: Settings) -> Fetched | N
         asked = etag if host_of(url) == stored_host else None  # the ETag is that host's
         async with egress.client(rules, timeout=TIMEOUT_SECONDS, proxy=proxy) as client:
             outcome = await _get(client, url, asked, settings)
+        if isinstance(outcome, Fetched) and host_of(url) != stored_host:
+            return Fetched(outcome.body, None)  # another host's ETag is never sent back
         if not isinstance(outcome, str):
             return outcome
         url = outcome
@@ -94,7 +99,12 @@ async def _follow(url: str, etag: str | None, settings: Settings) -> Fetched | N
 
 
 def _headers(etag: str | None) -> dict[str, str]:
-    headers = {"Accept": ACCEPT, "Accept-Encoding": "gzip, deflate"}
+    headers = {
+        "Accept": ACCEPT,
+        "Accept-Encoding": "gzip, deflate",
+        # the product, never the HTTP library and its version (review M10a)
+        "User-Agent": f"{SERVICE_NAME}/{app_version()}",
+    }
     if etag is not None:
         headers["If-None-Match"] = etag
     return headers

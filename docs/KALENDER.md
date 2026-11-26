@@ -990,7 +990,8 @@ Automation auf.
 - **Wie:** über den Ausgangswächter (`core/egress.py`: nur öffentliche Adressen, außer
   `HERD_CALENDAR_ALLOWED_HOSTS`; sonst über `HERD_AI_EGRESS_PROXY`, wenn gesetzt), mit
   `If-None-Match` (304: nichts wird gelesen; einer Weiterleitung auf einen anderen
-  Host wird kein ETag mitgegeben), höchstens drei Weiterleitungen (jede neu geprüft,
+  Host wird kein ETag mitgegeben, und dessen ETag wird nicht behalten), als
+  `User-Agent: to-herd-cats-ai/<Version>`, höchstens drei Weiterleitungen (jede neu geprüft,
   nur https), 30 Sekunden je Schritt und 90 Sekunden insgesamt. Die Antwort darf
   gepackt wie entpackt höchstens `HERD_CALENDAR_IMPORT_MAX_BYTES` groß sein; Daten
   hinter dem Ende eines gzip- oder deflate-Stroms und ein abgeschnittener Strom sind

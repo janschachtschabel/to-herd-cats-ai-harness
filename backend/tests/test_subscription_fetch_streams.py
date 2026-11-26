@@ -9,6 +9,7 @@ import pytest
 
 from app.core.config import get_settings
 from app.modules.calendars.subscription_fetch import Fetched, FetchFailed, fetch
+from app.version import app_version
 from tests.support.ics_stub import Answer, IcsStub
 
 ICS = b"BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//t//t//EN\r\nEND:VCALENDAR\r\n"
@@ -71,3 +72,29 @@ async def test_a_redirect_to_another_host_is_asked_without_the_etag(
     ics_egress.state.serve("/c.ics", Answer(body=ICS))
     await fetch(ics_egress.url("/a.ics"), etag='"v1"', settings=get_settings())
     assert ics_egress.state.requests("/c.ics")[0]["if-none-match"] == '"v1"'
+
+
+async def test_an_etag_from_another_host_is_not_kept(
+    ics_egress: IcsStub, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Module review M10a (nit): the ETag kept is only ever sent to the stored host,
+    so one answered by a redirect's target on another host is dropped."""
+    monkeypatch.setattr(get_settings(), "calendar_allowed_hosts", "ics.test, other.test")
+    ics_egress.state.serve(
+        "/a.ics", Answer(status=302, headers={"location": ics_egress.url("/b.ics", "other.test")})
+    )
+    ics_egress.state.serve("/b.ics", Answer(body=ICS, headers={"etag": '"theirs"'}))
+    got = await fetch(ics_egress.url("/a.ics"), etag=None, settings=get_settings())
+    assert got == Fetched(ICS, None)
+    ics_egress.state.serve("/a.ics", Answer(status=302, headers={"location": "/c.ics"}))
+    ics_egress.state.serve("/c.ics", Answer(body=ICS, headers={"etag": '"ours"'}))
+    got = await fetch(ics_egress.url("/a.ics"), etag=None, settings=get_settings())
+    assert got == Fetched(ICS, '"ours"')  # a redirect on the same host keeps it
+
+
+async def test_a_fetch_names_the_product_and_its_version(ics_egress: IcsStub) -> None:
+    """Module review M10a (nit): never the HTTP library and its version."""
+    ics_egress.state.serve("/a.ics", Answer(body=ICS))
+    await fetch(ics_egress.url("/a.ics"), etag=None, settings=get_settings())
+    [sent] = ics_egress.state.requests("/a.ics")
+    assert sent["user-agent"] == f"to-herd-cats-ai/{app_version()}"
