@@ -114,6 +114,7 @@ function OpenedEvent({
           occurrence={occurrence}
           viewerZone={zone}
           privateLocked={!organises && !hasPermission(me, 'calendar.manage')}
+          attendees={attendees.data}
           reloaded={reloaded}
           stale={changedSince(editing.opened, opened)}
           onReload={() => reload(opened, false)}

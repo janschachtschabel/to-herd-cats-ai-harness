@@ -326,6 +326,40 @@
       },
       "sprintOn": "sprint, {{days}}",
       "failed": "The overlays could not be loaded."
+    },
+    "availability": {
+      "title": "Availability",
+      "day": "{{day}}, times in {{zone}}.",
+      "editing": "This event counts too, at its time so far.",
+      "first_one": "The first person is shown.",
+      "first_other": "The first {{count}} people are shown.",
+      "loading": "Loading availability …",
+      "addresses": "Addresses outside the system have no availability here: {{addresses}}",
+      "agent": "Agent, always free",
+      "notComputable": "Not computable: too many events in this period",
+      "unknown": "Availability not known",
+      "clash": "Busy at the chosen time",
+      "free": "Free at the chosen time",
+      "busy": "Busy",
+      "you": "You",
+      "someone": "Someone",
+      "organiser": "Organiser"
+    },
+    "findTime": {
+      "open": "Find a time",
+      "title": "Find a time",
+      "description": "Free times when everyone can, within working hours; times in {{zone}}.",
+      "duration": "Duration in minutes",
+      "first": "From",
+      "last": "Until",
+      "from": "Working hours from",
+      "to": "Working hours until",
+      "weekends": "Weekends too",
+      "search": "Search",
+      "slots": "Suggestions",
+      "none": "No free time in common in this period. Try a longer period or a shorter duration.",
+      "notConsidered": "Not considered (too many events): {{names}}",
+      "more": "More suggestions"
     }
   }
 }

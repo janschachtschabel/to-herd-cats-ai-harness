@@ -2,7 +2,12 @@ import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
+import { hasPermission, useMe } from '@/features/auth/queries'
 import { ApiError } from '@/lib/api'
+import { draftOf } from '../attendees/draft'
+import type { Attendee } from '../attendees/queries'
+import { FormAvailability } from '../availability/FormAvailability'
+import { peopleOf } from '../availability/people'
 import type { Occurrence } from '../queries'
 import {
   changeOf,
@@ -31,6 +36,7 @@ export function EventEdit({
   occurrence,
   viewerZone,
   privateLocked,
+  attendees,
   reloaded,
   stale,
   onReload,
@@ -42,6 +48,8 @@ export function EventEdit({
   occurrence: Occurrence
   viewerZone: string
   privateLocked: boolean
+  /** Whose availability shows beside the times (the event's own attendees). */
+  attendees?: Attendee[] | undefined
   reloaded: boolean
   stale: boolean
   onReload: () => void
@@ -63,6 +71,17 @@ export function EventEdit({
     [opened.event, opened.series, occurrence.start, occurrence.end, viewerZone],
   )
   const [asked, setAsked] = useState<EventValues | null>(null)
+  const me = useMe()
+  const { people, addresses } = useMemo(() => {
+    const drafts = (attendees ?? []).map(draftOf)
+    const lead = opened.event.organizer
+    const name =
+      lead?.type === 'user' && lead.id === me?.user.id
+        ? t('calendar.availability.you')
+        : (drafts.find((d) => d.id === lead?.id)?.name ?? t('calendar.availability.organiser'))
+    const kind = lead?.type === 'user' || lead?.type === 'agent' ? lead.type : null
+    return peopleOf(drafts, lead && kind ? { id: lead.id, name, kind } : null)
+  }, [attendees, opened.event.organizer, me?.user.id, t])
   const choices = kind === 'override' && !opened.series ? (['this'] as Choice[]) : choicesFor(kind)
 
   const conflicted = () => {
@@ -119,7 +138,19 @@ export function EventEdit({
           else setAsked(values)
         }}
         onCancel={onCancel}
-      />
+      >
+        {(form) =>
+          hasPermission(me, 'directory.read') && (
+            <FormAvailability
+              form={form}
+              people={people}
+              addresses={addresses}
+              editing
+              follow={kind === 'single'}
+            />
+          )
+        }
+      </EventForm>
       <ScopeDialog
         open={asked !== null}
         onOpenChange={(open) => !open && setAsked(null)}

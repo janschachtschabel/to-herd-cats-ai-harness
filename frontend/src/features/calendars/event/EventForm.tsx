@@ -1,5 +1,5 @@
 import { useMemo, type ReactNode } from 'react'
-import { useForm, type FieldErrors, type Resolver } from 'react-hook-form'
+import { useForm, type FieldErrors, type Resolver, type UseFormReturn } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { FormActions, SaveError } from '@/features/shared/forms'
@@ -70,7 +70,9 @@ export function EventForm({
   pending: boolean
   error: unknown
   notice?: ReactNode
-  children?: ReactNode
+  /** Below the fields; a function gets the form (the availability reads and sets its
+   *  times). */
+  children?: ReactNode | ((form: UseFormReturn<EventValues>) => ReactNode)
   onSubmit: (values: EventValues) => void
   onCancel: () => void
 }) {
@@ -93,7 +95,7 @@ export function EventForm({
         follow={follow}
         ruleLocked={ruleLocked}
       />
-      {children}
+      {typeof children === 'function' ? children(form) : children}
       <SaveError error={error} />
       <FormActions>
         <Button type="button" variant="outline" onClick={onCancel}>

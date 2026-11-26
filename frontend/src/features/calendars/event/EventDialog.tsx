@@ -14,6 +14,8 @@ import { FormActions } from '@/features/shared/forms'
 import { errorMessage } from '@/lib/errors'
 import { AttendeeEditor } from '../attendees/AttendeeEditor'
 import { attendeeIn, type Draft } from '../attendees/draft'
+import { FormAvailability } from '../availability/FormAvailability'
+import { peopleOf } from '../availability/people'
 import type { Day } from '../dates'
 import { EventForm } from './EventForm'
 import { createBody, newValues } from './form'
@@ -78,6 +80,11 @@ function CreateForm({
   const [typing, setTyping] = useState(false)
   const [unsent, setUnsent] = useState(false)
   const [initial] = useState(() => newValues({ calendarId: calendars[0]!.id, day, zone }))
+  const canAsk = hasPermission(me, 'directory.read')
+  const { people, addresses } = peopleOf(
+    attendees,
+    me ? { id: me.user.id, name: t('calendar.availability.you'), kind: 'user' } : null,
+  )
   const invited = create.data?.invited
   if (invited)
     return (
@@ -115,23 +122,36 @@ function CreateForm({
       }}
       onCancel={onDone}
     >
-      <section className="flex flex-col gap-2" aria-label={t('calendar.attendees.title')}>
-        <h3 className="text-sm font-medium">{t('calendar.attendees.title')}</h3>
-        <AttendeeEditor
-          value={attendees}
-          onChange={setAttendees}
-          canSearch={hasPermission(me, 'directory.read')}
-          onTyping={(now) => {
-            setTyping(now)
-            if (!now) setUnsent(false)
-          }}
-        />
-        {unsent && typing && (
-          <p role="alert" className="text-sm text-destructive">
-            {t('calendar.attendees.unsent')}
-          </p>
-        )}
-      </section>
+      {(form) => (
+        <>
+          <section className="flex flex-col gap-2" aria-label={t('calendar.attendees.title')}>
+            <h3 className="text-sm font-medium">{t('calendar.attendees.title')}</h3>
+            <AttendeeEditor
+              value={attendees}
+              onChange={setAttendees}
+              canSearch={canAsk}
+              onTyping={(now) => {
+                setTyping(now)
+                if (!now) setUnsent(false)
+              }}
+            />
+            {unsent && typing && (
+              <p role="alert" className="text-sm text-destructive">
+                {t('calendar.attendees.unsent')}
+              </p>
+            )}
+          </section>
+          {canAsk && (
+            <FormAvailability
+              form={form}
+              people={people}
+              addresses={addresses}
+              editing={false}
+              follow
+            />
+          )}
+        </>
+      )}
     </EventForm>
   )
 }

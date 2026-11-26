@@ -326,6 +326,40 @@
       },
       "sprintOn": "Sprint, {{days}}",
       "failed": "Die Einblendungen konnten nicht geladen werden."
+    },
+    "availability": {
+      "title": "Verfügbarkeit",
+      "day": "{{day}}, Zeiten in {{zone}}.",
+      "editing": "Darin zählt auch dieser Termin zu seiner bisherigen Zeit.",
+      "first_one": "Gezeigt wird die erste Person.",
+      "first_other": "Gezeigt werden die ersten {{count}} Personen.",
+      "loading": "Verfügbarkeit wird geladen …",
+      "addresses": "Adressen außerhalb des Systems haben hier keine Verfügbarkeit: {{addresses}}",
+      "agent": "Agent, immer frei",
+      "notComputable": "Nicht berechenbar: zu viele Termine in diesem Zeitraum",
+      "unknown": "Verfügbarkeit nicht bekannt",
+      "clash": "Belegt zur gewählten Zeit",
+      "free": "Frei zur gewählten Zeit",
+      "busy": "Belegt",
+      "you": "Du",
+      "someone": "Jemand",
+      "organiser": "Organisation"
+    },
+    "findTime": {
+      "open": "Zeit finden",
+      "title": "Zeit finden",
+      "description": "Freie Zeiten, zu denen alle können, innerhalb der Arbeitszeit; Zeiten in {{zone}}.",
+      "duration": "Dauer in Minuten",
+      "first": "Ab",
+      "last": "Bis",
+      "from": "Arbeitszeit ab",
+      "to": "Arbeitszeit bis",
+      "weekends": "Auch am Wochenende",
+      "search": "Suchen",
+      "slots": "Vorschläge",
+      "none": "Keine gemeinsame freie Zeit in diesem Zeitraum. Versuche einen längeren Zeitraum oder eine kürzere Dauer.",
+      "notConsidered": "Nicht berücksichtigt (zu viele Termine): {{names}}",
+      "more": "Weitere Vorschläge"
     }
   }
 }
