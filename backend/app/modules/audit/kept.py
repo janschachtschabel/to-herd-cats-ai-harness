@@ -10,9 +10,13 @@ own (the caller's bind: in production its own connection), and forgets them. Bot
 entries are once per admin, target and UTC day, so writing one twice changes nothing.
 
 Services never commit. The HTTP boundary (`core/db.get_session`) calls `write` after a
-failed request's rollback (`core/db.after_rollback`); any other caller that rolls back
-(an import, an agent's step) calls `write` itself, after its rollback: before it, the
-caller's own uncommitted entry would hold the daily index and `write` would wait on it.
+failed request's rollback (`core/db.after_rollback`), and it is the only caller: no
+other path that rolls back acts with admin power (runs and access tokens carry a read
+scope, and admin power holds only without one; feeds read without admin power; the
+system actor is a member), so nothing else notes an entry (module review M10a, A-8).
+Nothing enforces that: a new caller that may act with admin power and rolls back must
+call `write` itself, after its rollback (before it, the caller's own uncommitted entry
+would hold the daily index and `write` would wait on it).
 """
 
 from typing import Any

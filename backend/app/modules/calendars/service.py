@@ -20,10 +20,9 @@ calendar's `time_zone` (IANA; 422
 and where its all-day days start: changing it reckons their reminders anew
 (`reminder_effects.rezone`) and makes a subscription read its file whole again.
 
-Known gap (review M10 task 1, R1-M2; shared with tickets and sprints): `require`
-writes an admin's `admin.access` in the request's transaction, so a refused change
-(409) rolls it back with the request. No helper writes audit outside that
-transaction; events (task 3b) must audit before anything that can refuse.
+`require` writes an admin's `space.admin_access` in the request's transaction; when a
+change after it is refused (409) and the request rolls back, `audit/kept.py` writes the
+entry again in a transaction of its own (review M10 task 1, R1-M2; M10a-A-8).
 """
 
 import builtins
