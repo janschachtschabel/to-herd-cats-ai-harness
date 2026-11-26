@@ -19,7 +19,11 @@ export function useHiddenCalendars() {
     setHidden((before) => {
       const next = new Set(before)
       if (!next.delete(calendarId)) next.add(calendarId)
-      localStorage.setItem(STORE, JSON.stringify([...next]))
+      try {
+        localStorage.setItem(STORE, JSON.stringify([...next]))
+      } catch {
+        // Kept for this page only (storage full or switched off).
+      }
       return next
     })
   }, [])

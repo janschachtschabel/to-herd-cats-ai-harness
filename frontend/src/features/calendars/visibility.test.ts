@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, describe, expect, test, vi } from 'vitest'
-import { useHiddenOverlays } from '../overlays/kinds'
-import { useHiddenCalendars } from '../visibility'
+import { useHiddenOverlays } from './overlays/kinds'
+import { useHiddenCalendars } from './visibility'
 
 // Module review M10a, finding M10a-C-7: the two view settings kept in the browser are
 // siblings (`visibility.ts` says „like hidden calendars“ of `overlays/kinds.ts`), but
