@@ -12,9 +12,12 @@ also notes an admin's read by admin right):
   pages and tickets where they are now (a page locked or trashed since: no hit), the
   drafts it read (only for a run that sees drafts in their spaces now), and the
   spaces of the person's own rows it read, for the policy (`Reads.own_spaces`);
-  a hit whose policy refuses the run's connection is left out, counted in the
-  result's `left_out` (re-check RC2-18-3; what its run's take-up was given counts
-  too, `take_up.py`).
+  every hit, the model's words and a tool result alike, is judged by its whole run
+  for the policy (its `spaces` and `own_spaces`, take-up included, `take_up.py`) and
+  for the pages and tickets asked where they are now (an event notes only what was
+  new to its run, re-checks RC3-18-1 and RC3-18-2); a hit whose policy refuses the
+  run's connection is left out, counted in the result's `left_out` (RC2-18-3), and a
+  hit found joins its run's spaces to `Reads.own_spaces`.
 The result is the asker's alone in the run view (`runs.ASKER_ONLY`) once a hit holds
 the model's words, comes from a run that carried the personal mark (module review M8
 3, H1), or from a run that noted no space (or from such a result):
@@ -94,11 +97,12 @@ async def search_past_runs(ctx: ToolContext, args: SearchPastRunsArgs) -> ToolRe
     spaces: set[uuid.UUID] = set()
     private = False
     for hit in hits:
-        noted = of_runs[hit.run_id] if _words(hit) else event_reads(hit.content)
-        personal = of_runs[hit.run_id].personal  # anything of a marked run
+        whole = of_runs[hit.run_id]  # its run's journal, take-up included
+        noted = whole if _words(hit) else event_reads(hit.content)
+        personal = whole.personal  # anything of a marked run
         if personal and place.kind != PlaceKind.ALONE:
             continue  # what the person read with her own connector: hers alone
-        now = await checker.readable(hit, noted)
+        now = await checker.readable(hit, noted, whole)
         if now is None:
             continue
         ctx.reads.personal |= personal  # the host journals it with this result
@@ -113,7 +117,7 @@ async def search_past_runs(ctx: ToolContext, args: SearchPastRunsArgs) -> ToolRe
         ctx.reads.pages |= noted.pages
         ctx.reads.tickets |= noted.tickets
         ctx.reads.drafts |= noted.drafts
-        ctx.reads.own_spaces |= noted.own_spaces
+        ctx.reads.own_spaces |= whole.spaces | whole.own_spaces  # its run's, the policy
         lines.append((PERSONAL_LINE if personal else "") + _line(hit, args.query))
         if len(lines) == HITS:
             break
@@ -129,19 +133,23 @@ class _Checker:
         self.conversations: dict[uuid.UUID, bool] = {}
         self.left_out = 0  # hits the policy refused: a count only, journaled
 
-    async def readable(self, hit: PastHit, noted: RunReads) -> set[uuid.UUID] | None:
-        """The spaces the hit counts as read from now, if the run may read it."""
+    async def readable(
+        self, hit: PastHit, noted: RunReads, whole: RunReads
+    ) -> set[uuid.UUID] | None:
+        """The spaces the hit counts as read from now, if the run may read it: sight by
+        what the hit noted; the pages, tickets and policy by its whole run (an event
+        notes only what was new to its run, re-check RC3-18-1 and RC3-18-2)."""
         ctx = self.ctx
         if not await self._sees(hit.conversation_id):
             return None
         repo = ReadRepository(ctx.session, ctx.run.org_id)
-        now = await repo.now(Reads(pages=set(noted.pages), tickets=set(noted.tickets)))
+        now = await repo.now(Reads(pages=set(whole.pages), tickets=set(whole.tickets)))
         if now.blocked or not await may_read_drafts(ctx.session, ctx.actor, noted.drafts):
             return None
         spaces = noted.spaces | now.spaces
         if not _words(hit) and not noted.spaces:  # a result that noted no space: never
             return None
-        governed = spaces | noted.own_spaces  # her own rows' spaces: the policy only
+        governed = spaces | whole.spaces | whole.own_spaces  # the policy: its whole run
         if governed and not connection_allowed(
             ctx.location, strictest([ANY, *await repo.policies(governed)])
         ):
