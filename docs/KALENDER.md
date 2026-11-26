@@ -466,7 +466,8 @@ Aufruf.
   auf ihren Tagen.
 - **Kalenderliste:** je Bereich gruppiert, mit Farbe und einem Schalter zum Ein- und
   Ausblenden (im Browser gemerkt). „nur lesen“ steht an Kalendern, deren Bereich einem
-  nur die Leserolle gibt. Ausblenden filtert, was schon geladen ist: Die Seite fragt
+  nur die Leserolle gibt, und an Kalendern aus externen Konten; ein Abo heißt „Abo“
+  (beide füllt nur der Server, siehe „Kalender in der Oberfläche verwalten“). Ausblenden filtert, was schon geladen ist: Die Seite fragt
   den Zeitraum nicht neu an und schickt keine `calendar_ids`, so bleiben auch Termine
   aus Kalendern, die die Liste nicht führt (sie heißen „Kalender“). Solange die Namen
   der Bereiche nicht geladen sind, rät die Liste nichts: ein Standardkalender heißt
@@ -522,14 +523,15 @@ Aufruf.
   „Belegt“ und nichts zum Ändern.
 - **Anlegen:** „Neuer Termin“ steht oben auf der Seite, sobald man in einem der
   gezeigten Kalender schreiben darf (Autorrolle im Bereich, `calendar.write`), und
-  bietet nur solche Kalender an. Der Termin beginnt am gewählten Tag um 9 Uhr in der
+  bietet nur solche Kalender an; Abos und Kalender externer Konten nie. Der Termin beginnt am gewählten Tag um 9 Uhr in der
   Zeitzone des Browsers; Titel, ganztägig, Beginn und Ende (ein verschobener Beginn
   nimmt das Ende mit), Zeitzone, Wiederholung, Ort, Beschreibung, Status, „Als belegt
   zeigen“ (ganztägige Termine sind im Standard frei) und „Privat“. Eingeladene gibt
   man gleich mit an; sie werden nach dem Anlegen gespeichert. Scheitert das, bleibt
   der Termin angelegt und der Dialog sagt es (kein zweiter Termin).
 - **Ändern und Verschieben:** „Bearbeiten“ und „Löschen“ zeigt der Dialog nur mit
-  Autorrolle im Bereich und voller Sicht; antwortet der Server mit `event.private`,
+  Autorrolle im Bereich und voller Sicht und nie an Terminen eines Abos oder externen
+  Kontos; antwortet der Server mit `event.private`,
   bietet er kein Bearbeiten. Verschoben wird über die Zeiten, nicht durch Ziehen. Bei
   einer Serie fragt der Dialog beim Speichern und Löschen „Nur dieser Termin“,
   „Dieser und alle folgenden“ oder „Alle Termine der Serie“. „Alle“ verschiebt die
@@ -570,7 +572,8 @@ Aufruf.
   optionalem Namen auf, jeweils „Erforderlich“ oder „Optional“. Die Liste wird als
   Ganzes gespeichert; an einer Serie gilt sie für alle ihre Termine. Eine Adresse
   außerhalb des Systems steht als „nicht zugestellt“ da: Von hier geht keine Einladung
-  hinaus; die `.ics`-Datei zum Weitergeben kommt mit dem Export (Task 7b).
+  hinaus; zum Weitergeben lädt man den Termin mit „Als .ics-Datei herunterladen“ (unten
+  im Dialog, siehe „Export“).
 - **Aktivität:** Eine Einladung unter „Für mich“ hat dieselben Antwortknöpfe. Vor dem
   Antworten liest die Seite den Termin; hat sich seine Zeit seit dem Eintrag geändert,
   antwortet sie nicht, sondern bittet, die neue Zeit zu prüfen.
@@ -611,6 +614,59 @@ Aufruf.
   „Nicht berücksichtigt“ dabei. Ein gewählter Vorschlag wird Beginn und Ende des
   Termins (ein ganztägiger bekommt Uhrzeiten; beim Anlegen und bei einzelnen Terminen
   wandert eine wöchentliche Regel auf dem Wochentag des Beginns mit).
+
+## Kalender in der Oberfläche verwalten
+
+Was die folgenden Abschnitte über die Schnittstelle sagen, bietet die Kalenderseite so
+an (nur, wofür man das Recht hat; ohne jedes Recht fehlen Menü und Knopf ganz):
+
+- **„Kalender verwalten“** oben auf der Seite: „Neuer Kalender …“ und „Kalender
+  abonnieren …“ (beide in einem Bereich, den man moderiert, `calendar.moderate`; der
+  eigene persönliche Bereich zuerst, als „Mein Bereich“) und „Feeds …“ (mit
+  `calendar.feed`).
+- **Je Kalender** ein Menü „Aktionen für <Name>“ in der Liste: „Als .ics-Datei
+  exportieren“ (ein Link auf den Export, für jede Leserin), dann mit
+  `calendar.moderate` „Termine importieren …“ (nur eigene Kalender, keine Abos),
+  „Abo verwalten …“ (nur Abos), „Bearbeiten …“ und „Archivieren …“ (nie ein
+  Standardkalender).
+- **Neuer Kalender, Bearbeiten:** Bereich, Name, eine der acht Farben (je mit Namen,
+  nie nur die Farbe) und Zeitzone. Bearbeiten schickt nur, was sich gegenüber dem
+  geöffneten Stand geändert hat, mit dessen Version; ein Standardkalender behält seinen
+  Namen, solange das Feld leer bleibt. Hat jemand den Kalender inzwischen geändert
+  (409), sagt der Dialog es und bietet „Aktuelle Fassung laden“: die Eingaben bleiben,
+  gespeichert wird dann auf der neuen Version, und was der andere geändert hat, wird
+  nicht zurückgeschrieben. 409 `calendar.limit` („höchstens 20 Kalender“) und
+  `calendar.default_kept` sind in Worten gesagt; Archivieren fragt vorher.
+- **Import:** eine `.ics`-Datei wählen, „Importieren“. Das Ergebnis nennt angelegte,
+  aktualisierte und unveränderte Termine und unter „Nicht übernommen“ jeden Code in
+  Worten mit seiner Zahl (ein unbekannter: „Übergangen mit dem Code <Code>.“).
+  Zu groß (413), ein Import zugleich (429 `calendar.import_busy`) und zu aufwendig
+  (`calendar.import_too_costly`) sind eigene Sätze. „Weitere Datei importieren“ fängt
+  neu an.
+- **Abonnieren:** Adresse (`webcal://` geht, der Server macht `https://` daraus),
+  Bereich, Name, Farbe, Zeitzone. Danach zeigt die Seite von der Adresse **nur den
+  Host**, nie die ganze Adresse. „Abo verwalten …“ zeigt den Zustand („Aktiv“,
+  „Pausiert seit …“, „Noch nicht abgerufen“), den letzten gelungenen Abruf (oder „noch
+  keiner“), den nächsten, gescheiterte Abrufe in Folge und den letzten Fehler in
+  Worten (`subscription.http_<Status>`: „Die Adresse antwortete mit dem HTTP-Status
+  <n>.“). Solange ein Abruf fällig ist, fragt der Dialog alle 5 Sekunden nach.
+  „Jetzt abrufen“, „Pausieren“/„Fortsetzen“, „Adresse ändern“ (die neue Adresse ersetzt
+  die alte ganz) und „Abo beenden …“ (fragt vorher). Ein 409 bietet „Aktuelle Fassung
+  laden“. Ohne `HERD_SECRET_KEY` sagt der Dialog, dass Abos den Schlüssel der
+  Installation brauchen.
+- **Feeds:** „Feeds …“ listet die eigenen Feeds mit Kalender (oder „Meine Termine“),
+  „Nur belegte Zeiten“, Anlage und letztem Abruf („noch nie“) und widerrufene mit
+  ihrem Datum. „Neuer Feed“: Kalender (zuerst „Meine Termine“, dann die Kalender der
+  eigenen Bereiche), „Nur belegte Zeiten“ und, wer eine Authenticator-App eingerichtet
+  hat, deren aktueller Code (wie bei Zugangstoken). Danach zeigt der Dialog **ein
+  einziges Mal** Adresse, Benutzername (die ID des Feeds; das Programm darf jeden
+  Namen schicken) und das Token als Passwort, jedes mit „Kopieren“, und sagt, dass es
+  nicht wieder angezeigt wird; „Fertig“ vergisst es. „Feed „<Name>“ widerrufen“ fragt
+  vorher. Fehlender Schlüssel, zehn Feeds und ein fehlender Code sind in Worten gesagt.
+- **Verwaltung:** „Kalender-Einstellungen“ (`/admin/calendar`, `calendar.manage`)
+  schaltet „Eigene Kalender verbinden“ (`sync_enabled`) und „Feeds für andere
+  Kalender-Apps“ (`feeds_enabled`); gespeichert wird nur, was sich geändert hat, mit
+  der Version. Feeds ausschalten fragt vorher, weil es jeden Feed beendet.
 
 ## Import und Export (iCalendar)
 

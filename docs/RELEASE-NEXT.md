@@ -27,7 +27,7 @@ dahin gilt:
 - Auch `RELEASE-1.0.0.md` ist nicht endgültig; beide Notizen werden zur Freigabe
   zusammengeführt.
 - Auf dem Arbeitszweig liegt außerdem der Anfang von M10 (Kalender, Tasks 1 bis 6, 7a,
-  7b, 8a, 8b, 9, 10, 11, 12a und 13a, [`KALENDER.md`](KALENDER.md); Task 9, die Überlagerungen, bringt keine
+  7b, 8a, 8b, 9, 10, 11, 12a, 12b und 13a, [`KALENDER.md`](KALENDER.md); Task 9, die Überlagerungen, bringt keine
   Migration und keine Einstellung; Task 10 ist die Kalenderseite unter „Arbeit“, Task 11
   der Termin-Dialog mit Serien-Editor und Einladungen, beide ohne Migration; Task 5
   bringt Verfügbarkeit, Terminsuche und die Zeitzone im Profil; Task 6 sind die
@@ -51,7 +51,12 @@ dahin gilt:
   Verfügbarkeit und „Zeit finden“ im Termin-Dialog, eigene Erinnerungen am Termin,
   Überlagerungen je Art abschaltbar, die Kalenderseite in der Zeitzone des Profils
   (sie nennt die Zone), dazu `except_event` an Verfügbarkeit und Terminsuche, damit
-  der geänderte Termin niemanden belegt; ohne Migration und ohne Einstellung). Er ist
+  der geänderte Termin niemanden belegt; ohne Migration und ohne Einstellung;
+  Task 12b bringt Task 7b, 8a und 8b in die Oberfläche: Kalender anlegen, bearbeiten
+  und archivieren, Import mit Ergebnis und Export als Link, Abos (nur ihr Host wird
+  gezeigt), Feeds mit dem Token genau einmal, und die Seite „Kalender-Einstellungen“
+  der Verwaltung (`/admin/calendar`) für Abgleich und Feeds; Abos und externe Kalender
+  sind in der Oberfläche nur zu lesen; ohne Migration und ohne Einstellung). Er ist
   hier nur bei den Migrationen erwähnt und wird
   beschrieben, wenn M10 fertig ist.
 
