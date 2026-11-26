@@ -19,11 +19,13 @@ them at the same time, each:
 A failure is kept as its code (`subscription_outcome.failed`: backoff, the fifth in a
 row pauses it and tells its moderators). Counted after the commit
 (`herd_calendar_subscription_fetches_total{outcome}`). In maintenance (`paused`) a
-round does nothing. The time comes from a `Clock`. At most `FETCH_AT_ONCE` + 1
-database connections at a time (the fetches' writes and a claim). Outside the
-worker's readiness, like the run and due loops. When the worker stops, a round still
-waiting on a host is cancelled (nothing it began is written; its rows' leases run out
-and another worker takes them), so a hanging host never holds a shutdown.
+round does nothing, and a fetch begun before writes nothing (asked again right before
+each write; its lease runs out). A round awaits all its fetches, even when one raised.
+The time comes from a `Clock`. At most `FETCH_AT_ONCE` + 1 database connections at a
+time (the fetches' writes and a claim). Outside the worker's readiness, like the run
+and due loops. When the worker stops, a round still waiting on a host is cancelled
+(nothing it began is written; its rows' leases run out and another worker takes them),
+so a hanging host never holds a shutdown.
 """
 
 import asyncio
@@ -119,10 +121,17 @@ class CalendarFetch:
                 lease=LEASE,
                 limit=FETCH_AT_ONCE,
             )
-        outcomes = await asyncio.gather(*(self.one(sid, until) for sid, until in claimed))
+        # Every fetch is awaited, even when another raised (a database error): none is
+        # left running unawaited past its round or a worker's stop (review 8b, R8b-5).
+        outcomes = await asyncio.gather(
+            *(self.one(sid, until) for sid, until in claimed), return_exceptions=True
+        )
+        errors = [o for o in outcomes if isinstance(o, BaseException)]
         for outcome in outcomes:
-            if outcome is not None:
+            if isinstance(outcome, str):
                 SUBSCRIPTION_FETCHES.labels(outcome=outcome).inc()
+        if errors:  # the row heals when its lease runs out
+            raise errors[0]
         return len(claimed) == FETCH_AT_ONCE
 
     async def one(self, subscription_id: uuid.UUID, until: datetime) -> str | None:
@@ -169,6 +178,8 @@ class CalendarFetch:
     ) -> str | None:
         """The outcome in one transaction; a failure of the write rolls it all back
         and is kept by `_failed` in a transaction of its own."""
+        if self.paused():  # maintenance began meanwhile: the lease runs out (R8b-6)
+            return None
         interval = timedelta(minutes=self.settings().calendar_subscription_minutes)
         async with self.database.session_factory() as session, session.begin():
             state, row = await held(session, found.id, until, found.version)
@@ -184,6 +195,8 @@ class CalendarFetch:
             return "not_modified"
 
     async def _failed(self, found: ToFetch, until: datetime, code: str) -> str | None:
+        if self.paused():
+            return None
         interval = timedelta(minutes=self.settings().calendar_subscription_minutes)
         async with self.database.session_factory() as session, session.begin():
             state, row = await held(session, found.id, until, found.version)
@@ -193,6 +206,8 @@ class CalendarFetch:
         return "paused" if paused else "failed"
 
     async def _release(self, found: ToFetch, until: datetime) -> str | None:
+        if self.paused():
+            return None
         async with self.database.session_factory() as session, session.begin():
             state, row = await held(session, found.id, until, found.version)
             if state is not Held.OURS or row is None:
