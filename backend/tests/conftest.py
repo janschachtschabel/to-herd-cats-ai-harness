@@ -20,7 +20,7 @@ from app.core.logging import configure_logging  # noqa: E402
 from app.core.migrations import upgrade_head  # noqa: E402
 from app.web.internal import create_internal_app, get_engine  # noqa: E402
 from app.web.public import create_public_app  # noqa: E402
-from tests.app_session import session_override  # noqa: E402
+from tests.app_session import reading_session_override, session_override  # noqa: E402
 from tests.factories import (  # noqa: E402, F401
     guest,
     guest_client,
@@ -169,7 +169,7 @@ async def make_client(session: AsyncSession) -> AsyncIterator[MakeClient]:
 
     app.dependency_overrides[get_session] = _session_override
     # a streamed answer reads on the test session too (it holds the test's rows)
-    app.dependency_overrides[get_reading_session] = lambda: session
+    app.dependency_overrides[get_reading_session] = reading_session_override(session)
     # raise_app_exceptions=False: let the 500 handler's response reach the test.
     transport = ASGITransport(app=app, raise_app_exceptions=False)
     clients: list[AsyncClient] = []

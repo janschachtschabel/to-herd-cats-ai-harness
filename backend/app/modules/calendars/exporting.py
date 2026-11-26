@@ -9,8 +9,11 @@
   someone else shown in full by admin power alone is audited once per admin, event and
   day (`calendar.private_read`) before a byte is sent. The file is streamed: a page of
   series at a time (`transfer_repository.EXPORT_PAGE`) on a session of its own that
-  lives as long as the response (`core/db.get_reading_session`), one chunk per event;
-  a private row that came after the audit goes as "busy" (`CalendarExport.audited`).
+  lives as long as the response (`core/db.get_reading_session`), one chunk per event.
+  Each page's transaction ends (rolled back) once the page is loaded and before its
+  first chunk is sent, so a slow reader holds no pooled connection (review M10 task
+  7b, R7b-2); paging by id needs no snapshot. A private row that came after the audit
+  goes as "busy" (`CalendarExport.audited`).
 - Redacted rows need `HERD_SECRET_KEY` for their opaque UID: without it a calendar's
   export leaves them out and says how many (`CalendarExport.omitted`, the header
   `X-Herd-Calendar-Omitted`), and a single redacted event is 503
@@ -93,7 +96,9 @@ async def calendar_chunks(
     after: uuid.UUID | None = None
     while page := await repo.series_page(export.calendar_id, attends, after):
         after = page[-1][0].id
-        for event in await _events(session, actor, page, export, now):
+        events = await _events(session, actor, page, export, now)
+        await session.rollback()  # no transaction, no connection, while the reader reads
+        for event in events:
             yield writer.event(event)
     yield writer.end()
 

@@ -21,6 +21,7 @@ from app.modules.audit.models import AuditLog
 from app.modules.calendars import exporting
 from app.modules.calendars.ical import reading
 from app.modules.users.models import User
+from tests.app_session import reading_beside
 from tests.factories import login
 from tests.factories_calendar import SECRET, PrivateEvent, actor_of
 
@@ -132,7 +133,7 @@ async def test_a_private_event_after_the_admins_audit_goes_as_busy(
     assert uuid.UUID(p.event["id"]) in export.audited
     later = replace(export, audited=frozenset())
     now = datetime.now(UTC)
-    text = _unfold(
-        b"".join([c async for c in exporting.calendar_chunks(session, admin, later, now)])
-    )
+    async with reading_beside(session) as reading:  # the stream rolls back per page
+        chunks = [c async for c in exporting.calendar_chunks(reading, admin, later, now)]
+    text = _unfold(b"".join(chunks))
     assert SECRET not in text and len(BUSY_UID.findall(text)) == 1
