@@ -94,10 +94,11 @@ export function keysFor(queryClient: QueryClient, event: LiveEvent): Key[] {
       return [activityKeys.all]
     case 'ticket.created':
     case 'ticket.updated':
-      // Its timeline entries arrive as `message.created` in the ticket's thread.
-      return ticketEventKeys(queryClient, event.ticketId, event.spaceId)
+      // Its timeline entries arrive as `message.created` in the ticket's thread; a due
+      // day shows in the calendar's overlays.
+      return [...ticketEventKeys(queryClient, event.ticketId, event.spaceId), calendarKeys.overlays]
     case 'sprint.changed':
-      return sprintEventKeys(queryClient, event.spaceId)
+      return [...sprintEventKeys(queryClient, event.spaceId), calendarKeys.overlays]
     case 'run.progress':
       return event.runId ? [agentKeys.run(event.runId), agentKeys.runEvents(event.runId)] : []
     case 'proposal.changed':
@@ -107,7 +108,8 @@ export function keysFor(queryClient: QueryClient, event: LiveEvent): Key[] {
       // skills an accepted one changed.
       return [skillProposalKeys.all, skillKeys.all]
     case 'automation.changed':
-      return automationEventKeys(event.automationId ?? null)
+      // A next term (or a pause) shows in the calendar's overlays too.
+      return [...automationEventKeys(event.automationId ?? null), calendarKeys.overlays]
     case 'backup.changed':
       return [backupKeys.all]
     case 'calendar.changed':
