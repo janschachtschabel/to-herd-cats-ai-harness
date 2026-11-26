@@ -8,10 +8,13 @@ she sees in full only as organiser or attendee) in full only where she is alone 
 the agent, busy times anywhere else. They take a `CallContext` (so `/mcp` can serve
 them, task 20; there nothing is alone).
 
-- Every event a tool returns notes its space as read (`Reads.spaces`), so the leak rule
-  (`writing.leaks_into`) and the strictest policy see it; the asking person's own
-  events in full mark the run (`Reads.personal`, journaled `read.personal`), the whole
-  result, not line by line.
+- Every event a tool returns notes its space: one read by its space's rule as read
+  (`Reads.spaces`: the leak rule, `writing.leaks_into`, the strictest policy and
+  `allowed_actor`'s rights check see it), one of the asking person's own as hers
+  (`Reads.own_spaces`: the strictest policy alone, review R18-1/R18-2; she may not
+  read that space, and the mark says who may read the row). Her own events in full
+  mark the run (`Reads.personal`, journaled `read.personal`), the whole result, not
+  line by line.
 - Titles, places and texts often come from outside (imports, subscriptions): every
   result is framed `<untrusted source="calendar">` by the loop, like any tool result.
 - Whatever a tool may not see answers like an unknown id ("not found").
@@ -91,9 +94,10 @@ async def list_calendars(ctx: CallContext, args: ListCalendarsArgs) -> ToolResul
     own = False
     for row in listed.items:
         calendar = row.calendar
-        (spaces if seen.notes(calendar.space_id) else hers).add(calendar.space_id)
+        personal = calendar.space_id in seen.personal_spaces
+        (hers if personal else spaces).add(calendar.space_id)
         line = f"- calendar id={calendar.id} space={row.space_name!r} zone={calendar.time_zone}"
-        if calendar.space_id in seen.personal_spaces:
+        if personal:
             if not seen.alone:  # her own: busy times only, here
                 lines.append(f"{line} (the person's own: busy times only here)")
                 continue
@@ -128,7 +132,7 @@ async def list_events(ctx: CallContext, args: ListEventsArgs) -> ToolResult:
     own = False
     for item in page.items:
         shown = seen.shown[item.event_id]
-        (spaces if seen.notes(item.space_id) else hers).add(item.space_id)
+        (hers if shown.personal else spaces).add(item.space_id)
         at = when(item.start, item.end, item.all_day, zone)
         if shown.sight is not Sight.FULL:
             lines.append(f"- busy {at} event id={item.event_id} (no details)")
@@ -156,8 +160,7 @@ async def read_event(ctx: CallContext, args: ReadEventArgs) -> ToolResult:
         return ToolResult(SOURCE, NOT_FOUND, attrs)
     event, shown = found
     zone = event.tzid or "UTC"
-    noted = seen.notes(event.space_id)
-    read = ({event.space_id}, set()) if noted else (set(), {event.space_id})
+    read = (set(), {event.space_id}) if shown.personal else ({event.space_id}, set())
     at = when(event.starts_at, event.ends_at, event.all_day, zone)
     at += "" if event.all_day else f" ({zone})"
     if shown.sight is not Sight.FULL:

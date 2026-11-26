@@ -50,11 +50,16 @@ from app.modules.spaces.models import Space
 
 @dataclass(frozen=True, slots=True)
 class Shown:
-    """An event (or an occurrence of it) as the tool may show it: `own` when it is
-    the asking person's own, shown in full (only where she is alone with the agent)."""
+    """An event (or an occurrence of it) as the tool may show it: `personal` when it is
+    the asking person's own (read as hers, not by its space's rule), `own` when it is
+    shown in full as hers (only where she is alone with the agent: it marks the run)."""
 
     sight: Sight
-    own: bool
+    personal: bool
+
+    @property
+    def own(self) -> bool:
+        return self.personal and self.sight is Sight.FULL
 
 
 @dataclass(slots=True)
@@ -90,15 +95,9 @@ class AgentSight:
     def judge(self, event: CalendarEvent, reads: bool, attends: bool) -> Sight:
         """`sight`, noted per event for the tool (`shown`)."""
         found = self.sight(event, reads=reads, attends=attends)
-        own = found is Sight.FULL and self.personal(event, reads=reads, attends=attends)
-        self.shown[event.id] = Shown(found, own)
+        personal = self.personal(event, reads=reads, attends=attends)
+        self.shown[event.id] = Shown(found, personal)
         return found
-
-    def notes(self, space_id: uuid.UUID) -> bool:
-        """Whether the run notes the space as read (`Reads.spaces`): every space within
-        its read scope; an own event's space outside it is the person's, carried by the
-        mark instead (noting it would end the run: `agents/actor.allowed_actor`)."""
-        return self.in_scope(space_id)
 
     async def calendars(self, params: PageParams) -> pagination.Page[ListedCalendar]:
         """The calendars of the spaces the reader belongs to that AI may read here:
