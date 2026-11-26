@@ -898,12 +898,14 @@ einem Geheimnis in der Adresse, und das lässt das System nicht zu (Frage J2).
 - **Liste und Widerruf:** `GET /api/calendar/feeds` (die eigenen, neueste zuerst,
   widerrufene noch 30 Tage) und `DELETE /api/calendar/feeds/<id>` (einmal wirksam,
   danach ohne Wirkung; fremde Feeds 404 `calendar.feed_not_found`). Beides geht auch,
-  wenn der Schalter aus ist. **Deaktiviert ein Admin eine Person, sind ihre Feeds
-  beendet**; nach dem Reaktivieren legt sie neue an. Anlegen und Widerrufen stehen
+  wenn der Schalter aus ist. **Deaktiviert ein Admin eine Person oder macht er sie
+  zum Gast, sind ihre Feeds beendet**; nach dem Reaktivieren (oder mit ihrer alten
+  Rolle) legt sie neue an. Anlegen und Widerrufen stehen
   im Audit (`calendar_feed.created` mit Kalender und `busy_only`, `calendar_feed.revoked`;
   nie das Token oder sein Hash) und zählen zur Schreibgrenze; was eine Deaktivierung
-  oder das Ausschalten beendet, steht einmal als `calendar_feed.ended` darin (Grund,
-  Anzahl, bei einer Person die IDs der Feeds).
+  oder das Ausschalten beendet, steht einmal als `calendar_feed.ended` darin (Grund
+  `user_deactivated`, `role_guest` oder `feeds_disabled`, Anzahl, bei einer Person die
+  IDs der Feeds).
 
 ## Abos (iCalendar-Adressen)
 

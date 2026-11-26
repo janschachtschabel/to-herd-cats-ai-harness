@@ -3,6 +3,9 @@
 
 - deactivating a person ends her feeds (`users/service.deactivate`), so reactivating
   her brings none back; the entry names the person, the count and the feeds' ids;
+- making a person a guest ends hers the same way (`users/service.update`, reason
+  `role_guest`; module review M10a, B-4): a guest has no `calendar.feed`, and her
+  role coming back brings no token back;
 - switching the organisation's feeds off ends every live feed (`settings.py`), so a
   leaked token never comes back when the switch returns; the entry names the count.
 
@@ -20,13 +23,22 @@ from app.modules.calendars.feed_repository import FeedRepository
 ENDED = "calendar_feed.ended"
 
 
+USER_DEACTIVATED = "user_deactivated"
+ROLE_GUEST = "role_guest"
+
+
 async def end_feeds_of_person(
-    session: AsyncSession, actor: Actor, user_id: uuid.UUID, now: datetime
+    session: AsyncSession,
+    actor: Actor,
+    user_id: uuid.UUID,
+    now: datetime,
+    *,
+    reason: str = USER_DEACTIVATED,
 ) -> None:
     ended = await FeedRepository(session).revoke_of_user(actor.org_id, user_id, now)
     if ended:
         details = {
-            "reason": "user_deactivated",
+            "reason": reason,
             "count": len(ended),
             "feed_ids": sorted(str(feed_id) for feed_id in ended),
         }

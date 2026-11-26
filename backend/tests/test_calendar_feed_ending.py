@@ -17,6 +17,7 @@ from app.modules.calendars import feeds
 from app.modules.calendars.feed_models import CalendarFeed
 from app.modules.calendars.setting_repository import CalendarSettingRepository
 from app.modules.users.models import User
+from app.modules.users.schemas import UserUpdate
 from app.modules.users.service import UserService
 from tests.factories import MakeUser
 from tests.factories_calendar import actor_of, logged_in
@@ -118,3 +119,27 @@ async def test_a_switch_turned_off_while_the_code_is_checked_refuses_the_feed(
         "auth.permission_denied",
     )
     assert (await session.scalars(select(CalendarFeed))).all() == []
+
+
+async def test_making_a_person_a_guest_ends_her_feeds_audited_at_the_clock(
+    session: AsyncSession,
+    owner: AsyncClient,
+    member_client: AsyncClient,
+    member: User,
+    owner_user: User,
+) -> None:
+    """Module review M10a, B-4: a guest has no `calendar.feed`; her feeds end for good,
+    as on deactivation, so her role coming back brings no token back."""
+    await feeds_on(owner)
+    made = await new_feed(member_client)
+    users = UserService(session, clock=SettableClock(AT))
+    actor = await actor_of(session, owner_user)
+    promoted = await users.update(actor, member.id, UserUpdate(system_role="admin"), member.version)
+    assert await _ended(session) == []  # another role keeps the right: nothing ends
+
+    await users.update(actor, member.id, UserUpdate(system_role="guest"), promoted.version)
+    assert await _ended(session) == [
+        ("user", member.id, {"reason": "role_guest", "count": 1, "feed_ids": [made["id"]]})
+    ]
+    row = await session.get(CalendarFeed, made["id"], populate_existing=True)
+    assert row is not None and row.revoked_at == AT

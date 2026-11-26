@@ -29,7 +29,7 @@ from app.core.principal import SystemRole
 from app.core.security import hash_password_async
 from app.modules.audit.recorder import changes, record, snapshot
 from app.modules.auth.repository import SessionRepository
-from app.modules.calendars.feed_ending import end_feeds_of_person
+from app.modules.calendars.feed_ending import ROLE_GUEST, end_feeds_of_person
 from app.modules.orgs.repository import OrganizationRepository
 from app.modules.spaces.service import SpaceService
 from app.modules.totp.repository import ChallengeRepository, TotpRepository
@@ -121,6 +121,12 @@ class UserService:
             await self._audit(actor, "user.updated", user, {"changes": changed})
         if role_changes:  # rights such as `ai.use` follow the role: open clients reload
             await access_changed(self.session, actor, [user.id], space_id=None)
+        if role_changes and user.system_role == SystemRole.GUEST:
+            # a guest has no `calendar.feed`: her feeds end for good, after her row is
+            # written, as on deactivation (module review M10a, B-4)
+            await end_feeds_of_person(
+                self.session, actor, user.id, self.clock.now(), reason=ROLE_GUEST
+            )
         if data.password is not None:
             await self._audit(actor, "user.password_changed", user)
         return user
