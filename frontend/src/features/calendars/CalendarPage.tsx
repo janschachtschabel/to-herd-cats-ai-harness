@@ -85,7 +85,8 @@ export function CalendarPage({
   const allHidden = listed.length > 0 && listed.every((c) => hidden.has(c.id))
   // Only a window that answered for what is shown may say it is empty.
   const answered = !events.isPending && !events.isPlaceholder && !events.isError
-  const empty = answered && !events.hasMore && occurrences.length === 0
+  // Nor while overlays are listed (R12a-6).
+  const empty = answered && !events.hasMore && occurrences.length === 0 && !shared.overlays?.size
 
   return (
     <div>
