@@ -420,7 +420,13 @@ Im Profil wählt jede Person ihre Zeitzone (IANA-Name, oder „Nicht festgelegt�
 `PATCH /api/auth/me` mit `time_zone`, `null` löscht sie, ein unbekannter Name ist 422
 `users.invalid_time_zone`; die Änderung steht im Audit wie die Sprache). Gelesen wird
 sie von den Arbeitszeiten der Terminsuche und den ganztägigen Terminen in ihrer
-Verfügbarkeit. Die Kalenderseite zeigt Zeiten weiter in der Zone des Browsers.
+Verfügbarkeit, und die Kalenderseite zeigt ihre Tage und Zeiten in ihr (ohne Angabe in
+der Zone des Browsers). Beim ersten Aufruf des Kalenders ohne Zeitzone speichert die
+Seite die des Browsers für die Person; das geschieht je Browser einmal: Wer die Zone
+danach im Profil löscht, bekommt sie in diesem Browser nicht wieder gesetzt (ein
+anderer Browser setzt sie beim ersten Kalenderaufruf erneut). Lehnt der Server die Zone
+des Browsers ab (422), versucht die Seite es in diesem Browser nicht noch einmal; ein
+Konflikt, eine Grenze oder ein Ausfall versucht es beim nächsten Aufruf.
 
 ## Die Kalenderseite
 
@@ -432,9 +438,9 @@ Verfügbarkeit. Die Kalenderseite zeigt Zeiten weiter in der Zone des Browsers.
 - **Vier Ansichten:** Monat, Woche, Tag und Agenda (30 Tage ab dem gewählten Tag).
   Ansicht und Tag stehen in der Adresse (`view`, `date`), „Heute“, „Voriger“ und
   „Nächster Zeitraum“ blättern. Die Wochen beginnen nach der Sprache (Deutsch: Montag,
-  Englisch: Sonntag). Zeiten zeigt die Seite in der Zeitzone des Browsers und fragt den
-  Zeitraum in ihr an (`time_zone`); ganztägige Termine bleiben in jeder Zone auf ihren
-  Tagen.
+  Englisch: Sonntag). Zeiten zeigt die Seite in der Zeitzone der Person (Profil, ohne
+  Angabe die des Browsers, siehe „Zeitzone der Person“) und fragt den Zeitraum in ihr
+  an (`time_zone`); ganztägige Termine bleiben in jeder Zone auf ihren Tagen.
 - **Kalenderliste:** je Bereich gruppiert, mit Farbe und einem Schalter zum Ein- und
   Ausblenden (im Browser gemerkt). „nur lesen“ steht an Kalendern, deren Bereich einem
   nur die Leserolle gibt. Ausblenden filtert, was schon geladen ist: Die Seite fragt
@@ -464,6 +470,17 @@ Verfügbarkeit. Die Kalenderseite zeigt Zeiten weiter in der Zone des Browsers.
   hat, und fragt eine solche Ablehnung (4xx) nicht ein zweites Mal an. Beim Blättern
   bleibt die Ansicht stehen, bis der neue Zeitraum da ist („Wird geladen …“ in der
   Statuszeile); „Keine Termine“ sagt sie erst, wenn der Zeitraum geantwortet hat.
+- **Überlagerungen:** Unter der Kalenderliste schaltet „Im Kalender einblenden“
+  Ticket-Fälligkeiten, Sprints und (mit `ai.use` oder `agent.manage`) Automationen je
+  Art ein und aus (im Browser gemerkt, anfangs alle an); eine abgeschaltete Art wird
+  nicht angefragt, keine Art an: keine Anfrage. Sie stehen gestrichelt mit einem
+  Symbol vor den Terminen eines Tages (im Monat zählen sie zu den drei, in Woche und
+  Tag in der Ganztägig-Zeile, in der Agenda unter dem Tag), jede ein Link: zum Ticket
+  (`/tickets/<Nummer>`), zu den Sprints ihres Bereichs oder zur Automation; der Name
+  sagt, was es ist („Ticket fällig“, „Sprint, 30. Nov. – 11. Dez.“, „nächster Termin
+  einer Automation“ mit Uhrzeit). Im Bereichsfilter zeigt die Seite nur die des
+  Bereichs, bei einer Titelsuche keine; die Agenda zeigt sie nur bis zum letzten
+  geladenen Tag, solange weitere Termine nachzuladen sind.
 - **Live:** Ändert sich ein Kalender oder ein Termin in einem Bereich, lädt die Seite
   die betroffenen Listen und Zeiträume neu (`calendar.changed` mit Bereich und Kalender,
   nur IDs); eine Einladung (`event.invited`) lädt alle Kalenderansichten neu.
@@ -529,8 +546,38 @@ Verfügbarkeit. Die Kalenderseite zeigt Zeiten weiter in der Zone des Browsers.
 - **Aktivität:** Eine Einladung unter „Für mich“ hat dieselben Antwortknöpfe. Vor dem
   Antworten liest die Seite den Termin; hat sich seine Zeit seit dem Eintrag geändert,
   antwortet sie nicht, sondern bittet, die neue Zeit zu prüfen.
-- **Noch nicht im Dialog:** Erinnerungen (Task 6 baut sie, der Dialog bekommt sie mit
-  Task 12a), Verfügbarkeit der Eingeladenen und „Zeit finden“ (Task 12a).
+- **Erinnerungen:** Unter dem geöffneten Termin stehen die eigenen Erinnerungen (für
+  jeden Termin der eigenen Listen, auch einen nur als belegt gesehenen): bis zu drei,
+  je „Zu Beginn“, 5, 10, 15 oder 30 Minuten, 1 oder 2 Stunden, 1 oder 2 Tage oder
+  1 Woche vorher (eine anders gesetzte Zeit bleibt wählbar), keine doppelt;
+  „Erinnerungen speichern“ schickt sie mit der gelesenen Version des Termins. Bei 409
+  lädt der Dialog den Termin neu, behält die Auswahl und bittet, erneut zu speichern.
+  Gilt der Termin nicht als einer der eigenen Listen (404), fehlt der Abschnitt. Beim
+  Anlegen setzt der Dialog keine; es gilt der Standard des Servers.
+- **Verfügbarkeit:** Wer `directory.read` hat, sieht beim Anlegen und Ändern unter den
+  Feldern die Verfügbarkeit am ersten Tag des Termins in dessen Zeitzone (eine Zone,
+  die der Browser nicht kennt, in der des Browsers): je Person eine Zeile von 0 bis
+  24 Uhr (die Skala folgt den echten Stunden, auch an 23- und 25-Stunden-Tagen) mit
+  ihren belegten Zeiten als Balken ohne Titel und dem Termin selbst umrandet, dazu
+  in Worten „Frei“ oder „Belegt zur gewählten Zeit“ und, für Screenreader, die Liste
+  der belegten Zeiten. Gefragt werden die Organisatorin (beim Anlegen „Du“) und die
+  eingeladenen Personen und Agenten, die nicht abgesagt haben, höchstens 50; Agenten
+  heißen „Agent, immer frei“, eine Person mit zu dichtem Kalender „Nicht berechenbar“,
+  eine, die das Verzeichnis nicht zeigt, „Verfügbarkeit nicht bekannt“; Adressen
+  außerhalb des Systems stehen darunter ohne Verfügbarkeit. Beim Ändern zählt der
+  Termin selbst zu seiner bisherigen Zeit mit (der Server nimmt keinen Termin aus);
+  der Dialog sagt das. Jede Abfrage zählt zur Grenze (60 in 10 Minuten): Die Seite
+  fragt je Tag und Personenliste einmal und behält die Antwort eine Minute; bei 429
+  sagt sie es und bietet „Erneut versuchen“.
+- **Zeit finden:** sucht gemeinsame freie Zeiten derselben Personen: Dauer in Minuten
+  (anfangs die des Termins, sonst 60; ein Vielfaches von 5 bis 1.440, sonst sagt der
+  Dialog es, ohne zu fragen), Zeitraum (anfangs 14 Tage ab dem Tag des Termins,
+  höchstens 62), Arbeitszeit (anfangs 9 bis 17 Uhr) und „Auch am Wochenende“, in der
+  Zone des Termins. „Suchen“ fragt jedes Mal neu (nichts aus einer früheren Suche),
+  „Weitere Vorschläge“ holt die nächste Seite; wer zu dichte Kalender hat, steht als
+  „Nicht berücksichtigt“ dabei. Ein gewählter Vorschlag wird Beginn und Ende des
+  Termins (ein ganztägiger bekommt Uhrzeiten; beim Anlegen und bei einzelnen Terminen
+  wandert eine wöchentliche Regel auf dem Wochentag des Beginns mit).
 
 ## Was Admins sehen und was im Audit steht
 
