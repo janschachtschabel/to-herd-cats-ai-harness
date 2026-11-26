@@ -12,9 +12,9 @@ M5 Tasks 1–7, M6, M7 and M8 (plans `docs/superpowers/plans/2026-11-12-m1-funda
 are built and make v1.0.0 (version 1.0.0, `backend/alembic/RELEASED` = `9e4b6d2f8a17`,
 release note `docs/RELEASE-1.0.0.md`; the tag is not published: Jan tags only when the
 whole app is finished); M9b (Tasks 12 to 19, closed by Task 17: docs, Steckbrief, spec,
-demo `docs/demo/m9.md`) and M10 Tasks 1–6, 7a, 9, 10, 11 and 13a (`2026-11-18-m10-kalender.md`) are built
+demo `docs/demo/m9.md`) and M10 Tasks 1–6, 7a, 7b, 9, 10, 11, 12a and 13a (`2026-11-18-m10-kalender.md`) are built
 after it, collected for operators of 1.0.0 builds in `docs/RELEASE-NEXT.md` (unreleased;
-versions and `RELEASED` unchanged); next are M10 from Task 7b (with 12a and 13b) and M5
+versions and `RELEASED` unchanged); next are M10 from Task 8a (with 12b and 13b) and M5
 Tasks 8–12.
 Present: identity, groups, spaces, roles, `can()`, audit (M1); the wiki: pages and tree, Markdown and live editor (`collab/`
 process, generations), versions, trash, tags, attachments (`HERD_DATA_DIR`), full-text
@@ -72,7 +72,10 @@ with their answers, notifications in the activity view and „Meine Termine“
 (`mine=true`) (Task 4); free/busy and the free-slot search, the person's own time
 zone in the profile (Task 5); reminders fired by the due loop (Task 6); reading and
 writing iCalendar as pure
-functions on `icalendar` (Task 7a); overlays of ticket due dates, sprints and
+functions on `icalendar` (Task 7a); importing and exporting `.ics` files (a calendar's
+import by UID, read in a child process under limits; one event's and a whole
+calendar's export, streamed; private events as busy under a UID made for the reader)
+(Task 7b); overlays of ticket due dates, sprints and
 automation terms, stored nowhere (Task 9); the calendar page with month, week, day and
 agenda views, the calendar list and live refresh (Task 10); the event dialog with the
 series editor, attendees and answers, also in the activity view (Task 11); a purpose on connectors and OAuth apps, so
@@ -203,8 +206,9 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
   overrides per series (`ical.over_limit`), lines in one flat pass (nesting ≤ 6), a
   component's properties indexed by name. `tests/test_ical_hostile.py` reads 21
   hostile shapes at 5 MiB within 15 million Python calls each (`HERD_TEST_ICAL_WALL=1`
-  also times them). Imports and subscriptions (Tasks 7b, 8b) parse in the worker in a
-  subprocess under a CPU-time rlimit besides. `writing.calendar_ics(…, name=, now=)`
+  also times them). An import (Task 7b) parses in a child process under a CPU-time and
+  address-space rlimit besides (`calendars/ical_bounded.py`, next bullet);
+  subscriptions (Task 8b) do the same in the worker. `writing.calendar_ics(…, name=, now=)`
   (streamed) and `event_ics(event, now=)` write only the RFC's forms: TZID plus one
   VTIMEZONE per zone covering 1900–2399, every change `tzdata` has as onsets and yearly
   rules for today's changes (`vtimezone_out.py`; only `UTC` as `…Z`), DURATION in
@@ -230,6 +234,84 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
   to decision 5's lengths; status, visibility, busy, sequence ≤ 2^31 − 1, attendees),
   overrides by recurrence id (a cancelled one is an EXDATE; one without its series is
   `ical.override_orphaned`), alarms as minutes before the start; a UID is one line.
+- iCalendar import and export (M10 Task 7b, `modules/calendars`, routes
+  `ical_router.py`):
+  - Import `POST /api/calendars/{id}/import`, the raw `.ics` as the body
+    (`calendar.moderate`, `COUNTED` and `UPLOAD`; at most
+    `HERD_CALENDAR_IMPORT_MAX_BYTES`, 5 MiB, 413 `calendar.import_too_large`). The
+    route checks the rights (`importing.importable`, the one admin access audit) and
+    commits before it spools, scans (`core/virus_scan.py`) and reads the body.
+  - Reading: `ical_bounded.parse_bounded` runs `reading.parse` in a child
+    (`ical_child.py`, `python -E -s -m`, only `PATH` and `LC_ALL`, RLIMIT_CPU
+    `HERD_CALENDAR_PARSE_CPU_SECONDS` (20) and RLIMIT_AS 1 GiB, JSON back through
+    `ical/transport.py`); any failure there is 422 `calendar.import_too_costly`.
+  - `calendars/import_gate.py`: per process and event loop 2 parses and 1 write
+    phase at a time, 4 waiting each for at most 10 s, else 429
+    `calendar.import_busy` with `Retry-After: 5` (nothing written, no connection
+    held while waiting).
+  - Writing: `importing.import_ics` in one transaction, each event in a savepoint;
+    an `IntegrityError` of one event is `ical.event_rejected` (any other database
+    error fails the import). A live series with the file's UID
+    (`TransferRepository.series_by_uid`, locked) is written over
+    (`import_rows.update`) unless the importer lacks full sight of it or an override
+    (`ical.private_untouched`) or the file changes a visibility, a new override's
+    included, of an event she neither organises nor administers
+    (`ical.visibility_organiser_only`; `import_checks.py`); any other UID, a
+    tombstone's too, is a new row (`import_rows.create`). A new override runs
+    `series.ON_OVERRIDE`. Rows admin power alone shows in full write
+    `calendar.private_read` after the savepoint; a write over one is
+    `calendar.admin_write` (change `import`).
+  - Detached instances (a RECURRENCE-ID without its series in the file,
+    `ical/reading_instances.py`, `drafts.InstanceDraft`): written onto the stored
+    series of their UID as that one override (`import_instances.py`; no series:
+    `ical.override_orphaned`; full sight of the series is judged before anything else,
+    `ical.private_untouched`; no such live occurrence: `ical.override_unmatched`).
+    Every override an import makes passes `after_change(..., made=)`, judged by
+    `import_plan.moved_from` against the occurrence it replaces: moved, its people's
+    answers reset and they are told, as for PATCH `scope=this`.
+  - Times: `import_plan.plan` checks every row with `event_times.check` and a
+    `spend` on one `Budget` (`IMPORT_WORK` 10 million, `recurrence_cost`), in a
+    worker thread (`asyncio.to_thread`; pure, the stored rows' times read before as
+    `stored_times`); a row whose stored times are the file's costs `ROW_WORK` alone.
+    An endless rule naming at most one occurrence per period is checked for overlap
+    by its first two occurrences (`recurrence_gaps.gap_floor`). Beyond the budget:
+    `ical.over_budget`. 5,000 endless yearly series import whole
+    (`tests/test_calendar_import_work.py`).
+  - Attendees become addresses (`import_people.set_addresses`, `not_sent`; compared
+    by `attendee_models.fold_address`, one for one as PostgreSQL's `lower`; where the
+    index still holds two for one, e.g. an ICU `lower`, `AttendeeRepository.add`
+    raises `AddressTaken` in a savepoint: the PUT 422 `event.attendee_duplicate`, the
+    import `ical.event_rejected`); an
+    event's VALARMs replace the importer's reminders of it (a person only), and an
+    event without one leaves them. Every skipped code has de/en texts under
+    `calendars.importSkipped` (`tests/test_calendar_import_code_texts.py`). The
+    result is `CalendarImportResultOut` and one `calendar.imported` audit entry.
+  - `calendar_event.sequence` (migration `b4d6f8a2c9e3`) rises with every write of
+    `PLACING_FIELDS` (`event_writes.raise_sequence`); an import keeps the file's, at
+    least stored + 1 when the placing changed. `calendar_event.organizer_email` is
+    the file's outside ORGANIZER (shown only in FULL sight, written back; overrides
+    and split parts keep it; EventView shows it).
+  - Export: `GET /api/events/{id}.ics` (as `EventService.get`; a series with its
+    overrides, an override always alone as a detached instance: the series' UID or
+    the reader's opaque one, RECURRENCE-ID in the series' form,
+    `export_rows.as_instance`) and `GET /api/calendars/{id}/export.ics`
+    (`calendar.read`), streamed by `exporting.calendar_chunks` (`ical.writing.Writer`,
+    `EXPORT_PAGE` 200 series a page) on `core/db.get_reading_session`; each page's
+    transaction is rolled back before its first chunk is sent (no idle connection
+    while the reader reads; tests override it with `tests/app_session.
+    reading_session_override`, a session beside the test's).
+  - Every row goes through `sight.of(..., named=True)` (`export_rows`, pure): BUSY is
+    redacted under `opaque_uid(..., purpose=Purpose.EXPORT, audience=<exporter id>)`,
+    an override she does not see becomes an EXDATE; without `HERD_SECRET_KEY` a
+    calendar's export leaves redacted rows out (`X-Herd-Calendar-Omitted`) and a
+    single one is 503 `calendar.secret_key_missing`. An admin's full sight of others'
+    private rows is audited in `prepare_calendar` before the stream begins
+    (`CalendarExport.audited`; a later private row goes as BUSY). Proof:
+    `tests/test_private_path_ical.py`. DTSTAMP is the export's moment; only the
+    exporter's own reminders become VALARMs.
+  - Settings (`core/config_calendar.py`) are API only: both Compose files and the
+    chart (`calendar.importMaxBytes`, `calendar.parseCpuSeconds`). The import and
+    export UI is Task 12b.
 - Overlays (M10 Task 9, `calendars/overlays.py`, `GET /api/calendar/overlays`): open
   tickets' due days, sprints and active automations' next terms in `[from, to)` days,
   stored nowhere, one statement per kind in the module's own repository
@@ -257,7 +339,16 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
   occurrence cap (2,000) each person alone: a denser person is named in
   `not_computable` (free slots: `not_considered`, the slots laid for the others) and
   nobody else's answer changes. Agents are always free; ids that are no active person
-  or agent the directory shows the asker are left out. `directory.read`, ≤ 50 people,
+  or agent the directory shows the asker are left out. `except_event` and
+  `except_occurrence` (both routes, Task 12a, `freebusy_except.py`): the named row and,
+  for a series, its overrides are left out, each only when the asker sees it in FULL
+  by the lists' rule (`listed_events_sql` ∧ `full_sql(named=False)`,
+  `FreeBusyRepository.rows_of`, one statement; never admin power); with
+  `except_occurrence` (a naive wall time, as PATCH's `occurrence`) and a series named,
+  only that occurrence is dropped (added to `spans_of`'s `taken`, under the same
+  `Budget`) with an override standing for it; anything unseen or mismatched is ignored
+  silently, a malformed occurrence is a schema 422 for everyone
+  (`tests/test_freebusy_except.py`, `test_private_path_freebusy.py`). `directory.read`, ≤ 50 people,
   ≤ 62 days, 60 queries per asker in 10 minutes for both routes together
   (`core/ratelimit.RateLimiter` with `window=`, key `long:freebusy:<principal>`,
   judged at the wall time `freebusy.LIMIT_CLOCK`, a `core.clock.WallClock`; 429
@@ -280,8 +371,15 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
   minutes per grid day, `byDay`), `views/` (MonthView: WAI-ARIA grid, roving tab stop,
   arrows/Home/End, Enter opens the day, 3 events then „+N weitere“; TimeGrid for week
   and day; AgendaView pages with „Weitere Termine laden“; `EventChip` a button whose
-  name starts with its visible text). The viewer zone is the browser's until the
-  profile has one (Task 12a). `queries.ts`: `useCalendars`, `useSpaceCalendars`,
+  name starts with its visible text; the month shows events first, then at most one
+  overlay line, the rest in „+N weitere“). The viewer zone is the profile's
+  `time_zone` (`zone.ts`, `useCalendarZone`; the browser's while it has none or one
+  the browser does not know; decision 9 as changed in Task 12a), named on the page
+  with a link to the profile when the browser's differs (`ZoneNote.tsx`); the first
+  visit without one PATCHes the browser's zone once per browser and person
+  (localStorage `herd.calendar.zoneOffered:<id>`, marked by the mutation's own
+  `onSettled` on success or 422, and whenever the calendar sees a stored zone).
+  `queries.ts`: `useCalendars`, `useSpaceCalendars`,
   `useWindow` (pages of 100; grid views fetch page after page, the agenda on request;
   the last answer stays while the next window loads, so a view stays mounted and the
   month keeps its focus; a 422 `calendar.window_too_dense` keeps what loaded; calendar
@@ -339,11 +437,42 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
   follows its start in the form as when making one. Attendees: `attendees/{AttendeeList,AttendeeEditor,Attendees}`
   (directory search with `directory.read`, groups filtered by `DirectoryCombobox`'s
   `accept`; addresses with an optional name; the whole list PUT at the event's
-  version; `not_sent` addresses „nicht zugestellt“, the `.ics` comes with Task 7b),
+  version; `not_sent` addresses „nicht zugestellt“, and `Attendees` then links the event's
+  `.ics`, `eventIcsUrl`, Task 7b),
   `AnswerButtons`; the activity answers an invitation after reading the event's
   version and refuses when its times moved since the entry (`useAnswerInvitation`,
-  `InvitationMoved`). Reminders are not in the dialog yet (Task 12a). The private mark
-  is editable by the organiser or with `calendar.manage` (from `/auth/me`).
+  `InvitationMoved`). The private mark
+  is editable by the organiser or with `calendar.manage` (from `/auth/me`). An event
+  whose zone the browser does not know is read in the viewer's zone (`form.valuesOf`,
+  `change.baseWall`, `timeline.pickInterval`; `form.unknownZone` → a note in
+  `EventEdit`), and no zone is sent unless one is chosen.
+- Calendar UI of M10 Task 12a (`features/calendars/{availability,overlays,reminders}`,
+  each with its own `queries.ts`): `reminders/Reminders` in `EventView` (one's own,
+  ≤ 3 presets, PUT at the event's version, 409 refetches and keeps the choice, 404
+  hides it; none at creation). `availability/` (only with `directory.read`):
+  `FormAvailability` under the create and edit forms (`EventForm` children may be a
+  function of the form), people from `people.ts` (organiser/„Du“ first, declined
+  left out, addresses only named, ≤ 50), `useFreeBusy` (key `calendar-freebusy`,
+  outside `calendars` so live refresh never spends the 60-per-10-minutes limit; 60 s
+  stale) for every day the event touches in its zone (`isZone` else the browser's;
+  free/busy said only when the answer covers the event as the form holds it), bars
+  of the first day `aria-hidden` with an sr-only list; editing sends `except_event`
+  (the edited row's id) and, for an occurrence of a series that is no override,
+  `except_occurrence` (`availability/queries.LeftOut`) to both routes; `FindTime` dialog → `SlotList`
+  (`useFreeSlots` keyed by a round per press, `gcTime` 0: each search asks anew;
+  starts at max(day start, now rounded up to 5 minutes), a range that is over is said,
+  not asked), `timeline.ts` (pure: bars, `hourMarks` on 23/25-hour days,
+  `searchProblem` mirrors the server's codes, `pickInterval` moves the form like
+  `moveStart`). `overlays/`: switches per kind (`herd.calendar.overlays` holds the
+  kinds switched off; automations only with `ai.use` or `agent.manage`; none on: no
+  request), `useOverlays` through `queries.useLoaded`, `overlaysByDay` →
+  `ViewProps.overlays` (week/day in the all-day row, agenda up to the last loaded
+  day; none during a title search; „Keine Termine“ only with none listed),
+  `OverlayChip` links to ticket, sprints or automation; `ticket.*`, `sprint.changed`
+  and `automation.changed` also invalidate `calendarKeys.overlays`. Every
+  `calendar.*`/`event.*` literal in `backend/app` is worded or on the commented
+  `NOT_ANSWERS` list (`calendars/errors.test.ts` reads the backend through
+  `import.meta.glob`; `vite.config.ts` allows `backend/app` under Vitest only).
 - Heap: `app/core/heap.freeze_startup_heap` (gc.collect + gc.freeze) runs in
   `app.launch.serve` once the servers are built (api, all, worker): full collections no
   longer walk the start-up heap (200–300 ms each before); `scripts/measure_calendar.py`
@@ -503,7 +632,10 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
   `prune_stale(session, now)` drops each by its own window in two statements sharing
   one batch (`stale_batches`: older than 10 minutes by the `hit_at` index; short keys
   older than a minute by the partial index `ix_rate_limit_hit_short_hit_at`, whose
-  predicate `SHORT_KEYS` is a literal so a generic plan still uses it).
+  predicate `SHORT_KEYS` is a literal so a generic plan still uses it); each batch takes
+  the oldest first (`ORDER BY hit_at`, so neither plan scans the table) and deletes by
+  `id = ANY(ARRAY(…))` (`tests/test_rate_limit_window.py` checks both plans on an
+  analysed busy table).
 - Sign-in (M9): `modules/oidc` (providers, flow with PKCE/state/nonce and a binding
   cookie, ID token check with PyJWT, `admission.py` decides login/link/signup/refuse,
   Google preset in `providers.py`); settings in `core/config_auth.py`
