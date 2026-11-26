@@ -1498,22 +1498,35 @@ Ein Lauf arbeitet im Worker (`backend/app/worker/runs.py`,
   `policy_blocked`. Das gilt auch für Treffer der Suche.
 - Der Verlauf: Gesendet werden die eigenen Nachrichten des Gesprächs (Person und
   Agent, ohne Threads). Eine frühere Antwort eines Agenten nimmt mit, was ihr Lauf
-  gelesen hat (seit M10, Re-check RC18-1; abgeleitet aus `message.run_id` und dem
-  Journal dieses Laufs, ohne neue Spalte): Die Bereiche, die er gelesen hat (`spaces`
-  und `own_spaces`), kommen zu Beginn des neuen Laufs in dessen `own_spaces`, sobald
-  die Antwort im Verlaufsfenster steht, journalisiert am Ereignis `mark`
-  (`read.own_spaces`; ohne `read.personal` markiert es nichts, die Laufansicht zeigt es
-  dann nicht, und anderen nie die Bereiche). Sie zählen für die strengste Richtlinie
-  und den Datenstandort (vor jedem Modellaufruf und jedem externen Aufruf), nicht für
-  die Publikumsregel und die Rechteprüfung. Das Gespräch selbst zählt weiter als
-  `any`, aber was aus einem Bereich mit `local` stammt, geht auch eine Nachricht
-  später nicht an einen externen Server; ist der Bereich seither strenger eingestellt
-  oder nutzt der Agent eine Verbindung, die er nicht zulässt, endet der Lauf mit
-  `policy_blocked`, solange die Antwort im Verlaufsfenster steht (es setzt sich fort:
-  die nächste Antwort nimmt die Bereiche wieder mit). Wer das nicht will, löscht die
-  betreffende Antwort oder beginnt in der Direktnachricht neu. Dasselbe gilt für die
-  Antworten, die `read_conversation` zurückgibt (`read.own_spaces` am Aufruf), und für
-  Treffer von `search_past_runs` (die Bereiche ihres Laufs).
+  gelesen hat (seit M10, Re-checks RC18-1 und RC2-18-1 bis -4; abgeleitet aus
+  `message.run_id` und dem Journal dieses Laufs, ohne neue Spalte): die Bereiche
+  seiner Werkzeugaufrufe (`spaces`, `own_spaces`) und alles, was seine Übernahme ihm
+  gab (Bereich des Orts, Seite eines Seiten-Threads, Gedächtnisseiten; journalisiert
+  am Ereignis `mark`, `agents/take_up.py`, damit sein Journal seinen gelesenen Stand
+  wiedergibt). Zu Beginn eines Laufs wird jede solche Antwort im Verlauf nach der
+  Prüfung des Laufs beurteilt (`agents/carried.py`: die strengste Richtlinie ihrer
+  Bereiche, wie sie jetzt sind, gegen den Datenstandort seiner Verbindung; alle
+  Antworten in zwei Abfragen): Lässt die Richtlinie sie nicht zu (der Bereich ist
+  seither strenger eingestellt, der Agent nutzt eine andere Verbindung), wird die
+  Antwort **weggelassen**: Sie erreicht das Modell nicht und beendet den Lauf nicht;
+  das Journal hält nur ihre Anzahl (`left_out` am Ereignis `mark`, nie eine ID).
+  Die Bereiche der Antworten, die bleiben, kommen in `own_spaces` des neuen Laufs
+  (`read.own_spaces` am Ereignis `mark`): Sie zählen für die strengste Richtlinie und
+  den Datenstandort (vor jedem Modellaufruf und jedem externen Aufruf), nicht für die
+  Publikumsregel und die Rechteprüfung. Was aus einem Bereich mit `local` stammt, geht
+  also auch eine Nachricht später nicht an einen externen Server. Ein Ereignis `mark`
+  ohne `read.personal` markiert nichts; die Laufansicht zeigt es dann nicht, und
+  anderen nie seine Bereiche. Der Ausweg ist selbsttätig: Niemand muss eine Antwort
+  löschen (die Löschrechte bleiben, wie sie sind). Dasselbe gilt für die Antworten,
+  die `read_conversation` zurückgibt (weggelassene mit einer Zeile und `left_out` am
+  Aufruf, die Bereiche der übrigen als `read.own_spaces`), und für Treffer von
+  `search_past_runs` (die Bereiche ihres Laufs, Übernahme eingeschlossen; abgelehnte
+  zählt `left_out`). Nachrichten von Personen bleiben, wie sie sind; eine gelöschte
+  Antwort trägt nichts. Bekannte Grenze: Mitgetragen werden nur Bereiche, nicht der
+  Zustand einer Seite. Wird eine gelesene Seite später für KI gesperrt (`no_ai`), in
+  den Papierkorb gelegt oder in einen strengeren Bereich verschoben, endet der Lauf,
+  der sie las, aber eine spätere Antwort mit ihrem Inhalt bleibt im Verlauf, solange
+  der Bereich von damals die Verbindung zulässt.
 - Ist die Nachricht, die einen Lauf ausgelöst hat, gelöscht, bevor er beginnt (keine
   Nachricht der Person nach der letzten Antwort), endet er mit `completed` ohne
   Aufruf, Antwort oder Hinweis.
