@@ -9,9 +9,18 @@ export type Subscription = Schemas['SubscriptionOut']
 /** A subscription the worker is about to fetch (due, not paused): its state is asked
  *  again every few seconds until the fetch is through. */
 const POLL_MS = 5_000
+/** The longest wait for one that comes due later (a timer's limit lies far above). */
+const LONGEST_WAIT_MS = 60 * 60_000
 
-export function isDue(subscription: Subscription, now: number): boolean {
-  return subscription.paused_at === null && Date.parse(subscription.next_fetch_at) <= now
+/** When to ask the list again: every `POLL_MS` while one is due, else when the
+ *  earliest one comes due (so polling starts with it while a dialog stays open),
+ *  never while all are paused. */
+export function pollDelay(subscriptions: Subscription[], now: number): number | false {
+  const waits = subscriptions
+    .filter((s) => s.paused_at === null)
+    .map((s) => Date.parse(s.next_fetch_at) - now)
+  if (waits.length === 0) return false
+  return Math.min(Math.max(Math.min(...waits), POLL_MS), LONGEST_WAIT_MS)
 }
 
 const subscriptionsQuery = (spaceId: string) =>
@@ -23,15 +32,14 @@ const subscriptionsQuery = (spaceId: string) =>
     ),
   )
 
-/** The space's subscriptions (`calendar.moderate`), every page. */
+/** The space's subscriptions (`calendar.moderate`), every page; asked again as
+ *  `pollDelay` says. */
 export function useSubscriptions(spaceId: string, { enabled = true } = {}) {
   return useLoaded(
     {
       ...subscriptionsQuery(spaceId),
       refetchInterval: (query) =>
-        query.state.data?.pages.some((page) => page.items.some((s) => isDue(s, Date.now())))
-          ? POLL_MS
-          : false,
+        pollDelay(query.state.data?.pages.flatMap((page) => page.items) ?? [], Date.now()),
     },
     { enabled },
   )
@@ -42,6 +50,9 @@ export function useSubscriptions(spaceId: string, { enabled = true } = {}) {
 export function useSubscribe() {
   const queryClient = useQueryClient()
   return useMutation({
+    // The address may hold a secret: the finished mutation (its variables) is
+    // forgotten as soon as its dialog is gone.
+    gcTime: 0,
     mutationFn: async ({
       spaceId,
       body,
@@ -68,6 +79,7 @@ export function useSubscriptionMutations(spaceId: string) {
     void queryClient.invalidateQueries({ queryKey: calendarKeys.subscriptions(spaceId) })
   const refreshAll = () => void queryClient.invalidateQueries({ queryKey: calendarKeys.all })
   const update = useMutation({
+    gcTime: 0, // a new address may hold a secret
     mutationFn: async ({ id, body }: { id: string; body: Schemas['SubscriptionUpdate'] }) =>
       unwrap(
         await api.PATCH('/api/calendar-subscriptions/{subscription_id}', {
