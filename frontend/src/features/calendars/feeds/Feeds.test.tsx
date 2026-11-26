@@ -76,6 +76,40 @@ describe('feeds', () => {
     expect(within(row).getByText('noch nie')).toBeInTheDocument()
   })
 
+  test('Escape while the token is shown asks first; staying keeps it, leaving drops it', async () => {
+    feedApi(withFeeds, {
+      'POST /api/calendar/feeds': { status: 201, body: { ...makeFeed(), secret: SECRET } },
+    })
+    const { dialog, user } = await openFeeds()
+    await user.click(await within(dialog).findByRole('button', { name: 'Neuer Feed' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Feed anlegen' }))
+    await within(dialog).findByRole('region', { name: 'Zugang zum neuen Feed' })
+    await user.keyboard('{Escape}')
+    const ask = await screen.findByRole('dialog', { name: 'Passwort nicht mehr anzeigen?' })
+    await user.click(within(ask).getByRole('button', { name: 'Abbrechen' }))
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: 'Passwort nicht mehr anzeigen?' })).toBeNull(),
+    )
+    expect(within(dialog).getByDisplayValue(SECRET)).toBeInTheDocument()
+    await user.keyboard('{Escape}')
+    const again = await screen.findByRole('dialog', { name: 'Passwort nicht mehr anzeigen?' })
+    await user.click(within(again).getByRole('button', { name: 'Trotzdem schließen' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(screen.queryByDisplayValue(SECRET)).toBeNull()
+    // Opened again, the list is there and the token is not.
+    await user.click(screen.getByRole('button', { name: 'Kalender verwalten' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Feeds …' }))
+    await screen.findByRole('dialog', { name: 'Feeds für andere Kalender-Apps' })
+    expect(screen.queryByDisplayValue(SECRET)).toBeNull()
+  })
+
+  test('without a token shown, Escape closes at once', async () => {
+    feedApi()
+    const { user } = await openFeeds()
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  })
+
   test('„Meine Termine“ is a feed without a calendar', async () => {
     const api = feedApi(withFeeds, {
       'POST /api/calendar/feeds': { status: 201, body: { ...makeFeed(), secret: SECRET } },

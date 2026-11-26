@@ -564,7 +564,10 @@
         "copyUser": "Copy user name",
         "copyPassword": "Copy password",
         "clients": "The app fetches the address with HTTP Basic sign-in (in Thunderbird, Apple Calendar and Nextcloud: a network calendar or a subscription). Google Calendar and Outlook cannot do this.",
-        "done": "Done"
+        "done": "Done",
+        "leaveTitle": "Stop showing the password?",
+        "leaveText": "The new feed's password is never shown again afterwards. Have you entered it in your calendar app? If not, stay and copy it.",
+        "leave": "Close anyway"
       },
       "keyMissing": "A busy-only feed needs the installation's key (HERD_SECRET_KEY), which is missing here. Ask the operator to set it, or make a feed with content."
     },

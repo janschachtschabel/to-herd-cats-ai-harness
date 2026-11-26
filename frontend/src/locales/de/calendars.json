@@ -564,7 +564,10 @@
         "copyUser": "Benutzernamen kopieren",
         "copyPassword": "Passwort kopieren",
         "clients": "Die App ruft die Adresse mit HTTP-Basic-Anmeldung ab (in Thunderbird, Apple Kalender und Nextcloud: ein Kalender „im Netzwerk“ bzw. ein Abo). Google Kalender und Outlook können das nicht.",
-        "done": "Fertig"
+        "done": "Fertig",
+        "leaveTitle": "Passwort nicht mehr anzeigen?",
+        "leaveText": "Das Passwort des neuen Feeds wird danach nie wieder gezeigt. Hast du es in deiner Kalender-App eingetragen? Sonst bleib hier und kopiere es.",
+        "leave": "Trotzdem schließen"
       },
       "keyMissing": "Ein Nur-belegt-Feed braucht den Schlüssel der Installation (HERD_SECRET_KEY), der hier fehlt. Bitte den Betrieb, ihn zu setzen, oder leg einen Feed mit Inhalt an."
     },

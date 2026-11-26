@@ -19,7 +19,9 @@ import { useFeeds, useRevokeFeed, type CreatedFeed, type Feed } from './queries'
 
 /** My feeds for other calendar apps (`calendar.feed`): the list with last use, a new
  *  feed (its token shown once), revoking. Feeds hold calendars of one's own spaces
- *  (never another space reached by naming it), so the choice is one's own list. */
+ *  (never another space reached by naming it), so the choice is one's own list.
+ *  Closing the dialog (Escape, outside, its close button) while a new token is shown
+ *  asks first: the token is never shown again. */
 export function FeedsDialog({
   open,
   onOpenChange,
@@ -28,26 +30,57 @@ export function FeedsDialog({
   onOpenChange: (open: boolean) => void
 }) {
   const { t } = useTranslation()
+  const [created, setCreated] = useState<CreatedFeed | null>(null)
+  const [leaving, setLeaving] = useState(false)
+  const close = () => {
+    setCreated(null)
+    setLeaving(false)
+    onOpenChange(false)
+  }
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
-        <DialogHeader>
-          <DialogTitle>{t('calendar.feeds.title')}</DialogTitle>
-          <DialogDescription>{t('calendar.feeds.description')}</DialogDescription>
-        </DialogHeader>
-        {open && <FeedsPanel />}
-      </DialogContent>
-    </Dialog>
+    <>
+      <Dialog
+        open={open}
+        onOpenChange={(next) => {
+          if (next) onOpenChange(true)
+          else if (created) setLeaving(true)
+          else close()
+        }}
+      >
+        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>{t('calendar.feeds.title')}</DialogTitle>
+            <DialogDescription>{t('calendar.feeds.description')}</DialogDescription>
+          </DialogHeader>
+          {open && <FeedsPanel created={created} onCreated={setCreated} />}
+        </DialogContent>
+      </Dialog>
+      <ConfirmDialog
+        open={leaving}
+        onOpenChange={setLeaving}
+        title={t('calendar.feeds.secret.leaveTitle')}
+        text={t('calendar.feeds.secret.leaveText')}
+        confirmLabel={t('calendar.feeds.secret.leave')}
+        pending={false}
+        error={null}
+        onConfirm={close}
+      />
+    </>
   )
 }
 
-function FeedsPanel() {
+function FeedsPanel({
+  created,
+  onCreated: setCreated,
+}: {
+  created: CreatedFeed | null
+  onCreated: (feed: CreatedFeed | null) => void
+}) {
   const { t } = useTranslation()
   const feeds = useFeeds()
   const sources = useCalendarSources(undefined)
   const revoke = useRevokeFeed()
   const [creating, setCreating] = useState(false)
-  const [created, setCreated] = useState<CreatedFeed | null>(null)
   const [revoking, setRevoking] = useState<Feed | null>(null)
   const calendars = useMemo(
     () =>
