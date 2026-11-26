@@ -404,12 +404,20 @@ entscheidet, was ein Werkzeug sieht, `agents/toolbox/calendar_reading.py` und
 
 - **`list_calendars`**, **`list_events`** (Zeitraum mit Offset, höchstens 62 Tage, Seiten
   zu 50 Vorkommen, Zeiten in `time_zone` oder der Zone der Person, sonst UTC),
-  **`read_event`** (Zeit, Regel, Ort, Status, Eingeladene mit Antwort, Text). Sie lesen
+  **`read_event`** (Zeit, Regel, Ort, Status, Eingeladene mit Art, Rolle und Antwort,
+  eine Adresse nie selbst: ohne Namen „external attendee 1“, „… 2“; Text). Sie lesen
   wie jedes Werkzeug: Listenregel der Kalender (nie Admin-Recht), Lesebereich des Laufs,
   nur Bereiche, deren KI-Richtlinie die Verbindung des Laufs zulässt (in der Abfrage).
   Private Termine anderer sind nur „busy“, ohne Titel, Ort, Text. Jeder zurückgegebene
-  Termin vermerkt seinen Bereich als gelesen: die Publikumsregel (`LEAKS`) und die
-  strengste Richtlinie greifen wie nach einer gelesenen Seite.
+  Termin vermerkt seinen Bereich: einer, der nach der Regel seines Bereichs gelesen
+  wurde, als gelesen (`reads.spaces`: die Publikumsregel `LEAKS`, die Rechteprüfung des
+  Laufs und die strengste Richtlinie greifen wie nach einer gelesenen Seite); einer
+  der fragenden Person (nächster Punkt) nur als ihrer (`reads.own_spaces`, im Journal
+  `read.own_spaces`): Er zählt für die strengste Richtlinie (vor jedem Modellaufruf und
+  vor jedem externen Aufruf, auch über ihren eigenen Konnektor), nicht für die
+  Publikumsregel und die Rechteprüfung (sie muss den Bereich nicht lesen können; wer
+  das Ergebnis lesen darf, sagt die persönliche Marke). Eine Einladung in einen
+  Bereich, den nur der Agent liest, beendet ihren Lauf also nicht.
 - **Eigenes der fragenden Person** (Kalender ihres persönlichen Bereichs, Termine, die
   sie nur als Organisatorin oder Eingeladene voll sieht, auch ein privater Termin eines
   Bereichs, zu dem sie eingeladen ist) ist persönlicher Inhalt, für jeden Agenten, auch
@@ -417,7 +425,10 @@ entscheidet, was ein Werkzeug sieht, `agents/toolbox/calendar_reading.py` und
   „(yours)“ markiert, und das Ergebnis setzt die persönliche Marke (`read.personal` im
   Journal, siehe „Was über den eigenen Konnektor kam“): jedes Schreiben anderswohin wartet auf ihre
   Freigabe. Überall sonst sind es nur Belegt-Zeiten (und nur, was der Lauf ohnehin
-  erreicht). Damit ein anderer Agent ihren persönlichen Kalender in der Direktnachricht
+  erreicht). Was sie in einem Bereich organisiert oder besucht, den sie liest und der
+  Agent nicht, ist nicht ihr Eigenes (sie sieht es nach der Regel des Bereichs) und
+  fehlt deshalb; allein mit ihr sagt die erste Seite von `list_events`, wie viele
+  solcher Termine fehlen (nur die Zahl). Damit ein anderer Agent ihren persönlichen Kalender in der Direktnachricht
   lesen kann, liest `agent_sight` dort mit ihrem Akteur **ohne** Lesebereich des Laufs
   und wendet den Lesebereich selbst auf alles an, was nicht ihres ist: die eine
   Ausnahme neben `core/access.py`, nur dort.
@@ -426,9 +437,10 @@ entscheidet, was ein Werkzeug sieht, `agents/toolbox/calendar_reading.py` und
   nicht in Fehlern (nur Codes); Personen als IDs (wie in Erwähnungen), die fragende
   Person mit `with_me` (Standard). Belegt-Zeiten sind kein Inhalt: Auch Termine in einem
   Bereich mit Richtlinie `none` machen belegt. Verweigert, wo ein Gast mitliest. Es zählt
-  wie die Terminsuche der Person (60 Abfragen in 10 Minuten, Schlüssel ihr Principal:
-  ihre eigenen Abfragen und die aller Agenten, die sie fragt, zusammen), in der
-  Transaktion des Schritts. Nicht über `/mcp`.
+  in der Transaktion des Schritts unter einem eigenen Schlüssel der Läufe der Person
+  (`long:freebusy-agent:<Principal>`, 30 Abfragen in 10 Minuten, `freebusy.RUN_LIMIT`):
+  alle Agenten, die sie fragt, zusammen, getrennt von ihren eigenen 60 Abfragen, die
+  ihre Läufe weder aufbrauchen noch aufhalten. Nicht über `/mcp`.
 
 Alles, was die Werkzeuge aus Terminen zeigen, kommt gerahmt
 (`<untrusted source="calendar">`): Titel und Texte stammen oft von außen.

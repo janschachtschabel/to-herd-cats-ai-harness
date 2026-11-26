@@ -60,7 +60,9 @@ dahin gilt:
   gibt Agenten vier lesende Kalender-Werkzeuge, `list_calendars`, `list_events`,
   `read_event` und `find_free_time`, Stufe 1, ohne Migration und ohne Einstellung: der
   Werkzeugkatalog hat jetzt 26 Werkzeuge; jeder Agent hat sie mit seiner Stufe, wer sie
-  einem Agenten nicht geben will, sperrt sie unter „Werkzeugfreigaben“). Er ist
+  einem Agenten nicht geben will, sperrt sie unter „Werkzeugfreigaben“; ihre
+  Abfragen freier Zeit zählen unter einem eigenen Schlüssel der Läufe,
+  `long:freebusy-agent:…`, 30 in 10 Minuten). Er ist
   hier nur bei den Migrationen erwähnt und wird
   beschrieben, wenn M10 fertig ist.
 
