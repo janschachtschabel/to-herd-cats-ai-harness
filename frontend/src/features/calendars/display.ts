@@ -1,6 +1,7 @@
 import type { TFunction } from 'i18next'
 import type { Schemas } from '@/lib/api'
 import type { CalendarAbilities } from './abilities'
+import { clockTime, repeatsOnClock } from './clock'
 import { dayOf, daysOf, type Day } from './dates'
 import type { Occurrence } from './queries'
 
@@ -54,11 +55,9 @@ export function eventTitle(t: TFunction, occurrence: Occurrence): string {
   return occurrence.title?.trim() || t('calendar.event.untitled')
 }
 
-const timeFormat = (locale: string, zone: string) =>
-  new Intl.DateTimeFormat(locale, { timeStyle: 'short', timeZone: zone })
-
+/** The start on the clock (with the zone's short name where the clock shows it twice). */
 export function startTime(occurrence: Occurrence, zone: string, locale: string): string {
-  return timeFormat(locale, zone).format(new Date(occurrence.start))
+  return clockTime(occurrence.start, zone, locale)
 }
 
 /** The time a one-line chip shows on `day`: the start on the day the occurrence starts;
@@ -76,7 +75,7 @@ export function chipTime(
     return startTime(occurrence, zone, locale)
   if (day === daysOf(occurrence, zone).at(-1))
     return t('calendar.event.until', {
-      time: timeFormat(locale, zone).format(new Date(occurrence.end)),
+      time: clockTime(occurrence.end, zone, locale),
     })
   return t('calendar.event.continued')
 }
@@ -94,7 +93,9 @@ export function whenText(t: TFunction, occurrence: Occurrence, zone: string, loc
   return `${date}, ${timeRange(t, occurrence, zone, locale)}`
 }
 
-/** "10:00–11:00", or „ganztägig“; a timed one over several days names its dates. */
+/** "10:00–11:00", or „ganztägig“; a timed one over several days names its dates. An end
+ *  the clock shows twice that day (the hour the clocks go back) names its zone time
+ *  („02:30 MESZ–02:30 MEZ“, M10a-C-5). */
 export function timeRange(
   t: TFunction,
   occurrence: Occurrence,
@@ -108,10 +109,12 @@ export function timeRange(
     end.getTime() - start.getTime() < 86_400_000 &&
     dayLabel(start.toISOString(), zone, locale) ===
       dayLabel(new Date(end.getTime() - 1).toISOString(), zone, locale)
-  const format = sameDay
-    ? timeFormat(locale, zone)
-    : new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short', timeZone: zone })
-  return format.formatRange(start, end)
+  const options: Intl.DateTimeFormatOptions = sameDay
+    ? { timeStyle: 'short' }
+    : { dateStyle: 'short', timeStyle: 'short' }
+  if (repeatsOnClock(occurrence.start, zone) || repeatsOnClock(occurrence.end, zone))
+    return `${clockTime(occurrence.start, zone, locale, options)}–${clockTime(occurrence.end, zone, locale, options)}`
+  return new Intl.DateTimeFormat(locale, { ...options, timeZone: zone }).formatRange(start, end)
 }
 
 function dayLabel(iso: string, zone: string, locale: string): string {

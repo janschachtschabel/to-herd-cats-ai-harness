@@ -33,6 +33,9 @@ export interface EventValues {
   private: boolean
   busy: boolean
   recurrence: Recurrence
+  /** A stored event's instants as opened: they tell which of a time the clock shows
+   *  twice the fields mean, while the fields still show them (M10a-C-5). */
+  loaded?: { start: string; end: string } | undefined
 }
 
 const DAY_MS = 86_400_000
@@ -105,6 +108,7 @@ export function valuesOf(
     private: event.visibility === 'private',
     busy: event.busy,
     recurrence: defaultRecurrence('none', { day: times.startDate, allDay: false, zone }),
+    loaded: event.all_day ? undefined : { start, end },
   }
   values.recurrence = parseRecurrence(rules.rrule, rules.rdates, ruleAnchor(event, values))
   return values
@@ -195,14 +199,33 @@ export function toggleAllDay(values: EventValues, allDay: boolean): EventValues 
 const dayOfWall = (wall: number): Day => new Date(wall).toISOString().slice(0, 10)
 const timeOfWall = (wall: number) => new Date(wall).toISOString().slice(11, 16)
 
+/** The instant the form's start or end means: the opened one while its fields still
+ *  show it (the clock may show that time twice), else the wall time read in the zone
+ *  (the first of a doubled one, as the API reads it). Null while incomplete. */
+export function instantOf(values: EventValues, which: 'start' | 'end'): string | null {
+  const [date, time] =
+    which === 'start' ? [values.startDate, values.startTime] : [values.endDate, values.endTime]
+  const held = values.loaded?.[which]
+  if (held && isZone(values.zone)) {
+    const wall = isoToZoned(held, values.zone)
+    if (wall.date === date && wall.time === time) return new Date(held).toISOString()
+  }
+  return zonedToIso(date, time, values.zone)
+}
+
 /** The event's bounds for the API from a start wall clock and the form's length:
- *  an all-day event's days, or instants in the form's zone (null while incomplete). */
+ *  an all-day event's days, or instants in the form's zone (null while incomplete);
+ *  an end the form still shows as opened keeps its instant. */
 export function boundsAt(values: EventValues, start: number) {
   const end = start + (endWall(values) - startWall(values))
   if (values.allDay) return { first_day: dayOfWall(start), last_day: dayOfWall(end - DAY_MS) }
+  const at = (wall: number, which: 'start' | 'end', own: number) =>
+    wall === own
+      ? instantOf(values, which)
+      : zonedToIso(dayOfWall(wall), timeOfWall(wall), values.zone)
   return {
-    starts_at: zonedToIso(dayOfWall(start), timeOfWall(start), values.zone),
-    ends_at: zonedToIso(dayOfWall(end), timeOfWall(end), values.zone),
+    starts_at: at(start, 'start', startWall(values)),
+    ends_at: at(end, 'end', endWall(values)),
   }
 }
 
@@ -223,6 +246,14 @@ export function createBody(values: EventValues): Schemas['EventCreate'] {
   }
 }
 
+/** Whether the end comes after the start as instants (not wall times: on the day the
+ *  clocks go back, 02:30 to 02:30 may be an hour). */
+function endsAfterStart(values: EventValues): boolean {
+  const start = instantOf(values, 'start')
+  const end = instantOf(values, 'end')
+  return start !== null && end !== null && Date.parse(end) > Date.parse(start)
+}
+
 export type Problem =
   | 'startMissing'
   | 'endMissing'
@@ -241,7 +272,8 @@ export function problemsOf(values: EventValues): Partial<Record<keyof EventValue
     (values.allDay || zonedToIso(day, time, values.zone) !== null)
   if (!known(values.startDate, values.startTime)) problems.startDate = 'startMissing'
   else if (!known(values.endDate, values.endTime)) problems.endDate = 'endMissing'
-  else if (endWall(values) <= startWall(values)) problems.endDate = 'endBeforeStart'
+  else if (values.allDay ? endWall(values) <= startWall(values) : !endsAfterStart(values))
+    problems.endDate = 'endBeforeStart'
   const rule = values.recurrence
   if (rule.kind === 'weekly' && rule.weekdays.length === 0) problems.recurrence = 'weekdaysMissing'
   else if (rule.kind !== 'none' && rule.kind !== 'custom') {

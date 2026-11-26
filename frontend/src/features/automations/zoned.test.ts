@@ -14,6 +14,13 @@ describe('times in a zone', () => {
     expect(zonedToIso('2026-03-29', '02:30', 'Europe/Berlin')).toBe('2026-03-29T01:30:00.000Z')
   })
 
+  test('a wall time the clock shows twice is the first, as the server reads it', () => {
+    // 25 October 2026 in Berlin and 1 November 2026 in New York: the clocks go back.
+    expect(zonedToIso('2026-10-25', '02:30', 'Europe/Berlin')).toBe('2026-10-25T00:30:00.000Z')
+    expect(zonedToIso('2026-11-01', '01:30', 'America/New_York')).toBe('2026-11-01T05:30:00.000Z')
+    expect(zonedToIso('2026-10-25', '03:00', 'Europe/Berlin')).toBe('2026-10-25T02:00:00.000Z')
+  })
+
   test('half-typed or unknown input gives nothing', () => {
     expect(zonedToIso('', '09:00', 'Europe/Berlin')).toBeNull()
     expect(zonedToIso('2026-11-16', '9', 'Europe/Berlin')).toBeNull()

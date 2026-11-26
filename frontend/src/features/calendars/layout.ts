@@ -58,7 +58,9 @@ function minutesOf(iso: string, zone: string): { day: Day; minutes: number } {
 
 /** Where a timed occurrence lies on `day` of the grid, in the viewer's wall minutes
  *  (a time keeps its place on the clock on the day of a clock change); cut at the
- *  day's bounds; null when it does not touch the day. */
+ *  day's bounds; null when it does not touch the day. One that starts and ends on the
+ *  day is at least as long as it lasts: on the day the clocks go back, an hour from
+ *  02:30 summer time to 02:30 winter time is an hour, not nothing (M10a-C-5). */
 export function segmentOn(occurrence: Timed, day: Day, zone: string): Span | null {
   const start = minutesOf(occurrence.start, zone)
   const end = minutesOf(occurrence.end, zone)
@@ -66,7 +68,11 @@ export function segmentOn(occurrence: Timed, day: Day, zone: string): Span | nul
   if (end.day === day && end.minutes === 0 && start.day < day) return null
   const from = start.day < day ? 0 : start.minutes
   const to = end.day > day ? END_OF_DAY : end.minutes
-  return { start: from, end: Math.max(to, from) }
+  const lasts =
+    start.day === day && end.day === day
+      ? Math.round((Date.parse(occurrence.end) - Date.parse(occurrence.start)) / 60_000)
+      : 0
+  return { start: from, end: Math.min(END_OF_DAY, Math.max(to, from + lasts)) }
 }
 
 /** Whether an occurrence belongs in the all-day row of the time grid: all-day ones,
