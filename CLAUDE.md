@@ -12,10 +12,10 @@ M5 Tasks 1–7, M6, M7 and M8 (plans `docs/superpowers/plans/2026-11-12-m1-funda
 are built and make v1.0.0 (version 1.0.0, `backend/alembic/RELEASED` = `9e4b6d2f8a17`,
 release note `docs/RELEASE-1.0.0.md`; the tag is not published: Jan tags only when the
 whole app is finished); M9b (Tasks 12 to 19, closed by Task 17: docs, Steckbrief, spec,
-demo `docs/demo/m9.md`) and M10 Tasks 1–6, 7a, 7b, 8a, 8b, 9, 10, 11, 12a, 12b and 13a (`2026-11-18-m10-kalender.md`) are built
+demo `docs/demo/m9.md`) and M10 Tasks 1–6, 7a, 7b, 8a, 8b, 9, 10, 11, 12a, 12b, 13a and 18 (`2026-11-18-m10-kalender.md`) are built
 after it, collected for operators of 1.0.0 builds in `docs/RELEASE-NEXT.md` (unreleased;
-versions and `RELEASED` unchanged); next are the M10a module review, M10 Task 18 (in review) and
-Tasks 13b onwards, and M5
+versions and `RELEASED` unchanged); next are the M10a module review and
+Tasks 13b onwards (Tasks 19 and 20 after 18), and M5
 Tasks 8–12.
 Present: identity, groups, spaces, roles, `can()`, audit (M1); the wiki: pages and tree, Markdown and live editor (`collab/`
 process, generations), versions, trash, tags, attachments (`HERD_DATA_DIR`), full-text
@@ -33,7 +33,8 @@ daily view grouped by person with what changed status since the last working day
 Monday to Friday) (M4b); AI connections (OpenAI protocol, `env:`/`enc:` secrets, SSRF
 guard, optional egress proxy), model assignment and the derived `ai.use`, usage per
 call, AI policy per space and the `no_ai` lock, agents as principals with a run loop in
-the worker (M5 Tasks 1–7); agents as colleagues: levels 1–3 and a 22-tool catalog with
+the worker (M5 Tasks 1–7); agents as colleagues: levels 1–3 and a 22-tool catalog (26 since M10
+Task 18) with
 per-agent grants, the read and write scope per place, mention/ticket/handover triggers,
 one open run per thread, approvals and questions, the run journal with replay after a
 lost worker, run view and cancel, page and skill proposals, skills (SKILL.md only),
@@ -82,7 +83,8 @@ calendars the worker's own fetch loop fills as the system (Task 8b); overlays of
 automation terms, stored nowhere (Task 9); the calendar page with month, week, day and
 agenda views, the calendar list and live refresh (Task 10); the event dialog with the
 series editor, attendees and answers, also in the activity view (Task 11); a purpose on connectors and OAuth apps, so
-calendar accesses reuse M8's without AI rights (Task 13a).
+calendar accesses reuse M8's without AI rights (Task 13a). Agents read calendars (Task 18): `list_calendars`, `list_events`, `read_event`,
+`find_free_time` (level 1; the catalog has 26 tools).
 Planned, not present: embeddings, hybrid search, Docling conversion (M5 Tasks 8–11).
 Operations: `README.md` (Betriebshinweise),
 `docs/STECKBRIEF.md` (update its measurements each milestone), `docs/WIKI.md` (wiki use
@@ -151,7 +153,8 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
 - Agents (`modules/agents`): agents and personal agents, the read and write scope per
   place (`scope.py`), triggers and places (`triggers.py`, `place.py`), runs (`runs.py`,
   `executor.py`, `step_host.py`, journal `journal.py`, cancel and waiting
-  `control.py`), the tool catalog and tools (`toolbox/`, grants `grants.py`), approvals
+  `control.py`), the tool catalog (`toolbox/catalog.py` joins `catalog_reading.py` and
+  `catalog_acting.py`, in the order offered) and tools (`toolbox/`, grants `grants.py`), approvals
   and questions (`approvals/`), memory (`memory.py`), run view (`run_view.py`), gauges
   (`gauge_repository.py`); a step's checks (`step_checks.py`) and an external tool's
   call in two transactions around the send (`external_step.py`, metric and cap:
@@ -495,14 +498,45 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
   ≤ 62 days, 60 queries per asker in 10 minutes for both routes together
   (`core/ratelimit.RateLimiter` with `window=`, key `long:freebusy:<principal>`,
   judged at the wall time `freebusy.LIMIT_CLOCK`, a `core.clock.WallClock`; 429
-  `calendar.freebusy_limited`, counted; `freebusy.count` commits, so a run step uses
-  `RateLimiter.admit`). The routes are POST reads, exempt from the write limit.
+  `calendar.freebusy_limited`, counted; `freebusy.count` commits). A run's step counts
+  with `count(..., run=True)` (`slot_search.find_slots(..., run=True)`) inside its
+  transaction (`RateLimiter.admit`) under the asking person's runs' own key
+  `long:freebusy-agent:<principal>`, `freebusy.RUN_LIMIT` (30) in the same 10 minutes:
+  all her agents together, never her own 60, and her requests never wait on a step's
+  lock of the key. The routes are POST reads, exempt from the write limit.
   `slots.free_slots` is pure (working hours as wall times of a zone, `zones.localise`
   per day; slots of a multiple of 5 minutes, else 422 `calendar.invalid_duration`, laid
   from each gap's start on the grid; every page reads the whole range and continues
   from the last slot's end, so pages are one long page). `app_user.time_zone` (IANA or
   null) is set in `PATCH /api/auth/me` (null clears it; 422 `users.invalid_time_zone`)
   and in the profile (`features/profile/TimeZoneSection.tsx`).
+- Agents read calendars (M10 Task 18, decision 20; `calendars/agent_sight.py`,
+  `agent_sight_repository.py`, `agents/toolbox/calendar_reading.py`,
+  `calendar_free_time.py`): `list_calendars`, `list_events` (≤ 62 days, pages of 50),
+  `read_event`, `find_free_time`, all level 1 READ taking a `CallContext`
+  (`find_free_time` a `ToolContext`: it needs the place). `agent_sight.for_call(session,
+  actor, location, alone_with=await ctx.alone_with())` decides what they see (plain
+  values: `calendars` never imports `agents` for it; its SQL is the repository's and
+  `sight.py`'s, `test_event_scope`'s no-SQL guard lists it; `CallContext.alone_with()`
+  is None, a run's `ToolContext` names the asker at the place `ALONE`): the lists' rule
+  (never admin power, never the named way) ∩ `ai_space_ids(org, location)` in the
+  statement (`window.list_window(among=, judge=)`, the clause in `sight.window_sql`; a
+  judge is refused with `space_id` or `query`), then per row, **before** the space's
+  rule, whether it is the asker's own (`Shown.personal`: a personal space, or FULL for
+  her only as organiser/attendee). Own: as she sees it only alone (each line "(yours)",
+  the whole result sets `Reads.personal`, journaled `read.personal`, not in
+  `MARKS_LINES`), else BUSY; of a space: the space's rule within the run's read scope,
+  private always BUSY. A row read by its space's rule notes its space in `Reads.spaces`
+  (leak rule, rights check, strictest policy); an own row only in `Reads.own_spaces`
+  (journaled `read.own_spaces`, replayed; the strictest policy alone: she need not read
+  that space, the mark says who may read the row). Alone with her, rows of hers left
+  out for the run's scope are counted on `list_events`' first page (a count only; it
+  marks the run like her own rows, `read.personal`). Attendees by name or "external
+  attendee <n>" (also for a name that holds `@`), kind, role, answer; never an
+  address.
+  `find_free_time`: `slot_search.find_slots(..., run=True)`, refused where a guest reads
+  along (`scope.guest_reads_along`), errors by code only; not over `/mcp`. Tests:
+  `test_agent_calendar_*.py`, `test_agent_free_time.py`, `test_private_path_agents.py`.
 - Calendar page (M10 Task 10, `frontend/src/features/calendars`; the plan's
   `features/calendar/` is this one folder): route `/calendar` (`search.ts`: `space`
   the named way, `view` month|week|day|agenda, `date`), sidebar „Kalender“ under
@@ -1236,7 +1270,35 @@ cd backend && HERD_DEMO_ADMIN_PASSWORD=… HERD_DEMO_PASSWORD=… \
   - The read scope of a run is the asker's rights ∩ the agent's memberships and open
     spaces ∩ the audience of the place; the write scope is the place's space (in a DM
     alone with the agent, no limit beyond rights). `core/access.py` applies both to any
-    actor without knowing agents. Nothing read in a run goes into a space whose
+    actor without knowing agents. The one exception (M10 decision 20):
+    `calendars/agent_sight.py` reads, only at the place `ALONE`, with the asker's actor
+    without the run's scope (`_unscoped`), so another agent reaches her own events (her
+    personal calendars, events she only attends), and applies the run's scope itself to
+    everything that is not hers; nothing else builds that actor
+    (`tests/test_agent_calendar_sight_only.py`); never repeat it. What a run reads as
+    hers there is noted in `Reads.own_spaces`: `step_checks.policy_allows` (model calls,
+    external servers, `search_past_runs`) counts those spaces like `Reads.spaces`;
+    `allowed_actor.still_visible` and the leak rule do not. What a run read follows
+    its agent messages (`message.run_id`, re-checks RC18-1, RC2-18-1..4): what its
+    take-up gives a run (the place's space, a page thread's page, memory, the history's
+    share) is journaled once on its `mark` event (`agents/take_up.py`: `spaces`,
+    `read.pages|drafts|own_spaces|personal`, `left_out`; a take-up again that adds
+    nothing writes nothing), so its journal equals its `Reads`. `agents/carried.py`
+    judges every agent answer a run is given (history window, `read_conversation`;
+    `search_past_runs` judges every hit, words or tool result, by its whole run's
+    `spaces` ∪ `own_spaces` and asks its whole run's pages and tickets, re-check
+    RC3-18-1/2, and a hit found brings those spaces into `own_spaces`) by the run's policy check against the
+    current policies of the spaces its run journaled (`PastRunRepository.reads`, which
+    loads only `content['spaces']` and `content['read']`; two statements for all):
+    refused, the answer is left out (never reaches the model, never ends the run; only
+    the count of those the window would have held is journaled, `left_out`; a resumed
+    run still ends `policy_blocked` when something it was already given is refused); kept, its spaces join `Reads.own_spaces`. A
+    deleted message carries nothing; people's messages are unchanged; page state
+    (`no_ai`, trash, a move) is not carried (known limit). A `mark` without
+    `read.personal` marks nothing (`RunRepository.marked`; the run view shows others
+    only `source` and `read.personal`, the timeline no row). Tests:
+    `test_history_carries_policy.py`, `test_history_policy_recheck2.py`,
+    `test_history_take_up.py`. Nothing read in a run goes into a space whose
     audience may not see it.
   - Hiding: whatever a caller may not see answers exactly like an unknown id (404 with
     the area's `not_found` code); people without `ai.use` see no agents, runs, skills or
@@ -1270,6 +1332,8 @@ cd backend && HERD_DEMO_ADMIN_PASSWORD=… HERD_DEMO_PASSWORD=… \
     message a marked run writes is `message.personal` (only alone with the asker); a
     run is marked, journaled at once, when such content enters its context (history
     window: a `mark` event; `search_past_runs`, `read_conversation`: `read.personal`);
+    a calendar tool's result holding the asker's own events (only alone, M10 Task 18)
+    marks it the same way;
     never by memory alone. No marked content in its context: no mark; nothing
     unmarks by heuristic, only the asker's "Neu beginnen" in her DM alone with the
     agent (`conversation.fresh_start_at`, `agents/fresh_start.py`): runs there after it
