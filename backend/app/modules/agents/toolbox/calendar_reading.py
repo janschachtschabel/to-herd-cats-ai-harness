@@ -79,7 +79,8 @@ class ReadEventArgs(BaseModel):
 
 
 async def _sight(ctx: CallContext) -> AgentSight:
-    return await agent_sight.for_call(ctx, alone_with=await ctx.alone_with())
+    alone_with = await ctx.alone_with()
+    return await agent_sight.for_call(ctx.session, ctx.actor, ctx.location, alone_with=alone_with)
 
 
 async def list_calendars(ctx: CallContext, args: ListCalendarsArgs) -> ToolResult:

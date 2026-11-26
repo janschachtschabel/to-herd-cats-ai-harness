@@ -24,6 +24,10 @@ run's scope** (`_unscoped`), and the run's scope is applied here, per row, to wh
 is not hers. This module is the only place that builds that actor
 (`tests/test_agent_calendar_sight_only.py`); never repeat it elsewhere.
 
+The module takes plain values (the session, the call's actor, its data location),
+never an agent's context: `calendars` does not depend on `agents` (review R18-4); its
+SQL is `agent_sight_repository.py`'s and `sight.py`'s.
+
 `/mcp` (task 20) calls the same tools without `alone_with`: nothing is own there but
 busy times.
 """
@@ -32,20 +36,18 @@ import uuid
 from dataclasses import dataclass, field, replace
 from datetime import datetime
 
-from sqlalchemy import and_
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import pagination
-from app.core.access import member_space_ids
 from app.core.actor import Actor
 from app.core.pagination import PageParams, decode_id_cursor
-from app.modules.agents.toolbox.base import CallContext
+from app.modules.ai.models import DataLocation
 from app.modules.ai.policy_filters import ai_space_ids
 from app.modules.calendars import sight, window
 from app.modules.calendars.agent_sight_repository import AgentSightRepository, ListedCalendar
 from app.modules.calendars.event_models import CalendarEvent
 from app.modules.calendars.event_schemas import OccurrenceOut
-from app.modules.calendars.sight import Sight
-from app.modules.spaces.models import Space
+from app.modules.calendars.sight import Sight, SpaceIds
 
 
 @dataclass(frozen=True, slots=True)
@@ -64,7 +66,9 @@ class Shown:
 
 @dataclass(slots=True)
 class AgentSight:
-    ctx: CallContext
+    session: AsyncSession
+    actor: Actor  # the call's actor (a run's: the asker held to its read scope)
+    location: DataLocation
     reader: Actor  # the call's actor; alone with the asker: hers without the run's scope
     alone: bool
     personal_spaces: frozenset[uuid.UUID]
@@ -72,7 +76,7 @@ class AgentSight:
 
     def in_scope(self, space_id: uuid.UUID) -> bool:
         """Whether the run's read scope holds the space (a call without one: yes)."""
-        scope = self.ctx.actor.read_scope
+        scope = self.actor.read_scope
         return scope is None or scope.cap(space_id) is not None
 
     def personal(self, event: CalendarEvent, *, reads: bool, attends: bool) -> bool:
@@ -99,20 +103,19 @@ class AgentSight:
         self.shown[event.id] = Shown(found, personal)
         return found
 
+    @property
+    def _among(self) -> SpaceIds:
+        """The spaces AI may read at the call's data location."""
+        return ai_space_ids(self.actor.org_id, self.location)
+
     async def calendars(self, params: PageParams) -> pagination.Page[ListedCalendar]:
         """The calendars of the spaces the reader belongs to that AI may read here:
         within the run's scope, and alone with the asker her personal ones too."""
-        org_id = self.ctx.actor.org_id
         after = decode_id_cursor(params.cursor) if params.cursor else None
-        spaces = member_space_ids(self.reader).where(
-            Space.id.in_(ai_space_ids(org_id, self.ctx.location))
-        )
-        scope = self.ctx.actor.read_scope
-        if scope is not None:
-            spaces = spaces.where(Space.id.in_(sorted({*scope.ids(), *self.personal_spaces})))
-        rows = await AgentSightRepository(self.ctx.session, org_id).calendars(
-            spaces, after, params.limit + 1
-        )
+        scope = self.actor.read_scope
+        only = None if scope is None else frozenset({*scope.ids(), *self.personal_spaces})
+        repo = AgentSightRepository(self.session, self.actor.org_id)
+        rows = await repo.calendars(self.reader, self._among, only, after, params.limit + 1)
         return pagination.id_page(rows, params.limit, lambda row: row.calendar.id)
 
     async def window(
@@ -127,7 +130,7 @@ class AgentSight:
         """A page of the occurrences in `[start, end)` the tool may show; `shown` holds
         the decision per event."""
         return await window.list_window(
-            self.ctx.session,
+            self.session,
             self.reader,
             start=start,
             end=end,
@@ -137,20 +140,15 @@ class AgentSight:
             query=None,
             params=params,
             viewer_zone=viewer_zone,
-            among=ai_space_ids(self.ctx.actor.org_id, self.ctx.location),
+            among=self._among,
             judge=self.judge,
         )
 
     async def event(self, event_id: uuid.UUID) -> tuple[CalendarEvent, Shown] | None:
         """The event by id if the tool may show any of it (else None, like an unknown
         id)."""
-        reader = self.reader
-        rule = and_(
-            sight.listed_events_sql(reader),
-            CalendarEvent.space_id.in_(ai_space_ids(reader.org_id, self.ctx.location)),
-        )
-        repo = AgentSightRepository(self.ctx.session, reader.org_id)
-        found = await repo.find(event_id, rule, sight.reads_sql(reader), sight.attends_sql(reader))
+        repo = AgentSightRepository(self.session, self.reader.org_id)
+        found = await repo.find(event_id, self.reader, self._among)
         if found is None:
             return None
         event, reads, attends = found
@@ -166,12 +164,18 @@ def _unscoped(actor: Actor) -> Actor:
     return replace(actor, read_scope=None, write_scope=None)
 
 
-async def for_call(ctx: CallContext, *, alone_with: uuid.UUID | None) -> AgentSight:
-    """What the call's tools see. `alone_with`: the asking person, where she is alone
-    with the agent (`CallContext.alone_with`); only then are her own events readable."""
-    if alone_with is not None and alone_with != ctx.actor.principal.id:
+async def for_call(
+    session: AsyncSession,
+    actor: Actor,
+    location: DataLocation,
+    *,
+    alone_with: uuid.UUID | None,
+) -> AgentSight:
+    """What the call's tools see, for the call's actor at its data location.
+    `alone_with`: the asking person, where she is alone with the agent (an agent's
+    `CallContext.alone_with`); only then are her own events readable."""
+    if alone_with is not None and alone_with != actor.principal.id:
         raise ValueError("alone_with names the person the call acts for")
-    reader = _unscoped(ctx.actor) if alone_with is not None else ctx.actor
-    repo = AgentSightRepository(ctx.session, ctx.actor.org_id)
-    personal = await repo.personal_spaces(member_space_ids(reader))
-    return AgentSight(ctx, reader, alone_with is not None, personal)
+    reader = _unscoped(actor) if alone_with is not None else actor
+    personal = await AgentSightRepository(session, actor.org_id).personal_spaces(reader)
+    return AgentSight(session, actor, location, reader, alone_with is not None, personal)

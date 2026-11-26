@@ -74,6 +74,7 @@ def test_the_event_services_build_no_sql() -> None:
         "series.py",
         "series_rebase.py",
         "series_split.py",
+        "agent_sight.py",
     ):
         tree = ast.parse((CALENDARS / name).read_text())
         imported = {

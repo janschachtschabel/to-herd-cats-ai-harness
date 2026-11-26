@@ -79,15 +79,25 @@ def test_only_agent_sight_reads_with_the_askers_unscoped_actor() -> None:
     assert importers == IMPORTERS
 
 
+def test_agent_sight_does_not_depend_on_agents() -> None:
+    """Review R18-4: `calendars/agent_sight.py` takes plain values, so `calendars` does
+    not reach into `agents` for it (the tools pass their context's parts)."""
+    assert not any(name.startswith("app.modules.agents") for name in _imports(ROOT / SIGHT))
+
+
 async def test_outside_the_dm_alone_the_reader_keeps_the_runs_scope(
     bench: Bench, make_space: MakeSpace
 ) -> None:
     space = await make_space("team", members=[(bench.people.users["alice"], "editor")])
     await bench.join(space)
     channel = await ctx_in(bench, (await channel_in(bench, space)).id)
-    seen = await agent_sight.for_call(channel, alone_with=await channel.alone_with())
+    seen = await agent_sight.for_call(
+        channel.session, channel.actor, channel.location, alone_with=await channel.alone_with()
+    )
     assert seen.reader is channel.actor and seen.reader.read_scope is not None
     alone = await ctx_in(bench)
     assert await alone.alone_with() == bench.people.users["alice"].id
-    there = await agent_sight.for_call(alone, alone_with=await alone.alone_with())
+    there = await agent_sight.for_call(
+        alone.session, alone.actor, alone.location, alone_with=await alone.alone_with()
+    )
     assert there.reader.read_scope is None and there.reader.principal == alone.actor.principal

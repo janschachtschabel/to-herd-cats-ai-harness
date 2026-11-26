@@ -5,11 +5,15 @@ may see what as SQL (`sight.py`, `core/access.py`, `ai/policy_filters.py`)."""
 import uuid
 from dataclasses import dataclass
 
-from sqlalchemy import ColumnElement, Select, select
+from sqlalchemy import and_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.access import member_space_ids
+from app.core.actor import Actor
+from app.modules.calendars import sight
 from app.modules.calendars.event_models import CalendarEvent
 from app.modules.calendars.models import Calendar
+from app.modules.calendars.sight import SpaceIds
 from app.modules.spaces.models import Space, SpaceKind
 
 
@@ -25,18 +29,29 @@ class AgentSightRepository:
         self.session = session
         self.org_id = org_id
 
-    async def personal_spaces(self, among: Select[uuid.UUID]) -> frozenset[uuid.UUID]:
-        """The personal spaces among `among`."""
+    async def personal_spaces(self, reader: Actor) -> frozenset[uuid.UUID]:
+        """The personal spaces the reader belongs to (`member_space_ids`)."""
         stmt = select(Space.id).where(
-            Space.org_id == self.org_id, Space.kind == SpaceKind.PERSONAL, Space.id.in_(among)
+            Space.org_id == self.org_id,
+            Space.kind == SpaceKind.PERSONAL,
+            Space.id.in_(member_space_ids(reader)),
         )
         return frozenset((await self.session.scalars(stmt)).all())
 
     async def calendars(
-        self, spaces: Select[uuid.UUID], after: uuid.UUID | None, limit: int
+        self,
+        reader: Actor,
+        among: SpaceIds,
+        only: frozenset[uuid.UUID] | None,
+        after: uuid.UUID | None,
+        limit: int,
     ) -> list[ListedCalendar]:
-        """Calendars that are not archived, of the spaces `spaces`, by id, with their
-        space's name and kind."""
+        """Calendars that are not archived, of the spaces the reader belongs to among
+        `among` (and, with `only`, among those), by id, with their space's name and
+        kind."""
+        spaces = member_space_ids(reader).where(Space.id.in_(among))
+        if only is not None:
+            spaces = spaces.where(Space.id.in_(sorted(only)))
         stmt = (
             select(Calendar, Space.name, Space.kind)
             .join(Space, Space.id == Calendar.space_id)
@@ -54,16 +69,14 @@ class AgentSightRepository:
         return [ListedCalendar(row[0], row[1], SpaceKind(row[2])) for row in rows]
 
     async def find(
-        self,
-        event_id: uuid.UUID,
-        rule: ColumnElement[bool],
-        reads: ColumnElement[bool],
-        attends: ColumnElement[bool],
+        self, event_id: uuid.UUID, reader: Actor, among: SpaceIds
     ) -> tuple[CalendarEvent, bool, bool] | None:
-        """The live event if it passes `rule`, with whether the reader reads its space
-        and whether it attends it, in one statement."""
+        """The live event if the reader lists it (`sight.listed_events_sql`, never admin
+        power) in a space among `among`, with whether the reader reads its space and
+        whether it attends it, in one statement."""
+        rule = and_(sight.listed_events_sql(reader), CalendarEvent.space_id.in_(among))
         stmt = (
-            select(CalendarEvent, reads, attends)
+            select(CalendarEvent, sight.reads_sql(reader), sight.attends_sql(reader))
             .join(Calendar, Calendar.id == CalendarEvent.calendar_id)
             .where(
                 CalendarEvent.org_id == self.org_id,
