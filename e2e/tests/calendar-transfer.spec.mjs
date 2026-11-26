@@ -7,7 +7,7 @@
 // shows only its host.
 import { expect, request as playwrightRequest, test } from "@playwright/test";
 import { OWNER, call, signIn } from "./helpers.mjs";
-import { calendarSwitches, icsAddress, icsFile } from "./calendar-helpers.mjs";
+import { calendarSwitches, clearSpaceCalendars, icsAddress, icsFile } from "./calendar-helpers.mjs";
 
 test.describe.configure({ mode: "serial" });
 
@@ -22,7 +22,13 @@ test.beforeAll(async ({ browser }) => {
 });
 
 test.afterAll(async () => {
-  if (anna) await calendarSwitches(anna, { feeds_enabled: false });
+  if (anna) {
+    // Nothing of this spec stays in the owner's lists for later specs: the
+    // subscription ends (archiving its calendar), the other calendars are archived,
+    // and feeds go off (which ends every feed).
+    if (space) await clearSpaceCalendars(anna, space.id);
+    await calendarSwitches(anna, { feeds_enabled: false });
+  }
   await anna?.close();
 });
 

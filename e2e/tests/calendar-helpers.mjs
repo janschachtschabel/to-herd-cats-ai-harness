@@ -23,3 +23,23 @@ export function icsFile(events) {
   lines.push("END:VCALENDAR", "");
   return Buffer.from(lines.join("\r\n"));
 }
+
+/** Ends every subscription of a space and archives its other calendars (cleanup). */
+export async function clearSpaceCalendars(context, spaceId) {
+  const subscriptions = await call(
+    context,
+    "GET",
+    `/api/spaces/${spaceId}/calendar-subscriptions?limit=100`,
+  );
+  for (const subscription of subscriptions.items) {
+    await call(
+      context,
+      "DELETE",
+      `/api/calendar-subscriptions/${subscription.id}?version=${subscription.version}`,
+    );
+  }
+  const calendars = await call(context, "GET", `/api/spaces/${spaceId}/calendars?limit=100`);
+  for (const calendar of calendars.items.filter((c) => !c.is_default)) {
+    await call(context, "DELETE", `/api/calendars/${calendar.id}?version=${calendar.version}`);
+  }
+}

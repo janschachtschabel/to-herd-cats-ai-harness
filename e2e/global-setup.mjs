@@ -130,6 +130,25 @@ function operatorCatalogue(directory, mcpUrl) {
   writeFileSync(join(directory, "broken.yaml"), "id: broken\nname: Kaputt\nunknown_field: 1\n");
 }
 
+/** Resolves once `server` listens on 127.0.0.1:`port`; rejects (with what to do) if it
+ *  cannot, e.g. when the port is taken. */
+function listenOn(server, port) {
+  return new Promise((resolve, reject) => {
+    const failed = (error) =>
+      reject(
+        new Error(
+          `cannot listen on 127.0.0.1:${port} (${error.code ?? error.message}); ` +
+            "HERD_E2E_PORT moves the ports",
+        ),
+      );
+    server.once("error", failed);
+    server.listen(port, "127.0.0.1", () => {
+      server.off("error", failed);
+      resolve();
+    });
+  });
+}
+
 /** Serves `fixtures/ics/<name>.ics` over https (`text/calendar`), anything else 404. */
 function icsServer(tls) {
   const directory = join(ROOT, "e2e", "fixtures", "ics");
@@ -162,6 +181,15 @@ export default async function globalSetup() {
   const dataDir = mkdtempSync(join(tmpdir(), "herd-e2e-"));
   const clockFile = join(dataDir, "clock-offset");
   const tls = stubCertificate(dataDir);
+  // Listening before anything else starts: a taken port fails here with a message,
+  // leaving no app or stub behind (only the database, dropped again).
+  const icsStub = icsServer(tls);
+  try {
+    await listenOn(icsStub, port + 8);
+  } catch (error) {
+    psql(adminUrl, `DROP DATABASE IF EXISTS ${database}`);
+    throw error;
+  }
   const mcpUrl = `https://localhost:${port + 5}/mcp`;
   const catalogDir = join(dataDir, "mcp-catalog");
   operatorCatalogue(catalogDir, mcpUrl);
@@ -308,8 +336,6 @@ export default async function globalSetup() {
   const mcpStub = tlsStub("tests.support.mcp_stub", port + 5);
   const oauthStub = tlsStub("tests.support.oauth_stub", port + 6);
   const oidcStub = tlsStub("tests.support.oidc_stub", port + 7);
-  const icsStub = icsServer(tls);
-  await new Promise((resolve) => icsStub.listen(port + 8, "127.0.0.1", resolve));
   const teardown = async () => {
     control.closeAllConnections();
     await new Promise((resolve) => control.close(resolve));
