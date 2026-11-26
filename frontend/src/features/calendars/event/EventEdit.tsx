@@ -71,6 +71,12 @@ export function EventEdit({
     [opened.event, opened.series, occurrence.start, occurrence.end, viewerZone],
   )
   const unread = unknownZone(opened.event, opened.series ?? opened.event)
+  // The form changes the occurrence opened (the scope is chosen on saving): of a
+  // series that is no override, only that occurrence is left out (RC12a-1).
+  const leftOut = {
+    event: opened.event.id,
+    occurrence: kind === 'series' ? opened.occurrence : null,
+  }
   const [asked, setAsked] = useState<EventValues | null>(null)
   const me = useMe()
   const meId = me?.user.id
@@ -156,7 +162,7 @@ export function EventEdit({
               form={form}
               people={people}
               addresses={addresses}
-              exceptEvent={opened.event.id}
+              exceptEvent={leftOut}
               follow={kind === 'single'}
             />
           )

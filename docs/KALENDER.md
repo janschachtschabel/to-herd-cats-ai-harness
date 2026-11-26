@@ -405,9 +405,14 @@ Beide Routen nehmen `except_event` (die ID eines Termins), damit beim Ändern ei
 Termins der Termin selbst niemanden belegt: Seine Zeilen (der genannte Termin und, bei
 einer Serie, ihre Ausnahmen) bleiben außen vor, jede aber nur, wenn die Fragende sie
 ganz sieht (als Organisatorin, Eingeladene oder, bei einem nicht privaten Termin, als
-Leserin seines Bereichs; nie kraft Admin-Recht). Jede andere ID wird stillschweigend
-übergangen: die Antwort ist dieselbe wie ohne sie, ohne Fehler, so verrät eine
-geratene ID nichts.
+Leserin seines Bereichs; nie kraft Admin-Recht). Mit `except_occurrence` (der
+Ortszeit eines Vorkommens in der Zone der Serie, ISO ohne Versatz, wie `occurrence` beim
+Ändern) und einer Serie in `except_event` bleibt nur dieses eine Vorkommen außen vor
+(und eine Ausnahme, die an seiner Stelle steht); die anderen Vorkommen der Serie belegen
+weiter. Jede andere ID, und ein Vorkommen neben etwas, das keine Serie ist, wird
+stillschweigend übergangen: die Antwort ist dieselbe wie ohne sie, ohne Fehler, so
+verrät eine geratene ID nichts. Ein Vorkommen in falscher Form (etwa mit Versatz) ist
+422, gleich, wer fragt und ob sie den Termin sieht.
 
 Fragen darf, wer `directory.read` hat (alle außer Gästen, sonst 403), für höchstens 50
 Personen (422 `calendar.too_many_people`, keine: `calendar.no_people`) und 62 Tage (422
@@ -588,8 +593,9 @@ Aufruf.
   den der Termin berührt (höchstens 62), und „Frei“ oder „Belegt“ steht nur, wenn die
   Antwort den ganzen Termin abdeckt und zu den Zeiten im Formular gehört (nach einer
   Änderung erst, wenn neu gefragt ist). Beim Ändern schickt der Dialog den Termin als
-  `except_event`: Er selbst belegt niemanden, und „Zeit finden“ bietet auch seine
-  bisherige Zeit an. Jede Abfrage zählt zur Grenze (60 in 10 Minuten): Die Seite
+  `except_event`, bei einem Vorkommen einer Serie dazu dieses Vorkommen
+  (`except_occurrence`): Es selbst belegt niemanden, die anderen Vorkommen der Serie
+  schon, und „Zeit finden“ bietet auch seine bisherige Zeit an. Jede Abfrage zählt zur Grenze (60 in 10 Minuten): Die Seite
   fragt je Zeitraum und Personenliste einmal und behält die Antwort eine Minute; bei
   429 sagt sie es und bietet „Erneut versuchen“.
 - **Zeit finden:** sucht gemeinsame freie Zeiten derselben Personen: Dauer in Minuten

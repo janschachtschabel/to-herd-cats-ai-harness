@@ -4,14 +4,40 @@ import { retryCalendar } from '../queries'
 
 export type FreeSlotsIn = Omit<Schemas['FreeSlotsIn'], 'cursor'>
 
+/** The event being changed, which the server leaves out of everyone's busy times: a
+ *  row, and for an occurrence of a series (not an override) that occurrence alone, as
+ *  the wall time of `PATCH /api/events/{id}`'s `occurrence` (re-check RC12a-1). */
+export interface LeftOut {
+  event: string
+  occurrence: string | null
+}
+
+/** The question's fields for what is left out (none without it). */
+export function leftOutBody(
+  leftOut: LeftOut | undefined,
+): Pick<Schemas['FreeBusyIn'], 'except_event' | 'except_occurrence'> {
+  if (!leftOut) return {}
+  return leftOut.occurrence
+    ? { except_event: leftOut.event, except_occurrence: leftOut.occurrence }
+    : { except_event: leftOut.event }
+}
+
 /** Each question is counted (60 per asker in 10 minutes, both routes together), so
  *  its keys lie outside `calendars`: no refresh of the calendar asks them again. */
 const freeBusyKey = (
   people: readonly string[],
   from: string,
   to: string,
-  exceptEvent: string | undefined,
-) => ['calendar-freebusy', people, from, to, exceptEvent ?? null] as const
+  exceptEvent: LeftOut | undefined,
+) =>
+  [
+    'calendar-freebusy',
+    people,
+    from,
+    to,
+    exceptEvent?.event ?? null,
+    exceptEvent?.occurrence ?? null,
+  ] as const
 
 /** People's busy times in `[from, to)` (instants only; agents always free; who is
  *  too dense to compute in `not_computable`). Asked once per question and kept a
@@ -21,7 +47,7 @@ export function useFreeBusy(
   people: readonly string[],
   from: string,
   to: string,
-  { enabled = true, exceptEvent }: { enabled?: boolean; exceptEvent?: string | undefined } = {},
+  { enabled = true, exceptEvent }: { enabled?: boolean; exceptEvent?: LeftOut | undefined } = {},
 ) {
   return useQuery({
     queryKey: freeBusyKey(people, from, to, exceptEvent),
@@ -32,7 +58,7 @@ export function useFreeBusy(
             people: [...people],
             start: from,
             end: to,
-            ...(exceptEvent ? { except_event: exceptEvent } : {}),
+            ...leftOutBody(exceptEvent),
           },
         }),
       ),

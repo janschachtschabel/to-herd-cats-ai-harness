@@ -106,7 +106,8 @@ export function searchProblem(search: SlotSearch): string | null {
  *  zone); null while its times are incomplete. */
 export function eventInterval(values: EventValues): Interval | null {
   if (values.allDay) {
-    if (!values.startDate || !values.endDate) return null
+    // A last day before the first is no time (the form refuses it on saving).
+    if (!values.startDate || !values.endDate || values.endDate < values.startDate) return null
     return searchWindow({ first: values.startDate, last: values.endDate, zone: values.zone })
   }
   const start = zonedToIso(values.startDate, values.startTime, values.zone)

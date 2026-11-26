@@ -192,6 +192,10 @@ describe('availability in the event dialog', () => {
         except_event: 'ev',
       }),
     )
+    // A single event: no occurrence is named beside it.
+    expect(api.find('POST', '/api/calendar/freebusy').at(-1)!.body).not.toHaveProperty(
+      'except_occurrence',
+    )
     // Who declined does not come and is not asked.
     expect(within(section).queryByRole('group', { name: 'Ben Berg' })).toBeNull()
     await user.click(within(section).getByRole('button', { name: 'Zeit finden' }))

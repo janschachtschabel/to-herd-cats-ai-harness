@@ -9,7 +9,7 @@ import { formatDay } from '../display'
 import type { EventValues } from '../event/form'
 import { FindTime } from './FindTime'
 import { PersonRow, type Known, type Person } from './PersonRow'
-import { useFreeBusy } from './queries'
+import { useFreeBusy, type LeftOut } from './queries'
 import { eventInterval, hourMarks, MAX_SPAN_MS, searchWindow, type Interval } from './timeline'
 
 export type { Person } from './PersonRow'
@@ -38,7 +38,7 @@ export function Availability({
   people: Person[]
   addresses: string[]
   values: EventValues
-  exceptEvent?: string | undefined
+  exceptEvent?: LeftOut | undefined
   onPick: (slot: Interval) => void
 }) {
   const { t, i18n } = useTranslation()

@@ -2,6 +2,7 @@ import { useWatch, type UseFormReturn } from 'react-hook-form'
 import type { EventValues } from '../event/form'
 import { Availability } from './Availability'
 import type { Person } from './PersonRow'
+import type { LeftOut } from './queries'
 import { pickInterval } from './timeline'
 
 /** The availability beside the event's form: it reads the form's times as they are
@@ -18,7 +19,7 @@ export function FormAvailability({
   people: Person[]
   addresses: string[]
   /** The event being changed (left out of everyone's busy times). */
-  exceptEvent?: string | undefined
+  exceptEvent?: LeftOut | undefined
   follow: boolean
 }) {
   // The form's default values are whole, so what is watched is too.

@@ -13,7 +13,7 @@ import { Field } from '@/features/shared/forms'
 import { addDays } from '../dates'
 import type { EventValues } from '../event/form'
 import type { Person } from './PersonRow'
-import type { FreeSlotsIn } from './queries'
+import { leftOutBody, type FreeSlotsIn, type LeftOut } from './queries'
 import { SlotList } from './SlotList'
 import { defaultDuration, searchProblem, searchWindow, type Interval } from './timeline'
 
@@ -53,7 +53,7 @@ export function FindTime({
   /** Where slots are shown: the event's zone, or the browser's if it does not know it. */
   shownZone: string
   /** The event being changed: the server leaves it out, so its own time is offered. */
-  exceptEvent?: string | undefined
+  exceptEvent?: LeftOut | undefined
   onPick: (slot: Interval) => void
 }) {
   const { t } = useTranslation()
@@ -105,7 +105,7 @@ function Search({
   people: Person[]
   values: EventValues
   shownZone: string
-  exceptEvent: string | undefined
+  exceptEvent: LeftOut | undefined
   onPick: (slot: Interval) => void
 }) {
   const { t } = useTranslation()
@@ -147,7 +147,7 @@ function Search({
       hours: { days: weekends ? EVERY_DAY : WEEKDAYS, start: from, end: to },
       time_zone: zone,
       limit: 10,
-      ...(exceptEvent ? { except_event: exceptEvent } : {}),
+      ...leftOutBody(exceptEvent),
     }
     // Each press asks once more (a round of its own), never an answer kept from before.
     setAsked((before) => ({ input, round: (before?.round ?? 0) + 1 }))

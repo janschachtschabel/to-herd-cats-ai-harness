@@ -5,6 +5,7 @@ import { peopleOf } from './people'
 import {
   barsOn,
   defaultDuration,
+  eventInterval,
   hourMarks,
   overlapsAny,
   pickInterval,
@@ -39,6 +40,15 @@ describe('busy bars on a day', () => {
     expect(
       overlapsAny([{ start: '2026-11-19T10:55:00Z', end: '2026-11-19T12:00:00Z' }], event),
     ).toBe(true)
+  })
+})
+
+describe('the event as the form holds it', () => {
+  test('an all-day event whose last day is before its first has no time (not „frei“)', () => {
+    const values = newValues({ calendarId: 'c', day: '2026-11-19', zone: 'Europe/Berlin' })
+    const allDay = { ...values, allDay: true, startDate: '2026-11-19', endDate: '2026-11-18' }
+    expect(eventInterval(allDay)).toBeNull()
+    expect(eventInterval({ ...allDay, endDate: '2026-11-19' })).not.toBeNull()
   })
 })
 
