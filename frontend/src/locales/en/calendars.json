@@ -4,6 +4,39 @@
       "personal": "My calendar",
       "general": "General",
       "unknown": "Default calendar"
+    },
+    "importSkipped": {
+      "ical": {
+        "unreadable": "The file holds no readable calendar.",
+        "line_unreadable": "Lines without a name or value were passed over.",
+        "not_an_event": "Tasks, notes and other entries that are not events were passed over.",
+        "over_limit": "More events, overrides or dates than one import takes were passed over.",
+        "over_budget": "After the work limit of one import the remaining events were passed over; import them in a second file.",
+        "event_unreadable": "An event could not be read.",
+        "event_rejected": "The database refused an event; the others were imported.",
+        "uid_missing": "Events without a UID (or with one too long) were passed over.",
+        "duplicate_uid": "A second event with the same UID was passed over.",
+        "time_invalid": "Events without a readable start, end or duration were passed over.",
+        "time_out_of_range": "Events outside the years 1900 to 2399 were passed over.",
+        "time_zone_unknown": "Events in an unknown time zone were passed over.",
+        "time_zone_too_large": "Events with a time zone definition too large were passed over.",
+        "rrule_invalid": "Events with an invalid recurrence rule were passed over.",
+        "rrule_unsupported": "Events with a recurrence the calendar does not know (such as hourly) were passed over.",
+        "override_unmatched": "Changed occurrences that their series does not have were passed over.",
+        "override_orphaned": "Changed occurrences without their series (neither in the file nor in the calendar) were passed over.",
+        "override_unsupported": "Changes to “this and all following” in the file were passed over.",
+        "rrule_never_matches": "A recurrence rule never matches; the event stands at its start alone.",
+        "attendee_dropped": "Attendees without an address or beyond 100 per event were left out.",
+        "alarm_unsupported": "Reminders the calendar does not know were left out.",
+        "text_cut": "Titles, places or descriptions that were too long were cut.",
+        "text_replaced": "The file is not valid UTF-8; unreadable characters were replaced.",
+        "sequence_capped": "A change number (SEQUENCE) too large was set to the highest value.",
+        "private_untouched": "Events you see only as busy were not written over.",
+        "visibility_organiser_only": "Only an event's organiser or an admin changes its visibility; these events were passed over.",
+        "event_refused": "Events whose times the calendar does not take were passed over.",
+        "too_long": "Events longer than a year and a day were passed over.",
+        "series_overlaps": "Series whose events overlap were passed over."
+      }
     }
   },
   "errors": {

@@ -14,6 +14,7 @@ from app.modules.calendars.attendee_models import (
     AttendeeRole,
     CalendarEventAttendee,
     Response,
+    fold_address,
 )
 
 type Key = tuple[str, str]
@@ -46,7 +47,7 @@ class Invitee:
     def key(self) -> Key:
         return (
             self.kind.value,
-            (self.email or "").lower() if self.kind is Kind.EMAIL else str(self.id),
+            fold_address(self.email or "") if self.kind is Kind.EMAIL else str(self.id),
         )
 
     @property
@@ -58,7 +59,7 @@ class Invitee:
 
 def key_of(attendee: CalendarEventAttendee) -> Key:
     if attendee.principal_type is None:
-        return (Kind.EMAIL.value, (attendee.email or "").lower())
+        return (Kind.EMAIL.value, fold_address(attendee.email or ""))
     return (str(attendee.principal_type), str(attendee.principal_id))
 
 

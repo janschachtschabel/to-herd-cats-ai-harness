@@ -24,6 +24,7 @@ from app.modules.calendars.attendee_models import (
     AttendeeRole,
     CalendarEventAttendee,
     Response,
+    fold_address,
 )
 from app.modules.calendars.attendee_repository import AttendeeRepository
 from app.modules.calendars.event_models import CalendarEvent
@@ -42,14 +43,14 @@ async def set_addresses(
     """The row's addresses become `attendees`; whether anything changed."""
     repo = AttendeeRepository(session, row.org_id)
     current = await repo.of_event(row.id)
-    stored = {(a.email or "").lower(): a for a in current if a.principal_type is None}
+    stored = {fold_address(a.email or ""): a for a in current if a.principal_type is None}
     room = MAX_ATTENDEES - (len(current) - len(stored))
     wanted: dict[str, AttendeeDraft] = {}
     for attendee in attendees:
         if len(attendee.email) > EMAIL_MAX or len(wanted) >= room:
             notes[problems.ATTENDEE_DROPPED] += 1
             continue
-        wanted.setdefault(attendee.email.lower(), attendee)
+        wanted.setdefault(fold_address(attendee.email), attendee)
     gone = [a for key, a in stored.items() if key not in wanted]
     added: list[CalendarEventAttendee] = []
     changed = bool(gone)

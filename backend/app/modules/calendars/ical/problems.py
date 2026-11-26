@@ -12,6 +12,7 @@ NOT_AN_EVENT = "ical.not_an_event"  # VTODO, VJOURNAL, VFREEBUSY and others
 OVER_LIMIT = "ical.over_limit"  # an event beyond the limit, an override beyond MAX_OVERRIDES
 OVER_BUDGET = "ical.over_budget"  # read after the work bound of one file was spent
 EVENT_UNREADABLE = "ical.event_unreadable"  # an event the reader failed on (last guard)
+EVENT_REJECTED = "ical.event_rejected"  # the database refused writing it (a constraint)
 
 UID_MISSING = "ical.uid_missing"  # no UID, or one longer than drafts.MAX_UID
 DUPLICATE_UID = "ical.duplicate_uid"  # a second series with a UID already read
@@ -42,6 +43,7 @@ CODES = frozenset(
         OVER_LIMIT,
         OVER_BUDGET,
         EVENT_UNREADABLE,
+        EVENT_REJECTED,
         UID_MISSING,
         DUPLICATE_UID,
         TIME_INVALID,

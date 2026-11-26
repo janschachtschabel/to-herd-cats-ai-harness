@@ -6,7 +6,8 @@
 - `role`: `required` or `optional`; `response`: `needs_action`, `accepted`,
   `tentative` or `declined`. An agent is accepted from the start and starts nothing.
 - At most `MAX_ATTENDEES` per event; one row per principal and per address (letter
-  case aside) on an event.
+  case aside, as PostgreSQL's `lower` folds it; Python compares by `fold_address`)
+  on an event.
 - A row belongs to one event row: an override has rows of its own (a copy of its
   series' when it is made), and the part a split makes takes copies along. They go
   with the event (foreign key, `ON DELETE CASCADE`); a tombstone keeps them, so its
@@ -26,6 +27,16 @@ from app.core.principal import PrincipalType
 MAX_ATTENDEES = 100
 EMAIL_MAX = 320
 NAME_MAX = 200
+
+
+def fold_address(email: str) -> str:
+    """An address as the unique index folds it (`lower(email)`): each character to
+    its simple lower case, one for one, as PostgreSQL's `lower` does under a Unicode
+    ctype (review M10 task 7b, R7b-7). `str.lower` differs: it lowers `İ` to two
+    characters and a final `Σ` to `ς`, so two addresses the index holds for one could
+    pass as two. Under the `C` ctype the index folds ASCII alone and this folds more,
+    which only merges addresses (never lets a duplicate through)."""
+    return "".join("i" if ch == "\u0130" else ch.lower() for ch in email)
 
 
 class AttendeeRole(StrEnum):

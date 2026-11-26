@@ -9,7 +9,9 @@
   calendar's zone; the route reads and scans the file and parses it before this
   transaction begins (no pooled connection waits on it).
 - Writing (`import_ics`): one transaction, each event in a savepoint of its own (a
-  refused event leaves nothing behind and the others stand). Matched by UID: a live
+  refused event leaves nothing behind and the others stand; one the database refuses
+  by a constraint is `ical.event_rejected`, any other database error fails the
+  import, R7b-7). Matched by UID: a live
   series with the file's UID is written over (`import_rows.update`) unless the
   importer does not see it and every override in full (`ical.private_untouched`,
   never overwritten), or the file changes the visibility of one she neither organises
@@ -36,6 +38,7 @@ import uuid
 from collections import Counter
 from dataclasses import dataclass, field
 
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.access import Action, Actor, require, visible_space_ids
@@ -114,6 +117,9 @@ async def import_ics(
                 outcome = await _one(session, actor, calendar, draft, budget, notes, peeked)
         except Skip as skip:
             result.skipped[skip.code] += 1
+            continue
+        except IntegrityError:  # its savepoint is rolled back; other errors fail it all
+            result.skipped[problems.EVENT_REJECTED] += 1
             continue
         finally:
             if peeked:  # outside the savepoint: the read happened, refused or not

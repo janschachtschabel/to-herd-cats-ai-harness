@@ -4,6 +4,39 @@
       "personal": "Mein Kalender",
       "general": "Allgemein",
       "unknown": "Standardkalender"
+    },
+    "importSkipped": {
+      "ical": {
+        "unreadable": "Die Datei enthält keinen lesbaren Kalender.",
+        "line_unreadable": "Zeilen ohne Namen oder Wert wurden übergangen.",
+        "not_an_event": "Aufgaben, Notizen und andere Einträge, die keine Termine sind, wurden übergangen.",
+        "over_limit": "Mehr Termine, Ausnahmen oder Daten, als ein Import aufnimmt, wurden übergangen.",
+        "over_budget": "Nach der Arbeitsgrenze eines Imports wurden die übrigen Termine übergangen; importiere sie in einer zweiten Datei.",
+        "event_unreadable": "Ein Termin ließ sich nicht lesen.",
+        "event_rejected": "Die Datenbank hat einen Termin abgewiesen; die übrigen wurden importiert.",
+        "uid_missing": "Termine ohne (oder mit zu langer) UID wurden übergangen.",
+        "duplicate_uid": "Ein zweiter Termin mit derselben UID wurde übergangen.",
+        "time_invalid": "Termine ohne lesbaren Beginn, Ende oder Dauer wurden übergangen.",
+        "time_out_of_range": "Termine außerhalb der Jahre 1900 bis 2399 wurden übergangen.",
+        "time_zone_unknown": "Termine in einer unbekannten Zeitzone wurden übergangen.",
+        "time_zone_too_large": "Termine mit einer zu großen Zeitzonen-Angabe wurden übergangen.",
+        "rrule_invalid": "Termine mit einer ungültigen Wiederholungsregel wurden übergangen.",
+        "rrule_unsupported": "Termine mit einer Wiederholung, die der Kalender nicht kennt (etwa stündlich), wurden übergangen.",
+        "override_unmatched": "Einzeln geänderte Vorkommen, die es in ihrer Serie nicht gibt, wurden übergangen.",
+        "override_orphaned": "Einzeln geänderte Vorkommen ohne ihre Serie (weder in der Datei noch im Kalender) wurden übergangen.",
+        "override_unsupported": "Änderungen „dieses und alle folgenden“ in der Datei wurden übergangen.",
+        "rrule_never_matches": "Eine Wiederholungsregel trifft nie; der Termin steht nur an seinem Beginn.",
+        "attendee_dropped": "Teilnehmende ohne Adresse oder über 100 je Termin wurden weggelassen.",
+        "alarm_unsupported": "Erinnerungen, die der Kalender nicht kennt, wurden weggelassen.",
+        "text_cut": "Zu lange Titel, Orte oder Beschreibungen wurden gekürzt.",
+        "text_replaced": "Die Datei ist kein gültiges UTF-8; unlesbare Zeichen wurden ersetzt.",
+        "sequence_capped": "Eine zu große Änderungsnummer (SEQUENCE) wurde auf den Höchstwert gesetzt.",
+        "private_untouched": "Termine, die du nur als belegt siehst, wurden nicht überschrieben.",
+        "visibility_organiser_only": "Die Sichtbarkeit eines Termins ändert nur seine Organisatorin oder ein Admin; diese Termine wurden übergangen.",
+        "event_refused": "Termine, deren Zeiten der Kalender nicht annimmt, wurden übergangen.",
+        "too_long": "Termine, die länger als ein Jahr und einen Tag dauern, wurden übergangen.",
+        "series_overlaps": "Serien, deren Termine sich überlappen, wurden übergangen."
+      }
     }
   },
   "errors": {
