@@ -116,13 +116,19 @@ describe('overlays in the calendar', () => {
     expect(api.find('GET', '/api/calendar/overlays')[0]!.query.get('kinds')).toBe('tickets,sprints')
   })
 
-  test('the month shows them in its days and counts them toward „+N weitere“', async () => {
+  test('the month shows one line of them and counts the rest toward „+N weitere“', async () => {
     overlayApi()
     await renderApp('/calendar?date=2026-11-19')
     const day = await screen.findByRole('gridcell', { name: /19\. November 2026/ })
-    await within(day).findByRole('link', { name: /^HC-12/ })
-    expect(within(day).getByRole('link', { name: /^Sprint 7/ })).toHaveAttribute('tabindex', '-1')
-    expect(within(day).getByRole('link', { name: /Berichtsagent/ })).toBeInTheDocument()
+    // Sprint, ticket and automation lie on the 19th: one line, two more counted.
+    const shown = await within(day).findAllByRole('link')
+    expect(shown).toHaveLength(1)
+    expect(shown[0]).toHaveAttribute('tabindex', '-1')
+    expect(within(day).getByRole('button', { name: /^\+2 weitere/ })).toBeInTheDocument()
+    // A day of the sprint alone shows it.
+    const other = screen.getByRole('gridcell', { name: /17\. November 2026/ })
+    expect(within(other).getByRole('link', { name: /^Sprint 7/ })).toBeInTheDocument()
+    expect(within(other).queryByRole('button', { name: /weitere/ })).toBeNull()
   })
 
   test('the agenda lists a day that holds only overlays', async () => {

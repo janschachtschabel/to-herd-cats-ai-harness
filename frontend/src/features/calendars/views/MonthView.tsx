@@ -148,9 +148,10 @@ function MonthCell({
   view: Pick<ViewProps, 'calendars' | 'zone' | 'onOpen'>
 }) {
   const { t, i18n } = useTranslation()
-  // Overlays come first and count toward the day's three, like events.
-  const lying = overlays.slice(0, MAX_SHOWN)
-  const shown = occurrences.slice(0, MAX_SHOWN - lying.length)
+  // Events come first; overlays take at most one line of what they leave, and the
+  // rest counts toward „+N weitere“ (R12a-4: a read-only extra never hides an event).
+  const shown = occurrences.slice(0, MAX_SHOWN)
+  const lying = overlays.slice(0, Math.min(1, MAX_SHOWN - shown.length))
   const more = overlays.length + occurrences.length - lying.length - shown.length
   const name = formatDay(day, i18n.language)
   return (
@@ -178,11 +179,6 @@ function MonthCell({
       <span className="sr-only">{name}</span>
       {lying.length + shown.length > 0 && (
         <ul className="flex flex-col gap-0.5">
-          {lying.map((overlay) => (
-            <li key={`${overlay.kind}/${overlay.id}`}>
-              <OverlayChip overlay={overlay} zone={view.zone} variant="line" tabIndex={-1} />
-            </li>
-          ))}
           {shown.map((occurrence) => (
             <li key={`${occurrence.event_id}/${occurrence.start}`}>
               <EventChip
@@ -194,6 +190,11 @@ function MonthCell({
                 onOpen={view.onOpen}
                 tabIndex={-1}
               />
+            </li>
+          ))}
+          {lying.map((overlay) => (
+            <li key={`${overlay.kind}/${overlay.id}`}>
+              <OverlayChip overlay={overlay} zone={view.zone} variant="line" tabIndex={-1} />
             </li>
           ))}
         </ul>
