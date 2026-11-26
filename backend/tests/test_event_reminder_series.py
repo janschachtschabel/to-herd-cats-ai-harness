@@ -150,3 +150,35 @@ async def test_a_reminder_set_on_a_series_reaches_overrides_that_followed_it(
     await remind(t.reader_client, series["id"], 5)
     assert await my_reminders(t.reader_client, second["id"]) == [5]  # followed the series
     assert await my_reminders(t.reader_client, third["id"]) == [60]  # her own stays
+
+
+async def test_a_series_moved_to_another_day_reminds_on_the_days_its_rule_moved_to(
+    make_client: Any, make_user: MakeUser, make_space: MakeSpace, session: Any, clock: SettableClock
+) -> None:
+    """A change that moves the start and names no rule moves the rule along (task 11,
+    `rule_move`); its reminders follow through the write's announcement (task 6)."""
+    t = await team(make_client, make_user, make_space)
+    series = await new_event(
+        t.organiser_client, t.calendar["id"], rrule="FREQ=WEEKLY;COUNT=3;BYDAY=MO"
+    )
+    version = (await t.organiser_client.get(f"/api/events/{series['id']}")).json()["version"]
+    r = await t.organiser_client.patch(
+        f"/api/events/{series['id']}",
+        params={"scope": "all"},
+        json={
+            "version": version,
+            "starts_at": "2026-11-24T10:00:00+01:00",
+            "ends_at": "2026-11-24T11:00:00+01:00",
+        },
+    )
+    assert r.status_code == 200, r.text
+    assert r.json()["event"]["rrule"] == "FREQ=WEEKLY;COUNT=3;BYDAY=TU"
+    clock.set(at("2026-11-23T08:55Z"))  # the old Monday: nothing
+    assert await fire_due(session, clock) == []
+    for day in ("2026-11-24", "2026-12-01", "2026-12-08"):
+        clock.set(at(f"{day}T08:55Z"))
+        assert [f.outcome for f in await fire_due(session, clock)] == ["sent"]
+    assert await reminded(session, t.organiser) == [
+        event_reminder(series, f"{day}T09:00Z")
+        for day in ("2026-11-24", "2026-12-01", "2026-12-08")
+    ]
