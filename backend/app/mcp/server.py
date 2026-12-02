@@ -36,8 +36,9 @@ from app.modules.tokens.resolve import TokenActor
 
 NAME = "to-herd-cats-ai"
 INSTRUCTIONS = (
-    "The wiki and the tickets of to-herd-cats-ai, as far as your token may read them. "
-    "Start with list_tree (the spaces) or search; read pages by id and tickets by key."
+    "The wiki, the tickets and the calendars of to-herd-cats-ai, as far as your token "
+    "may read them. Start with list_tree (the spaces) or search; read pages by id and "
+    "tickets by key; list_calendars and list_events show the calendars."
 )
 MAX_RESPONSE_BYTES = 1024 * 1024
 

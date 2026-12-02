@@ -11,6 +11,12 @@ that it is the same function). Tools that wait for a person (`ask_user`), that e
 conversation) are not offered at all, and neither is any tool that needs a person's
 release in the system (`confirm`, decision 3).
 
+The calendar is read only (plan M10 decision 21): `list_calendars`, `list_events` and
+`read_event` for every token, as a client from outside (`CallContext.from_outside`:
+the token's spaces by the lists' rule, private events busy, none the person only
+attends, no mirrored calendar). Not `find_free_time` (busy times come from spaces
+outside the token's scope) and no calendar write.
+
 A `write` token gets the writing tools of level 2 (tickets: create, comment, status
 up to review, link a page; page proposals) and two of level 3 that decision 3 names:
 `update_page`, which writes only where the space takes direct writes from AI and
@@ -29,7 +35,14 @@ from dataclasses import dataclass
 from typing import Any
 
 from app.modules.agents.models import EXTERNAL_MAX_LEVEL
-from app.modules.agents.toolbox import listing, message_tools, reading, ticket_tools, wiki_tools
+from app.modules.agents.toolbox import (
+    calendar_reading,
+    listing,
+    message_tools,
+    reading,
+    ticket_tools,
+    wiki_tools,
+)
 from app.modules.agents.toolbox.base import Effect, Grant, ToolSpec
 from app.modules.agents.toolbox.catalog import CATALOG
 from app.modules.agents.toolbox.policy import effective
@@ -70,6 +83,9 @@ READ_TOOLS: tuple[Exposed, ...] = (
     _exposed("list_tree", listing.list_tree),
     _exposed("list_versions", listing.list_versions),
     _exposed("search_tickets", listing.search_tickets),
+    _exposed("list_calendars", calendar_reading.list_calendars),
+    _exposed("list_events", calendar_reading.list_events),
+    _exposed("read_event", calendar_reading.read_event),
 )
 
 WRITE_TOOLS: tuple[Exposed, ...] = (

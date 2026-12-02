@@ -13,7 +13,7 @@ from app.core.actor import Actor
 from app.modules.calendars import sight
 from app.modules.calendars.event_models import CalendarEvent
 from app.modules.calendars.models import Calendar
-from app.modules.calendars.sight import SpaceIds
+from app.modules.calendars.sight import Kinds, SpaceIds
 from app.modules.spaces.models import Space, SpaceKind
 
 
@@ -45,10 +45,11 @@ class AgentSightRepository:
         only: frozenset[uuid.UUID] | None,
         after: uuid.UUID | None,
         limit: int,
+        kinds: Kinds | None = None,
     ) -> list[ListedCalendar]:
-        """Calendars that are not archived, of the spaces the reader belongs to among
-        `among` (and, with `only`, among those), by id, with their space's name and
-        kind."""
+        """Calendars that are not archived (with `kinds`, of those kinds), of the spaces
+        the reader belongs to among `among` (and, with `only`, among those), by id, with
+        their space's name and kind."""
         spaces = member_space_ids(reader).where(Space.id.in_(among))
         if only is not None:
             spaces = spaces.where(Space.id.in_(sorted(only)))
@@ -65,16 +66,21 @@ class AgentSightRepository:
         )
         if after is not None:
             stmt = stmt.where(Calendar.id > after)
+        if kinds is not None:
+            stmt = stmt.where(Calendar.kind.in_([kind.value for kind in kinds]))
         rows = await self.session.execute(stmt)
         return [ListedCalendar(row[0], row[1], SpaceKind(row[2])) for row in rows]
 
     async def find(
-        self, event_id: uuid.UUID, reader: Actor, among: SpaceIds
+        self, event_id: uuid.UUID, reader: Actor, among: SpaceIds, kinds: Kinds | None = None
     ) -> tuple[CalendarEvent, bool, bool] | None:
         """The live event if the reader lists it (`sight.listed_events_sql`, never admin
-        power) in a space among `among`, with whether the reader reads its space and
-        whether it attends it, in one statement."""
+        power) in a space among `among` (with `kinds`, in a calendar of those kinds),
+        with whether the reader reads its space and whether it attends it, in one
+        statement."""
         rule = and_(sight.listed_events_sql(reader), CalendarEvent.space_id.in_(among))
+        if kinds is not None:
+            rule = and_(rule, Calendar.kind.in_([kind.value for kind in kinds]))
         stmt = (
             select(CalendarEvent, sight.reads_sql(reader), sight.attends_sql(reader))
             .join(Calendar, Calendar.id == CalendarEvent.calendar_id)

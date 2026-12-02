@@ -117,6 +117,14 @@ class CallContext:
         alone (her calendars: `calendars/agent_sight.py`); None outside a run."""
         return None
 
+    @property
+    def from_outside(self) -> bool:
+        """Whether the caller is a client outside the system (a token at `/mcp`), which
+        the calendar's reading tools serve by plan M10 decision 21: within the token's
+        spaces by the lists' rule alone, private events busy, no event one only attends
+        and no mirrored calendar (`calendars/agent_sight.for_client`)."""
+        return False
+
 
 @dataclass(frozen=True, slots=True)
 class WriteContext(CallContext):

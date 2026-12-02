@@ -31,7 +31,8 @@ of the events the caller may list, by (start, event id), a page at a time.
 - An agent's calendar tools (`agent_sight.py`, plan M10 task 18) pass `among`, the
   spaces AI may read (`ai/policy_filters.ai_space_ids`, in the statement), and
   `judge`, their own decision on how much of each row they see (in place of
-  `sight.of`; only on the lists' rule, never the named way or a title search).
+  `sight.of`; only on the lists' rule, never the named way or a title search); over
+  `/mcp` also `kinds`, the kinds of calendar served (task 20: never a mirrored one).
 """
 
 import uuid
@@ -52,7 +53,7 @@ from app.modules.calendars.event_schemas import OccurrenceOut
 from app.modules.calendars.metrics import WINDOW_TOO_DENSE
 from app.modules.calendars.recurrence import Occurrence
 from app.modules.calendars.recurrence_series import bounded
-from app.modules.calendars.sight import Sight, SpaceIds
+from app.modules.calendars.sight import Kinds, Sight, SpaceIds
 
 MAX_OCCURRENCES = expansion.MAX_OCCURRENCES  # 2,000
 VIEWER_ZONE = "UTC"
@@ -85,10 +86,12 @@ async def list_window(
     budget: expansion.Budget | None = None,
     among: SpaceIds | None = None,
     judge: Judge | None = None,
+    kinds: Kinds | None = None,
 ) -> pagination.Page[OccurrenceOut]:
     """See the module's docstring. `budget`: a caller that measures hands its own in
     and reads what the call spent (rows, candidates); a new one otherwise. `among`:
-    only events of these spaces; `judge`: in place of `sight.of` (lists only)."""
+    only events of these spaces; `judge`: in place of `sight.of` (lists only);
+    `kinds`: only events of calendars of these kinds."""
     if judge is not None and (space_id is not None or query is not None):
         # the named way counts admin power, a title search filters by `sight.full_sql`
         raise ValueError("a judge decides on the lists' rule only, without a title search")
@@ -110,7 +113,7 @@ async def list_window(
     named = space_id is not None
     if space_id is not None:
         await require(session, actor, Action.CALENDAR_READ, space_id)
-    rule, reads = sight.window_sql(actor, space_id=space_id, mine=mine, among=among)
+    rule, reads = sight.window_sql(actor, space_id=space_id, mine=mine, among=among, kinds=kinds)
     repo = EventRepository(session, actor.org_id)
     budget = budget if budget is not None else expansion.Budget()
     rows = await repo.in_window(

@@ -5,8 +5,9 @@ What they see is decided in one place, `calendars/agent_sight.py`: the lists' ru
 within the run's read scope and the AI policy (in the statement), a private event of
 others busy only, and the asking person's own events (her personal calendars, events
 she sees in full only as organiser or attendee) in full only where she is alone with
-the agent, busy times anywhere else. They take a `CallContext` (so `/mcp` can serve
-them, task 20; there nothing is alone).
+the agent, busy times anywhere else. They take a `CallContext`, so `/mcp` serves them
+too (task 20, decision 21: `agent_sight.for_client`, nothing is hers there, private
+events busy, none she only attends, no mirrored calendar).
 
 - Every event a tool returns notes its space: one read by its space's rule as read
   (`Reads.spaces`: the leak rule, `writing.leaks_into`, the strictest policy and
@@ -86,6 +87,8 @@ class ReadEventArgs(BaseModel):
 
 
 async def _sight(ctx: CallContext) -> AgentSight:
+    if ctx.from_outside:  # a token at `/mcp` (decision 21)
+        return await agent_sight.for_client(ctx.session, ctx.actor, ctx.location)
     alone_with = await ctx.alone_with()
     return await agent_sight.for_call(ctx.session, ctx.actor, ctx.location, alone_with=alone_with)
 

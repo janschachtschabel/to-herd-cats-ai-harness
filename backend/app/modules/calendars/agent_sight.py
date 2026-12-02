@@ -33,8 +33,14 @@ The module takes plain values (the session, the call's actor, its data location)
 never an agent's context: `calendars` does not depend on `agents` (review R18-4); its
 SQL is `agent_sight_repository.py`'s and `sight.py`'s.
 
-`/mcp` (task 20) calls the same tools without `alone_with`: nothing is own there but
-busy times.
+**A client from outside** (a token at `/mcp`, plan M10 decision 21, task 20:
+`for_client`) is no run and no place: nothing is the person's own there. It reads by
+the lists' rule within the token's spaces alone (its actor's read scope, never admin
+power), a private event always busy (its organiser's and attendees' tokens too), an
+event the person only attends (organises or is invited to, outside the spaces she
+reads there) not at all, and no mirrored calendar (`external`: a provider's content
+would pass on to a third client); in the statement, like the AI policy for the
+organisation's data location of external clients.
 """
 
 import uuid
@@ -52,7 +58,11 @@ from app.modules.calendars import sight, window
 from app.modules.calendars.agent_sight_repository import AgentSightRepository, ListedCalendar
 from app.modules.calendars.event_models import CalendarEvent
 from app.modules.calendars.event_schemas import OccurrenceOut
-from app.modules.calendars.sight import Sight, SpaceIds
+from app.modules.calendars.models import CalendarKind
+from app.modules.calendars.sight import Kinds, Sight, SpaceIds
+
+# The kinds of calendar a client from outside is served (decision 21: no `external`).
+SERVED_OUTSIDE: Kinds = (CalendarKind.LOCAL, CalendarKind.SUBSCRIPTION)
 
 
 @dataclass(frozen=True, slots=True)
@@ -79,6 +89,12 @@ class AgentSight:
     personal_spaces: frozenset[uuid.UUID]
     shown: dict[uuid.UUID, Shown] = field(default_factory=dict)  # what `judge` decided
     left_out: set[uuid.UUID] = field(default_factory=set)  # her rows outside the scope
+    outside: bool = False  # a client from outside (`for_client`): nothing is her own
+
+    @property
+    def kinds(self) -> Kinds | None:
+        """The kinds of calendar served (None: every kind)."""
+        return SERVED_OUTSIDE if self.outside else None
 
     def in_scope(self, space_id: uuid.UUID) -> bool:
         """Whether the run's read scope holds the space (a call without one: yes)."""
@@ -87,7 +103,10 @@ class AgentSight:
 
     def personal(self, event: CalendarEvent, *, reads: bool, attends: bool) -> bool:
         """Whether the event is the asking person's own (see the module's docstring):
-        decided from the reader's row before the space's rule."""
+        decided from the reader's row before the space's rule; never for a client
+        from outside."""
+        if self.outside:
+            return False
         if event.space_id in self.personal_spaces:
             return True
         alone = sight.of(self.reader, event, reads=reads, attends=False, named=False)
@@ -124,7 +143,9 @@ class AgentSight:
         scope = self.actor.read_scope
         only = None if scope is None else frozenset({*scope.ids(), *self.personal_spaces})
         repo = AgentSightRepository(self.session, self.actor.org_id)
-        rows = await repo.calendars(self.reader, self._among, only, after, params.limit + 1)
+        rows = await repo.calendars(
+            self.reader, self._among, only, after, params.limit + 1, self.kinds
+        )
         return pagination.id_page(rows, params.limit, lambda row: row.calendar.id)
 
     async def window(
@@ -151,13 +172,14 @@ class AgentSight:
             viewer_zone=viewer_zone,
             among=self._among,
             judge=self.judge,
+            kinds=self.kinds,
         )
 
     async def event(self, event_id: uuid.UUID) -> tuple[CalendarEvent, Shown] | None:
         """The event by id if the tool may show any of it (else None, like an unknown
         id)."""
         repo = AgentSightRepository(self.session, self.reader.org_id)
-        found = await repo.find(event_id, self.reader, self._among)
+        found = await repo.find(event_id, self.reader, self._among, self.kinds)
         if found is None:
             return None
         event, reads, attends = found
@@ -188,3 +210,9 @@ async def for_call(
     reader = _unscoped(actor) if alone_with is not None else actor
     personal = await AgentSightRepository(session, actor.org_id).personal_spaces(reader)
     return AgentSight(session, actor, location, reader, alone_with is not None, personal)
+
+
+async def for_client(session: AsyncSession, actor: Actor, location: DataLocation) -> AgentSight:
+    """What a client from outside sees (a token at `/mcp`; see the module's docstring):
+    the token's actor at the data location of external clients, nothing as her own."""
+    return AgentSight(session, actor, location, actor, False, frozenset(), outside=True)

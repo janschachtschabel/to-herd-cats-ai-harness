@@ -18,7 +18,8 @@ ROOT = Path(app.__file__).parent
 SIGHT = Path("modules/calendars/agent_sight.py")
 # Where a run's (or a token's) calls are served: an actor built here must carry a scope.
 RUN_PATHS = ("modules/agents", "modules/mcp_tools", "runtime", "mcp")
-# Who may import `agent_sight`: the calendar tools (and `/mcp` with them, task 20).
+# Who may import `agent_sight`: the calendar tools (`/mcp` serves them, task 20: it
+# imports the tools, never `agent_sight`).
 IMPORTERS = {Path("modules/agents/toolbox/calendar_reading.py")}
 
 
@@ -101,3 +102,17 @@ async def test_outside_the_dm_alone_the_reader_keeps_the_runs_scope(
         alone.session, alone.actor, alone.location, alone_with=await alone.alone_with()
     )
     assert there.reader.read_scope is None and there.reader.principal == alone.actor.principal
+
+
+async def test_a_client_from_outside_reads_with_the_tokens_own_actor(
+    bench: Bench, make_space: MakeSpace
+) -> None:
+    """Task 20: `/mcp` is no place and nobody is alone there; `for_client` keeps the
+    token's actor with its scope and treats nothing as the person's own."""
+    space = await make_space("team", members=[(bench.people.users["alice"], "editor")])
+    await bench.join(space)
+    channel = await ctx_in(bench, (await channel_in(bench, space)).id)
+    seen = await agent_sight.for_client(channel.session, channel.actor, channel.location)
+    assert seen.reader is channel.actor and seen.reader.read_scope is not None
+    assert not seen.alone and seen.personal_spaces == frozenset() and seen.outside
+    assert seen.kinds == agent_sight.SERVED_OUTSIDE

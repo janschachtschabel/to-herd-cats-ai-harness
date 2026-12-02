@@ -7,6 +7,7 @@ import uuid
 
 from app.core.actor import Actor
 from app.core.principal import Principal, SystemRole
+from app.modules.agents.toolbox import calendar_reading
 from app.modules.agents.toolbox.base import Effect, Grant
 from app.modules.agents.toolbox.catalog import CATALOG
 from app.modules.ai.models import DataLocation
@@ -20,6 +21,19 @@ from app.modules.mcp_tools.exposed import (
 from app.modules.tokens.models import TokenMode
 from app.modules.tokens.resolve import TokenActor, TokenAgent
 
+CALENDAR_READS = {"list_calendars", "list_events", "read_event"}
+CALENDAR_NEVER = {
+    "find_free_time",
+    "propose_event",
+    "create_event",
+    "update_event",
+    "invite_external",
+}
+CALENDAR_RUNNERS = {
+    "list_calendars": calendar_reading.list_calendars,
+    "list_events": calendar_reading.list_events,
+    "read_event": calendar_reading.read_event,
+}
 LEVEL_2_WRITES = {
     "propose_page_change",
     "propose_new_page",
@@ -70,6 +84,22 @@ def test_no_tool_that_needs_a_run_or_a_release() -> None:
         "assign_ticket",
     }
     assert not offered & run_bound
+
+
+def test_the_calendar_is_read_only_over_mcp() -> None:
+    """Plan M10 decision 21: the calendar's three reading tools, the catalog's own
+    runners (no second list); never `find_free_time` (busy times come from spaces
+    outside the token's scope) and no calendar write, to no token."""
+    reads = {tool.name: tool for tool in READ_TOOLS}
+    for name in CALENDAR_READS:
+        assert reads[name].run is CATALOG[name].run is CALENDAR_RUNNERS[name], name
+        assert reads[name].spec.level == 1 and reads[name].read_only, name
+    agent = TokenAgent(uuid.uuid4(), 4)
+    for mode in TokenMode:
+        for token in (_token(mode), _token(mode, agent)):
+            names = _names(token)
+            assert CALENDAR_READS <= names, mode
+            assert not names & CALENDAR_NEVER, mode
 
 
 def test_a_write_token_gets_the_writing_tools_of_decision_3() -> None:

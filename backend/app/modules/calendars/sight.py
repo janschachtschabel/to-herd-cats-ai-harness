@@ -38,12 +38,16 @@ from app.core.permissions import ADMIN_ROLES
 from app.core.principal import PrincipalType
 from app.modules.calendars.attendee_models import CalendarEventAttendee
 from app.modules.calendars.event_models import CalendarEvent, EventVisibility
-from app.modules.calendars.models import Calendar
+from app.modules.calendars.models import Calendar, CalendarKind
 from app.modules.users.models import User
 
 type SpaceIds = Select[uuid.UUID]
 """A statement naming space ids (`ai/policy_filters.ai_space_ids`): `window_sql`'s
 `among`, so a service passes it on without building SQL."""
+
+
+type Kinds = tuple[CalendarKind, ...]
+"""The kinds of calendar a caller is served (`window_sql`'s `kinds`)."""
 
 
 class Sight(StrEnum):
@@ -185,18 +189,26 @@ def named_events_sql(space_id: uuid.UUID) -> ColumnElement[bool]:
 
 
 def window_sql(
-    actor: Actor, *, space_id: uuid.UUID | None, mine: bool, among: SpaceIds | None = None
+    actor: Actor,
+    *,
+    space_id: uuid.UUID | None,
+    mine: bool,
+    among: SpaceIds | None = None,
+    kinds: Kinds | None = None,
 ) -> tuple[ColumnElement[bool], ColumnElement[bool]]:
     """(rule, reads) of a window (whose statement joins `calendar`): the named space's
     events, all read (after `require`), or the lists' rule with its calendar guard and
     `reads_sql` per row; `mine` keeps what the actor attends, `among` only events of
-    those spaces (an agent's calendar tools: what AI may read, task 18)."""
+    those spaces (an agent's calendar tools: what AI may read, task 18), `kinds` only
+    those of calendars of these kinds (`/mcp`: no mirrored calendar, task 20)."""
     if space_id is None:
         rule = and_(listed_events_sql(actor), listed_calendars_sql(actor))
     else:
         rule = named_events_sql(space_id)
     if among is not None:
         rule = and_(rule, CalendarEvent.space_id.in_(among))
+    if kinds is not None:
+        rule = and_(rule, Calendar.kind.in_([kind.value for kind in kinds]))
     reads: ColumnElement[bool] = reads_sql(actor) if space_id is None else true()
     return (and_(rule, attends_sql(actor)) if mine else rule), reads
 
