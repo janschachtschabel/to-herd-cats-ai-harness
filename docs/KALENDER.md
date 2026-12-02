@@ -145,7 +145,9 @@ Abos in der Oberfläche (Task 12b), die Grundlage für Zugänge zu externen Kale
     Serie hält, bekommt den neuen; was eine Ausnahme selbst geändert hat, bleibt.
     `visibility=private` und `status=cancelled` erreichen jede Ausnahme; umgekehrt
     bleibt eine private Ausnahme privat, wenn die Serie wieder öffentlich wird, und eine
-    abgesagte abgesagt, wenn die Serie wieder stattfindet (öffnen muss man sie einzeln).
+    abgesagte abgesagt, wenn die Serie wieder stattfindet (öffnen muss man sie einzeln;
+    der Dialog „Serientermin ändern“ sagt es bei „Dieser und alle folgenden“ und „Alle
+    Termine der Serie“).
   - `scope=this` legt eine Ausnahme an: eine eigene Zeile mit UID, Inhalt und
     Organisatorin der Serie, zur Zeit des Vorkommens, wenn die Änderung keine andere
     nennt; sie ist keine Serie (`rrule`, `rdates`, `exdates` antworten 422
@@ -601,7 +603,11 @@ Aufruf.
 - **Gleichzeitig geändert:** Der geöffnete Termin zeigt seine Zeiten, wie sie jetzt
   sind: Verschiebt jemand anderes ihn, während er offen ist, zeigt der Dialog die neue
   Zeit (ein einzelner Termin aus seinem gespeicherten Stand, ein Serientermin aus dem
-  Zeitraum der Seite, gefunden an seiner Kennung in der Serie). Gibt es ihn so nicht
+  Zeitraum der Seite, gefunden an seiner Kennung in der Serie). Ist aus einem
+  Serientermin inzwischen ein einzeln geänderter geworden, zeigt der Dialog dessen
+  eigenen Stand: Titel, Ort, Text, Eingeladene, Antwort und Erinnerungen der Ausnahme
+  (ein offenes Formular behält die Eingaben und bietet „Aktuelle Fassung laden“ an).
+  Gibt es ihn so nicht
   mehr (gelöscht, oder die Serie ist so verschoben, dass kein Termin mehr an seiner
   Stelle steht), sagt der Dialog „Diesen Termin gibt es so nicht mehr.“ und bietet
   „Schließen“ an. Das Formular arbeitet mit dem Termin und seinen Zeiten, wie sie beim
@@ -609,9 +615,15 @@ Aufruf.
   Eingaben. Ändert jemand den Termin oder verschieben sich die geöffneten Zeiten
   inzwischen, sagt das Formular es und bietet „Aktuelle Fassung laden“ an (Eingaben
   gehen dabei verloren, geladen werden auch die neuen Zeiten); gespeichert wird nie
-  von Zeiten aus, die man nicht gesehen hat. Antwortet der Server beim Speichern oder bei der
-  Vorab-Rechnung mit 409 `event.version_conflict`, lädt der Dialog die aktuelle
-  Fassung, zeigt sie im Formular und sagt es; ebenso beim Antworten.
+  von Zeiten aus, die man nicht gesehen hat. Ein Serientermin hat seine Zeiten aus dem
+  Zeitraum der Seite und seinen Stand aus dem Termin selbst; die beiden antworten
+  getrennt. Darum öffnet „Bearbeiten“ (ebenso das Neuladen) ihn erst, wenn der
+  Zeitraum nach diesem Stand gelesen wurde: Bis dahin fragt die Seite den Zeitraum neu
+  und sagt „Der Kalender wird neu geladen; danach öffnet sich das Formular.“; scheitert
+  das, sagt sie es und öffnet nichts (erneut „Bearbeiten“ versucht es wieder).
+  Antwortet der Server beim Speichern oder bei der Vorab-Rechnung mit 409
+  `event.version_conflict`, lädt der Dialog die aktuelle Fassung, zeigt sie im Formular
+  und sagt es; ebenso beim Antworten.
 - **Eingeladene:** „Eingeladene bearbeiten“ sucht Personen und (mit KI-Zugang) Agenten
   im Verzeichnis (wer `directory.read` hat, also nicht Gäste) und nimmt Adressen mit
   optionalem Namen auf, jeweils „Erforderlich“ oder „Optional“. Die Liste wird als
@@ -627,8 +639,13 @@ Aufruf.
   („23.11.2026, 18:00 (Zeitzone Asia/Tokyo)“). „Öffnen“ an einer Einladung, einer Antwort
   oder einer Erinnerung öffnet den Termin an seinem Tag im Kalender (eine Erinnerung
   das Vorkommen, an das sie erinnert; die Adresse nennt ihn mit `event` und
-  `occurrence`, die Seite nimmt beides heraus, sobald sie ihn geöffnet hat), „Öffnen“
-  an „Abo pausiert“ den Kalender seines Bereichs mit dem Dialog des Abos
+  `occurrence`, die Seite nimmt beides heraus, sobald sie ihn geöffnet hat). Eine
+  Einladung zu einer Serie öffnet deren nächsten Termin ab jetzt (auch einen einzeln
+  verschobenen), bei einer beendeten Serie ihren letzten; gesucht wird unter den
+  eigenen Terminen ihres Kalenders bis zu zwei Jahre voraus bzw. zurück. Findet sich
+  keiner, öffnet die Serie als solche (Inhalt, Eingeladene, Antwort, ohne die Zeit
+  eines einzelnen Termins), nie ihr erster Termin, den es vielleicht nicht mehr gibt.
+  „Öffnen“ an „Abo pausiert“ den Kalender seines Bereichs mit dem Dialog des Abos
   (`subscription`).
 - **Tastatur:** Schließt man einen Termin oder „Neuer Termin“, steht der Fokus wieder
   auf dem Knopf, der den Dialog geöffnet hat; gibt es ihn nicht mehr (der Termin ist
