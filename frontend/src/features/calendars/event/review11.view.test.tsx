@@ -80,13 +80,17 @@ describe('review task 11: the edit form and a changing event', () => {
     const { user, form } = await openForm()
     await user.click(within(form).getByRole('checkbox', { name: 'Dienstag' }))
     await user.click(within(form).getByRole('button', { name: 'Speichern' }))
-    const scope = await screen.findByRole('dialog', { name: 'Serientermin ändern' })
-    await user.click(within(scope).getByRole('radio', { name: 'Alle Termine der Serie' }))
+    // The scope dialog opens on „Dieser und alle folgenden“ (a new rule blocks „nur
+    // dieser“) and counts at once; its 409 closes the dialog, maybe before a test
+    // could see it, so nothing here waits for the dialog.
     await waitFor(() => expect(api.find('PATCH', '/api/events/series')).toHaveLength(1))
-    expect(api.find('PATCH', '/api/events/series')[0]!.query.get('dry_run')).toBe('true')
+    const [dryRun] = api.find('PATCH', '/api/events/series')
+    expect(dryRun!.query.get('dry_run')).toBe('true')
+    expect(dryRun!.query.get('scope')).toBe('following')
     // The form holds a version that can never be saved: it must be read again.
     await waitFor(() => expect(api.find('GET', '/api/events/series')).toHaveLength(2))
     expect(await screen.findByText(/Der Termin wurde inzwischen geändert/)).toBeInTheDocument()
+    expect(screen.queryByRole('dialog', { name: 'Serientermin ändern' })).toBeNull()
   })
 
   test('R11-5: „dieser und folgende“ with a new rule says what it drops before saving', async () => {
