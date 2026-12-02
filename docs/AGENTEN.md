@@ -1183,6 +1183,9 @@ eine Transaktion, [`KALENDER.md`](KALENDER.md#erinnerungen)).
   nach. Zeitumstellung: Eine Ortszeit, die es nicht gibt, fällt auf den nächsten gültigen
   Zeitpunkt (02:30 → 03:00), eine doppelte läuft einmal (beim ersten Mal); stündliche
   Termine laufen in beiden doppelten Stunden, sie liegen eine echte Stunde auseinander.
+  Im Formular ist eine getippte doppelte Uhrzeit einer einmaligen Aufgabe die erste;
+  ein gespeicherter Zeitpunkt in der zweiten bleibt, solange Datum, Uhrzeit und Zone
+  ihn zeigen.
   Zwei der nächsten fünf Termine näher als 15 Minuten lehnt das Speichern ab. Die Zeit
   kommt von einer Uhr (`core/clock.py`), die Tests stellen.
 - **Prüfungen eines Termins**, in dieser Reihenfolge: Agent nicht aktiv →
