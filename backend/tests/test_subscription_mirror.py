@@ -252,3 +252,39 @@ async def test_an_event_that_left_the_file_is_deleted_with_all_that_hangs_on_it(
     ).all()
     assert {e.subject_id for e in announced} == {r.id for r in rows if r.series_id is None}
     assert all(set(e.payload) <= {"calendar_id", "overrides"} for e in announced)
+
+
+async def test_an_override_the_file_dropped_is_deleted_with_its_notifications(
+    moderated: Moderated, session: AsyncSession, clock: SettableClock
+) -> None:
+    """Re-check RC-M10a-1: an exception the file no longer names (its series stays)
+    leaves no tombstone either; its reminders and their notifications go along, and
+    whoever held one is told her activity changed."""
+    made = await subscribe(moderated.client, moderated.space.id)
+    moved = vevent(
+        "jour@example.com",
+        "SUMMARY:Jour fixe (verlegt)",
+        "RECURRENCE-ID;TZID=Europe/Berlin:20261130T090000",
+        start="20261130T110000",
+    )
+    await mirrored(session, made["id"], ics(WEEKLY, moved))
+    [override] = [r for r in await live_rows(session, made["calendar_id"]) if r.series_id]
+    await remind(moderated.viewer_client, override.id, 30)
+    clock.set(datetime(2026, 11, 30, 9, 45, tzinfo=UTC))
+    assert len(await fire_due(session, clock)) == 1
+
+    def told() -> Any:
+        return select(func.count()).where(
+            EventOutbox.type == "activity.changed", EventOutbox.subject_id == moderated.viewer.id
+        )
+
+    before = await session.scalar(told())
+    await mirrored(session, made["id"], ics(WEEKLY))
+
+    left = await session.scalars(
+        select(CalendarEvent.series_id).where(CalendarEvent.calendar_id == made["calendar_id"])
+    )
+    assert list(left) == [None]  # the series alone: no tombstone of the exception
+    held = select(func.count()).where(Notification.calendar_event_id == override.id)
+    assert await session.scalar(held) == 0
+    assert (await session.scalar(told()) or 0) > (before or 0)

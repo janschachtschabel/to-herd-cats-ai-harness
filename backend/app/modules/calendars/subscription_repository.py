@@ -136,6 +136,21 @@ class SubscriptionRepository:
         )
         return list((await self.session.scalars(stmt)).all())
 
+    async def tombstones(self, calendar_id: uuid.UUID) -> list[uuid.UUID]:
+        """The calendar's deleted rows (series and overrides), locked in id order to be
+        deleted outright (re-check RC-M10a-1: a mirror keeps no tombstones)."""
+        stmt = (
+            select(CalendarEvent.id)
+            .where(
+                CalendarEvent.org_id == self.org_id,
+                CalendarEvent.calendar_id == calendar_id,
+                CalendarEvent.deleted_at.is_not(None),
+            )
+            .order_by(CalendarEvent.id)
+            .with_for_update()
+        )
+        return list((await self.session.scalars(stmt)).all())
+
     async def noted_people(self, series_ids: Sequence[uuid.UUID]) -> list[uuid.UUID]:
         """The people holding a notification about one of the series or its overrides
         (the deletion takes those notifications along: their activity changes)."""

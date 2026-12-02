@@ -11,7 +11,10 @@ everyone else (`calendar.read_only`).
   its events at every request would otherwise pile up a generation per fetch); its
   overrides, attendees, reminders and notifications go by the foreign keys, the
   deletion is announced with ids only, and whoever held a notification of it is told
-  her activity changed. An event the file holds but that was left out,
+  her activity changed. An override the file no longer holds, and a series the import
+  leaves with no live occurrence, become tombstones there and are then deleted the
+  same way (`_sweep`, re-check RC-M10a-1: a source naming other exceptions at every
+  request would pile them up just so). An event the file holds but that was left out,
   by the reader for any reason (`Parsed.left_out`: skipped, over the limit or the
   budget) or when writing (refused, over the budget), keeps its stored row. When an
   event may have been left out whose UID is not known (`Parsed.uid_unknown`: no UID,
@@ -81,6 +84,7 @@ async def mirror(
     if not parsed.uid_unknown:
         keep = sorted({draft.uid for draft in parsed.events} | parsed.left_out)
         removed = await _remove(session, actor, repo, await repo.stale_series(calendar.id, keep))
+    await _sweep(session, repo, calendar.id)
     partial = bool(parsed.left_out) or parsed.uid_unknown or result.left_out > 0
     return Mirrored(result, removed, partial=partial)
 
@@ -96,12 +100,29 @@ async def _remove(
     if not stale:
         return 0
     ids = [series.id for series in stale]
-    noted = await repo.noted_people(ids)
     events = EventRepository(session, repo.org_id)
     for series in stale:
         overrides = await events.overrides_of(series.id)
         await emit_change(session, actor, series, DELETED, overrides=overrides)
+    await _delete(session, repo, ids)
+    return len(stale)
+
+
+async def _sweep(
+    session: AsyncSession, repo: SubscriptionRepository, calendar_id: uuid.UUID
+) -> None:
+    """Deletes the calendar's tombstones outright (re-check RC-M10a-1): an override the
+    file dropped, or a series left with no live occurrence, is written as one by the
+    import (and announced so); a mirror keeps none (also those made before)."""
+    await _delete(session, repo, await repo.tombstones(calendar_id))
+
+
+async def _delete(
+    session: AsyncSession, repo: SubscriptionRepository, ids: Sequence[uuid.UUID]
+) -> None:
+    if not ids:
+        return
+    noted = await repo.noted_people(ids)
     await repo.delete_events(ids)
     for user_id in noted:
         await tell(session, repo.org_id, user_id)
-    return len(stale)
