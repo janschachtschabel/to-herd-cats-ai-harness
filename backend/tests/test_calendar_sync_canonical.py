@@ -95,7 +95,9 @@ def test_addresses_hash_by_their_folded_form_in_any_order() -> None:
 def test_a_single_event_hashes_by_its_instant_whatever_its_zone() -> None:
     row = _row()
     draft = canonical.draft_of(row, [], {})
-    in_utc = replace(draft, series=replace(draft.series, start=datetime(2026, 11, 23, 9, 0), tzid="UTC"))
+    in_utc = replace(
+        draft, series=replace(draft.series, start=datetime(2026, 11, 23, 9, 0), tzid="UTC")
+    )
     assert canonical.draft_hash(in_utc) == canonical.content_hash(row, [])
 
 
@@ -107,7 +109,9 @@ def test_busy_only_hashes_times_status_and_busy_alone() -> None:
 
 def test_busy_only_drafts_keep_no_content() -> None:
     series = Series(datetime(2026, 11, 23, 10, 0), timedelta(hours=1), "Europe/Berlin", False)
-    content = Content(title="Arzt", location="Praxis", description="Befund", attendees=(AttendeeDraft("a@b.c"),))
+    content = Content(
+        title="Arzt", location="Praxis", description="Befund", attendees=(AttendeeDraft("a@b.c"),)
+    )
     override = OverrideDraft(datetime(2026, 11, 30, 10, 0), series, content)
     draft = EventDraft("u", series, content, organiser="o@p.q", overrides=(override,), alarms=(10,))
     bare = canonical.busy_draft(draft)

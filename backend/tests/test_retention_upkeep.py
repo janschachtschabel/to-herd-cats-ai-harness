@@ -1,6 +1,6 @@
 """The due loop's expiry upkeep (plan M9 task 8): login sessions, OAuth and OIDC flows,
 collab grants, rate-limit hits, AI rate windows, sign-ins waiting for a second factor,
-calendar events deleted and calendar feeds revoked 30 days ago go once their time
+calendar events deleted, calendar feeds revoked and sync conflicts kept 30 days ago go once their time
 column is older than the catalogue's period, across
 organisations, in bounded batches; younger rows stay. `remove_expired` is given its time; the due loop gives it the wall time, never
 its `SettableClock`."""
@@ -25,7 +25,8 @@ from app.modules.auth.models import UserSession
 from app.modules.calendars.event_models import CalendarEvent
 from app.modules.calendars.feed_models import CalendarFeed
 from app.modules.calendars.models import Calendar, CalendarColor
-from app.modules.connectors.models import AuthKind, Connector, ConnectorScope
+from app.modules.calendars.sync.models import CalendarAccount, CalendarSyncConflict, Provider
+from app.modules.connectors.models import AuthKind, Connector, ConnectorScope, Purpose
 from app.modules.oauth.models import OAuthClient, OAuthFlow
 from app.modules.oidc.models import OidcFlow, OidcProvider, ProviderKind
 from app.modules.orgs.models import Organization
@@ -193,7 +194,42 @@ async def _revoked_feed(session: AsyncSession, org: Organization, user: User, at
     )
 
 
+async def _conflict(session: AsyncSession, org: Organization, user: User, at: datetime) -> Base:
+    """A linked calendar's sync conflict kept at `at`."""
+    connector = Connector(
+        org_id=org.id,
+        scope=ConnectorScope.PERSONAL,
+        owner_id=user.id,
+        name=f"calendar:{uuid.uuid4()}",
+        auth_kind=AuthKind.HEADER,
+        header_name="Authorization",
+        secret_ref="enc:test",
+        purpose=Purpose.CALENDAR,
+    )
+    session.add(connector)
+    await session.flush()
+    account = CalendarAccount(
+        org_id=org.id,
+        user_id=user.id,
+        provider=Provider.CALDAV,
+        connector_id=connector.id,
+        origins=["https://caldav.example.com"],
+        next_sync_at=at,
+    )
+    session.add(account)
+    await session.flush()
+    return CalendarSyncConflict(
+        org_id=org.id,
+        user_id=user.id,
+        account_id=account.id,
+        remote_deleted=False,
+        kept={},
+        created_at=at,
+    )
+
+
 MAKERS: dict[str, Make] = {
+    "calendar_sync_conflict": _conflict,
     "calendar_event": _tombstone,
     "calendar_feed": _revoked_feed,
     "user_session": _login,

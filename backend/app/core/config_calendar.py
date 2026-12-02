@@ -27,6 +27,9 @@ class CalendarSettings(BaseSettings):
     calendar_allowed_hosts: str = ""
     # Minutes between two fetches of one subscription (plan M10 decision 11; worker).
     calendar_subscription_minutes: int = Field(default=60, ge=15, le=1440)
+    # Minutes between two syncs of one linked calendar account (plan M10 decision 13;
+    # a change made here goes out at once; worker).
+    calendar_sync_minutes: int = Field(default=5, ge=1, le=1440)
 
     @model_validator(mode="after")
     def _calendar_allowed_hosts_parse(self) -> Self:

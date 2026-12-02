@@ -1,0 +1,182 @@
+"""One round of one linked account (plan M10 decisions 12 to 14, task 13b).
+
+`sync_account` reads the account, its links and its connector in a short transaction,
+then the person's access (`credentials.credential_headers`, purpose `calendar`; an
+OAuth token about to expire is renewed there) with no transaction open; then, link by
+link, reads the remote changes (`pull.pull_link`) and sends the local ones
+(`push.push_link`, `two_way` links only, and not for a link that just turned
+`too_large`). Every page and every send's answer is a
+transaction of its own (`Round.write`), and no transaction is ever open while the
+provider is asked.
+
+The outcome is kept on the account in a last transaction (`_finish`):
+- synced: failures forgotten, due again `HERD_CALENDAR_SYNC_MINUTES` later (at once
+  when work was left over);
+- `NotAuthorized` (also a connector without its secret): `needs_reconnect`, no longer
+  synced until its person connects again (task 13c);
+- `Throttled`: due again when the provider said, not counted as a failure;
+- any other failure: its code kept (never text), due again after a backoff (`BACKOFF`
+  doubling, at most `MAX_BACKOFF`); the fifth in a row (`MAX_FAILURES`) turns it
+  `failing` (still synced, at the longest backoff; its person is told in task 13c);
+- `Lost` (no longer this worker's, or maintenance began): nothing more is written.
+
+Times come from the `Clock`; nothing of an event's content reaches a log, a metric
+or a code.
+"""
+
+import logging
+import uuid
+from collections import Counter
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import datetime, timedelta
+
+from app.core.clock import Clock
+from app.core.config import Settings, get_settings
+from app.core.db import Database
+from app.modules.calendars.sync import repository
+from app.modules.calendars.sync.context import Lost, Round
+from app.modules.calendars.sync.models import MAX_FAILURES, AccountState, CalendarAccount
+from app.modules.calendars.sync.provider import (
+    Access,
+    NotAuthorized,
+    SyncError,
+    SyncProvider,
+    Throttled,
+)
+from app.modules.calendars.sync.pull import pull_link
+from app.modules.calendars.sync.push import push_link
+from app.modules.calendars.sync.repository import LinkInfo, SyncRepository
+from app.modules.connectors.credentials import CredentialUnavailable, credential_headers
+from app.modules.connectors.models import Connector, Purpose
+
+logger = logging.getLogger(__name__)
+
+BACKOFF = timedelta(minutes=1)
+MAX_BACKOFF = timedelta(hours=1)
+ERROR = "calendar_sync.error"  # a failure of our own (logged with its class)
+
+
+@dataclass(frozen=True, slots=True)
+class Result:
+    outcome: str  # `Outcome`
+    counts: Counter[str]
+
+
+class Outcome:
+    SYNCED = "synced"
+    FAILED = "failed"
+    FAILING = "failing"
+    NEEDS_RECONNECT = "needs_reconnect"
+    THROTTLED = "throttled"
+    LOST = "lost"
+
+
+async def _load(
+    database: Database, account_id: uuid.UUID
+) -> tuple[CalendarAccount, list[LinkInfo], Connector | None] | None:
+    async with database.session_factory() as session, session.begin():
+        found = await repository.account(session, account_id)
+        if found is None:
+            return None
+        repo = SyncRepository(session, found.org_id)
+        links = await repo.links(found.id)
+        connector = await repo.connector(found.connector_id)
+        session.expunge_all()
+        return found, links, connector
+
+
+async def _access(account: CalendarAccount, connector: Connector | None) -> Access:
+    if connector is None:
+        raise NotAuthorized()
+    try:
+        headers = await credential_headers(connector, Purpose.CALENDAR)
+    except CredentialUnavailable:
+        raise NotAuthorized() from None
+    return Access(headers, tuple(account.origins))
+
+
+async def sync_account(
+    database: Database,
+    account_id: uuid.UUID,
+    provider: SyncProvider,
+    clock: Clock,
+    *,
+    until: datetime | None = None,
+    version: int | None = None,
+    paused: Callable[[], bool] = lambda: False,
+    settings: Callable[[], Settings] = get_settings,
+) -> Result:
+    """One round of the account: its outcome (`Outcome`) and what it did.
+    `until` and `version`: the lease and version it was claimed with (the loop);
+    without, it is not checked (a direct call)."""
+    loaded = await _load(database, account_id)
+    if loaded is None:
+        return Result(Outcome.LOST, Counter())
+    account, links, connector = loaded
+    r = Round(
+        database,
+        provider,
+        Access({}),
+        clock,
+        account.org_id,
+        account.user_id,
+        account.id,
+        until,
+        version,
+        paused,
+    )
+    interval = timedelta(minutes=settings().calendar_sync_minutes)
+    try:
+        r.access = await _access(account, connector)
+        for link in links:
+            if await pull_link(r, link):
+                await push_link(r, link)
+    except Lost:
+        return Result(Outcome.LOST, r.counts)
+    except Throttled as throttled:
+        due = clock.now() + throttled.retry_after
+        return Result(await _finish(r, Outcome.THROTTLED, None, due), r.counts)
+    except NotAuthorized as refused:
+        return Result(await _finish(r, Outcome.NEEDS_RECONNECT, refused.code, None), r.counts)
+    except SyncError as failure:
+        return Result(await _finish(r, Outcome.FAILED, failure.code, None), r.counts)
+    except Exception as exc:
+        logger.warning(
+            "calendar.sync_failed",
+            extra={"account_id": str(account_id), "error": type(exc).__name__},
+        )
+        return Result(await _finish(r, Outcome.FAILED, ERROR, None), r.counts)
+    due = clock.now() if r.more else clock.now() + interval
+    return Result(await _finish(r, Outcome.SYNCED, None, due), r.counts)
+
+
+async def _finish(r: Round, outcome: str, code: str | None, due: datetime | None) -> str:
+    """The outcome kept on the account (`Lost` writes nothing)."""
+    now = r.clock.now()
+    try:
+        async with r.write() as session:
+            row = await repository.account(session, r.account_id, lock=True)
+            if row is None:
+                return Outcome.LOST
+            row.leased_until = None
+            if outcome == Outcome.NEEDS_RECONNECT:
+                row.state, row.last_code = AccountState.NEEDS_RECONNECT, code
+                row.version += 1
+                return outcome
+            if code is None:  # synced or throttled
+                if outcome == Outcome.SYNCED:
+                    row.failures, row.last_code, row.state = 0, None, AccountState.ACTIVE
+                assert due is not None
+                row.next_sync_at = due
+                return outcome
+            row.failures += 1
+            row.last_code = code
+            row.next_sync_at = now + min(BACKOFF * 2 ** (row.failures - 1), MAX_BACKOFF)
+            if row.failures >= MAX_FAILURES and row.state != AccountState.FAILING:
+                row.state = AccountState.FAILING
+                row.version += 1
+                return Outcome.FAILING
+            return outcome
+    except Lost:
+        return Outcome.LOST

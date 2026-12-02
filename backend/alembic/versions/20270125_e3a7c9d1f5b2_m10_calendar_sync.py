@@ -229,9 +229,7 @@ def upgrade() -> None:
     op.create_index(
         "ix_calendar_sync_conflict_created_at", "calendar_sync_conflict", ["created_at"]
     )
-    op.create_index(
-        op.f("ix_calendar_sync_conflict_org_id"), "calendar_sync_conflict", ["org_id"]
-    )
+    op.create_index(op.f("ix_calendar_sync_conflict_org_id"), "calendar_sync_conflict", ["org_id"])
 
 
 def downgrade() -> None:

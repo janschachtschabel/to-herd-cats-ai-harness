@@ -46,6 +46,7 @@ from app.modules.calendars.event_writes import (
     refusals_roll_back,
     require_version,
     require_writable,
+    writable_kind,
 )
 from app.modules.calendars.invitation_effects import (
     after_change,
@@ -53,7 +54,6 @@ from app.modules.calendars.invitation_effects import (
     moved,
     named_times,
 )
-from app.modules.calendars.models import CalendarKind
 from app.modules.calendars.reminder_effects import on_created
 from app.modules.calendars.repository import CalendarRepository
 from app.modules.calendars.series_reach import require_full_sight
@@ -98,7 +98,7 @@ class EventService:
             await require(self.session, actor, Action.CALENDAR_WRITE, calendar.space_id)
         except NotFound:
             raise calendar_not_found() from None
-        if calendar.kind != CalendarKind.LOCAL:
+        if not await writable_kind(self.session, actor.org_id, calendar.id):
             raise read_only()
         checked = check(new.times, calendar.time_zone)
         event = CalendarEvent(
@@ -158,7 +158,13 @@ class EventService:
         event = seen.event
         async with refusals_roll_back(self.session):
             unhides = change.values.get("visibility", event.visibility) != event.visibility
-            await require_writable(self.session, actor, seen, changes_visibility=unhides)
+            await require_writable(
+                self.session,
+                actor,
+                seen,
+                changes_visibility=unhides,
+                changes=frozenset(change.values),
+            )
             require_version(event, version)
             natural, was = named_times(event, scope, occurrence), EventStatus(event.status)
             edited = await edit(self.session, actor, event, change, scope, occurrence, dry_run)
