@@ -16,22 +16,30 @@ import uuid
 from datetime import datetime, timedelta
 from typing import Any
 
-from sqlalchemy import or_, select, update
+from sqlalchemy import ColumnElement, or_, select, true, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 
 async def claim(
-    session: AsyncSession, model: Any, *, now: datetime, lease: timedelta, limit: int
+    session: AsyncSession,
+    model: Any,
+    *,
+    now: datetime,
+    lease: timedelta,
+    limit: int,
+    among: ColumnElement[bool] | None = None,
 ) -> list[tuple[uuid.UUID, datetime, int]]:
     """The ids claimed, each with the lease set on it (`leased_until`) and its
     `version`. `model`: a mapped class with the columns `id`, `leased_until` and
     `version` and the class methods
-    `due(now)` (when a row is due, SQL) and `due_order()` (oldest due first)."""
+    `due(now)` (when a row is due, SQL) and `due_order()` (oldest due first). `among`:
+    a further condition (the sync loop: the providers this worker serves)."""
     until = now + lease
     picked = (
         select(model.id)
         .where(
             model.due(now),
+            true() if among is None else among,
             or_(model.leased_until.is_(None), model.leased_until <= now),
         )
         .order_by(model.due_order())
