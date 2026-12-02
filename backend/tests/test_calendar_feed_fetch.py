@@ -2,7 +2,8 @@
 feed's token as the password, outside the session and CSRF. Every refusal is the same
 401 with `WWW-Authenticate: Basic` and no body, by the same code path and the same
 statements; wrong tokens count per feed and address (`FailureLimiter`, the login's
-limit), so a guesser locks the feed for her address alone; a right token is limited to
+per-account limit), so a guesser locks the feed for her address alone, and per address
+(the login's per-address limit); a right token is limited to
 `FETCH_LIMIT` fetches in `FETCH_WINDOW` per feed (429, review R8a-3)."""
 
 import re
@@ -146,9 +147,8 @@ async def test_wrong_tokens_are_counted_and_lock_the_feed_for_that_address(
         _refused(await fetch(guesser, made["id"], "herd_cal_guess"))
     _refused(await fetch(guesser, made["id"], made["secret"]))  # locked for this address
     assert (await fetch(elsewhere, made["id"], made["secret"])).status_code == 200
-    # the address's failures count across feeds too (review M10a): locked for every feed
-    _refused(await fetch(guesser, other["id"], other["secret"]))
-    assert (await fetch(elsewhere, other["id"], other["secret"])).status_code == 200
+    # five do not lock the address's other feeds (re-check RC-M10a-2: its own number)
+    assert (await fetch(guesser, other["id"], other["secret"])).status_code == 200
     row = await session.get(CalendarFeed, made["id"])
     assert row is not None and row.revoked_at is None  # locked, not ended
 
@@ -159,12 +159,13 @@ async def test_wrong_tokens_for_random_ids_lock_that_address(
     address_client: AddressClient,  # noqa: F811
 ) -> None:
     """Module review M10a (nit): the failure limit also counts per address, so a
-    guesser who varies the feed id does not escape it."""
+    guesser who varies the feed id does not escape it; by the sign-in's number for an
+    address alone (re-check RC-M10a-2)."""
     await feeds_on(owner)
     made = await new_feed(member_client)
     guesser = await address_client("203.0.113.7")
     elsewhere = await address_client("198.51.100.9")
-    for _ in range(get_settings().login_rate_limit_per_minute):
+    for _ in range(get_settings().login_ip_rate_limit_per_minute):
         _refused(await fetch(guesser, uuid7(), "herd_cal_guess"))
     _refused(await fetch(guesser, made["id"], made["secret"]))
     assert (await fetch(elsewhere, made["id"], made["secret"])).status_code == 200

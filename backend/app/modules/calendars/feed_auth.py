@@ -140,12 +140,22 @@ async def resolve(
 def _limiters(
     session: AsyncSession, feed_id: uuid.UUID, address: str | None
 ) -> tuple[FailureLimiter, FailureLimiter]:
-    """Wrong tokens count per feed and address, and per address alone (module review
-    M10a: a guesser who varies the id is held too), each by the login's limit."""
-    limit, key = get_settings().login_rate_limit_per_minute, limit_key(address)
+    """Wrong tokens count per feed and address (the sign-in's per-account number) and
+    per address alone (its per-address number, re-check RC-M10a-2: a guesser who
+    varies the id is held, while stale fetches of others behind the same address do
+    not lock its right tokens out), as the sign-in counts an account and an address."""
+    settings, key = get_settings(), limit_key(address)
     return (
-        FailureLimiter(session, f"calendar-feed-fail-addr:{key}", limit=limit),
-        FailureLimiter(session, f"calendar-feed-fail:{feed_id}:{key}", limit=limit),
+        FailureLimiter(
+            session,
+            f"calendar-feed-fail-addr:{key}",
+            limit=settings.login_ip_rate_limit_per_minute,
+        ),
+        FailureLimiter(
+            session,
+            f"calendar-feed-fail:{feed_id}:{key}",
+            limit=settings.login_rate_limit_per_minute,
+        ),
     )
 
 
