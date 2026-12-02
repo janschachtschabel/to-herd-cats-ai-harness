@@ -10,8 +10,9 @@ part describes itself in its module:
 - at most every CLEANUP_EVERY_SECONDS the cleanup, in batches of CLEANUP_BATCH: the
   automations' log (`automations/upkeep_repository.py`), `/mcp`'s call rows
   (`mcp_tools/repository.py`), buried files (`core/storage_tombstones.py`), past
-  reminder notifications (`calendars/reminder_upkeep.py`) and expired rows
-  (`upkeep.py`), with the periods of `core/retention.py`.
+  reminder notifications (`calendars/reminder_upkeep.py`, at most every
+  REMINDER_CLEANUP_EVERY_SECONDS: an empty pass walks the calendar notifications) and
+  expired rows (`upkeep.py`), with the periods of `core/retention.py`.
 
 In maintenance (`paused`, plan M9 decision 9) a round does nothing. The time comes from
 a `Clock` (`app.core.clock`). The gauges are read every METRICS_SECONDS
@@ -60,6 +61,7 @@ MCP_CALL_RETENTION = upkeep_after("mcp_call")  # `/mcp`'s call rows
 REMINDER_NOTICE_RETENTION = upkeep_after("notification")  # after a reminder's occurrence
 CLEANUP_BATCH = 1000
 CLEANUP_EVERY_SECONDS = 60.0
+REMINDER_CLEANUP_EVERY_SECONDS = 3600.0  # re-check M10a, nit A-6
 
 
 class DueLoop:
@@ -76,6 +78,7 @@ class DueLoop:
         self.paused = paused
         self.cleanup_batch = cleanup_batch
         self._last_cleanup: float | None = None
+        self._last_reminder_cleanup: float | None = None
         self.metrics = automation_metrics()  # only processes with a worker export these
         self.calendar = CalendarDue(database, clock=clock, paused=paused)
 
@@ -197,7 +200,10 @@ class DueLoop:
         self._last_cleanup = now
         removed = await self.cleanup()
         await self.remove_buried_files()
-        await self.remove_reminder_notices()
+        last = self._last_reminder_cleanup
+        if last is None or now - last >= REMINDER_CLEANUP_EVERY_SECONDS:
+            self._last_reminder_cleanup = now
+            await self.remove_reminder_notices()
         await run_upkeep(  # expiry at the wall time (`upkeep.py`)
             self.database, wall=utcnow(), now=self.clock.now(), limit=self.cleanup_batch
         )

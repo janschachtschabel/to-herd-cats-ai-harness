@@ -322,7 +322,8 @@ eine neue Tabelle keine hat. Drei Arten:
   und sichert vorher.
 - **Fälligkeits-Schleife** (`Upkeep`, mit Frist): `automation_event` (7 Tage nach seinem
   Termin), `automation_firing` und `mcp_call` (90 Tage), Benachrichtigungen
-  `event_reminder` (30 Tage nach dem Anfang ihres Vorkommens), `storage_tombstone` (48 h, dann
+  `event_reminder` (30 Tage nach dem Anfang ihres Vorkommens; höchstens stündlich
+  geprüft), `storage_tombstone` (48 h, dann
   die Datei, wenn sie unbenutzt ist; der Worker hängt dafür die Anhänge ein, in
   `compose.nodes.yml` das Volume `app-data`, im Chart die Anhänge-PVC, bei
   ReadWriteOnce neben einem API-Pod; auf ReadWriteOncePod bleiben solche Dateien

@@ -10,6 +10,7 @@ from sqlalchemy import select
 from app.core.retention import RETENTION, Upkeep, upkeep_after
 from app.modules.messaging.notification_models import Notification, NotificationReason
 from app.modules.users.models import User
+from app.worker import due
 from app.worker.due import REMINDER_NOTICE_RETENTION, DueLoop
 from tests.real_db import RealDb
 from tests.support.clock import SettableClock
@@ -62,3 +63,24 @@ async def test_old_reminder_notices_go_in_batches(
         key=str,
     )
     assert await loop.cleanup_if_due() is not None  # the cleanup runs it too
+
+
+async def test_the_reminder_cleanup_runs_at_most_hourly(
+    real_db: RealDb, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Re-check M10a (nit A-6): an empty pass walks the calendar notifications, so it
+    runs at most every REMINDER_CLEANUP_EVERY_SECONDS, not with every minute's cleanup."""
+    seconds = [1000.0]
+    monkeypatch.setattr(due.time, "monotonic", lambda: seconds[0])
+    passes: list[float] = []
+
+    async def counted(self: DueLoop) -> int:
+        passes.append(seconds[0])
+        return 0
+
+    monkeypatch.setattr(DueLoop, "remove_reminder_notices", counted)
+    loop = DueLoop(real_db.database, clock=SettableClock(NOW))
+    for at in (1000.0, 1061.0, 4599.0, 4700.0):
+        seconds[0] = at
+        assert await loop.cleanup_if_due() is not None  # the minute's cleanup runs
+    assert passes == [1000.0, 4700.0]
