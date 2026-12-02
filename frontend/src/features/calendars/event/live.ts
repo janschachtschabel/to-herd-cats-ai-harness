@@ -1,5 +1,5 @@
 import type { Occurrence } from '../queries'
-import { kindOf } from './change'
+import { kindOf, type Opened } from './change'
 import type { StoredEvent } from './form'
 
 /** What the window holds of an opened occurrence now: found by its event and
@@ -53,4 +53,17 @@ export function timesMoved(was: Occurrence, now: Occurrence): boolean {
     Date.parse(was.end) !== Date.parse(now.end) ||
     was.all_day !== now.all_day
   )
+}
+
+/** The row an opened series occurrence lives in now, when the window shows it as an
+ *  override made since (review RC-M10a-6): the dialog then shows that row. */
+export function movedTo(opened: Occurrence, found: InWindow): string | null {
+  return found && found !== 'gone' && found.event_id !== opened.event_id ? found.event_id : null
+}
+
+/** Whether the event (or an override's series) changed since the form was opened, or
+ *  the occurrence became an override (another row). */
+export function changedSince(was: Opened, now: Opened): boolean {
+  if (was.event.id !== now.event.id || was.event.version !== now.event.version) return true
+  return Boolean(was.series && now.series && was.series.version !== now.series.version)
 }

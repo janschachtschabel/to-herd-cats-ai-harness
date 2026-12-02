@@ -46,3 +46,20 @@ export function Notes({
     </>
   )
 }
+
+/** Editing a series occurrence waits for the window to be read at its row's version
+ *  (RC-M10a-5): said while it waits, and when the window failed (nothing opens). */
+export function StepNote({ waiting, failed }: { waiting: boolean; failed: boolean }) {
+  const { t } = useTranslation()
+  if (failed)
+    return (
+      <p role="alert" className="text-sm text-destructive">
+        {t('calendar.view.stepFailed')}
+      </p>
+    )
+  return (
+    <p role="status" className="text-sm text-muted-foreground">
+      {waiting ? t('calendar.view.stepWaiting') : null}
+    </p>
+  )
+}

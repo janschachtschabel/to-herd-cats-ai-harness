@@ -3,7 +3,9 @@ import { useEffect } from 'react'
 import { api, ApiError, unwrap, type Schemas } from '@/lib/api'
 import { spaceQuery } from '@/features/spaces/queries'
 import { pagedQuery } from '@/lib/paging'
+import type { StoredEvent } from './event/form'
 import { calendarKeys } from './keys'
+import { seriesOccurrence } from './linkedSeries'
 
 export type Calendar = Schemas['CalendarOut']
 export type Occurrence = Schemas['OccurrenceOut']
@@ -113,6 +115,8 @@ export function useLoaded<T>(
     isPlaceholder: isPlaceholderData,
     isError: query.isError,
     error: query.error,
+    /** When it last failed (0: never), for what waits on its next answer. */
+    failedAt: query.errorUpdatedAt,
     refetch: () => void query.refetch(),
     hasMore: query.hasNextPage && !isPlaceholderData,
     loadingMore: query.isFetchingNextPage,
@@ -138,6 +142,38 @@ export function useWindow(params: WindowParams, { everything = true } = {}) {
 
 export function useCalendarSpaces({ enabled = true } = {}) {
   return useLoaded(calendarSpacesQuery, { enabled })
+}
+
+/** The occurrence a link to a series without one opens (`linkedSeries`, RC-M10a-7),
+ *  from the occurrences of one's own events in its calendar (`mine`); null when none
+ *  is found or the search fails (the series then opens as itself). Asked once per
+ *  link: the key lies outside `calendars`, so no refresh asks again. */
+export function useSeriesOccurrence(series: StoredEvent | undefined, zone: string) {
+  return useQuery({
+    queryKey: ['calendar-linked-series', series?.id, series?.version, zone],
+    queryFn: () =>
+      seriesOccurrence(series!, Date.now(), async (from, to, cursor) =>
+        unwrap(
+          await api.GET('/api/calendar/events', {
+            params: {
+              query: {
+                from,
+                to,
+                time_zone: zone,
+                calendar_ids: [series!.calendar_id],
+                mine: true,
+                cursor,
+                limit: PAGE_SIZE,
+              },
+            },
+          }),
+        ),
+      ).catch(() => null),
+    enabled: series !== undefined,
+    staleTime: Infinity,
+    gcTime: 0,
+    retry: false,
+  })
 }
 
 /** The space named in the address (`/calendar?space=<id>`), if any. */

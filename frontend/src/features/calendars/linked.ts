@@ -1,21 +1,24 @@
 import { useEffect, useMemo, useRef } from 'react'
+import { isoToZoned } from '@/features/automations/zoned'
 import type { CalendarGroup } from './CalendarList'
+import type { Day } from './dates'
 import { kindOf } from './event/change'
 import type { StoredEvent } from './event/form'
 import { useEvent } from './event/queries'
-import type { Occurrence } from './queries'
+import { useSeriesOccurrence, type Occurrence } from './queries'
 
-/** The occurrence `event` names in the window: the one starting at `at` when given,
- *  else its first. */
+/** The occurrence `event` names in the window (an override of it too): the one
+ *  starting at `at` when given, else its first. */
 function linkedIn(items: readonly Occurrence[], eventId: string, at: string | undefined) {
-  const own = items.filter((o) => o.event_id === eventId)
+  const own = items.filter((o) => o.event_id === eventId || o.series_id === eventId)
   if (!at) return own[0]
   return own.find((o) => Date.parse(o.start) === Date.parse(at))
 }
 
 /** An occurrence made from the stored row, where the window does not hold it: a single
- *  event or an override as it is; a series has no recurrence id here, so the look at
- *  it finds no such occurrence and says so (M10a-C-1). */
+ *  event or an override as it is; a series at `at` has no recurrence id here, so the
+ *  look at it finds no such occurrence and says so (M10a-C-1); a series without `at`
+ *  opens as itself (`whole`). */
 function occurrenceOf(stored: StoredEvent, at: string | undefined): Occurrence {
   const length = Date.parse(stored.ends_at) - Date.parse(stored.starts_at)
   const start = at ?? stored.starts_at
@@ -59,22 +62,34 @@ function unread(eventId: string): Occurrence {
   }
 }
 
+/** What the address opens: an occurrence, or a series as itself (`whole`). */
+export interface Linked {
+  occurrence: Occurrence
+  whole: boolean
+}
+
 /** Opens the event the address names (`event`, `occurrence`; review M10a-C-8) once
  *  the window could hold it (`settled`): from the window, else from its stored row;
- *  then `onDone` takes both out of the address. */
+ *  then `onDone` takes both out of the address. A series named without an occurrence
+ *  that the window lacks moves the address to its next live occurrence from now, else
+ *  its last (`onMove`: day and start, RC-M10a-7); with none found it opens as itself. */
 export function useLinkedEvent({
   eventId,
   at,
   items,
   settled,
+  zone,
   onOpen,
+  onMove,
   onDone,
 }: {
   eventId: string | undefined
   at: string | undefined
   items: readonly Occurrence[]
   settled: boolean
-  onOpen: (occurrence: Occurrence) => void
+  zone: string
+  onOpen: (linked: Linked) => void
+  onMove: (to: { date: Day; occurrence: string }) => void
   onDone: () => void
 }) {
   const match = useMemo(
@@ -82,14 +97,30 @@ export function useLinkedEvent({
     [items, eventId, at],
   )
   const stored = useEvent(eventId && settled && !match ? eventId : null)
-  const opening = useMemo(() => {
+  const series = stored.data && !at && kindOf(stored.data) === 'series' ? stored.data : undefined
+  const search = useSeriesOccurrence(series, zone)
+  const next = series ? search.data : undefined
+  const opening = useMemo((): Linked | null => {
     if (!eventId || !settled) return null
-    if (match) return match
-    if (stored.data) return occurrenceOf(stored.data, at)
-    return stored.isError ? unread(eventId) : null
-  }, [eventId, settled, match, stored.data, stored.isError, at])
+    if (match) return { occurrence: match, whole: false }
+    if (stored.data && series) {
+      if (search.isPending || next) return null
+      return { occurrence: occurrenceOf(stored.data, undefined), whole: true }
+    }
+    if (stored.data) return { occurrence: occurrenceOf(stored.data, at), whole: false }
+    return stored.isError ? { occurrence: unread(eventId), whole: false } : null
+  }, [eventId, settled, match, stored.data, stored.isError, at, series, search.isPending, next])
+  // Once per occurrence found: the address then names it, and the window of its day
+  // opens it.
+  const moved = useRef<Occurrence | null>(null)
+  useEffect(() => {
+    if (!next || moved.current === next) return
+    moved.current = next
+    const date = next.all_day ? next.start.slice(0, 10) : isoToZoned(next.start, zone).date
+    onMove({ date, occurrence: next.start })
+  }, [next, zone, onMove])
   // Once per address: the page takes it out of the address right after.
-  const handled = useRef<Occurrence | null>(null)
+  const handled = useRef<Linked | null>(null)
   useEffect(() => {
     if (!opening || handled.current === opening) return
     handled.current = opening

@@ -23,6 +23,7 @@ import { EventForm } from './EventForm'
 import { unknownZone, valuesOf, type EventValues } from './form'
 import { useChangeEvent } from './queries'
 import { ScopeDialog } from './ScopeDialog'
+import { StepNote } from './ViewNotes'
 
 /** Changing an event in the dialog (plan M10 task 11): the form at the opened
  *  occurrence; a series asks on saving which occurrences it reaches (`ScopeDialog`).
@@ -30,7 +31,9 @@ import { ScopeDialog } from './ScopeDialog'
  *  it was opened: when it changed meanwhile (`stale`) a notice offers to reload it
  *  (`onReload`, dropping what one typed). A 409 (someone changed it meanwhile), on
  *  saving or from the dry run, reloads the event and says so (`onConflict`; the
- *  caller re-keys this form with the fresh event and passes `reloaded`). */
+ *  caller re-keys this form with the fresh event and passes `reloaded`). Reloading
+ *  waits for the window to be read at the fresh row (`waiting`, `failed`;
+ *  RC-M10a-5). */
 export function EventEdit({
   opened,
   occurrence,
@@ -39,6 +42,8 @@ export function EventEdit({
   attendees,
   reloaded,
   stale,
+  waiting = false,
+  failed = false,
   onReload,
   onConflict,
   onDone,
@@ -52,6 +57,8 @@ export function EventEdit({
   attendees?: Attendee[] | undefined
   reloaded: boolean
   stale: boolean
+  waiting?: boolean
+  failed?: boolean
   onReload: () => void
   onConflict: () => void
   onDone: () => void
@@ -135,7 +142,13 @@ export function EventEdit({
               <Alert>
                 <AlertDescription className="flex flex-col items-start gap-2 text-foreground">
                   {t('calendar.form.changedMeanwhile')}
-                  <Button type="button" size="sm" variant="outline" onClick={onReload}>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={waiting}
+                    onClick={onReload}
+                  >
                     {t('calendar.form.reload')}
                   </Button>
                 </AlertDescription>
@@ -147,6 +160,7 @@ export function EventEdit({
                 </AlertDescription>
               </Alert>
             ) : null}
+            <StepNote waiting={waiting} failed={failed} />
           </>
         }
         onSubmit={(values) => {
@@ -185,6 +199,12 @@ export function EventEdit({
           return body ? { target, body } : null
         }}
         onPreviewConflict={conflicted}
+        reopens={{
+          private: Boolean(asked && initial.private && !asked.private),
+          cancelled: Boolean(
+            asked && initial.status === 'cancelled' && asked.status !== 'cancelled',
+          ),
+        }}
         pending={change.isPending}
         error={change.error}
         onConfirm={(choice) => asked && save(choice, asked)}

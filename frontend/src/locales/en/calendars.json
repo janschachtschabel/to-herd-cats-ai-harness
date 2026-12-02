@@ -309,10 +309,15 @@
       "overrides_other": "{{count}} events changed on their own",
       "exdates_one": "{{count}} deleted occurrence",
       "exdates_other": "{{count}} deleted occurrences",
+      "privateStays": "Occurrences of the series that are private stay private; change that for each of them on its own.",
+      "cancelledStays": "Occurrences of the series that were cancelled one by one stay cancelled; change that for each of them on its own.",
       "confirmSave": "Save",
       "confirmDelete": "Delete"
     },
     "view": {
+      "wholeSeries": "A recurring event. Open single occurrences of the series in the calendar.",
+      "stepWaiting": "The calendar is being reloaded; the form opens afterwards.",
+      "stepFailed": "The calendar could not be reloaded, so the event cannot be edited right now. Please try again.",
       "gone": "This event no longer exists as it was.",
       "edit": "Edit",
       "delete": "Delete",

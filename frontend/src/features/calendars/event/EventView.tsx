@@ -18,20 +18,25 @@ import { calendarLabel, eventTitle, occurrenceKey, whenText, type CalendarInfo }
 import type { Occurrence } from '../queries'
 import { choicesFor, kindOf, targetOf, type Choice, type Opened } from './change'
 import { EventEdit } from './EventEdit'
-import { currentOf, timesMoved, type InWindow } from './live'
+import { changedSince, currentOf, movedTo, timesMoved, type InWindow } from './live'
 import { Reminders } from '../reminders/Reminders'
 import { useDeleteEvent, useEvent } from './queries'
 import { ScopeDialog } from './ScopeDialog'
-import { Gone, Notes } from './ViewNotes'
+import { inStep, useStepGate, type WindowRead } from './step'
+import { Gone, Notes, StepNote } from './ViewNotes'
 
 /** An opened occurrence (plan M10 task 11): what one sees of it, its attendees and
  *  one's answer; with `calendar.write` in its space (from `my_role`) and full sight
  *  also changing and deleting. A redacted event, or one whose attendees answer 403
  *  `event.private`, offers no editing. Its times follow the event as it is refreshed
- *  (`found`: what the window holds of it now; M10a-C-1). */
+ *  (`found`: what the window holds of it now; M10a-C-1); one that became an override
+ *  shows the override's row (RC-M10a-6). A series occurrence is edited only once the
+ *  window was read at its row's version (`window`, RC-M10a-5). */
 export function EventView({
   occurrence,
   found = null,
+  whole = false,
+  window,
   calendar,
   zone,
   onClose,
@@ -39,6 +44,9 @@ export function EventView({
 }: {
   occurrence: Occurrence | null
   found?: InWindow
+  /** A series opened as itself, without one occurrence (a link, RC-M10a-7). */
+  whole?: boolean
+  window: WindowRead
   calendar: CalendarInfo | undefined
   zone: string
   onClose: () => void
@@ -56,6 +64,8 @@ export function EventView({
             key={occurrenceKey(occurrence)}
             occurrence={occurrence}
             found={found}
+            whole={whole}
+            window={window}
             calendar={calendar}
             zone={zone}
             onClose={onClose}
@@ -69,12 +79,16 @@ export function EventView({
 function OpenedEvent({
   occurrence: clicked,
   found,
+  whole,
+  window,
   calendar,
   zone,
   onClose,
 }: {
   occurrence: Occurrence
   found: InWindow
+  whole: boolean
+  window: WindowRead
   calendar: CalendarInfo | undefined
   zone: string
   onClose: () => void
@@ -90,10 +104,10 @@ function OpenedEvent({
   } | null>(null)
   const [deleting, setDeleting] = useState(false)
   const [reloaded, setReloaded] = useState(false)
-  const event = useEvent(clicked.event_id)
+  const event = useEvent(movedTo(clicked, found) ?? clicked.event_id, { keep: true })
   const stored = event.data
   const deleted = event.error instanceof ApiError && event.error.code === 'event.not_found'
-  const current = deleted ? 'gone' : currentOf(clicked, stored, found)
+  const current = deleted ? 'gone' : whole ? clicked : currentOf(clicked, stored, found)
   const occurrence = current === 'gone' ? clicked : current
   const series = useEvent(stored?.series_id ?? null)
   const attendees = useAttendees(stored?.id ?? null, {
@@ -118,13 +132,22 @@ function OpenedEvent({
       ? stored.title?.trim() || t('calendar.event.untitled')
       : eventTitle(t, occurrence)
 
+  // Editing starts from, or reloads to, the row and the occurrence as they are now,
+  // once the window was read at the row's version (RC-M10a-5).
+  const gate = useStepGate({
+    stepped: inStep(stored, window),
+    window,
+    ready: opened !== null,
+    onReady: (why) => {
+      if (!opened) return
+      setEditing({ opened, occurrence, round: editing && why !== 'edit' ? editing.round + 1 : 0 })
+      setReloaded(why === 'conflict')
+    },
+  })
+
   if (current === 'gone') return <Gone title={title} onClose={onClose} />
 
   if (editing && opened) {
-    const reload = (fresh: Opened, freshOccurrence: Occurrence, notice: boolean) => {
-      setEditing({ opened: fresh, occurrence: freshOccurrence, round: editing.round + 1 })
-      setReloaded(notice)
-    }
     return (
       <>
         <DialogHeader>
@@ -140,24 +163,16 @@ function OpenedEvent({
           attendees={attendees.data}
           reloaded={reloaded}
           stale={changedSince(editing.opened, opened) || timesMoved(editing.occurrence, occurrence)}
-          onReload={() => reload(opened, occurrence, false)}
+          waiting={gate.waiting}
+          failed={gate.failed}
+          onReload={() => gate.ask('reload')}
           onConflict={() =>
-            // The notice comes with the fresh values: the form is re-keyed with them.
+            // The notice comes with the fresh values: the form is re-keyed with them,
+            // once the window was read at the fresh row (`ask`).
             void Promise.all([
               event.refetch({ cancelRefetch: false }),
               stored?.series_id ? series.refetch({ cancelRefetch: false }) : null,
-            ]).then(([fresh, freshSeries]) => {
-              const now = currentOf(clicked, fresh.data, found)
-              reload(
-                {
-                  ...opened,
-                  event: fresh.data ?? opened.event,
-                  series: freshSeries?.data ?? opened.series,
-                },
-                now === 'gone' ? occurrence : now,
-                true,
-              )
-            })
+            ]).then(() => gate.ask('conflict'))
           }
           onDone={onClose}
           onCancel={() => setEditing(null)}
@@ -172,7 +187,9 @@ function OpenedEvent({
         <DialogTitle className={occurrence.redacted || stored?.redacted ? 'italic' : undefined}>
           {title}
         </DialogTitle>
-        <DialogDescription>{whenText(t, occurrence, zone, i18n.language)}</DialogDescription>
+        <DialogDescription>
+          {whole ? t('calendar.view.wholeSeries') : whenText(t, occurrence, zone, i18n.language)}
+        </DialogDescription>
       </DialogHeader>
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
         {(stored?.location ?? occurrence.location) && (
@@ -244,21 +261,18 @@ function OpenedEvent({
         </div>
       )}
       {stored && <Reminders event={stored} />}
-      {canEdit && opened && (
-        <div className="flex justify-end gap-2 pt-2">
-          <Button type="button" variant="outline" onClick={() => setDeleting(true)}>
-            {t('calendar.view.delete')}
-          </Button>
-          <Button
-            type="button"
-            onClick={() => {
-              setReloaded(false)
-              setEditing({ opened, occurrence, round: 0 })
-            }}
-          >
-            {t('calendar.view.edit')}
-          </Button>
-        </div>
+      {canEdit && opened && !whole && (
+        <>
+          <StepNote waiting={gate.waiting} failed={gate.failed} />
+          <div className="flex justify-end gap-2 pt-2">
+            <Button type="button" variant="outline" onClick={() => setDeleting(true)}>
+              {t('calendar.view.delete')}
+            </Button>
+            <Button type="button" disabled={gate.waiting} onClick={() => gate.ask('edit')}>
+              {t('calendar.view.edit')}
+            </Button>
+          </div>
+        </>
       )}
       {opened && (
         <ScopeDialog
@@ -277,10 +291,4 @@ function OpenedEvent({
       )}
     </>
   )
-}
-
-/** Whether the event (or an override's series) changed since the form was opened. */
-function changedSince(was: Opened, now: Opened): boolean {
-  if (was.event.version !== now.event.version) return true
-  return Boolean(was.series && now.series && was.series.version !== now.series.version)
 }

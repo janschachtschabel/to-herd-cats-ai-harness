@@ -309,10 +309,15 @@
       "overrides_other": "{{count}} einzeln geänderte Termine",
       "exdates_one": "{{count}} gelöschtes Vorkommen",
       "exdates_other": "{{count}} gelöschte Vorkommen",
+      "privateStays": "Einzelne Termine der Serie, die privat sind, bleiben privat; das änderst du bei jedem für sich.",
+      "cancelledStays": "Einzeln abgesagte Termine der Serie bleiben abgesagt; das änderst du bei jedem für sich.",
       "confirmSave": "Speichern",
       "confirmDelete": "Löschen"
     },
     "view": {
+      "wholeSeries": "Ein Serientermin. Einzelne Termine der Serie öffnest du im Kalender.",
+      "stepWaiting": "Der Kalender wird neu geladen; danach öffnet sich das Formular.",
+      "stepFailed": "Der Kalender konnte nicht neu geladen werden, deshalb lässt sich der Termin gerade nicht bearbeiten. Versuche es erneut.",
       "gone": "Diesen Termin gibt es so nicht mehr.",
       "edit": "Bearbeiten",
       "delete": "Löschen",

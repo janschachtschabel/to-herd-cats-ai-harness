@@ -16,13 +16,19 @@ import type { Choice, Target } from './change'
 import { useChangePreview, type EventUpdate } from './queries'
 
 type Preview = { target: Target; body: EventUpdate } | null
+/** What a change takes back for the series: private (made public) or cancelled
+ *  (taking place again); its exceptions that are so stay so (review A-3). */
+export type Reopens = { private: boolean; cancelled: boolean }
+const NONE: Reopens = { private: false, cancelled: false }
 
 /** Which occurrences a change or a delete reaches: „nur dieser“, „dieser und alle
  *  folgenden“ or „alle“ (plan M10 task 11). A choice the change cannot take is shown
  *  disabled with its reason (`blocked`). Where `preview` gives a request (`following`
  *  or `all` with a new rule or new times), the dry run says what would be dropped
  *  before saving; its 409 goes to `onPreviewConflict` (the event is read again). A
- *  single event (`choices` just `all`) is a plain confirmation. */
+ *  single event (`choices` just `all`) is a plain confirmation. A series made public
+ *  again or taking place again says, for „folgende“ and „alle“, that its private and
+ *  cancelled exceptions stay so (`reopens`, review A-3). */
 export function ScopeDialog({
   open,
   onOpenChange,
@@ -31,6 +37,7 @@ export function ScopeDialog({
   blocked = {},
   preview,
   onPreviewConflict,
+  reopens = NONE,
   pending,
   error,
   onConfirm,
@@ -43,6 +50,7 @@ export function ScopeDialog({
   blocked?: Partial<Record<Choice, string>>
   preview?: (choice: Choice) => Preview
   onPreviewConflict?: () => void
+  reopens?: Reopens
   pending: boolean
   error: unknown
   onConfirm: (choice: Choice) => void
@@ -73,6 +81,7 @@ export function ScopeDialog({
             blocked={blocked}
             preview={preview}
             onPreviewConflict={onPreviewConflict}
+            reopens={reopens}
             pending={pending}
             error={error}
             onConfirm={onConfirm}
@@ -90,6 +99,7 @@ function ScopeForm({
   blocked,
   preview,
   onPreviewConflict,
+  reopens,
   pending,
   error,
   onConfirm,
@@ -100,6 +110,7 @@ function ScopeForm({
   blocked: Partial<Record<Choice, string>>
   preview: ((choice: Choice) => Preview) | undefined
   onPreviewConflict: (() => void) | undefined
+  reopens: Reopens
   pending: boolean
   error: unknown
   onConfirm: (choice: Choice) => void
@@ -150,6 +161,16 @@ function ScopeForm({
             </div>
           ))}
         </fieldset>
+      )}
+      {choice !== 'this' && (reopens.private || reopens.cancelled) && (
+        <p className="text-sm text-muted-foreground">
+          {[
+            reopens.private ? t('calendar.scope.privateStays') : null,
+            reopens.cancelled ? t('calendar.scope.cancelledStays') : null,
+          ]
+            .filter(Boolean)
+            .join(' ')}
+        </p>
       )}
       {request && (
         <p role="status" className="text-sm">

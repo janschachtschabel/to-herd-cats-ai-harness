@@ -1,4 +1,10 @@
-import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  keepPreviousData,
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 import { activityKeys } from '@/features/messaging/keys'
 import { api, unwrap, type Schemas } from '@/lib/api'
 import { calendarKeys, dryRunKey } from '../keys'
@@ -17,9 +23,14 @@ export const eventQuery = (eventId: string) =>
   })
 
 /** One event in full or redacted (`GET /api/events/{id}`); none while `eventId` is
- *  null. */
-export function useEvent(eventId: string | null) {
-  return useQuery({ ...eventQuery(eventId ?? ''), enabled: eventId !== null })
+ *  null. `keep`: while another id loads, the last row stays (a dialog that moves to
+ *  an override's row keeps its form). */
+export function useEvent(eventId: string | null, { keep = false } = {}) {
+  return useQuery({
+    ...eventQuery(eventId ?? ''),
+    enabled: eventId !== null,
+    ...(keep ? { placeholderData: keepPreviousData } : {}),
+  })
 }
 
 /** After a write: the windows, every event and the activity (an answer there), not

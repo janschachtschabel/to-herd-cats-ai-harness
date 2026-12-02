@@ -12,12 +12,11 @@ import { rangeOf, shiftAnchor, todayIn, windowOf, type Day } from './dates'
 import { periodTitle } from './display'
 import { CalendarActions } from './manage/CalendarActions'
 import { EventDialog } from './event/EventDialog'
-import { inWindow } from './event/live'
 import { EventView } from './event/EventView'
 import { OverlaySwitches } from './overlays/OverlaySwitches'
 import { useCalendarOverlays } from './overlays/useCalendarOverlays'
 import { useCalendarSources } from './sources'
-import { useWindow, type Occurrence } from './queries'
+import { useWindow, windowQuery } from './queries'
 import type { CalendarSearch } from './search'
 import { Toolbar } from './Toolbar'
 import { AgendaView } from './views/AgendaView'
@@ -25,7 +24,8 @@ import { DayView } from './views/DayView'
 import { MonthView } from './views/MonthView'
 import { WeekView } from './views/WeekView'
 import { useHiddenCalendars } from './visibility'
-import { useLinkedEvent, useLinkedSubscription } from './linked'
+import { useLinkedSubscription } from './linked'
+import { useOpening } from './opening'
 import { SubscriptionDialog } from './subscriptions/SubscriptionDialog'
 import { useCalendarZone } from './zone'
 import { ZoneNote } from './ZoneNote'
@@ -52,7 +52,6 @@ export function CalendarPage({
   const { hidden, toggle } = useHiddenCalendars()
   const [query, setQuery] = useState('')
   const q = useDebouncedValue(query.trim(), 300)
-  const [opened, setOpened] = useState<Occurrence | null>(null)
   const [creating, setCreating] = useState(false)
   // The focus after a dialog closes and after a day opens (M10a-C-2, M10a-C-6).
   const heading = useRef<HTMLHeadingElement>(null)
@@ -73,39 +72,32 @@ export function CalendarPage({
   )
   // Hidden calendars are left out of what loaded: hiding asks nothing again, and the
   // window keeps what one sees in calendars the list does not hold.
-  const events = useWindow(
-    { ...windowOf(range, zone), timeZone: zone, spaceId: search.space, q: q || undefined },
-    { everything: view !== 'agenda' },
-  )
+  const params = {
+    ...windowOf(range, zone),
+    timeZone: zone,
+    spaceId: search.space,
+    q: q || undefined,
+  }
+  const events = useWindow(params, { everything: view !== 'agenda' })
   const occurrences = useMemo(
     () => events.items.filter((o) => !hidden.has(o.calendar_id)),
     [events.items, hidden],
   )
 
   const go = (next: Partial<CalendarSearch>) => onSearch({ ...search, ...next })
-  const { remember } = eventFocus
-  const openEvent = useCallback(
-    (occurrence: Occurrence) => {
-      remember()
-      setOpened(occurrence)
-    },
-    [remember],
-  )
   // Opened from the address (the activity's „Öffnen“, M10a-C-8), then taken out of it.
   const leave = useCallback(
     (keys: Partial<CalendarSearch>) => onSearch({ ...search, ...keys }, { replace: true }),
     [search, onSearch],
   )
-  useLinkedEvent({
-    eventId: search.event,
-    at: search.occurrence,
-    items: events.items,
-    settled:
-      !events.isPending &&
-      !events.isPlaceholder &&
-      (!events.hasMore || view === 'agenda' || events.isError),
-    onOpen: openEvent,
-    onDone: useCallback(() => leave({ event: undefined, occurrence: undefined }), [leave]),
+  const { opened, openEvent, close, found, window, answered } = useOpening({
+    search,
+    events,
+    windowKey: windowQuery(params).queryKey,
+    zone,
+    agenda: view === 'agenda',
+    remember: eventFocus.remember,
+    leave,
   })
   useLinkedSubscription({
     calendarId: search.subscription,
@@ -136,14 +128,9 @@ export function CalendarPage({
     overlays: q ? undefined : overlays.days,
   }
   const allHidden = listed.length > 0 && listed.every((c) => hidden.has(c.id))
-  // Only a window that answered for what is shown may say it is empty.
-  const answered = !events.isPending && !events.isPlaceholder && !events.isError
-  // Nor while overlays are listed (R12a-6).
+  // Only a window that answered for what is shown may say it is empty (`answered`),
+  // nor while overlays are listed (R12a-6).
   const empty = answered && !events.hasMore && occurrences.length === 0 && !shared.overlays?.size
-  // The opened occurrence as the window holds it now (M10a-C-1).
-  const found = opened
-    ? inWindow(opened, events.items, { answered, complete: !events.hasMore })
-    : null
 
   return (
     <div>
@@ -270,11 +257,13 @@ export function CalendarPage({
         </div>
       </div>
       <EventView
-        occurrence={opened}
+        occurrence={opened?.occurrence ?? null}
         found={found}
-        calendar={opened ? sources.infos.get(opened.calendar_id) : undefined}
+        whole={opened?.whole}
+        window={window}
+        calendar={opened ? sources.infos.get(opened.occurrence.calendar_id) : undefined}
         zone={zone}
-        onClose={() => setOpened(null)}
+        onClose={close}
         onCloseAutoFocus={eventFocus.onCloseAutoFocus}
       />
       <EventDialog

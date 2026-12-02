@@ -77,6 +77,26 @@ describe('M10a-C-8: the calendar opened from an address', () => {
     expect(dialog).toHaveTextContent('Donnerstag, 19. November 2026')
   })
 
+  test('a series named alone opens its next occurrence from now (RC-M10a-7)', async () => {
+    // The day of the series' start holds none of it; its next occurrence lies ahead.
+    const day = new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10)
+    const next = occurrence(`${day}T09:00:00.000Z`, `${day}T10:00:00.000Z`)
+    const covers = (call: { query: URLSearchParams }) =>
+      call.query.get('from')! <= next.start && next.start < call.query.get('to')!
+    const api = linkedApi([], {
+      'GET /api/calendar/events': (call: { query: URLSearchParams }) =>
+        page(covers(call) ? [next] : []),
+    })
+    const { router } = await renderApp(`/calendar?view=day&date=2026-11-19&event=${EVENT}`)
+    const dialog = await screen.findByRole('dialog', { name: 'Jour fixe' })
+    expect(within(dialog).queryByRole('alert')).toBeNull()
+    expect(router.state.location.search).toMatchObject({ view: 'day', date: day })
+    const label = new Intl.DateTimeFormat('de-DE', { dateStyle: 'full', timeZone: 'UTC' })
+    expect(dialog).toHaveTextContent(label.format(new Date(next.start)))
+    const searched = api.find('GET', '/api/calendar/events').filter((c) => c.query.get('mine'))
+    expect(searched[0]!.query.getAll('calendar_ids')).toEqual([CAL])
+  })
+
   test('`subscription` opens the subscription calendar’s dialog', async () => {
     linkedApi([], {
       'GET /api/spaces/:id': team,
