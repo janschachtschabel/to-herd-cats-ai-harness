@@ -1,0 +1,269 @@
+"""Linked calendars (plan M10 decisions 12 to 14, task 13b): a person's access to a
+calendar provider and the calendars and events mirrored through it.
+
+- `CalendarAccount`: a person's access (`connector_id`, a connector of purpose
+  `calendar`, held by the composite foreign key) at a provider (`google`, `caldav`).
+  `origins` are the origins she confirmed (decision 18, I14): the provider sends her
+  access only there. `state`: `active` and `failing` are synced (`due`), `failing`
+  after `MAX_FAILURES` failures in a row (backed off), `needs_reconnect` when the
+  provider refused the access, `paused` by the switch or her deactivation (task 13c).
+  `next_sync_at`, `leased_until` (`lease_repository.claim`), `failures`, `last_code`
+  (a code, never text of an answer), `version`.
+- `CalendarLink`: one remote calendar mirrored into one calendar of kind `external`
+  in her personal space (1:1). `mode`: `two_way`, `read_only` or `busy_only` (only
+  times are stored); `sync_token` the provider's incremental token, stored with the
+  last page of a read; `state` `ok` or `too_large` (over `MAX_LINK_EVENTS`: the
+  calendar stays as it is and is no longer read).
+- `CalendarEventLink`: one event (a series with its overrides) and its remote
+  object: `remote_id` (made before it is first sent, `remote_id_for`, so a second
+  attempt meets the same id), `generation` (a new id once the provider refuses the
+  old one for good, I13), `etag` and `content_hash` of the state last reconciled
+  (`canonical.content_hash`), `organiser_is_self` (I12: an event organised
+  elsewhere is read-only here but for her answer, reminders and `busy`), `state`
+  (`pending`: made here, not yet confirmed by the provider; `synced`; `dirty`: changed
+  here since, to be judged by its hash) and `version` (rises with every mark, so a
+  push that read an older state leaves it `dirty`).
+- `CalendarSyncConflict`: the local version that lost against a remote change
+  (decision 14), kept read-only for its person for 30 days (`core/retention.py`).
+"""
+
+import uuid
+from datetime import datetime
+from enum import StrEnum
+from typing import Any
+
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    ColumnElement,
+    DateTime,
+    ForeignKey,
+    ForeignKeyConstraint,
+    Index,
+    Integer,
+    LargeBinary,
+    String,
+    UniqueConstraint,
+    exists,
+    text,
+)
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
+from sqlalchemy.dialects.postgresql import UUID as PG_UUID
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.core.models_base import Base, OrgScoped, UuidPk, utcnow
+from app.core.principal import SystemRole
+from app.modules.calendars.models import CalendarSetting
+from app.modules.users.models import User
+
+MAX_FAILURES = 5
+MAX_LINK_EVENTS = 20_000
+REMOTE_ID_MAX = 1024
+ETAG_MAX = 256
+CODE_MAX = 64
+TOKEN_MAX = 4096
+DIGEST_BYTES = 32  # SHA-256
+
+
+class Provider(StrEnum):
+    GOOGLE = "google"
+    CALDAV = "caldav"
+
+
+class AccountState(StrEnum):
+    ACTIVE = "active"
+    NEEDS_RECONNECT = "needs_reconnect"
+    FAILING = "failing"
+    PAUSED = "paused"
+
+
+class LinkMode(StrEnum):
+    TWO_WAY = "two_way"
+    READ_ONLY = "read_only"
+    BUSY_ONLY = "busy_only"
+
+
+class LinkState(StrEnum):
+    OK = "ok"
+    TOO_LARGE = "too_large"
+
+
+class EventLinkState(StrEnum):
+    PENDING = "pending"
+    SYNCED = "synced"
+    DIRTY = "dirty"
+
+
+def _in(column: str, values: type[StrEnum]) -> str:
+    return f"{column} IN ({', '.join(repr(v.value) for v in values)})"
+
+
+class CalendarAccount(UuidPk, OrgScoped, Base):
+    __tablename__ = "calendar_account"
+    __table_args__ = (
+        CheckConstraint(_in("provider", Provider), name="provider"),
+        CheckConstraint(_in("state", AccountState), name="state"),
+        CheckConstraint("purpose = 'calendar'", name="purpose"),
+        CheckConstraint("failures >= 0", name="failures"),
+        ForeignKeyConstraint(
+            ["connector_id", "purpose"],
+            ["connector.id", "connector.purpose"],
+            name="fk_calendar_account_connector_purpose",
+            ondelete="CASCADE",
+        ),
+        Index("ix_calendar_account_user_id", "user_id"),
+        Index("ix_calendar_account_connector_id", "connector_id"),
+        Index(
+            "ix_calendar_account_due",
+            "next_sync_at",
+            postgresql_where=text("state IN ('active', 'failing')"),
+        ),
+    )
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("app_user.id", ondelete="CASCADE"), nullable=False
+    )
+    provider: Mapped[Provider] = mapped_column(String(16), nullable=False)
+    connector_id: Mapped[uuid.UUID] = mapped_column(PG_UUID(as_uuid=True), nullable=False)
+    # The target of the composite foreign key: only a calendar connector serves here.
+    purpose: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="calendar", server_default="calendar"
+    )
+    origins: Mapped[list[str]] = mapped_column(
+        ARRAY(String(REMOTE_ID_MAX)), nullable=False, default=list, server_default="{}"
+    )
+    state: Mapped[AccountState] = mapped_column(
+        String(16), nullable=False, default=AccountState.ACTIVE, server_default="active"
+    )
+    next_sync_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    leased_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    failures: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default=text("0")
+    )
+    last_code: Mapped[str | None] = mapped_column(String(CODE_MAX))
+    version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+
+    @classmethod
+    def due(cls, now: datetime) -> ColumnElement[bool]:
+        """Due to be synced (`lease_repository.claim`, I15): active or failing, its time
+        come, its person active and no guest, the organisation's switch on."""
+        person = exists().where(
+            User.id == cls.user_id,
+            User.is_active.is_(True),
+            User.system_role != SystemRole.GUEST,
+        )
+        switch = exists().where(
+            CalendarSetting.org_id == cls.org_id, CalendarSetting.sync_enabled.is_(True)
+        )
+        synced = cls.state.in_((AccountState.ACTIVE, AccountState.FAILING))
+        return synced & (cls.next_sync_at <= now) & person & switch
+
+    @classmethod
+    def due_order(cls) -> ColumnElement[datetime]:
+        return cls.next_sync_at.expression
+
+
+class CalendarLink(UuidPk, OrgScoped, Base):
+    __tablename__ = "calendar_link"
+    __table_args__ = (
+        CheckConstraint(_in("mode", LinkMode), name="mode"),
+        CheckConstraint(_in("state", LinkState), name="state"),
+        UniqueConstraint("calendar_id"),
+        UniqueConstraint("account_id", "remote_id"),
+        ForeignKeyConstraint(
+            ["calendar_id", "space_id"],
+            ["calendar.id", "calendar.space_id"],
+            ondelete="CASCADE",
+        ),
+        Index("ix_calendar_link_space_id", "space_id"),
+    )
+
+    account_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("calendar_account.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    calendar_id: Mapped[uuid.UUID] = mapped_column(PG_UUID(as_uuid=True), nullable=False)
+    space_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("space.id", ondelete="CASCADE"), nullable=False
+    )
+    remote_id: Mapped[str] = mapped_column(String(REMOTE_ID_MAX), nullable=False)
+    mode: Mapped[LinkMode] = mapped_column(String(16), nullable=False)
+    sync_token: Mapped[str | None] = mapped_column(String(TOKEN_MAX))
+    state: Mapped[LinkState] = mapped_column(
+        String(16), nullable=False, default=LinkState.OK, server_default="ok"
+    )
+    version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+
+
+class CalendarEventLink(UuidPk, OrgScoped, Base):
+    __tablename__ = "calendar_event_link"
+    __table_args__ = (
+        CheckConstraint(_in("state", EventLinkState), name="state"),
+        CheckConstraint("generation >= 0", name="generation"),
+        CheckConstraint(f"octet_length(content_hash) = {DIGEST_BYTES}", name="content_hash"),
+        UniqueConstraint("link_id", "remote_id"),
+        UniqueConstraint("link_id", "event_id"),
+        Index("ix_calendar_event_link_event_id", "event_id"),
+        Index(
+            "ix_calendar_event_link_to_push",
+            "link_id",
+            postgresql_where=text("state <> 'synced'"),
+        ),
+    )
+
+    link_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("calendar_link.id", ondelete="CASCADE"), nullable=False
+    )
+    event_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("calendar_event.id", ondelete="CASCADE"), nullable=False
+    )
+    remote_id: Mapped[str] = mapped_column(String(REMOTE_ID_MAX), nullable=False)
+    generation: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default=text("0")
+    )
+    etag: Mapped[str | None] = mapped_column(String(ETAG_MAX))
+    content_hash: Mapped[bytes | None] = mapped_column(LargeBinary)
+    organiser_is_self: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default=text("true")
+    )
+    state: Mapped[EventLinkState] = mapped_column(
+        String(16), nullable=False, default=EventLinkState.PENDING, server_default="pending"
+    )
+    version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+
+    @staticmethod
+    def remote_id_for(event_id: uuid.UUID, generation: int) -> str:
+        """The remote id an event made here is sent under: its id in hex and the
+        generation (characters of base32hex only, as Google's own ids; a CalDAV
+        provider names its file after it)."""
+        return f"{event_id.hex}{generation}"
+
+
+class CalendarSyncConflict(UuidPk, OrgScoped, Base):
+    __tablename__ = "calendar_sync_conflict"
+    __table_args__ = (
+        Index("ix_calendar_sync_conflict_user_id", "user_id", "created_at"),
+        Index("ix_calendar_sync_conflict_account_id", "account_id"),
+        Index("ix_calendar_sync_conflict_created_at", "created_at"),
+    )
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("app_user.id", ondelete="CASCADE"), nullable=False
+    )
+    account_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("calendar_account.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    # The event that lost (none once it is gone: a remote deletion won).
+    event_id: Mapped[uuid.UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("calendar_event.id", ondelete="SET NULL")
+    )
+    remote_deleted: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    # The local version as it stood (`canonical.kept`): its series and overrides.
+    kept: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utcnow
+    )
+

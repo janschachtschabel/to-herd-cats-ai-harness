@@ -187,6 +187,18 @@ RETENTION: Mapping[str, Retention] = {
     "calendar_subscription": Keep(
         _SETTING.replace("an admin", "a moderator") + "; goes with its calendar (cascade)"
     ),
+    # Linked calendars (task 13b): a person's accesses and what they mirror.
+    "calendar_account": Keep(
+        "a person's link to a calendar provider; she disconnects it, it goes with her and"
+        " with its connector (cascade)"
+    ),
+    "calendar_link": Keep("a remote calendar mirrored into one calendar; goes with both"),
+    "calendar_event_link": Keep(
+        "an event's remote object; goes with the event (also its tombstone's upkeep) and"
+        " with its link"
+    ),
+    # The local version that lost against a remote change, kept read-only for a month.
+    "calendar_sync_conflict": Upkeep("created_at", timedelta(days=30), EXPIRY),
 }
 
 
