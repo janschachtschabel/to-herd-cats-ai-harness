@@ -77,7 +77,20 @@ dahin gilt:
   einer Serie erreicht keine Ausnahme, die die Schreibende nur als „Belegt“ sieht (sie
   bekommt dafür kein 403 mehr); ändern die Eingeladenen einer Serie die Liste einer
   Ausnahme, steigt deren Version; Benachrichtigungen `event_reminder` entfernt die
-  Fälligkeits-Schleife 30 Tage nach dem Anfang ihres Vorkommens.
+  Fälligkeits-Schleife 30 Tage nach dem Anfang ihres Vorkommens. Bei Import, Feeds und
+  Abos (Migration `d9f2b4c6e8a1`, keine Einstellung): Exporte und Feeds antworten mit
+  `Cache-Control: no-store`; Archivieren eines Kalenders und das Herabstufen einer
+  Person zum Gast beenden die betroffenen Feeds; falsche Feed-Tokens zählen auch je
+  Absenderadresse allein; ein Abo-Termin, dessen UID die Datei nicht mehr enthält, wird
+  ganz gelöscht (ohne Grabstein); eine Abo-Antwort, die Byte für Byte der zuletzt ganz
+  geschriebenen gleicht, wird nicht mehr gelesen; ein einzelner Termin in der doppelten
+  Stunde bleibt auf seinem Zeitpunkt; ein Import, der einen Beginn in UTC schreibt,
+  lässt einem gespeicherten Termin seine Zeitzone (der eigene Export ändert beim
+  Wiedereinlesen nichts); ein großer Import braucht hinter einem Proxy eine längere
+  Lesezeit ([`KALENDER.md`](KALENDER.md)). In der Oberfläche (ohne Migration): die
+  Aktivität nennt Kalenderzeiten in der Zone der Person und öffnet Termin oder Abo; der
+  Fokus kehrt nach dem Schließen eines Termins zurück; der geöffnete Termin folgt
+  seinen Zeiten; die doppelte Stunde wird unterschieden.
 
 ## Was neu ist
 
@@ -179,7 +192,7 @@ sich keine Instanz an, schließt das Relay mit 4502 `collab.unavailable`.
 
 Vorher sichern (README, „Update einer Installation“), dann:
 
-- **Migrationen:** neunzehn neue Revisionen nach `9e4b6d2f8a17`, alle erweiternd (neue
+- **Migrationen:** zwanzig neue Revisionen nach `9e4b6d2f8a17`, alle erweiternd (neue
   Tabellen, neue Spalten mit Standard, ein Index): `a3c5e7f9b2d4` Wartung, `c4d8e1f7a2b9` TOTP,
   `daa60bc7c565` Collab-Instanzen, `e1f4a7c2b9d3`, `f2a5b8c3d6e9`, `a6c9d2e5f8b1`
   Sitzungen (letzte Nutzung, Gerät und Anmeldezeit, erneute Anmeldung), `b7d0e3f6a9c2`
