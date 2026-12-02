@@ -468,6 +468,17 @@ Seit M10 Task 18 haben Agenten ab Stufe 1 vier lesende Werkzeuge: `list_calendar
   ein Gast mitliest. Die Abfragen aller Agenten, die eine Person fragt, zählen zusammen
   unter einer eigenen Grenze (30 in 10 Minuten), getrennt von ihren eigenen 60.
 
+## Kalender über `/mcp`
+
+Seit M10 Task 20 lesen externe Clients (Claude Code, Codex) mit einem Zugangstoken
+Kalender über `/mcp`: `list_calendars`, `list_events`, `read_event`, nur lesend und
+nur in den Bereichen des Tokens, denen die Person angehört (nie über das
+Admin-Recht), ohne Bereiche, deren KI-Richtlinie den Datenort von `/mcp` ausschließt.
+Private Termine sind dort immer nur „belegt“, auch für ihre Organisatorin; Termine,
+die die Person nur als Eingeladene sieht, und gespiegelte Kalender kommen gar nicht;
+`find_free_time` und jedes Schreiben gibt es dort nicht (Einzelheiten in
+[`MCP.md`](MCP.md#kalender-nur-lesend)).
+
 ## Zeitzone der Person
 
 Im Profil wählt jede Person ihre Zeitzone (IANA-Name, oder „Nicht festgelegt“;

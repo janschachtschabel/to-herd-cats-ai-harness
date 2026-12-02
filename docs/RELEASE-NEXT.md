@@ -27,7 +27,7 @@ dahin gilt:
 - Auch `RELEASE-1.0.0.md` ist nicht endgültig; beide Notizen werden zur Freigabe
   zusammengeführt.
 - Auf dem Arbeitszweig liegt außerdem der Anfang von M10 (Kalender, Tasks 1 bis 6, 7a,
-  7b, 8a, 8b, 9, 10, 11, 12a, 12b, 13a und 18, [`KALENDER.md`](KALENDER.md); Task 9, die Überlagerungen, bringt keine
+  7b, 8a, 8b, 9, 10, 11, 12a, 12b, 13a, 18 und 20, [`KALENDER.md`](KALENDER.md); Task 9, die Überlagerungen, bringt keine
   Migration und keine Einstellung; Task 10 ist die Kalenderseite unter „Arbeit“, Task 11
   der Termin-Dialog mit Serien-Editor und Einladungen, beide ohne Migration; Task 5
   bringt Verfügbarkeit, Terminsuche und die Zeitzone im Profil; Task 6 sind die
@@ -68,7 +68,14 @@ dahin gilt:
   bekommen hat: lässt die Richtlinie eines solchen Bereichs die Verbindung nicht mehr
   zu, wird die Antwort weggelassen, wo sie bisher mitging; Antworten von vor dem
   Update aus Läufen, denen Gedächtnis gegeben war, tragen dessen Bereiche nicht, ihr
-  Journal hält keine Übernahme). Er ist
+  Journal hält keine Übernahme; Task 20 bietet über `/mcp` jedem Token, auch einem
+  `read`-Token und einem Agenten-Token, `list_calendars`, `list_events` und
+  `read_event` an, ohne Migration und ohne Einstellung: nur Kalender der Bereiche des
+  Tokens, denen die Person angehört, private Termine immer nur „belegt“, keine
+  Termine, die sie nur als Eingeladene sieht, keine gespiegelten Kalender, kein
+  `find_free_time` und kein Schreiben ([`MCP.md`](MCP.md#kalender-nur-lesend)); wer
+  das einem externen Agenten nicht geben will, sperrt die drei Werkzeuge unter
+  „Werkzeugfreigaben“). Er ist
   hier nur bei den Migrationen erwähnt und wird
   beschrieben, wenn M10 fertig ist.
 - Die Modulprüfung M10a des Kalenderkerns (ohne Migration und ohne Einstellung): ein Abo

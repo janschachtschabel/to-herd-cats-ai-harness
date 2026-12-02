@@ -447,6 +447,11 @@ entscheidet, was ein Werkzeug sieht, `agents/toolbox/calendar_reading.py` und
 Alles, was die Werkzeuge aus Terminen zeigen, kommt gerahmt
 (`<untrusted source="calendar">`): Titel und Texte stammen oft von außen.
 
+Über `/mcp` (M10 Task 20) bekommen Token die drei lesenden Werkzeuge ohne
+`find_free_time`, mit einer engeren Regel: kein Ort, nichts als Eigenes der Person,
+private Termine immer nur „busy“, Termine, die sie nur als Eingeladene sieht, und
+gespiegelte Kalender gar nicht ([`MCP.md`](MCP.md#kalender-nur-lesend)).
+
 #### Externe Werkzeuge (seit M8)
 
 Freigegebene Werkzeuge externer MCP-Server ([`MCP.md`](MCP.md#externe-mcp-server))

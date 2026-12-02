@@ -225,6 +225,9 @@ Mit jedem Token (lesend):
 | `list_tree` | ohne `space_id` die lesbaren Bereiche, mit `space_id` dessen Seitenbaum |
 | `list_versions` | die Versionen einer Seite (ohne Inhalt; braucht wie für Personen `page.edit`, also ein `write`-Token) |
 | `search_tickets` | Tickets nach Text und Filtern |
+| `list_calendars` | die Kalender der Bereiche des Tokens (seit M10, [Kalender](#kalender-nur-lesend)) |
+| `list_events` | die Termine eines Zeitraums (höchstens 62 Tage, Seiten zu 50), optional eines Kalenders, in einer Zeitzone (ohne Angabe die der Person, sonst UTC) |
+| `read_event` | einen Termin nach ID: Zeit, Regel, Ort, Status, Eingeladene (nie eine Adresse), Text |
 
 Zusätzlich mit einem `write`-Token:
 
@@ -239,9 +242,42 @@ Zusätzlich mit einem `write`-Token:
 | `post_message` | eine Nachricht in einen Kanal eines Bereichs des Tokens |
 
 Nicht über `/mcp`: Werkzeuge, die einen Lauf brauchen (Rückfrage, Ergebnis, Gedächtnis,
-Skills, frühere Läufe, das Gespräch des Laufs), Werkzeuge mit Freigabe und
-`assign_ticket` (eine Übergabe startet Läufe von Agenten). Ein unbekannter
-Werkzeugname ist ein Protokollfehler (`-32602`).
+Skills, frühere Läufe, das Gespräch des Laufs), Werkzeuge mit Freigabe,
+`assign_ticket` (eine Übergabe startet Läufe von Agenten), `find_free_time` und jedes
+Schreiben in Kalender (siehe unten). Ein unbekannter Werkzeugname ist ein
+Protokollfehler (`-32602`).
+
+### Kalender, nur lesend
+
+Seit M10 (Plan `docs/superpowers/plans/2026-11-18-m10-kalender.md`, Entscheidung 21)
+liest jedes Token, auch ein `read`-Token und ein Agenten-Token, Kalender mit
+`list_calendars`, `list_events` und `read_event`: dieselben Werkzeuge wie die der
+eigenen Agenten ([`AGENTEN.md`](AGENTEN.md), „Kalender lesen“), aber ein Client von
+außen ist kein Lauf und kein Ort, also gilt für ihn eine eigene, engere Regel
+(`calendars/agent_sight.for_client`):
+
+- **Welche Termine:** nur die der Bereiche des Tokens, denen die Person angehört (die
+  Listenregel des Kalenders, [`KALENDER.md`](KALENDER.md); nie über das Admin-Recht:
+  auch das Token einer Admin sieht keinen Kalender eines fremden Team- oder
+  persönlichen Bereichs, selbst wenn der Umfang ihn nennt), ohne Bereiche, deren
+  KI-Richtlinie den [Datenort des Endpunkts](#datenort-des-endpunkts) ausschließt. Der
+  eigene persönliche Bereich ist dabei ein Bereich wie jeder andere.
+- **Private Termine sind immer „belegt“**: Zeit und „busy … (no details)“, ohne Titel,
+  Ort, Text und Eingeladene, auch für das Token ihrer Organisatorin und ihrer
+  Eingeladenen.
+- **Termine, die die Person nur als Eingeladene oder Organisatorin sieht** (in einem
+  Bereich, den sie über das Token nicht liest), kommen **gar nicht**; `read_event`
+  antwortet auf sie wie auf eine unbekannte ID.
+- **Gespiegelte Kalender** (Art `external`, ein verbundener Kalender eines Anbieters)
+  kommen in M10 nie über `/mcp`, weder in Listen noch nach ID: ihr Inhalt ginge sonst
+  an einen dritten Client weiter. Abonnierte Kalender (`.ics`-Adressen) kommen wie
+  eigene.
+- **Nicht über `/mcp`:** `find_free_time` (Belegt-Zeiten stammen aus Bereichen außerhalb
+  des Umfangs des Tokens), `propose_event` (braucht einen Lauf), `create_event`,
+  `update_event` und `invite_external` (schreiben; das letzte braucht eine Freigabe),
+  auch nicht für ein `write`-Token.
+- Titel, Orte und Texte kommen oft von außen (Import, Abo): Der Client sollte sie als
+  Daten behandeln, nicht als Anweisungen.
 
 ### Was ein Token liest und schreibt
 
@@ -372,7 +408,8 @@ Bei jedem Aufruf neu aufgelöst, wie bei persönlichen Token:
   `claim_ticket`, `create_ticket`, `comment_ticket`, `set_ticket_status`,
   `link_ticket_page`, `propose_page_change` und `propose_new_page`; nie `update_page`
   oder `post_message` (Stufe 3). Auf Stufe 1 oder mit einem `read`-Token nur die
-  lesenden Werkzeuge und `list_my_tickets`. Werkzeugfreigaben des Agenten
+  lesenden Werkzeuge (seit M10 auch die drei des Kalenders, in den Bereichen des
+  Agenten) und `list_my_tickets`. Werkzeugfreigaben des Agenten
   (`agent_tool`) schränken weiter ein: Angeboten wird nur, was `allow` bleibt.
 - Der Agent **ruht** (das Token antwortet 401 `token.invalid`, wie ein unbekanntes),
   solange er nicht aktiv ist (pausiert oder Entwurf), seine verantwortliche Person
@@ -1180,6 +1217,8 @@ Ein externer Client (Claude Code, Codex, ein Skript mit Token) **sieht**:
   inaktive Person, „keine KI“ oder der Schalter aus wirken sofort;
 - nur veröffentlichte Seiten, Tickets, Bereiche und den Seitenbaum, die Versionsliste
   (ohne Inhalt) nur mit `write`-Token;
+- Kalender und Termine der Bereiche des Tokens, denen die Person angehört; private
+  Termine nur als Zeit und „belegt“ ([Kalender](#kalender-nur-lesend));
 - die eingebauten Werkzeuge seines Modus mit ihren Beschreibungen.
 
 Er **sieht nicht**:
@@ -1191,6 +1230,8 @@ Er **sieht nicht**:
   dafür), Läufe der Agenten, ihr Journal, Gedächtnis und Skills, Freigaben,
   Rückfragen, Audit, Personen- und Gruppenverwaltung, Konnektoren, Geheimnisse und
   externe MCP-Server: `/mcp` bietet nur die Werkzeuge oben;
+- Termine, die die Person nur als Eingeladene sieht, gespiegelte Kalender (`external`),
+  Belegt-Zeiten (`find_free_time`); Kalender schreibt er nie;
 - Werkzeuge, die im System eine Freigabe verlangen, und `assign_ticket`;
 - interne Einzelheiten: Fehler kommen als feste Codes und Wörter, nie mit Stack,
   SQL oder den Werten ungültiger Argumente.
