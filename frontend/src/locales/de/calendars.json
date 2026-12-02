@@ -64,7 +64,7 @@
       "too_many_people": "Die Verfügbarkeit lässt sich für höchstens 50 Personen auf einmal abfragen.",
       "version_conflict": "Der Kalender wurde inzwischen geändert; bitte neu laden.",
       "window_too_long": "Die Verfügbarkeit lässt sich für höchstens 62 Tage auf einmal abfragen.",
-      "read_only": "Dieser Kalender ist ein Abo: Er wird aus seiner Adresse gefüllt, und niemand schreibt hinein."
+      "read_only": "Dieser Kalender ist nur zu lesen: ein Abo, das aus seiner Adresse gefüllt wird, oder ein verbundener Kalender, der nur gelesen wird."
     },
     "event": {
       "too_long": "Ein Termin dauert höchstens ein Jahr und einen Tag.",
@@ -78,6 +78,7 @@
       "scope_invalid": "Das passt nicht zu diesem Termin: einzelne Termine und einzeln geänderte Vorkommen sind keine Serie.",
       "too_many_dates": "Eine Serie hat höchstens 500 gelöschte Vorkommen.",
       "not_invited": "Du bist zu diesem Termin nicht eingeladen.",
+      "organised_elsewhere": "Diesen Termin organisiert jemand anderes in deinem verbundenen Kalender; hier kannst du nur antworten, deine Erinnerungen setzen und „belegt“ ändern.",
       "attendee_unknown": "Unter den Eingeladenen ist jemand, den du nicht einladen kannst.",
       "attendee_duplicate": "Jemand steht doppelt auf der Liste der Eingeladenen.",
       "too_many_attendees": "Ein Termin hat höchstens 100 Eingeladene.",

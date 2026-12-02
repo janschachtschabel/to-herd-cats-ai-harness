@@ -43,6 +43,8 @@ const NOT_ANSWERS = new Set([
   'calendar.parse_failed',
   'calendar.fetch_failed',
   'calendar.fetch_pass_failed',
+  'calendar.sync_failed',
+  'calendar.sync_pass_failed',
   // The file name of an event's download (`ical_router.py`).
   'event.ics',
 ])

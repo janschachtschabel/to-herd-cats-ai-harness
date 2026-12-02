@@ -64,7 +64,7 @@
       "too_many_people": "Availability can be asked for at most 50 people at once.",
       "version_conflict": "The calendar changed meanwhile; please reload it.",
       "window_too_long": "Availability can be asked for at most 62 days at once.",
-      "read_only": "This calendar is a subscription: it is filled from its address, and nobody writes into it."
+      "read_only": "This calendar is read-only: a subscription filled from its address, or a linked calendar that is only read."
     },
     "event": {
       "too_long": "An event lasts a year and a day at most.",
@@ -78,6 +78,7 @@
       "scope_invalid": "That does not fit this event: single events and occurrences changed on their own are no series.",
       "too_many_dates": "A series has at most 500 deleted occurrences.",
       "not_invited": "You are not invited to this event.",
+      "organised_elsewhere": "Someone else organises this event in your linked calendar; here you can only answer, set your reminders and change “busy”.",
       "attendee_unknown": "Someone on the list is not someone you can invite.",
       "attendee_duplicate": "Someone is on the list of attendees twice.",
       "too_many_attendees": "An event has at most 100 attendees.",
