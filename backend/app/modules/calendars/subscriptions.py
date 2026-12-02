@@ -31,8 +31,8 @@ from app.core.access import Action, Actor, require, visible_space_ids
 from app.core.clock import SYSTEM_CLOCK, Clock
 from app.core.config import get_settings
 from app.core.errors import Conflict, NotFound
-from app.core.models_base import utcnow
 from app.core.pagination import PageParams, decode_id_cursor
+from app.modules.calendars.archiving import archive_calendar
 from app.modules.calendars.models import DEFAULT_TIME_ZONE, CalendarColor, CalendarKind
 from app.modules.calendars.service import CalendarService, NewCalendar
 from app.modules.calendars.subscription_audit import audit_subscription
@@ -147,11 +147,7 @@ class SubscriptionService:
     async def remove(self, actor: Actor, subscription_id: uuid.UUID, version: int) -> None:
         subscription = await self._managed(actor, subscription_id, version, calendar=True)
         calendar = await self._repo(actor).calendar(subscription)
-        calendar.archived_at = utcnow()
-        calendar.version += 1
-        await self._audit(actor, "calendar.unsubscribed", subscription)
-        await self.session.delete(subscription)
-        await self.session.flush()
+        await archive_calendar(self.session, actor, calendar, subscription)
 
     def _due_now(self, subscription: CalendarSubscription) -> None:
         """Due at once, and running again: a paused one resumes, its failures gone."""

@@ -932,8 +932,9 @@ einem Geheimnis in der Adresse, und das lässt das System nicht zu (Frage J2).
   Listenregel (nie kraft Admin-Recht, auch nicht für Admins): der Kalender eines Feeds
   mit den Terminen, die sie als Mitglied liest oder zu denen sie eingeladen ist; tritt
   sie aus dem Bereich aus, ist der Feed leer (und ohne Namen). **Archivieren eines
-  Kalenders beendet seine Feeds** (einmal im Audit als `calendar_feed.ended`, Grund
-  `calendar_archived`, mit der Anzahl); ein Feed, der gerade dafür angelegt wird,
+  Kalenders beendet seine Feeds**, auch das Entfernen eines Abos, das seinen Kalender
+  archiviert (einmal im Audit als `calendar_feed.ended`, Grund `calendar_archived`, mit
+  der Anzahl); ein Feed, der gerade dafür angelegt wird,
   bekommt 404. Private Termine anderer stehen nur als „Belegt“ darin (Zeiten,
   `TRANSP`, `CLASS:PRIVATE`, Status), unter einer UID, die für diesen Feed gemacht ist
   (`<32 hex>@busy.invalid`, HMAC unter `HERD_SECRET_KEY` mit der ID des Feeds: bei

@@ -8,9 +8,10 @@
   role coming back brings no token back;
 - switching the organisation's feeds off ends every live feed (`settings.py`), so a
   leaked token never comes back when the switch returns; the entry names the count;
-- archiving a calendar ends its feeds (`service.archive`, reason `calendar_archived`;
-  module review M10a): they would answer an empty file and count toward their
-  people's ten; the entry names the calendar and the count.
+- archiving a calendar ends its feeds (`archiving.archive_calendar`, the one path of
+  `service.archive` and `subscriptions.remove`; reason `calendar_archived`; module
+  review M10a, re-check RC-M10a-3): they would answer an empty file and count toward
+  their people's ten; the entry names the calendar and the count.
 
 Ended feeds stay listed for a month like revoked ones (`core/retention.py`)."""
 

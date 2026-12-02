@@ -36,11 +36,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core import pagination
 from app.core.access import Action, Actor, member_space_ids, require, visible_space_ids
 from app.core.errors import Conflict, NotFound, ValidationFailed
-from app.core.models_base import utcnow
 from app.core.pagination import PageParams, decode_id_cursor
 from app.modules.calendars import zones
+from app.modules.calendars.archiving import archive_calendar
 from app.modules.calendars.defaults import ensure_default, ensure_defaults, wants_default
-from app.modules.calendars.feed_ending import end_feeds_of_calendar
 from app.modules.calendars.models import (
     DEFAULT_TIME_ZONE,
     MAX_CALENDARS_PER_SPACE,
@@ -50,7 +49,6 @@ from app.modules.calendars.models import (
 )
 from app.modules.calendars.reminder_effects import rezone
 from app.modules.calendars.repository import CalendarRepository
-from app.modules.calendars.subscription_audit import audit_subscription
 from app.modules.calendars.subscription_repository import SubscriptionRepository
 
 EDITABLE = ("name", "color", "time_zone")
@@ -171,16 +169,10 @@ class CalendarService:
         calendar = await self._managed(actor, calendar_id, version)
         if calendar.is_default:
             raise Conflict("A default calendar is kept", code="calendar.default_kept")
-        calendar.archived_at = utcnow()
-        calendar.version += 1
-        await end_feeds_of_calendar(self.session, actor, calendar.id, calendar.archived_at)
         subscription = await SubscriptionRepository(self.session, actor.org_id).of_calendar(
             calendar.id
         )
-        if subscription is not None:  # its address goes with it (review M10 8b, R8b-3)
-            await audit_subscription(self.session, actor, "calendar.unsubscribed", subscription)
-            await self.session.delete(subscription)
-        await self.session.flush()
+        await archive_calendar(self.session, actor, calendar, subscription)
 
     async def _managed(self, actor: Actor, calendar_id: uuid.UUID, version: int) -> Calendar:
         """The calendar, locked for a change by someone with `calendar.moderate` in
