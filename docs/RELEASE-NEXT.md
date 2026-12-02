@@ -75,7 +75,10 @@ dahin gilt:
   Termine, die sie nur als Eingeladene sieht, keine gespiegelten Kalender, kein
   `find_free_time` und kein Schreiben ([`MCP.md`](MCP.md#kalender-nur-lesend)); wer
   das einem externen Agenten nicht geben will, sperrt die drei Werkzeuge unter
-  „Werkzeugfreigaben“). Er ist
+  „Werkzeugfreigaben“; schon ausgestellte Token lesen damit ab dem Update auch
+  Kalender, ein persönliches Token für alle Bereiche auch den eigenen persönlichen
+  Kalender der Person, private Termine nur als „belegt“; wer das nicht will, gibt dem
+  Token einen engeren Umfang). Er ist
   hier nur bei den Migrationen erwähnt und wird
   beschrieben, wenn M10 fertig ist.
 - Die Modulprüfung M10a des Kalenderkerns (ohne Migration und ohne Einstellung): ein Abo

@@ -13,8 +13,11 @@ import { apiToken, mcpRequest, mcpSwitch, mcpTool, mcpTools } from "./mcp-helper
 test.describe.configure({ mode: "serial" });
 
 const READ_TOOLS = [
+  "list_calendars",
+  "list_events",
   "list_tree",
   "list_versions",
+  "read_event",
   "read_page",
   "read_ticket",
   "search",

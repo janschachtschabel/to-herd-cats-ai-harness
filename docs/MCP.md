@@ -409,7 +409,8 @@ Bei jedem Aufruf neu aufgelöst, wie bei persönlichen Token:
   `link_ticket_page`, `propose_page_change` und `propose_new_page`; nie `update_page`
   oder `post_message` (Stufe 3). Auf Stufe 1 oder mit einem `read`-Token nur die
   lesenden Werkzeuge (seit M10 auch die drei des Kalenders, in den Bereichen des
-  Agenten) und `list_my_tickets`. Werkzeugfreigaben des Agenten
+  Agenten, denen auch die verantwortliche Person angehört (nie über ihr Admin-Recht))
+  und `list_my_tickets`. Werkzeugfreigaben des Agenten
   (`agent_tool`) schränken weiter ein: Angeboten wird nur, was `allow` bleibt.
 - Der Agent **ruht** (das Token antwortet 401 `token.invalid`, wie ein unbekanntes),
   solange er nicht aktiv ist (pausiert oder Entwurf), seine verantwortliche Person

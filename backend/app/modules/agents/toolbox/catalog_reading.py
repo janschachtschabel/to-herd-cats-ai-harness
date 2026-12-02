@@ -71,9 +71,8 @@ READING: tuple[ToolSpec, ...] = (
     ),
     ToolSpec(
         "list_calendars",
-        "The calendars you may read here: id, name, space and time zone (where you "
-        "are alone with the person, her own calendars too). A long list comes in "
-        "pages: pass the cursor you were given.",
+        "The calendars you may read: id, name, space and time zone. A long list "
+        "comes in pages: pass the cursor you were given.",
         calendar_reading.ListCalendarsArgs,
         calendar_reading.list_calendars,
         1,
@@ -83,8 +82,8 @@ READING: tuple[ToolSpec, ...] = (
         "list_events",
         "The events from start to end (ISO 8601 with offset, at most 62 days apart), "
         "of one calendar (calendar_id) or of all you may read, earliest first: time, "
-        "title, place and id. Others' private events, and anywhere but alone with the "
-        "person her own, show only as busy. Pass the cursor you were given for more.",
+        "title, place and id. Events you may not see in full (private ones, for "
+        "instance) show only as busy. Pass the cursor you were given for more.",
         calendar_reading.ListEventsArgs,
         calendar_reading.list_events,
         1,
