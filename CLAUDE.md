@@ -14,8 +14,8 @@ release note `docs/RELEASE-1.0.0.md`; the tag is not published: Jan tags only wh
 whole app is finished); M9b (Tasks 12 to 19, closed by Task 17: docs, Steckbrief, spec,
 demo `docs/demo/m9.md`) and M10 Tasks 1–6, 7a, 7b, 8a, 8b, 9, 10, 11, 12a, 12b, 13a and 18 (`2026-11-18-m10-kalender.md`) are built
 after it, collected for operators of 1.0.0 builds in `docs/RELEASE-NEXT.md` (unreleased;
-versions and `RELEASED` unchanged); next are the M10a module review and
-Tasks 13b onwards (Tasks 19 and 20 after 18), and M5
+versions and `RELEASED` unchanged); next are
+Tasks 13b onwards (Task 20 in review, Task 19 after 16); the M10a module review and its fix wave are done, and M5
 Tasks 8–12.
 Present: identity, groups, spaces, roles, `can()`, audit (M1); the wiki: pages and tree, Markdown and live editor (`collab/`
 process, generations), versions, trash, tags, attachments (`HERD_DATA_DIR`), full-text
@@ -168,8 +168,9 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
   gauges and retention SQL (`metrics.py`, `upkeep_repository.py`). The due loop is
   `app/worker/due.py` (`SKIP LOCKED`, one transaction per term, unique
   `(automation_id, due_at)`; it also runs calendar reminders, `worker/calendar_due.py`,
-  the wiki's review pass, `modules/wiki/review_pass.py`, the log's retention and
-  `mcp_call`'s after 90 days; each part describes itself in its own module, `due.py`'s
+  the wiki's review pass, `modules/wiki/review_pass.py`, the log's retention,
+  `mcp_call`'s after 90 days and reminder notifications' 30 days after their
+  occurrence (`calendars/reminder_upkeep.py`); each part describes itself in its own module, `due.py`'s
   docstring only names them). Time comes from
   `core/clock.py`. Frontend `features/automations`.
 - Calendar time (M10 Task 2, `modules/calendars`, pure): `zones.py` (IANA names only;
@@ -280,6 +281,12 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
     `spend` on one `Budget` (`IMPORT_WORK` 10 million, `recurrence_cost`), in a
     worker thread (`asyncio.to_thread`; pure, the stored rows' times read before as
     `stored_times`); a row whose stored times are the file's costs `ROW_WORK` alone.
+    A single row whose start the file wrote in UTC (`times.Start.utc_start`, carried
+    as the drafts' `utc_start`) takes the calendar's zone when made (Task 7a ruling
+    7) but keeps the zone of the timed row it is written over: the stored times when
+    the instants are equal, else the file's instants in the stored zone; a write never
+    changes `tzid` only because a file wrote UTC (review M10a B-2: importing one's own
+    export changes nothing).
     An endless rule naming at most one occurrence per period is checked for overlap
     by its first two occurrences (`recurrence_gaps.gap_floor`). Beyond the budget:
     `ical.over_budget`. 5,000 endless yearly series import whole
@@ -306,7 +313,8 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
     `EXPORT_PAGE` 200 series a page) on `core/db.get_reading_session`; each page's
     transaction is rolled back before its first chunk is sent, and once more before
     `END:VCALENDAR` (no idle connection while the reader reads; tests override it with `tests/app_session.
-    reading_session_override`, a session beside the test's).
+    reading_session_override`, a session beside the test's). Both exports and every
+    feed answer `Cache-Control: no-store` (review M10a, C-9).
   - Every row goes through `sight.of(..., named=True)` (`export_rows`, pure): BUSY is
     redacted under `opaque_uid(..., purpose=Purpose.EXPORT, audience=<exporter id>)`,
     an override she does not see becomes an EXDATE; without `HERD_SECRET_KEY` a
@@ -331,12 +339,19 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
   `calendar.feed` judged again on the person's row and the switch held FOR SHARE,
   `CalendarSettingRepository.standing_held`); busy-only needs `HERD_SECRET_KEY` (503).
   Feeds end without their person in `feed_ending.py`, audited once as
-  `calendar_feed.ended` (ids and counts): switching feeds off ends every live feed (no
-  token comes back with the switch), deactivating a person ends hers (after writing her
-  row, at the service's `Clock`).
+  `calendar_feed.ended` (ids, counts, a reason): switching feeds off ends every live
+  feed (`feeds_disabled`; no token comes back with the switch), deactivating a person
+  ends hers (`user_deactivated`) and so does making her a guest (`role_guest`,
+  `UserService.update`; both after writing her row, at the service's `Clock`),
+  archiving a calendar ends its feeds (`calendar_archived`; a feed made for it while
+  it is archived re-finds it locked after the code: 404). `FeedRepository._revoke`
+  locks the rows in id order before it writes them (two such calls never deadlock,
+  review M10a B-7).
   - The fetch `GET /api/calendar/feeds/{feed_id}.ics` (router `feed_fetch`, no
-    COUNTED, no session): `feed_auth.resolve` reserves a `FailureLimiter` attempt
-    (`calendar-feed-fail:<id>:<limit_key(address)>`, the login limit), looks the feed
+    COUNTED, no session): `feed_auth.resolve` reserves a `FailureLimiter` attempt per
+    address (`calendar-feed-fail-addr:<limit_key(address)>`) and per feed and address
+    (`calendar-feed-fail:<id>:<limit_key(address)>`), each with the login limit (a
+    guesser varying the id is held too), looks the feed
     up in one statement with its person and the switch, compares the Basic password's
     hash in constant time (a dummy for an unknown or malformed id) and raises
     `FeedDenied` for every refusal; the route answers `feed_auth.denied()` (401,
@@ -362,6 +377,8 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
     cascade): `url_ref` (`enc:` only, `secrets.encrypt`; 422 `secrets.key_missing`
     without a key; rotated by `ai/secret_rotation.py`), `host` (all anyone is shown:
     the address may hold a secret, never in an answer, log or audit), `etag`,
+    `body_sha256` (migration `d9f2b4c6e8a1`: the SHA-256 of the last body written
+    whole; dropped with the ETag on a new address, a new zone, a partial write),
     `next_fetch_at`, `leased_until`, `failures`, `last_code`, `fetched_at`,
     `paused_at`, `answered_empty`, `version`. `calendar.kind`
     `local`|`subscription`|`external` (`CalendarKind`, every member the database
@@ -391,7 +408,8 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
     `UUID(int=0)`; output only, no input schema accepts it) acts through
     `subscription_import.system_actor` (`SystemRole.MEMBER`, no groups), so it
     organises every event it writes: nobody is busy by them (free/busy counts `user`
-    organisers), no default reminder, no invitation notice, `sight.organises` gives
+    organisers, and a personal space's `local` and `external` calendars only, never a
+    subscription's: M10a-A-1), no default reminder, no invitation notice, `sight.organises` gives
     it FULL sight of its own rows. `calendar_event.organizer_type` admits `system`.
   - `subscription_import.mirror`: a file with no event and `ical.unreadable` is
     `subscription.not_calendar` (nothing changes); a valid calendar without events
@@ -399,13 +417,19 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
     too (the first writes nothing: `Mirrored.held_empty`, outcome `unchanged`); else
     `importing.write_parsed` (the one import path, shared with `import_ics`; no
     `calendar.imported` audit per fetch) and every live series whose UID the file
-    lacks ends (`series.end_series`, a tombstone, announced), keeping the UIDs the
+    lacks is deleted outright, no tombstone (review M10a B-1: a source renaming its
+    events piles up nothing; overrides, attendees, reminders and notifications go by
+    their `ON DELETE CASCADE` foreign keys, the row is locked `FOR UPDATE` first,
+    `calendar_event.deleted` is emitted with ids only by `event_writes.emit_change`
+    (no `ON_ANNOUNCE` hooks: nothing is left to reckon) and whoever held a
+    notification of it is told her activity changed), keeping the UIDs the
     reader left out (`reading.Parsed.left_out`: skipped for any code, over limit or
     budget, a group of lone occurrences all skipped; carried by `ical/transport.py`;
     the kept UIDs go as one array parameter, `uid <> ALL(…)`) and holding every
     deletion while `Parsed.uid_unknown` (no readable UID, no calendar; a broken line
     in an event with a UID is not one). A write that
-    left an event out (`Mirrored.partial`, `ImportResult.left_out`) keeps no ETag.
+    left an event out (`Mirrored.partial`, `ImportResult.left_out`) keeps no ETag and
+    no `body_sha256`.
     `CLASS:PRIVATE` events of a file are private with the system as organiser: busy
     only for everyone but an admin on the named way (`docs/KALENDER.md`).
   - Fetching (`subscription_fetch.fetch`): through `core/egress.py`, its own
@@ -413,7 +437,9 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
     `redirect_invalid`), `If-None-Match`, 30 s a request and 90 s in all, the body
     inflated (gzip/deflate) in bounded slices and counted packed and unpacked against
     `HERD_CALENDAR_IMPORT_MAX_BYTES` (data after the stream's end or a cut stream:
-    `encoding`, reading stops); `If-None-Match` only to the stored address's host;
+    `encoding`, reading stops); `If-None-Match` only to the stored address's host, and
+    an ETag only kept when the final answer came from it; `User-Agent:
+    to-herd-cats-ai/<version>` (`app.version.app_version`), never the library's;
     failures are codes only (`FetchFailed`:
     `subscription.http_<status>`, `timeout`, `unreachable`, `tls`, `blocked`,
     `too_large`, `encoding`, `too_many_redirects`, `redirect_invalid`), never the
@@ -427,10 +453,13 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
     out); a round still waiting on a host is cancelled when the worker stops; a round
     gathers its fetches with `return_exceptions`, so none outlives it; time from a
     `Clock`): `lease_repository.claim` (generic: a model with `id`, `leased_until`,
-    `due(now)`, `due_order()`; `FOR UPDATE SKIP LOCKED`, leased `LEASE` 10 min,
-    committed at once; Task 13b reuses it) takes `FETCH_AT_ONCE` (2), worked
-    together: `FetchRepository.to_fetch` copies what the fetch needs (`ToFetch`) in a
-    short transaction; the fetch and `ical_bounded.parse_bounded` run with no
+    `version`, `due(now)`, `due_order()`; `FOR UPDATE SKIP LOCKED`, leased `LEASE`
+    10 min, committed at once, each row as `(id, lease, version)`; Task 13b reuses it)
+    takes `FETCH_AT_ONCE` (2), worked together: `FetchRepository.to_fetch(id,
+    version)` copies what the fetch needs (`ToFetch`) in a short transaction, nothing
+    for a row paused or no longer at the claimed version (review M10a B-3); a body
+    whose SHA-256 is the stored `body_sha256` is `unchanged` at once, neither parsed
+    nor written (B-6); the fetch and `ical_bounded.parse_bounded` run with no
     transaction and no pooled connection; the write runs behind
     `import_gate.writing()` in one transaction (`ImportBusy`: released, due in
     1 min, `busy`). `subscription_outcome.held` locks the row (its calendar first,
@@ -473,7 +502,9 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
   `freebusy_repository.py`, `slot_search.py`, `availability_router.py`;
   `POST /api/calendar/freebusy` and `/free-slots`): busy is no content, answers carry
   instants only (schemas checked in `tests/test_freebusy.py`). A person is busy by
-  events of her personal space, events she organises and events she is invited to and
+  events of her personal space's `local` and `external` calendars
+  (`freebusy_repository.PERSONAL_BUSY_KINDS`, `BusyRow.owners_busy`; a subscription's
+  make nobody busy, M10a-A-1), events she organises and events she is invited to and
   did not decline (per row: an override's own attendees), `busy` and not cancelled
   only, private ones too (times only); never by sight (`sight.py` is not asked). The
   window is widened to the 5-minute grid before loading; spans are rounded outward,
@@ -564,11 +595,21 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
   (`name.ts`), tones them (`display.ts`, eight fixed tones as edge and dot only) and
   takes their abilities from the space's `my_role` (`calendarAbilities`; none, and a
   default named „Standardkalender“, until the spaces are known). Hidden calendars live
-  in localStorage (`visibility.ts`) and are filtered from the loaded window (never
+  in localStorage (`visibility.ts`, a refused write keeps them for the page) and are filtered from the loaded window (never
   `calendar_ids`, no refetch: events of calendars the list does not hold stay, named
   „Kalender“). Tones in `display.ts` keep ≥ 3:1 against page, muted and accent in
   both themes.
-  Opening an event shows `event/EventView` (Task 11; see the next bullet).
+  Opening an event shows `event/EventView` (Task 11; see the next bullet). `search.ts`
+  also takes `event` (+ `occurrence`, the start instant of one occurrence) and
+  `subscription` (a subscription calendar's id): `linked.ts` opens the event from the
+  window, else from its stored row, or the subscription's dialog, then takes the keys
+  out of the address (replace); the activity's „Öffnen“ on the four calendar reasons
+  leads there (`activity/CalendarSentences.calendarTarget`, M10a-C-8). Dialogs opened
+  from state return the focus through `focus.useReturnFocus` (`onCloseAutoFocus`): to
+  what opened them, else to the period's heading (`Toolbar`'s `h2`, `tabIndex=-1`),
+  which also takes the focus when a day opens (M10a-C-2/C-6). `useViewerZone()`
+  (`zone.ts`) is the read-only zone (profile, else browser); the activity's calendar
+  times use it and name it where the browser's differs (M10a-C-3).
   `calendar.changed` → `calendars/live.ts` (`calendarEventKeys(spaceId)`: lists,
   the space's list, every window, events); keys in `calendars/keys.ts`.
 - Event dialog (M10 Task 11, `features/calendars/{event,recurrence,attendees}`):
@@ -579,7 +620,12 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
   writable; attendees are PUT after the create, a failed PUT keeps the event and says
   so), `EventEdit`/`EventForm`/`EventFields` (react-hook-form, checked as the
   `EventCreate` body plus `form.problemsOf`). Pure: `event/form.ts` (wall dates and
-  times in the event's zone, all-day first/last day; `moveStart` keeps the length and,
+  times in the event's zone, all-day first/last day;
+  `EventValues.loaded`, the opened instants, used by `instantOf` while the fields
+  still show them, so the end-before-start check and `boundsAt` work on instants on
+  the day the clocks go back; `zonedToIso` reads a doubled wall time as the first, as
+  the server does; `clock.ts` names the zone time where the clock shows a time twice,
+  and `layout.segmentOn` gives a box at least its real length (M10a-C-5); `moveStart` keeps the length and,
   only when creating, lets a one-day weekly rule follow), `event/change.ts` (`kindOf`
   single/series/override, `targetOf(choice)`: an override's „nur dieser“ is its own
   row `scope=all`, its „folgende“/„alle“ go to the series at the override's
@@ -607,9 +653,14 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
   invalidations; a dry run is a counted write, so its key (`keys.dryRunKey`,
   `['calendar-dry-run', …]`) lies outside `calendars` and it never refetches
   (`staleTime: Infinity`); an event deleted as a whole is not refetched, one after a
-  refused delete is. The edit form holds the event as opened (`EventView` keeps it
-  in state; a refresh never remounts the form): when the live version differs it
-  says so and offers „Aktuelle Fassung laden“; 409 `event.version_conflict` refetches,
+  refused delete is. The opened occurrence follows the event (`event/live.ts`, M10a-C-1): a single event's
+  or an override's times from its stored row, a series occurrence's from the window by
+  its recurrence id (`inWindow`, `currentOf`); one that is gone, or an event 404
+  `event.not_found`, shows „Diesen Termin gibt es so nicht mehr.“ with „Schließen“
+  (`ViewNotes.Gone`). The edit form holds the event and the occurrence as opened
+  (`EventView` keeps both in state; a refresh never remounts the form): when the live
+  version or the occurrence's times differ it says so and offers „Aktuelle Fassung
+  laden“ (which takes both); 409 `event.version_conflict` refetches,
   then re-keys the form with the fresh event and says so; respond likewise. A single event's weekly rule
   follows its start in the form as when making one. Attendees: `attendees/{AttendeeList,AttendeeEditor,Attendees}`
   (directory search with `directory.read`, groups filtered by `DirectoryCombobox`'s
@@ -1096,7 +1147,11 @@ cd backend && HERD_DEMO_ADMIN_PASSWORD=… HERD_DEMO_PASSWORD=… \
   window's viewer zone); the column stays `tzid`. Times are checked in
   `event_times.check` (every write path: aware instants in 1900–2399, at most 366 days,
   no series that overlaps itself, `recurrence_gaps`; 422 with the series' code); a
-  stored event is a `Series` through `event_times.series_of`. `calendars/sight.py` is
+  stored event is a `Series` through `event_times.series_of`; readers (expansion,
+  export, feeds) take `event_times.placed_series`, which reads a single row (an
+  override too) whose wall time reads back as another instant (a doubled hour's
+  second pass) as its stored instant in `UTC` (review M10a B-5; series keep the first
+  pass; comparisons with a file keep `series_of`). `calendars/sight.py` is
   the one rule of who sees an event and how much (`of(actor, event, *, reads, attends,
   named)` → `FULL`/`BUSY`/`NONE`; its organiser always, inside a run's read scope;
   private content otherwise only for admins on the named way), and holds the SQL forms
@@ -1137,11 +1192,17 @@ cd backend && HERD_DEMO_ADMIN_PASSWORD=… HERD_DEMO_PASSWORD=… \
   `calendar.write`, then visibility only organiser/admin, then the version), inside
   `refusals_roll_back` (a savepoint). Services never commit: the caller owns the
   transaction; the audit of a refused admin-power access outlives its rollback through
-  `audit/kept.py` (`get_session` writes it after the rollback, `after_rollback`; other
-  callers call `kept.write` after theirs). Every override a series operation writes
+  `audit/kept.py` (`get_session` writes it after the rollback, `after_rollback`; it is
+  the only caller, as no other path that rolls back acts with admin power: a new one
+  that may must call `kept.write` after its rollback, M10a-A-8). Every override a series operation writes
   (`Edited.reached`) needs full sight too (`series_reach.require_full_sight`, also in a
   dry run); `scope=all` content reaches each override field that kept the series' old
-  value (private and cancelled reach all). Splits go through `series_cut.cut` (the new
+  value (private and cancelled reach all), fail-closed: an override private or
+  cancelled stays so when the series opens or takes place again (M10a-A-3); content
+  compared by value reaches only overrides the writer sees in FULL
+  (`series_reach.full_sight`, `spreading`): the others keep theirs and are neither
+  written nor refused for it, so no answer depends on what they hold (M10a-A-4; times,
+  rules, private and cancelled reach them as before). Splits go through `series_cut.cut` (the new
   part starts at the first rule occurrence that is no gap time, its rule written out;
   RDATEs and gap occurrences before it stay with the old part as overrides);
   a change that moves a series' start and names no rule moves the rule along
@@ -1174,11 +1235,15 @@ cd backend && HERD_DEMO_ADMIN_PASSWORD=… HERD_DEMO_PASSWORD=… \
   `attended(events, …)`; `Seen.attends`); an attendee sees the row in FULL, private
   included, and nothing else of the calendar or space. `InvitationService`
   (`invitations.py`): `set_attendees` (the event write check, version + 1, a series'
-  added/removed reach its overrides, `calendar_event.updated` fields `["attendees"]`),
+  added/removed reach its overrides, each override whose list changes version + 1 too
+  (M10a-A-2), `calendar_event.updated` fields `["attendees"]`),
   `attendees` (FULL else 403 `event.private`), `respond` (403 `event.not_invited`,
   version checked not bumped; a series' answer follows overrides that held the same
   answer). Inviting checks `attendee_repository.known` (`directory.read`: any active
-  person, else readers of the space; agents need `ai.use`). Agents are `accepted` at
+  person, else readers of the space; agents need `ai.use`; which agents is the
+  directory's one rule, `directory/repository.nameable`/`DirectoryRepository.nameable_agents`,
+  shared with the picker and free/busy: `calendars` never imports `agents`,
+  `tests/test_calendar_imports.py`, M10a-A-7). Agents are `accepted` at
   once and are never told; addresses are `delivery` `not_sent` (Task 16 adds
   `provider`). `invitation_effects.py`: the hooks `copy_attendees` on
   `series.ON_OVERRIDE` and `series_split.CARRY` (registered when it is imported, by
@@ -1222,7 +1287,8 @@ cd backend && HERD_DEMO_ADMIN_PASSWORD=… HERD_DEMO_PASSWORD=… \
   source's reminders: writers lock reminders before notifications, as the firing
   does). A calendar's new `time_zone` reckons its all-day rows' reminders
   (`reminder_effects.rezone`, from `CalendarService.update`), moving `reminded_for` to
-  the same day's new midnight (RC6-1). Writes reckon through the hook `event_writes.ON_ANNOUNCE`
+  the same day's new midnight (RC6-1); reckoning reads the rows after locking their
+  reminders, as stored (`ReminderRepository.events`, `populate_existing`, M10a-A-5). Writes reckon through the hook `event_writes.ON_ANNOUNCE`
   (`reminder_effects.reckon`, also the series of an override) only when
   `Announced.places` (a new or deleted row, or a field of `PLACING_FIELDS`: never a
   title or the attendees); `copy_reminders` sits on `series.ON_OVERRIDE` and
@@ -1246,7 +1312,10 @@ cd backend && HERD_DEMO_ADMIN_PASSWORD=… HERD_DEMO_PASSWORD=… \
   day at 00:00 UTC; one per occurrence, unique `(user_id, calendar_event_id, reason,
   occurs_at) NULLS NOT DISTINCT`, a further reminder of it replaces the row, new id on
   top, announced with `notifications.announce_as`); counted after the commit
-  (`herd_calendar_reminders_total{outcome}`). A firing that raises sets the reminder
+  (`herd_calendar_reminders_total{outcome}`); the due loop's cleanup deletes
+  `event_reminder` notifications 30 days after `occurs_at`, in batches over the partial
+  index `uq_notification_calendar_event_occurrence` (`core/retention.py` rule
+  `notification`, `calendars/reminder_upkeep.py`, M10a-A-6). A firing that raises sets the reminder
   aside in its own transaction (`reminder_firing.set_aside`: 1 min doubling to 1 h by
   `fire_errors`, outcome `set_aside`; a successful firing resets it); a round that
   fired none (all held or set aside) asks for no next round at once. The activity
