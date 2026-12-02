@@ -33,7 +33,6 @@ everyone else (`calendar.read_only`).
 """
 
 import uuid
-from collections.abc import Sequence
 from dataclasses import dataclass
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -41,12 +40,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.actor import Actor
 from app.core.principal import Principal, SystemRole
 from app.modules.calendars import importing
-from app.modules.calendars.event_models import CalendarEvent
-from app.modules.calendars.event_repository import EventRepository
-from app.modules.calendars.event_writes import DELETED, emit_change
 from app.modules.calendars.ical import problems
 from app.modules.calendars.ical.reading import Parsed
-from app.modules.calendars.reminder_schedule import tell
+from app.modules.calendars.removal import delete_outright, remove_outright
 from app.modules.calendars.subscription_fetch import FetchFailed
 from app.modules.calendars.subscription_models import CalendarSubscription
 from app.modules.calendars.subscription_repository import SubscriptionRepository
@@ -83,29 +79,10 @@ async def mirror(
     removed = 0
     if not parsed.uid_unknown:
         keep = sorted({draft.uid for draft in parsed.events} | parsed.left_out)
-        removed = await _remove(session, actor, repo, await repo.stale_series(calendar.id, keep))
+        removed = await remove_outright(session, actor, await repo.stale_series(calendar.id, keep))
     await _sweep(session, repo, calendar.id)
     partial = bool(parsed.left_out) or parsed.uid_unknown or result.left_out > 0
     return Mirrored(result, removed, partial=partial)
-
-
-async def _remove(
-    session: AsyncSession,
-    actor: Actor,
-    repo: SubscriptionRepository,
-    stale: Sequence[CalendarEvent],
-) -> int:
-    """Deletes the stale series outright (B-1), announced first with the live
-    overrides that go along; the number deleted."""
-    if not stale:
-        return 0
-    ids = [series.id for series in stale]
-    events = EventRepository(session, repo.org_id)
-    for series in stale:
-        overrides = await events.overrides_of(series.id)
-        await emit_change(session, actor, series, DELETED, overrides=overrides)
-    await _delete(session, repo, ids)
-    return len(stale)
 
 
 async def _sweep(
@@ -114,15 +91,4 @@ async def _sweep(
     """Deletes the calendar's tombstones outright (re-check RC-M10a-1): an override the
     file dropped, or a series left with no live occurrence, is written as one by the
     import (and announced so); a mirror keeps none (also those made before)."""
-    await _delete(session, repo, await repo.tombstones(calendar_id))
-
-
-async def _delete(
-    session: AsyncSession, repo: SubscriptionRepository, ids: Sequence[uuid.UUID]
-) -> None:
-    if not ids:
-        return
-    noted = await repo.noted_people(ids)
-    await repo.delete_events(ids)
-    for user_id in noted:
-        await tell(session, repo.org_id, user_id)
+    await delete_outright(session, repo.org_id, await repo.tombstones(calendar_id))

@@ -11,7 +11,6 @@ from sqlalchemy import (
     Select,
     String,
     all_,
-    delete,
     exists,
     insert,
     literal,
@@ -150,30 +149,6 @@ class SubscriptionRepository:
             .with_for_update()
         )
         return list((await self.session.scalars(stmt)).all())
-
-    async def noted_people(self, series_ids: Sequence[uuid.UUID]) -> list[uuid.UUID]:
-        """The people holding a notification about one of the series or its overrides
-        (the deletion takes those notifications along: their activity changes)."""
-        rows = select(CalendarEvent.id).where(
-            CalendarEvent.org_id == self.org_id,
-            or_(CalendarEvent.id.in_(series_ids), CalendarEvent.series_id.in_(series_ids)),
-        )
-        stmt = (
-            select(Notification.user_id)
-            .where(Notification.org_id == self.org_id, Notification.calendar_event_id.in_(rows))
-            .distinct()
-            .order_by(Notification.user_id)
-        )
-        return list((await self.session.scalars(stmt)).all())
-
-    async def delete_events(self, series_ids: Sequence[uuid.UUID]) -> None:
-        """Deletes the rows outright; their overrides, attendees, reminders and
-        notifications go by their foreign keys (`ON DELETE CASCADE`)."""
-        await self.session.execute(
-            delete(CalendarEvent).where(
-                CalendarEvent.org_id == self.org_id, CalendarEvent.id.in_(series_ids)
-            )
-        )
 
     async def moderators(self, space_id: uuid.UUID) -> list[uuid.UUID]:
         """The active people who moderate the space through a membership of their own

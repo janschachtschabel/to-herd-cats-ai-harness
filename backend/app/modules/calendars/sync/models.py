@@ -83,7 +83,7 @@ class LinkMode(StrEnum):
     BUSY_ONLY = "busy_only"
 
 
-class LinkState(StrEnum):
+class LinkStatus(StrEnum):
     OK = "ok"
     TOO_LARGE = "too_large"
 
@@ -167,7 +167,7 @@ class CalendarLink(UuidPk, OrgScoped, Base):
     __tablename__ = "calendar_link"
     __table_args__ = (
         CheckConstraint(_in("mode", LinkMode), name="mode"),
-        CheckConstraint(_in("state", LinkState), name="state"),
+        CheckConstraint(_in("state", LinkStatus), name="state"),
         UniqueConstraint("calendar_id"),
         UniqueConstraint("account_id", "remote_id"),
         ForeignKeyConstraint(
@@ -190,8 +190,8 @@ class CalendarLink(UuidPk, OrgScoped, Base):
     remote_id: Mapped[str] = mapped_column(String(REMOTE_ID_MAX), nullable=False)
     mode: Mapped[LinkMode] = mapped_column(String(16), nullable=False)
     sync_token: Mapped[str | None] = mapped_column(String(TOKEN_MAX))
-    state: Mapped[LinkState] = mapped_column(
-        String(16), nullable=False, default=LinkState.OK, server_default="ok"
+    state: Mapped[LinkStatus] = mapped_column(
+        String(16), nullable=False, default=LinkStatus.OK, server_default="ok"
     )
     version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
 
@@ -266,4 +266,3 @@ class CalendarSyncConflict(UuidPk, OrgScoped, Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=utcnow
     )
-
