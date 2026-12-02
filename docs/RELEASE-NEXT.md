@@ -27,7 +27,7 @@ dahin gilt:
 - Auch `RELEASE-1.0.0.md` ist nicht endgültig; beide Notizen werden zur Freigabe
   zusammengeführt.
 - Auf dem Arbeitszweig liegt außerdem der Anfang von M10 (Kalender, Tasks 1 bis 6, 7a,
-  7b, 8a, 8b, 9, 10, 11, 12a, 12b, 13a, 18 und 20, [`KALENDER.md`](KALENDER.md); Task 9, die Überlagerungen, bringt keine
+  7b, 8a, 8b, 9, 10, 11, 12a, 12b, 13a, 13b, 18 und 20, [`KALENDER.md`](KALENDER.md); Task 9, die Überlagerungen, bringt keine
   Migration und keine Einstellung; Task 10 ist die Kalenderseite unter „Arbeit“, Task 11
   der Termin-Dialog mit Serien-Editor und Einladungen, beide ohne Migration; Task 5
   bringt Verfügbarkeit, Terminsuche und die Zeitzone im Profil; Task 6 sind die
@@ -78,7 +78,13 @@ dahin gilt:
   „Werkzeugfreigaben“; schon ausgestellte Token lesen damit ab dem Update auch
   Kalender, ein persönliches Token für alle Bereiche auch den eigenen persönlichen
   Kalender der Person, private Termine nur als „belegt“; wer das nicht will, gibt dem
-  Token einen engeren Umfang). Er ist
+  Token einen engeren Umfang; Task 13b ist der Kern des Abgleichs verbundener
+  Kalender, noch ohne Anbieter und ohne Oberfläche, mit der Einstellung
+  `HERD_CALENDAR_SYNC_MINUTES` (Worker, Standard 5; im Chart `calendar.syncMinutes`)
+  und den Metriken `herd_calendar_sync_rounds_total{outcome}` und
+  `herd_calendar_sync_events_total{kind}`; ein Termin, dessen Organisatorin
+  anderswo ist, antwortet auf Änderungen außer „belegt“ mit 409
+  `event.organised_elsewhere`). Er ist
   hier nur bei den Migrationen erwähnt und wird
   beschrieben, wenn M10 fertig ist.
 - Die Modulprüfung M10a des Kalenderkerns (ohne Migration und ohne Einstellung): ein Abo
@@ -206,7 +212,7 @@ sich keine Instanz an, schließt das Relay mit 4502 `collab.unavailable`.
 
 Vorher sichern (README, „Update einer Installation“), dann:
 
-- **Migrationen:** zwanzig neue Revisionen nach `9e4b6d2f8a17`, alle erweiternd (neue
+- **Migrationen:** einundzwanzig neue Revisionen nach `9e4b6d2f8a17`, alle erweiternd (neue
   Tabellen, neue Spalten mit Standard, ein Index): `a3c5e7f9b2d4` Wartung, `c4d8e1f7a2b9` TOTP,
   `daa60bc7c565` Collab-Instanzen, `e1f4a7c2b9d3`, `f2a5b8c3d6e9`, `a6c9d2e5f8b1`
   Sitzungen (letzte Nutzung, Gerät und Anmeldezeit, erneute Anmeldung), `b7d0e3f6a9c2`
@@ -224,7 +230,9 @@ Vorher sichern (README, „Update einer Installation“), dann:
   Antwort ein leerer Kalender war), die Art eines Kalenders `kind` mit Standard `local`, eine
   Spalte `calendar_subscription_id` der Benachrichtigungen) sowie `d9f2b4c6e8a1` den
   SHA-256 der zuletzt ganz geschriebenen Antwort eines Abos
-  (`calendar_subscription.body_sha256`, ohne Standard; M10a). Vier
+  (`calendar_subscription.body_sha256`, ohne Standard; M10a) sowie `e3a7c9d1f5b2` den
+  Abgleich verbundener Kalender (M10 Task 13b: die Tabellen `calendar_account`,
+  `calendar_link`, `calendar_event_link` und `calendar_sync_conflict`). Vier
   ersetzen Bedingungen: `e4b6c8d0f2a3` erweitert die
   erlaubten Gründe einer Benachrichtigung um `totp_locked` (`contract_of`
   `7c2e9a4f1b86`), `e2c7a9f4b6d1` um die fünf Kalendergründe und ihr Ziel, den Termin

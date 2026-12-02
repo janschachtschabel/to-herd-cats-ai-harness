@@ -155,11 +155,13 @@ services:
       # (bytes, 5 MiB; a subscription's answer counted unpacked) and the CPU seconds the
       # child process reading it may take; private hosts (names or CIDR, comma
       # separated) a subscription's address may name (empty: public ones only); minutes
-      # between a subscription's fetches (15 to 1440).
+      # between a subscription's fetches (15 to 1440); minutes between two syncs of a
+      # linked calendar account (1 to 1440; the worker).
       HERD_CALENDAR_IMPORT_MAX_BYTES: ${HERD_CALENDAR_IMPORT_MAX_BYTES:-5242880}
       HERD_CALENDAR_PARSE_CPU_SECONDS: ${HERD_CALENDAR_PARSE_CPU_SECONDS:-20}
       HERD_CALENDAR_ALLOWED_HOSTS: ${HERD_CALENDAR_ALLOWED_HOSTS:-}
       HERD_CALENDAR_SUBSCRIPTION_MINUTES: ${HERD_CALENDAR_SUBSCRIPTION_MINUTES:-60}
+      HERD_CALENDAR_SYNC_MINUTES: ${HERD_CALENDAR_SYNC_MINUTES:-5}
       # Sign-in through OIDC (docs/ANMELDUNG.md): private hosts (names or CIDR, comma
       # separated) an identity provider may run on (empty: public ones only); starts
       # and callbacks per client address and minute. HERD_PUBLIC_URL must be set.

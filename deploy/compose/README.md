@@ -258,6 +258,7 @@ live P95 ≤ 2 s, no 5xx).
 | `HERD_CALENDAR_PARSE_CPU_SECONDS` | no | `20` | CPU seconds the child process reading one import or subscription file may take (422 `calendar.import_too_costly`; `app`, API nodes, worker) |
 | `HERD_CALENDAR_ALLOWED_HOSTS` | no | empty | Private hosts (names or CIDR, comma separated) a calendar subscription's address may name; empty: public hosts only (`app`, API nodes, worker) |
 | `HERD_CALENDAR_SUBSCRIPTION_MINUTES` | no | `60` | Minutes between two fetches of a calendar subscription, 15 to 1440 (`app`, worker) |
+| `HERD_CALENDAR_SYNC_MINUTES` | no | `5` | Minutes between two syncs of a linked calendar account (Google, CalDAV), 1 to 1440; a change made here goes out at once (`app`, worker) |
 | `HERD_BACKUP_OFFSITE_REPOSITORY`, `HERD_BACKUP_OFFSITE_PASSWORD` | no | empty | restic repository and its password, in `backup.env` (`backup`); empty: no offsite copy |
 | `HERD_STORAGE` | no | `local` | Where attachments live: `local` (the volume `app-data`) or `s3` (`app`, API nodes, `worker`, `backup`; `compose.s3.yml` sets it) |
 | `HERD_S3_ENDPOINT` | with `s3` | empty | The store's address, `scheme://host[:port]` without a path; requests are path-style and pass the egress guard with this host as the one private target (`compose.s3.yml`: `http://s3:8333`) |

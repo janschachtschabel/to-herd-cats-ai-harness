@@ -349,6 +349,9 @@ size and the CPU time of reading it, the private hosts a subscription may name. 
 {{ include "herd.calendarEnv" . }}
 - name: HERD_CALENDAR_SUBSCRIPTION_MINUTES
   value: {{ .Values.calendar.subscriptionMinutes | int64 | quote }}
+# Linked calendars (docs/KALENDER.md): synced by the worker.
+- name: HERD_CALENDAR_SYNC_MINUTES
+  value: {{ .Values.calendar.syncMinutes | int64 | quote }}
 {{- end -}}
 
 {{/* The collab container's own environment (collab.env comes after). */}}

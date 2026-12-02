@@ -1200,3 +1200,82 @@ Verwaltung der KI zeigt Kalender-Zugänge und -Apps nie.
 - **Zurückgehen unter die Migration** `d5f8a1c3e7b9` löscht alle Kalender-Zugänge und
   Kalender-Apps (sonst zählten sie als MCP-Zugänge); nach dem erneuten Hochgehen
   verbinden die Personen neu.
+
+## Abgleich verbundener Kalender (Kern)
+
+Der Abgleich (Task 13b) spiegelt einen externen Kalender (Google, CalDAV) in einen
+eigenen Kalender der Art `external` im persönlichen Bereich der Person; seine Termine
+liegen in Postgres, so gelten Rechte, Verfügbarkeit, Erinnerungen und Werkzeuge wie
+überall. Verbinden, Kalender wählen und die Konfliktliste kommen mit Task 13c, die
+Anbieter mit Task 14 (Google) und 15 (CalDAV); bis dahin läuft der Abgleich nur gegen
+einen Anbieter im Speicher (Tests) und der Worker bedient keinen Anbieter.
+
+- **Tabellen:** `calendar_account` (Person, Anbieter, ihr Zugang mit Zweck `calendar`,
+  bestätigte Ursprünge, Zustand `active`/`needs_reconnect`/`failing`/`paused`, wann
+  fällig, Sperrfrist, Fehlerzähler, letzter Fehlercode), `calendar_link` (ein
+  Kalender je fernem Kalender, Modus, Sync-Token, `ok`/`too_large`),
+  `calendar_event_link` (ferne Kennung und Generation, ETag, Inhalts-Hash des zuletzt
+  abgeglichenen Standes, ob die Person den Termin dort organisiert, Zustand
+  `pending`/`synced`/`dirty`) und `calendar_sync_conflict`. Wird die Person oder ihr
+  Zugang gelöscht, gehen Konto, Verbindungen und Konflikte mit (Fremdschlüssel); der
+  Kalender bleibt. Ein archivierter Kalender wird nicht mehr abgeglichen.
+- **Modus je Verbindung:** `two_way` (Änderungen gehen in beide Richtungen),
+  `read_only` und `busy_only`: dort ist der Kalender hier nur zu lesen (409
+  `calendar.read_only`; eigene Erinnerungen bleiben) und nichts wird gesendet;
+  `busy_only` speichert von einem fernen Termin nur Zeiten, Status und „belegt“, keinen
+  Titel, Ort, Text, keine Eingeladenen und keine Alarme.
+- **Fremd organisiert (I12):** Organisiert die Person einen gespiegelten Termin dort
+  nicht, lässt er hier nur ihre Antwort, ihre Erinnerungen und „belegt“ ändern; jede
+  andere Änderung und das Löschen antworten 409 `event.organised_elsewhere`.
+- **Eine Runde** (je Konto): der Zugang wird ohne offene Transaktion gelesen (ein
+  OAuth-Token kurz vor dem Ablauf wird dabei erneuert), dann je Verbindung erst die
+  fernen Änderungen gelesen, dann die eigenen gesendet. Keine Transaktion ist offen,
+  während der Anbieter gefragt wird; jede Seite und jede Antwort auf ein Senden ist
+  eine Transaktion für sich.
+- **Lesen:** seitenweise ab dem Token; das neue Token wird mit der letzten Seite
+  gespeichert, eine unterbrochene Runde liest dieselben Seiten noch einmal, ohne
+  etwas doppelt anzulegen (Termine werden über ihre ferne Kennung gefunden). Ein
+  abgelaufenes Token (Googles 410) führt zu einer Volleinlesung ohne Dubletten; sie
+  übernimmt Termine, die vor höchstens 12 Monaten endeten, und laufende Serien, und
+  behandelt danach jeden bekannten Termin, den sie nicht mehr sah, als fern gelöscht.
+  Mehr als 20.000 Termine in einer Verbindung: sie wird `too_large`, der Kalender
+  bleibt, wie er ist, und wird nicht mehr gelesen.
+- **Senden** (nur `two_way`): ein hier angelegter Termin bekommt seine ferne Kennung,
+  bevor er das erste Mal gesendet wird (gespeichert als `pending`), so legt eine
+  verlorene Antwort beim nächsten Mal kein zweites Objekt an; nimmt der Anbieter eine
+  Kennung nie wieder (gelöscht), steigt die Generation und der Termin geht neu hinaus.
+  Änderungen gehen mit `If-Match` auf den zuletzt gesehenen ETag. Eine eigene Änderung
+  geht sofort hinaus: der Worker zieht die Fälligkeit des Kontos vor, aber nur, wenn
+  sich der Inhalt geändert hat (eine Erinnerung oder eine Antwort von Personen des
+  Systems sendet nichts). Eine geteilte Serie geht als alte Serie mit `UNTIL` und ein
+  neuer Termin hinaus.
+- **Konflikte:** „Lokal geändert“ heißt, der Inhalts-Hash weicht vom zuletzt
+  abgeglichenen ab, nie die Version. Haben sich beide Seiten geändert, gilt der ferne
+  Stand, und die Fassung von hier bleibt 30 Tage in `calendar_sync_conflict` (die
+  Liste kommt mit Task 13c, nur zum Lesen). Fern gelöscht und hier geändert ist
+  ebenso ein Konflikt (der Termin geht, seine Fassung bleibt); hier gelöscht und fern
+  geändert: die Löschung gilt. Schreibt ein Server ein Objekt nur um (neuer ETag,
+  gleicher Inhalt), wird nur der ETag erneuert.
+- **Keine Grabsteine:** Was fern gelöscht wird (Serie, Termin, Ausnahme), wird hier
+  ganz gelöscht; Eingeladene, Erinnerungen und ihre Benachrichtigungen gehen mit. Eine
+  Löschung von hier behält ihren Grabstein nur, bis sie gesendet ist.
+- **Die Schleife** (`worker/calendar_sync.py`, neben Fälligkeits- und Abo-Schleife):
+  nimmt fällige Konten mit `SKIP LOCKED` und einer Sperrfrist von 10 Minuten,
+  höchstens 4 zugleich, nur von aktiven Personen, die keine Gäste sind, und nur
+  während der Schalter `sync_enabled` der Kalender-Einstellungen an ist; in der
+  Wartung pausiert sie (eine begonnene Runde schreibt nichts mehr). Ein Konto ist alle
+  `HERD_CALENDAR_SYNC_MINUTES` (Standard 5, 1 bis 1.440; Worker; im Chart
+  `calendar.syncMinutes`) fällig, sofort wieder, wenn Arbeit übrig blieb.
+- **Fehler:** Lehnt der Anbieter den Zugang ab, wird das Konto `needs_reconnect` und
+  nicht mehr abgeglichen, bis die Person neu verbindet. Bittet er zu warten, wartet die
+  Runde so lange (zählt nicht als Fehler). Jeder andere Fehler wird nur als Code
+  gespeichert (nie als Text), das Konto ist nach 1, 2, 4 … Minuten (höchstens einer
+  Stunde) wieder fällig; der fünfte Fehler in Folge macht es `failing` (es wird weiter
+  abgeglichen; die Person wird mit Task 13c benachrichtigt). Ein Erfolg setzt alles
+  zurück.
+- **Metriken** (nur Ausgänge und Zahlen, nie Inhalte):
+  `herd_calendar_sync_rounds_total{outcome}` (`synced`, `failed`, `failing`,
+  `needs_reconnect`, `throttled`, `lost`) und
+  `herd_calendar_sync_events_total{kind}` (die Entscheidungen beim Lesen und Senden,
+  `pulled`, `pushed`, `too_old`, `too_large`, `full_read` u. a.). In Logs, Codes und
+  Metriken steht kein Termininhalt.

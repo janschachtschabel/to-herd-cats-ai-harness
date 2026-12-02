@@ -196,11 +196,13 @@ services:
       # The worker exports the backups' gauges (docs/SICHERUNG.md).
       HERD_BACKUP_ALERT_AFTER_HOURS: ${HERD_BACKUP_ALERT_AFTER_HOURS:-26}
       # Calendar subscriptions (docs/KALENDER.md): the worker fetches and reads them
-      # with the import's limits, every HERD_CALENDAR_SUBSCRIPTION_MINUTES.
+      # with the import's limits, every HERD_CALENDAR_SUBSCRIPTION_MINUTES; linked
+      # calendar accounts are synced every HERD_CALENDAR_SYNC_MINUTES.
       HERD_CALENDAR_IMPORT_MAX_BYTES: ${HERD_CALENDAR_IMPORT_MAX_BYTES:-5242880}
       HERD_CALENDAR_PARSE_CPU_SECONDS: ${HERD_CALENDAR_PARSE_CPU_SECONDS:-20}
       HERD_CALENDAR_ALLOWED_HOSTS: ${HERD_CALENDAR_ALLOWED_HOSTS:-}
       HERD_CALENDAR_SUBSCRIPTION_MINUTES: ${HERD_CALENDAR_SUBSCRIPTION_MINUTES:-60}
+      HERD_CALENDAR_SYNC_MINUTES: ${HERD_CALENDAR_SYNC_MINUTES:-5}
     env_file: *ai-keys
     depends_on: *after-migrate
     # The due loop removes the files of deleted attachments after their grace

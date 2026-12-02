@@ -39,10 +39,14 @@ done
 grep -A1 -- "- name: HERD_CALENDAR_SUBSCRIPTION_MINUTES" <<<"$worker" | grep -q 'value: "60"' \
   || fail "the worker lacks HERD_CALENDAR_SUBSCRIPTION_MINUTES (60 by default)"
 grep -q "HERD_CALENDAR_SUBSCRIPTION_MINUTES" <<<"$api" && fail "the API gets the subscription interval"
+grep -A1 -- "- name: HERD_CALENDAR_SYNC_MINUTES" <<<"$worker" | grep -q 'value: "5"' \
+  || fail "the worker lacks HERD_CALENDAR_SYNC_MINUTES (5 by default)"
+grep -q "HERD_CALENDAR_SYNC_MINUTES" <<<"$api" && fail "the API gets the sync interval"
 grep -q "HERD_CALENDAR_" <<<"$(doc Deployment t-to-herd-cats-ai-collab "$out")" \
   && fail "collab gets calendar settings"
 out=$(render --set calendar.importMaxBytes=10485760 --set calendar.parseCpuSeconds=40 \
-  --set 'calendar.allowedHosts={cal.intern.example,10.20.0.0/16}' --set calendar.subscriptionMinutes=30)
+  --set 'calendar.allowedHosts={cal.intern.example,10.20.0.0/16}' --set calendar.subscriptionMinutes=30 \
+  --set calendar.syncMinutes=10)
 api=$(doc Deployment t-to-herd-cats-ai-api "$out")
 worker=$(doc Deployment t-to-herd-cats-ai-worker "$out")
 grep -A1 -- "- name: HERD_CALENDAR_IMPORT_MAX_BYTES" <<<"$api" | grep -q 'value: "10485760"' \
@@ -53,9 +57,12 @@ grep -A1 -- "- name: HERD_CALENDAR_ALLOWED_HOSTS" <<<"$worker" \
   | grep -q 'value: "cal.intern.example,10.20.0.0/16"' || fail "calendar.allowedHosts is not passed on"
 grep -A1 -- "- name: HERD_CALENDAR_SUBSCRIPTION_MINUTES" <<<"$worker" | grep -q 'value: "30"' \
   || fail "calendar.subscriptionMinutes is not passed on"
+grep -A1 -- "- name: HERD_CALENDAR_SYNC_MINUTES" <<<"$worker" | grep -q 'value: "10"' \
+  || fail "calendar.syncMinutes is not passed on"
 if out=$(render --set calendar.importMaxBytes=100); then fail "calendar.importMaxBytes=100 rendered"; fi
 if out=$(render --set calendar.parseCpuSeconds=0); then fail "calendar.parseCpuSeconds=0 rendered"; fi
 if out=$(render --set calendar.subscriptionMinutes=5); then fail "calendar.subscriptionMinutes=5 rendered"; fi
+if out=$(render --set calendar.syncMinutes=0); then fail "calendar.syncMinutes=0 rendered"; fi
 
 # The default ReadWriteOnce claim stays the CronJob's: no API or worker pod mounts it.
 out=$(render)
