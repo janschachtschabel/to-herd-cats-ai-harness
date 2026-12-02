@@ -47,6 +47,16 @@ async def held(
     return Held.OURS, row
 
 
+async def let_go(session: AsyncSession, subscription_id: uuid.UUID, until: datetime) -> None:
+    """The lease given back, nothing else written, when the claimed row is not fetched
+    (`to_fetch` refused it: changed since the claim or paused; re-check M10a, nit B-3),
+    so a moderator's new address or "fetch now" waits for no lease to run out."""
+    row = await FetchRepository(session).lock(subscription_id)
+    if row is not None and row.leased_until == until:
+        row.leased_until = None
+        await session.flush()
+
+
 def succeeded(
     row: CalendarSubscription,
     now: datetime,

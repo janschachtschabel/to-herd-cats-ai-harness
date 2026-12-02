@@ -52,7 +52,14 @@ from app.modules.calendars.metrics import SUBSCRIPTION_FETCHES
 from app.modules.calendars.subscription_fetch import Fetched, FetchFailed, NotModified, fetch
 from app.modules.calendars.subscription_import import mirror
 from app.modules.calendars.subscription_models import CalendarSubscription
-from app.modules.calendars.subscription_outcome import Held, failed, held, released, succeeded
+from app.modules.calendars.subscription_outcome import (
+    Held,
+    failed,
+    held,
+    let_go,
+    released,
+    succeeded,
+)
 from app.modules.calendars.subscription_repository import FetchRepository, ToFetch
 from app.modules.maintenance.cache import in_maintenance
 
@@ -149,6 +156,8 @@ class CalendarFetch:
         written)."""
         async with self.database.session_factory() as session, session.begin():
             found = await FetchRepository(session).to_fetch(subscription_id, version)
+            if found is None:  # changed since the claim: its lease goes back (nit B-3)
+                await let_go(session, subscription_id, until)
         if found is None:
             return None
         try:

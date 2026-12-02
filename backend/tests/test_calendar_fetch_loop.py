@@ -16,11 +16,15 @@ from app.core.config import get_settings
 from app.core.db import Database
 from app.core.metrics import REGISTRY
 from app.modules.calendars.event_models import CalendarEvent
+from app.modules.calendars.lease_repository import claim
 from app.modules.calendars.subscription_fetch import fetch
 from app.modules.calendars.subscription_models import CalendarSubscription
+from app.modules.calendars.subscriptions import SubscriptionService
 from app.modules.messaging.notification_models import Notification, NotificationReason
-from app.worker.calendar_fetch import CalendarFetch
+from app.modules.users.models import User
+from app.worker.calendar_fetch import LEASE, CalendarFetch
 from tests.factories import login
+from tests.factories_calendar import actor_of
 from tests.factories_fetch_loop import T0, Team, row_of, subscribed, team
 from tests.factories_ical import ics, vevent
 from tests.real_db import RealDb
@@ -240,3 +244,34 @@ async def test_a_fetch_that_outlived_its_lease_or_a_change_writes_nothing(
     loop = _loop(real_db.database, clock)
     assert await loop.one(sub.id, clock.now() + timedelta(minutes=3), 2) is None  # not our lease
     assert (await row_of(real_db, sub.id)).fetched_at is None
+
+
+async def test_a_row_changed_since_its_claim_is_let_go_at_once(
+    real_db: RealDb, at: Team, ics_egress: IcsStub, clock: SettableClock
+) -> None:
+    """Re-check M10a (nit B-3): a row `to_fetch` refuses (changed since its claim)
+    gives its lease back, so the moderator's new address is fetched in the next round,
+    not after the lease ran out."""
+    ics_egress.state.serve("/a.ics", Answer(body=FILE))
+    ics_egress.state.serve("/b.ics", Answer(body=FILE))
+    sub = await subscribed(real_db, at, ics_egress, "/a.ics", clock)
+    database = real_db.database
+    async with database.session_factory() as session, session.begin():
+        [(claimed, until, version)] = await claim(
+            session, CalendarSubscription, now=clock.now(), lease=LEASE, limit=2
+        )
+    async with database.session_factory() as session:
+        owner = await session.get(User, at.owner_id)
+        assert owner is not None
+        actor = await actor_of(session, owner)
+        await SubscriptionService(session, clock).update(
+            actor, sub.id, version, url=ics_egress.url("/b.ics")
+        )
+        await session.commit()
+
+    assert await _loop(database, clock).one(claimed, until, version) is None
+
+    assert (await row_of(real_db, sub.id)).leased_until is None
+    async with database.session_factory() as session, session.begin():
+        again = await claim(session, CalendarSubscription, now=clock.now(), lease=LEASE, limit=2)
+    assert [row[0] for row in again] == [sub.id]
