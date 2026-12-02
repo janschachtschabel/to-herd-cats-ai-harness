@@ -116,7 +116,7 @@ async def import_instance(
             raise Skip(VISIBILITY_ORGANISER_ONLY)
     known = stored_times({wall: stored}).get(wall) if stored else None
     checked = await asyncio.to_thread(
-        plan_one, draft.series, calendar.time_zone, budget.spend, known
+        plan_one, draft.series, calendar.time_zone, budget.spend, known, draft.utc_start
     )
     if stored is None:
         row = override_row(master, OverrideDraft(wall, draft.series, draft.content))

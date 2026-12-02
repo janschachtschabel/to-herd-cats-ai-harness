@@ -63,20 +63,12 @@ async def test_a_file_that_renames_every_event_at_each_fetch_piles_up_no_tombsto
 # M10a-B-2 ------------------------------------------------------------------------
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "B-2 held (ruling: stop where a documented Task 7a decision says otherwise): "
-        "task-7a-report.md, ruling 7 reads a single event's UTC start in the "
-        "calendar's zone"
-    ),
-)
 async def test_importing_ones_own_export_again_changes_nothing(
     make_client: Any, make_user: MakeUser, make_space: MakeSpace, session: AsyncSession
 ) -> None:
-    """A single event kept in the zone `UTC` is written as an instant (`...Z`) and read
-    back in the calendar's zone: importing the calendar's own export moves its zone,
-    raises its SEQUENCE and, as a "time change", resets its people's answers."""
+    """A single event kept in the zone `UTC` is written as an instant (`...Z`), which
+    a file read alone puts in the calendar's zone (Task 7a ruling 7): over the stored
+    row the instants are equal, so its zone stays and nothing changes (ruling B-2)."""
     at = await invitation_team(make_client, make_user, make_space)
     client = at.organiser_client
     event = await new_event(

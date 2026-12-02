@@ -59,6 +59,10 @@ def _wall(value: datetime) -> str:
     return value.isoformat()
 
 
+def _utc(value: datetime | None) -> str | None:
+    return None if value is None else value.isoformat()
+
+
 def _series(series: Series) -> dict[str, Any]:
     d = series.duration
     return {
@@ -96,10 +100,12 @@ def _event(event: EventDraft) -> dict[str, Any]:
                 "recurrence_id": _wall(o.recurrence_id),
                 "series": _series(o.series),
                 "content": _content(o.content),
+                "utc_start": _utc(o.utc_start),
             }
             for o in event.overrides
         ],
         "alarms": list(event.alarms),
+        "utc_start": _utc(event.utc_start),
     }
 
 
@@ -116,6 +122,7 @@ def _instance(event: InstanceDraft) -> dict[str, Any]:
         "content": _content(event.content),
         "organiser": event.organiser,
         "alarms": list(event.alarms),
+        "utc_start": _utc(event.utc_start),
     }
 
 
@@ -208,10 +215,18 @@ def _named_of(value: object) -> date | datetime:
         return _wall_of(text)
     if form != "instant":
         raise ValueError("a date, a wall time or an instant")
+    return _instant_of(text)
+
+
+def _instant_of(text: object) -> datetime:
     instant = datetime.fromisoformat(_str(text))
     if instant.utcoffset() != timedelta(0):
         raise ValueError("an instant in UTC")
     return instant
+
+
+def _utc_of(value: object) -> datetime | None:
+    return None if value is None else _instant_of(value)
 
 
 def _instance_of(d: dict[str, Any]) -> InstanceDraft:
@@ -222,6 +237,7 @@ def _instance_of(d: dict[str, Any]) -> InstanceDraft:
         content=_content_of(d["content"]),
         organiser=_str_or_none(d["organiser"]),
         alarms=tuple(_int(m) for m in _list(d["alarms"])),
+        utc_start=_utc_of(d["utc_start"]),
     )
 
 
@@ -232,6 +248,7 @@ def _event_of(value: object) -> EventDraft:
             recurrence_id=_wall_of(_dict(o)["recurrence_id"]),
             series=_series_of(o["series"]),
             content=_content_of(o["content"]),
+            utc_start=_utc_of(o["utc_start"]),
         )
         for o in _list(d["overrides"])
     )
@@ -242,4 +259,5 @@ def _event_of(value: object) -> EventDraft:
         organiser=_str_or_none(d["organiser"]),
         overrides=overrides,
         alarms=tuple(_int(m) for m in _list(d["alarms"])),
+        utc_start=_utc_of(d["utc_start"]),
     )

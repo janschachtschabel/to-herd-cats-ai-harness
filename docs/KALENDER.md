@@ -798,6 +798,12 @@ Sicherungspunkt, ein abgelehnter hinterlässt nichts, die anderen bleiben.
   der Datei bleibt als `organizer_email` erhalten (im Termin zu sehen, beim Export
   wieder `ORGANIZER`; auch Ausnahmen und abgespaltene Teile einer solchen Serie
   behalten ihn).
+- **Zeiten in UTC (`…Z`):** Ein einzelner Termin, dessen Beginn die Datei in UTC
+  schreibt, bekommt beim Anlegen die Zeitzone des Kalenders. Überschreibt er einen
+  gespeicherten Termin mit Uhrzeit (auch eine Ausnahme), behält dieser seine Zeitzone:
+  bei gleichen Zeitpunkten ändert sich nichts, sonst nur die Zeitpunkte. Wer den Export
+  eines Kalenders wieder importiert, ändert darum nichts (keine neue Version, keine
+  höhere `SEQUENCE`, keine zurückgesetzten Antworten), auch bei Terminen in UTC.
 - **Einzelne Vorkommen ohne Serie:** Steht in der Datei ein Vorkommen
   (`RECURRENCE-ID`) ohne seine Serie, etwa der Export einer Ausnahme oder eine
   Einladung zu einem Vorkommen, wird es die Ausnahme dieses Vorkommens der

@@ -79,6 +79,7 @@ class OverrideDraft:
     recurrence_id: datetime
     series: Series
     content: Content
+    utc_start: datetime | None = None  # `times.Start.utc_start`: the zone is not the file's
 
 
 @dataclass(frozen=True, slots=True)
@@ -89,6 +90,7 @@ class EventDraft:
     organiser: str | None = None  # an address
     overrides: tuple[OverrideDraft, ...] = ()  # sorted by recurrence id
     alarms: tuple[int, ...] = ()  # minutes before the start, ascending
+    utc_start: datetime | None = None  # `times.Start.utc_start`: the zone is not the file's
 
 
 @dataclass(frozen=True, slots=True)
@@ -105,6 +107,7 @@ class InstanceDraft:
     content: Content
     organiser: str | None = None  # an address
     alarms: tuple[int, ...] = ()  # minutes before the start, ascending
+    utc_start: datetime | None = None  # `times.Start.utc_start`: the zone is not the file's
 
 
 @dataclass(frozen=True, slots=True)

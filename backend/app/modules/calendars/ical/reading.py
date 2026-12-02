@@ -186,6 +186,7 @@ def _draft(uid: str, group: _Group, frame: times.Frame, notes: Counter[str]) -> 
         organiser=content.organiser(master),
         overrides=tuple(overrides[key] for key in sorted(overrides)),
         alarms=content.alarms(master, series.duration, notes),
+        utc_start=begin.utc_start,
     )
 
 
@@ -229,5 +230,6 @@ def _override(
 ) -> OverrideDraft | None:
     if content.status(part) is Status.CANCELLED:
         return None
-    _, own = read_series(part, frame, notes, single=True)
-    return OverrideDraft(recurrence_id, own, content.read(part, all_day=own.all_day, notes=notes))
+    begin, own = read_series(part, frame, notes, single=True)
+    read = content.read(part, all_day=own.all_day, notes=notes)
+    return OverrideDraft(recurrence_id, own, read, utc_start=begin.utc_start)

@@ -55,7 +55,7 @@ def _instance(
     if not values:
         raise Skip(problems.TIME_INVALID)
     named = _named(values[0], written.param("TZID"), frame)
-    _, own = read_series(part, frame, notes, single=True)
+    begin, own = read_series(part, frame, notes, single=True)
     return InstanceDraft(
         uid=uid,
         named=named,
@@ -63,6 +63,7 @@ def _instance(
         content=content.read(part, all_day=own.all_day, notes=notes),
         organiser=content.organiser(part),
         alarms=content.alarms(part, own.duration, notes),
+        utc_start=begin.utc_start,
     )
 
 

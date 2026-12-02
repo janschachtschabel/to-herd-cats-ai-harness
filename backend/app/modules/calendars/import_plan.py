@@ -7,6 +7,11 @@ decision 10): pure, so `importing` runs it in a worker thread (R7b-3).
   counted by its code (`REFUSED`). A row whose stored times are the file's
   (`stored_times`, read beforehand where the rows live) costs its row work alone and
   is not checked again (R7b-3). `plan_one`: one row so (an occurrence imported alone).
+- A single row whose start the file wrote in UTC (`utc_start`: read alone, it takes
+  the calendar's zone, Task 7a ruling 7) keeps the zone of the timed row it is written
+  over: the stored times when the instants are the same, else the file's instants in
+  the stored zone; a write never changes `tzid` only because a file wrote UTC (review
+  M10a, B-2: importing one's own export changes nothing).
 """
 
 from collections.abc import Mapping
@@ -86,7 +91,33 @@ def stored_times(rows: Mapping[datetime | None, CalendarEvent]) -> dict[datetime
     return found
 
 
-def _checked(series: Series, zone: str, spend: Spend, stored: Checked | None) -> Checked:
+def _single(series: Series) -> bool:
+    return series.rrule is None and not series.rdates and not series.exdates
+
+
+def _in_stored_zone(
+    series: Series, utc_start: datetime | None, stored: Checked | None
+) -> Times | Checked | None:
+    """A single row written in UTC over a timed row: the stored times when the instants
+    are the same, else the file's instants in the stored row's zone (B-2); None: the
+    file's times as read."""
+    if utc_start is None or stored is None or stored.tzid is None:
+        return None
+    if series.all_day or not _single(series):
+        return None
+    ends_at = utc_start + series.duration
+    if _single(stored.series) and (stored.starts_at, stored.ends_at) == (utc_start, ends_at):
+        return stored
+    return Times(starts_at=utc_start, ends_at=ends_at, tzid=stored.tzid)
+
+
+def _checked(
+    series: Series,
+    zone: str,
+    spend: Spend,
+    stored: Checked | None,
+    utc_start: datetime | None = None,
+) -> Checked:
     """`stored` if they are the file's times (they passed every check when written, so
     they are not checked again), else the file's times checked."""
     wanted = replace(
@@ -96,7 +127,10 @@ def _checked(series: Series, zone: str, spend: Spend, stored: Checked | None) ->
     )
     if stored is not None and stored.series == wanted:
         return stored
-    return check(times_of(series), zone, spend=spend)
+    kept = _in_stored_zone(series, utc_start, stored)
+    if isinstance(kept, Checked):
+        return kept
+    return check(kept or times_of(series), zone, spend=spend)
 
 
 def plan(
@@ -114,9 +148,9 @@ def plan(
     rows = stored or {}
     spend(ROW_WORK * (1 + len(draft.overrides)))
     try:
-        checked = _checked(series, zone, spend, rows.get(None))
+        checked = _checked(series, zone, spend, rows.get(None), draft.utc_start)
         overrides = {
-            o.recurrence_id: _checked(o.series, zone, spend, rows.get(o.recurrence_id))
+            o.recurrence_id: _checked(o.series, zone, spend, rows.get(o.recurrence_id), o.utc_start)
             for o in draft.overrides
         }
     except ValidationFailed as refused:
@@ -124,11 +158,17 @@ def plan(
     return Planned(checked, overrides)
 
 
-def plan_one(series: Series, zone: str, spend: Spend, stored: Checked | None = None) -> Checked:
+def plan_one(
+    series: Series,
+    zone: str,
+    spend: Spend,
+    stored: Checked | None = None,
+    utc_start: datetime | None = None,
+) -> Checked:
     """One row's times as `plan` checks them (an occurrence imported alone, R7b-1)."""
     spend(ROW_WORK)
     try:
-        return _checked(series, zone, spend, stored)
+        return _checked(series, zone, spend, stored, utc_start)
     except ValidationFailed as refused:
         raise Skip(REFUSED.get(refused.code, EVENT_REFUSED)) from None
 

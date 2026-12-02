@@ -4,8 +4,8 @@ RECURRENCE-ID as a wall time of the series, whatever form the file wrote them in
 
 - A start with a TZID is a wall time in the zone it resolves to (`zones.Resolver`);
   a floating one is read in the calendar's zone (`default_zone`); one in UTC keeps its
-  instant: a single event takes the calendar's zone, a series recurs in UTC (RFC 5545:
-  a UTC start repeats at the same UTC time).
+  instant: a single event takes the calendar's zone (`Start.utc_start` says so), a
+  series recurs in UTC (RFC 5545: a UTC start repeats at the same UTC time).
 - A DATE start is all-day; an end before the start is `ical.time_invalid`.
 - `UNTIL` as a date for a start with a time ends after that day in the series' zone;
   as a local time it is read in that zone; as an instant for an all-day series it is
@@ -140,10 +140,17 @@ class Start:
     wall: datetime  # naive; all-day: midnight
     tzid: str | None  # None for all-day
     instant: datetime  # UTC; all-day: midnight UTC
+    from_utc: bool = False  # a single event's start written in UTC: its zone is ours
 
     @property
     def all_day(self) -> bool:
         return self.tzid is None
+
+    @property
+    def utc_start(self) -> datetime | None:
+        """The instant a single event's start was written as (`...Z`, no zone), else
+        None: the zone is then the calendar's, not the file's (Task 7a ruling 7)."""
+        return self.instant if self.from_utc else None
 
 
 def start(part: lines.Component, frame: Frame, *, recurring: bool) -> Start:
@@ -156,7 +163,7 @@ def start(part: lines.Component, frame: Frame, *, recurring: bool) -> Start:
         return Start(wall, None, wall.replace(tzinfo=UTC))
     if value.tzinfo is not None:
         tzid = "UTC" if recurring else frame.default_zone
-        return Start(_wall_in(value, tzid), tzid, value)
+        return Start(_wall_in(value, tzid), tzid, value, from_utc=not recurring)
     tzid_param = prop.param("TZID")
     tzid = frame.zone(tzid_param) if tzid_param is not None else frame.default_zone
     return Start(value, tzid, _localise(value, tzid))
