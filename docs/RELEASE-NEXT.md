@@ -87,12 +87,15 @@ dahin gilt:
   einer Serie erreicht keine Ausnahme, die die Schreibende nur als „Belegt“ sieht (sie
   bekommt dafür kein 403 mehr); ändern die Eingeladenen einer Serie die Liste einer
   Ausnahme, steigt deren Version; Benachrichtigungen `event_reminder` entfernt die
-  Fälligkeits-Schleife 30 Tage nach dem Anfang ihres Vorkommens. Bei Import, Feeds und
+  Fälligkeits-Schleife 30 Tage nach dem Anfang ihres Vorkommens (höchstens stündlich
+  geprüft). Bei Import, Feeds und
   Abos (Migration `d9f2b4c6e8a1`, keine Einstellung): Exporte und Feeds antworten mit
   `Cache-Control: no-store`; Archivieren eines Kalenders und das Herabstufen einer
-  Person zum Gast beenden die betroffenen Feeds; falsche Feed-Tokens zählen auch je
-  Absenderadresse allein; ein Abo-Termin, dessen UID die Datei nicht mehr enthält, wird
-  ganz gelöscht (ohne Grabstein); eine Abo-Antwort, die Byte für Byte der zuletzt ganz
+  Person zum Gast beenden die betroffenen Feeds, auch das Entfernen eines Abos; falsche
+  Feed-Tokens zählen auch je Absenderadresse allein, mit der Grenze der Anmeldung je
+  Adresse (`HERD_LOGIN_IP_RATE_LIMIT_PER_MINUTE`); ein Abo-Termin, dessen UID die Datei
+  nicht mehr enthält, wird ganz gelöscht (ohne Grabstein), ebenso eine Ausnahme, die
+  die Datei nicht mehr nennt; eine Abo-Antwort, die Byte für Byte der zuletzt ganz
   geschriebenen gleicht, wird nicht mehr gelesen; ein einzelner Termin in der doppelten
   Stunde bleibt auf seinem Zeitpunkt; ein Import, der einen Beginn in UTC schreibt,
   lässt einem gespeicherten Termin seine Zeitzone (der eigene Export ändert beim
@@ -100,7 +103,8 @@ dahin gilt:
   Lesezeit ([`KALENDER.md`](KALENDER.md)). In der Oberfläche (ohne Migration): die
   Aktivität nennt Kalenderzeiten in der Zone der Person und öffnet Termin oder Abo; der
   Fokus kehrt nach dem Schließen eines Termins zurück; der geöffnete Termin folgt
-  seinen Zeiten; die doppelte Stunde wird unterschieden.
+  seinen Zeiten (auch wenn er inzwischen einzeln geändert wurde); die doppelte Stunde
+  wird unterschieden; eine Einladung zu einer Serie öffnet deren nächsten Termin.
 
 ## Was neu ist
 
