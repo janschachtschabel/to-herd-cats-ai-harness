@@ -7,11 +7,13 @@ decision 10): pure, so `importing` runs it in a worker thread (R7b-3).
   counted by its code (`REFUSED`). A row whose stored times are the file's
   (`stored_times`, read beforehand where the rows live) costs its row work alone and
   is not checked again (R7b-3). `plan_one`: one row so (an occurrence imported alone).
-- A single row whose start the file wrote in UTC (`utc_start`: read alone, it takes
-  the calendar's zone, Task 7a ruling 7) keeps the zone of the timed row it is written
-  over: the stored times when the instants are the same, else the file's instants in
-  the stored zone; a write never changes `tzid` only because a file wrote UTC (review
-  M10a, B-2: importing one's own export changes nothing).
+- A single row whose start the file wrote in UTC (`utc_start`) keeps that instant:
+  as a new row in the calendar's zone (Task 7a ruling 7), so a doubled hour's second
+  pass stays there as `event_times.placed_series` reads it (re-check RC-M10a-4, the
+  wall time read back would be its first pass); over a timed row in that row's zone,
+  the stored times when the instants are the same (review M10a, B-2: a write never
+  changes `tzid` only because a file wrote UTC; importing one's own export changes
+  nothing).
 """
 
 from collections.abc import Mapping
@@ -95,17 +97,18 @@ def _single(series: Series) -> bool:
     return series.rrule is None and not series.rdates and not series.exdates
 
 
-def _in_stored_zone(
-    series: Series, utc_start: datetime | None, stored: Checked | None
+def _at_instant(
+    series: Series, utc_start: datetime | None, stored: Checked | None, zone: str
 ) -> Times | Checked | None:
-    """A single row written in UTC over a timed row: the stored times when the instants
-    are the same, else the file's instants in the stored row's zone (B-2); None: the
-    file's times as read."""
-    if utc_start is None or stored is None or stored.tzid is None:
-        return None
-    if series.all_day or not _single(series):
+    """A single row written in UTC, at the instant written: over a timed row the stored
+    times when the instants are the same, else in the stored row's zone (B-2); a new
+    row (or one over an all-day row) in the zone it was read in, the calendar's
+    (RC-M10a-4). None: the file's times as read."""
+    if utc_start is None or series.all_day or not _single(series):
         return None
     ends_at = utc_start + series.duration
+    if stored is None or stored.tzid is None:
+        return Times(starts_at=utc_start, ends_at=ends_at, tzid=series.tzid or zone)
     if _single(stored.series) and (stored.starts_at, stored.ends_at) == (utc_start, ends_at):
         return stored
     return Times(starts_at=utc_start, ends_at=ends_at, tzid=stored.tzid)
@@ -127,7 +130,7 @@ def _checked(
     )
     if stored is not None and stored.series == wanted:
         return stored
-    kept = _in_stored_zone(series, utc_start, stored)
+    kept = _at_instant(series, utc_start, stored, zone)
     if isinstance(kept, Checked):
         return kept
     return check(kept or times_of(series), zone, spend=spend)

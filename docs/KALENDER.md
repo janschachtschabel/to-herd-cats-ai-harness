@@ -829,7 +829,9 @@ Sicherungspunkt, ein abgelehnter hinterlässt nichts, die anderen bleiben.
   wieder `ORGANIZER`; auch Ausnahmen und abgespaltene Teile einer solchen Serie
   behalten ihn).
 - **Zeiten in UTC (`…Z`):** Ein einzelner Termin, dessen Beginn die Datei in UTC
-  schreibt, bekommt beim Anlegen die Zeitzone des Kalenders. Überschreibt er einen
+  schreibt, bekommt beim Anlegen die Zeitzone des Kalenders und behält den Zeitpunkt
+  der Datei, auch in der zweiten Stunde einer Zeitumstellung, die die Uhr doppelt
+  zeigt (sonst käme so ein Termin eine Stunde früher zurück). Überschreibt er einen
   gespeicherten Termin mit Uhrzeit (auch eine Ausnahme), behält dieser seine Zeitzone:
   bei gleichen Zeitpunkten ändert sich nichts, sonst nur die Zeitpunkte. Wer den Export
   eines Kalenders wieder importiert, ändert darum nichts (keine neue Version, keine
