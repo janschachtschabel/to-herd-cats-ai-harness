@@ -91,7 +91,8 @@
       "rrule_unsupported": "The calendar cannot repeat like this (at most daily, at most 5,000 times).",
       "reminders_invalid": "Reminders: at most three, each once, from 0 minutes to 4 weeks before.",
       "reminders_people_only": "Only people have reminders.",
-      "uid_taken": "This calendar already holds an event with this identifier (UID)."
+      "uid_taken": "This calendar already holds an event with this identifier (UID).",
+      "no_change": "The change changes nothing about the event."
     },
     "subscription": {
       "url_invalid": "The calendar cannot fetch this address (at most 2,048 characters, no spaces).",
@@ -177,6 +178,14 @@
     },
     "connector": {
       "origin_invalid": "Please give the server's address alone: https://, a name, no path."
+    },
+    "event_proposal": {
+      "not_found": "This proposal does not exist (any more).",
+      "version_conflict": "The proposal changed meanwhile. It was loaded again.",
+      "decided": "This proposal is already decided.",
+      "expired": "The proposal has expired (after 14 days).",
+      "address_refused": "A proposal invites only people and agents of the system.",
+      "too_many_attendees": "A proposal invites at most 50 people and agents."
     }
   },
   "activity": {
@@ -185,7 +194,8 @@
       "invite_reply": "Reply to an invitation",
       "event_reminder": "Reminder of an event",
       "calendar_paused": "Subscription paused",
-      "calendar_sync": "Calendar sync"
+      "calendar_sync": "Calendar sync",
+      "event_proposal": "proposes an event to you: “{{title}}”"
     },
     "invitation": {
       "invited": "You are invited to “{{title}}”.",
@@ -267,7 +277,9 @@
       "cancelledNote": "This event is cancelled.",
       "otherCalendar": "Calendar",
       "until": "until {{time}}",
-      "continued": "continued"
+      "continued": "continued",
+      "aiMark": "AI mark",
+      "byAgent": "Made by an agent"
     },
     "month": {
       "more_one": "+{{count}} more",
@@ -888,6 +900,14 @@
       },
       "sameAsSeries": "As the series.",
       "toAccounts": "Connected calendars"
+    },
+    "proposals": {
+      "title_one": "A proposal from an agent",
+      "title_other": "{{count}} proposals from agents",
+      "card": "Proposal: {{title}}",
+      "label": "Proposal",
+      "accept": "Accept",
+      "reject": "Reject"
     }
   }
 }

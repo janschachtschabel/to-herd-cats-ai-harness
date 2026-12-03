@@ -9,7 +9,7 @@ from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.modules.calendars.proposal_models import CalendarEventProposal, ProposalState
+from app.modules.calendars.proposal_models import CalendarEventProposal, EventProposalState
 from app.modules.messaging.notification_models import Notification, NotificationReason
 
 
@@ -54,7 +54,7 @@ class ProposalRepository:
             .where(
                 CalendarEventProposal.org_id == self.org_id,
                 CalendarEventProposal.user_id == user_id,
-                CalendarEventProposal.state == ProposalState.OPEN,
+                CalendarEventProposal.state == EventProposalState.OPEN,
                 CalendarEventProposal.expires_at > now,
             )
             .order_by(CalendarEventProposal.id)

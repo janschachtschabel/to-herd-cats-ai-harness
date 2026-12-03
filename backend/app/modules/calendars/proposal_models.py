@@ -47,7 +47,7 @@ from app.modules.calendars.event_models import (
 MAX_PROPOSAL_ATTENDEES = 50
 
 
-class ProposalState(StrEnum):
+class EventProposalState(StrEnum):
     OPEN = "open"
     ACCEPTED = "accepted"
     REJECTED = "rejected"
@@ -60,7 +60,7 @@ def _values(kind: type[StrEnum]) -> str:
 class CalendarEventProposal(UuidPk, OrgScoped, Base):
     __tablename__ = "calendar_event_proposal"
     __table_args__ = (
-        CheckConstraint(f"state IN ({_values(ProposalState)})", name="state"),
+        CheckConstraint(f"state IN ({_values(EventProposalState)})", name="state"),
         CheckConstraint(f"visibility IN ({_values(EventVisibility)})", name="visibility"),
         CheckConstraint("ends_at >= starts_at", name="times"),
         CheckConstraint("all_day = (tzid IS NULL)", name="zone"),
@@ -99,8 +99,8 @@ class CalendarEventProposal(UuidPk, OrgScoped, Base):
         JSONB, nullable=False, default=list, server_default=text("'[]'::jsonb")
     )
     copy_out: Mapped[bool] = mapped_column(Boolean, nullable=False)
-    state: Mapped[ProposalState] = mapped_column(
-        String(16), nullable=False, default=ProposalState.OPEN
+    state: Mapped[EventProposalState] = mapped_column(
+        String(16), nullable=False, default=EventProposalState.OPEN
     )
     event_id: Mapped[uuid.UUID | None] = mapped_column(
         PG_UUID(as_uuid=True), ForeignKey("calendar_event.id", ondelete="SET NULL")

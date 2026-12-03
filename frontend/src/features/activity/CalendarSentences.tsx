@@ -44,6 +44,14 @@ export function calendarTarget(entry: ActivityEntry, zone: string): CalendarSear
   const subscription = entry.calendar_subscription
   if (entry.reason === 'calendar_paused' && subscription)
     return { space: subscription.space_id, subscription: subscription.calendar_id }
+  // A proposal (task 19): the day it would take place, where the calendar offers it.
+  const proposal = entry.event_proposal
+  if (proposal) {
+    const date = proposal.all_day
+      ? proposal.starts_at.slice(0, 10)
+      : isoToZoned(proposal.starts_at, zone).date
+    return { view: 'day', date }
+  }
   const event = entry.calendar_event
   if (!event) return null
   const starts = event.occurs_at ?? event.starts_at
@@ -57,22 +65,30 @@ export function calendarTarget(entry: ActivityEntry, zone: string): CalendarSear
 }
 
 /** When the event begins (an all-day event: its day; a reminder: the occurrence it
- *  reminds of) and the person's own answer; an invitation to an event that still takes
- *  place offers the answers. An all-day day floats: the server names it at 00:00 UTC (a
- *  reminder's `occurs_at` too), the same day in every zone. A time is shown in the
- *  calendar's zone (the person's own, M10a-C-3), named when the browser's differs. */
+ *  reminds of; a proposal, task 19: when its event would) and the person's own answer;
+ *  an invitation to an event that still takes place offers the answers. An all-day day
+ *  floats: the server names it at 00:00 UTC (a reminder's `occurs_at` too), the same
+ *  day in every zone. A time is shown in the calendar's zone (the person's own,
+ *  M10a-C-3), named when the browser's differs. */
 export function CalendarDetails({ entry }: { entry: ActivityEntry }) {
   const { t, i18n } = useTranslation()
   const zone = useViewerZone()
+  const whenOf = (starts: string, allDay: boolean) => {
+    const time = formatDateTime(starts, i18n.language, zone)
+    if (allDay) return formatDay(starts.slice(0, 10), i18n.language)
+    return zone === viewerZone() ? time : t('activity.zoned', { when: time, zone })
+  }
+  const proposal = entry.event_proposal
+  if (proposal)
+    return (
+      <p className="mt-0.5 text-sm text-muted-foreground">
+        <time dateTime={proposal.starts_at}>{whenOf(proposal.starts_at, proposal.all_day)}</time>
+      </p>
+    )
   const event = entry.calendar_event
   if (!event) return null
   const starts = event.occurs_at ?? event.starts_at
-  const time = formatDateTime(starts, i18n.language, zone)
-  const when = event.all_day
-    ? formatDay(starts.slice(0, 10), i18n.language)
-    : zone === viewerZone()
-      ? time
-      : t('activity.zoned', { when: time, zone })
+  const when = whenOf(starts, event.all_day)
   const answer = (ANSWERS as readonly string[]).includes(event.response ?? '')
     ? t(`activity.invitation.answers.${event.response}`)
     : null

@@ -41,7 +41,7 @@ from app.modules.calendars.models import Calendar
 from app.modules.calendars.proposal_models import (
     MAX_PROPOSAL_ATTENDEES,
     CalendarEventProposal,
-    ProposalState,
+    EventProposalState,
 )
 from app.modules.calendars.proposal_repository import ProposalRepository
 from app.modules.messaging.notifications import announce_as
@@ -108,7 +108,7 @@ class ProposalService:
                 busy=(not proposed.times.all_day) if proposed.busy is None else proposed.busy,
                 attendees=[{"type": i.kind.value, "id": str(i.id)} for i in proposed.attendees],
                 copy_out=copy_out,
-                state=ProposalState.OPEN,
+                state=EventProposalState.OPEN,
                 created_at=now,
                 expires_at=now + EXPIRES_AFTER,
                 version=1,
@@ -169,7 +169,7 @@ class ProposalService:
             event = await InvitationService(self.session).set_attendees(
                 actor, event.id, invitees, version=event.version, copy_out=proposal.copy_out
             )
-        proposal.state = ProposalState.ACCEPTED
+        proposal.state = EventProposalState.ACCEPTED
         proposal.event_id = event.id
         proposal.version += 1
         await self.session.flush()
@@ -179,7 +179,7 @@ class ProposalService:
         self, actor: Actor, proposal_id: uuid.UUID, *, version: int
     ) -> CalendarEventProposal:
         proposal = await self._deciding(actor, proposal_id, version)
-        proposal.state = ProposalState.REJECTED
+        proposal.state = EventProposalState.REJECTED
         proposal.version += 1
         await self.session.flush()
         return proposal
@@ -199,14 +199,14 @@ class ProposalService:
                 code="event_proposal.version_conflict",
                 details={"current_version": found.version},
             )
-        if found.state != ProposalState.OPEN:
+        if found.state != EventProposalState.OPEN:
             raise Conflict("The proposal is decided", code="event_proposal.decided")
         if not self._open(found):
             raise Conflict("The proposal expired", code="event_proposal.expired")
         return found
 
     def _open(self, proposal: CalendarEventProposal) -> bool:
-        return proposal.state == ProposalState.OPEN and proposal.expires_at > self.clock.now()
+        return proposal.state == EventProposalState.OPEN and proposal.expires_at > self.clock.now()
 
 
 def _times(proposal: CalendarEventProposal) -> Times:

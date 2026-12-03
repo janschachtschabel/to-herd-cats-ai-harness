@@ -13,7 +13,7 @@ from app.core.pagination import PageParams
 from app.core.principal import Principal
 from app.modules.agents.toolbox.catalog import offered
 from app.modules.agents.toolbox.policy import Grant, allowed, effective
-from app.modules.calendars.proposal_models import ProposalState
+from app.modules.calendars.proposal_models import EventProposalState
 from app.modules.calendars.proposals import EXPIRES_AFTER, ProposalService
 from app.modules.spaces.repository import SpaceRepository
 from tests.factories_agent_calendar import ctx_in, team
@@ -74,7 +74,7 @@ async def test_accepting_a_proposal_creates_the_event_as_the_person_with_the_ai_
     attendees = (await alice.get(f"/api/events/{event['id']}/attendees")).json()["items"]
     assert {a["principal_id"] for a in attendees} == {str(bob)}
     [stored] = await proposals(bench.session)
-    assert stored.state == ProposalState.ACCEPTED and stored.event_id == uuid.UUID(event["id"])
+    assert stored.state == EventProposalState.ACCEPTED and stored.event_id == uuid.UUID(event["id"])
     assert (await alice.get(URL)).json()["items"] == []
     assert await _activity(alice) == []  # decided: it leaves the activity
 
@@ -146,7 +146,7 @@ async def test_accepting_twice_or_with_a_stale_version_answers_409(
     late = await alice.post(f"{URL}/{second}/accept", json={"version": 2})
     assert late.json()["error"]["code"] == "event_proposal.decided"
     states = {p.id: p.state for p in await proposals(bench.session)}
-    assert states == {first: ProposalState.ACCEPTED, second: ProposalState.REJECTED}
+    assert states == {first: EventProposalState.ACCEPTED, second: EventProposalState.REJECTED}
     assert (await alice.get(URL)).json()["items"] == []
 
 

@@ -687,8 +687,45 @@
         "title": "ActivityCountOut",
         "type": "object"
       },
+      "ActivityEventProposal": {
+        "description": "The event proposal an `event_proposal` notification is about (plan M10 task 19:\nan agent's run proposed an event to her; its address:\n`/api/calendar/proposals/{id}`); shown to its person while it is open and has not\nexpired. Its agent is the entry's `author`.",
+        "properties": {
+          "all_day": {
+            "title": "All Day",
+            "type": "boolean"
+          },
+          "ends_at": {
+            "format": "date-time",
+            "title": "Ends At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "starts_at": {
+            "format": "date-time",
+            "title": "Starts At",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "starts_at",
+          "ends_at",
+          "all_day"
+        ],
+        "title": "ActivityEventProposal",
+        "type": "object"
+      },
       "ActivityOut": {
-        "description": "A notification: why, where, from whom, and the first 140 characters of the\nmessage's Markdown. `parent_id`: the thread the message is in (null: top level).\n`read_at`/`done_at`: null until marked. An `assignment` points at a timeline entry:\n`author` is who assigned, `snippet` is empty. A `proposal` for a new page at the top\nlevel has no conversation and no message, but `proposal` (plan M6); a\n`skill_proposal` has `skill_proposal` instead (plan M6 task 9), an `automation`\nthe automation (plan M7), a `signup` the waiting account (plan M9), an\n`invitation`, `invite_reply` or `event_reminder` the calendar event (plan M10), a\n`calendar_paused` the calendar subscription, a `calendar_sync` the linked\ncalendar's account; `author` may be an\nagent (`type`).",
+        "description": "A notification: why, where, from whom, and the first 140 characters of the\nmessage's Markdown. `parent_id`: the thread the message is in (null: top level).\n`read_at`/`done_at`: null until marked. An `assignment` points at a timeline entry:\n`author` is who assigned, `snippet` is empty. A `proposal` for a new page at the top\nlevel has no conversation and no message, but `proposal` (plan M6); a\n`skill_proposal` has `skill_proposal` instead (plan M6 task 9), an `automation`\nthe automation (plan M7), a `signup` the waiting account (plan M9), an\n`invitation`, `invite_reply` or `event_reminder` the calendar event (plan M10), a\n`calendar_paused` the calendar subscription, a `calendar_sync` the linked\ncalendar's account, an `event_proposal` the proposal; `author` may be an\nagent (`type`).",
         "properties": {
           "account": {
             "anyOf": [
@@ -776,6 +813,16 @@
               }
             ],
             "title": "Done At"
+          },
+          "event_proposal": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ActivityEventProposal"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "id": {
             "format": "uuid",
@@ -6615,7 +6662,7 @@
         "type": "string"
       },
       "EventOut": {
-        "description": "`starts_at`/`ends_at`: the first occurrence (all-day: 00:00 UTC of `first_day`\nand of the day after `last_day`). `recurs_until`: when the last occurrence ends\n(null: endless). `series_id`: for an override (one occurrence changed on its own),\nthe series it belongs to, and `recurrence_id` the occurrence it takes the place of\n(its wall time in the series, ISO 8601 without offset); null otherwise.\n`time_zone`: the zone its series runs in (null for all-day). `organizer_email`: an\norganiser from outside, as an imported file names her (the `organizer` is who\nimported it). `redacted`: the caller sees only times and \"busy\"; content fields\nare null.",
+        "description": "`starts_at`/`ends_at`: the first occurrence (all-day: 00:00 UTC of `first_day`\nand of the day after `last_day`). `recurs_until`: when the last occurrence ends\n(null: endless). `series_id`: for an override (one occurrence changed on its own),\nthe series it belongs to, and `recurrence_id` the occurrence it takes the place of\n(its wall time in the series, ISO 8601 without offset); null otherwise.\n`time_zone`: the zone its series runs in (null for all-day). `organizer_email`: an\norganiser from outside, as an imported file names her (the `organizer` is who\nimported it). `created_by_run_id`: the AI mark, the agent's run that made it (a\ntool, or a proposal its person accepted; task 19). `redacted`: the caller sees only\ntimes and \"busy\"; content fields are null.",
         "properties": {
           "all_day": {
             "title": "All Day",
@@ -6629,6 +6676,18 @@
             "format": "uuid",
             "title": "Calendar Id",
             "type": "string"
+          },
+          "created_by_run_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By Run Id"
           },
           "description": {
             "anyOf": [
@@ -6852,11 +6911,219 @@
           "busy",
           "organizer",
           "organizer_email",
+          "created_by_run_id",
           "redacted",
           "version"
         ],
         "title": "EventOut",
         "type": "object"
+      },
+      "EventProposalAttendeeOut": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "user",
+              "agent"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "id"
+        ],
+        "title": "EventProposalAttendeeOut",
+        "type": "object"
+      },
+      "EventProposalDecisionIn": {
+        "additionalProperties": false,
+        "description": "The proposal's `version` read.",
+        "properties": {
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version"
+        ],
+        "title": "EventProposalDecisionIn",
+        "type": "object"
+      },
+      "EventProposalOut": {
+        "description": "An event an agent's run proposes to me: the event as it would be made\n(`starts_at`/`ends_at`, all-day: 00:00 UTC of `first_day` and of the day after\n`last_day`; `time_zone` null for all-day), who would be invited, the agent and its\nrun, and until when it can be accepted (`expires_at`).",
+        "properties": {
+          "agent_id": {
+            "format": "uuid",
+            "title": "Agent Id",
+            "type": "string"
+          },
+          "all_day": {
+            "title": "All Day",
+            "type": "boolean"
+          },
+          "attendees": {
+            "items": {
+              "$ref": "#/components/schemas/EventProposalAttendeeOut"
+            },
+            "title": "Attendees",
+            "type": "array"
+          },
+          "busy": {
+            "title": "Busy",
+            "type": "boolean"
+          },
+          "calendar_id": {
+            "format": "uuid",
+            "title": "Calendar Id",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "ends_at": {
+            "format": "date-time",
+            "title": "Ends At",
+            "type": "string"
+          },
+          "event_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Event Id"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "first_day": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Day"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "last_day": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Day"
+          },
+          "location": {
+            "title": "Location",
+            "type": "string"
+          },
+          "rrule": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rrule"
+          },
+          "run_id": {
+            "format": "uuid",
+            "title": "Run Id",
+            "type": "string"
+          },
+          "starts_at": {
+            "format": "date-time",
+            "title": "Starts At",
+            "type": "string"
+          },
+          "state": {
+            "$ref": "#/components/schemas/EventProposalState"
+          },
+          "time_zone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time Zone"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          },
+          "visibility": {
+            "$ref": "#/components/schemas/EventVisibility"
+          }
+        },
+        "required": [
+          "id",
+          "calendar_id",
+          "agent_id",
+          "run_id",
+          "title",
+          "description",
+          "location",
+          "all_day",
+          "starts_at",
+          "ends_at",
+          "first_day",
+          "last_day",
+          "time_zone",
+          "rrule",
+          "visibility",
+          "busy",
+          "attendees",
+          "state",
+          "event_id",
+          "expires_at",
+          "version"
+        ],
+        "title": "EventProposalOut",
+        "type": "object"
+      },
+      "EventProposalState": {
+        "enum": [
+          "open",
+          "accepted",
+          "rejected"
+        ],
+        "title": "EventProposalState",
+        "type": "string"
       },
       "EventStatus": {
         "enum": [
@@ -9815,7 +10082,8 @@
           "invite_reply",
           "event_reminder",
           "calendar_paused",
-          "calendar_sync"
+          "calendar_sync",
+          "event_proposal"
         ],
         "title": "NotificationReason",
         "type": "string"
@@ -11298,6 +11566,33 @@
           "items"
         ],
         "title": "Page[EpicOut]",
+        "type": "object"
+      },
+      "Page_EventProposalOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/EventProposalOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "Page[EventProposalOut]",
         "type": "object"
       },
       "Page_FeedOut_": {
@@ -30062,6 +30357,252 @@
         "summary": "List Calendar Overlays",
         "tags": [
           "calendars"
+        ]
+      }
+    },
+    "/api/calendar/proposals": {
+      "get": {
+        "description": "My open proposals (oldest first); with `from`/`to` those whose event reaches\ninto that range.",
+        "operationId": "list_proposals_api_calendar_proposals_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_EventProposalOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Proposals",
+        "tags": [
+          "calendar proposals"
+        ]
+      }
+    },
+    "/api/calendar/proposals/{proposal_id}": {
+      "get": {
+        "operationId": "get_proposal_api_calendar_proposals__proposal_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "proposal_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Proposal Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventProposalOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Proposal",
+        "tags": [
+          "calendar proposals"
+        ]
+      }
+    },
+    "/api/calendar/proposals/{proposal_id}/accept": {
+      "post": {
+        "description": "The event is made as mine, with my rights now and the AI mark.",
+        "operationId": "accept_proposal_api_calendar_proposals__proposal_id__accept_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "proposal_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Proposal Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EventProposalDecisionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Accept Proposal",
+        "tags": [
+          "calendar proposals"
+        ]
+      }
+    },
+    "/api/calendar/proposals/{proposal_id}/reject": {
+      "post": {
+        "operationId": "reject_proposal_api_calendar_proposals__proposal_id__reject_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "proposal_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Proposal Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EventProposalDecisionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventProposalOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Reject Proposal",
+        "tags": [
+          "calendar proposals"
         ]
       }
     },

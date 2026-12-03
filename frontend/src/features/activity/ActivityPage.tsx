@@ -5,6 +5,7 @@ import {
   CalendarClock,
   CalendarOff,
   CalendarPlus,
+  CalendarSearch,
   Check,
   CheckCheck,
   ClipboardCheck,
@@ -147,6 +148,7 @@ const REASON_ICONS: Record<ActivityEntry['reason'], typeof AtSign> = {
   event_reminder: BellRing,
   calendar_paused: CalendarOff,
   calendar_sync: RefreshCwOff,
+  event_proposal: CalendarSearch,
 }
 
 /** Where an entry happened, for its sentence: its conversation, or where a proposal
@@ -258,7 +260,7 @@ function ActivityItem({
                   <AgentBadge />{' '}
                 </>
               )}
-              {t(`activity.reasons.${entry.reason}`, { where })}
+              {t(`activity.reasons.${entry.reason}`, { where, title: entry.event_proposal?.title })}
             </>
           )}
         </p>

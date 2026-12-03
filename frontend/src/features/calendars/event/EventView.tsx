@@ -206,6 +206,12 @@ function OpenedEvent({
             <dd>{stored.organizer_email}</dd>
           </>
         )}
+        {stored?.created_by_run_id && (
+          <>
+            <dt className="text-muted-foreground">{t('calendar.event.aiMark')}</dt>
+            <dd>{t('calendar.event.byAgent')}</dd>
+          </>
+        )}
       </dl>
       {stored && (
         <a href={eventIcsUrl(stored.id)} download className="self-start text-sm underline">

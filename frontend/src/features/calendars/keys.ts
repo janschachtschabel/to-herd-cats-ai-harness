@@ -26,6 +26,9 @@ export const calendarKeys = {
   conflicts: ['calendars', 'conflicts'] as const,
   /** The calendar apps a Google account connects through (task 17). */
   apps: ['calendars', 'apps'] as const,
+  /** One's open event proposals from agents' runs (task 19), keyed by the range asked. */
+  proposals: ['calendars', 'proposals'] as const,
+  proposalRange: (params: object) => ['calendars', 'proposals', params] as const,
   /** One event (Task 11 shows it). */
   events: ['calendars', 'event'] as const,
   event: (eventId: string) => ['calendars', 'event', eventId] as const,

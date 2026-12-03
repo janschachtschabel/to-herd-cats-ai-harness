@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'vitest'
 import i18n from '@/lib/i18n'
 
-/** The backend's source, read as text: every `calendar.*`, `calendar_sync.*` and
- *  `event.*` code an answer (or a linked account's `last_code`, task 13c) can carry is
+/** The backend's source, read as text: every `calendar.*`, `calendar_sync.*`,
+ *  `event.*` and `event_proposal.*` (task 19) code an answer (or a linked account's `last_code`, task 13c) can carry is
  *  a string literal there (`ValidationFailed`/`Conflict`/`NotFound`/
  *  `Forbidden`/`RateLimited` codes, `SeriesInvalid`/`RuleInvalid` ones that become
  *  422s). A code added there without a text fails this test (review M10 task 12a,
@@ -75,7 +75,9 @@ const NOT_ANSWERS = new Set([
 function backendCodes(): string[] {
   const found = new Set<string>()
   for (const text of Object.values(SOURCES))
-    for (const match of text.matchAll(/["']((?:calendar|calendar_sync|event)\.[a-z_]+)["']/g))
+    for (const match of text.matchAll(
+      /["']((?:calendar|calendar_sync|event|event_proposal)\.[a-z_]+)["']/g,
+    ))
       found.add(match[1]!)
   return [...found].filter((code) => !NOT_ANSWERS.has(code)).sort()
 }

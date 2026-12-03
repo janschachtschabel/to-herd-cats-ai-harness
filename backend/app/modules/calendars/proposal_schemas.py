@@ -7,15 +7,15 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict
 
 from app.modules.calendars.event_models import EventVisibility
-from app.modules.calendars.proposal_models import CalendarEventProposal, ProposalState
+from app.modules.calendars.proposal_models import CalendarEventProposal, EventProposalState
 
 
-class ProposedAttendeeOut(BaseModel):
+class EventProposalAttendeeOut(BaseModel):
     type: Literal["user", "agent"]
     id: uuid.UUID
 
 
-class ProposalOut(BaseModel):
+class EventProposalOut(BaseModel):
     """An event an agent's run proposes to me: the event as it would be made
     (`starts_at`/`ends_at`, all-day: 00:00 UTC of `first_day` and of the day after
     `last_day`; `time_zone` null for all-day), who would be invited, the agent and its
@@ -37,14 +37,14 @@ class ProposalOut(BaseModel):
     rrule: str | None
     visibility: EventVisibility
     busy: bool
-    attendees: list[ProposedAttendeeOut]
-    state: ProposalState
+    attendees: list[EventProposalAttendeeOut]
+    state: EventProposalState
     event_id: uuid.UUID | None
     expires_at: datetime
     version: int
 
     @classmethod
-    def of(cls, proposal: CalendarEventProposal) -> "ProposalOut":
+    def of(cls, proposal: CalendarEventProposal) -> "EventProposalOut":
         days = (
             (proposal.starts_at.date(), (proposal.ends_at - timedelta(days=1)).date())
             if proposal.all_day
@@ -67,15 +67,15 @@ class ProposalOut(BaseModel):
             rrule=proposal.rrule,
             visibility=EventVisibility(proposal.visibility),
             busy=proposal.busy,
-            attendees=[ProposedAttendeeOut.model_validate(a) for a in proposal.attendees],
-            state=ProposalState(proposal.state),
+            attendees=[EventProposalAttendeeOut.model_validate(a) for a in proposal.attendees],
+            state=EventProposalState(proposal.state),
             event_id=proposal.event_id,
             expires_at=proposal.expires_at,
             version=proposal.version,
         )
 
 
-class ProposalDecisionIn(BaseModel):
+class EventProposalDecisionIn(BaseModel):
     """The proposal's `version` read."""
 
     model_config = ConfigDict(extra="forbid")

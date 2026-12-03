@@ -91,7 +91,8 @@
       "rrule_unsupported": "Diese Wiederholung kann der Kalender nicht (höchstens täglich, höchstens 5.000 Mal).",
       "reminders_invalid": "Erinnerungen: höchstens drei, jede einmal, von 0 Minuten bis 4 Wochen vorher.",
       "reminders_people_only": "Erinnerungen gibt es nur für Personen.",
-      "uid_taken": "In diesem Kalender gibt es schon einen Termin mit dieser Kennung (UID)."
+      "uid_taken": "In diesem Kalender gibt es schon einen Termin mit dieser Kennung (UID).",
+      "no_change": "Die Änderung ändert nichts am Termin."
     },
     "subscription": {
       "url_invalid": "Diese Adresse kann der Kalender nicht abrufen (höchstens 2.048 Zeichen, ohne Leerzeichen).",
@@ -177,6 +178,14 @@
     },
     "connector": {
       "origin_invalid": "Bitte nur die Adresse des Servers angeben: https://, ein Name, kein Pfad."
+    },
+    "event_proposal": {
+      "not_found": "Diesen Vorschlag gibt es nicht (mehr).",
+      "version_conflict": "Der Vorschlag hat sich inzwischen geändert. Er wurde neu geladen.",
+      "decided": "Über diesen Vorschlag ist schon entschieden.",
+      "expired": "Der Vorschlag ist abgelaufen (nach 14 Tagen).",
+      "address_refused": "Ein Vorschlag lädt nur Personen und Agenten des Systems ein.",
+      "too_many_attendees": "Ein Vorschlag lädt höchstens 50 Personen und Agenten ein."
     }
   },
   "activity": {
@@ -185,7 +194,8 @@
       "invite_reply": "Antwort auf eine Einladung",
       "event_reminder": "Erinnerung an einen Termin",
       "calendar_paused": "Abo pausiert",
-      "calendar_sync": "Kalenderabgleich"
+      "calendar_sync": "Kalenderabgleich",
+      "event_proposal": "schlägt dir einen Termin vor: „{{title}}“"
     },
     "invitation": {
       "invited": "Du bist zu „{{title}}“ eingeladen.",
@@ -267,7 +277,9 @@
       "cancelledNote": "Dieser Termin ist abgesagt.",
       "otherCalendar": "Kalender",
       "until": "bis {{time}}",
-      "continued": "Fortsetzung"
+      "continued": "Fortsetzung",
+      "aiMark": "KI-Kennzeichen",
+      "byAgent": "Von einem Agenten angelegt"
     },
     "month": {
       "more_one": "+{{count}} weiterer",
@@ -888,6 +900,14 @@
       },
       "sameAsSeries": "Wie die Serie.",
       "toAccounts": "Verbundene Kalender"
+    },
+    "proposals": {
+      "title_one": "Ein Vorschlag eines Agenten",
+      "title_other": "{{count}} Vorschläge von Agenten",
+      "card": "Vorschlag: {{title}}",
+      "label": "Vorschlag",
+      "accept": "Annehmen",
+      "reject": "Ablehnen"
     }
   }
 }

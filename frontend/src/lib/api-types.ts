@@ -3015,6 +3015,81 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/calendar/proposals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Proposals
+         * @description My open proposals (oldest first); with `from`/`to` those whose event reaches
+         *     into that range.
+         */
+        get: operations["list_proposals_api_calendar_proposals_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/calendar/proposals/{proposal_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Proposal */
+        get: operations["get_proposal_api_calendar_proposals__proposal_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/calendar/proposals/{proposal_id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept Proposal
+         * @description The event is made as mine, with my rights now and the AI mark.
+         */
+        post: operations["accept_proposal_api_calendar_proposals__proposal_id__accept_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/calendar/proposals/{proposal_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reject Proposal */
+        post: operations["reject_proposal_api_calendar_proposals__proposal_id__reject_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/calendars": {
         parameters: {
             query?: never;
@@ -5427,6 +5502,34 @@ export interface components {
             unread: number;
         };
         /**
+         * ActivityEventProposal
+         * @description The event proposal an `event_proposal` notification is about (plan M10 task 19:
+         *     an agent's run proposed an event to her; its address:
+         *     `/api/calendar/proposals/{id}`); shown to its person while it is open and has not
+         *     expired. Its agent is the entry's `author`.
+         */
+        ActivityEventProposal: {
+            /** All Day */
+            all_day: boolean;
+            /**
+             * Ends At
+             * Format: date-time
+             */
+            ends_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+            /** Title */
+            title: string;
+        };
+        /**
          * ActivityOut
          * @description A notification: why, where, from whom, and the first 140 characters of the
          *     message's Markdown. `parent_id`: the thread the message is in (null: top level).
@@ -5437,7 +5540,7 @@ export interface components {
          *     the automation (plan M7), a `signup` the waiting account (plan M9), an
          *     `invitation`, `invite_reply` or `event_reminder` the calendar event (plan M10), a
          *     `calendar_paused` the calendar subscription, a `calendar_sync` the linked
-         *     calendar's account; `author` may be an
+         *     calendar's account, an `event_proposal` the proposal; `author` may be an
          *     agent (`type`).
          */
         ActivityOut: {
@@ -5455,6 +5558,7 @@ export interface components {
             created_at: string;
             /** Done At */
             done_at: string | null;
+            event_proposal?: components["schemas"]["ActivityEventProposal"] | null;
             /**
              * Id
              * Format: uuid
@@ -7690,8 +7794,9 @@ export interface components {
          *     (its wall time in the series, ISO 8601 without offset); null otherwise.
          *     `time_zone`: the zone its series runs in (null for all-day). `organizer_email`: an
          *     organiser from outside, as an imported file names her (the `organizer` is who
-         *     imported it). `redacted`: the caller sees only times and "busy"; content fields
-         *     are null.
+         *     imported it). `created_by_run_id`: the AI mark, the agent's run that made it (a
+         *     tool, or a proposal its person accepted; task 19). `redacted`: the caller sees only
+         *     times and "busy"; content fields are null.
          */
         EventOut: {
             /** All Day */
@@ -7703,6 +7808,8 @@ export interface components {
              * Format: uuid
              */
             calendar_id: string;
+            /** Created By Run Id */
+            created_by_run_id: string | null;
             /** Description */
             description: string | null;
             /**
@@ -7759,6 +7866,102 @@ export interface components {
             version: number;
             visibility: components["schemas"]["EventVisibility"];
         };
+        /** EventProposalAttendeeOut */
+        EventProposalAttendeeOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "user" | "agent";
+        };
+        /**
+         * EventProposalDecisionIn
+         * @description The proposal's `version` read.
+         */
+        EventProposalDecisionIn: {
+            /** Version */
+            version: number;
+        };
+        /**
+         * EventProposalOut
+         * @description An event an agent's run proposes to me: the event as it would be made
+         *     (`starts_at`/`ends_at`, all-day: 00:00 UTC of `first_day` and of the day after
+         *     `last_day`; `time_zone` null for all-day), who would be invited, the agent and its
+         *     run, and until when it can be accepted (`expires_at`).
+         */
+        EventProposalOut: {
+            /**
+             * Agent Id
+             * Format: uuid
+             */
+            agent_id: string;
+            /** All Day */
+            all_day: boolean;
+            /** Attendees */
+            attendees: components["schemas"]["EventProposalAttendeeOut"][];
+            /** Busy */
+            busy: boolean;
+            /**
+             * Calendar Id
+             * Format: uuid
+             */
+            calendar_id: string;
+            /** Description */
+            description: string;
+            /**
+             * Ends At
+             * Format: date-time
+             */
+            ends_at: string;
+            /** Event Id */
+            event_id: string | null;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** First Day */
+            first_day: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Last Day */
+            last_day: string | null;
+            /** Location */
+            location: string;
+            /** Rrule */
+            rrule: string | null;
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+            state: components["schemas"]["EventProposalState"];
+            /** Time Zone */
+            time_zone: string | null;
+            /** Title */
+            title: string;
+            /** Version */
+            version: number;
+            visibility: components["schemas"]["EventVisibility"];
+        };
+        /**
+         * EventProposalState
+         * @enum {string}
+         */
+        EventProposalState: "open" | "accepted" | "rejected";
         /**
          * EventStatus
          * @enum {string}
@@ -8954,7 +9157,7 @@ export interface components {
          * NotificationReason
          * @enum {string}
          */
-        NotificationReason: "mention" | "reply" | "assignment" | "ticket_comment" | "proposal" | "approval" | "question" | "run_stopped" | "skill_proposal" | "automation" | "review_due" | "signup" | "totp_locked" | "invitation" | "invite_reply" | "event_reminder" | "calendar_paused" | "calendar_sync";
+        NotificationReason: "mention" | "reply" | "assignment" | "ticket_comment" | "proposal" | "approval" | "question" | "run_stopped" | "skill_proposal" | "automation" | "review_due" | "signup" | "totp_locked" | "invitation" | "invite_reply" | "event_reminder" | "calendar_paused" | "calendar_sync" | "event_proposal";
         /** OAuthSpec */
         OAuthSpec: {
             /** Authorization Endpoint */
@@ -9476,6 +9679,13 @@ export interface components {
         Page_EpicOut_: {
             /** Items */
             items: components["schemas"]["EpicOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
+        /** Page[EventProposalOut] */
+        Page_EventProposalOut_: {
+            /** Items */
+            items: components["schemas"]["EventProposalOut"][];
             /** Next Cursor */
             next_cursor?: string | null;
         };
@@ -19094,6 +19304,141 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Page_OverlayOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_proposals_api_calendar_proposals_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+                from?: string | null;
+                to?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_EventProposalOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_proposal_api_calendar_proposals__proposal_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                proposal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventProposalOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    accept_proposal_api_calendar_proposals__proposal_id__accept_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                proposal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EventProposalDecisionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reject_proposal_api_calendar_proposals__proposal_id__reject_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                proposal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EventProposalDecisionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventProposalOut"];
                 };
             };
             /** @description Validation Error */

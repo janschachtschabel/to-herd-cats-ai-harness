@@ -26,6 +26,7 @@ import { WeekView } from './views/WeekView'
 import { useHiddenCalendars } from './visibility'
 import { useLinkedSubscription } from './linked'
 import { useOpening } from './opening'
+import { ProposalStrip } from './proposals/ProposalStrip'
 import { SubscriptionDialog } from './subscriptions/SubscriptionDialog'
 import { useCalendarZone } from './zone'
 import { ZoneNote } from './ZoneNote'
@@ -226,6 +227,7 @@ export function CalendarPage({
                       ? t('calendar.window.empty')
                       : null}
             </div>
+            <ProposalStrip range={windowOf(range, zone)} zone={zone} calendars={sources.infos} />
             {events.isError && (
               <div className="mb-3">
                 <ErrorState error={events.error} onRetry={events.refetch} />
