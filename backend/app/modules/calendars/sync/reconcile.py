@@ -7,9 +7,12 @@ reported nothing about it).
 
 - "Changed locally" means the hash differs, never the `version` (M5): a reminder or
   an answer of someone of the system changes no hash and causes nothing.
-- "Changed remotely" means the remote hash differs from the base; a provider that
-  could not give one (`content_hash` None) is judged by its ETag. A new ETag over the
-  same content (a server that rewrote the object) is no change.
+- "Changed remotely" is judged by the ETag first (decision 14): the base's ETag
+  again is never a change, whatever hash the remote state has (a server that stores
+  what it was sent in its own form echoes another hash under the very ETag the send
+  got back, review R13b-5). Only when the ETag differs or is missing does the hash
+  decide: a new ETag over the same content (a server that rewrote the object) is no
+  change; a provider that could not give a hash is judged by its ETag alone.
 - Only remote changed: `PULL`; only local changed: `PUSH`; **both changed: the remote
   state wins** (`CONFLICT_REMOTE_WINS`, the local one is kept as a conflict) unless
   both arrived at the same content. Deleted remotely and changed locally is a conflict
@@ -57,6 +60,8 @@ def _gone(local: Local | None) -> bool:
 
 
 def _remote_changed(base: Base, remote: Remote) -> bool:
+    if base.etag is not None and remote.etag == base.etag:
+        return False
     if remote.content_hash is not None:
         return remote.content_hash != base.content_hash
     return remote.etag != base.etag

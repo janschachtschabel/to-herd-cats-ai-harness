@@ -68,3 +68,11 @@ def test_a_remote_without_a_hash_is_judged_by_its_etag() -> None:
     assert decide(base, Local(H0), Remote(E1, None)) is Action.PULL
     assert decide(base, Local(H1), Remote(E1, None)) is Action.CONFLICT_REMOTE_WINS
     assert decide(None, Local(H0), Remote(E1, None)) is Action.CONFLICT_REMOTE_WINS
+
+
+def test_the_base_etag_again_is_no_remote_change_whatever_its_hash() -> None:
+    """Review R13b-5: the ETag decides first; the hash only where it differs."""
+    base = Base(H0, E0)
+    assert decide(base, Local(H0), Remote(E0, H2)) is Action.NOTHING
+    assert decide(base, Local(H1), Remote(E0, H2)) is Action.PUSH
+    assert decide(Base(H0, None), Local(H0), Remote(None, H2)) is Action.PULL
