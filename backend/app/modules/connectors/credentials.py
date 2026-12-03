@@ -20,6 +20,11 @@ class CredentialUnavailable(Exception):  # noqa: N818 (a state, not an error cla
         super().__init__("credential unavailable")
 
 
+class CredentialUnreadable(CredentialUnavailable):
+    """The stored secret cannot be decrypted (no key, or a key it was not written
+    under): trying again does not help until the key or the secret changes."""
+
+
 class NotAuthorized(CredentialUnavailable):
     """An OAuth connector without tokens (never connected, disconnected, or the
     provider refused its refresh token): someone connects it (again)."""
@@ -41,7 +46,7 @@ def headers_for(connector: Connector, purpose: Purpose = Purpose.MCP) -> dict[st
     try:
         value = secrets.resolve(connector.secret_ref).get_secret_value()
     except secrets.SecretUnavailable:
-        raise CredentialUnavailable() from None
+        raise CredentialUnreadable() from None
     if connector.auth_kind == AuthKind.HEADER:
         assert connector.header_name is not None
         return {connector.header_name: value}

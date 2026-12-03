@@ -53,6 +53,35 @@ describe('my calendar accounts', () => {
     expect(screen.queryByRole('button', { name: 'Konto verbinden' })).toBeNull()
   })
 
+  test('an unreadable access offers to connect again or a new app password (R21-5)', async () => {
+    accountsApi({
+      'GET /api/calendar/accounts': page([
+        makeAccount({
+          id: 'acc-1',
+          provider: 'google',
+          origins: [],
+          state: 'needs_reconnect',
+          last_code: 'calendar_sync.credential_unreadable',
+        }),
+        makeAccount({
+          id: 'acc-2',
+          state: 'needs_reconnect',
+          last_code: 'calendar_sync.credential_unreadable',
+        }),
+      ]),
+    })
+    await renderApp('/calendar/accounts')
+    const why =
+      'Der gespeicherte Zugang lässt sich nicht mehr lesen, weil der Schlüssel der Installation gewechselt hat; verbinde das Konto neu.'
+    const google = await card(/Google/)
+    expect(within(google).getByText('Muss neu verbunden werden')).toBeInTheDocument()
+    expect(within(google).getByText(why)).toBeInTheDocument()
+    expect(within(google).getByRole('button', { name: 'Neu verbinden' })).toBeInTheDocument()
+    const caldav = await card(/CalDAV/)
+    expect(within(caldav).getByText(why)).toBeInTheDocument()
+    expect(within(caldav).getByRole('button', { name: 'Neues App-Passwort …' })).toBeInTheDocument()
+  })
+
   test('says each state, the paused and too large ones included', async () => {
     accountsApi({
       'GET /api/calendar/accounts': page([

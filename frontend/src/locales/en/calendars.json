@@ -174,6 +174,7 @@
       "identity_changed": "The consent came from another account than the one connected first; connect the account you connected first.",
       "secret_key_missing": "The operators have set no key (HERD_SECRET_KEY); nothing is synced without it.",
       "credential_unavailable": "The access cannot be renewed just now; it continues later.",
+      "credential_unreadable": "The stored access can no longer be read because the installation's key changed; connect the account again.",
       "origin_refused": "The calendar service is not at an address you confirmed for this account.",
       "invalid_answer": "The calendar service sent an unreadable answer.",
       "lossy_read": "This event is larger at the calendar service than is read here (more than 100 guests, too long a text or too many exceptions); here you can only answer, set your reminders and change “busy”.",
@@ -223,6 +224,7 @@
     "sync": {
       "reconnect": "Your {{provider}} calendar needs to be connected again.",
       "movedReconnect": "Your {{provider}} calendar needs to be connected again: the administration changed its app.",
+      "unreadableReconnect": "Your {{provider}} calendar needs to be connected again: its stored access can no longer be read because the installation's key changed.",
       "failing": "Syncing your {{provider}} calendar keeps failing.",
       "tooLarge": "A linked calendar of your {{provider}} account is too large (over 20,000 events) and is no longer synced.",
       "gone": "A linked calendar of your {{provider}} account was deleted or is no longer shared there and is no longer synced; what is here stays.",
