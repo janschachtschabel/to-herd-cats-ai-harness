@@ -26,12 +26,16 @@ each further change. `event_reminder` (plan M10 task 6): one of my reminders of 
 event came due; it names the event and the start of the occurrence it reminds of
 (`occurs_at`), one row per occurrence, and is seen while I attend the event row or
 belong to its space (for a private event I do not attend: times only). The database
-knows two more calendar reasons that later tasks read (`event_proposal`,
-`calendar_sync`): a reason gets its member here with its reader, and the activity view
-lists only the reasons it knows. `calendar_paused` (plan M10 task 8b): a calendar
-subscription failed five times in a row and was paused; it names the subscription,
-`calendar_subscription_id`, for the moderators of its space (by their membership),
-and is seen while the person moderates that space.
+knows one more calendar reason that a later task reads (`event_proposal`): a reason
+gets its member here with its reader, and the activity view lists only the reasons it
+knows. `calendar_paused` (plan M10 task 8b): a calendar subscription failed five times
+in a row and was paused; it names the subscription, `calendar_subscription_id`, for
+the moderators of its space (by their membership), and is seen while the person
+moderates that space. `calendar_sync` (plan M10 task 13c): my linked calendar's
+account turned `failing` or `needs_reconnect`, kept a conflict or a link of it turned
+too large; it names the account, `calendar_account_id`, for its person alone, one per
+person and account, renewed by each further cause, and is seen while the account
+exists (`messaging/activity_sync.py`).
 
 A person gets at most one notification per message and reason: the unique key is
 what makes the outbox handler that writes them idempotent (an event handled twice
@@ -75,16 +79,14 @@ class NotificationReason(StrEnum):
     INVITE_REPLY = "invite_reply"  # an attendee of my event declined or said "maybe"
     EVENT_REMINDER = "event_reminder"  # one of my reminders of an event came due
     CALENDAR_PAUSED = "calendar_paused"  # a calendar subscription I moderate was paused
+    CALENDAR_SYNC = "calendar_sync"  # my linked calendar's account needs my attention
 
 
 # Every reason the database accepts: the members above and those later releases read
 # (plan M10 decision 7: the check is widened once, by the migration of M10 task 4).
 STORED_REASONS = (
     *(reason.value for reason in NotificationReason),
-    *(
-        "event_proposal",
-        "calendar_sync",
-    ),
+    *("event_proposal",),
 )
 
 
@@ -110,12 +112,19 @@ _TARGET_BEFORE_SUBSCRIPTIONS = (
     " AND proposal_id IS NULL AND skill_proposal_id IS NULL AND space_id IS NULL"
     " AND automation_id IS NULL AND account_id IS NULL)"
 )
-TARGET = (
+_TARGET_BEFORE_SYNC = (
     f"(calendar_subscription_id IS NULL AND ({_TARGET_BEFORE_SUBSCRIPTIONS}))"
     " OR (calendar_subscription_id IS NOT NULL AND message_id IS NULL"
     " AND conversation_id IS NULL AND proposal_id IS NULL AND skill_proposal_id IS NULL"
     " AND space_id IS NULL AND automation_id IS NULL AND account_id IS NULL"
     " AND calendar_event_id IS NULL)"
+)
+TARGET = (
+    f"(calendar_account_id IS NULL AND ({_TARGET_BEFORE_SYNC}))"
+    " OR (calendar_account_id IS NOT NULL AND message_id IS NULL"
+    " AND conversation_id IS NULL AND proposal_id IS NULL AND skill_proposal_id IS NULL"
+    " AND space_id IS NULL AND automation_id IS NULL AND account_id IS NULL"
+    " AND calendar_event_id IS NULL AND calendar_subscription_id IS NULL)"
 )
 
 
@@ -174,6 +183,15 @@ class Notification(UuidPk, OrgScoped, Base):
         ),
         Index("ix_notification_calendar_event_id", "calendar_event_id"),
         Index("ix_notification_calendar_subscription_id", "calendar_subscription_id"),
+        Index(
+            "uq_notification_calendar_account",
+            "user_id",
+            "calendar_account_id",
+            "reason",
+            unique=True,
+            postgresql_where=text("calendar_account_id IS NOT NULL"),
+        ),
+        Index("ix_notification_calendar_account_id", "calendar_account_id"),
     )
 
     user_id: Mapped[uuid.UUID] = mapped_column(
@@ -216,6 +234,11 @@ class Notification(UuidPk, OrgScoped, Base):
     # sees it: whoever moderates its space now (`messaging/activity_subscriptions.py`).
     calendar_subscription_id: Mapped[uuid.UUID | None] = mapped_column(
         PG_UUID(as_uuid=True), ForeignKey("calendar_subscription.id", ondelete="CASCADE")
+    )
+    # A linked calendar's account (plan M10 task 13c); who sees it: its person, while
+    # the account exists (`messaging/activity_sync.py`).
+    calendar_account_id: Mapped[uuid.UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("calendar_account.id", ondelete="CASCADE")
     )
     # The start of the occurrence a reminder is about (plan M10 task 6; all-day: its
     # day at 00:00 UTC, as all-day days float); NULL otherwise.

@@ -69,7 +69,10 @@ async def test_the_widened_checks_accept_every_earlier_row(session: AsyncSession
                 f"{'gen_random_uuid()' if bit else 'NULL::uuid'} AS {name}"
                 for name, bit in zip((*TARGETS, "calendar_subscription_id"), bits, strict=True)
             )
-            row = f"SELECT CAST(:reason AS text) AS reason, {values}"
+            row = (
+                f"SELECT CAST(:reason AS text) AS reason, NULL::uuid AS calendar_account_id,"
+                f" {values}"
+            )
             before = bits[-1] is False and await _holds(
                 session, f"({mine.BEFORE_REASONS}) AND ({mine.BEFORE_TARGET})", row, reason=reason
             )
@@ -84,6 +87,7 @@ async def test_the_widened_checks_accept_every_earlier_row(session: AsyncSession
         [
             *(f"NULL::uuid AS {name}" for name in TARGETS),
             "gen_random_uuid() AS calendar_subscription_id",
+            "NULL::uuid AS calendar_account_id",
         ]
     )
     row = f"SELECT CAST(:reason AS text) AS reason, {only_subscription}"
