@@ -7795,8 +7795,8 @@ export interface components {
          *     `time_zone`: the zone its series runs in (null for all-day). `organizer_email`: an
          *     organiser from outside, as an imported file names her (the `organizer` is who
          *     imported it). `by_agent`: the AI mark, an agent's run made it (a tool, or a
-         *     proposal its person accepted; task 19); only in full sight, never which run. `redacted`: the caller sees only
-         *     times and "busy"; content fields are null.
+         *     proposal its person accepted; task 19); only in full sight, never which run.
+         *     `redacted`: the caller sees only times and "busy"; content fields are null.
          */
         EventOut: {
             /** All Day */
@@ -7866,13 +7866,19 @@ export interface components {
             version: number;
             visibility: components["schemas"]["EventVisibility"];
         };
-        /** EventProposalAttendeeOut */
+        /**
+         * EventProposalAttendeeOut
+         * @description `name`: the name the person or agent goes by (null: no longer one of the
+         *     organisation), as the accepted event's attendee list would show it.
+         */
         EventProposalAttendeeOut: {
             /**
              * Id
              * Format: uuid
              */
             id: string;
+            /** Name */
+            name: string | null;
             /**
              * Type
              * @enum {string}
@@ -7892,7 +7898,8 @@ export interface components {
          * @description An event an agent's run proposes to me: the event as it would be made
          *     (`starts_at`/`ends_at`, all-day: 00:00 UTC of `first_day` and of the day after
          *     `last_day`; `time_zone` null for all-day), who would be invited, the agent and its
-         *     run, and until when it can be accepted (`expires_at`).
+         *     run, when it was proposed (`created_at`) and until when it can be accepted
+         *     (`expires_at`).
          */
         EventProposalOut: {
             /**
@@ -7911,6 +7918,11 @@ export interface components {
              * Format: uuid
              */
             calendar_id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
             /** Description */
             description: string;
             /**

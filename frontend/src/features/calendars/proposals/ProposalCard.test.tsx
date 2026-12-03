@@ -31,6 +31,7 @@ function makeProposal(overrides: Partial<EventProposal> = {}): EventProposal {
     attendees: [],
     state: 'open',
     event_id: null,
+    created_at: '2026-11-18T09:30:00Z',
     expires_at: '2026-12-03T13:00:00Z',
     version: 3,
     ...overrides,
@@ -120,6 +121,36 @@ describe('an agent’s proposal in the calendar', () => {
     await waitFor(() =>
       expect(api.find('GET', '/api/calendar/proposals').length).toBeGreaterThan(asked),
     )
+  })
+
+  test('the private mark, when it was proposed, and the invitees by name on demand', async () => {
+    const long = `${'Bitte vorher lesen. '.repeat(10)}Ende.`
+    const shown = makeProposal({
+      visibility: 'private',
+      description: long,
+      attendees: [
+        { type: 'user', id: 'user-bob', name: 'Bob' },
+        { type: 'agent', id: 'agent-2', name: 'Ava' },
+        { type: 'user', id: 'user-gone', name: null },
+      ],
+    })
+    proposalApi({ 'GET /api/calendar/proposals': page([shown]) })
+    const { user, card } = await findCard()
+    expect(within(card).getByText(/^Privat:/)).toBeInTheDocument()
+    expect(within(card).getByText(/vorgeschlagen .*10:30/)).toBeInTheDocument()
+    const more = within(card).getByRole('button', { name: 'Mehr anzeigen' })
+    expect(more).toHaveAttribute('aria-expanded', 'false')
+    await user.click(more)
+    expect(within(card).getByRole('button', { name: 'Weniger anzeigen' })).toBeInTheDocument()
+    const invited = within(card).getByRole('button', { name: '3 Eingeladene' })
+    expect(within(card).queryByRole('list')).toBeNull()
+    await user.click(invited)
+    const names = within(within(card).getByRole('list')).getAllByRole('listitem')
+    expect(names.map((n) => n.textContent)).toEqual([
+      'Bob',
+      'Ava',
+      'Nicht mehr in der Organisation',
+    ])
   })
 
   test('with none open nothing is shown', async () => {

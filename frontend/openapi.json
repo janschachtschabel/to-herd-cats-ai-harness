@@ -6662,7 +6662,7 @@
         "type": "string"
       },
       "EventOut": {
-        "description": "`starts_at`/`ends_at`: the first occurrence (all-day: 00:00 UTC of `first_day`\nand of the day after `last_day`). `recurs_until`: when the last occurrence ends\n(null: endless). `series_id`: for an override (one occurrence changed on its own),\nthe series it belongs to, and `recurrence_id` the occurrence it takes the place of\n(its wall time in the series, ISO 8601 without offset); null otherwise.\n`time_zone`: the zone its series runs in (null for all-day). `organizer_email`: an\norganiser from outside, as an imported file names her (the `organizer` is who\nimported it). `by_agent`: the AI mark, an agent's run made it (a tool, or a\nproposal its person accepted; task 19); only in full sight, never which run. `redacted`: the caller sees only\ntimes and \"busy\"; content fields are null.",
+        "description": "`starts_at`/`ends_at`: the first occurrence (all-day: 00:00 UTC of `first_day`\nand of the day after `last_day`). `recurs_until`: when the last occurrence ends\n(null: endless). `series_id`: for an override (one occurrence changed on its own),\nthe series it belongs to, and `recurrence_id` the occurrence it takes the place of\n(its wall time in the series, ISO 8601 without offset); null otherwise.\n`time_zone`: the zone its series runs in (null for all-day). `organizer_email`: an\norganiser from outside, as an imported file names her (the `organizer` is who\nimported it). `by_agent`: the AI mark, an agent's run made it (a tool, or a\nproposal its person accepted; task 19); only in full sight, never which run.\n`redacted`: the caller sees only times and \"busy\"; content fields are null.",
         "properties": {
           "all_day": {
             "title": "All Day",
@@ -6911,11 +6911,23 @@
         "type": "object"
       },
       "EventProposalAttendeeOut": {
+        "description": "`name`: the name the person or agent goes by (null: no longer one of the\norganisation), as the accepted event's attendee list would show it.",
         "properties": {
           "id": {
             "format": "uuid",
             "title": "Id",
             "type": "string"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
           },
           "type": {
             "enum": [
@@ -6928,7 +6940,8 @@
         },
         "required": [
           "type",
-          "id"
+          "id",
+          "name"
         ],
         "title": "EventProposalAttendeeOut",
         "type": "object"
@@ -6949,7 +6962,7 @@
         "type": "object"
       },
       "EventProposalOut": {
-        "description": "An event an agent's run proposes to me: the event as it would be made\n(`starts_at`/`ends_at`, all-day: 00:00 UTC of `first_day` and of the day after\n`last_day`; `time_zone` null for all-day), who would be invited, the agent and its\nrun, and until when it can be accepted (`expires_at`).",
+        "description": "An event an agent's run proposes to me: the event as it would be made\n(`starts_at`/`ends_at`, all-day: 00:00 UTC of `first_day` and of the day after\n`last_day`; `time_zone` null for all-day), who would be invited, the agent and its\nrun, when it was proposed (`created_at`) and until when it can be accepted\n(`expires_at`).",
         "properties": {
           "agent_id": {
             "format": "uuid",
@@ -6974,6 +6987,11 @@
           "calendar_id": {
             "format": "uuid",
             "title": "Calendar Id",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
             "type": "string"
           },
           "description": {
@@ -7102,6 +7120,7 @@
           "attendees",
           "state",
           "event_id",
+          "created_at",
           "expires_at",
           "version"
         ],

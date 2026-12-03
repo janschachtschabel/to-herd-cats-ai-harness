@@ -907,7 +907,14 @@
       "card": "Vorschlag: {{title}}",
       "label": "Vorschlag",
       "accept": "Annehmen",
-      "reject": "Ablehnen"
+      "reject": "Ablehnen",
+      "proposedAt": "vorgeschlagen {{at}}",
+      "private": "Privat: wer den Kalender sonst liest, sieht nur „Belegt“.",
+      "more": "Mehr anzeigen",
+      "less": "Weniger anzeigen",
+      "invitees_one": "1 eingeladene Person",
+      "invitees_other": "{{count}} Eingeladene",
+      "unknownInvitee": "Nicht mehr in der Organisation"
     }
   }
 }

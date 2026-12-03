@@ -1,25 +1,71 @@
+import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { AgentBadge } from '@/features/agents/AgentBadge'
 import { errorMessage } from '@/lib/errors'
-import { formatDateTime, formatDay } from '@/lib/format'
+import { formatDateTime } from '@/lib/format'
 import { useDecideProposal, type EventProposal } from './queries'
+import { isLong, proposalRule, proposalWhen } from './words'
 
-/** When the proposed event takes place: its days when all-day (they float, the same
- *  in every zone), else its start and end in the viewer's zone. */
-function proposalWhen(proposal: EventProposal, locale: string, zone: string): string {
-  if (proposal.all_day && proposal.first_day) {
-    const first = formatDay(proposal.first_day, locale)
-    const last = proposal.last_day ?? proposal.first_day
-    return last === proposal.first_day ? first : `${first} – ${formatDay(last, locale)}`
-  }
-  const starts = formatDateTime(proposal.starts_at, locale, zone)
-  return `${starts} – ${formatDateTime(proposal.ends_at, locale, zone)}`
+/** The proposal's text, folded to a few lines when long, opened on demand. */
+function Description({ text }: { text: string }) {
+  const { t } = useTranslation()
+  const [open, setOpen] = useState(false)
+  const id = useId()
+  const long = isLong(text)
+  return (
+    <div>
+      <p id={id} className={`whitespace-pre-line ${long && !open ? 'line-clamp-3' : ''}`}>
+        {text}
+      </p>
+      {long && (
+        <Button
+          variant="link"
+          size="sm"
+          className="h-auto p-0"
+          aria-expanded={open}
+          aria-controls={id}
+          onClick={() => setOpen(!open)}
+        >
+          {t(open ? 'calendar.proposals.less' : 'calendar.proposals.more')}
+        </Button>
+      )}
+    </div>
+  )
+}
+
+/** Who accepting invites: their count, their names on demand. */
+function Invitees({ attendees }: { attendees: EventProposal['attendees'] }) {
+  const { t } = useTranslation()
+  const [open, setOpen] = useState(false)
+  const id = useId()
+  return (
+    <div>
+      <Button
+        variant="link"
+        size="sm"
+        className="h-auto p-0"
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={() => setOpen(!open)}
+      >
+        {t('calendar.proposals.invitees', { count: attendees.length })}
+      </Button>
+      {open && (
+        <ul id={id} className="ml-4 list-disc">
+          {attendees.map((a) => (
+            <li key={`${a.type}:${a.id}`}>{a.name ?? t('calendar.proposals.unknownInvitee')}</li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
 }
 
 /** An agent's proposal of an event (plan M10 task 19), drawn apart from events (a
- *  dashed edge): what, when and where; she accepts it (the event is made as hers) or
- *  rejects it, each at the version read. Only she is ever shown it. */
+ *  dashed edge): all that accepting makes as hers (what, when, how it repeats, where,
+ *  its text, the private mark, who is invited) and when it was proposed; she accepts
+ *  it or rejects it, each at the version read. Only she is ever shown it. */
 export function ProposalCard({
   proposal,
   zone,
@@ -31,6 +77,7 @@ export function ProposalCard({
 }) {
   const { t, i18n } = useTranslation()
   const decide = useDecideProposal()
+  const rule = proposalRule(proposal, i18n.language, t)
   return (
     <article
       aria-label={t('calendar.proposals.card', { title: proposal.title })}
@@ -38,6 +85,11 @@ export function ProposalCard({
     >
       <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
         {t('calendar.proposals.label')} <AgentBadge />
+        <time dateTime={proposal.created_at}>
+          {t('calendar.proposals.proposedAt', {
+            at: formatDateTime(proposal.created_at, i18n.language, zone),
+          })}
+        </time>
       </p>
       <p className="font-medium">{proposal.title}</p>
       <p className="text-muted-foreground">
@@ -46,6 +98,12 @@ export function ProposalCard({
         {calendar}
         {proposal.location && ` · ${proposal.location}`}
       </p>
+      {rule && <p className="text-muted-foreground">{rule}</p>}
+      {proposal.visibility === 'private' && (
+        <p className="text-muted-foreground">{t('calendar.proposals.private')}</p>
+      )}
+      {proposal.description && <Description text={proposal.description} />}
+      {proposal.attendees.length > 0 && <Invitees attendees={proposal.attendees} />}
       <div className="mt-1 flex gap-2">
         <Button
           size="sm"

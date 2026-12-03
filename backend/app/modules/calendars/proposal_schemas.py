@@ -9,17 +9,24 @@ from pydantic import BaseModel, ConfigDict
 from app.modules.calendars.event_models import EventVisibility
 from app.modules.calendars.proposal_models import CalendarEventProposal, EventProposalState
 
+Names = dict[tuple[str, uuid.UUID], str]
+
 
 class EventProposalAttendeeOut(BaseModel):
+    """`name`: the name the person or agent goes by (null: no longer one of the
+    organisation), as the accepted event's attendee list would show it."""
+
     type: Literal["user", "agent"]
     id: uuid.UUID
+    name: str | None
 
 
 class EventProposalOut(BaseModel):
     """An event an agent's run proposes to me: the event as it would be made
     (`starts_at`/`ends_at`, all-day: 00:00 UTC of `first_day` and of the day after
     `last_day`; `time_zone` null for all-day), who would be invited, the agent and its
-    run, and until when it can be accepted (`expires_at`)."""
+    run, when it was proposed (`created_at`) and until when it can be accepted
+    (`expires_at`)."""
 
     id: uuid.UUID
     calendar_id: uuid.UUID
@@ -40,11 +47,14 @@ class EventProposalOut(BaseModel):
     attendees: list[EventProposalAttendeeOut]
     state: EventProposalState
     event_id: uuid.UUID | None
+    created_at: datetime
     expires_at: datetime
     version: int
 
     @classmethod
-    def of(cls, proposal: CalendarEventProposal) -> "EventProposalOut":
+    def of(cls, proposal: CalendarEventProposal, names: Names | None = None) -> "EventProposalOut":
+        """`names`: by (type, id), from `ProposalService.names`."""
+        known = names or {}
         days = (
             (proposal.starts_at.date(), (proposal.ends_at - timedelta(days=1)).date())
             if proposal.all_day
@@ -67,9 +77,15 @@ class EventProposalOut(BaseModel):
             rrule=proposal.rrule,
             visibility=EventVisibility(proposal.visibility),
             busy=proposal.busy,
-            attendees=[EventProposalAttendeeOut.model_validate(a) for a in proposal.attendees],
+            attendees=[
+                EventProposalAttendeeOut(
+                    type=a["type"], id=a["id"], name=known.get((a["type"], uuid.UUID(a["id"])))
+                )
+                for a in proposal.attendees
+            ],
             state=EventProposalState(proposal.state),
             event_id=proposal.event_id,
+            created_at=proposal.created_at,
             expires_at=proposal.expires_at,
             version=proposal.version,
         )

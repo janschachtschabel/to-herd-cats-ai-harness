@@ -28,9 +28,11 @@ async def list_proposals(
 ) -> Page[EventProposalOut]:
     """My open proposals (oldest first); with `from`/`to` those whose event reaches
     into that range."""
-    page = await ProposalService(session).page(actor, params, start=start, end=end)
+    service = ProposalService(session)
+    page = await service.page(actor, params, start=start, end=end)
+    names = await service.names(actor, page.items)
     return Page[EventProposalOut](
-        items=[EventProposalOut.of(p) for p in page.items], next_cursor=page.next_cursor
+        items=[EventProposalOut.of(p, names) for p in page.items], next_cursor=page.next_cursor
     )
 
 
@@ -38,7 +40,9 @@ async def list_proposals(
 async def get_proposal(
     proposal_id: uuid.UUID, actor: ActorDep, session: SessionDep
 ) -> EventProposalOut:
-    return EventProposalOut.of(await ProposalService(session).get(actor, proposal_id))
+    service = ProposalService(session)
+    proposal = await service.get(actor, proposal_id)
+    return EventProposalOut.of(proposal, await service.names(actor, [proposal]))
 
 
 @proposals.post("/{proposal_id}/accept", response_model=EventOut)
@@ -54,6 +58,6 @@ async def accept_proposal(
 async def reject_proposal(
     proposal_id: uuid.UUID, body: EventProposalDecisionIn, actor: ActorDep, session: SessionDep
 ) -> EventProposalOut:
-    return EventProposalOut.of(
-        await ProposalService(session).reject(actor, proposal_id, version=body.version)
-    )
+    service = ProposalService(session)
+    proposal = await service.reject(actor, proposal_id, version=body.version)
+    return EventProposalOut.of(proposal, await service.names(actor, [proposal]))

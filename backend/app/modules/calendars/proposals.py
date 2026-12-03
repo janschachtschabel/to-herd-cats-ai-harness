@@ -21,6 +21,7 @@ calendar) and decides.
 """
 
 import uuid
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
@@ -31,7 +32,7 @@ from app.core.clock import SYSTEM_CLOCK, Clock
 from app.core.errors import Conflict, NotFound, ValidationFailed
 from app.core.outbox import EventActor
 from app.core.pagination import Page, PageParams, decode_id_cursor, id_page
-from app.core.principal import Principal
+from app.core.principal import Principal, PrincipalType
 from app.modules.calendars.attendee_lists import Invitee, Kind
 from app.modules.calendars.event_models import CalendarEvent, EventVisibility
 from app.modules.calendars.event_times import Times, check
@@ -44,6 +45,7 @@ from app.modules.calendars.proposal_models import (
     EventProposalState,
 )
 from app.modules.calendars.proposal_repository import ProposalRepository
+from app.modules.directory.repository import DirectoryRepository
 from app.modules.messaging.notifications import announce_as
 
 EXPIRES_AFTER = timedelta(days=14)
@@ -138,6 +140,19 @@ class ProposalService:
             end=end,
         )
         return id_page(rows, params.limit, lambda row: row.id)
+
+    async def names(
+        self, actor: Actor, proposals: Iterable[CalendarEventProposal]
+    ) -> dict[tuple[str, uuid.UUID], str]:
+        """The names of the proposals' invitees, as the accepted event's attendee list
+        would show them (a proposal is its person's alone, and she becomes the event's
+        organiser)."""
+        invited = [(a["type"], uuid.UUID(a["id"])) for p in proposals for a in p.attendees]
+        users = {i for kind, i in invited if kind == PrincipalType.USER}
+        agents = {i for kind, i in invited if kind == PrincipalType.AGENT}
+        if not invited:
+            return {}
+        return await DirectoryRepository(self.session).names(actor.org_id, users, agents)
 
     async def get(self, actor: Actor, proposal_id: uuid.UUID) -> CalendarEventProposal:
         found = await ProposalRepository(self.session, actor.org_id).own(

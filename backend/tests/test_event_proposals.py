@@ -61,7 +61,10 @@ async def test_accepting_a_proposal_creates_the_event_as_the_person_with_the_ai_
     assert [p["id"] for p in listed] == [str(proposal_id)]
     shown = listed[0]
     assert shown["title"] == "Planung" and shown["run_id"] == str(ctx.run.id)
-    assert shown["attendees"] == [{"type": "user", "id": str(bob)}]
+    named = bench.people.users["bob"].name
+    assert shown["attendees"] == [{"type": "user", "id": str(bob), "name": named}]
+    [stored] = await proposals(bench.session)
+    assert shown["created_at"] == stored.created_at.isoformat().replace("+00:00", "Z")
     told = await _activity(alice)
     assert [e["event_proposal"]["id"] for e in told] == [str(proposal_id)]
     assert told[0]["author"] == {"type": "agent", "id": str(bench.agent.id), "name": "Ava"}
@@ -74,7 +77,7 @@ async def test_accepting_a_proposal_creates_the_event_as_the_person_with_the_ai_
     assert event["calendar_id"] == s.calendar["id"] and event["title"] == "Planung"
     attendees = (await alice.get(f"/api/events/{event['id']}/attendees")).json()["items"]
     assert {a["principal_id"] for a in attendees} == {str(bob)}
-    [stored] = await proposals(bench.session)
+    await bench.session.refresh(stored)
     assert stored.state == EventProposalState.ACCEPTED and stored.event_id == uuid.UUID(event["id"])
     assert (await alice.get(URL)).json()["items"] == []
     assert await _activity(alice) == []  # decided: it leaves the activity

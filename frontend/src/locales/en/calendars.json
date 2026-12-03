@@ -907,7 +907,14 @@
       "card": "Proposal: {{title}}",
       "label": "Proposal",
       "accept": "Accept",
-      "reject": "Reject"
+      "reject": "Reject",
+      "proposedAt": "proposed {{at}}",
+      "private": "Private: anyone else reading the calendar sees only “Busy”.",
+      "more": "Show more",
+      "less": "Show less",
+      "invitees_one": "1 invitee",
+      "invitees_other": "{{count}} invitees",
+      "unknownInvitee": "No longer in the organisation"
     }
   }
 }

@@ -31,11 +31,12 @@ const proposal: EventProposal = {
   visibility: 'default',
   busy: true,
   attendees: [
-    { type: 'user', id: 'user-bob' },
-    { type: 'user', id: 'user-carol' },
+    { type: 'user', id: 'user-bob', name: 'Bob' },
+    { type: 'user', id: 'user-carol', name: 'Carol' },
   ],
   state: 'open',
   event_id: null,
+  created_at: '2026-11-18T09:30:00Z',
   expires_at: '2026-12-03T13:00:00Z',
   version: 3,
 }
