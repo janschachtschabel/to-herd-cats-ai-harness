@@ -3,10 +3,12 @@ R16-5): unlinking keeps the copies' remote objects under the account, so its nex
 round deletes them though the link is gone; disconnecting deletes them at the provider
 first, within the request's limits, and what is left then stays there."""
 
+import asyncio
+
 import pytest
 from sqlalchemy import select
 
-from app.modules.calendars.sync import remote_limit
+from app.modules.calendars.sync import disconnecting, remote_limit
 from app.modules.calendars.sync.accounts import AccountService
 from app.modules.calendars.sync.links import LinkService
 from app.modules.calendars.sync.local import person
@@ -98,6 +100,33 @@ async def test_disconnecting_past_the_limit_asks_nothing_and_still_disconnects(
         await service.disconnect(await person(session, anna), at.account_id, keep_events=True)
         await session.commit()
     assert google_egress.state.requests("DELETE") == []
+    assert rid in masters_in(google_egress, at.remote)  # stays (docs/KALENDER.md)
+    async with real_db.database.session_factory() as session:
+        assert await session.get(CalendarAccount, at.account_id) is None
+
+
+async def test_disconnecting_waits_on_the_access_no_longer_than_the_call_limit(
+    real_db: RealDb,
+    google_egress: GoogleStub,
+    oauth_stub: OAuthStub,
+    clock: SettableClock,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The access (an OAuth renewal) counts inside the call's limit (re-check RC16-4)."""
+    anna, at, rid = await _copied(real_db, google_egress, oauth_stub, clock)
+
+    async def slow(*_: object) -> object:
+        await asyncio.sleep(30)
+        raise AssertionError("never reached")
+
+    monkeypatch.setattr(disconnecting, "access_of", slow)
+    monkeypatch.setattr(disconnecting, "PROVIDER_CALL_SECONDS", 0.2)
+    providers = {"google": provider_for(google_egress)}
+    async with real_db.database.session_factory() as session:
+        service = AccountService(session, clock, between=session.commit, providers=providers)
+        async with asyncio.timeout(10):
+            await service.disconnect(await person(session, anna), at.account_id, keep_events=True)
+        await session.commit()
     assert rid in masters_in(google_egress, at.remote)  # stays (docs/KALENDER.md)
     async with real_db.database.session_factory() as session:
         assert await session.get(CalendarAccount, at.account_id) is None
