@@ -27,9 +27,8 @@ export function useCalendarSources(spaceId: string | undefined) {
   const calendars = spaceId ? inSpace : own
   // My own links say which of my external calendars are written here and how one is
   // let go (task 17); asked only when an external calendar is listed.
-  const linked = useLinkedCalendars({
-    enabled: calendars.items.some((calendar) => calendar.kind === 'external'),
-  })
+  const hasExternal = calendars.items.some((calendar) => calendar.kind === 'external')
+  const linked = useLinkedCalendars({ enabled: hasExternal })
   const spaceState = spaceId
     ? {
         isPending: named.isPending,
@@ -94,5 +93,13 @@ export function useCalendarSources(spaceId: string | undefined) {
       }))
   }, [spaceId, named.data, spaces.items, myId, t])
 
-  return { calendars, spaces: spaceState, infos, groups, moderated, namedSpace: named.data }
+  return {
+    calendars,
+    spaces: spaceState,
+    infos,
+    groups,
+    moderated,
+    namedSpace: named.data,
+    hasExternal,
+  }
 }

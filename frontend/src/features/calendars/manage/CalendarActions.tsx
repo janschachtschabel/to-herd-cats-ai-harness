@@ -17,16 +17,26 @@ import { CreateCalendarDialog } from './CreateCalendarDialog'
 
 /** The page's own actions beside „Neuer Termin“: a new calendar or a subscription in
  *  a space one moderates (`spaces`), one's feeds (`calendar.feed` in `/auth/me`) and
- *  one's connected calendars (`calendar.sync`, task 17). Nothing is shown when nothing
- *  is offered. */
-export function CalendarActions({ spaces, zone }: { spaces: SpaceChoice[]; zone: string }) {
+ *  one's connected calendars (`calendar.sync`, or whenever a listed calendar is
+ *  `external`: accounts kept while syncing is off can still be paused or let go,
+ *  R17-7). Nothing is shown when nothing is offered. */
+export function CalendarActions({
+  spaces,
+  zone,
+  linked = false,
+}: {
+  spaces: SpaceChoice[]
+  zone: string
+  /** Some listed calendar is `external` (linked at a provider). */
+  linked?: boolean
+}) {
   const { t } = useTranslation()
   const feeds = usePermission('calendar.feed')
-  const syncing = usePermission('calendar.sync')
+  const accounts = usePermission('calendar.sync') || linked
   const [open, setOpen] = useState<'create' | 'subscribe' | 'feeds' | null>(null)
   const show = (which: typeof open) => (next: boolean) => setOpen(next ? which : null)
   const moderates = spaces.length > 0
-  if (!moderates && !feeds && !syncing) return null
+  if (!moderates && !feeds && !accounts) return null
   return (
     <>
       <DropdownMenu>
@@ -49,7 +59,7 @@ export function CalendarActions({ spaces, zone }: { spaces: SpaceChoice[]; zone:
               {t('calendar.subscriptions.create')}
             </DropdownMenuItem>
           )}
-          {syncing && (
+          {accounts && (
             <DropdownMenuItem asChild>
               <Link to="/calendar/accounts">
                 <CalendarSync aria-hidden />

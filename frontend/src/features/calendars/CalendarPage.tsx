@@ -143,7 +143,11 @@ export function CalendarPage({
           }
           actions={
             <>
-              <CalendarActions spaces={sources.moderated} zone={zone} />
+              <CalendarActions
+                spaces={sources.moderated}
+                zone={zone}
+                linked={sources.hasExternal}
+              />
               {writable.length > 0 && (
                 <Button
                   type="button"
