@@ -11,7 +11,10 @@ Update von einem 1.0.0-Build zu beachten ist (noch nicht veröffentlicht; ein Ta
 wenn die ganze App fertig ist): [`docs/RELEASE-NEXT.md`](docs/RELEASE-NEXT.md).
 
 **Stand: M9 (Produktion, M9a und M9b) ist gebaut, auf Meilenstein 8 (Öffnung: MCP),
-M7, M6 und aus M5 der KI-Grundlage (Tasks 1 bis 7); M10 (Kalender) hat begonnen
+M7, M6 und aus M5 der KI-Grundlage (Tasks 1 bis 7); M10 (Kalender) ist zum größten
+Teil gebaut: Kalender je Bereich, Serien, Einladungen, Erinnerungen, Verfügbarkeit,
+Import und Export, Feeds, Abos, verbundene Kalender bei Google und über CalDAV,
+Agenten und `/mcp` lesen Kalender, Metriken und Alarme
 ([`docs/KALENDER.md`](docs/KALENDER.md)); hybride Suche und Embeddings (M5 Tasks 8 bis
 11) fehlen noch.** Aus M1:
 Anmeldung, Personen, Gruppen, Bereiche (offen, Team, persönlich), Rollen, die eine
@@ -609,6 +612,18 @@ in [`docs/SICHERHEIT.md`](docs/SICHERHEIT.md).
   des vorigen Releases lässt Herzschläge und Ereignisregeln fällig liegen. Einzelheiten:
   [`docs/AGENTEN.md`](docs/AGENTEN.md#aufgaben-im-worker-m7), [`docs/KI.md`](docs/KI.md),
   [`docs/WIKI.md`](docs/WIKI.md).
+- **Kalender** (M10): Keine Einstellung ist Pflicht (`HERD_CALENDAR_*` haben
+  Standardwerte). Im Worker laufen neben den Erinnerungen (in der Fälligkeits-Schleife)
+  zwei eigene Schleifen: der Abruf der Abos (2 zugleich, bis 3 Datenbankverbindungen)
+  und der Abgleich verbundener Kalender (4 Konten zugleich, bis 5 Verbindungen); beide
+  aus dem Pool des Workers, beide ohne Verbindung, solange sie auf einen Server draußen
+  warten. Nach außen gehen sie über die SSRF-Sperre zu den Adressen der Abos, zur
+  Google Calendar API und zu CalDAV-Servern (private Hosts nur aus
+  `HERD_CALENDAR_ALLOWED_HOSTS`; im Chart erst mit `networkPolicy.aiEgress`). Abos,
+  verbundene Konten und Feeds „nur belegt“ brauchen `HERD_SECRET_KEY`, die Google-App
+  `HERD_PUBLIC_URL`. Metriken und die Alarme `HerdCalendarSyncFailing`,
+  `HerdCalendarSyncLag`, `HerdCalendarRemindersLate` und
+  `HerdCalendarSubscriptionsFailing`: [`docs/KALENDER.md`](docs/KALENDER.md#betrieb).
 - **MCP** (M8): `/mcp` ist zustandsloses Streamable HTTP (je `POST` eine JSON-Antwort,
   keine Sitzungen, keine Streams) auf dem öffentlichen Port der API; jeder Knoten
   bedient jede Anfrage. Der Proxy reicht `Authorization` durch und setzt kein `Origin`

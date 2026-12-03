@@ -27,7 +27,7 @@ dahin gilt:
 - Auch `RELEASE-1.0.0.md` ist nicht endgültig; beide Notizen werden zur Freigabe
   zusammengeführt.
 - Auf dem Arbeitszweig liegt außerdem der Anfang von M10 (Kalender, Tasks 1 bis 6, 7a,
-  7b, 8a, 8b, 9, 10, 11, 12a, 12b, 13a, 13b, 13c, 14, 15, 16, 17, 18 und 20, [`KALENDER.md`](KALENDER.md); Task 9, die Überlagerungen, bringt keine
+  7b, 8a, 8b, 9, 10, 11, 12a, 12b, 13a, 13b, 13c, 14, 15, 16, 17, 18, 20 und 21, [`KALENDER.md`](KALENDER.md); Task 9, die Überlagerungen, bringt keine
   Migration und keine Einstellung; Task 10 ist die Kalenderseite unter „Arbeit“, Task 11
   der Termin-Dialog mit Serien-Editor und Einladungen, beide ohne Migration; Task 5
   bringt Verfügbarkeit, Terminsuche und die Zeitzone im Profil; Task 6 sind die
@@ -81,7 +81,8 @@ dahin gilt:
   Token einen engeren Umfang; Task 13b ist der Kern des Abgleichs verbundener
   Kalender, noch ohne Anbieter und ohne Oberfläche, mit der Einstellung
   `HERD_CALENDAR_SYNC_MINUTES` (Worker, Standard 5; im Chart `calendar.syncMinutes`)
-  und den Metriken `herd_calendar_sync_rounds_total{outcome}` und
+  und den Metriken `herd_calendar_sync_rounds_total{outcome}` (seit Task 21
+  `{provider,outcome}`) und
   `herd_calendar_sync_events_total{kind}`; ein Termin, dessen Organisatorin
   anderswo ist, antwortet auf Änderungen außer „belegt“ mit 409
   `event.organised_elsewhere`; Task 13c bringt die Routen dazu, ohne Oberfläche:
@@ -124,7 +125,17 @@ dahin gilt:
   das Lesen nicht ganz fassen konnte, ist hier bis auf „belegt“ schreibgeschützt (409
   `calendar_sync.lossy_read`), ein hier abgesagter Termin wird bei Google gelöscht und
   bei erneutem Stattfinden neu angelegt, und ein bei Google gelöschter Kalender hält
-  nur seine Verbindung an (Zustand `gone`, die Aktivität sagt es)). Er ist
+  nur seine Verbindung an (Zustand `gone`, die Aktivität sagt es); Task 21 ist der
+  Betrieb, ohne Migration und ohne neue Einstellung: die Runden des Abgleichs zählen
+  ihren Anbieter (`herd_calendar_sync_rounds_total{provider,outcome}`; Abfragen auf
+  `{outcome}` summieren über ihn), neue Zähler der API
+  `herd_calendar_feed_requests_total{outcome}` und
+  `herd_calendar_import_skipped_total{code}`, neue Gauges des Workers
+  `herd_calendar_accounts{state}`, `herd_calendar_links_too_large`,
+  `herd_calendar_sync_lag_seconds` und `herd_calendar_reminder_lag_seconds`, und die
+  Alarme `HerdCalendarSyncFailing`, `HerdCalendarSyncLag`,
+  `HerdCalendarRemindersLate` und `HerdCalendarSubscriptionsFailing` in der
+  PrometheusRule des Charts ([`KALENDER.md`](KALENDER.md#betrieb))). Er ist
   hier nur bei den Migrationen erwähnt und wird
   beschrieben, wenn M10 fertig ist.
 - Auf dem Arbeitszweig liegen außerdem die Spiegelkopien (M10 Task 16, Migration

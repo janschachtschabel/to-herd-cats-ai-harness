@@ -397,6 +397,28 @@ Häufige Fälle:
   `init` mit Exit 2 und die anderen gestoppt. `docker compose logs init` nennt den
   Wert; korrigieren und neu bereitstellen.
 
+## Kalender
+
+Für den Kalender trägst du **nichts** in die `.env` ein: Alle seine Einstellungen
+haben Standardwerte und lassen sich in diesem Stack nicht ändern (Abos alle 60
+Minuten, verbundene Kalender alle 5 Minuten, Importe bis 5 MiB;
+[`KALENDER.md`](KALENDER.md#betrieb)). Abos, Feeds und verbundene Kalender laufen,
+denn `init` hat `HERD_SECRET_KEY` erzeugt und die öffentliche Adresse ergibt sich aus
+`DOMAIN`. Die Schleifen dafür laufen im Dienst `app` mit (Rolle `all`).
+
+- **Google Kalender:** Die Verwaltung legt in der App unter Verwaltung →
+  Kalender-Einstellungen eine Google-App an ([`KALENDER.md`](KALENDER.md), „Für die
+  Verwaltung: eine Google-App einrichten“). Die Weiterleitungs-URI, die bei Google
+  einzutragen ist, lautet `https://<DOMAIN>/api/ai/oauth/<ID der App>/callback`; die
+  App zeigt sie nach dem Anlegen mit einer Schaltfläche zum Kopieren. Ändert sich
+  `DOMAIN` später, ändert sich auch diese Adresse: dann bei Google die neue eintragen.
+- **CalDAV-Server und Abos** erreicht die App nur unter öffentlichen Adressen über
+  `https://`. Einen Server im eigenen Netz (eine private Adresse oder `http://`)
+  erlaubt erst `HERD_CALENDAR_ALLOWED_HOSTS`, das dieser Stack nicht anbietet; dafür
+  die Referenz unter `deploy/compose/` oder das Chart nehmen.
+- Die **Alarme** des Kalenders gibt es nur mit Prometheus (Chart); hier melden sich
+  gescheiterte Abos ihren Moderatoren und Konten ihren Personen in der Aktivität.
+
 ## Grenzen
 
 - Ein zweites Exemplar dieses Stacks auf demselben VPS bräuchte andere Namen für den

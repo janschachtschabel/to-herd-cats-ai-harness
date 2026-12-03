@@ -1760,8 +1760,14 @@ in [`NACHRICHTEN.md`](NACHRICHTEN.md), der KI-Anbindung in [`KI.md`](KI.md), der
 | `herd_calendar_freebusy_limited_total` | Zähler (API; Läufe: Worker) | Anfragen an Verfügbarkeit und freie Zeiten, die die Grenze (60 je Person in 10 Minuten, die Läufe ihrer Agenten zusammen 30) mit 429 abgelehnt hat |
 | `herd_calendar_reminders_total{outcome}` | Zähler (nur mit Worker) | gefeuerte Erinnerungen: `sent`, `past`, `gone`, `set_aside` |
 | `herd_calendar_subscription_fetches_total{outcome}` | Zähler (nur mit Worker) | Abrufe von Kalender-Abos: `fetched`, `not_modified`, `unchanged`, `failed`, `paused`, `busy` |
-| `herd_calendar_sync_rounds_total{outcome}` | Zähler (nur mit Worker) | Abgleichsrunden verknüpfter Konten: `synced`, `failed`, `failing`, `needs_reconnect`, `throttled`, `busy`, `lost` |
+| `herd_calendar_sync_rounds_total{provider,outcome}` | Zähler (nur mit Worker) | Abgleichsrunden verknüpfter Konten je Anbieter (`google`, `caldav`): `synced`, `failed`, `failing`, `needs_reconnect`, `throttled`, `busy`, `lost` |
 | `herd_calendar_sync_events_total{kind}` | Zähler (nur mit Worker) | was der Abgleich mit Terminen tat (Entscheidungen beim Lesen und Senden, übersprungene je Grund); nie Inhalte |
+| `herd_calendar_feed_requests_total{outcome}` | Zähler (API) | Abrufe von Feeds: `served`, `denied`, `limited`, `unavailable` |
+| `herd_calendar_import_skipped_total{code}` | Zähler (API) | ausgelassene Termine eines Imports je Code (`ical.*`) |
+| `herd_calendar_reminder_lag_seconds` | Gauge (nur mit Worker, alle 10 s) | Wartezeit der ältesten fälligen Erinnerung |
+| `herd_calendar_sync_lag_seconds` | Gauge (nur mit Worker, alle 10 s) | Wartezeit des ältesten fälligen Kontos, das ein Worker nehmen könnte |
+| `herd_calendar_accounts{state}` | Gauge (nur mit Worker, alle 10 s) | verbundene Konten je Zustand: `active`, `needs_reconnect`, `failing`, `paused` |
+| `herd_calendar_links_too_large` | Gauge (nur mit Worker, alle 10 s) | verknüpfte Kalender, die zu groß sind und nicht mehr gelesen werden |
 
 Alarme in der PrometheusRule des Charts: `HerdOutboxBacklog` (ältestes offenes
 Ereignis älter als 5 Minuten, kritisch), `HerdOutboxFailed` (Zahl der aufgegebenen
@@ -1786,10 +1792,15 @@ Abhilfe in [`AGENTEN.md`](AGENTEN.md#metriken-und-alarme) und
 `HerdBackupFailing`, `HerdOffsiteBackupFailing`, `HerdBackupNeverRan`
 ([`SICHERUNG.md`](SICHERUNG.md)), `HerdOidcFailing` ([`ANMELDUNG.md`](ANMELDUNG.md))
 und `HerdAutoscalerAtMax` (ein Autoscaler des Charts 30 Minuten am Maximum, Warnung;
-braucht kube-state-metrics). Alle mit promtool-Tests (`tests/rules-test.yaml`). Für den
-Kalender (M10) gibt es keinen Alarm: Gescheiterte Abos und Konten melden sich den
-Betroffenen in der Aktivität ([`KALENDER.md`](KALENDER.md)), die Zähler oben zeigen sie
-dem Betrieb. Nachrichteninhalte stehen nie in Labels.
+braucht kube-state-metrics). Seit M10 für den Kalender, je als Warnung:
+`HerdCalendarSyncFailing` (mehr als die Hälfte der Abgleichsrunden eines Anbieters in
+30 Minuten, mindestens 5, gescheitert, 15 Minuten lang), `HerdCalendarSyncLag` (ein
+Konto wartet über 15 Minuten, 15 Minuten lang), `HerdCalendarRemindersLate` (eine
+Erinnerung wartet über 5 Minuten, 5 Minuten lang) und
+`HerdCalendarSubscriptionsFailing` (mehr als die Hälfte der Abrufe von Abos in einer
+Stunde, mindestens 10, gescheitert, 15 Minuten lang); einzelne Abos und Konten melden
+sich außerdem den Betroffenen in der Aktivität ([`KALENDER.md`](KALENDER.md#betrieb)).
+Alle mit promtool-Tests (`tests/rules-test.yaml`). Nachrichteninhalte stehen nie in Labels.
 
 ## Tests (Stand M9b; ältere Zeilen zum Vergleich)
 

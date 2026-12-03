@@ -1240,6 +1240,16 @@ Person = die Eigentümerin, Bahn `lane_id` = die Aufgabe) oder der Vermerk
 In jeder Runde feuert sie außerdem fällige Erinnerungen an Termine (M10, ebenso je
 eine Transaktion, [`KALENDER.md`](KALENDER.md#erinnerungen)).
 
+**Die Schleifen des Kalenders (M10).** Neben der Fälligkeits-Schleife laufen in jedem
+Worker zwei weitere, ebenfalls nicht Teil von `/ready` und im Wartungsmodus
+angehalten: der Abruf der Kalender-Abos (alle 15 s nachsehen, 2 Abos zugleich, bis 3
+Datenbankverbindungen) und der Abgleich verbundener Kalender bei Google und über
+CalDAV (alle 15 s, 4 Konten zugleich, bis 5 Verbindungen). Sie nehmen ihre Arbeit wie
+die Läufe mit `FOR UPDATE SKIP LOCKED` und einer Sperrfrist (10 Minuten) und halten
+keine Verbindung, während sie auf einen Server draußen warten. Die
+Fälligkeits-Schleife ruft nie das Netz. Einzelheiten:
+[`KALENDER.md`](KALENDER.md#die-schleifen-im-worker).
+
 - **Genau einmal, ohne DBOS:** Ein Termin, den ein anderer Worker gerade hält, wird
   übergangen (`SKIP LOCKED`); einer, den er inzwischen gefeuert und festgeschrieben hat,
   ist beim Sperren nicht mehr fällig (Postgres prüft die Bedingung an der neuesten
@@ -1945,15 +1955,20 @@ liest jeder Worker alle 10 s, Labels sind nur Aufzählungswerte, nie Inhalte.
 | `herd_budget_stops_total{scope}` | Zähler | Läufe, die dieser Worker an einem erreichten Tagesbudget beendet hat, je Geltung (`user`, `agent`, `organisation`); übersprungene Termine zählen als `skipped_budget` oben |
 | `herd_calendar_reminders_total{outcome}` | Zähler | Erinnerungen an Termine, die die Fälligkeits-Schleife dieses Workers gefeuert hat (gezählt nach dem Commit), je Ergebnis: `sent`, `past` (Vorkommen vorbei, übersprungen), `gone` (die Person sieht den Termin nicht mehr; gelöscht), `set_aside` (Feuern gescheitert, nach einer Wartezeit wieder fällig) ([`KALENDER.md`](KALENDER.md#erinnerungen)) |
 | `herd_calendar_subscription_fetches_total{outcome}` | Zähler | Abrufe von Kalender-Abos durch die Abo-Schleife dieses Workers (gezählt nach dem Commit), je Ergebnis: `fetched`, `not_modified` (304), `unchanged` (die erste leere Antwort: nichts geschrieben), `failed` (als Code am Abo), `paused` (der fünfte Fehlschlag in Folge), `busy` (Schreibschranke voll, eine Minute später wieder fällig) ([`KALENDER.md`](KALENDER.md#der-abruf-im-worker)) |
-| `herd_calendar_sync_rounds_total{outcome}` | Zähler | Abgleichsrunden verbundener Kalender durch die Abgleich-Schleife dieses Workers (gezählt nach dem Commit), je Ergebnis: `synced`, `failed`, `failing` (der fünfte Fehler in Folge), `needs_reconnect`, `throttled` (der Anbieter bat zu warten), `busy` (Schreibschranke voll), `lost` (Lease verloren) ([`KALENDER.md`](KALENDER.md#abgleich-verbundener-kalender-kern)) |
+| `herd_calendar_sync_rounds_total{provider,outcome}` | Zähler | Abgleichsrunden verbundener Kalender durch die Abgleich-Schleife dieses Workers (gezählt nach dem Commit), je Anbieter (`google`, `caldav`, seit M10 Task 21) und Ergebnis: `synced`, `failed`, `failing` (der fünfte Fehler in Folge), `needs_reconnect`, `throttled` (der Anbieter bat zu warten), `busy` (Schreibschranke voll), `lost` (Lease verloren) ([`KALENDER.md`](KALENDER.md#abgleich-verbundener-kalender-kern)) |
 | `herd_calendar_sync_events_total{kind}` | Zähler | Entscheidungen des Abgleichs je Termin beim Lesen und Senden, je Art: `pulled`, `pushed`, `too_old`, `too_large`, `full_read`, `skipped` (mit `skipped_*` je Grund), `link_refused`, die Spiegelkopien (`copy`, `copy_withdrawn`, `copy_no_longer_due`, `copy_declined`, `copy_decline_later`, `copy_decline_refused`, `remote_deletion_refused`, `remote_deletion_waiting`), seit der Modulprüfung M10b `skipped_foreign_copy` und die Codes eines vom Anbieter abgelehnten Objekts (etwa `calendar_sync.copy_id_taken`, `calendar_sync.resource_unmergeable`) u. a.; nie Inhalte ([`KALENDER.md`](KALENDER.md#abgleich-verbundener-kalender-kern), [Spiegelkopien](KALENDER.md#spiegelkopien-und-einladungen-über-den-abgleich)) |
+| `herd_calendar_reminder_lag_seconds`, `herd_calendar_sync_lag_seconds` | Gauge | wie lange die am längsten wartende Erinnerung bzw. das am längsten wartende Konto, das ein Worker nehmen könnte, schon fällig ist (0 ohne); aus der Datenbank (seit M10 Task 21) |
+| `herd_calendar_accounts{state}`, `herd_calendar_links_too_large` | Gauge | verbundene Konten je Zustand (`active`, `needs_reconnect`, `failing`, `paused`) und zu große verknüpfte Kalender; aus der Datenbank (seit M10 Task 21) |
 | `herd_wiki_review_reminders_total` | Zähler | Seiten, deren Prüffrist der tägliche Durchlauf dieses Workers gemeldet hat ([`WIKI.md`](WIKI.md#prüffrist-veraltete-seiten-seit-m7)) |
 | `herd_wiki_review_spaces_unchecked` | Gauge | Bereiche mit Prüffrist, die der Durchlauf heute (UTC) noch nicht gesehen hat; tagsüber 0 |
 | `herd_external_tool_calls_total{outcome,effect}` | Zähler | Aufrufe externer MCP-Werkzeuge in Läufen dieses Workers (seit M8), gezählt nach dem Commit ihres Schritts, je Ergebnis (`ok`, `error`: das Werkzeug meldet selbst einen Fehler, `refused`: nicht gesendet wegen einer Regel, `limited`: Grenze des Laufs, `failed`, `timeout`, `unknown`: gesendet, Ergebnis nicht festgehalten, auch wenn die Laufzeit den Aufruf abschnitt) und Wirkung (`read`, `write`); nie Server, Werkzeug oder Argumente |
 | `herd_external_tool_definitions_left_out_total` | Zähler | Externe Werkzeuge, die die Grenze von 100.000 Zeichen für alle externen Werkzeugbeschreibungen eines Modellaufrufs aus den Läufen dieses Workers weglässt, gezählt bei jedem Start und jeder Fortsetzung eines Laufs (Review M8 2, Befund G5); nie ein Name |
 
 Die Metriken von `/mcp`, der OAuth-Erneuerung und des Katalogs (auch von API-Pods)
-stehen in [`MCP.md`](MCP.md#metriken-und-alarme).
+stehen in [`MCP.md`](MCP.md#metriken-und-alarme), die des Kalenders aus der API
+(Feeds, Import, Fenster, Verfügbarkeit) und seine Alarme `HerdCalendarSyncFailing`,
+`HerdCalendarSyncLag`, `HerdCalendarRemindersLate` und
+`HerdCalendarSubscriptionsFailing` in [`KALENDER.md`](KALENDER.md#betrieb).
 
 Alarme in der PrometheusRule des Charts (mit promtool-Tests):
 
