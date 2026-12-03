@@ -26,7 +26,9 @@ parameters. The callback stays the app's own (one address at the provider, J13);
 the end the connector's purpose decides which right is checked again (`rule.use`:
 `calendar.sync`, not `ai.use`, for a calendar access) and the page the browser goes
 to (`rule.return_to`). A response no flow explains goes to the page of the purpose of
-the app whose callback it came to, with or without a session (R13a-5).
+the app whose callback it came to, with or without a session (R13a-5). A calendar
+access connected resumes its accounts that waited for it (`sync/standing.
+access_restored`, task 13c).
 """
 
 import hashlib
@@ -41,6 +43,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import secrets
 from app.core.access import Actor, actor_for
+from app.core.clock import SYSTEM_CLOCK, Clock
 from app.core.errors import Forbidden, NotFound, Unauthorized, ValidationFailed
 from app.core.models_base import utcnow
 from app.modules.audit.recorder import record
@@ -102,8 +105,9 @@ def _hash(state: str) -> str:
 
 
 class FlowService:
-    def __init__(self, session: AsyncSession) -> None:
+    def __init__(self, session: AsyncSession, clock: Clock = SYSTEM_CLOCK) -> None:
         self.session = session
+        self.clock = clock
 
     async def _oauth(
         self,
@@ -235,6 +239,10 @@ class FlowService:
         if purpose != Purpose.MCP:
             details["purpose"] = purpose.value
         await record(self.session, actor, "connector.connected", "connector", locked.id, details)
+        if purpose == Purpose.CALENDAR:  # its waiting accounts sync (task 13c)
+            from app.modules.calendars.sync.standing import access_restored  # noqa: PLC0415
+
+            await access_restored(self.session, actor.org_id, locked.id, self.clock.now())
         return Finished(Outcome.CONNECTED, locked, purpose)
 
     async def _purpose_of(self, auth: AuthContext | None, via: uuid.UUID | None) -> Purpose:

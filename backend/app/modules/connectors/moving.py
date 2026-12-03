@@ -14,9 +14,13 @@ it explicitly. OAuth tokens are revoked at the old provider after the commit
 server's to detach (`mcp_servers`).
 
 The rule holds for every purpose (plan M10 decision 18): a calendar app's new endpoints
-disconnect the calendar accesses through it exactly so (they are personal; managed with
-`calendar.manage`, `oauth/clients.py`). A server's connectors are `mcp` ones; a
-client's are of the client's purpose (the foreign key on `(oauth_client_id, purpose)`).
+disconnect the calendar accesses through it (they are personal; managed with
+`calendar.manage`, `oauth/clients.py`), revoked and without tokens, but kept (task
+13c): the account on one holds links and mirrored calendars, so it waits for the
+person to connect again (`sync/standing.access_lost`: `needs_reconnect`, code
+`calendar_sync.origin_moved`, she is told; the flow's end resumes it). A server's
+connectors are `mcp` ones; a client's are of the client's purpose (the foreign key on
+`(oauth_client_id, purpose)`).
 """
 
 import uuid
@@ -68,13 +72,20 @@ async def disconnect_client(
     session: AsyncSession, client: OAuthClient, *, keep_shared: bool
 ) -> Disconnected:
     """Before the client's endpoints change (it still names the old ones): every
-    personal connector through it revoked and deleted; every shared one revoked and
+    personal connector through it revoked and deleted (a calendar one kept without
+    tokens, its accounts refused); every shared one revoked and
     without tokens, unless `keep_shared`."""
     bound = await bound_connectors(session, client.org_id, client_id=client.id)
     personal: list[Connector] = []
     shared = 0
+    calendar: list[Connector] = []
     for connector in bound:
-        if connector.scope == ConnectorScope.PERSONAL:
+        if connector.scope == ConnectorScope.PERSONAL and connector.purpose == Purpose.CALENDAR:
+            schedule_revocation(session, connector, client)
+            forget(connector)
+            connector.version += 1
+            calendar.append(connector)
+        elif connector.scope == ConnectorScope.PERSONAL:
             schedule_revocation(session, connector, client)
             personal.append(connector)
         elif not keep_shared and connector.secret_ref is not None:
@@ -83,4 +94,10 @@ async def disconnect_client(
             connector.version += 1
             shared += 1
     await delete_connectors(session, personal)
-    return Disconnected(personal=len(personal), shared=shared)
+    if calendar:
+        from app.modules.calendars.sync import standing  # noqa: PLC0415 -- calendars uses us
+
+        await session.flush()
+        for connector in calendar:
+            await standing.access_lost(session, client.org_id, connector.id)
+    return Disconnected(personal=len(personal) + len(calendar), shared=shared)

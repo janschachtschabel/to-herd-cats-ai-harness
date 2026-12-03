@@ -250,7 +250,9 @@ async def test_a_calendar_oauth_client_is_managed_with_calendar_manage(
 async def test_a_calendar_apps_new_endpoint_disconnects_its_connectors(
     people: People, oauth_egress: OAuthStub, session: AsyncSession, secret_key: None
 ) -> None:
-    """`connectors/moving.py` holds for calendar apps: a secret goes only where given."""
+    """`connectors/moving.py` holds for calendar apps: a secret goes only where given
+    (task 13c: the calendar access is kept without its tokens, its account waits for
+    the person, `test_calendar_sync_moving.py`)."""
     await sync_on(people.admin)
     admin = await actor_of(session, people.users["admin"])
     google = await calendar_client(session, people.users["admin"], oauth_egress)
@@ -258,7 +260,8 @@ async def test_a_calendar_apps_new_endpoint_disconnects_its_connectors(
     other = await calendar_connector(session, people.users["alice"])
     change = ClientUpdate(token_endpoint=f"{oauth_egress.url}/token2", version=google.version)
     await ClientService(session, Purpose.CALENDAR).update(admin, google.id, change)
-    assert await _fresh(session, connector.id) is None
+    kept = await _fresh(session, connector.id)
+    assert kept is not None and kept.secret_ref is None
     assert await _fresh(session, other.id) is not None  # not through that app
 
 
