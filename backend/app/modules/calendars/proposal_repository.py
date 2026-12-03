@@ -9,6 +9,7 @@ from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.modules.calendars.models import Calendar
 from app.modules.calendars.proposal_models import CalendarEventProposal, EventProposalState
 from app.modules.messaging.notification_models import Notification, NotificationReason
 
@@ -47,11 +48,16 @@ class ProposalRepository:
         start: datetime | None = None,
         end: datetime | None = None,
     ) -> list[CalendarEventProposal]:
-        """The person's open proposals not expired at `now`, by id (oldest first); with
+        """The person's open proposals not expired at `now`, in calendars not archived
+        (review R19-9: such a one only waits to expire), by id (oldest first); with
         `start`/`end`, only those whose event reaches into `[start, end)`."""
+        live = select(Calendar.id).where(
+            Calendar.id == CalendarEventProposal.calendar_id, Calendar.archived_at.is_(None)
+        )
         stmt = (
             select(CalendarEventProposal)
             .where(
+                live.exists(),
                 CalendarEventProposal.org_id == self.org_id,
                 CalendarEventProposal.user_id == user_id,
                 CalendarEventProposal.state == EventProposalState.OPEN,

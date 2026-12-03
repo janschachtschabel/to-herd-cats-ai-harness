@@ -3,8 +3,9 @@
 `calendars` builds on messaging, so its table is named here, not imported (as in
 `activity_sync.py`). An `event_proposal` notification (an agent's run proposed an event
 to the person who asked it) is seen by the proposal's person alone while the proposal
-is open and has not expired (the notification goes with the proposal, `ON DELETE
-CASCADE`); the entry names the proposal with its title and times (hers alone: she is
+is open, has not expired and its calendar is not archived (review R19-9: such a one
+only waits to expire; the notification goes with the proposal, `ON DELETE CASCADE`);
+the entry names the proposal with its title and times (hers alone: she is
 the only reader) and the agent as its author.
 """
 
@@ -41,8 +42,11 @@ PROPOSAL = table(
     column("all_day", Boolean),
     column("state", String),
     column("expires_at", DateTime(timezone=True)),
+    column("calendar_id", Uuid),
 )
 SHOWN = PROPOSAL.alias("seen_event_proposal")  # made once
+CALENDAR = table("calendar", column("id", Uuid), column("archived_at", DateTime(timezone=True)))
+LIVE_CALENDAR = CALENDAR.alias("seen_proposal_calendar")  # made once
 
 
 @dataclass(frozen=True, slots=True)
@@ -55,7 +59,8 @@ class ProposalEntry:
 
 
 def seen(user_id: uuid.UUID) -> ColumnElement[bool]:
-    """Whether the notification's proposal is the person's own, open and not expired."""
+    """Whether the notification's proposal is the person's own, open, not expired and
+    in a calendar not archived."""
     shown = SHOWN
     found = (
         exists()
@@ -64,8 +69,10 @@ def seen(user_id: uuid.UUID) -> ColumnElement[bool]:
             shown.c.user_id == user_id,
             shown.c.state == "open",
             shown.c.expires_at > func.now(),
+            LIVE_CALENDAR.c.id == shown.c.calendar_id,
+            LIVE_CALENDAR.c.archived_at.is_(None),
         )
-        .correlate_except(shown)
+        .correlate_except(shown, LIVE_CALENDAR)
     )
     return and_(Notification.event_proposal_id.is_not(None), found)
 

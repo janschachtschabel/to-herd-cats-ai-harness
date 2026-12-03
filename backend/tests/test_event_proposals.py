@@ -13,6 +13,7 @@ from app.core.pagination import PageParams
 from app.core.principal import Principal
 from app.modules.agents.toolbox.catalog import offered
 from app.modules.agents.toolbox.policy import Grant, allowed, effective
+from app.modules.calendars.models import Calendar
 from app.modules.calendars.proposal_models import EventProposalState
 from app.modules.calendars.proposals import EXPIRES_AFTER, ProposalService
 from app.modules.spaces.repository import SpaceRepository
@@ -179,3 +180,23 @@ async def test_proposals_are_paginated_and_only_their_persons(
             assert answer.json()["error"]["code"] == "event_proposal.not_found"
     unknown = await alice.get(f"{URL}/{uuid.uuid4()}")
     assert unknown.json()["error"]["code"] == "event_proposal.not_found"
+
+
+async def test_an_archived_calendars_proposals_leave_the_list_and_the_activity(
+    bench: Bench, make_space: MakeSpace
+) -> None:
+    """Review R19-9: a proposal for a calendar archived since is offered nowhere (it could
+    never be accepted) and simply expires."""
+    s = await team(bench, make_space, name="S")
+    proposal_id = made_id(await propose(await ctx_in(bench), s.calendar["id"]))
+    alice = bench.people.alice
+    assert [p["id"] for p in (await alice.get(URL)).json()["items"]] == [str(proposal_id)]
+    assert len(await _activity(alice)) == 1
+    calendar = await bench.session.get(Calendar, uuid.UUID(s.calendar["id"]))
+    assert calendar is not None
+    calendar.archived_at = datetime.now(UTC)
+    await bench.session.flush()
+    assert (await alice.get(URL)).json()["items"] == []
+    assert await _activity(alice) == []
+    [stored] = await proposals(bench.session)
+    assert stored.state == EventProposalState.OPEN
