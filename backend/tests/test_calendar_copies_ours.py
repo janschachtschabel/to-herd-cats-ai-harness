@@ -4,8 +4,9 @@ one shared Google calendar: the second meets the first's copy there by its UID a
 links it, but it is not hers to write or delete."""
 
 from app.modules.calendars.attendee_models import Response
+from app.modules.calendars.event_models import CalendarEvent
 from app.modules.calendars.sync.models import CalendarEventLink
-from tests.factories_calendar_sync import clock, event_links
+from tests.factories_calendar_sync import clock, event_links, link_of, masters
 from tests.factories_copies import (
     SINGLE,
     answer,
@@ -51,3 +52,64 @@ async def test_a_copy_met_in_a_shared_target_is_never_written_by_the_second_pers
     assert rid in masters_in(google_egress, "team@x.com")  # Olga's copy stays
     (theirs,) = await event_links(real_db, at.link_id)  # linked while she takes part
     assert not theirs.copy_ours
+
+
+async def test_a_linked_remote_event_she_no_longer_takes_part_in_becomes_an_event(
+    real_db: RealDb, google_egress: GoogleStub, oauth_stub: OAuthStub, clock: SettableClock
+) -> None:
+    """Review R16-7 (b): once she no longer takes part the link goes and its link's
+    token is forgotten, so the remote object is read as an event of her calendar."""
+    organiser = await user_id(real_db, real_db.owner_email)
+    anna = await user_id(real_db, real_db.member_email)
+    at = await google_for(real_db, google_egress, oauth_stub, clock, anna, "anna@x.com")
+    event_id = await make_event(
+        real_db, await local_calendar(real_db, organiser), organiser, "Treffen", SINGLE
+    )
+    await invite(real_db, event_id, [anna])
+    async with real_db.database.session_factory() as session:
+        uid = (await session.get(CalendarEvent, event_id)).uid  # type: ignore[union-attr]
+    google_egress.state.add(
+        at.remote,
+        {
+            "id": "bymail",
+            "iCalUID": uid,
+            "summary": "Treffen (Mail)",
+            "organizer": {"email": "olga@extern.example"},
+            "start": {"dateTime": "2026-11-25T14:00:00+01:00"},
+            "end": {"dateTime": "2026-11-25T15:00:00+01:00"},
+        },
+    )
+    assert (await synced(real_db, google_egress, at, clock)).counts["linked"] == 1
+    await invite(real_db, event_id, [])  # Anna is taken off here
+    await synced(real_db, google_egress, at, clock)
+    assert (await link_of(real_db, at.link_id)).sync_token is None
+    await synced(real_db, google_egress, at, clock)
+    assert [e.title for e in await masters(real_db, at.calendar_id)] == ["Treffen (Mail)"]
+    assert "bymail" in masters_in(google_egress, at.remote)
+
+
+async def test_an_event_of_her_linked_calendars_is_never_matched_in_the_target(
+    real_db: RealDb, google_egress: GoogleStub, oauth_stub: OAuthStub, clock: SettableClock
+) -> None:
+    """Review R16-7 (a): one remote event in her own linked calendar and in her copy
+    target (one iCalUID) is an event in each, never a link behind the other."""
+    anna = await user_id(real_db, real_db.member_email)
+    own = await google_for(
+        real_db, google_egress, oauth_stub, clock, anna, "anna@x.com", target=False
+    )
+    at = await google_for(real_db, google_egress, oauth_stub, clock, anna, "team@x.com")
+    for cal, rid in ((own.remote, "inmine"), (at.remote, "inteam")):
+        google_egress.state.add(
+            cal,
+            {
+                "id": rid,
+                "iCalUID": "one-meeting@google.com",
+                "summary": "Teamrunde",
+                "start": {"dateTime": "2026-11-25T14:00:00+01:00"},
+                "end": {"dateTime": "2026-11-25T15:00:00+01:00"},
+            },
+        )
+    await synced(real_db, google_egress, own, clock)
+    assert (await synced(real_db, google_egress, at, clock)).counts["linked"] == 0
+    for calendar_id in (own.calendar_id, at.calendar_id):
+        assert [e.title for e in await masters(real_db, calendar_id)] == ["Teamrunde"]

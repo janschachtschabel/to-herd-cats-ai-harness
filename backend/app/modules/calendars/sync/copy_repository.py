@@ -111,14 +111,19 @@ class CopyRepository:
         )
         return await self.session.scalar(stmt) is not None
 
-    async def match(
-        self, actor: Actor, link_id: uuid.UUID, calendar_id: uuid.UUID, uid: str
-    ) -> uuid.UUID | None:
-        """An event of another calendar with the remote event's UID that she takes
-        part in (organises, or is invited to, declined too) and sees in full, and that
-        the link holds no event link of yet."""
+    async def match(self, actor: Actor, link_id: uuid.UUID, uid: str) -> uuid.UUID | None:
+        """An event with the remote event's UID outside her linked calendars that she
+        takes part in (organises, or is invited to, declined too) and sees in full,
+        and that the link holds no event link of yet (review R16-7)."""
         held = select(CalendarEventLink.id).where(
             CalendarEventLink.link_id == link_id, CalendarEventLink.event_id == CalendarEvent.id
+        )
+        linked = (
+            select(CalendarLink.calendar_id)
+            .join(CalendarAccount, CalendarAccount.id == CalendarLink.account_id)
+            .where(
+                CalendarLink.org_id == self.org_id, CalendarAccount.user_id == actor.principal.id
+            )
         )
         stmt = (
             select(CalendarEvent.id)
@@ -126,7 +131,7 @@ class CopyRepository:
             .where(
                 *_seen(actor),
                 CalendarEvent.uid == uid,
-                CalendarEvent.calendar_id != calendar_id,
+                CalendarEvent.calendar_id.not_in(linked),
                 ~held.exists(),
                 or_(organises(actor), invited(actor, declined=True)),
             )

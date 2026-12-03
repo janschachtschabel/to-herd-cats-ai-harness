@@ -24,11 +24,13 @@ task 16, decision 15, I17).
 - A copy no longer due (declined, no longer in full sight, deleted, the target
   changed) is deleted remotely by the next push; its event link goes with no tombstone
   purged (the event lives in another calendar).
-- A remote event whose UID names an event of another calendar she takes part in
-  (`link_matched`, `linking.match`) is linked to it as a copy (its own remote id,
-  never ours) instead of becoming a second event; such a link is never sent nor
-  deleted remotely (it is not our object), only kept while she takes part and taken
-  as her decline when deleted there.
+- A remote event in the copy target whose UID names an event outside her linked
+  calendars that she takes part in (`link_matched`, `linking.match`) is linked to it
+  as a copy (its own remote id, never ours: `copy_ours` false) instead of becoming a
+  second event; such a link is never sent nor deleted remotely (it is not our
+  object), only kept while she takes part (once she no longer does, the link's token
+  is forgotten and the object read as an event, review R16-7); deleted there, it only
+  loses its link (review R16-8).
 """
 
 import uuid
@@ -131,12 +133,18 @@ async def settle_linked(
     session: AsyncSession, actor: Actor, repo: EventLinkRepository, known: CalendarEventLink
 ) -> None:
     """A remote event linked by its UID, judged by a push: kept while she takes part,
-    else its event link goes (nothing is sent: it is not our object)."""
+    else its event link goes (nothing is sent: it is not our object) and the link
+    forgets its token, so the next round reads the remote object as an event of its
+    calendar (review R16-7: never lost behind a link)."""
     if await involved(session, actor, known.event_id):
         known.state = EventLinkState.SYNCED
         known.version += 1
-    else:
-        await repo.delete_event_link(known)
+        return
+    link_id = known.link_id
+    await repo.delete_event_link(known)
+    row = await SyncRepository(session, actor.org_id).link(link_id)
+    if row is not None:
+        row.sync_token, row.sync_page = None, None
 
 
 def takes_place_again(known: CalendarEventLink, rows: Rows) -> bool:
