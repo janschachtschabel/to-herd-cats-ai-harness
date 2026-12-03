@@ -204,6 +204,9 @@ RETENTION: Mapping[str, Retention] = {
     # A copy's remote object to delete (task 16, review R16-1): a round of its account
     # deletes the row once the deletion is sent; one no round reached in 30 days goes.
     "calendar_remote_deletion": Upkeep("created_at", timedelta(days=30), EXPIRY),
+    # An agent's event proposal (task 19): open ones expire after 14 days; every row,
+    # decided or not, goes 30 days after it expired.
+    "calendar_event_proposal": Upkeep("expires_at", timedelta(days=30), EXPIRY),
 }
 
 

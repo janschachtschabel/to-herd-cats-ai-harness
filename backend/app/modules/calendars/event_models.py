@@ -157,6 +157,15 @@ class CalendarEvent(UuidPk, OrgScoped, Base):
     sequence: Mapped[int] = mapped_column(
         Integer, nullable=False, default=0, server_default=text("0")
     )
+    # The AI mark (plan M10 task 19): the run that made the event (a tool, or a
+    # proposal its person accepted); no foreign key, like `page_version.run_id`.
+    created_by_run_id: Mapped[uuid.UUID | None] = mapped_column(PG_UUID(as_uuid=True))
+    # Whether a mirror copy may take the event out (I18): false once a run wrote it
+    # after reading a space whose AI policy keeps content from `external` places;
+    # true again once a person changes it (`event_writes.mark_written`).
+    copy_out: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default=text("true")
+    )
     version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 

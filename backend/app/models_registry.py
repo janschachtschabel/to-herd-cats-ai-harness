@@ -26,6 +26,7 @@ from app.modules.calendars.attendee_models import CalendarEventAttendee
 from app.modules.calendars.event_models import CalendarEvent
 from app.modules.calendars.feed_models import CalendarFeed
 from app.modules.calendars.models import Calendar, CalendarSetting
+from app.modules.calendars.proposal_models import CalendarEventProposal
 from app.modules.calendars.reminder_models import CalendarEventReminder
 from app.modules.calendars.subscription_models import CalendarSubscription
 from app.modules.calendars.sync.conflict_models import CalendarSyncConflict
@@ -91,6 +92,7 @@ __all__ = [
     "CalendarLink",
     "CalendarSyncConflict",
     "CalendarRemoteDeletion",
+    "CalendarEventProposal",
     "AgentTool",
     "AiBudget",
     "AiConnection",
