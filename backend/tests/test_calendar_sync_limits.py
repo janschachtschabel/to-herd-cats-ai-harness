@@ -143,7 +143,7 @@ async def test_an_item_the_database_refuses_is_skipped_and_the_page_goes_on(
     clock: SettableClock,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from sqlalchemy.exc import DBAPIError
+    from sqlalchemy.exc import IntegrityError
 
     at = await linked(real_db, fake, clock)
     fake.add(at.remote, draft("Kaputt"))
@@ -153,7 +153,7 @@ async def test_an_item_the_database_refuses_is_skipped_and_the_page_goes_on(
     async def refusing(r, session, actor, link, item):  # type: ignore[no-untyped-def]
         if item.draft is not None and item.draft.content.title == "Kaputt":
             await applied(r, session, actor, link, item)
-            raise DBAPIError("insert", {}, Exception("refused"))
+            raise IntegrityError("insert", {}, Exception("refused"))
         await applied(r, session, actor, link, item)
 
     monkeypatch.setattr(pull, "apply_item", refusing)
@@ -183,3 +183,33 @@ async def test_a_busy_import_gate_waits_a_minute_and_is_no_failure(
     row = await account_of(real_db, at.account_id)
     assert (row.failures, row.next_sync_at) == (0, clock.now() + timedelta(minutes=1))
     assert await masters(real_db, at.calendar_id) == []
+
+
+async def test_a_passing_database_error_fails_the_page_and_the_next_round_reads_it(
+    real_db: RealDb,
+    fake: FakeCalendarProvider,
+    clock: SettableClock,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Re-check RC13b-4: a deadlock is no refusal of the item; its token stays."""
+    from sqlalchemy.exc import OperationalError
+
+    at = await linked(real_db, fake, clock)
+    fake.add(at.remote, draft("Eins"))
+    fake.add(at.remote, draft("Zwei"))
+    applied = pull.apply_item
+    raised: list[str] = []
+
+    async def deadlocked(r, session, actor, link, item):  # type: ignore[no-untyped-def]
+        if not raised and item.draft is not None and item.draft.content.title == "Zwei":
+            raised.append(item.remote_id)
+            raise OperationalError("update", {}, Exception("deadlock detected"))
+        await applied(r, session, actor, link, item)
+
+    monkeypatch.setattr(pull, "apply_item", deadlocked)
+    assert (await sync(real_db, fake, at, clock)).outcome == "failed"
+    assert raised
+    assert await masters(real_db, at.calendar_id) == []  # the whole page went back
+    assert (await link_of(real_db, at.link_id)).sync_token is None
+    assert (await sync(real_db, fake, at, clock)).outcome == "synced"
+    assert sorted(e.title for e in await masters(real_db, at.calendar_id)) == ["Eins", "Zwei"]

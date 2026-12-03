@@ -21,7 +21,8 @@ it as reconciled, and writing a remote state into it, inside the caller's transa
   stored rows and no new link; it is counted. Overrides the remote state no longer
   holds go outright, with no tombstone (re-check M10a: a mirror keeps none).
 - `delete_local`: the event goes outright like a subscription's (`removal.py`): the
-  remote one is gone.
+  remote one is gone; never one holding a row she does not see in full (`hides`,
+  re-check RC13b-3: her own delete here is refused so too).
 - `keep_conflict`: the local version that lost, as plain data (`canonical.kept`), for
   its person, 30 days (`core/retention.py`).
 """
@@ -57,6 +58,7 @@ from app.modules.calendars.transfer_repository import TransferRepository
 
 SKIPPED = "skipped"
 UID_TAKEN = "skipped_uid_taken"
+HIDDEN = "skipped_hidden"
 
 
 class Unreadable(Exception):  # noqa: N818 (a state of the stored row)
@@ -124,6 +126,11 @@ async def write_remote(
     calendar = await SyncRepository(session, actor.org_id).calendar(link.calendar_id)
     transfer = TransferRepository(session, actor.org_id)
     held = await transfer.series_by_uid(calendar.id, draft.uid)
+    moved = known is not None and (held is None or held.id != known.event_id)
+    if moved and known is not None and await hides(session, actor, known.event_id):
+        counts[SKIPPED] += 1
+        counts[HIDDEN] += 1
+        return False  # the remote UID changed: its old event would go
     if held is not None:
         holder = await repo.of_event(link.id, held.id)
         if holder is not None and holder.remote_id != item.remote_id:
@@ -167,11 +174,28 @@ async def write_remote(
     return True
 
 
-async def delete_local(session: AsyncSession, actor: Actor, event_id: uuid.UUID) -> None:
+async def hides(session: AsyncSession, actor: Actor, event_id: uuid.UUID) -> bool:
+    """Whether the live series holds a row the account's person does not see in full
+    (she may not delete it here either: 403 `event.private`)."""
+    events = EventRepository(session, actor.org_id)
+    master = await events.lock(event_id)
+    if master is None or master.deleted_at is not None:
+        return False
+    live = [master.id, *(o.id for o in await events.overrides_of(master.id) if not o.deleted_at)]
+    full = await EventLinkRepository(session, actor.org_id).full_rows(actor, live)
+    return len(full) < len(live)
+
+
+async def delete_local(session: AsyncSession, actor: Actor, event_id: uuid.UUID) -> bool:
+    """The event goes outright; False (nothing done) when it holds a row she does not
+    see in full (re-check RC13b-3)."""
+    if await hides(session, actor, event_id):
+        return False
     events = EventRepository(session, actor.org_id)
     master = await events.lock(event_id)
     if master is not None and master.deleted_at is None:
         await remove_outright(session, actor, [master])
+    return True
 
 
 async def keep_conflict(

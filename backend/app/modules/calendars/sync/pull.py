@@ -16,9 +16,13 @@ task 13b).
   `full_reads`), and once its last page is written every reconciled event it did not
   meet counts as deleted remotely, also when the read took several rounds; nothing is
   ever made twice (matched by remote id).
-- Each item in a savepoint of its own (review R13b-3): one the database refuses is
-  counted `skipped` (`REJECTED`) and the page goes on; a remote id or ETag longer
-  than its column is skipped before (`TOO_LONG`). Then `reconcile.decide` on the base
+- Each item in a savepoint of its own (review R13b-3): one the database refuses for
+  its data (`IntegrityError`, `DataError`) is counted `skipped` (`REJECTED`) and the
+  page goes on; any other database error fails the page (RC13b-4); a remote id or ETag
+  longer than its column is skipped before (`TOO_LONG`), and in a full read still
+  counts as met (RC13b-1). A remote deletion of a series holding an occurrence she
+  does not see in full is not applied (`HIDDEN`, RC13b-3: as her own delete here is
+  refused with 403 `event.private`). Then `reconcile.decide` on the base
   (its event link), the local event and the remote item: pulled, deleted locally
   (outright, no tombstone), kept as a conflict when both sides changed (only once the
   remote state is written: a state the import refuses keeps the local one and no
@@ -33,7 +37,7 @@ task 13b).
 
 from datetime import timedelta
 
-from sqlalchemy.exc import DBAPIError
+from sqlalchemy.exc import DataError, IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.actor import Actor
@@ -46,6 +50,7 @@ from app.modules.calendars.sync import canonical, models
 from app.modules.calendars.sync.context import Round
 from app.modules.calendars.sync.event_link_repository import EventLinkRepository
 from app.modules.calendars.sync.local import (
+    HIDDEN,
     SKIPPED,
     Rows,
     Unreadable,
@@ -152,8 +157,9 @@ async def _apply(
             r.counts["too_old"] += 1
             continue
         await _guarded(r, session, actor, link, item)
-    if full:  # what it met (too old, skipped or refused alike) is not gone
-        await repo.mark_met(link.id, [item.remote_id for item in fitting], read)
+    if full:  # what it met (too old, skipped or refused alike) is not gone (RC13b-1)
+        met = [item.remote_id for item in items if len(item.remote_id) <= models.REMOTE_ID_MAX]
+        await repo.mark_met(link.id, met, read)
     if changes.next_page is None:
         if full:
             for gone in await repo.unmet(link.id, read):
@@ -169,11 +175,14 @@ async def _apply(
 async def _guarded(
     r: Round, session: AsyncSession, actor: Actor, link: LinkInfo, item: RemoteItem
 ) -> None:
-    """One item in a savepoint: one the database refuses is skipped, not the page."""
+    """One item in a savepoint: one the database refuses for its data (an integrity or
+    data error) is skipped, not the page. Any other database error (a deadlock, a
+    serialisation failure, a lost connection) fails the page, so its token does not
+    move past the item and the next round reads it again (re-check RC13b-4)."""
     try:
         async with session.begin_nested():
             await apply_item(r, session, actor, link, item)
-    except DBAPIError:
+    except (IntegrityError, DataError):
         r.counts[SKIPPED] += 1
         r.counts[REJECTED] += 1
 
@@ -218,9 +227,12 @@ async def apply_item(
             await keep_conflict(session, actor, r.account_id, rows, remote_deleted=False)
     elif action in (Action.DELETE_LOCAL, Action.CONFLICT_REMOTE_WINS):
         assert known is not None
+        if not await delete_local(session, actor, known.event_id):
+            r.counts[SKIPPED] += 1
+            r.counts[HIDDEN] += 1
+            return
         if rows is not None and action is Action.CONFLICT_REMOTE_WINS:
             await keep_conflict(session, actor, r.account_id, rows, remote_deleted=True)
-        await delete_local(session, actor, known.event_id)
     elif action in (Action.PUSH, Action.DELETE_REMOTE):
         assert known is not None  # never reconciled and absent remotely: not in a read
         if action is Action.PUSH and not item.deleted:

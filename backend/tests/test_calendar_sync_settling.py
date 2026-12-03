@@ -25,6 +25,7 @@ from tests.factories_calendar_sync import (
     account_of,
     change,
     clock,
+    conflicts,
     delete,
     draft,
     drain,
@@ -178,3 +179,67 @@ async def test_the_people_invited_are_told_when_the_provider_deletes_the_event(
             select(EventOutbox.payload).where(EventOutbox.type == "activity.changed")
         )
         assert {"user_id": str(owner_id)} in list(told.all())
+
+
+async def test_a_remote_state_too_old_for_the_full_read_is_given_up_not_written_over(
+    real_db: RealDb,
+    fake: FakeCalendarProvider,
+    clock: SettableClock,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Re-check RC13b-2: a refused `If-Match`, then a full read that skips the object
+    as too old: neither side is overwritten, the link is given up with a code and the
+    account is not due at once for it."""
+    monkeypatch.setattr(marks, "CLOCK", clock)
+    at = await linked(real_db, fake, clock)
+    there = draft("Dort", datetime(2026, 11, 23, 10, 0))
+    rid = fake.add(at.remote, there)
+    await sync(real_db, fake, at, clock)
+    [event] = await masters(real_db, at.calendar_id)
+    await change(real_db, event.id, title="Hier geändert")
+    moved: list[bool] = []
+
+    async def move_away(name: str) -> None:
+        if name == "put" and not moved:
+            moved.append(True)
+            fake.edit(at.remote, rid, draft("Alt", datetime(2024, 1, 8, 10, 0), uid=there.uid))
+
+    fake.before_call = move_away
+    assert (await sync(real_db, fake, at, clock)).counts["precondition_failed"] == 1
+    fake.before_call = None
+    given_up = await sync(real_db, fake, at, clock)
+    assert given_up.counts["too_old"] == 1
+    assert given_up.counts["calendar_sync.remote_refused"] == 1
+    assert fake.live(at.remote)[rid].content.title == "Alt"
+    assert [e.title for e in await masters(real_db, at.calendar_id)] == ["Hier geändert"]
+    assert await conflicts(real_db) == []
+    row = await account_of(real_db, at.account_id)
+    assert row.next_sync_at == clock.now() + timedelta(minutes=5)
+
+
+async def test_a_remote_state_the_import_refuses_is_given_up_until_a_read_takes_one(
+    real_db: RealDb, fake: FakeCalendarProvider, clock: SettableClock
+) -> None:
+    """Re-check RC13b-2: a remote change the import refuses leaves no ETag to send
+    under; the change here is never sent without `If-Match` (no blind write over the
+    remote one), nothing is kept, and a later remote state the read takes settles it."""
+    at = await linked(real_db, fake, clock)
+    uid = "rc13b-2-fix@remote.example.com"
+    rid = fake.add(at.remote, draft("Dort", uid=uid))
+    await sync(real_db, fake, at, clock)
+    [event] = await masters(real_db, at.calendar_id)
+    fake.edit(at.remote, rid, draft("Dort, sehr lang", uid=uid, hours=24 * 400))
+    assert (await sync(real_db, fake, at, clock)).counts["skipped"] == 1
+    await change(real_db, event.id, title="Hier geändert")
+    for _ in range(3):
+        result = await sync(real_db, fake, at, clock)
+    assert result.counts["calendar_sync.remote_refused"] == 1
+    assert fake.live(at.remote)[rid].content.title == "Dort, sehr lang"
+    assert [e.title for e in await masters(real_db, at.calendar_id)] == ["Hier geändert"]
+    assert await conflicts(real_db) == []
+    row = await account_of(real_db, at.account_id)
+    assert row.next_sync_at == clock.now() + timedelta(minutes=5)
+    fake.edit(at.remote, rid, draft("Dort, wieder kurz", uid=uid))
+    await sync(real_db, fake, at, clock)
+    assert [e.title for e in await masters(real_db, at.calendar_id)] == ["Dort, wieder kurz"]
+    assert len(await conflicts(real_db)) == 1  # the change here, kept

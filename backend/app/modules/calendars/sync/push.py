@@ -21,6 +21,11 @@
   changed; its ETag taken if it did not, review R13b-9).
 - A row whose stored series no longer reads is skipped (`Round.left`), never deleted
   remotely.
+- A known remote object is never written over without `If-Match` (re-check RC13b-2):
+  a reconciled link with no ETag (its full read did not take the remote state: the
+  import refused it, or it was too old) is not sent; neither side is overwritten, it
+  is given up (`Round.left`, counted `REMOTE_REFUSED`, the account not due at once
+  for it); a later read that takes the remote state settles it.
 - A local deletion goes out as a delete (also of an object a lost answer may have
   made); then its tombstone goes outright, with the link (re-check M10a: a linked
   calendar keeps no tombstone once the provider holds the deletion).
@@ -44,6 +49,10 @@ from app.modules.calendars.sync.reconcile import Action, Base, Local, decide
 from app.modules.calendars.sync.repository import LinkInfo, SyncRepository
 
 UNREADABLE = "skipped_unreadable"
+# A link with a remote object but no ETag (a refused `If-Match` whose full read did not
+# take the remote state: the import refused it, or it is too old): given up, task 13c
+# shows it.
+REMOTE_REFUSED = "calendar_sync.remote_refused"
 
 PUSH_BATCH = 200
 
@@ -104,6 +113,10 @@ async def _read(r: Round, event_link_id: uuid.UUID) -> Out | None:
         action = decide(base, local, None)
         if action is Action.NOTHING and known.state == EventLinkState.PENDING and rows is None:
             action = Action.DELETE_REMOTE  # a lost answer may have made it remotely
+        if action is Action.PUSH and base is not None and known.etag is None:
+            r.counts[REMOTE_REFUSED] += 1  # never written over without `If-Match`
+            r.left.add(known.event_id)
+            return None
         item = None
         if rows is not None:
             item = OutItem(known.remote_id, rows.draft, known.organiser_is_self)

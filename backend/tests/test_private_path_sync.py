@@ -24,6 +24,7 @@ from app.modules.calendars.event_writes import Change, Scope
 from app.modules.calendars.events import EventService, NewEvent
 from app.modules.calendars.models import Calendar, CalendarColor, CalendarKind, CalendarSetting
 from app.modules.calendars.sync.engine import LINK_REFUSED, Result, sync_account
+from app.modules.calendars.sync.local import HIDDEN
 from app.modules.calendars.sync.models import (
     CalendarAccount,
     CalendarEventLink,
@@ -139,7 +140,7 @@ async def test_a_team_calendar_is_never_mirrored(
 ) -> None:
     p = private_event
     account_id, remote = await _account(
-        session, p.organiser, uuid.UUID(p.calendar["id"]), p.space.id, clock.now()
+        session, p.reader, uuid.UUID(p.calendar["id"]), p.space.id, clock.now()
     )
     fake.calendar(remote)
     result = await _sync(session, fake, account_id, clock)
@@ -172,7 +173,7 @@ async def test_an_admins_private_event_in_her_calendar_is_never_sent(
     assert SECRET not in _sent(fake, remote)
 
 
-async def test_an_occurrence_made_private_is_left_out_of_sends_and_kept_copies(
+async def test_an_occurrence_made_private_is_left_out_of_sends_and_holds_a_remote_deletion(
     private_event: PrivateEvent,
     session: AsyncSession,
     make_user: MakeUser,
@@ -205,7 +206,8 @@ async def test_an_occurrence_made_private_is_left_out_of_sends_and_kept_copies(
     assert sent.overrides == ()
     assert datetime(2026, 11, 30, 10, 0) in sent.series.exdates
     assert SECRET not in _sent(fake, remote)
-    # Changed here and deleted there: the local version is kept, without the occurrence.
+    # Changed here and deleted there: a deletion reaching an occurrence she does not see
+    # in full is not applied (re-check RC13b-3, as her own delete here is 403), nor kept.
     stored = await events.get(as_admin, series_id)
     await events.update(
         as_admin,
@@ -218,7 +220,9 @@ async def test_an_occurrence_made_private_is_left_out_of_sends_and_kept_copies(
     await _mark_all(session)
     [rid] = fake.live(remote)
     fake.remove(remote, rid)
-    await _sync(session, fake, account_id, clock)
-    kept = (await session.scalars(select(CalendarSyncConflict.kept))).all()
-    assert len(kept) == 1
-    assert SECRET not in json.dumps(list(kept), ensure_ascii=False)
+    result = await _sync(session, fake, account_id, clock)
+    assert result.counts[HIDDEN] == 1
+    assert (await session.scalars(select(CalendarSyncConflict.kept))).all() == []
+    stored = await events.get(as_admin, series_id)
+    assert stored.event.deleted_at is None
+    assert SECRET not in _sent(fake, remote)
