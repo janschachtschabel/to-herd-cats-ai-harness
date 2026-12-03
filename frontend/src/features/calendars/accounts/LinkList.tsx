@@ -8,9 +8,8 @@ import { ConfirmDialog } from '@/features/shared/ConfirmDialog'
 import { SaveError } from '@/features/shared/forms'
 import { ErrorState, LoadingState } from '@/features/shared/states'
 import { calendarKeys } from '../keys'
-import { calendarName } from '../name'
-import { useCalendars } from '../queries'
 import { emptiesOnChange, LINK_MODES, linkNotes } from './modes'
+import { useLinkName } from './names'
 import { useLinkMutations, type Link, type LinkMode } from './queries'
 import { ReleaseDialog } from './ReleaseDialog'
 
@@ -18,8 +17,7 @@ import { ReleaseDialog } from './ReleaseDialog'
  *  with `calendar.sync`), what its state says and „Lösen …“. */
 export function LinkList({ links, syncing }: { links: UseQueryResult<Link[]>; syncing: boolean }) {
   const { t } = useTranslation()
-  const calendars = useCalendars()
-  const names = new Map(calendars.items.map((c) => [c.id, calendarName(t, c, 'personal')]))
+  const nameOf = useLinkName()
   return (
     <div className="flex flex-col gap-2">
       <h3 className="text-sm font-semibold">{t('calendar.accounts.links')}</h3>
@@ -32,12 +30,7 @@ export function LinkList({ links, syncing }: { links: UseQueryResult<Link[]>; sy
       ) : (
         <ul className="flex flex-col divide-y rounded-md border">
           {links.data.map((link) => (
-            <LinkRow
-              key={link.id}
-              link={link}
-              name={names.get(link.calendar_id) ?? link.remote_id}
-              syncing={syncing}
-            />
+            <LinkRow key={link.id} link={link} name={nameOf(link)} syncing={syncing} />
           ))}
         </ul>
       )}

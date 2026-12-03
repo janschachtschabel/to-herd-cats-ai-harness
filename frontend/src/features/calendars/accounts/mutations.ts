@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { api, unwrap, type Schemas } from '@/lib/api'
+import { meQuery } from '@/features/auth/queries'
+import { api, ApiError, unwrap, type Schemas } from '@/lib/api'
 import { calendarKeys } from '../keys'
 import type { Account } from './queries'
 
@@ -56,8 +57,8 @@ export function useGoogleConnect() {
 
 /** What the person does with one of her accounts: sync now, her own pause (at its
  *  version), Google's consent again, a CalDAV account's new app password (at its
- *  version; forgotten once done) and disconnecting (its calendars kept as local ones or
- *  removed with their events). */
+ *  version; forgotten once done), the target for invitations (at its version) and
+ *  disconnecting (its calendars kept as local ones or removed with their events). */
 export function useAccountMutations() {
   const queryClient = useQueryClient()
   const refresh = () => void queryClient.invalidateQueries({ queryKey: calendarKeys.accounts })
@@ -85,6 +86,23 @@ export function useAccountMutations() {
       unwrap(await api.PUT('/api/calendar/accounts/{account_id}/access', { ...path(id), body })),
     onSuccess: refresh,
   })
+  // Any answer reloads the account: a stale version brings the fresh one, so her choice
+  // can go again as it stands; a 403 means `calendar.sync` went, so `/auth/me` too.
+  const copyTarget = useMutation({
+    mutationFn: async ({ account, linkId }: { account: Account; linkId: string | null }) =>
+      unwrap(
+        await api.PUT('/api/calendar/accounts/{account_id}/copy-target', {
+          ...path(account.id),
+          body: { link_id: linkId, version: account.version },
+        }),
+      ),
+    onSuccess: refresh,
+    onError: (error) => {
+      if (error instanceof ApiError && error.status === 403)
+        void queryClient.invalidateQueries({ queryKey: meQuery.queryKey })
+      refresh()
+    },
+  })
   const disconnect = useMutation({
     mutationFn: async ({ id, keepEvents }: { id: string; keepEvents: boolean }) =>
       unwrap(
@@ -94,5 +112,5 @@ export function useAccountMutations() {
       ),
     onSuccess: refreshAll,
   })
-  return { syncNow, pause, consent, setAccess, disconnect }
+  return { syncNow, pause, consent, setAccess, copyTarget, disconnect }
 }

@@ -795,6 +795,15 @@
       "contentAgainTitle": "Wieder Inhalte abgleichen?",
       "emptiesText": "Der Kalender wird dafür geleert und ganz neu gelesen. Änderungen von hier, die noch nicht beim Kalenderdienst sind, gehen verloren.",
       "switchMode": "Umstellen",
+      "copy": {
+        "label": "Ziel für Einladungen",
+        "none": "keins",
+        "apply": "Übernehmen",
+        "clear": "Ziel entfernen",
+        "hint": "Eine Kopie jedes Termins, den du organisierst oder zu dem du eingeladen bist, geht in diesen Kalender beim Kalenderdienst – ohne Eingeladene und Erinnerungen. In Frage kommen nur Kalender, die in beide Richtungen abgeglichen werden.",
+        "noTwoWay": "Stelle einen verknüpften Kalender auf „In beide Richtungen“, um ihn hier zu wählen.",
+        "conflict": "Das Konto wurde inzwischen geändert. Die aktuelle Fassung ist geladen; deine Wahl bleibt – übernimm sie erneut."
+      },
       "link": {
         "tooLarge": "Zu groß: über 20.000 Termine; dieser Kalender wird nicht mehr abgeglichen.",
         "gone": "Dieser Kalender wurde beim Kalenderdienst gelöscht oder nicht mehr freigegeben; was hier ist, bleibt.",

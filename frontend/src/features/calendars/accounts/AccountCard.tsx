@@ -5,6 +5,7 @@ import { SaveError } from '@/features/shared/forms'
 import { formatDateTime } from '@/lib/format'
 import { useViewerZone } from '../zone'
 import { AccessDialog } from './AccessDialog'
+import { CopyTarget } from './CopyTarget'
 import { LinkList } from './LinkList'
 import { LinkPicker } from './LinkPicker'
 import { useAccountMutations } from './mutations'
@@ -14,7 +15,7 @@ import { accountTitle, offers, stateOf, stateText } from './state'
 
 /** One account: where it goes (provider and host, never the user name), how it
  *  stands and why, when it is due, what may be done with it, and its linked
- *  calendars. */
+ *  calendars with the target for invitations. */
 export function AccountCard({ account, syncing }: { account: Account; syncing: boolean }) {
   const { t, i18n } = useTranslation()
   const id = useId()
@@ -105,6 +106,9 @@ export function AccountCard({ account, syncing }: { account: Account; syncing: b
       </div>
       <SaveError error={failure} />
       <LinkList links={links} syncing={syncing} />
+      {links.data && (links.data.length > 0 || account.copy_link_id) && (
+        <CopyTarget account={account} links={links.data} syncing={syncing} />
+      )}
       {can.password && (
         <AccessDialog
           account={account}

@@ -72,6 +72,17 @@ test("a CalDAV account is connected after confirming its server, and its calenda
   await page.keyboard.press("Escape");
   await expect(account.getByRole("listitem", { name: "Arbeit" })).toBeVisible();
 
+  // The two-way calendar can take the copies of her invitations; the choice is stored.
+  const target = account.getByRole("combobox", { name: "Ziel für Einladungen" });
+  await target.selectOption({ label: "Arbeit" });
+  await account.getByRole("button", { name: "Übernehmen" }).click();
+  await expect(account.getByRole("button", { name: "Übernehmen" })).toHaveCount(0);
+  await page.reload();
+  await expect(target.locator("option:checked")).toHaveText("Arbeit");
+  await target.selectOption({ label: "keins" });
+  await account.getByRole("button", { name: "Übernehmen" }).click();
+  await expect(account.getByRole("button", { name: "Übernehmen" })).toHaveCount(0);
+
   // The worker's round brings the server's event into the linked calendar.
   await page.goto("/calendar?view=agenda");
   await expect(page.getByRole("button", { name: / Planung Arbeit$/ })).toBeVisible({

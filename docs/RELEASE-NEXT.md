@@ -147,8 +147,9 @@ dahin gilt:
   bestätigen, erst dann Benutzername und App-Passwort; ein zweiter Host wird vor dem
   Senden bestätigt); die Konfliktliste (`/calendar/conflicts`, nur lesbar, „Erledigt“);
   in beide Richtungen verknüpfte Kalender sind auf der Kalenderseite schreibbar, ihr
-  Menü bietet „Verknüpfung lösen“ statt „Archivieren“; die Aktivität öffnet Konten oder
-  Konflikte. Die Verwaltung (`/admin/calendar`) legt Google-Apps aus der Vorlage an,
+  Menü bietet „Verknüpfung lösen“ statt „Archivieren“; je Konto „Ziel für Einladungen“
+  (Task 16: ein Kalender in beide Richtungen oder „keins“; ohne `calendar.sync` nur
+  lösen); die Aktivität öffnet Konten oder Konflikte. Die Verwaltung (`/admin/calendar`) legt Google-Apps aus der Vorlage an,
   zeigt ihre Weiterleitungs-URI zum Kopieren und eine Übersicht der Konten ohne Inhalte.
   Neu in der API: `GET /api/calendar/apps` (die Kalender-Apps für Personen mit
   `calendar.sync`, nur `id` und `name`) und `user_name` in der Übersicht der Konten.

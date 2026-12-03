@@ -2034,4 +2034,12 @@ Person, den Dienst, den Zustand mit Grund, Fehlschläge in Folge, den nächsten 
 und wie viele Verknüpfungen und Konflikte es hat; Adressen, Anmeldedaten,
 Kalendernamen und Termine stehen dort nie.
 
-Noch nicht in der Oberfläche: das Ziel für Einladungen je Konto (Task 16).
+**Ziel für Einladungen.** Unter den verknüpften Kalendern eines Kontos wählt sie
+unter „Ziel für Einladungen“ einen Kalender, der in beide Richtungen abgeglichen wird,
+oder „keins“, und bestätigt mit „Übernehmen“; dorthin geht eine Kopie jedes Termins,
+den sie organisiert oder zu dem sie eingeladen ist (siehe „Spiegelkopien und
+Einladungen über den Abgleich“). Andere Kalender stehen nicht zur Wahl. Ohne
+`calendar.sync` sieht sie das Ziel nur und kann es mit „Ziel entfernen“ lösen. Hat
+sich das Konto inzwischen geändert, lädt die Seite es neu und behält ihre Wahl; sie
+übernimmt sie dann noch einmal. Stellt sie die Ziel-Verbindung auf einen anderen
+Modus, löst der Server das Ziel, und die Seite zeigt wieder „keins“.

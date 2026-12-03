@@ -795,6 +795,15 @@
       "contentAgainTitle": "Sync content again?",
       "emptiesText": "The calendar is emptied for it and read anew. Changes from here not yet at the calendar service are lost.",
       "switchMode": "Switch",
+      "copy": {
+        "label": "Target for invitations",
+        "none": "none",
+        "apply": "Apply",
+        "clear": "Remove target",
+        "hint": "A copy of every event you organise or are invited to goes to this calendar at the calendar service, without attendees or reminders. Only calendars synced both ways can be chosen.",
+        "noTwoWay": "Set a linked calendar to “Both ways” to choose it here.",
+        "conflict": "The account has changed meanwhile. The current version is loaded; your choice stays – apply it again."
+      },
       "link": {
         "tooLarge": "Too large: over 20,000 events; this calendar is no longer synced.",
         "gone": "This calendar was deleted at the calendar service or is no longer shared; what is here stays.",
