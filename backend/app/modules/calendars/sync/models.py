@@ -116,6 +116,10 @@ def _in(column: str, values: type[StrEnum]) -> str:
     return f"{column} IN ({', '.join(repr(v.value) for v in values)})"
 
 
+def _flag(*, on: bool = False) -> Mapped[bool]:
+    return mapped_column(Boolean, nullable=False, default=on, server_default=text(str(on).lower()))
+
+
 class CalendarAccount(UuidPk, OrgScoped, Base):
     __tablename__ = "calendar_account"
     __table_args__ = (
@@ -258,18 +262,10 @@ class CalendarEventLink(UuidPk, OrgScoped, Base):
     etag: Mapped[str | None] = mapped_column(String(ETAG_MAX))
     content_hash: Mapped[bytes | None] = mapped_column(LargeBinary)
     met_in_read: Mapped[int | None] = mapped_column(Integer)
-    organiser_is_self: Mapped[bool] = mapped_column(
-        Boolean, nullable=False, default=True, server_default=text("true")
-    )
-    lossy: Mapped[bool] = mapped_column(
-        Boolean, nullable=False, default=False, server_default=text("false")
-    )
-    partial: Mapped[bool] = mapped_column(
-        Boolean, nullable=False, default=False, server_default=text("false")
-    )
-    withdrawn: Mapped[bool] = mapped_column(
-        Boolean, nullable=False, default=False, server_default=text("false")
-    )
+    organiser_is_self: Mapped[bool] = _flag(on=True)
+    lossy: Mapped[bool] = _flag()
+    partial: Mapped[bool] = _flag()
+    withdrawn: Mapped[bool] = _flag()
     state: Mapped[EventLinkState] = mapped_column(
         String(16), nullable=False, default=EventLinkState.PENDING, server_default="pending"
     )

@@ -165,7 +165,12 @@ class GoogleStubState:
             return error(404, "notFound")
         if "iCalUID" in query:
             found = [e for e in cal.events.values() if e.get("iCalUID") == query["iCalUID"]]
-            return Answer(200, {"items": sorted(found, key=lambda e: e["id"])})
+            ordered = sorted(found, key=lambda e: e["id"])
+            start, size = int(query.get("pageToken", "0")), int(query.get("maxResults", "250"))
+            body: Json = {"items": ordered[start : start + size]}
+            if start + size < len(ordered):
+                body["nextPageToken"] = str(start + size)
+            return Answer(200, body)
         offset, upto = 0, cal.counter
         if "pageToken" in query:
             first, _, at = query["pageToken"][1:].partition(":")
@@ -182,11 +187,11 @@ class GoogleStubState:
                 for k, e in cal.events.items()
                 if e.get("status") != "cancelled" or "recurringEventId" in e
             ]
-        ordered = sorted(chosen)
+        keys = sorted(chosen)
         size = int(query.get("maxResults", str(self.page_size)))
-        page = ordered[offset : offset + size]
-        body: Json = {"items": [cal.events[k] for k in page]}
-        if offset + size < len(ordered):
+        page = keys[offset : offset + size]
+        body = {"items": [cal.events[k] for k in page]}
+        if offset + size < len(keys):
             body["nextPageToken"] = f"p{offset + size}:{upto}"
         else:
             body["nextSyncToken"] = f"s{upto}"

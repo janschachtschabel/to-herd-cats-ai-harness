@@ -36,6 +36,7 @@ def _table(user: User, group: Group) -> list[tuple[str, str, str, dict[str, obje
         "client_id": "x",
         "scopes": "calendar",
     }
+    google_app = {"name": "G", "client_id": "x", "client_secret": {"value": "s"}}
     new_provider = {"kind": "google", "client_id": "c", "client_secret": {"value": "s"}}
     return [
         ("GET", "/api/admin/audit", "/api/admin/audit", None),
@@ -90,6 +91,7 @@ def _table(user: User, group: Group) -> list[tuple[str, str, str, dict[str, obje
         ("GET", sync_accounts, sync_accounts, None),
         ("GET", calendar_apps, calendar_apps, None),
         ("POST", calendar_apps, calendar_apps, calendar_app),
+        ("POST", f"{calendar_apps}/google", f"{calendar_apps}/google", google_app),
         ("GET", f"{calendar_apps}/{{client_id}}", f"{calendar_apps}/{uuid7()}", None),
         (
             "PATCH",

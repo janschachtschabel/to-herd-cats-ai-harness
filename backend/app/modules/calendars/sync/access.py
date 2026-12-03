@@ -8,12 +8,17 @@ lock, so of two workers refused at once one asks the provider and the other take
 token it got) and puts the new headers in place, so every later request of the round
 carries them. A refused grant (`credentials.NotAuthorized`, also no connector or no
 token) is `NotAuthorized`: the account waits for her consent; a credential that cannot
-be had just now (the provider's token endpoint failed, a key missing) is
-`Unavailable` with `CREDENTIAL_UNAVAILABLE`, a failure like any other.
+be had just now (the provider's token endpoint failed) is `Unavailable` with
+`CREDENTIAL_UNAVAILABLE`, a failure like any other; without `HERD_SECRET_KEY` (the
+stored access cannot be read) the code is `identity.KEY_MISSING` (review R14-12).
+The request path that lists an account's remote calendars judges an access the same
+way (`links.py`, review R14-15).
 """
 
 from collections.abc import Awaitable, Callable
 
+from app.core.config import get_settings
+from app.modules.calendars.sync.identity import KEY_MISSING
 from app.modules.calendars.sync.models import CalendarAccount
 from app.modules.calendars.sync.provider import Access, NotAuthorized, Unavailable
 from app.modules.connectors import credentials
@@ -22,6 +27,12 @@ from app.modules.connectors.models import AuthKind, Connector, Purpose
 from app.modules.oauth import tokens
 
 CREDENTIAL_UNAVAILABLE = "calendar_sync.credential_unavailable"
+
+
+def _unavailable() -> Unavailable:
+    secret = get_settings().secret_key
+    keyed = secret is not None and bool(secret.get_secret_value())
+    return Unavailable(CREDENTIAL_UNAVAILABLE if keyed else KEY_MISSING)
 
 
 def _renewing(connector: Connector, headers: dict[str, str]) -> Callable[[], Awaitable[None]]:
@@ -34,7 +45,7 @@ def _renewing(connector: Connector, headers: dict[str, str]) -> Callable[[], Awa
         except credentials.NotAuthorized:
             raise NotAuthorized() from None
         except CredentialUnavailable:
-            raise Unavailable(CREDENTIAL_UNAVAILABLE) from None
+            raise _unavailable() from None
         headers.clear()
         headers.update(fresh)
 
@@ -49,6 +60,6 @@ async def access_of(account: CalendarAccount, connector: Connector | None) -> Ac
     except credentials.NotAuthorized:
         raise NotAuthorized() from None
     except CredentialUnavailable:
-        raise Unavailable(CREDENTIAL_UNAVAILABLE) from None
+        raise _unavailable() from None
     renew = _renewing(connector, headers) if connector.auth_kind == AuthKind.OAUTH else None
     return Access(headers, tuple(account.origins), renew)

@@ -4,7 +4,9 @@ connections; connectors, shared and personal, with their OAuth access and refres
 tokens; OAuth client secrets; open OAuth flows' verifiers; OIDC providers' client
 secrets; people's TOTP secrets; calendar subscriptions' addresses) is rotated in one
 transaction; if any cannot be decrypted, nothing changes. The values are never shown;
-a failure names only the table and the row's id."""
+a failure names only the table and the row's id. Not here: a linked calendar account's
+identity digest (a keyed digest, no reference; `calendars/sync/identity.py` keeps it
+anew under the current key, or learns it anew under an unknown one)."""
 
 import uuid
 

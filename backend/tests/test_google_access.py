@@ -12,9 +12,12 @@ from httpx import AsyncClient
 
 from app.core import egress
 from app.core.egress import Network
+from app.core.pagination import PageParams
 from app.modules.calendars.sync.engine import sync_account
 from app.modules.calendars.sync.google import client as google_client
 from app.modules.calendars.sync.google.preset import SCOPES
+from app.modules.calendars.sync.links import LinkService
+from app.modules.calendars.sync.local import person
 from app.modules.calendars.sync.models import AccountState
 from app.modules.calendars.sync.provider import (
     Access,
@@ -103,6 +106,27 @@ async def test_a_revoked_grant_sets_needs_reconnect(
         AccountState.NEEDS_RECONNECT,
         NotAuthorized.code,
     )
+
+
+async def test_listing_her_calendars_renews_a_refused_token_as_a_round_does(
+    real_db: RealDb,
+    google_egress: GoogleStub,
+    oauth_stub: OAuthStub,
+    clock: SettableClock,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Review R14-15: the list and the round judge and renew an access one way."""
+    real_units(real_db, monkeypatch)
+    at = await google_linked(real_db, google_egress, oauth_stub, clock, token=OLD)
+    google_egress.state.refused = {OLD}
+    providers = {"google": provider_for(google_egress)}
+    async with real_db.database.session_factory() as session:
+        actor = await person(session, at.user_id)
+        service = LinkService(session, between=session.commit, providers=providers)
+        page = await service.remote_calendars(actor, at.account_id, PageParams())
+        await session.commit()
+    assert [c.calendar.remote_id for c in page.items] == [CAL]
+    assert len(oauth_stub.state.token_requests("refresh_token")) == 1
 
 
 async def test_google_asking_to_wait_is_throttled(google_egress: GoogleStub) -> None:
