@@ -63,7 +63,7 @@ from app.modules.calendars.sync.account_repository import SYNCING, AccountReposi
 from app.modules.calendars.sync.caldav.discovery import Found
 from app.modules.calendars.sync.caldav_connect import basic_secret
 from app.modules.calendars.sync.changing import changed
-from app.modules.calendars.sync.disconnecting import delete_copies_first
+from app.modules.calendars.sync.disconnecting import delete_copies_first, withdraw_copies
 from app.modules.calendars.sync.models import AccountState, CalendarAccount, Provider
 from app.modules.calendars.sync.provider import SyncProvider, Verifies
 from app.modules.calendars.sync.providers import PROVIDERS
@@ -247,9 +247,12 @@ class AccountService:
         found = await self.own(actor, account_id)
         connectors = personal_of(self.session, actor.org_id, actor.principal.id, Purpose.CALENDAR)
         if self.between is not None:  # its copies first, while its access works (R16-5)
-            provider = self.providers.get(found.provider)
-            held = await connectors.get(found.connector_id)
-            await delete_copies_first(self.session, actor, found, held, provider, self.between)
+            held = await connectors.get(found.connector_id, lock=True)  # before the account
+            locked = await self.own(actor, account_id, lock=True)
+            link_ids = [link.id for link in await self._repo(actor).links_of(locked.id)]
+            await withdraw_copies(self.session, actor, locked, link_ids, self.clock.now())
+            provider = self.providers.get(locked.provider)
+            await delete_copies_first(self.session, actor, locked, held, provider, self.between)
         connector = await connectors.get(found.connector_id, lock=True)  # before the account
         account = await self.own(actor, account_id, lock=True)
         repo = self._repo(actor)

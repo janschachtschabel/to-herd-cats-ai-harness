@@ -6,7 +6,7 @@ import uuid
 from collections.abc import Sequence
 from datetime import datetime
 
-from sqlalchemy import ColumnElement, delete, exists, insert, or_, select, union_all
+from sqlalchemy import ColumnElement, delete, exists, insert, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
@@ -130,30 +130,6 @@ class RemoteDeletionRepository:
             .where(CalendarEventLink.org_id == self.org_id, CalendarEventLink.copy.is_(True), where)
             .execution_options(synchronize_session=False)
         )
-
-    async def held_by(self, account_id: uuid.UUID, limit: int) -> list[tuple[str, str, str | None]]:
-        """The account's copies made here (not withdrawn) and the remote deletions it
-        holds, as (remote calendar, remote id, ETag), at most `limit`."""
-        copies = (
-            select(CalendarLink.remote_id, CalendarEventLink.remote_id, CalendarEventLink.etag)
-            .join(CalendarLink, CalendarLink.id == CalendarEventLink.link_id)
-            .where(
-                CalendarEventLink.org_id == self.org_id,
-                CalendarLink.account_id == account_id,
-                CalendarEventLink.copy_ours.is_(True),
-                CalendarEventLink.withdrawn.is_(False),
-            )
-        )
-        kept = select(
-            CalendarRemoteDeletion.calendar_remote_id,
-            CalendarRemoteDeletion.remote_id,
-            CalendarRemoteDeletion.etag,
-        ).where(
-            CalendarRemoteDeletion.org_id == self.org_id,
-            CalendarRemoteDeletion.account_id == account_id,
-        )
-        rows = await self.session.execute(union_all(copies, kept).limit(limit))
-        return [(row[0], row[1], row[2]) for row in rows.all()]
 
     async def of_account(self, account_id: uuid.UUID, limit: int) -> list[CalendarRemoteDeletion]:
         stmt = (
