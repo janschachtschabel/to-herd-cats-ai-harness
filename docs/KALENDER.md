@@ -1402,7 +1402,10 @@ unbekannte. Alle Listen sind seitenweise (`limit` ≤ 100, `cursor`).
   `calendar_sync.provider_unavailable`. Jede Anfrage, die den Anbieter fragt (diese
   Liste, Verbinden, ein Wechsel zu `two_way`), zählt: höchstens 30 je Person in zehn
   Minuten, sonst 429 `calendar_sync.remote_limited` mit `Retry-After` (eine abgewiesene
-  fragt nichts und zählt nicht). Verbinden (`POST …/{id}/links`, `remote_id`,
+  fragt nichts und zählt nicht). Die Liste ist nach der Kennung des Kalenders beim
+  Anbieter geordnet und seitenweise; ein Cursor, mit dem sie nichts anfangen kann, ist
+  422 `validation_failed`, bevor der Anbieter gefragt oder die Anfrage gezählt wird.
+  Verbinden (`POST …/{id}/links`, `remote_id`,
   `mode`): ein neuer Kalender der Art `external` in ihrem persönlichen Bereich (zählt
   zu dessen 20), mit Namen und Zeitzone des Anbieters; einen Kalender, den der
   Anbieter nur lesen lässt, verbindet `two_way` als `read_only`. Schon verbunden: 409

@@ -7,7 +7,10 @@ as accounts (`accounts.py`): another's link answers 404 `calendar_sync.link_not_
   connection is held while it answers), within `context.PROVIDER_CALL_SECONDS`; a
   failure answers 502 with its code (`calendar_sync.*`, never text of the answer), a
   provider this installation does not serve 409 `calendar_sync.provider_unavailable`.
-  The remote calendars come sorted by their id, paged by it. Every request that asks
+  The remote calendars come sorted by their id, paged by it: the cursor is that id as
+  one part (`pagination.encode_parts_cursor`), read strictly before anything is asked
+  or counted (printable, at most `REMOTE_ID_MAX`; else the shared 422
+  `validation_failed`, which spends none of her asks). Every request that asks
   (the remote calendars, `link`, a mode change to `two_way`) counts against
   `remote_limit.REMOTE_LIMIT` (30) per person in 10 minutes (429
   `calendar_sync.remote_limited` with `Retry-After`, review R13c-4), as CalDAV
@@ -36,7 +39,6 @@ mode only.
 """
 
 import asyncio
-import base64
 import builtins
 import uuid
 from collections.abc import Awaitable, Callable, Mapping
@@ -48,8 +50,14 @@ from app.core import pagination
 from app.core.access import Action, Actor, require
 from app.core.clock import SYSTEM_CLOCK, Clock
 from app.core.config import get_settings
-from app.core.errors import Conflict, NotFound, ValidationFailed
-from app.core.pagination import PageParams, decode_id_cursor
+from app.core.errors import Conflict, NotFound
+from app.core.pagination import (
+    PageParams,
+    decode_id_cursor,
+    decode_parts_cursor,
+    encode_parts_cursor,
+    invalid_cursor,
+)
 from app.modules.audit.recorder import record
 from app.modules.calendars import zones
 from app.modules.calendars.models import DEFAULT_TIME_ZONE, NAME_MAX, CalendarKind
@@ -61,7 +69,7 @@ from app.modules.calendars.sync.accounts import AccountService, person_only
 from app.modules.calendars.sync.changing import changed
 from app.modules.calendars.sync.context import PROVIDER_CALL_SECONDS, TIMEOUT
 from app.modules.calendars.sync.errors import ProviderFailed
-from app.modules.calendars.sync.models import CalendarLink, LinkMode
+from app.modules.calendars.sync.models import REMOTE_ID_MAX, CalendarLink, LinkMode
 from app.modules.calendars.sync.provider import (
     KnowsIdentity,
     RemoteCalendar,
@@ -87,14 +95,16 @@ class Remote:
 
 
 def _cursor(remote_id: str) -> str:
-    return base64.urlsafe_b64encode(remote_id.encode()).decode()
+    return encode_parts_cursor(remote_id)
 
 
 def _after(cursor: str) -> str:
-    try:
-        return base64.urlsafe_b64decode(cursor.encode()).decode()
-    except ValueError:
-        raise ValidationFailed(code="pagination.invalid_cursor") from None
+    """The remote id a page goes on after: one printable text of at most
+    `REMOTE_ID_MAX` characters, else the shared 422 `validation_failed`."""
+    (remote_id,) = decode_parts_cursor(cursor, 1)
+    if not remote_id or len(remote_id) > REMOTE_ID_MAX or not remote_id.isprintable():
+        raise invalid_cursor()
+    return remote_id
 
 
 class LinkService:
@@ -147,8 +157,8 @@ class LinkService:
     async def remote_calendars(
         self, actor: Actor, account_id: uuid.UUID, params: PageParams
     ) -> pagination.Page[Remote]:
+        after = _after(params.cursor) if params.cursor else None  # before any ask
         found = await self._asked(actor, account_id)
-        after = _after(params.cursor) if params.cursor else None
         rest = [c for c in found if after is None or c.remote_id > after]
         page = rest[: params.limit]
         linked = await self._repo(actor).linked(account_id)
