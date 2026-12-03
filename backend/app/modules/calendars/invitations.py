@@ -64,7 +64,7 @@ from app.modules.calendars.invitation_effects import invited, responded
 from app.modules.calendars.reminder_effects import after_response
 from app.modules.calendars.series_reach import require_full_sight
 from app.modules.calendars.sight import Sight
-from app.modules.calendars.sync.repository import SyncRepository
+from app.modules.calendars.sync.delivery_repository import DeliveryRepository
 
 ATTENDEES = "attendees"  # how `calendar_event.updated` and the audit name the change
 
@@ -127,7 +127,7 @@ class InvitationService:
         rows = await AttendeeRepository(self.session, actor.org_id).page(
             seen.event.id, after, params.limit + 1
         )
-        provider = await SyncRepository(self.session, actor.org_id).delivers(seen.event.calendar_id)
+        provider = await DeliveryRepository(self.session, actor.org_id).delivers(seen.event)
         return Attendees(seen.event, id_page(rows, params.limit, lambda r: r.attendee.id), provider)
 
     async def respond(

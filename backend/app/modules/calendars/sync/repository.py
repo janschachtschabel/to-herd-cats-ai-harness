@@ -21,7 +21,6 @@ from app.modules.calendars.sync.models import (
     CalendarLink,
     LinkMode,
     LinkStatus,
-    Provider,
 )
 from app.modules.connectors.models import Connector
 from app.modules.messaging.notification_models import Notification, NotificationReason
@@ -125,29 +124,6 @@ class SyncRepository:
             )
             for link, zone, is_own, is_target in (await self.session.execute(stmt)).all()
         ]
-
-    async def delivers(self, calendar_id: uuid.UUID) -> bool:
-        """Whether a provider tells the calendar's outside addresses (task 16, decision
-        7): a `two_way` link of a Google account to the calendar, read (`ok`) and the
-        account's person's own (a round sends no other), `sendUpdates=all`."""
-        stmt = (
-            select(CalendarLink.id)
-            .join(CalendarAccount, CalendarAccount.id == CalendarLink.account_id)
-            .join(Calendar, Calendar.id == CalendarLink.calendar_id)
-            .join(Space, Space.id == Calendar.space_id)
-            .where(
-                CalendarLink.org_id == self.org_id,
-                CalendarLink.calendar_id == calendar_id,
-                CalendarLink.mode == LinkMode.TWO_WAY,
-                CalendarLink.state == LinkStatus.OK,
-                CalendarAccount.provider == Provider.GOOGLE,
-                Calendar.kind.in_(LINKABLE_KINDS),
-                Space.kind == SpaceKind.PERSONAL,
-                Space.owner_user_id == CalendarAccount.user_id,
-            )
-            .limit(1)
-        )
-        return await self.session.scalar(stmt) is not None
 
     async def link(self, link_id: uuid.UUID) -> CalendarLink | None:
         found: CalendarLink | None = await self.session.scalar(

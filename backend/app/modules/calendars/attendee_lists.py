@@ -67,7 +67,7 @@ def key_of(attendee: CalendarEventAttendee) -> Key:
 
 def delivery_of(attendee: CalendarEventAttendee, *, provider: bool = False) -> Delivery:
     """How the attendee hears of the event (`provider`: its calendar's link sends the
-    addresses, `SyncRepository.delivers`)."""
+    addresses, `DeliveryRepository.delivers`)."""
     if attendee.principal_type is not None:
         return Delivery.INTERNAL
     return Delivery.PROVIDER if provider else Delivery.NOT_SENT

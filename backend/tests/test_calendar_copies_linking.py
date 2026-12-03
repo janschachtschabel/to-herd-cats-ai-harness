@@ -13,8 +13,12 @@ from app.modules.calendars.invitation_schemas import AttendeeOut
 from app.modules.calendars.invitations import InvitationService
 from app.modules.calendars.sync.copy_target import set_copy_target
 from app.modules.calendars.sync.local import person
-from app.modules.calendars.sync.models import CalendarAccount, CalendarEventLink, LinkMode
-from app.modules.calendars.sync.repository import SyncRepository
+from app.modules.calendars.sync.models import (
+    AccountState,
+    CalendarAccount,
+    CalendarEventLink,
+    LinkMode,
+)
 from tests.factories_calendar_sync import clock, event_links, linked, masters
 from tests.factories_copies import (
     SINGLE,
@@ -139,19 +143,52 @@ async def test_external_delivery_is_provider_only_in_a_two_way_linked_google_cal
     anna = await user_id(real_db, real_db.member_email)
     google = await google_for(real_db, google_egress, oauth_stub, clock, organiser, "olga@x.com")
     caldav = await linked(real_db, None, clock, email=real_db.owner_email)
+    local = await local_calendar(real_db, organiser)
+    made = {}
+    for calendar_id in (google.calendar_id, caldav.calendar_id, local):
+        made[calendar_id] = await make_event(real_db, calendar_id, organiser, "Mit Gast", SINGLE)
+        await invite(real_db, made[calendar_id], [anna], emails=("gast@example.org",))
+    # not yet sent (review R16-11): the provider has told nobody
+    assert sorted(await _deliveries(real_db, made[google.calendar_id])) == [
+        "internal",
+        "not_sent",
+    ]
+    await synced(real_db, google_egress, google, clock)
+    expected = {google.calendar_id: "provider", caldav.calendar_id: "not_sent", local: "not_sent"}
+    for calendar_id, delivery in expected.items():
+        assert sorted(await _deliveries(real_db, made[calendar_id])) == sorted(
+            ["internal", delivery]
+        )
+    for state in (AccountState.PAUSED, AccountState.NEEDS_RECONNECT, AccountState.FAILING):
+        async with real_db.database.session_factory() as session, session.begin():
+            account = await session.get(CalendarAccount, google.account_id)
+            assert account is not None
+            account.state = state  # it sends nothing now
+        deliveries = await _deliveries(real_db, made[google.calendar_id])
+        assert sorted(deliveries) == ["internal", "not_sent"]
+
+
+async def test_a_read_only_link_delivers_nothing(
+    real_db: RealDb, google_egress: GoogleStub, oauth_stub: OAuthStub, clock: SettableClock
+) -> None:
+    anna = await user_id(real_db, real_db.member_email)
     reading = await google_for(
         real_db, google_egress, oauth_stub, clock, anna, "anna@x.com", mode=LinkMode.READ_ONLY
     )
-    local = await local_calendar(real_db, organiser)
-    expected = {google.calendar_id: "provider", caldav.calendar_id: "not_sent", local: "not_sent"}
-    for calendar_id, delivery in expected.items():
-        event_id = await make_event(real_db, calendar_id, organiser, "Mit Gast", SINGLE)
-        await invite(real_db, event_id, [anna], emails=("gast@example.org",))
-        assert sorted(await _deliveries(real_db, event_id)) == sorted(["internal", delivery])
-    # a read-only link sends nothing: an event mirrored there keeps `not_sent`
-    async with real_db.database.session_factory() as session:
-        assert not await SyncRepository(session, real_db.org_id).delivers(reading.calendar_id)
-        assert await SyncRepository(session, real_db.org_id).delivers(google.calendar_id)
+    google_egress.state.add(
+        reading.remote,
+        {
+            "id": "gelesen",
+            "summary": "Gelesen",
+            "start": {"dateTime": "2026-11-25T14:00:00+01:00"},
+            "end": {"dateTime": "2026-11-25T15:00:00+01:00"},
+            "organizer": {"email": "anna@x.com", "self": True},
+            "attendees": [{"email": "gast@example.org"}],
+        },
+    )
+    await synced(real_db, google_egress, reading, clock)
+    (event,) = await masters(real_db, reading.calendar_id)
+    assert await _deliveries(real_db, event.id) == ["not_sent"]
 
 
 async def test_an_invitation_brings_the_invitees_copying_account_forward(
