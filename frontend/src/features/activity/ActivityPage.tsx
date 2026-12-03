@@ -13,6 +13,7 @@ import {
   MessageSquare,
   MessageSquareReply,
   OctagonAlert,
+  RefreshCwOff,
   ScrollText,
   ShieldAlert,
   ShieldCheck,
@@ -27,7 +28,13 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { AgentBadge } from '@/features/agents/AgentBadge'
 import { useMe } from '@/features/auth/queries'
-import { CalendarDetails, CalendarSentence, calendarTarget } from './CalendarSentences'
+import {
+  CalendarDetails,
+  CalendarSentence,
+  calendarTarget,
+  SyncDetails,
+  SyncSentence,
+} from './CalendarSentences'
 import { useViewerZone } from '@/features/calendars/zone'
 import { AutomationSentence, ReviewDueSentence } from './Sentences'
 import { signupText } from './wording'
@@ -138,6 +145,7 @@ const REASON_ICONS: Record<ActivityEntry['reason'], typeof AtSign> = {
   invite_reply: CalendarCheck,
   event_reminder: BellRing,
   calendar_paused: CalendarOff,
+  calendar_sync: RefreshCwOff,
 }
 
 /** Where an entry happened, for its sentence: its conversation, or where a proposal
@@ -229,6 +237,8 @@ function ActivityItem({
             signupText(t, entry)
           ) : entry.reason === 'totp_locked' ? (
             t('activity.totpLocked')
+          ) : entry.reason === 'calendar_sync' ? (
+            <SyncSentence entry={entry} />
           ) : entry.reason === 'calendar_paused' ? (
             t('activity.subscriptionPaused', { host: entry.calendar_subscription?.host ?? '' })
           ) : entry.reason === 'invitation' ||
@@ -248,6 +258,7 @@ function ActivityItem({
           )}
         </p>
         <CalendarDetails entry={entry} />
+        <SyncDetails entry={entry} />
         {entry.snippet && (
           <p className="mt-0.5 line-clamp-2 text-sm text-muted-foreground">
             {plainMentions(entry.snippet)}

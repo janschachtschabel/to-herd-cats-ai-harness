@@ -146,7 +146,7 @@ async def test_a_linked_calendar_is_let_go_before_it_is_archived(syncing: Syncin
     r = await syncing.client.delete(
         f"/api/calendars/{linked['calendar_id']}", params={"version": 1}
     )
-    assert (r.status_code, r.json()["error"]["code"]) == (409, "calendar.linked")
+    assert (r.status_code, r.json()["error"]["code"]) == (409, "calendar.unlink_first")
 
 
 async def test_accounts_links_and_conflicts_are_paginated(

@@ -1,8 +1,9 @@
 import { describe, expect, test } from 'vitest'
 import i18n from '@/lib/i18n'
 
-/** The backend's source, read as text: every `calendar.*` and `event.*` code an answer
- *  can carry is a string literal there (`ValidationFailed`/`Conflict`/`NotFound`/
+/** The backend's source, read as text: every `calendar.*`, `calendar_sync.*` and
+ *  `event.*` code an answer (or a linked account's `last_code`, task 13c) can carry is
+ *  a string literal there (`ValidationFailed`/`Conflict`/`NotFound`/
  *  `Forbidden`/`RateLimited` codes, `SeriesInvalid`/`RuleInvalid` ones that become
  *  422s). A code added there without a text fails this test (review M10 task 12a,
  *  R12a-10). */
@@ -30,6 +31,13 @@ const NOT_ANSWERS = new Set([
   'calendar.subscribed',
   'calendar.subscription_changed',
   'calendar.unsubscribed',
+  'calendar.account_connected',
+  'calendar.account_disconnected',
+  'calendar.linked',
+  'calendar.link_changed',
+  'calendar.unlinked',
+  'calendar.sync_paused',
+  'calendar.sync_resumed',
   // Live event names.
   'calendar.changed',
   'event.invited',
@@ -52,7 +60,7 @@ const NOT_ANSWERS = new Set([
 function backendCodes(): string[] {
   const found = new Set<string>()
   for (const text of Object.values(SOURCES))
-    for (const match of text.matchAll(/["']((?:calendar|event)\.[a-z_]+)["']/g))
+    for (const match of text.matchAll(/["']((?:calendar|calendar_sync|event)\.[a-z_]+)["']/g))
       found.add(match[1]!)
   return [...found].filter((code) => !NOT_ANSWERS.has(code)).sort()
 }
@@ -61,7 +69,11 @@ describe('calendar error texts', () => {
   test('the backend is read, and its codes are found', () => {
     expect(Object.keys(SOURCES).length).toBeGreaterThan(100)
     expect(backendCodes()).toEqual(
-      expect.arrayContaining(['calendar.freebusy_limited', 'event.version_conflict']),
+      expect.arrayContaining([
+        'calendar.freebusy_limited',
+        'calendar_sync.account_not_found',
+        'event.version_conflict',
+      ]),
     )
   })
 

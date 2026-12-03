@@ -64,7 +64,8 @@
       "too_many_people": "Die Verfügbarkeit lässt sich für höchstens 50 Personen auf einmal abfragen.",
       "version_conflict": "Der Kalender wurde inzwischen geändert; bitte neu laden.",
       "window_too_long": "Die Verfügbarkeit lässt sich für höchstens 62 Tage auf einmal abfragen.",
-      "read_only": "Dieser Kalender ist nur zu lesen: ein Abo, das aus seiner Adresse gefüllt wird, oder ein verbundener Kalender, der nur gelesen wird."
+      "read_only": "Dieser Kalender ist nur zu lesen: ein Abo, das aus seiner Adresse gefüllt wird, oder ein verbundener Kalender, der nur gelesen wird.",
+      "unlink_first": "Dieser Kalender ist mit einem Kalenderkonto verknüpft; löse zuerst die Verknüpfung."
     },
     "event": {
       "too_long": "Ein Termin dauert höchstens ein Jahr und einen Tag.",
@@ -110,6 +111,33 @@
       "redirect_invalid": "Die Adresse leitet auf eine Adresse weiter, die kein Abo sein kann.",
       "secret_unavailable": "Die gespeicherte Adresse lässt sich nicht mehr entschlüsseln; bitte die Adresse neu eingeben.",
       "error": "Der Abruf ist an einem Fehler bei uns gescheitert."
+    },
+    "calendar_sync": {
+      "account_not_found": "Dieses Kalenderkonto gibt es nicht.",
+      "link_not_found": "Diese Verknüpfung gibt es nicht (mehr).",
+      "conflict_not_found": "Diesen Konflikt gibt es nicht (mehr).",
+      "remote_not_found": "Diesen Kalender gibt es beim Kalenderdienst nicht (mehr).",
+      "already_linked": "Dieser Kalender ist schon verknüpft.",
+      "remote_read_only": "Der Kalenderdienst lässt diesen Kalender nur lesen; er kann nicht in beide Richtungen abgeglichen werden.",
+      "link_version_conflict": "Die Verknüpfung wurde inzwischen geändert; bitte neu laden.",
+      "account_version_conflict": "Das Kalenderkonto wurde inzwischen geändert; bitte neu laden.",
+      "origin_private": "Diese Adresse liegt in einem privaten Netz; der Betrieb muss sie erst erlauben.",
+      "username_invalid": "Der Benutzername darf keinen Doppelpunkt und keine Steuerzeichen enthalten.",
+      "not_caldav": "Ein Passwort gibt es nur für ein CalDAV-Konto.",
+      "not_syncing": "Dieses Konto wird gerade nicht abgeglichen (angehalten oder neu zu verbinden).",
+      "provider_unavailable": "Diesen Kalenderdienst bietet diese Installation noch nicht an.",
+      "origin_moved": "Die Verwaltung hat die App des Kalenderdienstes umgestellt; verbinde das Konto neu.",
+      "not_authorized": "Der Kalenderdienst hat den Zugang abgelehnt; verbinde das Konto neu.",
+      "unavailable": "Der Kalenderdienst ist gerade nicht erreichbar.",
+      "timeout": "Der Kalenderdienst hat nicht rechtzeitig geantwortet.",
+      "throttled": "Der Kalenderdienst bremst die Anfragen; es geht später weiter.",
+      "error": "Der Abgleich ist an einem Fehler bei uns gescheitert.",
+      "failed": "Der Kalenderdienst hat mit einem Fehler geantwortet.",
+      "token_expired": "Der Kalenderdienst hat den Stand verworfen; der Kalender wird ganz neu gelesen.",
+      "token_too_long": "Der Kalenderdienst hat einen zu langen Stand geschickt; der Kalender wird ganz neu gelesen.",
+      "precondition_failed": "Der Termin wurde beim Kalenderdienst inzwischen geändert.",
+      "remote_id_gone": "Den Termin gibt es beim Kalenderdienst nicht mehr.",
+      "remote_refused": "Eine Änderung wartet, bis der Kalenderdienst eine lesbare Fassung des Termins liefert."
     }
   },
   "activity": {
@@ -117,7 +145,8 @@
       "invitation": "Einladung",
       "invite_reply": "Antwort auf eine Einladung",
       "event_reminder": "Erinnerung an einen Termin",
-      "calendar_paused": "Abo pausiert"
+      "calendar_paused": "Abo pausiert",
+      "calendar_sync": "Kalenderabgleich"
     },
     "invitation": {
       "invited": "Du bist zu „{{title}}“ eingeladen.",
@@ -136,7 +165,16 @@
       "private": "Ein privater Termin beginnt bald."
     },
     "zoned": "{{when}} (Zeitzone {{zone}})",
-    "subscriptionPaused": "Das Kalender-Abo von {{host}} ist pausiert: Fünf Abrufe nacheinander sind gescheitert."
+    "subscriptionPaused": "Das Kalender-Abo von {{host}} ist pausiert: Fünf Abrufe nacheinander sind gescheitert.",
+    "sync": {
+      "reconnect": "Dein {{provider}}-Kalender muss neu verbunden werden.",
+      "movedReconnect": "Dein {{provider}}-Kalender muss neu verbunden werden: Die Verwaltung hat seine App umgestellt.",
+      "failing": "Der Abgleich mit deinem {{provider}}-Kalender scheitert immer wieder.",
+      "tooLarge": "Ein verknüpfter Kalender deines {{provider}}-Kontos ist zu groß (über 20.000 Termine) und wird nicht mehr abgeglichen.",
+      "conflicts_one": "Eine deiner Änderungen am {{provider}}-Kalender hat gegen die dortige Fassung verloren; deine Fassung ist aufbewahrt.",
+      "conflicts_other": "{{count}} deiner Änderungen am {{provider}}-Kalender haben gegen die dortige Fassung verloren; deine Fassung ist aufbewahrt.",
+      "fine": "Dein {{provider}}-Kalender wird wieder abgeglichen."
+    }
   },
   "nav": {
     "calendar": "Kalender",

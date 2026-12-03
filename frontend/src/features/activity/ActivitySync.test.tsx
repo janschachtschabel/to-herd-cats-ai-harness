@@ -1,0 +1,66 @@
+import { screen } from '@testing-library/react'
+import { describe, expect, test } from 'vitest'
+import { makeMe, mockApi, page } from '@/test/api'
+import { makeActivity, shellRoutes } from '@/test/messaging'
+import { renderApp } from '@/test/render'
+import type { ActivityEntry } from '@/lib/api'
+
+type Account = NonNullable<ActivityEntry['calendar_account']>
+
+function syncEntry(account: Partial<Account>) {
+  return makeActivity({
+    reason: 'calendar_sync',
+    conversation: null,
+    message_id: null,
+    author: null,
+    snippet: '',
+    calendar_account: {
+      id: `acc-${account.state ?? 'active'}-${account.conflicts ?? 0}`,
+      provider: 'caldav',
+      state: 'active',
+      last_code: null,
+      conflicts: 0,
+      too_large: 0,
+      ...account,
+    },
+  })
+}
+
+describe('activity entries of M10 (a linked calendar account, task 13c)', () => {
+  test('says what the account needs of the person, by its state and counts', async () => {
+    mockApi({
+      ...shellRoutes(makeMe([])),
+      'GET /api/activity': page([
+        syncEntry({ state: 'needs_reconnect', provider: 'google' }),
+        syncEntry({ state: 'needs_reconnect', last_code: 'calendar_sync.origin_moved' }),
+        syncEntry({ state: 'failing', last_code: 'calendar_sync.timeout' }),
+        syncEntry({ conflicts: 2 }),
+        syncEntry({ too_large: 1 }),
+      ]),
+    })
+    await renderApp('/activity')
+    expect(
+      await screen.findByText('Dein Google-Kalender muss neu verbunden werden.'),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        'Dein CalDAV-Kalender muss neu verbunden werden: Die Verwaltung hat seine App umgestellt.',
+      ),
+    ).toBeInTheDocument()
+    const failing = screen
+      .getByText('Der Abgleich mit deinem CalDAV-Kalender scheitert immer wieder.')
+      .closest('li')!
+    expect(failing).toHaveTextContent('Der Kalenderdienst hat nicht rechtzeitig geantwortet.')
+    expect(failing).not.toHaveTextContent('Unbekannt')
+    expect(
+      screen.getByText(
+        '2 deiner Änderungen am CalDAV-Kalender haben gegen die dortige Fassung verloren; deine Fassung ist aufbewahrt.',
+      ),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        'Ein verknüpfter Kalender deines CalDAV-Kontos ist zu groß (über 20.000 Termine) und wird nicht mehr abgeglichen.',
+      ),
+    ).toBeInTheDocument()
+  })
+})

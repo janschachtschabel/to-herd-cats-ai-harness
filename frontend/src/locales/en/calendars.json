@@ -64,7 +64,8 @@
       "too_many_people": "Availability can be asked for at most 50 people at once.",
       "version_conflict": "The calendar changed meanwhile; please reload it.",
       "window_too_long": "Availability can be asked for at most 62 days at once.",
-      "read_only": "This calendar is read-only: a subscription filled from its address, or a linked calendar that is only read."
+      "read_only": "This calendar is read-only: a subscription filled from its address, or a linked calendar that is only read.",
+      "unlink_first": "This calendar is linked to a calendar account; unlink it first."
     },
     "event": {
       "too_long": "An event lasts a year and a day at most.",
@@ -110,6 +111,33 @@
       "redirect_invalid": "The address redirects to an address that cannot be a subscription.",
       "secret_unavailable": "The stored address can no longer be decrypted; please enter the address again.",
       "error": "The fetch failed through an error on our side."
+    },
+    "calendar_sync": {
+      "account_not_found": "This calendar account does not exist.",
+      "link_not_found": "This link does not exist (any more).",
+      "conflict_not_found": "This conflict does not exist (any more).",
+      "remote_not_found": "The calendar service has no such calendar (any more).",
+      "already_linked": "This calendar is linked already.",
+      "remote_read_only": "The calendar service lets this calendar be read only; it cannot be synced both ways.",
+      "link_version_conflict": "The link was changed meanwhile; please reload.",
+      "account_version_conflict": "The calendar account was changed meanwhile; please reload.",
+      "origin_private": "This address is in a private network; the operator has to allow it first.",
+      "username_invalid": "The user name may hold no colon and no control characters.",
+      "not_caldav": "Only a CalDAV account takes a password.",
+      "not_syncing": "This account is not being synced right now (paused or to be connected again).",
+      "provider_unavailable": "This installation does not offer that calendar service yet.",
+      "origin_moved": "The administration changed the calendar service's app; connect the account again.",
+      "not_authorized": "The calendar service refused the access; connect the account again.",
+      "unavailable": "The calendar service cannot be reached right now.",
+      "timeout": "The calendar service did not answer in time.",
+      "throttled": "The calendar service is slowing requests down; syncing goes on later.",
+      "error": "Syncing failed on an error on our side.",
+      "failed": "The calendar service answered with an error.",
+      "token_expired": "The calendar service dropped its sync state; the calendar is read anew.",
+      "token_too_long": "The calendar service sent a sync state that is too long; the calendar is read anew.",
+      "precondition_failed": "The event was changed at the calendar service meanwhile.",
+      "remote_id_gone": "The event no longer exists at the calendar service.",
+      "remote_refused": "A change waits until the calendar service gives a readable version of the event."
     }
   },
   "activity": {
@@ -117,7 +145,8 @@
       "invitation": "Invitation",
       "invite_reply": "Reply to an invitation",
       "event_reminder": "Reminder of an event",
-      "calendar_paused": "Subscription paused"
+      "calendar_paused": "Subscription paused",
+      "calendar_sync": "Calendar sync"
     },
     "invitation": {
       "invited": "You are invited to “{{title}}”.",
@@ -136,7 +165,16 @@
       "private": "A private event starts soon."
     },
     "zoned": "{{when}} (time zone {{zone}})",
-    "subscriptionPaused": "The calendar subscription from {{host}} is paused: five fetches in a row failed."
+    "subscriptionPaused": "The calendar subscription from {{host}} is paused: five fetches in a row failed.",
+    "sync": {
+      "reconnect": "Your {{provider}} calendar needs to be connected again.",
+      "movedReconnect": "Your {{provider}} calendar needs to be connected again: the administration changed its app.",
+      "failing": "Syncing your {{provider}} calendar keeps failing.",
+      "tooLarge": "A linked calendar of your {{provider}} account is too large (over 20,000 events) and is no longer synced.",
+      "conflicts_one": "One of your changes to the {{provider}} calendar lost against the version there; yours is kept.",
+      "conflicts_other": "{{count}} of your changes to the {{provider}} calendar lost against the version there; yours are kept.",
+      "fine": "Your {{provider}} calendar is synced again."
+    }
   },
   "nav": {
     "calendar": "Calendar",

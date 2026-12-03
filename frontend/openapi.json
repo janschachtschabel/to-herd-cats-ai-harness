@@ -40,6 +40,237 @@
         "title": "AbilitiesOut",
         "type": "object"
       },
+      "AccessIn": {
+        "additionalProperties": false,
+        "description": "A CalDAV account's new app password (`calendar.sync`): a refused account\n(`needs_reconnect`) is synced again at once. `version`: the account's.",
+        "properties": {
+          "password": {
+            "format": "password",
+            "maxLength": 1024,
+            "minLength": 1,
+            "title": "Password",
+            "type": "string",
+            "writeOnly": true
+          },
+          "username": {
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Username",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "username",
+          "password",
+          "version"
+        ],
+        "title": "AccessIn",
+        "type": "object"
+      },
+      "AccountCreate": {
+        "additionalProperties": false,
+        "description": "A new access to an external calendar (`calendar.sync`).\n\n- `caldav`: `origins` the person confirmed (1 to 3 bare `https://` origins, the\n  first the server's; 422 `connector.origin_invalid`, `calendar_sync.origin_private`\n  for a private address unless `HERD_CALENDAR_ALLOWED_HOSTS` names it), `username`\n  (no `:`, 422 `calendar_sync.username_invalid`) and `password` (an app password,\n  stored `enc:`, never shown again). The account is synced at once.\n- `google`: `oauth_client_id`, a calendar app of the organisation (422\n  `connector.oauth_client_invalid`). The account waits (`needs_reconnect`) until\n  the person's consent: `POST /api/calendar/accounts/{id}/authorize`.",
+        "properties": {
+          "oauth_client_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oauth Client Id"
+          },
+          "origins": {
+            "default": [],
+            "items": {
+              "maxLength": 300,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 3,
+            "title": "Origins",
+            "type": "array"
+          },
+          "password": {
+            "anyOf": [
+              {
+                "format": "password",
+                "maxLength": 1024,
+                "minLength": 1,
+                "type": "string",
+                "writeOnly": true
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Password"
+          },
+          "provider": {
+            "enum": [
+              "caldav",
+              "google"
+            ],
+            "title": "Provider",
+            "type": "string"
+          },
+          "username": {
+            "anyOf": [
+              {
+                "maxLength": 256,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Username"
+          }
+        },
+        "required": [
+          "provider"
+        ],
+        "title": "AccountCreate",
+        "type": "object"
+      },
+      "AccountOut": {
+        "description": "`state`: `active`, `failing` (five failures in a row, still tried, at the longest\nbackoff), `needs_reconnect` (the provider refused the access, or its app moved:\nconnect again; a new Google account waits so for its consent), `paused` (the\norganisation's switch is off, or its person cannot sync now). `origins`: where the\naccess is sent. `last_code`: why the last round failed (`calendar_sync.*`, never\ntext of an answer). `next_sync_at`: when it is due.",
+        "properties": {
+          "failures": {
+            "title": "Failures",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "last_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Code"
+          },
+          "next_sync_at": {
+            "format": "date-time",
+            "title": "Next Sync At",
+            "type": "string"
+          },
+          "origins": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Origins",
+            "type": "array"
+          },
+          "provider": {
+            "title": "Provider",
+            "type": "string"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "provider",
+          "state",
+          "origins",
+          "failures",
+          "last_code",
+          "next_sync_at",
+          "version"
+        ],
+        "title": "AccountOut",
+        "type": "object"
+      },
+      "AccountOverviewOut": {
+        "description": "An account as the administration sees it: no origin, name or content.\n`links`, `conflicts`: how many it holds.",
+        "properties": {
+          "conflicts": {
+            "title": "Conflicts",
+            "type": "integer"
+          },
+          "failures": {
+            "title": "Failures",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "last_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Code"
+          },
+          "links": {
+            "title": "Links",
+            "type": "integer"
+          },
+          "next_sync_at": {
+            "format": "date-time",
+            "title": "Next Sync At",
+            "type": "string"
+          },
+          "provider": {
+            "title": "Provider",
+            "type": "string"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "user_id": {
+            "format": "uuid",
+            "title": "User Id",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "user_id",
+          "provider",
+          "state",
+          "failures",
+          "last_code",
+          "next_sync_at",
+          "links",
+          "conflicts",
+          "version"
+        ],
+        "title": "AccountOverviewOut",
+        "type": "object"
+      },
       "Action": {
         "enum": [
           "space.read",
@@ -148,6 +379,53 @@
           "paused_reason"
         ],
         "title": "ActivityAutomation",
+        "type": "object"
+      },
+      "ActivityCalendarAccount": {
+        "description": "The linked calendar's account a `calendar_sync` notification is about (plan M10\ntask 13c; its address: `/api/calendar/accounts/{id}`); shown to its person while it\nexists. What holds now: `state` (`active`, `failing`, `needs_reconnect`,\n`paused`), `last_code` (the last failure's code, never text of an answer),\n`conflicts` (kept conflicts, `/api/calendar/conflicts`) and `too_large` (links no\nlonger read).",
+        "properties": {
+          "conflicts": {
+            "title": "Conflicts",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "last_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Code"
+          },
+          "provider": {
+            "title": "Provider",
+            "type": "string"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "too_large": {
+            "title": "Too Large",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "provider",
+          "state",
+          "last_code",
+          "conflicts",
+          "too_large"
+        ],
+        "title": "ActivityCalendarAccount",
         "type": "object"
       },
       "ActivityCalendarEvent": {
@@ -355,7 +633,7 @@
         "type": "object"
       },
       "ActivityOut": {
-        "description": "A notification: why, where, from whom, and the first 140 characters of the\nmessage's Markdown. `parent_id`: the thread the message is in (null: top level).\n`read_at`/`done_at`: null until marked. An `assignment` points at a timeline entry:\n`author` is who assigned, `snippet` is empty. A `proposal` for a new page at the top\nlevel has no conversation and no message, but `proposal` (plan M6); a\n`skill_proposal` has `skill_proposal` instead (plan M6 task 9), an `automation`\nthe automation (plan M7), a `signup` the waiting account (plan M9), an\n`invitation`, `invite_reply` or `event_reminder` the calendar event (plan M10), a\n`calendar_paused` the calendar subscription; `author` may be an\nagent (`type`).",
+        "description": "A notification: why, where, from whom, and the first 140 characters of the\nmessage's Markdown. `parent_id`: the thread the message is in (null: top level).\n`read_at`/`done_at`: null until marked. An `assignment` points at a timeline entry:\n`author` is who assigned, `snippet` is empty. A `proposal` for a new page at the top\nlevel has no conversation and no message, but `proposal` (plan M6); a\n`skill_proposal` has `skill_proposal` instead (plan M6 task 9), an `automation`\nthe automation (plan M7), a `signup` the waiting account (plan M9), an\n`invitation`, `invite_reply` or `event_reminder` the calendar event (plan M10), a\n`calendar_paused` the calendar subscription, a `calendar_sync` the linked\ncalendar's account; `author` may be an\nagent (`type`).",
         "properties": {
           "account": {
             "anyOf": [
@@ -381,6 +659,16 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/ActivityAutomation"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "calendar_account": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ActivityCalendarAccount"
               },
               {
                 "type": "null"
@@ -4220,6 +4508,57 @@
         "title": "ClientUpdate",
         "type": "object"
       },
+      "ConflictOut": {
+        "description": "A local version that lost against the provider's (decision 14), kept read-only\nfor 30 days: `kept` is the event as it stood here (its times, rule, title, place,\ntext, status, visibility, busy and outside addresses, and those of its overrides\nby their recurrence ids). `event_id`: the event that took the remote state (null\nonce the provider deleted it: `remote_deleted`).",
+        "properties": {
+          "account_id": {
+            "format": "uuid",
+            "title": "Account Id",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "event_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Event Id"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kept": {
+            "additionalProperties": true,
+            "title": "Kept",
+            "type": "object"
+          },
+          "remote_deleted": {
+            "title": "Remote Deleted",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "account_id",
+          "event_id",
+          "remote_deleted",
+          "kept",
+          "created_at"
+        ],
+        "title": "ConflictOut",
+        "type": "object"
+      },
       "ConnectionCreate": {
         "additionalProperties": false,
         "description": "Left out: `base_url` is OpenAI's; `models` is `gpt-6-luna` for `openai`, else\nempty; `param_family` is `max_completion_tokens` for `openai`, else `max_tokens`;\n`data_location` is `local` for `local`, else `external`. The first model is the\nconnection's standard model.",
@@ -7967,6 +8306,105 @@
         "title": "LastRunOut",
         "type": "object"
       },
+      "LinkCreate": {
+        "additionalProperties": false,
+        "description": "Mirror a remote calendar into a new `external` calendar of one's personal space\n(counts toward its 20 calendars). A remote calendar the provider lets be read only\nis linked `read_only` when `two_way` is asked.",
+        "properties": {
+          "mode": {
+            "$ref": "#/components/schemas/LinkMode",
+            "default": "two_way"
+          },
+          "remote_id": {
+            "maxLength": 1024,
+            "minLength": 1,
+            "title": "Remote Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "remote_id"
+        ],
+        "title": "LinkCreate",
+        "type": "object"
+      },
+      "LinkMode": {
+        "enum": [
+          "two_way",
+          "read_only",
+          "busy_only"
+        ],
+        "title": "LinkMode",
+        "type": "string"
+      },
+      "LinkModeIn": {
+        "additionalProperties": false,
+        "description": "A new mode at the link's `version` (409 `calendar_sync.link_version_conflict`).\nA change to or from `busy_only` empties the calendar and reads it anew.",
+        "properties": {
+          "mode": {
+            "$ref": "#/components/schemas/LinkMode"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "mode",
+          "version"
+        ],
+        "title": "LinkModeIn",
+        "type": "object"
+      },
+      "LinkOut": {
+        "description": "`state`: `ok`, or `too_large` (over 20,000 events: kept as it is, no longer\nread). `held_back`: changes made here that are not sent because the provider holds\na state of them this system did not take (sent again once a read takes it).",
+        "properties": {
+          "account_id": {
+            "format": "uuid",
+            "title": "Account Id",
+            "type": "string"
+          },
+          "calendar_id": {
+            "format": "uuid",
+            "title": "Calendar Id",
+            "type": "string"
+          },
+          "held_back": {
+            "title": "Held Back",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/LinkMode"
+          },
+          "remote_id": {
+            "title": "Remote Id",
+            "type": "string"
+          },
+          "state": {
+            "$ref": "#/components/schemas/LinkStatus"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "account_id",
+          "calendar_id",
+          "remote_id",
+          "mode",
+          "state",
+          "held_back",
+          "version"
+        ],
+        "title": "LinkOut",
+        "type": "object"
+      },
       "LinkStartIn": {
         "description": "Linking a new account proves the person again (J9): her current password, or\nnone right after a sign-in through a provider (at most 10 minutes ago).",
         "properties": {
@@ -7999,6 +8437,14 @@
         ],
         "title": "LinkStartOut",
         "type": "object"
+      },
+      "LinkStatus": {
+        "enum": [
+          "ok",
+          "too_large"
+        ],
+        "title": "LinkStatus",
+        "type": "string"
       },
       "LinkedPageOut": {
         "description": "A page the ticket links (one the caller sees).",
@@ -9199,7 +9645,8 @@
           "invitation",
           "invite_reply",
           "event_reminder",
-          "calendar_paused"
+          "calendar_paused",
+          "calendar_sync"
         ],
         "title": "NotificationReason",
         "type": "string"
@@ -9955,6 +10402,60 @@
         "title": "PageUpdate",
         "type": "object"
       },
+      "Page_AccountOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AccountOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "Page[AccountOut]",
+        "type": "object"
+      },
+      "Page_AccountOverviewOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AccountOverviewOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "Page[AccountOverviewOut]",
+        "type": "object"
+      },
       "Page_ActivityOut_": {
         "properties": {
           "items": {
@@ -10414,6 +10915,33 @@
         "title": "Page[ClientOut]",
         "type": "object"
       },
+      "Page_ConflictOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ConflictOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "Page[ConflictOut]",
+        "type": "object"
+      },
       "Page_ConnectionOut_": {
         "properties": {
           "items": {
@@ -10765,6 +11293,33 @@
         "title": "Page[InspectableDmOut]",
         "type": "object"
       },
+      "Page_LinkOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/LinkOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "Page[LinkOut]",
+        "type": "object"
+      },
       "Page_LinkedPageOut_": {
         "properties": {
           "items": {
@@ -11033,6 +11588,33 @@
           "items"
         ],
         "title": "Page[PublicProviderOut]",
+        "type": "object"
+      },
+      "Page_RemoteCalendarOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RemoteCalendarOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "Page[RemoteCalendarOut]",
         "type": "object"
       },
       "Page_RunEventOut_": {
@@ -13484,6 +14066,55 @@
           "minutes"
         ],
         "title": "RemindersOut",
+        "type": "object"
+      },
+      "RemoteCalendarOut": {
+        "description": "A calendar of the account at its provider. `writable`: whether the provider\nlets it be written (else it is linked `read_only` or `busy_only`); `link_id`: its\nlink, if linked.",
+        "properties": {
+          "link_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Link Id"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "remote_id": {
+            "title": "Remote Id",
+            "type": "string"
+          },
+          "time_zone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time Zone"
+          },
+          "writable": {
+            "title": "Writable",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "remote_id",
+          "name",
+          "writable",
+          "time_zone",
+          "link_id"
+        ],
+        "title": "RemoteCalendarOut",
         "type": "object"
       },
       "RemoteStatus": {
@@ -19139,6 +19770,306 @@
         "summary": "Set Calendar Settings",
         "tags": [
           "calendars"
+        ]
+      }
+    },
+    "/api/admin/calendar/accounts": {
+      "get": {
+        "operationId": "account_overview_api_admin_calendar_accounts_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_AccountOverviewOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Account Overview",
+        "tags": [
+          "calendar sync"
+        ]
+      }
+    },
+    "/api/admin/calendar/oauth-clients": {
+      "get": {
+        "operationId": "list_calendar_apps_api_admin_calendar_oauth_clients_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_ClientOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Calendar Apps",
+        "tags": [
+          "calendar sync"
+        ]
+      },
+      "post": {
+        "description": "Register the callback it names (`callback_url`) at the provider.",
+        "operationId": "create_calendar_app_api_admin_calendar_oauth_clients_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClientCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Calendar App",
+        "tags": [
+          "calendar sync"
+        ]
+      }
+    },
+    "/api/admin/calendar/oauth-clients/{client_id}": {
+      "delete": {
+        "operationId": "delete_calendar_app_api_admin_calendar_oauth_clients__client_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "client_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Client Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "title": "Version",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Calendar App",
+        "tags": [
+          "calendar sync"
+        ]
+      },
+      "get": {
+        "operationId": "get_calendar_app_api_admin_calendar_oauth_clients__client_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "client_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Client Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Calendar App",
+        "tags": [
+          "calendar sync"
+        ]
+      },
+      "patch": {
+        "description": "New endpoints drop every access through it (its accounts wait for their people:\n`connectors/moving.py`).",
+        "operationId": "update_calendar_app_api_admin_calendar_oauth_clients__client_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "client_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Client Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClientUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Calendar App",
+        "tags": [
+          "calendar sync"
         ]
       }
     },
@@ -27360,6 +28291,670 @@
         ]
       }
     },
+    "/api/calendar/accounts": {
+      "get": {
+        "description": "My accounts at calendar providers.",
+        "operationId": "list_accounts_api_calendar_accounts_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_AccountOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Accounts",
+        "tags": [
+          "calendar sync"
+        ]
+      },
+      "post": {
+        "operationId": "connect_account_api_calendar_accounts_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Connect Account",
+        "tags": [
+          "calendar sync"
+        ]
+      }
+    },
+    "/api/calendar/accounts/{account_id}": {
+      "delete": {
+        "description": "Its links let go (`keep_events`: their calendars stay as local calendars of my\npersonal space; false: their events go and the calendars are archived), its\naccess deleted (revoked at the provider), its conflicts with it.",
+        "operationId": "disconnect_account_api_calendar_accounts__account_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "account_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Account Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "keep_events",
+            "required": false,
+            "schema": {
+              "default": true,
+              "title": "Keep Events",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Disconnect Account",
+        "tags": [
+          "calendar sync"
+        ]
+      },
+      "get": {
+        "operationId": "get_account_api_calendar_accounts__account_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "account_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Account Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Account",
+        "tags": [
+          "calendar sync"
+        ]
+      }
+    },
+    "/api/calendar/accounts/{account_id}/access": {
+      "put": {
+        "operationId": "set_account_access_api_calendar_accounts__account_id__access_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "account_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Account Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccessIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Account Access",
+        "tags": [
+          "calendar sync"
+        ]
+      }
+    },
+    "/api/calendar/accounts/{account_id}/authorize": {
+      "post": {
+        "description": "Google: where the browser goes for my consent (also to connect again); it comes\nback to `/calendar/accounts`.",
+        "operationId": "authorize_account_api_calendar_accounts__account_id__authorize_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "account_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Account Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthorizeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Authorize Account",
+        "tags": [
+          "calendar sync"
+        ]
+      }
+    },
+    "/api/calendar/accounts/{account_id}/links": {
+      "get": {
+        "operationId": "list_links_api_calendar_accounts__account_id__links_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "account_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Account Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_LinkOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Links",
+        "tags": [
+          "calendar sync"
+        ]
+      },
+      "post": {
+        "operationId": "link_calendar_api_calendar_accounts__account_id__links_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "account_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Account Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinkOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Link Calendar",
+        "tags": [
+          "calendar sync"
+        ]
+      }
+    },
+    "/api/calendar/accounts/{account_id}/remote-calendars": {
+      "get": {
+        "description": "The account's calendars at its provider, asked now.",
+        "operationId": "list_remote_calendars_api_calendar_accounts__account_id__remote_calendars_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "account_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Account Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_RemoteCalendarOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Remote Calendars",
+        "tags": [
+          "calendar sync"
+        ]
+      }
+    },
+    "/api/calendar/accounts/{account_id}/sync": {
+      "post": {
+        "description": "Due at once: the worker syncs it in its next round.",
+        "operationId": "sync_account_now_api_calendar_accounts__account_id__sync_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "account_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Account Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Sync Account Now",
+        "tags": [
+          "calendar sync"
+        ]
+      }
+    },
+    "/api/calendar/conflicts": {
+      "get": {
+        "description": "The local versions kept for me, newest first (30 days), read-only.",
+        "operationId": "list_conflicts_api_calendar_conflicts_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_ConflictOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Conflicts",
+        "tags": [
+          "calendar sync"
+        ]
+      }
+    },
+    "/api/calendar/conflicts/{conflict_id}": {
+      "delete": {
+        "description": "Done with it: the kept version goes.",
+        "operationId": "dismiss_conflict_api_calendar_conflicts__conflict_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "conflict_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Conflict Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Dismiss Conflict",
+        "tags": [
+          "calendar sync"
+        ]
+      },
+      "get": {
+        "operationId": "get_conflict_api_calendar_conflicts__conflict_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "conflict_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Conflict Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConflictOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Conflict",
+        "tags": [
+          "calendar sync"
+        ]
+      }
+    },
     "/api/calendar/events": {
       "get": {
         "description": "Every occurrence overlapping `[from, to)` of the events one may list (member\nspaces and the events one organises or is invited to; another space's only by\nnaming it with `space_id`; `mine`: only one's own and those one is invited to), by\nstart. Private events of others come `redacted`; `q` searches titles one sees. A\ncursor holds `time_zone` and is valid with it only (422 `calendar.cursor_time_zone`).",
@@ -27799,6 +29394,104 @@
         "summary": "Ask Free Busy",
         "tags": [
           "calendars"
+        ]
+      }
+    },
+    "/api/calendar/links/{link_id}": {
+      "delete": {
+        "description": "The link goes; its calendar stays a local one (`keep_events`) or goes with its\nevents.",
+        "operationId": "unlink_calendar_api_calendar_links__link_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "link_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Link Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "keep_events",
+            "required": false,
+            "schema": {
+              "default": true,
+              "title": "Keep Events",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Unlink Calendar",
+        "tags": [
+          "calendar sync"
+        ]
+      },
+      "patch": {
+        "operationId": "set_link_mode_api_calendar_links__link_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "link_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Link Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkModeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinkOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Link Mode",
+        "tags": [
+          "calendar sync"
         ]
       }
     },
