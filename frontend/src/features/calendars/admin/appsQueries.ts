@@ -31,7 +31,7 @@ export function useAdminCalendar() {
 
 /** A Google app from the template (name, client id and secret; the secret is
  *  forgotten once sent, `gcTime: 0`) and removing one at its version (409
- *  `oauth_client.in_use` while an account uses it). */
+ *  `oauth_client.in_use` while an account uses it). `reload` reads the apps again. */
 export function useCalendarAppMutations() {
   const queryClient = useQueryClient()
   const refresh = () => void queryClient.invalidateQueries({ queryKey: appsKey })
@@ -48,7 +48,8 @@ export function useCalendarAppMutations() {
           params: { path: { client_id: app.id }, query: { version: app.version } },
         }),
       ),
-    onSuccess: refresh,
+    // Any answer reads the apps again, so a stale version can go again (R17-2).
+    onSettled: refresh,
   })
-  return { createGoogle, remove }
+  return { createGoogle, remove, reload: refresh }
 }

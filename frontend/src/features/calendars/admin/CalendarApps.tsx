@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { Callback } from '@/features/admin/oidc/Callback'
 import { ConfirmDialog } from '@/features/shared/ConfirmDialog'
+import { SaveError } from '@/features/shared/forms'
+import { ApiError } from '@/lib/api'
 import { ErrorState, LoadingState, LoadMore } from '@/features/shared/states'
 import { useAdminCalendar, useCalendarAppMutations, type CalendarApp } from './appsQueries'
 import { GoogleAppDialog } from './GoogleAppDialog'
@@ -52,7 +54,10 @@ export function CalendarApps() {
 
 function AppRow({ app }: { app: CalendarApp }) {
   const { t } = useTranslation()
-  const { remove } = useCalendarAppMutations()
+  const { remove, reload } = useCalendarAppMutations()
+  // An app in use is refused in the calendar's words: a person's account uses it, no
+  // connector or server (R17-9); a stale version offers the fresh one (R17-2).
+  const inUse = remove.error instanceof ApiError && remove.error.code === 'oauth_client.in_use'
   const [asking, setAsking] = useState(false)
   return (
     <li aria-label={app.name} className="flex flex-col gap-2 p-3">
@@ -80,6 +85,21 @@ function AppRow({ app }: { app: CalendarApp }) {
         destructive
         pending={remove.isPending}
         error={remove.error}
+        errorView={
+          inUse ? (
+            <p role="alert" className="text-sm font-medium text-destructive">
+              {t('calendar.admin.apps.inUse')}
+            </p>
+          ) : (
+            <SaveError
+              error={remove.error}
+              onReload={() => {
+                remove.reset()
+                reload()
+              }}
+            />
+          )
+        }
         onConfirm={() => remove.mutate(app, { onSuccess: () => setAsking(false) })}
       />
     </li>

@@ -71,7 +71,31 @@ describe('the calendar administration', () => {
         api.find('DELETE', '/api/admin/calendar/oauth-clients/app-1')[0]?.query.get('version'),
       ).toBe('3'),
     )
-    expect(await within(ask).findByRole('alert')).toBeInTheDocument()
+    expect(await within(ask).findByRole('alert')).toHaveTextContent(
+      'Ein verbundenes Konto nutzt diese App noch.',
+    )
+  })
+
+  test('a stale version reads the apps again and offers to reload (R17-2)', async () => {
+    const api = adminApi({
+      'GET /api/admin/calendar/oauth-clients': page([makeApp({ id: 'app-1', version: 3 })]),
+      'DELETE /api/admin/calendar/oauth-clients/:id': apiError(
+        409,
+        'oauth_client.version_conflict',
+      ),
+    })
+    const { user } = await renderApp('/admin/calendar')
+    const row = await screen.findByRole('listitem', { name: 'Google' })
+    const before = api.find('GET', '/api/admin/calendar/oauth-clients').length
+    await user.click(within(row).getByRole('button', { name: 'Entfernen …' }))
+    const ask = await screen.findByRole('dialog', { name: '„Google“ entfernen?' })
+    await user.click(within(ask).getByRole('button', { name: 'Entfernen' }))
+    expect(
+      await within(ask).findByRole('button', { name: 'Aktuelle Fassung laden' }),
+    ).toBeInTheDocument()
+    await waitFor(() =>
+      expect(api.find('GET', '/api/admin/calendar/oauth-clients').length).toBeGreaterThan(before),
+    )
   })
 
   test('the overview names people and states, never content', async () => {
@@ -96,6 +120,23 @@ describe('the calendar administration', () => {
     expect(ben).toHaveTextContent('CalDAV')
     expect(ben).toHaveTextContent('Der Abgleich scheitert')
     expect(ben).toHaveTextContent('Der Kalenderdienst hat nicht rechtzeitig geantwortet.')
+  })
+
+  test('a paused account shows no next sync (R17-10)', async () => {
+    adminApi({
+      'GET /api/admin/calendar/accounts': page([
+        makeOverview({
+          user_name: 'Lea Löwe',
+          state: 'paused',
+          next_sync_at: '2020-01-01T08:00:00Z',
+        }),
+      ]),
+    })
+    await renderApp('/admin/calendar')
+    const table = await screen.findByRole('table', { name: 'Verbundene Konten' })
+    const lea = within(table).getByRole('row', { name: /Lea Löwe/ })
+    expect(lea).not.toHaveTextContent('2020')
+    expect(lea).toHaveTextContent('–')
   })
 
   test('no account yet is said', async () => {

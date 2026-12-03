@@ -82,7 +82,11 @@ function OverviewRow({ row }: { row: Row }) {
           </span>
         )}
       </TableCell>
-      <TableCell>{formatDateTime(row.next_sync_at, i18n.language, zone)}</TableCell>
+      <TableCell>
+        {row.state === 'active' || row.state === 'failing'
+          ? formatDateTime(row.next_sync_at, i18n.language, zone)
+          : '–'}
+      </TableCell>
       <TableCell className="text-right tabular-nums">{row.links}</TableCell>
       <TableCell className="text-right tabular-nums">{row.conflicts}</TableCell>
     </TableRow>
