@@ -124,6 +124,7 @@
       "copy_target_mode": "Invitations are mirrored here, so it stays synced both ways. Choose another target for invitations first.",
       "copy_target_invalid": "Invitations can only be mirrored into a calendar of this account.",
       "copy_target_not_two_way": "Invitations are only mirrored into a calendar synced both ways.",
+      "copy_target_unavailable": "This calendar is not being synced right now (too large, or gone at the calendar service); invitations cannot be mirrored there.",
       "origin_private": "This address is in a private network; the operator has to allow it first.",
       "username_invalid": "The user name may hold no colon and no control characters.",
       "not_caldav": "Only a CalDAV account takes a password.",

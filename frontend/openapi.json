@@ -2510,7 +2510,7 @@
         "type": "object"
       },
       "AttendeeOut": {
-        "description": "`principal_id` for a person or agent, `email` for an address (a person's\naddress is never shown); `name` the person's, agent's or the address's display\nname. `delivery`: `internal` (the activity view), `provider` (an address the\nevent's two-way linked Google calendar tells), `not_sent` (an address: pass the\nevent's `.ics` on).",
+        "description": "`principal_id` for a person or agent, `email` for an address (a person's\naddress is never shown); `name` the person's, agent's or the address's display\nname. `delivery`: `internal` (the activity view), `provider` (an address the\nevent's two-way linked Google calendar told), `pending` (one it tells with its next\nround: the event is not yet sent there), `not_sent` (an address: pass the\nevent's `.ics` on).",
         "properties": {
           "delivery": {
             "$ref": "#/components/schemas/Delivery"
@@ -5810,10 +5810,11 @@
         "type": "object"
       },
       "Delivery": {
-        "description": "How an invitation reaches its attendee: `internal` (a person or agent of the\nsystem: the activity view), `provider` (an address of an event in a `two_way`\nlinked Google calendar: Google tells it, task 16, decision 7), `not_sent` (any\nother address: nothing sends it; the `.ics` file is for passing on).",
+        "description": "How an invitation reaches its attendee: `internal` (a person or agent of the\nsystem: the activity view), `provider` (an address of an event in a `two_way`\nlinked Google calendar: Google told it, task 16, decision 7), `pending` (such an\nevent not yet sent there: Google tells it with the next round, review M10b-C-2),\n`not_sent` (any other address: nothing sends it; the `.ics` file is for passing\non).",
         "enum": [
           "internal",
           "provider",
+          "pending",
           "not_sent"
         ],
         "title": "Delivery",
@@ -6615,7 +6616,7 @@
         "type": "string"
       },
       "EventOut": {
-        "description": "`starts_at`/`ends_at`: the first occurrence (all-day: 00:00 UTC of `first_day`\nand of the day after `last_day`). `recurs_until`: when the last occurrence ends\n(null: endless). `series_id`: for an override (one occurrence changed on its own),\nthe series it belongs to, and `recurrence_id` the occurrence it takes the place of\n(its wall time in the series, ISO 8601 without offset); null otherwise.\n`time_zone`: the zone its series runs in (null for all-day). `organizer_email`: an\norganiser from outside, as an imported file names her (the `organizer` is who\nimported it). `redacted`: the caller sees only times and \"busy\"; content fields\nare null.",
+        "description": "`starts_at`/`ends_at`: the first occurrence (all-day: 00:00 UTC of `first_day`\nand of the day after `last_day`). `recurs_until`: when the last occurrence ends\n(null: endless). `series_id`: for an override (one occurrence changed on its own),\nthe series it belongs to, and `recurrence_id` the occurrence it takes the place of\n(its wall time in the series, ISO 8601 without offset); null otherwise.\n`time_zone`: the zone its series runs in (null for all-day). `organizer_email`: an\norganiser from outside, as an imported file names her (the `organizer` is who\nimported it). `redacted`: the caller sees only times and \"busy\"; content fields\nare null. `held` (the single event's read and change, review M10b-C-1): why the\nevent takes only `busy` here (her answer and reminders aside), as the code a\nrefused write answers: `event.organised_elsewhere` (mirrored from a provider where\nshe does not organise it) or `calendar_sync.lossy_read` (its read left something\nout); null otherwise, and always null without full sight.",
         "properties": {
           "all_day": {
             "title": "All Day",
@@ -6665,6 +6666,21 @@
               }
             ],
             "title": "First Day"
+          },
+          "held": {
+            "anyOf": [
+              {
+                "enum": [
+                  "event.organised_elsewhere",
+                  "calendar_sync.lossy_read"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Held"
           },
           "id": {
             "format": "uuid",
