@@ -7,7 +7,9 @@
   Its ETag (`group_etag`) is a digest of every part's id, ETag and status, so a change
   of any occurrence is a change of the object.
 - `to_local`: a cancelled series is deleted; a changed occurrence is an override (by
-  its original start as the series' wall time), a cancelled one an EXDATE. The UID is
+  its original start as the series' wall time), a cancelled one an EXDATE; one that
+  says what its occurrence says (its times and the series' content: an override
+  written back, `mapping_out.reverted`) is none. The UID is
   ours where we sent it (`extendedProperties.private.herdUid`: Google keeps its own
   `iCalUID` for an event made with an id), else Google's `iCalUID`. Texts lose control
   characters and are cut to decision 5's lengths. Visibility `private` and
@@ -191,7 +193,7 @@ def _series(master: Json, zone: str) -> tuple[Series, When]:
     return Series(start.wall, duration, start.zone, start.all_day), start
 
 
-def _original(exception: Json, series: Series) -> datetime:
+def original_wall(exception: Json, series: Series) -> datetime:
     """An exception's occurrence as the series' wall time."""
     original = when(exception.get("originalStartTime"), series.tzid or "UTC")
     if series.all_day or original.all_day:
@@ -200,14 +202,24 @@ def _original(exception: Json, series: Series) -> datetime:
     return zones.wall(original.instant, series.tzid)
 
 
+def _same(a: Content, b: Content) -> bool:
+    """Equal but for the attendees' order and the sequence."""
+
+    def key(c: Content) -> Content:
+        people = tuple(sorted(c.attendees, key=lambda a: (a.email.casefold(), a.email)))
+        return replace(c, attendees=people, sequence=0)
+
+    return key(a) == key(b)
+
+
 def _overrides(
-    series: Series, exceptions: Sequence[Json], zone: str
+    series: Series, exceptions: Sequence[Json], zone: str, master: Content
 ) -> tuple[Series, tuple[OverrideDraft, ...]]:
     exdates = set(series.exdates)
     overrides: dict[datetime, OverrideDraft] = {}
     for exception in exceptions:
         try:
-            named = _original(exception, series)
+            named = original_wall(exception, series)
         except Unreadable:
             continue
         if cancelled(exception):
@@ -220,8 +232,12 @@ def _overrides(
             )
         except (Unreadable, SeriesInvalid):
             continue
+        content = content_of(exception)
+        plain = own == Series(named, series.duration, series.tzid, series.all_day)
+        if plain and _same(content, master):
+            continue  # an exception that says what its occurrence says is none
         if len(overrides) < MAX_OVERRIDES:
-            overrides[named] = OverrideDraft(named, own, content_of(exception))
+            overrides[named] = OverrideDraft(named, own, content)
     shaped = replace(series, exdates=tuple(sorted(exdates - set(overrides))))
     return shaped, tuple(overrides[k] for k in sorted(overrides))
 
@@ -236,7 +252,7 @@ def to_local(group: Group, *, zone: str) -> RemoteItem:
     organiser, mine = _organiser(master)
     try:
         series, start = _series(master, zone)
-        series, overrides = _overrides(series, group.exceptions, zone)
+        series, overrides = _overrides(series, group.exceptions, zone, content_of(master))
     except (Unreadable, SeriesInvalid):
         return RemoteItem(remote_id, etag, organiser_is_self=mine)
     single = series.rrule is None and not series.rdates

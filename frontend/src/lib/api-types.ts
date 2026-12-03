@@ -160,6 +160,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/calendar/oauth-clients/google": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Google App
+         * @description A Google calendar app from the template (`google/preset.py`): only its id and
+         *     secret; register the callback it names at Google.
+         */
+        post: operations["create_google_app_api_admin_calendar_oauth_clients_google_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/calendar/oauth-clients/{client_id}": {
         parameters: {
             query?: never;
@@ -7934,6 +7955,14 @@ export interface components {
             /** Not Considered */
             not_considered: string[];
         };
+        /** GooglePresetIn */
+        GooglePresetIn: {
+            /** Client Id */
+            client_id: string;
+            client_secret: components["schemas"]["SecretIn"];
+            /** Name */
+            name: string;
+        };
         /**
          * Grant
          * @description How an agent may use a tool (spec 8.1), from loose to strict.
@@ -12722,6 +12751,39 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ClientCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_google_app_api_admin_calendar_oauth_clients_google_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GooglePresetIn"];
             };
         };
         responses: {

@@ -161,7 +161,12 @@
       "href_outside": "Der Kalenderdienst nennt eine Adresse außerhalb der bestätigten Server; sie wird nicht abgefragt.",
       "caldav_href_invalid": "Der CalDAV-Server nennt eine Adresse, die kein Server sein kann.",
       "listing_too_large": "Der Kalender ist zu groß, um ihn abzugleichen; er wird nicht mehr gelesen.",
-      "http_status": "Der Kalenderdienst hat mit dem HTTP-Status {{status}} geantwortet."
+      "http_status": "Der Kalenderdienst hat mit dem HTTP-Status {{status}} geantwortet.",
+      "identity_changed": "Die Zustimmung kam von einem anderen Konto als dem zuerst verbundenen; verbinde das Konto, das du zuerst verbunden hast.",
+      "secret_key_missing": "Der Betrieb hat keinen Schlüssel (HERD_SECRET_KEY) gesetzt; ohne ihn wird nicht abgeglichen.",
+      "credential_unavailable": "Der Zugang lässt sich gerade nicht erneuern; es geht später weiter.",
+      "origin_refused": "Der Kalenderdienst liegt nicht an einer Adresse, die du für dieses Konto bestätigt hast.",
+      "invalid_answer": "Der Kalenderdienst hat eine unlesbare Antwort geschickt."
     },
     "connector": {
       "origin_invalid": "Bitte nur die Adresse des Servers angeben: https://, ein Name, kein Pfad."
@@ -200,7 +205,8 @@
       "tooLarge": "Ein verknüpfter Kalender deines {{provider}}-Kontos ist zu groß (über 20.000 Termine) und wird nicht mehr abgeglichen.",
       "conflicts_one": "Eine deiner Änderungen am {{provider}}-Kalender hat gegen die dortige Fassung verloren; deine Fassung ist aufbewahrt.",
       "conflicts_other": "{{count}} deiner Änderungen am {{provider}}-Kalender haben gegen die dortige Fassung verloren; deine Fassung ist aufbewahrt.",
-      "fine": "Dein {{provider}}-Kalender wird wieder abgeglichen."
+      "fine": "Dein {{provider}}-Kalender wird wieder abgeglichen.",
+      "otherAccount": "Dein {{provider}}-Kalender muss neu verbunden werden: Die Zustimmung kam von einem anderen {{provider}}-Konto als dem zuerst verbundenen; mit diesem Konto wird nichts abgeglichen."
     }
   },
   "nav": {

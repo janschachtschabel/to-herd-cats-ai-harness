@@ -13,7 +13,8 @@ its HTTP serving (`google_calendar_stub.py`).
   an exception on its first patch. Patch and delete check `If-Match` (412). An event
   whose organiser is someone else takes only its attendees (403
   `forbiddenForNonOrganizer` for anything else).
-- `tokens`: the bearer tokens it takes (None: any); else 401. `fail(...)` scripts the
+- `subject`: the account (`calendarList/primary` names it). `tokens`: the bearer
+  tokens it takes (None: any), `refused` those it answers 401 (an expired one). `fail(...)` scripts the
   next answers (403 with a reason, 429 with `Retry-After`, any status). `log` records
   every request (method, path, query, headers, body), `sendUpdates` included.
 """
@@ -76,6 +77,8 @@ def error(status: int, reason: str = "error") -> Answer:
 class GoogleStubState:
     calendars: dict[str, StubCalendar] = field(default_factory=dict)
     tokens: set[str] | None = None
+    subject: str = OWNER  # the account: its primary calendar's id
+    refused: set[str] = field(default_factory=set)  # bearer tokens answered 401
     page_size: int = 250
     failures: deque[Scripted] = field(default_factory=deque)
     log: list[Logged] = field(default_factory=list)
@@ -150,6 +153,9 @@ class GoogleStubState:
         if start + size < len(items):
             body["nextPageToken"] = str(start + size)
         return Answer(200, body)
+
+    def primary(self) -> Answer:
+        return Answer(200, {"id": self.subject, "primary": True, "accessRole": "owner"})
 
     def events(self, cal_id: str, query: dict[str, str]) -> Answer:
         cal = self.calendars.get(cal_id)
@@ -233,7 +239,15 @@ class GoogleStubState:
         organizer = event.get("organizer") or {}
         if organizer.get("self") is False and set(body) - {"attendees"}:
             return error(403, "forbiddenForNonOrganizer")
-        event.update(body)
+        for key, value in body.items():  # Google merges nested objects; null clears
+            if value is None:
+                event.pop(key, None)
+            elif isinstance(value, dict):
+                held = event.get(key) if isinstance(event.get(key), dict) else {}
+                merged = held | value
+                event[key] = {k: v for k, v in merged.items() if v is not None}
+            else:
+                event[key] = value
         self.touch(cal_id, event_id)
         return Answer(200, event)
 

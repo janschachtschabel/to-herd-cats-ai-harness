@@ -1,8 +1,8 @@
 """One round of one linked account (plan M10 decisions 12 to 14, task 13b).
 
 `sync_account` reads the account, its links and its connector in a short transaction,
-then the person's access (`credentials.credential_headers`, purpose `calendar`; an
-OAuth token about to expire is renewed there) with no transaction open; a provider
+then the person's access (`access.access_of`: an OAuth token about to expire, or
+refused by the provider, is renewed) with no transaction open; a provider
 that names its account is asked for it first, and another account than the first
 round's is `NotAuthorized` (`identity.IDENTITY_CHANGED`, task 14); then, link by
 link, reads the remote changes (`pull.pull_link`) and sends the local ones
@@ -19,8 +19,10 @@ The outcome is kept on the account in a last transaction (`_finish`):
   round did not leave on purpose (marked or made while it ran, review R13b-10);
 - `ImportBusy` (the process's import write slot taken, as for subscriptions): due in
   `BUSY_RETRY`, outcome `busy`, not a failure;
-- `NotAuthorized` (also a connector without its secret): `needs_reconnect`, no longer
-  synced until its person connects again; she is told (`telling.tell`, task 13c);
+- `NotAuthorized` (also a connector without its secret, a refused grant):
+  `needs_reconnect`, no longer synced until its person connects again; she is told
+  (`telling.tell`, task 13c); a credential not to be had just now is a failure
+  (`access.CREDENTIAL_UNAVAILABLE`);
 - `Throttled`: due again when the provider said, not counted as a failure;
   `not_before` holds that time and a failure's backoff alike, so a change here
   (`bring_forward`) never asks the provider sooner (review R13b-4);
@@ -47,6 +49,7 @@ from app.core.config import Settings, get_settings
 from app.core.db import Database
 from app.modules.calendars.import_gate import ImportBusy
 from app.modules.calendars.sync import identity, repository
+from app.modules.calendars.sync.access import access_of
 from app.modules.calendars.sync.context import Lost, Round
 from app.modules.calendars.sync.event_link_repository import EventLinkRepository
 from app.modules.calendars.sync.models import MAX_FAILURES, AccountState, CalendarAccount
@@ -62,8 +65,7 @@ from app.modules.calendars.sync.pull import pull_link
 from app.modules.calendars.sync.push import push_link
 from app.modules.calendars.sync.repository import LinkInfo, SyncRepository
 from app.modules.calendars.sync.telling import tell
-from app.modules.connectors.credentials import CredentialUnavailable, credential_headers
-from app.modules.connectors.models import Connector, Purpose
+from app.modules.connectors.models import Connector
 
 logger = logging.getLogger(__name__)
 
@@ -104,16 +106,6 @@ async def _load(
         return found, links, connector
 
 
-async def _access(account: CalendarAccount, connector: Connector | None) -> Access:
-    if connector is None:
-        raise NotAuthorized()
-    try:
-        headers = await credential_headers(connector, Purpose.CALENDAR)
-    except CredentialUnavailable:
-        raise NotAuthorized() from None
-    return Access(headers, tuple(account.origins))
-
-
 async def sync_account(
     database: Database,
     account_id: uuid.UUID,
@@ -146,7 +138,7 @@ async def sync_account(
     )
     interval = timedelta(minutes=settings().calendar_sync_minutes)
     try:
-        r.access = await _access(account, connector)
+        r.access = await access_of(account, connector)
         await _same_account(r, provider, account.provider, settings())
         for link in links:
             if not link.own:

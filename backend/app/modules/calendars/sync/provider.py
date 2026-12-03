@@ -4,7 +4,8 @@ provider in memory (`tests/support/fake_calendar_provider.py`).
 
 - `Access`: the headers that carry the person's access (their values never in a
   repr, log or error) and the origins she confirmed (decision 18, I14: a provider
-  sends them nowhere else).
+  sends them nowhere else); `renew`, for an OAuth access, renews its token once the
+  provider refused it (task 14).
 - `changes` reads one page of what changed since the link's token (`LinkState`); its
   last page names the next token. An expired token is `TokenExpired`: the engine then
   reads everything anew (`sync_token` None).
@@ -33,7 +34,7 @@ provider in memory (`tests/support/fake_calendar_provider.py`).
 """
 
 import re
-from collections.abc import Mapping
+from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass, field
 from datetime import timedelta
 from typing import Protocol, runtime_checkable
@@ -56,6 +57,9 @@ def known_code(code: str) -> str:
 class Access:
     headers: Mapping[str, str] = field(repr=False)
     origins: tuple[str, ...] = ()
+    # An OAuth access renewed after the provider refused its token (task 14): renews
+    # `headers` in place (`sync/access.py`), or raises `NotAuthorized`/`Unavailable`.
+    renew: Callable[[], Awaitable[None]] | None = field(default=None, repr=False, compare=False)
 
 
 @dataclass(frozen=True, slots=True)

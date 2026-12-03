@@ -1,8 +1,8 @@
 """The administration of linked calendars (plan M10 task 13c, `calendar.manage`; anyone
 else 403): the organisation's accounts without content (`overview.py`) and its calendar
 apps, the OAuth clients of purpose `calendar` (Google's: `oauth/clients.py` serves
-them as the MCP ones, their secret never returned; the switch is
-`/api/admin/calendar-settings`)."""
+them as the MCP ones, their secret never returned; a Google one from its template,
+`google/preset.py`; the switch is `/api/admin/calendar-settings`)."""
 
 import uuid
 from datetime import datetime
@@ -13,6 +13,7 @@ from pydantic import BaseModel
 
 from app.core.pagination import Page, PageParams
 from app.modules.auth.deps import ActorDep, SessionDep
+from app.modules.calendars.sync.google.preset import GooglePresetIn, client_create
 from app.modules.calendars.sync.overview import OverviewService
 from app.modules.connectors.models import Purpose
 from app.modules.oauth.callbacks import callback_url
@@ -72,6 +73,15 @@ async def create_calendar_app(
 ) -> ClientOut:
     """Register the callback it names (`callback_url`) at the provider."""
     return _out(await _apps(session).create(actor, body))
+
+
+@admin.post("/oauth-clients/google", response_model=ClientOut, status_code=201)
+async def create_google_app(
+    body: GooglePresetIn, actor: ActorDep, session: SessionDep
+) -> ClientOut:
+    """A Google calendar app from the template (`google/preset.py`): only its id and
+    secret; register the callback it names at Google."""
+    return _out(await _apps(session).create(actor, client_create(body)))
 
 
 @admin.get("/oauth-clients/{client_id}", response_model=ClientOut)

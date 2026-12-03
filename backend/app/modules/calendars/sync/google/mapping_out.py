@@ -14,6 +14,8 @@
   lists keeps Google's entry (its answer, its name); the person's own entry (`self`)
   takes her answer (`Content.own`); a resource stays; any other entry Google lists is
   gone. New addresses go as `needsAction`.
+- `reverted`: an exception Google holds that the draft no longer overrides, written
+  back to its plain occurrence (its original times, the series' content).
 - `response_out`: for an event organised elsewhere only her answer goes, as her own
   entry's `responseStatus` (None when nothing is to change).
 """
@@ -28,8 +30,13 @@ from app.modules.calendars.ical.drafts import Content, EventDraft, OverrideDraft
 from app.modules.calendars.recurrence import Series
 from app.modules.calendars.recurrence_series import instant
 from app.modules.calendars.sync.google import ids
-from app.modules.calendars.sync.google.mapping import RESPONSES, UID_KEY
-from app.modules.calendars.sync.google.mapping_times import end_obj, recurrence_lines, time_obj
+from app.modules.calendars.sync.google.mapping import RESPONSES, UID_KEY, original_wall
+from app.modules.calendars.sync.google.mapping_times import (
+    Unreadable,
+    end_obj,
+    recurrence_lines,
+    time_obj,
+)
 
 type Json = Mapping[str, Any]
 
@@ -135,6 +142,26 @@ def exceptions_out(draft: EventDraft, master_id: str, remote: Mapping[str, Json]
         original = original_of(draft.series, override.recurrence_id)
         out.append(Instance(made, original, _instance_body(override, remote.get(made))))
     return out
+
+
+def reverted(draft: EventDraft, exception: Json) -> dict[str, Any] | None:
+    """An exception Google holds that the draft no longer has, as its plain occurrence
+    of the series again (its original times, the series' content); None when it
+    names no occurrence we can read."""
+    try:
+        named = original_wall(exception, draft.series)
+    except Unreadable:
+        return None
+    body = _said(draft.content, exception)
+    body["status"] = "confirmed"
+    body["start"] = original_of(draft.series, named)
+    end = named + draft.series.duration
+    body["end"] = (
+        original_of(draft.series, end)
+        if not draft.series.all_day
+        else {"date": end.date().isoformat()}
+    )
+    return body
 
 
 def response_out(event: Json, own: Response | None) -> dict[str, Any] | None:

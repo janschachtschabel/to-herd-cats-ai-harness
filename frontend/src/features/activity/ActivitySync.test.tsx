@@ -33,6 +33,11 @@ describe('activity entries of M10 (a linked calendar account, task 13c)', () => 
       'GET /api/activity': page([
         syncEntry({ state: 'needs_reconnect', provider: 'google' }),
         syncEntry({ state: 'needs_reconnect', last_code: 'calendar_sync.origin_moved' }),
+        syncEntry({
+          state: 'needs_reconnect',
+          provider: 'google',
+          last_code: 'calendar_sync.identity_changed',
+        }),
         syncEntry({ state: 'failing', last_code: 'calendar_sync.timeout' }),
         syncEntry({ state: 'failing', provider: 'google', last_code: 'calendar_sync.http_503' }),
         syncEntry({ conflicts: 2 }),
@@ -46,6 +51,11 @@ describe('activity entries of M10 (a linked calendar account, task 13c)', () => 
     expect(
       screen.getByText(
         'Dein CalDAV-Kalender muss neu verbunden werden: Die Verwaltung hat seine App umgestellt.',
+      ),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        'Dein Google-Kalender muss neu verbunden werden: Die Zustimmung kam von einem anderen Google-Konto als dem zuerst verbundenen; mit diesem Konto wird nichts abgeglichen.',
       ),
     ).toBeInTheDocument()
     const failing = screen

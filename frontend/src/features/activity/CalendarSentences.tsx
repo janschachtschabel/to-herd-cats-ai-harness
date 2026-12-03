@@ -119,7 +119,8 @@ function InvitationAnswer({ event }: { event: ActivityCalendarEvent }) {
 const PROVIDERS: Readonly<Record<string, string>> = { google: 'Google', caldav: 'CalDAV' }
 
 /** A linked calendar account that needs its person (plan M10 task 13c): to connect it
- *  again (her access refused, or its app moved), its syncing failing, a linked
+ *  again (her access refused, its app moved, or a consent from another account than
+ *  the first, task 14), its syncing failing, a linked
  *  calendar too large, or changes of hers that lost against the provider's version
  *  (kept for her). The server sends ids, the state, a code and counts only. */
 export function SyncSentence({ entry }: { entry: ActivityEntry }) {
@@ -127,12 +128,13 @@ export function SyncSentence({ entry }: { entry: ActivityEntry }) {
   const account = entry.calendar_account
   if (!account) return <>{t('activity.reasons.calendar_sync')}</>
   const provider = PROVIDERS[account.provider] ?? account.provider
-  if (account.state === 'needs_reconnect')
-    return account.last_code === 'calendar_sync.origin_moved' ? (
-      <>{t('activity.sync.movedReconnect', { provider })}</>
-    ) : (
-      <>{t('activity.sync.reconnect', { provider })}</>
-    )
+  if (account.state === 'needs_reconnect') {
+    if (account.last_code === 'calendar_sync.origin_moved')
+      return <>{t('activity.sync.movedReconnect', { provider })}</>
+    if (account.last_code === 'calendar_sync.identity_changed')
+      return <>{t('activity.sync.otherAccount', { provider })}</>
+    return <>{t('activity.sync.reconnect', { provider })}</>
+  }
   if (account.state === 'failing') return <>{t('activity.sync.failing', { provider })}</>
   if (account.too_large > 0) return <>{t('activity.sync.tooLarge', { provider })}</>
   if (account.conflicts > 0)

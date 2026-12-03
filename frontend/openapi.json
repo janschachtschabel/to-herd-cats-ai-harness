@@ -7522,6 +7522,34 @@
         "title": "FreeSlotsOut",
         "type": "object"
       },
+      "GooglePresetIn": {
+        "additionalProperties": false,
+        "properties": {
+          "client_id": {
+            "maxLength": 255,
+            "minLength": 1,
+            "pattern": "^[ -~]+$",
+            "title": "Client Id",
+            "type": "string"
+          },
+          "client_secret": {
+            "$ref": "#/components/schemas/SecretIn"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "client_id",
+          "client_secret"
+        ],
+        "title": "GooglePresetIn",
+        "type": "object"
+      },
       "Grant": {
         "description": "How an agent may use a tool (spec 8.1), from loose to strict.",
         "enum": [
@@ -19986,6 +20014,48 @@
           }
         },
         "summary": "Create Calendar App",
+        "tags": [
+          "calendar sync"
+        ]
+      }
+    },
+    "/api/admin/calendar/oauth-clients/google": {
+      "post": {
+        "description": "A Google calendar app from the template (`google/preset.py`): only its id and\nsecret; register the callback it names at Google.",
+        "operationId": "create_google_app_api_admin_calendar_oauth_clients_google_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GooglePresetIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Google App",
         "tags": [
           "calendar sync"
         ]

@@ -8,7 +8,9 @@ Scriptable through `state` (shared with the test): the registered client
 `client_secret_post` or `none`), `expires_in` (None: no expiry in the answer),
 `rotate` (a refresh issues a new refresh token and retires the old one, as GitHub
 does), `issue_refresh`, `delay` (seconds before a token answer, for races),
-`failures` (status codes for the next token requests), `pkce_in_metadata`. Every
+`failures` (status codes for the next token requests), `pkce_in_metadata`,
+`offline_only` (as Google: a refresh token only after `access_type=offline`; each
+authorization request's query in `authorizations`). Every
 request to the token and revocation endpoints is logged with headers and form
 (`log`), so a test asserts what went over the wire without our code logging it.
 
@@ -54,6 +56,7 @@ class Grant:
     challenge: str
     scope: str
     resource: str | None
+    offline: bool = True
 
 
 @dataclass
@@ -83,6 +86,10 @@ class OAuthStubState:
     # the metadata promise it (`authorization_response_iss_parameter_supported`).
     iss: str | None = None
     iss_in_metadata: bool = False
+    # As Google (plan M10 task 14): a refresh token only for an authorization that asked
+    # `access_type=offline`; `authorizations` keeps each authorization request's query.
+    offline_only: bool = False
+    authorizations: list[dict[str, str]] = field(default_factory=list)
     failures: deque[int] = field(default_factory=deque)
     log: list[LoggedRequest] = field(default_factory=list)
     codes: dict[str, Grant] = field(default_factory=dict)
@@ -112,6 +119,7 @@ class OAuthStubState:
         assert query["code_challenge_method"] == "S256", query
         assert len(query["code_challenge"]) == 43, query
         with self.lock:
+            self.authorizations.append(query)
             self.counter += 1
             code = f"code-{self.counter}"
             self.codes[code] = Grant(
@@ -120,6 +128,7 @@ class OAuthStubState:
                 query["code_challenge"],
                 query.get("scope", ""),
                 query.get("resource"),
+                query.get("access_type") == "offline",
             )
         answer = {"code": code, "state": query["state"]}
         if self.iss is not None:
@@ -134,7 +143,7 @@ class OAuthStubState:
             body: dict[str, Any] = {"access_token": access, "token_type": "Bearer"}
             if self.expires_in is not None:
                 body["expires_in"] = self.expires_in
-            if self.issue_refresh:
+            if self.issue_refresh and (grant.offline or not self.offline_only):
                 body["refresh_token"] = f"rt-{self.counter}"
                 self.refresh[body["refresh_token"]] = grant
             if grant.scope:
