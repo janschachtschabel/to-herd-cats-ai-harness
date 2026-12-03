@@ -6,7 +6,9 @@ and 4791, decision 18, I14).
   following its redirects (at most `client.MAX_REDIRECTS`, each target judged so:
   `calendar_sync.redirect_blocked` for a private one); the origin where they end is
   the one shown to her and fixed on the account before her password is sent. A server
-  without the well-known address is the given address's origin.
+  without the well-known address is the given address's origin. Each answer is read up
+  to `DISCOVERY_BYTES` (64 KiB, review R15-3; the caller holds it to the provider call
+  limit, `caldav_connect.discover`).
 - `find_calendars(origin, headers, *, confirmed)`: with her access, sent only to the
   `confirmed` origins (`client.DavClient`): the principal (`current-user-principal`
   of the well-known address, else of `/`; a redirect off the confirmed origins is not
@@ -18,7 +20,9 @@ and 4791, decision 18, I14).
   events and none offers it (connecting is then refused,
   `calendar_sync.caldav_no_sync_collection`, decision 13). `addresses`: her
   `mailto:` addresses, folded (`organiser_is_self` compares an event's ORGANIZER).
-  A refused access is `NotAuthorized`.
+  A refused access is `NotAuthorized`; a principal or home at an address with no origin
+  we spell is `calendar_sync.caldav_href_invalid` (review R15-5). XML answers are read
+  in a thread (`caldav_xml.read_multistatus`).
 """
 
 from collections.abc import Mapping
@@ -35,12 +39,15 @@ from app.modules.calendars.sync.caldav_xml import (
     Multistatus,
     Response,
     XmlRefused,
-    multistatus,
     propfind,
+    read_multistatus,
 )
 from app.modules.calendars.sync.provider import RemoteCalendar, Unavailable
+from app.modules.connectors.origins import InvalidOrigin
 
 WELL_KNOWN = "/.well-known/caldav"
+DISCOVERY_BYTES = 64 * 1024
+HREF_INVALID = "calendar_sync.caldav_href_invalid"
 _WRITE = {"write", "write-content", "all"}
 _PRINCIPAL = propfind([(DAV, "current-user-principal")])
 _HOMES = propfind([(CALDAV, "calendar-home-set"), (CALDAV, "calendar-user-address-set")])
@@ -86,7 +93,9 @@ async def find_origin(url: str, *, settings: Settings | None = None) -> Found:
     target = start + WELL_KNOWN
     for redirects in range(MAX_REDIRECTS + 1):
         try:
-            answer = await client.request("PROPFIND", target, body=_PRINCIPAL, depth="0")
+            answer = await client.request(
+                "PROPFIND", target, body=_PRINCIPAL, depth="0", limit=DISCOVERY_BYTES
+            )
             if answer.status not in REDIRECTS:
                 if answer.status >= 500:
                     raise DiscoveryFailed(f"calendar_sync.http_{answer.status}")
@@ -100,11 +109,18 @@ async def find_origin(url: str, *, settings: Settings | None = None) -> Found:
     raise DiscoveryFailed("calendar_sync.too_many_redirects")
 
 
-def _read(answer_body: bytes) -> Multistatus:
+async def _read(answer_body: bytes) -> Multistatus:
     try:
-        return multistatus(answer_body)
+        return await read_multistatus(answer_body)
     except XmlRefused as refused:
         raise Unavailable(refused.code) from None
+
+
+def _spelled(url: str) -> str:
+    try:
+        return hrefs.spelled(url)
+    except (InvalidOrigin, ValueError):
+        raise Unavailable(HREF_INVALID) from None
 
 
 async def _principal(client: DavClient, origin: str) -> str | None:
@@ -116,7 +132,7 @@ async def _principal(client: DavClient, origin: str) -> str | None:
             check(answer)
         if answer.status != 207:
             continue
-        for response in _read(answer.body).responses:
+        for response in (await _read(answer.body)).responses:
             found = response.prop(DAV, "current-user-principal")
             href = found.find(DAV, "href") if found is not None else None
             if href is not None and href.text:
@@ -168,13 +184,13 @@ async def _principal_props(
     if principal is None:
         raise Unavailable("calendar_sync.caldav_no_principal")
     if not hrefs.within(principal, confirmed):
-        return [], set(), hrefs.spelled(principal)
+        return [], set(), _spelled(principal)
     answer = check(
         await client.request("PROPFIND", principal, body=_HOMES, depth="0", follow=True), 207
     )
     homes: list[str] = []
     addresses: set[str] = set()
-    for response in _read(answer.body).responses:
+    for response in (await _read(answer.body)).responses:
         home_set = response.prop(CALDAV, "calendar-home-set")
         homes += (
             [urljoin(answer.url, h.text) for h in home_set.all(DAV, "href")] if home_set else []
@@ -207,12 +223,12 @@ async def find_calendars(
     events = 0
     for home in homes:
         if not hrefs.within(home, confirmed):
-            seen.other_hosts.add(hrefs.spelled(home))
+            seen.other_hosts.add(_spelled(home))
             continue
         listed = check(
             await client.request("PROPFIND", home, body=_COLLECTIONS, depth="1", follow=True), 207
         )
-        for response in _read(listed.body).responses:
+        for response in (await _read(listed.body)).responses:
             holds_events, calendar = _calendar(listed.url, response)
             events += holds_events
             if calendar is not None and hrefs.within(calendar.remote_id, confirmed):

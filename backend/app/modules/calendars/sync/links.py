@@ -9,9 +9,9 @@ as accounts (`accounts.py`): another's link answers 404 `calendar_sync.link_not_
   provider this installation does not serve 409 `calendar_sync.provider_unavailable`.
   The remote calendars come sorted by their id, paged by it. Every request that asks
   (the remote calendars, `link`, a mode change to `two_way`) counts against
-  `REMOTE_LIMIT` (30) per person in 10 minutes (`RateLimiter`, key
-  `long:calendar-remote:<principal>`, wall time; 429 `calendar_sync.remote_limited`
-  with `Retry-After`, review R13c-4); a refusal asks nothing and counts nothing.
+  `remote_limit.REMOTE_LIMIT` (30) per person in 10 minutes (429
+  `calendar_sync.remote_limited` with `Retry-After`, review R13c-4), as CalDAV
+  discovery and connecting do (R15-8); a refusal asks nothing and counts nothing.
 - `link` (`calendar.sync`): a new `external` calendar of her personal space (through
   `CalendarService.create`: it counts toward the space's 20), named and zoned as the
   provider says, and its link, due at once; a remote calendar the provider lets be
@@ -37,20 +37,19 @@ import builtins
 import uuid
 from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass
-from datetime import timedelta
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import pagination
 from app.core.access import Action, Actor, require
-from app.core.clock import SYSTEM_CLOCK, Clock, WallClock
-from app.core.errors import Conflict, NotFound, RateLimited, ValidationFailed
+from app.core.clock import SYSTEM_CLOCK, Clock
+from app.core.errors import Conflict, NotFound, ValidationFailed
 from app.core.pagination import PageParams, decode_id_cursor
-from app.core.ratelimit import LONG, RateLimiter
 from app.modules.audit.recorder import record
 from app.modules.calendars import zones
 from app.modules.calendars.models import DEFAULT_TIME_ZONE, NAME_MAX, CalendarKind
 from app.modules.calendars.service import CalendarService, NewCalendar
+from app.modules.calendars.sync import remote_limit
 from app.modules.calendars.sync.account_repository import AccountRepository, ListedLink
 from app.modules.calendars.sync.accounts import AccountService, person_only
 from app.modules.calendars.sync.changing import changed
@@ -71,10 +70,6 @@ from app.modules.connectors.models import Purpose
 from app.modules.connectors.repository import personal_of
 
 TARGET = "calendar_link"
-REMOTE_LIMIT = 30
-REMOTE_WINDOW = timedelta(minutes=10)
-REMOTE_LIMITED = "calendar_sync.remote_limited"
-LIMIT_CLOCK: Clock = WallClock()  # rate limits go by the wall time
 
 
 def link_not_found() -> NotFound:
@@ -116,15 +111,7 @@ class LinkService:
         return AccountRepository(self.session, actor.org_id)
 
     async def _count(self, actor: Actor) -> None:
-        """One request that asks the provider, within `REMOTE_LIMIT` (review R13c-4)."""
-        limiter = RateLimiter(self.session, limit=REMOTE_LIMIT, window=REMOTE_WINDOW)
-        key = f"{LONG}calendar-remote:{actor.principal}"
-        now = LIMIT_CLOCK.now()
-        if await limiter.admit(key, now) is not None:
-            return
-        refused = RateLimited(code=REMOTE_LIMITED)
-        refused.retry_after = await limiter.retry_after(key, now)
-        raise refused
+        await remote_limit.count(self.session, actor)
 
     async def _asked(self, actor: Actor, account_id: uuid.UUID) -> builtins.list[RemoteCalendar]:
         account = await AccountService(self.session).own(actor, account_id)

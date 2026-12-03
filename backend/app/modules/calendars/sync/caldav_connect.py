@@ -5,7 +5,9 @@
   credentials (`caldav.discovery.find_origin`). An address or redirect she may not use
   is 422 with its code (`calendar_sync.origin_invalid`, `.origin_not_https`,
   `.origin_private`, `.redirect_blocked`, `.redirect_invalid`,
-  `.too_many_redirects`); a server that cannot be reached 502 `ProviderFailed`.
+  `.too_many_redirects`); a server that cannot be reached 502 `ProviderFailed`, as is
+  one that has not answered within the provider call limit (`calendar_sync.timeout`,
+  review R15-3).
 - `checked_origins`: the origins she confirmed, bare, each once: `https`, plain `http`
   only for a host the operator lists in `HERD_CALENDAR_ALLOWED_HOSTS`
   (`calendar_sync.origin_not_https`), a private address only when listed
@@ -15,7 +17,8 @@
 - `verify`: a provider that checks an access (`provider.Verifies`, CalDAV) is asked with
   it once the caller's transaction ended (`between`), within the provider call limit:
   calendars on origins she has not confirmed 409 `calendar_sync.caldav_other_host`
-  with `details.hosts` (she confirms them and connects again), a server without
+  with `details.hosts` (at most `MAX_HOSTS`, as many origins as an account may hold;
+  she confirms them and connects again), a server without
   `sync-collection` 422 `calendar_sync.caldav_no_sync_collection` (decision 13), a
   refused password 422 `calendar_sync.not_authorized`, any other failure 502 with its
   code. Nothing is stored before it passed.
@@ -42,6 +45,7 @@ from app.modules.calendars.sync.provider import (
     SyncProvider,
     Verifies,
 )
+from app.modules.calendars.sync.schemas import MAX_ORIGINS
 from app.modules.connectors import purposes
 
 REFUSED_ADDRESSES = frozenset(
@@ -55,11 +59,15 @@ REFUSED_ADDRESSES = frozenset(
     }
 )
 KEPT = ("calendar_sync.origin_private", "calendar_sync.origin_not_https")
+MAX_HOSTS = MAX_ORIGINS
 
 
 async def discover(url: str) -> Found:
     try:
-        return await find_origin(url)
+        async with asyncio.timeout(PROVIDER_CALL_SECONDS):
+            return await find_origin(url)
+    except TimeoutError:
+        raise ProviderFailed(code=TIMEOUT) from None
     except DiscoveryFailed as failed:
         code = failed.code
         if code == "calendar_sync.blocked":
@@ -109,7 +117,8 @@ async def verify(
     except TimeoutError:
         raise ProviderFailed(code=TIMEOUT) from None
     except OtherHosts as elsewhere:
-        raise Conflict(code=elsewhere.code, details={"hosts": elsewhere.hosts}) from None
+        hosts = sorted(elsewhere.hosts)[:MAX_HOSTS]
+        raise Conflict(code=elsewhere.code, details={"hosts": hosts}) from None
     except NotAuthorized:
         raise ValidationFailed(code=NotAuthorized.code) from None
     except SyncError as failed:

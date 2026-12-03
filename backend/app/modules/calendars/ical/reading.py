@@ -64,9 +64,11 @@ class _Group:
         return ([self.master] if self.master else []) + self.overrides
 
 
-def parse(data: bytes, *, default_zone: str, limit: int) -> Parsed:
+def parse(data: bytes, *, default_zone: str, limit: int, budget: Budget | None = None) -> Parsed:
     """The events of `data`, read in the calendar's zone `default_zone` (for floating
-    times; an unknown zone is the caller's error: `zones.ZoneUnknown`)."""
+    times; an unknown zone is the caller's error: `zones.ZoneUnknown`). `budget`: the
+    work it may spend, shared with the caller's other parses (a CalDAV page); a fresh
+    `WORK_LIMIT` when None."""
     zones.zone(default_zone)
     try:
         tops, found = lines.read(data)
@@ -90,7 +92,7 @@ def parse(data: bytes, *, default_zone: str, limit: int) -> Parsed:
         else:
             found[problems.NOT_AN_EVENT] += 1
     resolver = Resolver(timezones)
-    budget = Budget()
+    budget = Budget() if budget is None else budget
     drafts: list[EventDraft | InstanceDraft] = []
     left_out: set[str] = set()
     for uid, group in _groups(events, found).items():

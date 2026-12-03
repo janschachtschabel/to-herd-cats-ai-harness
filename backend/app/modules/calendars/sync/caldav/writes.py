@@ -6,30 +6,34 @@
 - `put` without an ETag creates: `If-None-Match: *`. When that is refused (412), the
   object is our own from an attempt whose answer was lost (I13): its ETag is read and
   it is written over with `If-Match`, so nothing is made twice. With an ETag:
-  `If-Match`, and 412 is `PreconditionFailed` (the engine's conflict path).
+  `If-Match`, and 412 is `PreconditionFailed` (the engine's conflict path), as is a
+  404 or 410 (the member went meanwhile, review R15-10: the engine forgets the ETag and
+  the token and reads anew; the round never fails for good).
 - A server that refuses the UID because another member holds it
   (`CALDAV:no-uid-conflict`, 403 or 409, naming that member) gets our state written
   over that member with its ETag, which then is the event's remote object (its remote
   id goes back in `Stored`): the existing resource is linked, never doubled.
 - A PUT answered without an ETag (a server that stores the object in its own form must
   not give one; iCloud and some Nextcloud apps never do) is followed by reading the
-  member's ETag (PROPFIND `getetag`), so the next read finds it unchanged.
-- `delete` sends `If-Match` when it has an ETag (412 `PreconditionFailed`); a member
-  already gone is no failure.
+  member's ETag (PROPFIND `getetag`), so the next read finds it unchanged. An ETag
+  from XML follows the header's rule (`client.etag_value`, R15-7); another is none.
+- `delete` sends `If-Match` when it has an ETag (412, 404 and 410 `PreconditionFailed`,
+  R15-10); without one a member already gone (404, 410) is no failure.
+- XML answers are read in a thread (`caldav_xml.read_multistatus`, `read_error`).
 """
 
 from dataclasses import replace
 from datetime import datetime
 
 from app.modules.calendars.sync.caldav import hrefs, resources
-from app.modules.calendars.sync.caldav.client import DavClient, check
+from app.modules.calendars.sync.caldav.client import DavClient, check, etag_value
 from app.modules.calendars.sync.caldav_xml import (
     CALDAV,
     DAV,
     XmlRefused,
-    error,
-    multistatus,
     propfind,
+    read_error,
+    read_multistatus,
 )
 from app.modules.calendars.sync.provider import (
     LinkState,
@@ -40,6 +44,7 @@ from app.modules.calendars.sync.provider import (
 )
 
 _ETAG = propfind([(DAV, "getetag")])
+GONE = frozenset({404, 410})
 
 
 def _url(link: LinkState, client: DavClient, remote_id: str) -> str:
@@ -51,17 +56,18 @@ def _url(link: LinkState, client: DavClient, remote_id: str) -> str:
 async def etag_of(client: DavClient, url: str) -> str | None:
     """The member's ETag now (None when it is gone)."""
     answer = await client.request("PROPFIND", url, body=_ETAG, depth="0")
-    if answer.status == 404:
+    if answer.status in GONE:
         return None
     try:
-        found = multistatus(check(answer, 207).body)
+        found = await read_multistatus(check(answer, 207).body)
     except XmlRefused as refused:
         raise Unavailable(refused.code) from None
-    return next((r.text(DAV, "getetag") for r in found.responses if r.text(DAV, "getetag")), None)
+    raw = next((r.text(DAV, "getetag") for r in found.responses if r.text(DAV, "getetag")), None)
+    return etag_value(raw) if raw else None
 
 
-def _uid_holder(body: bytes, link: LinkState) -> str | None:
-    found = error(body)
+async def _uid_holder(body: bytes, link: LinkState) -> str | None:
+    found = await read_error(body)
     conflict = found.find(CALDAV, "no-uid-conflict") if found is not None else None
     href = conflict.find(DAV, "href") if conflict is not None else None
     if href is None or not href.text:
@@ -89,13 +95,15 @@ async def put(
         headers["If-Match"] = etag
     body = resources.to_ics(item.draft, now=now)
     answer = await client.request("PUT", url, body=body, headers=headers)
+    if etag is not None and answer.status in GONE:
+        raise PreconditionFailed()
     if answer.status == 412:
         held = await etag_of(client, url) if etag is None and again else None
         if held is None:
             raise PreconditionFailed()
         return await put(client, link, item, etag=held, now=now, again=False)
     if answer.status in (403, 409) and again:
-        holder = _uid_holder(answer.body, link)
+        holder = await _uid_holder(answer.body, link)
         if holder is not None and holder != item.remote_id:
             held = await etag_of(client, _url(link, client, holder))
             if held is None:
@@ -109,8 +117,8 @@ async def put(
 async def delete(client: DavClient, link: LinkState, remote_id: str, *, etag: str | None) -> None:
     url = _url(link, client, remote_id)
     answer = await client.request("DELETE", url, headers={"If-Match": etag} if etag else {})
-    if answer.status == 404:
-        return
-    if answer.status == 412:
+    if answer.status == 412 or (etag and answer.status in GONE):
         raise PreconditionFailed()
+    if answer.status in GONE:
+        return
     check(answer, 200, 204)

@@ -137,6 +137,13 @@ class Unavailable(SyncError):
     code = "calendar_sync.unavailable"
 
 
+class TooLarge(SyncError):
+    """A remote calendar whose listing passes the byte cap (CalDAV, review R15-11): the
+    engine turns the link `too_large`, as for too many events."""
+
+    code = "calendar_sync.listing_too_large"
+
+
 class OtherHosts(SyncError):
     """The access reaches its calendars on origins the person has not confirmed."""
 

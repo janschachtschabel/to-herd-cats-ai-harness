@@ -1,4 +1,5 @@
-"""Reading an iCalendar file under hard limits (plan M10 task 7b, decision 10; re-check
+"""Reading an iCalendar file (or a CalDAV page of them, `parse_many_bounded`, review
+R15-1) under hard limits (plan M10 task 7b, decision 10; re-check
 M10 Task 7a, defence in depth): `reading.parse`'s counted budget is the first bound
 (the same file always gets as far); this runs it in a child process
 (`ical_child.py`) under a CPU-time limit (`HERD_CALENDAR_PARSE_CPU_SECONDS`) and an
@@ -25,12 +26,13 @@ from pathlib import Path
 
 from app.core.errors import ValidationFailed
 from app.modules.calendars import import_gate, zones
-from app.modules.calendars.ical import transport
+from app.modules.calendars.ical import pages, transport
 from app.modules.calendars.ical.reading import Parsed
 
 logger = logging.getLogger(__name__)
 
 CHILD = "app.modules.calendars.ical_child"
+PAGE_CHILD = "app.modules.calendars.ical_page_child"
 MEMORY_BYTES = 1024 * 1024 * 1024  # the child's address space
 # The directory `app` is imported from (the child runs `-m` with it as its first path).
 _ROOT = Path(__file__).resolve().parents[3]
@@ -52,16 +54,9 @@ async def _end(child: asyncio.subprocess.Process) -> None:
         await child.wait()
 
 
-async def parse_bounded(
-    data: bytes,
-    *,
-    default_zone: str,
-    limit: int,
-    cpu_seconds: int,
-    memory_bytes: int = MEMORY_BYTES,
-) -> Parsed:
-    """`reading.parse(data, default_zone=, limit=)` in a child under the limits."""
-    zones.zone(default_zone)  # an unknown zone is the caller's error, as for `parse`
+async def _run(child_module: str, data: bytes, args: list[str], cpu_seconds: int) -> bytes:
+    """The child's answer on stdout, under the gate and the limits (`too_costly` when
+    it fails in any way)."""
     wall_seconds = cpu_seconds * 3 + 10  # a child that waits (it never should) ends too
     async with import_gate.parsing().slot():
         child = await asyncio.create_subprocess_exec(
@@ -69,11 +64,8 @@ async def parse_bounded(
             "-E",
             "-s",
             "-m",
-            CHILD,
-            default_zone,
-            str(limit),
-            str(cpu_seconds),
-            str(memory_bytes),
+            child_module,
+            *args,
             stdin=asyncio.subprocess.PIPE,
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.DEVNULL,
@@ -93,8 +85,47 @@ async def parse_bounded(
     if child.returncode != 0:
         logger.warning("calendar.parse_failed", extra={"returncode": child.returncode})
         raise too_costly()
+    return answer
+
+
+async def parse_bounded(
+    data: bytes,
+    *,
+    default_zone: str,
+    limit: int,
+    cpu_seconds: int,
+    memory_bytes: int = MEMORY_BYTES,
+) -> Parsed:
+    """`reading.parse(data, default_zone=, limit=)` in a child under the limits."""
+    zones.zone(default_zone)  # an unknown zone is the caller's error, as for `parse`
+    args = [default_zone, str(limit), str(cpu_seconds), str(memory_bytes)]
+    answer = await _run(CHILD, data, args, cpu_seconds)
     try:
         return transport.load(answer)
     except transport.TransportError:
         logger.warning("calendar.parse_failed", extra={"returncode": 0})
         raise too_costly() from None
+
+
+async def parse_many_bounded(
+    bodies: list[bytes],
+    *,
+    default_zone: str,
+    limit: int,
+    cpu_seconds: int,
+    memory_bytes: int = MEMORY_BYTES,
+) -> list[Parsed]:
+    """`pages.parse_many` (one budget for all the bodies: a CalDAV page, review R15-1)
+    in a child under the limits; one `Parsed` per body, in their order."""
+    zones.zone(default_zone)
+    args = [default_zone, str(limit), str(cpu_seconds), str(memory_bytes)]
+    answer = await _run(PAGE_CHILD, pages.frame(bodies), args, cpu_seconds)
+    try:
+        parsed = [transport.load(part) for part in pages.unframe(answer)]
+    except (transport.TransportError, ValueError):
+        logger.warning("calendar.parse_failed", extra={"returncode": 0})
+        raise too_costly() from None
+    if len(parsed) != len(bodies):
+        logger.warning("calendar.parse_failed", extra={"returncode": 0})
+        raise too_costly()
+    return parsed

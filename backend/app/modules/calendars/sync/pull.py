@@ -36,7 +36,8 @@ task 13b).
   the provider passed over (`Changes.counts`) is counted with the round's.
 - A link over `MAX_LINK_EVENTS` events turns `too_large`: the page that would pass it
   writes nothing, the calendar stays as it is and is no longer read; its person is
-  told (`telling.tell`, task 13c).
+  told (`telling.tell`, task 13c). So does a link whose provider says its listing is
+  too large to read (`TooLarge`, CalDAV's byte cap, review R15-11; `LISTING_TOO_LARGE`).
 """
 
 from datetime import timedelta
@@ -65,6 +66,7 @@ from app.modules.calendars.sync.local import (
 )
 from app.modules.calendars.sync.models import (
     CalendarEventLink,
+    CalendarLink,
     EventLinkState,
     LinkMode,
     LinkStatus,
@@ -74,6 +76,7 @@ from app.modules.calendars.sync.provider import (
     LinkState,
     RemoteItem,
     TokenExpired,
+    TooLarge,
     Unavailable,
 )
 from app.modules.calendars.sync.reconcile import Action, Base, Local, Remote, decide
@@ -87,6 +90,7 @@ TOO_LONG = "skipped_too_long"
 REJECTED = "skipped_rejected"
 UNREADABLE = "skipped_unreadable"
 UNREADABLE_REMOTE = "skipped_unreadable_remote"  # the provider could not read it (task 15)
+LISTING_TOO_LARGE = "listing_too_large"  # its listing passes the byte cap (R15-11)
 
 
 async def pull_link(r: Round, link: LinkInfo) -> bool:
@@ -104,6 +108,13 @@ async def pull_link(r: Round, link: LinkInfo) -> bool:
             token, page = None, None
             r.counts["full_read"] += 1
             continue
+        except TooLarge:
+            r.counts[LISTING_TOO_LARGE] += 1
+            async with r.write() as session:
+                row = await SyncRepository(session, r.org_id).link(link.id)
+                if row is not None:
+                    await _too_large(r, session, row)
+            return False
         r.counts.update(changes.counts)  # what the provider passed over
         if any(len(t or "") > models.TOKEN_MAX for t in (changes.next_page, changes.next_token)):
             raise Unavailable(TOKEN_TOO_LONG)
@@ -116,6 +127,13 @@ async def pull_link(r: Round, link: LinkInfo) -> bool:
         page = changes.next_page
     r.more = True
     return False
+
+
+async def _too_large(r: Round, session: AsyncSession, row: CalendarLink) -> None:
+    row.state = LinkStatus.TOO_LARGE
+    row.version += 1
+    r.counts["too_large"] += 1
+    await tell(session, r.org_id, r.user_id, r.account_id)
 
 
 async def _forget_token(r: Round, link: LinkInfo) -> None:
@@ -151,10 +169,7 @@ async def _apply(
     if row is None:
         return False
     if new and await repo.count(link.id) + new > models.MAX_LINK_EVENTS:
-        row.state = LinkStatus.TOO_LARGE
-        row.version += 1
-        r.counts["too_large"] += 1
-        await tell(session, r.org_id, r.user_id, r.account_id)
+        await _too_large(r, session, row)
         return False
     if full and first:
         row.full_reads += 1

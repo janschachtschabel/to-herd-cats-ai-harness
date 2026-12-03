@@ -12,9 +12,9 @@
   as an origin a person could confirm (`hrefs.origin`: private `calendar_sync.
   redirect_blocked`, else `redirect_invalid`) and, with an access, only within the
   confirmed origins (else the redirect itself is the answer, for the caller to judge).
-- The answer's body is read up to `caldav_xml.MAX_BYTES` (`calendar_sync.too_large`
-  beyond), unpacked by nobody (`Accept-Encoding: identity`; any other encoding is
-  `calendar_sync.encoding`).
+- The answer's body is read up to `caldav_xml.MAX_BYTES`, or the caller's smaller
+  `limit` (`calendar_sync.too_large` beyond), unpacked by nobody (`Accept-Encoding:
+  identity`; any other encoding is `calendar_sync.encoding`).
 - Failures carry a code, never text of the answer: `calendar_sync.timeout`,
   `.unreachable`, `.tls`, `.blocked`; `check` maps a status: 401 `NotAuthorized`, 429
   and 503 `Throttled` (its `Retry-After` in seconds, else `DEFAULT_WAIT`, at most a
@@ -56,7 +56,9 @@ class Answer:
     retry_after: str | None
 
 
-def _etag(value: str | None) -> str | None:
+def etag_value(value: str | None) -> str | None:
+    """An ETag we keep and send back (`If-Match`): at most 256 printable ASCII
+    characters, from a header or from XML alike (review R15-7); else None."""
     if value is None or len(value) > 256 or not value.isascii() or not value.isprintable():
         return None
     return value
@@ -101,9 +103,11 @@ class DavClient:
         depth: str | None = None,
         headers: dict[str, str] | None = None,
         follow: bool = False,
+        limit: int = MAX_BYTES,
     ) -> Answer:
+        """`limit`: the most bytes of the answer read (`calendar_sync.too_large`)."""
         for _ in range(MAX_REDIRECTS + 1):
-            answer = await self._once(method, url, body, depth, headers or {})
+            answer = await self._once(method, url, body, depth, headers or {}, limit)
             if not follow or answer.status not in REDIRECTS:
                 return answer
             target = self.target(url, answer.location)
@@ -138,7 +142,13 @@ class DavClient:
         return sent
 
     async def _once(
-        self, method: str, url: str, body: bytes | None, depth: str | None, extra: dict[str, str]
+        self,
+        method: str,
+        url: str,
+        body: bytes | None,
+        depth: str | None,
+        extra: dict[str, str],
+        limit: int,
     ) -> Answer:
         sent = self._headers(url, depth, extra)
         if body is not None:
@@ -149,12 +159,12 @@ class DavClient:
                 egress.client(rules, timeout=TIMEOUT_SECONDS, proxy=proxy) as client,
                 client.stream(method, url, content=body, headers=sent) as answer,
             ):
-                data = await _read(answer)
+                data = await _read(answer, limit)
                 return Answer(
                     answer.status_code,
                     data,
                     url,
-                    _etag(answer.headers.get("etag")),
+                    etag_value(answer.headers.get("etag")),
                     answer.headers.get("location"),
                     answer.headers.get("retry-after"),
                 )
@@ -168,17 +178,17 @@ class DavClient:
             raise _failed("unreachable") from None
 
 
-async def _read(answer: httpx.Response) -> bytes:
+async def _read(answer: httpx.Response, limit: int) -> bytes:
     if answer.headers.get("content-encoding", "identity").strip().lower() != "identity":
         raise _failed("encoding")
     declared = answer.headers.get("content-length")
-    if declared is not None and declared.isdigit() and int(declared) > MAX_BYTES:
+    if declared is not None and declared.isdigit() and int(declared) > min(limit, MAX_BYTES):
         raise _failed("too_large")
     parts: list[bytes] = []
     size = 0
     async for raw in answer.aiter_raw():
         size += len(raw)
-        if size > MAX_BYTES:
+        if size > min(limit, MAX_BYTES):
             raise _failed("too_large")
         parts.append(raw)
         await asyncio.sleep(0)

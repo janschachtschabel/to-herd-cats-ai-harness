@@ -8,7 +8,12 @@ library's expat, hardened here, never with a parser that resolves anything:
   entities, no external entity references, and an undefined entity is expat's own
   error; any of it is `XmlRefused`;
 - bounded: at most `MAX_BYTES` (the client reads no more either; more is
-  `calendar_sync.xml_too_large`), `MAX_DEPTH` levels and `MAX_ELEMENTS` elements;
+  `calendar_sync.xml_too_large`), `MAX_DEPTH` levels, `MAX_ELEMENTS` elements and
+  `MAX_TEXT` characters of text kept, delivered in runs of up to `TEXT_RUN` (expat's
+  `buffer_text`: one piece per run of text, never one per line, review R15-2), and
+  whitespace before an element's first text is not kept;
+- parsed off the event loop by its callers (`read_multistatus`, `read_error`: a
+  thread), in the API and the worker alike;
 - a refusal carries a code, never a byte of the document.
 
 The plan named `defusedxml`; expat with these handlers does what it would here, with no
@@ -20,6 +25,7 @@ body of a refused request (lenient: None when it is no XML). The request bodies 
 what they carry.
 """
 
+import asyncio
 from dataclasses import dataclass, field
 from xml.parsers import expat
 
@@ -29,6 +35,8 @@ CALENDARSERVER = "http://calendarserver.org/ns/"
 MAX_BYTES = 8 * 1024 * 1024
 MAX_DEPTH = 32
 MAX_ELEMENTS = 250_000
+MAX_TEXT = MAX_BYTES  # characters of text kept for one answer
+TEXT_RUN = 64 * 1024  # characters expat gathers before it hands text over
 
 type Name = tuple[str, str]  # (namespace, local name)
 
@@ -79,6 +87,8 @@ def parse(data: bytes) -> Node:
     if len(data) > MAX_BYTES:
         raise XmlRefused("too_large")
     parser = expat.ParserCreate(namespace_separator=" ")
+    parser.buffer_text = True
+    parser.buffer_size = TEXT_RUN
     parser.SetParamEntityParsing(expat.XML_PARAM_ENTITY_PARSING_NEVER)
     parser.StartDoctypeDeclHandler = _refuse
     parser.EntityDeclHandler = _refuse
@@ -88,6 +98,7 @@ def parse(data: bytes) -> Node:
     stack: list[Node] = []
     roots: list[Node] = []
     count = 0
+    kept = 0
 
     def start(raw: str, attributes: dict[str, str]) -> None:
         nonlocal count
@@ -102,8 +113,13 @@ def parse(data: bytes) -> Node:
         stack.pop()
 
     def characters(text: str) -> None:
-        if stack:
-            stack[-1].parts.append(text)
+        nonlocal kept
+        if not stack or not (stack[-1].parts or text.strip()):
+            return
+        kept += len(text)
+        if kept > MAX_TEXT:
+            raise XmlRefused("too_large")
+        stack[-1].parts.append(text)
 
     parser.StartElementHandler = start
     parser.EndElementHandler = end
@@ -179,6 +195,16 @@ def error(data: bytes) -> Node | None:
     except XmlRefused:
         return None
     return root if root.name == (DAV, "error") else None
+
+
+async def read_multistatus(data: bytes) -> Multistatus:
+    """`multistatus` in a thread (never on the event loop, review R15-2)."""
+    return await asyncio.to_thread(multistatus, data)
+
+
+async def read_error(data: bytes) -> Node | None:
+    """`error` in a thread."""
+    return await asyncio.to_thread(error, data)
 
 
 # -- request bodies -------------------------------------------------------------------

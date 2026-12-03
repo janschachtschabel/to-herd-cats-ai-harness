@@ -24,7 +24,10 @@ SYNC_EVENTS = Counter(
     "read), too_large (a link passed 20,000 events), full_read (an expired token), "
     "copy (a copy of ours, never an event), precondition_failed, new_generation; "
     "CalDAV: href_on_another_host and href_outside (members passed over), "
-    "skipped_unreadable_remote (a resource that reads as no series).",
+    "skipped_unreadable_remote (a resource that reads as no series), member_not_asked "
+    "(a member the multiget answered unasked), member_unreadable (no 404/410, no ETag "
+    "and data), etag_invalid, page_unreadable (the page's parse gave up), "
+    "listing_too_large (the listing passed the byte cap: the link turns too_large).",
     ["kind"],
     registry=REGISTRY,
 )

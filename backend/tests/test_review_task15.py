@@ -13,8 +13,10 @@ from xml.sax.saxutils import escape
 
 import pytest
 
+from app.modules.calendars import ical_bounded
+from app.modules.calendars.ical.reading import Parsed
 from app.modules.calendars.sync import caldav_connect, caldav_xml
-from app.modules.calendars.sync.caldav import changes, discovery, hrefs, resources
+from app.modules.calendars.sync.caldav import changes, discovery, hrefs
 from app.modules.calendars.sync.caldav.client import Answer, DavClient
 from app.modules.calendars.sync.errors import ProviderFailed
 from app.modules.calendars.sync.provider import Changes, LinkState, SyncError
@@ -89,16 +91,17 @@ async def test_a_multiget_answer_is_read_only_for_the_members_asked(
     inline: None, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """R15-1: one member changed, but the server's multiget answers with 50 others
-    besides. Only what was asked may cost a parse."""
+    besides. Only what was asked may cost a parse (fix wave: the page's bodies go to
+    the child in one call, `ical_bounded.parse_many_bounded`; counted there)."""
     parses = 0
-    real = resources.from_ics
+    real = ical_bounded.parse_many_bounded
 
-    def counted(data: bytes, **kwargs: object) -> resources.Read | None:
+    async def counted(bodies: list[bytes], **kwargs: object) -> list[Parsed]:
         nonlocal parses
-        parses += 1
-        return real(data, **kwargs)  # type: ignore[arg-type]
+        parses += len(bodies)
+        return await real(bodies, **kwargs)  # type: ignore[arg-type]
 
-    monkeypatch.setattr(resources, "from_ics", counted)
+    monkeypatch.setattr(ical_bounded, "parse_many_bounded", counted)
     extra = [with_data(f"extra{i}.ics", EVENT % f"e{i}".encode()) for i in range(50)]
     server = Server(
         multistatus([listed("a.ics")], "t1"),

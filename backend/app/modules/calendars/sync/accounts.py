@@ -8,7 +8,8 @@
   now need `calendar.sync` (403 `auth.permission_denied`).
 - `discover` (CalDAV, task 15): the origin an address leads to, found without
   credentials, which the person confirms before her password is sent
-  (`caldav_connect.discover`).
+  (`caldav_connect.discover`). It and a CalDAV `connect` count against the remote
+  limit (`remote_limit.count`, review R15-8) before a server is asked.
 - `connect`: the access is stored through `purposes.create_personal` (`enc:`, purpose
   `calendar`, audited `connector.created` with its origin). CalDAV: the confirmed
   origins (`caldav_connect.checked_origins`: https, plain http and private addresses
@@ -19,8 +20,10 @@
   Google: a connector through a calendar app of the organisation, origin
   `GOOGLE_ORIGIN`; the account waits (`needs_reconnect`) for her consent, `authorize`
   starts the OAuth flow (`oauth/flow.py`, the purpose's extra parameters), whose end
-  resumes it (`standing.access_restored`). At most `MAX_ACCOUNTS` (5) per person,
-  counted under a lock of hers (409 `calendar_sync.account_limit`, review R13c-3).
+  resumes it (`standing.access_restored`). At most `MAX_ACCOUNTS` (5) per person
+  (409 `calendar_sync.account_limit`, review R13c-3): judged before the server is
+  asked and again under a lock of hers after it (`verify` commits; R15-8). A missing
+  `HERD_SECRET_KEY` is 422 `secrets.key_missing` before her password is sent.
   Audited `calendar.account_connected`.
 - `set_access`: a CalDAV account's new app password, at the account's version (409
   `calendar_sync.account_version_conflict`); a refused account is synced again. Her
@@ -53,13 +56,13 @@ from app.core.pagination import PageParams, decode_id_cursor
 from app.core.principal import PrincipalType
 from app.core.repository import advisory_xact_lock
 from app.modules.audit.recorder import record
-from app.modules.calendars.sync import caldav_connect, standing
+from app.modules.calendars.sync import caldav_connect, remote_limit, standing
 from app.modules.calendars.sync.account_repository import SYNCING, AccountRepository
 from app.modules.calendars.sync.caldav.discovery import Found
 from app.modules.calendars.sync.caldav_connect import basic_secret
 from app.modules.calendars.sync.changing import changed
 from app.modules.calendars.sync.models import AccountState, CalendarAccount, Provider
-from app.modules.calendars.sync.provider import SyncProvider
+from app.modules.calendars.sync.provider import SyncProvider, Verifies
 from app.modules.calendars.sync.providers import PROVIDERS
 from app.modules.calendars.sync.releasing import release
 from app.modules.calendars.sync.repository import SyncRepository
@@ -114,15 +117,17 @@ class AccountService:
     async def connect(self, actor: Actor, data: AccountCreate) -> CalendarAccount:
         person_only(actor)
         await require(self.session, actor, Action.CALENDAR_SYNC)
-        await advisory_xact_lock(self.session, f"calendar-accounts:{actor.principal.id}")
-        if await self._repo(actor).count_own(actor.principal.id) >= MAX_ACCOUNTS:
-            raise Conflict(code="calendar_sync.account_limit")
+        await self._within_limit(actor)  # at the limit nothing is asked (R15-8)
         if data.provider == "caldav":
             assert data.username is not None and data.password is not None
             origins = caldav_connect.checked_origins(data.origins)
             secret = basic_secret(data.username, data.password)
+            secrets.encrypt(secret.get_secret_value())  # no key: nothing is sent first
             provider = self.providers.get(Provider.CALDAV)
+            if isinstance(provider, Verifies):
+                await remote_limit.count(self.session, actor)  # R15-8 (R13c-4)
             await caldav_connect.verify(provider, origins, secret, self.between)
+            await self._within_limit(actor, lock=True)  # `verify` committed: again
             connector = await purposes.create_personal(
                 self.session,
                 actor,
@@ -135,6 +140,7 @@ class AccountService:
             )
             state = AccountState.ACTIVE
         else:
+            await self._within_limit(actor, lock=True)
             origins = [GOOGLE_ORIGIN]
             connector = await purposes.create_personal(
                 self.session,
@@ -160,11 +166,21 @@ class AccountService:
         await record(self.session, actor, "calendar.account_connected", TARGET, account.id, details)
         return account
 
+    async def _within_limit(self, actor: Actor, *, lock: bool = False) -> None:
+        """Below `MAX_ACCOUNTS` (R13c-3); `lock`: counted under her lock, held to the
+        commit that stores the account."""
+        if lock:
+            await advisory_xact_lock(self.session, f"calendar-accounts:{actor.principal.id}")
+        if await self._repo(actor).count_own(actor.principal.id) >= MAX_ACCOUNTS:
+            raise Conflict(code="calendar_sync.account_limit")
+
     async def discover(self, actor: Actor, url: str) -> Found:
         """The origin a CalDAV address leads to, found without any credentials, for
-        the person to confirm (`caldav_connect.discover`)."""
+        the person to confirm (`caldav_connect.discover`); counted against the remote
+        limit (R15-8)."""
         person_only(actor)
         await require(self.session, actor, Action.CALENDAR_SYNC)
+        await remote_limit.count(self.session, actor)
         if self.between is not None:
             await self.between()
         return await caldav_connect.discover(url)

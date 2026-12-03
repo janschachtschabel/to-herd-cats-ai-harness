@@ -20,30 +20,41 @@ caldav_no_sync_collection`, one without a token `calendar_sync.caldav_no_sync_to
 
 Members are judged by `hrefs.member`: one off the calendar's origin or path is passed
 over and counted (`Changes.counts`: `href_on_another_host`, `href_outside`); hrefs
-spelled otherwise name one member (one remote id). A member the server reports gone
-(404, also in the multiget) is deleted; one whose data does not read as one series is
-an item with no draft (counted and never applied by the engine). Data is parsed off
-the event loop (`asyncio.to_thread`); her addresses are asked (`addresses`) only when
-a page holds an ORGANIZER (`organiser_is_self`).
+spelled otherwise name one member (one remote id). A listing the byte cap cuts off is
+`TooLarge` (the engine turns the link `too_large`, review R15-11).
+
+The multiget is read for the members asked alone (review R15-1): any other member it
+answers for is passed over (`MEMBER_NOT_ASKED`). Only a 404 or 410 says a member is gone
+(also in the listing); any other status, an answer without both its ETag and its data,
+or a member the answer leaves out is an item with no draft (`MEMBER_UNREADABLE`, R15-4),
+as is one whose ETag breaks the header's rule (`ETAG_INVALID`, R15-7, `client.
+etag_value`), and the event here stays. The page's bodies are read in one child process
+under one budget (`ical_bounded.parse_many_bounded`: CPU time and memory limited,
+cancelled with the provider call); a page it gives up on leaves every body unread
+(`PAGE_UNREADABLE`), never deleted. The XML is read in a thread (`caldav_xml.
+read_multistatus`); her addresses are asked (`addresses`) only when a page holds an
+ORGANIZER (`organiser_is_self`).
 """
 
-import asyncio
 import json
 from collections import Counter
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from urllib.parse import urljoin, urlsplit
 
+from app.core.config import get_settings
+from app.core.errors import ValidationFailed
+from app.modules.calendars import ical_bounded
 from app.modules.calendars.sync.caldav import hrefs, resources
-from app.modules.calendars.sync.caldav.client import DavClient, check
+from app.modules.calendars.sync.caldav.client import DavClient, check, etag_value
 from app.modules.calendars.sync.caldav_xml import (
     CALDAV,
     DAV,
     Multistatus,
     XmlRefused,
-    error,
     multiget,
-    multistatus,
+    read_error,
+    read_multistatus,
     sync_collection,
 )
 from app.modules.calendars.sync.provider import (
@@ -51,11 +62,18 @@ from app.modules.calendars.sync.provider import (
     LinkState,
     RemoteItem,
     TokenExpired,
+    TooLarge,
     Unavailable,
 )
 
 PAGE_SIZE = 100
 NO_SYNC_COLLECTION = "calendar_sync.caldav_no_sync_collection"
+GONE = frozenset({404, 410})
+TOO_LARGE = frozenset({"calendar_sync.too_large", "calendar_sync.xml_too_large"})
+MEMBER_NOT_ASKED = "member_not_asked"
+MEMBER_UNREADABLE = "member_unreadable"
+ETAG_INVALID = "etag_invalid"
+PAGE_UNREADABLE = "page_unreadable"
 
 
 @dataclass(frozen=True, slots=True)
@@ -79,34 +97,34 @@ class Page:
         return cls(*values)
 
 
-@dataclass(frozen=True, slots=True)
-class _Member:
-    etag: str | None
-    deleted: bool
-
-
-def _read(body: bytes) -> Multistatus:
+async def _read(body: bytes) -> Multistatus:
     try:
-        return multistatus(body)
+        return await read_multistatus(body)
     except XmlRefused as refused:
         raise Unavailable(refused.code) from None
 
 
 async def _report(client: DavClient, collection: str, base: str | None) -> Multistatus:
-    answer = await client.request("REPORT", collection, body=sync_collection(base), depth="0")
-    if answer.status in (403, 409):
-        found = error(answer.body)
-        if found is not None and found.find(DAV, "valid-sync-token") is not None and base:
-            raise TokenExpired()
-        if found is not None and found.find(DAV, "supported-report") is not None:
-            raise Unavailable(NO_SYNC_COLLECTION)
-    return _read(check(answer, 207).body)
+    try:
+        answer = await client.request("REPORT", collection, body=sync_collection(base), depth="0")
+        if answer.status in (403, 409):
+            found = await read_error(answer.body)
+            if found is not None and found.find(DAV, "valid-sync-token") is not None and base:
+                raise TokenExpired()
+            if found is not None and found.find(DAV, "supported-report") is not None:
+                raise Unavailable(NO_SYNC_COLLECTION)
+        return await _read(check(answer, 207).body)
+    except Unavailable as failed:
+        if failed.code in TOO_LARGE:
+            raise TooLarge() from None
+        raise
 
 
 def _members(
     collection: str, found: Multistatus, counts: Counter[str]
-) -> tuple[dict[str, _Member], bool]:
-    members: dict[str, _Member] = {}
+) -> tuple[dict[str, bool], bool]:
+    """The listed members by remote id (True: gone) and whether the listing was cut."""
+    members: dict[str, bool] = {}
     truncated = False
     for response in found.responses:
         if hrefs.same(urljoin(collection, response.href), collection):
@@ -117,8 +135,7 @@ def _members(
         except hrefs.NotAMember as passed:
             counts[passed.reason] += 1
             continue
-        gone = response.status == 404
-        members[hrefs.remote_id(segment)] = _Member(response.text(DAV, "getetag"), gone)
+        members[hrefs.remote_id(segment)] = response.status in GONE
     return members, truncated and bool(members)
 
 
@@ -140,7 +157,21 @@ async def read(
     members, truncated = _members(collection, found, counts)
     ordered = sorted(r for r in members if state.after is None or r > state.after)
     chunk = ordered[:PAGE_SIZE]
-    items = await _items(client, collection, link.time_zone, chunk, members, addresses)
+    wanted = [r for r in chunk if not members[r]]
+    gone, bodies = await _fetched(client, collection, wanted, counts)
+    reads = await _parsed(bodies, link.time_zone, counts)
+    mine: set[str] | None = None
+    if any(read.draft.organiser for read in reads.values()):
+        mine = await addresses()
+    items: list[RemoteItem] = []
+    for remote in chunk:
+        if members[remote] or remote in gone:
+            items.append(RemoteItem(remote, None, deleted=True))
+        elif (read := reads.get(remote)) is None:
+            items.append(RemoteItem(remote, None))  # unread there: never applied
+        else:
+            self_ = read.organiser_is_self if mine is None else resources.mine(read.draft, mine)
+            items.append(RemoteItem(remote, bodies[remote][0], read.draft, False, self_))
     if len(ordered) > PAGE_SIZE:
         return Changes(items, next_page=Page(state.base, token, chunk[-1]).dump(), counts=counts)
     if truncated:
@@ -148,56 +179,73 @@ async def read(
     return Changes(items, next_token=token, counts=counts)
 
 
-async def _items(
-    client: DavClient,
-    collection: str,
-    zone: str,
-    chunk: list[str],
-    members: dict[str, _Member],
-    addresses: Callable[[], Awaitable[set[str]]],
-) -> list[RemoteItem]:
-    wanted = [r for r in chunk if not members[r].deleted]
-    data: dict[str, tuple[str | None, bytes | None]] = {}
-    if wanted:
-        path = urlsplit(collection).path
-        named = [path + hrefs.file_name(r) for r in wanted]
+async def _fetched(
+    client: DavClient, collection: str, wanted: list[str], counts: Counter[str]
+) -> tuple[set[str], dict[str, tuple[str, bytes]]]:
+    """The members of `wanted` the multiget says are gone, and the ETag and data of
+    those it delivered whole (see the module's rules)."""
+    gone: set[str] = set()
+    bodies: dict[str, tuple[str, bytes]] = {}
+    if not wanted:
+        return gone, bodies
+    path = urlsplit(collection).path
+    named = [path + hrefs.file_name(r) for r in wanted]
+    try:
         answer = await client.request("REPORT", collection, body=multiget(named), depth="1")
-        for response in _read(check(answer, 207).body).responses:
-            try:
-                remote = hrefs.remote_id(hrefs.member(collection, response.href))
-            except hrefs.NotAMember:
-                continue
-            text = response.text(CALDAV, "calendar-data")
-            gone = response.status == 404
-            data[remote] = (None, None) if gone else (response.text(DAV, "getetag"), _bytes(text))
-    parsed = await asyncio.to_thread(_parse, {r: d[1] for r, d in data.items() if d[1]}, zone)
-    mine: set[str] | None = None
-    if any(p.draft.organiser for p in parsed.values()):
-        mine = await addresses()
-    items: list[RemoteItem] = []
-    for remote in chunk:
-        member = members[remote]
-        etag, body = data.get(remote, (member.etag, None))
-        if member.deleted or (remote in data and body is None and etag is None):
-            items.append(RemoteItem(remote, None, deleted=True))
+        found = await _read(check(answer, 207).body)
+    except Unavailable as failed:
+        if failed.code not in TOO_LARGE:
+            raise
+        counts[MEMBER_UNREADABLE] += len(wanted)
+        return gone, bodies
+    asked = set(wanted)
+    for response in found.responses:
+        try:
+            remote = hrefs.remote_id(hrefs.member(collection, response.href))
+        except hrefs.NotAMember as passed:
+            counts[passed.reason] += 1
             continue
-        read = parsed.get(remote)
-        if read is None:
-            items.append(RemoteItem(remote, etag or member.etag))
+        if remote not in asked or remote in gone or remote in bodies:
+            counts[MEMBER_NOT_ASKED] += 1
             continue
-        self_ = read.organiser_is_self if mine is None else resources.mine(read.draft, mine)
-        items.append(RemoteItem(remote, etag or member.etag, read.draft, False, self_))
-    return items
+        if response.status in GONE:
+            gone.add(remote)
+            continue
+        raw = response.text(DAV, "getetag")
+        data = response.text(CALDAV, "calendar-data")
+        refused = response.status is not None and not 200 <= response.status < 300
+        if refused or not raw or not data:
+            continue  # counted below, with the members left out
+        etag = etag_value(raw)
+        if etag is None:
+            counts[ETAG_INVALID] += 1
+            asked.discard(remote)
+            continue
+        bodies[remote] = (etag, data.encode())
+    if left := len(asked - gone - set(bodies)):
+        counts[MEMBER_UNREADABLE] += left
+    return gone, bodies
 
 
-def _bytes(text: str | None) -> bytes | None:
-    return text.encode() if text else None
-
-
-def _parse(bodies: dict[str, bytes], zone: str) -> dict[str, resources.Read]:
+async def _parsed(
+    bodies: dict[str, tuple[str, bytes]], zone: str, counts: Counter[str]
+) -> dict[str, resources.Read]:
+    if not bodies:
+        return {}
+    remotes = list(bodies)
+    try:
+        parsed = await ical_bounded.parse_many_bounded(
+            [bodies[r][1] for r in remotes],
+            default_zone=zone,
+            limit=1,
+            cpu_seconds=get_settings().calendar_parse_cpu_seconds,
+        )
+    except ValidationFailed:  # the child gave up (CPU time, memory, its answer)
+        counts[PAGE_UNREADABLE] += len(remotes)
+        return {}
     found: dict[str, resources.Read] = {}
-    for remote, body in bodies.items():
-        read = resources.from_ics(body, zone=zone, addresses=frozenset())
+    for remote, one in zip(remotes, parsed, strict=True):
+        read = resources.from_parsed(one, frozenset())
         if read is not None:
             found[remote] = read
     return found

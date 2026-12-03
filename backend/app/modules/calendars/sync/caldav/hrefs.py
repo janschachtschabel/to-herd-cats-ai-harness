@@ -13,8 +13,8 @@ but for the operator's allowance.
   spelling `calendar_sync.origin_invalid`. `rules` gives the egress rules for an
   address (`http` allowed only for such a host).
 - `member`: a member of a calendar collection is one segment right below its path on
-  its origin; anything else is not read (`NotAMember`, its reason counted:
-  `href_on_another_host`, `href_outside`).
+  its origin, never a dot segment (`%2e`, `%2E%2E`, review R15-6); anything else is
+  not read (`NotAMember`, its reason counted: `href_on_another_host`, `href_outside`).
 - Remote ids: a member's remote id is its segment without `.ics` (the file names we
   make: `file_name(<our event id and generation>)`, never the UID, which is not safe
   as a file name), or the segment with `/` appended when it has no `.ics` (a segment
@@ -122,7 +122,7 @@ def member(collection: str, href: str) -> str:
     home = home if home.endswith("/") else home + "/"
     path = canonical_path(urlsplit(target).path)
     rest = path[len(home) :] if path.startswith(home) else ""
-    if not rest or "/" in rest:
+    if not rest or "/" in rest or rest in (".", ".."):  # a dot segment, encoded or not
         raise NotAMember("href_outside")
     return rest
 

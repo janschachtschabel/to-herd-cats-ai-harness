@@ -3,7 +3,7 @@
 calendars, linking, a mode change to `two_way`) 30 times in 10 minutes per person."""
 
 from app.modules.calendars.sync.accounts import MAX_ACCOUNTS
-from app.modules.calendars.sync.links import REMOTE_LIMIT
+from app.modules.calendars.sync.remote_limit import REMOTE_LIMIT
 from tests.factories_calendar_accounts import ACCOUNTS, LINKS, Syncing, connect, link, syncing
 
 __all__ = ["syncing"]
