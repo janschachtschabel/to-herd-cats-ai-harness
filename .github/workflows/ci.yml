@@ -153,6 +153,36 @@ jobs:
         working-directory: backend
       - run: bash deploy/scripts/restore-rehearsal.sh
 
+  caldav:
+    # The CalDAV provider against a real server (plan M10 task 15, decision 19): Radicale
+    # (GPL-3.0, J7) as a test process of its own from uv's tool cache, never in the
+    # image, never a dependency; tests/test_caldav_compatible_server.py needs no database.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: ${{ env.UV_VERSION }}
+          python-version: ${{ env.PYTHON_VERSION }}
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - run: uv sync --locked
+        working-directory: backend
+      - name: Radicale on 127.0.0.1:5232
+        run: bash deploy/scripts/radicale-test-server.sh "$RUNNER_TEMP/radicale" 5232 > "$RUNNER_TEMP/caldav.env"
+      - name: pytest against Radicale (none may skip)
+        working-directory: backend
+        run: |
+          set -o pipefail
+          # shellcheck disable=SC1091
+          source "$RUNNER_TEMP/caldav.env"
+          uv run pytest -q -rs tests/test_caldav_compatible_server.py | tee "$RUNNER_TEMP/caldav.log"
+          ! grep -q SKIPPED "$RUNNER_TEMP/caldav.log"
+      - name: Radicale's log
+        if: failure()
+        run: cat "$RUNNER_TEMP/radicale/log"
+
   frontend:
     runs-on: ubuntu-24.04
     timeout-minutes: 20

@@ -85,7 +85,7 @@ async def test_a_series_with_exceptions_is_one_resource_both_ways(
 ) -> None:
     state = caldav_egress.state
     at = await at_stub(real_db, caldav_egress, clock)
-    state.put("remote-series.ics", resources.to_ics(series_with_an_exception(), now=NOW))  # type: ignore[arg-type]
+    state.put("remote-series.ics", resources.to_ics(series_with_an_exception(), now=NOW))
     made = await make(real_db, at, "Hier", rrule="FREQ=DAILY;COUNT=3")
     await change(
         real_db, made, scope=Scope.THIS, occurrence="2026-11-25T10:00:00", title="Ausnahme"

@@ -5,7 +5,7 @@ the same content (the sync's hash), and `organiser_is_self` comes from ORGANIZER
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
-from app.modules.calendars.ical.drafts import Content, OverrideDraft
+from app.modules.calendars.ical.drafts import Content, EventDraft, OverrideDraft
 from app.modules.calendars.recurrence import Series
 from app.modules.calendars.sync.caldav import resources
 from app.modules.calendars.sync.canonical import draft_hash
@@ -15,7 +15,7 @@ NOW = datetime(2026, 11, 20, 8, 0, tzinfo=UTC)
 ME = frozenset({"anna@example.com"})
 
 
-def series_with_an_exception() -> object:
+def series_with_an_exception() -> EventDraft:
     moved = OverrideDraft(
         datetime(2026, 11, 30, 10, 0),
         Series(datetime(2026, 11, 30, 14, 0), timedelta(hours=1), "Europe/Berlin", False),
@@ -26,11 +26,11 @@ def series_with_an_exception() -> object:
 
 def test_a_series_with_exceptions_is_one_resource_both_ways() -> None:
     sent = series_with_an_exception()
-    body = resources.to_ics(sent, now=NOW)  # type: ignore[arg-type]
+    body = resources.to_ics(sent, now=NOW)
     assert body.count(b"BEGIN:VCALENDAR") == 1 and body.count(b"BEGIN:VEVENT") == 2
     read = resources.from_ics(body, zone="Europe/Berlin", addresses=ME)
     assert read is not None
-    assert draft_hash(read.draft) == draft_hash(sent)  # type: ignore[arg-type]
+    assert draft_hash(read.draft) == draft_hash(sent)
     assert [o.content.title for o in read.draft.overrides] == ["Verschoben"]
     assert read.organiser_is_self
 
