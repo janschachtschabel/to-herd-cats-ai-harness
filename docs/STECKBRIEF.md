@@ -1,7 +1,9 @@
 # Steckbrief to-herd-cats-ai
 
-Stand: M9 (Produktion) ganz: M9a (Sicherung und Wiederherstellung, Anmeldung über
-OIDC mit Freigabe, Collab-Berechtigungen, volles Chart, ASVS-Prüfung, Lasttest) und M9b
+Stand: M10 (Kalender; gebaut nach Version 1.0.0, 03.12.2026, beschrieben in
+[`KALENDER.md`](KALENDER.md)) auf M9 (Produktion) ganz: M9a (Sicherung und
+Wiederherstellung, Anmeldung über OIDC mit Freigabe, Collab-Berechtigungen, volles
+Chart, ASVS-Prüfung, Lasttest) und M9b
 (Einspielen im Betrieb und in der Verwaltung, S3, mehrere Collab-Instanzen, TOTP, die
 ASVS-Lücken J7–J14, Hostinger-Stack), auf Meilenstein 8 (Öffnung: MCP), M7
 (Automatisierung), M6 (Agenten als Mitarbeiter) und M5 Tasks 1 bis 7 (KI-Grundlage),
@@ -54,7 +56,8 @@ mit OpenAI-Protokoll (Schlüssel verschlüsselt oder als Verweis auf eine Variab
 ausgehende Aufrufe hinter einer SSRF-Sperre), Zuordnung von Modellen zu Personen und
 Gruppen, Verbrauch je Aufruf, KI-Richtlinie je Bereich und KI-Sperre für Seiten,
 Agenten mit Direktnachricht und Laufschleife im Worker. **Vorhanden (M6):** Agenten als
-Mitarbeiter: Stufen 1 bis 3 mit Werkzeugfreigaben (22 Werkzeuge), Erwähnung in Kanal
+Mitarbeiter: Stufen 1 bis 3 mit Werkzeugfreigaben (damals 22 Werkzeuge; seit M10 hat
+der Katalog 30), Erwähnung in Kanal
 und Thread, Ticket-Zuweisung und Übergabe, Freigaben und Rückfragen, Laufansicht und
 Abbruch, Wiederaufnahme nach Absturz aus dem Journal, Seiten- und Skill-Vorschläge,
 Skills (SKILL.md), Gedächtnis je Bereich, persönliche Agenten. **Vorhanden (M7):**
@@ -87,8 +90,22 @@ Collab-Instanzen, jede Seite in PostgreSQL an eine gebunden (ohne Redis,
 Leerlaufgrenze, erneute Anmeldung vor dem Verknüpfen ([`ANMELDUNG.md`](ANMELDUNG.md));
 Schreibgrenzen je Person, optionaler Virenscan, TLS zur Datenbank, Wechsel des internen
 Tokens, getrennte Datenbankrollen ([`SICHERHEIT.md`](SICHERHEIT.md)); der Stack für den
-Hostinger-VPS ([`HOSTINGER.md`](HOSTINGER.md)). Hybride Suche und Embeddings (M5 Tasks 8
-bis 11) folgen; M10 (Kalender) hat begonnen und ist hier nicht beschrieben.
+Hostinger-VPS ([`HOSTINGER.md`](HOSTINGER.md)). **Vorhanden (M10, nach Version 1.0.0;
+[`KALENDER.md`](KALENDER.md)):** Kalender je Bereich mit eigenen Rechten und
+Standardkalendern; Termine und Serien nach RFC 5545 (beim Lesen entfaltet, keine
+Vorkommen-Tabelle), private Termine als „Belegt“; Einladungen an Personen, Agenten und
+Adressen mit Antworten; Erinnerungen aus der Fälligkeits-Schleife; Verfügbarkeit und
+Terminsuche ohne Inhalte; Import und Export von `.ics`, Feeds für andere
+Kalenderprogramme (HTTP Basic) und Abos von `.ics`-Adressen; Überlagerungen für
+Fälligkeiten, Sprints und Termine von Aufgaben; die Kalenderseite mit Monat, Woche, Tag
+und Agenda; verbundene Kalender je Person bei Google und über CalDAV (in beide
+Richtungen, nur lesend oder nur Verfügbarkeit; abgefragt, kein Push), Konflikte ohne
+stillen Verlust und Spiegelkopien der eigenen Einladungen; acht Kalender-Werkzeuge für
+Agenten (lesen, freie Zeiten finden, vorschlagen, schreiben, Adressen von außen nur mit
+Freigabe auf Stufe 4; der Katalog hat damit 30 Werkzeuge), davon drei lesende über
+`/mcp`; Metriken und vier Alarme. Der Abgleich mit Google ist nur gegen einen Stub
+geprüft ([Nicht gemessen](#nicht-gemessen-hier-nicht-möglich-oder-nicht-gemacht)).
+Hybride Suche und Embeddings (M5 Tasks 8 bis 11) folgen.
 
 | | |
 |---|---|
