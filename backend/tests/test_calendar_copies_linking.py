@@ -11,6 +11,7 @@ from app.modules.calendars.attendee_models import Response
 from app.modules.calendars.event_models import CalendarEvent
 from app.modules.calendars.invitation_schemas import AttendeeOut
 from app.modules.calendars.invitations import InvitationService
+from app.modules.calendars.sync.copy_target import set_copy_target
 from app.modules.calendars.sync.local import person
 from app.modules.calendars.sync.models import CalendarAccount, CalendarEventLink, LinkMode
 from app.modules.calendars.sync.repository import SyncRepository
@@ -177,3 +178,27 @@ async def _due_at(real_db: RealDb, account_id: uuid.UUID) -> datetime:
         account = await session.get(CalendarAccount, account_id)
         assert account is not None
         return account.next_sync_at
+
+
+async def test_letting_the_copy_target_go_deletes_its_copies_remotely(
+    real_db: RealDb, google_egress: GoogleStub, oauth_stub: OAuthStub, clock: SettableClock
+) -> None:
+    organiser = await user_id(real_db, real_db.owner_email)
+    anna = await user_id(real_db, real_db.member_email)
+    at = await google_for(real_db, google_egress, oauth_stub, clock, anna, "anna@x.com")
+    event_id = await make_event(
+        real_db, await local_calendar(real_db, organiser), organiser, "Runde", SINGLE
+    )
+    await invite(real_db, event_id, [anna])
+    await synced(real_db, google_egress, at, clock)
+    assert CalendarEventLink.remote_id_for(event_id, 0) in masters_in(google_egress, at.remote)
+    async with real_db.database.session_factory() as session, session.begin():
+        account = await session.get(CalendarAccount, at.account_id)
+        assert account is not None
+        actor = await person(session, anna)
+        await set_copy_target(
+            session, actor, at.account_id, None, version=account.version, clock=clock
+        )
+    assert (await synced(real_db, google_egress, at, clock)).counts["out_delete_remote"] == 1
+    assert masters_in(google_egress, at.remote) == {}
+    assert await event_links(real_db, at.link_id) == []
