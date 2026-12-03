@@ -37,6 +37,7 @@ from app.core.db import Database
 from app.modules.calendars.sync import repository
 from app.modules.calendars.sync.local import person
 from app.modules.calendars.sync.provider import Access, SyncProvider, Unavailable
+from app.modules.calendars.sync.text_room import TextRoom
 
 PROVIDER_CALL_SECONDS = 60.0
 TIMEOUT = "calendar_sync.timeout"
@@ -81,6 +82,7 @@ class Round:
     copied: bool = False  # it sent for the account's copy target (task 16)
     read_again: set[uuid.UUID] = field(default_factory=set)  # links to read whole (R16-4)
     deletions_waiting: bool = False  # a remote deletion failed for now (RC16-3)
+    texts: TextRoom = field(default_factory=TextRoom)  # CalDAV texts kept (RC-M10b-7)
 
     async def call[T](self, asked: Awaitable[T]) -> T:
         """A provider call within `PROVIDER_CALL_SECONDS` (`asking`)."""

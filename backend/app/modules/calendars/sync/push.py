@@ -197,7 +197,7 @@ async def _sent(r: Round, event_link_id: uuid.UUID, out: Out, stored: Stored) ->
         known.remote_id = stored.remote_id
         known.etag = stored.etag
         known.withdrawn = stored.withdrawn
-        known.remote_text = stored.text  # what the provider holds now (M10b-B-2)
+        await r.texts.keep_written(session, known, stored.text)  # M10b-B-2, RC-M10b-7
         if not stored.complete:  # the rest goes next round, at once (review R14-1)
             r.more = True
             known.state = EventLinkState.DIRTY

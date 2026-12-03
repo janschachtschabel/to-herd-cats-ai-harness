@@ -1,8 +1,8 @@
 """m10b remote text (module review M10b, finding B-2): `calendar_event_link.remote_text`
 (nullable text), the iCalendar text of a CalDAV resource as last read for a `two_way`
-link, at most 256 KiB, so a push merges what it models into it and never takes away at
-the server what the read left out. Content: deleted with its event link, never logged
-or answered.
+link, at most 256 KiB and 32 MiB a link in sum (re-check RC-M10b-7; the model defers
+it), so a push merges what it models into it and never takes away at the server what
+the read left out. Content: deleted with its event link, never logged or answered.
 
 This migration only adds a nullable column; the previous release (1.0.0) knows no
 calendar links.

@@ -23,7 +23,7 @@ the reconcile decision of a read and what it writes, in the page's transaction
   not this account's, review M10b-B-1: a team calendar two people link) is passed over
   (`FOREIGN_COPY`): its event lives here already, and taking it by its UID would make
   her event and that copy one object. A `two_way` link keeps a read item's text
-  (`local.kept_text`, review M10b-B-2).
+  where there is room (`text_room.py`, review M10b-B-2, re-check RC-M10b-7).
 """
 
 from sqlalchemy import or_
@@ -41,7 +41,6 @@ from app.modules.calendars.sync.local import (
     Unreadable,
     delete_local,
     keep_conflict,
-    kept_text,
     rows_of,
     write_remote,
 )
@@ -97,7 +96,7 @@ async def apply_item(
     )
     if known is not None and item.draft is not None:
         known.lossy = item.lossy
-        known.remote_text = kept_text(link, item)
+        await r.texts.keep_read(session, link.mode, known, item.text)
     if known is not None and known.withdrawn and item.deleted and rows is not None:
         r.counts[WITHDRAWN] += 1  # our own deletion of an event cancelled here
         return
@@ -106,7 +105,7 @@ async def apply_item(
     action = Action.PUSH if ours else decide(_base(known), local, remote)
     r.counts[action.value] += 1
     if action in (Action.PULL, Action.CONFLICT_REMOTE_WINS) and not item.deleted:
-        written = await write_remote(session, actor, link, known, item, r.counts)
+        written = await write_remote(session, actor, link, known, item, r.counts, r.texts)
         if written and action is Action.CONFLICT_REMOTE_WINS and rows is not None:
             await keep_conflict(session, actor, r.account_id, rows, remote_deleted=False)
     elif action in (Action.DELETE_LOCAL, Action.CONFLICT_REMOTE_WINS):

@@ -57,6 +57,7 @@ from app.modules.calendars.sync.models import CalendarEventLink, EventLinkState,
 from app.modules.calendars.sync.provider import RemoteItem
 from app.modules.calendars.sync.repository import LinkInfo, SyncRepository
 from app.modules.calendars.sync.telling import tell
+from app.modules.calendars.sync.text_room import TextRoom
 from app.modules.calendars.sync.withdrawal import hold_copies
 from app.modules.calendars.transfer_repository import TransferRepository
 
@@ -115,12 +116,6 @@ async def rows_of(
     return Rows(master, shown, draft, canonical.draft_hash(draft, busy_only=busy_only))
 
 
-def kept_text(link: LinkInfo, item: RemoteItem) -> str | None:
-    """The resource's text as read, kept only where a push may merge into it: a
-    `two_way` link (a busy-only link keeps times alone; review M10b-B-2)."""
-    return item.text if link.mode == LinkMode.TWO_WAY else None
-
-
 async def write_remote(
     session: AsyncSession,
     actor: Actor,
@@ -128,6 +123,7 @@ async def write_remote(
     known: CalendarEventLink | None,
     item: RemoteItem,
     counts: Counter[str],
+    texts: TextRoom,
 ) -> bool:
     """The remote item written over the local event (`known`'s) or as a new one;
     whether it was written."""
@@ -186,7 +182,7 @@ async def write_remote(
     known.content_hash = rows.hash
     known.organiser_is_self = item.organiser_is_self
     known.lossy, known.partial, known.withdrawn = item.lossy, False, False
-    known.remote_text = kept_text(link, item)
+    await texts.keep_read(session, link.mode, known, item.text)  # M10b-B-2, RC-M10b-7
     known.state = EventLinkState.SYNCED
     known.version += 1
     counts["pulled"] += 1

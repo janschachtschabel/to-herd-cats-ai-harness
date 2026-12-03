@@ -78,7 +78,7 @@ def _again(known: CalendarEventLink, rows: Rows) -> bool:
 async def read(r: Round, link: LinkInfo, event_link_id: uuid.UUID) -> Out | None:
     async with r.write() as session:
         repo = EventLinkRepository(session, r.org_id)
-        known = await repo.event_link_by_id(event_link_id)
+        known = await repo.event_link_by_id(event_link_id, text=True)
         if known is None or known.state == EventLinkState.SYNCED:
             return None
         if known.copy and not copies.ours(known):  # linked by its UID: never sent

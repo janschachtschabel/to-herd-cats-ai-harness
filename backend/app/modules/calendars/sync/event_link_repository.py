@@ -21,6 +21,7 @@ from sqlalchemy import (
 from sqlalchemy import update as sql_update
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import undefer
 
 from app.core.actor import Actor
 from app.modules.calendars import sight
@@ -70,22 +71,41 @@ class EventLinkRepository:
         self.session = session
         self.org_id = org_id
 
-    async def _one(self, *where: ColumnElement[bool]) -> CalendarEventLink | None:
+    async def _one(
+        self, *where: ColumnElement[bool], text: bool = False
+    ) -> CalendarEventLink | None:
+        stmt = select(CalendarEventLink).where(CalendarEventLink.org_id == self.org_id, *where)
+        if text:  # deferred: loaded only where a push merges (re-check RC-M10b-7)
+            stmt = stmt.options(undefer(CalendarEventLink.remote_text))
         found: CalendarEventLink | None = await self.session.scalar(
-            select(CalendarEventLink)
-            .where(CalendarEventLink.org_id == self.org_id, *where)
-            .with_for_update()
-            .execution_options(populate_existing=True)
+            stmt.with_for_update().execution_options(populate_existing=True)
         )
         return found
+
+    async def text_bytes(self, link_id: uuid.UUID, event_link_id: uuid.UUID | None = None) -> int:
+        """The octets of the texts the link keeps (`remote_text`), or of one event
+        link's (the stored length, never the text read)."""
+        where = (
+            CalendarEventLink.link_id == link_id
+            if event_link_id is None
+            else CalendarEventLink.id == event_link_id
+        )
+        found = await self.session.scalar(
+            select(
+                func.coalesce(func.sum(func.octet_length(CalendarEventLink.remote_text)), 0)
+            ).where(CalendarEventLink.org_id == self.org_id, where)
+        )
+        return int(found or 0)
 
     async def event_link(self, link_id: uuid.UUID, remote_id: str) -> CalendarEventLink | None:
         return await self._one(
             CalendarEventLink.link_id == link_id, CalendarEventLink.remote_id == remote_id
         )
 
-    async def event_link_by_id(self, event_link_id: uuid.UUID) -> CalendarEventLink | None:
-        return await self._one(CalendarEventLink.id == event_link_id)
+    async def event_link_by_id(
+        self, event_link_id: uuid.UUID, *, text: bool = False
+    ) -> CalendarEventLink | None:
+        return await self._one(CalendarEventLink.id == event_link_id, text=text)
 
     async def of_event(self, link_id: uuid.UUID, event_id: uuid.UUID) -> CalendarEventLink | None:
         """The link's event link of the event (one at most), locked."""

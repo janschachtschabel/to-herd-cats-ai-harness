@@ -42,8 +42,9 @@ calendar provider and the calendars and events mirrored through it.
   event of another calendar, `copies.py`; never an event of the mirrored calendar),
   `copy_ours` (only with `copy`: a copy made here under our remote id, as against a
   remote event linked by its UID, review R16-17), `remote_text` (a CalDAV resource's
-  text as last read for a `two_way` link, ≤ 256 KiB: a push merges into it, review
-  M10b-B-2), `state` (`pending`: made here, not
+  text as last read for a `two_way` link, ≤ 256 KiB and ≤ 32 MiB a link in sum: a push
+  merges into it, review M10b-B-2; deferred, loaded only where a push merges, re-check
+  RC-M10b-7, `text_room.py`), `state` (`pending`: made here, not
   yet confirmed by the provider; `synced`; `dirty`: changed here since, to be judged by
   its hash) and `version` (rises with every mark, so a push that read an older state
   leaves it `dirty`).
@@ -287,7 +288,7 @@ class CalendarEventLink(UuidPk, OrgScoped, Base):
     withdrawn: Mapped[bool] = _flag()
     copy: Mapped[bool] = _flag()
     copy_ours: Mapped[bool] = _flag()
-    remote_text: Mapped[str | None] = mapped_column(Text)  # M10b-B-2, `caldav/merge.py`
+    remote_text: Mapped[str | None] = mapped_column(Text, deferred=True)  # M10b-B-2, RC-M10b-7
     state: Mapped[EventLinkState] = mapped_column(
         String(16), nullable=False, default=EventLinkState.PENDING, server_default="pending"
     )

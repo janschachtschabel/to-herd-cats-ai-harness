@@ -196,8 +196,9 @@ RETENTION: Mapping[str, Retention] = {
     ),
     "calendar_link": Keep("a remote calendar mirrored into one calendar; goes with both"),
     "calendar_event_link": Keep(
-        "an event's remote object; goes with the event (also its tombstone's upkeep) and"
-        " with its link"
+        "an event's remote object, with a CalDAV resource's text as last read or written"
+        " (`remote_text`: content, at most 256 KiB, 32 MiB a link); goes with the event"
+        " (also its tombstone's upkeep) and with its link, the text never apart from it"
     ),
     # The local version that lost against a remote change, kept read-only for a month.
     "calendar_sync_conflict": Upkeep("created_at", timedelta(days=30), EXPIRY),
