@@ -215,6 +215,8 @@
       "conflicts_one": "One of your changes to the {{provider}} calendar lost against the version there; yours is kept.",
       "conflicts_other": "{{count}} of your changes to the {{provider}} calendar lost against the version there; yours are kept.",
       "fine": "Your {{provider}} calendar is synced again.",
+      "paused": "Your {{provider}} calendar is not being synced at the moment: syncing is off right now or not switched on for you.",
+      "pausedByMe": "You paused syncing your {{provider}} calendar.",
       "otherAccount": "Your {{provider}} calendar needs to be connected again: the consent came from another {{provider}} account than the one connected first; nothing is synced with that account."
     }
   },

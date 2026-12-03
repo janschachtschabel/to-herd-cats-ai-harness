@@ -215,6 +215,8 @@
       "conflicts_one": "Eine deiner Änderungen am {{provider}}-Kalender hat gegen die dortige Fassung verloren; deine Fassung ist aufbewahrt.",
       "conflicts_other": "{{count}} deiner Änderungen am {{provider}}-Kalender haben gegen die dortige Fassung verloren; deine Fassung ist aufbewahrt.",
       "fine": "Dein {{provider}}-Kalender wird wieder abgeglichen.",
+      "paused": "Dein {{provider}}-Kalender wird zurzeit nicht abgeglichen: Der Abgleich ist gerade aus oder für dich nicht eingeschaltet.",
+      "pausedByMe": "Du hast den Abgleich mit deinem {{provider}}-Kalender angehalten.",
       "otherAccount": "Dein {{provider}}-Kalender muss neu verbunden werden: Die Zustimmung kam von einem anderen {{provider}}-Konto als dem zuerst verbundenen; mit diesem Konto wird nichts abgeglichen."
     }
   },
