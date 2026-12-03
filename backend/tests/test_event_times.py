@@ -2,7 +2,6 @@
 task 3a, R3a-1 and R3a-3): aware instants in the calendar's years 1900 to 2399, each
 problem 422 with its code and never a 500."""
 
-import time
 from datetime import UTC, date, datetime, timedelta, timezone
 
 import pytest
@@ -10,6 +9,8 @@ import pytest
 from app.core.errors import ValidationFailed
 from app.modules.calendars.event_models import DATES_MAX
 from app.modules.calendars.event_times import MAX_DURATION, Times, check
+from app.modules.calendars.recurrence_cost import periods
+from app.modules.calendars.recurrence_rule import parse_rule
 
 AWARE = datetime(2026, 11, 23, 10, tzinfo=UTC)
 
@@ -107,7 +108,9 @@ def test_no_event_lasts_longer_than_a_year_and_a_day() -> None:
 def test_checking_a_series_for_overlaps_is_bounded() -> None:
     """The gap is looked for among the first `GAP_SAMPLE` occurrences (all of a counted
     series) and around every later RDATE: an endless daily series from 1900 with 500
-    RDATEs in 2398 and 2399 is checked quickly."""
+    RDATEs in 2398 and 2399 is checked within a counted bound of work (`spend`, the
+    `recurrence_cost` units an import's budget is charged), a small part of what a scan
+    to 2398 would cost. Counted, never timed (plan rule M14, review M10c-C-1)."""
     start = datetime(1900, 1, 1, 9, tzinfo=UTC)
     far = tuple(datetime(2398, 1, 1, 12) + timedelta(days=n) for n in range(DATES_MAX))
     times = Times(
@@ -117,6 +120,7 @@ def test_checking_a_series_for_overlaps_is_bounded() -> None:
         rrule="FREQ=DAILY",
         rdates=far,
     )
-    began = time.perf_counter()
-    check(times, "UTC")
-    assert time.perf_counter() - began < 2.0
+    spent: list[int] = []
+    check(times, "UTC", spend=spent.append)
+    whole = periods(parse_rule("FREQ=DAILY"), start.replace(tzinfo=None), far[-1])
+    assert sum(spent) < 20_000 < whole // 5, (sum(spent), whole)
