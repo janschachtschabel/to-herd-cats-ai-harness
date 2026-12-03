@@ -1877,8 +1877,12 @@ sie trennen oder anhalten, sonst nichts.
 ### Wo es steht
 
 - Kalender → „Kalender verwalten“ → **„Verbundene Kalender …“** (Adresse
-  `/calendar/accounts`). Dort stehen ihre Konten, je mit Zustand, verknüpften Kalendern
-  und Knöpfen; oben „Konto verbinden“ und „Konflikte“.
+  `/calendar/accounts`). Der Eintrag steht dort mit `calendar.sync` und, auch ohne,
+  solange ein verknüpfter (`external`) Kalender in der Liste steht: So erreicht sie
+  ihre Konten auch, wenn der Abgleich für sie aus ist. Dort stehen ihre Konten, je mit
+  Zustand, verknüpften Kalendern und Knöpfen; oben „Konto verbinden“ und „Konflikte“.
+  Mehrere Google-Konten heißen nach ihrer Google-App („Google · Firma“), wenn jedes
+  eine andere nutzt, sonst gezählt („Google“, „Google 2“).
 - Verknüpfte Kalender erscheinen in ihrem persönlichen Bereich wie andere Kalender, in
   der Kalenderliste mit „verknüpft“ (in beide Richtungen) oder „nur lesen“. Termine
   eines in beide Richtungen verknüpften Kalenders ändert sie hier wie andere; das Menü
@@ -1909,7 +1913,10 @@ belegt ist.
 4. Google schickt zurück auf „Verbundene Kalender“; oben steht, wie es ausging
    („verbunden“, „abgebrochen“, „abgelaufen“ …). Bricht man bei Google ab, wird nichts
    verbunden; das Konto wartet dann mit „Wartet auf deine Zustimmung bei Google“ und
-   dem Knopf **„Bei Google zustimmen“**.
+   dem Knopf **„Bei Google zustimmen“**. Die Meldung steht nur dieses eine Mal: Die
+   Adresse vergisst sie, ein Neuladen sagt sie nicht noch einmal. Scheitert schon der
+   Weg zu Google, legt ein zweites „Weiter zu Google“ kein weiteres Konto an, sondern
+   fragt für das eben angelegte noch einmal.
 5. **„Kalender wählen …“** und je Kalender den Abgleich wählen (siehe „Kalender
    wählen“), dann „Verknüpfen“.
 
@@ -1937,7 +1944,9 @@ hier nicht hinein.
    Öffnen leer.
 5. Liegen die Kalender auf einem **zweiten Server** (bei iCloud üblich, etwa
    `p42-caldav.icloud.com`), nennt der Kalender ihn, bevor das Passwort dorthin geht.
-   Gehört er zum Dienst, **„Auch diesen Server bestätigen und verbinden“**.
+   Gehört er zum Dienst, **„Auch diesen Server bestätigen und verbinden“**. Ein Konto
+   fasst höchstens drei Server; verteilt sich der Dienst auf mehr, sagt der Kalender
+   das und bietet kein Bestätigen an (so lässt er sich hier nicht verbinden).
 6. Kann der Server Änderungen nicht gezielt melden („sync-collection“), steht dort
    „Mit diesem Server ist kein Abgleich möglich“. Ein solcher Kalender lässt sich nur
    lesend als Abo über seine `.ics`-Adresse einbinden („Abos“).
@@ -1967,6 +1976,18 @@ hier gelesen wird (mehr als 100 Gäste, ein zu langer Text, zu viele Ausnahmen),
 hier nur „belegt“, die eigene Antwort und die eigenen Erinnerungen ändern; jede andere
 Änderung wird abgelehnt, und der Kalender sagt warum.
 
+**Ziel für Einladungen.** Unter den verknüpften Kalendern eines Kontos wählt sie
+unter „Ziel für Einladungen“ einen Kalender, der in beide Richtungen abgeglichen wird,
+oder „keins“, und bestätigt mit „Übernehmen“; dorthin geht eine Kopie jedes Termins,
+den sie organisiert oder zu dem sie eingeladen ist (siehe „Spiegelkopien und
+Einladungen über den Abgleich“). Andere Kalender stehen nicht zur Wahl. Ohne
+`calendar.sync` sieht sie das Ziel nur und kann es mit „Ziel entfernen“ lösen. Hat
+sich das Konto inzwischen geändert, lädt die Seite es neu und behält ihre Wahl; sie
+übernimmt sie dann noch einmal. Solange eine Verbindung Ziel ist, lässt sich ihr
+Modus nicht von „In beide Richtungen“ wegstellen (409
+`calendar_sync.copy_target_mode`, Task 16); sie wählt dann zuerst ein anderes Ziel
+oder „keins“.
+
 ### Zustände eines Kontos
 
 - **Wird abgeglichen:** alles läuft; darunter steht der nächste Abgleich.
@@ -1986,10 +2007,19 @@ hier nur „belegt“, die eigene Antwort und die eigenen Erinnerungen ändern; 
 
 Wurde ein Termin hier geändert, während er auch beim Dienst geändert wurde, gilt die
 Fassung des Dienstes. Die eigene steht unter **„Konflikte“** (`/calendar/conflicts`):
-nur zum Lesen (Zeit, Wiederholung, Ort, Text, Eingeladene, geänderte Vorkommen), mit
-„Termin öffnen“, um nachzutragen, was man behalten will, und **„Erledigt“**, das sie
-entfernt (sonst nach 30 Tagen). Zurückschreiben lässt sich eine aufbewahrte Fassung
-nicht.
+nur zum Lesen, mit „Termin öffnen“, um nachzutragen, was man behalten will, und
+**„Erledigt“**, das sie entfernt (sonst nach 30 Tagen; danach steht der Fokus auf der
+nächsten Fassung). Zurückschreiben lässt sich eine aufbewahrte Fassung nicht. Oben
+führt „Verbundene Kalender“ zurück zu den Konten. Eine Fassung zeigt:
+
+- Zeit (bei einer Serie das erste Vorkommen mit seinem Ende, bei ganztägigen, wie
+  viele Tage jedes dauert), die Wiederholung in Worten („Wöchentlich am Montag, bis
+  31.12.2026“; eine Regel, die der Kalender nicht in Worten kennt, als „Eigene Regel“
+  mit der Regel selbst), zusätzliche und ausgelassene Daten, Ort, Text, Status,
+  Sichtbarkeit, belegt/frei, Eingeladene und die eigene Antwort;
+- jedes **geänderte Vorkommen** als eigenen Block, benannt nach dem Vorkommen, das es
+  ersetzt (bei einer ganztägigen Serie nach dem Tag), mit dem, worin es von der Serie
+  abweicht: seiner Zeit, wenn es verschoben ist, Titel, Ort, Text, Eingeladenen usw.
 
 ### Trennen und lösen
 
@@ -1997,6 +2027,8 @@ nicht.
   **„Lösen …“** an einem Kalender nur diese Verknüpfung. Beide fragen, was aus den
   Terminen hier wird: **behalten** (der Kalender bleibt als gewöhnlicher Kalender)
   oder **entfernen** (der Kalender wird archiviert). Beim Dienst ändert sich nichts.
+  Danach steht der Fokus auf der Überschrift der Seite, des Kontos oder (auf der
+  Kalenderseite) des Zeitraums.
 
 ### Für die Verwaltung: eine Google-App einrichten
 
@@ -2028,18 +2060,10 @@ Weiterleitungs-URI; dann zuerst den Betrieb fragen.
    kopieren“** kopieren und bei Google am Client unter **„Autorisierte
    Weiterleitungs-URIs“** einfügen, speichern. Erst dann klappt die Zustimmung.
 
-Eine App lässt sich nur entfernen, solange kein Konto sie nutzt; sonst lehnt der
-Kalender das ab (409 `oauth_client.in_use`). Die Übersicht „Verbundene Konten“ nennt je Konto die
-Person, den Dienst, den Zustand mit Grund, Fehlschläge in Folge, den nächsten Abgleich
-und wie viele Verknüpfungen und Konflikte es hat; Adressen, Anmeldedaten,
-Kalendernamen und Termine stehen dort nie.
-
-**Ziel für Einladungen.** Unter den verknüpften Kalendern eines Kontos wählt sie
-unter „Ziel für Einladungen“ einen Kalender, der in beide Richtungen abgeglichen wird,
-oder „keins“, und bestätigt mit „Übernehmen“; dorthin geht eine Kopie jedes Termins,
-den sie organisiert oder zu dem sie eingeladen ist (siehe „Spiegelkopien und
-Einladungen über den Abgleich“). Andere Kalender stehen nicht zur Wahl. Ohne
-`calendar.sync` sieht sie das Ziel nur und kann es mit „Ziel entfernen“ lösen. Hat
-sich das Konto inzwischen geändert, lädt die Seite es neu und behält ihre Wahl; sie
-übernimmt sie dann noch einmal. Stellt sie die Ziel-Verbindung auf einen anderen
-Modus, löst der Server das Ziel, und die Seite zeigt wieder „keins“.
+Eine App lässt sich nur entfernen, solange kein Konto sie nutzt; sonst sagt der
+Kalender „Ein verbundenes Konto nutzt diese App noch.“ (409 `oauth_client.in_use`).
+Hat sie jemand inzwischen geändert, lädt die Liste neu und bietet „Aktuelle Fassung
+laden“. Die Übersicht „Verbundene Konten“ nennt je Konto die Person, den Dienst, den
+Zustand mit Grund, Fehlschläge in Folge, den nächsten Abgleich (nur, solange es
+abgeglichen wird oder scheitert; sonst „–“) und wie viele Verknüpfungen und Konflikte
+es hat; Adressen, Anmeldedaten, Kalendernamen und Termine stehen dort nie.

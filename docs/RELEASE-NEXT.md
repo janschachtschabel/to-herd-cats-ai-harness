@@ -152,7 +152,9 @@ dahin gilt:
   lösen); die Aktivität öffnet Konten oder Konflikte. Die Verwaltung (`/admin/calendar`) legt Google-Apps aus der Vorlage an,
   zeigt ihre Weiterleitungs-URI zum Kopieren und eine Übersicht der Konten ohne Inhalte.
   Neu in der API: `GET /api/calendar/apps` (die Kalender-Apps für Personen mit
-  `calendar.sync`, nur `id` und `name`) und `user_name` in der Übersicht der Konten.
+  `calendar.sync`, nur `id` und `name`), `user_name` in der Übersicht der Konten und
+  `app_name` an jedem Konto (die Google-App, über die es verbunden ist; bei CalDAV
+  `null`), damit mehrere Google-Konten unterscheidbar sind.
   Schritt für Schritt: [`KALENDER.md`](KALENDER.md#verbundene-kalender-in-der-oberfläche).
 - Die Modulprüfung M10a des Kalenderkerns (ohne Migration und ohne Einstellung): ein Abo
   im persönlichen Bereich macht niemanden belegt; eine private oder abgesagte Ausnahme

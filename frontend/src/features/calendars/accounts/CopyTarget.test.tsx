@@ -185,4 +185,20 @@ describe('the target for invitations', () => {
       expect(api.find('GET', '/api/calendar/accounts').length).toBeGreaterThan(before),
     )
   })
+
+  test('a mode change the server refuses for the target keeps the mode and says so', async () => {
+    // Task 16 refuses moving the current target off two-way (409
+    // `calendar_sync.copy_target_mode`, its texts come with it): worded, else generic.
+    copyApi(
+      { target: 'link-work' },
+      { 'PATCH /api/calendar/links/:id': apiError(409, 'calendar_sync.copy_target_mode') },
+    )
+    const { user } = await renderApp('/calendar/accounts')
+    await target()
+    const row = await screen.findByRole('listitem', { name: 'Arbeit' })
+    const mode = within(row).getByRole('combobox', { name: 'Abgleich für Arbeit' })
+    await user.selectOptions(mode, 'read_only')
+    expect(await within(row).findByRole('alert')).toBeInTheDocument()
+    expect(mode).toHaveValue('two_way')
+  })
 })
