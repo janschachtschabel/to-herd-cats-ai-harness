@@ -20,10 +20,13 @@ The calendar scenario (plan M10 Task 23; `--scenario calendar`, STATE from loads
 with `--events`):
 
     calendar_week 40 %  GET /api/calendar/events, this week in Europe/Berlin, every page
+                     (each page a sample of its own)
     calendar_mine 15 %  the same with mine=true („Meine Termine“)
-    freebusy 15 %    POST /api/calendar/freebusy for three of the team over 14 days, and
-                     the week view in turn (60 queries in 10 minutes per person: a
-                     run up to about 15 minutes at THINK 2 stays below it)
+    freebusy 15 %    POST /api/calendar/freebusy for three of the team over 14 days on
+                     every fifth turn, the week view on the others (free/busy counts 60
+                     queries per person in 10 minutes; at THINK 2 a person takes about
+                     300 turns in 10 minutes, so she stays at or below it however long
+                     the run): 3 % of the turns ask free/busy, 52 % take the week
     event_write 15 % POST /api/calendars/{team calendar}/events (a single event)
     message_write 15 %  as above (live delivery)
 

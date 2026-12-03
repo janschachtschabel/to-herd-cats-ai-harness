@@ -227,11 +227,13 @@ live P95 ≤ 2 s, no 5xx).
 The calendar scenario (plan M10 Task 23, `loadcalendar.py`): `loadsetup.py --events N`
 also makes a calendar per team with N events around today (one in five a weekly
 series, three of the team invited to each), and `loadmix.py --scenario calendar`
-replaces the mix: the week view with every page (40 %), „Meine Termine“ (15 %),
-free/busy for three of the team over 14 days in turn with the week (15 %), a new event
-in the team calendar (15 %) and messages (15 %, for the live delivery). Free/busy
-counts 60 queries per person in 10 minutes; at `--think 2` a run up to about 15
-minutes stays below it. The writes count against `HERD_WRITE_RATE_PER_MINUTE` (120 per
+replaces the mix: the week view with every page (40 %, each page a sample of its own),
+„Meine Termine“ (15 %), free/busy for three of the team over 14 days on every fifth
+turn and the week on the others (15 %), a new event in the team calendar (15 %) and
+messages (15 %, for the live delivery). Free/busy counts 60 queries per person in 10
+minutes; at `--think 2` a person takes about 300 turns in 10 minutes, so asking on
+every fifth stays at the limit however long the run (a smaller `--think` passes it:
+the 429s count as errors). The writes count against `HERD_WRITE_RATE_PER_MINUTE` (120 per
 person and minute), which the setup's admin exceeds with many events: it waits out
 each 429.
 

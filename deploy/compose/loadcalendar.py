@@ -22,6 +22,10 @@ CALENDAR_PATTERN = (
 )  # 20 slots of 5 %; message_write is loadmix's own
 CALENDAR_ACTIVITIES = frozenset(CALENDAR_PATTERN) - {"message_write"}
 ZONE = ZoneInfo("Europe/Berlin")
+# Free/busy counts 60 queries per asker in 10 minutes: at THINK 2 a person takes a turn
+# about every 2 s (300 in 10 minutes), so she asks on every fifth (60) and takes the
+# week view on the others; a slower turn stays further below.
+FREEBUSY_EVERY = 5
 
 type Timed = Callable[[str, Awaitable[httpx.Response]], Awaitable[httpx.Response | None]]
 
@@ -56,7 +60,7 @@ async def act(
 ) -> None:
     """One action of a person of the calendar scenario (`activity` one of
     `CALENDAR_ACTIVITIES`)."""
-    if activity == "calendar_week" or (activity == "freebusy" and turn % 2):
+    if activity == "calendar_week" or (activity == "freebusy" and turn % FREEBUSY_EVERY):
         await _week(timed, c, "calendar_week", mine=False)
     elif activity == "calendar_mine":
         await _week(timed, c, "calendar_mine", mine=True)
