@@ -460,6 +460,8 @@
       },
       "notSent": "nicht zugestellt",
       "notSentHint": "Adressen außerhalb des Systems bekommen von hier keine Einladung; gib ihnen den Termin selbst weiter.",
+      "pending": "wird über Google zugestellt",
+      "pendingHint": "Google schickt dieser Adresse die Einladung, sobald der verbundene Kalender das nächste Mal abgeglichen ist.",
       "byProvider": "über Google zugestellt",
       "byProviderHint": "Google schickt dieser Adresse die Einladung aus dem verbundenen Kalender.",
       "downloadIcs": "Termin als .ics-Datei herunterladen",

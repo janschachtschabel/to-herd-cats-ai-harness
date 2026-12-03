@@ -6,7 +6,9 @@ import type { Draft } from './draft'
 
 /** The attendees with their answers. An address outside the system is „nicht
  *  zugestellt“: nothing here sends it an invitation (decision 7; `Attendees` offers
- *  the event's `.ics` to pass on). */
+ *  the event's `.ics` to pass on); in a two-way linked Google calendar Google invites
+ *  it, „wird über Google zugestellt“ until the round sent it (M10b-C-2), then „über
+ *  Google zugestellt“. */
 export function AttendeeList({ attendees }: { attendees: Draft[] }) {
   const { t } = useTranslation()
   const headingId = useId()
@@ -57,6 +59,13 @@ function AttendeeLine({ attendee }: { attendee: Draft }) {
           <span className="font-medium text-foreground">{t('calendar.attendees.notSent')}</span>
           {' – '}
           {t('calendar.attendees.notSentHint')}
+        </p>
+      )}
+      {attendee.delivery === 'pending' && (
+        <p className="ml-6 text-xs text-muted-foreground">
+          <span className="font-medium text-foreground">{t('calendar.attendees.pending')}</span>
+          {' – '}
+          {t('calendar.attendees.pendingHint')}
         </p>
       )}
       {attendee.delivery === 'provider' && (

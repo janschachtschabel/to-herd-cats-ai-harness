@@ -460,6 +460,8 @@
       },
       "notSent": "not delivered",
       "notSentHint": "Addresses outside the system get no invitation from here; pass the event on to them yourself.",
+      "pending": "to be delivered by Google",
+      "pendingHint": "Google sends this address the invitation once the linked calendar is next synced.",
       "byProvider": "delivered by Google",
       "byProviderHint": "Google sends this address the invitation from the linked calendar.",
       "downloadIcs": "Download the event as an .ics file",
