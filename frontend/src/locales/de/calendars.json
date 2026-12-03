@@ -254,7 +254,15 @@
       "unknownSpace": "Weiterer Bereich",
       "spaceNotLoaded": "Bereich (Name nicht geladen)",
       "subscription": "Abo",
-      "linked": "verknüpft"
+      "linked": "verknüpft",
+      "sync": {
+        "paused": "angehalten",
+        "failing": "Abgleich scheitert",
+        "reconnect": "neu verbinden",
+        "too_large": "zu groß",
+        "gone": "dort weg",
+        "open": "{{state}}: {{calendar}} wird nicht abgeglichen; zu den verbundenen Kalendern"
+      }
     },
     "event": {
       "busy": "Belegt",

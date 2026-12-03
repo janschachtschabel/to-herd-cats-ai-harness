@@ -254,7 +254,15 @@
       "unknownSpace": "Another space",
       "spaceNotLoaded": "Space (name not loaded)",
       "subscription": "subscription",
-      "linked": "linked"
+      "linked": "linked",
+      "sync": {
+        "paused": "paused",
+        "failing": "sync failing",
+        "reconnect": "connect again",
+        "too_large": "too large",
+        "gone": "gone there",
+        "open": "{{state}}: {{calendar}} is not being synced; go to connected calendars"
+      }
     },
     "event": {
       "busy": "Busy",

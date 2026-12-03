@@ -142,7 +142,7 @@ function AgendaRow({
           cancelled && 'line-through',
         )}
       >
-        {eventTitle(t, occurrence)}
+        {eventTitle(t, occurrence, calendar)}
         {cancelled && <span className="sr-only">{`, ${t('calendar.event.cancelled')}`}</span>}
       </span>
       {occurrence.location && (

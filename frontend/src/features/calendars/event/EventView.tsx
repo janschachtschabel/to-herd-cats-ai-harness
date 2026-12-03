@@ -129,8 +129,8 @@ function OpenedEvent({
   const cancelled = (stored?.status ?? occurrence.status) === 'cancelled'
   const title =
     stored && !stored.redacted
-      ? stored.title?.trim() || t('calendar.event.untitled')
-      : eventTitle(t, occurrence)
+      ? eventTitle(t, { ...occurrence, title: stored.title, redacted: false }, calendar)
+      : eventTitle(t, occurrence, calendar)
 
   // Editing starts from, or reloads to, the row and the occurrence as they are now,
   // once the window was read at the row's version (RC-M10a-5).
