@@ -42,6 +42,7 @@ from app.core.pagination import PageParams, decode_id_cursor
 from app.modules.calendars import zones
 from app.modules.calendars.archiving import archive_calendar
 from app.modules.calendars.defaults import ensure_default, ensure_defaults, wants_default
+from app.modules.calendars.event_models import CalendarEvent
 from app.modules.calendars.models import (
     DEFAULT_TIME_ZONE,
     MAX_CALENDARS_PER_SPACE,
@@ -53,6 +54,7 @@ from app.modules.calendars.reminder_effects import rezone
 from app.modules.calendars.repository import CalendarRepository
 from app.modules.calendars.subscription_repository import SubscriptionRepository
 from app.modules.calendars.sync.account_repository import AccountRepository
+from app.modules.calendars.sync.withdrawal import withdraw_rows
 
 EDITABLE = ("name", "color", "time_zone")
 
@@ -168,7 +170,12 @@ class CalendarService:
     async def archive(self, actor: Actor, calendar_id: uuid.UUID, version: int) -> None:
         """Gone for everyone: out of every list, 404 by id; its rows stay. A default
         calendar is kept (409 `calendar.default_kept`): it is made once and there is no
-        way back from archiving."""
+        way back from archiving. Its events' mirror copies are withdrawn first (task 16,
+        review R16-3: nobody sees those events any more), event links before the
+        calendar is locked (the order of linked calendars, review R13c-2); a refusal
+        after rolls them back with the rest."""
+        await self._moderated(actor, calendar_id)
+        await withdraw_rows(self.session, actor, CalendarEvent.calendar_id == calendar_id)
         calendar = await self._managed(actor, calendar_id, version)
         if calendar.is_default:
             raise Conflict("A default calendar is kept", code="calendar.default_kept")
@@ -179,18 +186,22 @@ class CalendarService:
         )
         await archive_calendar(self.session, actor, calendar, subscription)
 
-    async def _managed(self, actor: Actor, calendar_id: uuid.UUID, version: int) -> Calendar:
-        """The calendar, locked for a change by someone with `calendar.moderate` in
-        its space, at the version the client read."""
-        repo = self._repo(actor)
-        calendar = await repo.find(calendar_id, visible_space_ids(actor))
+    async def _moderated(self, actor: Actor, calendar_id: uuid.UUID) -> None:
+        """The calendar is there for someone with `calendar.moderate` in its space (not
+        locked), else 404."""
+        calendar = await self._repo(actor).find(calendar_id, visible_space_ids(actor))
         if calendar is None:
             raise calendar_not_found()
         try:
             await require(self.session, actor, Action.CALENDAR_MODERATE, calendar.space_id)
         except NotFound:
             raise calendar_not_found() from None
-        locked = await repo.find(calendar_id, visible_space_ids(actor), lock=True)
+
+    async def _managed(self, actor: Actor, calendar_id: uuid.UUID, version: int) -> Calendar:
+        """The calendar, locked for a change by someone with `calendar.moderate` in
+        its space, at the version the client read."""
+        await self._moderated(actor, calendar_id)
+        locked = await self._repo(actor).find(calendar_id, visible_space_ids(actor), lock=True)
         if locked is None:  # archived meanwhile
             raise calendar_not_found()
         if locked.version != version:

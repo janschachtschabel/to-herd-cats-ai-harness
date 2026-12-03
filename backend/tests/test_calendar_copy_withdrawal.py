@@ -7,15 +7,19 @@ from datetime import timedelta
 import pytest
 from sqlalchemy import select
 
+from app.modules.calendars.models import Calendar
+from app.modules.calendars.service import CalendarService
 from app.modules.calendars.sync import remote_deletions, withdrawal
 from app.modules.calendars.sync.engine import Outcome
+from app.modules.calendars.sync.local import person
 from app.modules.calendars.sync.models import CalendarAccount, CalendarEventLink
 from app.modules.calendars.sync.remote_deletion_models import CalendarRemoteDeletion
-from tests.factories_calendar_sync import account_of, clock, drain
+from tests.factories_calendar_sync import account_of, clock, drain, event_links
 from tests.factories_copies import (
     SINGLE,
     google_for,
     invite,
+    local_calendar,
     make_event,
     masters_in,
     synced,
@@ -116,4 +120,36 @@ async def test_a_round_takes_at_most_a_batch_and_is_due_again_at_once(
     monkeypatch.setattr(remote_deletions, "BATCH", 1)
     await synced(real_db, google_egress, at, clock)
     assert len(await _kept(real_db)) == 0  # one at the start, one after the links
+    assert (await account_of(real_db, at.account_id)).next_sync_at == clock.now()
+
+
+async def test_archiving_the_events_calendar_withdraws_its_copies_and_wakes_them(
+    real_db: RealDb,
+    google_egress: GoogleStub,
+    oauth_stub: OAuthStub,
+    clock: SettableClock,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(withdrawal, "CLOCK", clock)
+    organiser = await user_id(real_db, real_db.owner_email)
+    anna = await user_id(real_db, real_db.member_email)
+    at = await google_for(real_db, google_egress, oauth_stub, clock, anna, "anna@x.com")
+    calendar_id = await local_calendar(real_db, organiser)
+    event_id = await make_event(real_db, calendar_id, organiser, "Runde", SINGLE)
+    await invite(real_db, event_id, [anna])
+    await synced(real_db, google_egress, at, clock)
+    async with real_db.database.session_factory() as session, session.begin():
+        account = await session.get(CalendarAccount, at.account_id)
+        assert account is not None
+        account.next_sync_at = clock.now() + timedelta(hours=1)
+        calendar = await session.get(Calendar, calendar_id)
+        assert calendar is not None
+        await CalendarService(session).archive(
+            await person(session, organiser), calendar_id, calendar.version
+        )
+    assert await event_links(real_db, at.link_id) == []
+    assert [k.remote_id for k in await _kept(real_db)] == [
+        CalendarEventLink.remote_id_for(event_id, 0)
+    ]
+    await drain(real_db)
     assert (await account_of(real_db, at.account_id)).next_sync_at == clock.now()
