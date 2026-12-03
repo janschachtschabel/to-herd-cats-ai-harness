@@ -82,6 +82,33 @@ async def test_every_change_of_her_links_lets_the_lease_go(
     await _let_go(session, made["id"], since)
 
 
+async def test_sync_now_lets_the_lease_of_a_stopped_round_go(
+    syncing: Syncing, session: AsyncSession
+) -> None:
+    """M10c-B-1: „Jetzt abgleichen“ lets a round's lease go (a worker that stopped
+    mid-round keeps it 10 minutes) and raises the version, so the round, should it still
+    run, writes nothing more; never due before `not_before` (a provider's wait)."""
+    made = await connect(syncing.client)
+    since = await _leased(session, made["id"])
+    version = (await _row(session, made["id"])).version
+    r = await syncing.client.post(f"{ACCOUNTS}/{made['id']}/sync")
+    assert r.status_code == 202, r.text
+    assert r.json()["version"] == version + 1
+    await _let_go(session, made["id"], since)
+
+    wait = since + timedelta(minutes=30)
+    await _leased(session, made["id"])
+    await session.execute(
+        update(CalendarAccount)
+        .where(CalendarAccount.id == uuid.UUID(made["id"]))
+        .values(not_before=wait)
+    )
+    r = await syncing.client.post(f"{ACCOUNTS}/{made['id']}/sync")
+    assert r.status_code == 202, r.text
+    row = await _row(session, made["id"])
+    assert (row.leased_until, row.next_sync_at) == (None, wait)
+
+
 async def test_the_switch_and_her_standing_let_the_lease_go(
     syncing: Syncing, session: AsyncSession
 ) -> None:

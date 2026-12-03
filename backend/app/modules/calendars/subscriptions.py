@@ -12,7 +12,7 @@ from an `.ics` address by the worker (`worker/calendar_fetch.py`).
 - `update` names the version read (409 `subscription.version_conflict`): a new address
   (fetched anew at once, the ETag and failures forgotten) and/or pausing or resuming
   (resuming forgets the failures and makes it due at once). `fetch_now` makes it due
-  at once (and resumes it). `remove` deletes the subscription and archives its
+  at once (and resumes it). Each of these lets a worker's lease go (review M10c-B-1). `remove` deletes the subscription and archives its
   calendar (gone for everyone; its rows stay, like any archived calendar's); archiving
   the calendar itself (`CalendarService.archive`) ends its subscription the same way.
 - Audited with ids only (never the address): `calendar.subscribed`,
@@ -150,8 +150,12 @@ class SubscriptionService:
         await archive_calendar(self.session, actor, calendar, subscription)
 
     def _due_now(self, subscription: CalendarSubscription) -> None:
-        """Due at once, and running again: a paused one resumes, its failures gone."""
+        """Due at once, and running again: a paused one resumes, its failures gone. Its
+        lease goes too (review M10c-B-1): a worker that stopped mid-round keeps no one
+        waiting for it; every caller raises the version, so a fetch still running
+        writes nothing (`subscription_outcome.held`)."""
         subscription.next_fetch_at = self.clock.now()
+        subscription.leased_until = None
         subscription.paused_at = None
         subscription.failures = 0
         subscription.last_code = None
