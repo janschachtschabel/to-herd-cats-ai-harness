@@ -1212,11 +1212,14 @@ einen Anbieter im Speicher (Tests) und der Worker bedient keinen Anbieter.
 
 - **Tabellen:** `calendar_account` (Person, Anbieter, ihr Zugang mit Zweck `calendar`,
   bestätigte Ursprünge, Zustand `active`/`needs_reconnect`/`failing`/`paused`, wann
-  fällig, Sperrfrist, Fehlerzähler, letzter Fehlercode), `calendar_link` (ein
-  Kalender je fernem Kalender, Modus, Sync-Token, `ok`/`too_large`),
+  fällig, frühestens wann wieder (`not_before`: Wartebitte des Anbieters oder
+  Fehlerpause), Sperrfrist, Fehlerzähler, letzter Fehlercode), `calendar_link` (ein
+  Kalender je fernem Kalender, Modus, Sync-Token, die nächste Seite eines
+  unterbrochenen Lesens, Zahl der Volleinlesungen, `ok`/`too_large`),
   `calendar_event_link` (ferne Kennung und Generation, ETag, Inhalts-Hash des zuletzt
-  abgeglichenen Standes, ob die Person den Termin dort organisiert, Zustand
-  `pending`/`synced`/`dirty`) und `calendar_sync_conflict`. Wird die Person oder ihr
+  abgeglichenen Standes, welche Volleinlesung ihn zuletzt sah, ob die Person den
+  Termin dort organisiert, Zustand `pending`/`synced`/`dirty`) und
+  `calendar_sync_conflict`. Wird die Person oder ihr
   Zugang gelöscht, gehen Konto, Verbindungen und Konflikte mit (Fremdschlüssel); der
   Kalender bleibt. Ein archivierter Kalender wird nicht mehr abgeglichen.
 - **Modus je Verbindung:** `two_way` (Änderungen gehen in beide Richtungen),
@@ -1227,38 +1230,77 @@ einen Anbieter im Speicher (Tests) und der Worker bedient keinen Anbieter.
 - **Fremd organisiert (I12):** Organisiert die Person einen gespiegelten Termin dort
   nicht, lässt er hier nur ihre Antwort, ihre Erinnerungen und „belegt“ ändern; jede
   andere Änderung und das Löschen antworten 409 `event.organised_elsewhere`.
+- **Nur, was sie ganz sieht:** Zum Anbieter geht nur, was die Person des Kontos nach
+  der Regel der Listen ganz sieht (nie durch Adminrechte). Legt eine Admin auf dem
+  benannten Weg einen privaten Termin in ihren verbundenen Kalender, sieht sie ihn
+  hier nur als „belegt“, und er geht nie hinaus (war er schon draußen, wird er dort
+  gelöscht); eine Ausnahme einer Serie, die sie nicht ganz sieht, fehlt draußen (ein
+  `EXDATE`). Auch eine Konfliktfassung hält nur, was sie ganz sieht. Verbunden wird
+  nur ein Kalender der Art `local` oder `external` ihres eigenen persönlichen
+  Bereichs; jede andere Verbindung wird weder gelesen noch gesendet (`link_refused`).
+- **Kein Import:** Auch ein `two_way` verbundener Kalender nimmt keinen `.ics`-Import
+  an (409 `calendar.read_only`), obwohl dort Termine angelegt und geändert werden
+  dürfen; sein Inhalt kommt vom Anbieter und von hier.
+- **Erinnerungen:** Alarme des Anbieters werden nur übernommen, wenn ein Termin hier
+  zum ersten Mal entsteht; danach behält jede ferne Änderung die Erinnerungen der
+  Person (Erinnerungen werden nicht abgeglichen: nicht im Hash, nie gesendet).
 - **Eine Runde** (je Konto): der Zugang wird ohne offene Transaktion gelesen (ein
   OAuth-Token kurz vor dem Ablauf wird dabei erneuert), dann je Verbindung erst die
   fernen Änderungen gelesen, dann die eigenen gesendet. Keine Transaktion ist offen,
   während der Anbieter gefragt wird; jede Seite und jede Antwort auf ein Senden ist
-  eine Transaktion für sich.
+  eine Transaktion für sich. Jeder Aufruf beim Anbieter hat höchstens 60 Sekunden
+  (danach Fehler `calendar_sync.timeout`); läuft die Sperrfrist ab, schreibt die
+  Runde nichts mehr und endet, auch wenn kein anderer Worker übernimmt.
 - **Lesen:** seitenweise ab dem Token; das neue Token wird mit der letzten Seite
-  gespeichert, eine unterbrochene Runde liest dieselben Seiten noch einmal, ohne
-  etwas doppelt anzulegen (Termine werden über ihre ferne Kennung gefunden). Ein
-  abgelaufenes Token (Googles 410) führt zu einer Volleinlesung ohne Dubletten; sie
-  übernimmt Termine, die vor höchstens 12 Monaten endeten, und laufende Serien, und
-  behandelt danach jeden bekannten Termin, den sie nicht mehr sah, als fern gelöscht.
+  gespeichert, die nächste Seite mit jeder anderen: eine unterbrochene Runde macht
+  dort weiter, ohne etwas doppelt anzulegen (Termine werden über ihre ferne Kennung
+  gefunden). Eine Runde liest höchstens 50 Seiten je Verbindung; dann ist das Konto
+  sofort wieder fällig, und gesendet wird für diese Verbindung erst, wenn ihr Lesen
+  fertig ist. Die Seiten werden hinter der Schreibsperre der Importe geschrieben (eine
+  zugleich je Prozess; belegt: in einer Minute wieder, Ausgang `busy`, kein Fehler).
+  Jeder Termin einer Seite steht in einem eigenen Sicherungspunkt: einen, den die
+  Datenbank ablehnt, oder eine zu lange Kennung bzw. zu langen ETag überspringt die
+  Runde und zählt ihn (`skipped`), der Rest wird gelesen; ein zu langes Token oder
+  eine zu lange Seitenmarke beendet das Lesen als Fehler
+  (`calendar_sync.token_too_long`). Tragen zwei ferne Objekte dieselbe UID, behält das
+  erste den Termin, das zweite wird übersprungen. Ein abgelaufenes Token (Googles 410)
+  führt zu einer Volleinlesung ohne Dubletten; sie übernimmt Termine, die vor
+  höchstens 12 Monaten endeten, und laufende Serien, und behandelt danach jeden
+  bekannten Termin, den sie nicht mehr sah, als fern gelöscht, auch wenn sie mehrere
+  Runden dauerte. Eine Serie, die hier nicht mehr lesbar ist, wird übersprungen, nie
+  fern gelöscht.
   Mehr als 20.000 Termine in einer Verbindung: sie wird `too_large`, der Kalender
   bleibt, wie er ist, und wird nicht mehr gelesen.
 - **Senden** (nur `two_way`): ein hier angelegter Termin bekommt seine ferne Kennung,
   bevor er das erste Mal gesendet wird (gespeichert als `pending`), so legt eine
   verlorene Antwort beim nächsten Mal kein zweites Objekt an; nimmt der Anbieter eine
   Kennung nie wieder (gelöscht), steigt die Generation und der Termin geht neu hinaus.
-  Änderungen gehen mit `If-Match` auf den zuletzt gesehenen ETag. Eine eigene Änderung
-  geht sofort hinaus: der Worker zieht die Fälligkeit des Kontos vor, aber nur, wenn
-  sich der Inhalt geändert hat (eine Erinnerung oder eine Antwort von Personen des
-  Systems sendet nichts). Eine geteilte Serie geht als alte Serie mit `UNTIL` und ein
+  Änderungen gehen mit `If-Match` auf den zuletzt gesehenen ETag; lehnt der Anbieter
+  ihn ab, vergisst die Verbindung ETag und Token, und die nächste Runde liest alles
+  und entscheidet neu. Eine eigene Änderung geht sofort hinaus: der Worker zieht die
+  Fälligkeit des Kontos vor, aber nur, wenn sich der Inhalt geändert hat (eine
+  Erinnerung oder eine Antwort von Personen des Systems sendet nichts), und nie vor
+  `not_before`. Was während einer Runde geändert oder angelegt wurde, macht das Konto
+  nach ihr sofort wieder fällig. Eine geteilte Serie geht als alte Serie mit `UNTIL` und ein
   neuer Termin hinaus.
 - **Konflikte:** „Lokal geändert“ heißt, der Inhalts-Hash weicht vom zuletzt
   abgeglichenen ab, nie die Version. Haben sich beide Seiten geändert, gilt der ferne
   Stand, und die Fassung von hier bleibt 30 Tage in `calendar_sync_conflict` (die
   Liste kommt mit Task 13c, nur zum Lesen). Fern gelöscht und hier geändert ist
   ebenso ein Konflikt (der Termin geht, seine Fassung bleibt); hier gelöscht und fern
-  geändert: die Löschung gilt. Schreibt ein Server ein Objekt nur um (neuer ETag,
-  gleicher Inhalt), wird nur der ETag erneuert.
+  geändert: die Löschung gilt. Ob sich fern etwas änderte, sagt zuerst der ETag: der
+  zuletzt gesehene ETag ist nie eine Änderung, auch wenn der Server das Gesendete in
+  eigener Form speichert. Schreibt ein Server ein Objekt nur um (neuer ETag, gleicher
+  Inhalt), wird nur der ETag erneuert. Trifft das Lesen auf das eigene Objekt, dessen
+  Antwort beim Senden verloren ging, gilt der Stand von hier. Nimmt der Import einen
+  fernen Stand nicht an (etwa weil eine Ausnahme privat ist), bleibt der Stand von
+  hier, und es entsteht keine Konfliktfassung.
 - **Keine Grabsteine:** Was fern gelöscht wird (Serie, Termin, Ausnahme), wird hier
-  ganz gelöscht; Eingeladene, Erinnerungen und ihre Benachrichtigungen gehen mit. Eine
-  Löschung von hier behält ihren Grabstein nur, bis sie gesendet ist.
+  ganz gelöscht; Eingeladene, Erinnerungen und ihre Benachrichtigungen gehen mit (wer
+  eine Benachrichtigung dazu hatte, also auch jede eingeladene Person, erfährt, dass
+  sich ihre Aktivität änderte). Eine Löschung von hier behält ihren Grabstein nur, bis
+  sie gesendet ist; solange sie nicht gesendet ist, löscht ihn auch die
+  30-Tage-Pflege nicht (er geht mit seiner Verbindung).
 - **Die Schleife** (`worker/calendar_sync.py`, neben Fälligkeits- und Abo-Schleife):
   nimmt fällige Konten mit `SKIP LOCKED` und einer Sperrfrist von 10 Minuten,
   höchstens 4 zugleich, nur von aktiven Personen, die keine Gäste sind, und nur
@@ -1275,7 +1317,10 @@ einen Anbieter im Speicher (Tests) und der Worker bedient keinen Anbieter.
   zurück.
 - **Metriken** (nur Ausgänge und Zahlen, nie Inhalte):
   `herd_calendar_sync_rounds_total{outcome}` (`synced`, `failed`, `failing`,
-  `needs_reconnect`, `throttled`, `lost`) und
+  `needs_reconnect`, `throttled`, `busy`, `lost`) und
   `herd_calendar_sync_events_total{kind}` (die Entscheidungen beim Lesen und Senden,
-  `pulled`, `pushed`, `too_old`, `too_large`, `full_read` u. a.). In Logs, Codes und
-  Metriken steht kein Termininhalt.
+  `pulled`, `pushed`, `too_old`, `too_large`, `full_read`, `skipped` mit
+  `skipped_too_long`, `skipped_rejected`, `skipped_uid_taken`, `skipped_unreadable`,
+  `link_refused` u. a.). In Logs, Codes und Metriken steht kein Termininhalt; ein
+  Fehlercode des Anbieters, der kein kurzer Code des Abgleichs ist, wird als
+  `calendar_sync.failed` gespeichert.
