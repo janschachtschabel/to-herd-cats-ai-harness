@@ -2,6 +2,7 @@
 // switches through the API, and the https server global-setup.mjs runs for
 // subscriptions (public port + 8, `fixtures/ics/<name>.ics` by name; the app trusts its
 // certificate and may reach `localhost`).
+import { expect } from "@playwright/test";
 import { call } from "./helpers.mjs";
 
 const port = Number(process.env.HERD_E2E_PORT || 18080);
@@ -60,6 +61,26 @@ export function addDays(day, days) {
   return at.toISOString().slice(0, 10);
 }
 
+const BERLIN_OFFSET = new Intl.DateTimeFormat("en-US", {
+  timeZone: "Europe/Berlin",
+  timeZoneName: "longOffset",
+});
+
+/** Berlin's offset from UTC at an instant (milliseconds), in minutes east of UTC. */
+function berlinOffsetAt(ms) {
+  const name = BERLIN_OFFSET.formatToParts(new Date(ms)).find((p) => p.type === "timeZoneName");
+  const found = /GMT([+-])(\d\d):(\d\d)/.exec(name.value);
+  return found ? (found[1] === "-" ? -1 : 1) * (Number(found[2]) * 60 + Number(found[3])) : 0;
+}
+
+/** The wall time `clock` (`HH:MM`) on `day` in Berlin as a UTC instant (`…Z`), with the
+ *  offset that day has: winter or summer time, so a spec's days hold all year (R22-1). */
+export function inBerlin(day, clock) {
+  const wall = Date.parse(`${day}T${clock}:00Z`);
+  const guess = wall - berlinOffsetAt(wall) * 60_000;
+  return new Date(wall - berlinOffsetAt(guess) * 60_000).toISOString().replace(".000Z", "Z");
+}
+
 /** The default calendar of the person's own personal space (made by her first list). */
 export async function personalCalendar(context) {
   const calendars = await call(context, "GET", "/api/calendars?limit=100");
@@ -74,3 +95,40 @@ export const focused = (page) =>
     const at = document.activeElement;
     return at === document.body ? "body" : `${at.tagName.toLowerCase()}: ${at.textContent}`;
   });
+
+/** Pauses (`paused` true) or resumes her account from its card on the accounts page,
+ *  waiting for the answer. A paused account runs no round, so two changes made while it
+ *  is held meet in the next one (resuming makes it due at once). */
+export async function holdAccount(page, account, paused) {
+  const answered = page.waitForResponse(
+    (r) =>
+      /\/api\/calendar\/accounts\/[^/]+$/.test(new URL(r.url()).pathname) &&
+      r.request().method() === "PUT",
+  );
+  await account.getByRole("button", { name: paused ? "Anhalten" : "Fortsetzen" }).click();
+  expect((await answered).ok()).toBeTruthy();
+  await expect(
+    account.getByRole("button", { name: paused ? "Fortsetzen" : "Anhalten" }),
+  ).toBeVisible();
+}
+
+/** „Jetzt abgleichen“ on her account's card, waiting for the API's answer. */
+export async function syncNow(page, account) {
+  const asked = page.waitForResponse(
+    (r) =>
+      /\/api\/calendar\/accounts\/[^/]+\/sync$/.test(new URL(r.url()).pathname) &&
+      r.request().method() === "POST",
+  );
+  await account.getByRole("button", { name: "Jetzt abgleichen" }).click();
+  expect((await asked).ok()).toBeTruthy();
+}
+
+/** A conflict card keeps her version read-only: no field, and no control but „Erledigt“
+ *  and the link to the event (review M10 Task 22, R22-4). */
+export async function expectReadOnlyConflict(card) {
+  for (const role of ["textbox", "combobox", "checkbox", "radio", "spinbutton"]) {
+    await expect(card.getByRole(role)).toHaveCount(0);
+  }
+  await expect(card.getByRole("button")).toHaveText(["Erledigt"]);
+  await expect(card.getByRole("link")).toHaveText(["Termin öffnen"]);
+}

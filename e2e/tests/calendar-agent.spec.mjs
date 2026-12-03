@@ -2,15 +2,16 @@
 // (c)): in her direct message Anna asks Kalla (level 2) for an hour with Ben and Clara;
 // the run asks `find_free_time` (the OpenAI stub scripts the calls, as in
 // agents-work.spec), which hands the model busy times and free slots and nothing of
-// the three private events that make them busy; the answer names the free slot, and
-// Kalla's proposal (`propose_event`) stands above Anna's week until she accepts it,
-// which makes the event with Ben and Clara invited.
+// the three private events that make them busy (its result holds the free slot; the
+// answer shown is the stub's script); Kalla's proposal (`propose_event`) stands above
+// Anna's week until she accepts it, which makes the event with Ben and Clara invited.
+// Its instants are Berlin wall times on its day (`inBerlin`), in winter or summer time.
 import { expect, test } from "@playwright/test";
 import { MEMBER, OWNER, call, signIn } from "./helpers.mjs";
 import { CLARA, closePages, openLive, person, send } from "./messaging-helpers.mjs";
 import { aiBasics, scriptStub, stubLog } from "./ai-helpers.mjs";
 import { chatRequests, finishedRun, levelAgent } from "./agents-helpers.mjs";
-import { addDays, monday, personalCalendar } from "./calendar-helpers.mjs";
+import { addDays, inBerlin, monday, personalCalendar } from "./calendar-helpers.mjs";
 
 test.describe.configure({ mode: "serial" });
 
@@ -32,13 +33,13 @@ let kalla;
 let dm;
 const made = []; // [context, event id]
 
-/** A private event of the context's person on DAY, `from`–`to` (Berlin, CET). */
+/** A private event of the context's person on DAY, `from`–`to` (Berlin wall times). */
 async function privateEvent(context, title, from, to) {
   const calendar = await personalCalendar(context);
   const event = await call(context, "POST", `/api/calendars/${calendar.id}/events`, {
     title,
-    starts_at: `${DAY}T${from}:00+01:00`,
-    ends_at: `${DAY}T${to}:00+01:00`,
+    starts_at: inBerlin(DAY, from),
+    ends_at: inBerlin(DAY, to),
     time_zone: "Europe/Berlin",
     visibility: "private",
   });
@@ -84,8 +85,8 @@ test("asked in her DM, the agent names a free hour for three and no private titl
             name: "find_free_time",
             arguments: {
               people: [people.ben.id, people.clara.id],
-              start: `${DAY}T00:00:00+01:00`,
-              end: `${addDays(DAY, 1)}T00:00:00+01:00`,
+              start: inBerlin(DAY, "00:00"),
+              end: inBerlin(addDays(DAY, 1), "00:00"),
               duration_minutes: 60,
               time_zone: "Europe/Berlin",
               slots: 3,
@@ -100,8 +101,8 @@ test("asked in her DM, the agent names a free hour for three and no private titl
             arguments: {
               calendar_id: calendar.id,
               title: TITLE,
-              starts_at: `${DAY}T12:00:00+01:00`,
-              ends_at: `${DAY}T13:00:00+01:00`,
+              starts_at: inBerlin(DAY, "12:00"),
+              ends_at: inBerlin(DAY, "13:00"),
               time_zone: "Europe/Berlin",
               attendees: [
                 { type: "user", id: people.ben.id },
@@ -116,13 +117,16 @@ test("asked in her DM, the agent names a free hour for three and no private titl
   });
   const page = await openLive(anna, `/c/${dm.id}`);
   await send(page, DM_COMPOSER, `Finde bitte eine Stunde am ${DAY} für Ben, Clara und mich.`);
+  // The answer on the page is the stub's scripted text, so it proves only that the run
+  // ended and was shown; what the agent found is the tool result checked below.
   const answer = page
     .getByRole("article", { name: "Nachricht von Kalla" })
     .filter({ hasText: `am ${slot} frei` });
   await expect(answer).toBeVisible({ timeout: 60_000 });
   await finishedRun(anna, kalla.id);
 
-  // What the model was given: the free hour and busy times, never a private title.
+  // What the model was given (the tool's result): the free hour and busy times, never a
+  // private title.
   const log = JSON.parse(await stubLog(anna.request));
   const asked = chatRequests(log);
   expect(asked).toHaveLength(3);
@@ -131,8 +135,10 @@ test("asked in her DM, the agent names a free hour for three and no private titl
   expect(given).toContain(`- ${slot}`);
   expect(given).toContain(`busy ${DAY} 10:00–12:00`);
   const everything = JSON.stringify(log);
-  for (const secret of Object.values(SECRETS)) expect(everything).not.toContain(secret);
-  await expect(page.getByText(SECRETS.ben)).toHaveCount(0);
+  for (const secret of Object.values(SECRETS)) {
+    expect(everything).not.toContain(secret);
+    await expect(page.getByText(secret)).toHaveCount(0);
+  }
 });
 
 test("Anna accepts the agent's proposal, and the event invites Ben and Clara", async () => {
