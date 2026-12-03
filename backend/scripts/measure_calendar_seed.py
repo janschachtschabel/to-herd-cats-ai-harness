@@ -13,6 +13,11 @@ are what production writes.
   one in thirty single events of personal calendars she does not read (her window
   finds those by attending alone; no series there, which would push the month grid
   past the window's 2,000 occurrences).
+- Varying counts (plan M10 Task 23, `varying`): `VARYING_SERIES` counted series whose
+  count per period varies (`measure_calendar_events.VARYING`), organised by the 20
+  people, in one calendar of a team space of its own, drawn last with a generator of
+  their own, so everything above is the stock of Task 3c; its viewer is a member of
+  the four team spaces and that one (the window's stock and these series).
 - Availability (`availability_*`): 20 people, each with a personal calendar of 25
   series and 250 single events from the same mixture (500 and 5,000 in all).
 - `idle`: 4,001 yearly all-day birthdays in March, endless, in one calendar its own
@@ -50,6 +55,7 @@ from scripts.measure_calendar_events import (
     march_row,
     series_rows,
     single_row,
+    varying_row,
 )
 
 __all__ = ["ANCHOR", "ZONE", "Stock", "find", "seed"]
@@ -59,6 +65,7 @@ PEOPLE = 20
 TEAM_SPACES, CALENDARS_PER_SPACE = 4, 5
 SERIES, SINGLES = 500, 5000
 IDLE_SERIES = 4001
+VARYING_SERIES = 25  # 5 % of the team series
 BOUND_SERIES = 11_500  # × (ROW_WORK + 2) = 483,000 of MAX_WORK 500,000
 
 
@@ -68,6 +75,7 @@ class Stock:
     viewer: User
     idle_viewer: User
     bound_viewer: User
+    varying_viewer: User
     people: dict[uuid.UUID, uuid.UUID] = field(default_factory=dict)  # space → person
 
 
@@ -91,6 +99,7 @@ async def find(session: AsyncSession) -> Stock | None:
         users[_email("viewer")],
         users[_email("idle")],
         users[_email("bound")],
+        users[_email("varying")],
         people,
     )
 
@@ -117,10 +126,11 @@ async def seed(session: AsyncSession, password_hash: str) -> Stock:
 
     viewer, idle, bound = await user("viewer"), await user("idle"), await user("bound")
     persons = [await user(f"person{i:02d}") for i in range(PEOPLE)]
-    stock = Stock(org.id, viewer, idle, bound)
-    calendars = []
+    stock = Stock(org.id, viewer, idle, bound, viewer)  # `varying_viewer` comes last
+    calendars, teams = [], []
     for s in range(TEAM_SPACES):
         space = await _team_space(session, org.id, f"Team {s + 1}", viewer)
+        teams.append(space)
         calendars += [
             await _calendar(session, org.id, space.id, f"Kalender {s + 1}.{c + 1}")
             for c in range(CALENDARS_PER_SPACE)
@@ -148,6 +158,19 @@ async def seed(session: AsyncSession, password_hash: str) -> Stock:
     bound_space = await _team_space(session, org.id, "Grenze", bound)
     near = await _calendar(session, org.id, bound_space.id, "Grenze")
     await _insert(session, [march_row(rng, org.id, near, bound.id) for _ in range(BOUND_SERIES)])
+    stock.varying_viewer = await user("varying")
+    walking_space = await _team_space(session, org.id, "Wandernd", stock.varying_viewer)
+    for joined in teams:
+        await SpaceRepository(session).set_member(
+            joined.id, Principal.user(stock.varying_viewer.id), SpaceRole.EDITOR
+        )
+    walking_calendar = await _calendar(session, org.id, walking_space.id, "Wandernd")
+    walking = random.Random(5)  # noqa: S311 - the same stock every time, no secret
+    varying: list[dict[str, Any]] = []
+    for _ in range(VARYING_SERIES):
+        organiser = walking.choice(organisers)
+        varying += drawn(lambda: [varying_row(walking, org.id, walking_calendar, organiser)])  # noqa: B023 - called at once
+    await _insert(session, varying)
     return stock
 
 

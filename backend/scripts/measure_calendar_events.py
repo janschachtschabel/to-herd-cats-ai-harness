@@ -38,6 +38,16 @@ RULES: tuple[tuple[int, str, int], ...] = (
     (3, "FREQ=YEARLY", 60),
     (5, "RDATES", 60),
 )
+# Counted rules whose count varies per period (the 31st, every Monday of a month, a
+# leap day, a fifth Friday): they never jump and walk from their start on every call
+# (decision 6). Not in `RULES`, so the stock of Task 3c stays as it was; Task 23 adds
+# `VARYING_SERIES` of them to the team calendars (the review's note R3c-2).
+VARYING: tuple[tuple[str, int, int], ...] = (
+    ("FREQ=MONTHLY;BYMONTHDAY=31", 20, 80),
+    ("FREQ=MONTHLY;BYDAY=MO", 50, 300),
+    ("FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=29", 3, 10),
+    ("FREQ=MONTHLY;BYDAY=5FR", 5, 30),
+)
 
 
 def _row(
@@ -151,6 +161,27 @@ def series_rows(
             )
         )
     return rows
+
+
+def varying_row(
+    rng: random.Random, org_id: uuid.UUID, calendar: Calendar, organiser: uuid.UUID
+) -> dict[str, Any]:
+    """A counted series of a `VARYING` rule, begun up to five years before the anchor."""
+    rule, low, high = rng.choice(VARYING)
+    day = (ANCHOR - timedelta(days=rng.randint(7, 5 * 365))).date()
+    start, end = _timed(rng, day, 60, ZONE)
+    times = Times(
+        starts_at=start, ends_at=end, tzid=ZONE, rrule=f"{rule};COUNT={rng.randint(low, high)}"
+    )
+    return _row(org_id, calendar, organiser, times)
+
+
+def single_at(
+    org_id: uuid.UUID, calendar: Calendar, organiser: uuid.UUID, start: datetime, minutes: int
+) -> dict[str, Any]:
+    """A plain single event at `start` (Task 23's reminders)."""
+    times = Times(starts_at=start, ends_at=start + timedelta(minutes=minutes), tzid=ZONE)
+    return _row(org_id, calendar, organiser, times)
 
 
 def single_row(
