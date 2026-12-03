@@ -96,7 +96,7 @@ async def test_exceptions_beyond_a_read_are_counted_and_the_series_is_lossy(
     provider, access = provider_for(google_egress), access_for(google_egress)
     changes = await provider.changes(access, state_of(), None)
     (item,) = changes.items
-    assert changes.notes == {groups.EXCEPTIONS_CUT: 1}
+    assert changes.counts == {groups.EXCEPTIONS_CUT: 1}
     assert item.lossy and item.draft is not None and len(item.draft.overrides) < 3
 
 
@@ -120,7 +120,7 @@ async def test_a_page_of_series_stays_within_the_requests_of_one_call(
     asked = len(google_egress.state.requests()) - before
     assert len(changes.items) == groups.PAGE_SIZE and asked == google_client.MAX_REQUESTS
     assert changes.next_page is not None
-    assert 0 < changes.notes[groups.EXCEPTIONS_CUT] < groups.PAGE_SIZE
+    assert 0 < changes.counts[groups.EXCEPTIONS_CUT] < groups.PAGE_SIZE
 
 
 async def test_a_lone_instance_is_counted_as_an_event_of_its_own(
@@ -143,7 +143,7 @@ async def test_a_lone_instance_is_counted_as_an_event_of_its_own(
     changes = await provider.changes(access, state_of(), None)
     (item,) = changes.items
     assert item.remote_id == "fremdeserie01_20261203T090000Z" and not item.organiser_is_self
-    assert changes.notes == {groups.LONE_INSTANCE: 1}
+    assert changes.counts == {groups.LONE_INSTANCE: 1}
     state.remove(CAL, "fremdeserie01_20261203T090000Z")  # uninvited from it
     (gone,) = (await provider.changes(access, state_of(token=changes.next_token), None)).items
     assert gone.deleted and gone.remote_id == "fremdeserie01_20261203T090000Z"
