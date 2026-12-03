@@ -140,6 +140,7 @@ async def test_a_new_event_shows_what_was_stored(
         "organizer": {"type": "user", "id": str(author.id)},
         "organizer_email": None,  # an outside organiser comes only from a file (task 7b)
         "redacted": False,
+        "held": None,  # a local event is held nowhere (review M10b C-1)
         "version": 1,
     }
     assert made["uid"].endswith("@to-herd-cats-ai")
