@@ -1752,7 +1752,7 @@ Kalender dieses Kontos, der in beide Richtungen abgeglichen wird.
   und steht im Audit (`calendar.copy_target_set` mit der Verbindungs-ID, `null` beim
   Lösen; ebenso, wenn das Ziel mit seiner Verbindung oder seinem Konto geht).
 - **Das Ziel bleibt `two_way`:** Den Modus der Ziel-Verbindung zu ändern ist 409
-  `calendar_sync.copy_target_mode` („Wählen Sie zuerst ein anderes Ziel für die
+  `calendar_sync.copy_target_mode` („Wähle zuerst ein anderes Ziel für die
   Einladungen“). Erst ein anderes Ziel oder keines, dann der Modus.
 - **Was kopiert wird:** jeder Termin (Serie oder einzelner Termin), den sie
   organisiert oder zu dem sie eingeladen ist und nicht abgesagt hat, den sie nach der

@@ -121,7 +121,7 @@
       "remote_read_only": "Der Kalenderdienst lässt diesen Kalender nur lesen; er kann nicht in beide Richtungen abgeglichen werden.",
       "link_version_conflict": "Die Verknüpfung wurde inzwischen geändert; bitte neu laden.",
       "account_version_conflict": "Das Kalenderkonto wurde inzwischen geändert; bitte neu laden.",
-      "copy_target_mode": "Hierhin werden Einladungen gespiegelt; er bleibt in beide Richtungen abgeglichen. Wählen Sie zuerst ein anderes Ziel für die Einladungen.",
+      "copy_target_mode": "Hierhin werden Einladungen gespiegelt; er bleibt in beide Richtungen abgeglichen. Wähle zuerst ein anderes Ziel für die Einladungen.",
       "copy_target_invalid": "Einladungen können nur in einen Kalender dieses Kontos gespiegelt werden.",
       "copy_target_not_two_way": "Einladungen werden nur in einen Kalender gespiegelt, der in beide Richtungen abgeglichen wird.",
       "origin_private": "Diese Adresse liegt in einem privaten Netz; der Betrieb muss sie erst erlauben.",
