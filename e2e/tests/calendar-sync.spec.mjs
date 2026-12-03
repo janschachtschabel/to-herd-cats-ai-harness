@@ -4,10 +4,17 @@
 // calendar „Arbeit“ in both directions and sees its event in the calendar, filled by
 // the worker's sync loop from the CalDAV stub of global-setup.mjs (public port + 9).
 // When the event changes at the server and here before the next round, the server's
-// version wins and hers shows in the conflict list, read-only, until she marks it done.
+// version wins and hers shows in the conflict list, read-only, until she marks it done
+// (both changes are made while her account is held, so one round meets both). Google is
+// calendar-google.spec.mjs.
 import { expect, request as playwrightRequest, test } from "@playwright/test";
 import { OWNER, call, signIn } from "./helpers.mjs";
-import { calendarSwitches } from "./calendar-helpers.mjs";
+import {
+  calendarSwitches,
+  expectReadOnlyConflict,
+  holdAccount,
+  syncNow,
+} from "./calendar-helpers.mjs";
 
 test.describe.configure({ mode: "serial" });
 
@@ -101,23 +108,20 @@ test("a change that lost against the server's is kept in the conflict list", asy
   );
   const [occurrence] = found.items;
   expect(occurrence).toBeTruthy();
+  const page = await anna.newPage();
+  await page.goto("/calendar/accounts");
+  const account = page.getByRole("region", { name: /CalDAV · localhost/ });
+  // Held while both sides change, so no round takes one change before the other.
+  await holdAccount(page, account, true);
   const event = await call(anna, "GET", `/api/events/${occurrence.event_id}`);
-  // Changed at the server first, then here before the next round: the server wins.
   await retitleAtServer("Planung (verschoben)");
   await call(anna, "PATCH", `/api/events/${event.id}`, {
     title: "Planung mit Tagesordnung",
     version: event.version,
   });
-
-  const page = await anna.newPage();
-  await page.goto("/calendar/accounts");
-  const account = page.getByRole("region", { name: /CalDAV · localhost/ });
-  const asked = page.waitForResponse(
-    (r) =>
-      /\/api\/calendar\/accounts\/[^/]+\/sync$/.test(r.url()) && r.request().method() === "POST",
-  );
-  await account.getByRole("button", { name: "Jetzt abgleichen" }).click();
-  expect((await asked).ok()).toBeTruthy();
+  // Resumed, the next round meets both changes: the server's wins, hers is kept.
+  await holdAccount(page, account, false);
+  await syncNow(page, account);
 
   await expect(async () => {
     await page.goto("/calendar/conflicts");
@@ -126,8 +130,7 @@ test("a change that lost against the server's is kept in the conflict list", asy
     });
   }).toPass({ timeout: 60_000 });
   const kept = page.getByRole("article", { name: "Planung mit Tagesordnung" });
-  await expect(kept.getByRole("textbox")).toHaveCount(0);
-  await expect(kept.getByRole("link", { name: "Termin öffnen" })).toBeVisible();
+  await expectReadOnlyConflict(kept);
   await kept.getByRole("button", { name: "Erledigt" }).click();
   await expect(page.getByText("Keine Konflikte.")).toBeVisible();
 

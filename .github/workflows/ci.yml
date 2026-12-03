@@ -307,6 +307,8 @@ jobs:
         working-directory: collab
       - run: npm ci
         working-directory: e2e
+      - run: npm run check
+        working-directory: e2e
       - run: npx playwright install --with-deps chromium
         working-directory: e2e
       - run: npx playwright test

@@ -13,6 +13,9 @@ It exists only in the test tree: the image copies `backend/app` and `backend/ale
 never `backend/tests` (`tests/test_e2e_clock.py` checks the Dockerfile), and nothing
 under `app/` reads the file or knows this module. As a second guard the launcher
 refuses to start with HERD_ENVIRONMENT=production.
+
+With HERD_E2E_GOOGLE_BASE set it also serves Google Calendar from that stub
+(`tests/support/e2e_google.py`, plan M10 task 22).
 """
 
 import os
@@ -58,6 +61,9 @@ def main() -> None:
     if not path:
         raise SystemExit(f"{CLOCK_FILE} must name the file of the clock's offset")
     install(Path(path))
+    from tests.support import e2e_google
+
+    e2e_google.install_from_env()
     from app.launch import main as launch
 
     launch()
