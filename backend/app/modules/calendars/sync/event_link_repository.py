@@ -90,8 +90,11 @@ class EventLinkRepository:
         return set((await self.session.scalars(stmt)).all())
 
     async def count(self, link_id: uuid.UUID) -> int:
+        """The link's events (its copies are none, task 16, review R16-10)."""
         stmt = select(func.count()).where(
-            CalendarEventLink.org_id == self.org_id, CalendarEventLink.link_id == link_id
+            CalendarEventLink.org_id == self.org_id,
+            CalendarEventLink.link_id == link_id,
+            CalendarEventLink.copy.is_(False),
         )
         return int(await self.session.scalar(stmt) or 0)
 
