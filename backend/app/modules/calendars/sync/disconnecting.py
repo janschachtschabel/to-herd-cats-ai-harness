@@ -21,7 +21,6 @@ The account goes now whatever happens: what is not deleted then (a failure, the 
 the limit, more than `AT_ONCE`, a provider this installation does not serve) stays at
 the provider, with its access gone (`docs/KALENDER.md`)."""
 
-import asyncio
 import uuid
 from collections.abc import Awaitable, Callable, Sequence
 from datetime import datetime
@@ -33,7 +32,7 @@ from app.modules.audit.recorder import record
 from app.modules.calendars.sync import remote_limit
 from app.modules.calendars.sync.access import access_of
 from app.modules.calendars.sync.changing import changed
-from app.modules.calendars.sync.context import PROVIDER_CALL_SECONDS
+from app.modules.calendars.sync.context import PROVIDER_CALL_SECONDS, asking
 from app.modules.calendars.sync.models import CalendarAccount
 from app.modules.calendars.sync.provider import (
     LinkState,
@@ -90,7 +89,7 @@ async def delete_copies_first(
     done: list[uuid.UUID] = []
     deleted = 0
     try:
-        async with asyncio.timeout(PROVIDER_CALL_SECONDS):
+        async with asking(PROVIDER_CALL_SECONDS):
             access = await access_of(account, connector)
             for row_id, calendar, remote_id, etag in held:
                 state = LinkState(calendar, None, "UTC")

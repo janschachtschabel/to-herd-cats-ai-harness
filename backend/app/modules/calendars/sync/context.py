@@ -10,7 +10,10 @@ meanwhile raises it). Otherwise `Lost`: the round stops and writes nothing more 
 lease runs out; another worker, or the next round, goes on). The provider is only
 ever called between these transactions, never in one, and only through `call`, which
 gives each call at most `PROVIDER_CALL_SECONDS` (a timeout is `Unavailable` with the
-code `TIMEOUT`, a failure like any other).
+code `TIMEOUT`, a failure like any other). `asking()` is that guard, shared with the
+request paths that ask a provider (review M10b-B-5): an answer that left a provider as
+a `ValueError`, `OverflowError` or `RecursionError` (a number too long, JSON nested too
+deep) is `Unavailable` `INVALID_ANSWER`, never a 500 or a round's `calendar_sync.error`.
 
 `left`: the events whose sending the round gave up on purpose (a refused precondition,
 a row that no longer reads); `pushed`: the links it sent for; `copied`: it sent for the
@@ -37,6 +40,21 @@ from app.modules.calendars.sync.provider import Access, SyncProvider, Unavailabl
 
 PROVIDER_CALL_SECONDS = 60.0
 TIMEOUT = "calendar_sync.timeout"
+INVALID_ANSWER = "calendar_sync.invalid_answer"
+MALFORMED = (ValueError, OverflowError, RecursionError)
+
+
+@asynccontextmanager
+async def asking(seconds: float | None = None) -> AsyncIterator[None]:
+    """A provider asked within `seconds` (`PROVIDER_CALL_SECONDS`); its malformed
+    answers a failure of ours."""
+    try:
+        async with asyncio.timeout(PROVIDER_CALL_SECONDS if seconds is None else seconds):
+            yield
+    except TimeoutError:
+        raise Unavailable(TIMEOUT) from None
+    except MALFORMED:
+        raise Unavailable(INVALID_ANSWER) from None
 
 
 class Lost(Exception):  # noqa: N818 (a state: the round is no longer ours)
@@ -65,12 +83,9 @@ class Round:
     deletions_waiting: bool = False  # a remote deletion failed for now (RC16-3)
 
     async def call[T](self, asked: Awaitable[T]) -> T:
-        """A provider call within `PROVIDER_CALL_SECONDS`."""
-        try:
-            async with asyncio.timeout(PROVIDER_CALL_SECONDS):
-                return await asked
-        except TimeoutError:
-            raise Unavailable(TIMEOUT) from None
+        """A provider call within `PROVIDER_CALL_SECONDS` (`asking`)."""
+        async with asking():
+            return await asked
 
     @asynccontextmanager
     async def write(self) -> AsyncIterator[AsyncSession]:

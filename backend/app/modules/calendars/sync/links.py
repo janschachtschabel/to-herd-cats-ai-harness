@@ -40,7 +40,6 @@ Audited `calendar.linked`, `calendar.link_changed`, `calendar.unlinked`, ids and
 mode only.
 """
 
-import asyncio
 import builtins
 import uuid
 from collections.abc import Awaitable, Callable, Mapping
@@ -69,7 +68,7 @@ from app.modules.calendars.sync.access import access_of
 from app.modules.calendars.sync.account_repository import AccountRepository, ListedLink
 from app.modules.calendars.sync.accounts import AccountService, person_only
 from app.modules.calendars.sync.changing import changed
-from app.modules.calendars.sync.context import PROVIDER_CALL_SECONDS, TIMEOUT
+from app.modules.calendars.sync.context import PROVIDER_CALL_SECONDS, asking
 from app.modules.calendars.sync.errors import ProviderFailed
 from app.modules.calendars.sync.models import REMOTE_ID_MAX, CalendarLink, LinkMode
 from app.modules.calendars.sync.provider import (
@@ -144,15 +143,13 @@ class LinkService:
         await self.between()  # nothing held while the provider answers (commits the hit)
         try:
             access = await access_of(account, connector)  # as a round judges it (R14-15)
-            async with asyncio.timeout(PROVIDER_CALL_SECONDS):
+            async with asking(PROVIDER_CALL_SECONDS):
                 found = await provider.calendars(access)
                 if isinstance(provider, KnowsIdentity):  # another account's: refused
                     subject = await provider.identity(access)
                     settings = get_settings()
                     if identity.differs(kept, kept_key, account.provider, subject, settings):
                         raise ProviderFailed(code=identity.IDENTITY_CHANGED)
-        except TimeoutError:
-            raise ProviderFailed(code=TIMEOUT) from None
         except SyncError as failed:
             raise ProviderFailed(code=failed.code) from None
         return sorted(found, key=lambda c: c.remote_id)
