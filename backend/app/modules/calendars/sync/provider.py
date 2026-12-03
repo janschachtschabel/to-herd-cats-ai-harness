@@ -18,15 +18,30 @@ provider in memory (`tests/support/fake_calendar_provider.py`).
   `is_copy`: a copy this system wrote (task 16, I17), never an event here.
 - Failures: `NotAuthorized` (the access was refused: `needs_reconnect`),
   `Throttled(retry_after)` (asked to wait), `Unavailable` (anything else, counted
-  toward `failing`). Each carries a code, never text of an answer.
+  toward `failing`). Each carries a code, never text of an answer: a code that is
+  not a short code of ours (`calendar_sync.<lower-case word>`, at most
+  `models.CODE_MAX` characters) becomes `FAILED` whole, never cut into a new string
+  (review R13b-7: `last_code` holds it).
 """
 
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import timedelta
 from typing import Protocol
 
 from app.modules.calendars.ical.drafts import EventDraft
+from app.modules.calendars.sync.models import CODE_MAX
+
+FAILED = "calendar_sync.failed"
+_SHORT_CODE = re.compile(r"calendar_sync\.[a-z0-9_]+")
+
+
+def known_code(code: str) -> str:
+    """`code` when it is a short code of ours, else `FAILED`."""
+    if len(code) <= CODE_MAX and _SHORT_CODE.fullmatch(code):
+        return code
+    return FAILED
 
 
 @dataclass(frozen=True, slots=True)
@@ -88,9 +103,9 @@ class SyncError(Exception):
     code = "calendar_sync.error"
 
     def __init__(self, code: str | None = None) -> None:
-        super().__init__(code or self.code)
         if code is not None:
-            self.code = code
+            self.code = known_code(code)
+        super().__init__(self.code)
 
 
 class TokenExpired(SyncError):

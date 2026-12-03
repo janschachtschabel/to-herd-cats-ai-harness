@@ -126,3 +126,14 @@ def test_the_kept_version_names_the_content() -> None:
     assert kept["uid"] == "u-1@example.com"
     assert kept["event"]["title"] == "Planung"
     assert kept["event"]["at"] == "2026-11-23T09:00:00+00:00"
+
+
+def test_a_failure_code_that_is_no_short_code_of_ours_is_failed_whole() -> None:
+    """Review R13b-7: never cut into a new string, never text of an answer."""
+    from app.modules.calendars.sync.provider import FAILED, Unavailable
+
+    assert Unavailable("calendar_sync.http_503").code == "calendar_sync.http_503"
+    assert Unavailable("calendar_sync." + "x" * 80).code == FAILED
+    assert Unavailable("Service Unavailable").code == FAILED
+    assert Unavailable("calendar_sync.http 503\n").code == FAILED
+    assert Unavailable().code == "calendar_sync.unavailable"
