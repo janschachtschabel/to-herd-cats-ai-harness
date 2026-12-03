@@ -35,6 +35,10 @@ task 13b).
   calendar the provider no longer has (`CalendarGone`, R14-10) turns that link alone
   `gone` (no longer read, its person told); a list the provider refuses (`Refused`)
   leaves the link for this round; neither stops the account.
+- An item that asks to be read again (`Round.read_again`: a copy's decline met a
+  concurrent write, review R16-4) lets the rest of its page be written, then the link
+  forgets its token and page: the next round, due at once, reads it whole and meets the
+  item again. Nothing is sent for the link this round.
 """
 
 from datetime import timedelta
@@ -154,7 +158,8 @@ async def _apply(
     full: bool,
     first: bool,
 ) -> bool:
-    """One page in the caller's transaction; False when the link turned too large."""
+    """One page in the caller's transaction; False when the link turned too large or
+    is to be read again (`Round.read_again`)."""
     repo = EventLinkRepository(session, r.org_id)
     items = changes.items
     fitting = [item for item in items if _fits(item)]
@@ -190,6 +195,10 @@ async def _apply(
         row.sync_token, row.sync_page = changes.next_token, None
     else:
         row.sync_page = changes.next_page
+    if link.id in r.read_again:  # an item left for the next round (review R16-4)
+        row.sync_token, row.sync_page = None, None
+        r.more = True
+        return False
     return True
 
 

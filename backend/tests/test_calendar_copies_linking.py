@@ -30,6 +30,7 @@ from tests.factories_copies import (
     make_event,
     masters_in,
     new_person,
+    response_of,
     synced,
     user_id,
 )
@@ -94,9 +95,11 @@ async def test_a_remote_event_with_a_known_uid_links_instead_of_duplicating(
     google_egress.state.log.clear()
     await synced(real_db, google_egress, at, clock)
     assert [r.method for r in google_egress.state.log if r.method != "GET"] == []
-    google_egress.state.remove(at.remote, "invitationfromelsewhere")
-    assert (await synced(real_db, google_egress, at, clock)).counts["copy_declined"] == 1
-    assert await event_links(real_db, at.link_id) == []
+    google_egress.state.remove(at.remote, "invitationfromelsewhere")  # not ours: no decline
+    assert (await synced(real_db, google_egress, at, clock)).counts["copy_declined"] == 0
+    assert await response_of(real_db, event_id, anna) == Response.NEEDS_ACTION
+    [held] = await event_links(real_db, at.link_id)  # still invited: now a copy of ours
+    assert (held.event_id, held.copy_ours) == (event_id, True)
 
 
 async def test_declining_or_losing_sight_removes_my_copy(
@@ -116,7 +119,7 @@ async def test_declining_or_losing_sight_removes_my_copy(
         await synced(real_db, google_egress, at, clock)
         assert rid in masters_in(google_egress, at.remote)
     await answer(real_db, event_id, anna, Response.DECLINED)
-    assert (await synced(real_db, google_egress, for_anna, clock)).counts["out_delete_remote"] == 1
+    assert (await synced(real_db, google_egress, for_anna, clock)).counts["copy_withdrawn"] == 1
     assert masters_in(google_egress, for_anna.remote) == {}
     assert await event_links(real_db, for_anna.link_id) == []
     await invite(real_db, event_id, [anna])  # ben is taken off
@@ -236,6 +239,6 @@ async def test_letting_the_copy_target_go_deletes_its_copies_remotely(
         await set_copy_target(
             session, actor, at.account_id, None, version=account.version, clock=clock
         )
-    assert (await synced(real_db, google_egress, at, clock)).counts["out_delete_remote"] == 1
+    assert (await synced(real_db, google_egress, at, clock)).counts["copy_withdrawn"] == 1
     assert masters_in(google_egress, at.remote) == {}
     assert await event_links(real_db, at.link_id) == []

@@ -40,9 +40,9 @@
   the provider refuses (`Refused`, R14-10) is given up this round (`Round.left`,
   counted by code) and the round goes on.
 - Copies (task 16, `copies.py`): the account's copy target also takes the events
-  `copies.due_for` names, each made `pending` like an event made here; how one is
-  read for sending: `push_read.py`. No tombstone is purged for a copy (its event
-  lives elsewhere).
+  `copies.due_for` names, each made `pending` like an event made here (`copy_ours`);
+  how one is read for sending, and withdrawn once no longer due: `push_read.py`. No
+  tombstone is purged for a copy (its event lives elsewhere).
 - What each send reads, and how it is decided: `push_read.py`.
 """
 
@@ -208,10 +208,9 @@ async def _settled(r: Round, event_link_id: uuid.UUID, out: Out) -> None:
         if known is None or known.version != out.version:
             r.more = r.more or known is not None
             return
-        if out.item is None:  # deleted here (a copy: no longer due)
+        if out.item is None:  # deleted here
             await repo.delete_event_link(known)
-            if not out.copy:
-                await repo.purge_tombstones(out.event_id, with_series=True)
+            await repo.purge_tombstones(out.event_id, with_series=True)
             return
         known.state = EventLinkState.SYNCED
         known.partial = False

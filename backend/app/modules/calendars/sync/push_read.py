@@ -10,8 +10,10 @@ re-check RC13b-2).
 - A withdrawn object is made anew under the next generation (`renamed`) when the
   event takes place again (no longer cancelled, review R14-2) or, for a copy, has
   changed since (`copies.takes_place_again`).
-- Copies (task 16, `copies.py`): a copy is read as `copies.copy_rows` gives it (None
-  once it is no longer due: deleted remotely); a remote event linked by its UID (not
+- Copies (task 16, `copies.py`): a copy is read as `copies.copy_rows` gives it; one no
+  longer due is withdrawn right there (`copies.withdraw`: its remote object kept to
+  delete, its event link gone, before anything is sent, review R16-2) and the round's
+  last `remote_deletions.work_off` deletes it; a remote event linked by its UID (not
   ours) is never sent: it is kept while she takes part, else its event link goes
   (`copies.settle_linked`).
 """
@@ -32,6 +34,7 @@ from app.modules.calendars.sync.reconcile import Action, Base, Local, decide
 from app.modules.calendars.sync.repository import LinkInfo
 
 UNREADABLE = "skipped_unreadable"
+WITHDRAWN = "copy_no_longer_due"
 # A link with a remote object but no ETag (a refused `If-Match` whose full read did not
 # take the remote state: the import refused it, or it is too old): given up, task 13c
 # shows it.
@@ -85,6 +88,10 @@ async def read(r: Round, link: LinkInfo, event_link_id: uuid.UUID) -> Out | None
             r.counts[SKIPPED] += 1
             r.counts[UNREADABLE] += 1
             r.left.add(known.event_id)
+            return None
+        if known.copy and rows is None:
+            await copies.withdraw(session, r.org_id, link, r.account_id, known)
+            r.counts[WITHDRAWN] += 1
             return None
         if known.withdrawn and rows is not None and _again(known, rows):
             renamed(known)  # made anew

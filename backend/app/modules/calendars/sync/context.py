@@ -61,6 +61,7 @@ class Round:
     left: set[uuid.UUID] = field(default_factory=set)
     pushed: list[tuple[uuid.UUID, uuid.UUID]] = field(default_factory=list)  # (link, calendar)
     copied: bool = False  # it sent for the account's copy target (task 16)
+    read_again: set[uuid.UUID] = field(default_factory=set)  # links to read whole (R16-4)
 
     async def call[T](self, asked: Awaitable[T]) -> T:
         """A provider call within `PROVIDER_CALL_SECONDS`."""

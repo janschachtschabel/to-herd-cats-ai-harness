@@ -39,21 +39,25 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.actor import Actor
 from app.core.config import get_settings
+from app.core.errors import AppError, Conflict
 from app.modules.calendars.attendee_models import Response
-from app.modules.calendars.attendee_repository import AttendeeRepository
+from app.modules.calendars.event_models import CalendarEvent
 from app.modules.calendars.ical.drafts import MAX_DESCRIPTION, Content, EventDraft
 from app.modules.calendars.invitations import InvitationService
 from app.modules.calendars.sync import canonical, linking
 from app.modules.calendars.sync.context import Round
 from app.modules.calendars.sync.copy_repository import CopyRepository
 from app.modules.calendars.sync.event_link_repository import EventLinkRepository
-from app.modules.calendars.sync.local import Rows, rows_of
+from app.modules.calendars.sync.local import Rows, Unreadable, rows_of
 from app.modules.calendars.sync.models import CalendarEventLink, EventLinkState
 from app.modules.calendars.sync.provider import RemoteItem
+from app.modules.calendars.sync.remote_deletion_repository import RemoteDeletionRepository
 from app.modules.calendars.sync.repository import LinkInfo, SyncRepository
 
 MAX_AGE = timedelta(days=365)  # copies of events that ended longer ago are not made
 DECLINED = "copy_declined"
+DECLINE_LATER = "copy_decline_later"  # a concurrent write: read again next round
+DECLINE_REFUSED = "copy_decline_refused"
 KEPT_DELETED = "copy_deleted"
 OVERWRITTEN = "copy_overwritten"
 LINKED = "linked"
@@ -165,31 +169,74 @@ async def pull_copy(
         r.counts[OVERWRITTEN] += 1
 
 
+async def withdraw(
+    session: AsyncSession,
+    org_id: uuid.UUID,
+    link: LinkInfo,
+    account_id: uuid.UUID,
+    known: CalendarEventLink,
+) -> None:
+    """A copy no longer due, judged by a push: its remote object kept to delete
+    (`remote_deletion_models.py`; none for one deleted there already) and its event
+    link gone, in the transaction that judged it, before anything is sent (review
+    R16-2: our own deletion read back is never taken as hers)."""
+    if not known.withdrawn:
+        await RemoteDeletionRepository(session, org_id).keep_one(known, account_id, link.remote_id)
+    await EventLinkRepository(session, org_id).delete_event_link(known)
+
+
+async def _still_due(session: AsyncSession, actor: Actor, known: CalendarEventLink) -> bool:
+    try:
+        target = await is_target(session, actor.org_id, known.link_id)
+        return await copy_rows(session, actor, known.event_id, target=target) is not None
+    except Unreadable:
+        return False
+
+
 async def _deleted_there(
     r: Round, session: AsyncSession, actor: Actor, known: CalendarEventLink
 ) -> None:
+    """A copy deleted at the provider. One linked by its UID (not ours) only loses its
+    link (review R16-8). Ours, still due: the organiser's stays deleted, an invitee's
+    deletion is her decline (review R16-2: only while the copy is still due at this
+    link); no longer due, its link goes."""
+    links = EventLinkRepository(session, actor.org_id)
     if known.withdrawn:
         return  # deleted there already: nothing new
+    if not ours(known) or not await _still_due(session, actor, known):
+        await links.delete_event_link(known)
+        return
     row = await SyncRepository(session, actor.org_id).event_row(known.event_id)
-    organises = (
-        row is not None
-        and row.organizer_type == actor.principal.type
-        and row.organizer_id == actor.principal.id
-    )
-    if organises and ours(known):
+    assert row is not None  # still due
+    if row.organizer_type == actor.principal.type and row.organizer_id == actor.principal.id:
         known.withdrawn, known.etag = True, None
         known.state = EventLinkState.SYNCED
         known.version += 1
         r.counts[KEPT_DELETED] += 1
         return
-    if row is not None and row.deleted_at is None:
-        mine = await AttendeeRepository(session, actor.org_id).mine(row.id, actor.principal)
-        if mine is not None and mine.response != Response.DECLINED:
+    if not await _declined(r, session, actor, row):
+        r.read_again.add(known.link_id)  # the item stays for the next round
+        return
+    await links.delete_event_link(known)
+
+
+async def _declined(r: Round, session: AsyncSession, actor: Actor, row: CalendarEvent) -> bool:
+    """Her decline, in a savepoint of its own (review R16-4): a refusal of it is
+    counted and taken as nothing to decline; a concurrent write (409) leaves it to be
+    read again (False)."""
+    try:
+        async with session.begin_nested():
             await InvitationService(session).respond(
                 actor, row.id, Response.DECLINED, version=row.version
             )
-            r.counts[DECLINED] += 1
-    await EventLinkRepository(session, actor.org_id).delete_event_link(known)
+    except Conflict:
+        r.counts[DECLINE_LATER] += 1
+        return False
+    except AppError:
+        r.counts[DECLINE_REFUSED] += 1
+        return True
+    r.counts[DECLINED] += 1
+    return True
 
 
 async def link_matched(
