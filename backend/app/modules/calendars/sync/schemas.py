@@ -101,6 +101,20 @@ class AccountUpdate(BaseModel):
     version: int
 
 
+class CopyTargetIn(BaseModel):
+    """Where the copies of her events go (decision 15): a `two_way` link of this
+    account (`calendar.sync`), or null for none (works while the switch is off), at the
+    account's `version` (409 `calendar_sync.account_version_conflict`). Another link is
+    422 `calendar_sync.copy_target_invalid`, one not `two_way` 409
+    `calendar_sync.copy_target_not_two_way`. The account is synced at once: copies go
+    to the new target and leave the old one."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    link_id: uuid.UUID | None
+    version: int
+
+
 class AccountOut(BaseModel):
     """`state`: `active`, `failing` (five failures in a row, still tried, at the longest
     backoff), `needs_reconnect` (the provider refused the access, or its app moved:
@@ -108,7 +122,8 @@ class AccountOut(BaseModel):
     organisation's switch is off, or its person cannot sync now, or she paused it:
     `last_code` `calendar_sync.paused_by_person`). `origins`: where the
     access is sent. `last_code`: why the last round failed (`calendar_sync.*`, never
-    text of an answer), or her pause. `next_sync_at`: when it is due."""
+    text of an answer), or her pause. `next_sync_at`: when it is due. `copy_link_id`:
+    the link the copies of her events go to (null: none; `PUT …/copy-target`)."""
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -119,6 +134,7 @@ class AccountOut(BaseModel):
     failures: int
     last_code: str | None
     next_sync_at: datetime
+    copy_link_id: uuid.UUID | None
     version: int
 
     @classmethod

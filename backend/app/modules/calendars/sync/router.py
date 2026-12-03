@@ -13,6 +13,7 @@ from app.modules.auth.deps import ActorDep, AuthDep, SessionDep
 from app.modules.calendars.sync.account_repository import ListedLink
 from app.modules.calendars.sync.accounts import AccountService
 from app.modules.calendars.sync.conflicts import ConflictService
+from app.modules.calendars.sync.copy_target import set_copy_target
 from app.modules.calendars.sync.links import LinkService, Remote
 from app.modules.calendars.sync.pausing import set_paused
 from app.modules.calendars.sync.schemas import (
@@ -23,6 +24,7 @@ from app.modules.calendars.sync.schemas import (
     CalDavDiscoveryIn,
     CalDavDiscoveryOut,
     ConflictOut,
+    CopyTargetIn,
     LinkCreate,
     LinkModeIn,
     LinkOut,
@@ -135,6 +137,18 @@ async def set_account_access(
     account_id: uuid.UUID, body: AccessIn, actor: ActorDep, session: SessionDep
 ) -> AccountOut:
     return AccountOut.of(await AccountService(session).set_access(actor, account_id, body))
+
+
+@accounts.put("/{account_id}/copy-target", response_model=AccountOut)
+async def set_account_copy_target(
+    account_id: uuid.UUID, body: CopyTargetIn, actor: ActorDep, session: SessionDep
+) -> AccountOut:
+    """Where copies of the events I organise or am invited to go (a `two_way` link of
+    this account), or null for none."""
+    account = await set_copy_target(
+        session, actor, account_id, body.link_id, version=body.version, clock=SYSTEM_CLOCK
+    )
+    return AccountOut.of(account)
 
 
 @accounts.post("/{account_id}/sync", response_model=AccountOut, status_code=202)

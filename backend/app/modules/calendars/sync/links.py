@@ -253,6 +253,8 @@ class LinkService:
             await read_anew(self.session, actor, link)
         link.mode = mode
         link.version += 1
+        if account.copy_link_id == link.id and mode != LinkMode.TWO_WAY:
+            account.copy_link_id = None  # copies are written only to a two-way link
         changed(account, self.clock.now())
         await self.session.flush()
         await record(self.session, actor, "calendar.link_changed", TARGET, link.id, {"mode": mode})

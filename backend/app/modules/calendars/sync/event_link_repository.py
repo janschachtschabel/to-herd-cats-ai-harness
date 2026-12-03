@@ -6,7 +6,18 @@ round keeps and the tombstones it purges; scoped by the account's organisation.
 import uuid
 from collections.abc import Sequence
 
-from sqlalchemy import ColumnElement, String, all_, delete, exists, func, literal, or_, select
+from sqlalchemy import (
+    ColumnElement,
+    String,
+    all_,
+    case,
+    delete,
+    exists,
+    func,
+    literal,
+    or_,
+    select,
+)
 from sqlalchemy import update as sql_update
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -176,6 +187,26 @@ class EventLinkRepository:
             sight.full_sql(actor, named=False),
         )
         return set((await self.session.scalars(stmt)).all())
+
+    async def mark_copies(self, link_id: uuid.UUID) -> None:
+        """The link's copies to be judged again by its next push (task 16: no longer
+        due there, they are deleted remotely)."""
+        await self.session.execute(
+            sql_update(CalendarEventLink)
+            .where(
+                CalendarEventLink.org_id == self.org_id,
+                CalendarEventLink.link_id == link_id,
+                CalendarEventLink.copy.is_(True),
+            )
+            .values(
+                state=case(
+                    (CalendarEventLink.state == EventLinkState.PENDING, EventLinkState.PENDING),
+                    else_=EventLinkState.DIRTY,
+                ),
+                version=CalendarEventLink.version + 1,
+            )
+            .execution_options(synchronize_session=False)
+        )
 
     async def add_event_link(self, row: CalendarEventLink) -> CalendarEventLink:
         self.session.add(row)

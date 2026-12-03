@@ -233,6 +233,7 @@ ROUTES: list[tuple[str, str, str]] = [
     ("DELETE", "/api/calendar/accounts/{account_id}", "session"),
     ("POST", "/api/calendar/accounts/{account_id}/authorize", "session"),
     ("PUT", "/api/calendar/accounts/{account_id}/access", "session"),
+    ("PUT", "/api/calendar/accounts/{account_id}/copy-target", "session"),
     ("POST", "/api/calendar/accounts/{account_id}/sync", "session"),
     ("GET", "/api/calendar/accounts/{account_id}/remote-calendars", "session"),
     ("GET", "/api/calendar/accounts/{account_id}/links", "session"),
@@ -561,6 +562,7 @@ BODIES: dict[tuple[str, str], dict[str, object]] = {
     },
     ("PATCH", "/api/admin/calendar/oauth-clients/{client_id}"): {"name": "X", "version": 1},
     ("PUT", "/api/calendar/accounts/{account_id}"): {"paused": True, "version": 1},
+    ("PUT", "/api/calendar/accounts/{account_id}/copy-target"): {"link_id": None, "version": 1},
     ("PUT", "/api/calendar/accounts/{account_id}/access"): {
         "username": "a",
         "password": "b",
