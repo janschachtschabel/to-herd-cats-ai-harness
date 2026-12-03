@@ -140,7 +140,25 @@
       "remote_refused": "A change waits until the calendar service gives a readable version of the event.",
       "account_limit": "You have connected five calendar accounts already; disconnect one first.",
       "remote_limited": "Too many requests to the calendar service; please try again in a few minutes.",
-      "paused_by_person": "You paused syncing this account."
+      "paused_by_person": "You paused syncing this account.",
+      "origin_invalid": "This address cannot be a CalDAV server (https only, without a user part).",
+      "origin_not_https": "The server must be reached over https; http only for servers the operators allow.",
+      "blocked": "The address points to a destination the calendar may not reach.",
+      "redirect_blocked": "The server redirects to a destination the calendar may not reach.",
+      "redirect_invalid": "The server redirects to an address that cannot be a CalDAV server.",
+      "too_many_redirects": "The server redirects too often (at most three times).",
+      "unreachable": "The calendar service could not be reached.",
+      "tls": "The secure connection to the calendar service failed (certificate).",
+      "too_large": "The calendar service sent an answer that is too large.",
+      "encoding": "The calendar service's answer was not packed readably.",
+      "xml_too_large": "The calendar service sent an answer that is too large or nested too deeply.",
+      "xml_invalid": "The calendar service's answer could not be read.",
+      "xml_refused": "The calendar service's answer held references the calendar does not read.",
+      "caldav_other_host": "Your calendars also live on another server; confirm it, then connect again.",
+      "caldav_no_sync_collection": "This CalDAV server cannot report its changes (sync-collection); it cannot be synced.",
+      "caldav_no_principal": "The server named no CalDAV account; is the address right?",
+      "caldav_no_sync_token": "The CalDAV server sent no sync state.",
+      "href_outside": "The calendar service names an address outside the confirmed servers; it is not asked."
     },
     "connector": {
       "origin_invalid": "Please give the server's address alone: https://, a name, no path."

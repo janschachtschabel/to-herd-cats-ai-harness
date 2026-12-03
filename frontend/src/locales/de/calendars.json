@@ -140,7 +140,25 @@
       "remote_refused": "Eine Änderung wartet, bis der Kalenderdienst eine lesbare Fassung des Termins liefert.",
       "account_limit": "Du hast schon fünf Kalenderkonten verbunden; trenne erst eines.",
       "remote_limited": "Zu viele Anfragen an den Kalenderdienst; bitte in ein paar Minuten noch einmal.",
-      "paused_by_person": "Du hast den Abgleich dieses Kontos angehalten."
+      "paused_by_person": "Du hast den Abgleich dieses Kontos angehalten.",
+      "origin_invalid": "Diese Adresse kann kein CalDAV-Server sein (nur https, ohne Benutzerteil).",
+      "origin_not_https": "Der Server muss über https erreichbar sein; http nur für Server, die der Betrieb erlaubt.",
+      "blocked": "Die Adresse zeigt auf ein Ziel, das der Kalender nicht erreichen darf.",
+      "redirect_blocked": "Der Server leitet auf ein Ziel weiter, das der Kalender nicht erreichen darf.",
+      "redirect_invalid": "Der Server leitet auf eine Adresse weiter, die kein CalDAV-Server sein kann.",
+      "too_many_redirects": "Der Server leitet zu oft weiter (höchstens dreimal).",
+      "unreachable": "Der Kalenderdienst war nicht erreichbar.",
+      "tls": "Die sichere Verbindung zum Kalenderdienst ist gescheitert (Zertifikat).",
+      "too_large": "Der Kalenderdienst hat eine zu große Antwort geschickt.",
+      "encoding": "Die Antwort des Kalenderdienstes war nicht lesbar verpackt.",
+      "xml_too_large": "Der Kalenderdienst hat eine zu große oder zu tief verschachtelte Antwort geschickt.",
+      "xml_invalid": "Die Antwort des Kalenderdienstes war nicht lesbar.",
+      "xml_refused": "Die Antwort des Kalenderdienstes enthielt Verweise, die der Kalender nicht liest.",
+      "caldav_other_host": "Deine Kalender liegen auch auf einem anderen Server; bestätige ihn, dann verbinde erneut.",
+      "caldav_no_sync_collection": "Dieser CalDAV-Server kann Änderungen nicht gezielt melden (sync-collection); ein Abgleich ist mit ihm nicht möglich.",
+      "caldav_no_principal": "Der Server hat kein CalDAV-Konto genannt; stimmt die Adresse?",
+      "caldav_no_sync_token": "Der CalDAV-Server hat keinen Stand für den Abgleich geschickt.",
+      "href_outside": "Der Kalenderdienst nennt eine Adresse außerhalb der bestätigten Server; sie wird nicht abgefragt."
     },
     "connector": {
       "origin_invalid": "Bitte nur die Adresse des Servers angeben: https://, ein Name, kein Pfad."

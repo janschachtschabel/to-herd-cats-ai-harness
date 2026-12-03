@@ -60,7 +60,7 @@ class AccountCreate(BaseModel):
         return self
 
 
-class DiscoveryIn(BaseModel):
+class CalDavDiscoveryIn(BaseModel):
     """A CalDAV server's address as the person gives it (`https://`, or plain `http://`
     for a host the operator lists)."""
 
@@ -69,7 +69,7 @@ class DiscoveryIn(BaseModel):
     url: Annotated[str, Field(min_length=1, max_length=2048)]
 
 
-class DiscoveryOut(BaseModel):
+class CalDavDiscoveryOut(BaseModel):
     """The origin the address leads to (found without any credentials, following at
     most three redirects): shown to the person, who confirms it as the first of the
     account's `origins` before her password is sent. `redirects`: how many led there."""

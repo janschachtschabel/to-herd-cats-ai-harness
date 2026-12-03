@@ -2583,6 +2583,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/calendar/accounts/caldav/discovery": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Discover Caldav
+         * @description Where a CalDAV address leads (`/.well-known/caldav`, asked without credentials):
+         *     the origin to show and confirm before connecting. Nothing is stored.
+         */
+        post: operations["discover_caldav_api_calendar_accounts_caldav_discovery_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/calendar/accounts/{account_id}": {
         parameters: {
             query?: never;
@@ -5041,10 +5062,17 @@ export interface components {
          * @description A new access to an external calendar (`calendar.sync`).
          *
          *     - `caldav`: `origins` the person confirmed (1 to 3 bare `https://` origins, the
-         *       first the server's; 422 `connector.origin_invalid`, `calendar_sync.origin_private`
-         *       for a private address unless `HERD_CALENDAR_ALLOWED_HOSTS` names it), `username`
-         *       (no `:`, 422 `calendar_sync.username_invalid`) and `password` (an app password,
-         *       stored `enc:`, never shown again). The account is synced at once.
+         *       first the server's, as `POST /api/calendar/accounts/caldav/discovery` found it;
+         *       422 `connector.origin_invalid`, `calendar_sync.origin_private` for a private
+         *       address and `calendar_sync.origin_not_https` for plain `http://` unless
+         *       `HERD_CALENDAR_ALLOWED_HOSTS` names the host), `username` (no `:`, 422
+         *       `calendar_sync.username_invalid`) and `password` (an app password, stored `enc:`,
+         *       never shown again). The server is asked first, with these alone: calendars on an
+         *       origin not among `origins` 409 `calendar_sync.caldav_other_host` with
+         *       `details.hosts` (confirm them and send again), no `sync-collection` 422
+         *       `calendar_sync.caldav_no_sync_collection`, a refused password 422
+         *       `calendar_sync.not_authorized`, a server that fails 502. The account is synced at
+         *       once.
          *     - `google`: `oauth_client_id`, a calendar app of the organisation (422
          *       `connector.oauth_client_invalid`). The account waits (`needs_reconnect`) until
          *       the person's consent: `POST /api/calendar/accounts/{id}/authorize`.
@@ -6478,6 +6506,27 @@ export interface components {
              * Format: date-time
              */
             start: string;
+        };
+        /**
+         * CalDavDiscoveryIn
+         * @description A CalDAV server's address as the person gives it (`https://`, or plain `http://`
+         *     for a host the operator lists).
+         */
+        CalDavDiscoveryIn: {
+            /** Url */
+            url: string;
+        };
+        /**
+         * CalDavDiscoveryOut
+         * @description The origin the address leads to (found without any credentials, following at
+         *     most three redirects): shown to the person, who confirms it as the first of the
+         *     account's `origins` before her password is sent. `redirects`: how many led there.
+         */
+        CalDavDiscoveryOut: {
+            /** Origin */
+            origin: string;
+            /** Redirects */
+            redirects: number;
         };
         /**
          * CalendarColor
@@ -18042,6 +18091,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AccountOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    discover_caldav_api_calendar_accounts_caldav_discovery_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CalDavDiscoveryIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalDavDiscoveryOut"];
                 };
             };
             /** @description Validation Error */
