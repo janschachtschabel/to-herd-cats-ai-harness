@@ -15,6 +15,8 @@ calendar provider and the calendars and events mirrored through it.
   `identity.py`; never the id or address), so a new consent with another account is
   refused; `identity_key` the short fingerprint of the key it was made under (review
   R14-8: a digest under a key neither current nor previous is learned anew).
+  `copy_link_id`: the link (a `two_way` one of this account) her mirror copies go to
+  (task 16, decision 15, `copies.py`); None: none.
 - `CalendarLink`: one remote calendar mirrored into one calendar of kind `external`
   in her personal space (1:1). `mode`: `two_way`, `read_only` or `busy_only` (only
   times are stored); `sync_token` the provider's incremental token, stored with the
@@ -35,7 +37,10 @@ calendar provider and the calendars and events mirrored through it.
   or left an occurrence: the remote object holds part of our own write, so the next
   read takes its ETag and sends the local state again, never a conflict, review
   R14-1), `withdrawn` (the remote object was deleted because the event is cancelled
-  here: its tombstone is no deletion of the event, review R14-2), `state`
+  here: its tombstone is no deletion of the event, review R14-2; for a copy also one
+  its person deleted there, task 16), `copy` (task 16, I17: it stands for a copy of an
+  event of another calendar, `copies.py`; never an event of the mirrored calendar),
+  `state`
   (`pending`: made here, not yet confirmed by the provider; `synced`; `dirty`: changed
   here since, to be judged by its hash) and `version` (rises with every mark, so a
   push that read an older state leaves it `dirty`).
@@ -144,6 +149,11 @@ class CalendarAccount(UuidPk, OrgScoped, Base):
         Index("ix_calendar_account_user_id", "user_id"),
         Index("ix_calendar_account_connector_id", "connector_id"),
         Index(
+            "ix_calendar_account_copy_link_id",
+            "copy_link_id",
+            postgresql_where=text("copy_link_id IS NOT NULL"),
+        ),
+        Index(
             "ix_calendar_account_due",
             "next_sync_at",
             postgresql_where=text("state IN ('active', 'failing')"),
@@ -174,6 +184,11 @@ class CalendarAccount(UuidPk, OrgScoped, Base):
     last_code: Mapped[str | None] = mapped_column(String(CODE_MAX))
     identity_digest: Mapped[bytes | None] = mapped_column(LargeBinary)
     identity_key: Mapped[bytes | None] = mapped_column(LargeBinary)
+    # The two tables refer to each other: the key is made after both (`use_alter`).
+    copy_link_id: Mapped[uuid.UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("calendar_link.id", ondelete="SET NULL", use_alter=True),
+    )
     version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
 
     @classmethod
@@ -266,6 +281,7 @@ class CalendarEventLink(UuidPk, OrgScoped, Base):
     lossy: Mapped[bool] = _flag()
     partial: Mapped[bool] = _flag()
     withdrawn: Mapped[bool] = _flag()
+    copy: Mapped[bool] = _flag()
     state: Mapped[EventLinkState] = mapped_column(
         String(16), nullable=False, default=EventLinkState.PENDING, server_default="pending"
     )
