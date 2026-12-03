@@ -238,8 +238,10 @@ async def _finish(r: Round, outcome: str, code: str | None, due: datetime | None
 async def _waiting(r: Round, session: AsyncSession) -> bool:
     """Whether something of the links the round sent for still waits to be sent that
     it did not leave on purpose (review R13b-10), a copy due meanwhile or a copy's
-    remote deletion kept meanwhile included (task 16, R16-1)."""
-    if await RemoteDeletionRepository(session, r.org_id).holds(r.account_id):
+    remote deletion kept meanwhile included (task 16, R16-1), unless one failed for now
+    (RC16-3: the next round, not at once)."""
+    deletions = RemoteDeletionRepository(session, r.org_id)
+    if not r.deletions_waiting and await deletions.holds(r.account_id):
         return True
     if not r.pushed:
         return False

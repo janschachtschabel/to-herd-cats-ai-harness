@@ -93,7 +93,8 @@ async def test_a_refused_deletion_is_given_up_and_a_failing_one_waits(
 ) -> None:
     at, _ = await _copied(real_db, google_egress, oauth_stub, clock)
     google_egress.state.fail(500, method="DELETE")
-    assert (await synced(real_db, google_egress, at, clock)).outcome == Outcome.FAILED
+    result = await synced(real_db, google_egress, at, clock)  # never fails the round (RC16-3)
+    assert (result.outcome, result.counts[remote_deletions.WAITING]) == (Outcome.SYNCED, 1)
     assert len(await _kept(real_db)) == 1  # waits for the next round
     google_egress.state.fail(400, method="DELETE")
     result = await synced(real_db, google_egress, at, clock)
