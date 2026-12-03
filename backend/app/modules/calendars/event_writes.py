@@ -8,12 +8,12 @@
   (attendees, import, agent tools) calls this one function.
   A calendar of a kind other than `local` (a subscription, task 8b) is read-only: 409
   `calendar.read_only`, said only to someone who may write there; a linked calendar
-  (`external`) is written here only through a `two_way` link (task 13b,
-  `writable_kind`). An event mirrored from a provider whose organiser is not the
-  account's person (I12) takes only a change of `busy` here (her answer and reminders
-  never come through here): anything else is 409 `event.organised_elsewhere`; so does
-  one whose last read left something out (task 14 review R14-3, 409
-  `calendar_sync.lossy_read`).
+  (`external`) is written here only through a `two_way` link that is `ok`, and only
+  by the link's person (task 13b, review M10b-A-4/A-5, `linked_writes`). An event
+  mirrored from a provider whose organiser is not the account's person (I12) takes
+  only a change of `busy` here (her answer and reminders never come through here):
+  anything else is 409 `event.organised_elsewhere`; so does one whose last read left
+  something out (task 14 review R14-3, 409 `calendar_sync.lossy_read`).
 - `require_version`: the version the client read, else 409 `event.version_conflict`
   with `current_version` (said only to someone who passed `require_writable`).
 - `refusals_roll_back`: a write runs in a savepoint; a refusal (any `AppError`) rolls
@@ -34,7 +34,6 @@
   happens (task 7b); every write path that changes a row's times calls it.
 """
 
-import uuid
 from collections.abc import AsyncIterator, Awaitable, Callable, Iterable, Mapping, Sequence
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
@@ -50,12 +49,9 @@ from app.core.errors import Conflict, Forbidden, NotFound
 from app.core.models_base import utcnow
 from app.core.outbox import emit
 from app.modules.audit.recorder import record_event_admin_write
-from app.modules.calendars import sight
+from app.modules.calendars import linked_writes, sight
 from app.modules.calendars.event_models import CalendarEvent
-from app.modules.calendars.models import CalendarKind
-from app.modules.calendars.repository import CalendarRepository
 from app.modules.calendars.sight import Seen, Sight
-from app.modules.calendars.sync.models import LinkMode
 from app.modules.calendars.sync.repository import SyncRepository
 
 UID_DOMAIN = "to-herd-cats-ai"
@@ -132,9 +128,7 @@ def private() -> Forbidden:
     return Forbidden(code="event.private")
 
 
-def read_only() -> Conflict:
-    """A calendar whose events nobody writes here (every kind but `local`)."""
-    return Conflict("The calendar is filled from elsewhere", code="calendar.read_only")
+read_only = linked_writes.read_only
 
 
 def held_elsewhere(code: str) -> Conflict:
@@ -144,18 +138,6 @@ def held_elsewhere(code: str) -> Conflict:
 
 # What may change of an event organised elsewhere (I12) or read lossily (R14-3).
 ELSEWHERE_FIELDS = frozenset({"busy"})
-
-
-async def writable_kind(session: AsyncSession, org_id: uuid.UUID, calendar_id: uuid.UUID) -> bool:
-    """Whether events are written here in the calendar: `local`, or `external` through
-    a `two_way` link."""
-    kind = await CalendarRepository(session, org_id).kind_of(calendar_id)
-    if kind in (CalendarKind.LOCAL, None):
-        return True
-    if kind is CalendarKind.EXTERNAL:
-        mode = await SyncRepository(session, org_id).mode_of(calendar_id)
-        return mode == LinkMode.TWO_WAY
-    return False
 
 
 async def require_writable(
@@ -175,8 +157,9 @@ async def require_writable(
         await require(session, actor, Action.CALENDAR_WRITE, event.space_id)
     except (NotFound, Forbidden):
         raise Forbidden(code="auth.permission_denied") from None
-    if not await writable_kind(session, actor.org_id, event.calendar_id):
-        raise read_only()
+    refused = await linked_writes.write_refusal(session, actor, event.calendar_id)
+    if refused is not None:
+        raise refused
     held = await SyncRepository(session, actor.org_id).held_here(event.series_id or event.id)
     if held is not None and (changes is None or not changes <= ELSEWHERE_FIELDS):
         raise held_elsewhere(held)

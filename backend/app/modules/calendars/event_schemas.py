@@ -4,7 +4,7 @@ answer (decision 3)."""
 
 import uuid
 from datetime import date, datetime
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import (
     AwareDatetime,
@@ -138,6 +138,9 @@ class OrganizerOut(BaseModel):
     id: uuid.UUID
 
 
+Held = Literal["event.organised_elsewhere", "calendar_sync.lossy_read"]
+
+
 class EventOut(BaseModel):
     """`starts_at`/`ends_at`: the first occurrence (all-day: 00:00 UTC of `first_day`
     and of the day after `last_day`). `recurs_until`: when the last occurrence ends
@@ -147,7 +150,11 @@ class EventOut(BaseModel):
     `time_zone`: the zone its series runs in (null for all-day). `organizer_email`: an
     organiser from outside, as an imported file names her (the `organizer` is who
     imported it). `redacted`: the caller sees only times and "busy"; content fields
-    are null."""
+    are null. `held` (the single event's read and change, review M10b-C-1): why the
+    event takes only `busy` here (her answer and reminders aside), as the code a
+    refused write answers: `event.organised_elsewhere` (mirrored from a provider where
+    she does not organise it) or `calendar_sync.lossy_read` (its read left something
+    out); null otherwise, and always null without full sight."""
 
     id: uuid.UUID
     calendar_id: uuid.UUID
@@ -175,9 +182,10 @@ class EventOut(BaseModel):
     organizer_email: str | None
     redacted: bool
     version: int
+    held: Held | None = None
 
     @classmethod
-    def of(cls, event: CalendarEvent, seen: Sight) -> "EventOut":
+    def of(cls, event: CalendarEvent, seen: Sight, held: str | None = None) -> "EventOut":
         full = seen is Sight.FULL
         days = days_of(event)
         return cls(
@@ -209,6 +217,7 @@ class EventOut(BaseModel):
             organizer_email=event.organizer_email if full else None,
             redacted=not full,
             version=event.version,
+            held=held if full else None,
         )
 
 

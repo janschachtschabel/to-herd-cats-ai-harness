@@ -77,8 +77,9 @@ async def list_events(
 
 @events.get("/{event_id}", response_model=EventOut)
 async def get_event(event_id: uuid.UUID, actor: ActorDep, session: SessionDep) -> EventOut:
-    seen = await EventService(session).get(actor, event_id)
-    return EventOut.of(seen.event, seen.sight)
+    service = EventService(session)
+    seen = await service.get(actor, event_id)
+    return EventOut.of(seen.event, seen.sight, await service.held(actor, seen.event, seen.sight))
 
 
 Occurrence = Annotated[
@@ -105,7 +106,8 @@ async def update_event(
     "busy" sight), at the version read (409 `event.version_conflict`): the whole series
     (`scope=all`), one occurrence (`this`: an override) or this and the following
     (`following`: the series is split)."""
-    changed = await EventService(session).update(
+    service = EventService(session)
+    changed = await service.update(
         actor,
         event_id,
         body.change(),
@@ -115,7 +117,9 @@ async def update_event(
         dry_run=dry_run,
     )
     return EventChangeOut(
-        event=EventOut.of(changed.event, changed.sight),
+        event=EventOut.of(
+            changed.event, changed.sight, await service.held(actor, changed.event, changed.sight)
+        ),
         dropped_overrides=changed.dropped_overrides,
         dropped_exdates=changed.dropped_exdates,
     )

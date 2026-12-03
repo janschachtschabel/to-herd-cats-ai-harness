@@ -19,7 +19,13 @@ from tests.factories_calendar import SECRET, PrivateEvent, actor_of, logged_in
 from tests.factories_calendar_sync import clock, fake
 from tests.support.clock import SettableClock
 from tests.support.fake_calendar_provider import FakeCalendarProvider, retitled
-from tests.test_private_path_sync import _account, _mark_all, _own_calendar, _sync
+from tests.test_private_path_sync import (
+    _account,
+    _mark_all,
+    _own_calendar,
+    _sync,
+    written_before_a4,
+)
 
 __all__ = ["clock", "fake"]  # fixtures
 
@@ -47,25 +53,28 @@ async def test_a_conflict_over_an_occurrence_she_does_not_see_keeps_nothing(
     account_id, remote = await _account(session, p.reader, calendar_id, space_id, clock.now())
     fake.calendar(remote)
     events = EventService(session)
-    series = await events.create(as_admin, calendar_id, NewEvent("Reihe", WEEKLY))
+    async with written_before_a4(session, calendar_id):
+        series = await events.create(as_admin, calendar_id, NewEvent("Reihe", WEEKLY))
     await _sync(session, fake, account_id, clock)
-    await events.update(
-        as_admin,
-        series.id,
-        Change({"title": f"{SECRET}-Titel", "visibility": "private"}),
-        scope=Scope.THIS,
-        occurrence="2026-11-30T10:00:00",
-        version=series.version,
-    )
+    async with written_before_a4(session, calendar_id):
+        await events.update(
+            as_admin,
+            series.id,
+            Change({"title": f"{SECRET}-Titel", "visibility": "private"}),
+            scope=Scope.THIS,
+            occurrence="2026-11-30T10:00:00",
+            version=series.version,
+        )
     stored = await events.get(as_admin, series.id)
-    await events.update(
-        as_admin,
-        series.id,
-        Change({"description": "hier geändert"}),
-        scope=Scope.ALL,
-        occurrence=None,
-        version=stored.event.version,
-    )
+    async with written_before_a4(session, calendar_id):
+        await events.update(
+            as_admin,
+            series.id,
+            Change({"description": "hier geändert"}),
+            scope=Scope.ALL,
+            occurrence=None,
+            version=stored.event.version,
+        )
     await _mark_all(session)
     [(rid, sent)] = fake.live(remote).items()
     fake.edit(remote, rid, retitled(sent, "Dort geändert"))  # both sides changed

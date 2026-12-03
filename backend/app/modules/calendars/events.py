@@ -42,11 +42,9 @@ from app.modules.calendars.event_writes import (
     announce,
     audit_admin_write,
     new_uid,
-    read_only,
     refusals_roll_back,
     require_version,
     require_writable,
-    writable_kind,
 )
 from app.modules.calendars.invitation_effects import (
     after_change,
@@ -54,11 +52,13 @@ from app.modules.calendars.invitation_effects import (
     moved,
     named_times,
 )
+from app.modules.calendars.linked_writes import write_refusal
 from app.modules.calendars.reminder_effects import on_created
 from app.modules.calendars.repository import CalendarRepository
 from app.modules.calendars.series_reach import require_full_sight
 from app.modules.calendars.service import calendar_not_found
 from app.modules.calendars.sight import Seen, Sight
+from app.modules.calendars.sync.repository import SyncRepository
 
 
 @dataclass(frozen=True, slots=True)
@@ -98,8 +98,9 @@ class EventService:
             await require(self.session, actor, Action.CALENDAR_WRITE, calendar.space_id)
         except NotFound:
             raise calendar_not_found() from None
-        if not await writable_kind(self.session, actor.org_id, calendar.id):
-            raise read_only()
+        refused = await write_refusal(self.session, actor, calendar.id)
+        if refused is not None:
+            raise refused
         checked = check(new.times, calendar.time_zone)
         event = CalendarEvent(
             org_id=actor.org_id,
@@ -142,6 +143,14 @@ class EventService:
         if found is None:
             raise event_not_found()
         return await self._named(actor, *found)
+
+    async def held(self, actor: Actor, event: CalendarEvent, seen: Sight) -> str | None:
+        """Why the event takes only `busy` here (`SyncRepository.held_here`), asked
+        only in full sight (review M10b-C-1); None otherwise."""
+        if seen is not Sight.FULL:
+            return None
+        repo = SyncRepository(self.session, actor.org_id)
+        return await repo.held_here(event.series_id or event.id)
 
     async def update(
         self,

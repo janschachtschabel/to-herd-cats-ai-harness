@@ -10,7 +10,9 @@ statement per event), so a round of its account deletes it at the provider
 - `withdraw_rows`: event rows that stay but are hidden from everyone (an archived
   calendar's, R16-3): kept, then their copies' event links go.
 - `let_go`: a copy target let go or changed (R16-5): its copies; `unlinked`: a link
-  about to go (unlinked, or its account disconnected), audited when it was the target.
+  about to go (unlinked, or its account disconnected), audited when it was the target;
+  `unavailable`: a target that turned `too_large` or `gone` is cleared, audited with
+  the state (review M10b-A-5).
 
 Copies linked by their UID (not ours) keep nothing: they are not our objects. The
 accounts concerned are woken by one outbox event (`WITHDRAWN`, ids only), whose
@@ -28,6 +30,7 @@ from app.core.actor import Actor
 from app.core.clock import SYSTEM_CLOCK, Clock
 from app.core.outbox import Acting, Event, emit
 from app.modules.audit.recorder import record
+from app.modules.calendars.sync import repository
 from app.modules.calendars.sync.copy_repository import CopyRepository
 from app.modules.calendars.sync.models import CalendarEventLink, CalendarLink
 from app.modules.calendars.sync.remote_deletion_repository import RemoteDeletionRepository
@@ -96,6 +99,20 @@ async def unlinked(session: AsyncSession, actor: Actor, link: CalendarLink) -> N
     if await CopyRepository(session, actor.org_id).is_target(link.id):
         details = {"link_id": None}
         await record(session, actor, TARGET_SET, "calendar_account", link.account_id, details)
+    await let_go(session, actor.org_id, link.id)
+
+
+async def unavailable(session: AsyncSession, actor: Actor, link: CalendarLink, state: str) -> None:
+    """A link that turned `too_large` or `gone` is sent to no more (review M10b-A-5):
+    were it its account's copy target, the target is cleared, audited with the state
+    as the reason, and its copies let go (deleted remotely where the provider still
+    takes it)."""
+    account = await repository.account(session, link.account_id)
+    if account is None or account.copy_link_id != link.id:
+        return
+    account.copy_link_id = None
+    details = {"link_id": None, "reason": str(state)}
+    await record(session, actor, TARGET_SET, "calendar_account", account.id, details)
     await let_go(session, actor.org_id, link.id)
 
 
