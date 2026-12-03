@@ -18,7 +18,7 @@ from app.modules.calendars.sync.models import (
     CalendarLink,
     LinkMode,
 )
-from tests.factories_calendar_sync import change, clock, drain, masters
+from tests.factories_calendar_sync import change, clock, delete, drain, masters
 from tests.factories_copies import (
     SINGLE,
     google_for,
@@ -217,3 +217,27 @@ async def test_r16_7_a_remote_event_linked_by_its_uid_comes_back_when_its_event_
         await synced(real_db, google_egress, shared, clock)
     assert "inteam" in masters_in(google_egress, shared.remote)  # still there at Google
     assert [e.title for e in await masters(real_db, shared.calendar_id)] == ["Teamrunde"]
+
+
+async def test_r16_1b_an_event_deleted_here_takes_its_copies_along_whoever_syncs_first(
+    real_db: RealDb, google_egress: GoogleStub, oauth_stub: OAuthStub, clock: SettableClock
+) -> None:
+    """The same orphan by the ordinary way: Olga deletes her event here. Her account's
+    round sends the deletion and purges the tombstone outright (`push._settled`), which
+    cascades Anna's copy link before Anna's round deleted her copy."""
+    organiser = await user_id(real_db, real_db.owner_email)
+    anna = await user_id(real_db, real_db.member_email)
+    olga = await google_for(
+        real_db, google_egress, oauth_stub, clock, organiser, "olga@x.com", target=False
+    )
+    at = await google_for(real_db, google_egress, oauth_stub, clock, anna, "anna@x.com")
+    event_id = await make_event(real_db, olga.calendar_id, organiser, "In Google", SINGLE)
+    await invite(real_db, event_id, [anna])
+    await synced(real_db, google_egress, olga, clock)
+    await synced(real_db, google_egress, at, clock)
+    await delete(real_db, event_id)
+    await drain(real_db)
+    await synced(real_db, google_egress, olga, clock)  # Olga's account happens to be first
+    for _ in range(2):
+        await synced(real_db, google_egress, at, clock)
+    assert masters_in(google_egress, at.remote) == {}
