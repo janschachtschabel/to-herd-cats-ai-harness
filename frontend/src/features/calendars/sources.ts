@@ -4,6 +4,7 @@ import { useMe } from '@/features/auth/queries'
 import { isOwnPersonal } from '@/features/spaces/display'
 import type { Space } from '@/lib/api'
 import { calendarAbilities } from './abilities'
+import { useLinkedCalendars } from './accounts/queries'
 import type { CalendarGroup } from './CalendarList'
 import type { CalendarInfo } from './display'
 import { calendarName } from './name'
@@ -24,6 +25,11 @@ export function useCalendarSources(spaceId: string | undefined) {
   const spaces = useCalendarSpaces({ enabled: !spaceId })
   const named = useNamedSpace(spaceId)
   const calendars = spaceId ? inSpace : own
+  // My own links say which of my external calendars are written here and how one is
+  // let go (task 17); asked only when an external calendar is listed.
+  const linked = useLinkedCalendars({
+    enabled: calendars.items.some((calendar) => calendar.kind === 'external'),
+  })
   const spaceState = spaceId
     ? {
         isPending: named.isPending,
@@ -46,10 +52,11 @@ export function useCalendarSources(spaceId: string | undefined) {
     const bySpace = new Map<string, CalendarGroup>()
     for (const calendar of calendars.items) {
       const space = spaceById.get(calendar.space_id)
+      const link = linked.get(calendar.id)
       const info: CalendarInfo = {
         label: calendarName(t, calendar, space?.kind),
         color: calendar.color,
-        abilities: space ? calendarAbilities(space.my_role, calendar.kind) : null,
+        abilities: space ? calendarAbilities(space.my_role, calendar.kind, link?.mode) : null,
       }
       infos.set(calendar.id, info)
       const group = bySpace.get(calendar.space_id) ?? {
@@ -61,7 +68,7 @@ export function useCalendarSources(spaceId: string | undefined) {
             : space.name,
         calendars: [],
       }
-      group.calendars.push({ id: calendar.id, ...info, source: calendar })
+      group.calendars.push({ id: calendar.id, ...info, source: calendar, link })
       bySpace.set(calendar.space_id, group)
     }
     const rank = (group: CalendarGroup) => {
@@ -72,7 +79,7 @@ export function useCalendarSources(spaceId: string | undefined) {
       (a, b) => rank(a) - rank(b) || a.spaceName.localeCompare(b.spaceName),
     )
     return { infos, groups }
-  }, [calendars.items, spaceById, namesKnown, myId, t])
+  }, [calendars.items, spaceById, namesKnown, myId, linked, t])
 
   // Where a calendar may be made: the spaces shown whose `my_role` gives moderate,
   // one's own personal space first.

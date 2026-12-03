@@ -250,7 +250,8 @@
       "empty": "Noch keine Kalender.",
       "unknownSpace": "Weiterer Bereich",
       "spaceNotLoaded": "Bereich (Name nicht geladen)",
-      "subscription": "Abo"
+      "subscription": "Abo",
+      "linked": "verknüpft"
     },
     "event": {
       "busy": "Belegt",
@@ -565,7 +566,9 @@
       "archiveText": "Der Kalender und seine Termine verschwinden für alle aus jeder Liste. Zurückholen lässt er sich hier nicht.",
       "archiveSubscriptionText": "Der Kalender und seine Termine verschwinden für alle aus jeder Liste, und das Abo endet. Zurückholen lässt er sich hier nicht.",
       "defaultNameKept": "Ein Standardkalender, der einmal einen Namen bekommen hat, behält einen: Gib einen Namen ein.",
-      "changedMeanwhile": "Inzwischen hat jemand anderes geändert: {{fields}}. Deine Eingaben bleiben stehen; gespeichert wird nur, was du selbst änderst."
+      "changedMeanwhile": "Inzwischen hat jemand anderes geändert: {{fields}}. Deine Eingaben bleiben stehen; gespeichert wird nur, was du selbst änderst.",
+      "accounts": "Verbundene Kalender …",
+      "unlinkItem": "Verknüpfung lösen …"
     },
     "tones": {
       "blue": "Blau",
@@ -670,7 +673,188 @@
       "feedsHint": "Personen (außer Gästen) dürfen Feeds ihrer Kalender anlegen, die andere Apps mit einem Passwort abrufen. Ausschalten beendet jeden Feed für immer.",
       "feedsOffTitle": "Feeds ausschalten?",
       "feedsOffText": "Jeder Feed der Organisation endet sofort und kommt auch nicht zurück, wenn die Feeds wieder eingeschaltet werden: Wer weiter einen Feed will, legt dann einen neuen an.",
-      "feedsOff": "Ausschalten"
+      "feedsOff": "Ausschalten",
+      "apps": {
+        "title": "Google-Apps",
+        "hint": "Über eine Google-App verbinden Personen ihren Google Kalender. Lege sie in der Google Cloud Console an und trage dort die Weiterleitungs-URI ein, die hier steht.",
+        "create": "Google-App anlegen …",
+        "empty": "Noch keine Google-App: Ohne sie lässt sich kein Google Kalender verbinden.",
+        "clientId": "Client-ID: {{id}}",
+        "copy": "Weiterleitungs-URI kopieren",
+        "removeItem": "Entfernen …",
+        "removeTitle": "„{{name}}“ entfernen?",
+        "removeText": "Solange ein Konto die App nutzt, lehnt der Kalender das ab. Neue Konten lassen sich über sie nicht mehr verbinden.",
+        "remove": "Entfernen",
+        "dialogTitle": "Google-App anlegen",
+        "dialogDescription": "Client-ID und Clientschlüssel stehen in der Google Cloud Console beim OAuth-Client (Typ „Webanwendung“). Der Schlüssel wird verschlüsselt gespeichert und nie wieder angezeigt.",
+        "name": "Name",
+        "nameHint": "So sehen Personen die App, wenn es mehrere gibt.",
+        "clientIdLabel": "Client-ID",
+        "secret": "Clientschlüssel",
+        "required": "Bitte ausfüllen.",
+        "submit": "Anlegen"
+      },
+      "overview": {
+        "title": "Verbundene Konten",
+        "hint": "Wer welches Konto verbunden hat und wie es steht; Adressen, Anmeldedaten, Kalendernamen und Termine stehen hier nicht.",
+        "empty": "Noch hat niemand ein Kalenderkonto verbunden.",
+        "person": "Person",
+        "provider": "Dienst",
+        "state": "Zustand",
+        "nextSync": "Nächster Abgleich",
+        "links": "Verknüpfungen",
+        "conflicts": "Konflikte",
+        "failures_one": "Ein Fehlschlag in Folge",
+        "failures_other": "{{count}} Fehlschläge in Folge"
+      }
+    },
+    "accounts": {
+      "title": "Verbundene Kalender",
+      "description": "Kalender aus Google oder von einem CalDAV-Server (etwa Nextcloud, iCloud, Fastmail) hier sehen und abgleichen.",
+      "toConflicts": "Konflikte",
+      "connect": "Konto verbinden",
+      "connectTitle": "Kalenderkonto verbinden",
+      "connectDescription": "Wähle, wo deine Kalender liegen. Welche Kalender abgeglichen werden, wählst du danach.",
+      "unavailable": "Das Verbinden externer Kalender ist für dich nicht eingeschaltet.",
+      "syncOff": "Der Abgleich ist für dich gerade nicht eingeschaltet. Deine Konten bleiben stehen; du kannst sie trennen.",
+      "empty": "Noch kein Kalenderkonto verbunden.",
+      "privacy": "Abgeglichene Termine liegen in deinem persönlichen Bereich. Ein Admin kann deinen persönlichen Bereich öffnen und sieht dann auch diese Termine. Bei „Nur Verfügbarkeit“ liegen keine Inhalte hier, nur die Zeiten, in denen du belegt bist.",
+      "provider": "Wo liegen deine Kalender?",
+      "providers": {
+        "google": "Google Kalender",
+        "googleHint": "Du stimmst bei Google zu; ein Passwort gibst du hier nicht ein.",
+        "caldav": "CalDAV-Server",
+        "caldavHint": "Etwa Nextcloud, iCloud, Fastmail oder mailbox.org; mit Adresse, Benutzername und App-Passwort."
+      },
+      "google": {
+        "app": "Über welche App verbinden?",
+        "hint": "Gleich geht es zu Google. Dort meldest du dich an und erlaubst den Zugriff auf deine Kalender; danach kommst du hierher zurück.",
+        "go": "Weiter zu Google",
+        "noApp": "Die Verwaltung hat noch keine Google-App eingerichtet; frag deine Admins."
+      },
+      "caldav": {
+        "address": "Adresse des Servers",
+        "addressHint": "Wie sie dein Kalenderdienst nennt, etwa cloud.example.com oder https://caldav.fastmail.com. Ein Passwort fragen wir erst, wenn du den gefundenen Server bestätigt hast.",
+        "find": "Server suchen",
+        "found": "Gefunden wurde dieser Server:",
+        "redirects_one": "Die Adresse hat einmal weitergeleitet; der Server liegt also über eine Weiterleitung woanders.",
+        "redirects_other": "Die Adresse hat {{count}}-mal weitergeleitet; der Server liegt also über eine Weiterleitung woanders.",
+        "confirmHint": "Nur an diesen Server geht gleich dein Passwort. Kennst du ihn nicht, nimm eine andere Adresse.",
+        "other": "Andere Adresse",
+        "confirm": "Ja, diesen Server verwenden",
+        "to": "Anmeldung bei: {{origins}}",
+        "connect": "Verbinden",
+        "otherHost": "Deine Kalender liegen auch auf diesem Server:",
+        "otherHostHint": "Dein Passwort ginge dann auch dorthin. Verbinde nur, wenn der Server zu deinem Kalenderdienst gehört.",
+        "confirmHosts": "Auch diesen Server bestätigen und verbinden",
+        "noSyncTitle": "Mit diesem Server ist kein Abgleich möglich",
+        "noSyncHint": "Server wie Nextcloud, iCloud, Fastmail oder mailbox.org können das. Ein Kalender, der nur gelesen werden soll, lässt sich stattdessen als Abo über seine .ics-Adresse einbinden."
+      },
+      "access": {
+        "title": "Neues App-Passwort",
+        "description": "Gib Benutzername und App-Passwort neu ein; das alte wird ersetzt. Gespeicherte Angaben zeigen wir nie an.",
+        "username": "Benutzername",
+        "password": "App-Passwort",
+        "passwordHint": "Ein eigenes Passwort nur für diesen Zugang, das du in den Einstellungen deines Kalenderdienstes anlegst; nicht dein Hauptpasswort."
+      },
+      "states": {
+        "active": "Wird abgeglichen",
+        "failing": "Der Abgleich scheitert",
+        "consent": "Wartet auf deine Zustimmung bei Google",
+        "reconnect": "Muss neu verbunden werden",
+        "paused_by_me": "Von dir angehalten",
+        "paused": "Angehalten: Der Abgleich ist gerade aus oder für dich nicht eingeschaltet."
+      },
+      "unknownCode": "Unbekannter Grund ({{code}}).",
+      "nextSync": "Nächster Abgleich: {{when}}",
+      "syncNow": "Jetzt abgleichen",
+      "consentAction": "Bei Google zustimmen",
+      "reconnect": "Neu verbinden",
+      "pick": "Kalender wählen …",
+      "pause": "Anhalten",
+      "resume": "Fortsetzen",
+      "password": "Neues App-Passwort …",
+      "disconnect": "Trennen …",
+      "consent": {
+        "connected": "Dein Google-Kalender ist verbunden. Wähle jetzt, welche Kalender abgeglichen werden.",
+        "denied": "Du hast die Zustimmung bei Google abgebrochen; nichts wurde verbunden.",
+        "failed": "Google hat die Zustimmung nicht bestätigt. Versuch es noch einmal; hilft das nicht, prüft ein Admin die Google-App.",
+        "invalid": "Diese Zustimmung ist abgelaufen oder wurde schon verwendet. Bitte noch einmal verbinden.",
+        "issuer_mismatch": "Die Antwort kam nicht vom erwarteten Anmeldedienst; aus Sicherheitsgründen wurde nichts gespeichert. Ein Admin prüft die Google-App."
+      },
+      "links": "Verknüpfte Kalender",
+      "noLinks": "Noch kein Kalender verknüpft. Wähle einen mit „Kalender wählen …“.",
+      "modeFor": "Abgleich für {{name}}",
+      "modes": {
+        "two_way": "In beide Richtungen",
+        "read_only": "Nur lesen",
+        "busy_only": "Nur Verfügbarkeit (keine Inhalte)"
+      },
+      "unlink": "Lösen …",
+      "busyOnlyTitle": "Nur Verfügbarkeit abgleichen?",
+      "contentAgainTitle": "Wieder Inhalte abgleichen?",
+      "emptiesText": "Der Kalender wird dafür geleert und ganz neu gelesen. Änderungen von hier, die noch nicht beim Kalenderdienst sind, gehen verloren.",
+      "switchMode": "Umstellen",
+      "link": {
+        "tooLarge": "Zu groß: über 20.000 Termine; dieser Kalender wird nicht mehr abgeglichen.",
+        "gone": "Dieser Kalender wurde beim Kalenderdienst gelöscht oder nicht mehr freigegeben; was hier ist, bleibt.",
+        "heldBack_one": "Eine Änderung von hier wartet, bis der Kalenderdienst sie annimmt.",
+        "heldBack_other": "{{count}} Änderungen von hier warten, bis der Kalenderdienst sie annimmt."
+      },
+      "picker": {
+        "title": "Kalender wählen",
+        "description": "Wähle für jeden Kalender, wie er abgeglichen wird. Jeder verknüpfte Kalender erscheint in deinem persönlichen Bereich.",
+        "empty": "Der Kalenderdienst nennt keine Kalender.",
+        "readOnly": "nur lesbar",
+        "linked": "Verknüpft",
+        "link": "Verknüpfen"
+      },
+      "release": {
+        "accountTitle": "Konto trennen?",
+        "accountText": "Das Konto und alle seine Verknüpfungen enden; beim Kalenderdienst ändert sich nichts.",
+        "linkTitle": "„{{name}}“ lösen?",
+        "linkText": "Dieser Kalender wird nicht mehr abgeglichen; beim Kalenderdienst ändert sich nichts.",
+        "what": "Was wird aus den Terminen hier?",
+        "keep": "Termine behalten (der Kalender bleibt als gewöhnlicher Kalender)",
+        "remove": "Termine entfernen (der Kalender wird archiviert)",
+        "disconnect": "Trennen",
+        "unlink": "Lösen"
+      }
+    },
+    "conflicts": {
+      "title": "Konflikte beim Abgleich",
+      "description": "Hier wurde ein Termin geändert, während er auch beim Kalenderdienst geändert wurde. Dessen Fassung gilt; deine ist hier aufbewahrt, damit du sie nachtragen kannst.",
+      "empty": "Keine Konflikte.",
+      "untitled": "Ohne Titel",
+      "keptAt": "Aufbewahrt am {{when}}",
+      "open": "Termin öffnen",
+      "done": "Erledigt",
+      "remoteDeleted": "Der Termin wurde beim Kalenderdienst gelöscht; hier ist nur deine Fassung geblieben.",
+      "overrides": "Geänderte Vorkommen",
+      "seriesFrom": "Serie ab {{when}}",
+      "seriesFromZoned": "Serie ab {{when}} (Zeitzone {{zone}})",
+      "private": "privat",
+      "fields": {
+        "when": "Wann",
+        "rule": "Wiederholung",
+        "location": "Ort",
+        "description": "Beschreibung",
+        "status": "Status",
+        "visibility": "Sichtbarkeit",
+        "busy": "Anzeigen als",
+        "addresses": "Eingeladen"
+      },
+      "status": {
+        "confirmed": "bestätigt",
+        "tentative": "vorläufig",
+        "cancelled": "abgesagt"
+      },
+      "visibility": {
+        "default": "wie der Kalender",
+        "private": "privat"
+      },
+      "busy": "belegt",
+      "free": "frei"
     }
   }
 }

@@ -19,10 +19,22 @@ export const calendarKeys = {
   subscriptions: (spaceId: string) => ['calendars', 'subscriptions', spaceId] as const,
   /** One's own feeds (task 12b). */
   feeds: ['calendars', 'feeds'] as const,
+  /** One's accounts at calendar providers and each one's links (task 17). */
+  accounts: ['calendars', 'accounts'] as const,
+  links: (accountId: string) => ['calendars', 'accounts', accountId, 'links'] as const,
+  /** The local versions kept for one (task 17). */
+  conflicts: ['calendars', 'conflicts'] as const,
+  /** The calendar apps a Google account connects through (task 17). */
+  apps: ['calendars', 'apps'] as const,
   /** One event (Task 11 shows it). */
   events: ['calendars', 'event'] as const,
   event: (eventId: string) => ['calendars', 'event', eventId] as const,
 }
+
+/** An account's calendars at its provider (task 17): asking them asks the provider and
+ *  counts against 30 asks in 10 minutes, so the key lies outside `calendars` and no
+ *  refresh asks it again; the picker asks anew each time it opens. */
+export const remoteKey = (accountId: string) => ['calendar-remote', accountId] as const
 
 /** What a change would drop (`dry_run`, plan M10 task 11): a counted write, so the key
  *  lies outside `calendars` and no refresh asks it again. */

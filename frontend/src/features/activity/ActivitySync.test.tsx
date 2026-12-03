@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, test } from 'vitest'
 import { makeMe, mockApi, page } from '@/test/api'
 import { makeActivity, shellRoutes } from '@/test/messaging'
@@ -84,5 +84,25 @@ describe('activity entries of M10 (a linked calendar account, task 13c)', () => 
         'Ein verknüpfter Kalender deines Google-Kontos ist dort gelöscht oder nicht mehr freigegeben und wird nicht mehr abgeglichen; was hier ist, bleibt.',
       ),
     ).toBeInTheDocument()
+  })
+
+  test('„Öffnen“ leads to the connected calendars, or to the conflicts when only they wait', async () => {
+    const failing = syncEntry({ state: 'failing', last_code: 'calendar_sync.timeout' })
+    const conflicts = syncEntry({ provider: 'google', conflicts: 1 })
+    mockApi({
+      ...shellRoutes(makeMe(['calendar.sync'])),
+      'GET /api/activity': page([failing, conflicts]),
+      'POST /api/activity/:id/read': { status: 204 },
+      'GET /api/calendar/accounts': page([]),
+      'GET /api/calendar/conflicts': page([]),
+    })
+    const { user, router } = await renderApp('/activity')
+    const lost = (await screen.findByText(/hat gegen die dortige Fassung verloren/)).closest('li')!
+    await user.click(within(lost).getByRole('button', { name: 'Öffnen' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/calendar/conflicts'))
+    router.history.back()
+    const broken = (await screen.findByText(/scheitert immer wieder/)).closest('li')!
+    await user.click(within(broken).getByRole('button', { name: 'Öffnen' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/calendar/accounts'))
   })
 })

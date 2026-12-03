@@ -1,4 +1,4 @@
-import { Archive, Download, MoreHorizontal, Pencil, Rss, Upload } from 'lucide-react'
+import { Archive, Download, MoreHorizontal, Pencil, Rss, Unlink, Upload } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
@@ -8,6 +8,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { ReleaseDialog } from '../accounts/ReleaseDialog'
 import type { CalendarGroup } from '../CalendarList'
 import { ImportDialog } from '../transfer/ImportDialog'
 import { SubscriptionDialog } from '../subscriptions/SubscriptionDialog'
@@ -18,15 +19,21 @@ import { EditCalendarDialog } from './EditCalendarDialog'
 type Listed = CalendarGroup['calendars'][number]
 
 /** What one may do with one listed calendar: export it (everyone who reads it); with
- *  `moderate` change it, archive it (never a default), import into it (a local
- *  calendar only) and look after its subscription (a subscription's calendar). */
+ *  `moderate` change it, archive it (never a default, never a linked calendar: 409
+ *  `calendar.unlink_first`), import into it (a local calendar only) and look after its
+ *  subscription (a subscription's calendar). My own linked calendar is let go instead
+ *  („Verknüpfung lösen …“, task 17), its events kept or removed. */
 export function CalendarMenu({ calendar }: { calendar: Listed }) {
   const { t } = useTranslation()
-  const [open, setOpen] = useState<'import' | 'edit' | 'archive' | 'subscription' | null>(null)
+  const [open, setOpen] = useState<
+    'import' | 'edit' | 'archive' | 'subscription' | 'unlink' | null
+  >(null)
   const show = (which: typeof open) => (next: boolean) => setOpen(next ? which : null)
   const moderate = Boolean(calendar.abilities?.moderate)
   const local = calendar.source.kind === 'local'
   const subscribed = moderate && calendar.source.kind === 'subscription'
+  const archivable = moderate && !calendar.source.is_default && calendar.source.kind !== 'external'
+  const link = calendar.link
   return (
     <>
       <DropdownMenu>
@@ -66,10 +73,16 @@ export function CalendarMenu({ calendar }: { calendar: Listed }) {
               {t('calendar.manage.edit')}
             </DropdownMenuItem>
           )}
-          {moderate && !calendar.source.is_default && (
+          {archivable && (
             <DropdownMenuItem onSelect={() => setOpen('archive')}>
               <Archive aria-hidden />
               {t('calendar.manage.archiveItem')}
+            </DropdownMenuItem>
+          )}
+          {link && (
+            <DropdownMenuItem onSelect={() => setOpen('unlink')}>
+              <Unlink aria-hidden />
+              {t('calendar.manage.unlinkItem')}
             </DropdownMenuItem>
           )}
         </DropdownMenuContent>
@@ -99,7 +112,14 @@ export function CalendarMenu({ calendar }: { calendar: Listed }) {
           onOpenChange={show('edit')}
         />
       )}
-      {moderate && !calendar.source.is_default && (
+      {link && (
+        <ReleaseDialog
+          target={{ kind: 'link', id: link.id, name: calendar.label }}
+          open={open === 'unlink'}
+          onOpenChange={show('unlink')}
+        />
+      )}
+      {archivable && (
         <ArchiveCalendarDialog
           calendar={calendar.source}
           label={calendar.label}

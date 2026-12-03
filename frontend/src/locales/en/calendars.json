@@ -250,7 +250,8 @@
       "empty": "No calendars yet.",
       "unknownSpace": "Another space",
       "spaceNotLoaded": "Space (name not loaded)",
-      "subscription": "subscription"
+      "subscription": "subscription",
+      "linked": "linked"
     },
     "event": {
       "busy": "Busy",
@@ -565,7 +566,9 @@
       "archiveText": "The calendar and its events disappear from every list for everyone. It cannot be brought back here.",
       "archiveSubscriptionText": "The calendar and its events disappear from every list for everyone, and the subscription ends. It cannot be brought back here.",
       "defaultNameKept": "A default calendar that was once given a name keeps one: enter a name.",
-      "changedMeanwhile": "Someone else changed meanwhile: {{fields}}. What you typed stays; saving sends only what you changed yourself."
+      "changedMeanwhile": "Someone else changed meanwhile: {{fields}}. What you typed stays; saving sends only what you changed yourself.",
+      "accounts": "Connected calendars …",
+      "unlinkItem": "Unlink …"
     },
     "tones": {
       "blue": "Blue",
@@ -670,7 +673,188 @@
       "feedsHint": "People (except guests) may make feeds of their calendars that other apps fetch with a password. Switching off ends every feed for good.",
       "feedsOffTitle": "Switch feeds off?",
       "feedsOffText": "Every feed of the organisation ends at once and does not come back when feeds are switched on again: whoever still wants one then makes a new one.",
-      "feedsOff": "Switch off"
+      "feedsOff": "Switch off",
+      "apps": {
+        "title": "Google apps",
+        "hint": "People connect their Google Calendar through a Google app. Make it in the Google Cloud Console and enter the redirect URI shown here there.",
+        "create": "Add Google app …",
+        "empty": "No Google app yet: without one no Google Calendar can be connected.",
+        "clientId": "Client ID: {{id}}",
+        "copy": "Copy redirect URI",
+        "removeItem": "Remove …",
+        "removeTitle": "Remove “{{name}}”?",
+        "removeText": "While an account uses the app, the calendar refuses. New accounts can no longer connect through it.",
+        "remove": "Remove",
+        "dialogTitle": "Add Google app",
+        "dialogDescription": "The client ID and client secret are in the Google Cloud Console at the OAuth client (type “Web application”). The secret is stored encrypted and never shown again.",
+        "name": "Name",
+        "nameHint": "How people see the app when there are several.",
+        "clientIdLabel": "Client ID",
+        "secret": "Client secret",
+        "required": "Please fill in.",
+        "submit": "Add"
+      },
+      "overview": {
+        "title": "Connected accounts",
+        "hint": "Who connected which account and how it stands; addresses, logins, calendar names and events are not here.",
+        "empty": "Nobody has connected a calendar account yet.",
+        "person": "Person",
+        "provider": "Service",
+        "state": "State",
+        "nextSync": "Next sync",
+        "links": "Links",
+        "conflicts": "Conflicts",
+        "failures_one": "One failure in a row",
+        "failures_other": "{{count}} failures in a row"
+      }
+    },
+    "accounts": {
+      "title": "Connected calendars",
+      "description": "See and sync calendars from Google or from a CalDAV server (such as Nextcloud, iCloud, Fastmail) here.",
+      "toConflicts": "Conflicts",
+      "connect": "Connect account",
+      "connectTitle": "Connect a calendar account",
+      "connectDescription": "Choose where your calendars are. You choose which calendars are synced afterwards.",
+      "unavailable": "Connecting external calendars is not switched on for you.",
+      "syncOff": "Syncing is not switched on for you right now. Your accounts stay; you can disconnect them.",
+      "empty": "No calendar account connected yet.",
+      "privacy": "Synced events are kept in your personal space. An admin can open your personal space and then sees these events too. With “Availability only” no content is kept here, only the times you are busy.",
+      "provider": "Where are your calendars?",
+      "providers": {
+        "google": "Google Calendar",
+        "googleHint": "You agree at Google; you do not enter a password here.",
+        "caldav": "CalDAV server",
+        "caldavHint": "Such as Nextcloud, iCloud, Fastmail or mailbox.org; with an address, user name and app password."
+      },
+      "google": {
+        "app": "Connect through which app?",
+        "hint": "Next you go to Google. Sign in there and allow access to your calendars; then you come back here.",
+        "go": "Continue to Google",
+        "noApp": "The administration has not set up a Google app yet; ask your admins."
+      },
+      "caldav": {
+        "address": "Server address",
+        "addressHint": "As your calendar service names it, such as cloud.example.com or https://caldav.fastmail.com. We ask for a password only once you have confirmed the server found.",
+        "find": "Find server",
+        "found": "This server was found:",
+        "redirects_one": "The address redirected once, so the server is elsewhere through a redirect.",
+        "redirects_other": "The address redirected {{count}} times, so the server is elsewhere through a redirect.",
+        "confirmHint": "Your password goes to this server alone. If you do not know it, use another address.",
+        "other": "Another address",
+        "confirm": "Yes, use this server",
+        "to": "Signing in at: {{origins}}",
+        "connect": "Connect",
+        "otherHost": "Your calendars are also on this server:",
+        "otherHostHint": "Your password would go there too. Connect only if the server belongs to your calendar service.",
+        "confirmHosts": "Confirm this server too and connect",
+        "noSyncTitle": "No syncing is possible with this server",
+        "noSyncHint": "Servers such as Nextcloud, iCloud, Fastmail or mailbox.org can do it. A calendar only to be read can be added as a subscription through its .ics address instead."
+      },
+      "access": {
+        "title": "New app password",
+        "description": "Enter the user name and app password again; the old one is replaced. We never show what is stored.",
+        "username": "User name",
+        "password": "App password",
+        "passwordHint": "A password of its own for this access, made in your calendar service's settings; not your main password."
+      },
+      "states": {
+        "active": "Syncing",
+        "failing": "Syncing fails",
+        "consent": "Waiting for your consent at Google",
+        "reconnect": "Needs to be connected again",
+        "paused_by_me": "Paused by you",
+        "paused": "Paused: syncing is off right now or not switched on for you."
+      },
+      "unknownCode": "Unknown reason ({{code}}).",
+      "nextSync": "Next sync: {{when}}",
+      "syncNow": "Sync now",
+      "consentAction": "Agree at Google",
+      "reconnect": "Connect again",
+      "pick": "Choose calendars …",
+      "pause": "Pause",
+      "resume": "Resume",
+      "password": "New app password …",
+      "disconnect": "Disconnect …",
+      "consent": {
+        "connected": "Your Google calendar is connected. Now choose which calendars are synced.",
+        "denied": "You cancelled the consent at Google; nothing was connected.",
+        "failed": "Google did not confirm the consent. Try again; if that does not help, an admin checks the Google app.",
+        "invalid": "This consent has expired or was already used. Please connect again.",
+        "issuer_mismatch": "The answer did not come from the expected sign-in service; for safety nothing was stored. An admin checks the Google app."
+      },
+      "links": "Linked calendars",
+      "noLinks": "No calendar linked yet. Choose one with “Choose calendars …”.",
+      "modeFor": "Syncing for {{name}}",
+      "modes": {
+        "two_way": "Both ways",
+        "read_only": "Read only",
+        "busy_only": "Availability only (no content)"
+      },
+      "unlink": "Unlink …",
+      "busyOnlyTitle": "Sync availability only?",
+      "contentAgainTitle": "Sync content again?",
+      "emptiesText": "The calendar is emptied for it and read anew. Changes from here not yet at the calendar service are lost.",
+      "switchMode": "Switch",
+      "link": {
+        "tooLarge": "Too large: over 20,000 events; this calendar is no longer synced.",
+        "gone": "This calendar was deleted at the calendar service or is no longer shared; what is here stays.",
+        "heldBack_one": "One change from here waits until the calendar service accepts it.",
+        "heldBack_other": "{{count}} changes from here wait until the calendar service accepts them."
+      },
+      "picker": {
+        "title": "Choose calendars",
+        "description": "Choose how each calendar is synced. Every linked calendar appears in your personal space.",
+        "empty": "The calendar service names no calendars.",
+        "readOnly": "read only",
+        "linked": "Linked",
+        "link": "Link"
+      },
+      "release": {
+        "accountTitle": "Disconnect account?",
+        "accountText": "The account and all its links end; nothing changes at the calendar service.",
+        "linkTitle": "Unlink “{{name}}”?",
+        "linkText": "This calendar is no longer synced; nothing changes at the calendar service.",
+        "what": "What becomes of the events here?",
+        "keep": "Keep the events (the calendar stays as an ordinary calendar)",
+        "remove": "Remove the events (the calendar is archived)",
+        "disconnect": "Disconnect",
+        "unlink": "Unlink"
+      }
+    },
+    "conflicts": {
+      "title": "Sync conflicts",
+      "description": "An event was changed here while it was also changed at the calendar service. Its version holds; yours is kept here so you can add it again.",
+      "empty": "No conflicts.",
+      "untitled": "Untitled",
+      "keptAt": "Kept on {{when}}",
+      "open": "Open event",
+      "done": "Done",
+      "remoteDeleted": "The event was deleted at the calendar service; only your version is left here.",
+      "overrides": "Changed occurrences",
+      "seriesFrom": "Series from {{when}}",
+      "seriesFromZoned": "Series from {{when}} (time zone {{zone}})",
+      "private": "private",
+      "fields": {
+        "when": "When",
+        "rule": "Repeats",
+        "location": "Location",
+        "description": "Description",
+        "status": "Status",
+        "visibility": "Visibility",
+        "busy": "Show as",
+        "addresses": "Invited"
+      },
+      "status": {
+        "confirmed": "confirmed",
+        "tentative": "tentative",
+        "cancelled": "cancelled"
+      },
+      "visibility": {
+        "default": "as the calendar",
+        "private": "private"
+      },
+      "busy": "busy",
+      "free": "free"
     }
   }
 }

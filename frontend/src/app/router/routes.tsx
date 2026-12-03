@@ -5,7 +5,7 @@ import { ticketSearch } from '@/features/tickets/filters'
 import { adminTree } from './adminRoutes'
 import { aiWorkRoutes } from './aiRoutes'
 import { appRoute, loginRoute, rootRoute } from './base'
-import { messageSearch, profileSearch } from './search'
+import { calendarAccountsSearch, messageSearch, profileSearch } from './search'
 import { skillProposalRoute, skillRoute, spaceTree } from './spaceRoutes'
 import { tokenRoutes } from './tokenRoutes'
 
@@ -37,6 +37,14 @@ const TicketScreen = lazyRouteComponent(
 const CalendarPage = lazyRouteComponent(
   () => import('@/features/calendars/CalendarPage'),
   'CalendarPage',
+)
+const AccountsPage = lazyRouteComponent(
+  () => import('@/features/calendars/accounts/AccountsPage'),
+  'AccountsPage',
+)
+const ConflictsPage = lazyRouteComponent(
+  () => import('@/features/calendars/conflicts/ConflictsPage'),
+  'ConflictsPage',
 )
 const ActivityPage = lazyRouteComponent(
   () => import('@/features/activity/ActivityPage'),
@@ -150,6 +158,26 @@ const calendarRoute = createRoute({
   },
 })
 
+/** My connected calendars (plan M10 task 17); Google's consent comes back here with
+ *  `status`. */
+const calendarAccountsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/calendar/accounts',
+  validateSearch: calendarAccountsSearch,
+  loader: () => AccountsPage.preload?.(),
+  component: function CalendarAccountsRoute() {
+    const { status } = calendarAccountsRoute.useSearch()
+    return <AccountsPage status={status} />
+  },
+})
+
+/** The local versions my linked events lost against their provider's (task 17). */
+const calendarConflictsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/calendar/conflicts',
+  component: ConflictsPage,
+})
+
 const activityRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/activity',
@@ -181,6 +209,8 @@ export const routeTree = rootRoute.addChildren([
     myBoardRoute,
     ticketRoute,
     calendarRoute,
+    calendarAccountsRoute,
+    calendarConflictsRoute,
     activityRoute,
     profileRoute,
     ...tokenRoutes,

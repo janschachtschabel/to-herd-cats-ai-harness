@@ -1,4 +1,5 @@
-import { Plus, Rss, Settings2, Share2 } from 'lucide-react'
+import { Link } from '@tanstack/react-router'
+import { CalendarSync, Plus, Rss, Settings2, Share2 } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
@@ -15,15 +16,17 @@ import { SubscribeDialog } from '../subscriptions/SubscribeDialog'
 import { CreateCalendarDialog } from './CreateCalendarDialog'
 
 /** The page's own actions beside „Neuer Termin“: a new calendar or a subscription in
- *  a space one moderates (`spaces`), and one's feeds (`calendar.feed` in `/auth/me`).
- *  Nothing is shown when nothing is offered. */
+ *  a space one moderates (`spaces`), one's feeds (`calendar.feed` in `/auth/me`) and
+ *  one's connected calendars (`calendar.sync`, task 17). Nothing is shown when nothing
+ *  is offered. */
 export function CalendarActions({ spaces, zone }: { spaces: SpaceChoice[]; zone: string }) {
   const { t } = useTranslation()
   const feeds = usePermission('calendar.feed')
+  const syncing = usePermission('calendar.sync')
   const [open, setOpen] = useState<'create' | 'subscribe' | 'feeds' | null>(null)
   const show = (which: typeof open) => (next: boolean) => setOpen(next ? which : null)
   const moderates = spaces.length > 0
-  if (!moderates && !feeds) return null
+  if (!moderates && !feeds && !syncing) return null
   return (
     <>
       <DropdownMenu>
@@ -44,6 +47,14 @@ export function CalendarActions({ spaces, zone }: { spaces: SpaceChoice[]; zone:
             <DropdownMenuItem onSelect={() => setOpen('subscribe')}>
               <Rss aria-hidden />
               {t('calendar.subscriptions.create')}
+            </DropdownMenuItem>
+          )}
+          {syncing && (
+            <DropdownMenuItem asChild>
+              <Link to="/calendar/accounts">
+                <CalendarSync aria-hidden />
+                {t('calendar.manage.accounts')}
+              </Link>
             </DropdownMenuItem>
           )}
           {feeds && (

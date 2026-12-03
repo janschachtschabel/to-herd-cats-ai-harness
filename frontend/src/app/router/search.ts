@@ -136,3 +136,13 @@ export interface OAuthDoneSearch {
 export function oauthDoneSearch(search: Record<string, unknown>): OAuthDoneSearch {
   return { status: OAUTH_STATUSES.find((status) => status === search.status) ?? 'failed' }
 }
+
+export interface CalendarAccountsSearch {
+  /** How Google's consent ended, back from the provider; absent otherwise. */
+  status?: OAuthStatus | undefined
+}
+
+/** `/calendar/accounts`: the consent's outcome, only the API's fixed words. */
+export function calendarAccountsSearch(search: Record<string, unknown>): CalendarAccountsSearch {
+  return { status: OAUTH_STATUSES.find((status) => status === search.status) }
+}

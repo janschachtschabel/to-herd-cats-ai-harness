@@ -2,13 +2,15 @@ import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/utils'
 import { TONE_DOT, type CalendarInfo } from './display'
 import { CalendarMenu } from './manage/CalendarMenu'
+import type { Link } from './accounts/queries'
 import type { Calendar } from './queries'
 
 export interface CalendarGroup {
   spaceId: string
   spaceName: string
-  /** `source`: the calendar as the API gave it (kind, default, version). */
-  calendars: (CalendarInfo & { id: string; source: Calendar })[]
+  /** `source`: the calendar as the API gave it (kind, default, version); `link`: my
+   *  own link of an external calendar (task 17), when it is mine. */
+  calendars: (CalendarInfo & { id: string; source: Calendar; link?: Link | undefined })[]
 }
 
 /** The calendars by space, each with a switch to show or hide it; a calendar one may
@@ -61,14 +63,18 @@ export function CalendarList({
   )
 }
 
-/** A subscription says so; any other calendar one cannot write into is „nur lesen“. */
+/** A subscription says so, and so does my linked calendar written in both
+ *  directions; any other calendar one cannot write into is „nur lesen“. */
 function ReadOnlyMark({ calendar }: { calendar: CalendarGroup['calendars'][number] }) {
   const { t } = useTranslation()
+  const writable = calendar.abilities ? calendar.abilities.write : calendar.source.kind === 'local'
   const text =
     calendar.source.kind === 'subscription'
       ? t('calendar.list.subscription')
-      : calendar.source.kind !== 'local' || (calendar.abilities && !calendar.abilities.write)
-        ? t('calendar.list.readOnly')
-        : null
+      : calendar.link && writable
+        ? t('calendar.list.linked')
+        : !writable
+          ? t('calendar.list.readOnly')
+          : null
   return text && <span className="shrink-0 text-xs text-muted-foreground">{text}</span>
 }

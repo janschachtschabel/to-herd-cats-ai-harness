@@ -35,6 +35,7 @@ import {
   SyncDetails,
   SyncSentence,
 } from './CalendarSentences'
+import { syncTarget } from './syncTarget'
 import { useViewerZone } from '@/features/calendars/zone'
 import { AutomationSentence, ReviewDueSentence } from './Sentences'
 import { signupText } from './wording'
@@ -183,8 +184,10 @@ function ActivityItem({
   const where = whereOf(t, entry, me?.user.id, spaceNames)
   const author = entry.author?.name ?? null
   const calendar = calendarTarget(entry, useViewerZone())
+  const sync = syncTarget(entry)
   const opens = Boolean(
     calendar ||
+    sync ||
     (entry.conversation && entry.message_id) ||
     entry.skill_proposal ||
     entry.proposal ||
@@ -198,6 +201,8 @@ function ActivityItem({
       open(messageTarget(entry.conversation, entry.message_id, entry.parent_id))
     } else if (calendar) {
       void navigate({ to: '/calendar', search: calendar })
+    } else if (sync) {
+      void navigate({ to: sync })
     } else if (entry.skill_proposal) {
       const proposalId = entry.skill_proposal.id
       void navigate({ to: '/skill-proposals/$proposalId', params: { proposalId } })

@@ -1,0 +1,83 @@
+import { Link as RouterLink } from '@tanstack/react-router'
+import { Plus } from 'lucide-react'
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Button } from '@/components/ui/button'
+import { usePermission } from '@/features/auth/queries'
+import type { OAuthStatus } from '@/features/mcp/display'
+import { cn } from '@/lib/utils'
+import { EmptyState, ErrorState, LoadingState, PageHeader } from '@/features/shared/states'
+import { AccountCard } from './AccountCard'
+import { ConnectDialog } from './ConnectDialog'
+import { useAccounts } from './queries'
+
+/** „Verbundene Kalender“ (`/calendar/accounts`, also where Google's consent comes back
+ *  with `status`): my accounts, their state and linked calendars. Connecting, choosing
+ *  calendars and syncing need `calendar.sync` (`/auth/me`); accounts kept while it is
+ *  off are shown so they can be let go. */
+export function AccountsPage({ status }: { status?: OAuthStatus | undefined }) {
+  const { t } = useTranslation()
+  const syncing = usePermission('calendar.sync')
+  const accounts = useAccounts()
+  const [connecting, setConnecting] = useState(false)
+  const items = accounts.data ?? []
+  return (
+    <div className="flex max-w-3xl flex-col gap-4">
+      <PageHeader
+        title={t('calendar.accounts.title')}
+        description={t('calendar.accounts.description')}
+        actions={
+          <>
+            <Button variant="outline" asChild>
+              <RouterLink to="/calendar/conflicts">{t('calendar.accounts.toConflicts')}</RouterLink>
+            </Button>
+            {syncing && (
+              <Button onClick={() => setConnecting(true)}>
+                <Plus aria-hidden />
+                {t('calendar.accounts.connect')}
+              </Button>
+            )}
+          </>
+        }
+      />
+      {status && <ConsentNote status={status} />}
+      {accounts.isPending ? (
+        <LoadingState rows={2} />
+      ) : accounts.isError ? (
+        <ErrorState error={accounts.error} onRetry={() => void accounts.refetch()} />
+      ) : (
+        <>
+          {!syncing && (
+            <p className="text-sm text-muted-foreground">
+              {items.length === 0
+                ? t('calendar.accounts.unavailable')
+                : t('calendar.accounts.syncOff')}
+            </p>
+          )}
+          {syncing && items.length === 0 && <EmptyState text={t('calendar.accounts.empty')} />}
+          {items.map((account) => (
+            <AccountCard key={account.id} account={account} syncing={syncing} />
+          ))}
+        </>
+      )}
+      {syncing && <ConnectDialog open={connecting} onOpenChange={setConnecting} />}
+    </div>
+  )
+}
+
+/** How Google's consent ended, in words (the API's fixed words). */
+function ConsentNote({ status }: { status: OAuthStatus }) {
+  const { t } = useTranslation()
+  const ok = status === 'connected'
+  return (
+    <p
+      role={ok ? 'status' : 'alert'}
+      className={cn(
+        'rounded-lg border p-3 text-sm',
+        !ok && 'border-destructive/50 text-destructive',
+      )}
+    >
+      {t(`calendar.accounts.consent.${status}`)}
+    </p>
+  )
+}
