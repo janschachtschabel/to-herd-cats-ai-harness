@@ -31,14 +31,43 @@ BACKEND = Path(__file__).resolve().parents[1]
 SECRET_KEY = "measure-calendar-secret-key-".ljust(48, "k")  # never a real one
 
 
-def rss_kib(pid: int) -> int:
-    """The process's resident set now (KiB); 0 once it is gone."""
+def _status_kib(pid: int, field_name: str) -> int:
     try:
         status = Path(f"/proc/{pid}/status").read_text()
     except OSError:
         return 0
-    found = re.search(r"^VmRSS:\s+(\d+) kB", status, re.MULTILINE)
+    found = re.search(rf"^{field_name}:\s+(\d+) kB", status, re.MULTILINE)
     return int(found.group(1)) if found else 0
+
+
+def rss_kib(pid: int) -> int:
+    """The process's resident set now (KiB); 0 once it is gone."""
+    return _status_kib(pid, "VmRSS")
+
+
+def _cmdline(pid: int) -> bytes:
+    try:
+        return Path(f"/proc/{pid}/cmdline").read_bytes()
+    except OSError:
+        return b""
+
+
+def _children(pid: int) -> list[int]:
+    found: list[int] = []
+    for task in Path(f"/proc/{pid}/task").glob("*"):
+        with suppress(OSError):
+            found += [int(c) for c in (task / "children").read_text().split()]
+    return found
+
+
+def children_peak_kib(pid: int) -> int:
+    """The largest own peak (`VmHWM`, KiB) among the process's children now; 0 without
+    one. A child still running the parent's program (between fork and exec its peak is
+    the parent's) is left out. Not `RUSAGE_CHILDREN`: on Linux a child's `ru_maxrss`
+    starts at the parent's resident set (review R23-1)."""
+    parent = _cmdline(pid)
+    own = [c for c in _children(pid) if _cmdline(c) not in (b"", parent)]
+    return max((_status_kib(c, "VmHWM") for c in own), default=0)
 
 
 @dataclass
@@ -124,12 +153,14 @@ def stop(worker: Worker) -> None:
 
 @dataclass
 class Sampler:
-    """Resident memory of the workers and the database's connections, every `EVERY`
-    seconds while it runs."""
+    """Resident memory of the workers, the largest own peak of their children (the
+    parses; a child shorter than `EVERY` may be missed) and the database's connections,
+    every `EVERY` seconds while it runs."""
 
     database_url: str
     pids: list[int]
     rss: dict[int, list[int]] = field(default_factory=dict)
+    children: dict[int, list[int]] = field(default_factory=dict)
     connections: list[int] = field(default_factory=list)
     _task: asyncio.Task[None] | None = None
     _stop: asyncio.Event = field(default_factory=asyncio.Event)
@@ -145,6 +176,7 @@ class Sampler:
                 while not self._stop.is_set():
                     for pid in self.pids:
                         self.rss.setdefault(pid, []).append(rss_kib(pid))
+                        self.children.setdefault(pid, []).append(children_peak_kib(pid))
                     self.connections.append(int(await connection.scalar(query) or 0))
                     await connection.commit()
                     with suppress(TimeoutError):
@@ -165,6 +197,7 @@ class Sampler:
         """What was sampled from sample number `since` on."""
         return Sampled(
             rss_max={pid: max(v[since:], default=0) for pid, v in self.rss.items()},
+            children_max={pid: max(v[since:], default=0) for pid, v in self.children.items()},
             connections=self.connections[since:],
         )
 
@@ -175,4 +208,5 @@ class Sampler:
 @dataclass
 class Sampled:
     rss_max: dict[int, int]
+    children_max: dict[int, int]
     connections: list[int]

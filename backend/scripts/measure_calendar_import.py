@@ -15,14 +15,14 @@ file into the same calendar: matched by UID, written over or left as it is).
 
 Recorded per import: the answer (created, updated, unchanged, skipped), the duration,
 this process's resident set before and at most (sampled every `EVERY` seconds in a
-thread: the API's share) and the children's peak (`ru_maxrss` of the waited-for
-children, the parse).
+thread: the API's share) and the parse child's own peak (its `VmHWM`, sampled in the
+same thread while it runs; `ru_maxrss` of the children would start at this process's
+resident set, review R23-1).
 """
 
 import argparse
 import os
 import random
-import resource
 import threading
 import time
 from collections.abc import Callable
@@ -35,7 +35,7 @@ from app.core.heap import freeze_startup_heap
 from scripts.measure_calendar_app import context_of, migrated, signed_in
 from scripts.measure_calendar_events import ANCHOR
 from scripts.measure_calendar_people import calendar_of, organisation
-from scripts.measure_calendar_procs import rss_kib
+from scripts.measure_calendar_procs import children_peak_kib, rss_kib
 
 EVERY = 0.02
 VTIMEZONE = [
@@ -111,16 +111,19 @@ def ics_file(events: int) -> bytes:
 
 
 class Peak:
-    """The largest resident set of this process while it runs (KiB)."""
+    """The largest resident set of this process while it runs, and the largest own peak
+    of a child of it (the parse), both in KiB, sampled every `EVERY` seconds."""
 
     def __init__(self) -> None:
         self.peak = rss_kib(os.getpid())
+        self.children = 0
         self._stop = threading.Event()
         self._thread = threading.Thread(target=self._run, daemon=True)
 
     def _run(self) -> None:
         while not self._stop.wait(EVERY):
             self.peak = max(self.peak, rss_kib(os.getpid()))
+            self.children = max(self.children, children_peak_kib(os.getpid()))
 
     def __enter__(self) -> "Peak":
         self._thread.start()
@@ -153,7 +156,7 @@ async def _timed(post: Callable[[], Any], name: str, events: int) -> dict[str, A
         "seconds": seconds,
         "api_rss_before_kib": before,
         "api_rss_max_kib": peak.peak,
-        "child_maxrss_kib": resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss,
+        "child_maxrss_kib": peak.children,  # its own VmHWM; 0: no sample caught it
     }
 
 
