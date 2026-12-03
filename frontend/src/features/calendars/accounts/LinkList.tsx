@@ -19,11 +19,14 @@ export function LinkList({
   links,
   syncing,
   heading,
+  copyLinkId,
 }: {
   links: UseQueryResult<Link[]>
   syncing: boolean
   /** The account's heading: where the focus goes once a link is let go. */
   heading: RefObject<HTMLElement | null>
+  /** The account's target for invitations, if any. */
+  copyLinkId: string | null
 }) {
   const { t } = useTranslation()
   const nameOf = useLinkName()
@@ -45,6 +48,7 @@ export function LinkList({
               name={nameOf(link)}
               syncing={syncing}
               heading={heading}
+              copies={link.id === copyLinkId}
             />
           ))}
         </ul>
@@ -58,11 +62,13 @@ function LinkRow({
   name,
   syncing,
   heading,
+  copies,
 }: {
   link: Link
   name: string
   syncing: boolean
   heading: RefObject<HTMLElement | null>
+  copies: boolean
 }) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
@@ -132,7 +138,7 @@ function LinkRow({
         onConfirm={() => asking && change(asking)}
       />
       <ReleaseDialog
-        target={{ kind: 'link', id: link.id, name }}
+        target={{ kind: 'link', id: link.id, name, copies }}
         open={releasing}
         onOpenChange={setReleasing}
         fallback={heading}

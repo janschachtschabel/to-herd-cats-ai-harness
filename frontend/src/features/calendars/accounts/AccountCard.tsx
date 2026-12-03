@@ -128,7 +128,12 @@ export function AccountCard({
           reload()
         }}
       />
-      <LinkList links={links} syncing={syncing} heading={heading} />
+      <LinkList
+        links={links}
+        syncing={syncing}
+        heading={heading}
+        copyLinkId={account.copy_link_id}
+      />
       {links.data && (links.data.length > 0 || account.copy_link_id) && (
         <CopyTarget account={account} links={links.data} syncing={syncing} />
       )}
@@ -143,7 +148,12 @@ export function AccountCard({
         <LinkPicker accountId={account.id} open={open === 'pick'} onOpenChange={show('pick')} />
       )}
       <ReleaseDialog
-        target={{ kind: 'account', id: account.id }}
+        target={{
+          kind: 'account',
+          id: account.id,
+          provider: account.provider,
+          copies: account.copy_link_id !== null,
+        }}
         open={open === 'disconnect'}
         onOpenChange={show('disconnect')}
       />

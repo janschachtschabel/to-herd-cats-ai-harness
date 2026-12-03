@@ -811,7 +811,7 @@
       "unlink": "Lösen …",
       "busyOnlyTitle": "Nur Verfügbarkeit abgleichen?",
       "contentAgainTitle": "Wieder Inhalte abgleichen?",
-      "emptiesText": "Der Kalender wird dafür geleert und ganz neu gelesen. Änderungen von hier, die noch nicht beim Kalenderdienst sind, gehen verloren.",
+      "emptiesText": "Der Kalender wird dafür geleert und ganz neu gelesen. Änderungen von hier, die noch nicht beim Kalenderdienst sind, gehen verloren, und wer hier zu einem seiner Termine eingeladen ist, verliert diesen hier.",
       "switchMode": "Umstellen",
       "copy": {
         "label": "Ziel für Einladungen",
@@ -838,12 +838,16 @@
       },
       "release": {
         "accountTitle": "Konto trennen?",
-        "accountText": "Das Konto und alle seine Verknüpfungen enden; beim Kalenderdienst ändert sich nichts.",
+        "accountText": "Das Konto und alle seine Verknüpfungen enden. Deine Termine beim Kalenderdienst bleiben dort.",
+        "accountRevoked": "Der Zugang wird bei Google widerrufen.",
+        "accountCopies": "Die Kopien deiner Einladungen, die der Abgleich dort angelegt hat, werden gelöscht (höchstens 50; was darüber hinausgeht, bleibt dort stehen).",
         "linkTitle": "„{{name}}“ lösen?",
-        "linkText": "Dieser Kalender wird nicht mehr abgeglichen; beim Kalenderdienst ändert sich nichts.",
+        "linkText": "Dieser Kalender wird nicht mehr abgeglichen. Seine Termine beim Kalenderdienst bleiben dort.",
+        "linkCopies": "Er ist dein Ziel für Einladungen: Die Kopien deiner Einladungen dort werden in den nächsten Abgleichen gelöscht.",
+        "unsent": "Änderungen von hier, die noch nicht beim Kalenderdienst sind, kommen dort nicht mehr an.",
         "what": "Was wird aus den Terminen hier?",
         "keep": "Termine behalten (der Kalender bleibt als gewöhnlicher Kalender)",
-        "remove": "Termine entfernen (der Kalender wird archiviert)",
+        "remove": "Termine entfernen (der Kalender wird archiviert; wer hier zu einem dieser Termine eingeladen ist, verliert ihn hier auch)",
         "disconnect": "Trennen",
         "unlink": "Lösen"
       },

@@ -811,7 +811,7 @@
       "unlink": "Unlink …",
       "busyOnlyTitle": "Sync availability only?",
       "contentAgainTitle": "Sync content again?",
-      "emptiesText": "The calendar is emptied for it and read anew. Changes from here not yet at the calendar service are lost.",
+      "emptiesText": "The calendar is emptied for it and read anew. Changes from here not yet at the calendar service are lost, and anyone invited here to one of its events loses it here.",
       "switchMode": "Switch",
       "copy": {
         "label": "Target for invitations",
@@ -838,12 +838,16 @@
       },
       "release": {
         "accountTitle": "Disconnect account?",
-        "accountText": "The account and all its links end; nothing changes at the calendar service.",
+        "accountText": "The account and all its links end. Your events at the calendar service stay there.",
+        "accountRevoked": "The access is revoked at Google.",
+        "accountCopies": "The copies of your invitations that syncing made there are deleted (at most 50; any beyond that stay there).",
         "linkTitle": "Unlink “{{name}}”?",
-        "linkText": "This calendar is no longer synced; nothing changes at the calendar service.",
+        "linkText": "This calendar is no longer synced. Its events at the calendar service stay there.",
+        "linkCopies": "It is your target for invitations: the copies of your invitations there are deleted in the next syncs.",
+        "unsent": "Changes from here not yet at the calendar service no longer reach it.",
         "what": "What becomes of the events here?",
         "keep": "Keep the events (the calendar stays as an ordinary calendar)",
-        "remove": "Remove the events (the calendar is archived)",
+        "remove": "Remove the events (the calendar is archived; anyone invited here to one of these events loses it here too)",
         "disconnect": "Disconnect",
         "unlink": "Unlink"
       },
