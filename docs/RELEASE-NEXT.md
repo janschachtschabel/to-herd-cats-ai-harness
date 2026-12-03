@@ -27,7 +27,7 @@ dahin gilt:
 - Auch `RELEASE-1.0.0.md` ist nicht endgültig; beide Notizen werden zur Freigabe
   zusammengeführt.
 - Auf dem Arbeitszweig liegt außerdem der Anfang von M10 (Kalender, Tasks 1 bis 6, 7a,
-  7b, 8a, 8b, 9, 10, 11, 12a, 12b, 13a, 13b, 13c, 14, 15, 16, 17, 18, 20 und 21, [`KALENDER.md`](KALENDER.md); Task 9, die Überlagerungen, bringt keine
+  7b, 8a, 8b, 9, 10, 11, 12a, 12b, 13a, 13b, 13c, 14, 15, 16, 17, 18, 20, 21 und 22, [`KALENDER.md`](KALENDER.md); Task 9, die Überlagerungen, bringt keine
   Migration und keine Einstellung; Task 10 ist die Kalenderseite unter „Arbeit“, Task 11
   der Termin-Dialog mit Serien-Editor und Einladungen, beide ohne Migration; Task 5
   bringt Verfügbarkeit, Terminsuche und die Zeitzone im Profil; Task 6 sind die
@@ -141,7 +141,10 @@ dahin gilt:
   wird `needs_reconnect` mit `calendar_sync.credential_unreadable`, statt bis
   `failing` weiter zu scheitern; jede gescheiterte Runde und jeder gescheiterte Abruf
   eines Abos schreibt eine Logzeile mit ID und Code (`calendar.sync_round_failed`,
-  `calendar.fetch_round_failed`)). Er ist
+  `calendar.fetch_round_failed`); Task 22 sind die Browsertests des Kalenders (Google
+  nur gegen einen Stub, bis ein echter Google-Client geprüft ist) und Demo-Daten
+  (`scripts.demo_seed` legt Kalender und Termine an; Ablauf in
+  [`demo/m10.md`](demo/m10.md)), ohne Migration und ohne Einstellung). Er ist
   hier nur bei den Migrationen erwähnt und wird
   beschrieben, wenn M10 fertig ist.
 - Auf dem Arbeitszweig liegen außerdem die Spiegelkopien (M10 Task 16, Migration

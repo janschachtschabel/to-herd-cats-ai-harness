@@ -346,13 +346,8 @@ eine neue Tabelle keine hat. Drei Arten:
   liegen; mit S3 nimmt er den Speicher), und die abgelaufenen Zeilen: `user_session`
   (1 h nach Ende), `oauth_flow` und `oidc_flow` (bei Ablauf), `collab_grant` (1 h nach
   Ablauf), `rate_limit_hit` (10 min, das längste Fenster einer Grenze), `ai_rate_window` (1 h).
-  Aus dem Kalender: gelöschte Termine (`calendar_event` mit `deleted_at`, 30 Tage),
-  widerrufene Feeds (`calendar_feed`, 30 Tage nach dem Widerruf), aufbewahrte
-  Konflikte (`calendar_sync_conflict`, 30 Tage), noch zu sendende Löschungen eines
-  verbundenen Kalenders (`calendar_remote_deletion`, 30 Tage) und abgelaufene
-  Terminvorschläge von Agenten (`calendar_event_proposal`, 30 Tage nach Ablauf). Alle
-  übrigen Kalendertabellen bleiben (`Keep`) und gehen mit ihrem Kalender, Termin oder
-  Konto.
+  Alle übrigen Kalendertabellen bleiben (`Keep`) und gehen mit ihrem Kalender, Termin
+  oder Konto.
 - **Räumt selbst auf** (`Cleans`): die Outbox (`event_outbox` 7 Tage nach der
   Zustellung, mit `event_delivery`; gescheiterte Ereignisse bleiben für den Betreiber,
   `herd_outbox_failed`) und `event_lane` (sobald der Handler das Ereignis hatte).

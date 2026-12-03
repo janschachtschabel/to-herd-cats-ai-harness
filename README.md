@@ -196,7 +196,7 @@ Katalog, Betrieb): [`docs/MCP.md`](docs/MCP.md), von Sicherung und Wiederherstel
 Weitere Dokumente: [Steckbrief](docs/STECKBRIEF.md) (Betriebsdaten, gemessene
 Ressourcen), [Demo M1](docs/demo/m1.md), [Demo M2](docs/demo/m2.md),
 [Demo M3](docs/demo/m3.md), [Demo M4](docs/demo/m4.md), [Demo M6](docs/demo/m6.md),
-[Demo M7](docs/demo/m7.md), [Demo M8](docs/demo/m8.md), [Demo M9](docs/demo/m9.md),
+[Demo M7](docs/demo/m7.md), [Demo M8](docs/demo/m8.md), [Demo M9](docs/demo/m9.md), [Demo M10](docs/demo/m10.md),
 [Compose-Referenz](deploy/compose/README.md),
 [Helm-Chart](deploy/helm/to-herd-cats-ai/values.yaml).
 
@@ -448,6 +448,12 @@ Mit `--totp-file <Datei>` meldet sich Ben mit zweitem Faktor an: Das Skript rich
 für ihn über die API ein und schreibt den Schlüssel (für eine Authenticator-App) und
 seine zehn Wiederherstellungscodes in die neue Datei (nur für ihre Besitzerin lesbar,
 Modus 0600; eine vorhandene Datei überschreibt es nie). Ausgegeben wird davon nichts.
+Kalender legt das Skript immer an (den Kalender „Team Nord“ mit einer Wochenrunde,
+einen Kick-off, einen ganztägigen Ausflug und Bens private Termine); mit
+`--calendar-stub <URL>` verbindet Anna außerdem den CalDAV-Stub der Tests
+(`python -m tests.support.caldav_stub_process`; die App braucht dessen Host in
+`HERD_CALENDAR_ALLOWED_HOSTS`, sein Zertifikat in `SSL_CERT_FILE` und
+`HERD_SECRET_KEY`), Einzelheiten in [Demo M10](docs/demo/m10.md).
 
 ### KI ausprobieren
 
