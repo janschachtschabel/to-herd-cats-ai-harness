@@ -128,13 +128,13 @@ async def seed(
     calendar_stub: str | None = None,
 ) -> Seeded:
     """Creates the demo. `connect()` gives a new client (own cookies, CSRF header) of
-        the installation; `settle()` is awaited before the page discussion is used (a
-        no-op against a running installation, whose worker writes the system entries);
-        `ai`: the model for the agents (none: no agents); `mcp_stub`: an MCP server's
-        address for the demo's server (none: no server); `oidc_stub`: an OIDC stub's issuer
-        for the demo's sign-in provider (none: no provider); `totp_file`: TOTP for Ben, his
-        key and recovery codes into this new file (none: no TOTP); `calendar_stub`: a CalDAV
-    stub's address for Anna's connected calendar (none: no connection)."""
+    the installation; `settle()` is awaited before the page discussion is used (a no-op
+    against a running installation, whose worker writes the system entries); `ai`: the
+    model for the agents (none: no agents); `mcp_stub`: an MCP server's address for the
+    demo's server (none: no server); `oidc_stub`: an OIDC stub's issuer for the demo's
+    sign-in provider (none: no provider); `totp_file`: TOTP for Ben, his key and recovery
+    codes into this new file (none: no TOTP); `calendar_stub`: a CalDAV stub's address
+    for Anna's connected calendar (none: no connection)."""
     seeded = Seeded()
     admin = await _login(connect, admin_email, admin_password)
     await _people(admin, people_password, seeded)
