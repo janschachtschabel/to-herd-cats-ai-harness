@@ -59,6 +59,13 @@ function AttendeeLine({ attendee }: { attendee: Draft }) {
           {t('calendar.attendees.notSentHint')}
         </p>
       )}
+      {attendee.delivery === 'provider' && (
+        <p className="ml-6 text-xs text-muted-foreground">
+          <span className="font-medium text-foreground">{t('calendar.attendees.byProvider')}</span>
+          {' – '}
+          {t('calendar.attendees.byProviderHint')}
+        </p>
+      )}
     </div>
   )
 }

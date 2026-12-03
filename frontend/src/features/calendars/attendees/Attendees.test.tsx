@@ -86,6 +86,20 @@ describe('attendees', () => {
     ).toBeNull()
   })
 
+  test('an address the linked Google calendar tells is „über Google zugestellt“', async () => {
+    const told = { ...outside, delivery: 'provider' as const }
+    eventApi({ 'GET /api/events/ev-1/attendees': page([lea, told]) })
+    const { dialog } = await openEvent()
+    const list = await within(dialog).findByRole('list', { name: 'Eingeladene' })
+    const rows = within(list).getAllByRole('listitem')
+    expect(rows[1]).toHaveTextContent('über Google zugestellt')
+    expect(rows[1]).not.toHaveTextContent('nicht zugestellt')
+    // Nothing to pass on by hand.
+    expect(
+      within(dialog).queryByRole('link', { name: 'Termin als .ics-Datei herunterladen' }),
+    ).toBeNull()
+  })
+
   test('invite a person found in the directory and an address, remove one, save the list', async () => {
     const ben = makeEntry({ id: 'user-ben', name: 'Ben Berg' })
     const group = makeEntry({ type: 'group', id: 'group-1', name: 'Bereich Berg' })

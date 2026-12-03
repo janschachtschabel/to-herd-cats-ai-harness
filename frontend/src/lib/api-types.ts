@@ -2690,6 +2690,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/calendar/accounts/{account_id}/copy-target": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Account Copy Target
+         * @description Where copies of the events I organise or am invited to go (a `two_way` link of
+         *     this account), or null for none.
+         */
+        put: operations["set_account_copy_target_api_calendar_accounts__account_id__copy_target_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/calendar/accounts/{account_id}/links": {
         parameters: {
             query?: never;
@@ -5124,9 +5145,12 @@ export interface components {
          *     organisation's switch is off, or its person cannot sync now, or she paused it:
          *     `last_code` `calendar_sync.paused_by_person`). `origins`: where the
          *     access is sent. `last_code`: why the last round failed (`calendar_sync.*`, never
-         *     text of an answer), or her pause. `next_sync_at`: when it is due.
+         *     text of an answer), or her pause. `next_sync_at`: when it is due. `copy_link_id`:
+         *     the link the copies of her events go to (null: none; `PUT …/copy-target`).
          */
         AccountOut: {
+            /** Copy Link Id */
+            copy_link_id: string | null;
             /** Failures */
             failures: number;
             /**
@@ -6167,7 +6191,8 @@ export interface components {
          * AttendeeOut
          * @description `principal_id` for a person or agent, `email` for an address (a person's
          *     address is never shown); `name` the person's, agent's or the address's display
-         *     name. `delivery`: `internal` (the activity view), `not_sent` (an address: pass the
+         *     name. `delivery`: `internal` (the activity view), `provider` (an address the
+         *     event's two-way linked Google calendar tells), `not_sent` (an address: pass the
          *     event's `.ics` on).
          */
         AttendeeOut: {
@@ -7191,6 +7216,21 @@ export interface components {
             /** Version */
             version: number;
         };
+        /**
+         * CopyTargetIn
+         * @description Where the copies of her events go (decision 15): a `two_way` link of this
+         *     account (`calendar.sync`), or null for none (works while the switch is off), at the
+         *     account's `version` (409 `calendar_sync.account_version_conflict`). Another link is
+         *     422 `calendar_sync.copy_target_invalid`, one not `two_way` 409
+         *     `calendar_sync.copy_target_not_two_way`. The account is synced at once: copies go
+         *     to the new target and leave the old one.
+         */
+        CopyTargetIn: {
+            /** Link Id */
+            link_id: string | null;
+            /** Version */
+            version: number;
+        };
         /** CreatedServerOut */
         CreatedServerOut: {
             /** Catalog Id */
@@ -7304,11 +7344,12 @@ export interface components {
         /**
          * Delivery
          * @description How an invitation reaches its attendee: `internal` (a person or agent of the
-         *     system: the activity view), `not_sent` (an address: nothing sends it; the `.ics`
-         *     file is for passing on). Task 16 adds addresses a linked calendar sends to.
+         *     system: the activity view), `provider` (an address of an event in a `two_way`
+         *     linked Google calendar: Google tells it, task 16, decision 7), `not_sent` (any
+         *     other address: nothing sends it; the `.ics` file is for passing on).
          * @enum {string}
          */
-        Delivery: "internal" | "not_sent";
+        Delivery: "internal" | "provider" | "not_sent";
         /**
          * DiffOut
          * @description Line by line from `from_number` to `to_number`; a changed line is a `delete`
@@ -18352,6 +18393,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AuthorizeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_account_copy_target_api_calendar_accounts__account_id__copy_target_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CopyTargetIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountOut"];
                 };
             };
             /** @description Validation Error */

@@ -142,8 +142,20 @@
         "type": "object"
       },
       "AccountOut": {
-        "description": "`state`: `active`, `failing` (five failures in a row, still tried, at the longest\nbackoff), `needs_reconnect` (the provider refused the access, or its app moved:\nconnect again; a new Google account waits so for its consent), `paused` (the\norganisation's switch is off, or its person cannot sync now, or she paused it:\n`last_code` `calendar_sync.paused_by_person`). `origins`: where the\naccess is sent. `last_code`: why the last round failed (`calendar_sync.*`, never\ntext of an answer), or her pause. `next_sync_at`: when it is due.",
+        "description": "`state`: `active`, `failing` (five failures in a row, still tried, at the longest\nbackoff), `needs_reconnect` (the provider refused the access, or its app moved:\nconnect again; a new Google account waits so for its consent), `paused` (the\norganisation's switch is off, or its person cannot sync now, or she paused it:\n`last_code` `calendar_sync.paused_by_person`). `origins`: where the\naccess is sent. `last_code`: why the last round failed (`calendar_sync.*`, never\ntext of an answer), or her pause. `next_sync_at`: when it is due. `copy_link_id`:\nthe link the copies of her events go to (null: none; `PUT \u2026/copy-target`).",
         "properties": {
+          "copy_link_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Copy Link Id"
+          },
           "failures": {
             "title": "Failures",
             "type": "integer"
@@ -197,6 +209,7 @@
           "failures",
           "last_code",
           "next_sync_at",
+          "copy_link_id",
           "version"
         ],
         "title": "AccountOut",
@@ -2480,7 +2493,7 @@
         "type": "object"
       },
       "AttendeeOut": {
-        "description": "`principal_id` for a person or agent, `email` for an address (a person's\naddress is never shown); `name` the person's, agent's or the address's display\nname. `delivery`: `internal` (the activity view), `not_sent` (an address: pass the\nevent's `.ics` on).",
+        "description": "`principal_id` for a person or agent, `email` for an address (a person's\naddress is never shown); `name` the person's, agent's or the address's display\nname. `delivery`: `internal` (the activity view), `provider` (an address the\nevent's two-way linked Google calendar tells), `not_sent` (an address: pass the\nevent's `.ics` on).",
         "properties": {
           "delivery": {
             "$ref": "#/components/schemas/Delivery"
@@ -5448,6 +5461,34 @@
         "title": "ConversationOut",
         "type": "object"
       },
+      "CopyTargetIn": {
+        "additionalProperties": false,
+        "description": "Where the copies of her events go (decision 15): a `two_way` link of this\naccount (`calendar.sync`), or null for none (works while the switch is off), at the\naccount's `version` (409 `calendar_sync.account_version_conflict`). Another link is\n422 `calendar_sync.copy_target_invalid`, one not `two_way` 409\n`calendar_sync.copy_target_not_two_way`. The account is synced at once: copies go\nto the new target and leave the old one.",
+        "properties": {
+          "link_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Link Id"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "link_id",
+          "version"
+        ],
+        "title": "CopyTargetIn",
+        "type": "object"
+      },
       "CreatedServerOut": {
         "properties": {
           "catalog_id": {
@@ -5732,9 +5773,10 @@
         "type": "object"
       },
       "Delivery": {
-        "description": "How an invitation reaches its attendee: `internal` (a person or agent of the\nsystem: the activity view), `not_sent` (an address: nothing sends it; the `.ics`\nfile is for passing on). Task 16 adds addresses a linked calendar sends to.",
+        "description": "How an invitation reaches its attendee: `internal` (a person or agent of the\nsystem: the activity view), `provider` (an address of an event in a `two_way`\nlinked Google calendar: Google tells it, task 16, decision 7), `not_sent` (any\nother address: nothing sends it; the `.ics` file is for passing on).",
         "enum": [
           "internal",
+          "provider",
           "not_sent"
         ],
         "title": "Delivery",
@@ -28798,6 +28840,60 @@
           }
         },
         "summary": "Authorize Account",
+        "tags": [
+          "calendar sync"
+        ]
+      }
+    },
+    "/api/calendar/accounts/{account_id}/copy-target": {
+      "put": {
+        "description": "Where copies of the events I organise or am invited to go (a `two_way` link of\nthis account), or null for none.",
+        "operationId": "set_account_copy_target_api_calendar_accounts__account_id__copy_target_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "account_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Account Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CopyTargetIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Account Copy Target",
         "tags": [
           "calendar sync"
         ]

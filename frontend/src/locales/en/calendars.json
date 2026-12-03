@@ -121,6 +121,8 @@
       "remote_read_only": "The calendar service lets this calendar be read only; it cannot be synced both ways.",
       "link_version_conflict": "The link was changed meanwhile; please reload.",
       "account_version_conflict": "The calendar account was changed meanwhile; please reload.",
+      "copy_target_invalid": "Invitations can only be mirrored into a calendar of this account.",
+      "copy_target_not_two_way": "Invitations are only mirrored into a calendar synced both ways.",
       "origin_private": "This address is in a private network; the operator has to allow it first.",
       "username_invalid": "The user name may hold no colon and no control characters.",
       "not_caldav": "Only a CalDAV account takes a password.",
@@ -435,6 +437,8 @@
       },
       "notSent": "not delivered",
       "notSentHint": "Addresses outside the system get no invitation from here; pass the event on to them yourself.",
+      "byProvider": "delivered by Google",
+      "byProviderHint": "Google sends this address the invitation from the linked calendar.",
       "downloadIcs": "Download the event as an .ics file",
       "unsent": "The address typed is not added yet. Add it or clear the field."
     },

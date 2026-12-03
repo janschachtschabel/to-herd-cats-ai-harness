@@ -41,6 +41,7 @@ const NOT_ANSWERS = new Set([
   'calendar.account_paused',
   'calendar.account_resumed',
   'calendar.account_identity_relearned',
+  'calendar.copy_target_set',
   // Counted by a sync round (`herd_calendar_sync_events`), never an answer or a
   // `last_code` (Google, task 14 review R14-13).
   'calendar_sync.exceptions_cut',

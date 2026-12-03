@@ -121,6 +121,8 @@
       "remote_read_only": "Der Kalenderdienst lässt diesen Kalender nur lesen; er kann nicht in beide Richtungen abgeglichen werden.",
       "link_version_conflict": "Die Verknüpfung wurde inzwischen geändert; bitte neu laden.",
       "account_version_conflict": "Das Kalenderkonto wurde inzwischen geändert; bitte neu laden.",
+      "copy_target_invalid": "Einladungen können nur in einen Kalender dieses Kontos gespiegelt werden.",
+      "copy_target_not_two_way": "Einladungen werden nur in einen Kalender gespiegelt, der in beide Richtungen abgeglichen wird.",
       "origin_private": "Diese Adresse liegt in einem privaten Netz; der Betrieb muss sie erst erlauben.",
       "username_invalid": "Der Benutzername darf keinen Doppelpunkt und keine Steuerzeichen enthalten.",
       "not_caldav": "Ein Passwort gibt es nur für ein CalDAV-Konto.",
@@ -435,6 +437,8 @@
       },
       "notSent": "nicht zugestellt",
       "notSentHint": "Adressen außerhalb des Systems bekommen von hier keine Einladung; gib ihnen den Termin selbst weiter.",
+      "byProvider": "über Google zugestellt",
+      "byProviderHint": "Google schickt dieser Adresse die Einladung aus dem verbundenen Kalender.",
       "downloadIcs": "Termin als .ics-Datei herunterladen",
       "unsent": "Die eingegebene Adresse ist noch nicht hinzugefügt. Füge sie hinzu oder leere das Feld."
     },
