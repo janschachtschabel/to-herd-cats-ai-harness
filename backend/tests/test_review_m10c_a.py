@@ -13,18 +13,20 @@ from app.modules.agents.run_models import StopReason
 from app.modules.agents.toolbox import past_runs
 from app.modules.agents.toolbox.calendar_reading import ListEventsArgs, list_events
 from app.modules.ai.models import AiPolicy
+from app.modules.calendars.attendee_repository import AttendeeRepository
 from app.modules.calendars.event_models import CalendarEvent
 from app.modules.spaces.models import SpaceKind
 from tests.factories_agent_calendar import (
     WEEK,
     ctx_in,
     event_in,
+    invite_to,
     own_event,
     read_event,
     team,
 )
 from tests.factories_agents import Bench
-from tests.factories_calendar_writing import create, made_id, update
+from tests.factories_calendar_writing import create, made_id, person, update
 from tests.factories_external import call
 from tests.factories_spaces import MakeSpace
 from tests.factories_tools import tool_context
@@ -160,3 +162,29 @@ async def test_a4_an_occurrence_changed_alone_keeps_its_series_ai_mark(
     override = r.json()["event"]
     assert override["id"] != str(event_id) and override["title"] == "Vom Agenten"
     assert override["by_agent"] is True
+
+
+async def test_a5_attendees_for_one_occurrence_never_replace_the_whole_series(
+    bench: Bench, make_space: MakeSpace
+) -> None:
+    """`update_event` with `scope=this`, an occurrence and `attendees` alone names one
+    occurrence (what the person releases too). The series' own list stays as it is:
+    the call writes that occurrence's list, or it is refused; it never replaces the
+    attendees of every occurrence."""
+    t = await direct(bench, make_space, members=("alice", "bob", "carol"), name="T")
+    series = await event_in(bench, t.calendar, title="Runde", **SERIES)
+    await invite_to(bench, series, "alice", "bob")
+    users = bench.people.users
+    ctx = replace(await ctx_in(bench), released=True)
+    version = (await _row(bench, series)).version
+    await update(
+        ctx,
+        series,
+        version,
+        scope="this",
+        occurrence="2026-12-08T09:00:00",
+        attendees=[person(users["carol"].id)],
+    )
+    repo = AttendeeRepository(bench.session, users["alice"].org_id)
+    invited = {row.principal_id for row in await repo.of_event(uuid.UUID(series))}
+    assert invited == {users["bob"].id}
