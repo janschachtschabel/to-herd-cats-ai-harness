@@ -1,10 +1,16 @@
 """Whole-M10 review, area C: proofs (each fails at 7f7bb27)."""
 
+from typing import Any
+
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.calendars.event_models import CalendarEvent
+from tests.factories import MakeUser
+from tests.factories_calendar import new_event
 from tests.factories_ical import ics, vevent
+from tests.factories_invitations import calendar_handlers, invite, person, team
+from tests.factories_spaces import MakeSpace
 from tests.factories_subscriptions_api import Moderated, mirrored, subscribe
 
 HOLIDAY = vevent("frei@example.com", "SUMMARY:Feiertag", start="20261125T100000")
@@ -30,3 +36,29 @@ async def test_c2_a_removed_subscription_leaves_no_mirrored_content_behind(
         .where(CalendarEvent.calendar_id == made["calendar_id"])
     )
     assert left == 0
+
+
+async def test_c3_archiving_a_calendar_tells_the_people_invited_to_its_events(
+    make_client: Any, make_user: MakeUser, make_space: MakeSpace, session: AsyncSession
+) -> None:
+    """M10c-C-3: an invitee from outside the space loses a meeting she accepted when a
+    moderator archives its calendar, and nothing tells her: the event is 404, her
+    invitation leaves the activity (`activity_calendar.seen` hides an archived
+    calendar's entries), and no cancellation takes its place. Deleting or cancelling
+    the same event tells her (Task 4, decision 7)."""
+    t = await team(make_client, make_user, make_space)
+    made = await new_event(t.organiser_client, t.calendar["id"], title="Planung")
+    await invite(t.organiser_client, made, person(t.outsider))
+    await calendar_handlers(session)
+    before = (await t.outsider_client.get("/api/activity", params={"limit": 100})).json()
+    assert [e["reason"] for e in before["items"]] == ["invitation"]
+    calendar = (await t.organiser_client.get("/api/calendars")).json()["items"]
+    [listed] = [c for c in calendar if c["id"] == t.calendar["id"]]
+    gone = await t.organiser_client.delete(
+        f"/api/calendars/{t.calendar['id']}", params={"version": listed["version"]}
+    )
+    assert gone.status_code == 204, gone.text
+    await calendar_handlers(session)
+    assert (await t.outsider_client.get(f"/api/events/{made['id']}")).status_code == 404
+    after = (await t.outsider_client.get("/api/activity", params={"limit": 100})).json()
+    assert after["items"], "nothing tells the invitee that her meeting is gone"
