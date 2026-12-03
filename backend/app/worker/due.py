@@ -16,8 +16,8 @@ part describes itself in its module:
 
 In maintenance (`paused`, plan M9 decision 9) a round does nothing. The time comes from
 a `Clock` (`app.core.clock`). The gauges are read every METRICS_SECONDS
-(`automations/metrics.py`). Up to two database connections at a time; outside the
-worker's readiness, like the run loop.
+(`automations/metrics.py`, `calendars/gauges.py`). Up to two database connections at a
+time; outside the worker's readiness, like the run loop.
 """
 
 import asyncio
@@ -39,6 +39,7 @@ from app.core.storage_tombstones import remove_buried
 from app.modules.automations.firing import Fired, fire_next, set_aside
 from app.modules.automations.metrics import automation_metrics
 from app.modules.automations.upkeep_repository import UpkeepRepository
+from app.modules.calendars.gauges import calendar_gauges, update_calendar_gauges
 from app.modules.calendars.reminder_upkeep import delete_reminders_before
 from app.modules.maintenance.cache import in_maintenance
 from app.modules.mcp_tools.repository import delete_calls_before
@@ -80,6 +81,7 @@ class DueLoop:
         self._last_cleanup: float | None = None
         self._last_reminder_cleanup: float | None = None
         self.metrics = automation_metrics()  # only processes with a worker export these
+        calendar_gauges()
         self.calendar = CalendarDue(database, clock=clock, paused=paused)
 
     async def serve(self, stop: asyncio.Event) -> None:
@@ -276,6 +278,7 @@ class DueLoop:
             count, oldest = await upkeep.due(now)
             paused = await upkeep.paused()
             unchecked = await ReviewRepository(session).unchecked(now.astimezone(UTC).date())
+            await update_calendar_gauges(session, now)
         self.metrics.due.set(count)
         lag = (now - oldest).total_seconds() if oldest is not None else 0.0
         self.metrics.oldest_due.set(max(lag, 0.0))

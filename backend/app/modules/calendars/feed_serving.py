@@ -43,6 +43,7 @@ from app.modules.calendars.feed_models import CalendarFeed
 from app.modules.calendars.ical import writing
 from app.modules.calendars.ical.drafts import ExportEvent
 from app.modules.calendars.ical.opaque import Purpose
+from app.modules.calendars.metrics import FEED_REQUESTS
 from app.modules.calendars.repository import CalendarRepository
 from app.modules.calendars.sight import Sight
 from app.modules.calendars.transfer_repository import TransferRepository
@@ -63,6 +64,7 @@ async def prepare(session: AsyncSession, resolved: Resolved, settings: Settings)
     actor, feed = resolved.actor, resolved.feed
     exporter = reader_of(actor, settings)
     if feed.busy_only and exporter.key is None:
+        FEED_REQUESTS.labels(outcome="unavailable").inc()
         raise SecretKeyMissing()
     reader = Reader(str(feed.id), exporter.key, Purpose.FEED)
     name = None
@@ -73,6 +75,7 @@ async def prepare(session: AsyncSession, resolved: Resolved, settings: Settings)
         if calendar is not None:
             space = TransferRepository(session, actor.org_id)
             name = calendar.name or await space.space_name(calendar.space_id)
+    FEED_REQUESTS.labels(outcome="served").inc()
     return Prepared(resolved, name, reader)
 
 

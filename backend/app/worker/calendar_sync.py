@@ -10,10 +10,11 @@ time (`engine.sync_account`, given the lease and version it was claimed with: a 
 that outlives its lease, or whose account its person changed meanwhile, writes nothing
 more). In maintenance (`paused`) a round claims nothing, and a round begun before
 writes nothing more (asked before each transaction). Outcomes and what the rounds did
-with events are counted after their commits (`herd_calendar_sync_rounds_total`,
-`herd_calendar_sync_events_total`), never content. A round awaits all its accounts,
-even when one raised. The time comes from a `Clock`. Outside the worker's readiness,
-like the run, due and fetch loops; served by `round_loop.RoundLoop`.
+with events are counted after their commits (`herd_calendar_sync_rounds_total` by
+provider and outcome, `herd_calendar_sync_events_total`), never content. A round
+awaits all its accounts, even when one raised. The time comes from a `Clock`. Outside
+the worker's readiness, like the run, due and fetch loops; served by
+`round_loop.RoundLoop`.
 
 A round lasting past `LEASE` stops at its next write by the clock, even with no other
 worker to take the lease over (review R13b-2); a round reads at most
@@ -26,6 +27,7 @@ import asyncio
 import uuid
 from collections import Counter
 from collections.abc import Callable, Mapping
+from dataclasses import dataclass
 from datetime import datetime, timedelta
 
 from app.core.clock import SYSTEM_CLOCK, Clock
@@ -44,7 +46,15 @@ from app.worker.round_loop import RoundLoop
 SYNC_AT_ONCE = 4
 LEASE = timedelta(minutes=10)
 POLL_SECONDS = 15.0
-__all__ = ["LEASE", "PROVIDERS", "SYNC_AT_ONCE", "CalendarSync"]
+__all__ = ["LEASE", "PROVIDERS", "SYNC_AT_ONCE", "CalendarSync", "Ran"]
+
+
+@dataclass(frozen=True, slots=True)
+class Ran:
+    """One account's round and the name of its provider."""
+
+    provider: str
+    result: Result
 
 
 class CalendarSync(RoundLoop):
@@ -85,22 +95,29 @@ class CalendarSync(RoundLoop):
         )
         errors = [o for o in outcomes if isinstance(o, BaseException)]
         for outcome in outcomes:
-            if isinstance(outcome, Result):
-                SYNC_ROUNDS.labels(outcome=outcome.outcome).inc()
-                for kind, count in outcome.counts.items():
+            if isinstance(outcome, Ran):
+                result = outcome.result
+                SYNC_ROUNDS.labels(provider=outcome.provider, outcome=result.outcome).inc()
+                for kind, count in result.counts.items():
                     SYNC_EVENTS.labels(kind=kind).inc(count)
         if errors:  # the account heals when its lease runs out
             raise errors[0]
         return len(claimed) == SYNC_AT_ONCE
 
-    async def one(self, account_id: uuid.UUID, until: datetime, version: int) -> Result:
-        """One claimed account's round (claimed at `version` with the lease `until`)."""
+    async def one(self, account_id: uuid.UUID, until: datetime, version: int) -> Ran:
+        """One claimed account's round (claimed at `version` with the lease `until`),
+        with its provider's name (a metric label: `google`, `caldav`)."""
         async with self.database.session_factory() as session:
             found = await repository.account(session, account_id)
-            kind = None if found is None else found.provider
+            kind = None if found is None else str(found.provider)
         provider = self.providers.get(kind or "")
-        if provider is None:  # gone meanwhile
-            return Result(Outcome.LOST, Counter())
+        if kind is None or provider is None:  # gone meanwhile
+            return Ran(kind or "unknown", Result(Outcome.LOST, Counter()))
+        return Ran(kind, await self._sync(account_id, provider, until, version))
+
+    async def _sync(
+        self, account_id: uuid.UUID, provider: SyncProvider, until: datetime, version: int
+    ) -> Result:
         return await sync_account(
             self.database,
             account_id,
