@@ -20,7 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import get_settings
 from app.core.metrics import REGISTRY
 from app.core.models_base import utcnow
-from app.modules.calendars import feed_auth
+from app.modules.calendars import feed_auth, metrics
 from app.modules.calendars.gauges import calendar_gauges, update_calendar_gauges
 from app.modules.calendars.reminder_models import CalendarEventReminder
 from app.modules.calendars.sync.models import (
@@ -253,3 +253,16 @@ async def test_import_counts_what_it_skipped_by_code(
     result = await import_ics(client, calendar["id"], data)
     assert result["skipped"] == {code: 1}
     assert _value("herd_calendar_import_skipped_total", code=code) == before + 1
+
+
+async def test_an_unknown_skip_code_counts_as_other(session: AsyncSession) -> None:
+    """Review R21-4: the label set is the import's codes and `other`, never a string
+    as the reader's child process sent it."""
+    from app.core.db import run_after_commit  # noqa: PLC0415
+
+    name = "herd_calendar_import_skipped_total"
+    before = _value(name, code="other"), _value(name, code="ical.text_cut")
+    metrics.count_skipped(session, {"ical.made_up": 2, "ical.text_cut": 1})
+    await run_after_commit(session)
+    assert _value(name, code="other") == before[0] + 2
+    assert _value(name, code="ical.text_cut") == before[1] + 1

@@ -1,6 +1,5 @@
 """Metrics of calendars (spec 12.3), in the application's registry."""
 
-import re
 from collections.abc import Mapping
 
 from prometheus_client import Counter
@@ -8,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db import after_commit
 from app.core.metrics import REGISTRY
+from app.modules.calendars.ical.problems import CODES
 
 WINDOW_TOO_DENSE = Counter(
     "herd_calendar_window_too_dense",
@@ -55,23 +55,31 @@ FEED_REQUESTS = Counter(
 
 IMPORT_SKIPPED = Counter(
     "herd_calendar_import_skipped",
-    "Events of imported .ics files left out, by code (ical.*: the reason, as the "
-    "import's answer names it).",
+    "Events of imported .ics files left out or cut, by code (ical.*: the reason, as the "
+    "import's answer names it; a code the import does not know counts as other).",
     ["code"],
     registry=REGISTRY,
 )
 
-_SKIP_CODE = re.compile(r"ical\.[a-z_]{1,48}")
+OTHER = "other"  # a code that is none of the import's (review R21-4)
+
+
+def skip_label(code: str) -> str:
+    """`code` when the import knows it (`problems.CODES`, `importing.IMPORT_CODES`),
+    else `OTHER`: the reader's codes come back from its child process as JSON, so a
+    label never takes a string as it comes."""
+    from app.modules.calendars.importing import IMPORT_CODES  # noqa: PLC0415 (it imports us)
+
+    return code if code in CODES or code in IMPORT_CODES else OTHER
 
 
 def count_skipped(session: AsyncSession, skipped: Mapping[str, int]) -> None:
-    """Count an import's skipped events by code once its transaction committed; a code
-    off the `ical.*` form (none is) counts as `ical.other`, so no label grows."""
+    """Count an import's left-out and cut events by code once its transaction
+    committed (`skip_label`: the label set is the import's codes and `other`)."""
 
     async def count(_: AsyncSession) -> None:
         for code, n in skipped.items():
-            label = code if _SKIP_CODE.fullmatch(code) else "ical.other"
-            IMPORT_SKIPPED.labels(code=label).inc(n)
+            IMPORT_SKIPPED.labels(code=skip_label(code)).inc(n)
 
     if skipped:
         after_commit(session, count)
