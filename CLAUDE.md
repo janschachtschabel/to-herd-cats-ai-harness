@@ -12,10 +12,10 @@ M5 Tasks 1–7, M6, M7 and M8 (plans `docs/superpowers/plans/2026-11-12-m1-funda
 are built and make v1.0.0 (version 1.0.0, `backend/alembic/RELEASED` = `9e4b6d2f8a17`,
 release note `docs/RELEASE-1.0.0.md`; the tag is not published: Jan tags only when the
 whole app is finished); M9b (Tasks 12 to 19, closed by Task 17: docs, Steckbrief, spec,
-demo `docs/demo/m9.md`) and M10 Tasks 1–6, 7a, 7b, 8a, 8b, 9, 10, 11, 12a, 12b, 13a, 13b, 13c, 14, 15, 18 and 20 (`2026-11-18-m10-kalender.md`) are built
+demo `docs/demo/m9.md`) and M10 Tasks 1–6, 7a, 7b, 8a, 8b, 9, 10, 11, 12a, 12b, 13a, 13b, 13c, 14, 15, 16, 17, 18 and 20 (`2026-11-18-m10-kalender.md`) are built
 after it, collected for operators of 1.0.0 builds in `docs/RELEASE-NEXT.md` (unreleased;
 versions and `RELEASED` unchanged); next are
-Tasks 16 and 17, then the M10b module review, then 19 (after 16) and 21–24; the M10a module review, its fix wave and re-check are done, and M5
+the M10b module review, then Tasks 19 and 21–24; the M10a module review, its fix wave and re-check are done, and M5
 Tasks 8–12.
 Present: identity, groups, spaces, roles, `can()`, audit (M1); the wiki: pages and tree, Markdown and live editor (`collab/`
 process, generations), versions, trash, tags, attachments (`HERD_DATA_DIR`), full-text
@@ -86,7 +86,7 @@ series editor, attendees and answers, also in the activity view (Task 11); a pur
 calendar accesses reuse M8's without AI rights (Task 13a); the sync core of linked
 calendars, mirrored into `external` calendars by a worker loop, against a provider in
 memory (Task 13b); a person's accounts, links and conflicts and their administration
-through the API, without a UI (Task 13c); Google Calendar (Task 14) and CalDAV (Task 15) as providers. Agents read calendars (Task 18): `list_calendars`, `list_events`, `read_event`,
+through the API, without a UI (Task 13c); Google Calendar (Task 14) and CalDAV (Task 15) as providers; mirror copies of one's events into a linked calendar and invitations sent by Google (Task 16); the calendar UI for accounts, links, conflicts and their administration (Task 17). Agents read calendars (Task 18): `list_calendars`, `list_events`, `read_event`,
 `find_free_time` (level 1; the catalog has 26 tools); over `/mcp` the first three,
 read only (Task 20).
 Planned, not present: embeddings, hybrid search, Docling conversion (M5 Tasks 8–11).
@@ -583,7 +583,8 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
     Remote events are written through `importing.write_parsed` (`sync/local.write_remote`)
     as the person; alarms only for a new event (R13b-8); a UID another remote object of
     the link holds is skipped (`skipped_uid_taken`); a state the import refuses keeps
-    the local one and no conflict; copies (`is_copy`) are skipped. A push decided in a
+    the local one and no conflict; a copy (an event link with `copy`, known by its
+    remote id) never becomes an event (`copies.pull_copy`, Task 16). A push decided in a
     read takes the remote ETag (R13b-9); our own lost send read back under the formed
     id is answered with the local state (R13b-6).
   - Push: a pending event link is committed before the first send (no double create);
@@ -592,7 +593,7 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
     reads all). A known remote object is never sent without `If-Match` (RC13b-2): a
     link with a remote object but no ETag (the full read took no remote state: the
     import refused it or it is too old) is given up (`Round.left`,
-    `push.REMOTE_REFUSED` `calendar_sync.remote_refused`, not due at once; a link's
+    `push_read.REMOTE_REFUSED` `calendar_sync.remote_refused`, not due at once; a link's
     `held_back` counts them, `account_repository.held_back`) until a read takes a
     remote state.
   - No tombstones in linked calendars (re-check M10a): remote deletions go outright
@@ -602,11 +603,16 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
     told her activity changed); override tombstones go once their series is pushed,
     a local deletion's tombstone once its delete is sent; until then the tombstone
     upkeep spares it (`worker/upkeep.SPARED`, `event_link_repository.unsent_deletion`,
-    R13b-11).
+    R13b-11); never for a copy, whose remote object `worker/upkeep.BEFORE`
+    (`remote_deletion_repository.keep_copies_of_tombstones`) keeps before the
+    tombstones go (Task 16, R16-9).
   - `sync/marks.on_change` (handler `calendar_sync_mark` on `calendar_event.*`): marks
     the event link `dirty` and brings the account forward only when the hash
     changed (a reminder or an internal answer sends nothing); it locks the accounts
-    before the event links (Task 13c, R13c-2).
+    before the event links (Task 13c, R13c-2), the accounts that may copy the event
+    among them (`hold_accounts_of_event(master, also=copying)`, Task 16); the links
+    found are the series' and its overrides' (an occurrence's copy), each judged by
+    its own row.
   - I12: an event whose `organiser_is_self` is false lets change only `busy`
     (`event_writes.ELSEWHERE_FIELDS`), the person's answer and reminders; else 409
     `event.organised_elsewhere` (`require_writable(..., changes=)`); one read lossily
@@ -895,6 +901,108 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
     (`deploy/scripts/radicale-test-server.sh`, uv's tool cache, never in the image;
     its dependencies pinned by date, `RADICALE_EXCLUDE_NEWER`). The review's proofs:
     `test_review_task15.py`, `test_caldav_fixes_15.py`.
+- Mirror copies (M10 Task 16, decisions 7 and 15, I17, review 16; migration
+  `b8d4f2a6c1e3`, no setting; `calendars/sync/{copies,copy_repository,copy_target,
+  linking,push_read,withdrawal,remote_deletions,disconnecting}.py`):
+  - `calendar_account.copy_link_id` (FK `calendar_link`, `ON DELETE SET NULL`) names
+    the account's copy target, a `two_way` link of the same account:
+    `PUT /api/calendar/accounts/{id}/copy-target` (`link_id` or null, the account's
+    `version`; `copy_target.set_copy_target`: 409 `calendar_sync.account_version_conflict`,
+    422 `calendar_sync.copy_target_invalid` for another account's or an unknown link,
+    409 `calendar_sync.copy_target_not_two_way`; choosing needs `calendar.sync`,
+    clearing not; the old target's copies let go, `withdrawal.let_go`;
+    `changing.changed`; `AccountOut.copy_link_id`). Every clearing is audited
+    `calendar.copy_target_set` (`withdrawal.TARGET_SET`; `link_id` null also when the
+    target is unlinked or its account disconnected, `withdrawal.unlinked`). The
+    target's mode stays `two_way`: `links.set_mode` answers 409
+    `calendar_sync.copy_target_mode` (R16-5).
+  - A copy is an event link with `calendar_event_link.copy` set; `copy_ours` (a check:
+    only with `copy`) says it was made here (`copies.ours`, never the remote id's
+    form, R16-17). Due (`CopyRepository.due`): a live row, not cancelled, ended ≤ 365
+    days ago (`copies.MAX_AGE`) that she takes part in (`copy_repository.takes_part`:
+    a series or single event she organises or is invited to and did not decline, or
+    an override she alone is invited to, `alone`, copied as a single event under its
+    own remote id and `copies.occurrence_uid`, R16-12), seen in full by the lists'
+    rule only (`sight.listed_events_sql` ∧ `full_sql(named=False)`, never admin power;
+    `tests/test_private_path_google_copies.py`), in no calendar of the account, with
+    no event link in any of its links and whose UID no live series of the target's
+    calendar holds (`not_held_in`, R16-6; CalDAV refuses a copy over a member holding
+    its UID, `calendar_sync.copy_uid_taken`). The push of the target link makes each
+    `pending` under `remote_id_for(event, 0)` within `PUSH_BATCH`; `copies.copy_rows`
+    is `local.rows_of` without attendees, her answer, organiser and alarms,
+    `HERD_PUBLIC_URL/calendar?event=<id>` appended to the text when set; None once no
+    longer due (`takes_part`, the link still the target): `push_read` withdraws it
+    there (`copies.withdraw`, counted `copy_no_longer_due`). Copies never count toward
+    `MAX_LINK_EVENTS` (`EventLinkRepository.count`, R16-10) and never hold a tombstone.
+  - Withdrawal (R16-1/3/5): whatever takes a copy's event link away first keeps its
+    remote object in `calendar_remote_deletion` (account, the remote calendar's id, the
+    remote id, the last ETag; one INSERT … SELECT per deletion, never a statement per
+    event; `core/retention.py` 30 days) and wakes the accounts through the outbox event
+    `calendar_sync.copies_withdrawn` (account ids only; handler `calendar_sync_wake`,
+    `withdrawal.wake`, locks only accounts in id order, `bring_forward`):
+    `removal.delete_outright` and `releasing._empty` (`before_deleting`), archiving a
+    calendar (`withdraw_rows`, before the calendar's lock), a target let go or
+    unlinked (`let_go`, `unlinked`), a no longer due copy (`copies.withdraw`), purged
+    tombstones (`EventLinkRepository.purge_tombstones`, the upkeep's `BEFORE`). Each
+    round works them off at its start and end (`remote_deletions.work_off`, `BATCH`
+    100: `If-Match` where an ETag is known, a refused precondition sent without, 404/410
+    done, counted `copy_withdrawn`); one refused for its object (`Refused`, or
+    `REFUSED_STATUSES`: a CalDAV 403, 405, 423) drops its row, counted
+    `remote_deletion_refused`; a transient failure leaves the rows for the next round
+    (`remote_deletion_waiting`, `Round.deletions_waiting`); neither fails the round
+    or keeps its links from being read (re-check RC16-3). An account holding some is
+    due (`engine._waiting`) unless one failed for now. Disconnecting
+    (`AccountService(..., between=session.commit)`) first withdraws them in the
+    transaction `between()` commits (`disconnecting.withdraw_copies`: target cleared
+    and audited, `let_go` per link, `changing.changed`; RC16-1: nothing is sent while
+    a copy's event link stands), then deletes at most `disconnecting.AT_ONCE` (50) kept
+    rows, the access included within `PROVIDER_CALL_SECONDS` (RC16-4), after one
+    `remote_limit.admit`, forgetting each row sent; the rest stays at the provider
+    once the account goes (`docs/KALENDER.md`).
+  - Locks (re-check RC16-2): a copy's event link belongs to another person's account
+    than its event's calendar, so every path that may delete event rows outright
+    takes their copies' event links first (`RemoteDeletionRepository.hold_copies_of`,
+    `withdrawal.hold_copies`, `FOR UPDATE` in id order: `before_deleting`,
+    `purge_tombstones`, `pull_item` before `rows_of`, `local.delete_local`,
+    `local.write_remote`), as a push, a mark and a read-back take an event link before
+    its event. Not their accounts: the deleting path may hold its own already, and a
+    mark holding one of theirs would wait for it in a circle
+    (`tests/test_calendar_copy_lock_order.py`, also a deadlock's retry).
+  - Read back (`pull_item` → `copies.pull_copy`): never an event, never a conflict; a
+    remote change is overwritten (`partial` set, so `push_read.read` pushes); deleted
+    there (`_deleted_there`): not ours, or no longer due at this link, only the event
+    link goes (R16-2, R16-8); an organiser's copy `withdrawn` until the event's hash
+    changes, then made anew under the next generation (`copies.takes_place_again`); an
+    invitee's decline (`InvitationService.respond`) in its own savepoint: a refusal
+    counted `copy_decline_refused` and the link goes, a 409 `copy_decline_later` and
+    the link's token and page forgotten (`Round.read_again`), the item read again next
+    round (R16-4).
+  - A new remote item in the copy target only, whose UID names an event outside her
+    linked calendars that she organises or is invited to (declined too) and sees in
+    full (`linking.match`, `CopyRepository.match`), is linked as a copy under its own
+    remote id (`copies.link_matched`, counted `linked`, `copy_ours` false): never sent
+    nor deleted remotely, kept while she takes part (`settle_linked`; once not, the
+    link goes and the link's token is forgotten, so the object is read as an event,
+    R16-7). Google gives `sendUpdates` invitations their own UID, so this mostly
+    serves CalDAV and imports.
+  - `marks.on_change` also judges copies by `copy_rows`' hash and brings forward every
+    account with a target whose person organises the event or is invited to it or an
+    override (`CopyRepository.copying_accounts`) and holds no copy of the series yet;
+    `engine._waiting` asks `due_for(..., 1)` after a round that copied.
+  - Delivery (decision 7): `DeliveryRepository.delivers(event)` (a `two_way`, `ok`
+    link of a Google account to a calendar of its person's own personal space, the
+    account `active` and the series' event link `synced`, R16-11) makes an address
+    `provider` (`InvitationService.attendees` → `Attendees.provider`,
+    `AttendeeOut.listed(..., provider=)`); CalDAV, read-only links and anything else
+    stay `not_sent`. Frontend: `calendar.attendees.byProvider`.
+  - Tests: `tests/factories_copies.py` (`google_for(..., target=, mode=)` a Google
+    account per person on the real database, `invite`, `answer`, `synced`,
+    `masters_in`), `test_calendar_copies.py`, `_copies_linking`, `_copies_count`,
+    `_copies_ours`, `_copy_target`, `_copy_withdrawal`, `_copy_declines`,
+    `_copy_unlinking`, `_copy_occurrences`, `_copy_lock_order`,
+    `test_calendar_remote_deletion_failures.py`, `test_private_path_google_copies.py`,
+    the proofs `test_review_task16.py`, `test_recheck_task16.py`. Task 19's `copy_out` goes into
+    `CopyRepository.due` and `takes_part`.
 - Overlays (M10 Task 9, `calendars/overlays.py`, `GET /api/calendar/overlays`): open
   tickets' due days, sprints and active automations' next terms in `[from, to)` days,
   stored nowhere, one statement per kind in the module's own repository
@@ -1175,6 +1283,70 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
   listening before anything else starts (`listenOn`: a taken port fails in words)
   (`HERD_CALENDAR_ALLOWED_HOSTS=localhost`; `calendar-helpers.mjs`, whose
   `clearSpaceCalendars` the spec runs afterwards).
+- Calendar UI of M10 Task 17 (`features/calendars/{accounts,conflicts}` and
+  `admin/{CalendarApps,GoogleAppDialog,AccountOverview,appsQueries}`; pure logic in
+  `accounts/{state,modes,caldav,copyTarget}.ts`, `conflicts/{kept,keptTimes}.ts` and
+  `recurrence/words.ts`): routes
+  `/calendar/accounts` (`search.calendarAccountsSearch`, `status` the OAuth return,
+  worded under `calendar.accounts.consent.*`, kept on the page and taken out of the
+  address once shown, `onStatusShown`) and `/calendar/conflicts`; offered by
+  `/auth/me` (`calendar.sync`: connect, pick, sync now; letting go and her own pause
+  without it; `calendar.manage`: the admin sections). `accounts/queries.ts`:
+  `useAccounts` and `useLinks(account)` ask again by `state.pollDelay`;
+  `useRemoteCalendars` (key `remoteKey`, `['calendar-remote', id]` outside
+  `calendars`, `gcTime` 0, never retried or refetched: the provider is asked, 30 in
+  10 minutes, only when the picker opens); `useLinkedCalendars` (a map calendar →
+  link, so `calendarAbilities(my_role, kind, mode)` gives `write` to an `external`
+  calendar only through a `two_way` link; the list marks it „verknüpft“);
+  `useLinkMutations`, `useCalendarApps` (`GET /api/calendar/apps`, Task 17's one
+  backend route: `id`, `name`, needs `calendar.sync`). Every account answer carries
+  `app_name` (the Google app, null for CalDAV; `sync/account_view.accounts_out`, one
+  statement a page, `account_app_repository.py`), so `state.accountTitles` names
+  several Google accounts by their app when each differs, else „Google 2“. A link whose
+  calendar is not listed is named by `names.remoteName` (a CalDAV collection's last
+  segment, else „Verknüpfter Kalender“), never its address. `accounts/mutations.ts`:
+  secret-bearing mutations (`connect`, `setAccess`, `createGoogle`) and `discover` (an
+  address may hold credentials) have `gcTime` 0; password fields start empty
+  (`new-password`) and nothing stored comes back. Sync now, pause and an app's removal
+  reload on any answer and offer „Aktuelle Fassung laden“ on 409 (a paused account is
+  not polled); `useGoogleConnect` remembers the account it made per app, so pressing
+  again after a failed authorize asks consent for it and makes no second. States
+  (`state.stateOf`): a Google account `needs_reconnect` with no code waits for consent,
+  `paused` with `calendar_sync.paused_by_person` is her own pause. CalDAV
+  (`CalDavConnect`): discovery without credentials → the origin confirmed (redirects
+  said) → user name and app password; 409 `calendar_sync.caldav_other_host` lists
+  `details.hosts` (`caldav.otherHosts`) and resends with them only after „Auch diesen
+  Server bestätigen“ (`withHosts`; null beyond 3 origins, then no confirm and
+  `caldav.tooManyHosts` in words); `caldav_no_sync_collection` gets its own note; each
+  step takes the focus (the origin found, then the user name). The J1 note (`PrivacyNote`, `role="note"`) sits in the connect dialog and
+  the picker. A mode change to or from `busy_only` asks first (`modes.emptiesOnChange`);
+  disconnect and unlink ask keep or remove (`ReleaseDialog`, keep the default; once
+  let go the focus goes to its `fallback`, the account's heading, else the page's
+  through `focus.PageFocus`, provided by the calendar, accounts and conflicts pages;
+  `PageHeader`'s `headingRef`). An `external` calendar's menu offers „Verknüpfung lösen
+  …“, never archive; the page header's menu links „Verbundene Kalender …“ with
+  `calendar.sync` or while a listed calendar is `external` (`sources.hasExternal`), and
+  the conflicts page links back. Conflicts: the kept version read-only (`keptView`:
+  the event's rows, a series with its first occurrence's end, an all-day one's days,
+  its rule in words through `recurrence/words.ruleWords` or „Eigene Regel“ with the
+  rule as code, extra and left-out dates and her answer `own`; each override its own
+  block of what differs from the series, its time only if moved, named by the
+  occurrence, an all-day series' by its day), „Termin öffnen“ while `event_id`,
+  „Erledigt“ deletes and moves the focus to the next card's heading (else the page's). The activity's `calendar_sync`
+  „Öffnen“ (`activity/syncTarget.ts`) leads to the conflicts when only conflicts wait,
+  else to the accounts. `/admin/calendar` adds Google apps from the template (the
+  callback copied with `Callback`'s `copyLabel`; `oauth_client.in_use` worded as a
+  connected account's) and the overview table (`user_name`, state worded as the
+  person's, the next sync only while active or failing). e2e `tests/calendar-sync.spec.mjs` against
+  `tests.support.caldav_stub_process` (public port + 9, Host rewritten to `dav.test`,
+  `POST /_stub/retitle`). Each account card's „Ziel für Einladungen“
+  (`accounts/CopyTarget.tsx`, Task 16's `PUT …/copy-target` at the account's version
+  through `useAccountMutations().copyTarget`) offers the account's `two_way` links and
+  „keins“ (`copyTarget.copyChoices`), choosing only with `calendar.sync`, clearing
+  always; any answer reloads the accounts (a 409 version conflict keeps her choice to
+  apply again, a 403 reloads `/auth/me`), and a mode change reloads them too; a mode
+  change Task 16 refuses for the target (409 `calendar_sync.copy_target_mode`) keeps
+  the mode and is worded by its code, else generically.
 - Heap: `app/core/heap.freeze_startup_heap` (gc.collect + gc.freeze) runs in
   `app.launch.serve` once the servers are built (api, all, worker): full collections no
   longer walk the start-up heap (200–300 ms each before); `scripts/measure_calendar.py`
@@ -1688,8 +1860,9 @@ cd backend && HERD_DEMO_ADMIN_PASSWORD=… HERD_DEMO_PASSWORD=… \
   directory's one rule, `directory/repository.nameable`/`DirectoryRepository.nameable_agents`,
   shared with the picker and free/busy: `calendars` never imports `agents`,
   `tests/test_calendar_imports.py`, M10a-A-7). Agents are `accepted` at
-  once and are never told; addresses are `delivery` `not_sent` (Task 16 adds
-  `provider`). `invitation_effects.py`: the hooks `copy_attendees` on
+  once and are never told; addresses are `delivery` `not_sent`, or `provider` where
+  `sync/delivery_repository.DeliveryRepository.delivers` says so (Task 16).
+  `invitation_effects.py`: the hooks `copy_attendees` on
   `series.ON_OVERRIDE` and `series_split.CARRY` (registered when it is imported, by
   `events.py`; `calendars/__init__.py` stays empty: `core.access` imports
   `calendars.standing`), a time change of the named row resets the other attendees'
