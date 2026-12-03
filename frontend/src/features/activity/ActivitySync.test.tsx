@@ -86,6 +86,25 @@ describe('activity entries of M10 (a linked calendar account, task 13c)', () => 
     ).toBeInTheDocument()
   })
 
+  test('an access unreadable under the installation’s key asks to connect again (R21-5)', async () => {
+    mockApi({
+      ...shellRoutes(makeMe([])),
+      'GET /api/activity': page([
+        syncEntry({
+          state: 'needs_reconnect',
+          provider: 'google',
+          last_code: 'calendar_sync.credential_unreadable',
+        }),
+      ]),
+    })
+    await renderApp('/activity')
+    expect(
+      await screen.findByText(
+        'Dein Google-Kalender muss neu verbunden werden: Sein gespeicherter Zugang lässt sich nicht mehr lesen, weil der Schlüssel der Installation gewechselt hat.',
+      ),
+    ).toBeInTheDocument()
+  })
+
   test('„Öffnen“ leads to the connected calendars, or to the conflicts when only they wait', async () => {
     const failing = syncEntry({ state: 'failing', last_code: 'calendar_sync.timeout' })
     const conflicts = syncEntry({ provider: 'google', conflicts: 1 })

@@ -4,7 +4,8 @@
 # WebSocket with and without the session cookie, receive a posted message over the
 # live stream (/api/stream: outbox, worker, NOTIFY, SSE), create a ticket and change its
 # status and find the worker's two system entries in its thread, let a one-off automation
-# come due (15 s) and find exactly one term, read the page through /mcp with an access
+# come due (15 s) and find exactly one term, let an event's reminder come due (15 s) and
+# find it fired once in the activity, read the page through /mcp with an access
 # token (tools listed on node A, read_page called on node B), back up in the service backup
 # and restore the archive into a second database, copy one with restic, tear down. Runs as its own
 # compose project on its own ports, with throwaway volumes, so a running installation
@@ -326,6 +327,23 @@ sleep 6 # one more pass of every due loop (every 5 s): nothing more may come
 state="$(json 'd["state"]' "$(api "$base_b/api/automations/$automation_id")")"
 [[ $state == done ]] || fail "automation $automation_id is $state after its one term"
 
+# Calendar (plan M10 task 21): an event in 10 min 15 s in one's own default calendar; its
+# default reminder (10 min before, for its organiser) comes due in 15 s and the worker's
+# due loop fires it once: the activity on node B holds one event_reminder for it.
+calendar_id="$(json 'd["items"][0]["id"]' "$(api "$base/api/calendars")")" \
+  || fail "no calendar listed"
+read -r starts ends < <(python3 -c 'import datetime as t; n = t.datetime.now(t.UTC).replace(microsecond=0); print((n + t.timedelta(minutes=10, seconds=15)).isoformat(), (n + t.timedelta(minutes=40)).isoformat())')
+event="$(api -X POST "$base/api/calendars/$calendar_id/events" --data \
+  "{\"title\": \"Smoke\", \"starts_at\": \"$starts\", \"ends_at\": \"$ends\"}")"
+event_id="$(json 'd["id"]' "$event")" || fail "creating an event answered $event"
+reminded() {
+  json "sum(1 for e in d['items'] if e['reason'] == 'event_reminder' and (e.get('calendar_event') or {}).get('id') == '$event_id')" \
+    "$(api "$base_b/api/activity?limit=100")"
+}
+for _ in $(seq 150); do [[ "$(reminded)" == 1 ]] && break; sleep 0.2; done
+sleep 6 # one more pass of every due loop: nothing more may come
+[[ "$(reminded)" == 1 ]] || fail "event $event_id has \"$(reminded)\" reminders in the activity, not one"
+
 # The worker delivered both (with SMOKE_NODES the worker service is the only dispatcher).
 # Its /metrics is read whole before grep looks at it: `... | grep -q` under pipefail fails
 # when grep stops at the match and the exec loses the rest of the text (over 8 KiB).
@@ -345,6 +363,8 @@ done
 metrics="$(worker_metrics)" || fail "$worker does not answer /metrics"
 grep -Eq '^herd_automation_firings_total\{outcome="started"\} 1(\.0)?$' <<<"$metrics" \
   || fail "$worker does not report exactly one fired term"
+grep -Eq '^herd_calendar_reminders_total\{outcome="sent"\} 1(\.0)?$' <<<"$metrics" \
+  || fail "$worker does not report exactly one sent reminder"
 
 # Backups (docs/SICHERUNG.md): one run in the service backup (as 10001, offsite off), the
 # worker's gauge of it, and the archive restored into a second, empty database with the

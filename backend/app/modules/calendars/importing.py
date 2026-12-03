@@ -36,8 +36,9 @@
   (`import_gate.writing`, R7b-3).
 - The result counts what was made, written over and left as it was, and everything
   left out by code (the reader's codes and `IMPORT_CODES`). One `calendar.imported`
-  audit entry holds the counts. Services never commit: the caller owns the
-  transaction.
+  audit entry holds the counts; once committed, the left out count by code in
+  `herd_calendar_import_skipped_total` (`metrics.count_skipped`). Services never
+  commit: the caller owns the transaction.
 """
 
 import asyncio
@@ -75,6 +76,7 @@ from app.modules.calendars.import_rows import (
     stored_times,
     update,
 )
+from app.modules.calendars.metrics import count_skipped
 from app.modules.calendars.models import Calendar, CalendarKind
 from app.modules.calendars.repository import CalendarRepository
 from app.modules.calendars.service import calendar_not_found
@@ -147,6 +149,7 @@ async def import_ics(
             "skipped": sum(result.skipped.values()),
         },
     )
+    count_skipped(session, result.skipped)
     return result
 
 

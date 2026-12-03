@@ -35,6 +35,7 @@ from app.core.errors import ValidationFailed
 from app.core.models_base import utcnow
 from app.modules.connectors.credentials import (
     CredentialUnavailable,
+    CredentialUnreadable,
     NotAuthorized,
     check_purpose,
 )
@@ -187,4 +188,4 @@ def _plain(ref: str) -> str:
     try:
         return secrets.resolve(ref).get_secret_value()
     except secrets.SecretUnavailable:
-        raise CredentialUnavailable() from None
+        raise CredentialUnreadable() from None

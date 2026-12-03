@@ -11,7 +11,8 @@ feed's token as the password (any user name), outside the session and CSRF.
   malformed id, a revoked feed, a deactivated person or a guest, the switch off and a
   locked feed all raise `FeedDenied`, which the route answers with the same 401
   (`WWW-Authenticate: Basic`, no body); every refusal but the lock runs the same
-  statements (`tests/test_calendar_feed_fetch.py`).
+  statements (`tests/test_calendar_feed_fetch.py`). `denied` and `throttled` count
+  their answer in `herd_calendar_feed_requests_total` (a counter, no statement).
 - Nothing of the person's rights is kept in the feed: the actor is built from the
   person as she is now (role, groups); what the feed shows follows the lists' rule
   (`feed_serving.py`).
@@ -47,6 +48,7 @@ from app.core.ratelimit import LONG, RateLimiter, limit_key
 from app.modules.calendars.feed_models import DIGEST_BYTES, CalendarFeed
 from app.modules.calendars.feed_repository import FeedRepository, Looked
 from app.modules.calendars.feeds import feed_digest
+from app.modules.calendars.metrics import FEED_REQUESTS
 from app.modules.calendars.standing import may_feed
 from app.modules.groups.repository import GroupRepository
 
@@ -80,12 +82,14 @@ class Resolved:
 
 
 def denied() -> Response:
-    """The one answer to every refused fetch: 401, the challenge, no body."""
+    """The one answer to every refused fetch: 401, the challenge, no body (counted)."""
+    FEED_REQUESTS.labels(outcome="denied").inc()
     return Response(status_code=401, headers={"WWW-Authenticate": CHALLENGE})
 
 
 def throttled(refused: FeedThrottled) -> Response:
-    """429, when to come back, no body."""
+    """429, when to come back, no body (counted)."""
+    FEED_REQUESTS.labels(outcome="limited").inc()
     return Response(status_code=429, headers={"Retry-After": str(refused.retry_after)})
 
 

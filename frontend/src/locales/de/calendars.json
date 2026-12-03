@@ -174,6 +174,7 @@
       "identity_changed": "Die Zustimmung kam von einem anderen Konto als dem zuerst verbundenen; verbinde das Konto, das du zuerst verbunden hast.",
       "secret_key_missing": "Der Betrieb hat keinen Schlüssel (HERD_SECRET_KEY) gesetzt; ohne ihn wird nicht abgeglichen.",
       "credential_unavailable": "Der Zugang lässt sich gerade nicht erneuern; es geht später weiter.",
+      "credential_unreadable": "Der gespeicherte Zugang lässt sich nicht mehr lesen, weil der Schlüssel der Installation gewechselt hat; verbinde das Konto neu.",
       "origin_refused": "Der Kalenderdienst liegt nicht an einer Adresse, die du für dieses Konto bestätigt hast.",
       "invalid_answer": "Der Kalenderdienst hat eine unlesbare Antwort geschickt.",
       "lossy_read": "Dieser Termin ist beim Kalenderdienst größer, als hier gelesen wird (mehr als 100 Gäste, ein zu langer Text oder zu viele Ausnahmen); hier kannst du nur antworten, deine Erinnerungen setzen und „belegt“ ändern.",
@@ -223,6 +224,7 @@
     "sync": {
       "reconnect": "Dein {{provider}}-Kalender muss neu verbunden werden.",
       "movedReconnect": "Dein {{provider}}-Kalender muss neu verbunden werden: Die Verwaltung hat seine App umgestellt.",
+      "unreadableReconnect": "Dein {{provider}}-Kalender muss neu verbunden werden: Sein gespeicherter Zugang lässt sich nicht mehr lesen, weil der Schlüssel der Installation gewechselt hat.",
       "failing": "Der Abgleich mit deinem {{provider}}-Kalender scheitert immer wieder.",
       "tooLarge": "Ein verknüpfter Kalender deines {{provider}}-Kontos ist zu groß (über 20.000 Termine) und wird nicht mehr abgeglichen.",
       "gone": "Ein verknüpfter Kalender deines {{provider}}-Kontos ist dort gelöscht oder nicht mehr freigegeben und wird nicht mehr abgeglichen; was hier ist, bleibt.",

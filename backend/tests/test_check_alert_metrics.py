@@ -21,6 +21,12 @@ def test_every_alert_names_metrics_the_code_exports() -> None:
     names = {rule["alert"] for rule in alerts(_load(RULES))}
     assert {"HerdBackupTooOld", "HerdBackupFailing", "HerdOffsiteBackupFailing"} <= names
     assert "HerdBackupNeverRan" in names
+    assert {  # plan M10 task 21
+        "HerdCalendarSyncFailing",
+        "HerdCalendarSyncLag",
+        "HerdCalendarRemindersLate",
+        "HerdCalendarSubscriptionsFailing",
+    } <= names
 
 
 def test_a_metric_the_code_does_not_export_is_named() -> None:

@@ -152,6 +152,8 @@ export function SyncSentence({ entry }: { entry: ActivityEntry }) {
       return <>{t('activity.sync.movedReconnect', { provider })}</>
     if (account.last_code === 'calendar_sync.identity_changed')
       return <>{t('activity.sync.otherAccount', { provider })}</>
+    if (account.last_code === 'calendar_sync.credential_unreadable')
+      return <>{t('activity.sync.unreadableReconnect', { provider })}</>
     return <>{t('activity.sync.reconnect', { provider })}</>
   }
   if (account.state === 'failing') return <>{t('activity.sync.failing', { provider })}</>

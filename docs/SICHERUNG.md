@@ -15,7 +15,8 @@ Was sich gegenüber 1.0.0 ändert: [`RELEASE-NEXT.md`](RELEASE-NEXT.md).
    im Chart der CronJob). Prüfen: `python -m app.ops backup list` (unten).
 2. `HERD_SECRET_KEY` und, mit Offsite, das restic-Passwort **getrennt** von den
    Archiven aufbewahren (Passwortsafe). Ohne den Schlüssel bleiben gespeicherte
-   KI-Schlüssel und Client-Secrets nach einer Wiederherstellung unlesbar.
+   KI-Schlüssel und Client-Secrets, Abo-Adressen und die Zugänge verbundener Kalender
+   nach einer Wiederherstellung unlesbar.
 3. Für eine Kopie außer Haus `HERD_BACKUP_OFFSITE_REPOSITORY` und
    `HERD_BACKUP_OFFSITE_PASSWORD` setzen (restic, verschlüsselt).
 4. Alarme `HerdBackupTooOld`, `HerdBackupFailing` und `HerdOffsiteBackupFailing`
@@ -42,6 +43,15 @@ Archiv; was während der Sicherung hochgeladen wird, gehört nicht dazu, was gel
 wird, schon (die Datei bleibt 48 Stunden liegen, siehe
 [`WIKI.md`](WIKI.md#versionen-papierkorb-tags-anhänge-suche)). Eine Sicherung, die
 länger als 48 Stunden braucht, ist nicht vorgesehen.
+
+Die Tabellen des Kalenders (M10) gehören dazu wie alle anderen: Kalender, Termine mit
+Ausnahmen, Eingeladenen und Erinnerungen, Feeds (nur der Hash ihres Tokens), Abos
+(die Adresse nur als `enc:`), verbundene Konten, Verknüpfungen, Abgleichsmarken und
+aufbewahrte Konflikte, Vorschläge von Agenten. Ihre Fristen stehen unten unter
+„Aufbewahrung je Tabelle“. Was ein verbundener Kalender bei Google oder auf einem
+CalDAV-Server hält, liegt dort und nicht im Archiv; nach einer Wiederherstellung
+gleicht der nächste Abgleich beide Seiten wieder ab (siehe „Ohne den Schlüssel“ für
+den Fall ohne `HERD_SECRET_KEY`).
 
 ## Archivformat 1
 
@@ -336,6 +346,13 @@ eine neue Tabelle keine hat. Drei Arten:
   liegen; mit S3 nimmt er den Speicher), und die abgelaufenen Zeilen: `user_session`
   (1 h nach Ende), `oauth_flow` und `oidc_flow` (bei Ablauf), `collab_grant` (1 h nach
   Ablauf), `rate_limit_hit` (10 min, das längste Fenster einer Grenze), `ai_rate_window` (1 h).
+  Aus dem Kalender: gelöschte Termine (`calendar_event` mit `deleted_at`, 30 Tage),
+  widerrufene Feeds (`calendar_feed`, 30 Tage nach dem Widerruf), aufbewahrte
+  Konflikte (`calendar_sync_conflict`, 30 Tage), noch zu sendende Löschungen eines
+  verbundenen Kalenders (`calendar_remote_deletion`, 30 Tage) und abgelaufene
+  Terminvorschläge von Agenten (`calendar_event_proposal`, 30 Tage nach Ablauf). Alle
+  übrigen Kalendertabellen bleiben (`Keep`) und gehen mit ihrem Kalender, Termin oder
+  Konto.
 - **Räumt selbst auf** (`Cleans`): die Outbox (`event_outbox` 7 Tage nach der
   Zustellung, mit `event_delivery`; gescheiterte Ereignisse bleiben für den Betreiber,
   `herd_outbox_failed`) und `event_lane` (sobald der Handler das Ereignis hatte).
@@ -836,7 +853,11 @@ offene Live-Bearbeitungen verbinden sich neu.
 Das Archiv hat `enc:`-Werte in diesen Spalten (das Manifest zählt sie je Spalte):
 `ai_connection.secret_ref` (KI-Verbindungen), `connector.secret_ref` und
 `connector.refresh_token_ref` (Konnektoren der MCP-Server), `oauth_client.client_secret_ref`
-(OAuth-Clients), `oidc_provider.client_secret_ref` (Anmeldeanbieter). Ohne passenden
+(OAuth-Clients), `oidc_provider.client_secret_ref` (Anmeldeanbieter),
+`user_totp.secret_ref` (zweiter Faktor) und `calendar_subscription.url_ref` (Adressen
+der Kalender-Abos); Konnektoren und OAuth-Clients schließen die Zugänge verbundener
+Kalender (CalDAV-App-Passwörter, Google-Token) und die Google-Apps des Kalenders ein.
+Ohne passenden
 `HERD_SECRET_KEY` lehnt `restore check` mit `restore.secret_key_mismatch` bzw.
 `restore.secret_key_missing` ab und listet
 `restore.secrets_unreadable:<tabelle.spalte>=<Anzahl>`. Mit `--without-secrets` spielt
@@ -852,6 +873,34 @@ Das Archiv hat `enc:`-Werte in diesen Spalten (das Manifest zählt sie je Spalte
   verbinden die Personen neu;
 - `env:`-Verweise sind davon nicht betroffen, sie brauchen nur die Variable am Ziel
   (`restore.env_missing:<NAME>` warnt, wenn sie fehlt).
+
+Im Kalender ([`KALENDER.md`](KALENDER.md)) heißt das:
+
+- **Abos** scheitern beim Abruf mit `subscription.secret_unavailable` und halten sich
+  nach fünf Fehlschlägen selbst an (ihre Moderatoren sehen es in der Aktivität). Die
+  Termine bleiben, wie sie zuletzt waren. Ein Moderator trägt unter „Abo verwalten …“
+  die Adresse neu ein; dann wird es sofort abgerufen.
+- **Verbundene Konten** stehen nach ihrer nächsten Runde auf „Muss neu verbunden
+  werden“ (Code `calendar_sync.credential_unreadable`); ihre Personen sehen in der
+  Aktivität „Dein …-Kalender muss neu verbunden werden: Sein gespeicherter Zugang lässt
+  sich nicht mehr lesen, weil der Schlüssel der Installation gewechselt hat.“ Bei
+  CalDAV trägt die Person auf der Kalenderseite unter **„Verbundene Kalender …“** mit
+  **„Neues App-Passwort …“** ihr App-Passwort neu ein. Bei Google trägt zuerst ein Admin den
+  Clientschlüssel der Google-App neu ein (**„Ändern …“** unter Verwaltung →
+  Kalender-Einstellungen → Google-Apps), dann drückt die Person am Konto **„Neu
+  verbinden“** und stimmt bei Google zu. Danach wird wieder abgeglichen; die
+  verknüpften Kalender und ihre Termine bleiben dabei. (Ganz ohne `HERD_SECRET_KEY`
+  scheitern die Runden stattdessen mit `calendar_sync.secret_key_missing`, bis der
+  Schlüssel gesetzt ist.)
+- **Die Kennung eines Kontos** (die Prüfsumme `identity_digest`) lernt der erste
+  Abgleich unter dem neuen Schlüssel neu und schreibt dafür
+  `calendar.account_identity_relearned` ins Audit.
+- **Feeds** gehen weiter, denn ihre Token sind nur als Hash gespeichert. Ein Feed
+  „nur belegt“ antwortet 503, solange `HERD_SECRET_KEY` fehlt; mit einem neuen
+  Schlüssel bekommen private Termine darin neue Kennungen (UIDs), sodass ein
+  Kalenderprogramm sie einmal als neue Termine zeigt. Dasselbe gilt für Exporte.
+- **Der zweite Faktor** (TOTP) einer Person ist unlesbar; ein Admin setzt ihn zurück
+  ([`ANMELDUNG.md`](ANMELDUNG.md)).
 
 Ein neuer Schlüssel am Ziel ist dann richtig: `HERD_SECRET_KEY` neu setzen, die Secrets
 neu eintragen; `HERD_SECRET_KEY_PREVIOUS` braucht es nicht.

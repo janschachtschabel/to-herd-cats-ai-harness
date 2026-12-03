@@ -96,7 +96,7 @@ async def test_a_lost_worker_is_taken_over_after_the_lease(
     synced = await account_of(real_db, at.account_id)
     assert synced.leased_until is None and synced.next_sync_at > clock.now()
     late = await loop.one(at.account_id, lost_until, version)  # the lost one wakes up
-    assert late.outcome == "lost"
+    assert (late.provider, late.result.outcome) == ("caldav", "lost")
     assert (await account_of(real_db, at.account_id)).next_sync_at == synced.next_sync_at
 
 
@@ -187,7 +187,7 @@ async def test_no_event_content_in_logs_or_metrics(
     row = await account_of(real_db, at.account_id)
     assert (row.failures, row.last_code) == (2, "calendar_sync.error")
     metrics = generate_latest(REGISTRY).decode()
-    assert 'herd_calendar_sync_rounds_total{outcome="synced"}' in metrics
+    assert 'herd_calendar_sync_rounds_total{outcome="synced",provider="caldav"}' in metrics
     assert 'herd_calendar_sync_events_total{kind="pulled"}' in metrics
     seen = capsys.readouterr()
     for text in (secret, "Hinterzimmer", "Kaufpreis"):

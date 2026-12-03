@@ -7,11 +7,13 @@ from app.core.metrics import REGISTRY
 
 SYNC_ROUNDS = Counter(
     "herd_calendar_sync_rounds",
-    "Rounds of linked calendar accounts the worker ran, by outcome: synced, failed (the "
+    "Rounds of linked calendar accounts the worker ran, by provider (google, caldav) and "
+    "outcome: synced, failed (the "
     "code is kept on the account; backed off), failing (failed for the fifth time in a "
     "row), needs_reconnect (the provider refused the access), throttled (asked to wait), "
-    "lost (no longer this worker's, or maintenance began: nothing more written).",
-    ["outcome"],
+    "busy (the process's import slots were full: due again soon), lost (no longer this "
+    "worker's, or maintenance began: nothing more written).",
+    ["provider", "outcome"],
     registry=REGISTRY,
 )
 
@@ -19,7 +21,8 @@ SYNC_EVENTS = Counter(
     "herd_calendar_sync_events",
     "What sync rounds did with events, by kind: the reconcile decisions of a read "
     "(pull, push, delete_local, delete_remote, conflict_remote_wins, nothing) and of a "
-    "send (out_<decision>), pulled and pushed (written), skipped (a remote event the "
+    "send (out_<decision>), conflict_kept (the losing local version kept for its person), "
+    "pulled and pushed (written), skipped (a remote event the "
     "import could not take), too_old (ended over a year ago, not stored by a full "
     "read), too_large (a link passed 20,000 events), full_read (an expired token), "
     "copy (a copy of ours, never an event), precondition_failed, new_generation; "

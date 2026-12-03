@@ -2,9 +2,23 @@
 
 Der Kalender entsteht mit Meilenstein 10 (Plan
 `docs/superpowers/plans/2026-11-18-m10-kalender.md`, Entscheidungen 2 und 3). Diese
-Seite wächst mit jeder Aufgabe; vollständig wird sie mit Task 21 (Bedienung, Serien,
-Einladungen, Feeds und Abos, Abgleich, Betrieb). Bisher beschreibt sie Kalender,
-Standardkalender, Rechte, Termine (anlegen, lesen, sehen, ändern; Tasks 3a bis 3c),
+Seite beschreibt ihn für drei Leserkreise:
+
+- **Für Personen**, die den Kalender benutzen: „Die Kalenderseite“, „Der
+  Termin-Dialog“, „Einladungen und Antworten“, „Erinnerungen“, „Verfügbarkeit und
+  Terminsuche“, „Zeitzone der Person“, „Feeds“, „Verbundene Kalender in der
+  Oberfläche“ (Google und CalDAV verbinden, Konflikte, Trennen).
+- **Für die Verwaltung** (Moderatoren eines Bereichs und Admins): „Kalender und
+  Bereiche“, „Standardkalender“, „Kalender in der Oberfläche verwalten“, „Import und
+  Export“, „Abos“, „Was Admins sehen und was im Audit steht“, „Für die Verwaltung:
+  eine Google-App einrichten“.
+- **Für den Betrieb** (wer die Installation einrichtet und überwacht): „Betrieb“ am
+  Ende: Einstellungen, die Schleifen im Worker mit ihren Datenbankverbindungen,
+  Metriken, Alarme und was es (noch) nicht gibt.
+
+Dazwischen stehen die genauen Regeln (Serien, Sicht, Abgleich), auf die sich die
+Abschnitte beziehen. Sie wuchs mit den Aufgaben: Kalender, Standardkalender, Rechte,
+Termine (anlegen, lesen, sehen, ändern; Tasks 3a bis 3c),
 Einladungen und Antworten (Task 4), Verfügbarkeit, Terminsuche und die Zeitzone der
 Person (Task 5), Erinnerungen (Task 6), Import und Export von iCalendar-Dateien
 (Task 7b), Feeds für andere Kalenderprogramme (Task 8a), Abos von iCalendar-Adressen
@@ -12,10 +26,11 @@ Person (Task 5), Erinnerungen (Task 6), Import und Export von iCalendar-Dateien
 Serien-Editor und Einladungen (Task 11), Erinnerungen, Verfügbarkeit und Überlagerungen
 in der Oberfläche (Task 12a), das Verwalten von Kalendern, Import, Export, Feeds und
 Abos in der Oberfläche (Task 12b), die Grundlage für Zugänge zu externen Kalendern
-(Task 13a), das Lesen von Kalendern durch Agenten (Task 18), Vorschlagen und Schreiben
-von Terminen durch Agenten (Task 19), Spiegelkopien und
-Einladungen über den Abgleich (Task 16) und verbundene Kalender in der Oberfläche
-(Task 17).
+(Task 13a), den Abgleich verbundener Kalender mit Google und CalDAV (Tasks 13b bis 15),
+das Lesen von Kalendern durch Agenten (Task 18), Vorschlagen und Schreiben
+von Terminen durch Agenten (Task 19), Kalender über `/mcp` (Task 20), Spiegelkopien und
+Einladungen über den Abgleich (Task 16), verbundene Kalender in der Oberfläche
+(Task 17) und den Betrieb (Task 21).
 
 ## Kalender und Bereiche
 
@@ -1237,6 +1252,19 @@ Automation auf.
   `calendar.unlinked`, `calendar.sync_paused`/`calendar.sync_resumed` (mit der
   Anzahl), dazu `connector.created`/`connector.secret_set` des Zugangs, nur mit IDs,
   Anbieter, Modus und Zahlen.
+- **Weitere Einträge im Audit**, alle nur mit IDs, Zahlen, Feldnamen und Codes, nie
+  mit Titeln, Adressen oder Passwörtern:
+  - Import: `calendar.imported` (Ziel der Kalender, dazu nur die Zahlen des Imports);
+  - Feeds: `calendar_feed.created` (Kalender oder „Meine Termine“, `busy_only`),
+    `calendar_feed.revoked`, `calendar_feed.ended` (ohne die Person beendet: Schalter
+    aus, Person deaktiviert oder Gast, Kalender archiviert; mit Grund und Anzahl);
+  - Abos: `calendar.subscribed`, `calendar.subscription_changed` (die Namen der
+    geänderten Felder), `calendar.unsubscribed`; die Adresse eines Abos steht nie im
+    Audit, nur ihr Host in der Oberfläche;
+  - verbundene Konten: `calendar.account_paused`/`calendar.account_resumed` (die
+    eigene Pause der Person) und `calendar.account_identity_relearned` (die Kennung
+    eines Kontos wurde unter einem neuen Schlüssel neu gelernt, etwa nach einer
+    Wiederherstellung ohne den alten `HERD_SECRET_KEY`).
 - **In einen verknüpften Kalender schreibt nur seine Person** (M10b-A-4): Was dort
   entsteht, geht unter ihrem Namen zu ihrem Anbieter (bei Google mit Einladungen an
   die Eingeladenen). Darum lehnt ein Kalender der Art `external` jede Änderung an
@@ -1442,7 +1470,7 @@ Kalender verwalten“; die Anbieter beschreiben „CalDAV“ (Task 15) und „Go
   Stunde) wieder fällig; der fünfte Fehler in Folge macht es `failing` (es wird weiter
   abgeglichen; die Person wird benachrichtigt). Ein Erfolg setzt alles zurück.
 - **Metriken** (nur Ausgänge und Zahlen, nie Inhalte):
-  `herd_calendar_sync_rounds_total{outcome}` (`synced`, `failed`, `failing`,
+  `herd_calendar_sync_rounds_total{provider,outcome}` (`synced`, `failed`, `failing`,
   `needs_reconnect`, `throttled`, `busy`, `lost`) und
   `herd_calendar_sync_events_total{kind}` (die Entscheidungen beim Lesen und Senden,
   `pulled`, `pushed`, `too_old`, `too_large`, `full_read`, `skipped` mit
@@ -1753,7 +1781,12 @@ mit einem eigenen kleinen Client; kein Google-SDK.
   dabei gesperrt; der zweite nimmt das neue Token). Lehnt Google das Erneuerungstoken
   ab (`invalid_grant`: die Person hat den Zugriff widerrufen), wird das Konto
   `needs_reconnect`; kann es gerade nicht erneuert werden, ist das ein gewöhnlicher
-  Fehler (`calendar_sync.credential_unavailable`). Token und Geheimnisse stehen nie in
+  Fehler (`calendar_sync.credential_unavailable`). Lässt sich das gespeicherte Token
+  mit dem Schlüssel der Installation nicht mehr entschlüsseln (eine Wiederherstellung
+  ohne den alten `HERD_SECRET_KEY`), wird das Konto `needs_reconnect` mit
+  `calendar_sync.credential_unreadable` (Review R21-5; ebenso ein CalDAV-Passwort);
+  fehlt der Schlüssel ganz, scheitert die Runde mit `calendar_sync.secret_key_missing`,
+  bis der Betrieb ihn setzt. Token und Geheimnisse stehen nie in
   einem Log, einem Fehler oder einem Code.
 - **Wartebitten:** 429 und 403 mit `rateLimitExceeded`/`userRateLimitExceeded`
   warten so lange, wie `Retry-After` sagt (sonst eine Minute; gehalten auf 1 s bis
@@ -2012,7 +2045,7 @@ Kalender dieses Kontos, der in beide Richtungen abgeglichen wird.
   legt höchstens so viele Kopien an, wie neben den eigenen Änderungen in ihre 200
   passen, und läuft sonst gleich weiter.
 
-### Betrieb
+### Betrieb der Spiegelkopien
 
 - Ohne `HERD_PUBLIC_URL` tragen Kopien keinen Verweis auf den Termin hier: die
   Adresse lässt sich nicht bilden. Eine Installation, in der Personen Ziele für
@@ -2179,8 +2212,12 @@ oder „keins“.
   **„Jetzt abgleichen“** stößt ihn sofort an.
 - **Der Abgleich scheitert:** fünf Versuche in Folge sind gescheitert; der Grund steht
   darunter, es wird weiter versucht.
-- **Muss neu verbunden werden:** der Dienst hat den Zugang abgelehnt (CalDAV: „Neues
-  App-Passwort …“; Google: „Neu verbinden“).
+- **Muss neu verbunden werden:** der Dienst hat den Zugang abgelehnt, oder der
+  gespeicherte Zugang lässt sich nicht mehr lesen, weil der Schlüssel der Installation
+  gewechselt hat (etwa nach einer Wiederherstellung; darunter steht dann „Der
+  gespeicherte Zugang lässt sich nicht mehr lesen …“). CalDAV: „Neues App-Passwort …“;
+  Google: „Neu verbinden“. Danach wird wieder abgeglichen; die verknüpften Kalender
+  und ihre Termine bleiben.
 - **Von dir angehalten:** mit „Anhalten“ selbst angehalten; „Fortsetzen“ setzt fort.
 - **Angehalten:** der Abgleich ist für die Organisation aus oder für die Person nicht
   eingeschaltet; er geht weiter, sobald er wieder an ist.
@@ -2287,3 +2324,174 @@ laden“. Die Übersicht „Verbundene Konten“ nennt je Konto die Person, den 
 Zustand mit Grund, Fehlschläge in Folge, den nächsten Abgleich (nur, solange es
 abgeglichen wird oder scheitert; sonst „–“) und wie viele Verknüpfungen und Konflikte
 es hat; Adressen, Anmeldedaten, Kalendernamen und Termine stehen dort nie.
+
+## Betrieb
+
+Dieser Teil ist für den Betrieb: wer die Installation einrichtet und überwacht. Für
+Personen und die Verwaltung in der App stehen die Abschnitte oben.
+
+### Einstellungen
+
+Alle Einstellungen des Kalenders haben einen Standard; keine ist Pflicht (Plan M10,
+Entscheidung 22). Der Kalender läuft also auch ganz ohne sie, etwa im Hostinger-Stack
+([`HOSTINGER.md`](HOSTINGER.md#kalender)).
+
+| Variable | Standard | Wer liest sie | Bedeutung | Chart |
+|---|---|---|---|---|
+| `HERD_CALENDAR_IMPORT_MAX_BYTES` | 5 MiB (5.242.880) | API, Worker | größte `.ics`-Datei eines Imports (darüber 413 `calendar.import_too_large`) und größte Antwort eines Abos, entpackt gezählt (1 KiB bis 100 MiB) | `calendar.importMaxBytes` |
+| `HERD_CALENDAR_PARSE_CPU_SECONDS` | 20 | API, Worker | CPU-Sekunden, die der Kindprozess zum Lesen einer Datei (Import, Abo, eine Seite CalDAV) haben darf (1 bis 300; darüber 422 `calendar.import_too_costly`) | `calendar.parseCpuSeconds` |
+| `HERD_CALENDAR_ALLOWED_HOSTS` | leer | API, Worker | private Hosts (Namen oder Netze in CIDR-Form, kommagetrennt), die ein Abo oder ein CalDAV-Konto nennen darf; ein CalDAV-Server darunter auch über `http://` | `calendar.allowedHosts` |
+| `HERD_CALENDAR_SUBSCRIPTION_MINUTES` | 60 | Worker | Minuten zwischen zwei Abrufen eines Abos (15 bis 1.440) | `calendar.subscriptionMinutes` |
+| `HERD_CALENDAR_SYNC_MINUTES` | 5 | Worker | Minuten zwischen zwei Abgleichen eines verbundenen Kontos (1 bis 1.440); eine Änderung hier geht sofort hinaus | `calendar.syncMinutes` |
+
+Dazu nutzt der Kalender, was es schon gibt: `HERD_SECRET_KEY` (Abo-Adressen,
+Passwörter und Tokens der Zugänge, Kennungen in Exporten und Feeds, die Prüfsumme
+der Kontokennung; ohne ihn kein Abo, kein verbundenes Konto, kein Feed „nur
+belegt“), `HERD_PUBLIC_URL` (die Weiterleitungs-URI der Google-App und der Verweis in
+Spiegelkopien) und `HERD_AI_EGRESS_PROXY` (der Weg nach außen für Abos, Google und
+CalDAV, außer zu einem Host aus `HERD_CALENDAR_ALLOWED_HOSTS`). In Compose stehen die
+fünf Variablen in `deploy/compose/compose.yml` und `compose.nodes.yml` (API-Knoten
+ohne die zwei Minuten-Werte, die nur der Worker liest). Im Chart prüft
+`deploy/helm/scripts/chart-rules-admin.sh`, dass sie an API und Worker (die zwei
+Minuten-Werte nur an den Worker) und nie an Collab gehen; mit
+`networkPolicy.enabled` erreicht der Worker Abo-Adressen, Google und CalDAV-Server
+erst, wenn `networkPolicy.aiEgress` sie (oder den Proxy) freigibt.
+
+### Die Schleifen im Worker
+
+Der Kalender bringt keinen eigenen Prozess mit; seine Arbeit im Hintergrund macht der
+Worker (`HERD_ROLE=worker` oder `all`), in drei Teilen. Laufen mehrere Worker, teilen
+sie sich die Arbeit, ohne dass etwas doppelt geschieht.
+
+| Teil | Was er tut | Wie oft, wie viel zugleich | Wenn er nicht nachkommt |
+|---|---|---|---|
+| **Erinnerungen** | verschickt fällige Erinnerungen an Termine in die Aktivität der Personen | sieht alle 5 Sekunden nach, bis zu 50 je Durchgang, ohne Pause weiter, solange es mehr gibt | `HerdCalendarRemindersLate` meldet es; mehr Worker teilen sich die Erinnerungen |
+| **Abos** | holt die `.ics`-Adressen der Abos ab und schreibt ihre Termine | sieht alle 15 Sekunden nach, holt bis zu 2 Abos zugleich; jedes Abo alle 60 Minuten (`HERD_CALENDAR_SUBSCRIPTION_MINUTES`) | Abos werden später aktuell; scheitern viele, meldet es `HerdCalendarSubscriptionsFailing` |
+| **Verbundene Kalender** | gleicht die Konten der Personen bei Google und auf CalDAV-Servern in beide Richtungen ab | sieht alle 15 Sekunden nach, gleicht bis zu 4 Konten zugleich ab; jedes Konto alle 5 Minuten (`HERD_CALENDAR_SYNC_MINUTES`) | `HerdCalendarSyncLag` meldet es; mehr Worker oder ein größerer Abstand helfen |
+
+- **Ein Worker fällt aus:** Was er gerade abholte oder abglich, nimmt ein anderer
+  nach spätestens 10 Minuten wieder auf; halb Geschriebenes gilt nicht. Eine
+  Erinnerung geht nie verloren und nie doppelt hinaus.
+- **Wartungsmodus:** Alle drei Teile halten an und setzen danach von selbst fort;
+  die Alarme für Verspätungen schweigen solange.
+- **Datenbankverbindungen:** Die README-Rechnung („Autoskalierung und
+  Datenbankverbindungen“: höchstens 16 je Pod) gilt unverändert; `max_connections`
+  muss für den Kalender nicht steigen. Er nimmt seine Verbindungen aus demselben Pool
+  des Workers (5, unter Last bis 15): in der Spitze bis zu 3 für Abos und 5 für den
+  Abgleich, keine, solange er auf einen Server draußen wartet. Ist der Pool voll,
+  wartet der Worker, statt mehr zu öffnen.
+- **Schreiben nacheinander:** Ein Import, ein Abo und eine gelesene Seite eines
+  verbundenen Kalenders schreiben in einem Prozess nie gleichzeitig; was warten muss,
+  kommt eine Minute später dran (ein Import antwortet dann 429
+  `calendar.import_busy`). Dateien von außen liest ein eigener kleiner Prozess mit
+  Grenzen für Rechenzeit und Speicher (1 GiB), höchstens zwei zugleich.
+
+Für Entwickler: `worker/calendar_due.py` (in der Fälligkeits-Schleife `due.py`),
+`worker/calendar_fetch.py` (`FETCH_AT_ONCE`), `worker/calendar_sync.py`
+(`SYNC_AT_ONCE`, je Anbieteraufruf höchstens 60 s, je Kalender und Runde höchstens 50
+Seiten); Abos und Konten werden mit `FOR UPDATE SKIP LOCKED` und einer Sperrfrist von
+10 Minuten genommen, Schreiben hinter `import_gate.writing`; keiner der Teile zählt
+zur Bereitschaft (`/ready`).
+
+### Metriken
+
+Nur Ausgänge, Arten, Codes, Zustände und Anbieter stehen in Labels, nie ein Titel, eine
+Adresse oder eine ID (`tests/test_calendar_metrics.py`). Die Zähler des Workers und
+alle Gauges exportieren nur Prozesse mit Worker; die Gauges liest jeder Worker alle
+10 s aus der Datenbank (alle Worker melden denselben Wert, also das Maximum nehmen).
+
+| Metrik | Art | Wo gezählt | Bedeutung |
+|---|---|---|---|
+| `herd_calendar_window_too_dense_total` | Zähler (API; Läufe: Worker) | Fenster, Werkzeuge | Fenster, die mit 422 `calendar.window_too_dense` abgelehnt wurden |
+| `herd_calendar_freebusy_limited_total` | Zähler (API; Läufe: Worker) | Verfügbarkeit, freie Zeiten | Anfragen über der Grenze (429 `calendar.freebusy_limited`) |
+| `herd_calendar_import_skipped_total{code}` | Zähler (API) | Import, nach dem Commit | ausgelassene oder gekürzte Termine eines Imports je Code (`ical.*`, wie die Antwort des Imports sie nennt; ein unbekannter Code zählt als `other`) |
+| `herd_calendar_feed_requests_total{outcome}` | Zähler (API) | Abruf eines Feeds | `served`, `denied` (401: jede Ablehnung; auch die erste Anfrage vieler Kalenderprogramme, die ihr Passwort erst nach der Rückfrage schicken, also allein kein Zeichen für Raten), `limited` (429), `unavailable` (503: Feed „nur belegt“ ohne `HERD_SECRET_KEY`) |
+| `herd_calendar_reminders_total{outcome}` | Zähler (Worker) | Fälligkeits-Schleife | `sent`, `past`, `gone`, `set_aside` |
+| `herd_calendar_reminder_lag_seconds` | Gauge (Worker) | Datenbank | wie lange die am längsten wartende Erinnerung schon fällig ist (0 ohne, 0 im Wartungsmodus) |
+| `herd_calendar_subscription_fetches_total{outcome}` | Zähler (Worker) | Abo-Schleife | `fetched`, `not_modified`, `unchanged`, `failed`, `paused`, `busy` |
+| `herd_calendar_sync_rounds_total{provider,outcome}` | Zähler (Worker) | Abgleich-Schleife | Runden je Anbieter (`google`, `caldav`) und Ausgang: `synced`, `failed`, `failing`, `needs_reconnect`, `throttled`, `busy`, `lost` |
+| `herd_calendar_sync_events_total{kind}` | Zähler (Worker) | Abgleich-Schleife | was die Runden mit Terminen taten: Entscheidungen beim Lesen (`pull`, `push`, `delete_local`, `delete_remote`, `conflict_remote_wins`, `nothing`) und Senden (`out_…`), geschrieben (`pulled`, `pushed`), `conflict_kept` (eine unterlegene Fassung aufbewahrt), übergangene Einträge je Grund, bei CalDAV `href_on_another_host` und `href_outside` (Einträge auf fremden Hosts oder außerhalb des Kalenders, nie abgefragt) |
+| `herd_calendar_sync_lag_seconds` | Gauge (Worker) | Datenbank | wie lange das am längsten wartende Konto schon fällig ist, ohne dass ein Worker es nimmt (0 ohne, 0 im Wartungsmodus). Ein Konto in einer laufenden Runde wartet nicht; eines, dessen Runde jedes Mal abbricht, erscheint hier also nicht (es zeigt sich in den Runden und im Log) |
+| `herd_calendar_accounts{provider,state}` | Gauge (Worker) | Datenbank | verbundene Konten je Anbieter und Zustand: `active`, `needs_reconnect`, `failing`, `paused` |
+| `herd_calendar_links_too_large` | Gauge (Worker) | Datenbank | verknüpfte Kalender, die zu groß sind und nicht mehr gelesen werden |
+
+### Alarme
+
+In der PrometheusRule des Charts (`files/prometheus-rules.yaml`, mit promtool-Tests in
+`tests/rules-test.yaml`), je als Warnung. Wo man nachsieht: die Übersicht der
+Verwaltung (**Verwaltung → Kalender-Einstellungen → Verbundene Konten**: Zustand und
+Grund je Konto), am Abo **„Abo verwalten …“** (Host und Grund), und die Logs des
+Workers. `networkPolicy.aiEgress` ist im Chart die Liste der Ziele, die Worker und API
+nach außen erreichen dürfen, wenn `networkPolicy.enabled` an ist; Google, die
+CalDAV-Server und die Abo-Adressen (oder der Proxy davor) müssen darin stehen.
+
+- **`HerdCalendarSyncFailing`** (je Anbieter): Der Abgleich scheitert für viele, auf
+  zwei Wegen gemessen: Mehr als die Hälfte der Runden eines Anbieters in 30 Minuten
+  ist gescheitert (mindestens 5), oder mindestens die Hälfte seiner Konten, die
+  abgeglichen werden, steht auf „Der Abgleich scheitert“ (mindestens 3) und das seit
+  15 Minuten; je 15 Minuten lang. Der zweite Weg hält den Alarm, solange der Ausfall
+  dauert: Ein scheiterndes Konto versucht es nur noch stündlich, sodass in einer
+  kleinen Installation bald zu wenige Runden scheitern, um den ersten Weg zu halten.
+  Das kaputte Konto einer einzelnen Person löst ihn nicht aus; sie erfährt es in
+  ihrer Aktivität. Abhilfe: Jede gescheiterte Runde steht im Log als
+  `calendar.sync_round_failed` mit der Konto-ID und dem Code. `calendar_sync.timeout`,
+  `unreachable`, `blocked`, `tls`: der Weg nach außen (Proxy,
+  `networkPolicy.aiEgress`, `calendar.allowedHosts` für einen Server im eigenen
+  Netz); `calendar_sync.secret_key_missing`: `HERD_SECRET_KEY` fehlt;
+  `calendar_sync.http_<Status>`: der Anbieter. Ein unerwarteter Fehler steht zusätzlich
+  als `calendar.sync_failed` mit der Fehlerart im Log.
+- **`HerdCalendarSyncLag`**: Ein Konto wartet seit mehr als 15 Minuten auf seinen
+  Abgleich, 15 Minuten lang. Die Worker kommen nicht nach (4 Konten zugleich je
+  Worker) oder ihr Zugriff auf die Datenbank scheitert (`calendar.sync_pass_failed`
+  im Log). Abhilfe: mehr Worker-Repliken, oder `HERD_CALENDAR_SYNC_MINUTES` größer.
+  Im Wartungsmodus schweigt er.
+- **`HerdCalendarRemindersLate`**: Eine Erinnerung wartet seit mehr als 5 Minuten, 5
+  Minuten lang. Die Fälligkeits-Schleife hängt oder kommt nicht nach
+  (`automations.pass_failed`, `calendar.reminder_failed` im Log; oft zugleich
+  `HerdAutomationsLagging`). Läuft ein Worker? Mehr Worker teilen sich die
+  Erinnerungen. Im Wartungsmodus schweigt er.
+- **`HerdCalendarSubscriptionsFailing`**: Mehr als die Hälfte der Abrufe von Abos in
+  einer Stunde ist gescheitert (mindestens 10), 15 Minuten lang. Ein Abo hält sich nach
+  fünf Fehlschlägen in Folge selbst an und sagt es seinen Moderatoren; mindestens 10
+  heißt, dass mehrere Quellen zugleich scheitern, meist am Weg nach außen. Er meldet
+  den Beginn: Sind die Quellen angehalten, wird nichts mehr von ihnen geholt und der
+  Alarm endet von selbst, doch sie bleiben angehalten, bis ein Moderator jedes Abo
+  unter „Abo verwalten …“ fortsetzt. Jeder gescheiterte Abruf steht im Log als
+  `calendar.fetch_round_failed` mit der Abo-ID und dem Code (`subscription.timeout`,
+  `unreachable`, `blocked`, `tls`, `subscription.http_<Status>`; ein unerwarteter
+  Fehler zusätzlich als `calendar.fetch_failed`).
+
+Ohne Worker fehlen die Gauges ganz; dann meldet sich `HerdWorkerAbsent`. Einzelne
+Konten und Abos melden sich außerdem ihren Personen bzw. Moderatoren in der Aktivität.
+
+### Was es (noch) nicht gibt
+
+Nach Entscheidung 23 des Plans gehört nicht zu M10, jeweils mit Grund:
+
+- **Eine unterlegene Fassung zurückschreiben** („Meine Fassung wiederherstellen“): Sie
+  bleibt 30 Tage unter „Konflikte“ lesbar; nachtragen geht von Hand.
+- **CalDAV-Server ohne `sync-collection`** (RFC 6578): Nextcloud, Radicale, iCloud,
+  Fastmail und mailbox.org können es; einen anderen Server bindet man als Abo über
+  seine `.ics`-Adresse ein (nur lesend).
+- **Einladungen über CalDAV verschicken** (RFC 6638): Einladungen an Adressen
+  verschickt nur ein verbundener Google-Kalender; sonst gibt man die `.ics` des Termins
+  weiter.
+- **Termine mit der Maus verschieben** und ein Editor für einzelne zusätzliche Daten
+  einer Serie (`RDATE`): Verschieben geht im Dialog, auch mit der Tastatur.
+- **Über `/mcp`:** freie Zeiten suchen und Termine schreiben (nur lesen geht, siehe
+  „Kalender über `/mcp`“).
+- **Von Anfang an nicht:** Gespräche an einem Termin; Termine in der globalen Suche
+  (im Kalender gibt es die Titelsuche); Räume und Ressourcen; Stellvertretung für
+  persönliche Kalender (geteilt wird über Team-Kalender); Aufgaben (`VTODO`) und
+  Journale; eigener Mailversand von Einladungen (kommt mit M11); Push-Benachrichtigungen
+  von Google (Änderungen von dort kommen nach höchstens `HERD_CALENDAR_SYNC_MINUTES`);
+  geteilte Team-Verbindungen zu externen Kalendern (Team-Kalender abonnieren eine
+  `.ics`); Microsoft 365 (über CalDAV nicht erreichbar); Läufe von Agenten, die ein
+  Termin auslöst (dafür gibt es Aufgaben); ein einzelnes Vorkommen einer Serie
+  absagen (eine Antwort gilt für die ganze Serie bzw. Ausnahme).
+- **Google im Status „Testen“:** Solange die Google-App der Organisation nicht
+  veröffentlicht ist, beendet Google jeden Zugang nach sieben Tagen; das Konto steht
+  dann auf „Muss neu verbunden werden“ (siehe „Für die Verwaltung: eine Google-App
+  einrichten“). Daran ändert M10 nichts; die Prüfung der App durch Google gehört zu M11.
+  Die Probe gegen ein echtes Google-Konto steht noch aus (Frage J6); geprüft ist der
+  Weg gegen einen Stub, der Googles Antworten nachbildet.

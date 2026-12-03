@@ -414,24 +414,32 @@ von einem Admin zurücksetzen).
 | Browser | Ingress → API, öffentlicher Port 8080 (`/`, `/api`, `/api/stream`) | https (B1) | Sitzungs-Cookie, CSRF-Prüfung |
 | Browser | Relay `/collab` → Collab-Prozess | wss (B1), im Cluster ws | Sitzungs-Cookie am Relay, dann Collab-Berechtigung |
 | MCP-Clients | `/mcp` | https (B1) | Zugangstoken |
+| Kalenderprogramme | Feed `GET /api/calendar/feeds/<id>.ics` | https (B1) | HTTP Basic: Benutzer die Feed-ID, Passwort das Feed-Token (`herd_cal_…`, nur sein SHA-256 gespeichert); Fehlversuche je Adresse und je Feed begrenzt wie die Anmeldung, danach 30 Abrufe je Feed in 10 Minuten (`calendars/feed_auth.py`) |
 | Collab-Prozess | API, interner Port 9090 (`/internal/collab/*`) | http im Cluster (J12 b, Abweichung) | internes Token (rotierbar, J12 c) und Collab-Berechtigung |
 | Prometheus, Kubelet | interner Port 9090 (`/metrics`, `/live`, `/ready`) | http im Cluster | keine; nur aus dem Cluster erreichbar (NetworkPolicy) |
 | API, Worker, Migration, Sicherung | PostgreSQL | TLS nach `HERD_DATABASE_SSLMODE` (empfohlen `verify-full`, CA aus `HERD_DATABASE_SSLROOTCERT`; J12 a) | Passwort (`HERD_DATABASE_PASSWORD_FILE`) |
 | API, Worker | KI-Anbieter, MCP-Server, OIDC-Anbieter, OAuth-Server | https über `core/egress.py` (KI optional über `HERD_AI_EGRESS_PROXY`) | Schlüssel bzw. Token des Ziels, nur an seinen Ursprung |
 | Worker | Adressen der Kalender-Abos | https über `core/egress.py` (optional über `HERD_AI_EGRESS_PROXY`) | keine; ein Schlüssel steckt allenfalls in der gespeicherten Adresse |
+| Worker (Abgleich), API (Kalender eines Kontos auflisten und verknüpfen) | Google Calendar API | https über `core/egress.py` (optional über `HERD_AI_EGRESS_PROXY`), keine Weiterleitungen | OAuth-Zugriffstoken der Person, nur an die Ursprünge ihres Zugangs (`calendar_sync.origin_refused` sonst, nichts gesendet) |
+| Worker (Abgleich), API (Suche, Verbinden, Kalender eines Kontos) | CalDAV-Server, die Personen nennen | https über `core/egress.py` (optional über `HERD_AI_EGRESS_PROXY`); `http://` nur zu einem Host aus `HERD_CALENDAR_ALLOWED_HOSTS`; höchstens 3 Weiterleitungen, jede neu geprüft | HTTP Basic mit dem App-Passwort der Person, nur an die bestätigten Ursprünge (`calendar_sync.href_outside` sonst, nichts gesendet); die Suche über `/.well-known/caldav` ohne Zugangsdaten |
 | Worker | restic-Repository | Protokoll des Repositorys | `HERD_BACKUP_OFFSITE_PASSWORD` und Zugangsdaten des Speichers |
 | alle Prozesse | OTLP-Collector (optional) | `OTEL_EXPORTER_OTLP_ENDPOINT` | nach Betrieb |
 
-Ziele nach außen trägt nur die Verwaltung ein; die Egress-Sperre lässt nur https zu
-öffentlichen Adressen zu (private nur aus `HERD_MCP_ALLOWED_HOSTS` bzw.
-`HERD_OIDC_ALLOWED_HOSTS`, Metadaten-Adressen nie) und folgt keinen Weiterleitungen.
+Ziele nach außen trägt die Verwaltung ein, mit zwei Ausnahmen aus dem Kalender:
+Moderatoren eines Bereichs tragen die Adressen ihrer Abos ein, und jede Person mit
+`calendar.sync` nennt den CalDAV-Server ihres Kontos (höchstens 30 solche Anfragen in
+10 Minuten). Die Egress-Sperre lässt nur https zu öffentlichen Adressen zu (private
+nur aus `HERD_MCP_ALLOWED_HOSTS`, `HERD_OIDC_ALLOWED_HOSTS` bzw.
+`HERD_CALENDAR_ALLOWED_HOSTS`, Metadaten-Adressen nie) und folgt keinen
+Weiterleitungen; Abos und CalDAV folgen höchstens drei, jede wieder durch dieselbe
+Prüfung.
 
 ## Datenklassen
 
 | Klasse | Beispiele | Schutz |
 |---|---|---|
 | Anmeldegeheimnisse | Passwörter, Sitzungs-, Zugangs-, Feed- und Collab-Token, internes Token, `HERD_SECRET_KEY` | Nur Hash gespeichert (argon2id bzw. SHA-256) oder nur in der Umgebung; nie in Protokollen, URLs, Fehlern oder dem Audit; Zugangs- und Feed-Token einmal angezeigt |
-| Zugangsdaten Dritter | KI-Schlüssel, Client-Secrets, Token der Konnektoren | `enc:` (Fernet) oder `env:`-Verweis; Klartext nur im Moment des Aufrufs und nur an den eingetragenen Ursprung |
+| Zugangsdaten Dritter | KI-Schlüssel, Client-Secrets, Token der Konnektoren; im Kalender die Adressen der Abos, CalDAV-App-Passwörter und Google-Token der Kalenderzugänge, Clientschlüssel der Google-Apps | `enc:` (Fernet) oder `env:`-Verweis; Klartext nur im Moment des Aufrufs und nur an den eingetragenen Ursprung; von einem Abo zeigt die App nur den Host, von einem Konto nie die Kennung (nur eine HMAC-Prüfsumme, `calendar_account.identity_digest`) |
 | Inhalte | Seiten, Nachrichten und DMs, Tickets, Anhänge, Läufe, Skills, Gedächtnis | Je Organisation, Rechte in SQL gefiltert; nie in Protokollen, Outbox, `NOTIFY` oder Metriken; an KI nur nach Richtlinie und `no_ai`; Admin-Einsicht in DMs nur auditiert; Sicherungen im Volume unverschlüsselt (Datenträger des Betriebs), offsite verschlüsselt |
 | Personenbezogene Stammdaten | Name, E-Mail, Rollen, OIDC-Subjekt, Adressen im Audit | Je Organisation; Protokolle nennen nur IDs; Aufbewahrung nach dem Katalog `core/retention.py` |
 | Betriebsdaten | Protokolle, Metriken, Traces | Nur IDs, Codes, Zahlen, Routen-Vorlagen; Pfade mit `code`/`state` sind vom Tracing ausgenommen |
@@ -469,6 +477,7 @@ Kopfzeilenwerte, Cookies, Passwörter, Token und Körper stehen nie darin.
 | Worker, Läufe, Fälligkeiten (`runs.*`, `outbox.*`, `automations.*`) | `app.worker.*` | IDs, Codes, Zähler |
 | Live-Zustellung (`live.*`) | `app.modules.messaging.*` | IDs, Codes |
 | MCP, Anbieter (`mcp.tool_failed` u. a.) | `app.modules.*` | IDs, Codes |
+| Kalender (`calendar.fetch_failed`, `calendar.sync_failed`, `calendar.reminder_failed`, `calendar.*_pass_failed` u. a.) | `app.worker.*`, `app.modules.calendars.*` | IDs, Codes, Fehlerart; nie eine Abo-Adresse, ein Titel oder eine Antwort des Anbieters |
 | Sicherung (`backup.*`), Bootstrap (`bootstrap.*`) | `app.ops.*`, `app.modules.orgs.service` | Dateinamen, Größen, Codes, IDs |
 
 Was jemand mit Rechten getan hat (Rollen, Personen, Einsichten in DMs, Verbindungen,

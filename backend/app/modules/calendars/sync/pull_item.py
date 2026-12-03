@@ -55,6 +55,7 @@ FOREIGN_COPY = "skipped_foreign_copy"
 UNREADABLE = "skipped_unreadable"
 UNREADABLE_REMOTE = "skipped_unreadable_remote"
 WITHDRAWN = "withdrawn_kept"
+CONFLICT_KEPT = "conflict_kept"  # the losing local version kept (a metric kind)
 
 
 async def apply_item(
@@ -108,6 +109,7 @@ async def apply_item(
         written = await write_remote(session, actor, link, known, item, r.counts, r.texts)
         if written and action is Action.CONFLICT_REMOTE_WINS and rows is not None:
             await keep_conflict(session, actor, r.account_id, rows, remote_deleted=False)
+            r.counts[CONFLICT_KEPT] += 1
     elif action in (Action.DELETE_LOCAL, Action.CONFLICT_REMOTE_WINS):
         assert known is not None
         if not await delete_local(session, actor, known.event_id):
@@ -116,6 +118,7 @@ async def apply_item(
             return
         if rows is not None and action is Action.CONFLICT_REMOTE_WINS:
             await keep_conflict(session, actor, r.account_id, rows, remote_deleted=True)
+            r.counts[CONFLICT_KEPT] += 1
     elif action in (Action.PUSH, Action.DELETE_REMOTE):
         assert known is not None  # never reconciled and absent remotely: not in a read
         if action is Action.PUSH and not item.deleted:
