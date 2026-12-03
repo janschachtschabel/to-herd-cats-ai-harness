@@ -119,7 +119,7 @@ class Accounts:
 def _bearer(scope: Scope) -> str:
     for name, value in scope["headers"]:
         if name == b"authorization":
-            return value.decode("latin-1").removeprefix("Bearer ").strip()
+            return str(value.decode("latin-1")).removeprefix("Bearer ").strip()
     return ""
 
 
