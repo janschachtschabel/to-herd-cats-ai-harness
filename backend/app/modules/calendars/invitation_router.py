@@ -31,7 +31,7 @@ async def list_attendees(
     listed = await InvitationService(session).attendees(actor, event_id, params)
     page = listed.page
     return Page[AttendeeOut](
-        items=[AttendeeOut.listed(row, provider=listed.provider) for row in page.items],
+        items=[AttendeeOut.listed(row, by_link=listed.by_link) for row in page.items],
         next_cursor=page.next_cursor,
     )
 
