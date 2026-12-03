@@ -5,13 +5,18 @@ then the person's access (`credentials.credential_headers`, purpose `calendar`; 
 OAuth token about to expire is renewed there) with no transaction open; then, link by
 link, reads the remote changes (`pull.pull_link`) and sends the local ones
 (`push.push_link`, `two_way` links only, and not for a link that just turned
-`too_large`). Every page and every send's answer is a
-transaction of its own (`Round.write`), and no transaction is ever open while the
-provider is asked.
+`too_large` or whose read goes on next round). A link whose calendar is not a `local`
+or `external` calendar of the person's own personal space is neither read nor sent
+(`LINK_REFUSED`, review R13b-1). Every page and every send's answer is a transaction
+of its own (`Round.write`), no transaction is ever open while the provider is asked,
+and each call has its time limit (`Round.call`).
 
 The outcome is kept on the account in a last transaction (`_finish`):
-- synced: failures forgotten, due again `HERD_CALENDAR_SYNC_MINUTES` later (at once
-  when work was left over);
+- synced: failures forgotten, due again `HERD_CALENDAR_SYNC_MINUTES` later; at once
+  when work was left over, or when something of its links waits to be sent that the
+  round did not leave on purpose (marked or made while it ran, review R13b-10);
+- `ImportBusy` (the process's import write slot taken, as for subscriptions): due in
+  `BUSY_RETRY`, outcome `busy`, not a failure;
 - `NotAuthorized` (also a connector without its secret): `needs_reconnect`, no longer
   synced until its person connects again (task 13c);
 - `Throttled`: due again when the provider said, not counted as a failure;
@@ -33,11 +38,15 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.core.clock import Clock
 from app.core.config import Settings, get_settings
 from app.core.db import Database
+from app.modules.calendars.import_gate import ImportBusy
 from app.modules.calendars.sync import repository
 from app.modules.calendars.sync.context import Lost, Round
+from app.modules.calendars.sync.event_link_repository import EventLinkRepository
 from app.modules.calendars.sync.models import MAX_FAILURES, AccountState, CalendarAccount
 from app.modules.calendars.sync.provider import (
     Access,
@@ -55,6 +64,8 @@ from app.modules.connectors.models import Connector, Purpose
 logger = logging.getLogger(__name__)
 
 BACKOFF = timedelta(minutes=1)
+BUSY_RETRY = timedelta(minutes=1)
+LINK_REFUSED = "link_refused"
 MAX_BACKOFF = timedelta(hours=1)
 ERROR = "calendar_sync.error"  # a failure of our own (logged with its class)
 
@@ -71,6 +82,7 @@ class Outcome:
     FAILING = "failing"
     NEEDS_RECONNECT = "needs_reconnect"
     THROTTLED = "throttled"
+    BUSY = "busy"
     LOST = "lost"
 
 
@@ -82,7 +94,7 @@ async def _load(
         if found is None:
             return None
         repo = SyncRepository(session, found.org_id)
-        links = await repo.links(found.id)
+        links = await repo.links(found.id, found.user_id)
         connector = await repo.connector(found.connector_id)
         session.expunge_all()
         return found, links, connector
@@ -132,10 +144,16 @@ async def sync_account(
     try:
         r.access = await _access(account, connector)
         for link in links:
+            if not link.own:
+                r.counts[LINK_REFUSED] += 1
+                continue
             if await pull_link(r, link):
                 await push_link(r, link)
     except Lost:
         return Result(Outcome.LOST, r.counts)
+    except ImportBusy:
+        due = clock.now() + BUSY_RETRY
+        return Result(await _finish(r, Outcome.BUSY, None, due), r.counts)
     except Throttled as throttled:
         due = clock.now() + throttled.retry_after
         return Result(await _finish(r, Outcome.THROTTLED, None, due), r.counts)
@@ -166,12 +184,16 @@ async def _finish(r: Round, outcome: str, code: str | None, due: datetime | None
                 row.state, row.last_code = AccountState.NEEDS_RECONNECT, code
                 row.version += 1
                 return outcome
-            if code is None:  # synced or throttled
+            if code is None:  # synced, throttled or busy
                 assert due is not None
-                row.next_sync_at = due
-                row.not_before = due if outcome == Outcome.THROTTLED else None
                 if outcome == Outcome.SYNCED:
                     row.failures, row.last_code, row.state = 0, None, AccountState.ACTIVE
+                    row.not_before = None
+                    if due > now and await _waiting(r, session):
+                        due = now
+                elif outcome == Outcome.THROTTLED:
+                    row.not_before = due
+                row.next_sync_at = due
                 return outcome
             row.failures += 1
             row.last_code = code
@@ -184,3 +206,14 @@ async def _finish(r: Round, outcome: str, code: str | None, due: datetime | None
             return outcome
     except Lost:
         return Outcome.LOST
+
+
+async def _waiting(r: Round, session: AsyncSession) -> bool:
+    """Whether something of the links the round sent for still waits to be sent that
+    it did not leave on purpose (review R13b-10)."""
+    if not r.pushed:
+        return False
+    links, calendars = zip(*r.pushed, strict=True)
+    return await EventLinkRepository(session, r.org_id).unsettled(
+        links, sorted(r.left), calendars, await r.actor(session)
+    )

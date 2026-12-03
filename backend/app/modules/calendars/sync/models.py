@@ -14,14 +14,19 @@ calendar provider and the calendars and events mirrored through it.
 - `CalendarLink`: one remote calendar mirrored into one calendar of kind `external`
   in her personal space (1:1). `mode`: `two_way`, `read_only` or `busy_only` (only
   times are stored); `sync_token` the provider's incremental token, stored with the
-  last page of a read; `state` `ok` or `too_large` (over `MAX_LINK_EVENTS`: the
-  calendar stays as it is and is no longer read).
+  last page of a read; `sync_page` the next page of a read a round left (a round reads
+  at most `pull.PAGES_PER_ROUND` pages, review R13b-2; the next goes on there);
+  `full_reads` counts the full reads begun (the one running is the last); `state` `ok`
+  or `too_large` (over `MAX_LINK_EVENTS`: the calendar stays as it is and is no longer
+  read).
 - `CalendarEventLink`: one event (a series with its overrides) and its remote
   object: `remote_id` (made before it is first sent, `remote_id_for`, so a second
   attempt meets the same id), `generation` (a new id once the provider refuses the
   old one for good, I13), `etag` and `content_hash` of the state last reconciled
-  (`canonical.content_hash`), `organiser_is_self` (I12: an event organised
-  elsewhere is read-only here but for her answer, reminders and `busy`), `state`
+  (`canonical.content_hash`), `met_in_read` (the last full read that met it: one
+  the full read did not meet is gone remotely, also across rounds),
+  `organiser_is_self` (I12: an event organised elsewhere is read-only here but for
+  her answer, reminders and `busy`), `state`
   (`pending`: made here, not yet confirmed by the provider; `synced`; `dirty`: changed
   here since, to be judged by its hash) and `version` (rises with every mark, so a
   push that read an older state leaves it `dirty`).
@@ -193,6 +198,10 @@ class CalendarLink(UuidPk, OrgScoped, Base):
     remote_id: Mapped[str] = mapped_column(String(REMOTE_ID_MAX), nullable=False)
     mode: Mapped[LinkMode] = mapped_column(String(16), nullable=False)
     sync_token: Mapped[str | None] = mapped_column(String(TOKEN_MAX))
+    sync_page: Mapped[str | None] = mapped_column(String(TOKEN_MAX))
+    full_reads: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default=text("0")
+    )
     state: Mapped[LinkStatus] = mapped_column(
         String(16), nullable=False, default=LinkStatus.OK, server_default="ok"
     )
@@ -227,6 +236,7 @@ class CalendarEventLink(UuidPk, OrgScoped, Base):
     )
     etag: Mapped[str | None] = mapped_column(String(ETAG_MAX))
     content_hash: Mapped[bytes | None] = mapped_column(LargeBinary)
+    met_in_read: Mapped[int | None] = mapped_column(Integer)
     organiser_is_self: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=True, server_default=text("true")
     )

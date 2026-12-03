@@ -172,7 +172,9 @@ RETENTION: Mapping[str, Retention] = {
     "calendar": Keep(_CONTENT + "; archived calendars stay (their events and links point at them)"),
     "calendar_setting": Keep(_SETTING),
     # A deleted event stays a tombstone for sync and feeds, then goes; a series takes
-    # its overrides along (foreign key, ON DELETE CASCADE).
+    # its overrides along (foreign key, ON DELETE CASCADE). A tombstone whose event link
+    # (its own or its series') is not `synced` stays until its deletion is sent or its
+    # link goes (worker/upkeep.SPARED, review R13b-11): then it goes at once or by age.
     "calendar_event": Upkeep("deleted_at", timedelta(days=30), EXPIRY),
     "calendar_event_attendee": Keep(
         "an event's invitations and answers; go with the event (also its tombstone's upkeep)"

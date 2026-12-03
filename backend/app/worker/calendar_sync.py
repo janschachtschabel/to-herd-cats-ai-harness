@@ -15,8 +15,11 @@ with events are counted after their commits (`herd_calendar_sync_rounds_total`,
 even when one raised. The time comes from a `Clock`. Outside the worker's readiness,
 like the run, due and fetch loops; served by `round_loop.RoundLoop`.
 
-A round lasting past `LEASE` (a very large first read) stops at its next write; the
-pages it wrote and their token stay, and the next round goes on from there.
+A round lasting past `LEASE` stops at its next write by the clock, even with no other
+worker to take the lease over (review R13b-2); a round reads at most
+`pull.PAGES_PER_ROUND` pages of a link and each provider call has its time limit
+(`sync/context.PROVIDER_CALL_SECONDS`). The pages it wrote, their token or its next
+page stay, and the next round goes on from there.
 """
 
 import asyncio

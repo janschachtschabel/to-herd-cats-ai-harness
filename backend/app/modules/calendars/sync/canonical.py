@@ -21,6 +21,7 @@ import json
 import uuid
 from collections.abc import Mapping, Sequence
 from dataclasses import replace
+from datetime import datetime
 from typing import Any
 
 from app.modules.calendars.attendee_models import fold_address
@@ -55,18 +56,26 @@ def _content(row: CalendarEvent, addresses: Sequence[str]) -> Content:
 
 
 def draft_of(
-    master: CalendarEvent, overrides: Sequence[CalendarEvent], addresses: Addresses
+    master: CalendarEvent,
+    overrides: Sequence[CalendarEvent],
+    addresses: Addresses,
+    *,
+    left_out: Sequence[datetime] = (),
 ) -> EventDraft:
     """The stored series (or single event) and its live overrides as a provider is
-    sent them; `addresses`: the external addresses of each row by its id.
+    sent them; `addresses`: the external addresses of each row by its id; `left_out`:
+    occurrences (recurrence ids) of overrides not sent, written as EXDATEs.
     `SeriesInvalid` if a stored row no longer reads."""
+    series = placed_series(master)
+    if left_out:
+        series = replace(series, exdates=tuple(sorted({*series.exdates, *left_out})))
     parts = sorted(
         (o for o in overrides if o.deleted_at is None and o.recurrence_id is not None),
         key=lambda o: o.recurrence_id or o.starts_at,
     )
     return EventDraft(
         uid=master.uid,
-        series=placed_series(master),
+        series=series,
         content=_content(master, addresses.get(master.id, ())),
         organiser=master.organizer_email,
         overrides=tuple(

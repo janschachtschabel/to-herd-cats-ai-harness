@@ -2,16 +2,25 @@
 person's access, the clock, and `write()`, the one way a round opens a transaction.
 
 `write()` asks right before each transaction whether maintenance began (`paused`)
-and, in it, locks the account `FOR SHARE` and checks it is still this worker's: the
-lease it was claimed with (`until`) and the version it had then (a pause or a change
-by its person meanwhile raises it). Otherwise `Lost`: the round stops and writes
-nothing more (its lease runs out; another worker, or the next round, goes on). The
-provider is only ever called between these transactions, never in one.
+and whether the lease it was claimed with (`until`) has run out by the clock (review
+R13b-2: with one worker nobody takes a lease over, so a round past it must stop by
+itself), and, in it, locks the account `FOR SHARE` and checks it is still this
+worker's: that lease and the version it had then (a pause or a change by its person
+meanwhile raises it). Otherwise `Lost`: the round stops and writes nothing more (its
+lease runs out; another worker, or the next round, goes on). The provider is only
+ever called between these transactions, never in one, and only through `call`, which
+gives each call at most `PROVIDER_CALL_SECONDS` (a timeout is `Unavailable` with the
+code `TIMEOUT`, a failure like any other).
+
+`left`: the events whose sending the round gave up on purpose (a refused precondition,
+a row that no longer reads); `pushed`: the links it sent for. `more`: work was left for
+the next round, which is then due at once.
 """
 
+import asyncio
 import uuid
 from collections import Counter
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -23,7 +32,10 @@ from app.core.clock import Clock
 from app.core.db import Database
 from app.modules.calendars.sync import repository
 from app.modules.calendars.sync.local import person
-from app.modules.calendars.sync.provider import Access, SyncProvider
+from app.modules.calendars.sync.provider import Access, SyncProvider, Unavailable
+
+PROVIDER_CALL_SECONDS = 60.0
+TIMEOUT = "calendar_sync.timeout"
 
 
 class Lost(Exception):  # noqa: N818 (a state: the round is no longer ours)
@@ -44,10 +56,22 @@ class Round:
     paused: Callable[[], bool]
     counts: Counter[str] = field(default_factory=Counter)
     more: bool = False  # work was left for the next round
+    left: set[uuid.UUID] = field(default_factory=set)
+    pushed: list[tuple[uuid.UUID, uuid.UUID]] = field(default_factory=list)  # (link, calendar)
+
+    async def call[T](self, asked: Awaitable[T]) -> T:
+        """A provider call within `PROVIDER_CALL_SECONDS`."""
+        try:
+            async with asyncio.timeout(PROVIDER_CALL_SECONDS):
+                return await asked
+        except TimeoutError:
+            raise Unavailable(TIMEOUT) from None
 
     @asynccontextmanager
     async def write(self) -> AsyncIterator[AsyncSession]:
         if self.paused():
+            raise Lost()
+        if self.until is not None and self.clock.now() >= self.until:
             raise Lost()
         async with self.database.session_factory() as session, session.begin():
             if self.until is not None:

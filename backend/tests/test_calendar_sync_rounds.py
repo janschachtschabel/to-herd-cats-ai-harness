@@ -90,13 +90,20 @@ async def test_the_token_is_stored_with_the_last_page_and_a_crash_rereads_withou
     fake.before_call = cut_at_the_third
     assert (await sync(real_db, fake, at, clock)).outcome == "failed"
     assert len(await masters(real_db, at.calendar_id)) == 4  # two pages kept
-    assert (await link_of(real_db, at.link_id)).sync_token is None  # but not the token
+    cut = await link_of(real_db, at.link_id)
+    assert cut.sync_token is None  # but not the token; the next page (review R13b-2)
+    assert cut.sync_page == "4"
     fake.before_call = None
     again = await sync(real_db, fake, at, clock)
-    assert again.counts["pulled"] == 1 and again.counts["nothing"] == 4
+    assert again.counts["pulled"] == 1 and again.counts["nothing"] == 0  # goes on there
     assert len(await masters(real_db, at.calendar_id)) == 5
     assert len(await event_links(real_db, at.link_id)) == 5
-    assert (await link_of(real_db, at.link_id)).sync_token == "t5"
+    done = await link_of(real_db, at.link_id)
+    assert (done.sync_token, done.sync_page) == ("t5", None)
+    fake.expire(at.remote)  # every page read again: nothing changes
+    reread = await sync(real_db, fake, at, clock)
+    assert (reread.counts["pulled"], reread.counts["nothing"]) == (0, 5)
+    assert len(await event_links(real_db, at.link_id)) == 5
 
 
 async def test_a_full_read_skips_events_that_ended_over_a_year_ago(

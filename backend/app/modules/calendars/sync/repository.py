@@ -1,33 +1,38 @@
-"""The SQL of the sync engine (plan M10 task 13b). The loop claims accounts across
-organisations (`lease_repository.claim`), so an account is first read by id
-(`account`); everything after is scoped by its organisation."""
+"""The SQL of the sync engine around its accounts and links (plan M10 task 13b; what a
+round does with single event links: `event_link_repository.py`). The loop claims
+accounts across organisations (`lease_repository.claim`), so an account and its
+person are first read by id (`account`, `user`); everything after is scoped by the
+account's organisation."""
 
 import uuid
-from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
 
-from sqlalchemy import DateTime, String, all_, delete, func, literal, or_, select, update
-from sqlalchemy.dialects.postgresql import ARRAY
+from sqlalchemy import DateTime, and_, func, literal, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.calendars.event_models import CalendarEvent
-from app.modules.calendars.models import Calendar
+from app.modules.calendars.models import Calendar, CalendarKind
 from app.modules.calendars.sync.models import (
     CalendarAccount,
     CalendarEventLink,
     CalendarLink,
-    CalendarSyncConflict,
-    EventLinkState,
     LinkMode,
     LinkStatus,
 )
 from app.modules.connectors.models import Connector
+from app.modules.spaces.models import Space, SpaceKind
+from app.modules.users.models import User
+
+# The calendars a link may mirror into (review R13b-1: also a guard for task 13c).
+LINKABLE_KINDS = (CalendarKind.LOCAL, CalendarKind.EXTERNAL)
 
 
 @dataclass(frozen=True, slots=True)
 class LinkInfo:
-    """A link as a round works it (read once, at its start)."""
+    """A link as a round works it (read once, at its start). `own`: its calendar is a
+    `local` or `external` calendar of the account's person's own personal space; a
+    round neither reads nor sends any other (review R13b-1)."""
 
     id: uuid.UUID
     calendar_id: uuid.UUID
@@ -35,6 +40,8 @@ class LinkInfo:
     mode: LinkMode
     sync_token: str | None
     time_zone: str
+    sync_page: str | None = None
+    own: bool = True
 
 
 async def account(
@@ -53,6 +60,12 @@ async def account(
     return found
 
 
+async def user(session: AsyncSession, user_id: uuid.UUID) -> User | None:
+    """An account's person by id (the account's foreign key names her)."""
+    found: User | None = await session.scalar(select(User).where(User.id == user_id))
+    return found
+
+
 class SyncRepository:
     def __init__(self, session: AsyncSession, org_id: uuid.UUID) -> None:
         self.session = session
@@ -64,12 +77,19 @@ class SyncRepository:
         )
         return found
 
-    async def links(self, account_id: uuid.UUID) -> list[LinkInfo]:
-        """The account's links that are read (`ok`), with their calendars' zones; a
-        link of an archived calendar is left."""
+    async def links(self, account_id: uuid.UUID, user_id: uuid.UUID) -> list[LinkInfo]:
+        """The account's links that are read (`ok`), with their calendars' zones and
+        whether each calendar is the person's own (`LinkInfo.own`); a link of an
+        archived calendar is left."""
+        own = and_(
+            Calendar.kind.in_(LINKABLE_KINDS),
+            Space.kind == SpaceKind.PERSONAL,
+            Space.owner_user_id == user_id,
+        )
         stmt = (
-            select(CalendarLink, Calendar.time_zone)
+            select(CalendarLink, Calendar.time_zone, own)
             .join(Calendar, Calendar.id == CalendarLink.calendar_id)
+            .join(Space, Space.id == Calendar.space_id)
             .where(
                 CalendarLink.org_id == self.org_id,
                 CalendarLink.account_id == account_id,
@@ -86,8 +106,10 @@ class SyncRepository:
                 LinkMode(link.mode),
                 link.sync_token,
                 zone,
+                link.sync_page,
+                bool(is_own),
             )
-            for link, zone in (await self.session.execute(stmt)).all()
+            for link, zone, is_own in (await self.session.execute(stmt)).all()
         ]
 
     async def link(self, link_id: uuid.UUID) -> CalendarLink | None:
@@ -100,126 +122,30 @@ class SyncRepository:
         return found
 
     async def calendar(self, calendar_id: uuid.UUID) -> Calendar:
-        found = await self.session.get(Calendar, calendar_id)
-        assert found is not None and found.org_id == self.org_id  # the link's foreign key
+        found = await self.session.scalar(
+            select(Calendar).where(Calendar.org_id == self.org_id, Calendar.id == calendar_id)
+        )
+        assert found is not None  # the link's foreign key
         return found
 
-    async def event_link(self, link_id: uuid.UUID, remote_id: str) -> CalendarEventLink | None:
-        found: CalendarEventLink | None = await self.session.scalar(
-            select(CalendarEventLink)
-            .where(
-                CalendarEventLink.org_id == self.org_id,
-                CalendarEventLink.link_id == link_id,
-                CalendarEventLink.remote_id == remote_id,
+    async def event_row(self, event_id: uuid.UUID) -> CalendarEvent | None:
+        """An event row by id, as stored (a tombstone too)."""
+        found: CalendarEvent | None = await self.session.scalar(
+            select(CalendarEvent).where(
+                CalendarEvent.org_id == self.org_id, CalendarEvent.id == event_id
             )
-            .with_for_update()
-            .execution_options(populate_existing=True)
         )
         return found
-
-    async def event_link_by_id(self, event_link_id: uuid.UUID) -> CalendarEventLink | None:
-        found: CalendarEventLink | None = await self.session.scalar(
-            select(CalendarEventLink)
-            .where(
-                CalendarEventLink.org_id == self.org_id,
-                CalendarEventLink.id == event_link_id,
-            )
-            .with_for_update()
-            .execution_options(populate_existing=True)
-        )
-        return found
-
-    async def known(self, link_id: uuid.UUID, remote_ids: Sequence[str]) -> set[str]:
-        """Which of `remote_ids` the link holds already."""
-        stmt = select(CalendarEventLink.remote_id).where(
-            CalendarEventLink.org_id == self.org_id,
-            CalendarEventLink.link_id == link_id,
-            CalendarEventLink.remote_id == func.any(literal(list(remote_ids), ARRAY(String))),
-        )
-        return set((await self.session.scalars(stmt)).all())
-
-    async def count(self, link_id: uuid.UUID) -> int:
-        stmt = select(func.count()).where(
-            CalendarEventLink.org_id == self.org_id, CalendarEventLink.link_id == link_id
-        )
-        return int(await self.session.scalar(stmt) or 0)
-
-    async def unseen(self, link_id: uuid.UUID, seen: Sequence[str]) -> list[CalendarEventLink]:
-        """The link's reconciled events a full read did not meet (gone remotely),
-        locked; ones made here and not yet confirmed are left (never sent)."""
-        stmt = (
-            select(CalendarEventLink)
-            .where(
-                CalendarEventLink.org_id == self.org_id,
-                CalendarEventLink.link_id == link_id,
-                CalendarEventLink.content_hash.is_not(None),
-                # one array parameter (a full read may meet 20,000 ids)
-                CalendarEventLink.remote_id != all_(literal(list(seen), ARRAY(String))),
-            )
-            .order_by(CalendarEventLink.id)
-            .with_for_update()
-        )
-        return list((await self.session.scalars(stmt)).all())
-
-    async def to_push(self, link_id: uuid.UUID, limit: int) -> list[uuid.UUID]:
-        """The link's events changed here or not yet confirmed (`pending`, `dirty`)."""
-        stmt = (
-            select(CalendarEventLink.id)
-            .where(
-                CalendarEventLink.org_id == self.org_id,
-                CalendarEventLink.link_id == link_id,
-                CalendarEventLink.state != EventLinkState.SYNCED,
-            )
-            .order_by(CalendarEventLink.id)
-            .limit(limit)
-        )
-        return list((await self.session.scalars(stmt)).all())
-
-    async def unlinked(
-        self, link_id: uuid.UUID, calendar_id: uuid.UUID, limit: int
-    ) -> list[uuid.UUID]:
-        """The calendar's live series and single events that the link holds no remote
-        object for (made here)."""
-        linked = select(CalendarEventLink.event_id).where(
-            CalendarEventLink.link_id == link_id,
-            CalendarEventLink.event_id == CalendarEvent.id,
-        )
-        stmt = (
-            select(CalendarEvent.id)
-            .where(
-                CalendarEvent.org_id == self.org_id,
-                CalendarEvent.calendar_id == calendar_id,
-                CalendarEvent.series_id.is_(None),
-                CalendarEvent.deleted_at.is_(None),
-                ~linked.exists(),
-            )
-            .order_by(CalendarEvent.id)
-            .limit(limit)
-        )
-        return list((await self.session.scalars(stmt)).all())
-
-    async def add_event_link(self, row: CalendarEventLink) -> CalendarEventLink:
-        self.session.add(row)
-        await self.session.flush()
-        return row
-
-    async def delete_event_link(self, row: CalendarEventLink) -> None:
-        await self.session.delete(row)
-        await self.session.flush()
-
-    async def add_conflict(self, row: CalendarSyncConflict) -> None:
-        self.session.add(row)
-        await self.session.flush()
 
     async def links_of_event(
         self, event_id: uuid.UUID
-    ) -> list[tuple[CalendarEventLink, LinkInfo, uuid.UUID]]:
+    ) -> list[tuple[CalendarEventLink, uuid.UUID, uuid.UUID]]:
         """The event's links in a `two_way` linked calendar of the organisation, each
-        with its link and account (for the outbox handler), locked."""
+        with its account and the account's person (for the outbox handler), locked."""
         stmt = (
-            select(CalendarEventLink, CalendarLink, Calendar.time_zone)
+            select(CalendarEventLink, CalendarAccount.id, CalendarAccount.user_id)
             .join(CalendarLink, CalendarLink.id == CalendarEventLink.link_id)
-            .join(Calendar, Calendar.id == CalendarLink.calendar_id)
+            .join(CalendarAccount, CalendarAccount.id == CalendarLink.account_id)
             .where(
                 CalendarEventLink.org_id == self.org_id,
                 CalendarEventLink.event_id == event_id,
@@ -228,19 +154,8 @@ class SyncRepository:
             .with_for_update(of=CalendarEventLink)
         )
         return [
-            (
-                found,
-                LinkInfo(
-                    link.id,
-                    link.calendar_id,
-                    link.remote_id,
-                    LinkMode(link.mode),
-                    link.sync_token,
-                    zone,
-                ),
-                link.account_id,
-            )
-            for found, link, zone in (await self.session.execute(stmt)).all()
+            (found, account_id, user_id)
+            for found, account_id, user_id in (await self.session.execute(stmt)).all()
         ]
 
     async def two_way_account(self, calendar_id: uuid.UUID) -> uuid.UUID | None:
@@ -291,20 +206,3 @@ class SyncRepository:
             .limit(1)
         )
         return found is not None
-
-    async def purge_tombstones(self, event_id: uuid.UUID, *, with_series: bool = False) -> None:
-        """Deletes outright the tombstones of the series' overrides (and, `with_series`,
-        the series' own once it is a tombstone): a linked calendar keeps none once the
-        provider holds the deletion (re-check M10a: tombstones of a mirror pile up)."""
-        gone = CalendarEvent.series_id == event_id
-        if with_series:
-            gone = or_(gone, CalendarEvent.id == event_id)
-        await self.session.execute(
-            delete(CalendarEvent)
-            .where(
-                CalendarEvent.org_id == self.org_id,
-                gone,
-                CalendarEvent.deleted_at.is_not(None),
-            )
-            .execution_options(synchronize_session=False)
-        )

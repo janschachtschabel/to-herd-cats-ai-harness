@@ -4,7 +4,8 @@ EXPIRY`): ended login sessions after an hour (live editing may still save for th
 OAuth and OIDC flows at their expiry, collab grants an hour after theirs, rate-limit
 hits after the longest limiter window (10 minutes), AI rate windows an hour after they
 began, calendar events 30 days after they were deleted (tombstones for sync and
-feeds). The
+feeds), but not one whose deletion a linked calendar has yet to send (`SPARED`:
+`sync/event_link_repository.unsent_deletion`, review R13b-11). The
 modules still clear their own on the way (a login, a new flow, a new grant, a limit
 check); the upkeep catches what nobody comes back for.
 
@@ -23,8 +24,10 @@ clock that schedules, which can run ahead of the wall time (the browser tests mo
 and would end logins still valid; the backups at the clock's `now`, which their runs
 are written with (`app/ops`)."""
 
+from collections.abc import Callable
 from datetime import datetime, timedelta
 
+from sqlalchemy import ColumnElement
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
@@ -33,6 +36,7 @@ from app.core.retention import EXPIRY, RETENTION, Upkeep
 from app.models_registry import Base
 from app.modules.auth.repository import SessionRepository
 from app.modules.backups.repository import BackupRunRepository
+from app.modules.calendars.sync.event_link_repository import unsent_deletion
 from app.worker.upkeep_repository import delete_older
 
 EXPIRING: dict[str, Upkeep] = {
@@ -42,11 +46,23 @@ EXPIRING: dict[str, Upkeep] = {
 }
 
 
+# Rows past their period that stay until something else removes them.
+SPARED: dict[str, Callable[[], ColumnElement[bool]]] = {"calendar_event": unsent_deletion}
+
+
 async def remove_expired(session: AsyncSession, table: str, now: datetime, limit: int) -> int:
     """Up to `limit` rows of `table` past their period at `now`; how many."""
     rule = EXPIRING[table]
     target = Base.metadata.tables[table]
-    return await delete_older(session, target, target.c[rule.since], now - rule.after, limit)
+    spare = SPARED.get(table)
+    return await delete_older(
+        session,
+        target,
+        target.c[rule.since],
+        now - rule.after,
+        limit,
+        spared=spare() if spare else None,
+    )
 
 
 async def end_idle_sessions(session: AsyncSession, wall: datetime, limit: int) -> int:

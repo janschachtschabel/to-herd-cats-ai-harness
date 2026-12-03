@@ -103,6 +103,8 @@ def upgrade() -> None:
         sa.Column("remote_id", sa.String(length=1024), nullable=False),
         sa.Column("mode", sa.String(length=16), nullable=False),
         sa.Column("sync_token", sa.String(length=4096), nullable=True),
+        sa.Column("sync_page", sa.String(length=4096), nullable=True),
+        sa.Column("full_reads", sa.Integer(), server_default=sa.text("0"), nullable=False),
         sa.Column("state", sa.String(length=16), server_default="ok", nullable=False),
         sa.Column("version", sa.Integer(), nullable=False),
         _org(),
@@ -147,6 +149,7 @@ def upgrade() -> None:
         sa.Column("generation", sa.Integer(), server_default=sa.text("0"), nullable=False),
         sa.Column("etag", sa.String(length=256), nullable=True),
         sa.Column("content_hash", sa.LargeBinary(), nullable=True),
+        sa.Column("met_in_read", sa.Integer(), nullable=True),
         sa.Column(
             "organiser_is_self", sa.Boolean(), server_default=sa.text("true"), nullable=False
         ),

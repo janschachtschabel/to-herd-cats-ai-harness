@@ -7,15 +7,17 @@ reconciled, or it is gone (a deletion to send), and the account is brought forwa
 (due now). An event made here with no event link yet only brings the account forward
 (the push finds it). A write that changed nothing reconciled (a reminder, an answer
 of someone of the system, a pull's own write) marks nothing, so it neither sends nor
-wakes anything. Idempotent: run again, it finds the same.
+wakes anything. The hash is the one the push compares: the event as the account's
+person sees it (`local.rows_of`); a row that no longer reads marks nothing. A change
+during a provider's wait or a backoff waits for it (`bring_forward`, review R13b-4).
+Idempotent: run again, it finds the same.
 """
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.clock import SYSTEM_CLOCK, Clock
 from app.core.outbox import Event
-from app.modules.calendars.event_models import CalendarEvent
-from app.modules.calendars.sync.local import rows_of
+from app.modules.calendars.sync.local import Unreadable, person, rows_of
 from app.modules.calendars.sync.models import EventLinkState
 from app.modules.calendars.sync.repository import SyncRepository
 
@@ -23,11 +25,11 @@ CLOCK: Clock = SYSTEM_CLOCK  # tests swap it
 
 
 async def on_change(session: AsyncSession, event: Event) -> None:
-    row = await session.get(CalendarEvent, event.subject_id)
-    if row is None or row.org_id != event.org_id:
+    repo = SyncRepository(session, event.org_id)
+    row = await repo.event_row(event.subject_id)
+    if row is None:
         return  # deleted outright (a pull's own removal): nothing to send
     master_id = row.series_id or row.id
-    repo = SyncRepository(session, event.org_id)
     now = CLOCK.now()
     found = await repo.links_of_event(master_id)
     if not found:
@@ -35,8 +37,13 @@ async def on_change(session: AsyncSession, event: Event) -> None:
         if account_id is not None and row.deleted_at is None and row.series_id is None:
             await repo.bring_forward(account_id, now)
         return
-    for known, _link, account_id in found:
-        rows = await rows_of(session, event.org_id, master_id, busy_only=False)
+    for known, account_id, user_id in found:
+        try:
+            rows = await rows_of(
+                session, await person(session, user_id), master_id, busy_only=False
+            )
+        except Unreadable:
+            continue
         if rows is not None and rows.hash == known.content_hash:
             continue
         if known.state != EventLinkState.PENDING:
