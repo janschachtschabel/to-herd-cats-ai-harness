@@ -111,8 +111,8 @@ async def _delays(database: Database, org_id: uuid.UUID, due: datetime) -> list[
 async def measure(args: argparse.Namespace) -> dict[str, Any]:
     database = Database(args.database_url)
     await migrated(database)
-    context = await context_of(database, args.head)
     org_id, due = await _seed(database, args.reminders)
+    context = await context_of(database, args.head)
     await database.dispose()  # the sampler's connection and the workers' alone from here
     logs = Path(tempfile.mkdtemp(prefix="measure-reminders-"))
     workers = [

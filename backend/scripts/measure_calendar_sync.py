@@ -264,7 +264,6 @@ async def measure(args: argparse.Namespace) -> dict[str, Any]:
     get_settings().secret_key = SecretStr(SECRET_KEY)  # the connectors' `enc:` secrets
     database = Database(args.database_url)
     await migrated(database)
-    context = await context_of(database, args.head)
     logs = Path(tempfile.mkdtemp(prefix="measure-sync-"))
     port = args.port + STUB_OFFSET
     stub, cert = await _stub(port, logs)
@@ -274,6 +273,7 @@ async def measure(args: argparse.Namespace) -> dict[str, Any]:
         bodies = stub_events(args.events, today + timedelta(days=1))
         await _put(port, cert, bodies)
         org_id = await _seed(database, args.accounts, f"https://localhost:{port}")
+        context = await context_of(database, args.head)
         extra = {
             "HERD_DATA_DIR": str(logs),
             "HERD_CALENDAR_ALLOWED_HOSTS": "localhost",

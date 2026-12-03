@@ -191,6 +191,8 @@ def render(runs: Sequence[Run]) -> tuple[str, bool]:
                 f" | {_num(s.occurrences_mean)} | {s.errors} |"
             )
         judged += [(number, v) for v in verdicts(summaries, GATES_OF[run.command])]
+    if not any(run.command in GATES_OF for run in runs):
+        lines = []  # no calls: no table of them
     lines += tables
     lines.append("")
     for number, run in enumerate(runs, start=1):
