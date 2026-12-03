@@ -130,7 +130,7 @@ async def test_removing_a_person_removes_her_accounts_links_conflicts_feeds_and_
     linked goes with it, by the foreign keys."""
     from app.modules.calendars.feed_models import CalendarFeed  # noqa: PLC0415
     from app.modules.calendars.reminder_models import CalendarEventReminder  # noqa: PLC0415
-    from app.modules.calendars.sync.models import CalendarSyncConflict  # noqa: PLC0415
+    from app.modules.calendars.sync.conflict_models import CalendarSyncConflict  # noqa: PLC0415
     from app.modules.users.removal_repository import AccountRemoval  # noqa: PLC0415
     from tests.factories_feeds import feeds_on, new_feed  # noqa: PLC0415
 

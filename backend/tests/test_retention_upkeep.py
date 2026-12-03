@@ -25,7 +25,8 @@ from app.modules.auth.models import UserSession
 from app.modules.calendars.event_models import CalendarEvent
 from app.modules.calendars.feed_models import CalendarFeed
 from app.modules.calendars.models import Calendar, CalendarColor
-from app.modules.calendars.sync.models import CalendarAccount, CalendarSyncConflict, Provider
+from app.modules.calendars.sync.conflict_models import CalendarSyncConflict
+from app.modules.calendars.sync.models import CalendarAccount, Provider
 from app.modules.connectors.models import AuthKind, Connector, ConnectorScope, Purpose
 from app.modules.oauth.models import OAuthClient, OAuthFlow
 from app.modules.oidc.models import OidcFlow, OidcProvider, ProviderKind

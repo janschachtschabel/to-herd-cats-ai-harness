@@ -13,7 +13,7 @@ from app.core.principal import SystemRole
 from app.modules.calendars.event_times import Times
 from app.modules.calendars.event_writes import Change, Scope
 from app.modules.calendars.events import EventService, NewEvent
-from app.modules.calendars.sync.models import CalendarSyncConflict
+from app.modules.calendars.sync.conflict_models import CalendarSyncConflict
 from tests.factories import MakeUser
 from tests.factories_calendar import SECRET, PrivateEvent, actor_of, logged_in
 from tests.factories_calendar_sync import clock, fake

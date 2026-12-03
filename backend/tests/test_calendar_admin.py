@@ -7,7 +7,8 @@ import uuid
 from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.modules.calendars.sync.models import AccountState, CalendarAccount, CalendarSyncConflict
+from app.modules.calendars.sync.conflict_models import CalendarSyncConflict
+from app.modules.calendars.sync.models import AccountState, CalendarAccount
 from tests.factories_calendar_accounts import PASSWORD, Syncing, connect, link, syncing
 from tests.factories_dms import People
 from tests.factories_oauth import client_body

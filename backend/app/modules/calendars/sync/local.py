@@ -50,13 +50,9 @@ from app.modules.calendars.ical.reading import Parsed
 from app.modules.calendars.recurrence import SeriesInvalid
 from app.modules.calendars.removal import remove_outright
 from app.modules.calendars.sync import canonical, repository
+from app.modules.calendars.sync.conflict_models import CalendarSyncConflict
 from app.modules.calendars.sync.event_link_repository import EventLinkRepository
-from app.modules.calendars.sync.models import (
-    CalendarEventLink,
-    CalendarSyncConflict,
-    EventLinkState,
-    LinkMode,
-)
+from app.modules.calendars.sync.models import CalendarEventLink, EventLinkState, LinkMode
 from app.modules.calendars.sync.provider import RemoteItem
 from app.modules.calendars.sync.repository import LinkInfo, SyncRepository
 from app.modules.calendars.sync.telling import tell

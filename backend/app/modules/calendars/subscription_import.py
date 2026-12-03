@@ -91,4 +91,4 @@ async def _sweep(
     """Deletes the calendar's tombstones outright (re-check RC-M10a-1): an override the
     file dropped, or a series left with no live occurrence, is written as one by the
     import (and announced so); a mirror keeps none (also those made before)."""
-    await delete_outright(session, repo.org_id, await repo.tombstones(calendar_id))
+    await delete_outright(session, system_actor(repo.org_id), await repo.tombstones(calendar_id))

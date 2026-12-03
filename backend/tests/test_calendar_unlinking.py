@@ -13,7 +13,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.modules.audit.models import AuditLog
 from app.modules.calendars.event_models import CalendarEvent
 from app.modules.calendars.models import Calendar, CalendarKind
-from app.modules.calendars.sync.models import CalendarAccount, CalendarLink, CalendarSyncConflict
+from app.modules.calendars.sync.conflict_models import CalendarSyncConflict
+from app.modules.calendars.sync.models import CalendarAccount, CalendarLink
 from app.modules.connectors.models import Connector
 from tests.factories_calendar_accounts import (
     ACCOUNTS,

@@ -9,7 +9,9 @@ key no longer known is learned anew and audited, `RELEARNED`, review R14-8), and
 name is handed to the links' reads (`Round.identity`); then, link by
 link, reads the remote changes (`pull.pull_link`) and sends the local ones
 (`push.push_link`, `two_way` links only, and not for a link that just turned
-`too_large` or whose read goes on next round). A link whose calendar is not a `local`
+`too_large` or whose read goes on next round); before the links and after them it
+deletes the remote objects of copies whose event links went
+(`remote_deletions.work_off`, task 16, review R16-1). A link whose calendar is not a `local`
 or `external` calendar of the person's own personal space is neither read nor sent
 (`LINK_REFUSED`, review R13b-1). Every page and every send's answer is a transaction
 of its own (`Round.write`), no transaction is ever open while the provider is asked,
@@ -66,6 +68,8 @@ from app.modules.calendars.sync.provider import (
 )
 from app.modules.calendars.sync.pull import pull_link
 from app.modules.calendars.sync.push import push_link
+from app.modules.calendars.sync.remote_deletion_repository import RemoteDeletionRepository
+from app.modules.calendars.sync.remote_deletions import work_off
 from app.modules.calendars.sync.repository import LinkInfo, SyncRepository
 from app.modules.calendars.sync.telling import tell
 from app.modules.connectors.models import Connector
@@ -144,12 +148,14 @@ async def sync_account(
     try:
         r.access = await access_of(account, connector)
         await _same_account(r, provider, account.provider, settings())
+        await work_off(r)  # before anything could make an object under such an id
         for link in links:
             if not link.own:
                 r.counts[LINK_REFUSED] += 1
                 continue
             if await pull_link(r, link):
                 await push_link(r, link)
+        await work_off(r)  # what its own push kept
     except Lost:
         return Result(Outcome.LOST, r.counts)
     except ImportBusy:
@@ -231,7 +237,10 @@ async def _finish(r: Round, outcome: str, code: str | None, due: datetime | None
 
 async def _waiting(r: Round, session: AsyncSession) -> bool:
     """Whether something of the links the round sent for still waits to be sent that
-    it did not leave on purpose (review R13b-10), a copy due meanwhile included."""
+    it did not leave on purpose (review R13b-10), a copy due meanwhile or a copy's
+    remote deletion kept meanwhile included (task 16, R16-1)."""
+    if await RemoteDeletionRepository(session, r.org_id).holds(r.account_id):
+        return True
     if not r.pushed:
         return False
     links, calendars = zip(*r.pushed, strict=True)

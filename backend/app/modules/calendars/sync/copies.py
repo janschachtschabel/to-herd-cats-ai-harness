@@ -60,8 +60,9 @@ LINKED = "linked"
 
 
 def ours(link: CalendarEventLink) -> bool:
-    """A copy made here (our remote id), as against a remote event linked by its UID."""
-    return link.remote_id == CalendarEventLink.remote_id_for(link.event_id, link.generation)
+    """A copy made here (stored, `copy_ours`: never read from the remote id's form,
+    review R16-17), as against a remote event linked by its UID."""
+    return link.copy_ours
 
 
 def reference(event_id: uuid.UUID) -> str | None:

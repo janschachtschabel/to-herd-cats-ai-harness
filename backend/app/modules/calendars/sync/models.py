@@ -40,18 +40,18 @@ calendar provider and the calendars and events mirrored through it.
   here: its tombstone is no deletion of the event, review R14-2; for a copy also one
   its person deleted there, task 16), `copy` (task 16, I17: it stands for a copy of an
   event of another calendar, `copies.py`; never an event of the mirrored calendar),
-  `state`
-  (`pending`: made here, not yet confirmed by the provider; `synced`; `dirty`: changed
-  here since, to be judged by its hash) and `version` (rises with every mark, so a
-  push that read an older state leaves it `dirty`).
-- `CalendarSyncConflict`: the local version that lost against a remote change
-  (decision 14), kept read-only for its person for 30 days (`core/retention.py`).
+  `copy_ours` (only with `copy`: a copy made here under our remote id, as against a
+  remote event linked by its UID, review R16-17), `state` (`pending`: made here, not
+  yet confirmed by the provider; `synced`; `dirty`: changed here since, to be judged by
+  its hash) and `version` (rises with every mark, so a push that read an older state
+  leaves it `dirty`).
+
+Conflicts: `conflict_models.py`; remote deletions of copies: `remote_deletion_models.py`.
 """
 
 import uuid
 from datetime import datetime
 from enum import StrEnum
-from typing import Any
 
 from sqlalchemy import (
     Boolean,
@@ -68,11 +68,11 @@ from sqlalchemy import (
     exists,
     text,
 )
-from sqlalchemy.dialects.postgresql import ARRAY, JSONB
+from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.core.models_base import Base, OrgScoped, UuidPk, utcnow
+from app.core.models_base import Base, OrgScoped, UuidPk
 from app.core.principal import SystemRole
 from app.modules.calendars.models import CalendarSetting
 from app.modules.users.models import User
@@ -254,6 +254,7 @@ class CalendarEventLink(UuidPk, OrgScoped, Base):
         CheckConstraint(_in("state", EventLinkState), name="state"),
         CheckConstraint("generation >= 0", name="generation"),
         CheckConstraint(f"octet_length(content_hash) = {DIGEST_BYTES}", name="content_hash"),
+        CheckConstraint("copy OR NOT copy_ours", name="copy_ours"),
         UniqueConstraint("link_id", "remote_id"),
         UniqueConstraint("link_id", "event_id"),
         Index("ix_calendar_event_link_event_id", "event_id"),
@@ -282,6 +283,7 @@ class CalendarEventLink(UuidPk, OrgScoped, Base):
     partial: Mapped[bool] = _flag()
     withdrawn: Mapped[bool] = _flag()
     copy: Mapped[bool] = _flag()
+    copy_ours: Mapped[bool] = _flag()
     state: Mapped[EventLinkState] = mapped_column(
         String(16), nullable=False, default=EventLinkState.PENDING, server_default="pending"
     )
@@ -293,31 +295,3 @@ class CalendarEventLink(UuidPk, OrgScoped, Base):
         generation (characters of base32hex only, as Google's own ids; a CalDAV
         provider names its file after it)."""
         return f"{event_id.hex}{generation}"
-
-
-class CalendarSyncConflict(UuidPk, OrgScoped, Base):
-    __tablename__ = "calendar_sync_conflict"
-    __table_args__ = (
-        Index("ix_calendar_sync_conflict_user_id", "user_id", "created_at"),
-        Index("ix_calendar_sync_conflict_account_id", "account_id"),
-        Index("ix_calendar_sync_conflict_created_at", "created_at"),
-    )
-
-    user_id: Mapped[uuid.UUID] = mapped_column(
-        PG_UUID(as_uuid=True), ForeignKey("app_user.id", ondelete="CASCADE"), nullable=False
-    )
-    account_id: Mapped[uuid.UUID] = mapped_column(
-        PG_UUID(as_uuid=True),
-        ForeignKey("calendar_account.id", ondelete="CASCADE"),
-        nullable=False,
-    )
-    # The event that lost (none once it is gone: a remote deletion won).
-    event_id: Mapped[uuid.UUID | None] = mapped_column(
-        PG_UUID(as_uuid=True), ForeignKey("calendar_event.id", ondelete="SET NULL")
-    )
-    remote_deleted: Mapped[bool] = mapped_column(Boolean, nullable=False)
-    # The local version as it stood (`canonical.kept`): its series and overrides.
-    kept: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False, default=utcnow
-    )

@@ -10,6 +10,7 @@ from sqlalchemy import (
     ColumnElement,
     String,
     all_,
+    and_,
     case,
     delete,
     exists,
@@ -27,11 +28,9 @@ from app.modules.calendars import sight
 from app.modules.calendars.attendee_models import CalendarEventAttendee as Attendee
 from app.modules.calendars.event_models import CalendarEvent
 from app.modules.calendars.ical.drafts import Response
-from app.modules.calendars.sync.models import (
-    CalendarEventLink,
-    CalendarSyncConflict,
-    EventLinkState,
-)
+from app.modules.calendars.sync.conflict_models import CalendarSyncConflict
+from app.modules.calendars.sync.models import CalendarEventLink, EventLinkState
+from app.modules.calendars.sync.remote_deletion_repository import RemoteDeletionRepository
 
 
 def _texts(values: Sequence[str]) -> ColumnElement[list[str]]:
@@ -227,10 +226,15 @@ class EventLinkRepository:
     async def purge_tombstones(self, event_id: uuid.UUID, *, with_series: bool = False) -> None:
         """Deletes outright the tombstones of the series' overrides (and, `with_series`,
         the series' own once it is a tombstone): a linked calendar keeps none once the
-        provider holds the deletion (re-check M10a: tombstones of a mirror pile up)."""
+        provider holds the deletion (re-check M10a: tombstones of a mirror pile up). Their
+        copies' remote objects are kept first (task 16, review R16-1; the deletion's
+        mark woke the copies' accounts)."""
         gone = CalendarEvent.series_id == event_id
         if with_series:
             gone = or_(gone, CalendarEvent.id == event_id)
+        await RemoteDeletionRepository(self.session, self.org_id).keep_copies_of(
+            and_(gone, CalendarEvent.deleted_at.is_not(None))
+        )
         await self.session.execute(
             delete(CalendarEvent)
             .where(

@@ -201,6 +201,9 @@ RETENTION: Mapping[str, Retention] = {
     ),
     # The local version that lost against a remote change, kept read-only for a month.
     "calendar_sync_conflict": Upkeep("created_at", timedelta(days=30), EXPIRY),
+    # A copy's remote object to delete (task 16, review R16-1): a round of its account
+    # deletes the row once the deletion is sent; one no round reached in 30 days goes.
+    "calendar_remote_deletion": Upkeep("created_at", timedelta(days=30), EXPIRY),
 }
 
 

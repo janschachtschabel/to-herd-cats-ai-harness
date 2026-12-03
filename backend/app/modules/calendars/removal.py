@@ -6,7 +6,9 @@ Each series is announced deleted first with the live overrides that go along
 (`event_writes.emit_change`, ids only; no `ON_ANNOUNCE` hooks: nothing is left to
 reckon); the rows go with their overrides, attendees, reminders, notifications and
 links by their foreign keys (`ON DELETE CASCADE`), and whoever held a notification
-of one is told her activity changed. The caller locked the rows `FOR UPDATE`.
+of one is told her activity changed. The caller locked the rows `FOR UPDATE`. Their
+mirror copies' remote objects are kept first (`sync/withdrawal.before_deleting`, task
+16, review R16-1), so the copies' accounts delete them at the provider.
 `delete_outright` is the deletion alone, also for rows written as tombstones already
 (a subscription's, re-check RC-M10a-1).
 """
@@ -14,6 +16,7 @@ of one is told her activity changed. The caller locked the rows `FOR UPDATE`.
 import uuid
 from collections.abc import Sequence
 
+from sqlalchemy import or_
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.actor import Actor
@@ -22,6 +25,7 @@ from app.modules.calendars.event_repository import EventRepository
 from app.modules.calendars.event_writes import DELETED, emit_change
 from app.modules.calendars.reminder_schedule import tell
 from app.modules.calendars.removal_repository import RemovalRepository
+from app.modules.calendars.sync.withdrawal import before_deleting
 
 
 async def remove_outright(
@@ -34,20 +38,21 @@ async def remove_outright(
     for series in stale:
         overrides = await events.overrides_of(series.id)
         await emit_change(session, actor, series, DELETED, overrides=overrides)
-    await delete_outright(session, actor.org_id, [series.id for series in stale])
+    await delete_outright(session, actor, [series.id for series in stale])
     return len(stale)
 
 
-async def delete_outright(
-    session: AsyncSession, org_id: uuid.UUID, ids: Sequence[uuid.UUID]
-) -> None:
+async def delete_outright(session: AsyncSession, actor: Actor, ids: Sequence[uuid.UUID]) -> None:
     """Deletes the rows (locked by the caller, announced already where they were live:
     a subscription's tombstones, `subscription_import._sweep`) and tells whoever held
     a notification of one or of its overrides."""
     if not ids:
         return
-    repo = RemovalRepository(session, org_id)
+    repo = RemovalRepository(session, actor.org_id)
     noted = await repo.noted_people(ids)
+    await before_deleting(
+        session, actor, or_(CalendarEvent.id.in_(ids), CalendarEvent.series_id.in_(ids))
+    )
     await repo.delete_events(ids)
     for user_id in noted:
-        await tell(session, org_id, user_id)
+        await tell(session, actor.org_id, user_id)

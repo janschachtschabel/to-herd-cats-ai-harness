@@ -14,7 +14,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core import pagination
 from app.core.access import Action, Actor, require
 from app.core.pagination import PageParams, decode_id_cursor
-from app.modules.calendars.sync.models import CalendarAccount, CalendarLink, CalendarSyncConflict
+from app.modules.calendars.sync.conflict_models import CalendarSyncConflict
+from app.modules.calendars.sync.models import CalendarAccount, CalendarLink
 
 
 @dataclass(frozen=True, slots=True)

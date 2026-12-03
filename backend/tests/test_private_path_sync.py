@@ -23,13 +23,13 @@ from app.modules.calendars.event_times import Times
 from app.modules.calendars.event_writes import Change, Scope
 from app.modules.calendars.events import EventService, NewEvent
 from app.modules.calendars.models import Calendar, CalendarColor, CalendarKind, CalendarSetting
+from app.modules.calendars.sync.conflict_models import CalendarSyncConflict
 from app.modules.calendars.sync.engine import LINK_REFUSED, Result, sync_account
 from app.modules.calendars.sync.local import HIDDEN
 from app.modules.calendars.sync.models import (
     CalendarAccount,
     CalendarEventLink,
     CalendarLink,
-    CalendarSyncConflict,
     EventLinkState,
     LinkMode,
     Provider,

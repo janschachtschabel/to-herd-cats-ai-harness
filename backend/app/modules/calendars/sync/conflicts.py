@@ -15,7 +15,7 @@ from app.core.access import Actor
 from app.core.errors import NotFound
 from app.core.pagination import PageParams, decode_id_cursor
 from app.modules.calendars.sync.accounts import person_only
-from app.modules.calendars.sync.models import CalendarSyncConflict
+from app.modules.calendars.sync.conflict_models import CalendarSyncConflict
 
 
 def conflict_not_found() -> NotFound:

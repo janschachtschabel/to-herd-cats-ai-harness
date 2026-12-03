@@ -90,6 +90,7 @@ async def push_link(r: Round, link: LinkInfo) -> None:
                     event_id=event_id,
                     remote_id=CalendarEventLink.remote_id_for(event_id, 0),
                     copy=copy,
+                    copy_ours=copy,
                     state=EventLinkState.PENDING,
                     version=1,
                 )

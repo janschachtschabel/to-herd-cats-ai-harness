@@ -6,7 +6,7 @@ import uuid
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.modules.calendars.sync.models import CalendarSyncConflict
+from app.modules.calendars.sync.conflict_models import CalendarSyncConflict
 from tests.factories_calendar_accounts import CONFLICTS, Syncing, connect, syncing
 from tests.route_table import ROUTES
 

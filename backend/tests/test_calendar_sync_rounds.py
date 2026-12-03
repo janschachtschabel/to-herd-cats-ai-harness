@@ -17,14 +17,9 @@ from app.modules.calendars.events import EventService, NewEvent
 from app.modules.calendars.invitations import InvitationService
 from app.modules.calendars.reminders import ReminderService
 from app.modules.calendars.sync import models
+from app.modules.calendars.sync.conflict_models import CalendarSyncConflict
 from app.modules.calendars.sync.local import person
-from app.modules.calendars.sync.models import (
-    AccountState,
-    CalendarSyncConflict,
-    EventLinkState,
-    LinkMode,
-    LinkStatus,
-)
+from app.modules.calendars.sync.models import AccountState, EventLinkState, LinkMode, LinkStatus
 from app.modules.calendars.sync.provider import NotAuthorized, Throttled, Unavailable
 from app.worker.upkeep import remove_expired
 from tests.factories_calendar_sync import (

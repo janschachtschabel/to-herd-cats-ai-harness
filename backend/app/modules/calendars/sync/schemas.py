@@ -8,13 +8,8 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, SecretStr, model_validator
 
-from app.modules.calendars.sync.models import (
-    REMOTE_ID_MAX,
-    CalendarAccount,
-    CalendarSyncConflict,
-    LinkMode,
-    LinkStatus,
-)
+from app.modules.calendars.sync.conflict_models import CalendarSyncConflict
+from app.modules.calendars.sync.models import REMOTE_ID_MAX, CalendarAccount, LinkMode, LinkStatus
 
 Origin = Annotated[str, Field(min_length=1, max_length=300)]
 Username = Annotated[str, Field(min_length=1, max_length=256)]

@@ -27,6 +27,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.actor import Actor
 from app.core.outbox import emit
 from app.modules.audit.recorder import record
+from app.modules.calendars.event_models import CalendarEvent
 from app.modules.calendars.live import EMPTIED
 from app.modules.calendars.models import CalendarKind
 from app.modules.calendars.reminder_schedule import tell
@@ -34,11 +35,13 @@ from app.modules.calendars.service import CalendarService
 from app.modules.calendars.sync.account_repository import AccountRepository
 from app.modules.calendars.sync.models import CalendarLink, LinkStatus
 from app.modules.calendars.sync.release_repository import ReleaseRepository
+from app.modules.calendars.sync.withdrawal import before_deleting
 
 
 async def _empty(session: AsyncSession, actor: Actor, link: CalendarLink) -> None:
     repo = ReleaseRepository(session, actor.org_id)
     noted = await repo.noted_people(link.calendar_id)
+    await before_deleting(session, actor, CalendarEvent.calendar_id == link.calendar_id)
     await repo.delete_events(link.calendar_id)
     await emit(
         session,

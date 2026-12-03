@@ -28,12 +28,9 @@ from app.modules.calendars.feed_models import CalendarFeed
 from app.modules.calendars.models import Calendar, CalendarSetting
 from app.modules.calendars.reminder_models import CalendarEventReminder
 from app.modules.calendars.subscription_models import CalendarSubscription
-from app.modules.calendars.sync.models import (
-    CalendarAccount,
-    CalendarEventLink,
-    CalendarLink,
-    CalendarSyncConflict,
-)
+from app.modules.calendars.sync.conflict_models import CalendarSyncConflict
+from app.modules.calendars.sync.models import CalendarAccount, CalendarEventLink, CalendarLink
+from app.modules.calendars.sync.remote_deletion_models import CalendarRemoteDeletion
 from app.modules.connectors.models import Connector
 from app.modules.groups.models import Group, GroupMember
 from app.modules.maintenance.models import Maintenance
@@ -93,6 +90,7 @@ __all__ = [
     "CalendarEventLink",
     "CalendarLink",
     "CalendarSyncConflict",
+    "CalendarRemoteDeletion",
     "AgentTool",
     "AiBudget",
     "AiConnection",
