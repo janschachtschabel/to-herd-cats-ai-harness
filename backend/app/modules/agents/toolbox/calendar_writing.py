@@ -205,13 +205,14 @@ async def invite_external(ctx: ToolContext, args: InviteExternalArgs) -> ToolRes
     if why := await may_go_outside(ctx, target) or await carries_draft(ctx):
         return refusal(SOURCE, why, attrs)
     ctx.owed.release = True  # always her release of exactly these addresses
+    copy_out = await copy_out_for(ctx)  # a run's write only lowers it (RC19-1)
 
     async def write() -> ToolResult:
         actor = target.sight.writer(target.space_id, released=ctx.released)
         current = await AttendeeRepository(ctx.session, ctx.actor.org_id).of_event(event.id)
         wanted = [*map(invitee_of, current), *args.invitees()]
         written = await InvitationService(ctx.session).set_attendees(
-            actor, event.id, wanted, version=args.version
+            actor, event.id, wanted, version=args.version, run_copy_out=copy_out
         )
         text = f"Addresses added to event id={written.id} (version {written.version})."
         return ToolResult(SOURCE, text, attrs)
