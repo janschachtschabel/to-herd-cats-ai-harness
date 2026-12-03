@@ -2,7 +2,9 @@
 
 `sync_account` reads the account, its links and its connector in a short transaction,
 then the person's access (`credentials.credential_headers`, purpose `calendar`; an
-OAuth token about to expire is renewed there) with no transaction open; then, link by
+OAuth token about to expire is renewed there) with no transaction open; a provider
+that names its account is asked for it first, and another account than the first
+round's is `NotAuthorized` (`identity.IDENTITY_CHANGED`, task 14); then, link by
 link, reads the remote changes (`pull.pull_link`) and sends the local ones
 (`push.push_link`, `two_way` links only, and not for a link that just turned
 `too_large` or whose read goes on next round). A link whose calendar is not a `local`
@@ -44,12 +46,13 @@ from app.core.clock import Clock
 from app.core.config import Settings, get_settings
 from app.core.db import Database
 from app.modules.calendars.import_gate import ImportBusy
-from app.modules.calendars.sync import repository
+from app.modules.calendars.sync import identity, repository
 from app.modules.calendars.sync.context import Lost, Round
 from app.modules.calendars.sync.event_link_repository import EventLinkRepository
 from app.modules.calendars.sync.models import MAX_FAILURES, AccountState, CalendarAccount
 from app.modules.calendars.sync.provider import (
     Access,
+    KnowsIdentity,
     NotAuthorized,
     SyncError,
     SyncProvider,
@@ -144,6 +147,7 @@ async def sync_account(
     interval = timedelta(minutes=settings().calendar_sync_minutes)
     try:
         r.access = await _access(account, connector)
+        await _same_account(r, provider, account.provider, settings())
         for link in links:
             if not link.own:
                 r.counts[LINK_REFUSED] += 1
@@ -170,6 +174,21 @@ async def sync_account(
         return Result(await _finish(r, Outcome.FAILED, ERROR, None), r.counts)
     due = clock.now() if r.more else clock.now() + interval
     return Result(await _finish(r, Outcome.SYNCED, None, due), r.counts)
+
+
+async def _same_account(r: Round, provider: SyncProvider, kind: str, settings: Settings) -> None:
+    """The access still reaches the account it reached first (`identity.py`), asked
+    before anything is read."""
+    if not isinstance(provider, KnowsIdentity):
+        return
+    subject = await r.call(provider.identity(r.access))
+    async with r.write() as session:
+        row = await repository.account(session, r.account_id, lock=True)
+        if row is None:
+            raise Lost()
+        kept = identity.judged(row.identity_digest, kind, subject, settings)
+        if kept is not None:
+            row.identity_digest = kept
 
 
 async def _finish(r: Round, outcome: str, code: str | None, due: datetime | None) -> str:

@@ -11,7 +11,10 @@ as accounts (`accounts.py`): another's link answers 404 `calendar_sync.link_not_
   (the remote calendars, `link`, a mode change to `two_way`) counts against
   `remote_limit.REMOTE_LIMIT` (30) per person in 10 minutes (429
   `calendar_sync.remote_limited` with `Retry-After`, review R13c-4), as CalDAV
-  discovery and connecting do (R15-8); a refusal asks nothing and counts nothing.
+  discovery and connecting do (R15-8); a refusal asks nothing and counts nothing. A
+  provider that names its account is asked for it too: another account than the one
+  the account's rounds kept answers 502 `calendar_sync.identity_changed`
+  (`identity.differs`, task 14; nothing is written).
 - `link` (`calendar.sync`): a new `external` calendar of her personal space (through
   `CalendarService.create`: it counts toward the space's 20), named and zoned as the
   provider says, and its link, due at once; a remote calendar the provider lets be
@@ -43,13 +46,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core import pagination
 from app.core.access import Action, Actor, require
 from app.core.clock import SYSTEM_CLOCK, Clock
+from app.core.config import get_settings
 from app.core.errors import Conflict, NotFound, ValidationFailed
 from app.core.pagination import PageParams, decode_id_cursor
 from app.modules.audit.recorder import record
 from app.modules.calendars import zones
 from app.modules.calendars.models import DEFAULT_TIME_ZONE, NAME_MAX, CalendarKind
 from app.modules.calendars.service import CalendarService, NewCalendar
-from app.modules.calendars.sync import remote_limit
+from app.modules.calendars.sync import identity, remote_limit
 from app.modules.calendars.sync.account_repository import AccountRepository, ListedLink
 from app.modules.calendars.sync.accounts import AccountService, person_only
 from app.modules.calendars.sync.changing import changed
@@ -58,6 +62,7 @@ from app.modules.calendars.sync.errors import ProviderFailed
 from app.modules.calendars.sync.models import CalendarLink, LinkMode
 from app.modules.calendars.sync.provider import (
     Access,
+    KnowsIdentity,
     NotAuthorized,
     RemoteCalendar,
     SyncError,
@@ -122,13 +127,17 @@ class LinkService:
         connectors = personal_of(self.session, actor.org_id, actor.principal.id, Purpose.CALENDAR)
         connector = await connectors.get(account.connector_id)
         assert connector is not None  # the account's foreign key
-        origins = tuple(account.origins)
+        origins, kept = tuple(account.origins), account.identity_digest
         await self._count(actor)
         await self.between()  # nothing held while the provider answers (commits the hit)
         try:
             headers = await credential_headers(connector, Purpose.CALENDAR)
             async with asyncio.timeout(PROVIDER_CALL_SECONDS):
                 found = await provider.calendars(Access(headers, origins))
+                if isinstance(provider, KnowsIdentity):  # another account's: refused
+                    subject = await provider.identity(Access(headers, origins))
+                    if identity.differs(kept, account.provider, subject, get_settings()):
+                        raise ProviderFailed(code=identity.IDENTITY_CHANGED)
         except CredentialUnavailable:
             raise ProviderFailed(code=NotAuthorized.code) from None
         except TimeoutError:

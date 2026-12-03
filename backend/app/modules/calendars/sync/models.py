@@ -10,7 +10,10 @@ calendar provider and the calendars and events mirrored through it.
   `next_sync_at`, `not_before` (the earliest a provider's wait or a failure's
   backoff lets it be asked again: a change here never brings `next_sync_at` before
   it, review R13b-4), `leased_until` (`lease_repository.claim`), `failures`,
-  `last_code` (a code, never text of an answer), `version`.
+  `last_code` (a code, never text of an answer), `version`. `identity_digest`: the
+  keyed digest of the account the access reached in its first round (task 14,
+  `identity.py`; never the id or address), so a new consent with another account is
+  refused.
 - `CalendarLink`: one remote calendar mirrored into one calendar of kind `external`
   in her personal space (1:1). `mode`: `two_way`, `read_only` or `busy_only` (only
   times are stored); `sync_token` the provider's incremental token, stored with the
@@ -112,6 +115,10 @@ class CalendarAccount(UuidPk, OrgScoped, Base):
         CheckConstraint(_in("state", AccountState), name="state"),
         CheckConstraint("purpose = 'calendar'", name="purpose"),
         CheckConstraint("failures >= 0", name="failures"),
+        CheckConstraint(
+            f"identity_digest IS NULL OR octet_length(identity_digest) = {DIGEST_BYTES}",
+            name="identity_digest",
+        ),
         ForeignKeyConstraint(
             ["connector_id", "purpose"],
             ["connector.id", "connector.purpose"],
@@ -149,6 +156,7 @@ class CalendarAccount(UuidPk, OrgScoped, Base):
         Integer, nullable=False, default=0, server_default=text("0")
     )
     last_code: Mapped[str | None] = mapped_column(String(CODE_MAX))
+    identity_digest: Mapped[bytes | None] = mapped_column(LargeBinary)
     version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
 
     @classmethod

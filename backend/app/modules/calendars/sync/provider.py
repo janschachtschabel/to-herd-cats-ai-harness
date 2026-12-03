@@ -179,3 +179,12 @@ class SyncProvider(Protocol):
 @runtime_checkable
 class Verifies(Protocol):
     async def verify(self, access: Access) -> None: ...
+
+
+@runtime_checkable
+class KnowsIdentity(Protocol):
+    """A provider that names the account an access reaches (task 14, `identity.py`):
+    a stable id of it (Google: its primary calendar's id), compared by a keyed digest
+    only."""
+
+    async def identity(self, access: Access) -> str: ...
