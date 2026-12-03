@@ -1108,3 +1108,38 @@ tests:
       - eval_time: 120m
         alertname: HerdCalendarSubscriptionsFailing
         exp_alerts: []
+
+  # Review R21-1 (expected to fail until fixed): a provider is down for good. Three
+  # accounts (a small installation), all failing from minute 1 on with the engine's
+  # backoff (1, 2, 4, 8, 16, 32 minutes, then hourly; the fifth failure counts as
+  # `failing`). Nothing syncs for three hours, yet the alert is gone after 45 minutes:
+  # from then on the three accounts fail 3 times an hour, below "at least 5 in 30
+  # minutes".
+  - name: HerdCalendarSyncFailing keeps firing while every account of a small installation still fails (R21-1)
+    interval: 1m
+    input_series:
+      - series: 'herd_calendar_sync_rounds_total{namespace="herd", job="herd-worker", pod="herd-worker-a", provider="google", outcome="failed"}'
+        values: "0 3 6 6 9 9 9 9 12x22 15x31 18x59 21x59 24x30"
+      - series: 'herd_calendar_sync_rounds_total{namespace="herd", job="herd-worker", pod="herd-worker-a", provider="google", outcome="failing"}'
+        values: "0x15 3x220"
+      - series: 'herd_calendar_accounts{namespace="herd", job="herd-worker", pod="herd-worker-a", state="failing"}'
+        values: "0x15 3x220"
+      - series: 'herd_calendar_accounts{namespace="herd", job="herd-worker", pod="herd-worker-a", state="active"}'
+        values: "3x15 0x220"
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: HerdCalendarSyncFailing
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              namespace: herd
+              job: herd-worker
+              provider: google
+      - eval_time: 150m
+        alertname: HerdCalendarSyncFailing
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              namespace: herd
+              job: herd-worker
+              provider: google
