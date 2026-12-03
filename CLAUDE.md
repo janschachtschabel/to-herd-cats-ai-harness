@@ -590,8 +590,8 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
   False, no mark, no `(yours)`), so a row shows by its space's rule within the scope
   (`sight.of(..., attends=False)`): private always BUSY (her own token too), a row she
   only organises or attends outside the spaces she reads there NONE (absent, `read_event`
-  answers like an unknown id), her personal space a space like any. Mirrored
-  calendars never: `agent_sight.SERVED_OUTSIDE` (`local`, `subscription`) passed as
+  answers like an unknown id), her personal space a space like any. Linked
+  (`external`) calendars never: `agent_sight.SERVED_OUTSIDE` (`local`, `subscription`) passed as
   `kinds` to `window.list_window` (`sight.window_sql`'s `Calendar.kind` clause) and to
   `AgentSightRepository.calendars`/`find`. `mcp_tools` imports the tools, never
   `agent_sight` (`test_agent_calendar_sight_only.IMPORTERS` unchanged). Tests:
