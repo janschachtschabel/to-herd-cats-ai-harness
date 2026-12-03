@@ -27,7 +27,7 @@ dahin gilt:
 - Auch `RELEASE-1.0.0.md` ist nicht endgültig; beide Notizen werden zur Freigabe
   zusammengeführt.
 - Auf dem Arbeitszweig liegt außerdem der Anfang von M10 (Kalender, Tasks 1 bis 6, 7a,
-  7b, 8a, 8b, 9, 10, 11, 12a, 12b, 13a, 13b, 13c, 14, 15, 18 und 20, [`KALENDER.md`](KALENDER.md); Task 9, die Überlagerungen, bringt keine
+  7b, 8a, 8b, 9, 10, 11, 12a, 12b, 13a, 13b, 13c, 14, 15, 16, 17, 18 und 20, [`KALENDER.md`](KALENDER.md); Task 9, die Überlagerungen, bringt keine
   Migration und keine Einstellung; Task 10 ist die Kalenderseite unter „Arbeit“, Task 11
   der Termin-Dialog mit Serien-Editor und Einladungen, beide ohne Migration; Task 5
   bringt Verfügbarkeit, Terminsuche und die Zeitzone im Profil; Task 6 sind die
@@ -139,6 +139,20 @@ dahin gilt:
   einem in beide Richtungen abgeglichenen Google-Kalender lädt Google ein (`delivery`
   `provider`, solange das Konto aktiv ist und Google den Termin hält)
   ([`KALENDER.md`](KALENDER.md#spiegelkopien-und-einladungen-über-den-abgleich)).
+- M10 Task 17 bringt verbundene Kalender in die Oberfläche, ohne Migration und ohne
+  Einstellung: „Verbundene Kalender“ (`/calendar/accounts`, auch der Rückweg von
+  Googles Zustimmung mit `?status=`) mit Zustand, „Jetzt abgleichen“, eigenem Anhalten,
+  neuem App-Passwort, „Kalender wählen“ mit Modus und Trennen oder Lösen mit der Wahl,
+  die Termine zu behalten; CalDAV in drei Schritten (Server finden, gefundenen Server
+  bestätigen, erst dann Benutzername und App-Passwort; ein zweiter Host wird vor dem
+  Senden bestätigt); die Konfliktliste (`/calendar/conflicts`, nur lesbar, „Erledigt“);
+  in beide Richtungen verknüpfte Kalender sind auf der Kalenderseite schreibbar, ihr
+  Menü bietet „Verknüpfung lösen“ statt „Archivieren“; die Aktivität öffnet Konten oder
+  Konflikte. Die Verwaltung (`/admin/calendar`) legt Google-Apps aus der Vorlage an,
+  zeigt ihre Weiterleitungs-URI zum Kopieren und eine Übersicht der Konten ohne Inhalte.
+  Neu in der API: `GET /api/calendar/apps` (die Kalender-Apps für Personen mit
+  `calendar.sync`, nur `id` und `name`) und `user_name` in der Übersicht der Konten.
+  Schritt für Schritt: [`KALENDER.md`](KALENDER.md#verbundene-kalender-in-der-oberfläche).
 - Die Modulprüfung M10a des Kalenderkerns (ohne Migration und ohne Einstellung): ein Abo
   im persönlichen Bereich macht niemanden belegt; eine private oder abgesagte Ausnahme
   bleibt es, wenn ihre Serie wieder öffentlich wird oder wieder stattfindet; Inhalt

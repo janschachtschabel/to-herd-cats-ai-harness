@@ -12,7 +12,8 @@ Person (Task 5), Erinnerungen (Task 6), Import und Export von iCalendar-Dateien
 Serien-Editor und Einladungen (Task 11), Erinnerungen, Verfügbarkeit und Überlagerungen
 in der Oberfläche (Task 12a), das Verwalten von Kalendern, Import, Export, Feeds und
 Abos in der Oberfläche (Task 12b), die Grundlage für Zugänge zu externen Kalendern
-(Task 13a) und das Lesen von Kalendern durch Agenten (Task 18).
+(Task 13a), das Lesen von Kalendern durch Agenten (Task 18) und verbundene Kalender
+in der Oberfläche (Task 17).
 
 ## Kalender und Bereiche
 
@@ -1863,3 +1864,174 @@ Kalender dieses Kontos, der in beide Richtungen abgeglichen wird.
   dann den Termin, wie es auch die Runden der Eingeladenen tun; so warten beide
   nicht im Kreis. Beendet PostgreSQL doch einmal eine von zwei Transaktionen, scheitert
   diese Runde einmal und gelingt bei der nächsten.
+
+## Verbundene Kalender in der Oberfläche
+
+Wie eine Person ihre Kalender von Google oder einem CalDAV-Server verbindet und wie die
+Verwaltung das vorbereitet (Task 17). Angeboten wird nur, was `/auth/me` erlaubt:
+Verbinden, Kalender wählen und „Jetzt abgleichen“ mit `calendar.sync` (der Schalter
+„Eigene Kalender verbinden“ ist an, die Person ist kein Gast), die Verwaltung mit
+`calendar.manage`. Ist der Abgleich für sie aus, sieht sie ihre Konten weiter und kann
+sie trennen oder anhalten, sonst nichts.
+
+### Wo es steht
+
+- Kalender → „Kalender verwalten“ → **„Verbundene Kalender …“** (Adresse
+  `/calendar/accounts`). Dort stehen ihre Konten, je mit Zustand, verknüpften Kalendern
+  und Knöpfen; oben „Konto verbinden“ und „Konflikte“.
+- Verknüpfte Kalender erscheinen in ihrem persönlichen Bereich wie andere Kalender, in
+  der Kalenderliste mit „verknüpft“ (in beide Richtungen) oder „nur lesen“. Termine
+  eines in beide Richtungen verknüpften Kalenders ändert sie hier wie andere; das Menü
+  eines verknüpften Kalenders bietet „Verknüpfung lösen …“ statt „Archivieren“ (ein
+  verknüpfter Kalender lässt sich nicht archivieren, 409 `calendar.unlink_first`).
+- Die Aktivität sagt, wenn ein Konto neu verbunden werden muss, der Abgleich immer
+  wieder scheitert, ein Kalender zu groß oder dort weg ist oder eine Änderung verloren
+  hat; „Öffnen“ führt zu den Konflikten, wenn nur solche warten, sonst zu den
+  verbundenen Kalendern.
+
+### Was Admins sehen (J1)
+
+Vor dem Verbinden und beim Wählen der Kalender steht der Hinweis: Abgeglichene Termine
+liegen in ihrem persönlichen Bereich, und ein Admin kann ihren persönlichen Bereich
+öffnen (auf dem benannten Weg, im Audit) und sieht dann auch diese Termine. Mit „Nur
+Verfügbarkeit (keine Inhalte)“ liegen keine Inhalte hier, nur die Zeiten, in denen sie
+belegt ist.
+
+### Google Kalender verbinden (für Personen)
+
+1. „Konto verbinden“ drücken und **„Google Kalender“** wählen.
+2. Gibt es mehrere Google-Apps der Organisation, die gewünschte wählen (sonst steht
+   keine Auswahl da). Gibt es keine, steht dort „Die Verwaltung hat noch keine
+   Google-App eingerichtet“: dann zuerst die Verwaltung fragen (siehe unten).
+3. **„Weiter zu Google“**: Der Browser geht zu Google. Dort mit dem Google-Konto
+   anmelden, dessen Kalender verbunden werden sollen, und den Zugriff auf die Kalender
+   erlauben. Ein Passwort wird hier nie eingegeben.
+4. Google schickt zurück auf „Verbundene Kalender“; oben steht, wie es ausging
+   („verbunden“, „abgebrochen“, „abgelaufen“ …). Bricht man bei Google ab, wird nichts
+   verbunden; das Konto wartet dann mit „Wartet auf deine Zustimmung bei Google“ und
+   dem Knopf **„Bei Google zustimmen“**.
+5. **„Kalender wählen …“** und je Kalender den Abgleich wählen (siehe „Kalender
+   wählen“), dann „Verknüpfen“.
+
+### Einen CalDAV-Server verbinden (für Personen)
+
+CalDAV bieten zum Beispiel Nextcloud, iCloud, Fastmail und mailbox.org an. Man braucht
+die Adresse des Servers, den Benutzernamen und ein **App-Passwort**: ein eigenes
+Passwort nur für diesen Zugang, das man in den Einstellungen des Kalenderdienstes
+anlegt (bei iCloud „App-spezifisches Passwort“ unter appleid.apple.com, bei Nextcloud
+unter Einstellungen → Sicherheit → „Neues App-Passwort erstellen“, bei Fastmail unter
+Einstellungen → Passwörter & Sicherheit → App-Passwörter). Das Hauptpasswort gehört
+hier nicht hinein.
+
+1. „Konto verbinden“ drücken und **„CalDAV-Server“** wählen.
+2. Unter **„Adresse des Servers“** die Adresse eintragen, wie der Dienst sie nennt,
+   etwa `cloud.example.com`, `https://caldav.fastmail.com` oder
+   `https://caldav.icloud.com` (ohne `https://` ergänzt der Kalender es), und
+   **„Server suchen“** drücken. Dabei geht noch kein Passwort weg.
+3. Der Kalender zeigt den Server, den er unter dieser Adresse gefunden hat (auch, wenn
+   die Adresse dorthin weiterleitet). Nur an diesen Server geht gleich das Passwort.
+   Kennt man ihn, **„Ja, diesen Server verwenden“**; sonst „Andere Adresse“.
+4. **Benutzername** und **App-Passwort** eintragen, **„Verbinden“**. Der Kalender
+   fragt den Server einmal mit diesem Zugang, bevor er ihn speichert. Das Passwort
+   wird verschlüsselt gespeichert und nie wieder angezeigt; das Feld ist beim nächsten
+   Öffnen leer.
+5. Liegen die Kalender auf einem **zweiten Server** (bei iCloud üblich, etwa
+   `p42-caldav.icloud.com`), nennt der Kalender ihn, bevor das Passwort dorthin geht.
+   Gehört er zum Dienst, **„Auch diesen Server bestätigen und verbinden“**.
+6. Kann der Server Änderungen nicht gezielt melden („sync-collection“), steht dort
+   „Mit diesem Server ist kein Abgleich möglich“. Ein solcher Kalender lässt sich nur
+   lesend als Abo über seine `.ics`-Adresse einbinden („Abos“).
+7. **„Kalender wählen …“** wie bei Google.
+
+Ändert man das App-Passwort beim Dienst, am Konto **„Neues App-Passwort …“** drücken
+und Benutzername und neues App-Passwort eintragen.
+
+### Kalender wählen und der Abgleich
+
+„Kalender wählen …“ fragt den Dienst jedes Mal neu, welche Kalender es gibt (höchstens
+30-mal in 10 Minuten; sonst steht „Zu viele Anfragen an den Kalenderdienst“). Je
+Kalender:
+
+- **In beide Richtungen:** Änderungen hier gehen zum Dienst und umgekehrt. Nur, wo der
+  Dienst den Kalender schreiben lässt; sonst wird diese Wahl nicht angeboten.
+- **Nur lesen:** der Kalender kommt herein, Änderungen hier gibt es nicht.
+- **Nur Verfügbarkeit (keine Inhalte):** nur „belegt“ kommt herein, kein Titel, Ort
+  oder Text.
+
+Der Modus lässt sich in der Liste der verknüpften Kalender umstellen. Ein Wechsel zu
+oder von „Nur Verfügbarkeit“ leert den Kalender und liest ihn neu; Änderungen von hier,
+die noch nicht beim Dienst sind, gehen dabei verloren, darum fragt der Kalender vorher.
+
+Termine, die jemand anderes beim Dienst organisiert, und solche, die größer sind, als
+hier gelesen wird (mehr als 100 Gäste, ein zu langer Text, zu viele Ausnahmen), lassen
+hier nur „belegt“, die eigene Antwort und die eigenen Erinnerungen ändern; jede andere
+Änderung wird abgelehnt, und der Kalender sagt warum.
+
+### Zustände eines Kontos
+
+- **Wird abgeglichen:** alles läuft; darunter steht der nächste Abgleich.
+  **„Jetzt abgleichen“** stößt ihn sofort an.
+- **Der Abgleich scheitert:** fünf Versuche in Folge sind gescheitert; der Grund steht
+  darunter, es wird weiter versucht.
+- **Muss neu verbunden werden:** der Dienst hat den Zugang abgelehnt (CalDAV: „Neues
+  App-Passwort …“; Google: „Neu verbinden“).
+- **Von dir angehalten:** mit „Anhalten“ selbst angehalten; „Fortsetzen“ setzt fort.
+- **Angehalten:** der Abgleich ist für die Organisation aus oder für die Person nicht
+  eingeschaltet; er geht weiter, sobald er wieder an ist.
+- Am einzelnen Kalender: **„Zu groß“** (über 20.000 Termine, wird nicht mehr
+  abgeglichen), **beim Dienst gelöscht** oder nicht mehr freigegeben (was hier ist,
+  bleibt), und wie viele Änderungen von hier noch warten.
+
+### Konflikte
+
+Wurde ein Termin hier geändert, während er auch beim Dienst geändert wurde, gilt die
+Fassung des Dienstes. Die eigene steht unter **„Konflikte“** (`/calendar/conflicts`):
+nur zum Lesen (Zeit, Wiederholung, Ort, Text, Eingeladene, geänderte Vorkommen), mit
+„Termin öffnen“, um nachzutragen, was man behalten will, und **„Erledigt“**, das sie
+entfernt (sonst nach 30 Tagen). Zurückschreiben lässt sich eine aufbewahrte Fassung
+nicht.
+
+### Trennen und lösen
+
+- **„Trennen …“** am Konto beendet das Konto und alle seine Verknüpfungen,
+  **„Lösen …“** an einem Kalender nur diese Verknüpfung. Beide fragen, was aus den
+  Terminen hier wird: **behalten** (der Kalender bleibt als gewöhnlicher Kalender)
+  oder **entfernen** (der Kalender wird archiviert). Beim Dienst ändert sich nichts.
+
+### Für die Verwaltung: eine Google-App einrichten
+
+Personen verbinden Google nur über eine Google-App der Organisation. Unter
+**Verwaltung → Kalender-Einstellungen** (`/admin/calendar`) stehen dafür „Google-Apps“
+und die Übersicht „Verbundene Konten“. Ohne `HERD_PUBLIC_URL` gibt es keine
+Weiterleitungs-URI; dann zuerst den Betrieb fragen.
+
+1. In der [Google Cloud Console](https://console.cloud.google.com/) ein Projekt
+   wählen oder anlegen.
+2. Unter „APIs & Dienste“ → „Bibliothek“ die **Google Calendar API** aktivieren.
+3. Unter „Google Auth Platform“ (früher „OAuth-Zustimmungsbildschirm“) einrichten:
+   - Zielgruppe **„Intern“**, wenn alle Personen im eigenen Google Workspace sind;
+     sonst „Extern“.
+   - Bei „Extern“ steht die App zunächst auf **„Testen“**: Dann können nur
+     eingetragene Testnutzer zustimmen, und Google beendet ihren Zugriff nach
+     **sieben Tagen** (das Konto hier wird dann „Muss neu verbunden werden“). Für den
+     dauerhaften Betrieb die App veröffentlichen („In Produktion“); Google prüft
+     Apps mit Kalenderzugriff dabei unter Umständen.
+   - Unter „Datenzugriff“ die Bereiche `…/auth/calendar.events` und
+     `…/auth/calendar.calendarlist.readonly` eintragen (die App fragt genau diese).
+4. Unter „Clients“ (früher „Anmeldedaten“) **„Client erstellen“** → Anwendungstyp
+   **„Webanwendung“**, Name nach Wahl.
+5. Hier unter „Google-Apps“ **„Google-App anlegen …“**: einen Namen (so sehen
+   Personen die App, wenn es mehrere gibt), die **Client-ID** und den
+   **Clientschlüssel** von Google eintragen, „Anlegen“. Der Schlüssel wird
+   verschlüsselt gespeichert und nie wieder angezeigt.
+6. Die App zeigt nun ihre **Weiterleitungs-URI**. Mit **„Weiterleitungs-URI
+   kopieren“** kopieren und bei Google am Client unter **„Autorisierte
+   Weiterleitungs-URIs“** einfügen, speichern. Erst dann klappt die Zustimmung.
+
+Eine App lässt sich nur entfernen, solange kein Konto sie nutzt; sonst lehnt der
+Kalender das ab (409 `oauth_client.in_use`). Die Übersicht „Verbundene Konten“ nennt je Konto die
+Person, den Dienst, den Zustand mit Grund, Fehlschläge in Folge, den nächsten Abgleich
+und wie viele Verknüpfungen und Konflikte es hat; Adressen, Anmeldedaten,
+Kalendernamen und Termine stehen dort nie.
+
+Noch nicht in der Oberfläche: das Ziel für Einladungen je Konto (Task 16).
