@@ -5,7 +5,8 @@ guards every change (409 `calendar.settings_version_conflict`). Turning a switch
 every active person (`access.changed`), so their clients reload their rights. The
 feeds switch gives `calendar.feed` likewise (task 8a); switching it off ends every
 live feed, audited once with the count (`feed_ending.end_all_feeds`), so no token
-comes back with the switch (plan M10 decision 11)."""
+comes back with the switch (plan M10 decision 11). Switching sync off pauses every
+syncing account, on again resumes them (`sync/standing.py`, task 13c)."""
 
 from dataclasses import dataclass
 
@@ -18,6 +19,7 @@ from app.core.errors import Conflict
 from app.modules.audit.recorder import changes, record, snapshot
 from app.modules.calendars.feed_ending import end_all_feeds
 from app.modules.calendars.setting_repository import CalendarSettingRepository
+from app.modules.calendars.sync import standing
 from app.modules.users.repository import UserRepository
 
 FIELDS = ("sync_enabled", "feeds_enabled")
@@ -64,6 +66,11 @@ class CalendarSettingsService:
             )
             if before["feeds_enabled"] and not row.feeds_enabled:
                 await end_all_feeds(self.session, actor, self.clock.now())
+            if before["sync_enabled"] != row.sync_enabled:  # nothing deleted (task 13c)
+                if row.sync_enabled:
+                    await standing.resume_all(self.session, actor, self.clock.now())
+                else:
+                    await standing.pause_all(self.session, actor)
             everyone = await UserRepository(self.session).active_ids(actor.org_id)
             await access_changed(self.session, actor, everyone, space_id=None)
         return CalendarSettings(row.sync_enabled, row.feeds_enabled, row.version)

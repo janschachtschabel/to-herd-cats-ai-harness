@@ -30,6 +30,7 @@ from app.core.security import hash_password_async
 from app.modules.audit.recorder import changes, record, snapshot
 from app.modules.auth.repository import SessionRepository
 from app.modules.calendars.feed_ending import ROLE_GUEST, end_feeds_of_person
+from app.modules.calendars.sync import standing
 from app.modules.orgs.repository import OrganizationRepository
 from app.modules.spaces.service import SpaceService
 from app.modules.totp.repository import ChallengeRepository, TotpRepository
@@ -123,10 +124,13 @@ class UserService:
             await access_changed(self.session, actor, [user.id], space_id=None)
         if role_changes and user.system_role == SystemRole.GUEST:
             # a guest has no `calendar.feed`: her feeds end for good, after her row is
-            # written, as on deactivation (module review M10a, B-4)
+            # written, as on deactivation (module review M10a, B-4); nor `calendar.sync`
             await end_feeds_of_person(
                 self.session, actor, user.id, self.clock.now(), reason=ROLE_GUEST
             )
+            await standing.pause_of(self.session, actor, user.id)
+        elif role_changes and before["system_role"] == SystemRole.GUEST:
+            await standing.resume_of(self.session, actor, user.id, self.clock.now())
         if data.password is not None:
             await self._audit(actor, "user.password_changed", user)
         return user
@@ -156,6 +160,7 @@ class UserService:
         # After her row is written: a feed made meanwhile (which holds her row FOR SHARE
         # until it commits) is ended too, or sees her inactive (`feeds.create`).
         await end_feeds_of_person(self.session, actor, user.id, self.clock.now())
+        await standing.pause_of(self.session, actor, user.id)  # kept, not synced
 
     async def reset_totp(self, actor: Actor, user_id: uuid.UUID) -> None:
         """The person's TOTP and recovery codes are gone (a lost device, ASVS 5.0
@@ -177,6 +182,7 @@ class UserService:
             user.version += 1
             await self.session.flush()
             await self._audit(actor, "user.reactivated", user)
+            await standing.resume_of(self.session, actor, user.id, self.clock.now())
 
     async def approve_signup(self, actor: Actor, user_id: uuid.UUID, version: int) -> User:
         """A self-registered account is active from now on, as the role it has

@@ -7,7 +7,9 @@ administrator may have given it while it waited: its personal space (with its ow
 membership), its memberships in other spaces and in groups, and the notifications
 addressed to it. The rest goes with the row (`ON DELETE CASCADE`): its identities,
 sessions, own AI assignment and budgets, tokens, connectors, and the managers'
-notifications about it (`notification.account_id`).
+notifications about it (`notification.account_id`); her calendar feeds, reminders,
+accounts at calendar providers with their conflicts, and (with her personal space)
+their links and mirrored calendars (plan M10 task 13c).
 """
 
 import uuid
