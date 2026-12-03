@@ -8,10 +8,12 @@ change. Answering names the event's version read (409 after a change)."""
 import uuid
 from typing import Any
 
+import pytest
 from httpx import AsyncClient
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.modules.messaging import activity_sight
 from app.modules.messaging.models import Message
 from app.modules.messaging.notification_models import Notification
 from tests.factories import MakeUser
@@ -221,8 +223,16 @@ async def test_cancelling_or_deleting_tells_the_attendees(
 
 
 async def test_the_activity_skips_reasons_this_release_does_not_know(
-    make_client: Any, make_user: MakeUser, make_space: MakeSpace, session: AsyncSession
+    make_client: Any,
+    make_user: MakeUser,
+    make_space: MakeSpace,
+    session: AsyncSession,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    """Every reason the database admits is known since task 19; a release that did not
+    know `event_proposal` yet stands for one that does not know a later reason."""
+    earlier = [r for r in activity_sight.KNOWN if r != "event_proposal"]
+    monkeypatch.setattr(activity_sight, "KNOWN", earlier)
     t = await team(make_client, make_user, make_space)
     event = await invite(
         t.organiser_client,
@@ -233,7 +243,7 @@ async def test_the_activity_skips_reasons_this_release_does_not_know(
         Notification(
             org_id=t.outsider.org_id,
             user_id=t.outsider.id,
-            reason="event_proposal",  # a later release's reason (task 19)
+            reason="event_proposal",  # unknown to the release patched in above
             calendar_event_id=uuid.UUID(event["id"]),
         )
     )
