@@ -251,4 +251,6 @@ async def _waiting(r: Round, session: AsyncSession) -> bool:
         links, sorted(r.left), calendars, actor
     ):
         return True
-    return r.copied and bool(await copies.due_for(session, actor, r.account_id, r.clock.now(), 1))
+    if not r.copied or r.copies_found_all:  # none left then; a new one wakes it (marks)
+        return False
+    return bool(await copies.due_for(session, actor, r.account_id, r.clock.now(), 1))

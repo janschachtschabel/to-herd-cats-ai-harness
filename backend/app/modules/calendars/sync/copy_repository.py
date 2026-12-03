@@ -110,6 +110,25 @@ def _seen(actor: Actor) -> list[ColumnElement[bool]]:
     ]
 
 
+def taking_part(actor: Actor) -> ColumnElement[bool]:
+    """The rows she organises or holds an attendee row on, found by their indexes
+    (`ix_calendar_event_organizer`, `ix_calendar_event_attendee_principal`): where the
+    copies due start, so their statement never walks the event table (review
+    M10b-A-3). `takes_part` then judges each."""
+    ids = union(
+        select(CalendarEvent.id).where(
+            CalendarEvent.organizer_id == actor.principal.id,
+            CalendarEvent.organizer_type == actor.principal.type,
+            CalendarEvent.deleted_at.is_(None),
+        ),
+        select(Attendee.event_id).where(
+            Attendee.principal_id == actor.principal.id,
+            Attendee.principal_type == actor.principal.type,
+        ),
+    ).cte("taking_part")
+    return CalendarEvent.id.in_(select(ids.c.id))
+
+
 class CopyRepository:
     def __init__(self, session: AsyncSession, org_id: uuid.UUID) -> None:
         self.session = session
@@ -143,6 +162,7 @@ class CopyRepository:
             select(CalendarEvent.id)
             .join(Calendar, Calendar.id == CalendarEvent.calendar_id)
             .where(
+                taking_part(actor),
                 *_seen(actor),
                 CalendarEvent.status != EventStatus.CANCELLED,
                 CalendarEvent.calendar_id.not_in(of_account),

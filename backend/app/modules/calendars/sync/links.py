@@ -26,8 +26,9 @@ as accounts (`accounts.py`): another's link answers 404 `calendar_sync.link_not_
   `calendar_sync.already_linked`, an unknown one 404 `calendar_sync.remote_not_found`.
 - `set_mode` (`calendar.sync`) at the link's `version` (409
   `calendar_sync.link_version_conflict`); `two_way` only where the provider lets it be
-  written (409 `calendar_sync.remote_read_only`); to or from `busy_only` the calendar is
-  read anew (`releasing.read_anew`). The account's copy target keeps `two_way` (409
+  written (409 `calendar_sync.remote_read_only`); to or from `busy_only`, and away from
+  `two_way` (review M10b-A-2: what was not yet sent would stay unsent for good), the
+  calendar is read anew (`releasing.read_anew`). The account's copy target keeps `two_way` (409
   `calendar_sync.copy_target_mode`, review R16-5: its copies are written there; another
   target is chosen first, which withdraws them while the link still writes).
 - `unlink`: `releasing.release`, the events kept as a local calendar or removed.
@@ -251,8 +252,8 @@ class LinkService:
             return link
         if account.copy_link_id == link.id:  # copies are written there (review R16-5)
             raise Conflict("Choose another copy target first", code=COPY_TARGET_MODE)
-        if LinkMode.BUSY_ONLY in (link.mode, mode):
-            await read_anew(self.session, actor, link)
+        if LinkMode.BUSY_ONLY in (link.mode, mode) or link.mode == LinkMode.TWO_WAY:
+            await read_anew(self.session, actor, link)  # nothing unsent stays (M10b-A-2)
         link.mode = mode
         link.version += 1
         changed(account, self.clock.now())

@@ -79,6 +79,7 @@ class Round:
     left: set[uuid.UUID] = field(default_factory=set)
     pushed: list[tuple[uuid.UUID, uuid.UUID]] = field(default_factory=list)  # (link, calendar)
     copied: bool = False  # it sent for the account's copy target (task 16)
+    copies_found_all: bool = False  # the push found every copy due (review M10b-A-3)
     read_again: set[uuid.UUID] = field(default_factory=set)  # links to read whole (R16-4)
     deletions_waiting: bool = False  # a remote deletion failed for now (RC16-3)
 
