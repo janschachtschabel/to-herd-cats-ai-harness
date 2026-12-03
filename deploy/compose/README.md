@@ -224,6 +224,17 @@ bash ../scripts/measure-processes.sh summary /tmp/m.tsv
 verdicts against the targets (`loadreport.py`: reads P95 ≤ 300 ms, writes ≤ 500 ms,
 live P95 ≤ 2 s, no 5xx).
 
+The calendar scenario (plan M10 Task 23, `loadcalendar.py`): `loadsetup.py --events N`
+also makes a calendar per team with N events around today (one in five a weekly
+series, three of the team invited to each), and `loadmix.py --scenario calendar`
+replaces the mix: the week view with every page (40 %), „Meine Termine“ (15 %),
+free/busy for three of the team over 14 days in turn with the week (15 %), a new event
+in the team calendar (15 %) and messages (15 %, for the live delivery). Free/busy
+counts 60 queries per person in 10 minutes; at `--think 2` a run up to about 15
+minutes stays below it. The writes count against `HERD_WRITE_RATE_PER_MINUTE` (120 per
+person and minute), which the setup's admin exceeds with many events: it waits out
+each 429.
+
 ## Environment
 
 | Variable | Required | Default | Meaning |

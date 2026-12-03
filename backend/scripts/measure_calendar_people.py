@@ -37,7 +37,7 @@ async def organisation(
     for i in range(count):
         user = User(
             org_id=org.id,
-            email=f"person{i:03d}.{org.id.hex[:8]}@messung.example",
+            email=f"person{i:03d}.{org.id.hex[-12:]}@messung.example",  # uuid7: the random end
             name=f"Person {i:03d}",
             password_hash=password_hash,
             system_role=SystemRole.MEMBER,
