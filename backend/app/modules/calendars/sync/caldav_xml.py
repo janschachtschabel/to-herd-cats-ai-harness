@@ -42,6 +42,7 @@ class XmlRefused(Exception):  # noqa: N818 (a verdict, carried as a code)
 @dataclass(slots=True)
 class Node:
     name: Name
+    attributes: dict[str, str] = field(default_factory=dict)  # by local name
     parts: list[str] = field(default_factory=list)
     children: list["Node"] = field(default_factory=list)
 
@@ -69,7 +70,7 @@ def _name(raw: str) -> Name:
     return namespace, local
 
 
-def _refuse(*_: object) -> None:
+def _refuse(*_: object) -> int:
     raise XmlRefused("refused")
 
 
@@ -88,12 +89,12 @@ def parse(data: bytes) -> Node:
     roots: list[Node] = []
     count = 0
 
-    def start(raw: str, _attributes: dict[str, str]) -> None:
+    def start(raw: str, attributes: dict[str, str]) -> None:
         nonlocal count
         count += 1
         if count > MAX_ELEMENTS or len(stack) >= MAX_DEPTH:
             raise XmlRefused("too_large")
-        node = Node(_name(raw))
+        node = Node(_name(raw), {_name(k)[1]: v for k, v in attributes.items()})
         (stack[-1].children if stack else roots).append(node)
         stack.append(node)
 
