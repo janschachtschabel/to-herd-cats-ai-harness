@@ -15,9 +15,10 @@ part describes itself in its module:
   expired rows (`upkeep.py`), with the periods of `core/retention.py`.
 
 In maintenance (`paused`, plan M9 decision 9) a round does nothing. The time comes from
-a `Clock` (`app.core.clock`). The gauges are read every METRICS_SECONDS
-(`automations/metrics.py`, `calendars/gauges.py`). Up to two database connections at a
-time; outside the worker's readiness, like the run loop.
+a `Clock` (`app.core.clock`). The gauges are read every METRICS_SECONDS, the
+automations' (`automations/metrics.py`) and then the calendar's (`calendars/gauges.py`)
+in steps of their own. Up to two database connections at a time; outside the worker's
+readiness, like the run loop.
 """
 
 import asyncio
@@ -26,7 +27,7 @@ import time
 import uuid
 from collections.abc import Awaitable, Callable
 from contextlib import suppress
-from datetime import UTC, datetime
+from datetime import datetime
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -37,15 +38,18 @@ from app.core.retention import upkeep_after
 from app.core.storage import get_storage
 from app.core.storage_tombstones import remove_buried
 from app.modules.automations.firing import Fired, fire_next, set_aside
-from app.modules.automations.metrics import automation_metrics
+from app.modules.automations.metrics import automation_metrics, update_automation_gauges
 from app.modules.automations.upkeep_repository import UpkeepRepository
-from app.modules.calendars.gauges import calendar_gauges, update_calendar_gauges
+from app.modules.calendars.gauges import (
+    calendar_gauges,
+    calendar_lags_held,
+    update_calendar_gauges,
+)
 from app.modules.calendars.reminder_upkeep import delete_reminders_before
 from app.modules.maintenance.cache import in_maintenance
 from app.modules.mcp_tools.repository import delete_calls_before
 from app.modules.wiki.attachment_files import blob_in_use
 from app.modules.wiki.review_pass import Step, review_next
-from app.modules.wiki.review_repository import ReviewRepository
 from app.worker.calendar_due import CalendarDue
 from app.worker.upkeep import run_upkeep
 
@@ -262,29 +266,38 @@ class DueLoop:
 
     async def _metrics_loop(self, stop: asyncio.Event) -> None:
         while not stop.is_set():
-            try:
-                async with asyncio.timeout(METRICS_SECONDS):
-                    await self.update_metrics()
-            except Exception as exc:  # the next round tries again
-                logger.warning("automations.metrics_failed", extra={"error": type(exc).__name__})
+            await self.update_metrics()
             with suppress(TimeoutError):
                 await asyncio.wait_for(stop.wait(), timeout=METRICS_SECONDS)
 
     async def update_metrics(self) -> None:
-        """The gauges, read from the database at the loop's clock."""
+        """The gauges, read from the database at the loop's clock: the automations'
+        first, then the calendar's, each in its own step with its own timeout, so a
+        calendar query that fails or hangs never leaves `herd_automations_*` stale
+        (review R21-2). A failed step is logged; the next round tries again."""
         now = self.clock.now()
+        await _metered("automations.metrics_failed", self._automation_gauges(now))
+        await _metered("calendar.metrics_failed", self._calendar_gauges(now))
+
+    async def _automation_gauges(self, now: datetime) -> None:
         async with self.database.session_factory() as session:
-            upkeep = UpkeepRepository(session)
-            count, oldest = await upkeep.due(now)
-            paused = await upkeep.paused()
-            unchecked = await ReviewRepository(session).unchecked(now.astimezone(UTC).date())
+            await update_automation_gauges(session, now)
+
+    async def _calendar_gauges(self, now: datetime) -> None:
+        if self.paused():  # maintenance: the calendar's loops wait on purpose (R21-8)
+            calendar_lags_held()
+            return
+        async with self.database.session_factory() as session:
             await update_calendar_gauges(session, now)
-        self.metrics.due.set(count)
-        lag = (now - oldest).total_seconds() if oldest is not None else 0.0
-        self.metrics.oldest_due.set(max(lag, 0.0))
-        for reason, n in paused.items():
-            self.metrics.paused.labels(reason=reason.value).set(n)
-        self.metrics.review_spaces.set(unchecked)
+
+
+async def _metered(event: str, work: Awaitable[None]) -> None:
+    """One step of the gauges within METRICS_SECONDS; its error is logged, not raised."""
+    try:
+        async with asyncio.timeout(METRICS_SECONDS):
+            await work
+    except Exception as exc:  # the next round tries again
+        logger.warning(event, extra={"error": type(exc).__name__})
 
 
 async def _guarded[T](work: Awaitable[T], errors: list[Exception], fallback: T) -> T:

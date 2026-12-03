@@ -185,6 +185,27 @@ async def test_the_due_loop_reads_the_calendar_gauges(
     assert seen == [loop.clock.now()]
 
 
+async def test_in_maintenance_nothing_of_the_calendar_counts_as_late(
+    real_db: RealDb, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Review R21-8: the calendar's loops wait in maintenance on purpose, so the lag
+    gauges read 0 (their alerts stay quiet) and the database is not asked."""
+    asked: list[object] = []
+
+    async def noted(session: AsyncSession, now: object) -> None:
+        asked.append(now)
+
+    monkeypatch.setattr(due, "update_calendar_gauges", noted)
+    gauges = calendar_gauges()
+    gauges.sync_lag.set(1200)
+    gauges.reminder_lag.set(420)
+    loop = due.DueLoop(real_db.database, clock=SettableClock(utcnow()), paused=lambda: True)
+    await loop.update_metrics()
+    assert asked == []
+    assert _value("herd_calendar_sync_lag_seconds") == 0
+    assert _value("herd_calendar_reminder_lag_seconds") == 0
+
+
 async def test_feed_requests_count_by_outcome(
     owner: AsyncClient,
     member_client: AsyncClient,

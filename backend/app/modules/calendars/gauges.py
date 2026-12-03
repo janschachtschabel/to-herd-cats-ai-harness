@@ -90,5 +90,13 @@ async def update_calendar_gauges(session: AsyncSession, now: datetime) -> None:
     gauges.reminder_lag.set(_waited(now, reminder_due))
 
 
+def calendar_lags_held() -> None:
+    """In maintenance the loops wait on purpose: nothing is late (review R21-8), so the
+    lags read 0 and their alerts stay quiet; the counts keep their last values."""
+    gauges = calendar_gauges()
+    gauges.sync_lag.set(0)
+    gauges.reminder_lag.set(0)
+
+
 def _waited(now: datetime, since: datetime | None) -> float:
     return max((now - since).total_seconds(), 0.0) if since is not None else 0.0
