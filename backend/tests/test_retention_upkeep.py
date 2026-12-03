@@ -37,7 +37,7 @@ from app.modules.wiki.collab_models import CollabGrant, CollabInstance
 from app.modules.wiki.models import Page
 from app.worker.due import DueLoop
 from app.worker.upkeep import EXPIRING, remove_expired
-from tests.factories_retention_sync import conflict, remote_deletion
+from tests.factories_retention_sync import conflict, proposal, remote_deletion
 from tests.real_db import RealDb
 from tests.support.clock import SettableClock
 
@@ -197,6 +197,7 @@ async def _revoked_feed(session: AsyncSession, org: Organization, user: User, at
 MAKERS: dict[str, Make] = {
     "calendar_sync_conflict": conflict,
     "calendar_remote_deletion": remote_deletion,
+    "calendar_event_proposal": proposal,
     "calendar_event": _tombstone,
     "calendar_feed": _revoked_feed,
     "user_session": _login,
