@@ -1,12 +1,17 @@
-"""The measurement of the calendar's expansion (plan M10 Task 3c, the gate for Tasks 4 to
-9): as a process against a database of its own, through `window.list_window` and the
-real route (the public app in this process, over ASGI), and the availability load
-shape (the events of 20 people's personal calendars loaded in one statement and
-expanded by `expansion.effective`, the shared expansion Task 5 uses).
+"""The calendar's measurements (plan M10 Tasks 3c and 23), each as processes against a
+database of its own. `window`: the expansion through `window.list_window` and the real
+route (the public app in this process, over ASGI), „Meine Termine“, series whose count
+per period varies, and the availability load shape (the events of 20 people's personal
+calendars loaded in one statement and expanded by `expansion.effective`). The others
+live in their own modules (`measure_calendar_<command>.py`): `freebusy` (the route for
+3 and 20 people), `reminders` (1,000 due at once, worker processes), `sync` (rounds of
+CalDAV accounts against the stub) and `import` (a 5,000-event `.ics`).
 
     uv run python -m scripts.measure_calendar window \
         --database-url postgresql+asyncpg://herd:herd@localhost:5433/herd_measure_x \
         --out run.json [--calls 200] [--extra-calls 50]
+    uv run python -m scripts.measure_calendar freebusy|reminders|sync|import \
+        --database-url URL --out run.json  (each command's --help names its options)
 
 The database is migrated and, on its first run, filled (`measure_calendar_seed`);
 later runs reuse the stock. Each case first warms up (10 calls, not recorded), then

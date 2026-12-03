@@ -1,7 +1,9 @@
 """People of the calendar's process measurements (plan M10 Task 23): an organisation of
 its own per run (named with the run's moment, so a run never meets an earlier one's
 rows), its people (members, active, a random password nobody knows) each with her
-personal space, written straight into the measurement's own database."""
+personal space, written straight into the measurement's own database. Only the
+installation's organisation (the first) signs in (`AuthService._login`), so a run that
+signs in takes that one (`signs_in=True`) and keeps apart by its people's addresses."""
 
 import secrets
 import uuid
@@ -14,6 +16,7 @@ from app.core.principal import SystemRole
 from app.core.security import hash_password
 from app.modules.calendars.models import Calendar, CalendarColor, CalendarKind
 from app.modules.orgs.models import Organization
+from app.modules.orgs.repository import OrganizationRepository
 from app.modules.spaces.service import SpaceService
 from app.modules.users.models import User
 
@@ -27,17 +30,20 @@ class Person:
 
 
 async def organisation(
-    session: AsyncSession, purpose: str, count: int, at: datetime
+    session: AsyncSession, purpose: str, count: int, at: datetime, *, signs_in: bool = False
 ) -> tuple[uuid.UUID, list[Person]]:
-    org = Organization(name=f"Messung {purpose} {at.isoformat(timespec='seconds')}")
-    session.add(org)
-    await session.flush()
+    org = await OrganizationRepository(session).get_default() if signs_in else None
+    if org is None:
+        org = Organization(name=f"Messung {purpose} {at.isoformat(timespec='seconds')}")
+        session.add(org)
+        await session.flush()
     password_hash = hash_password(secrets.token_urlsafe(16))
+    run = secrets.token_hex(6)  # this run's people, whatever organisation they are in
     people = []
     for i in range(count):
         user = User(
             org_id=org.id,
-            email=f"person{i:03d}.{org.id.hex[-12:]}@messung.example",  # uuid7: the random end
+            email=f"person{i:03d}.{run}@messung.example",
             name=f"Person {i:03d}",
             password_hash=password_hash,
             system_role=SystemRole.MEMBER,

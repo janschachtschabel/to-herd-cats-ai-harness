@@ -163,7 +163,9 @@ async def measure(args: argparse.Namespace) -> dict[str, Any]:
     await migrated(database)
     context = await context_of(database, args.head)
     async with database.session_factory() as session, session.begin():
-        org_id, (person,) = await organisation(session, "Import", 1, SystemClock().now())
+        org_id, (person,) = await organisation(
+            session, "Import", 1, SystemClock().now(), signs_in=True
+        )
         calendar = await calendar_of(session, org_id, person.space_id, name="Import")
     client = await signed_in(database, person.user)
     freeze_startup_heap()  # as `app.launch` does once its apps exist
