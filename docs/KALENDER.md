@@ -1259,16 +1259,20 @@ einen Anbieter im Speicher (Tests) und der Worker bedient keinen Anbieter.
   fertig ist. Die Seiten werden hinter der Schreibsperre der Importe geschrieben (eine
   zugleich je Prozess; belegt: in einer Minute wieder, Ausgang `busy`, kein Fehler).
   Jeder Termin einer Seite steht in einem eigenen Sicherungspunkt: einen, den die
-  Datenbank ablehnt, oder eine zu lange Kennung bzw. zu langen ETag überspringt die
-  Runde und zählt ihn (`skipped`), der Rest wird gelesen; ein zu langes Token oder
+  Datenbank ablehnt (eine verletzte Bedingung oder ein unpassender Wert), oder eine zu
+  lange Kennung bzw. zu langen ETag überspringt die Runde und zählt ihn (`skipped`),
+  der Rest wird gelesen; jeder andere Datenbankfehler (Deadlock,
+  Serialisierungsfehler, verlorene Verbindung) lässt die ganze Seite scheitern, und
+  das Token rückt nicht über sie hinaus. Ein zu langes Token oder
   eine zu lange Seitenmarke beendet das Lesen als Fehler
   (`calendar_sync.token_too_long`). Tragen zwei ferne Objekte dieselbe UID, behält das
   erste den Termin, das zweite wird übersprungen. Ein abgelaufenes Token (Googles 410)
   führt zu einer Volleinlesung ohne Dubletten; sie übernimmt Termine, die vor
   höchstens 12 Monaten endeten, und laufende Serien, und behandelt danach jeden
   bekannten Termin, den sie nicht mehr sah, als fern gelöscht, auch wenn sie mehrere
-  Runden dauerte. Eine Serie, die hier nicht mehr lesbar ist, wird übersprungen, nie
-  fern gelöscht.
+  Runden dauerte; was sie sah, auch übersprungen (zu alt, zu langer ETag, vom Import
+  abgelehnt), gilt als gesehen und wird nicht gelöscht. Eine Serie, die hier nicht
+  mehr lesbar ist, wird übersprungen, nie fern gelöscht.
   Mehr als 20.000 Termine in einer Verbindung: sie wird `too_large`, der Kalender
   bleibt, wie er ist, und wird nicht mehr gelesen.
 - **Senden** (nur `two_way`): ein hier angelegter Termin bekommt seine ferne Kennung,
@@ -1277,7 +1281,12 @@ einen Anbieter im Speicher (Tests) und der Worker bedient keinen Anbieter.
   Kennung nie wieder (gelöscht), steigt die Generation und der Termin geht neu hinaus.
   Änderungen gehen mit `If-Match` auf den zuletzt gesehenen ETag; lehnt der Anbieter
   ihn ab, vergisst die Verbindung ETag und Token, und die nächste Runde liest alles
-  und entscheidet neu. Eine eigene Änderung geht sofort hinaus: der Worker zieht die
+  und entscheidet neu. Über ein bekanntes fernes Objekt wird nie ohne `If-Match`
+  geschrieben: nimmt die Volleinlesung dessen Stand nicht an (der Import lehnt ihn ab,
+  oder er ist zu alt), wird keine Seite überschrieben; die Verbindung gibt den Termin
+  auf (gezählt als `calendar_sync.remote_refused`, das Konto wird dafür nicht sofort
+  wieder fällig; Task 13c zeigt solche Termine), bis ein späterer ferner Stand
+  angenommen wird. Eine eigene Änderung geht sofort hinaus: der Worker zieht die
   Fälligkeit des Kontos vor, aber nur, wenn sich der Inhalt geändert hat (eine
   Erinnerung oder eine Antwort von Personen des Systems sendet nichts), und nie vor
   `not_before`. Was während einer Runde geändert oder angelegt wurde, macht das Konto
@@ -1296,7 +1305,9 @@ einen Anbieter im Speicher (Tests) und der Worker bedient keinen Anbieter.
   fernen Stand nicht an (etwa weil eine Ausnahme privat ist), bleibt der Stand von
   hier, und es entsteht keine Konfliktfassung.
 - **Keine Grabsteine:** Was fern gelöscht wird (Serie, Termin, Ausnahme), wird hier
-  ganz gelöscht; Eingeladene, Erinnerungen und ihre Benachrichtigungen gehen mit (wer
+  ganz gelöscht, außer es träfe ein Vorkommen, das die Person nicht ganz sieht (eine
+  private Ausnahme einer anderen): dann bleibt es hier, übersprungen und gezählt
+  (`skipped_hidden`), wie ihr eigenes Löschen hier 403 `event.private` wäre; Eingeladene, Erinnerungen und ihre Benachrichtigungen gehen mit (wer
   eine Benachrichtigung dazu hatte, also auch jede eingeladene Person, erfährt, dass
   sich ihre Aktivität änderte). Eine Löschung von hier behält ihren Grabstein nur, bis
   sie gesendet ist; solange sie nicht gesendet ist, löscht ihn auch die
