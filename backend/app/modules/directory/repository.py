@@ -87,16 +87,23 @@ class DirectoryRepository:
         return set((await self.session.scalars(stmt)).all())
 
     async def names(
-        self, org_id: uuid.UUID, users: Collection[uuid.UUID], agents: Collection[uuid.UUID]
+        self,
+        org_id: uuid.UUID,
+        users: Collection[uuid.UUID],
+        agents: Collection[uuid.UUID],
+        *,
+        viewer: uuid.UUID,
     ) -> dict[tuple[str, uuid.UUID], str]:
         """The names the people `users` and the agents `agents` go by, keyed by
         (principal type, id), for lists that show who was named before (an invitee);
-        an id that is no person or agent of the organisation is left out."""
+        an agent only as `viewer` may name it (`nameable`: a personal agent only its
+        owner's, no draft; review RC19-2); an id that is no person of the organisation
+        or no agent she may name is left out."""
         people = select(literal(PrincipalType.USER.value), User.id, User.name).where(
             User.org_id == org_id, User.id.in_(users)
         )
         named = select(literal(PrincipalType.AGENT.value), Agent.id, Agent.name).where(
-            Agent.org_id == org_id, Agent.id.in_(agents)
+            nameable(org_id, viewer), Agent.id.in_(agents)
         )
         rows = await self.session.execute(union_all(people, named))
         return {(kind, id_): name for kind, id_, name in rows}

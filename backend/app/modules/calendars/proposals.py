@@ -27,6 +27,7 @@ from datetime import datetime, timedelta
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.access import Action, can
 from app.core.actor import Actor
 from app.core.clock import SYSTEM_CLOCK, Clock
 from app.core.errors import Conflict, NotFound, ValidationFailed
@@ -144,15 +145,20 @@ class ProposalService:
     async def names(
         self, actor: Actor, proposals: Iterable[CalendarEventProposal]
     ) -> dict[tuple[str, uuid.UUID], str]:
-        """The names of the proposals' invitees, as the accepted event's attendee list
-        would show them (a proposal is its person's alone, and she becomes the event's
-        organiser)."""
+        """The names of the proposals' invitees (a proposal is its person's alone, and
+        she becomes the event's organiser): people as the accepted event's attendee list
+        would show them; agents only with `ai.use` and as the directory lets her name
+        them (`nameable`), else null (review RC19-2: a run may name any id)."""
         invited = [(a["type"], uuid.UUID(a["id"])) for p in proposals for a in p.attendees]
-        users = {i for kind, i in invited if kind == PrincipalType.USER}
-        agents = {i for kind, i in invited if kind == PrincipalType.AGENT}
         if not invited:
             return {}
-        return await DirectoryRepository(self.session).names(actor.org_id, users, agents)
+        users = {i for kind, i in invited if kind == PrincipalType.USER}
+        agents = {i for kind, i in invited if kind == PrincipalType.AGENT}
+        if agents and not await can(self.session, actor, Action.AI_USE):
+            agents = set()
+        return await DirectoryRepository(self.session).names(
+            actor.org_id, users, agents, viewer=actor.principal.id
+        )
 
     async def get(self, actor: Actor, proposal_id: uuid.UUID) -> CalendarEventProposal:
         found = await ProposalRepository(self.session, actor.org_id).own(
