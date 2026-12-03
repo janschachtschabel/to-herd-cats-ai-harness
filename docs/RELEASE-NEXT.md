@@ -180,6 +180,39 @@ dahin gilt:
   Fokus kehrt nach dem Schließen eines Termins zurück; der geöffnete Termin folgt
   seinen Zeiten (auch wenn er inzwischen einzeln geändert wurde); die doppelte Stunde
   wird unterschieden; eine Einladung zu einer Serie öffnet deren nächsten Termin.
+- Die Modulprüfung M10b der verbundenen Kalender (Migration `c3f7a9e1d5b8`, keine
+  Einstellung): in einem verknüpften Kalender schreibt nur die Person, der die
+  Verknüpfung gehört, und nur, solange sie in beide Richtungen läuft und `ok` ist
+  (sonst 409 `calendar.read_only` mit `details.reason` `linked_elsewhere` bzw.
+  `details.link_state`; auch ein Admin auf dem benannten Weg schreibt dort nicht mehr,
+  denn der Termin ginge in ihrem Namen an ihren Anbieter); ein Ziel für Einladungen
+  muss `ok` sein (409 `calendar_sync.copy_target_unavailable`), eines, das zu groß wird
+  oder beim Anbieter verschwindet, wird geleert (protokolliert); eine Verknüpfung, die
+  `two_way` verlässt, wird neu gelesen. Spiegelkopien tragen eine Kennung je Konto
+  (nicht mehr die des Termins) und eine Marke ihres Kontos (Google: eine private
+  Eigenschaft, CalDAV: `X-HERD-COPY`): eine Kopie überschreibt nie ein fremdes Objekt,
+  und die Kopie eines anderen Kontos wird beim Lesen nicht zum Termin; bestehende
+  Kopien behalten ihre Kennung bis zur nächsten neuen Fassung. CalDAV schreibt seine
+  Änderungen in den zuletzt gelesenen Text des Termins (bis 256 KiB, auf
+  `calendar_event_link.remote_text`; ein größerer oder unvollständig gelesener Termin
+  ist hier nur „belegt“ zu ändern): was wir nicht abbilden (Antworten und Namen der
+  Gäste, Anhänge, Links, Kategorien, `X-`Eigenschaften), bleibt beim Server; jeder
+  Teilnehmer geht mit `SCHEDULE-AGENT=CLIENT`, ein CalDAV-Server verschickt also keine
+  Einladungen (nur Google lädt ein). Ein CalDAV-Termin, der vor dem Update gelesen
+  wurde, wird vor seiner ersten Änderung einmal neu geholt. Das Ende eines vollen
+  Lesens löscht in Paketen von 500 je Transaktion; `delivery` heißt `pending`, bis
+  Google den Termin hält; `GET`/`PATCH /api/events/{id}` nennen `held`, warum ein
+  Termin hier nur „belegt“ zu ändern ist; ein Anbieter, der Unlesbares antwortet, ist
+  `calendar_sync.invalid_answer` statt eines Fehlers 500; eine Kalender-App, die noch
+  Konten nutzen, antwortet beim Entfernen mit ihrer Anzahl (`details.count`). Der
+  getrennte Worker (`compose.nodes.yml`, Chart) bekommt `HERD_PUBLIC_URL`, damit
+  Kopien auf ihren Termin verweisen; wer `HERD_PUBLIC_URL` erst jetzt setzt, bekommt
+  seine Kopien einmal neu geschickt. Eine Freigabe in `HERD_CALENDAR_ALLOWED_HOSTS`
+  gilt für Abos und CalDAV zugleich: jede Person mit `calendar.sync` darf einen dort
+  gelisteten Host als CalDAV-Server nennen (lesen und schreiben, mit `PROPFIND`,
+  `REPORT`, `PUT` und `DELETE`, auch über `http`, mit ihrem Passwort), und die Suche
+  verrät ihr, ob ein Name auf eine private Adresse zeigt
+  ([`SICHERHEIT.md`](SICHERHEIT.md), V1.3.6, V12.3.1, V13.2.4).
 
 ## Was neu ist
 
@@ -281,7 +314,7 @@ sich keine Instanz an, schließt das Relay mit 4502 `collab.unavailable`.
 
 Vorher sichern (README, „Update einer Installation“), dann:
 
-- **Migrationen:** vierundzwanzig neue Revisionen nach `9e4b6d2f8a17`, alle erweiternd (neue
+- **Migrationen:** fünfundzwanzig neue Revisionen nach `9e4b6d2f8a17`, alle erweiternd (neue
   Tabellen, neue Spalten mit Standard, ein Index): `a3c5e7f9b2d4` Wartung, `c4d8e1f7a2b9` TOTP,
   `daa60bc7c565` Collab-Instanzen, `e1f4a7c2b9d3`, `f2a5b8c3d6e9`, `a6c9d2e5f8b1`
   Sitzungen (letzte Nutzung, Gerät und Anmeldezeit, erneute Anmeldung), `b7d0e3f6a9c2`
@@ -309,7 +342,9 @@ Vorher sichern (README, „Update einer Installation“), dann:
   `calendar_account.copy_link_id`, ohne Standard, beim Löschen der Verbindung `NULL`;
   `calendar_event_link.copy` und `copy_ours`, Standard `false`; die neue Tabelle
   `calendar_remote_deletion`, die Objekte von Kopien bis zu ihrer Löschung beim
-  Anbieter merkt, höchstens 30 Tage).
+  Anbieter merkt, höchstens 30 Tage) sowie `c3f7a9e1d5b8` den zuletzt gelesenen Text
+  eines CalDAV-Termins (Modulprüfung M10b: `calendar_event_link.remote_text`, ohne
+  Standard; geht mit seiner Verknüpfung).
   Sechs ersetzen Bedingungen: `e4b6c8d0f2a3` erweitert die
   erlaubten Gründe einer Benachrichtigung um `totp_locked` (`contract_of`
   `7c2e9a4f1b86`), `e2c7a9f4b6d1` um die fünf Kalendergründe und ihr Ziel, den Termin
