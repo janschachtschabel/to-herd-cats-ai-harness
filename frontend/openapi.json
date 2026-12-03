@@ -402,10 +402,14 @@
         "type": "object"
       },
       "ActivityCalendarAccount": {
-        "description": "The linked calendar's account a `calendar_sync` notification is about (plan M10\ntask 13c; its address: `/api/calendar/accounts/{id}`); shown to its person while it\nexists. What holds now: `state` (`active`, `failing`, `needs_reconnect`,\n`paused`), `last_code` (the last failure's code, never text of an answer),\n`conflicts` (kept conflicts, `/api/calendar/conflicts`) and `too_large` (links no\nlonger read).",
+        "description": "The linked calendar's account a `calendar_sync` notification is about (plan M10\ntask 13c; its address: `/api/calendar/accounts/{id}`); shown to its person while it\nexists. What holds now: `state` (`active`, `failing`, `needs_reconnect`,\n`paused`), `last_code` (the last failure's code, never text of an answer),\n`conflicts` (kept conflicts, `/api/calendar/conflicts`), `too_large` (links no\nlonger read) and `gone` (links whose remote calendar the provider no longer has,\ntask 14 review R14-10).",
         "properties": {
           "conflicts": {
             "title": "Conflicts",
+            "type": "integer"
+          },
+          "gone": {
+            "title": "Gone",
             "type": "integer"
           },
           "id": {
@@ -443,7 +447,8 @@
           "state",
           "last_code",
           "conflicts",
-          "too_large"
+          "too_large",
+          "gone"
         ],
         "title": "ActivityCalendarAccount",
         "type": "object"
@@ -8525,7 +8530,8 @@
       "LinkStatus": {
         "enum": [
           "ok",
-          "too_large"
+          "too_large",
+          "gone"
         ],
         "title": "LinkStatus",
         "type": "string"

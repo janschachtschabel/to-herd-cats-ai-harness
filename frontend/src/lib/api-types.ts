@@ -5251,12 +5251,15 @@ export interface components {
          *     task 13c; its address: `/api/calendar/accounts/{id}`); shown to its person while it
          *     exists. What holds now: `state` (`active`, `failing`, `needs_reconnect`,
          *     `paused`), `last_code` (the last failure's code, never text of an answer),
-         *     `conflicts` (kept conflicts, `/api/calendar/conflicts`) and `too_large` (links no
-         *     longer read).
+         *     `conflicts` (kept conflicts, `/api/calendar/conflicts`), `too_large` (links no
+         *     longer read) and `gone` (links whose remote calendar the provider no longer has,
+         *     task 14 review R14-10).
          */
         ActivityCalendarAccount: {
             /** Conflicts */
             conflicts: number;
+            /** Gone */
+            gone: number;
             /**
              * Id
              * Format: uuid
@@ -8397,7 +8400,7 @@ export interface components {
          * LinkStatus
          * @enum {string}
          */
-        LinkStatus: "ok" | "too_large";
+        LinkStatus: "ok" | "too_large" | "gone";
         /**
          * LinkedPageOut
          * @description A page the ticket links (one the caller sees).

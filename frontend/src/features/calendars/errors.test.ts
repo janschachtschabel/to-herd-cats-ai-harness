@@ -40,6 +40,13 @@ const NOT_ANSWERS = new Set([
   'calendar.sync_resumed',
   'calendar.account_paused',
   'calendar.account_resumed',
+  'calendar.account_identity_relearned',
+  // Counted by a sync round (`herd_calendar_sync_events`), never an answer or a
+  // `last_code` (Google, task 14 review R14-13).
+  'calendar_sync.exceptions_cut',
+  'calendar_sync.lone_instance',
+  'calendar_sync.instance_missing',
+  'calendar_sync.calendar_list_cut',
   // Live event names and outbox types (`calendars/live.py`).
   'calendar.changed',
   'calendar.emptied',

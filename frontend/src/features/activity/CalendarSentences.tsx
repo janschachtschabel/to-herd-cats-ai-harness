@@ -121,7 +121,7 @@ const PROVIDERS: Readonly<Record<string, string>> = { google: 'Google', caldav: 
 /** A linked calendar account that needs its person (plan M10 task 13c): to connect it
  *  again (her access refused, its app moved, or a consent from another account than
  *  the first, task 14), its syncing failing, a linked
- *  calendar too large, or changes of hers that lost against the provider's version
+ *  calendar too large or gone at its provider (task 14 review), or changes of hers that lost against the provider's version
  *  (kept for her). The server sends ids, the state, a code and counts only. */
 export function SyncSentence({ entry }: { entry: ActivityEntry }) {
   const { t } = useTranslation()
@@ -137,6 +137,7 @@ export function SyncSentence({ entry }: { entry: ActivityEntry }) {
   }
   if (account.state === 'failing') return <>{t('activity.sync.failing', { provider })}</>
   if (account.too_large > 0) return <>{t('activity.sync.tooLarge', { provider })}</>
+  if (account.gone > 0) return <>{t('activity.sync.gone', { provider })}</>
   if (account.conflicts > 0)
     return <>{t('activity.sync.conflicts', { count: account.conflicts, provider })}</>
   return <>{t('activity.sync.fine', { provider })}</>

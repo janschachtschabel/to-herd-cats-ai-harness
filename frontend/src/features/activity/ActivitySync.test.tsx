@@ -15,12 +15,13 @@ function syncEntry(account: Partial<Account>) {
     author: null,
     snippet: '',
     calendar_account: {
-      id: `acc-${account.provider ?? 'caldav'}-${account.state ?? 'active'}-${account.conflicts ?? 0}`,
+      id: `acc-${account.provider ?? 'caldav'}-${account.state ?? 'active'}-${account.conflicts ?? 0}-${account.too_large ?? 0}-${account.gone ?? 0}`,
       provider: 'caldav',
       state: 'active',
       last_code: null,
       conflicts: 0,
       too_large: 0,
+      gone: 0,
       ...account,
     },
   })
@@ -42,6 +43,7 @@ describe('activity entries of M10 (a linked calendar account, task 13c)', () => 
         syncEntry({ state: 'failing', provider: 'google', last_code: 'calendar_sync.http_503' }),
         syncEntry({ conflicts: 2 }),
         syncEntry({ too_large: 1 }),
+        syncEntry({ provider: 'google', gone: 1 }),
       ]),
     })
     await renderApp('/activity')
@@ -75,6 +77,11 @@ describe('activity entries of M10 (a linked calendar account, task 13c)', () => 
     expect(
       screen.getByText(
         'Ein verknüpfter Kalender deines CalDAV-Kontos ist zu groß (über 20.000 Termine) und wird nicht mehr abgeglichen.',
+      ),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        'Ein verknüpfter Kalender deines Google-Kontos ist dort gelöscht oder nicht mehr freigegeben und wird nicht mehr abgeglichen; was hier ist, bleibt.',
       ),
     ).toBeInTheDocument()
   })

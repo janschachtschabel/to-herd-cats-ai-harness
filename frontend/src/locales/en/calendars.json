@@ -166,7 +166,11 @@
       "secret_key_missing": "The operators have set no key (HERD_SECRET_KEY); nothing is synced without it.",
       "credential_unavailable": "The access cannot be renewed just now; it continues later.",
       "origin_refused": "The calendar service is not at an address you confirmed for this account.",
-      "invalid_answer": "The calendar service sent an unreadable answer."
+      "invalid_answer": "The calendar service sent an unreadable answer.",
+      "lossy_read": "This event is larger at the calendar service than is read here (more than 100 guests, too long a text or too many exceptions); only “busy” and your answer can change here.",
+      "refused": "The calendar service refused this event; it is sent again next round.",
+      "calendar_gone": "The linked calendar no longer exists at the calendar service; it is no longer synced.",
+      "request_budget": "A call to the calendar service would have needed too many requests; it goes on next round."
     },
     "connector": {
       "origin_invalid": "Please give the server's address alone: https://, a name, no path."
@@ -203,6 +207,7 @@
       "movedReconnect": "Your {{provider}} calendar needs to be connected again: the administration changed its app.",
       "failing": "Syncing your {{provider}} calendar keeps failing.",
       "tooLarge": "A linked calendar of your {{provider}} account is too large (over 20,000 events) and is no longer synced.",
+      "gone": "A linked calendar of your {{provider}} account was deleted or is no longer shared there and is no longer synced; what is here stays.",
       "conflicts_one": "One of your changes to the {{provider}} calendar lost against the version there; yours is kept.",
       "conflicts_other": "{{count}} of your changes to the {{provider}} calendar lost against the version there; yours are kept.",
       "fine": "Your {{provider}} calendar is synced again.",
