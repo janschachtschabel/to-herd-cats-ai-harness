@@ -373,7 +373,8 @@ Drei Werte betreffen jeden Betrieb hinter einem Ingress:
   mit einer Meldung ab.
 - `publicUrl` (`HERD_PUBLIC_URL`): die Adresse, unter der Browser die App öffnen;
   WebSocket-Verbindungen der Live-Bearbeitung müssen von ihr kommen. Leer nimmt das
-  Chart den ersten Ingress-Host (mit TLS als https).
+  Chart den ersten Ingress-Host (mit TLS als https). API und Worker bekommen sie (der
+  Worker für den Verweis der Spiegelkopien auf ihren Termin, `docs/KALENDER.md`).
 
 ## Entwicklung
 
