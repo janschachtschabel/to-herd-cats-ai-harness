@@ -165,3 +165,17 @@ async def test_create_personal_and_personal_repository_serve_no_mcp_connector(
             origin=ORIGIN,
             secret=SecretStr("abc"),
         )
+
+
+def test_plain_http_has_a_spelling_only_when_asked_for() -> None:
+    """Task 15: an in-house CalDAV server the operator lists may be plain `http`; its
+    origin is spelled so only where the caller asks (`plain_http`), never for `moving`."""
+    assert origin_of("http://NextCloud.lan:80/x", plain_http=True) == "http://nextcloud.lan"
+    assert origin_of("http://nextcloud.lan:8080", plain_http=True) == "http://nextcloud.lan:8080"
+    assert origin_of("https://nextcloud.lan:443", plain_http=True) == "https://nextcloud.lan"
+    assert purposes.bare_origin("http://nextcloud.lan", plain_http=True) == "http://nextcloud.lan"
+    for refused in ("http://u@nextcloud.lan", "http://nextcloud.lan:0", "ftp://nextcloud.lan"):
+        with pytest.raises(InvalidOrigin):
+            origin_of(refused, plain_http=True)
+    with pytest.raises(InvalidOrigin):
+        origin_of("http://nextcloud.lan")

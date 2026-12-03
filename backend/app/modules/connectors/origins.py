@@ -16,7 +16,12 @@ Both compare the one spelling `origin_of` gives: `https://host[:port]` with
 - https's own port 443 dropped, any other port 1 to 65535 kept as a number;
 - no user information.
 
-Anything else raises `InvalidOrigin`: there is no "same" for what has no spelling."""
+Anything else raises `InvalidOrigin`: there is no "same" for what has no spelling.
+
+`plain_http` (M10 task 15, a CalDAV server the operator lists in
+`HERD_CALENDAR_ALLOWED_HOSTS`): `http://host[:port]` is spelled too, its own port 80
+dropped; whether such an origin may be used is the caller's to judge. `moving` never
+asks for it."""
 
 import ipaddress
 import re
@@ -24,6 +29,7 @@ from urllib.parse import urlsplit
 
 _LABEL = re.compile(r"[a-z0-9_](?:[a-z0-9_-]{0,61}[a-z0-9_])?")
 _HTTPS_PORT = 443
+_DEFAULT_PORTS = {"https": _HTTPS_PORT, "http": 80}
 _MAX_HOST_CHARS = 253
 
 
@@ -31,7 +37,7 @@ class InvalidOrigin(ValueError):
     """The URL names no https origin `origin_of` can spell."""
 
 
-def origin_of(url: str) -> str:
+def origin_of(url: str, *, plain_http: bool = False) -> str:
     """The canonical origin of an https URL (its path, query and fragment ignored)."""
     if any(c.isspace() or not c.isprintable() for c in url):
         raise InvalidOrigin(url)
@@ -41,7 +47,8 @@ def origin_of(url: str) -> str:
     except ValueError:
         raise InvalidOrigin(url) from None
     netloc = parts.netloc
-    if parts.scheme != "https" or "@" in netloc or not parts.hostname:
+    schemes = ("https", "http") if plain_http else ("https",)
+    if parts.scheme not in schemes or "@" in netloc or not parts.hostname:
         raise InvalidOrigin(url)
     if netloc.startswith("["):
         host = _ipv6(parts.hostname, url)
@@ -49,7 +56,8 @@ def origin_of(url: str) -> str:
         host = _name(parts.hostname, url)
     if port == 0:
         raise InvalidOrigin(url)
-    return f"https://{host}" + ("" if port in (None, _HTTPS_PORT) else f":{port}")
+    default = _DEFAULT_PORTS[parts.scheme]
+    return f"{parts.scheme}://{host}" + ("" if port in (None, default) else f":{port}")
 
 
 def same_origin(a: str, b: str) -> bool:

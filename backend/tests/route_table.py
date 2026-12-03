@@ -226,6 +226,7 @@ ROUTES: list[tuple[str, str, str]] = [
     ("GET", "/api/calendar/feeds/{feed_id}.ics", "feed"),
     ("GET", "/api/calendar/accounts", "session"),
     ("POST", "/api/calendar/accounts", "session"),
+    ("POST", "/api/calendar/accounts/caldav/discovery", "session"),
     ("GET", "/api/calendar/accounts/{account_id}", "session"),
     ("PUT", "/api/calendar/accounts/{account_id}", "session"),
     ("DELETE", "/api/calendar/accounts/{account_id}", "session"),

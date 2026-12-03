@@ -6,10 +6,12 @@ connects again."""
 
 import uuid
 
+import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import secrets
+from app.modules.calendars.sync import providers
 from app.modules.calendars.sync.models import AccountState, CalendarAccount
 from app.modules.connectors.models import Connector
 from app.modules.connectors.purposes import Purpose
@@ -20,6 +22,7 @@ from tests.factories_calendar import actor_of
 from tests.factories_dms import People
 from tests.factories_oauth import callback_for, query_of
 from tests.factories_purposes import calendar_client, sync_on
+from tests.support.fake_calendar_provider import FakeCalendarProvider
 from tests.support.oauth_stub import OAuthStub
 
 ACCOUNTS = "/api/calendar/accounts"
@@ -41,7 +44,9 @@ async def test_consent_resumes_a_waiting_google_account(
     public_url: str,
     secret_key: None,
     session: AsyncSession,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    monkeypatch.setitem(providers.PROVIDERS, "caldav", FakeCalendarProvider())  # no server
     await sync_on(people.admin)
     google = await calendar_client(session, people.users["admin"], oauth_egress)
     made = await people.alice.post(

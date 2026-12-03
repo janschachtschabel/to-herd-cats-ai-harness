@@ -113,14 +113,15 @@ async def personal_repository(
     return personal_of(session, actor.org_id, actor.principal.id, purpose)
 
 
-def bare_origin(origin: str) -> str:
+def bare_origin(origin: str, *, plain_http: bool = False) -> str:
     """The origin as `origins.origin_of` spells it (the one `moving` compares); 422
-    `connector.origin_invalid` for anything else, a path, query or fragment included."""
+    `connector.origin_invalid` for anything else, a path, query or fragment included.
+    `plain_http`: an `http` origin too (a listed CalDAV server, judged by the caller)."""
     try:
         parts = urlsplit(origin)
         bare = not (parts.path or parts.query or parts.fragment or "?" in origin or "#" in origin)
         if bare:
-            return origin_of(origin)
+            return origin_of(origin, plain_http=plain_http)
     except (ValueError, InvalidOrigin):
         pass
     raise ValidationFailed(code="connector.origin_invalid")
@@ -143,14 +144,15 @@ async def create_personal(
     secret: SecretStr | None = None,
     header_name: str | None = None,
     oauth_client_id: uuid.UUID | None = None,
+    plain_http: bool = False,
 ) -> Connector:
     """The acting person's new connector of `purpose` (never `mcp`; checks `rule.use`).
     `bearer` and `header` take the secret (stored `enc:`; empty or blank: 422
     `connector.secret_invalid`); `oauth` names an app of the same purpose and gets its
     tokens through the flow (`oauth/flow.py`). `origin` is recorded as `bare_origin`
-    spells it."""
+    spells it (`plain_http`: a listed CalDAV server's `http` origin, task 15)."""
     repo = await personal_repository(session, actor, purpose)
-    where = bare_origin(origin)
+    where = bare_origin(origin, plain_http=plain_http)
     try:
         check_auth(kind, header_name)
         check_header(header_name)

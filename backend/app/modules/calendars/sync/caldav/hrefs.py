@@ -50,27 +50,7 @@ class NotAMember(Exception):  # noqa: N818 (a verdict, carried as a reason)
 def spelled(url: str) -> str:
     """The origin of an `https` or `http` address in its one spelling (`InvalidOrigin`
     otherwise); no policy (see `origin`)."""
-    parts = urlsplit(url)
-    if parts.scheme == "https":
-        return origin_of(url)
-    if parts.scheme != "http":
-        raise InvalidOrigin(url)
-    if "@" in parts.netloc:
-        raise InvalidOrigin(url)
-    try:
-        port = parts.port
-    except ValueError:
-        raise InvalidOrigin(url) from None
-    if port == 0:
-        raise InvalidOrigin(url)
-    host = origin_of(f"https://{_host_part(parts.netloc)}").removeprefix("https://")
-    return f"http://{host}" + ("" if port in (None, 80) else f":{port}")
-
-
-def _host_part(netloc: str) -> str:
-    if netloc.startswith("["):
-        return netloc[: netloc.find("]") + 1]
-    return netloc.rsplit(":", 1)[0] if netloc.count(":") == 1 else netloc
+    return origin_of(url, plain_http=True)
 
 
 def canonical_path(path: str) -> str:

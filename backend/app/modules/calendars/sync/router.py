@@ -21,6 +21,8 @@ from app.modules.calendars.sync.schemas import (
     AccountOut,
     AccountUpdate,
     ConflictOut,
+    DiscoveryIn,
+    DiscoveryOut,
     LinkCreate,
     LinkModeIn,
     LinkOut,
@@ -77,7 +79,16 @@ async def list_accounts(
 
 @accounts.post("", response_model=AccountOut, status_code=201)
 async def connect_account(body: AccountCreate, actor: ActorDep, session: SessionDep) -> AccountOut:
-    return AccountOut.of(await AccountService(session).connect(actor, body))
+    service = AccountService(session, between=session.commit)
+    return AccountOut.of(await service.connect(actor, body))
+
+
+@accounts.post("/caldav/discovery", response_model=DiscoveryOut)
+async def discover_caldav(body: DiscoveryIn, actor: ActorDep, session: SessionDep) -> DiscoveryOut:
+    """Where a CalDAV address leads (`/.well-known/caldav`, asked without credentials):
+    the origin to show and confirm before connecting. Nothing is stored."""
+    found = await AccountService(session, between=session.commit).discover(actor, body.url)
+    return DiscoveryOut(origin=found.origin, redirects=found.redirects)
 
 
 @accounts.get("/{account_id}", response_model=AccountOut)

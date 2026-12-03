@@ -26,10 +26,17 @@ class AccountCreate(BaseModel):
     """A new access to an external calendar (`calendar.sync`).
 
     - `caldav`: `origins` the person confirmed (1 to 3 bare `https://` origins, the
-      first the server's; 422 `connector.origin_invalid`, `calendar_sync.origin_private`
-      for a private address unless `HERD_CALENDAR_ALLOWED_HOSTS` names it), `username`
-      (no `:`, 422 `calendar_sync.username_invalid`) and `password` (an app password,
-      stored `enc:`, never shown again). The account is synced at once.
+      first the server's, as `POST /api/calendar/accounts/caldav/discovery` found it;
+      422 `connector.origin_invalid`, `calendar_sync.origin_private` for a private
+      address and `calendar_sync.origin_not_https` for plain `http://` unless
+      `HERD_CALENDAR_ALLOWED_HOSTS` names the host), `username` (no `:`, 422
+      `calendar_sync.username_invalid`) and `password` (an app password, stored `enc:`,
+      never shown again). The server is asked first, with these alone: calendars on an
+      origin not among `origins` 409 `calendar_sync.caldav_other_host` with
+      `details.hosts` (confirm them and send again), no `sync-collection` 422
+      `calendar_sync.caldav_no_sync_collection`, a refused password 422
+      `calendar_sync.not_authorized`, a server that fails 502. The account is synced at
+      once.
     - `google`: `oauth_client_id`, a calendar app of the organisation (422
       `connector.oauth_client_invalid`). The account waits (`needs_reconnect`) until
       the person's consent: `POST /api/calendar/accounts/{id}/authorize`."""
@@ -51,6 +58,24 @@ class AccountCreate(BaseModel):
         elif any(caldav) or self.oauth_client_id is None:
             raise ValueError("google takes oauth_client_id alone")
         return self
+
+
+class DiscoveryIn(BaseModel):
+    """A CalDAV server's address as the person gives it (`https://`, or plain `http://`
+    for a host the operator lists)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    url: Annotated[str, Field(min_length=1, max_length=2048)]
+
+
+class DiscoveryOut(BaseModel):
+    """The origin the address leads to (found without any credentials, following at
+    most three redirects): shown to the person, who confirms it as the first of the
+    account's `origins` before her password is sent. `redirects`: how many led there."""
+
+    origin: str
+    redirects: int
 
 
 class AccessIn(BaseModel):

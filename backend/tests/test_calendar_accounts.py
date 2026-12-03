@@ -63,7 +63,7 @@ async def test_a_connection_refuses_what_cannot_be_dialled(syncing: Syncing) -> 
         return {"provider": "caldav", "origins": origins, "username": username, "password": "p"}
 
     for origins, code in (
-        (["http://dav.example.com"], "connector.origin_invalid"),
+        (["http://dav.example.com"], "calendar_sync.origin_not_https"),
         (["https://dav.example.com/dav/"], "connector.origin_invalid"),
         (["https://10.0.0.7"], "calendar_sync.origin_private"),
         (["https://localhost"], "calendar_sync.origin_private"),

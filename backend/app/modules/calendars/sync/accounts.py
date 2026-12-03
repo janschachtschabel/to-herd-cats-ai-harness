@@ -6,11 +6,16 @@
   scoped by her id). Lists, reading and disconnecting need only that she is a person
   (they work while the switch is off, as feeds do); connecting, a new access and sync
   now need `calendar.sync` (403 `auth.permission_denied`).
+- `discover` (CalDAV, task 15): the origin an address leads to, found without
+  credentials, which the person confirms before her password is sent
+  (`caldav_connect.discover`).
 - `connect`: the access is stored through `purposes.create_personal` (`enc:`, purpose
   `calendar`, audited `connector.created` with its origin). CalDAV: the confirmed
-  origins (bare https origins; a private address only when `HERD_CALENDAR_ALLOWED_HOSTS`
-  names it) and a header connector `Authorization` holding `base64(user:password)`
-  (RFC 7617; the provider of task 15 sends it as `Basic`); the account is due at once.
+  origins (`caldav_connect.checked_origins`: https, plain http and private addresses
+  only where `HERD_CALENDAR_ALLOWED_HOSTS` names the host) and a header connector
+  `Authorization` holding `base64(user:password)` (RFC 7617; the provider sends it as
+  `Basic`), stored only once the server passed `caldav_connect.verify` (its calendars
+  on confirmed origins, `sync-collection`, the password taken); due at once.
   Google: a connector through a calendar app of the organisation, origin
   `GOOGLE_ORIGIN`; the account waits (`needs_reconnect`) for her consent, `authorize`
   starts the OAuth flow (`oauth/flow.py`, the purpose's extra parameters), whose end
@@ -35,27 +40,27 @@ event link → calendar everywhere. A change raises the account's version and le
 lease go (`changing.changed`, R13c-1).
 """
 
-import base64
-import builtins
 import uuid
+from collections.abc import Awaitable, Callable, Mapping
 
-from pydantic import SecretStr
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import pagination, secrets
 from app.core.access import Action, Actor, require
 from app.core.clock import SYSTEM_CLOCK, Clock
-from app.core.config import get_settings
 from app.core.errors import Conflict, Forbidden, NotFound, ValidationFailed
 from app.core.pagination import PageParams, decode_id_cursor
 from app.core.principal import PrincipalType
 from app.core.repository import advisory_xact_lock
 from app.modules.audit.recorder import record
-from app.modules.calendars import subscription_urls
-from app.modules.calendars.sync import standing
+from app.modules.calendars.sync import caldav_connect, standing
 from app.modules.calendars.sync.account_repository import SYNCING, AccountRepository
+from app.modules.calendars.sync.caldav.discovery import Found
+from app.modules.calendars.sync.caldav_connect import basic_secret
 from app.modules.calendars.sync.changing import changed
 from app.modules.calendars.sync.models import AccountState, CalendarAccount, Provider
+from app.modules.calendars.sync.provider import SyncProvider
+from app.modules.calendars.sync.providers import PROVIDERS
 from app.modules.calendars.sync.releasing import release
 from app.modules.calendars.sync.repository import SyncRepository
 from app.modules.calendars.sync.schemas import AccessIn, AccountCreate
@@ -80,35 +85,19 @@ def person_only(actor: Actor) -> None:
         raise Forbidden(code="auth.permission_denied")
 
 
-def checked_origins(origins: builtins.list[str]) -> builtins.list[str]:
-    """Bare https origins in their one spelling, each once; a private address only
-    where the operator allows it."""
-    found: builtins.list[str] = []
-    for origin in origins:
-        bare = purposes.bare_origin(origin)
-        try:
-            subscription_urls.normalise(bare, get_settings())
-        except ValidationFailed as refused:
-            private = refused.code == "subscription.url_private"
-            code = "calendar_sync.origin_private" if private else "connector.origin_invalid"
-            raise ValidationFailed(code=code) from None
-        if bare not in found:
-            found.append(bare)
-    return found
-
-
-def basic_secret(username: str, password: SecretStr) -> SecretStr:
-    """`user:password` in base64 (RFC 7617); a user name holds no `:` nor control."""
-    if ":" in username or not username.isprintable():
-        raise ValidationFailed(code="calendar_sync.username_invalid")
-    joined = f"{username}:{password.get_secret_value()}".encode()
-    return SecretStr(base64.b64encode(joined).decode())
-
-
 class AccountService:
-    def __init__(self, session: AsyncSession, clock: Clock = SYSTEM_CLOCK) -> None:
+    def __init__(
+        self,
+        session: AsyncSession,
+        clock: Clock = SYSTEM_CLOCK,
+        *,
+        between: Callable[[], Awaitable[None]] | None = None,
+        providers: Mapping[str, SyncProvider] = PROVIDERS,
+    ) -> None:
         self.session = session
         self.clock = clock
+        self.between = between  # ends the caller's transaction before a server is asked
+        self.providers = providers
 
     def _repo(self, actor: Actor) -> AccountRepository:
         return AccountRepository(self.session, actor.org_id)
@@ -130,15 +119,19 @@ class AccountService:
             raise Conflict(code="calendar_sync.account_limit")
         if data.provider == "caldav":
             assert data.username is not None and data.password is not None
-            origins = checked_origins(data.origins)
+            origins = caldav_connect.checked_origins(data.origins)
+            secret = basic_secret(data.username, data.password)
+            provider = self.providers.get(Provider.CALDAV)
+            await caldav_connect.verify(provider, origins, secret, self.between)
             connector = await purposes.create_personal(
                 self.session,
                 actor,
                 purpose=Purpose.CALENDAR,
                 kind=AuthKind.HEADER,
                 origin=origins[0],
-                secret=basic_secret(data.username, data.password),
+                secret=secret,
                 header_name="Authorization",
+                plain_http=origins[0].startswith("http://"),
             )
             state = AccountState.ACTIVE
         else:
@@ -166,6 +159,15 @@ class AccountService:
         details = {"provider": data.provider, "connector_id": str(connector.id)}
         await record(self.session, actor, "calendar.account_connected", TARGET, account.id, details)
         return account
+
+    async def discover(self, actor: Actor, url: str) -> Found:
+        """The origin a CalDAV address leads to, found without any credentials, for
+        the person to confirm (`caldav_connect.discover`)."""
+        person_only(actor)
+        await require(self.session, actor, Action.CALENDAR_SYNC)
+        if self.between is not None:
+            await self.between()
+        return await caldav_connect.discover(url)
 
     async def list(self, actor: Actor, params: PageParams) -> pagination.Page[CalendarAccount]:
         person_only(actor)

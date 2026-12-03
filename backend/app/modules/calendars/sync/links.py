@@ -44,7 +44,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core import pagination
 from app.core.access import Action, Actor, require
 from app.core.clock import SYSTEM_CLOCK, Clock, WallClock
-from app.core.errors import AppError, Conflict, NotFound, RateLimited, ValidationFailed
+from app.core.errors import Conflict, NotFound, RateLimited, ValidationFailed
 from app.core.pagination import PageParams, decode_id_cursor
 from app.core.ratelimit import LONG, RateLimiter
 from app.modules.audit.recorder import record
@@ -55,6 +55,7 @@ from app.modules.calendars.sync.account_repository import AccountRepository, Lis
 from app.modules.calendars.sync.accounts import AccountService, person_only
 from app.modules.calendars.sync.changing import changed
 from app.modules.calendars.sync.context import PROVIDER_CALL_SECONDS, TIMEOUT
+from app.modules.calendars.sync.errors import ProviderFailed
 from app.modules.calendars.sync.models import CalendarLink, LinkMode
 from app.modules.calendars.sync.provider import (
     Access,
@@ -74,13 +75,6 @@ REMOTE_LIMIT = 30
 REMOTE_WINDOW = timedelta(minutes=10)
 REMOTE_LIMITED = "calendar_sync.remote_limited"
 LIMIT_CLOCK: Clock = WallClock()  # rate limits go by the wall time
-
-
-class ProviderFailed(AppError):
-    """The provider refused or failed (its code, never its words)."""
-
-    status_code = 502
-    code = "calendar_sync.unavailable"
 
 
 def link_not_found() -> NotFound:
