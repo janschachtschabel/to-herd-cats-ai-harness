@@ -167,10 +167,11 @@ async def test_the_gauges_read_accounts_links_and_what_waits(
         )
     async with real_db.database.session_factory() as session:
         await update_calendar_gauges(session, now)
-    assert _value("herd_calendar_accounts", state="active") == 1
-    assert _value("herd_calendar_accounts", state="needs_reconnect") == 1
-    assert _value("herd_calendar_accounts", state="failing") == 0
-    assert _value("herd_calendar_accounts", state="paused") == 0
+    assert _value("herd_calendar_accounts", provider="caldav", state="active") == 1
+    assert _value("herd_calendar_accounts", provider="caldav", state="needs_reconnect") == 1
+    assert _value("herd_calendar_accounts", provider="caldav", state="failing") == 0
+    assert _value("herd_calendar_accounts", provider="caldav", state="paused") == 0
+    assert _value("herd_calendar_accounts", provider="google", state="active") == 0
     assert _value("herd_calendar_links_too_large") == 1
     assert _value("herd_calendar_sync_lag_seconds") == 20 * 60
     assert _value("herd_calendar_reminder_lag_seconds") == 7 * 60

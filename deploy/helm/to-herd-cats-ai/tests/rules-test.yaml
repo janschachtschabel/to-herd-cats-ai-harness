@@ -1109,12 +1109,13 @@ tests:
         alertname: HerdCalendarSubscriptionsFailing
         exp_alerts: []
 
-  # Review R21-1 (expected to fail until fixed): a provider is down for good. Three
+  # Review R21-1: a provider is down for good. Three
   # accounts (a small installation), all failing from minute 1 on with the engine's
   # backoff (1, 2, 4, 8, 16, 32 minutes, then hourly; the fifth failure counts as
-  # `failing`). Nothing syncs for three hours, yet the alert is gone after 45 minutes:
-  # from then on the three accounts fail 3 times an hour, below "at least 5 in 30
-  # minutes".
+  # `failing`). The onset fires at minute 17; from minute 46 on the three accounts
+  # fail 3 times an hour, below "at least 5 in 30 minutes", and the lasting state
+  # (3 of 3 accounts failing since minute 16) holds the alert. The gauge carries the
+  # provider since the fix.
   - name: HerdCalendarSyncFailing keeps firing while every account of a small installation still fails (R21-1)
     interval: 1m
     input_series:
@@ -1122,9 +1123,9 @@ tests:
         values: "0 3 6 6 9 9 9 9 12x22 15x31 18x59 21x59 24x30"
       - series: 'herd_calendar_sync_rounds_total{namespace="herd", job="herd-worker", pod="herd-worker-a", provider="google", outcome="failing"}'
         values: "0x15 3x220"
-      - series: 'herd_calendar_accounts{namespace="herd", job="herd-worker", pod="herd-worker-a", state="failing"}'
+      - series: 'herd_calendar_accounts{namespace="herd", job="herd-worker", pod="herd-worker-a", provider="google", state="failing"}'
         values: "0x15 3x220"
-      - series: 'herd_calendar_accounts{namespace="herd", job="herd-worker", pod="herd-worker-a", state="active"}'
+      - series: 'herd_calendar_accounts{namespace="herd", job="herd-worker", pod="herd-worker-a", provider="google", state="active"}'
         values: "3x15 0x220"
     alert_rule_test:
       - eval_time: 30m
@@ -1136,6 +1137,64 @@ tests:
               job: herd-worker
               provider: google
       - eval_time: 150m
+        alertname: HerdCalendarSyncFailing
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              namespace: herd
+              job: herd-worker
+              provider: google
+
+  # Review R21-1 (fix): one person's single account fails for good while the series of
+  # failed rounds already existed (an earlier failure), so increase() sees every new
+  # failure: rounds at 0, 1, 3, 7, 15, 31, 63, 123 and 183 minutes (the backoff). At most
+  # 5 in 30 minutes for 14 minutes, then 4 or fewer; one failing account is below 3.
+  # Never fires: she is told in her activity.
+  - name: HerdCalendarSyncFailing stays quiet for one person's broken account
+    interval: 1m
+    input_series:
+      - series: 'herd_calendar_sync_rounds_total{namespace="herd", job="herd-worker", pod="herd-worker-a", provider="caldav", outcome="failed"}'
+        values: "2 3 3 4 4 4 4 5 5 5 5 5 5 5 5 6x15 7x31 8x59 9x59 10x16"
+      - series: 'herd_calendar_accounts{namespace="herd", job="herd-worker", pod="herd-worker-a", provider="caldav", state="failing"}'
+        values: "0x15 1x183"
+      - series: 'herd_calendar_accounts{namespace="herd", job="herd-worker", pod="herd-worker-a", provider="caldav", state="active"}'
+        values: "1x15 0x183"
+    alert_rule_test:
+      - eval_time: 25m
+        alertname: HerdCalendarSyncFailing
+        exp_alerts: []
+      - eval_time: 60m
+        alertname: HerdCalendarSyncFailing
+        exp_alerts: []
+      - eval_time: 150m
+        alertname: HerdCalendarSyncFailing
+        exp_alerts: []
+
+  # Review R21-1 (fix): the lasting state alone. Four of six Google accounts have been
+  # failing for an hour, reported by two workers (each the same value: max, not sum);
+  # no rounds counted in the window (a fresh worker). Over half and at least 3 from
+  # minute 0; the subquery has no earlier samples, so it holds at once and the alert
+  # fires after its 15 minutes. CalDAV's two of six are not half.
+  - name: HerdCalendarSyncFailing fires on most accounts failing, counted once across workers
+    interval: 1m
+    input_series:
+      - series: 'herd_calendar_accounts{namespace="herd", job="herd-worker", pod="herd-worker-a", provider="google", state="failing"}'
+        values: "4x60"
+      - series: 'herd_calendar_accounts{namespace="herd", job="herd-worker", pod="herd-worker-b", provider="google", state="failing"}'
+        values: "4x60"
+      - series: 'herd_calendar_accounts{namespace="herd", job="herd-worker", pod="herd-worker-a", provider="google", state="active"}'
+        values: "2x60"
+      - series: 'herd_calendar_accounts{namespace="herd", job="herd-worker", pod="herd-worker-b", provider="google", state="active"}'
+        values: "2x60"
+      - series: 'herd_calendar_accounts{namespace="herd", job="herd-worker", pod="herd-worker-a", provider="caldav", state="failing"}'
+        values: "2x60"
+      - series: 'herd_calendar_accounts{namespace="herd", job="herd-worker", pod="herd-worker-a", provider="caldav", state="active"}'
+        values: "4x60"
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: HerdCalendarSyncFailing
+        exp_alerts: []
+      - eval_time: 20m
         alertname: HerdCalendarSyncFailing
         exp_alerts:
           - exp_labels:

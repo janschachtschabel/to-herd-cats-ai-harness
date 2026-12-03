@@ -4,8 +4,9 @@ same values (take the max). Registered by the first due loop of a process
 (`calendar_gauges()`), never on import: an API process must not export a lag of 0 that
 hides one no worker works off. Labels are states only, never ids or content.
 
-- `herd_calendar_accounts{state}`: linked calendar accounts by state (`active`,
-  `needs_reconnect`, `failing`, `paused`);
+- `herd_calendar_accounts{provider,state}`: linked calendar accounts by provider
+  (`google`, `caldav`) and state (`active`, `needs_reconnect`, `failing`, `paused`):
+  `HerdCalendarSyncFailing` reads the lasting state from it (review R21-1);
 - `herd_calendar_links_too_large`: linked calendars no longer read because they hold
   more than 20,000 events (or their listing passed the byte cap);
 - `herd_calendar_sync_lag_seconds`: how long the longest waiting account a sync loop
@@ -22,7 +23,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.metrics import REGISTRY
 from app.modules.calendars.gauge_repository import CalendarGaugeRepository
-from app.modules.calendars.sync.models import AccountState
+from app.modules.calendars.sync.models import AccountState, Provider
 
 
 @dataclass(frozen=True, slots=True)
@@ -43,10 +44,11 @@ def calendar_gauges() -> CalendarGauges:
         _gauges = CalendarGauges(
             accounts=Gauge(
                 "herd_calendar_accounts",
-                "Linked calendar accounts (Google, CalDAV) by state: active, needs_reconnect "
+                "Linked calendar accounts by provider (google, caldav) and state: active, "
+                "needs_reconnect "
                 "(the provider refused the access), failing (failed five times in a row), "
                 "paused (by the person, the switch or her standing) (from the database).",
-                ["state"],
+                ["provider", "state"],
                 registry=REGISTRY,
                 multiprocess_mode="livemax",
             ),
@@ -83,8 +85,10 @@ async def update_calendar_gauges(session: AsyncSession, now: datetime) -> None:
     sync_due = await repo.oldest_sync_due(now)
     reminder_due = await repo.oldest_reminder_due(now)
     gauges = calendar_gauges()
-    for state in AccountState:
-        gauges.accounts.labels(state=state.value).set(states.get(state.value, 0))
+    for provider in Provider:
+        for state in AccountState:
+            count = states.get((provider.value, state.value), 0)
+            gauges.accounts.labels(provider=provider.value, state=state.value).set(count)
     gauges.links_too_large.set(too_large)
     gauges.sync_lag.set(_waited(now, sync_due))
     gauges.reminder_lag.set(_waited(now, reminder_due))

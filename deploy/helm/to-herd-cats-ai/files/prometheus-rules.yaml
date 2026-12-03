@@ -319,35 +319,55 @@ groups:
         annotations:
           summary: "Autoscaler {{ $labels.namespace }}/{{ $labels.horizontalpodautoscaler }} has run at its maximum for 30 minutes"
           description: "Its pods stay busy at autoscaling.maxReplicas (api or worker). Raise maxReplicas only while the database has room for 16 more connections per pod (docs/STECKBRIEF.md, Clusterfähigkeit); otherwise look at what keeps the CPU busy or give the pods a larger CPU request."
-      # Calendar (plan M10 task 21; docs/KALENDER.md, "Betrieb: Alarme"). Every worker
-      # counts the sync rounds of linked calendar accounts it ran by provider and outcome
-      # (herd_calendar_sync_rounds_total). Most rounds of one provider in 30 minutes
-      # failed (and at least 5 of them), for 15 minutes: the provider is down or slow,
-      # refuses this installation, or the way out is closed. One person's broken account
-      # does not fire it: a failing account backs off to one round an hour while the
-      # others sync every HERD_CALENDAR_SYNC_MINUTES. A refused access (needs_reconnect:
-      # the person connects again), a provider's request to wait (throttled), full import
+      # Calendar (plan M10 task 21; docs/KALENDER.md, "Betrieb: Alarme"). Two branches,
+      # one alert per provider:
+      # - the onset: every worker counts the sync rounds it ran by provider and outcome
+      #   (herd_calendar_sync_rounds_total); most rounds of one provider in 30 minutes
+      #   failed, at least 5 of them;
+      # - the lasting state (review R21-1): a failing account backs off to one round an
+      #   hour, so after the first half hour a small installation's outage makes too few
+      #   failed rounds for the onset. Every worker reads the accounts by provider and
+      #   state from the database (herd_calendar_accounts): at least half of a
+      #   provider's syncing accounts (active or failing) are failing, at least 3 of
+      #   them, for 15 minutes in a row (the subquery) and then for the alert's 15.
+      # Either one, for 15 minutes: the provider is down or slow, refuses this
+      # installation, or the way out is closed. One person's broken account fires neither
+      # (it makes at most 4 failed rounds in 30 minutes once its series exists, and it is
+      # one account; she is told in her activity). A refused access (needs_reconnect: the
+      # person connects again), a provider's request to wait (throttled), full import
       # slots (busy) and a lost lease are no failures of the installation.
       - alert: HerdCalendarSyncFailing
         expr: |
           (
-            sum by (namespace, job, provider) (increase(herd_calendar_sync_rounds_total{outcome=~"failed|failing"}[30m]))
-              / sum by (namespace, job, provider) (increase(herd_calendar_sync_rounds_total{outcome=~"synced|failed|failing"}[30m]))
-          ) > 0.5
-          and
-          sum by (namespace, job, provider) (increase(herd_calendar_sync_rounds_total{outcome=~"failed|failing"}[30m])) >= 5
+            (
+              sum by (namespace, job, provider) (increase(herd_calendar_sync_rounds_total{outcome=~"failed|failing"}[30m]))
+                / sum by (namespace, job, provider) (increase(herd_calendar_sync_rounds_total{outcome=~"synced|failed|failing"}[30m]))
+            ) > 0.5
+            and
+            sum by (namespace, job, provider) (increase(herd_calendar_sync_rounds_total{outcome=~"failed|failing"}[30m])) >= 5
+          )
+          or
+          (
+            min_over_time((
+              max by (namespace, job, provider) (herd_calendar_accounts{state="failing"})
+                / sum by (namespace, job, provider) (max by (namespace, job, provider, state) (herd_calendar_accounts{state=~"active|failing"}))
+            )[15m:1m]) >= 0.5
+            and
+            min_over_time((max by (namespace, job, provider) (herd_calendar_accounts{state="failing"}))[15m:1m]) >= 3
+          )
         for: 15m
         labels:
           severity: warning
         annotations:
-          summary: "Most {{ $labels.provider }} calendar syncs of {{ $labels.namespace }}/{{ $labels.job }} fail ({{ $value | humanizePercentage }} in 30 minutes)"
-          description: "Linked calendar accounts fail their rounds; changes go neither way. The administration's overview (Kalender-Einstellungen, Verbundene Konten) shows each account's state and last code: calendar_sync.timeout, unreachable, blocked or tls point at the way out (HERD_AI_EGRESS_PROXY; with networkPolicy.enabled networkPolicy.aiEgress; a private CalDAV server must be named in calendar.allowedHosts), calendar_sync.secret_key_missing at HERD_SECRET_KEY, calendar_sync.http_<n> at the provider. Look for calendar.sync_failed (account id and error class) in the workers' logs."
+          summary: "Most {{ $labels.provider }} calendar syncs of {{ $labels.namespace }}/{{ $labels.job }} fail ({{ $value | humanizePercentage }} of the rounds in 30 minutes or of the accounts)"
+          description: "Linked calendar accounts fail their rounds; changes go neither way. Each failed round logs calendar.sync_round_failed with the account id and its code (calendar.sync_failed besides, with the error class, for an unexpected error); the administration's overview (Verwaltung, Kalender-Einstellungen, Verbundene Konten) shows each account's state and last code. calendar_sync.timeout, unreachable, blocked or tls point at the way out (HERD_AI_EGRESS_PROXY; with networkPolicy.enabled networkPolicy.aiEgress; a private CalDAV server must be named in calendar.allowedHosts), calendar_sync.secret_key_missing at HERD_SECRET_KEY, calendar_sync.http_<n> at the provider."
       # Every worker reads from the database how long the longest waiting linked calendar
       # account has been due without a worker taking it (herd_calendar_sync_lag_seconds;
       # an account in a running round is not waiting). A worker syncs up to 4 accounts at
       # once, each provider call within 60 seconds; 15 minutes of waiting for 15 minutes
-      # means the workers do not keep up or claim nothing. With no worker at all the gauge
-      # is absent and HerdWorkerAbsent fires instead.
+      # means the workers do not keep up or claim nothing. In maintenance the gauge reads
+      # 0 (the loops wait on purpose). With no worker at all the gauge is absent and
+      # HerdWorkerAbsent fires instead.
       - alert: HerdCalendarSyncLag
         expr: |
           max by (namespace, job) (herd_calendar_sync_lag_seconds) > 900
@@ -361,7 +381,8 @@ groups:
       # has been due (herd_calendar_reminder_lag_seconds). The due loop fires reminders
       # every 5 seconds, 50 a round, one transaction each, so a reminder normally waits
       # seconds; one whose firing fails is set aside and does not count. 5 minutes of it,
-      # for 5 minutes, means the due loop is stuck or does not keep up.
+      # for 5 minutes, means the due loop is stuck or does not keep up. In maintenance
+      # the gauge reads 0 (the loop waits on purpose).
       - alert: HerdCalendarRemindersLate
         expr: |
           max by (namespace, job) (herd_calendar_reminder_lag_seconds) > 300
@@ -370,13 +391,15 @@ groups:
           severity: warning
         annotations:
           summary: "An event reminder of {{ $labels.namespace }}/{{ $labels.job }} has waited more than 5 minutes to be fired"
-          description: "The workers' due loop does not keep up or keeps failing (automations.pass_failed and calendar.reminder_failed in the workers' logs; also HerdAutomationsLagging). People get their reminders late. Is maintenance mode on (the due loop pauses), is a worker running?"
+          description: "The workers' due loop does not keep up or keeps failing (automations.pass_failed and calendar.reminder_failed in the workers' logs; also HerdAutomationsLagging). People get their reminders late. More worker replicas share the reminders."
       # Every worker counts the fetches of calendar subscriptions it made by outcome
       # (herd_calendar_subscription_fetches_total). Most fetches of an hour failed (and at
       # least 10 of them), for 15 minutes. A subscription pauses itself at its fifth
       # failure in a row (outcome paused; its moderators are told), so one broken source
       # counts at most 5: 10 mean several sources fail at once, which points at the way
-      # out rather than at one source. Full import slots (busy) do not count.
+      # out rather than at one source. Full import slots (busy) do not count. It marks
+      # the onset: once the broken sources have paused, nothing is fetched from them and
+      # the alert resolves; they stay paused until a moderator resumes each.
       - alert: HerdCalendarSubscriptionsFailing
         expr: |
           (
@@ -390,4 +413,4 @@ groups:
           severity: warning
         annotations:
           summary: "Most calendar subscription fetches of {{ $labels.namespace }}/{{ $labels.job }} fail ({{ $value | humanizePercentage }} in an hour)"
-          description: "Fetches of .ics addresses fail; after five failures in a row a subscription pauses and its moderators are told. Each subscription keeps its code (Abo verwalten shows the host and the reason): subscription.timeout, unreachable, blocked or tls point at the way out (HERD_AI_EGRESS_PROXY; with networkPolicy.enabled networkPolicy.aiEgress; a private host must be named in calendar.allowedHosts), subscription.http_<n> at the sources. Look for calendar.fetch_failed in the workers' logs."
+          description: "Fetches of .ics addresses fail; after five failures in a row a subscription pauses and its moderators are told. Each subscription keeps its code (Abo verwalten shows the host and the reason): subscription.timeout, unreachable, blocked or tls point at the way out (HERD_AI_EGRESS_PROXY; with networkPolicy.enabled networkPolicy.aiEgress; a private host must be named in calendar.allowedHosts), subscription.http_<n> at the sources. Each failed fetch logs calendar.fetch_round_failed with the subscription id and its code (calendar.fetch_failed besides, with the error class, for an unexpected error). Once the sources have paused the alert resolves; they stay paused until a moderator resumes each."

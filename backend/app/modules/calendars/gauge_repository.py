@@ -15,11 +15,14 @@ class CalendarGaugeRepository:
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
 
-    async def accounts_by_state(self) -> Mapping[str, int]:
+    async def accounts_by_state(self) -> Mapping[tuple[str, str], int]:
+        """Accounts by (provider, state)."""
         rows = await self.session.execute(
-            select(CalendarAccount.state, func.count()).group_by(CalendarAccount.state)
+            select(CalendarAccount.provider, CalendarAccount.state, func.count()).group_by(
+                CalendarAccount.provider, CalendarAccount.state
+            )
         )
-        return {str(state): int(count) for state, count in rows.all()}
+        return {(str(p), str(s)): int(count) for p, s, count in rows.all()}
 
     async def links_too_large(self) -> int:
         count = await self.session.scalar(
