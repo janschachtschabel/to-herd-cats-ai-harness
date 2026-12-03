@@ -5,6 +5,7 @@ from typing import Any
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.outbox import EventOutbox
 from app.modules.calendars.event_models import CalendarEvent
 from tests.factories import MakeUser
 from tests.factories_calendar import new_event
@@ -62,3 +63,27 @@ async def test_c3_archiving_a_calendar_tells_the_people_invited_to_its_events(
     assert (await t.outsider_client.get(f"/api/events/{made['id']}")).status_code == 404
     after = (await t.outsider_client.get("/api/activity", params={"limit": 100})).json()
     assert after["items"], "nothing tells the invitee that her meeting is gone"
+
+
+async def test_c4_a_change_of_a_calendar_itself_is_announced_live(
+    make_client: Any, make_user: MakeUser, make_space: MakeSpace, session: AsyncSession
+) -> None:
+    """M10c-C-4: `docs/KALENDER.md` says a calendar's change reloads the members'
+    pages (`calendar.changed`), and the frontend invalidates the calendar lists on it,
+    but only `calendar_event.*` and `calendar.emptied` are ever emitted: renaming,
+    re-zoning or archiving a calendar (and making one) writes no outbox event at all,
+    so another member's open page keeps the old list, and an archived calendar's
+    events, until she reloads."""
+    t = await team(make_client, make_user, make_space)
+    before = await session.scalar(select(func.count()).select_from(EventOutbox))
+    renamed = await t.organiser_client.patch(
+        f"/api/calendars/{t.calendar['id']}",
+        json={"name": "Neu", "version": t.calendar["version"]},
+    )
+    assert renamed.status_code == 200, renamed.text
+    gone = await t.organiser_client.delete(
+        f"/api/calendars/{t.calendar['id']}", params={"version": renamed.json()["version"]}
+    )
+    assert gone.status_code == 204, gone.text
+    after = await session.scalar(select(func.count()).select_from(EventOutbox))
+    assert after > before, "no outbox event: nothing can tell the space's members live"
