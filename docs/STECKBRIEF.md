@@ -24,7 +24,10 @@ mit zwei Collab-Instanzen und Sicherung und Wiederherstellung mit S3
 ([zwei Instanzen](#gemessen-live-bearbeitung-mit-40-editoren-und-zwei-instanzen-m9b),
 [S3](#gemessen-sicherung-und-wiederherstellung-mit-s3-m9b)) und aus M10 (Task 3c,
 19.11.2026) die Entfaltung der Kalenderserien beim Lesen
-([Kalender](#kalender-m10-entfaltung)). Was nicht gemessen ist, steht unter
+([Kalender](#kalender-m10-entfaltung)) und aus Task 23 (03.12.2026) der Kalender
+mit Einladungen und Abgleich: Wochenansicht und „Meine Termine“, Verfügbarkeit, Erinnerungen mit drei
+Workern, Abgleich von 200 CalDAV-Konten und Import
+([Kalender (M10)](#kalender-m10)). Was nicht gemessen ist, steht unter
 [Nicht gemessen](#nicht-gemessen-hier-nicht-möglich-oder-nicht-gemacht).
 
 ## Kurzbeschreibung
@@ -582,6 +585,218 @@ mitbenutzt; das Lastmittel steht bei jedem Lauf. Zwei Läufe.
   eine neue Verbindung, liest die Werkzeugliste und ruft dann auf (drei bis vier
   Anfragen je Aufruf, Task 6).
 
+### Kalender (M10)
+
+**Lokale Messung** ohne Docker (Plan M10, Task 23), 03.12.2026, die Anwendung auf dem
+Stand `85037bd` (dazu kamen nur die Skripte von Task 23):
+`backend/scripts/measure_calendar.py` mit den Unterbefehlen `window`, `freebusy`,
+`reminders`, `sync` und `import`, je als Prozesse gegen eine eigene Datenbank auf dem
+lokalen PostgreSQL 16.15 (Python 3.13), ausgewertet mit `measure_calendar_report.py`
+(Tore und Prüfungen je Unterbefehl). Die Maschine (4 vCPU Intel Xeon @ 2,10 GHz) teilten
+andere Arbeiten mit Testläufen; das Lastmittel (1 min) vor und nach jedem Lauf steht
+dabei, es reichte von 0,8 bis 14,9. Jede Messung lief mindestens zweimal; angegeben
+ist die Spanne. Wie Task 3c gemessen ist, steht unter
+[Kalender (M10), Entfaltung](#kalender-m10-entfaltung).
+
+**Wochenansicht und Verfügbarkeit (`window`, wie Task 3c).** Der Bestand aus Task 3c
+(26.555 Zeilen, `BOUND_SERIES` 11.500), jetzt mit Eingeladenen: Jeder Termin der
+Team- und persönlichen Kalender lädt bis zu vier der 20 Personen ein (23.635
+Teilnehmerzeilen); die Betrachterin ist zu jedem zehnten Team-Termin eingeladen und zu
+jedem dreißigsten Einzeltermin persönlicher Kalender, die sie nicht liest und die ihr
+Fenster nur über die Einladung findet (730 Einladungen); dazu 25 Serien, deren Zahl je
+Periode schwankt (monatlich am 31., jeder Montag des Monats, 29. Februar, fünfter
+Freitag; mit `COUNT`), in einem eigenen Bereich „Wandernd“ einer zweiten Betrachterin. Je Fall 10
+Aufwärmaufrufe, dann 200 (ganzes Monatsraster und Sonderfälle: 50). Drei Läufe
+(Lastmittel vor/nach 1,7/1,1, 7,6/6,1 und 6,4/13,8).
+
+| Fall | p50 ms | p95 ms | Abfragen je Aufruf | Zeilen / Kandidaten / Arbeit | Task 3c p95 (19.11.) |
+|---|---|---|---|---|---|
+| (1) Woche, `list_window`, eine Seite (100) | 62–68 | **89–103** | 2 | 417 / 1.208 / 17.888 | 53–58 |
+| (1) Woche, echte Route `GET /api/calendar/events` | 75–77 | 93–117 | 5 | (wie oben) | 58–71 |
+| (1) Woche, alle Seiten (3–4 Aufrufe) | 238–247 | **303–319** | 7,8 Ø | 1.545 / 4.074 / 65.874 | 216–259 |
+| „Meine Termine“ (`mine=true`), Woche | 20–22 | **28–30** | 2 | 44 / 96 / 1.868 | – |
+| „Meine Termine“, echte Route | 31 | 43–55 | 5 | (wie oben) | – |
+| „Meine Termine“, alle Seiten (eine) | 20–23 | 28–34 | 2 | (wie oben), 23 Vorkommen | – |
+| Woche mit schwankenden Serien, eine Seite | 56–63 | 79–86 | 2 | 435 / 1.491 / 18.871 | – |
+| Woche mit schwankenden Serien, alle Seiten | 223–264 | 272–353 | 8 | 1.655 / 5.293 / 71.493 | – |
+| (2) Monatsraster (42 Tage), eine Seite | 85–97 | 111–139 | 2 | 662 / 2.536 / 29.028 | 89–141 |
+| (2) Monatsraster, echte Route | 95–118 | 124–183 | 5 | (wie oben) | 106–243 |
+| (2) Monatsraster, alle Seiten (rund 20 Aufrufe) | 1.364–1.775 | 1.528–2.285 | 39,4 Ø | 10.170 / 32.844 / 439.640 | 1.260–1.377 |
+| Monatsraster mit schwankenden Serien, eine Seite | 80–95 | 104–147 | 2 | 673 / 2.896 / 29.832 | – |
+| (3) Verfügbarkeit, 20 Personen, 14 Tage | 45–59 | **58–96** | 2 | 387 / 1.159 / 16.639 | 35–40 |
+| (3) Verfügbarkeit, 20 Personen, 62 Tage | 73–82 | 98–126 | 2 | 673 / 2.645 / 29.545 | 69–72 |
+| 4.001 ruhende Jahresserien, Novemberwoche | 451–806 | 530–1.189 | 2 | 4.001 / 8.002 / 168.042 | 616–654 |
+| Kalender nahe der Arbeitsgrenze (11.500 Serien) | 1.340–1.932 | 1.509–2.135 | 2 | 11.500 / 23.000 / 483.000 | 1.098 (ein Lauf) |
+
+Kein Aufruf antwortete anders als 200. **Zum Vergleich am selben Tag** der Code-Stand
+von Task 3c (`a407ea5`, eigene Datenbank mit dessen Bestand ohne Eingeladene; zwei
+Läufe, Lastmittel 4,4/7,2 und 5,0/6,4): Woche eine Seite p50 59–67 ms, p95 87–89 ms;
+ganze Woche p50 235–284 ms, p95 319–459 ms; Verfügbarkeit 14 Tage p95 61–64 ms.
+Dieselben Fälle kosten also mit dem alten Code heute so viel wie mit dem neuen: Die höheren Zahlen
+gegenüber dem 19.11. kommen von der Maschine (fremde Last), nicht aus M10. Die
+Kandidaten je Wochenseite sind seit `502089a` höher (1.208 statt 755; der Kandidat
+hinter dem Fenster zählt mit), der alte Code zählt heute ebenso.
+
+- **Urteil: Tor erfüllt** (Wochenansicht p95 unter 300 ms): eine Seite p95 89–103 ms,
+  über die echte Route 93–117 ms, „Meine Termine“ 28–30 ms, Verfügbarkeit über 14 Tage
+  58–96 ms, in jedem Lauf. **Verfehlt** ist das zusätzliche Ziel aus Task 3c für die
+  ganze Woche mit allen Seiten: p95 303–319 ms (p50 238–247 ms), knapp über 300 ms,
+  auch im Lauf bei Lastmittel 1,7/1,1 (303 ms). Keine Verschlechterung durch M10: Der
+  Stand von Task 3c lag heute auf derselben Maschine bei 319–459 ms. Gebaut ist darum
+  keine Abhilfe; was sie wäre, steht im nächsten Punkt.
+- **Wohin die Zeit einer Wochenseite geht** (Profil, ganze Woche): rund 60 % die
+  Entfaltung (Regeln von `dateutil`, das Mischen der Vorkommen, das Vorspringen),
+  rund 20 % SQL. Im Statement der Termine kostet die Auswahl der Kalender, aus denen
+  man listen darf (`sight.listed_calendars_sql`: Mitgliedsbereiche oder ein Kalender
+  mit einem Termin, den man organisiert oder zu dem man eingeladen ist), 10–12 ms der
+  rund 19 ms (EXPLAIN ANALYZE: ein Merge Join über `pk_calendar_event` für die 730
+  Einladungen). Ein deckender Index `(id) INCLUDE (calendar_id)` und ein Plan ohne
+  Merge Join brachten unter der fremden Last keinen messbaren Gewinn; ein Laden in
+  einem Statement gibt es schon (Termine und Ausnahmen in zwei Statements je Seite).
+  Was die ganze Woche unter 300 ms brächte, wäre weniger Entfaltung je Seite (eine
+  Serie, die auf Seite 1 schon angesetzt war, auf Seite 2 nicht neu ansetzen): eine
+  Änderung der Entfaltung, keine der in Task 23 vorgesehenen Abhilfen (Index, ein
+  Statement); sie bleibt der Rücksprache vorbehalten.
+- **Eingeladene kosten fast nichts:** Woche eine Seite 417 statt 415 Zeilen, zwei
+  Statements wie zuvor. „Meine Termine“ ist billig (44 Zeilen, ein Viertel der Zeit
+  der Wochenseite), weil nur eigene und eingeladene Termine geladen werden.
+- **Schwankende Serien** (in Task 3c vorgemerkt): 25 solche Serien mit `COUNT` heben
+  die Kandidaten einer Wochenseite von 1.208 auf 1.491 und kosten die ganze Woche
+  p95 272–353 ms. Lagen sie zusätzlich in den Team-Kalendern (erster Versuch), kam das
+  Monatsraster mit allen Seiten über 2.000 Vorkommen: 40 von 200 Aufrufen einer Seite
+  antworteten 422 `calendar.window_too_dense`. Ein Monatsraster mit 20 dichten
+  Kalendern liegt also an der Grenze (die Seite zeigt dann, was geladen ist, Task 10);
+  ein Abo oder ein Import mit vielen Serien kann es auslösen.
+
+**Verfügbarkeit über die echte Route (`freebusy`).** `POST /api/calendar/freebusy` im
+selben Prozess (ASGI), Bestand wie oben, 14 Tage ab dem Stichtag, 3 bzw. 20 Personen
+(belegt durch ihren persönlichen Kalender, die Team-Termine, die sie organisieren, und
+die Einladungen, die sie nicht abgelehnt haben). Die Ratenbegrenzung (60 je Person in
+10 Minuten) ist vor jedem Aufruf außerhalb der Zeit geleert. 200 Aufrufe je Fall.
+
+| Fall | Lauf 1 (Last 0,8/1,0): p50 / p95 / max | Lauf 2 (Last 13,8/14,6) | Lauf 3 (Last 6,9/6,8) | Abfragen | belegte Spannen |
+|---|---|---|---|---|---|
+| 3 Personen, 14 Tage | 81 / **102** / 137 ms | 106 / **178** / 269 ms | 88 / **127** / 194 ms | 13 | 199 |
+| 20 Personen, 14 Tage | 154 / **193** / 239 ms | 209 / **307** / 432 ms | 165 / **250** / 296 ms | 13 | 1.366 |
+
+13 Statements je Aufruf, für 3 wie für 20 Personen (Sitzung, Person und Rechte, die
+Zählung der Ratenbegrenzung mit Commit, die genannten Personen, ein Statement für die
+Termine aller Personen). Die Zeit wächst mit den Personen über die Entfaltung (je
+Person mit eigenem Budget). Lesen soll p95 unter 300 ms bleiben (wie im Lasttest):
+erfüllt in den Läufen 1 und 3, für 20 Personen bei Lastmittel 14 knapp verfehlt
+(307 ms). Kein Aufruf antwortete anders als 200.
+
+**1.000 zugleich fällige Erinnerungen (`reminders`).** 20 Personen, 1.000 Einzeltermine
+in ihren persönlichen Kalendern, je eine Erinnerung 10 Minuten vorher, alle auf dieselbe
+Sekunde fällig; drei Worker-Prozesse (`HERD_ROLE=worker`, `python -m app.launch`), die
+vor der Fälligkeit bereitstehen. Gezählt: Benachrichtigungen `event_reminder` in der
+Datenbank, abgefeuerte Erinnerungen (`reminded_for` gesetzt) und je Worker
+`herd_calendar_reminders_total{outcome="sent"}` aus `/metrics`; DB-Verbindungen: alle
+zur Messdatenbank (die drei Worker und der Messprozess), alle 0,25 s.
+
+| Lauf (Lastmittel) | fällig | Benachrichtigungen | gefeuert | gesendet je Worker | erste / p50 / p95 / letzte nach Fälligkeit | RSS je Worker max | DB-Verbindungen max |
+|---|---|---|---|---|---|---|---|
+| 1 (1,0/3,2) | 1.000 | 1.000 | 1.000 | 324 / 331 / 345 | 0,1 / 7,7 / 17,2 / **18,5 s** | 229,5 MiB | 31 |
+| 2 (14,2/14,4) | 1.000 | 1.000 | 1.000 | 343 / 334 / 323 | 1,4 / 33,5 / 55,8 / **57,9 s** | 229,2 MiB | 36 |
+
+- **Genau einmal:** in beiden Läufen genau 1.000 Benachrichtigungen, 1.000 gefeuerte
+  Erinnerungen und zusammen 1.000 gesendete über die drei Worker (keine doppelt, keine
+  verloren); die Worker teilen sich die Arbeit gleichmäßig (`FOR UPDATE SKIP LOCKED`).
+- **Dauer:** rund 54 Erinnerungen je Sekunde mit drei Workern bei ruhiger Maschine
+  (eine Transaktion je Erinnerung: Zeile sperren, Termin und Person halten,
+  Benachrichtigung schreiben), rund 17 je Sekunde bei Lastmittel 14. Die
+  Fälligkeits-Schleife nimmt je Runde bis 50 (`BATCH`) und macht ohne Pause weiter,
+  solange es mehr gibt; die erste Erinnerung kommt darum nach 0,1–1,4 s, die letzte
+  nach der Zeit, die alle zusammen brauchen.
+
+**Eine Abgleich-Runde für 200 Verbindungen (`sync`).** Der CalDAV-Stub der Tests als
+eigener Prozess (https für `localhost`, Zertifikat für den Lauf, `SSL_CERT_FILE`), sein
+Kalender mit 51 Terminen (davon 10 wöchentliche Serien mit `COUNT=10`). 200 Personen mit
+je einem CalDAV-Konto (Basic-Zugang als Konnektor `calendar`, `enc:`) und einer
+Verknüpfung `two_way` ihres Kalenders `external` mit dem Kalender des Stubs; ein Worker
+(`SYNC_AT_ONCE` 4 Konten zugleich, wie in Produktion). Drei Runden: alle Konten auf
+einmal fällig, gewartet, bis jedes abgeglichen ist: `first` (erstes Lesen: jeder Termin
+gespiegelt), `again` (nichts geändert: das Sync-Token antwortet leer) und `changed`
+(5 Termine beim Stub umbenannt). DB-Verbindungen: alle zur Messdatenbank (der Worker
+und der Messprozess) ohne die zählende, alle 0,25 s.
+
+| Runde | Lauf 1 (Last 3,8/3,3): Dauer, je Konto | Lauf 2 (Last 15,3/11,1): Dauer, je Konto | Termine danach | DB-Verbindungen max (Lauf 1 / 2) | RSS des Workers, Beginn → max (Lauf 1 / 2) |
+|---|---|---|---|---|---|
+| `first` | **514 s**, 2,6 s | **642 s**, 3,2 s | 10.200 | 12 / 13 | 217 → 246 / 217 → 248 MiB |
+| `again` | 23 s, 0,12 s | 26 s, 0,13 s | 10.200 | 11 / 9 | 247 / 248 MiB |
+| `changed` | 89 s, 0,44 s | 145 s, 0,72 s | 10.200 | 10 / 11 | 247 / 251 MiB |
+
+- Alle 200 Konten in jeder Runde abgeglichen, keines gescheitert.
+- **Das erste Lesen ist teuer:** 50–63 ms je Termin. Jede Seite (hier eine je Konto)
+  wird in einem Kindprozess gelesen (`parse_many_bounded`, wie der Import), und
+  geschrieben wird hinter dem Import-Tor des Prozesses (eine Schreibphase zugleich):
+  Vier Konten zugleich teilen sich eine Schreibphase. Ein Worker spiegelt so rund
+  950–1.200 neue Termine je Minute; 200 Konten mit je 51 Terminen brauchten 9–11 Minuten.
+  Mehr Worker teilen sich die Konten (`SKIP LOCKED`).
+- **Danach ist eine Runde billig:** ohne Änderung 0,12–0,13 s je Konto (eine Anfrage mit
+  dem Sync-Token), mit fünf geänderten Terminen 0,44–0,72 s. Bei
+  `HERD_CALENDAR_SYNC_MINUTES` 5 (Standard) kosten 200 ruhige Konten einen Worker rund
+  25 s je 5 Minuten.
+- **Speicher und Verbindungen:** Der Worker wächst beim ersten Lesen um rund 30 MiB
+  und bleibt dann stehen (246–251 MiB); höchstens 12–13 Verbindungen zur Datenbank
+  zusammen mit dem Messprozess, meist 8–9 (`SYNC_AT_ONCE` 4 plus die übrigen Schleifen
+  des Workers).
+- Kopien (Task 16) sind nicht gemessen (optional laut Plan): kein Konto nennt eine
+  Kopie.
+
+**Import einer `.ics` mit 5.000 Terminen (`import`).** Eine Datei von 1,4 MB (immer
+dieselbe): 78 % Einzeltermine über ein Jahr (Europe/Berlin mit VTIMEZONE, einige in
+UTC), 7 % ganztägig, 15 % wöchentliche Serien mit `COUNT`; jeder zehnte mit zwei
+Eingeladenen (Adressen), jeder fünfte mit einem Alarm.
+`POST /api/calendars/{id}/import` im selben Prozess (ASGI) in einen leeren Kalender
+(`new`) und dieselbe Datei noch einmal (`again`: nach UID erkannt). Speicher: RSS des
+Prozesses (alle 20 ms) und `ru_maxrss` der Kindprozesse (das Lesen).
+
+| Lauf (Lastmittel) | `new`: Dauer, angelegt | `again`: Dauer, unverändert | übersprungen | RSS des API-Prozesses vorher → max | Kindprozess max |
+|---|---|---|---|---|---|
+| 1 (2,8/3,3) | **71,5 s**, 5.000 | 63,3 s, 5.000 | 0 | 224 → 245 MiB | 281 MiB |
+| 2 (11,0/11,3) | 85,7 s, 5.000 | 51,7 s, 5.000 | 0 | 222 → 245 MiB | 280 MiB |
+| 3 (11,1/7,1) | 65,5 s, 5.000 | 43,8 s, 5.000 | 0 | 222 → 244 MiB | 279 MiB |
+
+- **Alles drin:** jedes Mal 200, alle 5.000 angelegt bzw. als unverändert erkannt,
+  nichts übersprungen.
+- **Dauer:** 13–17 ms je neuem Termin, 9–13 ms je unverändertem.
+- **Wohin die Zeit geht:** Das Lesen im Kindprozess dauert rund 1,1 s (allein gemessen);
+  der Rest ist das Schreiben in einer Transaktion, jeder Termin in einem Savepoint mit
+  rund 18 Statements (Suche nach der UID, Zeile, Eingeladene, Erinnerungen, Outbox).
+  Die Zeit geht in die Rundreisen zur Datenbank (Profil eines Imports von 1.000
+  Terminen: 35.688 Statements für zwei Importe), auch für unveränderte Termine.
+- **Folge für den Betrieb:** Ein Import dieser Größe hält die Anfrage über eine Minute
+  offen; ein Proxy mit 60 s Lesezeit (die Vorgabe von nginx) bricht ihn ab, und er wird
+  ganz zurückgerollt. Für `/api/calendars/*/import` darum die Lesezeit des Proxys
+  erhöhen ([`KALENDER.md`](KALENDER.md), etwa `proxy_read_timeout 300s;`).
+- **Speicher:** Der API-Prozess wächst um rund 20 MiB (die Ergebnisse des Lesens), der
+  Kindprozess braucht 279–281 MiB, unter seiner Grenze von 1 GiB (`RLIMIT_AS`).
+
+**Lasttest mit dem Kalender.** `deploy/compose/loadmix.py --scenario calendar` (mit
+`loadsetup.py --events N`, [`deploy/compose/README.md`](../deploy/compose/README.md))
+mischt für jede Person mit offenem Stream die Wochenansicht mit allen Seiten (40 %),
+„Meine Termine“ (15 %), Verfügbarkeit für drei aus dem Team über 14 Tage (15 %), neue
+Termine im Team-Kalender (15 %) und Nachrichten (15 %). Gemacht ist nur ein kurzer
+Probelauf, nicht der Lauf mit 200 Personen: 40 Personen in zwei Teams mit je 60
+Terminen (jeder fünfte eine wöchentliche Serie, drei Eingeladene je Termin), 90 s,
+Pause 2 s, ein Prozess `HERD_ROLE=all` (Lastmittel 3,9/5,1), rund 25 Anfragen je
+Sekunde:
+
+| Endpunkt | Ziel p95 | n | p50 / p95 / p99 ms |
+|---|---|---|---|
+| Woche mit allen Seiten `GET /api/calendar/events` | 300 | 812 | 49 / **234** / 384 |
+| „Meine Termine“ | 300 | 269 | 46 / **216** / 363 |
+| Verfügbarkeit `POST /api/calendar/freebusy` | 300 | 129 | 81 / **344** / 442 |
+| Neuer Termin `POST /api/calendars/{id}/events` | 500 | 258 | 108 / **375** / 739 |
+| Nachricht schreiben | 500 | 249 | 110 / **352** / 557 |
+| Live-Zustellung an 40 Streams | 2.000 | 4.980 (0 verloren) | 232 / **732** / 1.056 |
+
+Keine Fehler (alle 200 bzw. 201). Die Verfügbarkeit verfehlt ihr Ziel in diesem einen
+Lauf (344 ms): Sie wartet in der Schlange eines Prozesses hinter den übrigen Anfragen
+(eine Event-Loop, wie unter [MCP (M8)](#mcp-m8) beschrieben); ihr Median liegt bei
+81 ms. Mehr API-Prozesse teilen sich diese Last.
+
 ## Abhängigkeiten
 
 | Dienst | Pflicht | Hinweis |
@@ -601,10 +816,14 @@ mitbenutzt; das Lastmittel steht bei jedem Lauf. Zwei Läufe.
 | KI-Anbieter (OpenAI-Protokoll) | nein (nur für KI) | ausgehend von API (Verbindungstest, Modellliste) und Worker (Läufe), nur zu Verbindungen, die ein Admin anlegt, über die SSRF-Sperre oder `HERD_AI_EGRESS_PROXY`; Chart: `networkPolicy.aiEgress`. Ohne Anbieter läuft alles außer KI |
 | Externe MCP-Server und OAuth-Anbieter (seit M8) | nein | ausgehend von API (Werkzeuglisten, Test, OAuth-Code und -Erneuerung) und Worker (Werkzeugaufrufe in Läufen, Erneuerung), nur zu Servern und OAuth-Clients, die ein Admin anlegt, nur https, über die SSRF-Sperre oder `HERD_AI_EGRESS_PROXY`; private Hosts nur aus `HERD_MCP_ALLOWED_HOSTS` (direkt, nicht über den Proxy); Chart: `networkPolicy.aiEgress`. Ohne sie läuft alles außer den externen Werkzeugen |
 | MCP-Clients (seit M8) | nein | eingehend auf `/mcp` (Port 8080, Bearer-Token); nichts davon nötig für den Betrieb |
+| Kalenderdienste (seit M10) | nein | Abos von `.ics`-Adressen (Worker), Google Calendar (API: OAuth und Kalenderliste; Worker: Abgleich) und CalDAV-Server (API: Suche und Prüfung beim Verbinden; Worker: Abgleich); ausgehend nur https über die SSRF-Sperre oder `HERD_AI_EGRESS_PROXY`, private oder `http://`-Hosts nur aus `HERD_CALENDAR_ALLOWED_HOSTS` (direkt, nicht über den Proxy); Chart: `networkPolicy.aiEgress`. Ohne sie läuft alles außer Abos und verknüpften Kalendern |
+| Kalenderprogramme (seit M10) | nein | eingehend `GET /api/calendar/feeds/{id}.ics` (Port 8080, HTTP Basic mit dem Token des Feeds) |
 
 Keine ausgehenden Verbindungen zu Dritten außer zu angelegten KI-Verbindungen (siehe
-[`KI.md`](KI.md#ausgehende-aufrufe-ssrf-sperre)) und seit M8 zu angelegten MCP-Servern
-und OAuth-Anbietern ([`MCP.md`](MCP.md#betrieb)), keine Drittanbieter-Anfragen im Browser.
+[`KI.md`](KI.md#ausgehende-aufrufe-ssrf-sperre)), seit M8 zu angelegten MCP-Servern
+und OAuth-Anbietern ([`MCP.md`](MCP.md#betrieb)) und seit M10 zu den Adressen von
+Kalender-Abos und verknüpften Kalendern ([`KALENDER.md`](KALENDER.md)), keine
+Drittanbieter-Anfragen im Browser.
 Die API-Dokumentation `/api/docs` (Swagger UI, lädt ihre Skripte von einem CDN) gibt
 es deshalb nur außerhalb von `HERD_ENVIRONMENT=production`; das Image setzt
 `production`. Das OpenAPI-Dokument `/api/openapi.json` bleibt immer erreichbar.
@@ -724,6 +943,19 @@ Aufbewahrungskatalog (`backend/app/core/retention.py`) auf: Sitzungen, OAuth- un
 OIDC-Abläufe, Collab-Berechtigungen, Ratenlimit-Einträge, KI-Ratenfenster, Grabsteine
 gelöschter Dateien (nach 48 h) und Sicherungsläufe, deren Prozess starb
 ([`SICHERUNG.md`](SICHERUNG.md#aufbewahrung-je-tabelle)).
+
+Seit M10 (Kalender, [`KALENDER.md`](KALENDER.md)): Die Fälligkeits-Schleife feuert in
+jeder Runde auch fällige Erinnerungen an Termine (bis 50 je Durchgang, ohne Pause
+weiter, solange es mehr gibt; gemessen: 1.000 auf einmal mit drei Workern in 18,5 s,
+[Kalender (M10)](#kalender-m10)) und löscht höchstens einmal je Stunde
+Erinnerungs-Benachrichtigungen 30 Tage nach ihrem Termin; die Aufbewahrung löscht
+Grabsteine gelöschter Termine, widerrufene Feeds, Konflikte und vermerkte Löschungen
+des Abgleichs nach 30 Tagen. Dazu zwei eigene Schleifen jedes Workers, beide alle 15 s
+(ohne Pause weiter, solange alle Plätze belegt waren), über Leases in PostgreSQL
+(`SKIP LOCKED`, 10 min): die **Abos** von `.ics`-Adressen (bis 2 zugleich, jedes Abo
+alle `HERD_CALENDAR_SUBSCRIPTION_MINUTES`, Standard 60, nach Fehlern 5 min doppelnd)
+und der **Abgleich verknüpfter Kalender** (Google, CalDAV; bis 4 Konten zugleich, jedes
+alle `HERD_CALENDAR_SYNC_MINUTES`, Standard 5, nach Fehlern 1 min doppelnd bis 1 h).
 
 ## Ressourcen
 
@@ -1320,6 +1552,11 @@ zurück.
   externer MCP-Server und OAuth-Erneuerungen unter Last (nur als Tests gegen Stubs);
   CPU und Speicher der Datenbank; das Image mit dem MCP-SDK (keine Image-Größe von M8:
   `docker build` geht in dieser Sandbox nicht, der Docker-Dienst läuft nicht).
+- **Kalender (M10):** der Abgleich mit Google (nur als Tests gegen den Stub) und mit
+  einem echten CalDAV-Server unter Last (Radicale nur in der CI, ein Konto);
+  Spiegelkopien (Task 16); Abos von `.ics`-Adressen unter Last; mehrere Worker beim
+  Abgleich; die Wochenansicht über mehrere API-Prozesse; die Kalenderseite im Browser;
+  CPU und Speicher der Datenbank.
 
 ### Empfehlung Request und Limit
 
@@ -1459,6 +1696,12 @@ in [`NACHRICHTEN.md`](NACHRICHTEN.md), der KI-Anbindung in [`KI.md`](KI.md), der
 | `herd_external_tool_definitions_left_out_total` | Zähler (nur mit Worker) | Externe Werkzeuge, die die Grenze aller Werkzeugbeschreibungen eines Modellaufrufs (100.000 Zeichen) weglässt; ohne Namen |
 | `herd_oauth_refreshes_total{status}` | Zähler (API und Worker) | Erneuerungen von OAuth-Token je Antwort des Anbieters |
 | `herd_mcp_catalog_problems` | Gauge (API) | übersprungene Katalog-Dateien |
+| `herd_calendar_window_too_dense_total` | Zähler (API; Läufe: Worker) | Fenster des Kalenders, die mit 422 `calendar.window_too_dense` abgelehnt wurden (mehr Vorkommen oder Arbeit, als ein Aufruf entfaltet) |
+| `herd_calendar_freebusy_limited_total` | Zähler (API; Läufe: Worker) | Anfragen an Verfügbarkeit und freie Zeiten, die die Grenze (60 je Person in 10 Minuten, die Läufe ihrer Agenten zusammen 30) mit 429 abgelehnt hat |
+| `herd_calendar_reminders_total{outcome}` | Zähler (nur mit Worker) | gefeuerte Erinnerungen: `sent`, `past`, `gone`, `set_aside` |
+| `herd_calendar_subscription_fetches_total{outcome}` | Zähler (nur mit Worker) | Abrufe von Kalender-Abos: `fetched`, `not_modified`, `unchanged`, `failed`, `paused`, `busy` |
+| `herd_calendar_sync_rounds_total{outcome}` | Zähler (nur mit Worker) | Abgleichsrunden verknüpfter Konten: `synced`, `failed`, `failing`, `needs_reconnect`, `throttled`, `busy`, `lost` |
+| `herd_calendar_sync_events_total{kind}` | Zähler (nur mit Worker) | was der Abgleich mit Terminen tat (Entscheidungen beim Lesen und Senden, übersprungene je Grund); nie Inhalte |
 
 Alarme in der PrometheusRule des Charts: `HerdOutboxBacklog` (ältestes offenes
 Ereignis älter als 5 Minuten, kritisch), `HerdOutboxFailed` (Zahl der aufgegebenen
@@ -1483,8 +1726,10 @@ Abhilfe in [`AGENTEN.md`](AGENTEN.md#metriken-und-alarme) und
 `HerdBackupFailing`, `HerdOffsiteBackupFailing`, `HerdBackupNeverRan`
 ([`SICHERUNG.md`](SICHERUNG.md)), `HerdOidcFailing` ([`ANMELDUNG.md`](ANMELDUNG.md))
 und `HerdAutoscalerAtMax` (ein Autoscaler des Charts 30 Minuten am Maximum, Warnung;
-braucht kube-state-metrics). Alle mit promtool-Tests (`tests/rules-test.yaml`). Nachrichteninhalte
-stehen nie in Labels.
+braucht kube-state-metrics). Alle mit promtool-Tests (`tests/rules-test.yaml`). Für den
+Kalender (M10) gibt es keinen Alarm: Gescheiterte Abos und Konten melden sich den
+Betroffenen in der Aktivität ([`KALENDER.md`](KALENDER.md)), die Zähler oben zeigen sie
+dem Betrieb. Nachrichteninhalte stehen nie in Labels.
 
 ## Tests (Stand M9b; ältere Zeilen zum Vergleich)
 
