@@ -105,7 +105,11 @@ dahin gilt:
   geht nur noch für Hosts in `HERD_CALENDAR_ALLOWED_HOSTS` (sonst 422
   `calendar_sync.origin_not_https` statt `connector.origin_invalid`); API und Worker
   brauchen dafür ausgehende Verbindungen zu den CalDAV-Servern (oder dem Proxy), mit
-  `networkPolicy.enabled` über `networkPolicy.aiEgress`). Er ist
+  `networkPolicy.enabled` über `networkPolicy.aiEgress`; die Termine einer Seite liest
+  ein Kindprozess unter den Grenzen des Imports, `HERD_CALENDAR_PARSE_CPU_SECONDS`
+  gilt also auch im Worker für CalDAV; Server finden und Verbinden zählen gegen die
+  30 Anfragen je Person in 10 Minuten; eine Liste über 8 MiB macht die Verknüpfung
+  `too_large`). Er ist
   hier nur bei den Migrationen erwähnt und wird
   beschrieben, wenn M10 fertig ist.
 - Die Modulprüfung M10a des Kalenderkerns (ohne Migration und ohne Einstellung): ein Abo

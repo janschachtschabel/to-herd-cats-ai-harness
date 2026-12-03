@@ -15,6 +15,8 @@ set -euo pipefail
 dir=${1:?directory}
 port=${2:?port}
 version=${RADICALE_VERSION:-3.9.2}
+# What Radicale depends on is pinned by date (uv resolves nothing uploaded later).
+exclude_newer=${RADICALE_EXCLUDE_NEWER:-2026-11-20T00:00:00Z}
 user=herd
 password=$(head -c 18 /dev/urandom | base64 | tr -d '/+=')
 
@@ -43,7 +45,7 @@ filesystem_folder = $dir/collections
 level = warning
 EOF
 
-uv tool run --from "radicale==$version" radicale --config "$dir/config" > "$dir/log" 2>&1 &
+uv tool run --exclude-newer "$exclude_newer" --from "radicale==$version" radicale --config "$dir/config" > "$dir/log" 2>&1 &
 echo $! > "$dir/pid"
 
 base="http://127.0.0.1:$port"

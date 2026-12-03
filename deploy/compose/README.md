@@ -256,7 +256,7 @@ live P95 ≤ 2 s, no 5xx).
 | `HERD_BACKUP_UPLOAD_MAX_BYTES` | no | `2147483648` | Largest archive an owner may upload under Verwaltung → Sicherung, in bytes (`app`, API nodes; they and the worker mount the volume `backups` for that page) |
 | `HERD_CALENDAR_IMPORT_MAX_BYTES` | no | `5242880` | Largest `.ics` file one calendar import takes, in bytes (413 `calendar.import_too_large`), and a subscription's answer, counted unpacked (`subscription.too_large`; `app`, API nodes, worker) |
 | `HERD_CALENDAR_PARSE_CPU_SECONDS` | no | `20` | CPU seconds the child process reading one import or subscription file may take (422 `calendar.import_too_costly`; `app`, API nodes, worker) |
-| `HERD_CALENDAR_ALLOWED_HOSTS` | no | empty | Private hosts (names or CIDR, comma separated) a calendar subscription's address may name; empty: public hosts only (`app`, API nodes, worker) |
+| `HERD_CALENDAR_ALLOWED_HOSTS` | no | empty | Private hosts (names or CIDR, comma separated) a calendar subscription's address or a CalDAV account's server may name (CalDAV also over plain http); empty: public hosts only (`app`, API nodes, worker) |
 | `HERD_CALENDAR_SUBSCRIPTION_MINUTES` | no | `60` | Minutes between two fetches of a calendar subscription, 15 to 1440 (`app`, worker) |
 | `HERD_CALENDAR_SYNC_MINUTES` | no | `5` | Minutes between two syncs of a linked calendar account (Google, CalDAV), 1 to 1440; a change made here goes out at once (`app`, worker) |
 | `HERD_BACKUP_OFFSITE_REPOSITORY`, `HERD_BACKUP_OFFSITE_PASSWORD` | no | empty | restic repository and its password, in `backup.env` (`backup`); empty: no offsite copy |

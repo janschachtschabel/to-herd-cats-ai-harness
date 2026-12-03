@@ -1488,19 +1488,31 @@ die meisten anderen. Einladungen über den Server (Scheduling) gibt es nicht.
   Umleitung dorthin `calendar_sync.redirect_blocked`, eine unbrauchbare
   `calendar_sync.redirect_invalid`, mehr als drei `calendar_sync.too_many_redirects`;
   ein Server, der nicht antwortet, 502 (`calendar_sync.unreachable`, `…tls`,
-  `…timeout`, `…http_<Status>`). Ein Server, der seinen Dienst nur unter einem Pfad
+  `…timeout`, `…http_<Status>`, der Status in Worten genannt). Die Suche hat zusammen
+  höchstens 60 Sekunden (`calendar_sync.timeout`), jede Antwort höchstens 64 KiB
+  (`calendar_sync.too_large`). Ein Server, der seinen Dienst nur unter einem Pfad
   anbietet und weder `/.well-known/caldav` noch `/` beantwortet, wird nicht gefunden.
+- **Anfragen zählen:** Server finden und das Verbinden mit CalDAV zählen wie die
+  entfernten Kalender, `link` und der Wechsel zu `two_way` gegen 30 Anfragen je Person
+  in 10 Minuten (429 `calendar_sync.remote_limited` mit `Retry-After`); eine
+  Ablehnung fragt nichts. Die Grenze von fünf Konten wird vor der Prüfung beurteilt
+  (an der Grenze wird kein Server gefragt) und danach unter einer Sperre der Person
+  noch einmal (409 `calendar_sync.account_limit`, nichts gespeichert). Ohne
+  `HERD_SECRET_KEY` antwortet das Verbinden 422 `secrets.key_missing`, bevor das
+  Passwort zum Server geht.
 - **Prüfen beim Verbinden:** Bevor der Zugang gespeichert wird, fragt die
   Installation den Server mit ihm (nach dem Ende der Transaktion der Anfrage,
   höchstens 60 Sekunden): `current-user-principal`, `calendar-home-set`,
   `calendar-user-address-set`, dann die Kalender mit `VEVENT`. Liegen ihre Kalender
   auf einem anderen Host (iCloud: `pXX-caldav.icloud.com`), antwortet das Verbinden
-  409 `calendar_sync.caldav_other_host` mit `details.hosts`; dieser Host wird nicht
+  409 `calendar_sync.caldav_other_host` mit `details.hosts` (höchstens drei, so
+  viele Ursprünge, wie ein Konto haben kann); dieser Host wird nicht
   angesprochen, bis die Person ihn als weiteren Ursprung bestätigt und erneut
   verbindet. Ein Server ohne `sync-collection` ist 422
   `calendar_sync.caldav_no_sync_collection` (ein zweiter Abgleichweg über CTag und
   ETag-Vergleich ist bewusst nicht gebaut), ein abgelehntes Passwort 422
-  `calendar_sync.not_authorized`; jeder andere Fehler 502 mit seinem Code. Es wird
+  `calendar_sync.not_authorized`; jeder andere Fehler 502 mit seinem Code (eine vom
+  Server genannte Adresse, die kein Server sein kann: `calendar_sync.caldav_href_invalid`). Es wird
   nichts gespeichert, bevor die Prüfung bestand. Ein neues Passwort (`PUT …/access`)
   wird nicht vorab geprüft; ein falsches zeigt die nächste Runde
   (`needs_reconnect`).
@@ -1515,15 +1527,29 @@ die meisten anderen. Einladungen über den Server (Scheduling) gibt es nicht.
 - **Lesen:** `sync-collection` ab dem Token, die Termine mit `calendar-multiget`, je
   Seite 100. Ein abgelaufenes Token (403/409 mit `valid-sync-token`) liest den
   Kalender ganz neu, ohne Dubletten. Kürzt der Server die Antwort (507 auf dem
-  Kalender), wird in weiteren Seiten und Runden weitergelesen. Eine Ressource ist ein
-  Stammtermin mit seinen Ausnahmen; eine, die sich nicht lesen lässt, wird gezählt
-  (`skipped_unreadable_remote`) und nicht übernommen; Adressen außerhalb des
-  Kalenders oder auf einem anderen Host werden nicht gefragt und gezählt
-  (`href_outside`, `href_on_another_host`). Ob die Person einen Termin organisiert,
-  sagt `ORGANIZER` gegen ihre `calendar-user-address-set`.
+  Kalender), wird in weiteren Seiten und Runden weitergelesen. Wird schon die Liste
+  größer als 8 MiB, wird die Verknüpfung `too_large` wie bei mehr als 20.000 Terminen
+  (gezählt `listing_too_large`; die Person wird benachrichtigt), statt dass jede
+  Runde scheitert. Eine Ressource ist ein Stammtermin mit seinen Ausnahmen; eine, die
+  sich nicht lesen lässt, wird gezählt (`skipped_unreadable_remote`) und nicht
+  übernommen. Gelöscht ist eine Ressource nur, wenn der Server 404 oder 410 für sie
+  sagt; jeder andere Status, eine Antwort ohne ETag und Daten oder ein ETag, der die
+  Regel des Headers bricht (höchstens 256 druckbare ASCII-Zeichen), lässt den Termin
+  hier stehen (gezählt `member_unreadable`, `etag_invalid`). Aus der
+  `calendar-multiget`-Antwort zählen nur die erfragten Ressourcen (andere:
+  `member_not_asked`). Die Termine einer Seite werden zusammen in einem Kindprozess
+  gelesen, mit einem gemeinsamen Arbeitsbudget und denselben Grenzen wie ein Import
+  (CPU-Zeit `HERD_CALENDAR_PARSE_CPU_SECONDS`, 1 GiB Speicher); gibt er auf, gelten
+  alle Termine der Seite als nicht lesbar (`page_unreadable`), nie als gelöscht.
+  Adressen außerhalb des Kalenders, auf einem anderen Host oder Punktsegmente (`.`,
+  `..`, auch kodiert) werden nicht gefragt und gezählt (`href_outside`,
+  `href_on_another_host`). Ob die Person einen Termin organisiert, sagt `ORGANIZER`
+  gegen ihre `calendar-user-address-set`.
 - **Schreiben:** Die Datei heißt nach unserer Termin-ID und Generation
   (`<id>.ics`), nie nach der UID. Neu mit `If-None-Match: *`, geändert und gelöscht
-  mit `If-Match`; 412 ist ein Konflikt. Ging die Antwort auf ein Anlegen verloren,
+  mit `If-Match`; 412 ist ein Konflikt, ebenso 404 oder 410 auf eine Anfrage mit
+  `If-Match` (die Ressource ging inzwischen: der nächste Abgleich liest alles neu und
+  entscheidet; ein Löschen ohne ETag, dessen Ressource fehlt, ist erledigt). Ging die Antwort auf ein Anlegen verloren,
   findet der nächste Versuch die eigene Datei (412) und schreibt sie mit ihrem ETag
   über: nichts entsteht doppelt. Lehnt der Server die UID ab, weil eine andere
   Ressource sie hält (`no-uid-conflict`), wird jene mit ihrem ETag überschrieben und
@@ -1531,13 +1557,16 @@ die meisten anderen. Einladungen über den Server (Scheduling) gibt es nicht.
   er nachgelesen; ein Server, der den Text umschreibt, löst so keine Schleife und
   keine Benachrichtigung aus.
 - **XML** liest ein gehärteter Parser der Standardbibliothek (`caldav_xml.py`): keine
-  DOCTYPE- oder Entitätsdeklaration, höchstens 8 MiB, Tiefe 32, 250.000 Elemente;
-  sonst `calendar_sync.xml_refused`, `…xml_too_large`, `…xml_invalid`.
+  DOCTYPE- oder Entitätsdeklaration, höchstens 8 MiB, Tiefe 32, 250.000 Elemente,
+  behaltener Text höchstens so groß wie die Antwort; sonst `calendar_sync.xml_refused`,
+  `…xml_too_large`, `…xml_invalid`. Er läuft in einem Thread, nie auf der
+  Ereignisschleife.
 - **Geprüft** gegen einen eigenen Stub mit den Eigenheiten echter Server
   (`tests/support/caldav_stub.py`), in der CI gegen Radicale (Job `caldav`,
   `deploy/scripts/radicale-test-server.sh`; Radicale ist GPL-3.0 und läuft nur als
   Testprozess, nie im Image); von Hand gegen Nextcloud mit dem Demo-Protokoll von M10
-  (`docs/demo/m10.md`, noch offen).
+  (`docs/demo/m10.md`, noch offen). Radicale ist auf eine Version gepinnt, seine
+  Abhängigkeiten auf einen Stichtag (`RADICALE_EXCLUDE_NEWER`).
   `tests/test_caldav_compatible_server.py` läuft gegen jeden Server, wenn
   `HERD_TEST_CALDAV_URL`, `HERD_TEST_CALDAV_USER` und `HERD_TEST_CALDAV_PASSWORD`
   gesetzt sind; es braucht einen beschreibbaren Kalender und räumt hinter sich auf.
