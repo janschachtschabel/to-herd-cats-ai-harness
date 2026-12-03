@@ -151,6 +151,31 @@ async def test_a_failure_is_stored_as_a_code_never_as_the_answers_text(
         assert [r for r in stored if "secret-internal-text" in r] == []
 
 
+async def test_a_failed_fetch_logs_its_ids_and_code_only(
+    real_db: RealDb,
+    at: Team,
+    ics_egress: IcsStub,
+    clock: SettableClock,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Review R21-6: each failed fetch logs one line, the subscription's id, the outcome
+    and the code; never the address or the answer."""
+    ics_egress.state.serve("/a.ics", Answer(status=503, body=b"secret-internal-text"))
+    sub = await subscribed(real_db, at, ics_egress, "/a.ics", clock)
+    with caplog.at_level("INFO"):
+        await _loop(real_db.database, clock).round()
+    [line] = [r for r in caplog.records if r.getMessage() == "calendar.fetch_round_failed"]
+    shown = {k: getattr(line, k) for k in ("subscription_id", "outcome", "code")}
+    assert shown == {
+        "subscription_id": str(sub.id),
+        "outcome": "failed",
+        "code": "subscription.http_503",
+    }
+    ours = [r for r in caplog.records if r.name.startswith("app.")]  # not the stub's own
+    logged = " ".join(f"{r.getMessage()} {r.__dict__}" for r in ours)
+    assert "secret-internal-text" not in logged and "/a.ics" not in logged
+
+
 async def test_an_oversized_answer_is_cut_off_and_counted(
     real_db: RealDb,
     at: Team,

@@ -197,7 +197,18 @@ async def _same_account(r: Round, provider: SyncProvider, kind: str, settings: S
 
 
 async def _finish(r: Round, outcome: str, code: str | None, due: datetime | None) -> str:
-    """The outcome kept on the account (`Lost` writes nothing)."""
+    """The outcome kept on the account (`Lost` writes nothing); a round that failed is
+    logged once kept, with the ids and its code only (review R21-6)."""
+    kept = await _keep(r, outcome, code, due)
+    if code is not None and kept != Outcome.LOST:
+        logger.warning(
+            "calendar.sync_round_failed",
+            extra={"account_id": str(r.account_id), "outcome": kept, "code": code},
+        )
+    return kept
+
+
+async def _keep(r: Round, outcome: str, code: str | None, due: datetime | None) -> str:
     now = r.clock.now()
     try:
         async with r.write() as session:

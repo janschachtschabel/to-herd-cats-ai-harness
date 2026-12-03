@@ -29,6 +29,7 @@ from app.modules.calendars.sync.models import (
     CalendarLink,
     LinkStatus,
 )
+from app.modules.calendars.sync.provider import Unavailable
 from app.worker import due
 from app.worker.calendar_sync import CalendarSync
 from scripts.check_alert_metrics import exported_names
@@ -89,6 +90,27 @@ async def test_sync_rounds_count_by_provider_and_outcome(
     after = _value("herd_calendar_sync_rounds_total", provider="caldav", outcome="synced")
     assert after == before + 1
     assert [e.title for e in await masters(real_db, at.calendar_id)] == ["Planung"]
+
+
+async def test_a_failed_round_logs_its_ids_and_code_only(
+    real_db: RealDb,
+    fake: FakeCalendarProvider,
+    clock: SettableClock,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Review R21-6: each failed round logs one line, the account's id, the outcome and
+    the code (`HerdCalendarSyncFailing` points there)."""
+    at = await linked(real_db, fake, clock)
+    fake.fail("changes", Unavailable("calendar_sync.timeout"))
+    with caplog.at_level("INFO"):
+        await CalendarSync(real_db.database, providers={"caldav": fake}, clock=clock).round()
+    [line] = [r for r in caplog.records if r.getMessage() == "calendar.sync_round_failed"]
+    shown = {k: getattr(line, k) for k in ("account_id", "outcome", "code")}
+    assert shown == {
+        "account_id": str(at.account_id),
+        "outcome": "failed",
+        "code": "calendar_sync.timeout",
+    }
 
 
 async def test_a_kept_conflict_is_counted_without_its_content(

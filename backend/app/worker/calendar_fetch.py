@@ -200,7 +200,12 @@ class CalendarFetch(RoundLoop):
             if state is not Held.OURS or row is None:
                 return None
             paused = await failed(session, row, code, self.clock.now(), interval)
-        return "paused" if paused else "failed"
+        outcome = "paused" if paused else "failed"
+        logger.warning(  # ids and the code only, never the address or an answer (R21-6)
+            "calendar.fetch_round_failed",
+            extra={"subscription_id": str(found.id), "outcome": outcome, "code": code},
+        )
+        return outcome
 
     async def _release(self, found: ToFetch, until: datetime) -> str | None:
         if self.paused():
