@@ -1852,7 +1852,11 @@ Kalender dieses Kontos, der in beide Richtungen abgeglichen wird.
 
 - Ohne `HERD_PUBLIC_URL` tragen Kopien keinen Verweis auf den Termin hier: die
   Adresse lässt sich nicht bilden. Eine Installation, in der Personen Ziele für
-  Einladungen wählen, setzt sie (Chart `publicUrl`).
+  Einladungen wählen, setzt sie, und zwar dort, wo die Kopien entstehen: beim
+  **Worker** (Rolle `all` und der Hostinger-Stack haben sie ohnehin; `compose.nodes.yml`
+  reicht sie dem Dienst `worker` durch, der Chart mit `publicUrl` auch dem
+  Worker-Deployment). Wird sie später gesetzt, ändert sich der Text jeder Kopie, und
+  jede wird einmal neu gesendet.
 - Kopien und gemerkte Löschungen laufen in den Runden des Workers
   (`HERD_CALENDAR_SYNC_MINUTES`); ein Konto mit gemerkten Löschungen ist sofort
   fällig, außer eine scheiterte in dieser Runde vorübergehend (dann zur nächsten

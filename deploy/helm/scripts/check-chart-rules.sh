@@ -84,6 +84,10 @@ grep -A1 -- "- name: HERD_PUBLIC_URL" <<<"$out" | grep -q '"https://herd.example
   || fail "HERD_PUBLIC_URL is not derived from the TLS Ingress"
 out=$(render --set publicUrl=https://wiki.example)
 grep -A1 -- "- name: HERD_PUBLIC_URL" <<<"$out" | grep -q '"https://wiki.example"' || fail "publicUrl not passed on"
+# The worker makes the mirror copies, which carry the event's address (review M10b-B-3).
+worker=$(doc Deployment t-to-herd-cats-ai-worker "$out")
+grep -A1 -- "- name: HERD_PUBLIC_URL" <<<"$worker" | grep -q '"https://wiki.example"' \
+  || fail "the worker does not get publicUrl"
 
 # Files: /data on a claim every API replica can write; one replica may use ReadWriteOnce.
 out=$(render)
