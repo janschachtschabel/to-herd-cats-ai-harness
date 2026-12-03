@@ -6,8 +6,9 @@ event link is marked `dirty` when the event's hash now differs from the one last
 reconciled, or it is gone (a deletion to send), and the account is brought forward
 (due now). An event made here with no event link yet only brings the account forward
 (the push finds it). A write that changed nothing reconciled (a reminder, an answer
-of someone of the system, a pull's own write) marks nothing, so it neither sends nor
-wakes anything. The hash is the one the push compares: the event as the account's
+of someone else of the system, a pull's own write) marks nothing, so it neither sends
+nor wakes anything; her own answer (`calendar_event.responded`, task 14) is reconciled
+content and goes out. The hash is the one the push compares: the event as the account's
 person sees it (`local.rows_of`); a row that no longer reads marks nothing. A change
 during a provider's wait or a backoff waits for it (`bring_forward`, review R13b-4).
 Idempotent: run again, it finds the same.

@@ -13,7 +13,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.actor import Actor
 from app.modules.calendars import sight
+from app.modules.calendars.attendee_models import CalendarEventAttendee as Attendee
 from app.modules.calendars.event_models import CalendarEvent
+from app.modules.calendars.ical.drafts import Response
 from app.modules.calendars.sync.models import (
     CalendarEventLink,
     CalendarSyncConflict,
@@ -153,6 +155,16 @@ class EventLinkRepository:
             .limit(limit)
         )
         return list((await self.session.scalars(stmt)).all())
+
+    async def answers(self, actor: Actor, ids: Sequence[uuid.UUID]) -> dict[uuid.UUID, Response]:
+        """The actor's own answer on each of the event rows `ids` she is invited to."""
+        stmt = select(Attendee.event_id, Attendee.response).where(
+            Attendee.org_id == self.org_id,
+            Attendee.event_id.in_(ids),
+            Attendee.principal_type == actor.principal.type,
+            Attendee.principal_id == actor.principal.id,
+        )
+        return {row[0]: Response(row[1]) for row in await self.session.execute(stmt)}
 
     async def full_rows(self, actor: Actor, ids: Sequence[uuid.UUID]) -> set[uuid.UUID]:
         """Which of the event rows `ids` the actor sees in full by the lists' rule

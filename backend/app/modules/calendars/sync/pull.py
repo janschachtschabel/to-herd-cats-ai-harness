@@ -227,6 +227,10 @@ def _ended_long_ago(draft: EventDraft, r: Round, link: LinkInfo) -> bool:
 async def apply_item(
     r: Round, session: AsyncSession, actor: Actor, link: LinkInfo, item: RemoteItem
 ) -> None:
+    if item.draft is None and not item.deleted:  # the provider could not read it
+        r.counts[SKIPPED] += 1
+        r.counts[UNREADABLE_REMOTE] += 1
+        return
     repo = EventLinkRepository(session, r.org_id)
     busy_only = link.mode == LinkMode.BUSY_ONLY
     known = await repo.event_link(link.id, item.remote_id)

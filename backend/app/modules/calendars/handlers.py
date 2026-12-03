@@ -9,4 +9,4 @@ from app.worker.registry import handler
 handler(live.TYPES, "calendar_live")(live.publish)
 handler((INVITED,), "calendar_invited")(notifications.on_invited)
 handler((RESPONDED,), "calendar_replied")(notifications.on_responded)
-handler((CREATED, UPDATED, DELETED), "calendar_sync_mark")(marks.on_change)
+handler((CREATED, UPDATED, DELETED, RESPONDED), "calendar_sync_mark")(marks.on_change)

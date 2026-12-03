@@ -17,7 +17,9 @@ it as reconciled, and writing a remote state into it, inside the caller's transa
   her reminders (review R13b-8). A UID another remote object of the link holds
   already is skipped (`UID_TAKEN`): the first keeps the event (review R13b-3). Its
   event link then holds the ETag and the hash of the rows as written (so the next read
-  of the same object finds nothing changed). A draft the import leaves out keeps the
+  of the same object finds nothing changed); her own answer the provider names
+  (`Content.own`) becomes her attendee row (`answer_as_drafted`, task 14). A draft the
+  import leaves out keeps the
   stored rows and no new link; it is counted. Overrides the remote state no longer
   holds go outright, with no tombstone (re-check M10a: a mirror keeps none).
 - `delete_local`: the event goes outright like a subscription's (`removal.py`): the
@@ -38,6 +40,9 @@ from app.core.access import actor_for
 from app.core.actor import Actor
 from app.modules.auth.context import AuthContext
 from app.modules.calendars import importing
+from app.modules.calendars.attendee_models import CalendarEventAttendee
+from app.modules.calendars.attendee_models import Response as Answer
+from app.modules.calendars.attendee_repository import AttendeeRepository
 from app.modules.calendars.event_models import CalendarEvent
 from app.modules.calendars.event_repository import EventRepository
 from app.modules.calendars.ical.drafts import EventDraft
@@ -103,8 +108,10 @@ async def rows_of(
     addresses = {
         row_id: [a.email for a in attendees if a.email] for row_id, attendees in found.items()
     }
+    links = EventLinkRepository(session, actor.org_id)
+    own = await links.answers(actor, [master.id, *(o.id for o in shown)])
     try:
-        draft = canonical.draft_of(master, shown, addresses, left_out=hidden)
+        draft = canonical.draft_of(master, shown, addresses, left_out=hidden, own=own)
     except (SeriesInvalid, ValueError):
         raise Unreadable() from None
     return Rows(master, shown, draft, canonical.draft_hash(draft, busy_only=busy_only))
@@ -149,6 +156,7 @@ async def write_remote(
         await delete_local(session, actor, known.event_id)
         known = None
     await repo.purge_tombstones(master.id)  # overrides the provider dropped
+    await answer_as_drafted(session, actor, master, draft)
     try:
         rows = await rows_of(session, actor, master.id, busy_only=busy_only)
     except Unreadable:
@@ -173,6 +181,38 @@ async def write_remote(
     known.version += 1
     counts["pulled"] += 1
     return True
+
+
+async def answer_as_drafted(
+    session: AsyncSession, actor: Actor, master: CalendarEvent, draft: EventDraft
+) -> None:
+    """Her own answer on each row the provider names it for (`Content.own`): her
+    attendee row (a principal, never her address), made where she has none."""
+    events = EventRepository(session, actor.org_id)
+    rows = {None: master} | {
+        o.recurrence_id: o for o in await events.overrides_of(master.id) if not o.deleted_at
+    }
+    parts = [(None, draft.content), *((o.recurrence_id, o.content) for o in draft.overrides)]
+    attendees = AttendeeRepository(session, actor.org_id)
+    for named, content in parts:
+        row = rows.get(named)
+        if row is None or content.own is None:
+            continue
+        mine = await attendees.mine(row.id, actor.principal)
+        if mine is None:
+            await attendees.add([invited(row, actor, Answer(content.own.value))])
+        elif mine.response != content.own.value:
+            mine.response = Answer(content.own.value)
+
+
+def invited(row: CalendarEvent, actor: Actor, response: Answer) -> CalendarEventAttendee:
+    return CalendarEventAttendee(
+        org_id=row.org_id,
+        event_id=row.id,
+        principal_type=actor.principal.type,
+        principal_id=actor.principal.id,
+        response=response,
+    )
 
 
 async def hides(session: AsyncSession, actor: Actor, event_id: uuid.UUID) -> bool:
