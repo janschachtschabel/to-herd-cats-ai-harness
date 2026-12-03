@@ -84,6 +84,20 @@ def test_only_agent_sight_reads_with_the_askers_unscoped_actor() -> None:
     assert importers == IMPORTERS
 
 
+def test_no_tool_hands_the_reader_to_a_service() -> None:
+    """Re-check of task 19: `AgentSight.reader` (alone with her, her actor without the
+    run's scope) serves `agent_sight`'s own reading; a tool writes only with `writer`
+    (narrowed) or the run's actor, so no code on a run's path touches `.reader`."""
+    touching = {
+        str(p.relative_to(ROOT))
+        for p in sorted(ROOT.rglob("*.py"))
+        if str(p.relative_to(ROOT)).startswith(RUN_PATHS)
+        for node in ast.walk(ast.parse(p.read_text(encoding="utf-8")))
+        if isinstance(node, ast.Attribute) and node.attr == "reader"
+    }
+    assert touching == set()
+
+
 def test_agent_sight_does_not_depend_on_agents() -> None:
     """Review R18-4: `calendars/agent_sight.py` takes plain values, so `calendars` does
     not reach into `agents` for it (the tools pass their context's parts)."""
