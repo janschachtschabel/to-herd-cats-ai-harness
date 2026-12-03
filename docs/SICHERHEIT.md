@@ -12,10 +12,11 @@ Anforderung der Stufen 1 und 2 hat unten eine Zeile; die Stufe 3 ist nicht gepr�
   Lizenz CC BY-SA 4.0. Die Spalte „Thema“ ist eine eigene deutsche Kurzfassung, nicht der
   Wortlaut; maßgeblich ist der Text des Standards zur jeweiligen Nummer.
 - Umfang: 345 Anforderungen, davon 253 in den Stufen 1 und 2 (70 L1, 183 L2).
-- Ergebnis: **196 erfüllt**, **53 nicht anwendbar**, **4 Lücke** (L1: 60 erfüllt,
-  10 nicht anwendbar, 0 Lücke; L2: 136 erfüllt, 43 nicht anwendbar, 4 Lücke). Mit
+- Ergebnis: **197 erfüllt**, **52 nicht anwendbar**, **4 Lücke** (L1: 61 erfüllt,
+  9 nicht anwendbar, 0 Lücke; L2: 136 erfüllt, 43 nicht anwendbar, 4 Lücke). Mit
   M9b Task 16 (TOTP) sind V6.4.4 und V6.5.1 bis V6.5.5 erfüllt, mit M9b Task 18
-  V2.4.1, V7.3.1, V7.5.1, V7.5.2, V10.2.2, V12.3.1, V13.2.1 und V13.2.2. Die vier
+  V2.4.1, V7.3.1, V7.5.1, V7.5.2, V10.2.2, V12.3.1, V13.2.1 und V13.2.2, mit M10
+  Task 15 (CalDAV) V1.5.1. Die vier
   übrigen Lücken sind dokumentierte Abweichungen (unten).
 - `backend/tests/test_security_doc.py` prüft, dass diese Liste jede Nummer genau einmal
   enthält, nur die drei Status nutzt und jede Lücke ihrer Frage (J3, J7 bis J14) und
@@ -490,7 +491,7 @@ Abmelden überall), steht zusätzlich im Audit-Log der Organisation (Datenbank, 
 | V1.2 | V1.2.4 | L1 | SQL-Injektion | erfüllt | SQLAlchemy mit gebundenen Parametern; die wenigen `text(f"…")` setzen nur Konstanten oder zitierte Bezeichner ein (`ops/snapshot.py`, `audit/models.py`); LIKE mit `autoescape`/`escape` (`skills/repository.py`, `agents/past_runs_repository.py`). `tests/test_hostile_cursors.py`. Der Dump eines Sicherungsarchivs (SQL aus dem Archiv) läuft nur mit erlaubtem Inhaltsverzeichnis (`ops/dump_toc.py`), in `\restrict` und in einer Transaktion, deren Ende geprüft wird (`ops/swap.py`, `docs/SICHERUNG.md` „Was ein Archiv ausführen darf“). `tests/test_dump_toc.py`, `tests/test_swap_outcome.py`, `tests/test_review_m9b_swap_hostile_dump.py` |
 | V1.2 | V1.2.5 | L1 | OS-Befehls-Injektion | erfüllt | Kindprozesse nur mit Argumentlisten, nie über eine Shell (`pg_dump`/`pg_restore`, `restic`, `node`): `app/ops/`, `app/launch.py`; kein `shell=True`/`os.system` im Code. |
 | V1.2 | V1.2.6 | L2 | LDAP-Injektion | nicht anwendbar | Kein LDAP. |
-| V1.2 | V1.2.7 | L2 | XPath-Injektion | nicht anwendbar | Kein XPath, kein XML-Parser. |
+| V1.2 | V1.2.7 | L2 | XPath-Injektion | nicht anwendbar | Kein XPath; XML (CalDAV, S3) wird als Baum gelesen, nie mit Ausdrücken aus Eingaben abgefragt. |
 | V1.2 | V1.2.8 | L2 | LaTeX-Injektion | nicht anwendbar | Kein LaTeX-Prozessor. |
 | V1.2 | V1.2.9 | L2 | Sonderzeichen in regulären Ausdrücken | erfüllt | Reguläre Ausdrücke werden nur aus Konstanten gebaut (`frontend/src/features/tickets/refs.ts`); Nutzereingaben gehen in Postgres-Volltextsuche (`websearch_to_tsquery`) oder LIKE mit Escape, nie in einen Regex. |
 | V1.3 | V1.3.1 | L1 | HTML aus WYSIWYG-Editoren | erfüllt | Der Live-Editor kennt nur das Schema `collab/schema.mjs` (ProseMirror verwirft alles andere, auch eingefügtes HTML: `collab/tables.mjs`), gespeichert wird Markdown; angezeigt ohne rohes HTML (react-markdown ohne rehype-raw). |
@@ -507,7 +508,7 @@ Abmelden überall), steht zusätzlich im Audit-Log der Organisation (Datenbank, 
 | V1.4 | V1.4.1 | L2 | Speichersichere Strings | nicht anwendbar | Kein eigener nativer Code (Python, TypeScript). |
 | V1.4 | V1.4.2 | L2 | Ganzzahlüberläufe | erfüllt | Zahlen mit Grenzen in den Schemas (`ge`/`le`, z. B. `limit` ≤ 100, Generation ≤ 9 Ziffern in `web/collab_proxy.py`); Python-Ganzzahlen laufen nicht über. |
 | V1.4 | V1.4.3 | L2 | Freigabe von Speicher | nicht anwendbar | Speicherverwaltung durch Python/Node; kein eigener nativer Code. |
-| V1.5 | V1.5.1 | L1 | XML/XXE | nicht anwendbar | Kein XML-Parser; Office-Dateien werden nur an ihren ZIP-Einträgen erkannt (`modules/wiki/filetypes.py`). |
+| V1.5 | V1.5.1 | L1 | XML/XXE | erfüllt | Antworten von CalDAV-Servern liest `calendars/sync/caldav_xml.py` mit expat der Standardbibliothek: DOCTYPE, Entitätsdeklarationen und externe Entitäten werden abgelehnt, höchstens 8 MiB, Tiefe 32, 250.000 Elemente; nur dieses Modul und der eigene S3-Client (Antworten des konfigurierten Speichers) importieren einen XML-Parser. Office-Dateien werden nur an ihren ZIP-Einträgen erkannt (`modules/wiki/filetypes.py`). `tests/test_caldav_xml.py`. |
 | V1.5 | V1.5.2 | L2 | Unsichere Deserialisierung | erfüllt | Nur JSON (Pydantic) und YAML mit `SafeLoader` (`modules/skills/format.py`); kein pickle. |
 
 ### V2 Validation and Business Logic
