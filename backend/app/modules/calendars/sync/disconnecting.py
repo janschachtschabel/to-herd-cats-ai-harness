@@ -15,7 +15,7 @@ access still works (plan M10 task 16, decision 15, review R16-5, re-check RC16-1
   as one). The provider is asked with no transaction or pooled connection held
   (`between`, the router's commit), each deletion `If-Match` its ETag where one is
   known (a refused precondition: sent without), a 404/410 done; each row sent, or
-  refused for its object, is forgotten.
+  refused for its object (`remote_deletions.REFUSED_STATUSES` too), is forgotten.
 
 The account goes now whatever happens: what is not deleted then (a failure, the time,
 the limit, more than `AT_ONCE`, a provider this installation does not serve) stays at
@@ -41,8 +41,10 @@ from app.modules.calendars.sync.provider import (
     Refused,
     SyncError,
     SyncProvider,
+    Unavailable,
 )
 from app.modules.calendars.sync.remote_deletion_repository import RemoteDeletionRepository
+from app.modules.calendars.sync.remote_deletions import REFUSED_STATUSES
 from app.modules.calendars.sync.withdrawal import TARGET_SET, let_go
 from app.modules.connectors.models import Connector
 
@@ -100,6 +102,9 @@ async def delete_copies_first(
                     deleted += 1
                 except Refused:
                     pass  # given up for this object
+                except Unavailable as failure:
+                    if failure.code not in REFUSED_STATUSES:
+                        raise
                 done.append(row_id)
     except (TimeoutError, SyncError):
         pass  # the rest stays kept; with the account it stays at the provider

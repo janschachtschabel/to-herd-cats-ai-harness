@@ -13,6 +13,7 @@ from app.modules.calendars.sync.accounts import AccountService
 from app.modules.calendars.sync.links import LinkService
 from app.modules.calendars.sync.local import person
 from app.modules.calendars.sync.models import CalendarAccount, CalendarEventLink
+from app.modules.calendars.sync.provider import Unavailable
 from app.modules.calendars.sync.remote_deletion_models import CalendarRemoteDeletion
 from tests.factories_calendar_sync import clock
 from tests.factories_copies import (
@@ -130,3 +131,41 @@ async def test_disconnecting_waits_on_the_access_no_longer_than_the_call_limit(
     assert rid in masters_in(google_egress, at.remote)  # stays (docs/KALENDER.md)
     async with real_db.database.session_factory() as session:
         assert await session.get(CalendarAccount, at.account_id) is None
+
+
+class _RefusingFirst:
+    """The Google provider, whose first DELETE a CalDAV-like 403 refuses."""
+
+    def __init__(self, inner: object) -> None:
+        self.inner, self.refused = inner, False
+
+    def __getattr__(self, name: str) -> object:
+        return getattr(self.inner, name)
+
+    async def delete(self, *args: object, **kwargs: object) -> None:
+        if not self.refused:
+            self.refused = True
+            raise Unavailable("calendar_sync.http_403")
+        await self.inner.delete(*args, **kwargs)  # type: ignore[attr-defined]
+
+
+async def test_disconnecting_passes_over_a_deletion_refused_for_its_object(
+    real_db: RealDb, google_egress: GoogleStub, oauth_stub: OAuthStub, clock: SettableClock
+) -> None:
+    """A copy refused for its object (403, 405, 423) never keeps the next from going
+    (re-check RC16-3)."""
+    anna, at, first = await _copied(real_db, google_egress, oauth_stub, clock)
+    organiser = await user_id(real_db, real_db.owner_email)
+    other = await make_event(
+        real_db, await local_calendar(real_db, organiser, "Zweiter"), organiser, "Zwei", SINGLE
+    )
+    await invite(real_db, other, [anna])
+    await synced(real_db, google_egress, at, clock)
+    second = CalendarEventLink.remote_id_for(other, 0)
+    assert {first, second} <= set(masters_in(google_egress, at.remote))
+    providers = {"google": _RefusingFirst(provider_for(google_egress))}
+    async with real_db.database.session_factory() as session:
+        service = AccountService(session, clock, between=session.commit, providers=providers)  # type: ignore[arg-type]
+        await service.disconnect(await person(session, anna), at.account_id, keep_events=True)
+        await session.commit()
+    assert len(masters_in(google_egress, at.remote)) == 1  # the refused one stays alone
