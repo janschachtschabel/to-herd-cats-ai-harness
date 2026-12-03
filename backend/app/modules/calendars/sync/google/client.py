@@ -11,14 +11,22 @@
   `Throttled` by `Retry-After` (else a minute; 1 s to 1 h); `quotaExceeded`/
   `dailyLimitExceeded`: an hour. 403 `insufficientPermissions`/`authError`:
   `NotAuthorized` (a grant without our scopes). 412: `PreconditionFailed`.
-- A status the caller names (`allow`, e.g. 404, 409, 410) comes back as it is; any
-  other is `Unavailable` with `calendar_sync.http_<status>`; a failed connection
-  `timeout`, `blocked`, `tls` or `unreachable`. Only codes, never the answer's text or
-  the access's headers, reach an error or a log.
+- A status the caller names (`allow`, e.g. 404, 409, 410) comes back as it is; 400,
+  403 (any other reason), 404 and 409 refuse one object (`Refused`, review R14-10: the
+  engine gives up that event, not the account); any other is `Unavailable` with
+  `calendar_sync.http_<status>`; a failed connection `timeout`, `blocked`, `tls` or
+  `unreachable`. Only codes, never the answer's text or the access's headers, reach an
+  error or a log.
+- One client serves one provider call: at most `MAX_REQUESTS` requests (review R14-1,
+  R14-11; `left` says how many remain, a request beyond is `Unavailable` with
+  `OVER_BUDGET`, which the callers never reach) within `CALL_SECONDS` (each request's
+  timeout is cut to what remains; `time_left`), below the engine's limit of a call
+  (`context.PROVIDER_CALL_SECONDS`).
 """
 
 import json
 import ssl
+import time
 from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 from datetime import timedelta
@@ -35,6 +43,7 @@ from app.modules.calendars.sync.provider import (
     Access,
     NotAuthorized,
     PreconditionFailed,
+    Refused,
     Throttled,
     Unavailable,
 )
@@ -44,6 +53,9 @@ type Json = dict[str, Any]
 
 RULES = EgressRules(allow_private=False, allow_http=False)
 TIMEOUT_SECONDS = 30.0
+CALL_SECONDS = 50.0  # below `context.PROVIDER_CALL_SECONDS`
+MAX_REQUESTS = 50
+OVER_BUDGET = "calendar_sync.request_budget"
 MAX_BYTES = 8 * 1024 * 1024
 ORIGIN_REFUSED = "calendar_sync.origin_refused"
 TOO_LARGE = "calendar_sync.too_large"
@@ -54,12 +66,14 @@ SHORTEST, LONGEST = timedelta(seconds=1), timedelta(hours=1)
 _THROTTLED = {"rateLimitExceeded", "userRateLimitExceeded"}
 _QUOTA = {"quotaExceeded", "dailyLimitExceeded"}
 _REFUSED = {"insufficientPermissions", "authError"}
+_ONE_OBJECT = {400, 403, 404, 409}
 
 
 @dataclass(frozen=True, slots=True)
 class Reply:
     status: int
     data: Json | None
+    retry_after: str | None = None
 
 
 def origin_of(url: str) -> str:
@@ -76,11 +90,14 @@ def _reason(data: Json | None) -> str | None:
 
 
 def _wait(value: str | None, default: timedelta = WAIT) -> timedelta:
+    """`Retry-After` in seconds, held to 1 s to 1 h (review R14-5: never a timedelta
+    of a huge number)."""
     try:
-        seconds = timedelta(seconds=int(value)) if value is not None else default
+        seconds = int(value) if value is not None else int(default.total_seconds())
     except ValueError:
-        seconds = default
-    return min(max(seconds, SHORTEST), LONGEST)
+        seconds = int(default.total_seconds())
+    longest = int(LONGEST.total_seconds())
+    return timedelta(seconds=min(max(seconds, int(SHORTEST.total_seconds())), longest))
 
 
 def _by_tls(exc: BaseException) -> bool:
@@ -102,7 +119,12 @@ class GoogleClient:
             raise Unavailable(ORIGIN_REFUSED)
         self.base = base.rstrip("/")
         self.access = access
+        self.left = MAX_REQUESTS
+        self._ends = time.monotonic() + CALL_SECONDS
         self._http: httpx.AsyncClient | None = None
+
+    def time_left(self) -> float:
+        return self._ends - time.monotonic()
 
     async def __aenter__(self) -> "GoogleClient":
         self._http = egress.client(RULES, timeout=TIMEOUT_SECONDS, proxy=egress_proxy())
@@ -143,7 +165,9 @@ class GoogleClient:
         if status == 403 and reason in _QUOTA:
             raise Throttled(QUOTA_WAIT)
         if status == 429 or (status == 403 and reason in _THROTTLED):
-            raise Throttled(_wait(self._retry_after))
+            raise Throttled(_wait(reply.retry_after))
+        if status in _ONE_OBJECT:
+            raise Refused(f"calendar_sync.http_{status}")
         raise Unavailable(f"calendar_sync.http_{status}")
 
     async def _once(
@@ -155,6 +179,12 @@ class GoogleClient:
         if_match: str | None,
     ) -> Reply:
         assert self._http is not None
+        if self.left <= 0:
+            raise Unavailable(OVER_BUDGET)
+        remaining = self.time_left()
+        if remaining <= 0:
+            raise Unavailable("calendar_sync.timeout")
+        self.left -= 1
         headers = {
             **self.access.headers,
             "Accept": "application/json",
@@ -165,14 +195,18 @@ class GoogleClient:
         content = json.dumps(body).encode() if body is not None else None
         if content is not None:
             headers["Content-Type"] = "application/json"
-        self._retry_after: str | None = None
         try:
             request = self._http.build_request(
-                method, f"{self.base}{path}", params=query, headers=headers, content=content
+                method,
+                f"{self.base}{path}",
+                params=query,
+                headers=headers,
+                content=content,
+                timeout=min(TIMEOUT_SECONDS, remaining),
             )
             answer = await self._http.send(request, stream=True)
             try:
-                self._retry_after = answer.headers.get("retry-after")
+                retry_after = answer.headers.get("retry-after")
                 raw = await _read(answer)
             finally:
                 await answer.aclose()
@@ -185,7 +219,7 @@ class GoogleClient:
             raise Unavailable(code) from None
         except httpx.HTTPError:
             raise Unavailable("calendar_sync.unreachable") from None
-        return Reply(answer.status_code, _json(raw, answer.status_code))
+        return Reply(answer.status_code, _json(raw, answer.status_code), retry_after)
 
 
 async def _read(answer: httpx.Response) -> bytes:

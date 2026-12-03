@@ -14,7 +14,8 @@ as accounts (`accounts.py`): another's link answers 404 `calendar_sync.link_not_
   discovery and connecting do (R15-8); a refusal asks nothing and counts nothing. A
   provider that names its account is asked for it too: another account than the one
   the account's rounds kept answers 502 `calendar_sync.identity_changed`
-  (`identity.differs`, task 14; nothing is written).
+  (`identity.differs`, task 14; nothing is written). The access is judged and
+  renewed as a round does (`access.access_of`, review R14-15).
 - `link` (`calendar.sync`): a new `external` calendar of her personal space (through
   `CalendarService.create`: it counts toward the space's 20), named and zoned as the
   provider says, and its link, due at once; a remote calendar the provider lets be
@@ -54,6 +55,7 @@ from app.modules.calendars import zones
 from app.modules.calendars.models import DEFAULT_TIME_ZONE, NAME_MAX, CalendarKind
 from app.modules.calendars.service import CalendarService, NewCalendar
 from app.modules.calendars.sync import identity, remote_limit
+from app.modules.calendars.sync.access import access_of
 from app.modules.calendars.sync.account_repository import AccountRepository, ListedLink
 from app.modules.calendars.sync.accounts import AccountService, person_only
 from app.modules.calendars.sync.changing import changed
@@ -61,16 +63,13 @@ from app.modules.calendars.sync.context import PROVIDER_CALL_SECONDS, TIMEOUT
 from app.modules.calendars.sync.errors import ProviderFailed
 from app.modules.calendars.sync.models import CalendarLink, LinkMode
 from app.modules.calendars.sync.provider import (
-    Access,
     KnowsIdentity,
-    NotAuthorized,
     RemoteCalendar,
     SyncError,
     SyncProvider,
 )
 from app.modules.calendars.sync.providers import PROVIDERS
 from app.modules.calendars.sync.releasing import read_anew, release
-from app.modules.connectors.credentials import CredentialUnavailable, credential_headers
 from app.modules.connectors.models import Purpose
 from app.modules.connectors.repository import personal_of
 
@@ -127,19 +126,18 @@ class LinkService:
         connectors = personal_of(self.session, actor.org_id, actor.principal.id, Purpose.CALENDAR)
         connector = await connectors.get(account.connector_id)
         assert connector is not None  # the account's foreign key
-        origins, kept = tuple(account.origins), account.identity_digest
+        kept, kept_key = account.identity_digest, account.identity_key
         await self._count(actor)
         await self.between()  # nothing held while the provider answers (commits the hit)
         try:
-            headers = await credential_headers(connector, Purpose.CALENDAR)
+            access = await access_of(account, connector)  # as a round judges it (R14-15)
             async with asyncio.timeout(PROVIDER_CALL_SECONDS):
-                found = await provider.calendars(Access(headers, origins))
+                found = await provider.calendars(access)
                 if isinstance(provider, KnowsIdentity):  # another account's: refused
-                    subject = await provider.identity(Access(headers, origins))
-                    if identity.differs(kept, account.provider, subject, get_settings()):
+                    subject = await provider.identity(access)
+                    settings = get_settings()
+                    if identity.differs(kept, kept_key, account.provider, subject, settings):
                         raise ProviderFailed(code=identity.IDENTITY_CHANGED)
-        except CredentialUnavailable:
-            raise ProviderFailed(code=NotAuthorized.code) from None
         except TimeoutError:
             raise ProviderFailed(code=TIMEOUT) from None
         except SyncError as failed:

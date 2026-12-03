@@ -13,15 +13,16 @@ calendar provider and the calendars and events mirrored through it.
   `last_code` (a code, never text of an answer), `version`. `identity_digest`: the
   keyed digest of the account the access reached in its first round (task 14,
   `identity.py`; never the id or address), so a new consent with another account is
-  refused.
+  refused; `identity_key` the short fingerprint of the key it was made under (review
+  R14-8: a digest under a key neither current nor previous is learned anew).
 - `CalendarLink`: one remote calendar mirrored into one calendar of kind `external`
   in her personal space (1:1). `mode`: `two_way`, `read_only` or `busy_only` (only
   times are stored); `sync_token` the provider's incremental token, stored with the
   last page of a read; `sync_page` the next page of a read a round left (a round reads
   at most `pull.PAGES_PER_ROUND` pages, review R13b-2; the next goes on there);
-  `full_reads` counts the full reads begun (the one running is the last); `state` `ok`
-  or `too_large` (over `MAX_LINK_EVENTS`: the calendar stays as it is and is no longer
-  read).
+  `full_reads` counts the full reads begun (the one running is the last); `state` `ok`,
+  `too_large` (over `MAX_LINK_EVENTS`) or `gone` (the provider no longer has the remote
+  calendar, review R14-10): the calendar stays as it is and is no longer read.
 - `CalendarEventLink`: one event (a series with its overrides) and its remote
   object: `remote_id` (made before it is first sent, `remote_id_for`, so a second
   attempt meets the same id), `generation` (a new id once the provider refuses the
@@ -29,7 +30,12 @@ calendar provider and the calendars and events mirrored through it.
   (`canonical.content_hash`), `met_in_read` (the last full read that met it: one
   the full read did not meet is gone remotely, also across rounds),
   `organiser_is_self` (I12: an event organised elsewhere is read-only here but for
-  her answer, reminders and `busy`), `state`
+  her answer, reminders and `busy`), `lossy` (the last read left something out,
+  review R14-3: read-only here likewise), `partial` (a send began and did not finish,
+  or left an occurrence: the remote object holds part of our own write, so the next
+  read takes its ETag and sends the local state again, never a conflict, review
+  R14-1), `withdrawn` (the remote object was deleted because the event is cancelled
+  here: its tombstone is no deletion of the event, review R14-2), `state`
   (`pending`: made here, not yet confirmed by the provider; `synced`; `dirty`: changed
   here since, to be judged by its hash) and `version` (rises with every mark, so a
   push that read an older state leaves it `dirty`).
@@ -73,6 +79,7 @@ ETAG_MAX = 256
 CODE_MAX = 64
 TOKEN_MAX = 4096
 DIGEST_BYTES = 32  # SHA-256
+KEY_PRINT_BYTES = 8  # `identity.key_print`
 
 
 class Provider(StrEnum):
@@ -96,6 +103,7 @@ class LinkMode(StrEnum):
 class LinkStatus(StrEnum):
     OK = "ok"
     TOO_LARGE = "too_large"
+    GONE = "gone"
 
 
 class EventLinkState(StrEnum):
@@ -118,6 +126,10 @@ class CalendarAccount(UuidPk, OrgScoped, Base):
         CheckConstraint(
             f"identity_digest IS NULL OR octet_length(identity_digest) = {DIGEST_BYTES}",
             name="identity_digest",
+        ),
+        CheckConstraint(
+            f"identity_key IS NULL OR octet_length(identity_key) = {KEY_PRINT_BYTES}",
+            name="identity_key",
         ),
         ForeignKeyConstraint(
             ["connector_id", "purpose"],
@@ -157,6 +169,7 @@ class CalendarAccount(UuidPk, OrgScoped, Base):
     )
     last_code: Mapped[str | None] = mapped_column(String(CODE_MAX))
     identity_digest: Mapped[bytes | None] = mapped_column(LargeBinary)
+    identity_key: Mapped[bytes | None] = mapped_column(LargeBinary)
     version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
 
     @classmethod
@@ -247,6 +260,15 @@ class CalendarEventLink(UuidPk, OrgScoped, Base):
     met_in_read: Mapped[int | None] = mapped_column(Integer)
     organiser_is_self: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=True, server_default=text("true")
+    )
+    lossy: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
+    partial: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
+    withdrawn: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
     )
     state: Mapped[EventLinkState] = mapped_column(
         String(16), nullable=False, default=EventLinkState.PENDING, server_default="pending"

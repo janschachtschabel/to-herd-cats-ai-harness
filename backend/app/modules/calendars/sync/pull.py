@@ -20,24 +20,20 @@ task 13b).
   its data (`IntegrityError`, `DataError`) is counted `skipped` (`REJECTED`) and the
   page goes on; any other database error fails the page (RC13b-4); a remote id or ETag
   longer than its column is skipped before (`TOO_LONG`), and in a full read still
-  counts as met (RC13b-1). A remote deletion of a series holding an occurrence she
-  does not see in full is not applied (`HIDDEN`, RC13b-3: as her own delete here is
-  refused with 403 `event.private`). Then `reconcile.decide` on the base
-  (its event link), the local event and the remote item: pulled, deleted locally
-  (outright, no tombstone), kept as a conflict when both sides changed (only once the
-  remote state is written: a state the import refuses keeps the local one and no
-  conflict), or left for the push (its event link `dirty`, with the remote ETag: the
-  object is unchanged there, review R13b-9). A new ETag over the same content only
-  renews the ETag. Our own send whose answer was lost, read back under the remote id
-  formed here, is answered with the local state (review R13b-6). Copies this system
-  wrote (`is_copy`, task 16) never become events here.
-- An item the provider could not read (no draft, not deleted, task 15) is counted
-  (`UNREADABLE_REMOTE`) and never applied; a full read still counts it as met. What
-  the provider passed over (`Changes.counts`) is counted with the round's.
+  counts as met (RC13b-1). What an item decides and writes: `pull_item.apply_item`.
+  Copies this system wrote (`is_copy`, task 16) never become events here.
 - A link over `MAX_LINK_EVENTS` events turns `too_large`: the page that would pass it
   writes nothing, the calendar stays as it is and is no longer read; its person is
   told (`telling.tell`, task 13c). So does a link whose provider says its listing is
   too large to read (`TooLarge`, CalDAV's byte cap, review R15-11; `LISTING_TOO_LARGE`).
+- An item the provider could not read (no draft, not deleted; tasks 14 and 15) is
+  counted (`pull_item.UNREADABLE_REMOTE`) and never applied; a full read still counts
+  it as met, never taken as gone. What the provider counts of a page
+  (`Changes.counts`, by code: what it passed over, left or bounded) is added to the
+  round's counts. A remote
+  calendar the provider no longer has (`CalendarGone`, R14-10) turns that link alone
+  `gone` (no longer read, its person told); a list the provider refuses (`Refused`)
+  leaves the link for this round; neither stops the account.
 """
 
 from datetime import timedelta
@@ -51,35 +47,22 @@ from app.modules.calendars import event_times, import_gate
 from app.modules.calendars.ical.drafts import EventDraft
 from app.modules.calendars.import_plan import times_of
 from app.modules.calendars.recurrence import SeriesInvalid
-from app.modules.calendars.sync import canonical, models
+from app.modules.calendars.sync import models
 from app.modules.calendars.sync.context import Round
 from app.modules.calendars.sync.event_link_repository import EventLinkRepository
-from app.modules.calendars.sync.local import (
-    HIDDEN,
-    SKIPPED,
-    Rows,
-    Unreadable,
-    delete_local,
-    keep_conflict,
-    rows_of,
-    write_remote,
-)
-from app.modules.calendars.sync.models import (
-    CalendarEventLink,
-    CalendarLink,
-    EventLinkState,
-    LinkMode,
-    LinkStatus,
-)
+from app.modules.calendars.sync.local import SKIPPED
+from app.modules.calendars.sync.models import CalendarLink, LinkStatus
 from app.modules.calendars.sync.provider import (
+    CalendarGone,
     Changes,
     LinkState,
+    Refused,
     RemoteItem,
     TokenExpired,
     TooLarge,
     Unavailable,
 )
-from app.modules.calendars.sync.reconcile import Action, Base, Local, Remote, decide
+from app.modules.calendars.sync.pull_item import apply_item
 from app.modules.calendars.sync.repository import LinkInfo, SyncRepository
 from app.modules.calendars.sync.telling import tell
 
@@ -88,8 +71,6 @@ PAGES_PER_ROUND = 50
 TOKEN_TOO_LONG = "calendar_sync.token_too_long"  # noqa: S105 (a code, not a secret)
 TOO_LONG = "skipped_too_long"
 REJECTED = "skipped_rejected"
-UNREADABLE = "skipped_unreadable"
-UNREADABLE_REMOTE = "skipped_unreadable_remote"  # the provider could not read it (task 15)
 LISTING_TOO_LARGE = "listing_too_large"  # its listing passes the byte cap (R15-11)
 
 
@@ -98,9 +79,16 @@ async def pull_link(r: Round, link: LinkInfo) -> bool:
     it turned too large, is gone, or its read goes on next round."""
     token, page = link.sync_token, link.sync_page
     for _ in range(PAGES_PER_ROUND):
-        state = LinkState(link.remote_id, token, link.time_zone)
+        state = LinkState(link.remote_id, token, link.time_zone, r.identity)
         try:
             changes = await r.call(r.provider.changes(r.access, state, page))
+        except CalendarGone as gone:
+            await _gone(r, link)
+            r.counts[gone.code] += 1
+            return False
+        except Refused as refused:
+            r.counts[refused.code] += 1
+            return False
         except TokenExpired:
             if token is None and page is None:
                 raise
@@ -115,7 +103,7 @@ async def pull_link(r: Round, link: LinkInfo) -> bool:
                 if row is not None:
                     await _too_large(r, session, row)
             return False
-        r.counts.update(changes.counts)  # what the provider passed over
+        r.counts.update(changes.counts)  # what the provider passed over, left or bounded
         if any(len(t or "") > models.TOKEN_MAX for t in (changes.next_page, changes.next_token)):
             raise Unavailable(TOKEN_TOO_LONG)
         async with import_gate.writing().slot(), r.write() as session:
@@ -134,6 +122,15 @@ async def _too_large(r: Round, session: AsyncSession, row: CalendarLink) -> None
     row.version += 1
     r.counts["too_large"] += 1
     await tell(session, r.org_id, r.user_id, r.account_id)
+
+
+async def _gone(r: Round, link: LinkInfo) -> None:
+    async with r.write() as session:
+        row = await SyncRepository(session, r.org_id).link(link.id)
+        if row is not None and row.state != LinkStatus.GONE:
+            row.state = LinkStatus.GONE
+            row.version += 1
+            await tell(session, r.org_id, r.user_id, r.account_id)
 
 
 async def _forget_token(r: Round, link: LinkInfo) -> None:
@@ -177,10 +174,6 @@ async def _apply(
     await session.flush()  # the link's row stays as it is through the items' savepoints
     actor = await r.actor(session)
     for item in fitting:
-        if item.draft is None and not item.deleted:  # unreadable there: met, never applied
-            r.counts[SKIPPED] += 1
-            r.counts[UNREADABLE_REMOTE] += 1
-            continue
         if full and item.draft is not None and _ended_long_ago(item.draft, r, link):
             r.counts["too_old"] += 1
             continue
@@ -222,95 +215,3 @@ def _ended_long_ago(draft: EventDraft, r: Round, link: LinkInfo) -> bool:
         return False  # the write counts what it cannot take
     until = checked.recurs_until
     return until is not None and until < r.clock.now() - MAX_AGE
-
-
-async def apply_item(
-    r: Round, session: AsyncSession, actor: Actor, link: LinkInfo, item: RemoteItem
-) -> None:
-    if item.draft is None and not item.deleted:  # the provider could not read it
-        r.counts[SKIPPED] += 1
-        r.counts[UNREADABLE_REMOTE] += 1
-        return
-    repo = EventLinkRepository(session, r.org_id)
-    busy_only = link.mode == LinkMode.BUSY_ONLY
-    known = await repo.event_link(link.id, item.remote_id)
-    rows = None
-    if known is not None:
-        try:
-            rows = await rows_of(session, actor, known.event_id, busy_only=busy_only)
-        except Unreadable:
-            r.counts[SKIPPED] += 1
-            r.counts[UNREADABLE] += 1
-            return
-    draft = item.draft
-    if draft is not None and busy_only:
-        draft = canonical.busy_draft(draft)
-    remote = Remote(
-        item.etag,
-        canonical.draft_hash(draft, busy_only=busy_only) if draft is not None else None,
-        item.deleted,
-    )
-    local = None if known is None else Local(rows.hash if rows else None, deleted=rows is None)
-    action = Action.PUSH if _echo(known, rows, remote) else decide(_base(known), local, remote)
-    r.counts[action.value] += 1
-    if action in (Action.PULL, Action.CONFLICT_REMOTE_WINS) and not item.deleted:
-        written = await write_remote(session, actor, link, known, item, r.counts)
-        if written and action is Action.CONFLICT_REMOTE_WINS and rows is not None:
-            await keep_conflict(session, actor, r.account_id, rows, remote_deleted=False)
-    elif action in (Action.DELETE_LOCAL, Action.CONFLICT_REMOTE_WINS):
-        assert known is not None
-        if not await delete_local(session, actor, known.event_id):
-            r.counts[SKIPPED] += 1
-            r.counts[HIDDEN] += 1
-            return
-        if rows is not None and action is Action.CONFLICT_REMOTE_WINS:
-            await keep_conflict(session, actor, r.account_id, rows, remote_deleted=True)
-    elif action in (Action.PUSH, Action.DELETE_REMOTE):
-        assert known is not None  # never reconciled and absent remotely: not in a read
-        if action is Action.PUSH and not item.deleted:
-            known.etag = item.etag  # unchanged there: sent `If-Match` this one
-        _mark(known)
-    elif known is not None:
-        await _settle(repo, known, item, rows)
-
-
-def _base(known: CalendarEventLink | None) -> Base | None:
-    if known is None or known.content_hash is None:
-        return None
-    return Base(known.content_hash, known.etag)
-
-
-def _echo(known: CalendarEventLink | None, rows: Rows | None, remote: Remote) -> bool:
-    """Our own send whose answer was lost, read back (never reconciled, under the
-    remote id formed here) and changed here since: the local state goes out."""
-    return (
-        known is not None
-        and known.content_hash is None
-        and rows is not None
-        and not remote.deleted
-        and remote.content_hash != rows.hash
-        and known.remote_id == CalendarEventLink.remote_id_for(known.event_id, known.generation)
-    )
-
-
-def _mark(known: CalendarEventLink) -> None:
-    if known.state != EventLinkState.PENDING:
-        known.state = EventLinkState.DIRTY
-    known.version += 1
-
-
-async def _settle(
-    repo: EventLinkRepository, known: CalendarEventLink, item: RemoteItem, rows: Rows | None
-) -> None:
-    """Nothing to do: both sides agree, or both are gone (then the local tombstone
-    goes too: the provider holds the deletion)."""
-    if item.deleted or rows is None:
-        event_id = known.event_id
-        await repo.delete_event_link(known)
-        await repo.purge_tombstones(event_id, with_series=True)
-        return
-    known.etag = item.etag
-    if known.content_hash != rows.hash:
-        known.content_hash = rows.hash
-        known.state = EventLinkState.SYNCED
-        known.version += 1

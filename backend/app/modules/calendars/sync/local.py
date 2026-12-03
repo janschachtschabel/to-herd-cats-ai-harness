@@ -177,6 +177,7 @@ async def write_remote(
     known.etag = item.etag
     known.content_hash = rows.hash
     known.organiser_is_self = item.organiser_is_self
+    known.lossy, known.partial, known.withdrawn = item.lossy, False, False
     known.state = EventLinkState.SYNCED
     known.version += 1
     counts["pulled"] += 1

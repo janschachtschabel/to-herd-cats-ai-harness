@@ -11,8 +11,9 @@ its HTTP serving (`google_calendar_stub.py`).
   deleted ones too, is 409 (Google never takes a deleted id again). An instance id
   (`<series>_<UTC start>`, an all-day one `<series>_<date>`) of a live series becomes
   an exception on its first patch. Patch and delete check `If-Match` (412). An event
-  whose organiser is someone else takes only its attendees (403
-  `forbiddenForNonOrganizer` for anything else).
+  whose organiser is someone else takes only its attendees and what an attendee may
+  set on her copy, `transparency` and `reminders` (403 `forbiddenForNonOrganizer` for
+  anything else).
 - `subject`: the account (`calendarList/primary` names it). `tokens`: the bearer
   tokens it takes (None: any), `refused` those it answers 401 (an expired one). `fail(...)` scripts the
   next answers (403 with a reason, 429 with `Retry-After`, any status). `log` records
@@ -30,6 +31,7 @@ from typing import Any
 ID = re.compile(r"[0-9a-v]{5,1024}")
 INSTANCE = re.compile(r"(?P<master>[0-9a-v]{5,1024})_(?P<stamp>\d{8}(T\d{6}Z)?)")
 OWNER = "anna@example.com"
+ATTENDEE_FIELDS = {"attendees", "transparency", "reminders"}
 
 type Json = dict[str, Any]
 
@@ -237,7 +239,7 @@ class GoogleStubState:
         elif if_match is not None and if_match != event.get("etag"):
             return error(412, "conditionNotMet")
         organizer = event.get("organizer") or {}
-        if organizer.get("self") is False and set(body) - {"attendees"}:
+        if organizer.get("self") is False and set(body) - ATTENDEE_FIELDS:
             return error(403, "forbiddenForNonOrganizer")
         for key, value in body.items():  # Google merges nested objects; null clears
             if value is None:

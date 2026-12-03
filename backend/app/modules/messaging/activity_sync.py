@@ -3,11 +3,13 @@
 
 `calendars` builds on messaging, so its tables are named here, not imported (as in
 `activity_subscriptions.py`). A `calendar_sync` notification (the account turned
-`failing` or `needs_reconnect`, kept a conflict, or a link of it turned too large) is
+`failing` or `needs_reconnect`, kept a conflict, or a link of it turned too large or
+gone at its provider) is
 seen by the account's person alone while the account exists (the notification goes
 with it, `ON DELETE CASCADE`); the entry names the account by its provider and says
 what holds now: its state, its last code (never text of an answer), how many of its
-conflicts are kept and how many of its links are too large. Nothing of an event.
+conflicts are kept and how many of its links are too large or gone. Nothing of an
+event.
 """
 
 import uuid
@@ -56,6 +58,7 @@ class AccountEntry:
     last_code: str | None
     conflicts: int
     too_large: int
+    gone: int
 
 
 def seen(user_id: uuid.UUID) -> ColumnElement[bool]:
@@ -77,27 +80,30 @@ def columns() -> list[SQLColumnExpression[Any]]:
         .correlate(ACCOUNT)
         .scalar_subquery()
     )
-    too_large = (
-        select(func.count())
-        .where(COUNTED_LINK.c.account_id == ACCOUNT.c.id, COUNTED_LINK.c.state == "too_large")
-        .correlate(ACCOUNT)
-        .scalar_subquery()
-    )
     return [
         ACCOUNT.c.id,
         ACCOUNT.c.provider,
         ACCOUNT.c.state,
         ACCOUNT.c.last_code,
         conflicts,
-        too_large,
+        _links("too_large"),
+        _links("gone"),
     ]
 
 
+def _links(state: str) -> Any:
+    return (
+        select(func.count())
+        .where(COUNTED_LINK.c.account_id == ACCOUNT.c.id, COUNTED_LINK.c.state == state)
+        .correlate(ACCOUNT)
+        .scalar_subquery()
+    )
+
+
 def entry(values: Sequence[object]) -> AccountEntry | None:
-    account_id, provider, state, last_code, conflicts, too_large = values
+    account_id, provider, state, last_code, conflicts, too_large, gone = values
     if not isinstance(account_id, uuid.UUID):
         return None
     code = str(last_code) if last_code is not None else None
-    return AccountEntry(
-        account_id, str(provider), str(state), code, int(str(conflicts)), int(str(too_large))
-    )
+    counted = int(str(conflicts)), int(str(too_large)), int(str(gone))
+    return AccountEntry(account_id, str(provider), str(state), code, *counted)

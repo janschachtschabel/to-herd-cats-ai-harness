@@ -9,34 +9,39 @@
   `PreconditionFailed`; then the master is sent `PATCH` with `If-Match` its own ETag
   (412: `PreconditionFailed`). Times are sent whole (the other form of a time
   cleared), the recurrence always (empty for a single event).
-- Overrides go to their instances (`mapping_out.exceptions_out`, `PATCH` the instance
-  id, Google makes the exception); an EXDATE whose occurrence Google holds as a live
-  exception cancels that instance (`DELETE`); an exception the draft no longer has
-  goes back to its plain occurrence (`mapping_out.reverted`); an instance Google does
-  not have (404) is left; a single event writes no exceptions.
-- An event organised elsewhere (`organiser_is_self` false, I12): only her answer goes,
-  her own attendee entry (`mapping_out.response_out`), on the master and each
-  override that carries one; nothing else is sent.
-- Every write asks Google to tell the attendees (`sendUpdates=all`, decision 15: the
-  addresses alone ever reach Google). The ETag returned is the group's after the
+- The occurrences: only what differs from Google's exceptions (`plan.exceptions`,
+  review R14-6), each `If-Match` its exception's ETag; an instance Google does not
+  have (404) is left and named in `Stored.left` (`INSTANCE_MISSING`, R14-13).
+- One put stays within the client's requests and time (`client.MAX_REQUESTS`,
+  `CALL_SECONDS`): what does not fit is left for the next put (`Stored.complete`
+  False, review R14-1/R14-11), which reads the group again and plans the rest.
+- A cancelled event (the series itself) is withdrawn (review R14-2): Google shows no
+  cancelled event, so its object is deleted there (`If-Match` as above; an event never
+  sent is not sent at all) and `Stored.withdrawn` says so; the engine keeps the event
+  here cancelled and makes it anew under the next generation id if it takes place
+  again.
+- Held events: one organised elsewhere (`organiser_is_self` false, I12), or one whose
+  read leaves something out (`mapping.lossy`, judged on Google's state at each put,
+  review R14-3): only her answer and her `busy` go (`mapping_out.held_out`), on the
+  master and each override that Google holds; nothing else is sent, so nothing a read
+  cut is ever taken away there.
+- Every write that touches attendee matters asks Google to tell the attendees
+  (`sendUpdates=all`, decision 15: the addresses alone ever reach Google); `busy`
+  alone goes with `sendUpdates=none`. The ETag returned is the group's after the
   writes, from Google's answers.
 - `delete` with an ETag compares it as `put` does; a deleted or unknown object is no
   failure.
 """
 
+from dataclasses import dataclass, field
 from typing import Any
 
-from app.modules.calendars.ical.drafts import EventDraft
+from app.modules.calendars.ical.drafts import EventDraft, Status
 from app.modules.calendars.sync.google.client import GoogleClient
 from app.modules.calendars.sync.google.groups import event_path, events_path, read_group
-from app.modules.calendars.sync.google.mapping import Group, Json, cancelled, group_etag
-from app.modules.calendars.sync.google.mapping_out import (
-    exceptions_out,
-    instance_of,
-    response_out,
-    reverted,
-    to_remote,
-)
+from app.modules.calendars.sync.google.mapping import Group, Json, cancelled, group_etag, lossy
+from app.modules.calendars.sync.google.mapping_out import held_out, instance_of, to_remote
+from app.modules.calendars.sync.google.plan import CANCEL_COST, Cancel, Patch, exceptions
 from app.modules.calendars.sync.provider import (
     LinkState,
     OutItem,
@@ -46,7 +51,23 @@ from app.modules.calendars.sync.provider import (
 )
 
 SEND = {"sendUpdates": "all"}
+QUIET = {"sendUpdates": "none"}
+INSTANCE_MISSING = "calendar_sync.instance_missing"
+MARGIN_SECONDS = 10.0  # no write begins with less of the call's time left
 _TIMES = ("date", "dateTime", "timeZone")
+
+
+@dataclass
+class Held:
+    """The group as the writes leave it."""
+
+    master: Json
+    exceptions: dict[str, Json]
+    complete: bool = True
+    left: list[str] = field(default_factory=list)
+
+    def group(self) -> Group:
+        return Group(self.master, tuple(self.exceptions.values()))
 
 
 def _whole_times(body: dict[str, Any]) -> dict[str, Any]:
@@ -55,6 +76,15 @@ def _whole_times(body: dict[str, Any]) -> dict[str, Any]:
         if key in body:
             body[key] = {name: None for name in _TIMES} | body[key]
     return body
+
+
+def _room(client: GoogleClient, cost: int = 1) -> bool:
+    return client.left >= cost and client.time_left() > MARGIN_SECONDS
+
+
+def _etag(event: Json | None) -> str | None:
+    found = event.get("etag") if event is not None else None
+    return found if isinstance(found, str) else None
 
 
 async def _current(client: GoogleClient, cal: str, rid: str, etag: str | None) -> Group:
@@ -69,124 +99,123 @@ async def _current(client: GoogleClient, cal: str, rid: str, etag: str | None) -
 async def _patch(
     client: GoogleClient, cal: str, event_id: str, body: dict[str, Any], held: Json | None
 ) -> Json:
-    etag = held.get("etag") if held is not None else None
-    reply = await client.send(
-        "PATCH",
-        event_path(cal, event_id),
-        query=SEND,
-        body=body,
-        if_match=etag if isinstance(etag, str) else None,
-    )
+    query = QUIET if set(body) == {"transparency"} else SEND
+    path = event_path(cal, event_id)
+    reply = await client.send("PATCH", path, query=query, body=body, if_match=_etag(held))
     return reply.data or {"id": event_id}
 
 
 async def _patch_instance(
-    client: GoogleClient, cal: str, event_id: str, body: dict[str, Any], held: dict[str, Json]
+    client: GoogleClient, cal: str, step: Patch, held: Held, *, whole: bool = True
 ) -> None:
     """An instance's answer into `held`; one Google has no instance for (404) is left."""
-    exception = held.get(event_id)
-    etag = exception.get("etag") if exception is not None else None
+    body = _whole_times(step.body) if whole else step.body
+    query = QUIET if set(body) == {"transparency"} else SEND
+    exception = held.exceptions.get(step.id)
     reply = await client.send(
         "PATCH",
-        event_path(cal, event_id),
-        query=SEND,
+        event_path(cal, step.id),
+        query=query,
         body=body,
-        if_match=etag if isinstance(etag, str) else None,
+        if_match=_etag(exception),
         allow=(404,),
     )
-    if reply.status != 404:
-        held[event_id] = reply.data or {"id": event_id}
+    if reply.status == 404:
+        held.left.append(INSTANCE_MISSING)
+    else:
+        held.exceptions[step.id] = reply.data or {"id": step.id}
 
 
-async def _cancel(client: GoogleClient, cal: str, held: Json) -> Json:
-    etag = held.get("etag")
-    path = event_path(cal, str(held["id"]))
-    await client.send(
-        "DELETE",
-        path,
-        query=SEND,
-        if_match=etag if isinstance(etag, str) else None,
-        allow=(404, 410),
-    )
+async def _cancel(client: GoogleClient, cal: str, exception: Json, held: Held) -> None:
+    path = event_path(cal, str(exception["id"]))
+    query, etag = SEND, _etag(exception)
+    await client.send("DELETE", path, query=query, if_match=etag, allow=(404, 410))
     reply = await client.send("GET", path, allow=(404, 410))
-    return reply.data or {**held, "status": "cancelled"}
+    held.exceptions[str(exception["id"])] = reply.data or {**exception, "status": "cancelled"}
 
 
-async def _exceptions(
-    client: GoogleClient, cal: str, draft: EventDraft, master_id: str, held: dict[str, Json]
+async def _occurrences(
+    client: GoogleClient, cal: str, link: LinkState, draft: EventDraft, rid: str, held: Held
 ) -> None:
-    """The overrides onto their instances, EXDATEs and dropped overrides onto Google's
-    exceptions; `held` (Google's exceptions by id) takes each answer. A single event
-    has none (Google drops a series' exceptions with its recurrence)."""
     if draft.series.rrule is None and not draft.series.rdates:
-        held.clear()
+        held.exceptions.clear()  # Google drops a series' exceptions with its recurrence
         return
-    wanted = exceptions_out(draft, master_id, held)
-    for out in wanted:
-        await _patch_instance(client, cal, out.id, _whole_times(out.body), held)
-    gone = {instance_of(master_id, draft.series, wall) for wall in draft.series.exdates}
-    named = {out.id for out in wanted}
-    for event_id, exception in list(held.items()):
-        if event_id in named:
-            continue
-        if event_id in gone:
-            if not cancelled(exception):
-                held[event_id] = await _cancel(client, cal, exception)
-            continue
-        body = reverted(draft, exception)
-        if body is not None:
-            await _patch_instance(client, cal, event_id, _whole_times(body), held)
+    for step in exceptions(draft, rid, held.exceptions, link.time_zone, link.identity):
+        if not _room(client, CANCEL_COST if isinstance(step, Cancel) else 1):
+            held.complete = False
+            return
+        if isinstance(step, Cancel):
+            await _cancel(client, cal, step.exception, held)
+        else:
+            await _patch_instance(client, cal, step, held)
 
 
-async def _update(client: GoogleClient, cal: str, item: OutItem, group: Group) -> Group:
+async def _update(client: GoogleClient, link: LinkState, item: OutItem, group: Group) -> Held:
+    cal = link.remote_id
     attendees = group.master.get("attendees")
     listed = attendees if isinstance(attendees, list) else []
-    body = to_remote(item.draft, listed)
+    body = to_remote(item.draft, listed, link.identity)
     body.setdefault("recurrence", [])
     master = await _patch(client, cal, item.remote_id, _whole_times(body), group.master)
-    held = {str(e["id"]): e for e in group.exceptions}
-    await _exceptions(client, cal, item.draft, item.remote_id, held)
-    return Group(master, tuple(held.values()))
+    held = Held(master, {str(e["id"]): e for e in group.exceptions})
+    await _occurrences(client, cal, link, item.draft, item.remote_id, held)
+    return held
 
 
-async def _answer(client: GoogleClient, cal: str, item: OutItem, etag: str | None) -> Group:
-    group = await _current(client, cal, item.remote_id, etag)
-    master = group.master
-    asked = response_out(master, item.draft.content.own)
+async def _held_back(client: GoogleClient, link: LinkState, item: OutItem, group: Group) -> Held:
+    """Only her answer and `busy` (an event organised elsewhere, or read lossily)."""
+    cal, draft = link.remote_id, item.draft
+    held = Held(group.master, {str(e["id"]): e for e in group.exceptions})
+    asked = held_out(group.master, draft.content, link.identity)
     if asked is not None:
-        master = await _patch(client, cal, item.remote_id, asked, master)
-    held = {str(e["id"]): e for e in group.exceptions}
-    for override in item.draft.overrides:
-        made = instance_of(item.remote_id, item.draft.series, override.recurrence_id)
-        exception = held.get(made)
-        asked = response_out(exception, override.content.own) if exception else None
-        if exception is not None and asked is not None:
-            await _patch_instance(client, cal, made, asked, held)
-    return Group(master, tuple(held.values()))
+        held.master = await _patch(client, cal, item.remote_id, asked, group.master)
+    for override in draft.overrides:
+        made = instance_of(item.remote_id, draft.series, override.recurrence_id)
+        exception = held.exceptions.get(made)
+        asked = held_out(exception, override.content, link.identity) if exception else None
+        if asked is None:
+            continue
+        if not _room(client):
+            held.complete = False
+            break
+        await _patch_instance(client, cal, Patch(made, asked), held, whole=False)
+    return held
 
 
-async def _insert(client: GoogleClient, cal: str, item: OutItem) -> Group:
-    body = to_remote(item.draft, ()) | {"id": item.remote_id}
+async def _insert(client: GoogleClient, link: LinkState, item: OutItem) -> Held:
+    cal = link.remote_id
+    body = to_remote(item.draft, (), link.identity) | {"id": item.remote_id}
     reply = await client.send("POST", events_path(cal), query=SEND, body=body, allow=(409,))
     if reply.status == 409:  # the id is held: deleted for good, or our own lost attempt
         group = await read_group(client, cal, item.remote_id)
         if group is None or cancelled(group.master):
             raise RemoteIdGone()
-        return await _update(client, cal, item, group)
-    held: dict[str, Json] = {}
-    await _exceptions(client, cal, item.draft, item.remote_id, held)
-    return Group(reply.data or {"id": item.remote_id}, tuple(held.values()))
+        return await _update(client, link, item, group)
+    held = Held(reply.data or {"id": item.remote_id}, {})
+    await _occurrences(client, cal, link, item.draft, item.remote_id, held)
+    return held
+
+
+async def _withdraw(
+    client: GoogleClient, link: LinkState, item: OutItem, etag: str | None
+) -> Stored:
+    if etag is not None:
+        await delete(client, link, item.remote_id, etag)
+    return Stored(item.remote_id, None, withdrawn=True)
 
 
 async def put(client: GoogleClient, link: LinkState, item: OutItem, etag: str | None) -> Stored:
     cal = link.remote_id
-    if not item.organiser_is_self:
-        group = await _answer(client, cal, item, etag)
-    elif etag is None:
-        group = await _insert(client, cal, item)
+    if item.organiser_is_self and item.draft.content.status is Status.CANCELLED:
+        return await _withdraw(client, link, item, etag)
+    if etag is None and item.organiser_is_self:
+        held = await _insert(client, link, item)
     else:
-        group = await _update(client, cal, item, await _current(client, cal, item.remote_id, etag))
-    return Stored(item.remote_id, group_etag(group))
+        group = await _current(client, cal, item.remote_id, etag)
+        mine = item.organiser_is_self and not lossy(group, link.time_zone, link.identity)
+        held = await (_update if mine else _held_back)(client, link, item, group)
+    stored = group_etag(held.group())
+    return Stored(item.remote_id, stored, complete=held.complete, left=tuple(held.left))
 
 
 async def delete(client: GoogleClient, link: LinkState, remote_id: str, etag: str | None) -> None:
@@ -199,11 +228,10 @@ async def delete(client: GoogleClient, link: LinkState, remote_id: str, etag: st
         if group_etag(group) != etag:
             raise PreconditionFailed()
         held = group.master
-    master_etag = held.get("etag") if held is not None else None
     await client.send(
         "DELETE",
         event_path(cal, remote_id),
         query=SEND,
-        if_match=master_etag if isinstance(master_etag, str) else None,
+        if_match=_etag(held),
         allow=(404, 410),
     )

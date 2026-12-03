@@ -72,7 +72,7 @@ def google_egress(
     return google_stub
 
 
-def provider_for(stub: GoogleStub, page_size: int = 250) -> GoogleProvider:
+def provider_for(stub: GoogleStub, page_size: int = 40) -> GoogleProvider:
     return GoogleProvider(base=stub.base, page_size=page_size)
 
 
@@ -80,8 +80,10 @@ def access_for(stub: GoogleStub, token: str = TOKEN) -> Access:
     return Access({"Authorization": f"Bearer {token}"}, (stub.origin,))
 
 
-def state_of(cal: str = CAL, token: str | None = None) -> LinkState:
-    return LinkState(cal, token, "Europe/Berlin")
+def state_of(cal: str = CAL, token: str | None = None, identity: str | None = CAL) -> LinkState:
+    """The link's state as a round hands it over (`identity`: the account's own
+    address, as `KnowsIdentity` names it)."""
+    return LinkState(cal, token, "Europe/Berlin", identity)
 
 
 def real_units(real_db: RealDb, monkeypatch: pytest.MonkeyPatch) -> None:

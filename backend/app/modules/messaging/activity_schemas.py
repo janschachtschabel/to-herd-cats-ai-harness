@@ -101,8 +101,9 @@ class ActivityCalendarAccount(BaseModel):
     task 13c; its address: `/api/calendar/accounts/{id}`); shown to its person while it
     exists. What holds now: `state` (`active`, `failing`, `needs_reconnect`,
     `paused`), `last_code` (the last failure's code, never text of an answer),
-    `conflicts` (kept conflicts, `/api/calendar/conflicts`) and `too_large` (links no
-    longer read)."""
+    `conflicts` (kept conflicts, `/api/calendar/conflicts`), `too_large` (links no
+    longer read) and `gone` (links whose remote calendar the provider no longer has,
+    task 14 review R14-10)."""
 
     id: uuid.UUID
     provider: str
@@ -110,6 +111,7 @@ class ActivityCalendarAccount(BaseModel):
     last_code: str | None
     conflicts: int
     too_large: int
+    gone: int
 
 
 class ActivityOut(BaseModel):
@@ -208,6 +210,7 @@ class ActivityOut(BaseModel):
                 last_code=account_entry.last_code,
                 conflicts=account_entry.conflicts,
                 too_large=account_entry.too_large,
+                gone=account_entry.gone,
             )
         return cls(
             id=n.id,

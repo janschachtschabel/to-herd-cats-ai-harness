@@ -55,6 +55,7 @@ class Round:
     version: int | None
     paused: Callable[[], bool]
     counts: Counter[str] = field(default_factory=Counter)
+    identity: str | None = field(default=None, repr=False)  # `KnowsIdentity`, this round
     more: bool = False  # work was left for the next round
     left: set[uuid.UUID] = field(default_factory=set)
     pushed: list[tuple[uuid.UUID, uuid.UUID]] = field(default_factory=list)  # (link, calendar)

@@ -68,6 +68,10 @@ async def user(session: AsyncSession, user_id: uuid.UUID) -> User | None:
     return found
 
 
+ELSEWHERE = "event.organised_elsewhere"
+LOSSY_READ = "calendar_sync.lossy_read"
+
+
 class SyncRepository:
     def __init__(self, session: AsyncSession, org_id: uuid.UUID) -> None:
         self.session = session
@@ -216,19 +220,24 @@ class SyncRepository:
         )
         return LinkMode(found) if found is not None else None
 
-    async def organised_elsewhere(self, event_id: uuid.UUID) -> bool:
-        """Whether the event mirrors a remote one its account's person does not
-        organise (I12)."""
-        found = await self.session.scalar(
-            select(CalendarEventLink.id)
-            .where(
-                CalendarEventLink.org_id == self.org_id,
-                CalendarEventLink.event_id == event_id,
-                CalendarEventLink.organiser_is_self.is_(False),
+    async def held_here(self, event_id: uuid.UUID) -> str | None:
+        """Why the event takes only `busy` here, as the refusal's code: it mirrors a
+        remote one its account's person does not organise (I12,
+        `event.organised_elsewhere`), or one whose last read left something out
+        (review R14-3, `calendar_sync.lossy_read`); None when neither."""
+        found = (
+            await self.session.execute(
+                select(CalendarEventLink.organiser_is_self, CalendarEventLink.lossy).where(
+                    CalendarEventLink.org_id == self.org_id,
+                    CalendarEventLink.event_id == event_id,
+                )
             )
-            .limit(1)
-        )
-        return found is not None
+        ).all()
+        if any(not mine for mine, _ in found):
+            return ELSEWHERE
+        if any(lossy for _, lossy in found):
+            return LOSSY_READ
+        return None
 
     async def tell(self, user_id: uuid.UUID, account_id: uuid.UUID) -> Notification | None:
         """The one `calendar_sync` notification about the account for its person,

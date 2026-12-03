@@ -16,16 +16,32 @@ provider in memory (`tests/support/fake_calendar_provider.py`).
   remote object changed meanwhile). `RemoteIdGone`: the provider never takes that id
   again (Google keeps a deleted id); the engine raises the generation.
 - `RemoteItem.organiser_is_self`: the person of the account organises it (I12);
-  `is_copy`: a copy this system wrote (task 16, I17), never an event here. An item
-  with no draft that is not deleted is one the provider could not read (a resource
-  holding no series): counted, never applied, and still met by a full read (task 15).
-  `Changes.counts`: what the provider passed over, by kind (counted with the round's,
-  e.g. CalDAV's `href_on_another_host`).
+  `is_copy`: a copy this system wrote (task 16, I17), never an event here; `lossy`:
+  the read left something out (attendees beyond 100, a text cut, an occurrence it
+  could not take: review R14-3), so the event is read-only here but for `busy` and her
+  answer, and the provider sends nothing else of it. An item with no draft that is not
+  deleted is one the provider could not read (a resource holding no series): counted,
+  never applied, and still met by a full read (tasks 14 and 15).
+- `Changes.counts`: what the provider passed over, left or bounded on a page, by code
+  (counted with the round's, e.g. CalDAV's `href_on_another_host`, Google's
+  `calendar_sync.exceptions_cut`; R14-13).
+- `LinkState.identity`: the account's own name as `KnowsIdentity` gave it this round
+  (Google: her primary calendar's id, her address), for a provider that tells her own
+  answer by it (review R14-4); None when the provider names none.
+- `Stored.complete` False: the put went only part of the way (it stays within a fixed
+  number of requests, review R14-1/R14-11); the engine keeps the link a partial push
+  and sends again next round. `left`: codes of what the put could not write (an
+  occurrence the provider does not have, R14-13): the link stays a partial push.
+  `withdrawn`: the remote object was deleted because the event is cancelled here (a
+  provider that shows no cancelled event, review R14-2).
 - `Verifies` (optional): a provider that checks an access before it is stored
   (`verify`, called by `AccountService.connect` with no transaction held): CalDAV's
   calendar home on another origin is `OtherHosts` (409, the person confirms them
   too), a server without `sync-collection` `calendar_sync.caldav_no_sync_collection`.
-- Failures: `NotAuthorized` (the access was refused: `needs_reconnect`),
+- Failures: `Refused` (the provider refused one object, a 400/403/404 of one event:
+  the engine gives up that event this round and goes on, review R14-10),
+  `CalendarGone` (the remote calendar is gone: that link alone stops), `NotAuthorized`
+  (the access was refused: `needs_reconnect`),
   `Throttled(retry_after)` (asked to wait), `Unavailable` (anything else, counted
   toward `failing`). Each carries a code, never text of an answer: a code that is
   not a short code of ours (`calendar_sync.<lower-case word>`, at most
@@ -73,11 +89,13 @@ class RemoteCalendar:
 @dataclass(frozen=True, slots=True)
 class LinkState:
     """What a provider needs of a link: the remote calendar, the token to read from
-    (None: everything) and the calendar's zone (for floating times)."""
+    (None: everything), the calendar's zone (for floating times) and the account's
+    identity this round (`KnowsIdentity`, None without)."""
 
     remote_id: str
     sync_token: str | None
     time_zone: str
+    identity: str | None = field(default=None, repr=False)
 
 
 @dataclass(frozen=True, slots=True)
@@ -88,6 +106,7 @@ class RemoteItem:
     deleted: bool = False
     organiser_is_self: bool = True
     is_copy: bool = False
+    lossy: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -110,6 +129,9 @@ class Stored:
     remote_id: str
     etag: str | None
     content_hash: bytes | None = None  # what the provider holds now, when it can tell
+    complete: bool = True
+    left: tuple[str, ...] = ()
+    withdrawn: bool = False
 
 
 class SyncError(Exception):
@@ -131,6 +153,16 @@ class PreconditionFailed(SyncError):
 
 class RemoteIdGone(SyncError):
     code = "calendar_sync.remote_id_gone"
+
+
+class Refused(SyncError):
+    """The provider refused one object (not the account): that event is given up."""
+
+    code = "calendar_sync.refused"
+
+
+class CalendarGone(SyncError):
+    code = "calendar_sync.calendar_gone"
 
 
 class NotAuthorized(SyncError):

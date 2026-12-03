@@ -29,11 +29,22 @@
 - A local deletion goes out as a delete (also of an object a lost answer may have
   made); then its tombstone goes outright, with the link (re-check M10a: a linked
   calendar keeps no tombstone once the provider holds the deletion).
+- Task 14's review: a send marks its link `partial` in the transaction that reads it,
+  and only a complete answer clears it (R14-1): a send that broke off, or that the
+  provider took only in part (`Stored.complete` False: the next round goes on at
+  once) or with an occurrence left (`Stored.left`, counted by code), is sent again,
+  never judged as a remote change. An object withdrawn because the event is
+  cancelled here (`Stored.withdrawn`, R14-2) keeps no ETag; when the event takes
+  place again it is made anew under the next generation id. A lossy read (R14-3)
+  goes out like an event organised elsewhere (her answer and `busy` only). An event
+  the provider refuses (`Refused`, R14-10) is given up this round (`Round.left`,
+  counted by code) and the round goes on.
 """
 
 import uuid
 from dataclasses import dataclass
 
+from app.modules.calendars.ical.drafts import Status
 from app.modules.calendars.sync.context import Round
 from app.modules.calendars.sync.event_link_repository import EventLinkRepository
 from app.modules.calendars.sync.local import SKIPPED, Unreadable, rows_of
@@ -42,6 +53,7 @@ from app.modules.calendars.sync.provider import (
     LinkState,
     OutItem,
     PreconditionFailed,
+    Refused,
     RemoteIdGone,
     Stored,
 )
@@ -55,6 +67,7 @@ UNREADABLE = "skipped_unreadable"
 REMOTE_REFUSED = "calendar_sync.remote_refused"
 
 PUSH_BATCH = 200
+REFUSED = "refused"
 
 
 @dataclass(frozen=True, slots=True)
@@ -108,18 +121,26 @@ async def _read(r: Round, event_link_id: uuid.UUID) -> Out | None:
             r.counts[UNREADABLE] += 1
             r.left.add(known.event_id)
             return None
+        if known.withdrawn and rows is not None and rows.draft.content.status != Status.CANCELLED:
+            _renamed(known)  # takes place again: made anew (review R14-2)
         base = Base(known.content_hash, known.etag) if known.content_hash else None
         local = Local(rows.hash) if rows else Local(None, deleted=True)
         action = decide(base, local, None)
         if action is Action.NOTHING and known.state == EventLinkState.PENDING and rows is None:
             action = Action.DELETE_REMOTE  # a lost answer may have made it remotely
+        if known.partial and rows is not None:
+            action = Action.PUSH  # a send that did not finish goes again (R14-1)
         if action is Action.PUSH and base is not None and known.etag is None:
-            r.counts[REMOTE_REFUSED] += 1  # never written over without `If-Match`
-            r.left.add(known.event_id)
-            return None
+            if not known.withdrawn:
+                r.counts[REMOTE_REFUSED] += 1  # never written over without `If-Match`
+                r.left.add(known.event_id)
+                return None
         item = None
         if rows is not None:
-            item = OutItem(known.remote_id, rows.draft, known.organiser_is_self)
+            mine = known.organiser_is_self and not known.lossy
+            item = OutItem(known.remote_id, rows.draft, mine)
+        if action is Action.PUSH:
+            known.partial = True
         return Out(
             action,
             known.event_id,
@@ -136,11 +157,16 @@ async def push_one(r: Round, link: LinkInfo, event_link_id: uuid.UUID) -> None:
     if out is None:
         return
     r.counts[f"out_{out.action.value}"] += 1
-    state = LinkState(link.remote_id, link.sync_token, link.time_zone)
+    state = LinkState(link.remote_id, link.sync_token, link.time_zone, r.identity)
     if out.action is Action.PUSH:
         assert out.item is not None
         try:
             sent = await _put(r, state, event_link_id, out)
+        except Refused as refused:  # this event only (review R14-10)
+            r.counts[REFUSED] += 1
+            r.counts[refused.code] += 1
+            r.left.add(out.event_id)
+            return
         except PreconditionFailed:
             r.counts["precondition_failed"] += 1
             r.left.add(out.event_id)
@@ -151,10 +177,20 @@ async def push_one(r: Round, link: LinkInfo, event_link_id: uuid.UUID) -> None:
         return
     if out.action is Action.DELETE_REMOTE:
         try:
-            await r.call(r.provider.delete(r.access, state, out.remote_id, etag=out.etag))
-        except PreconditionFailed:  # changed remotely meanwhile: the deletion stands
-            await r.call(r.provider.delete(r.access, state, out.remote_id, etag=None))
+            await _delete(r, state, out)
+        except Refused as refused:
+            r.counts[REFUSED] += 1
+            r.counts[refused.code] += 1
+            r.left.add(out.event_id)
+            return
     await _settled(r, event_link_id, out)
+
+
+async def _delete(r: Round, state: LinkState, out: Out) -> None:
+    try:
+        await r.call(r.provider.delete(r.access, state, out.remote_id, etag=out.etag))
+    except PreconditionFailed:  # changed remotely meanwhile: the deletion stands
+        await r.call(r.provider.delete(r.access, state, out.remote_id, etag=None))
 
 
 async def _put(
@@ -177,14 +213,20 @@ async def _new_generation(r: Round, event_link_id: uuid.UUID, out: Out) -> Out |
         if known is None or known.version != out.version:
             r.more = True
             return None  # changed meanwhile: the next round sends it
-        known.generation += 1
-        known.remote_id = CalendarEventLink.remote_id_for(known.event_id, known.generation)
-        known.etag, known.content_hash = None, None
-        known.state = EventLinkState.PENDING
-        known.version += 1
+        _renamed(known)
         assert out.item is not None
         item = OutItem(known.remote_id, out.item.draft, out.item.organiser_is_self)
         return Out(out.action, out.event_id, known.remote_id, None, known.version, item, out.hash)
+
+
+def _renamed(known: CalendarEventLink) -> None:
+    """The next generation's remote id, nothing reconciled under it yet."""
+    known.generation += 1
+    known.remote_id = CalendarEventLink.remote_id_for(known.event_id, known.generation)
+    known.etag, known.content_hash = None, None
+    known.withdrawn = False
+    known.state = EventLinkState.PENDING
+    known.version += 1
 
 
 async def _sent(r: Round, event_link_id: uuid.UUID, out: Out, stored: Stored) -> None:
@@ -195,10 +237,20 @@ async def _sent(r: Round, event_link_id: uuid.UUID, out: Out, stored: Stored) ->
             return
         known.remote_id = stored.remote_id
         known.etag = stored.etag
+        known.withdrawn = stored.withdrawn
+        if not stored.complete:  # the rest goes next round, at once (review R14-1)
+            r.more = True
+            known.state = EventLinkState.DIRTY
+            known.version += 1
+            r.counts["pushed_in_part"] += 1
+            return
         known.content_hash = out.hash
-        known.state = (
-            EventLinkState.SYNCED if known.version == out.version else EventLinkState.DIRTY
-        )
+        known.partial = bool(stored.left)
+        r.counts.update(stored.left)
+        if stored.left:
+            r.left.add(out.event_id)  # sent again next round, not at once (R14-13)
+        settled = known.version == out.version and not stored.left
+        known.state = EventLinkState.SYNCED if settled else EventLinkState.DIRTY
         r.more = r.more or known.version != out.version  # marked again meanwhile
         known.version += 1
         await repo.purge_tombstones(out.event_id)  # deleted occurrences went as EXDATEs
@@ -219,6 +271,7 @@ async def _settled(r: Round, event_link_id: uuid.UUID, out: Out) -> None:
             await repo.purge_tombstones(out.event_id, with_series=True)
             return
         known.state = EventLinkState.SYNCED
+        known.partial = False
         known.version += 1
 
 
@@ -228,7 +281,7 @@ async def _read_again(r: Round, link: LinkInfo, event_link_id: uuid.UUID) -> Non
     async with r.write() as session:
         known = await EventLinkRepository(session, r.org_id).event_link_by_id(event_link_id)
         if known is not None:
-            known.etag = None
+            known.etag, known.partial = None, False  # nothing of ours was written
         row = await SyncRepository(session, r.org_id).link(link.id)
         if row is not None:
             row.sync_token, row.sync_page = None, None

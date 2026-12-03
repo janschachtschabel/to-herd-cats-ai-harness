@@ -135,6 +135,7 @@ async def test_listing_another_accounts_calendars_is_refused(
     account = await session.get(CalendarAccount, uuid.UUID(made["id"]))
     assert account is not None
     account.identity_digest = identity.digest("caldav", ANNA, get_settings().secret_key)
+    account.identity_key = identity.key_print(get_settings().secret_key)
     await session.flush()
     assert (await syncing.client.get(path)).status_code == 200
     named.subject = OTHER

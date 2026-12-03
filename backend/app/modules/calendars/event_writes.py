@@ -11,7 +11,9 @@
   (`external`) is written here only through a `two_way` link (task 13b,
   `writable_kind`). An event mirrored from a provider whose organiser is not the
   account's person (I12) takes only a change of `busy` here (her answer and reminders
-  never come through here): anything else is 409 `event.organised_elsewhere`.
+  never come through here): anything else is 409 `event.organised_elsewhere`; so does
+  one whose last read left something out (task 14 review R14-3, 409
+  `calendar_sync.lossy_read`).
 - `require_version`: the version the client read, else 409 `event.version_conflict`
   with `current_version` (said only to someone who passed `require_writable`).
 - `refusals_roll_back`: a write runs in a savepoint; a refusal (any `AppError`) rolls
@@ -135,11 +137,12 @@ def read_only() -> Conflict:
     return Conflict("The calendar is filled from elsewhere", code="calendar.read_only")
 
 
-def organised_elsewhere() -> Conflict:
-    return Conflict("The event is organised elsewhere", code="event.organised_elsewhere")
+def held_elsewhere(code: str) -> Conflict:
+    """An event mirrored from a provider that takes only `busy` here (`code`: why)."""
+    return Conflict("The event is held by its provider", code=code)
 
 
-# What may change of an event organised elsewhere (I12).
+# What may change of an event organised elsewhere (I12) or read lossily (R14-3).
 ELSEWHERE_FIELDS = frozenset({"busy"})
 
 
@@ -174,11 +177,9 @@ async def require_writable(
         raise Forbidden(code="auth.permission_denied") from None
     if not await writable_kind(session, actor.org_id, event.calendar_id):
         raise read_only()
-    elsewhere = await SyncRepository(session, actor.org_id).organised_elsewhere(
-        event.series_id or event.id
-    )
-    if elsewhere and (changes is None or not changes <= ELSEWHERE_FIELDS):
-        raise organised_elsewhere()
+    held = await SyncRepository(session, actor.org_id).held_here(event.series_id or event.id)
+    if held is not None and (changes is None or not changes <= ELSEWHERE_FIELDS):
+        raise held_elsewhere(held)
     if changes_visibility and not (sight.organises(actor, event) or sight.admin_power(actor)):
         raise Forbidden(code="event.visibility_organiser_only")
 

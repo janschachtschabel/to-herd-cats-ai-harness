@@ -23,7 +23,13 @@ from app.modules.calendars.recurrence import Series
 from app.modules.calendars.sync.canonical import draft_hash
 from app.modules.calendars.sync.google import ids
 from app.modules.calendars.sync.google.mapping import Group, to_local
-from app.modules.calendars.sync.google.mapping_out import attendees_out, exceptions_out, to_remote
+from app.modules.calendars.sync.google.mapping_out import (
+    attendees_out,
+    instance_body,
+    instance_of,
+    original_of,
+    to_remote,
+)
 
 ZONE = "Europe/Berlin"
 MASTER = "0f1e2d3c4b5a69788796a5b4c3d2e1f00"
@@ -31,17 +37,18 @@ MASTER = "0f1e2d3c4b5a69788796a5b4c3d2e1f00"
 
 def stored(draft: EventDraft, master_id: str = MASTER) -> Group:
     """What Google holds after our send: the bodies with its own fields."""
-    master = to_remote(draft, ()) | {
+    master = to_remote(draft, (), None) | {
         "id": master_id,
         "etag": '"1"',
         "iCalUID": f"{master_id}@google.com",
         "organizer": {"email": "anna@example.com", "self": True},
     }
     exceptions = tuple(
-        out.body
-        | {"id": out.id, "etag": f'"x{n}"', "recurringEventId": master_id}
-        | {"originalStartTime": out.original}
-        for n, out in enumerate(exceptions_out(draft, master_id, {}))
+        instance_body(o, None, None)
+        | {"id": instance_of(master_id, draft.series, o.recurrence_id), "etag": f'"x{n}"'}
+        | {"recurringEventId": master_id}
+        | {"originalStartTime": original_of(draft.series, o.recurrence_id)}
+        for n, o in enumerate(draft.overrides)
     )
     return Group(master, exceptions)
 
@@ -126,7 +133,7 @@ def test_google_only_forms_read_as_the_plan_says() -> None:
         ],
         "reminders": {"useDefault": False, "overrides": [{"method": "popup", "minutes": 15}]},
     }
-    item = to_local(Group(master), zone="America/New_York")
+    item = to_local(Group(master), zone="America/New_York", identity="Ich@Example.com")
     draft = item.draft
     assert draft is not None and item.remote_id == "remote1" and not item.organiser_is_self
     assert (draft.uid, draft.content.title) == ("abc@google.com", "Fremdorganisiert")
@@ -167,7 +174,7 @@ def test_what_goes_out_keeps_remote_answers_and_sets_mine() -> None:
         {"email": "weg@example.org", "responseStatus": "accepted"},
         {"email": "ich@example.com", "self": True, "responseStatus": "needsAction"},
     ]
-    out = attendees_out(content, remote)
+    out = attendees_out(content, remote, "ich@example.com")
     assert out == [
         {"email": "Alt@Example.org", "responseStatus": "accepted"},
         {"email": "ich@example.com", "self": True, "responseStatus": "accepted"},
@@ -186,7 +193,7 @@ def test_the_body_says_zone_rule_visibility_and_our_uid() -> None:
         exdates=(datetime(2026, 12, 14, 9),),
     )
     draft = EventDraft("u@herd", weekly, Content(title="T"), alarms=(10,))
-    body = to_remote(draft, ())
+    body = to_remote(draft, (), None)
     assert body["start"] == {"dateTime": "2026-11-30T09:00:00+01:00", "timeZone": ZONE}
     assert body["end"] == {"dateTime": "2026-11-30T09:30:00+01:00", "timeZone": ZONE}
     assert body["recurrence"] == [
@@ -205,5 +212,5 @@ def test_the_body_says_zone_rule_visibility_and_our_uid() -> None:
         "overrides": [{"method": "popup", "minutes": 10}],
     }
     single = replace(draft, series=Series(datetime(2026, 12, 24), timedelta(days=1), None, True))
-    assert to_remote(single, ())["end"] == {"date": "2026-12-25"}
-    assert "recurrence" not in to_remote(single, ())
+    assert to_remote(single, (), None)["end"] == {"date": "2026-12-25"}
+    assert "recurrence" not in to_remote(single, (), None)

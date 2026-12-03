@@ -4,7 +4,9 @@
 then the person's access (`access.access_of`: an OAuth token about to expire, or
 refused by the provider, is renewed) with no transaction open; a provider
 that names its account is asked for it first, and another account than the first
-round's is `NotAuthorized` (`identity.IDENTITY_CHANGED`, task 14); then, link by
+round's is `NotAuthorized` (`identity.IDENTITY_CHANGED`, task 14; a digest under a
+key no longer known is learned anew and audited, `RELEARNED`, review R14-8), and its
+name is handed to the links' reads (`Round.identity`); then, link by
 link, reads the remote changes (`pull.pull_link`) and sends the local ones
 (`push.push_link`, `two_way` links only, and not for a link that just turned
 `too_large` or whose read goes on next round). A link whose calendar is not a `local`
@@ -47,6 +49,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.clock import Clock
 from app.core.config import Settings, get_settings
 from app.core.db import Database
+from app.modules.audit.recorder import record_system
 from app.modules.calendars.import_gate import ImportBusy
 from app.modules.calendars.sync import identity, repository
 from app.modules.calendars.sync.access import access_of
@@ -74,6 +77,7 @@ BUSY_RETRY = timedelta(minutes=1)
 LINK_REFUSED = "link_refused"
 MAX_BACKOFF = timedelta(hours=1)
 ERROR = "calendar_sync.error"  # a failure of our own (logged with its class)
+RELEARNED = "calendar.account_identity_relearned"
 
 
 @dataclass(frozen=True, slots=True)
@@ -178,9 +182,12 @@ async def _same_account(r: Round, provider: SyncProvider, kind: str, settings: S
         row = await repository.account(session, r.account_id, lock=True)
         if row is None:
             raise Lost()
-        kept = identity.judged(row.identity_digest, kind, subject, settings)
+        kept = identity.judged(row.identity_digest, row.identity_key, kind, subject, settings)
         if kept is not None:
-            row.identity_digest = kept
+            row.identity_digest, row.identity_key = kept.digest, kept.key
+            if kept.relearned:  # made under a key no longer known (review R14-8)
+                await record_system(session, r.org_id, RELEARNED, "calendar_account", row.id)
+    r.identity = subject
 
 
 async def _finish(r: Round, outcome: str, code: str | None, due: datetime | None) -> str:
