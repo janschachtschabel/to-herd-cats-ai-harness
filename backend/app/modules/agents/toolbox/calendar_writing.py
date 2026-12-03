@@ -7,20 +7,23 @@
   the release under the personal mark included), but no direct-write policy and no
   right of the run's: hers count when she accepts.
 - `create_event`, `update_event` (level 3): written directly (`calendar_write_checks.
-  may_write`: `agent_write_policy = direct` and `calendar.write` in a team's space, her
-  own calendar only alone with her and after her release), people and agents of the
-  system as attendees only. An update names its event at the `version` read; a stale
-  one is a tool error (409 `event.version_conflict`). A run's event is organised by
-  the asking person (the run acts with her rights) and carries the AI mark (its run,
-  `created_by_run_id`); its UID is keyed by the call (`ToolContext.key`), so a call
-  run twice never makes two.
+  may_write`: `agent_write_policy = direct` and `calendar.write` in a team's space,
+  with the run's actor; a calendar of her personal space only alone with her and after
+  her release, with her actor held to that space, `AgentSight.writer`), people and
+  agents of the system as attendees only. An update names its event at the `version`
+  read; a stale one is a tool error (409 `event.version_conflict`), and the people it
+  reaches (invitees, those already invited, the organiser, the overrides of a series
+  write) count for the audience. A run's event is organised by the asking person and
+  carries the AI mark (its run, `created_by_run_id`). A call run twice never makes two
+  because the journal replays it; its UID, keyed by the call (`ToolContext.key`), is
+  only a backstop (a second create is 409 `event.uid_taken`).
 - `invite_external` (level 4, never looser than `confirm`: always a person's release of
   exactly these addresses at this version): adds addresses to an event of hers in a
   calendar linked both ways with Google (`DeliveryRepository.delivers`), which tells
   them; only alone with her and only if what the run read may go outside.
-- Every event a run writes or changes keeps `copy_out` (I18, `copy_out_for`): false
-  while what it read may not reach a linked calendar, so mirror copies leave it out
-  until a person changes it.
+- A run's write only ever lowers `copy_out` (I18, `copy_out_for`, review R19-1): false
+  while what it read may not reach a linked calendar (over a series, its overrides and
+  split parts too), so mirror copies leave it out until a person changes it.
 
 Every write goes through `writing.effect` (one savepoint; the release under the mark).
 """
