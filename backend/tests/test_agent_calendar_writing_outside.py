@@ -51,7 +51,7 @@ __all__ = ["_google_stub", "_oauth_stub", "clock", "google_egress", "google_stub
 
 
 async def invited_by_run(real_db: RealDb, event_id: uuid.UUID, who: uuid.UUID) -> None:
-    """The run's tool invites her (`copy_out` false, as it wrote the event)."""
+    """The run's tool invites her (`run_copy_out` false, as it wrote the event)."""
     async with real_db.database.session_factory() as session, session.begin():
         event = await session.get(CalendarEvent, event_id)
         assert event is not None
@@ -60,7 +60,7 @@ async def invited_by_run(real_db: RealDb, event_id: uuid.UUID, who: uuid.UUID) -
             event_id,
             [Invitee(Kind.USER, who)],
             version=event.version,
-            copy_out=False,
+            run_copy_out=False,
         )
     await drain(real_db)
 

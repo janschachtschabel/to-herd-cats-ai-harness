@@ -90,10 +90,10 @@ class InvitationService:
         wanted: Sequence[Invitee],
         *,
         version: int,
-        copy_out: bool = True,
+        run_copy_out: bool | None = None,
     ) -> CalendarEvent:
-        """The event's attendees become `wanted`; the event as stored. `copy_out`: as
-        for `EventService.update` (a run's change: I18)."""
+        """The event's attendees become `wanted`; the event as stored. `run_copy_out`:
+        as for `EventService.update` (None: a person's change; a run's only lowers)."""
         seen = await EventService(self.session).for_write(actor, event_id)
         event = seen.event
         async with refusals_roll_back(self.session):
@@ -114,8 +114,8 @@ class InvitationService:
             people = [i.id for i in change.added if i.kind is Kind.USER and i.id is not None]
             await invited(self.session, actor, event, people)
             if not change.empty:
-                await EventRepository(self.session, actor.org_id).set_copy_out(
-                    {row for row in (event.id, event.series_id) if row is not None}, copy_out
+                await EventRepository(self.session, actor.org_id).mark_copy_out(
+                    {row for row in (event.id, event.series_id) if row is not None}, run_copy_out
                 )
                 await audit_admin_write(
                     self.session,

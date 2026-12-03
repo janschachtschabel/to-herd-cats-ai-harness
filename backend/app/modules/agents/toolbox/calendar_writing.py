@@ -134,7 +134,7 @@ async def create_event(ctx: ToolContext, args: CreateEventArgs) -> ToolResult:
         event = await EventService(ctx.session).create(actor, target.calendar_id, new)
         if invitees:
             event = await InvitationService(ctx.session).set_attendees(
-                actor, event.id, invitees, version=event.version, copy_out=copy_out
+                actor, event.id, invitees, version=event.version, run_copy_out=copy_out
             )
         return ToolResult(SOURCE, f"Event id={event.id} created (version {event.version}).", attrs)
 
@@ -170,13 +170,13 @@ async def update_event(ctx: ToolContext, args: UpdateEventArgs) -> ToolResult:
                 scope=args.scope,
                 occurrence=args.occurrence,
                 version=args.version,
-                copy_out=copy_out,
+                run_copy_out=copy_out,
             )
             written, version = changed.event, changed.event.version
         if args.attendees is not None:
             kept = await _addresses_of(ctx, written)
             written = await InvitationService(ctx.session).set_attendees(
-                actor, written.id, [*kept, *invitees], version=version, copy_out=copy_out
+                actor, written.id, [*kept, *invitees], version=version, run_copy_out=copy_out
             )
         text = f"Event id={written.id} changed (version {written.version})."
         return ToolResult(SOURCE, text, attrs)

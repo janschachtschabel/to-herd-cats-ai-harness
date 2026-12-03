@@ -21,7 +21,8 @@
 - A run's tool or an accepted proposal names the run (`NewEvent.run_id`, the AI mark
   `created_by_run_id`, task 19) and whether a mirror copy may take what it writes out
   (`copy_out`, I18); a change by a person sets `copy_out` again on the rows it wrote
-  (the named row, the shown one and their series).
+  (the named row, the shown one and their series), a run's change only ever lowers it
+  (`EventRepository.mark_copy_out`: never frees what another run held back).
 - Every change writes one outbox event with ids only (`calendar_event.created`,
   `.updated` with the fields' names, `.deleted`).
 """
@@ -161,10 +162,11 @@ class EventService:
         occurrence: str | None,
         version: int,
         dry_run: bool = False,
-        copy_out: bool = True,
+        run_copy_out: bool | None = None,
     ) -> Changed:
-        """`copy_out`: whether mirror copies may take the rows the change wrote out (a
-        person's change: yes, I18; a run's: `calendar_writing.copy_out_for`)."""
+        """`run_copy_out`: None for a person's change (mirror copies may take the rows
+        it wrote out again, I18); a run's: whether what it read may go outside
+        (`calendar_writing.copy_out_for`), which only lowers (`mark_copy_out`)."""
         seen = await self.for_write(actor, event_id)
         event = seen.event
         async with refusals_roll_back(self.session):
@@ -185,8 +187,8 @@ class EventService:
                     event.calendar_id
                 )
                 written = {event.id, event.series_id, edited.event.id, edited.event.series_id}
-                await EventRepository(self.session, actor.org_id).set_copy_out(
-                    {row for row in written if row is not None}, copy_out
+                await EventRepository(self.session, actor.org_id).mark_copy_out(
+                    {row for row in written if row is not None}, run_copy_out
                 )
                 shifted = moved(natural, change, edited, zone)
                 await after_change(

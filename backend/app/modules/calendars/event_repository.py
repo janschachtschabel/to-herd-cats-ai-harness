@@ -172,6 +172,32 @@ class EventRepository:
             raise
         return event
 
+    async def mark_copy_out(self, ids: Iterable[uuid.UUID], run: bool | None) -> None:
+        """What a write does to `copy_out` (I18) on the rows it wrote (`ids`): a person's
+        write (`run` None) frees them; a run's only ever lowers it: one whose reads may not
+        go outside (`run` False) holds back the series and every override and part of it
+        (the content reached them), one that may leaves them as they are."""
+        rows = {row for row in ids if row is not None}
+        if run is None:
+            await self.set_copy_out(rows, True)
+        elif not run:
+            await self.lower_copy_out(rows)
+
+    async def lower_copy_out(self, ids: Iterable[uuid.UUID]) -> None:
+        """`copy_out` false on the rows and every override of them (a run's write, I18)."""
+        rows = sorted(set(ids))
+        stmt = (
+            update(CalendarEvent)
+            .where(
+                CalendarEvent.org_id == self.org_id,
+                or_(CalendarEvent.id.in_(rows), CalendarEvent.series_id.in_(rows)),
+                CalendarEvent.copy_out.is_(True),
+            )
+            .values(copy_out=False)
+            .execution_options(synchronize_session="fetch")
+        )
+        await self.session.execute(stmt)
+
     async def set_copy_out(self, ids: Iterable[uuid.UUID], value: bool) -> None:
         """Whether mirror copies may take the rows out (I18), on the rows that differ;
         the rows of the session follow."""
