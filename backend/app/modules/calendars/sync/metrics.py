@@ -22,7 +22,9 @@ SYNC_EVENTS = Counter(
     "send (out_<decision>), pulled and pushed (written), skipped (a remote event the "
     "import could not take), too_old (ended over a year ago, not stored by a full "
     "read), too_large (a link passed 20,000 events), full_read (an expired token), "
-    "copy (a copy of ours, never an event), precondition_failed, new_generation.",
+    "copy (a copy of ours, never an event), precondition_failed, new_generation; "
+    "CalDAV: href_on_another_host and href_outside (members passed over), "
+    "skipped_unreadable_remote (a resource that reads as no series).",
     ["kind"],
     registry=REGISTRY,
 )

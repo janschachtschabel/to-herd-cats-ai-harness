@@ -42,5 +42,9 @@ def from_ics(data: bytes, *, zone: str, addresses: Set[str]) -> Read | None:
     if len(drafts) != 1:
         return None
     [draft] = drafts
-    mine = draft.organiser is None or fold_address(draft.organiser) in addresses
-    return Read(draft, mine)
+    return Read(draft, mine(draft, addresses))
+
+
+def mine(draft: EventDraft, addresses: Set[str]) -> bool:
+    """Whether she organises it: no ORGANIZER, or one of her addresses (I12)."""
+    return draft.organiser is None or fold_address(draft.organiser) in addresses

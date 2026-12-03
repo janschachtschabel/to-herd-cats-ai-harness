@@ -159,19 +159,16 @@ def _zone(response: Response) -> str | None:
     return None
 
 
-async def find_calendars(
-    origin: str,
-    headers: Mapping[str, str],
-    *,
-    confirmed: frozenset[str],
-    settings: Settings | None = None,
-) -> Discovered:
-    client = DavClient(confirmed, headers.get("Authorization"), settings)
+async def _principal_props(
+    client: DavClient, origin: str, confirmed: frozenset[str]
+) -> tuple[list[str], set[str], str | None]:
+    """The principal's calendar homes and addresses, or the origin of a principal she
+    did not confirm (never asked)."""
     principal = await _principal(client, origin)
     if principal is None:
         raise Unavailable("calendar_sync.caldav_no_principal")
     if not hrefs.within(principal, confirmed):
-        return Discovered([], {hrefs.spelled(principal)})
+        return [], set(), hrefs.spelled(principal)
     answer = check(
         await client.request("PROPFIND", principal, body=_HOMES, depth="0", follow=True), 207
     )
@@ -186,7 +183,27 @@ async def find_calendars(
         for href in found.all(DAV, "href") if found is not None else []:
             if href.text.lower().startswith("mailto:"):
                 addresses.add(fold_address(href.text[7:]))
-    seen = Discovered([], addresses=addresses)
+    return homes, addresses, None
+
+
+async def addresses_of(
+    origin: str, headers: Mapping[str, str], *, confirmed: frozenset[str]
+) -> set[str]:
+    """Her `calendar-user-address-set` (`mailto:` addresses, folded)."""
+    client = DavClient(confirmed, headers.get("Authorization"))
+    return (await _principal_props(client, origin, confirmed))[1]
+
+
+async def find_calendars(
+    origin: str,
+    headers: Mapping[str, str],
+    *,
+    confirmed: frozenset[str],
+    settings: Settings | None = None,
+) -> Discovered:
+    client = DavClient(confirmed, headers.get("Authorization"), settings)
+    homes, addresses, elsewhere = await _principal_props(client, origin, confirmed)
+    seen = Discovered([], {elsewhere} if elsewhere else set(), addresses=addresses)
     events = 0
     for home in homes:
         if not hrefs.within(home, confirmed):

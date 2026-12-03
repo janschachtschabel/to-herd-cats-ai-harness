@@ -66,8 +66,8 @@ class Logged:
 @dataclass
 class CalDavState:
     port: int = 0
-    user: str = "anna"
-    password: str = "app-passwort"
+    user: str = "user"  # `factories_purposes.BASIC` is this access
+    password: str = "app-password"
     switches: Switches = field(default_factory=Switches)
     redirects: dict[tuple[str, str], str] = field(default_factory=dict)
     calendars: dict[str, StubCalendar] = field(default_factory=dict)

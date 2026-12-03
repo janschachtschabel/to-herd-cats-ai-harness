@@ -15,7 +15,15 @@ provider in memory (`tests/support/fake_calendar_provider.py`).
   remote object changed meanwhile). `RemoteIdGone`: the provider never takes that id
   again (Google keeps a deleted id); the engine raises the generation.
 - `RemoteItem.organiser_is_self`: the person of the account organises it (I12);
-  `is_copy`: a copy this system wrote (task 16, I17), never an event here.
+  `is_copy`: a copy this system wrote (task 16, I17), never an event here. An item
+  with no draft that is not deleted is one the provider could not read (a resource
+  holding no series): counted, never applied, and still met by a full read (task 15).
+  `Changes.counts`: what the provider passed over, by kind (counted with the round's,
+  e.g. CalDAV's `href_on_another_host`).
+- `Verifies` (optional): a provider that checks an access before it is stored
+  (`verify`, called by `AccountService.connect` with no transaction held): CalDAV's
+  calendar home on another origin is `OtherHosts` (409, the person confirms them
+  too), a server without `sync-collection` `calendar_sync.caldav_no_sync_collection`.
 - Failures: `NotAuthorized` (the access was refused: `needs_reconnect`),
   `Throttled(retry_after)` (asked to wait), `Unavailable` (anything else, counted
   toward `failing`). Each carries a code, never text of an answer: a code that is
@@ -28,7 +36,7 @@ import re
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import timedelta
-from typing import Protocol
+from typing import Protocol, runtime_checkable
 
 from app.modules.calendars.ical.drafts import EventDraft
 from app.modules.calendars.sync.models import CODE_MAX
@@ -83,6 +91,7 @@ class Changes:
     items: list[RemoteItem]
     next_page: str | None = None
     next_token: str | None = None  # on the last page
+    counts: Mapping[str, int] = field(default_factory=dict)
 
 
 @dataclass(frozen=True, slots=True)
@@ -128,6 +137,16 @@ class Unavailable(SyncError):
     code = "calendar_sync.unavailable"
 
 
+class OtherHosts(SyncError):
+    """The access reaches its calendars on origins the person has not confirmed."""
+
+    code = "calendar_sync.caldav_other_host"
+
+    def __init__(self, hosts: list[str]) -> None:
+        super().__init__()
+        self.hosts = hosts
+
+
 class Throttled(SyncError):
     code = "calendar_sync.throttled"
 
@@ -148,3 +167,8 @@ class SyncProvider(Protocol):
     async def delete(
         self, access: Access, link: LinkState, remote_id: str, *, etag: str | None
     ) -> None: ...
+
+
+@runtime_checkable
+class Verifies(Protocol):
+    async def verify(self, access: Access) -> None: ...

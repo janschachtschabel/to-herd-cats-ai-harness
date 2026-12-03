@@ -65,17 +65,21 @@ async def switch(real_db: RealDb, enabled: bool) -> None:
 
 async def linked(
     real_db: RealDb,
-    provider: FakeCalendarProvider,
+    provider: FakeCalendarProvider | None,
     clock: SettableClock,
     *,
     mode: LinkMode = LinkMode.TWO_WAY,
     remote: str | None = None,
     email: str | None = None,
+    origins: list[str] | None = None,
 ) -> Linked:
-    """The member's (or `email`'s) account and one link, due at the clock's time."""
+    """The member's (or `email`'s) account and one link, due at the clock's time (the
+    remote calendar made in the fake provider, if one is given; `origins` the
+    account's, `ORIGIN` unless named)."""
     await switch(real_db, True)
     remote = remote or f"cal-{uuid.uuid4().hex[:8]}"
-    provider.calendar(remote)
+    if provider is not None:
+        provider.calendar(remote)
     async with real_db.database.session_factory() as session, session.begin():
         user = await session.scalar(
             select(User).where(User.email == (email or real_db.member_email))
@@ -91,7 +95,7 @@ async def linked(
             user_id=user.id,
             provider=Provider.CALDAV,
             connector_id=connector.id,
-            origins=[ORIGIN],
+            origins=origins or [ORIGIN],
             next_sync_at=clock.now(),
             version=1,
         )

@@ -40,6 +40,7 @@ from tests.factories_ai import (  # noqa: E402, F401
     stub_egress,
     stub_network,
 )
+from tests.factories_caldav import _caldav_stub, caldav_egress, caldav_stub  # noqa: E402, F401
 from tests.factories_calendar import private_event  # noqa: E402, F401
 from tests.factories_catalog import catalog_dir  # noqa: E402, F401
 from tests.factories_collab import collab, internal, internal_token  # noqa: E402, F401
@@ -58,7 +59,6 @@ from tests.factories_oauth import (  # noqa: E402, F401
     oauth_units,
     public_url,
 )
-from tests.factories_caldav import _caldav_stub, caldav_egress, caldav_stub  # noqa: E402, F401
 from tests.factories_oidc import _oidc_stub, oidc_egress, oidc_stub  # noqa: E402, F401
 from tests.factories_restore import target  # noqa: E402, F401
 from tests.factories_s3 import _s3_stub, s3_storage, s3_stub  # noqa: E402, F401

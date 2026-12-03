@@ -31,6 +31,9 @@ task 13b).
   renews the ETag. Our own send whose answer was lost, read back under the remote id
   formed here, is answered with the local state (review R13b-6). Copies this system
   wrote (`is_copy`, task 16) never become events here.
+- An item the provider could not read (no draft, not deleted, task 15) is counted
+  (`UNREADABLE_REMOTE`) and never applied; a full read still counts it as met. What
+  the provider passed over (`Changes.counts`) is counted with the round's.
 - A link over `MAX_LINK_EVENTS` events turns `too_large`: the page that would pass it
   writes nothing, the calendar stays as it is and is no longer read; its person is
   told (`telling.tell`, task 13c).
@@ -83,6 +86,7 @@ TOKEN_TOO_LONG = "calendar_sync.token_too_long"  # noqa: S105 (a code, not a sec
 TOO_LONG = "skipped_too_long"
 REJECTED = "skipped_rejected"
 UNREADABLE = "skipped_unreadable"
+UNREADABLE_REMOTE = "skipped_unreadable_remote"  # the provider could not read it (task 15)
 
 
 async def pull_link(r: Round, link: LinkInfo) -> bool:
@@ -100,6 +104,7 @@ async def pull_link(r: Round, link: LinkInfo) -> bool:
             token, page = None, None
             r.counts["full_read"] += 1
             continue
+        r.counts.update(changes.counts)  # what the provider passed over
         if any(len(t or "") > models.TOKEN_MAX for t in (changes.next_page, changes.next_token)):
             raise Unavailable(TOKEN_TOO_LONG)
         async with import_gate.writing().slot(), r.write() as session:
@@ -157,6 +162,10 @@ async def _apply(
     await session.flush()  # the link's row stays as it is through the items' savepoints
     actor = await r.actor(session)
     for item in fitting:
+        if item.draft is None and not item.deleted:  # unreadable there: met, never applied
+            r.counts[SKIPPED] += 1
+            r.counts[UNREADABLE_REMOTE] += 1
+            continue
         if full and item.draft is not None and _ended_long_ago(item.draft, r, link):
             r.counts["too_old"] += 1
             continue
