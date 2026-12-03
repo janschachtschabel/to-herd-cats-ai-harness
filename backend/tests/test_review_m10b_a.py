@@ -10,14 +10,15 @@ import pytest
 from sqlalchemy import event as sa_event
 from sqlalchemy import text
 
+from app.core.errors import Conflict
 from app.modules.calendars.attendee_models import Response
-from app.modules.calendars.sync import copies, remote_deletions
+from app.modules.calendars.sync import copies, remote_deletions, remote_ids
 from app.modules.calendars.sync.copy_repository import CopyRepository
 from app.modules.calendars.sync.copy_target import set_copy_target
 from app.modules.calendars.sync.engine import Outcome
 from app.modules.calendars.sync.links import LinkService
 from app.modules.calendars.sync.local import person
-from app.modules.calendars.sync.models import CalendarAccount, CalendarEventLink, LinkMode
+from app.modules.calendars.sync.models import CalendarAccount, LinkMode
 from app.worker.upkeep import remove_expired
 from tests.factories_calendar_sync import (
     clock,
@@ -77,7 +78,7 @@ async def test_a1_a_waiting_deletion_never_deletes_the_copy_made_anew_under_its_
     )
     await invite(real_db, event_id, [anna])
     await synced(real_db, stub, at, clock)
-    rid = CalendarEventLink.remote_id_for(event_id, 0)
+    rid = remote_ids.copy_id(at.account_id, event_id, 0)  # a copy's id names the account
     assert rid in masters_in(stub, at.remote)
 
     await answer(real_db, event_id, anna, Response.DECLINED)  # no longer due
@@ -254,8 +255,13 @@ async def test_a4_an_admins_event_in_her_linked_calendar_is_not_sent_in_her_name
     admin = await user_id(real_db, real_db.owner_email)
     anna = await user_id(real_db, real_db.member_email)
     at = await google_for(real_db, stub, oauth_stub, clock, anna, "anna@x.com", target=False)
-    event_id = await make_event(real_db, at.calendar_id, admin, "Vom Admin", SINGLE)
-    await invite(real_db, event_id, [], emails=("gast@outside.example.com",))
+    with pytest.raises(Conflict) as refused:  # the fix (ruling A-4): only she writes there
+        event_id = await make_event(real_db, at.calendar_id, admin, "Vom Admin", SINGLE)
+        await invite(real_db, event_id, [], emails=("gast@outside.example.com",))
+    assert (refused.value.code, refused.value.details) == (
+        "calendar.read_only",
+        {"reason": "linked_elsewhere"},
+    )
     await synced(real_db, stub, at, clock)
     sent = [r for r in stub.state.requests("POST") if "/events" in r.path]
     assert (masters_in(stub, at.remote), [r.query for r in sent]) == ({}, [])

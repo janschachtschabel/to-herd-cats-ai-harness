@@ -12,6 +12,7 @@ from sqlalchemy.exc import OperationalError
 
 from app.modules.calendars.sync import copies, pull_item
 from app.modules.calendars.sync.models import CalendarEventLink
+from app.modules.calendars.sync.remote_ids import copy_id
 from tests.factories_calendar_sync import change, clock, event_links
 from tests.factories_copies import (
     SINGLE,
@@ -61,11 +62,13 @@ async def test_a_deletion_there_and_the_invitees_push_never_deadlock(
     await invite(real_db, event_id, [anna])
     await synced(real_db, google_egress, olga, clock)
     await synced(real_db, google_egress, at, clock)
-    rid = CalendarEventLink.remote_id_for(event_id, 0)
+    rid = copy_id(at.account_id, event_id, 0)
     assert rid in masters_in(google_egress, at.remote)
     await change(real_db, event_id, title="Neu")  # Anna's copy marked: her push reads it
     await synced(real_db, google_egress, olga, clock)
-    google_egress.state.remove(olga.remote, rid)  # deleted at Olga's Google
+    google_egress.state.remove(
+        olga.remote, CalendarEventLink.remote_id_for(event_id, 0)
+    )  # deleted at Olga's Google
 
     holds_link, go = asyncio.Event(), asyncio.Event()
     copy_rows = copies.copy_rows
@@ -114,8 +117,7 @@ async def test_a_round_a_deadlock_ended_passes_on_its_retry(
     await invite(real_db, event_id, [anna])
     await synced(real_db, google_egress, olga, clock)
     await synced(real_db, google_egress, at, clock)
-    rid = CalendarEventLink.remote_id_for(event_id, 0)
-    google_egress.state.remove(olga.remote, rid)
+    google_egress.state.remove(olga.remote, CalendarEventLink.remote_id_for(event_id, 0))
     hold = pull_item.hold_copies
     calls = 0
 

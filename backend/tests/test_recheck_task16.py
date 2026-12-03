@@ -6,7 +6,8 @@ import pytest
 from app.modules.calendars.sync import accounts
 from app.modules.calendars.sync.accounts import AccountService
 from app.modules.calendars.sync.local import person
-from app.modules.calendars.sync.models import CalendarAccount, CalendarEventLink
+from app.modules.calendars.sync.models import CalendarAccount
+from app.modules.calendars.sync.remote_ids import copy_id
 from tests.factories_calendar_sync import clock
 from tests.factories_copies import (
     SINGLE,
@@ -56,7 +57,7 @@ async def test_rc16_1_a_disconnect_that_breaks_off_after_its_deletions_never_dec
     )
     await invite(real_db, event_id, [anna])
     await synced(real_db, google_egress, at, clock)
-    assert CalendarEventLink.remote_id_for(event_id, 0) in masters_in(google_egress, at.remote)
+    assert copy_id(at.account_id, event_id, 0) in masters_in(google_egress, at.remote)
     before = await response_of(real_db, event_id, anna)
 
     async def stopped(*_: object, **__: object) -> None:

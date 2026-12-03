@@ -12,9 +12,10 @@ from app.modules.calendars.sync import disconnecting, remote_limit
 from app.modules.calendars.sync.accounts import AccountService
 from app.modules.calendars.sync.links import LinkService
 from app.modules.calendars.sync.local import person
-from app.modules.calendars.sync.models import CalendarAccount, CalendarEventLink
+from app.modules.calendars.sync.models import CalendarAccount
 from app.modules.calendars.sync.provider import Unavailable
 from app.modules.calendars.sync.remote_deletion_models import CalendarRemoteDeletion
+from app.modules.calendars.sync.remote_ids import copy_id
 from tests.factories_calendar_sync import clock
 from tests.factories_copies import (
     SINGLE,
@@ -51,7 +52,7 @@ async def _copied(real_db: RealDb, stub: GoogleStub, oauth: OAuthStub, clock: Se
     )
     await invite(real_db, event_id, [anna])
     await synced(real_db, stub, at, clock)
-    rid = CalendarEventLink.remote_id_for(event_id, 0)
+    rid = copy_id(at.account_id, event_id, 0)
     assert rid in masters_in(stub, at.remote)
     return anna, at, rid
 
@@ -161,7 +162,7 @@ async def test_disconnecting_passes_over_a_deletion_refused_for_its_object(
     )
     await invite(real_db, other, [anna])
     await synced(real_db, google_egress, at, clock)
-    second = CalendarEventLink.remote_id_for(other, 0)
+    second = copy_id(at.account_id, other, 0)
     assert {first, second} <= set(masters_in(google_egress, at.remote))
     providers = {"google": _RefusingFirst(provider_for(google_egress))}
     async with real_db.database.session_factory() as session:

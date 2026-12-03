@@ -3,7 +3,11 @@
 - `put` with no ETag inserts the event under our own id (`ids.event_id`, sent as
   `id`; Google keeps its own `iCalUID`, ours goes as `herdUid`). A 409 means the id is
   held: deleted (`cancelled`, Google never takes it again) is `RemoteIdGone`, live it
-  is our own earlier attempt (a lost worker) and is updated, never made twice.
+  is our own earlier attempt (a lost worker) and is updated, never made twice, but only
+  when it is ours: a mirror copy carries its account's mark
+  (`extendedProperties.private.herdCopy`, `remote_ids.owner_mark`), and an object whose
+  mark is not the one we send (another person's copy, or a copy where an event of ours
+  goes) is `Refused` (`ID_TAKEN`, review M10b-B-1), never written over.
 - `put` with an ETag reads the object (`groups.read_group`) and compares its group
   ETag (`mapping.group_etag`): another one, or the object gone, is
   `PreconditionFailed`; then the master is sent `PATCH` with `If-Match` its own ETag
@@ -33,22 +37,32 @@
   failure.
 """
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
 from app.modules.calendars.ical.drafts import EventDraft, Status
 from app.modules.calendars.sync.google.client import GoogleClient
 from app.modules.calendars.sync.google.groups import event_path, events_path, read_group
-from app.modules.calendars.sync.google.mapping import Group, Json, cancelled, group_etag, lossy
+from app.modules.calendars.sync.google.mapping import (
+    COPY_KEY,
+    Group,
+    Json,
+    cancelled,
+    group_etag,
+    lossy,
+)
 from app.modules.calendars.sync.google.mapping_out import held_out, instance_of, to_remote
 from app.modules.calendars.sync.google.plan import CANCEL_COST, Cancel, Patch, exceptions
 from app.modules.calendars.sync.provider import (
     LinkState,
     OutItem,
     PreconditionFailed,
+    Refused,
     RemoteIdGone,
     Stored,
 )
+from app.modules.calendars.sync.remote_ids import ID_TAKEN
 
 SEND = {"sendUpdates": "all"}
 QUIET = {"sendUpdates": "none"}
@@ -150,11 +164,25 @@ async def _occurrences(
             await _patch_instance(client, cal, step, held)
 
 
+def _body(item: OutItem, listed: Any, identity: str | None) -> dict[str, Any]:
+    body = to_remote(item.draft, listed, identity)
+    if item.owner is not None:
+        body["extendedProperties"]["private"][COPY_KEY] = item.owner
+    return body
+
+
+def _owner(master: Json) -> str | None:
+    extended = master.get("extendedProperties")
+    private = extended.get("private") if isinstance(extended, Mapping) else None
+    owner = private.get(COPY_KEY) if isinstance(private, Mapping) else None
+    return owner if isinstance(owner, str) else None
+
+
 async def _update(client: GoogleClient, link: LinkState, item: OutItem, group: Group) -> Held:
     cal = link.remote_id
     attendees = group.master.get("attendees")
     listed = attendees if isinstance(attendees, list) else []
-    body = to_remote(item.draft, listed, link.identity)
+    body = _body(item, listed, link.identity)
     body.setdefault("recurrence", [])
     master = await _patch(client, cal, item.remote_id, _whole_times(body), group.master)
     held = Held(master, {str(e["id"]): e for e in group.exceptions})
@@ -184,12 +212,14 @@ async def _held_back(client: GoogleClient, link: LinkState, item: OutItem, group
 
 async def _insert(client: GoogleClient, link: LinkState, item: OutItem) -> Held:
     cal = link.remote_id
-    body = to_remote(item.draft, (), link.identity) | {"id": item.remote_id}
+    body = _body(item, (), link.identity) | {"id": item.remote_id}
     reply = await client.send("POST", events_path(cal), query=SEND, body=body, allow=(409,))
     if reply.status == 409:  # the id is held: deleted for good, or our own lost attempt
         group = await read_group(client, cal, item.remote_id)
         if group is None or cancelled(group.master):
             raise RemoteIdGone()
+        if _owner(group.master) != item.owner:
+            raise Refused(ID_TAKEN)  # not our own attempt (M10b-B-1)
         return await _update(client, link, item, group)
     held = Held(reply.data or {"id": item.remote_id}, {})
     await _occurrences(client, cal, link, item.draft, item.remote_id, held)

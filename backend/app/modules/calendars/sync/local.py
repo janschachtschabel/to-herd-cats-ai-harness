@@ -115,6 +115,12 @@ async def rows_of(
     return Rows(master, shown, draft, canonical.draft_hash(draft, busy_only=busy_only))
 
 
+def kept_text(link: LinkInfo, item: RemoteItem) -> str | None:
+    """The resource's text as read, kept only where a push may merge into it: a
+    `two_way` link (a busy-only link keeps times alone; review M10b-B-2)."""
+    return item.text if link.mode == LinkMode.TWO_WAY else None
+
+
 async def write_remote(
     session: AsyncSession,
     actor: Actor,
@@ -180,6 +186,7 @@ async def write_remote(
     known.content_hash = rows.hash
     known.organiser_is_self = item.organiser_is_self
     known.lossy, known.partial, known.withdrawn = item.lossy, False, False
+    known.remote_text = kept_text(link, item)
     known.state = EventLinkState.SYNCED
     known.version += 1
     counts["pulled"] += 1

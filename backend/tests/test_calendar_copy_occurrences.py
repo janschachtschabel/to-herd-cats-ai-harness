@@ -13,7 +13,7 @@ from app.modules.calendars.event_models import CalendarEvent
 from app.modules.calendars.event_writes import Scope
 from app.modules.calendars.events import EventService
 from app.modules.calendars.sync.local import person
-from app.modules.calendars.sync.models import CalendarEventLink
+from app.modules.calendars.sync.remote_ids import copy_id
 from tests.factories_calendar_sync import change, clock, drain, event_links
 from tests.factories_copies import (
     google_for,
@@ -71,7 +71,7 @@ async def test_an_occurrence_she_alone_is_invited_to_is_copied_as_a_single_event
     real_db: RealDb, google_egress: GoogleStub, oauth_stub: OAuthStub, clock: SettableClock
 ) -> None:
     _, at, series_id, override = await _occurrence_copied(real_db, google_egress, oauth_stub, clock)
-    rid = CalendarEventLink.remote_id_for(override.id, 0)
+    rid = copy_id(at.account_id, override.id, 0)
     held = masters_in(google_egress, at.remote)
     assert list(held) == [rid]  # the occurrence alone, never the series
     copy = held[rid]
@@ -92,7 +92,7 @@ async def test_the_occurrence_copy_follows_the_override(
     _, at, _, override = await _occurrence_copied(real_db, google_egress, oauth_stub, clock)
     await change(real_db, override.id, title="Verschoben")
     assert (await synced(real_db, google_egress, at, clock)).outcome == "synced"
-    rid = CalendarEventLink.remote_id_for(override.id, 0)
+    rid = copy_id(at.account_id, override.id, 0)
     assert masters_in(google_egress, at.remote)[rid]["summary"] == "Verschoben"
 
 
@@ -105,7 +105,7 @@ async def test_invited_to_the_series_too_the_series_copy_takes_its_place(
     await invite(real_db, series_id, [anna])
     assert (await synced(real_db, google_egress, at, clock)).outcome == "synced"
     held = masters_in(google_egress, at.remote)
-    assert list(held) == [CalendarEventLink.remote_id_for(series_id, 0)]
+    assert list(held) == [copy_id(at.account_id, series_id, 0)]
     [link] = await event_links(real_db, at.link_id)
     assert link.event_id == series_id
 

@@ -24,13 +24,14 @@ from dataclasses import dataclass
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.calendars.ical.drafts import Status
-from app.modules.calendars.sync import copies
+from app.modules.calendars.sync import copies, remote_ids
 from app.modules.calendars.sync.context import Round
 from app.modules.calendars.sync.event_link_repository import EventLinkRepository
 from app.modules.calendars.sync.local import SKIPPED, Rows, Unreadable, rows_of
 from app.modules.calendars.sync.models import CalendarEventLink, EventLinkState
 from app.modules.calendars.sync.provider import OutItem
 from app.modules.calendars.sync.reconcile import Action, Base, Local, decide
+from app.modules.calendars.sync.remote_deletion_repository import RemoteDeletionRepository
 from app.modules.calendars.sync.repository import LinkInfo
 
 UNREADABLE = "skipped_unreadable"
@@ -95,7 +96,7 @@ async def read(r: Round, link: LinkInfo, event_link_id: uuid.UUID) -> Out | None
             r.counts[WITHDRAWN] += 1
             return None
         if known.withdrawn and rows is not None and _again(known, rows):
-            renamed(known)  # made anew
+            await renamed(session, r, link, known)  # made anew
         base = Base(known.content_hash, known.etag) if known.content_hash else None
         local = Local(rows.hash) if rows else Local(None, deleted=True)
         action = decide(base, local, None)
@@ -111,7 +112,8 @@ async def read(r: Round, link: LinkInfo, event_link_id: uuid.UUID) -> Out | None
         item = None
         if rows is not None:
             mine = known.organiser_is_self and not known.lossy
-            item = OutItem(known.remote_id, rows.draft, mine, known.copy)
+            owner = remote_ids.owner_mark(r.account_id) if known.copy else None
+            item = OutItem(known.remote_id, rows.draft, mine, known.copy, owner, known.remote_text)
         if action is Action.PUSH:
             known.partial = True
         return Out(
@@ -126,11 +128,16 @@ async def read(r: Round, link: LinkInfo, event_link_id: uuid.UUID) -> Out | None
         )
 
 
-def renamed(known: CalendarEventLink) -> None:
-    """The next generation's remote id, nothing reconciled under it yet."""
+async def renamed(
+    session: AsyncSession, r: Round, link: LinkInfo, known: CalendarEventLink
+) -> None:
+    """The next generation's remote id (`remote_ids.formed`), nothing reconciled under
+    it yet; the account's kept deletion of that id goes (review M10b-A-1)."""
     known.generation += 1
-    known.remote_id = CalendarEventLink.remote_id_for(known.event_id, known.generation)
+    known.remote_id = remote_ids.formed(known, r.account_id)
     known.etag, known.content_hash = None, None
     known.withdrawn = False
     known.state = EventLinkState.PENDING
     known.version += 1
+    kept = RemoteDeletionRepository(session, r.org_id)
+    await kept.forget_remote(r.account_id, link.remote_id, [known.remote_id])

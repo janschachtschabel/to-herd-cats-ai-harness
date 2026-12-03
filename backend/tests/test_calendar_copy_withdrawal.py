@@ -14,6 +14,7 @@ from app.modules.calendars.sync.engine import Outcome
 from app.modules.calendars.sync.local import person
 from app.modules.calendars.sync.models import CalendarAccount, CalendarEventLink
 from app.modules.calendars.sync.remote_deletion_models import CalendarRemoteDeletion
+from app.modules.calendars.sync.remote_ids import copy_id
 from app.worker.upkeep import remove_expired
 from tests.factories_calendar_sync import account_of, clock, delete, drain, event_links
 from tests.factories_copies import (
@@ -44,7 +45,7 @@ async def _copied(real_db: RealDb, stub: GoogleStub, oauth: OAuthStub, clock: Se
     at = await google_for(real_db, stub, oauth, clock, anna, "anna@x.com")
     event_id = await make_event(real_db, olga.calendar_id, organiser, "In Google", SINGLE)
     await invite(real_db, event_id, [anna])
-    rid = CalendarEventLink.remote_id_for(event_id, 0)
+    rid = copy_id(at.account_id, event_id, 0)
     await synced(real_db, stub, olga, clock)
     await synced(real_db, stub, at, clock)
     assert rid in masters_in(stub, at.remote)
@@ -52,7 +53,7 @@ async def _copied(real_db: RealDb, stub: GoogleStub, oauth: OAuthStub, clock: Se
         account = await session.get(CalendarAccount, at.account_id)
         assert account is not None
         account.next_sync_at = clock.now() + timedelta(hours=1)
-    stub.state.remove(olga.remote, rid)
+    stub.state.remove(olga.remote, CalendarEventLink.remote_id_for(event_id, 0))
     await synced(real_db, stub, olga, clock)
     return at, rid
 
@@ -150,9 +151,7 @@ async def test_archiving_the_events_calendar_withdraws_its_copies_and_wakes_them
             await person(session, organiser), calendar_id, calendar.version
         )
     assert await event_links(real_db, at.link_id) == []
-    assert [k.remote_id for k in await _kept(real_db)] == [
-        CalendarEventLink.remote_id_for(event_id, 0)
-    ]
+    assert [k.remote_id for k in await _kept(real_db)] == [copy_id(at.account_id, event_id, 0)]
     await drain(real_db)
     assert (await account_of(real_db, at.account_id)).next_sync_at == clock.now()
 
@@ -175,9 +174,7 @@ async def test_a_copy_never_holds_a_tombstone_and_the_upkeep_keeps_it_to_delete(
     later = datetime.now(UTC) + timedelta(days=40)
     async with real_db.database.session_factory() as session, session.begin():
         assert await remove_expired(session, "calendar_event", later, 100) == 1
-    assert [k.remote_id for k in await _kept(real_db)] == [
-        CalendarEventLink.remote_id_for(event_id, 0)
-    ]
+    assert [k.remote_id for k in await _kept(real_db)] == [copy_id(at.account_id, event_id, 0)]
     assert await event_links(real_db, at.link_id) == []
     await synced(real_db, google_egress, at, clock)
     assert masters_in(google_egress, at.remote) == {}

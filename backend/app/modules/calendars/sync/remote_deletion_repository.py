@@ -175,6 +175,22 @@ class RemoteDeletionRepository:
             )
         )
 
+    async def forget_remote(
+        self, account_id: uuid.UUID, calendar_remote_id: str, remote_ids: Sequence[str]
+    ) -> None:
+        """An event link made or renamed under these remote ids owns their objects
+        now: the account's kept deletions of them go (review M10b-A-1)."""
+        if not remote_ids:
+            return
+        await self.session.execute(
+            delete(CalendarRemoteDeletion).where(
+                CalendarRemoteDeletion.org_id == self.org_id,
+                CalendarRemoteDeletion.account_id == account_id,
+                CalendarRemoteDeletion.calendar_remote_id == calendar_remote_id,
+                CalendarRemoteDeletion.remote_id.in_(list(remote_ids)),
+            )
+        )
+
     async def hold_accounts(self, ids: Sequence[uuid.UUID]) -> list[uuid.UUID]:
         """The accounts `ids`, locked `FOR NO KEY UPDATE` in id order (accounts before
         anything else, review R13c-2); those still there."""
