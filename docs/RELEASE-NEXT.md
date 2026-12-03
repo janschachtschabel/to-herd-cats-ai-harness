@@ -27,7 +27,7 @@ dahin gilt:
 - Auch `RELEASE-1.0.0.md` ist nicht endgültig; beide Notizen werden zur Freigabe
   zusammengeführt.
 - Auf dem Arbeitszweig liegt außerdem der Anfang von M10 (Kalender, Tasks 1 bis 6, 7a,
-  7b, 8a, 8b, 9, 10, 11, 12a, 12b, 13a, 13b, 13c, 15, 18 und 20, [`KALENDER.md`](KALENDER.md); Task 9, die Überlagerungen, bringt keine
+  7b, 8a, 8b, 9, 10, 11, 12a, 12b, 13a, 13b, 13c, 14, 15, 18 und 20, [`KALENDER.md`](KALENDER.md); Task 9, die Überlagerungen, bringt keine
   Migration und keine Einstellung; Task 10 ist die Kalenderseite unter „Arbeit“, Task 11
   der Termin-Dialog mit Serien-Editor und Einladungen, beide ohne Migration; Task 5
   bringt Verfügbarkeit, Terminsuche und die Zeitzone im Profil; Task 6 sind die
@@ -97,7 +97,7 @@ dahin gilt:
   ein verbundener Kalender wird erst nach dem Lösen archiviert (409
   `calendar.unlink_first`), und ändert sich ein Endpunkt einer Kalender-App, behalten
   ihre Zugänge Konto und Kalender, verlieren aber ihre Tokens, wo Task 13a sie
-  löschte; Task 15 bringt den ersten Anbieter, CalDAV, ohne Migration und ohne neue
+  löschte; Task 15 bringt den Anbieter CalDAV, ohne Migration und ohne neue
   Einstellung: der Worker gleicht CalDAV-Konten jetzt wirklich ab, `POST
   /api/calendar/accounts/caldav/discovery` findet den Server ohne Zugangsdaten, und
   das Verbinden fragt den Server vorher (ein Server ohne `sync-collection` wird
@@ -109,7 +109,14 @@ dahin gilt:
   ein Kindprozess unter den Grenzen des Imports, `HERD_CALENDAR_PARSE_CPU_SECONDS`
   gilt also auch im Worker für CalDAV; Server finden und Verbinden zählen gegen die
   30 Anfragen je Person in 10 Minuten; eine Liste über 8 MiB macht die Verknüpfung
-  `too_large`). Er ist
+  `too_large`;
+  Task 14 bringt den Anbieter Google (Calendar API v3, eigener Client
+  durch den Egress-Schutz, ohne neue Einstellung; die Kalender-App aus der Vorlage
+  `POST /api/admin/calendar/oauth-clients/google`, noch ohne Oberfläche), und ein
+  Konto, bei dem die Person später mit einem anderen Anbieter-Konto zustimmt, wird
+  `needs_reconnect` mit `calendar_sync.identity_changed`; beim Wechsel von
+  `HERD_SECRET_KEY` den alten Schlüssel als `HERD_SECRET_KEY_PREVIOUS` stehen lassen,
+  bis jedes Google-Konto einmal abgeglichen hat). Er ist
   hier nur bei den Migrationen erwähnt und wird
   beschrieben, wenn M10 fertig ist.
 - Die Modulprüfung M10a des Kalenderkerns (ohne Migration und ohne Einstellung): ein Abo
@@ -237,7 +244,7 @@ sich keine Instanz an, schließt das Relay mit 4502 `collab.unavailable`.
 
 Vorher sichern (README, „Update einer Installation“), dann:
 
-- **Migrationen:** einundzwanzig neue Revisionen nach `9e4b6d2f8a17`, alle erweiternd (neue
+- **Migrationen:** dreiundzwanzig neue Revisionen nach `9e4b6d2f8a17`, alle erweiternd (neue
   Tabellen, neue Spalten mit Standard, ein Index): `a3c5e7f9b2d4` Wartung, `c4d8e1f7a2b9` TOTP,
   `daa60bc7c565` Collab-Instanzen, `e1f4a7c2b9d3`, `f2a5b8c3d6e9`, `a6c9d2e5f8b1`
   Sitzungen (letzte Nutzung, Gerät und Anmeldezeit, erneute Anmeldung), `b7d0e3f6a9c2`
@@ -257,7 +264,9 @@ Vorher sichern (README, „Update einer Installation“), dann:
   SHA-256 der zuletzt ganz geschriebenen Antwort eines Abos
   (`calendar_subscription.body_sha256`, ohne Standard; M10a) sowie `e3a7c9d1f5b2` den
   Abgleich verbundener Kalender (M10 Task 13b: die Tabellen `calendar_account`,
-  `calendar_link`, `calendar_event_link` und `calendar_sync_conflict`). Fünf
+  `calendar_link`, `calendar_event_link` und `calendar_sync_conflict`) sowie
+  `a7c3e9f1b5d4` den Fingerabdruck des Anbieter-Kontos (M10 Task 14:
+  `calendar_account.identity_digest`, ohne Standard). Fünf
   ersetzen Bedingungen: `e4b6c8d0f2a3` erweitert die
   erlaubten Gründe einer Benachrichtigung um `totp_locked` (`contract_of`
   `7c2e9a4f1b86`), `e2c7a9f4b6d1` um die fünf Kalendergründe und ihr Ziel, den Termin

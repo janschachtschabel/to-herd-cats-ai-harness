@@ -1219,8 +1219,8 @@ Der Abgleich (Task 13b) spiegelt einen externen Kalender (Google, CalDAV) in ein
 eigenen Kalender der Art `external` im persönlichen Bereich der Person; seine Termine
 liegen in Postgres, so gelten Rechte, Verfügbarkeit, Erinnerungen und Werkzeuge wie
 überall. Verbinden, Kalender wählen und die Konfliktliste beschreibt „Verbundene
-Kalender verwalten“; CalDAV bedient die Installation seit Task 15 (siehe „CalDAV“),
-Google kommt mit Task 14.
+Kalender verwalten“; die Anbieter beschreiben „CalDAV“ (Task 15) und „Google Kalender“
+(Task 14). Die Tests laufen auch gegen einen Anbieter im Speicher.
 
 - **Tabellen:** `calendar_account` (Person, Anbieter, ihr Zugang mit Zweck `calendar`,
   bestätigte Ursprünge, Zustand `active`/`needs_reconnect`/`failing`/`paused`, wann
@@ -1570,3 +1570,89 @@ die meisten anderen. Einladungen über den Server (Scheduling) gibt es nicht.
   `tests/test_caldav_compatible_server.py` läuft gegen jeden Server, wenn
   `HERD_TEST_CALDAV_URL`, `HERD_TEST_CALDAV_USER` und `HERD_TEST_CALDAV_PASSWORD`
   gesetzt sind; es braucht einen beschreibbaren Kalender und räumt hinter sich auf.
+
+## Google Kalender
+
+Der Anbieter `google` (Task 14, `calendars/sync/google/`) spricht die Calendar API v3
+mit einem eigenen kleinen Client; kein Google-SDK.
+
+- **App einrichten:** Die Verwaltung (`calendar.manage`) legt die Kalender-App aus der
+  Vorlage an: `POST /api/admin/calendar/oauth-clients/google` mit `name`, `client_id`
+  und `client_secret` (Googles „OAuth-Client-ID“ für eine Webanwendung). Endpunkte,
+  Aussteller (`https://accounts.google.com`) und die zwei Bereiche setzt die Vorlage:
+  `https://www.googleapis.com/auth/calendar.events` (Termine lesen und schreiben) und
+  `https://www.googleapis.com/auth/calendar.calendarlist.readonly` (die Kalenderliste
+  und die Kennung des Hauptkalenders); kein `openid`, keine Adresse. Die Antwort nennt
+  `callback_url`, die bei Google als autorisierte Weiterleitungs-URI einzutragen ist.
+  Die Zustimmung fragt `access_type=offline` und `prompt=consent`: nur so gibt Google
+  ein Erneuerungstoken.
+- **Netz:** Jede Anfrage geht durch den Egress-Schutz (nur öffentliche Adressen, nur
+  https; mit `HERD_AI_EGRESS_PROXY` über den Proxy), nur an
+  `https://www.googleapis.com` und nur, weil das Konto diesen Ursprung trägt (sonst
+  `calendar_sync.origin_refused`). `User-Agent: to-herd-cats-ai/<Version>`, eine
+  Antwort höchstens 8 MiB (`calendar_sync.too_large`), nur JSON
+  (`calendar_sync.invalid_answer`).
+- **Token:** Läuft das Zugangstoken in der nächsten Minute ab, wird es vorher erneuert;
+  lehnt Google es ab (401), wird es einmal erneuert und die Anfrage wiederholt. Zwei
+  Worker, denen Google zugleich absagt, erneuern einmal (die Zeile des Zugangs ist
+  dabei gesperrt; der zweite nimmt das neue Token). Lehnt Google das Erneuerungstoken
+  ab (`invalid_grant`: die Person hat den Zugriff widerrufen), wird das Konto
+  `needs_reconnect`; kann es gerade nicht erneuert werden, ist das ein gewöhnlicher
+  Fehler (`calendar_sync.credential_unavailable`). Token und Geheimnisse stehen nie in
+  einem Log, einem Fehler oder einem Code.
+- **Wartebitten:** 429 und 403 mit `rateLimitExceeded`/`userRateLimitExceeded`
+  warten so lange, wie `Retry-After` sagt (sonst eine Minute; 1 s bis 1 h),
+  `quotaExceeded`/`dailyLimitExceeded` eine Stunde; 403 `insufficientPermissions`
+  macht das Konto `needs_reconnect`; jeder andere Status ist
+  `calendar_sync.http_<Status>`, ein gescheiterter Verbindungsaufbau `…timeout`,
+  `…blocked`, `…tls` oder `…unreachable`.
+- **Dasselbe Konto (Review 13c):** Jede Runde fragt zuerst die Kennung des
+  Hauptkalenders (`users/me/calendarList/primary`); das Konto hält davon nur einen
+  verschlüsselten Fingerabdruck (`calendar_account.identity_digest`: HMAC-SHA-256 mit
+  einem aus `HERD_SECRET_KEY` abgeleiteten Schlüssel, nie die Kennung oder Adresse
+  selbst). Die erste Runde nach dem Verbinden merkt ihn sich; stimmt die Person später
+  mit einem anderen Google-Konto zu, wird das Konto `needs_reconnect` mit
+  `calendar_sync.identity_changed`, bevor etwas gelesen oder geschrieben wird, und die
+  Aktivität sagt es; „Kalender wählen“ antwortet dann 502 mit demselben Code. Stimmt
+  sie wieder mit dem ersten Konto zu, läuft es weiter. **Schlüsselwechsel:** Ein
+  Fingerabdruck unter `HERD_SECRET_KEY_PREVIOUS` gilt noch und wird unter dem neuen
+  Schlüssel neu geschrieben; den alten Schlüssel also erst entfernen, wenn jedes
+  Google-Konto einmal abgeglichen hat (höchstens das Abgleichsintervall).
+- **Lesen:** `events.list` ohne Einzeltermine (eine Serie ist ihr Stammtermin mit
+  Ausnahmen), 250 je Seite, mit dem `syncToken` der Verbindung; Googles 410 liest den
+  Kalender ganz neu. Jede Serie, die eine Seite berührt, wird als ein Objekt ganz
+  gelesen (Stammtermin, dann ihre Ausnahmen über ihre `iCalUID`, höchstens 1.250);
+  ihr ETag ist ein Fingerabdruck über Kennung, ETag und Status aller Teile, so ist die
+  Änderung einer Ausnahme eine Änderung der Serie. Eine geänderte Ausnahme wird eine
+  Ausnahme hier, eine abgesagte ein EXDATE; eine Ausnahme, die sagt, was ihre
+  Wiederholung sagt, ist keine. Was sich nicht lesen lässt (kein Beginn, eine Regel
+  außerhalb der unterstützten), wird übersprungen (`skipped_unreadable_remote`) und
+  nie als gelöscht genommen.
+- **Was übernommen wird:** Titel, Ort, Text (ohne Steuerzeichen, auf die Längen
+  gekürzt), Status, `private`/`confidential` als privat, `transparent` als frei,
+  Erinnerungen nur, wenn der Termin eigene nennt, die Zeitzone des Termins (sonst die
+  des Kalenders), unsere UID (`extendedProperties.private.herdUid`, sonst Googles
+  `iCalUID`). Teilnehmende sind Adressen; Ressourcen (Räume) bleiben dort und kommen
+  nicht herein. Der eigene Eintrag der Person (`self`) ist ihre Antwort, nie eine
+  Adresse: er wird ihre Teilnehmerzeile hier (als Person) und geht als ihre Antwort
+  zurück. `organizer.self` sagt, ob sie den Termin organisiert (I12); einer, den sie
+  nicht organisiert, ist hier nur zum Lesen (409 `event.organised_elsewhere`) bis auf
+  ihre Antwort, Erinnerungen und „belegt“.
+- **Schreiben:** Ein neuer Termin wird mit unserer eigenen Kennung angelegt (Hex der
+  Termin-ID plus Generation). Antwortet Google 409, wird gelesen: ist der Termin dort
+  gelöscht (Google nimmt eine gelöschte Kennung nie wieder), steigt die Generation und
+  er wird neu angelegt; besteht er, war es der eigene frühere Versuch eines verlorenen
+  Workers und wird aktualisiert, nie doppelt. Eine Änderung prüft zuerst den ETag der
+  Serie (sonst Konflikt wie in „Abgleich“), dann `If-Match` mit dem ETag des
+  Stammtermins (412: Konflikt). Ausnahmen gehen an ihre Instanz
+  (`<Kennung>_<Beginn in UTC>`), ein EXDATE sagt eine dort gehaltene Ausnahme ab, eine
+  aufgegebene Ausnahme kehrt zu ihrer Wiederholung zurück. Bei einem Termin, den sie
+  nicht organisiert, geht nur ihre Antwort (ihr eigener Teilnehmereintrag). Ein hier
+  abgesagter Termin wird bei Google gelöscht (Google kennt keinen abgesagten Termin,
+  der sichtbar bleibt). Jede Änderung bittet Google, die Teilnehmenden zu
+  benachrichtigen (`sendUpdates=all`); an Google gehen nur Adressen, nie Personen oder
+  Agenten des Systems (Entscheidung 15).
+- **Echte Probe (J6):** Gegen echtes Google wurde noch nicht geprüft; offen sind vor
+  allem die Liste mit `iCalUID` (Stammtermin samt abgesagten Ausnahmen), das Leeren
+  von `recurrence` und das Löschen der anderen Zeitform per PATCH.
+
