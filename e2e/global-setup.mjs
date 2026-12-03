@@ -55,7 +55,7 @@
 // `/_stub/edit` read and change an account's events as Google would. The launcher
 // points the app's Google provider at it (HERD_E2E_GOOGLE_BASE,
 // `tests/support/e2e_google.py`); the consent itself goes through the OAuth stub
-// (public port + 6) with a calendar app of the spec's.
+// (public port + 6) with a calendar app of the spec's (tests/calendar-google.spec.mjs).
 import { execFileSync, spawn } from "node:child_process";
 import { createServer } from "node:http";
 import { createServer as createTlsServer, get as httpsGet } from "node:https";

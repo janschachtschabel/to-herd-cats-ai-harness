@@ -21,7 +21,9 @@ import {
 
 test.describe.configure({ mode: "serial" });
 
-const ADA = { email: "ada@e2e.example", password: "e2e-password-321", name: "Ada" };
+// An address of this spec alone: another spec making it first as a member would leave
+// her no admin (R22-5), so beforeAll also checks her role.
+const ADA = { email: "ada.calendar@e2e.example", password: "e2e-password-321", name: "Ada" };
 const SERIES = "Teamrunde";
 const FIRST = monday();
 const SECOND = addDays(FIRST, 7);
@@ -46,9 +48,10 @@ test.beforeAll(async ({ browser }) => {
   await person(anna, MEMBER);
   await person(anna, CLARA);
   const users = await call(anna, "GET", "/api/admin/users?limit=100");
-  if (!users.items.some((u) => u.email === ADA.email)) {
-    await call(anna, "POST", "/api/admin/users", { ...ADA, system_role: "admin" });
-  }
+  const found =
+    users.items.find((u) => u.email === ADA.email) ??
+    (await call(anna, "POST", "/api/admin/users", { ...ADA, system_role: "admin" }));
+  expect(found.system_role).toBe("admin");
   ben = await browser.newContext(zone);
   await signIn(ben, MEMBER);
   clara = await browser.newContext(zone);
