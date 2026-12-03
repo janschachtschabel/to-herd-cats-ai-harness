@@ -30,14 +30,17 @@
   merged into its text as last read (`OutItem.base_text`; a link kept without one reads
   the member once, `If-Match` its ETag: another ETag is `PreconditionFailed`), so
   nothing we do not model is taken away there; a text we cannot take apart is
-  `Refused` (`UNMERGEABLE`). A copy is written whole with its mark (`X-HERD-COPY`,
-  review M10b-B-1). Where she does not organise it or the read was lossy, only TRANSP
-  is ours (re-check RC-M10b-1). Every ATTENDEE line we add carries
-  `SCHEDULE-AGENT=CLIENT`; the server's stay as they were. The text written
+  `Refused` (`UNMERGEABLE`), as is one beyond the merge's own bounds (8 MiB, 100,000
+  lines, `merge_lines.py`; re-check RC2-M10b-1): nothing is sent for the round. The
+  merge runs in a thread, never on the event loop. A copy is written whole with its
+  mark (`X-HERD-COPY`, review M10b-B-1). Where she does not organise it or the read
+  was lossy, only TRANSP is ours (re-check RC-M10b-1). Every ATTENDEE line we add
+  carries `SCHEDULE-AGENT=CLIENT`; the server's stay as they were. The text written
   comes back as `Stored.text` (≤ 256 KiB; never a copy's).
 - XML answers are read in a thread (`caldav_xml.read_multistatus`, `read_error`).
 """
 
+import asyncio
 from dataclasses import replace
 from datetime import datetime
 
@@ -148,15 +151,15 @@ async def _body(
     """What goes (review M10b-B-2): a copy whole with its mark; over a known object
     our state merged into its text as read (fetched once when none was kept)."""
     ours = resources.to_ics(item.draft, now=now)
-    if item.copy:
-        return merge.whole(ours, mark=item.owner)
     base = item.base_text
-    if base is None and etag is not None:
+    if base is None and etag is not None and not item.copy:
         base = await _current(client, url, etag)
-    if base is None:
-        return merge.whole(ours)
-    try:
-        return merge.merged(base, ours, own=item.organiser_is_self)
+    try:  # in a thread: linear, bounded, but never on the event loop (RC2-M10b-1)
+        if item.copy:
+            return await asyncio.to_thread(merge.whole, ours, mark=item.owner)
+        if base is None:
+            return await asyncio.to_thread(merge.whole, ours)
+        return await asyncio.to_thread(merge.merged, base, ours, own=item.organiser_is_self)
     except (merge.Unmergeable, UnicodeDecodeError):
         raise Refused(UNMERGEABLE) from None
 

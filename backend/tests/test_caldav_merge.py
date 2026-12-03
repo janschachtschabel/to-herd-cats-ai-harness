@@ -6,7 +6,7 @@ its mark (`caldav/merge.py`, pure)."""
 
 import pytest
 
-from app.modules.calendars.sync.caldav import merge
+from app.modules.calendars.sync.caldav import merge, merge_lines
 
 BASE = (
     "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Other//EN\r\nX-WR-CALNAME:Dort\r\n"
@@ -172,3 +172,23 @@ def test_a_copy_goes_whole_with_its_mark_and_the_mark_reads_back() -> None:
 def test_a_text_that_does_not_take_apart_is_unmergeable(text: str) -> None:
     with pytest.raises(merge.Unmergeable):
         merge.merged(text, OURS, own=True)
+
+
+def test_a_text_beyond_the_merges_own_bounds_is_unmergeable(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Re-check RC2-M10b-1: the merge has bounds of its own (lines and bytes)."""
+    monkeypatch.setattr(merge_lines, "MAX_LINES", BASE.count("\n") - 1)
+    with pytest.raises(merge.Unmergeable):
+        merge.merged(BASE, OURS, own=False)
+    monkeypatch.setattr(merge_lines, "MAX_LINES", 100_000)
+    monkeypatch.setattr(merge_lines, "MAX_BYTES", len(BASE) - 1)
+    with pytest.raises(merge.Unmergeable):
+        merge.merged(BASE, OURS, own=True)
+
+
+def test_a_long_line_folds_whole_at_75_octets() -> None:
+    line = "X-LANG:" + "äb" * 50_000
+    data = merge_lines.dump(merge_lines.Part("VCALENDAR", [line]))
+    assert all(len(raw) <= 75 for raw in data.split(b"\r\n"))
+    assert line in lines(data)
