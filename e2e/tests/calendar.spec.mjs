@@ -2,7 +2,7 @@
 // system itself): Anna makes a weekly series in the calendar of the team space
 // „Kalenderteam“ and invites Ben, who is no member there; he sees it in his week and in
 // his activity and accepts. Clara, in neither, sees nothing of it, not even at the
-// event's address; Dora, an admin who is no member, does not have the team calendar in
+// event's address; Ada, an admin who is no member, does not have the team calendar in
 // her list and reaches it only by naming the space. The month from the keyboard (the
 // arrows, Home and End move the day, Enter opens it; calendar-keyboard.spec covers the
 // focus coming back), an occurrence moved in the dialog, and a reminder that the due
@@ -21,7 +21,7 @@ import {
 
 test.describe.configure({ mode: "serial" });
 
-const DORA = { email: "dora@e2e.example", password: "e2e-password-321", name: "Dora" };
+const ADA = { email: "ada@e2e.example", password: "e2e-password-321", name: "Ada" };
 const SERIES = "Teamrunde";
 const FIRST = monday();
 const SECOND = addDays(FIRST, 7);
@@ -29,7 +29,7 @@ const SECOND = addDays(FIRST, 7);
 let anna;
 let ben;
 let clara;
-let dora;
+let ada;
 let space;
 let teamCalendar;
 let series;
@@ -46,15 +46,15 @@ test.beforeAll(async ({ browser }) => {
   await person(anna, MEMBER);
   await person(anna, CLARA);
   const users = await call(anna, "GET", "/api/admin/users?limit=100");
-  if (!users.items.some((u) => u.email === DORA.email)) {
-    await call(anna, "POST", "/api/admin/users", { ...DORA, system_role: "admin" });
+  if (!users.items.some((u) => u.email === ADA.email)) {
+    await call(anna, "POST", "/api/admin/users", { ...ADA, system_role: "admin" });
   }
   ben = await browser.newContext(zone);
   await signIn(ben, MEMBER);
   clara = await browser.newContext(zone);
   await signIn(clara, CLARA);
-  dora = await browser.newContext(zone);
-  await signIn(dora, DORA);
+  ada = await browser.newContext(zone);
+  await signIn(ada, ADA);
   space = await call(anna, "POST", "/api/spaces", { name: "Kalenderteam", kind: "team" });
   teamCalendar = await call(anna, "POST", `/api/spaces/${space.id}/calendars`, {
     name: "Teamkalender",
@@ -72,7 +72,7 @@ test.afterAll(async () => {
     // The team calendar is archived (its events with it): nothing stays in lists.
     if (space) await clearSpaceCalendars(anna, space.id);
   }
-  for (const context of [anna, ben, clara, dora]) await context?.close();
+  for (const context of [anna, ben, clara, ada]) await context?.close();
 });
 
 /** One own event of `context`'s person on `day` (so a view that shows it is loaded). */
@@ -169,11 +169,11 @@ test("Clara, outside the team and not invited, sees nothing of it, not even at i
   await page.close();
 });
 
-test("Dora, an admin outside the team, has its calendar only by naming the space", async () => {
-  await ownEvent(dora, "Doras Abstimmung", FIRST);
-  const page = await at(dora);
+test("Ada, an admin outside the team, has its calendar only by naming the space", async () => {
+  await ownEvent(ada, "Adas Abstimmung", FIRST);
+  const page = await at(ada);
   await page.goto(`/calendar?view=week&date=${FIRST}`);
-  await expect(chip(page, "Doras Abstimmung")).toBeVisible();
+  await expect(chip(page, "Adas Abstimmung")).toBeVisible();
   await expect(chip(page, SERIES)).toHaveCount(0);
   await expect(calendarList(page)).not.toContainText("Teamkalender");
 
