@@ -15,8 +15,7 @@ provider in memory (`tests/support/fake_calendar_provider.py`).
   second object; with an ETag it is sent `If-Match` (`PreconditionFailed` when the
   remote object changed meanwhile). `RemoteIdGone`: the provider never takes that id
   again (Google keeps a deleted id); the engine raises the generation.
-- `RemoteItem.organiser_is_self`: the person of the account organises it (I12);
-  `is_copy`: a copy this system wrote (task 16, I17), never an event here; `lossy`:
+- `RemoteItem.organiser_is_self`: the person of the account organises it (I12); `lossy`:
   the read left something out (attendees beyond 100, a text cut, an occurrence it
   could not take: review R14-3), so the event is read-only here but for `busy` and her
   answer, and the provider sends nothing else of it. An item with no draft that is not
@@ -105,7 +104,6 @@ class RemoteItem:
     draft: EventDraft | None = None  # None once deleted
     deleted: bool = False
     organiser_is_self: bool = True
-    is_copy: bool = False
     lossy: bool = False
 
 

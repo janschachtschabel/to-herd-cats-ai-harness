@@ -46,7 +46,6 @@ class FakeObject:
     changed: int
     deleted: bool = False
     organiser_is_self: bool = True
-    is_copy: bool = False
 
 
 @dataclass
@@ -89,12 +88,11 @@ class FakeCalendarProvider:
         *,
         remote_id: str | None = None,
         organiser_is_self: bool = True,
-        is_copy: bool = False,
     ) -> str:
         cal = self.remote[calendar]
         rid = remote_id or f"remote-{next(self._ids)}"
         cal.objects[rid] = FakeObject(
-            draft, self._etag(), self._touch(cal), False, organiser_is_self, is_copy
+            draft, self._etag(), self._touch(cal), False, organiser_is_self
         )
         return rid
 
@@ -174,8 +172,7 @@ class FakeCalendarProvider:
             start = int(page or 0)
             chunk = ordered[start : start + self.page_size]
             items = [
-                RemoteItem(rid, o.etag, o.draft, o.deleted, o.organiser_is_self, o.is_copy)
-                for rid, o in chunk
+                RemoteItem(rid, o.etag, o.draft, o.deleted, o.organiser_is_self) for rid, o in chunk
             ]
             if start + self.page_size < len(ordered):
                 return Changes(items, next_page=str(start + self.page_size))

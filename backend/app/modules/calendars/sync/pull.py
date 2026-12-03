@@ -20,8 +20,9 @@ task 13b).
   its data (`IntegrityError`, `DataError`) is counted `skipped` (`REJECTED`) and the
   page goes on; any other database error fails the page (RC13b-4); a remote id or ETag
   longer than its column is skipped before (`TOO_LONG`), and in a full read still
-  counts as met (RC13b-1). What an item decides and writes: `pull_item.apply_item`.
-  Copies this system wrote (`is_copy`, task 16) never become events here.
+  counts as met (RC13b-1). What an item decides and writes: `pull_item.apply_item`
+  (a copy this system wrote, known by its event link, never becomes an event here,
+  task 16).
 - A link over `MAX_LINK_EVENTS` events turns `too_large`: the page that would pass it
   writes nothing, the calendar stays as it is and is no longer read; its person is
   told (`telling.tell`, task 13c). So does a link whose provider says its listing is
@@ -155,8 +156,7 @@ async def _apply(
 ) -> bool:
     """One page in the caller's transaction; False when the link turned too large."""
     repo = EventLinkRepository(session, r.org_id)
-    items = [item for item in changes.items if not item.is_copy]
-    r.counts["copy"] += len(changes.items) - len(items)
+    items = changes.items
     fitting = [item for item in items if _fits(item)]
     r.counts[SKIPPED] += len(items) - len(fitting)
     r.counts[TOO_LONG] += len(items) - len(fitting)

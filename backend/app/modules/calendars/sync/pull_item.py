@@ -57,7 +57,7 @@ async def apply_item(
     repo = EventLinkRepository(session, r.org_id)
     busy_only = link.mode == LinkMode.BUSY_ONLY
     known = await repo.event_link(link.id, item.remote_id)
-    if known is not None and copies.is_copy(known):
+    if known is not None and known.copy:
         await copies.pull_copy(r, session, actor, known, item)
         return
     if known is None and await copies.link_matched(r, session, actor, link, item):

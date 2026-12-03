@@ -59,11 +59,6 @@ OVERWRITTEN = "copy_overwritten"
 LINKED = "linked"
 
 
-def is_copy(link: CalendarEventLink) -> bool:
-    """A copy (never an event of the mirrored calendar)."""
-    return link.copy
-
-
 def ours(link: CalendarEventLink) -> bool:
     """A copy made here (our remote id), as against a remote event linked by its UID."""
     return link.remote_id == CalendarEventLink.remote_id_for(link.event_id, link.generation)
