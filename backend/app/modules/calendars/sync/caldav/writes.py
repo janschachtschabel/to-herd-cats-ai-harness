@@ -12,7 +12,10 @@
 - A server that refuses the UID because another member holds it
   (`CALDAV:no-uid-conflict`, 403 or 409, naming that member) gets our state written
   over that member with its ETag, which then is the event's remote object (its remote
-  id goes back in `Stored`): the existing resource is linked, never doubled.
+  id goes back in `Stored`): the existing resource is linked, never doubled. Never for
+  a mirror copy (`OutItem.copy`, task 16, review R16-6): that member is her own object
+  (an invitation that came by mail, an event of the calendar), so the copy is
+  `Refused` (`UID_TAKEN`) and given up for the round.
 - A PUT answered without an ETag (a server that stores the object in its own form must
   not give one; iCloud and some Nextcloud apps never do) is followed by reading the
   member's ETag (PROPFIND `getetag`), so the next read finds it unchanged. An ETag
@@ -39,12 +42,14 @@ from app.modules.calendars.sync.provider import (
     LinkState,
     OutItem,
     PreconditionFailed,
+    Refused,
     Stored,
     Unavailable,
 )
 
 _ETAG = propfind([(DAV, "getetag")])
 GONE = frozenset({404, 410})
+UID_TAKEN = "calendar_sync.copy_uid_taken"  # a copy's UID held by another member
 
 
 def _url(link: LinkState, client: DavClient, remote_id: str) -> str:
@@ -105,6 +110,8 @@ async def put(
     if answer.status in (403, 409) and again:
         holder = await _uid_holder(answer.body, link)
         if holder is not None and holder != item.remote_id:
+            if item.copy:
+                raise Refused(UID_TAKEN)
             held = await etag_of(client, _url(link, client, holder))
             if held is None:
                 raise PreconditionFailed()

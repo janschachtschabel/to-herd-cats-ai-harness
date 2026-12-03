@@ -61,7 +61,8 @@ async def _rows(
     """The event as it goes (a copy as `copies.copy_rows` gives it); `Unreadable`."""
     actor = await r.actor(session)
     if known.copy:
-        return await copies.copy_rows(session, actor, known.event_id, target=link.copy_target)
+        target = link.calendar_id if link.copy_target else None
+        return await copies.copy_rows(session, actor, known.event_id, target=target)
     return await rows_of(session, actor, known.event_id, busy_only=False)
 
 
@@ -110,7 +111,7 @@ async def read(r: Round, link: LinkInfo, event_link_id: uuid.UUID) -> Out | None
         item = None
         if rows is not None:
             mine = known.organiser_is_self and not known.lossy
-            item = OutItem(known.remote_id, rows.draft, mine)
+            item = OutItem(known.remote_id, rows.draft, mine, known.copy)
         if action is Action.PUSH:
             known.partial = True
         return Out(

@@ -47,6 +47,7 @@
 """
 
 import uuid
+from dataclasses import replace
 
 from app.modules.calendars.sync import copies
 from app.modules.calendars.sync.context import Round
@@ -54,7 +55,6 @@ from app.modules.calendars.sync.event_link_repository import EventLinkRepository
 from app.modules.calendars.sync.models import CalendarEventLink, EventLinkState, LinkMode
 from app.modules.calendars.sync.provider import (
     LinkState,
-    OutItem,
     PreconditionFailed,
     Refused,
     RemoteIdGone,
@@ -164,7 +164,7 @@ async def _new_generation(r: Round, event_link_id: uuid.UUID, out: Out) -> Out |
             return None  # changed meanwhile: the next round sends it
         renamed(known)
         assert out.item is not None
-        item = OutItem(known.remote_id, out.item.draft, out.item.organiser_is_self)
+        item = replace(out.item, remote_id=known.remote_id)
         return Out(
             out.action, out.event_id, known.remote_id, None, known.version, item, out.hash, out.copy
         )

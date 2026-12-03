@@ -9,6 +9,7 @@ from datetime import datetime
 
 from sqlalchemy import ColumnElement, and_, exists, or_, select, union
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 
 from app.core.actor import Actor
 from app.core.principal import PrincipalType
@@ -45,6 +46,21 @@ def invited(actor: Actor, *, declined: bool) -> ColumnElement[bool]:
     return exists().where(*mine)
 
 
+_HELD = aliased(CalendarEvent, name="held_there")  # made once (module review M10a)
+
+
+def not_held_in(calendar_id: ColumnElement[uuid.UUID] | uuid.UUID) -> ColumnElement[bool]:
+    """No live series of the calendar holds the event's UID (review R16-6: an invitation
+    that came there by mail, or an event of it: a copy beside it would double it, and
+    a CalDAV server would refuse it)."""
+    return ~exists().where(
+        _HELD.calendar_id == calendar_id,
+        _HELD.uid == CalendarEvent.uid,
+        _HELD.series_id.is_(None),
+        _HELD.deleted_at.is_(None),
+    )
+
+
 def _seen(actor: Actor) -> list[ColumnElement[bool]]:
     """A live series (or single event) of a calendar not archived she sees in full."""
     return [
@@ -67,9 +83,16 @@ class CopyRepository:
     ) -> list[uuid.UUID]:
         """The events she organises or is invited to (and did not decline), sees in
         full and that take place, not ended before `since`, that lie in no calendar
-        of the account and have no event link in any of its links."""
+        of the account, have no event link in any of its links and whose UID no live
+        series of the target's calendar holds."""
         of_account = select(CalendarLink.calendar_id).where(
             CalendarLink.org_id == self.org_id, CalendarLink.account_id == account_id
+        )
+        target = (
+            select(CalendarLink.calendar_id)
+            .join(CalendarAccount, CalendarAccount.copy_link_id == CalendarLink.id)
+            .where(CalendarAccount.id == account_id)
+            .scalar_subquery()
         )
         linked = (
             select(CalendarEventLink.id)
@@ -87,6 +110,7 @@ class CopyRepository:
                 CalendarEvent.status != EventStatus.CANCELLED,
                 CalendarEvent.calendar_id.not_in(of_account),
                 ~linked.exists(),
+                not_held_in(target),
                 or_(organises(actor), invited(actor, declined=False)),
                 or_(CalendarEvent.recurs_until.is_(None), CalendarEvent.recurs_until >= since),
             )
@@ -96,10 +120,16 @@ class CopyRepository:
         return list((await self.session.scalars(stmt)).all())
 
     async def takes_part(
-        self, actor: Actor, event_id: uuid.UUID, *, declined: bool = False
+        self,
+        actor: Actor,
+        event_id: uuid.UUID,
+        *,
+        declined: bool = False,
+        beside: uuid.UUID | None = None,
     ) -> bool:
         """Whether a copy of the event is still hers to have: she organises it or is
-        invited (and did not decline, unless `declined`), and sees it in full."""
+        invited (and did not decline, unless `declined`), sees it in full and (with
+        `beside`, the target's calendar) no live series there holds its UID."""
         stmt = (
             select(CalendarEvent.id)
             .join(Calendar, Calendar.id == CalendarEvent.calendar_id)
@@ -107,6 +137,7 @@ class CopyRepository:
                 *_seen(actor),
                 CalendarEvent.id == event_id,
                 or_(organises(actor), invited(actor, declined=declined)),
+                *([not_held_in(beside)] if beside is not None else []),
             )
         )
         return await self.session.scalar(stmt) is not None
@@ -141,9 +172,10 @@ class CopyRepository:
         found: uuid.UUID | None = await self.session.scalar(stmt)
         return found
 
-    async def is_target(self, link_id: uuid.UUID) -> bool:
-        """Whether the link is its account's copy target and `two_way`."""
-        stmt = select(CalendarLink.id).where(
+    async def target_calendar(self, link_id: uuid.UUID) -> uuid.UUID | None:
+        """The link's calendar while the link is its account's copy target and
+        `two_way`, else None."""
+        stmt = select(CalendarLink.calendar_id).where(
             CalendarLink.org_id == self.org_id,
             CalendarLink.id == link_id,
             CalendarLink.mode == LinkMode.TWO_WAY,
@@ -152,7 +184,11 @@ class CopyRepository:
                 CalendarAccount.copy_link_id == CalendarLink.id,
             ),
         )
-        return await self.session.scalar(stmt) is not None
+        found: uuid.UUID | None = await self.session.scalar(stmt)
+        return found
+
+    async def is_target(self, link_id: uuid.UUID) -> bool:
+        return await self.target_calendar(link_id) is not None
 
     async def copying_accounts(self, event_id: uuid.UUID) -> list[uuid.UUID]:
         """The accounts with a copy target whose person organises the series (or

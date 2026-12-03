@@ -82,7 +82,7 @@ async def _changed(
     if known.copy and not copies.ours(known):
         return not await copies.involved(session, actor, master_id)
     if known.copy:
-        target = await copies.is_target(session, known.org_id, known.link_id)
+        target = await copies.target_calendar(session, known.org_id, known.link_id)
         rows = await copies.copy_rows(session, actor, master_id, target=target)
     else:
         rows = await rows_of(session, actor, master_id, busy_only=False)

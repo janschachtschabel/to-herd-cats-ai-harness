@@ -107,11 +107,15 @@ async def due_for(
 
 
 async def copy_rows(
-    session: AsyncSession, actor: Actor, event_id: uuid.UUID, *, target: bool
+    session: AsyncSession, actor: Actor, event_id: uuid.UUID, *, target: uuid.UUID | None
 ) -> Rows | None:
-    """The copy as it goes to the target (`target`: its link still is one); None when
-    it is no longer due there."""
-    if not target or not await CopyRepository(session, actor.org_id).takes_part(actor, event_id):
+    """The copy as it goes to the target (`target`: the link's calendar while the link
+    still is one); None when it is no longer due there (also once a live series of the
+    target's calendar holds its UID, review R16-6)."""
+    if target is None:
+        return None
+    repo = CopyRepository(session, actor.org_id)
+    if not await repo.takes_part(actor, event_id, beside=target):
         return None
     rows = await rows_of(session, actor, event_id, busy_only=False)
     if rows is None:
@@ -120,8 +124,10 @@ async def copy_rows(
     return Rows(rows.master, rows.overrides, draft, canonical.draft_hash(draft))
 
 
-async def is_target(session: AsyncSession, org_id: uuid.UUID, link_id: uuid.UUID) -> bool:
-    return await CopyRepository(session, org_id).is_target(link_id)
+async def target_calendar(
+    session: AsyncSession, org_id: uuid.UUID, link_id: uuid.UUID
+) -> uuid.UUID | None:
+    return await CopyRepository(session, org_id).target_calendar(link_id)
 
 
 async def involved(session: AsyncSession, actor: Actor, event_id: uuid.UUID) -> bool:
@@ -195,7 +201,7 @@ async def withdraw(
 
 async def _still_due(session: AsyncSession, actor: Actor, known: CalendarEventLink) -> bool:
     try:
-        target = await is_target(session, actor.org_id, known.link_id)
+        target = await target_calendar(session, actor.org_id, known.link_id)
         return await copy_rows(session, actor, known.event_id, target=target) is not None
     except Unreadable:
         return False

@@ -117,9 +117,13 @@ class Changes:
 
 @dataclass(frozen=True, slots=True)
 class OutItem:
+    """One event as it is sent; `copy`: a mirror copy (task 16), never written over a
+    remote object of another id (review R16-6: a CalDAV UID conflict is `Refused`)."""
+
     remote_id: str
     draft: EventDraft
     organiser_is_self: bool = True
+    copy: bool = False
 
 
 @dataclass(frozen=True, slots=True)

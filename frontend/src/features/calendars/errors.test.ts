@@ -48,6 +48,8 @@ const NOT_ANSWERS = new Set([
   'calendar_sync.lone_instance',
   'calendar_sync.instance_missing',
   'calendar_sync.calendar_list_cut',
+  // A copy's UID held by another CalDAV member: the copy is refused, counted (task 16).
+  'calendar_sync.copy_uid_taken',
   // Live event names and outbox types (`calendars/live.py`).
   'calendar.changed',
   'calendar.emptied',

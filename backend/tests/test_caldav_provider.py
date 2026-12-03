@@ -7,7 +7,7 @@ from datetime import UTC, datetime
 
 import pytest
 
-from app.modules.calendars.sync.caldav import resources
+from app.modules.calendars.sync.caldav import resources, writes
 from app.modules.calendars.sync.caldav.provider import CalDavProvider
 from app.modules.calendars.sync.provider import (
     Access,
@@ -15,6 +15,7 @@ from app.modules.calendars.sync.provider import (
     NotAuthorized,
     OutItem,
     PreconditionFailed,
+    Refused,
     TokenExpired,
     Unavailable,
 )
@@ -183,6 +184,26 @@ async def test_a_uid_conflict_on_put_links_the_existing_resource(caldav_egress: 
     assert list(state.calendars[WORK].live()) == ["theirs.ics"]
     assert stored.etag == state.calendars[WORK].members["theirs.ics"].etag
     assert b"Hier" in state.calendars[WORK].members["theirs.ics"].body
+
+
+async def test_a_copy_never_takes_over_the_member_holding_its_uid(
+    caldav_egress: CalDavStub,
+) -> None:
+    """Task 16, review R16-6: that member is her own object; the copy is refused."""
+    state, provider = caldav_egress.state, CalDavProvider()
+    state.switches.no_uid_conflict = True
+    state.put("theirs.ics", body("Dort", uid="same-uid"))
+    before = state.calendars[WORK].members["theirs.ics"].body
+    with pytest.raises(Refused) as refused:
+        await provider.put(
+            access(caldav_egress),
+            link(caldav_egress),
+            OutItem(OURS, draft("Hier", uid="same-uid"), copy=True),
+            etag=None,
+        )
+    assert refused.value.code == writes.UID_TAKEN
+    assert list(state.calendars[WORK].live()) == ["theirs.ics"]
+    assert state.calendars[WORK].members["theirs.ics"].body == before
 
 
 async def test_hrefs_outside_the_origins_are_ignored_and_counted(
