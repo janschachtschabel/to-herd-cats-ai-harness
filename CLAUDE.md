@@ -12,11 +12,11 @@ M5 Tasks 1–7, M6, M7 and M8 (plans `docs/superpowers/plans/2026-11-12-m1-funda
 are built and make v1.0.0 (version 1.0.0, `backend/alembic/RELEASED` = `9e4b6d2f8a17`,
 release note `docs/RELEASE-1.0.0.md`; the tag is not published: Jan tags only when the
 whole app is finished); M9b (Tasks 12 to 19, closed by Task 17: docs, Steckbrief, spec,
-demo `docs/demo/m9.md`) and M10 Tasks 1–6, 7a, 7b, 8a, 8b, 9, 10, 11, 12a, 12b, 13a, 13b, 13c, 14, 15, 16, 17, 18, 19, 20 and 23 (`2026-11-18-m10-kalender.md`) are built
+demo `docs/demo/m9.md`) and M10 Tasks 1–6, 7a, 7b, 8a, 8b, 9, 10, 11, 12a, 12b, 13a, 13b, 13c, 14, 15, 16, 17, 18, 19, 20, 21, 22 and 23 (`2026-11-18-m10-kalender.md`, demo `docs/demo/m10.md`) are built
 after it, collected for operators of 1.0.0 builds in `docs/RELEASE-NEXT.md` (unreleased;
-versions and `RELEASED` unchanged); next are
-Tasks 21, 22 and 24; the M10a and M10b module reviews, their fix waves and re-checks are done, and M5
-Tasks 8–12.
+versions and `RELEASED` unchanged); next is Task 24 (the M10c and whole-M10 reviews, the
+spec, the 1.1.0 note); the M10a and M10b module reviews, their fix waves and re-checks are
+done; then M11 and M5 Tasks 8–12.
 Present: identity, groups, spaces, roles, `can()`, audit (M1); the wiki: pages and tree, Markdown and live editor (`collab/`
 process, generations), versions, trash, tags, attachments (`HERD_DATA_DIR`), full-text
 search, import/export (M2); messaging: event outbox and worker role, channels, direct
@@ -96,7 +96,9 @@ Operations: `README.md` (Betriebshinweise),
 `docs/STECKBRIEF.md` (update its measurements each milestone), `docs/WIKI.md` (wiki use
 and reverse-proxy operation), `docs/NACHRICHTEN.md` (messaging use, worker/outbox, SSE
 behind a proxy), `docs/TICKETS.md` (ticket use and operation, sprints and the new
-boards), `docs/KALENDER.md` (calendars, defaults, rights; grows with M10),
+boards), `docs/KALENDER.md` (calendars for people, the administration and operation:
+use, rights, audit, and „Betrieb“ with settings, the worker's loops and their
+connections, metrics, alerts and what M10 leaves out),
 `docs/KI.md` (connections, keys, egress, assignment, usage, policy, the stub),
 `docs/AGENTEN.md` (agents and automations: use, admin, worker runs and the due loop,
 limits, metrics and alerts), `docs/MCP.md` (tokens, `/mcp` with Claude Code and Codex,
@@ -636,10 +638,41 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
     4, `LEASE` 10 min, `CalendarAccount.due` (active|failing, due, person active and
     no guest, `sync_enabled`); `PROVIDERS` serves `google` (Task 14) and `caldav`
     (Task 15). Counted after
-    the commits: `herd_calendar_sync_rounds_total{outcome}`,
+    the commits: `herd_calendar_sync_rounds_total{provider,outcome}` (Task 21),
     `herd_calendar_sync_events_total{kind}`. `HERD_CALENDAR_SYNC_MINUTES` (5, 1–1,440,
     worker; both Compose files, chart `calendar.syncMinutes`). `PROVIDERS` lives in
     `sync/providers.py` (the routes ask the same map).
+- Calendar operation (M10 Task 21, decisions 22, 23; `docs/KALENDER.md` „Betrieb“):
+  metrics carry outcomes, kinds, codes, states and providers only
+  (`tests/test_calendar_metrics.py`; its `PLAN_NAMES` maps the plan's names to the
+  built ones). API counters (`calendars/metrics.py`):
+  `herd_calendar_feed_requests_total{outcome}` (`served`, `denied`, `limited`,
+  `unavailable`; counted in `feed_auth`/`feed_serving`) and
+  `herd_calendar_import_skipped_total{code}` (`metrics.count_skipped`, after the
+  commit; a code outside `problems.CODES` and `importing.IMPORT_CODES` counts as
+  `other`). Worker gauges (`calendars/gauges.py`, SQL in `gauge_repository.py`):
+  `herd_calendar_accounts{provider,state}`, `herd_calendar_links_too_large`,
+  `herd_calendar_sync_lag_seconds` (the oldest account a claim could take: due, no
+  lease running), `herd_calendar_reminder_lag_seconds`; registered by
+  `calendar_gauges()` on first use, never on import (an API process exports none),
+  read every 10 s by `DueLoop.update_metrics` in a step of their own after the
+  automations' (own timeout, `calendar.metrics_failed`), `multiprocess_mode="livemax"`;
+  in maintenance the two lags read 0 (`calendar_lags_held`). Each failed round and
+  fetch logs `calendar.sync_round_failed`/`calendar.fetch_round_failed` (id, outcome,
+  code). Alerts in the chart's `files/prometheus-rules.yaml` (promtool cases in
+  `tests/rules-test.yaml`): `HerdCalendarSyncFailing` (per provider: over half of 30
+  minutes' rounds failed, at least 5, or the lasting state, at least half of the
+  active and failing accounts failing, at least 3, held 15 min by a subquery; for
+  15 min), `HerdCalendarSyncLag` (over 15 min, for 15 min),
+  `HerdCalendarRemindersLate` (over 5 min, for 5 min) and
+  `HerdCalendarSubscriptionsFailing` (over half of an hour's fetches failed, at least
+  10, for 15 min; the onset only, paused sources stay paused). A stored access the
+  key cannot decrypt (`connectors.credentials.CredentialUnreadable`) turns an account
+  `needs_reconnect` with `calendar_sync.credential_unreadable`; no key at all stays a
+  failure, `calendar_sync.secret_key_missing` (`sync/access.py`). The compose smoke
+  fires one event reminder. A new calendar metric gets a test in
+  `test_calendar_metrics.py` and a row in KALENDER.md's table; a new gauge goes into
+  `calendar_gauges()`, which `scripts/check_alert_metrics.py` calls.
 - Managing linked calendars (M10 Task 13c, decisions 7, 13, 14, 23, I15; migration
   `f4b8d2e6a1c9`):
   - Routes `sync/router.py` (`/api/calendar/accounts…`, `/api/calendar/links/{id}`,
@@ -1783,8 +1816,26 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
   started by `global-setup.mjs`; a CI job of its own. Helpers per area
   (`tests/helpers.mjs`, `messaging-helpers.mjs`, `live-typing-helpers.mjs`,
   `tickets-helpers.mjs`, `ai-helpers.mjs`, `agents-helpers.mjs`,
-  `automations-helpers.mjs`, `mcp-helpers.mjs`); wait on concrete elements or
-  responses (`openLive()` waits for the page's `/api/stream`), never fixed sleeps.
+  `automations-helpers.mjs`, `mcp-helpers.mjs`, `calendar-helpers.mjs`); wait on concrete
+  elements or responses (`openLive()` waits for the page's `/api/stream`), never fixed
+  sleeps. The calendar (M10 Task 22): `calendar.spec.mjs` (a series with an invitation,
+  the invitee's week and activity, an outsider and an admin outside the space, the
+  month from the keyboard, moving in the dialog, a reminder after `POST /clock`),
+  `calendar-sync.spec.mjs` (CalDAV), `calendar-google.spec.mjs` (helpers
+  `calendar-google-helpers.mjs`; against `tests.support.google_calendar_stub_process`
+  at public port + 10, one Google account per person: `POST /_stub/expect` names whose
+  consent comes next, the next unseen bearer token is that account's, `/_stub/events`
+  and `/_stub/edit` read and change its events; the consent through the OAuth stub with
+  a calendar app of the spec's, tokens without expiry; the launcher points the app's
+  Google provider, origin and egress at the stub only with `HERD_E2E_GOOGLE_BASE`,
+  `tests/support/e2e_google.py`); both conflict tests change the two sides while the
+  account is paused (`holdAccount`), so one round meets both, and a conflict card holds
+  no control but „Erledigt“ and „Termin öffnen“ (`expectReadOnlyConflict`),
+  `calendar-agent.spec.mjs` (`find_free_time` and `propose_event` scripted through the
+  OpenAI stub, the whole stub log and the page searched for the private titles). A
+  spec's wall times are written with `inBerlin(day, "HH:MM")` (the offset that day has,
+  never a fixed `+01:00`); `npm run check` (`node --test tests/*.check.mjs`, part of
+  `npm test` and a CI step) holds the agent spec to it in winter and summer.
 - Dependencies (runtime): only MIT, MIT-0, BSD-2-Clause, BSD-3-Clause, 0BSD, Apache-2.0,
   ISC, PostgreSQL, PSF-2.0, Python-2.0, MPL-2.0 (unmodified use), Unlicense, CC0-1.0,
   BlueOak-1.0.0 or OFL-1.1 (fonts). CI checks it (`backend/scripts/check_licenses.py`).
@@ -1972,6 +2023,9 @@ cd backend && HERD_DEMO_ADMIN_PASSWORD=… HERD_DEMO_PASSWORD=… \
   `demo_messaging.py`, `demo_ai.py`, `demo_ai_model.py`, `demo_automations.py`,
   `demo_mcp.py`, `demo_oidc.py` (only with `--oidc-stub`), `demo_totp.py` (only with
   `--totp-file PATH`: Ben with TOTP, key and recovery codes in a new 0600 file),
+  `demo_calendar.py` (the team calendar „Team Nord“ with a series and its answers, a
+  reminder, a day out, a private appointment; with `--calendar-stub URL` only Anna's
+  CalDAV account on that stub, its calendar „Arbeit“ linked both ways),
   `demo_pages.py`, shared API helpers in
   `demo_api.py`) goes through the public API only; extend it and its test with each
   milestone.
