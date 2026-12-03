@@ -1531,7 +1531,10 @@ Ein Lauf arbeitet im Worker (`backend/app/worker/runs.py`,
     (nie der laufende): ein Werkzeugergebnis nur, solange jeder Bereich, aus dem es
     stammt, jetzt lesbar ist und seine Richtlinie die Verbindung zulässt (dieselbe
     Regel wie bei der Schwärzung in `GET /api/runs/{id}/events`); die eigenen Worte des
-    Modells nur, solange jeder Bereich lesbar ist, den ihr Lauf gelesen hat. Außerhalb
+    Modells nur, solange jeder Bereich lesbar ist, den ihr Lauf gelesen hat (seine
+    Werkzeuge und seine Übernahme); ein Lauf, der keinen Bereich gelesen hat (etwa nur
+    ihren eigenen Kalender), wird auch gefunden, wenn der laufende keinen Bereich lesen
+    kann (Modulprüfung M10c, A-3). Außerhalb
     einer Direktnachricht allein mit dem Agenten nur Läufe desselben Gesprächs. Enthält
     ein Ergebnis Worte des Modells oder einen Treffer aus einem Lauf, der keinen Bereich
     gelesen hat, liest es in der Laufansicht nur die fragende Person (Attribut

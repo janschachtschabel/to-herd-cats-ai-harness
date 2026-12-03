@@ -7,12 +7,12 @@ runs of the same conversation (another place's audience is not this one's)."""
 import uuid
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from app.core.models_base import utcnow
 from app.core.permissions import SpaceRole
 from app.modules.agents.past_runs_repository import PastRunRepository
-from app.modules.agents.run_models import Run, StopReason
+from app.modules.agents.run_models import EventKind, Run, RunEvent, StopReason
 from app.modules.agents.toolbox import past_runs
 from app.modules.agents.toolbox.base import NOT_FOUND
 from app.modules.ai.models import AiPolicy
@@ -220,3 +220,45 @@ async def test_the_statement_keeps_to_the_readable_spaces(bench: Bench, space: S
     nowhere = select(Space.id).where(Space.id != space.id)
     assert await kinds(everywhere) == {"tool_call", "model_call"}
     assert await kinds(nowhere) == set()
+
+
+async def test_the_statement_judges_words_by_the_take_ups_mark_too(
+    bench: Bench, space: Space
+) -> None:
+    """M10c-A-3: a run's take-up journals the spaces it was given on its `mark` event.
+    Words of a run whose mark holds an unreadable space are no candidates in SQL (they
+    would crowd readable older ones out of the statement's limit)."""
+    bench.stub.state.replies.append({"content": f"The word is {WORD}."})
+    await bench.say("What is the word?")
+    assert await bench.run_next() == StopReason.COMPLETED
+    run_id = await bench.session.scalar(select(Run.id))
+    seq = await bench.session.scalar(
+        select(func.max(RunEvent.seq)).where(RunEvent.run_id == run_id)
+    )
+    bench.session.add(
+        RunEvent(
+            org_id=bench.agent.org_id,
+            run_id=run_id,
+            attempt=1,
+            seq=(seq or 0) + 1,
+            kind=EventKind.MARK,
+            content={"spaces": [str(space.id)]},
+        )
+    )
+    await bench.session.flush()
+    repo = PastRunRepository(bench.session, bench.agent.org_id)
+
+    async def kinds(readable: object) -> set[str]:
+        hits = await repo.search(
+            agent_id=bench.agent.id,
+            user_id=bench.people.users["alice"].id,
+            exclude=uuid.uuid4(),
+            text=WORD,
+            readable=readable,  # type: ignore[arg-type]
+            conversation_id=None,
+            limit=10,
+        )
+        return {h.kind for h in hits}
+
+    assert await kinds(select(Space.id).where(Space.id == space.id)) == {"model_call"}
+    assert await kinds(select(Space.id).where(Space.id != space.id)) == set()
