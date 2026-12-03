@@ -12,8 +12,9 @@ Person (Task 5), Erinnerungen (Task 6), Import und Export von iCalendar-Dateien
 Serien-Editor und Einladungen (Task 11), Erinnerungen, Verfügbarkeit und Überlagerungen
 in der Oberfläche (Task 12a), das Verwalten von Kalendern, Import, Export, Feeds und
 Abos in der Oberfläche (Task 12b), die Grundlage für Zugänge zu externen Kalendern
-(Task 13a), das Lesen von Kalendern durch Agenten (Task 18) und verbundene Kalender
-in der Oberfläche (Task 17).
+(Task 13a), das Lesen von Kalendern durch Agenten (Task 18), Spiegelkopien und
+Einladungen über den Abgleich (Task 16) und verbundene Kalender in der Oberfläche
+(Task 17).
 
 ## Kalender und Bereiche
 
