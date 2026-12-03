@@ -72,4 +72,4 @@ async def test_an_app_in_use_is_kept_and_the_refusal_counts_its_accounts(
     )
     assert refused.status_code == 409, refused.text
     error = refused.json()["error"]
-    assert (error["code"], error["details"]) == ("oauth_client.in_use", {"count": 2})
+    assert (error["code"], error["details"]) == ("oauth_client.in_use", {"accounts": 2})

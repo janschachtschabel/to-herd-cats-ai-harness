@@ -1260,7 +1260,7 @@ Kalender verwalten“; die Anbieter beschreiben „CalDAV“ (Task 15) und „Go
   benannten Weg dort nicht (409 `calendar.read_only` mit `details.reason`
   `linked_elsewhere`), auch keine Eingeladenen. Ist die Verbindung `too_large` oder
   `gone`, wird nichts mehr gesendet; der Kalender ist dann für alle nur zu lesen (409
-  `calendar.read_only` mit `details.link_state`).
+  `calendar.read_only` mit `details.state`).
 - **Fremd organisiert (I12):** Organisiert die Person einen gespiegelten Termin dort
   nicht, lässt er hier nur ihre Antwort, ihre Erinnerungen und „belegt“ ändern; jede
   andere Änderung und das Löschen antworten 409 `event.organised_elsewhere`. Ein
@@ -1787,7 +1787,7 @@ Kalender dieses Kontos, der in beide Richtungen abgeglichen wird.
   `calendar_sync.account_version_conflict`). Das Ziel muss eine Verbindung desselben
   Kontos sein (sonst 422 `calendar_sync.copy_target_invalid`, auch für eine fremde
   oder unbekannte), `two_way` (sonst 409 `calendar_sync.copy_target_not_two_way`) und
-  `ok` (409 `calendar_sync.copy_target_unavailable` mit `details.link_state` für eine
+  `ok` (409 `calendar_sync.copy_target_unavailable` mit `details.state` für eine
   Verbindung `too_large` oder `gone`, dorthin wird nichts gesendet). Wird das Ziel
   `too_large` oder `gone`, löst die Runde es (im Audit mit `reason`) und gibt seine
   Kopien auf. Ein Ziel zu wählen verlangt `calendar.sync`, es zu lösen nicht. Die Antwort ist das
@@ -2123,7 +2123,7 @@ Weiterleitungs-URI; dann zuerst den Betrieb fragen.
 
 Eine App lässt sich nur entfernen, solange kein Konto sie nutzt; sonst sagt der
 Kalender „Ein verbundenes Konto nutzt diese App noch.“ (409 `oauth_client.in_use`,
-`details.count` nennt, wie viele Konten sie nutzen). Eine neue Client-ID, einen neuen
+`details.accounts` nennt, wie viele Konten sie nutzen). Eine neue Client-ID, einen neuen
 Clientschlüssel, Namen oder Bereiche nimmt `PATCH
 /api/admin/calendar/oauth-clients/<id>` mit der gelesenen `version` an; der Schlüssel
 kommt nie zurück.

@@ -5,7 +5,7 @@ no copies) and the account's `version` (409 `calendar_sync.account_version_confl
 - The target is a link of the same account (else 422 `calendar_sync.copy_target_invalid`,
   also for an unknown id or one of another person) in `two_way` mode (409
   `calendar_sync.copy_target_not_two_way`: a copy is written there) that is `ok` (409
-  `calendar_sync.copy_target_unavailable` with `details.link_state` for one
+  `calendar_sync.copy_target_unavailable` with `details.state` for one
   `too_large` or `gone`: nothing is sent there; one that turns so is cleared,
   `withdrawal.unavailable`, review M10b-A-5). Choosing one needs
   `calendar.sync`; clearing it works without (as letting go does).
@@ -64,7 +64,7 @@ async def set_copy_target(
         if link.state != LinkStatus.OK:  # no longer sent to (review M10b-A-5)
             raise Conflict(
                 code="calendar_sync.copy_target_unavailable",
-                details={"link_state": str(link.state)},
+                details={"state": str(link.state)},
             )
     if account.copy_link_id == link_id:
         return account

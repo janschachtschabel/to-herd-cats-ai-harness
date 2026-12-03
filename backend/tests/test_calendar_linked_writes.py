@@ -114,7 +114,7 @@ async def test_a_link_too_large_or_gone_takes_no_writes(
                 update(CalendarLink).where(CalendarLink.id == at.link_id).values(state=state)
             )
         refused = await _refusal(real_db, at.user_id, event_id, "update")
-        assert (refused.code, refused.details) == ("calendar.read_only", {"link_state": state})
+        assert (refused.code, refused.details) == ("calendar.read_only", {"state": state})
 
 
 async def test_a_copy_target_must_be_ok_and_is_cleared_when_it_goes(
@@ -140,7 +140,7 @@ async def test_a_copy_target_must_be_ok_and_is_cleared_when_it_goes(
             )
         assert (refused.value.code, refused.value.details) == (
             "calendar_sync.copy_target_unavailable",
-            {"link_state": "too_large"},
+            {"state": "too_large"},
         )
         await session.execute(
             update(CalendarLink).where(CalendarLink.id == at.link_id).values(state=LinkStatus.OK)

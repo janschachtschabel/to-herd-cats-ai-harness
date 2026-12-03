@@ -184,7 +184,7 @@ dahin gilt:
   Einstellung): in einem verknüpften Kalender schreibt nur die Person, der die
   Verknüpfung gehört, und nur, solange sie in beide Richtungen läuft und `ok` ist
   (sonst 409 `calendar.read_only` mit `details.reason` `linked_elsewhere` bzw.
-  `details.link_state`; auch ein Admin auf dem benannten Weg schreibt dort nicht mehr,
+  `details.state`; auch ein Admin auf dem benannten Weg schreibt dort nicht mehr,
   denn der Termin ginge in ihrem Namen an ihren Anbieter); ein Ziel für Einladungen
   muss `ok` sein (409 `calendar_sync.copy_target_unavailable`), eines, das zu groß wird
   oder beim Anbieter verschwindet, wird geleert (protokolliert); eine Verknüpfung, die
@@ -204,7 +204,7 @@ dahin gilt:
   Google den Termin hält; `GET`/`PATCH /api/events/{id}` nennen `held`, warum ein
   Termin hier nur „belegt“ zu ändern ist; ein Anbieter, der Unlesbares antwortet, ist
   `calendar_sync.invalid_answer` statt eines Fehlers 500; eine Kalender-App, die noch
-  Konten nutzen, antwortet beim Entfernen mit ihrer Anzahl (`details.count`). Der
+  Konten nutzen, antwortet beim Entfernen mit ihrer Anzahl (`details.accounts`). Der
   getrennte Worker (`compose.nodes.yml`, Chart) bekommt `HERD_PUBLIC_URL`, damit
   Kopien auf ihren Termin verweisen; wer `HERD_PUBLIC_URL` erst jetzt setzt, bekommt
   seine Kopien einmal neu geschickt. Eine Freigabe in `HERD_CALENDAR_ALLOWED_HOSTS`

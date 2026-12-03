@@ -6,7 +6,7 @@ ask `write_refusal`.
 - `subscription`: nobody (its fetch alone fills it).
 - `external` (a linked calendar): only through a `two_way` link that is `ok` (a link
   `too_large` or `gone` is no longer sent: what was written would stay here alone and
-  its deletions pin their tombstones; `details.link_state`), and only by the link's
+  its deletions pin their tombstones; `details.state`), and only by the link's
   person: an event there goes to her provider as hers, with its guests invited in her
   name, so nobody else writes there, an admin on the named way included
   (`details.reason` `linked_elsewhere`). Her own reminders stay hers to set
@@ -43,7 +43,7 @@ async def write_refusal(
     """Why the actor writes no events in the calendar (409 `calendar.read_only`), or
     None: a `local` one is written by anyone with `calendar.write`; a linked one
     (`external`) only through a `two_way` link that is `ok` (review M10b-A-5: a link
-    `too_large` or `gone` is no longer sent, `details.link_state`) and only by the
+    `too_large` or `gone` is no longer sent, `details.state`) and only by the
     link's person (M10b-A-4: an event there goes to her provider in her name; an admin
     on the named way too, `details.reason` `linked_elsewhere`); any other kind never."""
     kind = await CalendarRepository(session, actor.org_id).kind_of(calendar_id)
@@ -55,7 +55,7 @@ async def write_refusal(
     if link is None or link[0] != LinkMode.TWO_WAY:
         return read_only()
     if link[1] != LinkStatus.OK:
-        return read_only({"link_state": link[1].value})
+        return read_only({"state": link[1].value})
     if actor.principal.type != PrincipalType.USER or actor.principal.id != link[2]:
         return read_only({"reason": LINKED_ELSEWHERE})
     return None
