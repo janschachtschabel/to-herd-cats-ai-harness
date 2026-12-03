@@ -90,7 +90,6 @@ async def push_link(r: Round, link: LinkInfo) -> None:
             r.copied = True
             room = PUSH_BATCH - len(ids) - len(unlinked)
             due = await copies.due_for(session, actor, r.account_id, r.clock.now(), room)
-            r.copies_found_all = room > 0 and len(due) < room  # none left (M10b-A-3)
         formed: list[str] = []
         for event_id, copy in [*((e, False) for e in unlinked), *((e, True) for e in due)]:
             made = await repo.add_event_link(
