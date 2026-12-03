@@ -240,3 +240,22 @@ async def test_a3_the_copies_due_are_found_without_reading_every_event(
             await session.execute(
                 text("delete from calendar_event where calendar_id = :c"), {"c": theirs}
             )
+
+
+async def test_a4_an_admins_event_in_her_linked_calendar_is_not_sent_in_her_name(
+    real_db: RealDb, google_egress: GoogleStub, oauth_stub: OAuthStub, clock: SettableClock
+) -> None:
+    """An admin writes, on the named way (`calendar.admin_write`), an event with an
+    outside address into another person's `two_way` linked calendar. The push takes
+    every row of the calendar she sees in full, whoever organises it: it goes to her
+    Google account as hers (`organiser_is_self`), and Google invites the address in
+    her name (`sendUpdates=all`)."""
+    stub = google_egress
+    admin = await user_id(real_db, real_db.owner_email)
+    anna = await user_id(real_db, real_db.member_email)
+    at = await google_for(real_db, stub, oauth_stub, clock, anna, "anna@x.com", target=False)
+    event_id = await make_event(real_db, at.calendar_id, admin, "Vom Admin", SINGLE)
+    await invite(real_db, event_id, [], emails=("gast@outside.example.com",))
+    await synced(real_db, stub, at, clock)
+    sent = [r for r in stub.state.requests("POST") if "/events" in r.path]
+    assert (masters_in(stub, at.remote), [r.query for r in sent]) == ({}, [])
