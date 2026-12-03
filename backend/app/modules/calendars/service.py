@@ -14,7 +14,9 @@ At most `MAX_CALENDARS_PER_SPACE` calendars that are not archived per space (409
 `calendar.limit`), counted under the space's row lock. Every change names the version
 it read (409 `calendar.version_conflict`). A default calendar cannot be archived (409
 `calendar.default_kept`). Archiving a subscription's calendar ends the subscription
-in the same transaction (deleted, its address with it; `calendar.unsubscribed`). A
+in the same transaction (deleted, its address with it; `calendar.unsubscribed`);
+a linked calendar is let go first (409 `calendar.linked`: `DELETE
+/api/calendar/links/{id}`, task 13c; a round holds its account while it writes). A
 calendar's `time_zone` (IANA; 422
 `calendar.invalid_time_zone` otherwise) is the zone of a new event that names none,
 and where its all-day days start: changing it reckons their reminders anew
@@ -50,6 +52,7 @@ from app.modules.calendars.models import (
 from app.modules.calendars.reminder_effects import rezone
 from app.modules.calendars.repository import CalendarRepository
 from app.modules.calendars.subscription_repository import SubscriptionRepository
+from app.modules.calendars.sync.account_repository import AccountRepository
 
 EDITABLE = ("name", "color", "time_zone")
 
@@ -169,6 +172,8 @@ class CalendarService:
         calendar = await self._managed(actor, calendar_id, version)
         if calendar.is_default:
             raise Conflict("A default calendar is kept", code="calendar.default_kept")
+        if await AccountRepository(self.session, actor.org_id).link_of_calendar(calendar.id):
+            raise Conflict("The calendar is linked", code="calendar.linked")
         subscription = await SubscriptionRepository(self.session, actor.org_id).of_calendar(
             calendar.id
         )

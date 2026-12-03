@@ -90,9 +90,7 @@ def upgrade() -> None:
         unique=True,
         postgresql_where=sa.text("calendar_account_id IS NOT NULL"),
     )
-    op.create_index(
-        "ix_notification_calendar_account_id", "notification", ["calendar_account_id"]
-    )
+    op.create_index("ix_notification_calendar_account_id", "notification", ["calendar_account_id"])
     _replace_target(TARGET)
 
 

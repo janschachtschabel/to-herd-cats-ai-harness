@@ -41,6 +41,7 @@ from app.modules.calendars import overlay_router as calendar_overlays
 from app.modules.calendars import reminder_router as calendar_reminders
 from app.modules.calendars import router as calendars
 from app.modules.calendars import subscription_router as calendar_subscriptions
+from app.modules.calendars.sync import router as calendar_sync
 from app.modules.connectors import router as connectors
 from app.modules.directory.router import router as directory_router
 from app.modules.groups.router import router as groups_router
@@ -152,6 +153,9 @@ def api_router() -> APIRouter:
     api.include_router(calendar_availability.availability)
     api.include_router(calendar_subscriptions.space_subscriptions, dependencies=COUNTED)
     api.include_router(calendar_subscriptions.subscriptions, dependencies=COUNTED)
+    api.include_router(calendar_sync.accounts, dependencies=COUNTED)
+    api.include_router(calendar_sync.links, dependencies=COUNTED)
+    api.include_router(calendar_sync.conflicts, dependencies=COUNTED)
     api.include_router(search_router)
     api.include_router(directory_router)
     api.include_router(audit_router)

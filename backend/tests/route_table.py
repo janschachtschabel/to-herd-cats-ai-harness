@@ -56,6 +56,9 @@ ship without a decision on who may call it. Guards:
 - `feed`: a calendar feed's fetch (plan M10 task 8a): no session, HTTP Basic with the
   feed's token; anything else answers 401 with `WWW-Authenticate: Basic` and no body.
   One's own feeds (`/api/calendar/feeds`) are `session` (making one: `calendar.feed`).
+  One's linked calendars (`/api/calendar/accounts`, `/links`, `/conflicts`, plan M10
+  task 13c) are `session`: another's id answers 404 `calendar_sync.*_not_found`, an
+  admin's too (`test_calendar_accounts.py`, `test_calendar_conflicts.py`).
 - `subscription`: `calendar.moderate` in the subscription's space; whoever does not
   see the space (or the subscription's calendar is archived) gets 404
   `subscription.not_found`, as for an id nobody has; a reader of the space 403 (plan
@@ -215,6 +218,21 @@ ROUTES: list[tuple[str, str, str]] = [
     ("POST", "/api/calendar/feeds", "session"),
     ("DELETE", "/api/calendar/feeds/{feed_id}", "session"),
     ("GET", "/api/calendar/feeds/{feed_id}.ics", "feed"),
+    ("GET", "/api/calendar/accounts", "session"),
+    ("POST", "/api/calendar/accounts", "session"),
+    ("GET", "/api/calendar/accounts/{account_id}", "session"),
+    ("DELETE", "/api/calendar/accounts/{account_id}", "session"),
+    ("POST", "/api/calendar/accounts/{account_id}/authorize", "session"),
+    ("PUT", "/api/calendar/accounts/{account_id}/access", "session"),
+    ("POST", "/api/calendar/accounts/{account_id}/sync", "session"),
+    ("GET", "/api/calendar/accounts/{account_id}/remote-calendars", "session"),
+    ("GET", "/api/calendar/accounts/{account_id}/links", "session"),
+    ("POST", "/api/calendar/accounts/{account_id}/links", "session"),
+    ("PATCH", "/api/calendar/links/{link_id}", "session"),
+    ("DELETE", "/api/calendar/links/{link_id}", "session"),
+    ("GET", "/api/calendar/conflicts", "session"),
+    ("GET", "/api/calendar/conflicts/{conflict_id}", "session"),
+    ("DELETE", "/api/calendar/conflicts/{conflict_id}", "session"),
     ("GET", "/api/events/{event_id}", "event"),
     ("PATCH", "/api/events/{event_id}", "event"),
     ("DELETE", "/api/events/{event_id}", "event"),

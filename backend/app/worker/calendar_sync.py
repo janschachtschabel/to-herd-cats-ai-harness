@@ -37,14 +37,14 @@ from app.modules.calendars.sync.engine import Outcome, Result, sync_account
 from app.modules.calendars.sync.metrics import SYNC_EVENTS, SYNC_ROUNDS
 from app.modules.calendars.sync.models import CalendarAccount
 from app.modules.calendars.sync.provider import SyncProvider
+from app.modules.calendars.sync.providers import PROVIDERS
 from app.modules.maintenance.cache import in_maintenance
 from app.worker.round_loop import RoundLoop
 
 SYNC_AT_ONCE = 4
 LEASE = timedelta(minutes=10)
 POLL_SECONDS = 15.0
-# The providers the worker serves, by `Provider` value (tasks 14 and 15 add theirs).
-PROVIDERS: Mapping[str, SyncProvider] = {}
+__all__ = ["LEASE", "PROVIDERS", "SYNC_AT_ONCE", "CalendarSync"]
 
 
 class CalendarSync(RoundLoop):

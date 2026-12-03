@@ -219,7 +219,9 @@ class SyncRepository:
             Notification.calendar_account_id == account_id,
             Notification.reason == NotificationReason.CALENDAR_SYNC,
         )
-        await self.session.execute(delete(Notification).where(about, Notification.created_at < func.now()))
+        await self.session.execute(
+            delete(Notification).where(about, Notification.created_at < func.now())
+        )
         row = {
             "org_id": self.org_id,
             "user_id": user_id,
