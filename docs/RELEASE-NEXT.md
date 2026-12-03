@@ -86,8 +86,14 @@ dahin gilt:
   anderswo ist, antwortet auf Änderungen außer „belegt“ mit 409
   `event.organised_elsewhere`; Task 13c bringt die Routen dazu, ohne Oberfläche:
   Konten verbinden, Kalender wählen und lösen, Modus, „Jetzt abgleichen“,
-  Konfliktliste, Benachrichtigung `calendar_sync`, Anhalten mit Schalter und Person,
-  die Übersicht und die Kalender-Apps der Verwaltung unter `/api/admin/calendar/…`;
+  Konfliktliste, Benachrichtigung `calendar_sync`, Anhalten mit Schalter und Person
+  und durch die Person selbst (`PUT /api/calendar/accounts/{id}`, das weder Schalter
+  noch Stand fortsetzen), höchstens fünf Konten je Person (409
+  `calendar_sync.account_limit`), höchstens 30 Anfragen an den Anbieter je Person in
+  zehn Minuten (429 `calendar_sync.remote_limited`), die Übersicht und die
+  Kalender-Apps der Verwaltung unter `/api/admin/calendar/…`; jede Änderung an einem
+  Konto gibt die Lease einer laufenden Runde frei, das Leeren eines Kalenders kostet
+  wenige Anweisungen und ein Outbox-Ereignis `calendar.emptied`;
   ein verbundener Kalender wird erst nach dem Lösen archiviert (409
   `calendar.unlink_first`), und ändert sich ein Endpunkt einer Kalender-App, behalten
   ihre Zugänge Konto und Kalender, verlieren aber ihre Tokens, wo Task 13a sie

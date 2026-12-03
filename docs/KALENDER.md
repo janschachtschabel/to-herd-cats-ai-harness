@@ -1367,14 +1367,28 @@ unbekannte. Alle Listen sind seitenweise (`limit` ≤ 100, `cursor`).
     Benutzername (ohne `:`, sonst 422 `calendar_sync.username_invalid`) und ein
     App-Passwort. Gespeichert wird `base64(Benutzer:Passwort)` verschlüsselt (`enc:`)
     als Zugang mit Zweck `calendar`; es kommt nie zurück. Das Konto ist sofort fällig.
+    Eine Adresse mit Pfad, `http://` oder einem ungültigen Namen: 422
+    `connector.origin_invalid`.
   - Google: eine Kalender-App der Organisation (`oauth_client_id`). Das Konto wartet
     (`needs_reconnect`), bis die Person zustimmt: `POST …/{id}/authorize` gibt die
     Adresse der Zustimmung; deren Ende macht das Konto `active` und sofort fällig.
+  - Höchstens fünf Konten je Person (unter einer Sperre der Person gezählt), sonst 409
+    `calendar_sync.account_limit`.
 - **Zustand** (`GET /api/calendar/accounts`, `…/{id}`): `active`, `failing` (fünf
   Fehler in Folge, wird weiter versucht), `needs_reconnect` (der Anbieter lehnte den
   Zugang ab, die App zog um, oder ein neues Google-Konto wartet), `paused` (der
-  Schalter ist aus, oder die Person darf gerade nicht abgleichen); `last_code` sagt
+  Schalter ist aus, die Person darf gerade nicht abgleichen, oder sie hat es selbst
+  angehalten: `last_code` `calendar_sync.paused_by_person`); `last_code` sagt sonst
   den letzten Fehler als Code, `origins` wohin der Zugang geht.
+- **Selbst anhalten** (`PUT …/{id}` mit `paused` und `version`, 409
+  `calendar_sync.account_version_conflict`): `paused: true` hält ein Konto an, das
+  abgeglichen wird oder vom Schalter bzw. ihrem Stand angehalten ist (geht auch bei
+  ausgeschaltetem Schalter; ein abgelehntes Konto nicht: 409
+  `calendar_sync.not_syncing`). Weder der Schalter noch ihr Stand setzen es fort, auch
+  wenn sie aus- und wieder angehen. `paused: false` setzt es fort (`calendar.sync`):
+  `active`, oder `failing`, wenn der Zähler fünf erreicht hatte, sofort fällig. Wer den
+  Zustand verlangt, den das Konto hat, ändert nichts. Im Audit
+  `calendar.account_paused`, `calendar.account_resumed`; keine Benachrichtigung.
 - **Neues Passwort** (`PUT …/{id}/access`, mit `version`, 409
   `calendar_sync.account_version_conflict`; nur CalDAV, sonst 422
   `calendar_sync.not_caldav`): ein abgelehntes Konto wird sofort wieder abgeglichen.
@@ -1385,7 +1399,10 @@ unbekannte. Alle Listen sind seitenweise (`limit` ≤ 100, `cursor`).
   ihrem Zugang gefragt, nachdem die Transaktion der Anfrage endete (höchstens 60
   Sekunden); ein Fehler antwortet 502 mit seinem Code (`calendar_sync.*`, nie Text der
   Antwort), ein Anbieter, den die Installation nicht bedient, 409
-  `calendar_sync.provider_unavailable`. Verbinden (`POST …/{id}/links`, `remote_id`,
+  `calendar_sync.provider_unavailable`. Jede Anfrage, die den Anbieter fragt (diese
+  Liste, Verbinden, ein Wechsel zu `two_way`), zählt: höchstens 30 je Person in zehn
+  Minuten, sonst 429 `calendar_sync.remote_limited` mit `Retry-After` (eine abgewiesene
+  fragt nichts und zählt nicht). Verbinden (`POST …/{id}/links`, `remote_id`,
   `mode`): ein neuer Kalender der Art `external` in ihrem persönlichen Bereich (zählt
   zu dessen 20), mit Namen und Zeitzone des Anbieters; einen Kalender, den der
   Anbieter nur lesen lässt, verbindet `two_way` als `read_only`. Schon verbunden: 409
@@ -1401,8 +1418,13 @@ unbekannte. Alle Listen sind seitenweise (`limit` ≤ 100, `cursor`).
   `DELETE /api/calendar/accounts/{id}` trennt das Konto (alle Verbindungen, dann den
   Zugang, bei OAuth beim Anbieter widerrufen; seine Konflikte und Benachrichtigung
   gehen mit). `keep_events=true` (Standard): der Kalender bleibt als gewöhnlicher
-  `local`-Kalender mit seinen Terminen; `false`: seine Termine werden ganz gelöscht
-  und der Kalender archiviert.
+  `local`-Kalender mit seinen Terminen (bei `busy_only` also Blöcke ohne Titel);
+  `false`: seine Termine werden ganz gelöscht und der Kalender archiviert. Das Leeren
+  eines Kalenders (hier und beim Wechsel zu oder von `busy_only`) kostet wenige
+  Anweisungen, gleich wie viele Termine er hat: alle Zeilen in einer Anweisung, die
+  Benachrichtigten in einer Abfrage, ein Outbox-Ereignis `calendar.emptied` (live ein
+  `calendar.changed`); Teilnehmende, Erinnerungen, Benachrichtigungen und
+  Termin-Verbindungen gehen über ihre Fremdschlüssel.
 - **Konflikte** (`GET /api/calendar/conflicts`, neueste zuerst, `…/{id}`): die
   aufbewahrte Fassung von hier (`kept`: Zeiten, Regel, Titel, Ort, Text, Status,
   Sichtbarkeit, „belegt“, externe Adressen und die ihrer Ausnahmen),
@@ -1421,7 +1443,8 @@ unbekannte. Alle Listen sind seitenweise (`limit` ≤ 100, `cursor`).
   (`failing` wieder, wenn der Zähler fünf erreicht hatte). Ebenso hält das
   Deaktivieren einer Person oder ihr Wechsel zur Gästin ihre Konten an; Reaktivieren
   oder das Ende der Gastrolle setzt sie fort, solange der Schalter an ist. Im Audit
-  einmal mit der Anzahl. Wird eine nie aktive Person gelöscht (abgelehnte
+  einmal mit der Anzahl. Ein Konto, das sie selbst angehalten hat, bleibt dabei
+  angehalten. Wird eine nie aktive Person gelöscht (abgelehnte
   Registrierung), gehen ihre Konten, Verbindungen, Konflikte, Feeds und Erinnerungen
   mit.
 - **App zieht um:** Ändert die Verwaltung einen Endpunkt einer Kalender-App, verliert
@@ -1436,3 +1459,15 @@ unbekannte. Alle Listen sind seitenweise (`limit` ≤ 100, `cursor`).
   verwaltet `/api/admin/calendar/oauth-clients` wie die MCP-Apps (das Geheimnis kommt
   nie zurück; `callback_url` ist beim Anbieter einzutragen). Der Schalter bleibt
   `PUT /api/admin/calendar-settings`. Die Oberfläche dafür kommt später.
+- **Laufende Runde:** Jede Änderung an einem Konto oder seinen Verbindungen
+  (Verbinden, Modus, Lösen, neues Passwort, Anhalten und Fortsetzen durch sie, den
+  Schalter oder ihren Stand, eine umgezogene App) erhöht die Version des Kontos: eine
+  Runde, die vorher begann, schreibt nichts mehr. Die Änderung gibt zugleich deren
+  Lease frei und macht das Konto sofort fällig (nie vor einer Wartebitte oder
+  Fehlerpause), so nimmt die nächste Runde es gleich und nicht erst nach zehn Minuten.
+- **Sperren:** Alle Wege nehmen sie in einer Reihenfolge: Zugang (Connector) → Konto →
+  Verbindung → Termin-Verbindung → Kalender. Trennen und ein neues Passwort sperren
+  den Zugang vor dem Konto (wie der Umzug einer App und das Ende einer Zustimmung);
+  das Markieren einer Änderung von hier (Outbox) sperrt das Konto vor der
+  Termin-Verbindung; Lösen löscht Termine und Verbindung, bevor es den Kalender sperrt.
+  So warten zwei Anfragen nie im Kreis aufeinander.
