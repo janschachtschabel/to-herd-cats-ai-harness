@@ -53,7 +53,7 @@ async def _target(
     return account_id
 
 
-async def test_no_copy_of_a_private_event_for_a_reader_or_an_admin_not_invited(
+async def test_a_copy_of_a_private_event_goes_only_to_people_who_see_its_content(
     private_event: PrivateEvent,
     session: AsyncSession,
     make_user: MakeUser,

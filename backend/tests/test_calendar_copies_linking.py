@@ -4,6 +4,7 @@ once its person declines or loses sight of the event, and invitations to address
 delivered only through a two-way linked Google calendar (decision 7)."""
 
 import uuid
+from datetime import UTC, datetime
 
 from app.core.pagination import PageParams
 from app.modules.calendars.attendee_models import Response
@@ -11,7 +12,7 @@ from app.modules.calendars.event_models import CalendarEvent
 from app.modules.calendars.invitation_schemas import AttendeeOut
 from app.modules.calendars.invitations import InvitationService
 from app.modules.calendars.sync.local import person
-from app.modules.calendars.sync.models import CalendarEventLink, LinkMode
+from app.modules.calendars.sync.models import CalendarAccount, CalendarEventLink, LinkMode
 from app.modules.calendars.sync.repository import SyncRepository
 from tests.factories_calendar_sync import clock, event_links, linked, masters
 from tests.factories_copies import (
@@ -150,3 +151,29 @@ async def test_external_delivery_is_provider_only_in_a_two_way_linked_google_cal
     async with real_db.database.session_factory() as session:
         assert not await SyncRepository(session, real_db.org_id).delivers(reading.calendar_id)
         assert await SyncRepository(session, real_db.org_id).delivers(google.calendar_id)
+
+
+async def test_an_invitation_brings_the_invitees_copying_account_forward(
+    real_db: RealDb, google_egress: GoogleStub, oauth_stub: OAuthStub, clock: SettableClock
+) -> None:
+    organiser = await user_id(real_db, real_db.owner_email)
+    anna = await user_id(real_db, real_db.member_email)
+    at = await google_for(real_db, google_egress, oauth_stub, clock, anna, "anna@x.com")
+    later = datetime(2100, 1, 1, tzinfo=UTC)
+    async with real_db.database.session_factory() as session, session.begin():
+        account = await session.get(CalendarAccount, at.account_id)
+        assert account is not None
+        account.next_sync_at = later
+    event_id = await make_event(
+        real_db, await local_calendar(real_db, organiser), organiser, "Runde", SINGLE
+    )
+    assert await _due_at(real_db, at.account_id) == later  # not hers yet
+    await invite(real_db, event_id, [anna])
+    assert await _due_at(real_db, at.account_id) < later  # a copy may be due
+
+
+async def _due_at(real_db: RealDb, account_id: uuid.UUID) -> datetime:
+    async with real_db.database.session_factory() as session:
+        account = await session.get(CalendarAccount, account_id)
+        assert account is not None
+        return account.next_sync_at
