@@ -138,3 +138,34 @@ async def test_b2_a_caldav_push_never_takes_away_what_the_read_left_out(
     body = state.calendars[WORK].live()["rich.ics"].body
     for kept in (b"ATTACH", b"meet.example.org", b"CATEGORIES"):
         assert kept in body
+
+
+def test_b5_a_huge_retry_after_from_a_caldav_server_is_a_wait_like_any_other() -> None:
+    """M10b-B-5: the ruling on R14-5 (Google) holds `Retry-After` to a ceiling; the
+    CalDAV client of the next task converts the number first. 30 digits are an
+    `OverflowError`, 5,000 a `ValueError`: neither is a `SyncError`, so a request
+    (connect, the remote calendars, disconnect) answers 500 and a round fails as
+    `calendar_sync.error` instead of waiting."""
+    import pytest
+
+    from app.modules.calendars.sync.caldav.client import LONGEST_WAIT, Answer, check
+    from app.modules.calendars.sync.provider import Throttled
+
+    for digits in (30, 5000):
+        answer = Answer(503, b"", "https://dav.test/", None, None, "9" * digits)
+        with pytest.raises(Throttled) as waited:
+            check(answer)
+        assert waited.value.retry_after == LONGEST_WAIT
+
+
+def test_b5_deeply_nested_json_from_google_is_an_invalid_answer() -> None:
+    """M10b-B-5: 8 MiB of `[` is a `RecursionError` in `json.loads`, not a
+    `ValueError`; it leaves the client as it is."""
+    import pytest
+
+    from app.modules.calendars.sync.google.client import INVALID, _json
+    from app.modules.calendars.sync.provider import Unavailable
+
+    with pytest.raises(Unavailable) as refused:
+        _json(b"[" * 200_000, 200)
+    assert refused.value.code == INVALID
