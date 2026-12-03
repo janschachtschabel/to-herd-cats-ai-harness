@@ -241,6 +241,7 @@ ROUTES: list[tuple[str, str, str]] = [
     ("PATCH", "/api/calendar/links/{link_id}", "session"),
     ("DELETE", "/api/calendar/links/{link_id}", "session"),
     ("GET", "/api/calendar/conflicts", "session"),
+    ("GET", "/api/calendar/apps", "session"),
     ("GET", "/api/calendar/conflicts/{conflict_id}", "session"),
     ("DELETE", "/api/calendar/conflicts/{conflict_id}", "session"),
     ("GET", "/api/events/{event_id}", "event"),

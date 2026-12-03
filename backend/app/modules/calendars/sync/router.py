@@ -12,6 +12,7 @@ from app.core.pagination import Page, PageParams
 from app.modules.auth.deps import ActorDep, AuthDep, SessionDep
 from app.modules.calendars.sync.account_repository import ListedLink
 from app.modules.calendars.sync.accounts import AccountService
+from app.modules.calendars.sync.apps import list_apps
 from app.modules.calendars.sync.conflicts import ConflictService
 from app.modules.calendars.sync.copy_target import set_copy_target
 from app.modules.calendars.sync.links import LinkService, Remote
@@ -23,6 +24,7 @@ from app.modules.calendars.sync.schemas import (
     AccountUpdate,
     CalDavDiscoveryIn,
     CalDavDiscoveryOut,
+    CalendarAppOut,
     ConflictOut,
     CopyTargetIn,
     LinkCreate,
@@ -35,6 +37,7 @@ from app.modules.oauth.schemas import AuthorizeOut
 accounts = APIRouter(prefix="/calendar/accounts", tags=["calendar sync"])
 links = APIRouter(prefix="/calendar/links", tags=["calendar sync"])
 conflicts = APIRouter(prefix="/calendar/conflicts", tags=["calendar sync"])
+apps = APIRouter(prefix="/calendar/apps", tags=["calendar sync"])
 
 KeepEvents = Annotated[bool, Query()]
 
@@ -76,6 +79,18 @@ async def list_accounts(
     page = await AccountService(session).list(actor, params)
     return Page[AccountOut](
         items=[AccountOut.of(a) for a in page.items], next_cursor=page.next_cursor
+    )
+
+
+@apps.get("", response_model=Page[CalendarAppOut])
+async def list_calendar_apps(
+    params: Annotated[PageParams, Query()], actor: ActorDep, session: SessionDep
+) -> Page[CalendarAppOut]:
+    """The organisation's calendar apps to connect a Google account through
+    (`calendar.sync`): id and name only."""
+    page = await list_apps(session, actor, params)
+    return Page[CalendarAppOut](
+        items=[CalendarAppOut.model_validate(a) for a in page.items], next_cursor=page.next_cursor
     )
 
 

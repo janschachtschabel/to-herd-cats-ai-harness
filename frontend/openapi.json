@@ -216,7 +216,7 @@
         "type": "object"
       },
       "AccountOverviewOut": {
-        "description": "An account as the administration sees it: no origin, name or content.\n`links`, `conflicts`: how many it holds.",
+        "description": "An account as the administration sees it: whose (`user_name`, the person's\nname), never its origin, provider login, calendar names or content. `links`,\n`conflicts`: how many it holds.",
         "properties": {
           "conflicts": {
             "title": "Conflicts",
@@ -264,6 +264,10 @@
             "title": "User Id",
             "type": "string"
           },
+          "user_name": {
+            "title": "User Name",
+            "type": "string"
+          },
           "version": {
             "title": "Version",
             "type": "integer"
@@ -272,6 +276,7 @@
         "required": [
           "id",
           "user_id",
+          "user_name",
           "provider",
           "state",
           "failures",
@@ -3631,6 +3636,26 @@
           "redirects"
         ],
         "title": "CalDavDiscoveryOut",
+        "type": "object"
+      },
+      "CalendarAppOut": {
+        "description": "A calendar app of the organisation to connect a Google account through\n(`AccountCreate.oauth_client_id`): its id and name, nothing else.",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "CalendarAppOut",
         "type": "object"
       },
       "CalendarColor": {
@@ -10964,6 +10989,33 @@
           "items"
         ],
         "title": "Page[BudgetOut]",
+        "type": "object"
+      },
+      "Page_CalendarAppOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CalendarAppOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "Page[CalendarAppOut]",
         "type": "object"
       },
       "Page_CalendarOut_": {
@@ -29132,6 +29184,68 @@
           }
         },
         "summary": "Sync Account Now",
+        "tags": [
+          "calendar sync"
+        ]
+      }
+    },
+    "/api/calendar/apps": {
+      "get": {
+        "description": "The organisation's calendar apps to connect a Google account through\n(`calendar.sync`): id and name only.",
+        "operationId": "list_calendar_apps_api_calendar_apps_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_CalendarAppOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Calendar Apps",
         "tags": [
           "calendar sync"
         ]

@@ -157,6 +157,7 @@ def api_router() -> APIRouter:
     api.include_router(calendar_sync.accounts, dependencies=COUNTED)
     api.include_router(calendar_sync.links, dependencies=COUNTED)
     api.include_router(calendar_sync.conflicts, dependencies=COUNTED)
+    api.include_router(calendar_sync.apps)
     api.include_router(calendar_sync_admin.admin, dependencies=COUNTED)
     api.include_router(search_router)
     api.include_router(directory_router)

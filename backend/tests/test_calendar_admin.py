@@ -59,6 +59,7 @@ async def test_the_admin_overview_carries_no_content(
     assert set(item) == {
         "id",
         "user_id",
+        "user_name",
         "provider",
         "state",
         "failures",
@@ -75,6 +76,7 @@ async def test_the_admin_overview_carries_no_content(
         "calendar_sync.http_503",
     )
     assert (item["links"], item["conflicts"]) == (1, 1)
+    assert item["user_name"] == syncing.person.name  # whose, never the provider's login
     text = first.text + rest.text
     for content in ("Geheime Planung", "Gehaltsgespräch", "dav.example.com", "anna", PASSWORD):
         assert content not in text

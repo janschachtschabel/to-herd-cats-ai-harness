@@ -25,11 +25,13 @@ admin = APIRouter(prefix="/admin/calendar", tags=["calendar sync"])
 
 
 class AccountOverviewOut(BaseModel):
-    """An account as the administration sees it: no origin, name or content.
-    `links`, `conflicts`: how many it holds."""
+    """An account as the administration sees it: whose (`user_name`, the person's
+    name), never its origin, provider login, calendar names or content. `links`,
+    `conflicts`: how many it holds."""
 
     id: uuid.UUID
     user_id: uuid.UUID
+    user_name: str
     provider: str
     state: str
     failures: int

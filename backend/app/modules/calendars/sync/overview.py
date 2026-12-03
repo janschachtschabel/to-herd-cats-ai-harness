@@ -1,8 +1,9 @@
 """The organisation's accounts at calendar providers as an administrator sees them
-(plan M10 task 13c, `calendar.manage`): whose, which provider, its state, why the last
-round failed (a code), when it is due and how many links and conflicts it holds. Never
-content: no origin, user name, calendar name or event (an account's origins may name
-a private host, its remote calendars the person's life)."""
+(plan M10 task 13c, `calendar.manage`): whose (the person's id and name, task 17),
+which provider, its state, why the last round failed (a code), when it is due and how
+many links and conflicts it holds. Never content: no origin, provider login, calendar
+name or event (an account's origins may name a private host, its remote calendars the
+person's life)."""
 
 import uuid
 from dataclasses import dataclass
@@ -16,12 +17,14 @@ from app.core.access import Action, Actor, require
 from app.core.pagination import PageParams, decode_id_cursor
 from app.modules.calendars.sync.conflict_models import CalendarSyncConflict
 from app.modules.calendars.sync.models import CalendarAccount, CalendarLink
+from app.modules.users.models import User
 
 
 @dataclass(frozen=True, slots=True)
 class Overview:
     id: uuid.UUID
     user_id: uuid.UUID
+    user_name: str
     provider: str
     state: str
     failures: int
@@ -48,7 +51,8 @@ class OverviewRepository:
 
     async def page(self, after: uuid.UUID | None, limit: int) -> list[Overview]:
         stmt = (
-            select(CalendarAccount, _count(CalendarLink), _count(CalendarSyncConflict))
+            select(CalendarAccount, User.name, _count(CalendarLink), _count(CalendarSyncConflict))
+            .join(User, (User.id == CalendarAccount.user_id) & (User.org_id == self.org_id))
             .where(CalendarAccount.org_id == self.org_id)
             .order_by(CalendarAccount.id)
             .limit(limit)
@@ -59,6 +63,7 @@ class OverviewRepository:
             Overview(
                 a.id,
                 a.user_id,
+                name,
                 a.provider,
                 a.state,
                 a.failures,
@@ -68,7 +73,7 @@ class OverviewRepository:
                 int(conflicts),
                 a.version,
             )
-            for a, links, conflicts in (await self.session.execute(stmt)).all()
+            for a, name, links, conflicts in (await self.session.execute(stmt)).all()
         ]
 
 

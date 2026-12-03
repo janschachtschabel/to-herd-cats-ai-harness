@@ -2769,6 +2769,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/calendar/apps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Calendar Apps
+         * @description The organisation's calendar apps to connect a Google account through
+         *     (`calendar.sync`): id and name only.
+         */
+        get: operations["list_calendar_apps_api_calendar_apps_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/calendar/conflicts": {
         parameters: {
             query?: never;
@@ -5176,8 +5197,9 @@ export interface components {
         };
         /**
          * AccountOverviewOut
-         * @description An account as the administration sees it: no origin, name or content.
-         *     `links`, `conflicts`: how many it holds.
+         * @description An account as the administration sees it: whose (`user_name`, the person's
+         *     name), never its origin, provider login, calendar names or content. `links`,
+         *     `conflicts`: how many it holds.
          */
         AccountOverviewOut: {
             /** Conflicts */
@@ -5207,6 +5229,8 @@ export interface components {
              * Format: uuid
              */
             user_id: string;
+            /** User Name */
+            user_name: string;
             /** Version */
             version: number;
         };
@@ -6576,6 +6600,20 @@ export interface components {
             origin: string;
             /** Redirects */
             redirects: number;
+        };
+        /**
+         * CalendarAppOut
+         * @description A calendar app of the organisation to connect a Google account through
+         *     (`AccountCreate.oauth_client_id`): its id and name, nothing else.
+         */
+        CalendarAppOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
         };
         /**
          * CalendarColor
@@ -9357,6 +9395,13 @@ export interface components {
         Page_BudgetOut_: {
             /** Items */
             items: components["schemas"]["BudgetOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
+        /** Page[CalendarAppOut] */
+        Page_CalendarAppOut_: {
+            /** Items */
+            items: components["schemas"]["CalendarAppOut"][];
             /** Next Cursor */
             next_cursor?: string | null;
         };
@@ -18562,6 +18607,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AccountOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_calendar_apps_api_calendar_apps_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_CalendarAppOut_"];
                 };
             };
             /** @description Validation Error */

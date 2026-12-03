@@ -19,6 +19,7 @@ from tests.factories_calendar_accounts import ACCOUNTS, Syncing, connect, syncin
 from tests.factories_dms import People
 from tests.factories_external_agents import agent_token, make_external
 from tests.factories_mcp import make_server
+from tests.factories_purposes import sync_on
 from tests.factories_tokens import mcp_on
 from tests.factories_writing import Work
 from tests.support.mcp_stub import McpStub
@@ -141,6 +142,7 @@ async def test_hostile_cursors_answer_422_everywhere(
     space_id = (await owner.post("/api/spaces", json={"kind": "team", "name": "T"})).json()["id"]
     mcp = {"enabled": True, "data_location": "external", "version": 1}
     assert (await owner.put("/api/ai/mcp", json=mcp)).status_code == 200  # `/api/tokens`
+    await sync_on(owner)  # `/api/calendar/apps` needs `calendar.sync`
     page = await owner.post(f"/api/spaces/{space_id}/pages", json={"title": "Seite"})
     channel = await owner.post(f"/api/spaces/{space_id}/channels", json={"name": "k"})
     message = await owner.post(

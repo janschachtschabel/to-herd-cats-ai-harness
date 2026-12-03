@@ -137,6 +137,16 @@ class AccountOut(BaseModel):
         return cls.model_validate(row)
 
 
+class CalendarAppOut(BaseModel):
+    """A calendar app of the organisation to connect a Google account through
+    (`AccountCreate.oauth_client_id`): its id and name, nothing else."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    name: str
+
+
 class RemoteCalendarOut(BaseModel):
     """A calendar of the account at its provider. `writable`: whether the provider
     lets it be written (else it is linked `read_only` or `busy_only`); `link_id`: its
