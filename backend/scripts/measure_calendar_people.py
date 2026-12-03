@@ -2,8 +2,11 @@
 its own per run (named with the run's moment, so a run never meets an earlier one's
 rows), its people (members, active, a random password nobody knows) each with her
 personal space, written straight into the measurement's own database. Only the
-installation's organisation (the first) signs in (`AuthService._login`), so a run that
-signs in takes that one (`signs_in=True`) and keeps apart by its people's addresses."""
+installation's organisation (the first) signs in (`AuthService._login`, by design), so
+a run that signs in takes that one (`signs_in=True`) and keeps apart by its people's
+addresses, and a run of its own first makes sure the installation's exists
+(`installation`), so it never becomes it: the subcommands run in any order on one
+database (review R23-9)."""
 
 import secrets
 import uuid
@@ -29,11 +32,24 @@ class Person:
     space_id: uuid.UUID  # her personal space
 
 
+INSTALLATION = "Messung (Installation)"
+
+
+async def installation(session: AsyncSession) -> Organization:
+    """The installation's organisation (the first), made when the database has none."""
+    found = await OrganizationRepository(session).get_default()
+    if found is None:
+        found = Organization(name=INSTALLATION)
+        session.add(found)
+        await session.flush()
+    return found
+
+
 async def organisation(
     session: AsyncSession, purpose: str, count: int, at: datetime, *, signs_in: bool = False
 ) -> tuple[uuid.UUID, list[Person]]:
-    org = await OrganizationRepository(session).get_default() if signs_in else None
-    if org is None:
+    org = await installation(session)
+    if not signs_in:
         org = Organization(name=f"Messung {purpose} {at.isoformat(timespec='seconds')}")
         session.add(org)
         await session.flush()

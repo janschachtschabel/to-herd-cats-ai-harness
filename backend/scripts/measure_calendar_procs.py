@@ -7,7 +7,8 @@ read from `/metrics`.
 
 Every process is the measurement's own: started here, stopped here (SIGTERM, then
 SIGKILL after `STOP_SECONDS`), never another one. The database is the measurement's own
-too (`--database-url`), so every other connection to it is a worker's.
+too (`HERD_MEASURE_DATABASE_URL`), so every other connection to it is a worker's or
+the measuring process's own.
 """
 
 import asyncio

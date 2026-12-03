@@ -6,12 +6,13 @@ stock's organisers are its 20 people) and those she is invited to and did not de
 (decision 4), so this is the load of Task 3c's availability shape and more.
 
 The route counts 60 queries per asker in 10 minutes (429 `calendar.freebusy_limited`);
-before each call the viewer's hits are deleted, outside the timing, so every call meets
-the limiter as a person's first queries do (a count over at most a few rows) and none
-is refused. Calls and their statements are recorded like the window's
+before each call the viewer's own hits are deleted, outside the timing, so every call
+meets the limiter as a person's first queries do (a count over at most a few rows) and
+none is refused. Calls and their statements are recorded like the window's
 (`measure_calendar_report.Call`).
 
-    uv run python -m scripts.measure_calendar freebusy --database-url URL --out run.json
+    HERD_MEASURE_DATABASE_URL=… uv run python -m scripts.measure_calendar freebusy \
+        --out run.json
 """
 
 import argparse
@@ -28,6 +29,7 @@ from sqlalchemy import delete, event
 
 from app.core.db import Database, set_database
 from app.core.heap import freeze_startup_heap
+from app.core.principal import Principal
 from app.core.ratelimit import LONG, RateLimitHit
 from scripts.measure_calendar_app import Queries, context_of, signed_in, stock_in
 from scripts.measure_calendar_report import Call
@@ -38,10 +40,11 @@ DAYS = 14
 PEOPLE = (3, 20)
 
 
-async def _forget_hits(database: Database) -> None:
+async def _forget_hits(database: Database, asker: uuid.UUID) -> None:
+    """The asker's free/busy hits, no one else's (review R23-8)."""
     async with database.session_factory() as session:
-        hits = delete(RateLimitHit).where(RateLimitHit.key.like(f"{LONG}freebusy:%"))
-        await session.execute(hits)
+        key = f"{LONG}freebusy:{Principal.user(asker)}"
+        await session.execute(delete(RateLimitHit).where(RateLimitHit.key == key))
         await session.commit()
 
 
@@ -49,10 +52,11 @@ async def _call(
     database: Database,
     queries: Queries,
     client: AsyncClient,
+    asker: uuid.UUID,
     people: Sequence[uuid.UUID],
     window: tuple[datetime, datetime],
 ) -> Call:
-    await _forget_hits(database)
+    await _forget_hits(database, asker)
     body = {
         "people": [str(p) for p in people],
         "start": window[0].isoformat(),
@@ -80,15 +84,15 @@ async def measure(args: argparse.Namespace) -> dict[str, Any]:
     context = await context_of(database, args.head)
     client = await signed_in(database, stock.viewer)
     freeze_startup_heap()  # as `app.launch` does once its apps exist
-    everyone = sorted(stock.people.values())
+    everyone, asker = sorted(stock.people.values()), stock.viewer.id
     windows = spans(DAYS)
     cases: dict[str, list[dict[str, Any]]] = {}
     for size in PEOPLE:
         people = everyone[:size]
         for i in range(WARM_UP):
-            await _call(database, queries, client, people, windows[i % len(windows)])
+            await _call(database, queries, client, asker, people, windows[i % len(windows)])
         cases[f"freebusy_{size}_{DAYS}"] = [
-            asdict(await _call(database, queries, client, people, windows[i % len(windows)]))
+            asdict(await _call(database, queries, client, asker, people, windows[i % len(windows)]))
             for i in range(args.calls)
         ]
         print(f"freebusy_{size}_{DAYS}: {args.calls} calls", flush=True)

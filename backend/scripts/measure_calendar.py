@@ -7,11 +7,17 @@ live in their own modules (`measure_calendar_<command>.py`): `freebusy` (the rou
 3 and 20 people), `reminders` (1,000 due at once, worker processes), `sync` (rounds of
 CalDAV accounts against the stub) and `import` (a 5,000-event `.ics`).
 
-    uv run python -m scripts.measure_calendar window \
-        --database-url postgresql+asyncpg://herd:herd@localhost:5433/herd_measure_x \
-        --out run.json [--calls 200] [--extra-calls 50]
+    export HERD_MEASURE_DATABASE_URL=postgresql+asyncpg://herd:…@localhost:5433/herd_measure_x
+    uv run python -m scripts.measure_calendar window --out run.json \
+        [--calls 200] [--extra-calls 50] [--only CASE …]
     uv run python -m scripts.measure_calendar freebusy|reminders|sync|import \
-        --database-url URL --out run.json  (each command's --help names its options)
+        --out run.json  (each command's --help names its options)
+
+The database comes from `HERD_MEASURE_DATABASE_URL` (never the command line, where `ps`
+shows its password) and must be the measurement's own: its name holds `measure`, or
+`--own-database` says so (review R23-8). The subcommands run in any order on one
+database (each run's people apart, the stock and the import in the installation's
+organisation, which signs in).
 
 The database is migrated and, on its first run, filled (`measure_calendar_seed`);
 later runs reuse the stock. Each case first warms up (10 calls, not recorded), then
@@ -49,7 +55,14 @@ from app.modules.calendars import expansion
 from app.modules.calendars.window import list_window
 from app.modules.users.models import User
 from scripts import measure_calendar_seed as stock_of
-from scripts.measure_calendar_app import Queries, context_of, signed_in, stock_in
+from scripts.measure_calendar_app import (
+    Queries,
+    context_of,
+    database_url,
+    signed_in,
+    stock_in,
+)
+from scripts.measure_calendar_cli import parser
 from scripts.measure_calendar_report import Call
 from scripts.measure_calendar_shapes import busy_times, month_grids, spans, weeks
 
@@ -241,41 +254,9 @@ def _command(name: str) -> Command:
     return found
 
 
-HELP = {
-    "window": "measure the window, the route and availability (Task 3c, with „Meine Termine“)",
-    "freebusy": "free/busy over the real route for 3 and for 20 people over 14 days",
-    "reminders": "1,000 reminders due at once, fired by worker processes",
-    "sync": "sync rounds of linked CalDAV accounts against the stub, by a worker process",
-    "import": "importing a .ics of 5,000 events over the real route",
-}
-
-
 def main() -> None:
-    parser = argparse.ArgumentParser(
-        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
-    )
-    sub = parser.add_subparsers(dest="command", required=True)
-    for name, text in HELP.items():
-        run = sub.add_parser(name, help=text)
-        run.add_argument(
-            "--database-url", required=True, help="a database of its own, never a shared one"
-        )
-        run.add_argument("--out", required=True)
-        run.add_argument("--calls", type=int, default=200)
-        if name == "window":
-            run.add_argument("--extra-calls", type=int, default=50)
-            run.add_argument("--only", nargs="*", help="measure only these cases")
-        if name == "reminders":
-            run.add_argument("--workers", type=int, default=3)
-            run.add_argument("--reminders", type=int, default=1000)
-        if name in ("reminders", "sync"):
-            run.add_argument("--port", type=int, default=22300, help="first port of the processes")
-        if name == "sync":
-            run.add_argument("--accounts", type=int, default=200)
-            run.add_argument("--events", type=int, default=50, help="in the stub's calendar")
-        if name == "import":
-            run.add_argument("--events", type=int, default=5000)
-    args = parser.parse_args()
+    args = parser(__doc__ or "").parse_args()
+    args.database_url = database_url(os.environ, own_database=args.own_database)
     head = subprocess.run(
         ["git", "rev-parse", "--short", "HEAD"],  # noqa: S607 - git from PATH, as a developer runs it
         capture_output=True,

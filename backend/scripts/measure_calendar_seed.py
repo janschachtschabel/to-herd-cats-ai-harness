@@ -1,7 +1,9 @@
 """The stock of the calendar's expansion measurement (plan M10 Task 3c), written straight
 into a database of its own (never a shared one): every event through
 `event_times.check`, as the API stores it, so `recurs_until` and the canonical rule
-are what production writes.
+are what production writes. It lives in the installation's organisation (the one that
+signs in, `measure_calendar_people.installation`), whatever ran on the database before
+(review R23-9); `find` knows it by its viewer.
 
 - The window (cases `week`, `month`): a viewer (member of four team spaces) and 20 team
   calendars (five per space) holding 500 series (mixed rules, a third endless, starts
@@ -42,7 +44,7 @@ from app.core.principal import Principal, SystemRole
 from app.modules.calendars.attendee_models import CalendarEventAttendee
 from app.modules.calendars.event_models import CalendarEvent
 from app.modules.calendars.models import Calendar, CalendarColor
-from app.modules.orgs.models import Organization
+from app.modules.orgs.repository import OrganizationRepository
 from app.modules.spaces.models import Space, SpaceKind
 from app.modules.spaces.repository import SpaceRepository
 from app.modules.spaces.service import SpaceService
@@ -57,10 +59,10 @@ from scripts.measure_calendar_events import (
     single_row,
     varying_row,
 )
+from scripts.measure_calendar_people import installation
 
 __all__ = ["ANCHOR", "ZONE", "Stock", "find", "seed"]
 
-ORG_NAME = "Messung Kalender (M10 Task 3c)"
 PEOPLE = 20
 TEAM_SPACES, CALENDARS_PER_SPACE = 4, 5
 SERIES, SINGLES = 500, 5000
@@ -84,10 +86,20 @@ def _email(name: str) -> str:
 
 
 async def find(session: AsyncSession) -> Stock | None:
-    org = await session.scalar(select(Organization).where(Organization.name == ORG_NAME))
+    """The stock, None before it is seeded; a stock seeded by an older version of this
+    script (without the people later tasks added) is refused, never mended."""
+    org = await OrganizationRepository(session).get_default()
     if org is None:
         return None
     users = {u.email: u for u in await session.scalars(select(User).where(User.org_id == org.id))}
+    if _email("viewer") not in users:
+        return None
+    wanted = ["idle", "bound", "varying", *(f"person{i:02d}" for i in range(PEOPLE))]
+    if missing := [name for name in wanted if _email(name) not in users]:
+        raise SystemExit(
+            f"this database holds an older stock (no {', '.join(missing[:3])}):"
+            " measure on a new database"
+        )
     people = {}
     for i in range(PEOPLE):
         person = users[_email(f"person{i:02d}")]
@@ -106,9 +118,7 @@ async def find(session: AsyncSession) -> Stock | None:
 
 async def seed(session: AsyncSession, password_hash: str) -> Stock:
     rng = random.Random(3)  # noqa: S311 - the same stock every time, no secret
-    org = Organization(name=ORG_NAME)
-    session.add(org)
-    await session.flush()
+    org = await installation(session)
 
     async def user(name: str) -> User:
         made = User(

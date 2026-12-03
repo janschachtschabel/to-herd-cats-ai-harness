@@ -1,17 +1,23 @@
 """What the calendar's measurements share (plan M10 Tasks 3c and 23): the migrated and
 filled database (`stock_in`), a signed-in client of the public app in this process over
 ASGI (`signed_in`), the run's context (`context_of`: load, machine, versions, head) and
-the statement counter on the engine (`Queries`)."""
+the statement counter on the engine (`Queries`), and the database to write into
+(`database_url`: from `HERD_MEASURE_DATABASE_URL`, never the command line, and only a
+database whose name holds `measure` unless the person says it is her own, review R23-8:
+a measurement pauses accounts, deletes rate-limit hits, sets a person's password and
+starts workers that run every loop against it)."""
 
 import logging
 import os
 import platform
 import secrets
+from collections.abc import Mapping
 from datetime import datetime
 from typing import Any
 
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import func, select, text, update
+from sqlalchemy.engine import make_url
 
 from app.core.db import Database
 from app.core.migrations import upgrade_head
@@ -20,6 +26,24 @@ from app.modules.calendars.event_models import CalendarEvent
 from app.modules.users.models import User
 from app.web.public import create_public_app
 from scripts import measure_calendar_seed as stock_of
+
+URL_VARIABLE = "HERD_MEASURE_DATABASE_URL"
+MARK = "measure"
+
+
+def database_url(environ: Mapping[str, str], *, own_database: bool) -> str:
+    """The measured database's URL from the environment; its name must hold `MARK`
+    unless `own_database`."""
+    url = environ.get(URL_VARIABLE, "")
+    if not url:
+        raise SystemExit(f"set {URL_VARIABLE} to a database of the measurement's own")
+    name = make_url(url).database or ""
+    if MARK not in name and not own_database:
+        raise SystemExit(
+            f"the database {name!r} is not named for a measurement (no {MARK!r} in it):"
+            " give it one, or --own-database if it is yours alone"
+        )
+    return url
 
 
 class Queries:

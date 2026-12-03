@@ -1,9 +1,10 @@
 """Importing a `.ics` of 5,000 events over the real route (plan M10 Task 23).
 
-    uv run python -m scripts.measure_calendar import --database-url URL --out run.json \
-        [--events 5000]
+    HERD_MEASURE_DATABASE_URL=… uv run python -m scripts.measure_calendar import \
+        --out run.json [--events 5000]
 
-An organisation of its own with one person and a local calendar in her personal space
+One person of her own in the installation's organisation (the one that signs in,
+`measure_calendar_people`) and a local calendar in her personal space
 (she administers the space, so she may import); the file (`ics_file`, the same every
 time) holds `--events` events of a mixture: 78 % single events over a year from the
 anchor (Europe/Berlin with its VTIMEZONE, some in UTC), 7 % all-day, 15 % weekly series
