@@ -60,7 +60,8 @@ class AttendeesSetOut(BaseModel):
 class AttendeeOut(BaseModel):
     """`principal_id` for a person or agent, `email` for an address (a person's
     address is never shown); `name` the person's, agent's or the address's display
-    name. `delivery`: `internal` (the activity view), `not_sent` (an address: pass the
+    name. `delivery`: `internal` (the activity view), `provider` (an address the
+    event's two-way linked Google calendar tells), `not_sent` (an address: pass the
     event's `.ics` on)."""
 
     id: uuid.UUID
@@ -73,7 +74,9 @@ class AttendeeOut(BaseModel):
     delivery: Delivery
 
     @classmethod
-    def of(cls, attendee: CalendarEventAttendee, name: str) -> "AttendeeOut":
+    def of(
+        cls, attendee: CalendarEventAttendee, name: str, *, provider: bool = False
+    ) -> "AttendeeOut":
         return cls(
             id=attendee.id,
             type=Kind(attendee.principal_type or Kind.EMAIL),
@@ -82,12 +85,12 @@ class AttendeeOut(BaseModel):
             name=name,
             role=AttendeeRole(attendee.role),
             response=Response(attendee.response),
-            delivery=delivery_of(attendee),
+            delivery=delivery_of(attendee, provider=provider),
         )
 
     @classmethod
-    def listed(cls, row: Listed) -> "AttendeeOut":
-        return cls.of(row.attendee, row.name)
+    def listed(cls, row: Listed, *, provider: bool = False) -> "AttendeeOut":
+        return cls.of(row.attendee, row.name, provider=provider)
 
 
 class ResponseIn(BaseModel):

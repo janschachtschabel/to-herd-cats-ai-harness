@@ -1,0 +1,152 @@
+"""Mirror copies (plan M10 task 16, decision 15): no copy of an event already in that
+account, a remote event with a known UID linked instead of made twice, a copy removed
+once its person declines or loses sight of the event, and invitations to addresses
+delivered only through a two-way linked Google calendar (decision 7)."""
+
+import uuid
+
+from app.core.pagination import PageParams
+from app.modules.calendars.attendee_models import Response
+from app.modules.calendars.event_models import CalendarEvent
+from app.modules.calendars.invitation_schemas import AttendeeOut
+from app.modules.calendars.invitations import InvitationService
+from app.modules.calendars.sync.local import person
+from app.modules.calendars.sync.models import CalendarEventLink, LinkMode
+from app.modules.calendars.sync.repository import SyncRepository
+from tests.factories_calendar_sync import clock, event_links, linked, masters
+from tests.factories_copies import (
+    SINGLE,
+    answer,
+    google_for,
+    invite,
+    live,
+    local_calendar,
+    make_event,
+    masters_in,
+    new_person,
+    synced,
+    user_id,
+)
+from tests.factories_google import _google_stub, _oauth_stub, google_egress, google_stub, oauth_stub
+from tests.real_db import RealDb
+from tests.support.clock import SettableClock
+from tests.support.google_calendar_stub import GoogleStub
+from tests.support.oauth_stub import OAuthStub
+
+__all__ = ["_google_stub", "_oauth_stub", "clock", "google_egress", "google_stub", "oauth_stub"]
+
+
+async def test_no_copy_for_an_event_already_in_that_account(
+    real_db: RealDb, google_egress: GoogleStub, oauth_stub: OAuthStub, clock: SettableClock
+) -> None:
+    organiser = await user_id(real_db, real_db.owner_email)
+    anna = await user_id(real_db, real_db.member_email)
+    olga = await google_for(real_db, google_egress, oauth_stub, clock, organiser, "olga@x.com")
+    at = await google_for(real_db, google_egress, oauth_stub, clock, anna, "anna@x.com")
+    event_id = await make_event(real_db, olga.calendar_id, organiser, "In Google", SINGLE)
+    await invite(real_db, event_id, [anna])
+    await synced(real_db, google_egress, olga, clock)
+    [own] = await event_links(real_db, olga.link_id)
+    assert (own.event_id, own.copy) == (event_id, False)  # the event itself, no copy of it
+    assert list(live(google_egress, olga.remote)) == [CalendarEventLink.remote_id_for(event_id, 0)]
+    await synced(real_db, google_egress, at, clock)
+    [copy] = await event_links(real_db, at.link_id)
+    assert (copy.event_id, copy.copy) == (event_id, True)  # another account: a copy
+
+
+async def test_a_remote_event_with_a_known_uid_links_instead_of_duplicating(
+    real_db: RealDb, google_egress: GoogleStub, oauth_stub: OAuthStub, clock: SettableClock
+) -> None:
+    organiser = await user_id(real_db, real_db.owner_email)
+    anna = await user_id(real_db, real_db.member_email)
+    at = await google_for(real_db, google_egress, oauth_stub, clock, anna, "anna@x.com")
+    event_id = await make_event(
+        real_db, await local_calendar(real_db, organiser), organiser, "Treffen", SINGLE
+    )
+    await invite(real_db, event_id, [anna])
+    async with real_db.database.session_factory() as session:
+        uid = (await session.get(CalendarEvent, event_id)).uid  # type: ignore[union-attr]
+    google_egress.state.add(
+        at.remote,
+        {
+            "id": "invitationfromelsewhere",
+            "iCalUID": uid,
+            "summary": "Treffen",
+            "organizer": {"email": "olga@extern.example"},
+            "start": {"dateTime": "2026-11-25T14:00:00+01:00"},
+            "end": {"dateTime": "2026-11-25T15:00:00+01:00"},
+        },
+    )
+    result = await synced(real_db, google_egress, at, clock)
+    assert result.counts["linked"] == 1
+    assert await masters(real_db, at.calendar_id) == []  # no second event
+    [held] = await event_links(real_db, at.link_id)
+    assert (held.event_id, held.remote_id, held.copy) == (event_id, "invitationfromelsewhere", True)
+    assert not held.organiser_is_self
+    assert google_egress.state.requests("POST") == []  # no copy of ours beside it
+    assert list(live(google_egress, at.remote)) == ["invitationfromelsewhere"]
+    google_egress.state.log.clear()
+    await synced(real_db, google_egress, at, clock)
+    assert [r.method for r in google_egress.state.log if r.method != "GET"] == []
+    google_egress.state.remove(at.remote, "invitationfromelsewhere")
+    assert (await synced(real_db, google_egress, at, clock)).counts["copy_declined"] == 1
+    assert await event_links(real_db, at.link_id) == []
+
+
+async def test_declining_or_losing_sight_removes_my_copy(
+    real_db: RealDb, google_egress: GoogleStub, oauth_stub: OAuthStub, clock: SettableClock
+) -> None:
+    organiser = await user_id(real_db, real_db.owner_email)
+    anna = await user_id(real_db, real_db.member_email)
+    ben = await new_person(real_db, "ben")
+    for_anna = await google_for(real_db, google_egress, oauth_stub, clock, anna, "anna@x.com")
+    for_ben = await google_for(real_db, google_egress, oauth_stub, clock, ben, "ben@x.com")
+    event_id = await make_event(
+        real_db, await local_calendar(real_db, organiser), organiser, "Runde", SINGLE
+    )
+    await invite(real_db, event_id, [anna, ben])
+    rid = CalendarEventLink.remote_id_for(event_id, 0)
+    for at in (for_anna, for_ben):
+        await synced(real_db, google_egress, at, clock)
+        assert rid in masters_in(google_egress, at.remote)
+    await answer(real_db, event_id, anna, Response.DECLINED)
+    assert (await synced(real_db, google_egress, for_anna, clock)).counts["out_delete_remote"] == 1
+    assert masters_in(google_egress, for_anna.remote) == {}
+    assert await event_links(real_db, for_anna.link_id) == []
+    await invite(real_db, event_id, [anna])  # ben is taken off
+    await synced(real_db, google_egress, for_ben, clock)
+    assert masters_in(google_egress, for_ben.remote) == {}
+    assert await event_links(real_db, for_ben.link_id) == []
+
+
+async def _deliveries(real_db: RealDb, event_id: uuid.UUID) -> list[str]:
+    async with real_db.database.session_factory() as session:
+        event = await session.get(CalendarEvent, event_id)
+        assert event is not None
+        actor = await person(session, event.organizer_id)
+        listed = await InvitationService(session).attendees(actor, event_id, PageParams())
+        return [
+            AttendeeOut.listed(row, provider=listed.provider).delivery for row in listed.page.items
+        ]
+
+
+async def test_external_delivery_is_provider_only_in_a_two_way_linked_google_calendar(
+    real_db: RealDb, google_egress: GoogleStub, oauth_stub: OAuthStub, clock: SettableClock
+) -> None:
+    organiser = await user_id(real_db, real_db.owner_email)
+    anna = await user_id(real_db, real_db.member_email)
+    google = await google_for(real_db, google_egress, oauth_stub, clock, organiser, "olga@x.com")
+    caldav = await linked(real_db, None, clock, email=real_db.owner_email)
+    reading = await google_for(
+        real_db, google_egress, oauth_stub, clock, anna, "anna@x.com", mode=LinkMode.READ_ONLY
+    )
+    local = await local_calendar(real_db, organiser)
+    expected = {google.calendar_id: "provider", caldav.calendar_id: "not_sent", local: "not_sent"}
+    for calendar_id, delivery in expected.items():
+        event_id = await make_event(real_db, calendar_id, organiser, "Mit Gast", SINGLE)
+        await invite(real_db, event_id, [anna], emails=("gast@example.org",))
+        assert sorted(await _deliveries(real_db, event_id)) == sorted(["internal", delivery])
+    # a read-only link sends nothing: an event mirrored there keeps `not_sent`
+    async with real_db.database.session_factory() as session:
+        assert not await SyncRepository(session, real_db.org_id).delivers(reading.calendar_id)
+        assert await SyncRepository(session, real_db.org_id).delivers(google.calendar_id)

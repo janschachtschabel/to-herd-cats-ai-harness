@@ -10,7 +10,9 @@ on the named way (`events.EventService`).
   its overrides too, which needs full sight of each (`series_reach`); an override
   whose list it alters has its version raised too (review M10a-A-2). New people are
   told (`invitation`); agents are accepted at once and start nothing.
-- Reading the attendee list needs full sight of the event (403 `event.private`).
+- Reading the attendee list needs full sight of the event (403 `event.private`); it
+  says whether the event's calendar has a provider tell its addresses
+  (`Attendees.provider`, task 16).
 - Answering needs a row of one's own on the event row (403 `event.not_invited`) and
   names the event's version read (409 after any change, a time change above all); it
   leaves the version as it is. An answer on a series reaches each override whose
@@ -21,6 +23,7 @@ on the named way (`events.EventService`).
 
 import uuid
 from collections.abc import Sequence
+from dataclasses import dataclass
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -61,8 +64,19 @@ from app.modules.calendars.invitation_effects import invited, responded
 from app.modules.calendars.reminder_effects import after_response
 from app.modules.calendars.series_reach import require_full_sight
 from app.modules.calendars.sight import Sight
+from app.modules.calendars.sync.repository import SyncRepository
 
 ATTENDEES = "attendees"  # how `calendar_event.updated` and the audit name the change
+
+
+@dataclass(frozen=True, slots=True)
+class Attendees:
+    """A page of an event's attendees; `provider`: its calendar's link tells the
+    addresses (`delivery` `provider`)."""
+
+    event: CalendarEvent
+    page: Page[Listed]
+    provider: bool
 
 
 class InvitationService:
@@ -104,9 +118,7 @@ class InvitationService:
                 )
         return event
 
-    async def attendees(
-        self, actor: Actor, event_id: uuid.UUID, params: PageParams
-    ) -> tuple[CalendarEvent, Page[Listed]]:
+    async def attendees(self, actor: Actor, event_id: uuid.UUID, params: PageParams) -> "Attendees":
         """A page of the event's attendees (only with full sight of it)."""
         seen = await EventService(self.session).get(actor, event_id)
         if seen.sight is not Sight.FULL:
@@ -115,7 +127,8 @@ class InvitationService:
         rows = await AttendeeRepository(self.session, actor.org_id).page(
             seen.event.id, after, params.limit + 1
         )
-        return seen.event, id_page(rows, params.limit, lambda row: row.attendee.id)
+        provider = await SyncRepository(self.session, actor.org_id).delivers(seen.event.calendar_id)
+        return Attendees(seen.event, id_page(rows, params.limit, lambda r: r.attendee.id), provider)
 
     async def respond(
         self, actor: Actor, event_id: uuid.UUID, response: Response, *, version: int

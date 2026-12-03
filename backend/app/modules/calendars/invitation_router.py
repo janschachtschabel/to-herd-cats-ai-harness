@@ -28,9 +28,11 @@ async def list_attendees(
 ) -> Page[AttendeeOut]:
     """The event's attendees (full sight of the event; 403 `event.private` with "busy"
     sight)."""
-    _, page = await InvitationService(session).attendees(actor, event_id, params)
+    listed = await InvitationService(session).attendees(actor, event_id, params)
+    page = listed.page
     return Page[AttendeeOut](
-        items=[AttendeeOut.listed(row) for row in page.items], next_cursor=page.next_cursor
+        items=[AttendeeOut.listed(row, provider=listed.provider) for row in page.items],
+        next_cursor=page.next_cursor,
     )
 
 
