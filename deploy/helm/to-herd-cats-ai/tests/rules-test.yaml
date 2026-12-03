@@ -938,8 +938,8 @@ tests:
               job: herd-worker
               provider: google
             exp_annotations:
-              summary: "Most google calendar syncs of herd/herd-worker fail (100% in 30 minutes)"
-              description: "Linked calendar accounts fail their rounds; changes go neither way. The administration's overview (Kalender-Einstellungen, Verbundene Konten) shows each account's state and last code: calendar_sync.timeout, unreachable, blocked or tls point at the way out (HERD_AI_EGRESS_PROXY; with networkPolicy.enabled networkPolicy.aiEgress; a private CalDAV server must be named in calendar.allowedHosts), calendar_sync.secret_key_missing at HERD_SECRET_KEY, calendar_sync.http_<n> at the provider. Look for calendar.sync_failed (account id and error class) in the workers' logs."
+              summary: "Most google calendar syncs of herd/herd-worker fail (100% of the rounds in 30 minutes or of the accounts)"
+              description: "Linked calendar accounts fail their rounds; changes go neither way. Each failed round logs calendar.sync_round_failed with the account id and its code (calendar.sync_failed besides, with the error class, for an unexpected error); the administration's overview (Verwaltung, Kalender-Einstellungen, Verbundene Konten) shows each account's state and last code. calendar_sync.timeout, unreachable, blocked or tls point at the way out (HERD_AI_EGRESS_PROXY; with networkPolicy.enabled networkPolicy.aiEgress; a private CalDAV server must be named in calendar.allowedHosts), calendar_sync.secret_key_missing at HERD_SECRET_KEY, calendar_sync.http_<n> at the provider."
       - eval_time: 75m
         alertname: HerdCalendarSyncFailing
         exp_alerts: []
@@ -1039,7 +1039,7 @@ tests:
               job: herd-worker
             exp_annotations:
               summary: "An event reminder of herd/herd-worker has waited more than 5 minutes to be fired"
-              description: "The workers' due loop does not keep up or keeps failing (automations.pass_failed and calendar.reminder_failed in the workers' logs; also HerdAutomationsLagging). People get their reminders late. Is maintenance mode on (the due loop pauses), is a worker running?"
+              description: "The workers' due loop does not keep up or keeps failing (automations.pass_failed and calendar.reminder_failed in the workers' logs; also HerdAutomationsLagging). People get their reminders late. More worker replicas share the reminders."
       - eval_time: 20m
         alertname: HerdCalendarRemindersLate
         exp_alerts: []
@@ -1077,7 +1077,7 @@ tests:
               job: herd-worker
             exp_annotations:
               summary: "Most calendar subscription fetches of herd/herd-worker fail (100% in an hour)"
-              description: "Fetches of .ics addresses fail; after five failures in a row a subscription pauses and its moderators are told. Each subscription keeps its code (Abo verwalten shows the host and the reason): subscription.timeout, unreachable, blocked or tls point at the way out (HERD_AI_EGRESS_PROXY; with networkPolicy.enabled networkPolicy.aiEgress; a private host must be named in calendar.allowedHosts), subscription.http_<n> at the sources. Look for calendar.fetch_failed in the workers' logs."
+              description: "Fetches of .ics addresses fail; after five failures in a row a subscription pauses and its moderators are told. Each subscription keeps its code (Abo verwalten shows the host and the reason): subscription.timeout, unreachable, blocked or tls point at the way out (HERD_AI_EGRESS_PROXY; with networkPolicy.enabled networkPolicy.aiEgress; a private host must be named in calendar.allowedHosts), subscription.http_<n> at the sources. Each failed fetch logs calendar.fetch_round_failed with the subscription id and its code (calendar.fetch_failed besides, with the error class, for an unexpected error). Once the sources have paused the alert resolves; they stay paused until a moderator resumes each."
       - eval_time: 190m
         alertname: HerdCalendarSubscriptionsFailing
         exp_alerts: []
@@ -1136,6 +1136,9 @@ tests:
               namespace: herd
               job: herd-worker
               provider: google
+            exp_annotations:
+              summary: "Most google calendar syncs of herd/herd-worker fail (100% of the rounds in 30 minutes or of the accounts)"
+              description: "Linked calendar accounts fail their rounds; changes go neither way. Each failed round logs calendar.sync_round_failed with the account id and its code (calendar.sync_failed besides, with the error class, for an unexpected error); the administration's overview (Verwaltung, Kalender-Einstellungen, Verbundene Konten) shows each account's state and last code. calendar_sync.timeout, unreachable, blocked or tls point at the way out (HERD_AI_EGRESS_PROXY; with networkPolicy.enabled networkPolicy.aiEgress; a private CalDAV server must be named in calendar.allowedHosts), calendar_sync.secret_key_missing at HERD_SECRET_KEY, calendar_sync.http_<n> at the provider."
       - eval_time: 150m
         alertname: HerdCalendarSyncFailing
         exp_alerts:
@@ -1144,6 +1147,9 @@ tests:
               namespace: herd
               job: herd-worker
               provider: google
+            exp_annotations:
+              summary: "Most google calendar syncs of herd/herd-worker fail (100% of the rounds in 30 minutes or of the accounts)"
+              description: "Linked calendar accounts fail their rounds; changes go neither way. Each failed round logs calendar.sync_round_failed with the account id and its code (calendar.sync_failed besides, with the error class, for an unexpected error); the administration's overview (Verwaltung, Kalender-Einstellungen, Verbundene Konten) shows each account's state and last code. calendar_sync.timeout, unreachable, blocked or tls point at the way out (HERD_AI_EGRESS_PROXY; with networkPolicy.enabled networkPolicy.aiEgress; a private CalDAV server must be named in calendar.allowedHosts), calendar_sync.secret_key_missing at HERD_SECRET_KEY, calendar_sync.http_<n> at the provider."
 
   # Review R21-1 (fix): one person's single account fails for good while the series of
   # failed rounds already existed (an earlier failure), so increase() sees every new
@@ -1202,3 +1208,6 @@ tests:
               namespace: herd
               job: herd-worker
               provider: google
+            exp_annotations:
+              summary: "Most google calendar syncs of herd/herd-worker fail (66.67% of the rounds in 30 minutes or of the accounts)"
+              description: "Linked calendar accounts fail their rounds; changes go neither way. Each failed round logs calendar.sync_round_failed with the account id and its code (calendar.sync_failed besides, with the error class, for an unexpected error); the administration's overview (Verwaltung, Kalender-Einstellungen, Verbundene Konten) shows each account's state and last code. calendar_sync.timeout, unreachable, blocked or tls point at the way out (HERD_AI_EGRESS_PROXY; with networkPolicy.enabled networkPolicy.aiEgress; a private CalDAV server must be named in calendar.allowedHosts), calendar_sync.secret_key_missing at HERD_SECRET_KEY, calendar_sync.http_<n> at the provider."
