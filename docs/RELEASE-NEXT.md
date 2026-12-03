@@ -27,7 +27,7 @@ dahin gilt:
 - Auch `RELEASE-1.0.0.md` ist nicht endgültig; beide Notizen werden zur Freigabe
   zusammengeführt.
 - Auf dem Arbeitszweig liegt außerdem der Anfang von M10 (Kalender, Tasks 1 bis 6, 7a,
-  7b, 8a, 8b, 9, 10, 11, 12a, 12b, 13a, 13b, 18 und 20, [`KALENDER.md`](KALENDER.md); Task 9, die Überlagerungen, bringt keine
+  7b, 8a, 8b, 9, 10, 11, 12a, 12b, 13a, 13b, 13c, 18 und 20, [`KALENDER.md`](KALENDER.md); Task 9, die Überlagerungen, bringt keine
   Migration und keine Einstellung; Task 10 ist die Kalenderseite unter „Arbeit“, Task 11
   der Termin-Dialog mit Serien-Editor und Einladungen, beide ohne Migration; Task 5
   bringt Verfügbarkeit, Terminsuche und die Zeitzone im Profil; Task 6 sind die
@@ -84,7 +84,14 @@ dahin gilt:
   und den Metriken `herd_calendar_sync_rounds_total{outcome}` und
   `herd_calendar_sync_events_total{kind}`; ein Termin, dessen Organisatorin
   anderswo ist, antwortet auf Änderungen außer „belegt“ mit 409
-  `event.organised_elsewhere`). Er ist
+  `event.organised_elsewhere`; Task 13c bringt die Routen dazu, ohne Oberfläche:
+  Konten verbinden, Kalender wählen und lösen, Modus, „Jetzt abgleichen“,
+  Konfliktliste, Benachrichtigung `calendar_sync`, Anhalten mit Schalter und Person,
+  die Übersicht und die Kalender-Apps der Verwaltung unter `/api/admin/calendar/…`;
+  ein verbundener Kalender wird erst nach dem Lösen archiviert (409
+  `calendar.unlink_first`), und ändert sich ein Endpunkt einer Kalender-App, behalten
+  ihre Zugänge Konto und Kalender, verlieren aber ihre Tokens, wo Task 13a sie
+  löschte). Er ist
   hier nur bei den Migrationen erwähnt und wird
   beschrieben, wenn M10 fertig ist.
 - Die Modulprüfung M10a des Kalenderkerns (ohne Migration und ohne Einstellung): ein Abo
@@ -232,7 +239,7 @@ Vorher sichern (README, „Update einer Installation“), dann:
   SHA-256 der zuletzt ganz geschriebenen Antwort eines Abos
   (`calendar_subscription.body_sha256`, ohne Standard; M10a) sowie `e3a7c9d1f5b2` den
   Abgleich verbundener Kalender (M10 Task 13b: die Tabellen `calendar_account`,
-  `calendar_link`, `calendar_event_link` und `calendar_sync_conflict`). Vier
+  `calendar_link`, `calendar_event_link` und `calendar_sync_conflict`). Fünf
   ersetzen Bedingungen: `e4b6c8d0f2a3` erweitert die
   erlaubten Gründe einer Benachrichtigung um `totp_locked` (`contract_of`
   `7c2e9a4f1b86`), `e2c7a9f4b6d1` um die fünf Kalendergründe und ihr Ziel, den Termin
@@ -241,7 +248,10 @@ Vorher sichern (README, „Update einer Installation“), dann:
   `NULLS NOT DISTINCT`; `contract_of` `9e4b6d2f8a17`; der neue Index wird vor dem
   Entfernen des alten gebaut), `c8e1f5a3d7b2` die Gründe einer Benachrichtigung um
   `calendar_paused` und ihr Ziel, das Abo, und die Organisatoren eines Termins um
-  `system` (`contract_of` `9e4b6d2f8a17`); jede Zeile, die vorher galt, gilt weiter, und der
+  `system` (`contract_of` `9e4b6d2f8a17`), `f4b8d2e6a1c9` die Gründe um
+  `calendar_sync` und ihr Ziel, das Kalenderkonto (Spalte
+  `notification.calendar_account_id`, ein Teilindex je Person, Konto und Grund; M10
+  Task 13c; `contract_of` `9e4b6d2f8a17`); jede Zeile, die vorher galt, gilt weiter, und der
   alte Code schreibt weiter nur erlaubte Werte. Ein Prozess von 1.0.0 liefe also gegen
   die neue Datenbank weiter, bis er ersetzt ist (`check_migrations.py` mit
   `RELEASED=9e4b6d2f8a17`), mit einer Lücke: Die Aktivität einer Person mit einer

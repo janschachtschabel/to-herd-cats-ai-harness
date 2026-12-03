@@ -1155,6 +1155,14 @@ Automation auf.
   alle Feeds (`calendar_feed.ended` mit der Anzahl).
 - **Feeds von Admins** enthalten nur, was ihre Listen enthalten: keine Kalender fremder
   Bereiche, private Termine anderer nur als „Belegt“.
+- **Verbundene Kalender** (Task 13c) sind ganz die der Person: Konten, Verbindungen
+  und Konflikte anderer antworten auch Admins 404 wie eine unbekannte ID. Die
+  Übersicht der Verwaltung (`GET /api/admin/calendar/accounts`) zeigt nur Zustand,
+  Codes und Zahlen. Im Audit: `calendar.account_connected`,
+  `calendar.account_disconnected`, `calendar.linked`, `calendar.link_changed`,
+  `calendar.unlinked`, `calendar.sync_paused`/`calendar.sync_resumed` (mit der
+  Anzahl), dazu `connector.created`/`connector.secret_set` des Zugangs, nur mit IDs,
+  Anbieter, Modus und Zahlen.
 
 ## Schreibgrenze
 
@@ -1162,7 +1170,10 @@ Anlegen, Ändern und Archivieren eines Kalenders, das Anlegen, Ändern (auch mit
 `dry_run`) und Löschen eines Termins, das Speichern der Eingeladenen, eine Antwort auf
 eine Einladung, das Speichern der eigenen Erinnerungen, ein Import (er zählt zudem zur
 Grenze für Hochladen, `HERD_UPLOAD_RATE_PER_MINUTE`), das Anlegen und Widerrufen eines
-Feeds und jede Änderung an einem Abo (auch „Jetzt abrufen“) zählen zur Schreibgrenze
+Feeds, jede Änderung an einem Abo (auch „Jetzt abrufen“) und an verbundenen Kalendern
+(Verbinden, neues Passwort, „Jetzt abgleichen“, Verbinden und Lösen eines Kalenders,
+Modus, Trennen, einen Konflikt verwerfen, die Kalender-Apps der Verwaltung) zählen zur
+Schreibgrenze
 je Person (`HERD_WRITE_RATE_PER_MINUTE`, darüber 429 `rate.limited` mit `Retry-After`;
 siehe [`SICHERHEIT.md`](SICHERHEIT.md)), wie Seiten und Nachrichten. Lesen zählt nicht,
 auch nicht die Abfragen von Verfügbarkeit und freien Zeiten (sie haben ihre eigene
@@ -1179,8 +1190,9 @@ verwaltet, wer `calendar.manage` hat. Die Rückleitungsadresse beim Anbieter ist
 App (`/api/ai/oauth/<id>/callback`); danach geht der Browser auf
 `/calendar/accounts?status=…`. Die Anfrage an Google trägt `access_type=offline` und
 `prompt=consent` aus dem Zweck. Ein Zugang wird nur für seinen Zweck benutzt; ändert
-sich der Endpunkt einer Kalender-App, werden ihre Zugänge getrennt wie in M8. Die
-Verwaltung der KI zeigt Kalender-Zugänge und -Apps nie.
+sich ein Endpunkt einer Kalender-App, verlieren ihre Zugänge ihre Tokens (beim alten
+Anbieter widerrufen), bleiben aber mit ihren Konten bestehen (siehe „Verbundene
+Kalender verwalten“). Die Verwaltung der KI zeigt Kalender-Zugänge und -Apps nie.
 
 - **Ursprung:** Ein Zugang mit Passwort (CalDAV) wird für einen Ursprung angelegt,
   `https://host[:port]` in genau einer Schreibweise (`connectors/origins.py`, dieselbe,
@@ -1206,9 +1218,10 @@ Verwaltung der KI zeigt Kalender-Zugänge und -Apps nie.
 Der Abgleich (Task 13b) spiegelt einen externen Kalender (Google, CalDAV) in einen
 eigenen Kalender der Art `external` im persönlichen Bereich der Person; seine Termine
 liegen in Postgres, so gelten Rechte, Verfügbarkeit, Erinnerungen und Werkzeuge wie
-überall. Verbinden, Kalender wählen und die Konfliktliste kommen mit Task 13c, die
-Anbieter mit Task 14 (Google) und 15 (CalDAV); bis dahin läuft der Abgleich nur gegen
-einen Anbieter im Speicher (Tests) und der Worker bedient keinen Anbieter.
+überall. Verbinden, Kalender wählen und die Konfliktliste beschreibt „Verbundene
+Kalender verwalten“; die Anbieter kommen mit Task 14 (Google) und 15 (CalDAV); bis
+dahin läuft der Abgleich nur gegen einen Anbieter im Speicher (Tests) und der Worker
+bedient keinen Anbieter.
 
 - **Tabellen:** `calendar_account` (Person, Anbieter, ihr Zugang mit Zweck `calendar`,
   bestätigte Ursprünge, Zustand `active`/`needs_reconnect`/`failing`/`paused`, wann
@@ -1220,8 +1233,9 @@ einen Anbieter im Speicher (Tests) und der Worker bedient keinen Anbieter.
   abgeglichenen Standes, welche Volleinlesung ihn zuletzt sah, ob die Person den
   Termin dort organisiert, Zustand `pending`/`synced`/`dirty`) und
   `calendar_sync_conflict`. Wird die Person oder ihr
-  Zugang gelöscht, gehen Konto, Verbindungen und Konflikte mit (Fremdschlüssel); der
-  Kalender bleibt. Ein archivierter Kalender wird nicht mehr abgeglichen.
+  Zugang gelöscht, gehen Konto, Verbindungen und Konflikte mit (Fremdschlüssel). Ein
+  verbundener Kalender wird nicht archiviert, solange er verbunden ist (409
+  `calendar.unlink_first`); erst die Verbindung lösen.
 - **Modus je Verbindung:** `two_way` (Änderungen gehen in beide Richtungen),
   `read_only` und `busy_only`: dort ist der Kalender hier nur zu lesen (409
   `calendar.read_only`; eigene Erinnerungen bleiben) und nichts wird gesendet;
@@ -1285,7 +1299,7 @@ einen Anbieter im Speicher (Tests) und der Worker bedient keinen Anbieter.
   geschrieben: nimmt die Volleinlesung dessen Stand nicht an (der Import lehnt ihn ab,
   oder er ist zu alt), wird keine Seite überschrieben; die Verbindung gibt den Termin
   auf (gezählt als `calendar_sync.remote_refused`, das Konto wird dafür nicht sofort
-  wieder fällig; Task 13c zeigt solche Termine), bis ein späterer ferner Stand
+  wieder fällig; die Verbindung zeigt ihre Zahl als `held_back`), bis ein späterer ferner Stand
   angenommen wird. Eine eigene Änderung geht sofort hinaus: der Worker zieht die
   Fälligkeit des Kontos vor, aber nur, wenn sich der Inhalt geändert hat (eine
   Erinnerung oder eine Antwort von Personen des Systems sendet nichts), und nie vor
@@ -1295,7 +1309,7 @@ einen Anbieter im Speicher (Tests) und der Worker bedient keinen Anbieter.
 - **Konflikte:** „Lokal geändert“ heißt, der Inhalts-Hash weicht vom zuletzt
   abgeglichenen ab, nie die Version. Haben sich beide Seiten geändert, gilt der ferne
   Stand, und die Fassung von hier bleibt 30 Tage in `calendar_sync_conflict` (die
-  Liste kommt mit Task 13c, nur zum Lesen). Fern gelöscht und hier geändert ist
+  Konfliktliste zeigt sie der Person, nur zum Lesen). Fern gelöscht und hier geändert ist
   ebenso ein Konflikt (der Termin geht, seine Fassung bleibt); hier gelöscht und fern
   geändert: die Löschung gilt. Ob sich fern etwas änderte, sagt zuerst der ETag: der
   zuletzt gesehene ETag ist nie eine Änderung, auch wenn der Server das Gesendete in
@@ -1324,8 +1338,7 @@ einen Anbieter im Speicher (Tests) und der Worker bedient keinen Anbieter.
   Runde so lange (zählt nicht als Fehler). Jeder andere Fehler wird nur als Code
   gespeichert (nie als Text), das Konto ist nach 1, 2, 4 … Minuten (höchstens einer
   Stunde) wieder fällig; der fünfte Fehler in Folge macht es `failing` (es wird weiter
-  abgeglichen; die Person wird mit Task 13c benachrichtigt). Ein Erfolg setzt alles
-  zurück.
+  abgeglichen; die Person wird benachrichtigt). Ein Erfolg setzt alles zurück.
 - **Metriken** (nur Ausgänge und Zahlen, nie Inhalte):
   `herd_calendar_sync_rounds_total{outcome}` (`synced`, `failed`, `failing`,
   `needs_reconnect`, `throttled`, `busy`, `lost`) und
@@ -1335,3 +1348,91 @@ einen Anbieter im Speicher (Tests) und der Worker bedient keinen Anbieter.
   `link_refused` u. a.). In Logs, Codes und Metriken steht kein Termininhalt; ein
   Fehlercode des Anbieters, der kein kurzer Code des Abgleichs ist, wird als
   `calendar_sync.failed` gespeichert.
+
+## Verbundene Kalender verwalten
+
+Was eine Person und die Verwaltung mit dem Abgleich tun (Task 13c). Alle Routen der
+Person verlangen, dass sie eine Person ist (kein Agent); Lesen, Lösen und Trennen
+gehen auch bei ausgeschaltetem Schalter, Verbinden, ein neues Passwort, „Jetzt
+abgleichen“, Kalender verbinden und den Modus ändern verlangen `calendar.sync` (403
+`auth.permission_denied`). Konten, Verbindungen und Konflikte gehören ihrer Person
+allein: jede fremde ID, auch für Admins, antwortet 404
+(`calendar_sync.account_not_found`, `…link_not_found`, `…conflict_not_found`) wie eine
+unbekannte. Alle Listen sind seitenweise (`limit` ≤ 100, `cursor`).
+
+- **Verbinden** (`POST /api/calendar/accounts`):
+  - CalDAV: die bestätigten Ursprünge (ein bis drei, nur `https://host[:port]`, der
+    erste ist der des Servers; eine private Adresse nur, wenn
+    `HERD_CALENDAR_ALLOWED_HOSTS` sie nennt, sonst 422 `calendar_sync.origin_private`),
+    Benutzername (ohne `:`, sonst 422 `calendar_sync.username_invalid`) und ein
+    App-Passwort. Gespeichert wird `base64(Benutzer:Passwort)` verschlüsselt (`enc:`)
+    als Zugang mit Zweck `calendar`; es kommt nie zurück. Das Konto ist sofort fällig.
+  - Google: eine Kalender-App der Organisation (`oauth_client_id`). Das Konto wartet
+    (`needs_reconnect`), bis die Person zustimmt: `POST …/{id}/authorize` gibt die
+    Adresse der Zustimmung; deren Ende macht das Konto `active` und sofort fällig.
+- **Zustand** (`GET /api/calendar/accounts`, `…/{id}`): `active`, `failing` (fünf
+  Fehler in Folge, wird weiter versucht), `needs_reconnect` (der Anbieter lehnte den
+  Zugang ab, die App zog um, oder ein neues Google-Konto wartet), `paused` (der
+  Schalter ist aus, oder die Person darf gerade nicht abgleichen); `last_code` sagt
+  den letzten Fehler als Code, `origins` wohin der Zugang geht.
+- **Neues Passwort** (`PUT …/{id}/access`, mit `version`, 409
+  `calendar_sync.account_version_conflict`; nur CalDAV, sonst 422
+  `calendar_sync.not_caldav`): ein abgelehntes Konto wird sofort wieder abgeglichen.
+- **Jetzt abgleichen** (`POST …/{id}/sync`, 202): sofort fällig, nie vor einer
+  Wartebitte oder Fehlerpause; nur ein Konto, das abgeglichen wird (409
+  `calendar_sync.not_syncing`).
+- **Kalender wählen** (`GET …/{id}/remote-calendars`): der Anbieter wird jetzt mit
+  ihrem Zugang gefragt, nachdem die Transaktion der Anfrage endete (höchstens 60
+  Sekunden); ein Fehler antwortet 502 mit seinem Code (`calendar_sync.*`, nie Text der
+  Antwort), ein Anbieter, den die Installation nicht bedient, 409
+  `calendar_sync.provider_unavailable`. Verbinden (`POST …/{id}/links`, `remote_id`,
+  `mode`): ein neuer Kalender der Art `external` in ihrem persönlichen Bereich (zählt
+  zu dessen 20), mit Namen und Zeitzone des Anbieters; einen Kalender, den der
+  Anbieter nur lesen lässt, verbindet `two_way` als `read_only`. Schon verbunden: 409
+  `calendar_sync.already_linked`; unbekannt: 404 `calendar_sync.remote_not_found`.
+- **Verbindungen** (`GET …/{id}/links`): Modus, `ok` oder `too_large`, `held_back`
+  (Änderungen von hier, die nicht gesendet werden, weil der Anbieter einen Stand hält,
+  den das Lesen nicht übernahm) und `version`. Der Modus (`PATCH
+  /api/calendar/links/{id}`, mit `version`, 409 `calendar_sync.link_version_conflict`):
+  `two_way` nur, wo der Anbieter Schreiben erlaubt (409 `calendar_sync.remote_read_only`);
+  ein Wechsel zu oder von `busy_only` leert den Kalender und liest ihn neu (nicht
+  gesendete Änderungen von hier gehen dabei verloren).
+- **Lösen und Trennen:** `DELETE /api/calendar/links/{id}` löst eine Verbindung,
+  `DELETE /api/calendar/accounts/{id}` trennt das Konto (alle Verbindungen, dann den
+  Zugang, bei OAuth beim Anbieter widerrufen; seine Konflikte und Benachrichtigung
+  gehen mit). `keep_events=true` (Standard): der Kalender bleibt als gewöhnlicher
+  `local`-Kalender mit seinen Terminen; `false`: seine Termine werden ganz gelöscht
+  und der Kalender archiviert.
+- **Konflikte** (`GET /api/calendar/conflicts`, neueste zuerst, `…/{id}`): die
+  aufbewahrte Fassung von hier (`kept`: Zeiten, Regel, Titel, Ort, Text, Status,
+  Sichtbarkeit, „belegt“, externe Adressen und die ihrer Ausnahmen),
+  `remote_deleted`, `event_id` (der Termin, der den fernen Stand nahm; leer, wenn er
+  fern gelöscht wurde). Nur zum Lesen: keine Route schreibt sie zurück; die Person
+  übernimmt, was sie will, selbst. `DELETE …/{id}` verwirft eine; sonst gehen sie
+  nach 30 Tagen.
+- **Benachrichtigung** (Grund `calendar_sync`, eine je Person und Konto, nur IDs):
+  wenn das Konto `failing` oder `needs_reconnect` wird, ein Konflikt entsteht oder
+  eine Verbindung `too_large` wird; ein neuer Anlass erneuert sie als ungelesen. Die
+  Aktivität zeigt Anbieter, Zustand, Code und die Zahl der Konflikte und zu großen
+  Verbindungen, solange das Konto besteht.
+- **Anhalten (I15):** Schaltet die Verwaltung den Abgleich aus, werden alle Konten,
+  die abgeglichen werden, `paused` (nichts wird gelöscht; ein abgelehntes bleibt
+  `needs_reconnect`); schaltet sie ihn wieder ein, laufen sie weiter, sofort fällig
+  (`failing` wieder, wenn der Zähler fünf erreicht hatte). Ebenso hält das
+  Deaktivieren einer Person oder ihr Wechsel zur Gästin ihre Konten an; Reaktivieren
+  oder das Ende der Gastrolle setzt sie fort, solange der Schalter an ist. Im Audit
+  einmal mit der Anzahl. Wird eine nie aktive Person gelöscht (abgelehnte
+  Registrierung), gehen ihre Konten, Verbindungen, Konflikte, Feeds und Erinnerungen
+  mit.
+- **App zieht um:** Ändert die Verwaltung einen Endpunkt einer Kalender-App, verliert
+  jeder Zugang über sie seine Tokens (beim alten Anbieter widerrufen); seine Konten
+  werden `needs_reconnect` mit `calendar_sync.origin_moved`, die Person wird
+  benachrichtigt und verbindet neu (`authorize`). Verbindungen und gespiegelte
+  Kalender bleiben, so entstehen beim Neuverbinden keine Dubletten.
+- **Verwaltung** (`calendar.manage`, sonst 403): `GET /api/admin/calendar/accounts`
+  zeigt die Konten der Organisation ohne Inhalte (Person, Anbieter, Zustand, Fehler,
+  letzter Code, Fälligkeit, Zahl der Verbindungen und Konflikte; nie Ursprung,
+  Benutzername, Kalendername oder Termin). Die Kalender-Apps (Googles OAuth-Client)
+  verwaltet `/api/admin/calendar/oauth-clients` wie die MCP-Apps (das Geheimnis kommt
+  nie zurück; `callback_url` ist beim Anbieter einzutragen). Der Schalter bleibt
+  `PUT /api/admin/calendar-settings`. Die Oberfläche dafür kommt später.
