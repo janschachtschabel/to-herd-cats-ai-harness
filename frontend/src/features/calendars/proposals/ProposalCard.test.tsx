@@ -132,7 +132,7 @@ describe('an agent’s proposal in the calendar', () => {
 
 describe('the AI mark on an event a run made', () => {
   test('the event view says an agent made it', async () => {
-    const made = makeEvent({ id: 'ev', calendar_id: 'cal-team', created_by_run_id: 'run-1' })
+    const made = makeEvent({ id: 'ev', calendar_id: 'cal-team', by_agent: true })
     mockApi({
       ...shellRoutes(me, [team]),
       'GET /api/calendars': page([apfel]),

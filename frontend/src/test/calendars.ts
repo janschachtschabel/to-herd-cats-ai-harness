@@ -82,7 +82,7 @@ export function makeEvent(overrides: Partial<Event> = {}): Event {
     busy: true,
     organizer: { type: 'user', id: 'user-organiser' },
     organizer_email: null,
-    created_by_run_id: null,
+    by_agent: false,
     redacted: false,
     version: 1,
     ...overrides,

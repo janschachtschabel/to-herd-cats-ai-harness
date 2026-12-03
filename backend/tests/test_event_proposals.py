@@ -69,7 +69,7 @@ async def test_accepting_a_proposal_creates_the_event_as_the_person_with_the_ai_
     r = await alice.post(f"{URL}/{proposal_id}/accept", json={"version": 1})
     assert r.status_code == 200, r.text
     event = r.json()
-    assert event["created_by_run_id"] == str(ctx.run.id)
+    assert event["by_agent"] is True  # the AI mark; the run stays in the column alone
     assert event["organizer"] == {"type": "user", "id": bench.people.id("alice")}
     assert event["calendar_id"] == s.calendar["id"] and event["title"] == "Planung"
     attendees = (await alice.get(f"/api/events/{event['id']}/attendees")).json()["items"]

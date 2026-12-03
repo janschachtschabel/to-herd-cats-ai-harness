@@ -146,9 +146,9 @@ class EventOut(BaseModel):
     (its wall time in the series, ISO 8601 without offset); null otherwise.
     `time_zone`: the zone its series runs in (null for all-day). `organizer_email`: an
     organiser from outside, as an imported file names her (the `organizer` is who
-    imported it). `created_by_run_id`: the AI mark, the agent's run that made it (a
-    tool, or a proposal its person accepted; task 19). `redacted`: the caller sees only
-    times and "busy"; content fields are null."""
+    imported it). `by_agent`: the AI mark, an agent's run made it (a tool, or a
+    proposal its person accepted; task 19); only in full sight, never which run.
+    `redacted`: the caller sees only times and "busy"; content fields are null."""
 
     id: uuid.UUID
     calendar_id: uuid.UUID
@@ -174,7 +174,7 @@ class EventOut(BaseModel):
     busy: bool
     organizer: OrganizerOut | None
     organizer_email: str | None
-    created_by_run_id: uuid.UUID | None
+    by_agent: bool
     redacted: bool
     version: int
 
@@ -209,7 +209,7 @@ class EventOut(BaseModel):
             if full
             else None,
             organizer_email=event.organizer_email if full else None,
-            created_by_run_id=event.created_by_run_id if full else None,
+            by_agent=full and event.created_by_run_id is not None,
             redacted=not full,
             version=event.version,
         )

@@ -139,7 +139,7 @@ async def test_a_new_event_shows_what_was_stored(
         "busy": True,
         "organizer": {"type": "user", "id": str(author.id)},
         "organizer_email": None,  # an outside organiser comes only from a file (task 7b)
-        "created_by_run_id": None,  # the AI mark: only a run's write sets it (task 19)
+        "by_agent": False,  # the AI mark: only a run's write sets it (task 19)
         "redacted": False,
         "version": 1,
     }

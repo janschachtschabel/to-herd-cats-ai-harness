@@ -6662,7 +6662,7 @@
         "type": "string"
       },
       "EventOut": {
-        "description": "`starts_at`/`ends_at`: the first occurrence (all-day: 00:00 UTC of `first_day`\nand of the day after `last_day`). `recurs_until`: when the last occurrence ends\n(null: endless). `series_id`: for an override (one occurrence changed on its own),\nthe series it belongs to, and `recurrence_id` the occurrence it takes the place of\n(its wall time in the series, ISO 8601 without offset); null otherwise.\n`time_zone`: the zone its series runs in (null for all-day). `organizer_email`: an\norganiser from outside, as an imported file names her (the `organizer` is who\nimported it). `created_by_run_id`: the AI mark, the agent's run that made it (a\ntool, or a proposal its person accepted; task 19). `redacted`: the caller sees only\ntimes and \"busy\"; content fields are null.",
+        "description": "`starts_at`/`ends_at`: the first occurrence (all-day: 00:00 UTC of `first_day`\nand of the day after `last_day`). `recurs_until`: when the last occurrence ends\n(null: endless). `series_id`: for an override (one occurrence changed on its own),\nthe series it belongs to, and `recurrence_id` the occurrence it takes the place of\n(its wall time in the series, ISO 8601 without offset); null otherwise.\n`time_zone`: the zone its series runs in (null for all-day). `organizer_email`: an\norganiser from outside, as an imported file names her (the `organizer` is who\nimported it). `by_agent`: the AI mark, an agent's run made it (a tool, or a\nproposal its person accepted; task 19); only in full sight, never which run. `redacted`: the caller sees only\ntimes and \"busy\"; content fields are null.",
         "properties": {
           "all_day": {
             "title": "All Day",
@@ -6672,22 +6672,14 @@
             "title": "Busy",
             "type": "boolean"
           },
+          "by_agent": {
+            "title": "By Agent",
+            "type": "boolean"
+          },
           "calendar_id": {
             "format": "uuid",
             "title": "Calendar Id",
             "type": "string"
-          },
-          "created_by_run_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Created By Run Id"
           },
           "description": {
             "anyOf": [
@@ -6911,7 +6903,7 @@
           "busy",
           "organizer",
           "organizer_email",
-          "created_by_run_id",
+          "by_agent",
           "redacted",
           "version"
         ],

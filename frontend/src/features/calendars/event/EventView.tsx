@@ -206,7 +206,7 @@ function OpenedEvent({
             <dd>{stored.organizer_email}</dd>
           </>
         )}
-        {stored?.created_by_run_id && (
+        {stored?.by_agent && (
           <>
             <dt className="text-muted-foreground">{t('calendar.event.aiMark')}</dt>
             <dd>{t('calendar.event.byAgent')}</dd>

@@ -79,7 +79,7 @@ async def test_the_ai_mark_of_a_private_event_is_its_full_readers_alone(
         await create(ctx, private_event.calendar["id"], title=SECRET, visibility="private")
     )
     mine = (await private_event.organiser_client.get(f"/api/events/{made}")).json()
-    assert mine["created_by_run_id"] == str(ctx.run.id)
+    assert mine["by_agent"] is True
     theirs = (await private_event.reader_client.get(f"/api/events/{made}")).json()
-    assert theirs["redacted"] is True and theirs["created_by_run_id"] is None
+    assert theirs["redacted"] is True and theirs["by_agent"] is False
     assert SECRET not in str(theirs)

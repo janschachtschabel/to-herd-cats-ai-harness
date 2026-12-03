@@ -7794,8 +7794,8 @@ export interface components {
          *     (its wall time in the series, ISO 8601 without offset); null otherwise.
          *     `time_zone`: the zone its series runs in (null for all-day). `organizer_email`: an
          *     organiser from outside, as an imported file names her (the `organizer` is who
-         *     imported it). `created_by_run_id`: the AI mark, the agent's run that made it (a
-         *     tool, or a proposal its person accepted; task 19). `redacted`: the caller sees only
+         *     imported it). `by_agent`: the AI mark, an agent's run made it (a tool, or a
+         *     proposal its person accepted; task 19); only in full sight, never which run. `redacted`: the caller sees only
          *     times and "busy"; content fields are null.
          */
         EventOut: {
@@ -7803,13 +7803,13 @@ export interface components {
             all_day: boolean;
             /** Busy */
             busy: boolean;
+            /** By Agent */
+            by_agent: boolean;
             /**
              * Calendar Id
              * Format: uuid
              */
             calendar_id: string;
-            /** Created By Run Id */
-            created_by_run_id: string | null;
             /** Description */
             description: string | null;
             /**
