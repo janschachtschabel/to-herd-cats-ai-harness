@@ -359,7 +359,8 @@ Neue Agenten haben Stufe 2; Agenten aus M5 wurden bei der Migration Stufe 1. Ein
 ändert ohnehin nur, wer `agent.manage` hat, und persönliche Agenten bleiben bei 2;
 `max_level` in `GET /api/agents/{id}/tools` nennt die höchste Stufe, die man selbst
 geben darf. Stufe 4 (extern handeln, seit M8) öffnet die schreibenden Werkzeuge externer
-MCP-Server, immer nur mit Freigabe (siehe „Externe Werkzeuge“).
+MCP-Server (siehe „Externe Werkzeuge“) und seit M10 `invite_external` (siehe „Kalender
+schreiben“), immer nur mit Freigabe.
 
 Die Stufe ist eine **Voreinstellung**: Jedes Werkzeug ab seiner Mindeststufe steht auf
 `allow`, darunter auf `block`. Je Werkzeug kann ein Eintrag (`allow`, `confirm`,

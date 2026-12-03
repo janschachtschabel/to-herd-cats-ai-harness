@@ -323,7 +323,13 @@ eine neue Tabelle keine hat. Drei Arten:
 - **Fälligkeits-Schleife** (`Upkeep`, mit Frist): `automation_event` (7 Tage nach seinem
   Termin), `automation_firing` und `mcp_call` (90 Tage), Benachrichtigungen
   `event_reminder` (30 Tage nach dem Anfang ihres Vorkommens; höchstens stündlich
-  geprüft), `storage_tombstone` (48 h, dann
+  geprüft), aus den Kalendern (M10) gelöschte Termine (`calendar_event`, Grabsteine
+  30 Tage nach dem Löschen; einer, dessen Löschung ein verbundener Kalender noch nicht
+  gesendet hat, bleibt bis dahin), widerrufene Feeds (`calendar_feed`, 30 Tage),
+  Konflikte des Abgleichs (`calendar_sync_conflict`, 30 Tage), noch nicht gesendete
+  Löschungen von Kopien (`calendar_remote_deletion`, 30 Tage) und Terminvorschläge von
+  Agenten (`calendar_event_proposal`, 30 Tage nach ihrem Ablauf; offene verfallen nach
+  14 Tagen), `storage_tombstone` (48 h, dann
   die Datei, wenn sie unbenutzt ist; der Worker hängt dafür die Anhänge ein, in
   `compose.nodes.yml` das Volume `app-data`, im Chart die Anhänge-PVC, bei
   ReadWriteOnce neben einem API-Pod; auf ReadWriteOncePod bleiben solche Dateien

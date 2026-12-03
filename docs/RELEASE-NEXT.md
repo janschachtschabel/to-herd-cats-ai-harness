@@ -353,7 +353,7 @@ sich keine Instanz an, schließt das Relay mit 4502 `collab.unavailable`.
 
 Vorher sichern (README, „Update einer Installation“), dann:
 
-- **Migrationen:** fünfundzwanzig neue Revisionen nach `9e4b6d2f8a17`, alle erweiternd (neue
+- **Migrationen:** sechsundzwanzig neue Revisionen nach `9e4b6d2f8a17`, alle erweiternd (neue
   Tabellen, neue Spalten mit Standard, ein Index): `a3c5e7f9b2d4` Wartung, `c4d8e1f7a2b9` TOTP,
   `daa60bc7c565` Collab-Instanzen, `e1f4a7c2b9d3`, `f2a5b8c3d6e9`, `a6c9d2e5f8b1`
   Sitzungen (letzte Nutzung, Gerät und Anmeldezeit, erneute Anmeldung), `b7d0e3f6a9c2`
@@ -374,9 +374,11 @@ Vorher sichern (README, „Update einer Installation“), dann:
   (`calendar_subscription.body_sha256`, ohne Standard; M10a) sowie `e3a7c9d1f5b2` den
   Abgleich verbundener Kalender (M10 Task 13b: die Tabellen `calendar_account`,
   `calendar_link`, `calendar_event_link` und `calendar_sync_conflict`) sowie
-  `a7c3e9f1b5d4` den Fingerabdruck des Anbieter-Kontos und den Stand je Termin bei
-  Google (M10 Task 14: `calendar_account.identity_digest` und `identity_key`, ohne
-  Standard; `calendar_event_link.lossy`, `partial` und `withdrawn`, Standard `false`)
+  `f4b8d2e6a1c9` die Hinweise des Abgleichs (M10 Task 13c: die Spalte
+  `notification.calendar_account_id`, ohne Standard) sowie `a7c3e9f1b5d4` den
+  Fingerabdruck des Anbieter-Kontos und den Stand je Termin bei Google (M10 Task 14:
+  `calendar_account.identity_digest` und `identity_key`, ohne Standard;
+  `calendar_event_link.lossy`, `partial` und `withdrawn`, Standard `false`)
   sowie `b8d4f2a6c1e3` das Ziel für Einladungen (M10 Task 16:
   `calendar_account.copy_link_id`, ohne Standard, beim Löschen der Verbindung `NULL`;
   `calendar_event_link.copy` und `copy_ours`, Standard `false`; die neue Tabelle
