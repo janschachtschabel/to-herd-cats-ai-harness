@@ -8,7 +8,9 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from httpx import AsyncClient
+from sqlalchemy import select
 
+from app.core.outbox import EventOutbox
 from app.core.pagination import PageParams
 from app.core.principal import Principal
 from app.modules.agents.toolbox.catalog import offered
@@ -203,3 +205,21 @@ async def test_an_archived_calendars_proposals_leave_the_list_and_the_activity(
     assert await _activity(alice) == []
     [stored] = await proposals(bench.session)
     assert stored.state == EventProposalState.OPEN
+
+
+async def test_a_decision_tells_her_other_tabs_that_her_activity_changed(
+    bench: Bench, make_space: MakeSpace
+) -> None:
+    """Review R19-11: the entry and the calendar's strip go in every tab of hers
+    (`activity.changed`, ids only, for her alone)."""
+    s = await team(bench, make_space, name="S")
+    ctx = await ctx_in(bench)
+    first = made_id(await propose(ctx, s.calendar["id"]))
+    second = made_id(await propose(ctx, s.calendar["id"], title="Zweiter"))
+    alice = bench.people.alice
+    assert (await alice.post(f"{URL}/{first}/accept", json={"version": 1})).status_code == 200
+    assert (await alice.post(f"{URL}/{second}/reject", json={"version": 1})).status_code == 200
+    stmt = select(EventOutbox).where(EventOutbox.type == "activity.changed")
+    told = (await bench.session.scalars(stmt)).all()
+    me = bench.people.id("alice")
+    assert [row.payload for row in told] == [{"user_id": me}, {"user_id": me}]

@@ -46,7 +46,7 @@ from app.modules.calendars.proposal_models import (
 )
 from app.modules.calendars.proposal_repository import ProposalRepository
 from app.modules.directory.repository import DirectoryRepository
-from app.modules.messaging.notifications import announce_as
+from app.modules.messaging.notifications import announce_as, withdrawn_as
 
 EXPIRES_AFTER = timedelta(days=14)
 
@@ -186,8 +186,7 @@ class ProposalService:
             )
         proposal.state = EventProposalState.ACCEPTED
         proposal.event_id = event.id
-        proposal.version += 1
-        await self.session.flush()
+        await self._decided(actor, proposal)
         return event
 
     async def reject(
@@ -195,9 +194,16 @@ class ProposalService:
     ) -> CalendarEventProposal:
         proposal = await self._deciding(actor, proposal_id, version)
         proposal.state = EventProposalState.REJECTED
+        await self._decided(actor, proposal)
+        return proposal
+
+    async def _decided(self, actor: Actor, proposal: CalendarEventProposal) -> None:
+        """Its entry leaves her activity and the calendar's strip in every tab of hers
+        (`activity.changed`, ids only; review R19-11)."""
         proposal.version += 1
         await self.session.flush()
-        return proposal
+        acting = EventActor(actor.org_id, actor.principal)
+        await withdrawn_as(self.session, acting, actor.principal.id)
 
     async def _deciding(
         self, actor: Actor, proposal_id: uuid.UUID, version: int

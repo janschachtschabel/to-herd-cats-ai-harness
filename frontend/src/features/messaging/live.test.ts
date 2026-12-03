@@ -64,6 +64,7 @@ const KEYS = {
   pendingCount: userKeys.pendingCount,
   calendars: [...calendarKeys.all, 'list'],
   calendarWindow: [...calendarKeys.all, 'window', {}],
+  calendarProposals: calendarKeys.proposalRange({ from: 'a', to: 'b' }),
 }
 
 /** What the ticket queries hold where the invalidation reads it (the ticket's id). */
@@ -142,6 +143,7 @@ describe('live invalidation', () => {
       'automationB',
       'calendars',
       'calendarWindow',
+      'calendarProposals',
     ])
   })
 
@@ -180,6 +182,7 @@ describe('live invalidation', () => {
       'myApprovals',
       'pendingUsers',
       'pendingCount',
+      'calendarProposals',
     ])
   })
 
@@ -221,6 +224,7 @@ describe('live invalidation', () => {
     expect(staleAfter({ type: 'event.invited', eventId: 'e1' })).toEqual([
       'calendars',
       'calendarWindow',
+      'calendarProposals',
     ])
   })
 
@@ -273,8 +277,14 @@ describe('live invalidation', () => {
       'myApprovals',
       'pendingUsers',
       'pendingCount',
+      'calendarProposals',
     ])
-    expect(staleAfter({ type: 'activity.changed' })).toEqual(['activity', 'activityCount'])
+    // An agent's event proposal comes and goes with its activity entry (review R19-11).
+    expect(staleAfter({ type: 'activity.changed' })).toEqual([
+      'activity',
+      'activityCount',
+      'calendarProposals',
+    ])
   })
 
   test('a changed access reloads everything shown; an inspection the conversation', () => {
@@ -337,7 +347,7 @@ describe('coalescing', () => {
       spaceId: null,
     })
     vi.advanceTimersByTime(COALESCE_MS)
-    expect(spy).toHaveBeenCalledTimes(1) // a new window after the last
+    expect(spy).toHaveBeenCalledTimes(2) // a new window after the last (activity, proposals)
     coalescer.add({
       type: 'activity.changed',
       conversationId: null,
@@ -348,6 +358,6 @@ describe('coalescing', () => {
     })
     coalescer.stop()
     vi.advanceTimersByTime(COALESCE_MS)
-    expect(spy).toHaveBeenCalledTimes(1) // stopped: nothing more
+    expect(spy).toHaveBeenCalledTimes(2) // stopped: nothing more
   })
 })

@@ -88,10 +88,12 @@ export function keysFor(queryClient: QueryClient, event: LiveEvent): Key[] {
       return conversation ? [messagingKeys.conversation(conversation)] : []
     case 'notification.created':
       // A new release card comes with an activity entry for the person asked; an
-      // account awaiting approval with one for each user administrator.
-      return [activityKeys.all, approvalKeys.mine, userKeys.all]
+      // account awaiting approval with one for each user administrator; an agent's
+      // event proposal with one for its person (review R19-11).
+      return [activityKeys.all, approvalKeys.mine, userKeys.all, calendarKeys.proposals]
     case 'activity.changed':
-      return [activityKeys.all]
+      // A proposal decided or gone leaves the calendar's strip with its entry.
+      return [activityKeys.all, calendarKeys.proposals]
     case 'ticket.created':
     case 'ticket.updated':
       // Its timeline entries arrive as `message.created` in the ticket's thread; a due
