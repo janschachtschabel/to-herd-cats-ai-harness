@@ -12,10 +12,10 @@ M5 Tasks 1–7, M6, M7 and M8 (plans `docs/superpowers/plans/2026-11-12-m1-funda
 are built and make v1.0.0 (version 1.0.0, `backend/alembic/RELEASED` = `9e4b6d2f8a17`,
 release note `docs/RELEASE-1.0.0.md`; the tag is not published: Jan tags only when the
 whole app is finished); M9b (Tasks 12 to 19, closed by Task 17: docs, Steckbrief, spec,
-demo `docs/demo/m9.md`) and M10 Tasks 1–6, 7a, 7b, 8a, 8b, 9, 10, 11, 12a, 12b, 13a, 13b, 13c, 14, 15, 16, 17, 18, 20 and 23 (`2026-11-18-m10-kalender.md`) are built
+demo `docs/demo/m9.md`) and M10 Tasks 1–6, 7a, 7b, 8a, 8b, 9, 10, 11, 12a, 12b, 13a, 13b, 13c, 14, 15, 16, 17, 18, 19, 20 and 23 (`2026-11-18-m10-kalender.md`) are built
 after it, collected for operators of 1.0.0 builds in `docs/RELEASE-NEXT.md` (unreleased;
 versions and `RELEASED` unchanged); next are
-Tasks 19, 21, 22 and 24; the M10a and M10b module reviews, their fix waves and re-checks are done, and M5
+Tasks 21, 22 and 24; the M10a and M10b module reviews, their fix waves and re-checks are done, and M5
 Tasks 8–12.
 Present: identity, groups, spaces, roles, `can()`, audit (M1); the wiki: pages and tree, Markdown and live editor (`collab/`
 process, generations), versions, trash, tags, attachments (`HERD_DATA_DIR`), full-text
@@ -34,7 +34,7 @@ Monday to Friday) (M4b); AI connections (OpenAI protocol, `env:`/`enc:` secrets,
 guard, optional egress proxy), model assignment and the derived `ai.use`, usage per
 call, AI policy per space and the `no_ai` lock, agents as principals with a run loop in
 the worker (M5 Tasks 1–7); agents as colleagues: levels 1–3 and a 22-tool catalog (26 since M10
-Task 18) with
+Task 18, 30 since Task 19) with
 per-agent grants, the read and write scope per place, mention/ticket/handover triggers,
 one open run per thread, approvals and questions, the run journal with replay after a
 lost worker, run view and cancel, page and skill proposals, skills (SKILL.md only),
@@ -87,8 +87,10 @@ calendar accesses reuse M8's without AI rights (Task 13a); the sync core of link
 calendars, mirrored into `external` calendars by a worker loop, against a provider in
 memory (Task 13b); a person's accounts, links and conflicts and their administration
 through the API, without a UI (Task 13c); Google Calendar (Task 14) and CalDAV (Task 15) as providers; mirror copies of one's events into a linked calendar and invitations sent by Google (Task 16); the calendar UI for accounts, links, conflicts and their administration (Task 17). Agents read calendars (Task 18): `list_calendars`, `list_events`, `read_event`,
-`find_free_time` (level 1; the catalog has 26 tools); over `/mcp` the first three,
-read only (Task 20).
+`find_free_time` (level 1); over `/mcp` the first three, read only (Task 20). Agents
+propose and write events (Task 19): `propose_event` (level 2), `create_event`,
+`update_event` (level 3), `invite_external` (level 4, always released); the catalog has
+30 tools.
 Planned, not present: embeddings, hybrid search, Docling conversion (M5 Tasks 8–11).
 Operations: `README.md` (Betriebshinweise),
 `docs/STECKBRIEF.md` (update its measurements each milestone), `docs/WIKI.md` (wiki use
@@ -1157,6 +1159,88 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
   `AgentSightRepository.calendars`/`find`. `mcp_tools` imports the tools, never
   `agent_sight` (`test_agent_calendar_sight_only.IMPORTERS` unchanged). Tests:
   `test_mcp_calendar_tools.py`, `test_mcp_calendar_reach.py`, `test_private_path_mcp.py`.
+- Agents propose and write events (M10 Task 19, decision 20, I18; migration
+  `d6e1a3f7b9c2` on `c3f7a9e1d5b8`; `agents/toolbox/{calendar_write_args,calendar_write_checks,
+  calendar_writing}.py`):
+  - What a call finds is what the reading tools see (`calendar_reading.sight_of`): a
+    calendar `list_calendars` names, an event `read_event` shows in FULL; a BUSY one
+    answers `PRIVATE` (`event.private`), never touched; anything else `NOT_FOUND`.
+  - `propose_event` (level 2, PROPOSE, `CALENDAR_READ`): no run rights at the
+    calendar; `ProposalService.propose(actor, calendar, …)` (`calendars/proposals.py`,
+    `proposal_{models,repository,router,schemas}.py`) stores a `calendar_event_proposal`
+    for the asking person alone (people and agents only, ≤ 50; `copy_out` from the run's
+    reads), told once by the notification `event_proposal`
+    (`notification.event_proposal_id`, announced as the agent;
+    `messaging/activity_proposals.py`, listed while open and not expired). Routes
+    `/api/calendar/proposals` (guard `session`; anyone else's id, an admin's too, 404
+    `event_proposal.not_found`): list (`from`/`to`), get, `accept`/`reject` at
+    `version` (409 `event_proposal.version_conflict`/`decided`/`expired`). Accepting
+    makes the event through `EventService.create` as her, with her rights then (a
+    refusal keeps it open), organiser her, the AI mark set, its `copy_out` kept. Open
+    ones expire after `EXPIRES_AFTER` (14 days); rows go 30 days after `expires_at`
+    (`core/retention.py`). Schemas are `EventProposal*` (page proposals own
+    `Proposal*`).
+  - `create_event`/`update_event` (level 3, WRITE, `CALENDAR_WRITE`): a team calendar
+    needs `agent_write_policy = direct` (else `PROPOSE_INSTEAD`), `calendar.write` for
+    the run's actor and `linked_writes.write_refusal(ctx.session, ctx.actor, calendar)
+    is None` (also `propose_event`; a linked calendar only through her `two_way` link
+    that is `ok`, else `calendar.read_only`), and is written with the run's actor,
+    released or not. Her own, for writing, is a calendar of her personal space only
+    (`AgentSight.own`; an event she only attends or organises in a team calendar is
+    the space's, by its rule or not at all, review R19-2): only at the place `ALONE`
+    (`OWN_ONLY_ALONE`) and always after her release (`ctx.owed.release`); then
+    `AgentSight.writer(space_id, released=True)` gives her actor narrowed to exactly
+    that space (`_narrowed`: her principal, `read_scope` and `write_scope` that one
+    space, so admin power stays capped; the principal stays hers, as M10b-A-4 compares
+    it), never an unscoped actor for writing (R19-4). No tool passes
+    `AgentSight.reader` to a service (`test_agent_calendar_sight_only`).
+    Attendees people and agents only (`ADDRESSES_REFUSED`); `update_event`'s list
+    replaces people and agents and keeps addresses. The audience: a team calendar
+    `writing.leaks_into`, her own `carries_draft`, and every person reached must read
+    every space the run read (`ScopeRepository.read_by_all`, else `LEAKS`): those
+    invited now, those already invited, the organiser (a person) and, for
+    `scope=all|following`, the people of the overrides it reaches
+    (`AttendeeRepository.people_reached`, R19-3). A replay makes no second event
+    because the journal holds the committed step; the UID `ctx.key(...)@agent.herd`
+    is only a backstop (a second create is 409 `event.uid_taken`).
+  - `invite_external` (level 4, `floor=Grant.CONFIRM`: never looser than confirm):
+    addresses only to her event in a calendar linked `two_way` with Google
+    (`DeliveryRepository.delivery`: `PROVIDER` or `PENDING`, the next round tells them;
+    `NOT_SENT` is `NOT_DELIVERED`); the release binds event, version and addresses; it
+    passes the run's `copy_out_for(ctx)` (RC19-1).
+  - I18: an `external` calendar is the data location `external`: `copy_out_for(ctx)`
+    (`agents/read_policy.reads_allowed_at`, shared with `step_checks.policy_allows`)
+    refuses a run whose read spaces' strictest policy excludes it (`LINKED_REFUSED`);
+    what it writes elsewhere gets `calendar_event.copy_out = false`, which mirror
+    copies skip (`sync/copy_repository`). A run's write only ever lowers it
+    (`EventService.update(..., run_copy_out=)`, `InvitationService.set_attendees(...,
+    run_copy_out=)`, `EventRepository.mark_copy_out`/`lower_copy_out`: over a series its
+    overrides and split parts too, R19-1/R19-3); only a person's change (`run_copy_out`
+    None) sets it true again. An accepted proposal passes the proposal's value.
+  - The AI mark `calendar_event.created_by_run_id` (no foreign key) shows as
+    `EventOut.by_agent` (FULL sight only, never the run's id, R19-6; `EventView` says
+    „Von einem Agenten angelegt“). `update_event` leaves no mark on the event: the
+    release and the run's journal are the record (R19-7, `docs/AGENTEN.md`).
+  - `personal_step.run_tool` catches `ReleaseFirst` outside the personal mark too; an
+    unmarked call takes no savepoint of its own (a calendar write asks in
+    `writing.effect` before it writes anything, R19-12).
+  - Proposals of an archived calendar are in no list and no activity and expire
+    (`proposal_repository.open_page`, `activity_proposals.seen`, R19-9). A decision
+    emits `activity.changed` for her (`withdrawn_as`); `notification.created` and
+    `activity.changed` invalidate `calendarKeys.proposals` (R19-11).
+    `EventProposalOut` carries `created_at` and each invitee's `name`
+    (`ProposalService.names`, `DirectoryRepository.names`: a person the directory
+    shows her, an agent only by `directory.nameable`; null otherwise, RC19-2), and `ProposalCard` shows
+    what accepting makes: the rule in words (`proposals/words.ts`), the private mark,
+    the text folded, the invitees counted with their names on demand (R19-5, R19-10).
+  - Frontend `features/calendars/proposals/` (`queries.ts`: `useProposals`,
+    `useDecideProposal`; `ProposalCard`, `ProposalStrip` above the view in
+    `CalendarPage`); the activity words `event_proposal` and opens its day
+    (`calendarTarget`). Tests: `test_event_proposals.py`,
+    `test_agent_calendar_writing.py`, `test_agent_calendar_writing_outside.py`,
+    `test_private_path_agent_writes.py`, `test_event_proposal_schema.py`,
+    `test_review_task19.py`, `test_recheck_task19.py`, `test_agent_calendar_linked_writes.py`
+    (the tools under M10b-A-4/A-5 and the deliveries).
 - Calendar page (M10 Task 10, `frontend/src/features/calendars`; the plan's
   `features/calendar/` is this one folder): route `/calendar` (`search.ts`: `space`
   the named way, `view` month|week|day|agenda, `date`), sidebar „Kalender“ under
@@ -2050,12 +2134,16 @@ cd backend && HERD_DEMO_ADMIN_PASSWORD=… HERD_DEMO_PASSWORD=… \
   - The read scope of a run is the asker's rights ∩ the agent's memberships and open
     spaces ∩ the audience of the place; the write scope is the place's space (in a DM
     alone with the agent, no limit beyond rights). `core/access.py` applies both to any
-    actor without knowing agents. The one exception (M10 decision 20):
+    actor without knowing agents. The one exception (M10 decision 20), with two uses:
     `calendars/agent_sight.py` reads, only at the place `ALONE`, with the asker's actor
     without the run's scope (`_unscoped`), so another agent reaches her own events (her
     personal calendars, events she only attends), and applies the run's scope itself to
-    everything that is not hers; nothing else builds that actor
-    (`tests/test_agent_calendar_sight_only.py`); never repeat it. What a run reads as
+    everything that is not hers; and it writes (Task 19, `AgentSight.writer(space_id,
+    released=)`) a calendar of her personal space, only at `ALONE` and released, with
+    her actor narrowed to exactly that space (`_narrowed`: her principal, read and
+    write scope that one space), never an unscoped actor for writing. Nothing else
+    builds either actor (`tests/test_agent_calendar_sight_only.py`, also
+    `test_a_writing_tool_writes_as_her_only_alone_and_released`); never repeat it. What a run reads as
     hers there is noted in `Reads.own_spaces`: `step_checks.policy_allows` (model calls,
     external servers, `search_past_runs`) counts those spaces like `Reads.spaces`;
     `allowed_actor.still_visible` and the leak rule do not. What a run read follows
