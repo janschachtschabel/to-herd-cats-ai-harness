@@ -114,9 +114,17 @@ dahin gilt:
   durch den Egress-Schutz, ohne neue Einstellung; die Kalender-App aus der Vorlage
   `POST /api/admin/calendar/oauth-clients/google`, noch ohne Oberfläche), und ein
   Konto, bei dem die Person später mit einem anderen Anbieter-Konto zustimmt, wird
-  `needs_reconnect` mit `calendar_sync.identity_changed`; beim Wechsel von
-  `HERD_SECRET_KEY` den alten Schlüssel als `HERD_SECRET_KEY_PREVIOUS` stehen lassen,
-  bis jedes Google-Konto einmal abgeglichen hat). Er ist
+  `needs_reconnect` mit `calendar_sync.identity_changed`; der Fingerabdruck merkt sich,
+  unter welchem Schlüssel er entstand: `rotate_secrets` schreibt ihn mit um, und einer
+  unter einem Schlüssel, den die Installation nicht mehr kennt, wird bei der nächsten
+  Runde neu gelernt und auditiert (`calendar.account_identity_relearned`); ohne
+  `HERD_SECRET_KEY` scheitert die Runde mit `calendar_sync.secret_key_missing`. Nach der
+  Prüfung von Task 14 bleibt jeder Aufruf bei Google in 50 Anfragen und 50 Sekunden
+  (was nicht passt, geht in der nächsten Runde weiter, ohne Konflikt), ein Termin, den
+  das Lesen nicht ganz fassen konnte, ist hier bis auf „belegt“ schreibgeschützt (409
+  `calendar_sync.lossy_read`), ein hier abgesagter Termin wird bei Google gelöscht und
+  bei erneutem Stattfinden neu angelegt, und ein bei Google gelöschter Kalender hält
+  nur seine Verbindung an (Zustand `gone`, die Aktivität sagt es)). Er ist
   hier nur bei den Migrationen erwähnt und wird
   beschrieben, wenn M10 fertig ist.
 - Die Modulprüfung M10a des Kalenderkerns (ohne Migration und ohne Einstellung): ein Abo
@@ -265,9 +273,10 @@ Vorher sichern (README, „Update einer Installation“), dann:
   (`calendar_subscription.body_sha256`, ohne Standard; M10a) sowie `e3a7c9d1f5b2` den
   Abgleich verbundener Kalender (M10 Task 13b: die Tabellen `calendar_account`,
   `calendar_link`, `calendar_event_link` und `calendar_sync_conflict`) sowie
-  `a7c3e9f1b5d4` den Fingerabdruck des Anbieter-Kontos (M10 Task 14:
-  `calendar_account.identity_digest`, ohne Standard). Fünf
-  ersetzen Bedingungen: `e4b6c8d0f2a3` erweitert die
+  `a7c3e9f1b5d4` den Fingerabdruck des Anbieter-Kontos und den Stand je Termin bei
+  Google (M10 Task 14: `calendar_account.identity_digest` und `identity_key`, ohne
+  Standard; `calendar_event_link.lossy`, `partial` und `withdrawn`, Standard `false`).
+  Sechs ersetzen Bedingungen: `e4b6c8d0f2a3` erweitert die
   erlaubten Gründe einer Benachrichtigung um `totp_locked` (`contract_of`
   `7c2e9a4f1b86`), `e2c7a9f4b6d1` um die fünf Kalendergründe und ihr Ziel, den Termin
   (`contract_of` `9e4b6d2f8a17`), `f3a9c6e1d8b4` den eindeutigen Index der
@@ -278,7 +287,8 @@ Vorher sichern (README, „Update einer Installation“), dann:
   `system` (`contract_of` `9e4b6d2f8a17`), `f4b8d2e6a1c9` die Gründe um
   `calendar_sync` und ihr Ziel, das Kalenderkonto (Spalte
   `notification.calendar_account_id`, ein Teilindex je Person, Konto und Grund; M10
-  Task 13c; `contract_of` `9e4b6d2f8a17`); jede Zeile, die vorher galt, gilt weiter, und der
+  Task 13c; `contract_of` `9e4b6d2f8a17`), `a7c3e9f1b5d4` die Zustände einer
+  Kalenderverbindung um `gone` (M10 Task 14; `contract_of` `9e4b6d2f8a17`); jede Zeile, die vorher galt, gilt weiter, und der
   alte Code schreibt weiter nur erlaubte Werte. Ein Prozess von 1.0.0 liefe also gegen
   die neue Datenbank weiter, bis er ersetzt ist (`check_migrations.py` mit
   `RELEASED=9e4b6d2f8a17`), mit einer Lücke: Die Aktivität einer Person mit einer

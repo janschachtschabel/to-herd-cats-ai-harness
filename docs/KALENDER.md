@@ -1601,43 +1601,88 @@ mit einem eigenen kleinen Client; kein Google-SDK.
   Fehler (`calendar_sync.credential_unavailable`). Token und Geheimnisse stehen nie in
   einem Log, einem Fehler oder einem Code.
 - **Wartebitten:** 429 und 403 mit `rateLimitExceeded`/`userRateLimitExceeded`
-  warten so lange, wie `Retry-After` sagt (sonst eine Minute; 1 s bis 1 h),
-  `quotaExceeded`/`dailyLimitExceeded` eine Stunde; 403 `insufficientPermissions`
-  macht das Konto `needs_reconnect`; jeder andere Status ist
-  `calendar_sync.http_<Status>`, ein gescheiterter Verbindungsaufbau `…timeout`,
-  `…blocked`, `…tls` oder `…unreachable`.
+  warten so lange, wie `Retry-After` sagt (sonst eine Minute; gehalten auf 1 s bis
+  1 h, auch eine riesige Zahl), `quotaExceeded`/`dailyLimitExceeded` eine Stunde; 403
+  `insufficientPermissions` macht das Konto `needs_reconnect`. 400, 404, 409 und 403
+  aus anderem Grund lehnen nur den einen Termin ab (siehe „Ein abgelehnter Termin“);
+  jeder andere Status ist `calendar_sync.http_<Status>`, ein gescheiterter
+  Verbindungsaufbau `…timeout`, `…blocked`, `…tls` oder `…unreachable`.
+- **Grenzen eines Aufrufs (Review 14, R14-1/R14-11):** Jeder Aufruf an Google (eine
+  Seite lesen, einen Termin schreiben, die Liste der Kalender) braucht höchstens 50
+  Anfragen und endet nach höchstens 50 Sekunden (jede Anfrage bekommt nur die Zeit,
+  die bleibt); das liegt unter der Minute, die der Abgleich einem Aufruf gibt.
 - **Dasselbe Konto (Review 13c):** Jede Runde fragt zuerst die Kennung des
   Hauptkalenders (`users/me/calendarList/primary`); das Konto hält davon nur einen
   verschlüsselten Fingerabdruck (`calendar_account.identity_digest`: HMAC-SHA-256 mit
   einem aus `HERD_SECRET_KEY` abgeleiteten Schlüssel, nie die Kennung oder Adresse
-  selbst). Die erste Runde nach dem Verbinden merkt ihn sich; stimmt die Person später
-  mit einem anderen Google-Konto zu, wird das Konto `needs_reconnect` mit
-  `calendar_sync.identity_changed`, bevor etwas gelesen oder geschrieben wird, und die
-  Aktivität sagt es; „Kalender wählen“ antwortet dann 502 mit demselben Code. Stimmt
-  sie wieder mit dem ersten Konto zu, läuft es weiter. **Schlüsselwechsel:** Ein
-  Fingerabdruck unter `HERD_SECRET_KEY_PREVIOUS` gilt noch und wird unter dem neuen
-  Schlüssel neu geschrieben; den alten Schlüssel also erst entfernen, wenn jedes
-  Google-Konto einmal abgeglichen hat (höchstens das Abgleichsintervall).
+  selbst) und daneben den kurzen Fingerabdruck des Schlüssels, unter dem er entstand
+  (`identity_key`). Die erste Runde nach dem Verbinden merkt ihn sich; stimmt die
+  Person später mit einem anderen Google-Konto zu, wird das Konto `needs_reconnect`
+  mit `calendar_sync.identity_changed`, bevor etwas gelesen oder geschrieben wird, und
+  die Aktivität sagt es; „Kalender wählen“ antwortet dann 502 mit demselben Code.
+  Stimmt sie wieder mit dem ersten Konto zu, läuft es weiter.
+  - **Schlüsselwechsel:** Ein Fingerabdruck unter `HERD_SECRET_KEY_PREVIOUS` gilt noch
+    und wird unter dem neuen Schlüssel neu geschrieben. Einer unter einem Schlüssel,
+    der weder der jetzige noch der vorige ist (der alte Schlüssel wurde entfernt,
+    bevor das Konto wieder abglich: angehalten, gescheitert, wartend), lässt sich
+    nicht mehr prüfen: die nächste Runde merkt sich das Konto neu (wie beim ersten
+    Mal) und schreibt `calendar.account_identity_relearned` ins Protokoll, nie
+    `identity_changed`. Wer in genau dieser Lage mit einem anderen Konto zustimmt,
+    wird also nicht erkannt.
+  - **Ohne Schlüssel:** Fehlt `HERD_SECRET_KEY`, scheitert die Runde mit
+    `calendar_sync.secret_key_missing` (auch „Kalender wählen“, 502), nie mit
+    `identity_changed`.
+  - **Bekannte Grenze:** Die Kennung des Hauptkalenders ist die Adresse des Kontos.
+    Benennt eine Google-Workspace-Verwaltung die Adresse um, ist es für den Abgleich
+    ein anderes Konto (`identity_changed`); die Person verbindet es dann neu (Konto
+    trennen und neu verbinden).
 - **Lesen:** `events.list` ohne Einzeltermine (eine Serie ist ihr Stammtermin mit
-  Ausnahmen), 250 je Seite, mit dem `syncToken` der Verbindung; Googles 410 liest den
-  Kalender ganz neu. Jede Serie, die eine Seite berührt, wird als ein Objekt ganz
-  gelesen (Stammtermin, dann ihre Ausnahmen über ihre `iCalUID`, höchstens 1.250);
-  ihr ETag ist ein Fingerabdruck über Kennung, ETag und Status aller Teile, so ist die
-  Änderung einer Ausnahme eine Änderung der Serie. Eine geänderte Ausnahme wird eine
-  Ausnahme hier, eine abgesagte ein EXDATE; eine Ausnahme, die sagt, was ihre
-  Wiederholung sagt, ist keine. Was sich nicht lesen lässt (kein Beginn, eine Regel
-  außerhalb der unterstützten), wird übersprungen (`skipped_unreadable_remote`) und
-  nie als gelöscht genommen.
+  Ausnahmen), 40 je Seite, mit dem `syncToken` der Verbindung; Googles 410 liest den
+  Kalender ganz neu. Ein Einzeltermin kostet keine weitere Anfrage. Jede Serie, die
+  eine Seite berührt, wird als ein Objekt ganz gelesen: Stammtermin und Ausnahmen in
+  einer Anfrage über ihre `iCalUID` (bis 1.000, gelöschte eingeschlossen); weitere
+  Seiten nur, solange der Aufruf Anfragen übrig hat (höchstens 5). Ihr ETag ist ein
+  Fingerabdruck über Kennung, ETag und Status aller Teile, so ist die Änderung einer
+  Ausnahme eine Änderung der Serie. Eine geänderte Ausnahme wird eine Ausnahme hier,
+  eine abgesagte ein EXDATE; eine Ausnahme, die sagt, was ihre Wiederholung sagt, ist
+  keine. Was sich nicht lesen lässt (kein Beginn, eine Regel außerhalb der
+  unterstützten) oder was Google zu lesen ablehnt, wird übersprungen
+  (`skipped_unreadable_remote`) und nie als gelöscht genommen.
+  - **Einladung zu einem einzelnen Termin einer fremden Serie (R14-9):** Eine Ausnahme,
+    deren Serie nicht in ihrem Kalender liegt, ist ein Einzeltermin unter ihrer eigenen
+    Kennung (gezählt `calendar_sync.lone_instance`), nie eine Löschung.
+  - **Gezählte Grenzen (R14-13):** Ausnahmen über das Gelesene hinaus
+    (`calendar_sync.exceptions_cut`, die Serie gilt dann als verlustbehaftet), eine
+    Ausnahme, die Google beim Schreiben nicht kennt (`calendar_sync.instance_missing`),
+    eine Kalenderliste über 20 Seiten zu 250 (`calendar_sync.calendar_list_cut`):
+    jede steht in `herd_calendar_sync_events_total{kind}`.
+  - **Kalender bei Google weg (R14-10):** Antwortet Google auf die Liste eines
+    verknüpften Kalenders 404 (gelöscht, nicht mehr freigegeben), wird nur diese
+    Verbindung `gone` (gezählt `calendar_sync.calendar_gone`): sie wird nicht mehr
+    gelesen, die Termine hier bleiben, die Person erfährt es in der Aktivität („… ist
+    dort gelöscht oder nicht mehr freigegeben …“); die anderen Verbindungen und das
+    Konto laufen weiter. Ein Moduswechsel liest sie neu.
 - **Was übernommen wird:** Titel, Ort, Text (ohne Steuerzeichen, auf die Längen
   gekürzt), Status, `private`/`confidential` als privat, `transparent` als frei,
   Erinnerungen nur, wenn der Termin eigene nennt, die Zeitzone des Termins (sonst die
   des Kalenders), unsere UID (`extendedProperties.private.herdUid`, sonst Googles
   `iCalUID`). Teilnehmende sind Adressen; Ressourcen (Räume) bleiben dort und kommen
-  nicht herein. Der eigene Eintrag der Person (`self`) ist ihre Antwort, nie eine
-  Adresse: er wird ihre Teilnehmerzeile hier (als Person) und geht als ihre Antwort
-  zurück. `organizer.self` sagt, ob sie den Termin organisiert (I12); einer, den sie
-  nicht organisiert, ist hier nur zum Lesen (409 `event.organised_elsewhere`) bis auf
-  ihre Antwort, Erinnerungen und „belegt“.
+  nicht herein. Ihre Antwort ist der Eintrag mit der Adresse des Kontos (der Kennung
+  ihres Hauptkalenders, R14-4), nie eine Adresse: er wird ihre Teilnehmerzeile hier
+  (als Person) und geht als ihre Antwort zurück. `self` zählt dafür nicht: es nennt
+  den Kalender, in dem die Kopie liegt, in einem von einem Kollegen geteilten Kalender
+  also ihn; sein Eintrag bleibt dort eine gewöhnliche Adresse. `organizer.self` sagt,
+  ob sie den Termin organisiert (I12); einer, den sie nicht organisiert, ist hier nur
+  zum Lesen (409 `event.organised_elsewhere`) bis auf ihre Antwort, Erinnerungen und
+  „belegt“.
+- **Verlustbehaftet gelesen (R14-3):** Hält Google mehr, als hier gelesen wird (mehr
+  als 100 Teilnehmende oder einer ohne lesbare Adresse, ein Titel über 300, ein Ort
+  über 500, ein Text über 20.000 Zeichen, eine Ausnahme, die sich nicht lesen lässt,
+  mehr als 1.000 Ausnahmen oder mehr, als ein Aufruf liest), ist der Termin hier nur
+  zum Lesen wie einer, den sie nicht organisiert: jede Änderung außer „belegt“ und
+  ihrer Antwort ist 409 `calendar_sync.lossy_read`. Gesendet werden nur diese beiden;
+  Google prüft es bei jedem Schreiben am Stand dort erneut, so geht nie etwas
+  Gekürztes zurück. Liest eine spätere Runde ihn wieder ganz, ist er wieder frei.
 - **Schreiben:** Ein neuer Termin wird mit unserer eigenen Kennung angelegt (Hex der
   Termin-ID plus Generation). Antwortet Google 409, wird gelesen: ist der Termin dort
   gelöscht (Google nimmt eine gelöschte Kennung nie wieder), steigt die Generation und
@@ -1646,13 +1691,35 @@ mit einem eigenen kleinen Client; kein Google-SDK.
   Serie (sonst Konflikt wie in „Abgleich“), dann `If-Match` mit dem ETag des
   Stammtermins (412: Konflikt). Ausnahmen gehen an ihre Instanz
   (`<Kennung>_<Beginn in UTC>`), ein EXDATE sagt eine dort gehaltene Ausnahme ab, eine
-  aufgegebene Ausnahme kehrt zu ihrer Wiederholung zurück. Bei einem Termin, den sie
-  nicht organisiert, geht nur ihre Antwort (ihr eigener Teilnehmereintrag). Ein hier
-  abgesagter Termin wird bei Google gelöscht (Google kennt keinen abgesagten Termin,
-  der sichtbar bleibt). Jede Änderung bittet Google, die Teilnehmenden zu
-  benachrichtigen (`sendUpdates=all`); an Google gehen nur Adressen, nie Personen oder
-  Agenten des Systems (Entscheidung 15).
+  aufgegebene Ausnahme kehrt zu ihrer Wiederholung zurück; geschrieben wird nur, was
+  sich von Googles Ausnahmen unterscheidet (R14-6), eine unveränderte nie wieder.
+  Jede Änderung, die Teilnehmende betrifft, bittet Google, sie zu benachrichtigen
+  (`sendUpdates=all`); „belegt“ allein geht mit `sendUpdates=none`. An Google gehen
+  nur Adressen, nie Personen oder Agenten des Systems (Entscheidung 15).
+  - **In Teilen und nach einem Abbruch (R14-1):** Braucht ein Termin mehr Anfragen,
+    als ein Aufruf hat (viele Ausnahmen), geht der Rest in der nächsten Runde, die
+    sofort fällig ist. Jedes Senden merkt sich an der Termin-Verbindung, dass es
+    begann (`partial`), und erst eine vollständige Antwort löscht das: bricht ein
+    Senden ab (eine Wartebitte, ein Fehler, die Zeit), liest die nächste Runde den
+    neuen ETag und sendet den Stand von hier noch einmal; der eigene halbe Stand dort
+    gilt nie als Änderung bei Google und wird nie ein Konflikt. Eine Ausnahme, die
+    Google nicht kennt, lässt die Verbindung ebenso ungesendet und wird jede Runde
+    noch einmal versucht.
+  - **Abgesagt (R14-2):** Google kennt keinen abgesagten Termin, der sichtbar bleibt:
+    sagt sie einen eigenen Termin hier ab, wird er bei Google gelöscht und die
+    Termin-Verbindung merkt sich das (`withdrawn`); hier bleibt er abgesagt, Googles
+    Grabstein löscht ihn nicht. Findet er wieder statt, wird er bei Google unter der
+    nächsten Generation neu angelegt. Ein Termin, der schon abgesagt war, bevor er je
+    gesendet wurde, wird gar nicht gesendet.
+  - **Nicht von ihr organisiert (I12, R14-7):** Es gehen nur ihre Antwort (ihr eigener
+    Teilnehmereintrag) und „belegt“ als `transparency` ihrer Kopie.
+- **Ein abgelehnter Termin (R14-10):** Lehnt Google das Schreiben oder Lesen eines
+  einzelnen Termins ab (400, 403, 404), wird dieser Termin in dieser Runde aufgegeben
+  (gezählt `refused` und `calendar_sync.http_<Status>`) und die Runde geht weiter;
+  die nächste Runde versucht ihn wieder. Nur Absagen an das Konto (401 nach dem
+  Erneuern, ein widerrufener Zugriff) beenden die Runde.
 - **Echte Probe (J6):** Gegen echtes Google wurde noch nicht geprüft; offen sind vor
-  allem die Liste mit `iCalUID` (Stammtermin samt abgesagten Ausnahmen), das Leeren
-  von `recurrence` und das Löschen der anderen Zeitform per PATCH.
-
+  allem die Liste mit `iCalUID` und `showDeleted` (Stammtermin samt abgesagten
+  Ausnahmen in einer Antwort), das Leeren von `recurrence`, das Löschen der anderen
+  Zeitform per PATCH, `transparency` einer Teilnehmerin auf ihrer Kopie und eine
+  Einladung zu einem einzelnen Termin einer fremden Serie.
