@@ -30,7 +30,9 @@
   the member once, `If-Match` its ETag: another ETag is `PreconditionFailed`), so
   nothing we do not model is taken away there; a text we cannot take apart is
   `Refused` (`UNMERGEABLE`). A copy is written whole with its mark (`X-HERD-COPY`,
-  review M10b-B-1). Every ATTENDEE carries `SCHEDULE-AGENT=CLIENT`. The text written
+  review M10b-B-1). Where she does not organise it or the read was lossy, only TRANSP
+  is ours (re-check RC-M10b-1). Every ATTENDEE line we add carries
+  `SCHEDULE-AGENT=CLIENT`; the server's stay as they were. The text written
   comes back as `Stored.text` (≤ 256 KiB; never a copy's).
 - XML answers are read in a thread (`caldav_xml.read_multistatus`, `read_error`).
 """

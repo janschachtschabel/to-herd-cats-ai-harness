@@ -1,6 +1,8 @@
-"""Review M10b-B-2: what a CalDAV push writes over a resource it read keeps what we
-do not model, sends every attendee with `SCHEDULE-AGENT=CLIENT`, and folds its lines;
-a copy goes whole with its mark (`caldav/merge.py`, pure)."""
+"""Review M10b-B-2 and its re-check: what a CalDAV push writes over a resource it read
+keeps what we do not model, sends the attendees it adds with `SCHEDULE-AGENT=CLIENT`
+(the server's lines stay as they were), writes only TRANSP where she does not organise
+it, matches overrides by their occurrence and folds its lines; a copy goes whole with
+its mark (`caldav/merge.py`, pure)."""
 
 import pytest
 
@@ -39,6 +41,13 @@ def lines(data: bytes) -> list[str]:
     return data.decode().replace("\r\n ", "").split("\r\n")
 
 
+def vevent(out: list[str], marker: str) -> list[str]:
+    """The VEVENT of `out` that holds the line `marker`."""
+    at = out.index(marker)
+    start = max(i for i in range(at) if out[i] == "BEGIN:VEVENT")
+    return out[start : out.index("END:VEVENT", at)]
+
+
 def test_unmodelled_properties_of_the_base_stay_and_ours_win_what_we_model() -> None:
     out = lines(merge.merged(BASE, OURS, own=True))
     for kept in (
@@ -60,16 +69,36 @@ def test_unmodelled_properties_of_the_base_stay_and_ours_win_what_we_model() -> 
 def test_where_she_organises_attendees_are_ours_with_the_bases_lines_kept() -> None:
     out = [line for line in lines(merge.merged(BASE, OURS, own=True)) if line.startswith("ATT")]
     assert out == [
-        "ATTENDEE;CN=Anna;PARTSTAT=ACCEPTED;ROLE=CHAIR;SCHEDULE-AGENT=CLIENT:"
-        "mailto:anna@example.org",
+        "ATTENDEE;CN=Anna;PARTSTAT=ACCEPTED;ROLE=CHAIR:mailto:anna@example.org",
         "ATTENDEE;PARTSTAT=NEEDS-ACTION;SCHEDULE-AGENT=CLIENT:mailto:cara@example.org",
-    ]  # bert we no longer send: gone
+    ]  # anna as the server wrote her (its scheduling stays); bert we no longer send: gone
 
 
-def test_organised_elsewhere_every_base_attendee_stays_and_ours_are_not_sent() -> None:
-    out = [line for line in lines(merge.merged(BASE, OURS, own=False)) if line.startswith("ATT")]
-    assert [line.rsplit(":", 1)[1] for line in out] == ["anna@example.org", "bert@example.org"]
-    assert all("SCHEDULE-AGENT=CLIENT" in line for line in out)
+def test_organised_elsewhere_the_base_stays_whole_but_for_transp() -> None:
+    ours = OURS.replace(b"SUMMARY:Neu\r\n", b"SUMMARY:Neu\r\nTRANSP:TRANSPARENT\r\n")
+    out = lines(merge.merged(BASE, ours, own=False))
+    assert [line for line in out if line.startswith("ATT")] == [
+        "ATTENDEE;CN=Anna;PARTSTAT=ACCEPTED;ROLE=CHAIR:mailto:anna@example.org",
+        "ATTENDEE;PARTSTAT=DECLINED:mailto:bert@example.org",
+    ]  # every base attendee as it was, none of ours
+    assert "SUMMARY:Alt" in out and "SUMMARY:Neu" not in out
+    assert "DTEND:20261201T110000Z" in out and "DTSTART:20261208T120000Z" in out
+    assert "METHOD:REQUEST" in out and "PRODID:-//Other//EN" in out
+    assert out.count("TRANSP:TRANSPARENT") == 1  # the master's, the one we send there
+
+
+def test_organised_elsewhere_an_occurrence_made_here_is_the_series_at_our_times() -> None:
+    ours = OURS.replace(b"RECURRENCE-ID:20261208T100000Z", b"RECURRENCE-ID:20261215T100000Z")
+    ours = ours.replace(
+        b"DTEND:20261208T150000Z\r\n", b"DTEND:20261208T150000Z\r\nTRANSP:TRANSPARENT\r\n"
+    )
+    out = lines(merge.merged(BASE, ours, own=False))
+    assert "RECURRENCE-ID:20261208T100000Z" in out and "X-KEPT-ON-OVERRIDE:1" in out
+    added = vevent(out, "RECURRENCE-ID:20261215T100000Z")
+    assert "SUMMARY:Alt" in added and "TRANSP:TRANSPARENT" in added
+    assert "ATTENDEE;PARTSTAT=DECLINED:mailto:bert@example.org" in added
+    assert "DTSTART:20261208T140000Z" in added and not any(x.startswith("RRULE") for x in added)
+    assert "TRANSP:TRANSPARENT" not in vevent(out, "SUMMARY:Alt")  # the master's busy stays
 
 
 def test_an_override_the_base_lacks_goes_as_ours_and_one_we_dropped_goes() -> None:
@@ -77,6 +106,32 @@ def test_an_override_the_base_lacks_goes_as_ours_and_one_we_dropped_goes() -> No
     out = lines(merge.merged(BASE, ours, own=True))
     assert "RECURRENCE-ID:20261215T100000Z" in out
     assert "RECURRENCE-ID:20261208T100000Z" not in out and "X-KEPT-ON-OVERRIDE:1" not in out
+
+
+def test_an_override_named_in_another_form_is_matched_by_its_occurrence() -> None:
+    base = BASE.replace(
+        "RECURRENCE-ID:20261208T100000Z", "RECURRENCE-ID;TZID=Europe/Berlin:20261208T110000"
+    )
+    out = lines(merge.merged(base, OURS, own=True))
+    assert "X-KEPT-ON-OVERRIDE:1" in out and "DTSTART:20261208T140000Z" in out
+    assert "RECURRENCE-ID:20261208T100000Z" in out  # ours, once
+    assert sum(line.startswith("RECURRENCE-ID") for line in out) == 1
+
+
+def test_a_base_override_in_a_zone_unknown_by_name_that_matches_none_is_unmergeable() -> None:
+    base = BASE.replace(
+        "RECURRENCE-ID:20261208T100000Z", "RECURRENCE-ID;TZID=Irgendwo:20261208T110000"
+    )
+    with pytest.raises(merge.Unmergeable):
+        merge.merged(base, OURS, own=True)
+
+
+def test_the_bases_own_time_zones_stay_beside_ours() -> None:
+    base = BASE.replace(
+        "METHOD:REQUEST\r\n",
+        "METHOD:REQUEST\r\nBEGIN:VTIMEZONE\r\nTZID:Eigen\r\nEND:VTIMEZONE\r\n",
+    )
+    assert "TZID:Eigen" in lines(merge.merged(base, OURS, own=True))
 
 
 def test_schedule_agent_replaces_another_value_and_keeps_quoted_colons() -> None:

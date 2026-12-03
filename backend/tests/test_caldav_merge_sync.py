@@ -1,7 +1,8 @@
 """Review M10b-B-2 and B-1 on CalDAV, against the stub: a push writes over the text it
 last read (kept per event link, never above 256 KiB, never for busy-only), a link read
-before keeps nothing and reads the resource first, every attendee goes with
-`SCHEDULE-AGENT=CLIENT`; a copy goes whole with its account's mark, another account's
+before keeps nothing and reads the resource first, an attendee we add goes with
+`SCHEDULE-AGENT=CLIENT` and the server's stay as they were (ruling on the re-check); a
+copy goes whole with its account's mark, another account's
 copy is never taken in as an event, and a copy's id held by another object is
 refused, never written over."""
 
@@ -9,18 +10,21 @@ from datetime import UTC, datetime
 
 from sqlalchemy import select, update
 
+from app.modules.calendars.attendee_lists import Invitee, Kind
 from app.modules.calendars.ical.drafts import AttendeeDraft, Response
+from app.modules.calendars.invitations import InvitationService
 from app.modules.calendars.sync import remote_ids
 from app.modules.calendars.sync.caldav import merge, resources
 from app.modules.calendars.sync.caldav.provider import CalDavProvider
 from app.modules.calendars.sync.engine import sync_account
+from app.modules.calendars.sync.local import person
 from app.modules.calendars.sync.models import (
     CalendarAccount,
     CalendarEventLink,
     LinkMode,
 )
 from app.modules.calendars.sync.pull_item import FOREIGN_COPY
-from tests.factories_calendar_sync import change, clock, draft, fake, linked, masters
+from tests.factories_calendar_sync import change, clock, draft, drain, fake, linked, masters
 from tests.factories_copies import SINGLE, invite, local_calendar, make_event, user_id
 from tests.real_db import RealDb
 from tests.support.caldav_stub import WORK, CalDavStub
@@ -70,8 +74,7 @@ async def test_a_push_writes_over_the_text_it_read_and_schedules_nobody(
     assert b"Kundentermin\\, neu" in body
     [vevent] = [c for c in merge.parse(body.decode()).children if c.name == "VEVENT"]
     attendees = [line for line in vevent.lines if line.startswith("ATTENDEE")]
-    assert attendees and all("SCHEDULE-AGENT=CLIENT" in line for line in attendees)
-    assert all("PARTSTAT=ACCEPTED" in line for line in attendees)  # her guest's answer
+    assert attendees == ["ATTENDEE;CN=Gast;PARTSTAT=ACCEPTED:mailto:gast@example.org"]
     [text] = await _texts(real_db, at.link_id)
     assert text is not None and "Kundentermin\\, neu" in text  # what was written, kept
 
@@ -111,7 +114,7 @@ async def test_busy_only_keeps_no_text(
     assert await _texts(real_db, at.link_id) == [None]
 
 
-async def test_a_new_event_goes_with_schedule_agent_client(
+async def test_only_an_attendee_added_here_goes_with_schedule_agent_client(
     real_db: RealDb, fake: object, caldav_egress: CalDavStub, clock: SettableClock
 ) -> None:
     state = caldav_egress.state
@@ -122,10 +125,24 @@ async def test_a_new_event_goes_with_schedule_agent_client(
     state.put("gast.ics", resources.to_ics(draft("Mit Gast", attendees=(guest,)), now=NOW))
     await sync_account(real_db.database, at.account_id, provider, clock)
     [event] = await masters(real_db, at.calendar_id)
-    await change(real_db, event.id, title="Mit Gast, neu")
+    wanted = [
+        Invitee(Kind.EMAIL, email="gast@example.org", name="Gast"),
+        Invitee(Kind.EMAIL, email="neu@example.org", name="Neu"),
+    ]
+    async with real_db.database.session_factory() as session, session.begin():
+        actor = await person(session, event.organizer_id)
+        await InvitationService(session).set_attendees(
+            actor, event.id, wanted, version=event.version
+        )
+    await drain(real_db)
     await sync_account(real_db.database, at.account_id, provider, clock)
     body = state.calendars[WORK].live()["gast.ics"].body.decode().replace("\r\n ", "")
-    assert "SCHEDULE-AGENT=CLIENT" in body
+    attendees = [line for line in body.split("\r\n") if line.startswith("ATTENDEE")]
+    assert len(attendees) == 2
+    [theirs] = [line for line in attendees if "gast@" in line]
+    [ours] = [line for line in attendees if "neu@" in line]
+    assert "SCHEDULE-AGENT" not in theirs  # the server's line, as it wrote it
+    assert "SCHEDULE-AGENT=CLIENT" in ours  # added here: no server schedules it
 
 
 async def _copy_target(real_db: RealDb, at_account: object, link_id: object) -> None:
