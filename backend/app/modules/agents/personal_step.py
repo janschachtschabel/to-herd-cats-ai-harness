@@ -43,11 +43,15 @@ async def run_tool(
     effect (`ReleaseFirst`, its savepoint undone) and asks the person's release of the
     call first (`personal_mark.py`); released, it runs again and writes. A call the
     gate finds to change nothing (a preview) runs unreleased, `previewing`: it never
-    writes, and its result is the asker's alone (module review M8 3, H1)."""
+    writes, and its result is the asker's alone (module review M8 3, H1). Without the
+    mark only a calendar write asks (task 19), from `writing.effect` before it writes
+    anything, so an unmarked call takes no savepoint of its own (review R19-12)."""
     if passed == Passed.RELEASED:
         return await spec.run(replace(ctx, released=True), args)
     if passed is None:
         try:
+            if not ctx.reads.personal:
+                return await spec.run(ctx, args)
             async with ctx.session.begin_nested():
                 return await spec.run(ctx, args)
         except ReleaseFirst:
@@ -56,6 +60,7 @@ async def run_tool(
                 return held
             if held == Passed.RELEASED:
                 return await spec.run(replace(ctx, released=True), args)
+            return await spec.run(replace(ctx, previewing=True), args)
     if not ctx.reads.personal:
         return await spec.run(ctx, args)
     return await spec.run(replace(ctx, previewing=True), args)
