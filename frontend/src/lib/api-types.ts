@@ -3043,7 +3043,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get Proposal */
+        /**
+         * Get Proposal
+         * @description My proposal: an open one not expired, or one I decided (its `state` and, once
+         *     accepted, the `event_id` it made) until it goes.
+         */
         get: operations["get_proposal_api_calendar_proposals__proposal_id__get"];
         put?: never;
         post?: never;

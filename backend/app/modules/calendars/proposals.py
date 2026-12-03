@@ -7,8 +7,10 @@ calendar) and decides.
   (`event_times.check`, 422 with the problem's code), people and agents of the system
   only as attendees, open for 14 days (`EXPIRES_AFTER`); she is told
   (`event_proposal`, announced as the agent).
-- Lists and reading by id: only her own open proposals that have not expired; anyone
-  else's, an admin's included, answers 404 `event_proposal.not_found`.
+- Lists: only her own open proposals that have not expired. Reading by id: those, and
+  her decided ones until they go (their `state` and, accepted, the `event_id` made;
+  review M10c-A-6). Anyone else's, an admin's included, and an open one expired answer
+  404 `event_proposal.not_found`.
 - `accept` at the `version` read: the event is made as hers, with her rights as they
   are now (`EventService.create`: `calendar.write`, a calendar she may see and write;
   then the attendees through `InvitationService.set_attendees`, which judges whom she
@@ -164,7 +166,8 @@ class ProposalService:
         found = await ProposalRepository(self.session, actor.org_id).own(
             actor.principal.id, proposal_id
         )
-        if found is None or not self._open(found):
+        decided = found is not None and found.state != EventProposalState.OPEN
+        if found is None or not (decided or self._open(found)):
             raise proposal_not_found()
         return found
 

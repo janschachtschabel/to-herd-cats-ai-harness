@@ -223,3 +223,26 @@ async def test_a_decision_tells_her_other_tabs_that_her_activity_changed(
     told = (await bench.session.scalars(stmt)).all()
     me = bench.people.id("alice")
     assert [row.payload for row in told] == [{"user_id": me}, {"user_id": me}]
+
+
+async def test_a_decided_proposal_is_read_by_its_id_with_the_event_it_made(
+    bench: Bench, make_space: MakeSpace
+) -> None:
+    """Review M10c-A-6: `event_id` is read. Her decided proposals stay readable by id
+    (state and the event made) until they go; the list holds open ones only; anyone
+    else's stays 404."""
+    s = await team(bench, make_space, members=("alice", "bob"), name="S")
+    ctx = await ctx_in(bench)
+    accepted = made_id(await propose(ctx, s.calendar["id"]))
+    rejected = made_id(await propose(ctx, s.calendar["id"], title="Nein"))
+    alice = bench.people.alice
+    made = (await alice.post(f"{URL}/{accepted}/accept", json={"version": 1})).json()
+    assert (await alice.post(f"{URL}/{rejected}/reject", json={"version": 1})).status_code == 200
+    shown = (await alice.get(f"{URL}/{accepted}")).json()
+    assert (shown["state"], shown["event_id"], shown["version"]) == ("accepted", made["id"], 2)
+    no = (await alice.get(f"{URL}/{rejected}")).json()
+    assert (no["state"], no["event_id"]) == ("rejected", None)
+    assert (await alice.get(URL)).json()["items"] == []
+    other = await bench.people.bob.get(f"{URL}/{accepted}")
+    assert other.status_code == 404
+    assert other.json()["error"]["code"] == "event_proposal.not_found"

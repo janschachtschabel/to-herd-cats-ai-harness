@@ -512,8 +512,9 @@ Seit M10 Task 19 (Entscheidung 20, I18; Einzelheiten in
   verfällt.
 - **API** (nur die eigenen; fremde, auch für Admins, 404 `event_proposal.not_found`):
   `GET /api/calendar/proposals` (offene, älteste zuerst, Seiten, mit `from`/`to` die,
-  deren Termin in den Zeitraum reicht), `GET /api/calendar/proposals/{id}`,
-  `POST …/{id}/accept` (antwortet mit dem Termin) und `POST …/{id}/reject`, beide mit
+  deren Termin in den Zeitraum reicht), `GET /api/calendar/proposals/{id}` (auch die
+  entschiedenen, bis sie gehen: `state` und beim angenommenen `event_id`, der
+  angelegte Termin; Modulprüfung M10c, A-6), `POST …/{id}/accept` (antwortet mit dem Termin) und `POST …/{id}/reject`, beide mit
   `version` (409 `event_proposal.version_conflict`, schon entschieden 409
   `event_proposal.decided`). Ein Vorschlag lädt nur Personen und Agenten des Systems
   ein, höchstens 50 (422 `event_proposal.address_refused`,
