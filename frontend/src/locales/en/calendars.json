@@ -64,7 +64,11 @@
       "too_many_people": "Availability can be asked for at most 50 people at once.",
       "version_conflict": "The calendar changed meanwhile; please reload it.",
       "window_too_long": "Availability can be asked for at most 62 days at once.",
-      "read_only": "This calendar is read-only: a subscription filled from its address, or a linked calendar that is only read.",
+      "read_only": "This calendar is read-only: a subscription filled from its address, a connected calendar that is only read, or another person's linked calendar (only she writes into it).",
+      "read_only_state": {
+        "too_large": "This linked calendar is too large (over 20,000 events) and is no longer synced, so it is read-only here.",
+        "gone": "This linked calendar was deleted or is no longer shared at the calendar service, so it is read-only here."
+      },
       "unlink_first": "This calendar is linked to a calendar account; unlink it first."
     },
     "event": {
