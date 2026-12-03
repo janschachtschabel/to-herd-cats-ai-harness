@@ -1,8 +1,10 @@
 """The SQL of mirror copies (plan M10 task 16, decision 15, I17): which events a
-person takes part in and sees in full, which of them an account's copy target still
-lacks, which accounts copy an event, and an event a remote UID names. Scoped by the
-organisation; sight only by the lists' rule (`sight.listed_events_sql` ∧
-`sight.full_sql(named=False)`: never by admin power, review R13b-1)."""
+person takes part in and sees in full (a series or single event she organises or is
+invited to, or one occurrence, an override, she alone is invited to: review R16-12),
+which of them an account's copy target still lacks, which accounts copy an event, and
+an event a remote UID names. Scoped by the organisation; sight only by the lists'
+rule (`sight.listed_events_sql` ∧ `sight.full_sql(named=False)`: never by admin power,
+review R13b-1)."""
 
 import uuid
 from datetime import datetime
@@ -47,6 +49,42 @@ def invited(actor: Actor, *, declined: bool) -> ColumnElement[bool]:
 
 
 _HELD = aliased(CalendarEvent, name="held_there")  # made once (module review M10a)
+_SERIES = aliased(CalendarEvent, name="copied_series")
+
+
+def alone(actor: Actor) -> ColumnElement[bool]:
+    """The override's live series is neither organised by her nor holds an attendee
+    row of hers: the occurrence is hers alone (review R16-12)."""
+    on_series = exists().where(
+        Attendee.event_id == _SERIES.id,
+        Attendee.principal_type == actor.principal.type,
+        Attendee.principal_id == actor.principal.id,
+    )
+    return exists().where(
+        _SERIES.id == CalendarEvent.series_id,
+        _SERIES.deleted_at.is_(None),
+        or_(
+            _SERIES.organizer_type != actor.principal.type,
+            _SERIES.organizer_id != actor.principal.id,
+        ),
+        ~on_series,
+    )
+
+
+def takes_part(actor: Actor, *, declined: bool) -> ColumnElement[bool]:
+    """A series or single event she organises or is invited to, or an override she
+    alone is invited to (`declined` False: an invitation she did not decline)."""
+    return or_(
+        and_(
+            CalendarEvent.series_id.is_(None),
+            or_(organises(actor), invited(actor, declined=declined)),
+        ),
+        and_(
+            CalendarEvent.series_id.is_not(None),
+            invited(actor, declined=declined),
+            alone(actor),
+        ),
+    )
 
 
 def not_held_in(calendar_id: ColumnElement[uuid.UUID] | uuid.UUID) -> ColumnElement[bool]:
@@ -62,10 +100,9 @@ def not_held_in(calendar_id: ColumnElement[uuid.UUID] | uuid.UUID) -> ColumnElem
 
 
 def _seen(actor: Actor) -> list[ColumnElement[bool]]:
-    """A live series (or single event) of a calendar not archived she sees in full."""
+    """A live row of a calendar not archived she sees in full."""
     return [
         CalendarEvent.org_id == actor.org_id,
-        CalendarEvent.series_id.is_(None),
         CalendarEvent.deleted_at.is_(None),
         Calendar.archived_at.is_(None),
         sight.listed_events_sql(actor),
@@ -81,8 +118,8 @@ class CopyRepository:
     async def due(
         self, actor: Actor, account_id: uuid.UUID, since: datetime, limit: int
     ) -> list[uuid.UUID]:
-        """The events she organises or is invited to (and did not decline), sees in
-        full and that take place, not ended before `since`, that lie in no calendar
+        """The events she takes part in (`takes_part`, not declined), sees in full and
+        that take place, not ended before `since`, that lie in no calendar
         of the account, have no event link in any of its links and whose UID no live
         series of the target's calendar holds."""
         of_account = select(CalendarLink.calendar_id).where(
@@ -111,7 +148,7 @@ class CopyRepository:
                 CalendarEvent.calendar_id.not_in(of_account),
                 ~linked.exists(),
                 not_held_in(target),
-                or_(organises(actor), invited(actor, declined=False)),
+                takes_part(actor, declined=False),
                 or_(CalendarEvent.recurs_until.is_(None), CalendarEvent.recurs_until >= since),
             )
             .order_by(CalendarEvent.id)
@@ -127,8 +164,8 @@ class CopyRepository:
         declined: bool = False,
         beside: uuid.UUID | None = None,
     ) -> bool:
-        """Whether a copy of the event is still hers to have: she organises it or is
-        invited (and did not decline, unless `declined`), sees it in full and (with
+        """Whether a copy of the event is still hers to have: she takes part
+        (`takes_part`; a decline counts only with `declined`), sees it in full and (with
         `beside`, the target's calendar) no live series there holds its UID."""
         stmt = (
             select(CalendarEvent.id)
@@ -136,7 +173,7 @@ class CopyRepository:
             .where(
                 *_seen(actor),
                 CalendarEvent.id == event_id,
-                or_(organises(actor), invited(actor, declined=declined)),
+                takes_part(actor, declined=declined),
                 *([not_held_in(beside)] if beside is not None else []),
             )
         )
@@ -161,6 +198,7 @@ class CopyRepository:
             .join(Calendar, Calendar.id == CalendarEvent.calendar_id)
             .where(
                 *_seen(actor),
+                CalendarEvent.series_id.is_(None),
                 CalendarEvent.uid == uid,
                 CalendarEvent.calendar_id.not_in(linked),
                 ~held.exists(),

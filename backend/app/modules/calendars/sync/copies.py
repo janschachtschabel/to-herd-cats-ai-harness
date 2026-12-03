@@ -3,9 +3,11 @@ task 16, decision 15, I17).
 
 - An account's copy target (`calendar_account.copy_link_id`, a `two_way` link of it,
   `copy_target.py`) receives a copy of every event she organises or is invited to (and
-  did not decline), sees in full by the lists' rule (`sight.listed_events_sql` ∧
-  `full_sql(named=False)`, never admin power, review R13b-1) and that lies in no
-  calendar of that account (`due_for`). A copy is an event link with `copy` set,
+  did not decline; one occurrence she alone is invited to, an override, as a single
+  event of its own: its own remote id and `occurrence_uid`, review R16-12), sees in
+  full by the lists' rule (`sight.listed_events_sql` ∧ `full_sql(named=False)`, never
+  admin power, review R13b-1) and that lies in no calendar of that account
+  (`due_for`). A copy is an event link with `copy` set,
   made `pending` under our remote id (`CalendarEventLink.remote_id_for`, the event's id
   and a generation) before it is first sent, like an event made here (I13).
 - What goes (`copy_rows`): the event as she sees it (`local.rows_of`: an override she
@@ -76,9 +78,16 @@ def reference(event_id: uuid.UUID) -> str | None:
     return f"{base.rstrip('/')}/calendar?event={event_id}" if base else None
 
 
-def copy_draft(draft: EventDraft, event_id: uuid.UUID) -> EventDraft:
+def occurrence_uid(event_id: uuid.UUID) -> str:
+    """The UID of one occurrence's copy (review R16-12): never its series', which
+    another copy of it or the invitation by mail may hold there."""
+    return f"occurrence-{event_id}"
+
+
+def copy_draft(draft: EventDraft, event_id: uuid.UUID, *, occurrence: bool = False) -> EventDraft:
     """The draft as a copy carries it: no attendees, no answer, no outside organiser,
-    the event's address here at the end of its text."""
+    the event's address here at the end of its text; one occurrence (`occurrence`, an
+    override copied alone) under a UID of its own."""
     said = reference(event_id)
 
     def bare(content: Content) -> Content:
@@ -90,6 +99,7 @@ def copy_draft(draft: EventDraft, event_id: uuid.UUID) -> EventDraft:
 
     return replace(
         draft,
+        uid=occurrence_uid(event_id) if occurrence else draft.uid,
         content=bare(draft.content),
         organiser=None,
         alarms=(),
@@ -120,7 +130,7 @@ async def copy_rows(
     rows = await rows_of(session, actor, event_id, busy_only=False)
     if rows is None:
         return None
-    draft = copy_draft(rows.draft, event_id)
+    draft = copy_draft(rows.draft, event_id, occurrence=rows.master.series_id is not None)
     return Rows(rows.master, rows.overrides, draft, canonical.draft_hash(draft))
 
 

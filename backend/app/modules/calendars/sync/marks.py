@@ -17,7 +17,9 @@ Copies (task 16, `copies.py`): a copy is judged by the hash of the copy as it go
 (`copies.copy_rows`; no longer due: marked, so the push deletes it remotely); a remote
 event linked by its UID only when she no longer takes part. Every account with a copy
 target whose person organises the event or is invited to it (or one of its
-overrides) and that holds no copy of it yet is brought forward: a copy may be due.
+overrides) and that holds no copy of the series yet is brought forward: a copy may be
+due. The links found are the series' and its overrides' (one occurrence copied alone,
+review R16-12), each judged by its own row.
 
 Locks (review R13c-2): the accounts of the event's links and the accounts that may
 copy it first, in id order (`hold_accounts_of_event`), then the event links: the order
@@ -57,7 +59,7 @@ async def on_change(session: AsyncSession, event: Event) -> None:
             await repo.bring_forward(account_id, now)
     for known, account_id, user_id in found:
         try:
-            changed = await _changed(session, known, user_id, master_id)
+            changed = await _changed(session, known, user_id)
         except Unreadable:
             continue
         if not changed:
@@ -66,24 +68,22 @@ async def on_change(session: AsyncSession, event: Event) -> None:
             known.state = EventLinkState.DIRTY
         known.version += 1
         await repo.bring_forward(account_id, now)
-    holding = {account_id for known, account_id, _ in found if known.copy}
+    holding = {account_id for known, account_id, _ in found if known.event_id == master_id}
     if row.deleted_at is None:
         for account_id in copying:
             if account_id not in holding:
                 await repo.bring_forward(account_id, now)
 
 
-async def _changed(
-    session: AsyncSession, known: CalendarEventLink, user_id: uuid.UUID, master_id: uuid.UUID
-) -> bool:
+async def _changed(session: AsyncSession, known: CalendarEventLink, user_id: uuid.UUID) -> bool:
     """Whether the event link has something to send (`Unreadable`)."""
     actor = await person(session, user_id)
     rows: Rows | None
     if known.copy and not copies.ours(known):
-        return not await copies.involved(session, actor, master_id)
+        return not await copies.involved(session, actor, known.event_id)
     if known.copy:
         target = await copies.target_calendar(session, known.org_id, known.link_id)
-        rows = await copies.copy_rows(session, actor, master_id, target=target)
+        rows = await copies.copy_rows(session, actor, known.event_id, target=target)
     else:
-        rows = await rows_of(session, actor, master_id, busy_only=False)
+        rows = await rows_of(session, actor, known.event_id, busy_only=False)
     return rows is None or rows.hash != known.content_hash

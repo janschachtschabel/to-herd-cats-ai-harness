@@ -9,7 +9,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
 
-from sqlalchemy import DateTime, and_, delete, func, literal, or_, select, update
+from sqlalchemy import DateTime, Select, and_, delete, func, literal, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -162,7 +162,7 @@ class SyncRepository:
             .join(CalendarEventLink, CalendarEventLink.link_id == CalendarLink.id)
             .where(
                 CalendarEventLink.org_id == self.org_id,
-                CalendarEventLink.event_id == event_id,
+                CalendarEventLink.event_id.in_(self._rows_of(event_id)),
                 CalendarLink.mode == LinkMode.TWO_WAY,
             )
         )
@@ -176,10 +176,18 @@ class SyncRepository:
             .with_for_update(key_share=True)  # FOR NO KEY UPDATE
         )
 
+    def _rows_of(self, event_id: uuid.UUID) -> Select[uuid.UUID]:
+        """The event row and its overrides."""
+        return select(CalendarEvent.id).where(
+            CalendarEvent.org_id == self.org_id,
+            or_(CalendarEvent.id == event_id, CalendarEvent.series_id == event_id),
+        )
+
     async def links_of_event(
         self, event_id: uuid.UUID
     ) -> list[tuple[CalendarEventLink, uuid.UUID, uuid.UUID]]:
-        """The event's links in a `two_way` linked calendar of the organisation, each
+        """The links of the event (and of its overrides: an occurrence's copy, review
+        R16-12) in a `two_way` linked calendar of the organisation, each
         with its account and the account's person (for the outbox handler), locked
         (their accounts first: `hold_accounts_of_event`)."""
         stmt = (
@@ -188,7 +196,7 @@ class SyncRepository:
             .join(CalendarAccount, CalendarAccount.id == CalendarLink.account_id)
             .where(
                 CalendarEventLink.org_id == self.org_id,
-                CalendarEventLink.event_id == event_id,
+                CalendarEventLink.event_id.in_(self._rows_of(event_id)),
                 CalendarLink.mode == LinkMode.TWO_WAY,
             )
             .with_for_update(of=CalendarEventLink)
