@@ -30,4 +30,4 @@ class AccountAppRepository:
             )
             .where(Connector.org_id == self.org_id, Connector.id.in_(list(connector_ids)))
         )
-        return {connector_id: name for connector_id, name in rows.tuples()}
+        return {connector_id: name for connector_id, name in rows}
