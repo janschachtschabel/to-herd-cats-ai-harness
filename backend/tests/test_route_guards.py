@@ -27,6 +27,15 @@ def _table(user: User, group: Group) -> list[tuple[str, str, str, dict[str, obje
     member_ref = {"member_type": "user", "member_id": str(user.id)}
     providers = "/api/admin/oidc-providers"
     calendar = "/api/admin/calendar-settings"
+    sync_accounts = "/api/admin/calendar/accounts"
+    calendar_apps = "/api/admin/calendar/oauth-clients"
+    calendar_app = {
+        "name": "X",
+        "authorization_endpoint": "https://accounts.example.com/o/auth",
+        "token_endpoint": "https://oauth.example.com/token",
+        "client_id": "x",
+        "scopes": "calendar",
+    }
     new_provider = {"kind": "google", "client_id": "c", "client_secret": {"value": "s"}}
     return [
         ("GET", "/api/admin/audit", "/api/admin/audit", None),
@@ -78,6 +87,22 @@ def _table(user: User, group: Group) -> list[tuple[str, str, str, dict[str, obje
         ),
         ("GET", calendar, calendar, None),
         ("PUT", calendar, calendar, {"sync_enabled": True, "version": 1}),
+        ("GET", sync_accounts, sync_accounts, None),
+        ("GET", calendar_apps, calendar_apps, None),
+        ("POST", calendar_apps, calendar_apps, calendar_app),
+        ("GET", f"{calendar_apps}/{{client_id}}", f"{calendar_apps}/{uuid7()}", None),
+        (
+            "PATCH",
+            f"{calendar_apps}/{{client_id}}",
+            f"{calendar_apps}/{uuid7()}",
+            {"name": "X", "version": 1},
+        ),
+        (
+            "DELETE",
+            f"{calendar_apps}/{{client_id}}",
+            f"{calendar_apps}/{uuid7()}?version=1",
+            None,
+        ),
         ("GET", inspect, f"{inspect}?user_id={user.id}", None),
         ("POST", inspect, inspect, grant),
         (
