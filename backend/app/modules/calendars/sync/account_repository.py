@@ -42,7 +42,7 @@ PAUSED_BY_PERSON = "calendar_sync.paused_by_person"
 @dataclass(frozen=True, slots=True)
 class ListedLink:
     link: CalendarLink
-    held_back: int  # changes here the provider holds a newer state of (`push.REMOTE_REFUSED`)
+    held_back: int  # changes here the provider holds a newer state of (`push_read.REMOTE_REFUSED`)
 
 
 def held_back() -> ColumnElement[bool]:

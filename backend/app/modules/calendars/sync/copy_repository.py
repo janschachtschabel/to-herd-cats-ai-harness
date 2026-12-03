@@ -1,0 +1,181 @@
+"""The SQL of mirror copies (plan M10 task 16, decision 15, I17): which events a
+person takes part in and sees in full, which of them an account's copy target still
+lacks, which accounts copy an event, and an event a remote UID names. Scoped by the
+organisation; sight only by the lists' rule (`sight.listed_events_sql` ∧
+`sight.full_sql(named=False)`: never by admin power, review R13b-1)."""
+
+import uuid
+from datetime import datetime
+
+from sqlalchemy import ColumnElement, and_, exists, or_, select, union
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.actor import Actor
+from app.core.principal import PrincipalType
+from app.modules.calendars import sight
+from app.modules.calendars.attendee_models import CalendarEventAttendee as Attendee
+from app.modules.calendars.attendee_models import Response
+from app.modules.calendars.event_models import CalendarEvent, EventStatus
+from app.modules.calendars.models import Calendar
+from app.modules.calendars.sync.models import (
+    CalendarAccount,
+    CalendarEventLink,
+    CalendarLink,
+    LinkMode,
+)
+
+
+def organises(actor: Actor) -> ColumnElement[bool]:
+    return and_(
+        CalendarEvent.organizer_type == actor.principal.type,
+        CalendarEvent.organizer_id == actor.principal.id,
+    )
+
+
+def invited(actor: Actor, *, declined: bool) -> ColumnElement[bool]:
+    """She has an attendee row on the event row (`declined` False: one she did not
+    decline)."""
+    mine = [
+        Attendee.event_id == CalendarEvent.id,
+        Attendee.principal_type == actor.principal.type,
+        Attendee.principal_id == actor.principal.id,
+    ]
+    if not declined:
+        mine.append(Attendee.response != Response.DECLINED)
+    return exists().where(*mine)
+
+
+def _seen(actor: Actor) -> list[ColumnElement[bool]]:
+    """A live series (or single event) of a calendar not archived she sees in full."""
+    return [
+        CalendarEvent.org_id == actor.org_id,
+        CalendarEvent.series_id.is_(None),
+        CalendarEvent.deleted_at.is_(None),
+        Calendar.archived_at.is_(None),
+        sight.listed_events_sql(actor),
+        sight.full_sql(actor, named=False),
+    ]
+
+
+class CopyRepository:
+    def __init__(self, session: AsyncSession, org_id: uuid.UUID) -> None:
+        self.session = session
+        self.org_id = org_id
+
+    async def due(
+        self, actor: Actor, account_id: uuid.UUID, since: datetime, limit: int
+    ) -> list[uuid.UUID]:
+        """The events she organises or is invited to (and did not decline), sees in
+        full and that take place, not ended before `since`, that lie in no calendar
+        of the account and have no event link in any of its links."""
+        of_account = select(CalendarLink.calendar_id).where(
+            CalendarLink.org_id == self.org_id, CalendarLink.account_id == account_id
+        )
+        linked = (
+            select(CalendarEventLink.id)
+            .join(CalendarLink, CalendarLink.id == CalendarEventLink.link_id)
+            .where(
+                CalendarLink.account_id == account_id,
+                CalendarEventLink.event_id == CalendarEvent.id,
+            )
+        )
+        stmt = (
+            select(CalendarEvent.id)
+            .join(Calendar, Calendar.id == CalendarEvent.calendar_id)
+            .where(
+                *_seen(actor),
+                CalendarEvent.status != EventStatus.CANCELLED,
+                CalendarEvent.calendar_id.not_in(of_account),
+                ~linked.exists(),
+                or_(organises(actor), invited(actor, declined=False)),
+                or_(CalendarEvent.recurs_until.is_(None), CalendarEvent.recurs_until >= since),
+            )
+            .order_by(CalendarEvent.id)
+            .limit(limit)
+        )
+        return list((await self.session.scalars(stmt)).all())
+
+    async def takes_part(
+        self, actor: Actor, event_id: uuid.UUID, *, declined: bool = False
+    ) -> bool:
+        """Whether a copy of the event is still hers to have: she organises it or is
+        invited (and did not decline, unless `declined`), and sees it in full."""
+        stmt = (
+            select(CalendarEvent.id)
+            .join(Calendar, Calendar.id == CalendarEvent.calendar_id)
+            .where(
+                *_seen(actor),
+                CalendarEvent.id == event_id,
+                or_(organises(actor), invited(actor, declined=declined)),
+            )
+        )
+        return await self.session.scalar(stmt) is not None
+
+    async def match(
+        self, actor: Actor, link_id: uuid.UUID, calendar_id: uuid.UUID, uid: str
+    ) -> uuid.UUID | None:
+        """An event of another calendar with the remote event's UID that she takes
+        part in (organises, or is invited to, declined too) and sees in full, and that
+        the link holds no event link of yet."""
+        held = select(CalendarEventLink.id).where(
+            CalendarEventLink.link_id == link_id, CalendarEventLink.event_id == CalendarEvent.id
+        )
+        stmt = (
+            select(CalendarEvent.id)
+            .join(Calendar, Calendar.id == CalendarEvent.calendar_id)
+            .where(
+                *_seen(actor),
+                CalendarEvent.uid == uid,
+                CalendarEvent.calendar_id != calendar_id,
+                ~held.exists(),
+                or_(organises(actor), invited(actor, declined=True)),
+            )
+            .order_by(CalendarEvent.id)
+            .limit(1)
+        )
+        found: uuid.UUID | None = await self.session.scalar(stmt)
+        return found
+
+    async def is_target(self, link_id: uuid.UUID) -> bool:
+        """Whether the link is its account's copy target and `two_way`."""
+        stmt = select(CalendarLink.id).where(
+            CalendarLink.org_id == self.org_id,
+            CalendarLink.id == link_id,
+            CalendarLink.mode == LinkMode.TWO_WAY,
+            exists().where(
+                CalendarAccount.id == CalendarLink.account_id,
+                CalendarAccount.copy_link_id == CalendarLink.id,
+            ),
+        )
+        return await self.session.scalar(stmt) is not None
+
+    async def copying_accounts(self, event_id: uuid.UUID) -> list[uuid.UUID]:
+        """The accounts with a copy target whose person organises the series (or
+        single event) or is invited to it or one of its overrides, by id (the outbox
+        handler wakes them: a copy may be due)."""
+        rows = (CalendarEvent.id == event_id) | (CalendarEvent.series_id == event_id)
+        organiser = select(CalendarEvent.organizer_id).where(
+            CalendarEvent.org_id == self.org_id,
+            CalendarEvent.id == event_id,
+            CalendarEvent.organizer_type == PrincipalType.USER,
+        )
+        attendees = (
+            select(Attendee.principal_id)
+            .join(CalendarEvent, CalendarEvent.id == Attendee.event_id)
+            .where(
+                Attendee.org_id == self.org_id,
+                rows,
+                Attendee.principal_type == PrincipalType.USER,
+            )
+        )
+        people = union(organiser, attendees).subquery()
+        stmt = (
+            select(CalendarAccount.id)
+            .where(
+                CalendarAccount.org_id == self.org_id,
+                CalendarAccount.copy_link_id.is_not(None),
+                CalendarAccount.user_id.in_(select(people.c[0])),
+            )
+            .order_by(CalendarAccount.id)
+        )
+        return list((await self.session.scalars(stmt)).all())

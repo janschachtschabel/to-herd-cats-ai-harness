@@ -3,8 +3,8 @@
 
 from typing import Any
 
-from tests.factories_purposes import sync_on
 from tests.factories_calendar_accounts import ACCOUNTS, LINKS, Syncing, connect, link, syncing
+from tests.factories_purposes import sync_on
 
 __all__ = ["syncing"]
 

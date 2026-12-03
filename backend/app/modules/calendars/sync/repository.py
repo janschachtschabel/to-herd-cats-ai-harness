@@ -5,10 +5,11 @@ person are first read by id (`account`, `user`); everything after is scoped by t
 account's organisation."""
 
 import uuid
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
 
-from sqlalchemy import DateTime, and_, delete, func, literal, select, update
+from sqlalchemy import DateTime, and_, delete, func, literal, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -44,6 +45,7 @@ class LinkInfo:
     time_zone: str
     sync_page: str | None = None
     own: bool = True
+    copy_target: bool = False  # its account's copy target (task 16, `copies.py`)
 
 
 async def account(
@@ -92,8 +94,12 @@ class SyncRepository:
             Space.kind == SpaceKind.PERSONAL,
             Space.owner_user_id == user_id,
         )
+        target = and_(
+            CalendarAccount.copy_link_id == CalendarLink.id, CalendarLink.mode == LinkMode.TWO_WAY
+        )
         stmt = (
-            select(CalendarLink, Calendar.time_zone, own)
+            select(CalendarLink, Calendar.time_zone, own, target)
+            .join(CalendarAccount, CalendarAccount.id == CalendarLink.account_id)
             .join(Calendar, Calendar.id == CalendarLink.calendar_id)
             .join(Space, Space.id == Calendar.space_id)
             .where(
@@ -114,8 +120,9 @@ class SyncRepository:
                 zone,
                 link.sync_page,
                 bool(is_own),
+                bool(is_target),
             )
-            for link, zone, is_own in (await self.session.execute(stmt)).all()
+            for link, zone, is_own, is_target in (await self.session.execute(stmt)).all()
         ]
 
     async def link(self, link_id: uuid.UUID) -> CalendarLink | None:
@@ -143,10 +150,13 @@ class SyncRepository:
         )
         return found
 
-    async def hold_accounts_of_event(self, event_id: uuid.UUID) -> None:
-        """The accounts of the event's links in a `two_way` linked calendar, locked
-        `FOR NO KEY UPDATE` in id order before any of those links (review R13c-2: the
-        account before its links, as unlinking and disconnecting take them)."""
+    async def hold_accounts_of_event(
+        self, event_id: uuid.UUID, also: Sequence[uuid.UUID] = ()
+    ) -> None:
+        """The accounts of the event's links in a `two_way` linked calendar (and `also`:
+        the accounts that may copy it, task 16), locked `FOR NO KEY UPDATE` in id
+        order before any of those links (review R13c-2: the account before its links,
+        as unlinking and disconnecting take them)."""
         theirs = (
             select(CalendarLink.account_id)
             .join(CalendarEventLink, CalendarEventLink.link_id == CalendarLink.id)
@@ -158,7 +168,10 @@ class SyncRepository:
         )
         await self.session.execute(
             select(CalendarAccount.id)
-            .where(CalendarAccount.org_id == self.org_id, CalendarAccount.id.in_(theirs))
+            .where(
+                CalendarAccount.org_id == self.org_id,
+                or_(CalendarAccount.id.in_(theirs), CalendarAccount.id.in_(list(also))),
+            )
             .order_by(CalendarAccount.id)
             .with_for_update(key_share=True)  # FOR NO KEY UPDATE
         )
@@ -230,6 +243,7 @@ class SyncRepository:
                 select(CalendarEventLink.organiser_is_self, CalendarEventLink.lossy).where(
                     CalendarEventLink.org_id == self.org_id,
                     CalendarEventLink.event_id == event_id,
+                    CalendarEventLink.copy.is_(False),  # a copy holds nothing here (task 16)
                 )
             )
         ).all()

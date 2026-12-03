@@ -13,7 +13,8 @@ gives each call at most `PROVIDER_CALL_SECONDS` (a timeout is `Unavailable` with
 code `TIMEOUT`, a failure like any other).
 
 `left`: the events whose sending the round gave up on purpose (a refused precondition,
-a row that no longer reads); `pushed`: the links it sent for. `more`: work was left for
+a row that no longer reads); `pushed`: the links it sent for; `copied`: it sent for the
+account's copy target (task 16). `more`: work was left for
 the next round, which is then due at once.
 """
 
@@ -59,6 +60,7 @@ class Round:
     more: bool = False  # work was left for the next round
     left: set[uuid.UUID] = field(default_factory=set)
     pushed: list[tuple[uuid.UUID, uuid.UUID]] = field(default_factory=list)  # (link, calendar)
+    copied: bool = False  # it sent for the account's copy target (task 16)
 
     async def call[T](self, asked: Awaitable[T]) -> T:
         """A provider call within `PROVIDER_CALL_SECONDS`."""

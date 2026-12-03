@@ -16,12 +16,15 @@ the reconcile decision of a read and what it writes, in the page's transaction
   cancelled here (`withdrawn`, review R14-2) is no deletion of the event (`WITHDRAWN`).
 - An item the provider could not read (no draft, not deleted: tasks 14 and 15) is skipped
   (`UNREADABLE_REMOTE`). Each read item sets the event link's `lossy` (review R14-3).
+- A copy (task 16, I17: its event link has `copy`) goes to `copies.pull_copy`: never an
+  event, never a conflict. A new remote event whose UID names an event of another
+  calendar she takes part in is linked to it as a copy (`copies.link_matched`).
 """
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.actor import Actor
-from app.modules.calendars.sync import canonical
+from app.modules.calendars.sync import canonical, copies
 from app.modules.calendars.sync.context import Round
 from app.modules.calendars.sync.event_link_repository import EventLinkRepository
 from app.modules.calendars.sync.local import (
@@ -54,6 +57,11 @@ async def apply_item(
     repo = EventLinkRepository(session, r.org_id)
     busy_only = link.mode == LinkMode.BUSY_ONLY
     known = await repo.event_link(link.id, item.remote_id)
+    if known is not None and copies.is_copy(known):
+        await copies.pull_copy(r, session, actor, known, item)
+        return
+    if known is None and await copies.link_matched(r, session, actor, link, item):
+        return
     rows = None
     if known is not None:
         try:

@@ -51,7 +51,7 @@ from app.core.config import Settings, get_settings
 from app.core.db import Database
 from app.modules.audit.recorder import record_system
 from app.modules.calendars.import_gate import ImportBusy
-from app.modules.calendars.sync import identity, repository
+from app.modules.calendars.sync import copies, identity, repository
 from app.modules.calendars.sync.access import access_of
 from app.modules.calendars.sync.context import Lost, Round
 from app.modules.calendars.sync.event_link_repository import EventLinkRepository
@@ -231,10 +231,13 @@ async def _finish(r: Round, outcome: str, code: str | None, due: datetime | None
 
 async def _waiting(r: Round, session: AsyncSession) -> bool:
     """Whether something of the links the round sent for still waits to be sent that
-    it did not leave on purpose (review R13b-10)."""
+    it did not leave on purpose (review R13b-10), a copy due meanwhile included."""
     if not r.pushed:
         return False
     links, calendars = zip(*r.pushed, strict=True)
-    return await EventLinkRepository(session, r.org_id).unsettled(
-        links, sorted(r.left), calendars, await r.actor(session)
-    )
+    actor = await r.actor(session)
+    if await EventLinkRepository(session, r.org_id).unsettled(
+        links, sorted(r.left), calendars, actor
+    ):
+        return True
+    return r.copied and bool(await copies.due_for(session, actor, r.account_id, r.clock.now(), 1))

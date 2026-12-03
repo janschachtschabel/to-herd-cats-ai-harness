@@ -39,15 +39,18 @@
   goes out like an event organised elsewhere (her answer and `busy` only). An event
   the provider refuses (`Refused`, R14-10) is given up this round (`Round.left`,
   counted by code) and the round goes on.
+- Copies (task 16, `copies.py`): the account's copy target also takes the events
+  `copies.due_for` names, each made `pending` like an event made here; how one is
+  read for sending: `push_read.py`. No tombstone is purged for a copy (its event
+  lives elsewhere).
+- What each send reads, and how it is decided: `push_read.py`.
 """
 
 import uuid
-from dataclasses import dataclass
 
-from app.modules.calendars.ical.drafts import Status
+from app.modules.calendars.sync import copies
 from app.modules.calendars.sync.context import Round
 from app.modules.calendars.sync.event_link_repository import EventLinkRepository
-from app.modules.calendars.sync.local import SKIPPED, Unreadable, rows_of
 from app.modules.calendars.sync.models import CalendarEventLink, EventLinkState, LinkMode
 from app.modules.calendars.sync.provider import (
     LinkState,
@@ -57,30 +60,12 @@ from app.modules.calendars.sync.provider import (
     RemoteIdGone,
     Stored,
 )
-from app.modules.calendars.sync.reconcile import Action, Base, Local, decide
+from app.modules.calendars.sync.push_read import Out, read, renamed
+from app.modules.calendars.sync.reconcile import Action
 from app.modules.calendars.sync.repository import LinkInfo, SyncRepository
-
-UNREADABLE = "skipped_unreadable"
-# A link with a remote object but no ETag (a refused `If-Match` whose full read did not
-# take the remote state: the import refused it, or it is too old): given up, task 13c
-# shows it.
-REMOTE_REFUSED = "calendar_sync.remote_refused"
 
 PUSH_BATCH = 200
 REFUSED = "refused"
-
-
-@dataclass(frozen=True, slots=True)
-class Out:
-    """What a send needs, read in its transaction."""
-
-    action: Action
-    event_id: uuid.UUID
-    remote_id: str
-    etag: str | None
-    version: int
-    item: OutItem | None
-    hash: bytes | None
 
 
 async def push_link(r: Round, link: LinkInfo) -> None:
@@ -92,13 +77,19 @@ async def push_link(r: Round, link: LinkInfo) -> None:
         ids = await repo.to_push(link.id, PUSH_BATCH)
         actor = await r.actor(session)
         unlinked = await repo.unlinked(link.id, link.calendar_id, actor, PUSH_BATCH - len(ids))
-        for event_id in unlinked:
+        due: list[uuid.UUID] = []
+        if link.copy_target:
+            r.copied = True
+            room = PUSH_BATCH - len(ids) - len(unlinked)
+            due = await copies.due_for(session, actor, r.account_id, r.clock.now(), room)
+        for event_id, copy in [*((e, False) for e in unlinked), *((e, True) for e in due)]:
             made = await repo.add_event_link(
                 CalendarEventLink(
                     org_id=r.org_id,
                     link_id=link.id,
                     event_id=event_id,
                     remote_id=CalendarEventLink.remote_id_for(event_id, 0),
+                    copy=copy,
                     state=EventLinkState.PENDING,
                     version=1,
                 )
@@ -109,51 +100,8 @@ async def push_link(r: Round, link: LinkInfo) -> None:
         await push_one(r, link, event_link_id)
 
 
-async def _read(r: Round, event_link_id: uuid.UUID) -> Out | None:
-    async with r.write() as session:
-        known = await EventLinkRepository(session, r.org_id).event_link_by_id(event_link_id)
-        if known is None or known.state == EventLinkState.SYNCED:
-            return None
-        try:
-            rows = await rows_of(session, await r.actor(session), known.event_id, busy_only=False)
-        except Unreadable:
-            r.counts[SKIPPED] += 1
-            r.counts[UNREADABLE] += 1
-            r.left.add(known.event_id)
-            return None
-        if known.withdrawn and rows is not None and rows.draft.content.status != Status.CANCELLED:
-            _renamed(known)  # takes place again: made anew (review R14-2)
-        base = Base(known.content_hash, known.etag) if known.content_hash else None
-        local = Local(rows.hash) if rows else Local(None, deleted=True)
-        action = decide(base, local, None)
-        if action is Action.NOTHING and known.state == EventLinkState.PENDING and rows is None:
-            action = Action.DELETE_REMOTE  # a lost answer may have made it remotely
-        if known.partial and rows is not None:
-            action = Action.PUSH  # a send that did not finish goes again (R14-1)
-        if action is Action.PUSH and base is not None and known.etag is None:
-            if not known.withdrawn:
-                r.counts[REMOTE_REFUSED] += 1  # never written over without `If-Match`
-                r.left.add(known.event_id)
-                return None
-        item = None
-        if rows is not None:
-            mine = known.organiser_is_self and not known.lossy
-            item = OutItem(known.remote_id, rows.draft, mine)
-        if action is Action.PUSH:
-            known.partial = True
-        return Out(
-            action,
-            known.event_id,
-            known.remote_id,
-            known.etag,
-            known.version,
-            item,
-            rows.hash if rows else None,
-        )
-
-
 async def push_one(r: Round, link: LinkInfo, event_link_id: uuid.UUID) -> None:
-    out = await _read(r, event_link_id)
+    out = await read(r, link, event_link_id)
     if out is None:
         return
     r.counts[f"out_{out.action.value}"] += 1
@@ -213,20 +161,12 @@ async def _new_generation(r: Round, event_link_id: uuid.UUID, out: Out) -> Out |
         if known is None or known.version != out.version:
             r.more = True
             return None  # changed meanwhile: the next round sends it
-        _renamed(known)
+        renamed(known)
         assert out.item is not None
         item = OutItem(known.remote_id, out.item.draft, out.item.organiser_is_self)
-        return Out(out.action, out.event_id, known.remote_id, None, known.version, item, out.hash)
-
-
-def _renamed(known: CalendarEventLink) -> None:
-    """The next generation's remote id, nothing reconciled under it yet."""
-    known.generation += 1
-    known.remote_id = CalendarEventLink.remote_id_for(known.event_id, known.generation)
-    known.etag, known.content_hash = None, None
-    known.withdrawn = False
-    known.state = EventLinkState.PENDING
-    known.version += 1
+        return Out(
+            out.action, out.event_id, known.remote_id, None, known.version, item, out.hash, out.copy
+        )
 
 
 async def _sent(r: Round, event_link_id: uuid.UUID, out: Out, stored: Stored) -> None:
@@ -253,7 +193,8 @@ async def _sent(r: Round, event_link_id: uuid.UUID, out: Out, stored: Stored) ->
         known.state = EventLinkState.SYNCED if settled else EventLinkState.DIRTY
         r.more = r.more or known.version != out.version  # marked again meanwhile
         known.version += 1
-        await repo.purge_tombstones(out.event_id)  # deleted occurrences went as EXDATEs
+        if not out.copy:
+            await repo.purge_tombstones(out.event_id)  # deleted occurrences went as EXDATEs
     r.counts["pushed"] += 1
 
 
@@ -266,9 +207,10 @@ async def _settled(r: Round, event_link_id: uuid.UUID, out: Out) -> None:
         if known is None or known.version != out.version:
             r.more = r.more or known is not None
             return
-        if out.item is None:  # deleted here
+        if out.item is None:  # deleted here (a copy: no longer due)
             await repo.delete_event_link(known)
-            await repo.purge_tombstones(out.event_id, with_series=True)
+            if not out.copy:
+                await repo.purge_tombstones(out.event_id, with_series=True)
             return
         known.state = EventLinkState.SYNCED
         known.partial = False
