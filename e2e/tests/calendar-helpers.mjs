@@ -43,3 +43,34 @@ export async function clearSpaceCalendars(context, spaceId) {
     await call(context, "DELETE", `/api/calendars/${calendar.id}?version=${calendar.version}`);
   }
 }
+
+/** A Monday (`YYYY-MM-DD`) at least `atLeast` days from today, and the day `days` after
+ *  a day. */
+export function monday(atLeast = 2) {
+  const day = new Date();
+  day.setUTCHours(12, 0, 0, 0);
+  day.setUTCDate(day.getUTCDate() + atLeast);
+  while (day.getUTCDay() !== 1) day.setUTCDate(day.getUTCDate() + 1);
+  return day.toISOString().slice(0, 10);
+}
+
+export function addDays(day, days) {
+  const at = new Date(`${day}T12:00:00Z`);
+  at.setUTCDate(at.getUTCDate() + days);
+  return at.toISOString().slice(0, 10);
+}
+
+/** The default calendar of the person's own personal space (made by her first list). */
+export async function personalCalendar(context) {
+  const calendars = await call(context, "GET", "/api/calendars?limit=100");
+  const spaces = await call(context, "GET", "/api/spaces?limit=100&include_others_personal=false");
+  const personal = spaces.items.find((space) => space.kind === "personal");
+  return calendars.items.find((c) => c.space_id === personal.id && c.is_default);
+}
+
+/** The text of the element that has the focus (`body` when none). */
+export const focused = (page) =>
+  page.evaluate(() => {
+    const at = document.activeElement;
+    return at === document.body ? "body" : `${at.tagName.toLowerCase()}: ${at.textContent}`;
+  });
