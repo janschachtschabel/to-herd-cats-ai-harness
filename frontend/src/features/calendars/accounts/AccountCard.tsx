@@ -24,7 +24,7 @@ export function AccountCard({ account, syncing }: { account: Account; syncing: b
   const can = offers(state, syncing, account.provider)
   const { state: said, why } = stateText(t, account)
   const links = useLinks(account)
-  const { syncNow, pause, consent } = useAccountMutations()
+  const { syncNow, pause, consent, reload } = useAccountMutations()
   const [open, setOpen] = useState<'password' | 'disconnect' | 'pick' | null>(null)
   const show = (which: typeof open) => (next: boolean) => setOpen(next ? which : null)
   const failure = syncNow.error ?? pause.error ?? consent.error
@@ -110,7 +110,15 @@ export function AccountCard({ account, syncing }: { account: Account; syncing: b
           </Button>
         </div>
       </div>
-      <SaveError error={failure} />
+      <SaveError
+        error={failure}
+        onReload={() => {
+          syncNow.reset()
+          pause.reset()
+          consent.reset()
+          reload()
+        }}
+      />
       <LinkList links={links} syncing={syncing} heading={heading} />
       {links.data && (links.data.length > 0 || account.copy_link_id) && (
         <CopyTarget account={account} links={links.data} syncing={syncing} />

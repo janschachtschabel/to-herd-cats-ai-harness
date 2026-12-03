@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useRef } from 'react'
 import { meQuery } from '@/features/auth/queries'
 import { api, ApiError, unwrap, type Schemas } from '@/lib/api'
 import { calendarKeys } from '../keys'
@@ -38,18 +39,24 @@ export function useCalDavConnect() {
 }
 
 /** A Google account through one of the organisation's calendar apps: made, then off to
- *  Google for the consent (the account waits until it comes back). */
+ *  Google for the consent (the account waits until it comes back). The account made
+ *  is remembered for its app, so pressing again after a failed authorize only asks
+ *  for the consent again and makes no second account (R17-3). */
 export function useGoogleConnect() {
   const queryClient = useQueryClient()
+  const made = useRef<{ appId: string; accountId: string } | null>(null)
   return useMutation({
     mutationFn: async (appId: string) => {
-      const account = unwrap(
-        await api.POST('/api/calendar/accounts', {
-          body: { provider: 'google', oauth_client_id: appId },
-        }),
-      )
-      void queryClient.invalidateQueries({ queryKey: calendarKeys.accounts })
-      return authorize(account.id)
+      if (made.current?.appId !== appId) {
+        const account = unwrap(
+          await api.POST('/api/calendar/accounts', {
+            body: { provider: 'google', oauth_client_id: appId },
+          }),
+        )
+        made.current = { appId, accountId: account.id }
+        void queryClient.invalidateQueries({ queryKey: calendarKeys.accounts })
+      }
+      return authorize(made.current.accountId)
     },
     onSuccess: toConsent,
   })
@@ -67,7 +74,7 @@ export function useAccountMutations() {
   const syncNow = useMutation({
     mutationFn: async (id: string) =>
       unwrap(await api.POST('/api/calendar/accounts/{account_id}/sync', path(id))),
-    onSuccess: refresh,
+    onSettled: refresh,
   })
   const pause = useMutation({
     mutationFn: async ({ account, paused }: { account: Account; paused: boolean }) =>
@@ -77,7 +84,9 @@ export function useAccountMutations() {
           body: { paused, version: account.version },
         }),
       ),
-    onSuccess: refresh,
+    // Any answer reads the account again: a stale version (the switch or her standing
+    // changed it meanwhile; a paused account is not polled) shows the fresh one (R17-2).
+    onSettled: refresh,
   })
   const consent = useMutation({ mutationFn: authorize, onSuccess: toConsent })
   const setAccess = useMutation({
@@ -112,5 +121,5 @@ export function useAccountMutations() {
       ),
     onSuccess: refreshAll,
   })
-  return { syncNow, pause, consent, setAccess, copyTarget, disconnect }
+  return { syncNow, pause, consent, setAccess, copyTarget, disconnect, reload: refresh }
 }
