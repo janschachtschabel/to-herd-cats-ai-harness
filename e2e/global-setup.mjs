@@ -41,6 +41,12 @@
 // the same certificate) serves the `.ics` files of `fixtures/ics/` by name, so the
 // worker's fetch loop subscribes to a real address; HERD_CALENDAR_ALLOWED_HOSTS=localhost
 // lets the app reach it (tests/calendar-helpers.mjs).
+//
+// Connected calendars (plan M10 task 17): the CalDAV stub of the backend tests runs as
+// a process (public port + 9, the same certificate, `tests.support.caldav_stub_process`)
+// with one calendar „Arbeit“ holding one event, user „user“, app password
+// „app-password“; `POST /_stub/retitle` changes the event as another client would
+// (tests/calendar-sync.spec.mjs).
 import { execFileSync, spawn } from "node:child_process";
 import { createServer } from "node:http";
 import { createServer as createTlsServer, get as httpsGet } from "node:https";
@@ -336,6 +342,7 @@ export default async function globalSetup() {
   const mcpStub = tlsStub("tests.support.mcp_stub", port + 5);
   const oauthStub = tlsStub("tests.support.oauth_stub", port + 6);
   const oidcStub = tlsStub("tests.support.oidc_stub", port + 7);
+  const caldavStub = tlsStub("tests.support.caldav_stub_process", port + 9);
   const teardown = async () => {
     control.closeAllConnections();
     await new Promise((resolve) => control.close(resolve));
@@ -344,7 +351,7 @@ export default async function globalSetup() {
     await restarting;
     if (app.child.exitCode === null) killGroup(app.child, "SIGTERM");
     if (stub.exitCode === null) stub.kill("SIGTERM");
-    for (const { child } of [mcpStub, oauthStub, oidcStub]) {
+    for (const { child } of [mcpStub, oauthStub, oidcStub, caldavStub]) {
       if (child.exitCode === null) child.kill("SIGTERM");
     }
     await app.exited;
@@ -352,6 +359,7 @@ export default async function globalSetup() {
     await mcpStub.exited;
     await oauthStub.exited;
     await oidcStub.exited;
+    await caldavStub.exited;
     process.removeListener("exit", orphanGuard);
     psql(adminUrl, `DROP DATABASE IF EXISTS ${database} WITH (FORCE)`);
     rmSync(dataDir, { recursive: true, force: true });
@@ -364,6 +372,7 @@ export default async function globalSetup() {
     await readyTls(`https://localhost:${port + 5}/_stub/log`, ca, Date.now() + 90_000);
     await readyTls(`https://localhost:${port + 6}/_stub/log`, ca, Date.now() + 90_000);
     await readyTls(`https://localhost:${port + 7}/_stub/log`, ca, Date.now() + 90_000);
+    await readyTls(`https://localhost:${port + 9}/_stub/log`, ca, Date.now() + 90_000);
   } catch (error) {
     await teardown();
     throw error;
