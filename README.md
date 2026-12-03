@@ -10,13 +10,15 @@ Grenzen: [`docs/RELEASE-1.0.0.md`](docs/RELEASE-1.0.0.md)). Was seitdem dazukam 
 Update von einem 1.0.0-Build zu beachten ist (noch nicht veröffentlicht; ein Tag folgt,
 wenn die ganze App fertig ist): [`docs/RELEASE-NEXT.md`](docs/RELEASE-NEXT.md).
 
-**Stand: M9 (Produktion, M9a und M9b) ist gebaut, auf Meilenstein 8 (Öffnung: MCP),
-M7, M6 und aus M5 der KI-Grundlage (Tasks 1 bis 7); M10 (Kalender) ist zum größten
-Teil gebaut: Kalender je Bereich, Serien, Einladungen, Erinnerungen, Verfügbarkeit,
-Import und Export, Feeds, Abos, verbundene Kalender bei Google und über CalDAV,
-Agenten und `/mcp` lesen Kalender, Metriken und Alarme
-([`docs/KALENDER.md`](docs/KALENDER.md)); hybride Suche und Embeddings (M5 Tasks 8 bis
-11) fehlen noch.** Aus M1:
+**Stand: M10 (Kalender) ist gebaut, auf M9 (Produktion, M9a und M9b), Meilenstein 8
+(Öffnung: MCP), M7, M6 und aus M5 der KI-Grundlage (Tasks 1 bis 7): Kalender je
+Bereich, Serien, Einladungen, Erinnerungen, Verfügbarkeit, Import und Export, Feeds,
+Abos, verbundene Kalender bei Google und über CalDAV, Agenten lesen Kalender, schlagen
+Termine vor und schreiben sie, `/mcp` liest Kalender, dazu Metriken, Alarme, Messung
+und Vorführung ([`docs/KALENDER.md`](docs/KALENDER.md),
+[Demo M10](docs/demo/m10.md)). Der Abgleich mit Google ist bisher nur gegen einen Stub
+belegt, nicht gegen echtes Google. Hybride Suche und Embeddings (M5 Tasks 8 bis 11)
+fehlen noch; M11 (Google Drive und E-Mail) ist geplant.** Aus M1:
 Anmeldung, Personen, Gruppen, Bereiche (offen, Team, persönlich), Rollen, die eine
 Rechteprüfung, Audit, die Oberfläche mit Navigation und Verwaltung, Image, Compose,
 Helm-Chart und CI. Aus M2 ein Wiki in jedem Bereich:
@@ -181,9 +183,55 @@ Aus M9b der Rest des Betriebs:
   Virenscan (clamd), TLS zur Datenbank, wechselbares internes Token, eigener Rückruf je
   OAuth-App mit Prüfung von `iss`, optional getrennte Datenbankrollen.
 
+Aus M10 der Kalender (nach Version 1.0.0, siehe
+[`docs/RELEASE-NEXT.md`](docs/RELEASE-NEXT.md)):
+
+- **Kalender in jedem Bereich** (persönlich, Team, offen; bis 20 je Bereich) mit
+  denselben Rollen wie Wiki und Tickets: lesen ab Leser, Termine schreiben ab Autor,
+  Kalender anlegen, importieren und abonnieren ab Moderator. Je ein Standardkalender im
+  eigenen Bereich und in „Allgemein“. Die Seite **Kalender** zeigt Monat, Woche, Tag und
+  Agenda, per Tastatur bedienbar, in der Zeitzone der Person; dazu als Überlagerung
+  Fälligkeiten von Tickets, Sprints und die nächsten Termine von Aufgaben.
+- **Termine und Serien** (täglich bis jährlich, nach RFC 5545), ändern für „nur
+  diesen“, „diesen und folgende“ oder „alle“; **private Termine** zeigen anderen nur
+  „Belegt“. **Einladungen** an Personen, Agenten und Adressen mit Zusage, „vielleicht“
+  und Absage, in der Aktivität zu beantworten; Eingeladene sehen ihren Termin auch ohne
+  Zugang zum Bereich, sonst ist ein Termin eines Team-Bereichs für Außenstehende nicht
+  vorhanden. **Erinnerungen** in der Aktivität; **Verfügbarkeit** und **Terminsuche**
+  für bis zu 50 Personen, ohne je zu zeigen, womit jemand belegt ist.
+- **iCalendar:** Import und Export von `.ics`, **Feeds** eines Kalenders oder von
+  „Meine Termine“ für andere Kalenderprogramme (Abruf mit HTTP Basic und einem Token,
+  das einmal gezeigt wird) und **Abos** von `.ics`-Adressen als nur lesbare Kalender
+  (Feiertage, Vereinskalender).
+- **Verbundene Kalender:** Jede Person verbindet eigene Kalender bei **Google** (OAuth)
+  oder über **CalDAV** (etwa Nextcloud, mit App-Passwort), je Kalender in beide
+  Richtungen, nur lesend oder nur als Verfügbarkeit. Abgeglichen wird im Standard alle
+  fünf Minuten und gleich nach eigenen Änderungen; ändern sich beide Seiten, gilt der Stand des
+  Anbieters, und die eigene Fassung bleibt 30 Tage unter „Konflikte“ lesbar. Auf Wunsch
+  gehen Kopien der eigenen Einladungen in einen verbundenen Kalender; Einladungen an
+  Adressen von außen verschickt nur ein verbundener Google-Kalender, sonst gibt man die
+  `.ics` des Termins weiter. Abgleich und Feeds schaltet die Verwaltung ein (beide
+  Standard aus).
+- **Agenten und Kalender:** Agenten lesen Kalender im Rahmen ihrer Rechte und finden
+  freie Zeiten (`find_free_time`), die eigenen Termine der fragenden Person nur in der
+  Direktnachricht allein mit ihr; sie **schlagen Termine vor** (die Person nimmt an oder
+  lehnt ab), schreiben ab Stufe 3 direkt, wo der Bereich das zulässt, und laden Adressen
+  von außen nur mit Freigabe ein (Stufe 4). Termine, die ein Agent angelegt hat, tragen
+  das KI-Kennzeichen. Über `/mcp` lesen externe Clients Kalender, ohne Schreiben und
+  ohne Terminsuche.
+- **Admins** haben fremde Team- und persönliche Kalender nicht in ihren Listen; sie
+  erreichen sie nur über den Bereich, und das steht im Audit. Wer einen Kalender
+  archiviert, löscht seine Termine für alle, auch für Eingeladene.
+- **Betrieb:** keine Pflichteinstellung, drei Schleifen im Worker (Erinnerungen, Abos,
+  Abgleich), Metriken und vier Alarme, gemessen im
+  [Steckbrief](docs/STECKBRIEF.md#kalender-m10), vorgeführt in
+  [Demo M10](docs/demo/m10.md).
+
 Bedienung und Betrieb des Wikis: [`docs/WIKI.md`](docs/WIKI.md), der Nachrichten:
 [`docs/NACHRICHTEN.md`](docs/NACHRICHTEN.md), der Tickets:
-[`docs/TICKETS.md`](docs/TICKETS.md), der KI-Anbindung (Verbindungen, Schlüssel,
+[`docs/TICKETS.md`](docs/TICKETS.md), des Kalenders (Termine, Einladungen, Import,
+Feeds, Abos, verbundene Kalender, Betrieb): [`docs/KALENDER.md`](docs/KALENDER.md),
+der KI-Anbindung (Verbindungen, Schlüssel,
 Zuordnung, Verbrauch, Richtlinie): [`docs/KI.md`](docs/KI.md), der Agenten (Bedienung,
 Verwaltung, Worker, Metriken) und der Aufgaben: [`docs/AGENTEN.md`](docs/AGENTEN.md), von
 MCP (Token, `/mcp` mit Claude Code und Codex, externe Agenten, Server, Konnektoren,
