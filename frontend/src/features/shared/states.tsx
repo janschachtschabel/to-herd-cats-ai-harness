@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { ReactNode, Ref } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -62,16 +62,25 @@ export function PageHeader({
   description,
   actions,
   children,
+  headingRef,
 }: {
   title: ReactNode
   description?: ReactNode
   actions?: ReactNode
   children?: ReactNode
+  /** A heading the page may focus (`tabIndex=-1`), e.g. when what had the focus is gone. */
+  headingRef?: Ref<HTMLHeadingElement>
 }) {
   return (
     <header className="mb-6 flex flex-wrap items-start justify-between gap-4">
       <div className="min-w-0">
-        <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
+        <h1
+          ref={headingRef}
+          tabIndex={headingRef ? -1 : undefined}
+          className="text-xl font-semibold tracking-tight outline-none"
+        >
+          {title}
+        </h1>
         {description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}
         {children}
       </div>

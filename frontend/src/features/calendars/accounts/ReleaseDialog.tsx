@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useId, useRef, useState, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import {
@@ -10,6 +10,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { SaveError } from '@/features/shared/forms'
+import { usePageFocus } from '../focus'
 import { useAccountMutations } from './mutations'
 import { useLinkMutations } from './queries'
 
@@ -19,19 +20,30 @@ export type ReleaseTarget =
 /** Letting go of a link or a whole account, with the choice what becomes of the
  *  mirrored events: kept (the calendar stays as an ordinary calendar of my personal
  *  space; for „only availability“ blocks without titles) or removed (the calendar is
- *  archived with them). Kept is the default. */
+ *  archived with them). Kept is the default. Once let go, what opened it is gone (or
+ *  changed), so the focus goes to `fallback` (else the page's heading, R17-6). */
 export function ReleaseDialog({
   target,
   open,
   onOpenChange,
+  fallback,
 }: {
   target: ReleaseTarget
   open: boolean
   onOpenChange: (open: boolean) => void
+  fallback?: RefObject<HTMLElement | null>
 }) {
   const { t } = useTranslation()
   const id = useId()
   const [keep, setKeep] = useState(true)
+  const page = usePageFocus()
+  const released = useRef(false)
+  const afterClose = (event: Event) => {
+    if (!released.current) return
+    released.current = false
+    event.preventDefault()
+    ;(fallback ?? page)?.current?.focus()
+  }
   const { disconnect } = useAccountMutations()
   const { unlink } = useLinkMutations()
   const mutation = target.kind === 'account' ? disconnect : unlink
@@ -44,13 +56,18 @@ export function ReleaseDialog({
     }
   }
   const confirm = () => {
-    const done = { onSuccess: () => close(false) }
+    const done = {
+      onSuccess: () => {
+        released.current = true
+        close(false)
+      },
+    }
     if (target.kind === 'account') disconnect.mutate({ id: target.id, keepEvents: keep }, done)
     else unlink.mutate({ linkId: target.id, keepEvents: keep }, done)
   }
   return (
     <Dialog open={open} onOpenChange={close}>
-      <DialogContent>
+      <DialogContent onCloseAutoFocus={afterClose}>
         <DialogHeader>
           <DialogTitle>
             {account

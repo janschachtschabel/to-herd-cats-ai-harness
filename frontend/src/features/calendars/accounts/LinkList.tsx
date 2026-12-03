@@ -1,6 +1,6 @@
 import type { UseQueryResult } from '@tanstack/react-query'
 import { useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useState, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { NativeSelect } from '@/components/ui/native-select'
@@ -15,7 +15,16 @@ import { ReleaseDialog } from './ReleaseDialog'
 
 /** An account's linked calendars, each by its calendar's name, with its mode (changed
  *  with `calendar.sync`), what its state says and „Lösen …“. */
-export function LinkList({ links, syncing }: { links: UseQueryResult<Link[]>; syncing: boolean }) {
+export function LinkList({
+  links,
+  syncing,
+  heading,
+}: {
+  links: UseQueryResult<Link[]>
+  syncing: boolean
+  /** The account's heading: where the focus goes once a link is let go. */
+  heading: RefObject<HTMLElement | null>
+}) {
   const { t } = useTranslation()
   const nameOf = useLinkName()
   return (
@@ -30,7 +39,13 @@ export function LinkList({ links, syncing }: { links: UseQueryResult<Link[]>; sy
       ) : (
         <ul className="flex flex-col divide-y rounded-md border">
           {links.data.map((link) => (
-            <LinkRow key={link.id} link={link} name={nameOf(link)} syncing={syncing} />
+            <LinkRow
+              key={link.id}
+              link={link}
+              name={nameOf(link)}
+              syncing={syncing}
+              heading={heading}
+            />
           ))}
         </ul>
       )}
@@ -38,7 +53,17 @@ export function LinkList({ links, syncing }: { links: UseQueryResult<Link[]>; sy
   )
 }
 
-function LinkRow({ link, name, syncing }: { link: Link; name: string; syncing: boolean }) {
+function LinkRow({
+  link,
+  name,
+  syncing,
+  heading,
+}: {
+  link: Link
+  name: string
+  syncing: boolean
+  heading: RefObject<HTMLElement | null>
+}) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
   const { setMode } = useLinkMutations()
@@ -110,6 +135,7 @@ function LinkRow({ link, name, syncing }: { link: Link; name: string; syncing: b
         target={{ kind: 'link', id: link.id, name }}
         open={releasing}
         onOpenChange={setReleasing}
+        fallback={heading}
       />
     </li>
   )

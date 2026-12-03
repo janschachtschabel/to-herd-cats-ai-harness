@@ -7,7 +7,7 @@ import { ErrorState, LoadingState, PageHeader } from '@/features/shared/states'
 import { errorMessage } from '@/lib/errors'
 import { useDebouncedValue } from '@/lib/useDebouncedValue'
 import { CalendarList, type CalendarGroup } from './CalendarList'
-import { useReturnFocus } from './focus'
+import { PageFocus, useReturnFocus } from './focus'
 import { rangeOf, shiftAnchor, todayIn, windowOf, type Day } from './dates'
 import { periodTitle } from './display'
 import { CalendarActions } from './manage/CalendarActions'
@@ -133,156 +133,158 @@ export function CalendarPage({
   const empty = answered && !events.hasMore && occurrences.length === 0 && !shared.overlays?.size
 
   return (
-    <div>
-      <PageHeader
-        title={
-          sources.namedSpace
-            ? t('calendar.named', { space: sources.namedSpace.name })
-            : t('calendar.title')
-        }
-        actions={
-          <>
-            <CalendarActions spaces={sources.moderated} zone={zone} />
-            {writable.length > 0 && (
-              <Button
-                type="button"
-                onClick={() => {
-                  createFocus.remember()
-                  setCreating(true)
-                }}
-              >
-                <Plus aria-hidden />
-                {t('calendar.create')}
-              </Button>
-            )}
-          </>
-        }
-      >
-        <ZoneNote zone={zone} />
-        {search.space && (
-          <Link
-            to="/calendar"
-            search={{ view: search.view, date: search.date }}
-            className="text-sm underline"
-          >
-            {t('calendar.showAll')}
-          </Link>
-        )}
-      </PageHeader>
-      <div className="flex flex-col gap-6 lg:flex-row">
-        <aside className="lg:w-56 lg:shrink-0">
-          {sources.calendars.isPending || sources.spaces.isPending ? (
-            <LoadingState rows={3} />
-          ) : sources.calendars.isError ? (
-            <ErrorState error={sources.calendars.error} onRetry={sources.calendars.refetch} />
-          ) : (
-            <div className="flex flex-col gap-3">
-              {sources.spaces.isError && (
-                <ErrorState error={sources.spaces.error} onRetry={sources.spaces.refetch} />
+    <PageFocus.Provider value={heading}>
+      <div>
+        <PageHeader
+          title={
+            sources.namedSpace
+              ? t('calendar.named', { space: sources.namedSpace.name })
+              : t('calendar.title')
+          }
+          actions={
+            <>
+              <CalendarActions spaces={sources.moderated} zone={zone} />
+              {writable.length > 0 && (
+                <Button
+                  type="button"
+                  onClick={() => {
+                    createFocus.remember()
+                    setCreating(true)
+                  }}
+                >
+                  <Plus aria-hidden />
+                  {t('calendar.create')}
+                </Button>
               )}
-              <CalendarList groups={sources.groups} hidden={hidden} onToggle={toggle} />
-            </div>
+            </>
+          }
+        >
+          <ZoneNote zone={zone} />
+          {search.space && (
+            <Link
+              to="/calendar"
+              search={{ view: search.view, date: search.date }}
+              className="text-sm underline"
+            >
+              {t('calendar.showAll')}
+            </Link>
           )}
-          <div className="mt-4 flex flex-col gap-2">
-            <OverlaySwitches
-              kinds={overlays.kinds}
-              hidden={overlays.hidden}
-              onToggle={overlays.toggle}
+        </PageHeader>
+        <div className="flex flex-col gap-6 lg:flex-row">
+          <aside className="lg:w-56 lg:shrink-0">
+            {sources.calendars.isPending || sources.spaces.isPending ? (
+              <LoadingState rows={3} />
+            ) : sources.calendars.isError ? (
+              <ErrorState error={sources.calendars.error} onRetry={sources.calendars.refetch} />
+            ) : (
+              <div className="flex flex-col gap-3">
+                {sources.spaces.isError && (
+                  <ErrorState error={sources.spaces.error} onRetry={sources.spaces.refetch} />
+                )}
+                <CalendarList groups={sources.groups} hidden={hidden} onToggle={toggle} />
+              </div>
+            )}
+            <div className="mt-4 flex flex-col gap-2">
+              <OverlaySwitches
+                kinds={overlays.kinds}
+                hidden={overlays.hidden}
+                onToggle={overlays.toggle}
+              />
+              {overlays.error && (
+                <p role="alert" className="text-sm text-destructive">
+                  {t('calendar.overlays.failed')} {errorMessage(t, overlays.error)}{' '}
+                  <button type="button" className="underline" onClick={overlays.refetch}>
+                    {t('actions.retry')}
+                  </button>
+                </p>
+              )}
+            </div>
+          </aside>
+          <div className="min-w-0 flex-1">
+            <Toolbar
+              view={view}
+              title={periodTitle(view, anchor, range, locale)}
+              headingRef={heading}
+              query={query}
+              onToday={() => go({ date: undefined })}
+              onStep={(step) => go({ date: shiftAnchor(view, anchor, step) })}
+              onView={(next) => go({ view: next })}
+              onQuery={setQuery}
             />
-            {overlays.error && (
-              <p role="alert" className="text-sm text-destructive">
-                {t('calendar.overlays.failed')} {errorMessage(t, overlays.error)}{' '}
-                <button type="button" className="underline" onClick={overlays.refetch}>
-                  {t('actions.retry')}
-                </button>
-              </p>
+            <div className="mb-2 min-h-5 text-sm text-muted-foreground" role="status">
+              {allHidden
+                ? t('calendar.window.hidden')
+                : events.isPlaceholder
+                  ? t('states.loading')
+                  : !events.isError && (events.loadingMore || (events.hasMore && view !== 'agenda'))
+                    ? t('calendar.window.loadingMore')
+                    : empty
+                      ? t('calendar.window.empty')
+                      : null}
+            </div>
+            {events.isError && (
+              <div className="mb-3">
+                <ErrorState error={events.error} onRetry={events.refetch} />
+              </div>
+            )}
+            {events.isPending ? (
+              <LoadingState />
+            ) : (
+              // Kept while the next window loads (its last answer stays): the grid keeps
+              // the keyboard's focus when a step turns the month.
+              <div className="overflow-x-auto" aria-busy={events.isPlaceholder || undefined}>
+                {view === 'month' && (
+                  <MonthView
+                    {...shared}
+                    anchor={anchor}
+                    onOpenDay={openDay}
+                    onAnchor={(day) => go({ date: day })}
+                  />
+                )}
+                {view === 'week' && <WeekView {...shared} anchor={anchor} onOpenDay={openDay} />}
+                {view === 'day' && <DayView {...shared} anchor={anchor} />}
+                {view === 'agenda' && (
+                  <AgendaView
+                    {...shared}
+                    first={range.first}
+                    last={range.last}
+                    hasMore={events.hasMore && !events.isError}
+                    loadingMore={events.loadingMore}
+                    onLoadMore={events.loadMore}
+                  />
+                )}
+              </div>
             )}
           </div>
-        </aside>
-        <div className="min-w-0 flex-1">
-          <Toolbar
-            view={view}
-            title={periodTitle(view, anchor, range, locale)}
-            headingRef={heading}
-            query={query}
-            onToday={() => go({ date: undefined })}
-            onStep={(step) => go({ date: shiftAnchor(view, anchor, step) })}
-            onView={(next) => go({ view: next })}
-            onQuery={setQuery}
-          />
-          <div className="mb-2 min-h-5 text-sm text-muted-foreground" role="status">
-            {allHidden
-              ? t('calendar.window.hidden')
-              : events.isPlaceholder
-                ? t('states.loading')
-                : !events.isError && (events.loadingMore || (events.hasMore && view !== 'agenda'))
-                  ? t('calendar.window.loadingMore')
-                  : empty
-                    ? t('calendar.window.empty')
-                    : null}
-          </div>
-          {events.isError && (
-            <div className="mb-3">
-              <ErrorState error={events.error} onRetry={events.refetch} />
-            </div>
-          )}
-          {events.isPending ? (
-            <LoadingState />
-          ) : (
-            // Kept while the next window loads (its last answer stays): the grid keeps
-            // the keyboard's focus when a step turns the month.
-            <div className="overflow-x-auto" aria-busy={events.isPlaceholder || undefined}>
-              {view === 'month' && (
-                <MonthView
-                  {...shared}
-                  anchor={anchor}
-                  onOpenDay={openDay}
-                  onAnchor={(day) => go({ date: day })}
-                />
-              )}
-              {view === 'week' && <WeekView {...shared} anchor={anchor} onOpenDay={openDay} />}
-              {view === 'day' && <DayView {...shared} anchor={anchor} />}
-              {view === 'agenda' && (
-                <AgendaView
-                  {...shared}
-                  first={range.first}
-                  last={range.last}
-                  hasMore={events.hasMore && !events.isError}
-                  loadingMore={events.loadingMore}
-                  onLoadMore={events.loadMore}
-                />
-              )}
-            </div>
-          )}
         </div>
-      </div>
-      <EventView
-        occurrence={opened?.occurrence ?? null}
-        found={found}
-        whole={opened?.whole}
-        window={window}
-        calendar={opened ? sources.infos.get(opened.occurrence.calendar_id) : undefined}
-        zone={zone}
-        onClose={close}
-        onCloseAutoFocus={eventFocus.onCloseAutoFocus}
-      />
-      <EventDialog
-        open={creating}
-        onOpenChange={setCreating}
-        calendars={writable}
-        day={anchor}
-        zone={zone}
-        onCloseAutoFocus={createFocus.onCloseAutoFocus}
-      />
-      {subscribed && (
-        <SubscriptionDialog
-          calendarId={subscribed.id}
-          spaceId={subscribed.source.space_id}
-          label={subscribed.label}
-          open
-          onOpenChange={(open) => !open && setSubscribed(null)}
+        <EventView
+          occurrence={opened?.occurrence ?? null}
+          found={found}
+          whole={opened?.whole}
+          window={window}
+          calendar={opened ? sources.infos.get(opened.occurrence.calendar_id) : undefined}
+          zone={zone}
+          onClose={close}
+          onCloseAutoFocus={eventFocus.onCloseAutoFocus}
         />
-      )}
-    </div>
+        <EventDialog
+          open={creating}
+          onOpenChange={setCreating}
+          calendars={writable}
+          day={anchor}
+          zone={zone}
+          onCloseAutoFocus={createFocus.onCloseAutoFocus}
+        />
+        {subscribed && (
+          <SubscriptionDialog
+            calendarId={subscribed.id}
+            spaceId={subscribed.source.space_id}
+            label={subscribed.label}
+            open
+            onOpenChange={(open) => !open && setSubscribed(null)}
+          />
+        )}
+      </div>
+    </PageFocus.Provider>
   )
 }

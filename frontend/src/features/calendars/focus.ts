@@ -1,4 +1,12 @@
-import { useCallback, useRef, type RefObject } from 'react'
+import { createContext, useCallback, useContext, useRef, type RefObject } from 'react'
+
+/** The page's heading to fall back on when what opened a dialog is gone once it
+ *  closes (R17-6): the calendar's period, „Verbundene Kalender“, the conflicts. */
+export const PageFocus = createContext<RefObject<HTMLElement | null> | null>(null)
+
+export function usePageFocus(): RefObject<HTMLElement | null> | null {
+  return useContext(PageFocus)
+}
 
 /** Where the focus goes when a dialog opened from state closes (review M10a-C-2,
  *  WCAG 2.4.3): such a dialog has no Radix trigger, so Radix would leave it on the

@@ -1,12 +1,13 @@
 import { Link as RouterLink } from '@tanstack/react-router'
 import { Plus } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { usePermission } from '@/features/auth/queries'
 import type { OAuthStatus } from '@/features/mcp/display'
 import { cn } from '@/lib/utils'
 import { EmptyState, ErrorState, LoadingState, PageHeader } from '@/features/shared/states'
+import { PageFocus } from '../focus'
 import { AccountCard } from './AccountCard'
 import { ConnectDialog } from './ConnectDialog'
 import { useAccounts } from './queries'
@@ -21,47 +22,53 @@ export function AccountsPage({ status }: { status?: OAuthStatus | undefined }) {
   const accounts = useAccounts()
   const [connecting, setConnecting] = useState(false)
   const items = accounts.data ?? []
+  const heading = useRef<HTMLHeadingElement>(null)
   return (
-    <div className="flex max-w-3xl flex-col gap-4">
-      <PageHeader
-        title={t('calendar.accounts.title')}
-        description={t('calendar.accounts.description')}
-        actions={
-          <>
-            <Button variant="outline" asChild>
-              <RouterLink to="/calendar/conflicts">{t('calendar.accounts.toConflicts')}</RouterLink>
-            </Button>
-            {syncing && (
-              <Button onClick={() => setConnecting(true)}>
-                <Plus aria-hidden />
-                {t('calendar.accounts.connect')}
+    <PageFocus.Provider value={heading}>
+      <div className="flex max-w-3xl flex-col gap-4">
+        <PageHeader
+          headingRef={heading}
+          title={t('calendar.accounts.title')}
+          description={t('calendar.accounts.description')}
+          actions={
+            <>
+              <Button variant="outline" asChild>
+                <RouterLink to="/calendar/conflicts">
+                  {t('calendar.accounts.toConflicts')}
+                </RouterLink>
               </Button>
+              {syncing && (
+                <Button onClick={() => setConnecting(true)}>
+                  <Plus aria-hidden />
+                  {t('calendar.accounts.connect')}
+                </Button>
+              )}
+            </>
+          }
+        />
+        {status && <ConsentNote status={status} />}
+        {accounts.isPending ? (
+          <LoadingState rows={2} />
+        ) : accounts.isError ? (
+          <ErrorState error={accounts.error} onRetry={() => void accounts.refetch()} />
+        ) : (
+          <>
+            {!syncing && (
+              <p className="text-sm text-muted-foreground">
+                {items.length === 0
+                  ? t('calendar.accounts.unavailable')
+                  : t('calendar.accounts.syncOff')}
+              </p>
             )}
+            {syncing && items.length === 0 && <EmptyState text={t('calendar.accounts.empty')} />}
+            {items.map((account) => (
+              <AccountCard key={account.id} account={account} syncing={syncing} />
+            ))}
           </>
-        }
-      />
-      {status && <ConsentNote status={status} />}
-      {accounts.isPending ? (
-        <LoadingState rows={2} />
-      ) : accounts.isError ? (
-        <ErrorState error={accounts.error} onRetry={() => void accounts.refetch()} />
-      ) : (
-        <>
-          {!syncing && (
-            <p className="text-sm text-muted-foreground">
-              {items.length === 0
-                ? t('calendar.accounts.unavailable')
-                : t('calendar.accounts.syncOff')}
-            </p>
-          )}
-          {syncing && items.length === 0 && <EmptyState text={t('calendar.accounts.empty')} />}
-          {items.map((account) => (
-            <AccountCard key={account.id} account={account} syncing={syncing} />
-          ))}
-        </>
-      )}
-      {syncing && <ConnectDialog open={connecting} onOpenChange={setConnecting} />}
-    </div>
+        )}
+        {syncing && <ConnectDialog open={connecting} onOpenChange={setConnecting} />}
+      </div>
+    </PageFocus.Provider>
   )
 }
 

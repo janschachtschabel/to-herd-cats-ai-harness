@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { SaveError } from '@/features/shared/forms'
@@ -29,11 +29,17 @@ export function AccountCard({ account, syncing }: { account: Account; syncing: b
   const show = (which: typeof open) => (next: boolean) => setOpen(next ? which : null)
   const failure = syncNow.error ?? pause.error ?? consent.error
   const running = state === 'active' || state === 'failing'
+  const heading = useRef<HTMLHeadingElement>(null)
   return (
     <section aria-labelledby={`${id}-title`} className="flex flex-col gap-3 rounded-lg border p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
-          <h2 id={`${id}-title`} className="text-base font-semibold break-words">
+          <h2
+            id={`${id}-title`}
+            ref={heading}
+            tabIndex={-1}
+            className="text-base font-semibold break-words outline-none"
+          >
             {accountTitle(account)}
           </h2>
           <p className="text-sm">
@@ -105,7 +111,7 @@ export function AccountCard({ account, syncing }: { account: Account; syncing: b
         </div>
       </div>
       <SaveError error={failure} />
-      <LinkList links={links} syncing={syncing} />
+      <LinkList links={links} syncing={syncing} heading={heading} />
       {links.data && (links.data.length > 0 || account.copy_link_id) && (
         <CopyTarget account={account} links={links.data} syncing={syncing} />
       )}
