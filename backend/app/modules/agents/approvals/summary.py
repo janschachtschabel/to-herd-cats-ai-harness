@@ -7,8 +7,9 @@ connector).
   where it answers (`ticket_tools.find_ticket`: the run's actor, whose read scope is
   the place's audience);
 - `status`: the name of a status of that ticket's space, as the space names it;
-- an id (`page_id`, `space_id`, `parent_id`, `conversation_id`): only of an object
-  the release is bound to (`ToolSpec.subjects`, found by the system);
+- an id (`page_id`, `space_id`, `parent_id`, `conversation_id`, `calendar_id`,
+  `event_id`): only of an object the release is bound to (`ToolSpec.subjects`, found
+  by the system);
 - `assignee_type`: one of its fixed choices.
 
 A value that resolves to nothing is left out (the person asked sees the call's
@@ -24,7 +25,7 @@ from app.modules.agents.toolbox.ticket_tools import find_ticket
 from app.modules.tickets.models import WorkItem, ticket_key
 from app.modules.tickets.statuses import status_repository
 
-IDS = ("page_id", "space_id", "parent_id", "conversation_id")
+IDS = ("page_id", "space_id", "parent_id", "conversation_id", "calendar_id", "event_id")
 CHOICES = {"assignee_type": frozenset({"user", "agent"})}
 MAX_SUMMARY = 500
 

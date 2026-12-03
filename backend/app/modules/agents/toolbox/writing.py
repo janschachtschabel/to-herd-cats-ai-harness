@@ -110,7 +110,7 @@ async def leaks_into(
     person's release (`release_first`)."""
     if why := await _drafted(ctx, space_id if editors_only else None):
         return why
-    read = await _read(ctx)
+    read = await spaces_read(ctx)
     if read and not read <= await space_audience(ctx.session, ctx.actor.org_id, space_id):
         return LEAKS
     release_first(ctx)
@@ -122,7 +122,7 @@ async def leaks_into_organisation(ctx: CallContext) -> str | None:
     skill): a draft, or anything read outside the open spaces; then the release."""
     if why := await _drafted(ctx):
         return why
-    read = await _read(ctx)
+    read = await spaces_read(ctx)
     if read and not read <= await organisation_audience(ctx.session, ctx.actor.org_id):
         return LEAKS
     release_first(ctx)
@@ -194,7 +194,8 @@ async def drafts_read(ctx: CallContext) -> set[uuid.UUID]:
     return ctx.reads.drafts | now
 
 
-async def _read(ctx: CallContext) -> set[uuid.UUID]:
+async def spaces_read(ctx: CallContext) -> set[uuid.UUID]:
+    """The spaces the run read: where it read, and where its pages and tickets are now."""
     now = await ReadRepository(ctx.session, ctx.actor.org_id).now(ctx.reads)
     return ctx.reads.spaces | now.spaces
 

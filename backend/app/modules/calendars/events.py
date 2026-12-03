@@ -18,6 +18,10 @@
   power alone is audited. Deleting leaves a tombstone: the series with its overrides
   (`scope=all`), an EXDATE (`scope=this`, also for deleting an override), or the end
   of the series (`scope=following`; at the first occurrence: all).
+- A run's tool or an accepted proposal names the run (`NewEvent.run_id`, the AI mark
+  `created_by_run_id`, task 19) and whether a mirror copy may take what it writes out
+  (`copy_out`, I18); a change by a person sets `copy_out` again on the rows it wrote
+  (the named row, the shown one and their series).
 - Every change writes one outbox event with ids only (`calendar_event.created`,
   `.updated` with the fields' names, `.deleted`).
 """
@@ -71,6 +75,8 @@ class NewEvent:
     visibility: EventVisibility = EventVisibility.DEFAULT
     busy: bool | None = None  # None: busy unless all-day (decision 3)
     uid: str | None = None  # None: one is made
+    run_id: uuid.UUID | None = None  # the AI mark: the run that made it (task 19)
+    copy_out: bool = True  # whether a mirror copy may take it out (I18)
 
 
 @dataclass(frozen=True, slots=True)
@@ -122,6 +128,8 @@ class EventService:
             busy=(not new.times.all_day) if new.busy is None else new.busy,
             organizer_type=actor.principal.type,
             organizer_id=actor.principal.id,
+            created_by_run_id=new.run_id,
+            copy_out=new.copy_out,
             version=1,
         )
         try:
@@ -153,7 +161,10 @@ class EventService:
         occurrence: str | None,
         version: int,
         dry_run: bool = False,
+        copy_out: bool = True,
     ) -> Changed:
+        """`copy_out`: whether mirror copies may take the rows the change wrote out (a
+        person's change: yes, I18; a run's: `calendar_writing.copy_out_for`)."""
         seen = await self.for_write(actor, event_id)
         event = seen.event
         async with refusals_roll_back(self.session):
@@ -172,6 +183,10 @@ class EventService:
             if edited.wrote:
                 zone = await EventRepository(self.session, actor.org_id).calendar_zone(
                     event.calendar_id
+                )
+                written = {event.id, event.series_id, edited.event.id, edited.event.series_id}
+                await EventRepository(self.session, actor.org_id).set_copy_out(
+                    {row for row in written if row is not None}, copy_out
                 )
                 shifted = moved(natural, change, edited, zone)
                 await after_change(

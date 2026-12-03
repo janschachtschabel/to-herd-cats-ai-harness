@@ -119,7 +119,8 @@ class CopyRepository:
         self, actor: Actor, account_id: uuid.UUID, since: datetime, limit: int
     ) -> list[uuid.UUID]:
         """The events she takes part in (`takes_part`, not declined), sees in full and
-        that take place, not ended before `since`, that lie in no calendar
+        that take place, that a run's write left free to go out (`copy_out`, I18, task
+        19), not ended before `since`, that lie in no calendar
         of the account, have no event link in any of its links and whose UID no live
         series of the target's calendar holds."""
         of_account = select(CalendarLink.calendar_id).where(
@@ -145,6 +146,7 @@ class CopyRepository:
             .where(
                 *_seen(actor),
                 CalendarEvent.status != EventStatus.CANCELLED,
+                CalendarEvent.copy_out.is_(True),
                 CalendarEvent.calendar_id.not_in(of_account),
                 ~linked.exists(),
                 not_held_in(target),
@@ -163,10 +165,13 @@ class CopyRepository:
         *,
         declined: bool = False,
         beside: uuid.UUID | None = None,
+        out: bool = False,
     ) -> bool:
         """Whether a copy of the event is still hers to have: she takes part
-        (`takes_part`; a decline counts only with `declined`), sees it in full and (with
-        `beside`, the target's calendar) no live series there holds its UID."""
+        (`takes_part`; a decline counts only with `declined`), sees it in full, (with
+        `beside`, the target's calendar) no live series there holds its UID and (with
+        `out`, a copy made here) a run's write left it free to go out (`copy_out`, I18,
+        task 19)."""
         stmt = (
             select(CalendarEvent.id)
             .join(Calendar, Calendar.id == CalendarEvent.calendar_id)
@@ -175,6 +180,7 @@ class CopyRepository:
                 CalendarEvent.id == event_id,
                 takes_part(actor, declined=declined),
                 *([not_held_in(beside)] if beside is not None else []),
+                *([CalendarEvent.copy_out.is_(True)] if out else []),
             )
         )
         return await self.session.scalar(stmt) is not None

@@ -21,7 +21,10 @@ C1), only in spaces AI may read at the caller's data location
 leaves out the person's personal space (and the spaces of events she only attends),
 so where she is alone with the agent the events are read with **her actor without the
 run's scope** (`_unscoped`), and the run's scope is applied here, per row, to whatever
-is not hers. This module is the only place that builds that actor
+is not hers. The writing tools (task 19) write her own calendar (her personal space's)
+or an event of hers with the same actor only where she is alone with the agent and
+released exactly that call (`writer`); everywhere else with the run's actor. This
+module is the only place that builds that actor
 (`tests/test_agent_calendar_sight_only.py`); never repeat it elsewhere.
 
 Where she is alone with the agent, her own rows the agent may not read for its read
@@ -136,17 +139,41 @@ class AgentSight:
         """The spaces AI may read at the call's data location."""
         return ai_space_ids(self.actor.org_id, self.location)
 
+    @property
+    def _only(self) -> frozenset[uuid.UUID] | None:
+        scope = self.actor.read_scope
+        return None if scope is None else frozenset({*scope.ids(), *self.personal_spaces})
+
     async def calendars(self, params: PageParams) -> pagination.Page[ListedCalendar]:
         """The calendars of the spaces the reader belongs to that AI may read here:
         within the run's scope, and alone with the asker her personal ones too."""
         after = decode_id_cursor(params.cursor) if params.cursor else None
-        scope = self.actor.read_scope
-        only = None if scope is None else frozenset({*scope.ids(), *self.personal_spaces})
         repo = AgentSightRepository(self.session, self.actor.org_id)
         rows = await repo.calendars(
-            self.reader, self._among, only, after, params.limit + 1, self.kinds
+            self.reader, self._among, self._only, after, params.limit + 1, self.kinds
         )
         return pagination.id_page(rows, params.limit, lambda row: row.calendar.id)
+
+    async def calendar(self, calendar_id: uuid.UUID) -> ListedCalendar | None:
+        """The calendar by id if `calendars` would list it (else None, like an unknown
+        id); a writing tool's target (task 19)."""
+        repo = AgentSightRepository(self.session, self.actor.org_id)
+        rows = await repo.calendars(
+            self.reader, self._among, self._only, None, 1, self.kinds, calendar_id
+        )
+        return rows[0] if rows else None
+
+    def own(self, space_id: uuid.UUID) -> bool:
+        """Whether the space is the asking person's personal one (its calendars are
+        hers: a tool writes there only alone with her and with her release)."""
+        return space_id in self.personal_spaces
+
+    def writer(self, *, released: bool) -> Actor:
+        """The actor a writing tool writes the asking person's own calendar with (plan
+        M10 decision 20, task 19): alone with her and with her release of exactly this
+        call, her actor without the run's scope (the reader; she released what it
+        writes); anything else, the call's actor with the run's scope."""
+        return self.reader if self.alone and released else self.actor
 
     async def window(
         self,

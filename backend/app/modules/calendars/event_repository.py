@@ -6,7 +6,7 @@ import uuid
 from collections.abc import Iterable
 from datetime import datetime, timedelta
 
-from sqlalchemy import ColumnElement, Select, and_, any_, bindparam, or_, select
+from sqlalchemy import ColumnElement, Select, and_, any_, bindparam, or_, select, update
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.exc import IntegrityError
@@ -171,6 +171,21 @@ class EventRepository:
                 raise UidTaken from None
             raise
         return event
+
+    async def set_copy_out(self, ids: Iterable[uuid.UUID], value: bool) -> None:
+        """Whether mirror copies may take the rows out (I18), on the rows that differ;
+        the rows of the session follow."""
+        stmt = (
+            update(CalendarEvent)
+            .where(
+                CalendarEvent.org_id == self.org_id,
+                CalendarEvent.id.in_(sorted(set(ids))),
+                CalendarEvent.copy_out.is_not(value),
+            )
+            .values(copy_out=value)
+            .execution_options(synchronize_session="fetch")
+        )
+        await self.session.execute(stmt)
 
     async def in_window(
         self,

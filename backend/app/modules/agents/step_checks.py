@@ -11,7 +11,7 @@ from app.modules.agents.actor import allowed_actor
 from app.modules.agents.control_repository import ControlRepository
 from app.modules.agents.executor_repository import RunSteps
 from app.modules.agents.models import Agent
-from app.modules.agents.read_repository import ReadRepository
+from app.modules.agents.read_policy import reads_allowed_at
 from app.modules.agents.repository import AgentRepository
 from app.modules.agents.run_models import (
     STEP_LOCK_TIMEOUT_SECONDS,
@@ -23,7 +23,6 @@ from app.modules.agents.toolbox.policy import Grant, effective, watched
 from app.modules.agents.working import Lost, Working
 from app.modules.ai.budgets import budget_exhausted, has_price
 from app.modules.ai.models import AiConnection, BudgetScope, DataLocation
-from app.modules.ai.policy import ANY, connection_allowed, strictest
 from app.runtime.loop import Halt
 
 
@@ -86,13 +85,10 @@ async def policy_allows(session: AsyncSession, run: Working, location: DataLocat
     M10 decision 20: the mark says who may read them, not where they may go); a page
     read since locked for AI, trashed or deleted, or a ticket deleted, ends the run
     (`policy_blocked`) as before a model call."""
-    repo = ReadRepository(session, run.claimed.org_id)
-    now = await repo.now(run.reads)
-    if now.blocked:
+    allowed = await reads_allowed_at(session, run.claimed.org_id, run.reads, location)
+    if allowed is None:
         raise Halt("policy_blocked")
-    read = run.reads.spaces | run.reads.own_spaces | now.spaces
-    policy = strictest([ANY, *await repo.policies(read)])
-    return connection_allowed(location, policy)
+    return allowed
 
 
 async def exhausted(

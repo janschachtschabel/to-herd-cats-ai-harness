@@ -65,6 +65,14 @@ def key_of(attendee: CalendarEventAttendee) -> Key:
     return (str(attendee.principal_type), str(attendee.principal_id))
 
 
+def invitee_of(attendee: CalendarEventAttendee) -> Invitee:
+    """A stored attendee as a client names it (keeping a list but for a change)."""
+    if attendee.principal_type is None:
+        return Invitee(Kind.EMAIL, None, attendee.email, attendee.name, attendee.role)
+    kind = Kind(str(attendee.principal_type))
+    return Invitee(kind, attendee.principal_id, None, "", attendee.role)
+
+
 def delivery_of(attendee: CalendarEventAttendee, *, provider: bool = False) -> Delivery:
     """How the attendee hears of the event (`provider`: its calendar's link sends the
     addresses, `DeliveryRepository.delivers`)."""

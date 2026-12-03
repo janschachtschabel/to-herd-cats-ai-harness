@@ -86,7 +86,8 @@ class ReadEventArgs(BaseModel):
     event_id: uuid.UUID
 
 
-async def _sight(ctx: CallContext) -> AgentSight:
+async def sight_of(ctx: CallContext) -> AgentSight:
+    """What the call's calendar tools see (`agent_sight`; the writing tools too)."""
     if ctx.from_outside:  # a token at `/mcp` (decision 21)
         return await agent_sight.for_client(ctx.session, ctx.actor, ctx.location)
     alone_with = await ctx.alone_with()
@@ -94,7 +95,7 @@ async def _sight(ctx: CallContext) -> AgentSight:
 
 
 async def list_calendars(ctx: CallContext, args: ListCalendarsArgs) -> ToolResult:
-    seen = await _sight(ctx)
+    seen = await sight_of(ctx)
     try:
         listed = await seen.calendars(PageParams(limit=CALENDARS, cursor=args.cursor))
     except AppError:
@@ -122,7 +123,7 @@ async def list_calendars(ctx: CallContext, args: ListCalendarsArgs) -> ToolResul
 
 
 async def list_events(ctx: CallContext, args: ListEventsArgs) -> ToolResult:
-    seen = await _sight(ctx)
+    seen = await sight_of(ctx)
     zone = args.time_zone or await _own_zone(ctx)
     attrs = {"from": args.start.isoformat(), "to": args.end.isoformat()}
     if zone not in zones.names():
@@ -167,7 +168,7 @@ async def list_events(ctx: CallContext, args: ListEventsArgs) -> ToolResult:
 
 
 async def read_event(ctx: CallContext, args: ReadEventArgs) -> ToolResult:
-    seen = await _sight(ctx)
+    seen = await sight_of(ctx)
     attrs = {"id": str(args.event_id)}
     found = await seen.event(args.event_id)
     if found is None:

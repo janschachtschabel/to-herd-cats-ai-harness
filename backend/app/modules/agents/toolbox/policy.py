@@ -2,7 +2,8 @@
 
 - The agent's autonomy level (1 to 4) sets the default per tool: `allow` from the
   tool's level up, `block` below it. Level 4 (acting outside, plan M8 decision 8) adds
-  the external write tools, which are never looser than `confirm` (`ToolSpec.floor`).
+  the external write tools and `invite_external` (plan M10 decision 20: addresses
+  outside the system), which are never looser than `confirm` (`ToolSpec.floor`).
 - External tools (`ToolSpec.explicit`) are offered only to an agent with an entry for
   each: without one they are `block`; with one, the stricter of the entry and what
   the level allows (an external read tool is level 2, a write tool level 4).

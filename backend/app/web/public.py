@@ -38,6 +38,7 @@ from app.modules.calendars import feed_router as calendar_feeds
 from app.modules.calendars import ical_router as calendar_ical
 from app.modules.calendars import invitation_router as calendar_invitations
 from app.modules.calendars import overlay_router as calendar_overlays
+from app.modules.calendars import proposal_router as calendar_proposals
 from app.modules.calendars import reminder_router as calendar_reminders
 from app.modules.calendars import router as calendars
 from app.modules.calendars import subscription_router as calendar_subscriptions
@@ -157,6 +158,7 @@ def api_router() -> APIRouter:
     api.include_router(calendar_sync.accounts, dependencies=COUNTED)
     api.include_router(calendar_sync.links, dependencies=COUNTED)
     api.include_router(calendar_sync.conflicts, dependencies=COUNTED)
+    api.include_router(calendar_proposals.proposals, dependencies=COUNTED)
     api.include_router(calendar_sync.apps)
     api.include_router(calendar_sync_admin.admin, dependencies=COUNTED)
     api.include_router(search_router)

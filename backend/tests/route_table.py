@@ -58,7 +58,9 @@ ship without a decision on who may call it. Guards:
   One's own feeds (`/api/calendar/feeds`) are `session` (making one: `calendar.feed`).
   One's linked calendars (`/api/calendar/accounts`, `/links`, `/conflicts`, plan M10
   task 13c) are `session`: another's id answers 404 `calendar_sync.*_not_found`, an
-  admin's too (`test_calendar_accounts.py`, `test_calendar_conflicts.py`).
+  admin's too (`test_calendar_accounts.py`, `test_calendar_conflicts.py`). One's event
+  proposals (`/api/calendar/proposals`, plan M10 task 19) are `session`: another's id
+  answers 404 `event_proposal.not_found`, an admin's too (`test_event_proposals.py`).
 - `subscription`: `calendar.moderate` in the subscription's space; whoever does not
   see the space (or the subscription's calendar is archived) gets 404
   `subscription.not_found`, as for an id nobody has; a reader of the space 403 (plan
@@ -225,6 +227,10 @@ ROUTES: list[tuple[str, str, str]] = [
     ("POST", "/api/calendar/feeds", "session"),
     ("DELETE", "/api/calendar/feeds/{feed_id}", "session"),
     ("GET", "/api/calendar/feeds/{feed_id}.ics", "feed"),
+    ("GET", "/api/calendar/proposals", "session"),
+    ("GET", "/api/calendar/proposals/{proposal_id}", "session"),
+    ("POST", "/api/calendar/proposals/{proposal_id}/accept", "session"),
+    ("POST", "/api/calendar/proposals/{proposal_id}/reject", "session"),
     ("GET", "/api/calendar/accounts", "session"),
     ("POST", "/api/calendar/accounts", "session"),
     ("POST", "/api/calendar/accounts/caldav/discovery", "session"),

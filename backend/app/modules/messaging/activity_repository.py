@@ -19,7 +19,9 @@ while the person attends that event row, a reminder also while she belongs to it
 space (`activity_calendar.py`). One bound to a calendar subscription (it was paused,
 plan M10 task 8b) is seen while the person moderates its space
 (`activity_subscriptions.py`); one bound to a linked calendar's account (plan M10 task
-13c) by its person while the account exists (`activity_sync.py`). Only reasons this
+13c) by its person while the account exists (`activity_sync.py`); one bound to an event
+proposal (plan M10 task 19) by its person while it is open (`activity_proposals.py`).
+Only reasons this
 release knows are listed (a later release may write others, plan M10 decision 7).
 """
 
@@ -44,8 +46,14 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.automations.sight import AutomationSight
-from app.modules.messaging import activity_calendar, activity_subscriptions, activity_sync
+from app.modules.messaging import (
+    activity_calendar,
+    activity_proposals,
+    activity_subscriptions,
+    activity_sync,
+)
 from app.modules.messaging.activity_calendar import EventEntry
+from app.modules.messaging.activity_proposals import ProposalEntry
 from app.modules.messaging.activity_sight import (
     AUTOMATION,
     KNOWN,
@@ -85,6 +93,7 @@ class ActivityEntry:
     calendar_event: EventEntry | None = None  # a calendar event's (plan M10 task 4)
     calendar_subscription: SubscriptionEntry | None = None  # paused (plan M10 task 8b)
     calendar_account: AccountEntry | None = None  # a linked calendar's (plan M10 task 13c)
+    event_proposal: ProposalEntry | None = None  # an agent's proposal (plan M10 task 19)
 
 
 class ActivityRepository:
@@ -121,7 +130,9 @@ class ActivityRepository:
         about_skill = Notification.skill_proposal_id.is_not(None)
         about_automation = Notification.automation_id.is_not(None)
         about_account = Notification.account_id.is_not(None)
+        about_event_proposal = Notification.event_proposal_id.is_not(None)
         author_id = case(
+            (about_event_proposal, activity_proposals.PROPOSAL.c.agent_id),
             (about_account, Notification.account_id),
             (about_automation, AUTOMATION.c.agent_id),
             (about_skill, SKILL_PROPOSAL.c.author_id),
@@ -130,6 +141,7 @@ class ActivityRepository:
             else_=Message.author_id,
         )
         author_type = case(
+            (about_event_proposal, literal("agent", String)),
             (about_account, literal("user", String)),
             (about_automation, literal("agent", String)),
             (about_skill, SKILL_PROPOSAL.c.author_type),
@@ -159,6 +171,7 @@ class ActivityRepository:
                 *activity_calendar.columns(self.scope.principal.id),
                 *activity_subscriptions.columns(),
                 *activity_sync.columns(),
+                *activity_proposals.columns(),
             )
             .outerjoin(Conversation, Conversation.id == Notification.conversation_id)
             .outerjoin(Message, Message.id == Notification.message_id)
@@ -177,6 +190,10 @@ class ActivityRepository:
                 activity_sync.ACCOUNT,
                 activity_sync.ACCOUNT.c.id == Notification.calendar_account_id,
             )
+            .outerjoin(
+                activity_proposals.PROPOSAL,
+                activity_proposals.PROPOSAL.c.id == Notification.event_proposal_id,
+            )
             .outerjoin(User, and_(User.id == author_id, User.org_id == Notification.org_id))
             .where(self._mine())
             .order_by(Notification.id.desc())
@@ -191,7 +208,8 @@ class ActivityRepository:
                 ActivityEntry(*row[:13]),
                 calendar_event=activity_calendar.entry(row[13:22]),
                 calendar_subscription=activity_subscriptions.entry(row[22:27]),
-                calendar_account=activity_sync.entry(row[27:]),
+                calendar_account=activity_sync.entry(row[27:34]),
+                event_proposal=activity_proposals.entry(row[34:]),
             )
             for row in await self.session.execute(stmt)
         ]

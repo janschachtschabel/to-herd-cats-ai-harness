@@ -125,7 +125,7 @@ async def copy_rows(
     if target is None:
         return None
     repo = CopyRepository(session, actor.org_id)
-    if not await repo.takes_part(actor, event_id, beside=target):
+    if not await repo.takes_part(actor, event_id, beside=target, out=True):
         return None
     rows = await rows_of(session, actor, event_id, busy_only=False)
     if rows is None:

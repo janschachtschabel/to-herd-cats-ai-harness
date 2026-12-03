@@ -27,17 +27,17 @@ event came due; it names the event and the start of the occurrence it reminds of
 (`occurs_at`), one row per occurrence, and is seen while I attend the event row or
 belong to its space (for a private event I do not attend: times only). A reason
 gets its member here with its reader, and the activity view lists only the reasons it
-knows. `event_proposal` (plan M10 task 19): an agent's run proposes an event to me
-(the person who asked it); it names the proposal, `event_proposal_id`, for me alone,
-and is seen while the proposal is open and not expired
-(`messaging/activity_proposals.py`). `calendar_paused` (plan M10 task 8b): a calendar subscription failed five times
-in a row and was paused; it names the subscription, `calendar_subscription_id`, for
-the moderators of its space (by their membership), and is seen while the person
-moderates that space. `calendar_sync` (plan M10 task 13c): my linked calendar's
-account turned `failing` or `needs_reconnect`, kept a conflict or a link of it turned
-too large; it names the account, `calendar_account_id`, for its person alone, one per
-person and account, renewed by each further cause, and is seen while the account
-exists (`messaging/activity_sync.py`).
+knows. `event_proposal` (plan M10 task 19): an agent's run proposes an event to me (the
+person who asked it); it names the proposal, `event_proposal_id`, for me alone, and is
+seen while the proposal is open and not expired (`messaging/activity_proposals.py`).
+`calendar_paused` (plan M10 task 8b): a calendar subscription failed five times in a row
+and was paused; it names the subscription, `calendar_subscription_id`, for the
+moderators of its space (by their membership), and is seen while the person moderates
+that space. `calendar_sync` (plan M10 task 13c): my linked calendar's account turned
+`failing` or `needs_reconnect`, kept a conflict or a link of it turned too large; it
+names the account, `calendar_account_id`, for its person alone, one per person and
+account, renewed by each further cause, and is seen while the account exists
+(`messaging/activity_sync.py`).
 
 A person gets at most one notification per message and reason: the unique key is
 what makes the outbox handler that writes them idempotent (an event handled twice

@@ -114,6 +114,19 @@ class ActivityCalendarAccount(BaseModel):
     gone: int
 
 
+class ActivityEventProposal(BaseModel):
+    """The event proposal an `event_proposal` notification is about (plan M10 task 19:
+    an agent's run proposed an event to her; its address:
+    `/api/calendar/proposals/{id}`); shown to its person while it is open and has not
+    expired. Its agent is the entry's `author`."""
+
+    id: uuid.UUID
+    title: str
+    starts_at: datetime
+    ends_at: datetime
+    all_day: bool
+
+
 class ActivityOut(BaseModel):
     """A notification: why, where, from whom, and the first 140 characters of the
     message's Markdown. `parent_id`: the thread the message is in (null: top level).
@@ -124,7 +137,7 @@ class ActivityOut(BaseModel):
     the automation (plan M7), a `signup` the waiting account (plan M9), an
     `invitation`, `invite_reply` or `event_reminder` the calendar event (plan M10), a
     `calendar_paused` the calendar subscription, a `calendar_sync` the linked
-    calendar's account; `author` may be an
+    calendar's account, an `event_proposal` the proposal; `author` may be an
     agent (`type`)."""
 
     id: uuid.UUID
@@ -141,6 +154,7 @@ class ActivityOut(BaseModel):
     calendar_event: ActivityCalendarEvent | None = None
     calendar_subscription: ActivityCalendarSubscription | None = None
     calendar_account: ActivityCalendarAccount | None = None
+    event_proposal: ActivityEventProposal | None = None
     parent_id: uuid.UUID | None
     author: ActivityAuthor | None
     snippet: str
@@ -212,6 +226,16 @@ class ActivityOut(BaseModel):
                 too_large=account_entry.too_large,
                 gone=account_entry.gone,
             )
+        found_proposal = entry.event_proposal
+        event_proposal = None
+        if found_proposal is not None:
+            event_proposal = ActivityEventProposal(
+                id=found_proposal.id,
+                title=found_proposal.title,
+                starts_at=found_proposal.starts_at,
+                ends_at=found_proposal.ends_at,
+                all_day=found_proposal.all_day,
+            )
         return cls(
             id=n.id,
             reason=n.reason,
@@ -226,6 +250,7 @@ class ActivityOut(BaseModel):
             calendar_event=calendar_event,
             calendar_subscription=subscription,
             calendar_account=calendar_account,
+            event_proposal=event_proposal,
             message_id=n.message_id,
             parent_id=entry.parent_id,
             author=author,

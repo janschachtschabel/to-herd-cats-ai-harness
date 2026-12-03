@@ -46,10 +46,11 @@ class AgentSightRepository:
         after: uuid.UUID | None,
         limit: int,
         kinds: Kinds | None = None,
+        calendar_id: uuid.UUID | None = None,
     ) -> list[ListedCalendar]:
-        """Calendars that are not archived (with `kinds`, of those kinds), of the spaces
-        the reader belongs to among `among` (and, with `only`, among those), by id, with
-        their space's name and kind."""
+        """Calendars that are not archived (with `kinds`, of those kinds; with
+        `calendar_id`, that one), of the spaces the reader belongs to among `among`
+        (and, with `only`, among those), by id, with their space's name and kind."""
         spaces = member_space_ids(reader).where(Space.id.in_(among))
         if only is not None:
             spaces = spaces.where(Space.id.in_(sorted(only)))
@@ -68,6 +69,8 @@ class AgentSightRepository:
             stmt = stmt.where(Calendar.id > after)
         if kinds is not None:
             stmt = stmt.where(Calendar.kind.in_([kind.value for kind in kinds]))
+        if calendar_id is not None:
+            stmt = stmt.where(Calendar.id == calendar_id)
         rows = await self.session.execute(stmt)
         return [ListedCalendar(row[0], row[1], SpaceKind(row[2])) for row in rows]
 

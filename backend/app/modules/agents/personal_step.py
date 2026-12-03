@@ -5,7 +5,9 @@
   effect (`ReleaseFirst`, its savepoint undone) and asks the person's release of the
   call first; released, it runs again and writes. A call the gate finds to change
   nothing (a preview) runs unreleased, `previewing`: it never writes, and its result
-  is the asker's alone (module review M8 3, H1).
+  is the asker's alone (module review M8 3, H1). A write into the asking person's own
+  calendar owes her release without the mark too (plan M10 decision 20, task 19:
+  `calendar_write_checks.audience`), asked the same way.
 - `owes_release`: for a tool on `confirm`, whether its release is the mark's too, so
   its card is personal (says that what is released can be read by others now or
   later, shows it in full, refuses what cannot be shown: `approvals/shown.py`). Under
@@ -42,16 +44,18 @@ async def run_tool(
     call first (`personal_mark.py`); released, it runs again and writes. A call the
     gate finds to change nothing (a preview) runs unreleased, `previewing`: it never
     writes, and its result is the asker's alone (module review M8 3, H1)."""
-    if passed == Passed.RELEASED or not ctx.reads.personal:
-        return await spec.run(replace(ctx, released=passed == Passed.RELEASED), args)
+    if passed == Passed.RELEASED:
+        return await spec.run(replace(ctx, released=True), args)
     if passed is None:
         try:
             async with ctx.session.begin_nested():
                 return await spec.run(ctx, args)
         except ReleaseFirst:
-            held = await gate(ctx, spec, args, personal=True)
+            held = await gate(ctx, spec, args, personal=ctx.reads.personal)
             if not isinstance(held, Passed):
                 return held
             if held == Passed.RELEASED:
                 return await spec.run(replace(ctx, released=True), args)
+    if not ctx.reads.personal:
+        return await spec.run(ctx, args)
     return await spec.run(replace(ctx, previewing=True), args)

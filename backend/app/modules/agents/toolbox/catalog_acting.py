@@ -3,6 +3,8 @@ writing, each with its level and effect, in the order a run offers them."""
 
 from app.core.permissions import Action
 from app.modules.agents.toolbox import (
+    calendar_write_args,
+    calendar_writing,
     conversation,
     memory_tools,
     message_tools,
@@ -11,7 +13,7 @@ from app.modules.agents.toolbox import (
     ticket_tools,
     wiki_tools,
 )
-from app.modules.agents.toolbox.base import Effect, ToolSpec
+from app.modules.agents.toolbox.base import Effect, Grant, ToolSpec
 
 READ = Effect.READ
 PROPOSE = Effect.PROPOSE
@@ -70,6 +72,19 @@ ACTING: tuple[ToolSpec, ...] = (
         PROPOSE,
         skill_tools.propose_subjects,
         Action.PAGE_EDIT,
+    ),
+    ToolSpec(
+        "propose_event",
+        "Propose an event to the person you work for, in a calendar you can list (by its "
+        "id): title, times (starts_at and ends_at with offset, or all_day with first_day "
+        "and last_day), optionally a description, place, rule and people or agents of "
+        "the system to invite (type and id). She alone sees it and accepts or rejects it.",
+        calendar_write_args.ProposeEventArgs,
+        calendar_writing.propose_event,
+        2,
+        PROPOSE,
+        calendar_writing.calendar_subjects,
+        Action.CALENDAR_READ,
     ),
     ToolSpec(
         "update_memory",
@@ -160,5 +175,43 @@ ACTING: tuple[ToolSpec, ...] = (
         WRITE,
         message_tools.post_subjects,
         Action.CHANNEL_POST,
+    ),
+    ToolSpec(
+        "create_event",
+        "Create an event directly in a calendar (by its id), as propose_event names it; "
+        "only where the space lets agents write directly (elsewhere propose it). Invite "
+        "only people and agents of the system (type and id).",
+        calendar_write_args.CreateEventArgs,
+        calendar_writing.create_event,
+        3,
+        WRITE,
+        calendar_writing.calendar_subjects,
+        Action.CALENDAR_WRITE,
+    ),
+    ToolSpec(
+        "update_event",
+        "Change an event (by its id) at the version you read (read_event): only the "
+        "fields that change; scope all, this or following with the occurrence's "
+        "recurrence id for one of a series; attendees, if given, is the whole list of "
+        "people and agents of the system.",
+        calendar_write_args.UpdateEventArgs,
+        calendar_writing.update_event,
+        3,
+        WRITE,
+        calendar_writing.event_subjects,
+        Action.CALENDAR_WRITE,
+    ),
+    ToolSpec(
+        "invite_external",
+        "Invite addresses outside the system to an event (by its id, at the version you "
+        "read) in the person's calendar linked both ways with Google, which sends the "
+        "invitations. Always waits for the person's release.",
+        calendar_write_args.InviteExternalArgs,
+        calendar_writing.invite_external,
+        4,
+        WRITE,
+        calendar_writing.event_subjects,
+        Action.CALENDAR_WRITE,
+        floor=Grant.CONFIRM,
     ),
 )

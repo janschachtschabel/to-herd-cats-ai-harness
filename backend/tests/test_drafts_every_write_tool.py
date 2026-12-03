@@ -1,7 +1,8 @@
 """Every tool of the catalog after a draft of the space was read alone with the person
 (review M6 2, finding 1): what others than the space's editors may read is refused
 (`DRAFTS`), a proposal for a page of the space or a new page in it (plan M9 task 8),
-`update_page` on a draft there and the run's own conversation are not. A tool added to the catalog must be named here."""
+`update_page` on a draft there and the run's own conversation are not. A tool added to
+the catalog must be named here."""
 
 from collections.abc import Awaitable, Callable
 
@@ -20,6 +21,9 @@ from app.modules.agents.toolbox.base import Effect, ToolContext
 from app.modules.agents.toolbox.catalog import CATALOG
 from app.modules.agents.toolbox.writing import DRAFTS
 from app.modules.spaces.models import AgentWritePolicy
+from tests import factories_calendar_writing as calendar_tools
+from tests.factories_calendar import new_calendar, new_event
+from tests.factories_linked_google import google_event
 from tests.factories_tools import tool_context
 from tests.factories_wiki import new_page
 from tests.factories_writing import Work
@@ -120,7 +124,34 @@ async def _change_elsewhere(work: Work, ctx: ToolContext) -> str:
     return (await wiki_tools.propose_page_change(ctx, args)).text
 
 
+async def _calendar(work: Work) -> str:
+    return str((await new_calendar(work.admin, work.space.id, "Werkstatt"))["id"])
+
+
+async def _propose_event(work: Work, ctx: ToolContext) -> str:
+    return (await calendar_tools.propose(ctx, await _calendar(work))).text
+
+
+async def _create_event(work: Work, ctx: ToolContext) -> str:
+    return (await calendar_tools.create(ctx, await _calendar(work))).text
+
+
+async def _update_event(work: Work, ctx: ToolContext) -> str:
+    made = await new_event(work.admin, await _calendar(work))
+    return (await calendar_tools.update(ctx, made["id"], made["version"], title="t")).text
+
+
+async def _invite_external(work: Work, ctx: ToolContext) -> str:
+    """Her own event in her calendar linked both ways with Google."""
+    _, event_id = await google_event(work.bench)
+    return (await calendar_tools.invite_external(ctx, event_id, 1, "gast@example.org")).text
+
+
 REFUSED: dict[str, Call] = {
+    "propose_event": _propose_event,
+    "create_event": _create_event,
+    "update_event": _update_event,
+    "invite_external": _invite_external,
     "comment_ticket": _comment,
     "set_ticket_status": _status,
     "create_ticket": _create,

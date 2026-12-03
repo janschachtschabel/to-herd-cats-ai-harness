@@ -19,8 +19,12 @@ SIGHT = Path("modules/calendars/agent_sight.py")
 # Where a run's (or a token's) calls are served: an actor built here must carry a scope.
 RUN_PATHS = ("modules/agents", "modules/mcp_tools", "runtime", "mcp")
 # Who may import `agent_sight`: the calendar tools (`/mcp` serves them, task 20: it
-# imports the tools, never `agent_sight`).
-IMPORTERS = {Path("modules/agents/toolbox/calendar_reading.py")}
+# imports the tools, never `agent_sight`); the writing tools' checks (task 19: her own
+# calendar is written with `AgentSight.writer`, only alone and released).
+IMPORTERS = {
+    Path("modules/agents/toolbox/calendar_reading.py"),
+    Path("modules/agents/toolbox/calendar_write_checks.py"),
+}
 
 
 def _imports(path: Path) -> set[str]:
@@ -116,3 +120,23 @@ async def test_a_client_from_outside_reads_with_the_tokens_own_actor(
     assert seen.reader is channel.actor and seen.reader.read_scope is not None
     assert not seen.alone and seen.personal_spaces == frozenset() and seen.outside
     assert seen.kinds == agent_sight.SERVED_OUTSIDE
+
+
+async def test_a_writing_tool_writes_as_her_only_alone_and_released(
+    bench: Bench, make_space: MakeSpace
+) -> None:
+    """Task 19: her own calendar is written with her actor without the run's scope only
+    where she is alone with the agent and released that very call; else the run's."""
+    space = await make_space("team", members=[(bench.people.users["alice"], "editor")])
+    await bench.join(space)
+    channel = await ctx_in(bench, (await channel_in(bench, space)).id)
+    elsewhere = await agent_sight.for_call(
+        channel.session, channel.actor, channel.location, alone_with=await channel.alone_with()
+    )
+    assert elsewhere.writer(released=True) is channel.actor
+    alone = await ctx_in(bench)
+    there = await agent_sight.for_call(
+        alone.session, alone.actor, alone.location, alone_with=await alone.alone_with()
+    )
+    assert there.writer(released=False) is alone.actor
+    assert there.writer(released=True) is there.reader and there.reader.read_scope is None
