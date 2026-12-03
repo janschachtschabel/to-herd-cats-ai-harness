@@ -25,9 +25,7 @@ from app.modules.auth.models import UserSession
 from app.modules.calendars.event_models import CalendarEvent
 from app.modules.calendars.feed_models import CalendarFeed
 from app.modules.calendars.models import Calendar, CalendarColor
-from app.modules.calendars.sync.conflict_models import CalendarSyncConflict
-from app.modules.calendars.sync.models import CalendarAccount, Provider
-from app.modules.connectors.models import AuthKind, Connector, ConnectorScope, Purpose
+from app.modules.connectors.models import AuthKind, Connector, ConnectorScope
 from app.modules.oauth.models import OAuthClient, OAuthFlow
 from app.modules.oidc.models import OidcFlow, OidcProvider, ProviderKind
 from app.modules.orgs.models import Organization
@@ -39,6 +37,7 @@ from app.modules.wiki.collab_models import CollabGrant, CollabInstance
 from app.modules.wiki.models import Page
 from app.worker.due import DueLoop
 from app.worker.upkeep import EXPIRING, remove_expired
+from tests.factories_retention_sync import conflict, remote_deletion
 from tests.real_db import RealDb
 from tests.support.clock import SettableClock
 
@@ -195,42 +194,9 @@ async def _revoked_feed(session: AsyncSession, org: Organization, user: User, at
     )
 
 
-async def _conflict(session: AsyncSession, org: Organization, user: User, at: datetime) -> Base:
-    """A linked calendar's sync conflict kept at `at`."""
-    connector = Connector(
-        org_id=org.id,
-        scope=ConnectorScope.PERSONAL,
-        owner_id=user.id,
-        name=f"calendar:{uuid.uuid4()}",
-        auth_kind=AuthKind.HEADER,
-        header_name="Authorization",
-        secret_ref="enc:test",
-        purpose=Purpose.CALENDAR,
-    )
-    session.add(connector)
-    await session.flush()
-    account = CalendarAccount(
-        org_id=org.id,
-        user_id=user.id,
-        provider=Provider.CALDAV,
-        connector_id=connector.id,
-        origins=["https://caldav.example.com"],
-        next_sync_at=at,
-    )
-    session.add(account)
-    await session.flush()
-    return CalendarSyncConflict(
-        org_id=org.id,
-        user_id=user.id,
-        account_id=account.id,
-        remote_deleted=False,
-        kept={},
-        created_at=at,
-    )
-
-
 MAKERS: dict[str, Make] = {
-    "calendar_sync_conflict": _conflict,
+    "calendar_sync_conflict": conflict,
+    "calendar_remote_deletion": remote_deletion,
     "calendar_event": _tombstone,
     "calendar_feed": _revoked_feed,
     "user_session": _login,
