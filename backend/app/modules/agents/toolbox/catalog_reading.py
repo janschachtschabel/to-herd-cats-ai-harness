@@ -82,8 +82,9 @@ READING: tuple[ToolSpec, ...] = (
         "list_events",
         "The events from start to end (ISO 8601 with offset, at most 62 days apart), "
         "of one calendar (calendar_id) or of all you may read, earliest first: time, "
-        "title, place and id. Events you may not see in full (private ones, for "
-        "instance) show only as busy. Pass the cursor you were given for more.",
+        "title, place and id, and for one of a series its occurrence (its recurrence "
+        "id). Events you may not see in full (private ones, for instance) show only as "
+        "busy. Pass the cursor you were given for more.",
         calendar_reading.ListEventsArgs,
         calendar_reading.list_events,
         1,
@@ -91,8 +92,8 @@ READING: tuple[ToolSpec, ...] = (
     ),
     ToolSpec(
         "read_event",
-        "Read one event by its id (from list_events): its time, recurrence, place, "
-        "status, attendees and text, as far as you may see it.",
+        "Read one event by its id (from list_events): its version, time, recurrence, "
+        "place, status, attendees and text, as far as you may see it.",
         calendar_reading.ReadEventArgs,
         calendar_reading.read_event,
         1,

@@ -408,10 +408,15 @@ entscheidet, was ein Werkzeug sieht, `agents/toolbox/calendar_reading.py` und
 `calendar_free_time.py`):
 
 - **`list_calendars`**, **`list_events`** (Zeitraum mit Offset, höchstens 62 Tage, Seiten
-  zu 50 Vorkommen, Zeiten in `time_zone` oder der Zone der Person, sonst UTC),
-  **`read_event`** (Zeit, Regel, Ort, Status, Eingeladene mit Art, Rolle und Antwort,
+  zu 50 Vorkommen, Zeiten in `time_zone` oder der Zone der Person, sonst UTC; bei einem
+  ganz gesehenen Vorkommen einer Serie `occurrence=` mit seiner Recurrence-ID, der
+  Wandzeit in der Zone der Serie, bei einem Einzeltermin `series id=`),
+  **`read_event`** (Version, bei einem Einzeltermin seine Serie und sein Vorkommen,
+  Zeit, Regel, Ort, Status, Eingeladene mit Art, Rolle und Antwort,
   eine Adresse nie selbst: ohne Namen, oder mit einem Namen, der ein `@` enthält,
-  „external attendee 1“, „… 2“; Text). Sie lesen
+  „external attendee 1“, „… 2“; Text). Version und Recurrence-ID sind, was
+  `update_event` und `invite_external` brauchen; „busy“-Zeilen nennen sie nicht
+  (Modulprüfung M10c, A-2). Sie lesen
   wie jedes Werkzeug: Listenregel der Kalender (nie Admin-Recht), Lesebereich des Laufs,
   nur Bereiche, deren KI-Richtlinie die Verbindung des Laufs zulässt (in der Abfrage).
   Private Termine anderer sind nur „busy“, ohne Titel, Ort, Text. Jeder zurückgegebene
@@ -488,7 +493,11 @@ angefasst (`event.private`), und was er nicht sieht, ist unbekannt.
   `calendar.read_only`; das gilt auch für `propose_event`. Eingeladen werden auch hier
   nur Personen und Agenten;
   `update_event` ersetzt mit `attendees` die eingeladenen Personen und Agenten und
-  lässt Adressen stehen.
+  lässt Adressen stehen, und zwar an der Zeile, die der Umfang nennt: mit
+  `scope=this` an einem neuen Einzeltermin des Vorkommens, mit `following` am
+  abgetrennten Teil, wie eine Änderung durch eine Person sie anlegt; hat das Vorkommen
+  schon einen Einzeltermin, nennt der Aufruf ihn mit dessen eigener ID (sonst 409
+  `event.occurrence_overridden`; Modulprüfung M10c, A-5).
 - **`invite_external`** (Stufe 4, nie lockerer als „Nur nach Freigabe“, auch mit
   `allow`): Adressen nur zu ihrem eigenen Termin in einem Kalender, der in beide
   Richtungen mit Google abgeglichen ist (`DeliveryRepository.delivery`: `provider`,

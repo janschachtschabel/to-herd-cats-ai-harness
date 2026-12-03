@@ -13,10 +13,14 @@
   agents of the system as attendees only. An update names its event at the `version`
   read; a stale one is a tool error (409 `event.version_conflict`), and the people it
   reaches (invitees, those already invited, the organiser, the overrides of a series
-  write) count for the audience. A run's event is organised by the asking person and
-  carries the AI mark (its run, `created_by_run_id`). A call run twice never makes two
-  because the journal replays it; its UID, keyed by the call (`ToolContext.key`), is
-  only a backstop (a second create is 409 `event.uid_taken`).
+  write) count for the audience. Attendees with `scope=this` or `following` and no
+  other field go onto the occurrence's new override or the part split off, as a
+  person's PATCH makes them (an occurrence with an override already: 409
+  `event.occurrence_overridden`, its own id names it; review M10c-A-5). A run's event
+  is organised by the asking person and carries the AI mark (its run,
+  `created_by_run_id`). A call run twice never makes two because the journal replays
+  it; its UID, keyed by the call (`ToolContext.key`), is only a backstop (a second
+  create is 409 `event.uid_taken`).
 - `invite_external` (level 4, never looser than `confirm`: always a person's release of
   exactly these addresses at this version): adds addresses to an event of hers in a
   calendar linked both ways with Google (`DeliveryRepository.delivery`: `provider`, or
@@ -169,7 +173,9 @@ async def update_event(ctx: ToolContext, args: UpdateEventArgs) -> ToolResult:
         actor = target.sight.writer(target.space_id, released=ctx.released)
         written: CalendarEvent = event
         version = args.version
-        if change.values:
+        # attendees for one occurrence or the rest go onto its override or the part
+        # split off, made as a person's PATCH makes them (review M10c-A-5)
+        if change.values or (args.attendees is not None and args.scope is not Scope.ALL):
             changed = await EventService(ctx.session).update(
                 actor,
                 event.id,
