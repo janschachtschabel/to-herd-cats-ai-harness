@@ -156,6 +156,25 @@ dahin gilt:
   `app_name` an jedem Konto (die Google-App, über die es verbunden ist; bei CalDAV
   `null`), damit mehrere Google-Konten unterscheidbar sind.
   Schritt für Schritt: [`KALENDER.md`](KALENDER.md#verbundene-kalender-in-der-oberfläche).
+- M10 Task 19 lässt Agenten Termine vorschlagen und schreiben (Migration `d6e1a3f7b9c2`,
+  ohne Einstellung); der Werkzeugkatalog hat jetzt 30 Werkzeuge: `propose_event`
+  (Stufe 2) schlägt der fragenden Person einen Termin vor, den nur sie sieht (auf der
+  Kalenderseite über der Ansicht und in ihrer Aktivität, Grund `event_proposal`) und
+  annimmt (der Termin entsteht als ihrer, mit ihren Rechten in dem Moment) oder
+  ablehnt; `create_event` und `update_event` (Stufe 3) schreiben in Kalender eines
+  Bereichs mit `agent_write_policy = direct`, sonst nur ein Vorschlag, in ihren
+  eigenen Kalender nur in ihrer Direktnachricht allein mit dem Agenten und nur nach
+  ihrer Freigabe; `invite_external` (Stufe 4, immer mit Freigabe) lädt Adressen nur zu
+  ihrem Termin in einem in beide Richtungen mit Google abgeglichenen Kalender ein.
+  Jeder Termin, den ein Lauf anlegt, trägt das KI-Kennzeichen (`created_by_run_id`,
+  im Termin-Dialog „Von einem Agenten angelegt“; bei einem privaten Termin nur für
+  wen ihn ganz sieht). Hat ein Lauf einen Bereich gelesen, dessen Richtlinie den
+  Datenstandort `external` nicht zulässt, schreibt er nichts in einen verknüpften
+  Kalender, und was er anderswo schreibt, geht erst als Spiegelkopie hinaus, wenn eine
+  Person es ändert. Neue Routen: `GET /api/calendar/proposals` (mit `from`/`to`),
+  `GET …/{id}`, `POST …/{id}/accept` und `…/reject` (mit `version`). Wer einem Agenten
+  die neuen Werkzeuge nicht geben will, sperrt sie unter „Werkzeugfreigaben“
+  ([`KALENDER.md`](KALENDER.md#agenten-schlagen-termine-vor-und-schreiben)).
 - Die Modulprüfung M10a des Kalenderkerns (ohne Migration und ohne Einstellung): ein Abo
   im persönlichen Bereich macht niemanden belegt; eine private oder abgesagte Ausnahme
   bleibt es, wenn ihre Serie wieder öffentlich wird oder wieder stattfindet; Inhalt
@@ -281,7 +300,7 @@ sich keine Instanz an, schließt das Relay mit 4502 `collab.unavailable`.
 
 Vorher sichern (README, „Update einer Installation“), dann:
 
-- **Migrationen:** vierundzwanzig neue Revisionen nach `9e4b6d2f8a17`, alle erweiternd (neue
+- **Migrationen:** fünfundzwanzig neue Revisionen nach `9e4b6d2f8a17`, alle erweiternd (neue
   Tabellen, neue Spalten mit Standard, ein Index): `a3c5e7f9b2d4` Wartung, `c4d8e1f7a2b9` TOTP,
   `daa60bc7c565` Collab-Instanzen, `e1f4a7c2b9d3`, `f2a5b8c3d6e9`, `a6c9d2e5f8b1`
   Sitzungen (letzte Nutzung, Gerät und Anmeldezeit, erneute Anmeldung), `b7d0e3f6a9c2`
@@ -309,8 +328,12 @@ Vorher sichern (README, „Update einer Installation“), dann:
   `calendar_account.copy_link_id`, ohne Standard, beim Löschen der Verbindung `NULL`;
   `calendar_event_link.copy` und `copy_ours`, Standard `false`; die neue Tabelle
   `calendar_remote_deletion`, die Objekte von Kopien bis zu ihrer Löschung beim
-  Anbieter merkt, höchstens 30 Tage).
-  Sechs ersetzen Bedingungen: `e4b6c8d0f2a3` erweitert die
+  Anbieter merkt, höchstens 30 Tage) sowie `d6e1a3f7b9c2` die Vorschläge von Agenten
+  (M10 Task 19: die Tabelle `calendar_event_proposal`, offene verfallen nach 14 Tagen,
+  Zeilen gehen 30 Tage danach; `calendar_event.created_by_run_id`, ohne Standard, das
+  KI-Kennzeichen; `calendar_event.copy_out`, Standard `true`; die Spalte
+  `notification.event_proposal_id`).
+  Sieben ersetzen Bedingungen: `e4b6c8d0f2a3` erweitert die
   erlaubten Gründe einer Benachrichtigung um `totp_locked` (`contract_of`
   `7c2e9a4f1b86`), `e2c7a9f4b6d1` um die fünf Kalendergründe und ihr Ziel, den Termin
   (`contract_of` `9e4b6d2f8a17`), `f3a9c6e1d8b4` den eindeutigen Index der
@@ -322,7 +345,9 @@ Vorher sichern (README, „Update einer Installation“), dann:
   `calendar_sync` und ihr Ziel, das Kalenderkonto (Spalte
   `notification.calendar_account_id`, ein Teilindex je Person, Konto und Grund; M10
   Task 13c; `contract_of` `9e4b6d2f8a17`), `a7c3e9f1b5d4` die Zustände einer
-  Kalenderverbindung um `gone` (M10 Task 14; `contract_of` `9e4b6d2f8a17`); jede Zeile, die vorher galt, gilt weiter, und der
+  Kalenderverbindung um `gone` (M10 Task 14; `contract_of` `9e4b6d2f8a17`),
+  `d6e1a3f7b9c2` das Ziel einer Benachrichtigung um den Vorschlag (Grund
+  `event_proposal`, M10 Task 19; `contract_of` `9e4b6d2f8a17`); jede Zeile, die vorher galt, gilt weiter, und der
   alte Code schreibt weiter nur erlaubte Werte. Ein Prozess von 1.0.0 liefe also gegen
   die neue Datenbank weiter, bis er ersetzt ist (`check_migrations.py` mit
   `RELEASED=9e4b6d2f8a17`), mit einer Lücke: Die Aktivität einer Person mit einer

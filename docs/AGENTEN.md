@@ -31,8 +31,9 @@ Ein Agent hat einen Namen, eine Kurzvorstellung, Anweisungen (darin auch seine
 | Stufe | kann von sich aus |
 |---|---|
 | 1: nur lesen | Seiten, Tickets, Versionslisten, das eigene Gespräch und frühere eigene Läufe lesen, Skills laden, zurückfragen, antworten |
-| 2: vorschlagen | dazu Änderungen an Seiten und neue Seiten **vorschlagen**, Skills vorschlagen, Tickets kommentieren, anlegen, mit Seiten verknüpfen und bis „Zur Prüfung“ setzen, sein Gedächtnis pflegen |
-| 3: intern schreiben | dazu Seiten direkt schreiben (nur in Bereichen, die das erlauben), Tickets übergeben, in Gespräche schreiben, in denen er Mitglied ist |
+| 2: vorschlagen | dazu Änderungen an Seiten und neue Seiten **vorschlagen**, Skills vorschlagen, Tickets kommentieren, anlegen, mit Seiten verknüpfen und bis „Zur Prüfung“ setzen, sein Gedächtnis pflegen, Termine **vorschlagen** |
+| 3: intern schreiben | dazu Seiten und Termine direkt schreiben (nur in Bereichen, die das erlauben; in den eigenen Kalender der Person nur nach ihrer Freigabe), Tickets übergeben, in Gespräche schreiben, in denen er Mitglied ist |
+| 4: extern handeln | dazu schreibende Werkzeuge externer MCP-Server und Adressen zu einem Termin einladen, immer nach Freigabe |
 
 Ein Agent liest nie mehr, als die Person darf, die ihn gerade fragt, und nie mehr, als
 er selbst als Mitglied darf, und davon nur, was alle sehen dürfen, die die Antwort
@@ -393,6 +394,9 @@ oder `confirm` an und prüft die Freigabe vor jedem Aufruf neu (entzogen:
 | `update_page` | 3 | schreiben | Seite schreiben, in zwei Schritten (Diff, dann Schreiben); nur bei `agent_write_policy = direct` |
 | `assign_ticket` | 3 | schreiben | Ticket übergeben, mit Begründung als Kommentar |
 | `post_message` | 3 | schreiben | Nachricht in das Gespräch des Laufs oder einen Kanal eines Bereichs, in dem der Agent Mitglied ist |
+| `propose_event` | 2 | vorschlagen | Termin der fragenden Person vorschlagen (seit M10, siehe „Kalender schreiben“) |
+| `create_event`, `update_event` | 3 | schreiben | Termin anlegen, ändern; nur bei `agent_write_policy = direct`, im eigenen Kalender der Person nur allein mit ihr und nach Freigabe (seit M10) |
+| `invite_external` | 4 | schreiben | Adressen zu ihrem Termin in einem in beide Richtungen mit Google abgeglichenen Kalender einladen; immer mit Freigabe (seit M10) |
 | `ext_…` (externes Werkzeug, `read`) | 2 | lesen | Aufruf eines externen MCP-Werkzeugs; nur mit Eintrag |
 | `ext_…` (externes Werkzeug, `write`) | 4 | schreiben | Aufruf eines externen MCP-Werkzeugs; nur mit Eintrag, immer mit Freigabe |
 
@@ -452,13 +456,54 @@ Alles, was die Werkzeuge aus Terminen zeigen, kommt gerahmt
 private Termine immer nur „busy“, Termine, die sie nur als Eingeladene sieht, und
 gespiegelte Kalender gar nicht ([`MCP.md`](MCP.md#kalender-nur-lesend)).
 
+#### Kalender schreiben (seit M10)
+
+Vier Werkzeuge (Plan M10 Task 19, Entscheidung 20, I18; `agents/toolbox/
+calendar_writing.py`, die Prüfungen in `calendar_write_checks.py`, die Vorschläge in
+`calendars/proposals.py`). Was ein Aufruf findet, ist, was die lesenden Werkzeuge
+zeigen: ein Kalender, den `list_calendars` nennt, ein Termin, den `read_event` ganz
+zeigt; ein privater Termin anderer, den der Agent nur als „belegt“ sieht, wird nie
+angefasst (`event.private`), und was er nicht sieht, ist unbekannt.
+
+- **`propose_event`** (Stufe 2): ein Terminvorschlag an die fragende Person, ohne
+  Rechte des Laufs am Kalender. Nur sie sieht ihn: auf der Kalenderseite über der
+  Ansicht und in ihrer Aktivität (Grund `event_proposal`, Autor der Agent). Sie nimmt
+  ihn an (der Termin entsteht als ihrer, sie organisiert ihn, mit ihren Rechten in dem
+  Moment: hat sie den Bereich verlassen, 404 und der Vorschlag bleibt offen) oder
+  lehnt ihn ab, jeweils mit der gelesenen `version`; offene verfallen nach 14 Tagen.
+  Eingeladen werden nur Personen und Agenten des Systems (höchstens 50).
+- **`create_event`**, **`update_event`** (Stufe 3): in den Kalender eines Bereichs nur,
+  wenn der Bereich Agenten direkt schreiben lässt (`agent_write_policy = direct`, sonst
+  der Hinweis auf `propose_event`) und der Lauf dort `calendar.write` hat. In den
+  **eigenen** Kalender der Person (ihr persönlicher Bereich, ein Termin, den sie nur
+  als Organisatorin oder Eingeladene sieht) nur in ihrer Direktnachricht allein mit
+  dem Agenten und immer erst nach ihrer Freigabe genau dieses Aufrufs; erst dann
+  schreibt er mit ihren Rechten. Eingeladen werden auch hier nur Personen und Agenten;
+  `update_event` ersetzt mit `attendees` die eingeladenen Personen und Agenten und
+  lässt Adressen stehen.
+- **`invite_external`** (Stufe 4, nie lockerer als „Nur nach Freigabe“, auch mit
+  `allow`): Adressen nur zu ihrem eigenen Termin in einem Kalender, der in beide
+  Richtungen mit Google abgeglichen ist (Google lädt sie ein); die Freigabe gilt für
+  Termin, Version und Adressen.
+- **Publikum**: Titel und Text erreichen alle Eingeladenen und die Lesenden des
+  Kalenders. Jede eingeladene Person muss jeden Bereich lesen dürfen, den der Lauf
+  gelesen hat; in einen Bereich gilt die Publikumsregel wie für Seiten, in den eigenen
+  Kalender nichts aus einem Entwurf.
+- **Verknüpfte Kalender** (`external`) sind der Datenstandort `external`: Hat der Lauf
+  einen Bereich gelesen, dessen Richtlinie ihn nicht zulässt, schreibt er nichts
+  hinein, und was er anderswo schreibt, geht nicht als Spiegelkopie hinaus
+  (`calendar_event.copy_out`), bis eine Person den Termin ändert.
+- Jeder Termin, den ein Lauf anlegt (auch ein angenommener Vorschlag), trägt das
+  **KI-Kennzeichen** `created_by_run_id` („Von einem Agenten angelegt“ im Termin-Dialog);
+  bei einem privaten Termin sieht es nur, wer ihn ganz sieht.
+
 #### Externe Werkzeuge (seit M8)
 
 Freigegebene Werkzeuge externer MCP-Server ([`MCP.md`](MCP.md#externe-mcp-server))
 erscheinen in derselben Liste, nach dem Katalog, mit `external` (Server-ID und -Name,
 Werkzeug-ID und -Name, `usable`, `left_out`). Die Liste hat keine Seiten, sondern eine feste
 Obergrenze: sie ist ein Dokument mit der Version des Agenten, das `PUT` als Ganzes
-ersetzt, und Seiten würden das teilen. Gezeigt werden die 26 Werkzeuge des Katalogs, die
+ersetzt, und Seiten würden das teilen. Gezeigt werden die 30 Werkzeuge des Katalogs, die
 freigegebenen externen Werkzeuge (höchstens 200 je Organisation, siehe
 [`MCP.md`](MCP.md#externe-mcp-server)) und Werkzeuge mit Eintrag (höchstens 100 je
 `PUT`); gelesen werden in SQL nur diese. Ihr Name im Lauf und in den Einträgen ist
@@ -571,6 +616,7 @@ das Modell sieht:
 | `update_page` | an einem Entwurf von X erlaubt, sonst abgelehnt |
 | `comment_ticket`, `set_ticket_status`, `create_ticket`, `link_ticket_page`, `assign_ticket` | abgelehnt |
 | `propose_skill`, `update_memory` | abgelehnt |
+| `propose_event`, `create_event`, `update_event`, `invite_external` | abgelehnt |
 
 Das eigene Gespräch des Laufs ist ausgenommen, weil dessen Publikum die Antwort
 ohnehin liest: die Person allein (sie durfte den Entwurf lesen) oder der Thread eines

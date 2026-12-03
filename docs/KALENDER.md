@@ -12,7 +12,8 @@ Person (Task 5), Erinnerungen (Task 6), Import und Export von iCalendar-Dateien
 Serien-Editor und Einladungen (Task 11), Erinnerungen, Verfügbarkeit und Überlagerungen
 in der Oberfläche (Task 12a), das Verwalten von Kalendern, Import, Export, Feeds und
 Abos in der Oberfläche (Task 12b), die Grundlage für Zugänge zu externen Kalendern
-(Task 13a), das Lesen von Kalendern durch Agenten (Task 18), Spiegelkopien und
+(Task 13a), das Lesen von Kalendern durch Agenten (Task 18), Vorschlagen und Schreiben
+von Terminen durch Agenten (Task 19), Spiegelkopien und
 Einladungen über den Abgleich (Task 16) und verbundene Kalender in der Oberfläche
 (Task 17).
 
@@ -472,6 +473,47 @@ Seit M10 Task 18 haben Agenten ab Stufe 1 vier lesende Werkzeuge: `list_calendar
 - `find_free_time` nennt freie Zeiten und je Person Belegt-Zeiten, nie Titel; nicht, wo
   ein Gast mitliest. Die Abfragen aller Agenten, die eine Person fragt, zählen zusammen
   unter einer eigenen Grenze (30 in 10 Minuten), getrennt von ihren eigenen 60.
+
+## Agenten schlagen Termine vor und schreiben
+
+Seit M10 Task 19 (Entscheidung 20, I18; Einzelheiten in
+[`AGENTEN.md`](AGENTEN.md#kalender-schreiben-seit-m10)):
+
+- **Vorschläge** (`propose_event`, ab Stufe 2): Ein Lauf schlägt der Person, die den
+  Agenten gefragt hat, einen Termin in einem Kalender vor. Nur sie sieht den Vorschlag:
+  auf der Kalenderseite als gestrichelte Karte über der Ansicht (im Zeitraum der
+  Ansicht, „Annehmen“/„Ablehnen“) und in ihrer Aktivität (Grund `event_proposal`,
+  „Öffnen“ führt zum Tag). Annehmen legt den Termin als ihren an (sie organisiert ihn)
+  und prüft dabei ihre Rechte in diesem Moment: Darf sie dort nicht mehr schreiben,
+  antwortet es wie beim Anlegen eines Termins (etwa 404 `calendar.not_found`) und der
+  Vorschlag bleibt offen. Offene Vorschläge verfallen nach 14 Tagen (409
+  `event_proposal.expired`) und gehen 30 Tage danach.
+- **API** (nur die eigenen; fremde, auch für Admins, 404 `event_proposal.not_found`):
+  `GET /api/calendar/proposals` (offene, älteste zuerst, Seiten, mit `from`/`to` die,
+  deren Termin in den Zeitraum reicht), `GET /api/calendar/proposals/{id}`,
+  `POST …/{id}/accept` (antwortet mit dem Termin) und `POST …/{id}/reject`, beide mit
+  `version` (409 `event_proposal.version_conflict`, schon entschieden 409
+  `event_proposal.decided`). Ein Vorschlag lädt nur Personen und Agenten des Systems
+  ein, höchstens 50 (422 `event_proposal.address_refused`,
+  `event_proposal.too_many_attendees`).
+- **Direkt schreiben** (`create_event`, `update_event`, ab Stufe 3) in einen Kalender
+  eines Bereichs nur, wenn der Bereich Agenten direkt schreiben lässt; in den eigenen
+  Kalender der Person nur in ihrer Direktnachricht allein mit dem Agenten und erst nach
+  ihrer Freigabe. Ein privater Termin, den der Agent nur als „belegt“ sieht, bleibt
+  unberührt.
+- **Adressen einladen** (`invite_external`, Stufe 4, immer mit Freigabe): nur zu ihrem
+  Termin in einem Kalender, der in beide Richtungen mit Google abgeglichen ist; Google
+  verschickt die Einladung.
+- **KI-Kennzeichen**: Jeder Termin, den ein Lauf anlegt, auch ein angenommener
+  Vorschlag, trägt `created_by_run_id` (`EventOut`; der Termin-Dialog zeigt „Von einem
+  Agenten angelegt“). Bei einem privaten Termin sieht das Kennzeichen nur, wer ihn ganz
+  sieht.
+- **Nach außen** (I18): Ein verknüpfter Kalender ist der Datenstandort `external`. Hat
+  ein Lauf einen Bereich gelesen, dessen KI-Richtlinie das nicht zulässt, schreibt er
+  nichts in einen verknüpften Kalender und lädt keine Adresse ein; was er anderswo
+  schreibt, hat `copy_out = false` und geht nicht als Spiegelkopie hinaus, bis eine
+  Person den Termin ändert (dann wieder `true`). Ein angenommener Vorschlag behält,
+  was der Lauf dafür festgehalten hat.
 
 ## Kalender über `/mcp`
 
