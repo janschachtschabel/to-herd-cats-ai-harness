@@ -48,6 +48,12 @@ const FREQ: Partial<Record<RecurrenceKind, string>> = {
 }
 
 export const weekdayOf = (day: Day): Weekday => WEEKDAYS[weekday(day) - 1]!
+
+/** A weekday's name in `locale` (2024-01-01 was a Monday). */
+export function weekdayName(day: Weekday, locale: string, width: 'long' | 'short'): string {
+  const date = new Date(Date.UTC(2024, 0, 1 + WEEKDAYS.indexOf(day)))
+  return new Intl.DateTimeFormat(locale, { weekday: width, timeZone: 'UTC' }).format(date)
+}
 const dayOfMonth = (day: Day) => Number(day.slice(8, 10))
 const monthOf = (day: Day) => Number(day.slice(5, 7))
 /** Which of its weekday in the month the day is (1–5). */

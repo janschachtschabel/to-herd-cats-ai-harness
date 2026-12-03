@@ -369,7 +369,12 @@
       "count": "Number of events",
       "times": "events",
       "custom": "This series follows a custom rule ({{rule}}). Saving keeps it unchanged as long as you choose no other repetition here.",
-      "customDates": "This series has events added one by one. Saving keeps them unchanged as long as you choose no other repetition here."
+      "customDates": "This series has events added one by one. Saving keeps them unchanged as long as you choose no other repetition here.",
+      "every": "Every {{count}} {{unit}}",
+      "onDays": "on {{days}}",
+      "untilWords": "{{rule}}, until {{day}}",
+      "countWords_one": "{{rule}}, once",
+      "countWords_other": "{{rule}}, {{count}} times"
     },
     "scope": {
       "titleSave": "Change a recurring event",
@@ -841,7 +846,10 @@
       "remoteDeleted": "The event was deleted at the calendar service; only your version is left here.",
       "overrides": "Changed occurrences",
       "seriesFrom": "Series from {{when}}",
-      "seriesFromZoned": "Series from {{when}} (time zone {{zone}})",
+      "seriesSpan": "Series from {{when}} to {{end}}",
+      "seriesSpanZoned": "Series from {{when}} to {{end}} (time zone {{zone}})",
+      "days_one": "one day each",
+      "days_other": "{{count}} days each",
       "private": "private",
       "fields": {
         "when": "When",
@@ -851,7 +859,12 @@
         "status": "Status",
         "visibility": "Visibility",
         "busy": "Show as",
-        "addresses": "Invited"
+        "addresses": "Invited",
+        "title": "Title",
+        "length": "Length",
+        "rdates": "Extra dates",
+        "exdates": "Left out",
+        "own": "Your answer"
       },
       "status": {
         "confirmed": "confirmed",
@@ -863,7 +876,15 @@
         "private": "private"
       },
       "busy": "busy",
-      "free": "free"
+      "free": "free",
+      "own": {
+        "needs_action": "not answered",
+        "accepted": "accepted",
+        "tentative": "maybe",
+        "declined": "declined"
+      },
+      "sameAsSeries": "As the series.",
+      "toAccounts": "Connected calendars"
     }
   }
 }

@@ -369,7 +369,12 @@
       "count": "Anzahl der Termine",
       "times": "Termine",
       "custom": "Diese Serie folgt einer eigenen Regel ({{rule}}). Sie bleibt beim Speichern unverändert, solange du hier keine andere Wiederholung wählst.",
-      "customDates": "Diese Serie hat einzeln hinzugefügte Termine. Sie bleiben beim Speichern unverändert, solange du hier keine andere Wiederholung wählst."
+      "customDates": "Diese Serie hat einzeln hinzugefügte Termine. Sie bleiben beim Speichern unverändert, solange du hier keine andere Wiederholung wählst.",
+      "every": "Alle {{count}} {{unit}}",
+      "onDays": "am {{days}}",
+      "untilWords": "{{rule}}, bis {{day}}",
+      "countWords_one": "{{rule}}, einmal",
+      "countWords_other": "{{rule}}, {{count}}-mal"
     },
     "scope": {
       "titleSave": "Serientermin ändern",
@@ -841,7 +846,10 @@
       "remoteDeleted": "Der Termin wurde beim Kalenderdienst gelöscht; hier ist nur deine Fassung geblieben.",
       "overrides": "Geänderte Vorkommen",
       "seriesFrom": "Serie ab {{when}}",
-      "seriesFromZoned": "Serie ab {{when}} (Zeitzone {{zone}})",
+      "seriesSpan": "Serie ab {{when}} bis {{end}}",
+      "seriesSpanZoned": "Serie ab {{when}} bis {{end}} (Zeitzone {{zone}})",
+      "days_one": "jeweils einen Tag",
+      "days_other": "jeweils {{count}} Tage",
       "private": "privat",
       "fields": {
         "when": "Wann",
@@ -851,7 +859,12 @@
         "status": "Status",
         "visibility": "Sichtbarkeit",
         "busy": "Anzeigen als",
-        "addresses": "Eingeladen"
+        "addresses": "Eingeladen",
+        "title": "Titel",
+        "length": "Dauer",
+        "rdates": "Zusätzlich",
+        "exdates": "Ausgelassen",
+        "own": "Deine Antwort"
       },
       "status": {
         "confirmed": "bestätigt",
@@ -863,7 +876,15 @@
         "private": "privat"
       },
       "busy": "belegt",
-      "free": "frei"
+      "free": "frei",
+      "own": {
+        "needs_action": "noch offen",
+        "accepted": "zugesagt",
+        "tentative": "vielleicht",
+        "declined": "abgesagt"
+      },
+      "sameAsSeries": "Wie die Serie.",
+      "toAccounts": "Verbundene Kalender"
     }
   }
 }

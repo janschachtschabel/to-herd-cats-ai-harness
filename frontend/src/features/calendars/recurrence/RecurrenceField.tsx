@@ -11,21 +11,15 @@ import {
   MAX_INTERVAL,
   monthlyChoices,
   monthlyShown,
-  nthOf,
   type Recurrence,
   type RecurrenceKind,
   WEEKDAYS,
-  weekdayOf,
+  weekdayName,
   type Weekday,
 } from './rrule'
+import { monthlyLabel } from './words'
 
 const KINDS: RecurrenceKind[] = ['none', 'daily', 'weekly', 'monthly', 'yearly']
-
-/** A weekday's name in `locale` (2024-01-01 was a Monday). */
-function weekdayName(day: Weekday, locale: string, width: 'long' | 'short'): string {
-  const date = new Date(Date.UTC(2024, 0, 1 + WEEKDAYS.indexOf(day)))
-  return new Intl.DateTimeFormat(locale, { weekday: width, timeZone: 'UTC' }).format(date)
-}
 
 /** The series editor (plan M10 decision 17): rules, never single dates. A stored rule
  *  the form cannot show stays „Eigene Regel“ (`original`) and is kept as it is. */
@@ -174,20 +168,6 @@ export function RecurrenceField({
 function ordered(locale: string): Weekday[] {
   const first = weekStart(locale) - 1
   return [...WEEKDAYS.slice(first), ...WEEKDAYS.slice(0, first)]
-}
-
-function monthlyLabel(
-  t: ReturnType<typeof useTranslation>['t'],
-  mode: Recurrence['monthly'],
-  anchor: Anchor,
-  locale: string,
-): string {
-  const weekday = weekdayName(weekdayOf(anchor.day), locale, 'long')
-  if (mode === 'day')
-    return t('calendar.recurrence.monthlyDay', { day: Number(anchor.day.slice(8)) })
-  if (mode === 'weekday')
-    return t('calendar.recurrence.monthlyWeekday', { nth: nthOf(anchor.day), weekday })
-  return t('calendar.recurrence.monthlyLast', { weekday })
 }
 
 /** Ends never, on a day, or after a number of times. */

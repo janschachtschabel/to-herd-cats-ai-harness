@@ -104,7 +104,7 @@ describe('the conflict list', () => {
     })
     await renderApp('/calendar/conflicts')
     const kept = await screen.findByRole('article', { name: 'Wochenstart' })
-    expect(within(kept).getByText('FREQ=WEEKLY;BYDAY=MO')).toBeInTheDocument()
+    expect(within(kept).getByText('Wöchentlich am Montag')).toBeInTheDocument()
     expect(within(kept).getByText('privat')).toBeInTheDocument()
     expect(within(kept).getByText(/Geänderte Vorkommen/)).toBeInTheDocument()
     expect(within(kept).getByText(/abgesagt/)).toBeInTheDocument()
