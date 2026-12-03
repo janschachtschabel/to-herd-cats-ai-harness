@@ -716,7 +716,15 @@
         "secret": "Client secret",
         "required": "Please fill in.",
         "submit": "Add",
-        "inUse": "A connected account still uses this app."
+        "inUse": "Connected accounts still use this app. It can only be removed once their people have disconnected them under “Connected calendars”; change a wrong client secret with “Change …”.",
+        "editItem": "Change …",
+        "editTitle": "Change “{{name}}”",
+        "editDescription": "For example a client secret entered wrongly or renewed at Google. The accounts connected through the app stay connected.",
+        "newSecret": "New client secret",
+        "newSecretHint": "Leave empty to keep the current one. It is stored encrypted and never shown again.",
+        "save": "Save",
+        "inUseCount_one": "One connected account still uses this app. It can only be removed once its person has disconnected it under “Connected calendars”; change a wrong client secret with “Change …”.",
+        "inUseCount_other": "{{count}} connected accounts still use this app. It can only be removed once their people have disconnected them under “Connected calendars”; change a wrong client secret with “Change …”."
       },
       "overview": {
         "title": "Connected accounts",

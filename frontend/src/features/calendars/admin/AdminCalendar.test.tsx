@@ -72,7 +72,7 @@ describe('the calendar administration', () => {
       ).toBe('3'),
     )
     expect(await within(ask).findByRole('alert')).toHaveTextContent(
-      'Ein verbundenes Konto nutzt diese App noch.',
+      'Verbundene Konten nutzen diese App noch.',
     )
   })
 

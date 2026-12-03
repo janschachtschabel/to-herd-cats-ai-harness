@@ -716,7 +716,15 @@
         "secret": "Clientschlüssel",
         "required": "Bitte ausfüllen.",
         "submit": "Anlegen",
-        "inUse": "Ein verbundenes Konto nutzt diese App noch."
+        "inUse": "Verbundene Konten nutzen diese App noch. Entfernen lässt sie sich erst, wenn ihre Personen sie unter „Verbundene Kalender“ getrennt haben; einen falschen Clientschlüssel änderst du mit „Ändern …“.",
+        "editItem": "Ändern …",
+        "editTitle": "„{{name}}“ ändern",
+        "editDescription": "Etwa einen falsch eingetragenen oder bei Google erneuerten Clientschlüssel. Die Konten, die über die App verbunden sind, bleiben verbunden.",
+        "newSecret": "Neuer Clientschlüssel",
+        "newSecretHint": "Leer lassen, um den bisherigen zu behalten. Er wird verschlüsselt gespeichert und nie wieder angezeigt.",
+        "save": "Speichern",
+        "inUseCount_one": "Ein verbundenes Konto nutzt diese App noch. Entfernen lässt sie sich erst, wenn seine Person es unter „Verbundene Kalender“ getrennt hat; einen falschen Clientschlüssel änderst du mit „Ändern …“.",
+        "inUseCount_other": "{{count}} verbundene Konten nutzen diese App noch. Entfernen lässt sie sich erst, wenn ihre Personen sie unter „Verbundene Kalender“ getrennt haben; einen falschen Clientschlüssel änderst du mit „Ändern …“."
       },
       "overview": {
         "title": "Verbundene Konten",
