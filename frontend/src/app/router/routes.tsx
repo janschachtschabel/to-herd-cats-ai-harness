@@ -167,7 +167,13 @@ const calendarAccountsRoute = createRoute({
   loader: () => AccountsPage.preload?.(),
   component: function CalendarAccountsRoute() {
     const { status } = calendarAccountsRoute.useSearch()
-    return <AccountsPage status={status} />
+    const navigate = calendarAccountsRoute.useNavigate()
+    return (
+      <AccountsPage
+        status={status}
+        onStatusShown={() => void navigate({ search: {}, replace: true })}
+      />
+    )
   },
 })
 

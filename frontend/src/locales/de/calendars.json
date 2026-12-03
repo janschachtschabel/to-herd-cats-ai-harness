@@ -835,7 +835,8 @@
         "remove": "Termine entfernen (der Kalender wird archiviert)",
         "disconnect": "Trennen",
         "unlink": "Lösen"
-      }
+      },
+      "linkUnnamed": "Verknüpfter Kalender"
     },
     "conflicts": {
       "title": "Konflikte beim Abgleich",

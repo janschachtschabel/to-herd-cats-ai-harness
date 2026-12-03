@@ -835,7 +835,8 @@
         "remove": "Remove the events (the calendar is archived)",
         "disconnect": "Disconnect",
         "unlink": "Unlink"
-      }
+      },
+      "linkUnnamed": "Linked calendar"
     },
     "conflicts": {
       "title": "Sync conflicts",

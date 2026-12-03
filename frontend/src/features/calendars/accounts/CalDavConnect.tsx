@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
@@ -33,24 +33,12 @@ export function CalDavConnect({ onDone }: { onDone: () => void }) {
   }
   if (step.step === 'confirm') {
     return (
-      <div className="flex flex-col gap-3">
-        <p className="text-sm">{t('calendar.accounts.caldav.found')}</p>
-        <code className="rounded bg-muted px-2 py-1 text-sm break-all">{step.origin}</code>
-        {step.redirects > 0 && (
-          <p className="text-xs text-muted-foreground">
-            {t('calendar.accounts.caldav.redirects', { count: step.redirects })}
-          </p>
-        )}
-        <p className="text-sm text-muted-foreground">{t('calendar.accounts.caldav.confirmHint')}</p>
-        <FormActions>
-          <Button variant="outline" onClick={() => setStep({ step: 'address' })}>
-            {t('calendar.accounts.caldav.other')}
-          </Button>
-          <Button onClick={() => setStep({ step: 'credentials', origins: [step.origin] })}>
-            {t('calendar.accounts.caldav.confirm')}
-          </Button>
-        </FormActions>
-      </div>
+      <ConfirmOrigin
+        origin={step.origin}
+        redirects={step.redirects}
+        onOther={() => setStep({ step: 'address' })}
+        onConfirm={() => setStep({ step: 'credentials', origins: [step.origin] })}
+      />
     )
   }
   if (step.step === 'credentials') {
@@ -89,6 +77,44 @@ export function CalDavConnect({ onDone }: { onDone: () => void }) {
   )
 }
 
+/** The origin found, to confirm before any password: it takes the focus, so the step
+ *  is announced (the button that led here is gone; R17-10). */
+function ConfirmOrigin({
+  origin,
+  redirects,
+  onOther,
+  onConfirm,
+}: {
+  origin: string
+  redirects: number
+  onOther: () => void
+  onConfirm: () => void
+}) {
+  const { t } = useTranslation()
+  const found = useRef<HTMLDivElement>(null)
+  useEffect(() => found.current?.focus(), [])
+  return (
+    <div className="flex flex-col gap-3">
+      <div ref={found} tabIndex={-1} className="flex flex-col gap-3 outline-none">
+        <p className="text-sm">{t('calendar.accounts.caldav.found')}</p>
+        <code className="rounded bg-muted px-2 py-1 text-sm break-all">{origin}</code>
+      </div>
+      {redirects > 0 && (
+        <p className="text-xs text-muted-foreground">
+          {t('calendar.accounts.caldav.redirects', { count: redirects })}
+        </p>
+      )}
+      <p className="text-sm text-muted-foreground">{t('calendar.accounts.caldav.confirmHint')}</p>
+      <FormActions>
+        <Button variant="outline" onClick={onOther}>
+          {t('calendar.accounts.caldav.other')}
+        </Button>
+        <Button onClick={onConfirm}>{t('calendar.accounts.caldav.confirm')}</Button>
+      </FormActions>
+    </div>
+  )
+}
+
 function CredentialsForm({
   origins,
   onOrigins,
@@ -110,6 +136,8 @@ function CredentialsForm({
     resolver: bodyResolver<Credentials>(bodySchema('AccountCreate'), (v) => body(v)),
     defaultValues: { username: '', password: '' },
   })
+  // The first field takes the focus as the step opens (R17-10).
+  useEffect(() => form.setFocus('username'), [form])
   const send = (values: Credentials, to = origins) =>
     connect.mutate(body(values, to), { onSuccess: onDone })
   const hosts = otherHosts(connect.error)

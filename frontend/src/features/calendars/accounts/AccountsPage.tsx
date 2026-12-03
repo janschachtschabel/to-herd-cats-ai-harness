@@ -1,6 +1,6 @@
 import { Link as RouterLink } from '@tanstack/react-router'
 import { Plus } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { usePermission } from '@/features/auth/queries'
@@ -16,12 +16,24 @@ import { accountTitles } from './state'
 /** „Verbundene Kalender“ (`/calendar/accounts`, also where Google's consent comes back
  *  with `status`): my accounts, their state and linked calendars. Connecting, choosing
  *  calendars and syncing need `calendar.sync` (`/auth/me`); accounts kept while it is
- *  off are shown so they can be let go. */
-export function AccountsPage({ status }: { status?: OAuthStatus | undefined }) {
+ *  off are shown so they can be let go. The consent's `status` is kept on the page
+ *  and taken out of the address once shown (`onStatusShown`), so a reload or bookmark
+ *  does not say it again (R17-10). */
+export function AccountsPage({
+  status,
+  onStatusShown,
+}: {
+  status?: OAuthStatus | undefined
+  onStatusShown?: () => void
+}) {
   const { t } = useTranslation()
   const syncing = usePermission('calendar.sync')
   const accounts = useAccounts()
   const [connecting, setConnecting] = useState(false)
+  const [note] = useState(status)
+  useEffect(() => {
+    if (status) onStatusShown?.()
+  }, [status, onStatusShown])
   const items = accounts.data ?? []
   const titles = accountTitles(items)
   const heading = useRef<HTMLHeadingElement>(null)
@@ -48,7 +60,7 @@ export function AccountsPage({ status }: { status?: OAuthStatus | undefined }) {
             </>
           }
         />
-        {status && <ConsentNote status={status} />}
+        {note && <ConsentNote status={note} />}
         {accounts.isPending ? (
           <LoadingState rows={2} />
         ) : accounts.isError ? (

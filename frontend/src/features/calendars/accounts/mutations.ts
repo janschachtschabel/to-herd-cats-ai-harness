@@ -25,7 +25,10 @@ function toConsent(url: string) {
  *  (`gcTime: 0`); it is never shown again. */
 export function useCalDavConnect() {
   const queryClient = useQueryClient()
+  // The typed address may hold credentials (`https://user:pass@host`, refused by the
+  // server): forgotten once done too (R17-10).
   const discover = useMutation({
+    gcTime: 0,
     mutationFn: async (url: string) =>
       unwrap(await api.POST('/api/calendar/accounts/caldav/discovery', { body: { url } })),
   })
