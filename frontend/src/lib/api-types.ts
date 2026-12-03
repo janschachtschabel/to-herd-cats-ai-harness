@@ -2592,7 +2592,11 @@ export interface paths {
         };
         /** Get Account */
         get: operations["get_account_api_calendar_accounts__account_id__get"];
-        put?: never;
+        /**
+         * Pause Account
+         * @description My own pause: `paused` true until I resume it, false resumes it.
+         */
+        put: operations["pause_account_api_calendar_accounts__account_id__put"];
         post?: never;
         /**
          * Disconnect Account
@@ -5068,9 +5072,10 @@ export interface components {
          * @description `state`: `active`, `failing` (five failures in a row, still tried, at the longest
          *     backoff), `needs_reconnect` (the provider refused the access, or its app moved:
          *     connect again; a new Google account waits so for its consent), `paused` (the
-         *     organisation's switch is off, or its person cannot sync now). `origins`: where the
+         *     organisation's switch is off, or its person cannot sync now, or she paused it:
+         *     `last_code` `calendar_sync.paused_by_person`). `origins`: where the
          *     access is sent. `last_code`: why the last round failed (`calendar_sync.*`, never
-         *     text of an answer). `next_sync_at`: when it is due.
+         *     text of an answer), or her pause. `next_sync_at`: when it is due.
          */
         AccountOut: {
             /** Failures */
@@ -5129,6 +5134,19 @@ export interface components {
              * Format: uuid
              */
             user_id: string;
+            /** Version */
+            version: number;
+        };
+        /**
+         * AccountUpdate
+         * @description Her own pause at the account's `version`: `paused` true pauses it until she
+         *     resumes it (the switch and her standing never do; works while the switch is off),
+         *     false resumes it (`calendar.sync`). A refused account is not paused (409
+         *     `calendar_sync.not_syncing`).
+         */
+        AccountUpdate: {
+            /** Paused */
+            paused: boolean;
             /** Version */
             version: number;
         };
@@ -18047,6 +18065,41 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pause_account_api_calendar_accounts__account_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccountUpdate"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

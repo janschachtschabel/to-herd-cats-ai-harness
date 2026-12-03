@@ -137,7 +137,13 @@
       "token_too_long": "Der Kalenderdienst hat einen zu langen Stand geschickt; der Kalender wird ganz neu gelesen.",
       "precondition_failed": "Der Termin wurde beim Kalenderdienst inzwischen geändert.",
       "remote_id_gone": "Den Termin gibt es beim Kalenderdienst nicht mehr.",
-      "remote_refused": "Eine Änderung wartet, bis der Kalenderdienst eine lesbare Fassung des Termins liefert."
+      "remote_refused": "Eine Änderung wartet, bis der Kalenderdienst eine lesbare Fassung des Termins liefert.",
+      "account_limit": "Du hast schon fünf Kalenderkonten verbunden; trenne erst eines.",
+      "remote_limited": "Zu viele Anfragen an den Kalenderdienst; bitte in ein paar Minuten noch einmal.",
+      "paused_by_person": "Du hast den Abgleich dieses Kontos angehalten."
+    },
+    "connector": {
+      "origin_invalid": "Bitte nur die Adresse des Servers angeben: https://, ein Name, kein Pfad."
     }
   },
   "activity": {

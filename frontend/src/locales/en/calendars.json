@@ -137,7 +137,13 @@
       "token_too_long": "The calendar service sent a sync state that is too long; the calendar is read anew.",
       "precondition_failed": "The event was changed at the calendar service meanwhile.",
       "remote_id_gone": "The event no longer exists at the calendar service.",
-      "remote_refused": "A change waits until the calendar service gives a readable version of the event."
+      "remote_refused": "A change waits until the calendar service gives a readable version of the event.",
+      "account_limit": "You have connected five calendar accounts already; disconnect one first.",
+      "remote_limited": "Too many requests to the calendar service; please try again in a few minutes.",
+      "paused_by_person": "You paused syncing this account."
+    },
+    "connector": {
+      "origin_invalid": "Please give the server's address alone: https://, a name, no path."
     }
   },
   "activity": {

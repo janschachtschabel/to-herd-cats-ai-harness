@@ -38,8 +38,11 @@ const NOT_ANSWERS = new Set([
   'calendar.unlinked',
   'calendar.sync_paused',
   'calendar.sync_resumed',
-  // Live event names.
+  'calendar.account_paused',
+  'calendar.account_resumed',
+  // Live event names and outbox types (`calendars/live.py`).
   'calendar.changed',
+  'calendar.emptied',
   'event.invited',
   // Columns of a composite foreign key (`event_models.py`).
   'calendar.id',
@@ -75,6 +78,19 @@ describe('calendar error texts', () => {
         'event.version_conflict',
       ]),
     )
+  })
+
+  /** Codes of the connectors a calendar route answers too (`POST
+   *  /api/calendar/accounts`, `…/authorize`; review M10 task 13c, R13c-6). */
+  const CONNECTOR_CODES = [
+    'connector.origin_invalid',
+    'connector.oauth_client_invalid',
+    'connector.not_oauth',
+  ]
+
+  test.each(['de', 'en'])('the connector codes of linked accounts are worded in %s', (lng) => {
+    const missing = CONNECTOR_CODES.filter((code) => !i18n.exists(`errors.${code}`, { lng }))
+    expect(missing).toEqual([])
   })
 
   test.each(['de', 'en'])('every code the calendar can answer is worded in %s', (lng) => {

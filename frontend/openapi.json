@@ -142,7 +142,7 @@
         "type": "object"
       },
       "AccountOut": {
-        "description": "`state`: `active`, `failing` (five failures in a row, still tried, at the longest\nbackoff), `needs_reconnect` (the provider refused the access, or its app moved:\nconnect again; a new Google account waits so for its consent), `paused` (the\norganisation's switch is off, or its person cannot sync now). `origins`: where the\naccess is sent. `last_code`: why the last round failed (`calendar_sync.*`, never\ntext of an answer). `next_sync_at`: when it is due.",
+        "description": "`state`: `active`, `failing` (five failures in a row, still tried, at the longest\nbackoff), `needs_reconnect` (the provider refused the access, or its app moved:\nconnect again; a new Google account waits so for its consent), `paused` (the\norganisation's switch is off, or its person cannot sync now, or she paused it:\n`last_code` `calendar_sync.paused_by_person`). `origins`: where the\naccess is sent. `last_code`: why the last round failed (`calendar_sync.*`, never\ntext of an answer), or her pause. `next_sync_at`: when it is due.",
         "properties": {
           "failures": {
             "title": "Failures",
@@ -269,6 +269,26 @@
           "version"
         ],
         "title": "AccountOverviewOut",
+        "type": "object"
+      },
+      "AccountUpdate": {
+        "additionalProperties": false,
+        "description": "Her own pause at the account's `version`: `paused` true pauses it until she\nresumes it (the switch and her standing never do; works while the switch is off),\nfalse resumes it (`calendar.sync`). A refused account is not paused (409\n`calendar_sync.not_syncing`).",
+        "properties": {
+          "paused": {
+            "title": "Paused",
+            "type": "boolean"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "paused",
+          "version"
+        ],
+        "title": "AccountUpdate",
         "type": "object"
       },
       "Action": {
@@ -28475,6 +28495,58 @@
           }
         },
         "summary": "Get Account",
+        "tags": [
+          "calendar sync"
+        ]
+      },
+      "put": {
+        "description": "My own pause: `paused` true until I resume it, false resumes it.",
+        "operationId": "pause_account_api_calendar_accounts__account_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "account_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Account Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Pause Account",
         "tags": [
           "calendar sync"
         ]
