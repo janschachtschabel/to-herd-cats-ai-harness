@@ -12,10 +12,10 @@ M5 Tasks 1–7, M6, M7 and M8 (plans `docs/superpowers/plans/2026-11-12-m1-funda
 are built and make v1.0.0 (version 1.0.0, `backend/alembic/RELEASED` = `9e4b6d2f8a17`,
 release note `docs/RELEASE-1.0.0.md`; the tag is not published: Jan tags only when the
 whole app is finished); M9b (Tasks 12 to 19, closed by Task 17: docs, Steckbrief, spec,
-demo `docs/demo/m9.md`) and M10 Tasks 1–6, 7a, 7b, 8a, 8b, 9, 10, 11, 12a, 12b, 13a, 18 and 20 (`2026-11-18-m10-kalender.md`) are built
+demo `docs/demo/m9.md`) and M10 Tasks 1–6, 7a, 7b, 8a, 8b, 9, 10, 11, 12a, 12b, 13a, 13b, 18 and 20 (`2026-11-18-m10-kalender.md`) are built
 after it, collected for operators of 1.0.0 builds in `docs/RELEASE-NEXT.md` (unreleased;
 versions and `RELEASED` unchanged); next are
-Tasks 13b onwards (Task 19 after 16); the M10a module review, its fix wave and re-check are done, and M5
+Tasks 13c onwards (Task 19 after 16); the M10a module review, its fix wave and re-check are done, and M5
 Tasks 8–12.
 Present: identity, groups, spaces, roles, `can()`, audit (M1); the wiki: pages and tree, Markdown and live editor (`collab/`
 process, generations), versions, trash, tags, attachments (`HERD_DATA_DIR`), full-text
@@ -83,7 +83,9 @@ calendars the worker's own fetch loop fills as the system (Task 8b); overlays of
 automation terms, stored nowhere (Task 9); the calendar page with month, week, day and
 agenda views, the calendar list and live refresh (Task 10); the event dialog with the
 series editor, attendees and answers, also in the activity view (Task 11); a purpose on connectors and OAuth apps, so
-calendar accesses reuse M8's without AI rights (Task 13a). Agents read calendars (Task 18): `list_calendars`, `list_events`, `read_event`,
+calendar accesses reuse M8's without AI rights (Task 13a); the sync core of linked
+calendars, mirrored into `external` calendars by a worker loop, against a provider in
+memory (Task 13b). Agents read calendars (Task 18): `list_calendars`, `list_events`, `read_event`,
 `find_free_time` (level 1; the catalog has 26 tools); over `/mcp` the first three,
 read only (Task 20).
 Planned, not present: embeddings, hybrid search, Docling conversion (M5 Tasks 8–11).
@@ -388,9 +390,11 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
     `next_fetch_at`, `leased_until`, `failures`, `last_code`, `fetched_at`,
     `paused_at`, `answered_empty`, `version`. `calendar.kind`
     `local`|`subscription`|`external` (`CalendarKind`, every member the database
-    admits; `external` is Task 13b's); a non-local calendar is read-only for everyone (409 `calendar.read_only` from
+    admits); a non-local calendar is read-only for everyone (409 `calendar.read_only` from
     `event_writes.read_only()` in `require_writable`, `EventService.create` and
-    `importing.importable`); a person's own reminders stay allowed.
+    `importing.importable`; `event_writes.writable_kind`) except an `external` one
+    whose link is `two_way` (Task 13b; an import stays refused there too); a person's
+    own reminders stay allowed.
   - `subscription_urls.normalise` (webcal → https, https only, no user part, IDNA
     host ≤ 253 characters, port 0 refused, `:443` dropped, ≤ 2,048 printable
     characters, a literal private address or
@@ -463,7 +467,8 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
     gathers its fetches with `return_exceptions`, so none outlives it; time from a
     `Clock`): `lease_repository.claim` (generic: a model with `id`, `leased_until`,
     `version`, `due(now)`, `due_order()`; `FOR UPDATE SKIP LOCKED`, leased `LEASE`
-    10 min, committed at once, each row as `(id, lease, version)`; Task 13b reuses it)
+    10 min, committed at once, each row as `(id, lease, version)`; `among=` a further
+    condition; the sync loop reuses it; both loops are served by `worker/round_loop.RoundLoop`)
     takes `FETCH_AT_ONCE` (2), worked together: `FetchRepository.to_fetch(id,
     version)` copies what the fetch needs (`ToFetch`) in a short transaction, nothing
     for a row paused or no longer at the claimed version (review M10a B-3), whose
@@ -497,6 +502,110 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
     (`calendar.allowedHosts`, `calendar.subscriptionMinutes`; with
     `networkPolicy.enabled` the worker reaches addresses through
     `networkPolicy.aiEgress`); not in the Hostinger stack. The UI is Task 12b.
+- Calendar sync core (M10 Task 13b, decisions 12–14, I12/I13/I15, review R13b-1..11;
+  `modules/calendars/sync/`, migration `e3a7c9d1f5b2`):
+  - Tables `calendar_account` (a person's, `provider` google|caldav, `connector_id` +
+    `purpose` `calendar` in a composite FK, `origins`, `state`
+    active|needs_reconnect|failing|paused, `next_sync_at`, `not_before` (a provider's
+    wait or a failure's backoff: `SyncRepository.bring_forward` never brings
+    `next_sync_at` before it), `leased_until`, `failures`, `last_code`, `version`),
+    `calendar_link` (one per calendar, `mode` two_way|read_only|busy_only,
+    `sync_token`, `sync_page` (the next page of a read a round left), `full_reads`,
+    `state` ok|too_large), `calendar_event_link` (`remote_id` =
+    `remote_id_for(event_id, generation)` for events made here, `etag`, `content_hash`
+    of the last reconciled state, `met_in_read` (the last full read that met it),
+    `organiser_is_self`, `state` pending|synced|dirty, `version`) and
+    `calendar_sync_conflict` (the local canon kept 30 days, `remote_deleted`;
+    `Upkeep`). StrEnum columns read back as `str`: compare with `==`, never `is`.
+    SQL: `sync/repository.py` (accounts, links, marks) and `event_link_repository.py`
+    (event links, conflicts, tombstones, sight).
+  - `reconcile.decide(base, local, remote)` (pure; "changed here" = the hash differs,
+    never the version; "changed there" = the ETag first: the base's ETag again is never
+    a change, else the hash, else the ETag (R13b-5); both changed: the remote wins as a
+    conflict; remote delete vs local change: conflict; local delete vs remote change:
+    the deletion stands; a new ETag over the same content renews the ETag only).
+    `canonical.content_hash` (singles by instant and length, series by wall start,
+    zone and canonical rule; content, external addresses folded; busy_only: times,
+    status, busy) and `canonical.kept`.
+  - Sight (R13b-1): `local.rows_of(session, actor, ...)` reads the event as the
+    account's person sees it by the lists' rule (`EventLinkRepository.full_rows`,
+    `sight.listed_events_sql` ∧ `full_sql(named=False)`, never admin power): a series
+    she does not see in full is None (never sent; deleted remotely if it was; never
+    kept), an override she does not see so is left out as an EXDATE
+    (`canonical.draft_of(..., left_out=)`); `unlinked` never offers such a row; the
+    marks, the push and the pull all hash this one view. `Unreadable` (a stored series
+    that no longer reads) is skipped, never deleted remotely. A link whose calendar is
+    not `local`/`external` in the person's own personal space is neither read nor sent
+    (`LinkInfo.own`, `LINK_REFUSED`). Proof: `tests/test_private_path_sync.py` (the
+    engine on savepoints of the test's connection).
+  - `provider.SyncProvider` (`calendars`, `changes`, `put`, `delete`; `Access`
+    headers and origins, never in a repr; errors `TokenExpired`,
+    `PreconditionFailed`, `RemoteIdGone`, `NotAuthorized`, `Unavailable`,
+    `Throttled(retry_after)`; codes only: one that is not `calendar_sync.<word>` of at
+    most 64 characters becomes `calendar_sync.failed`, `provider.known_code`). Fake:
+    `tests/support/fake_calendar_provider.py` (`fail`, `gate`, `before_call`,
+    `expire`, `rewrite`); factories `tests/factories_calendar_sync.py` (`linked`,
+    `draft`, `sync`, `change`, `make`; fixtures `fake`, `clock`: export them with
+    `__all__`).
+  - `engine.sync_account(db, account_id, provider, clock, *, until, version, paused)`
+    → `Result(outcome, counts)`: the access (`credential_headers(..., CALENDAR)`)
+    with no transaction open, then per link `pull.pull_link` and (two_way, not just
+    too_large, read finished) `push.push_link`; every page and every send's answer is
+    its own `Round.write()` (`sync/context.py`: maintenance asked, the lease's end by
+    the clock (R13b-2: one worker takes no lease over), the account `FOR SHARE` at its
+    claimed lease and version, else `Lost`); no transaction during a provider call,
+    each call through `Round.call` (`PROVIDER_CALL_SECONDS` 60, else
+    `calendar_sync.timeout`). Outcomes kept by `_finish` (synced, due at once when
+    work was left (`Round.more`) or something was marked or made during the round
+    that it did not leave on purpose (`Round.left`, `unsettled`, R13b-10); failed with
+    backoff 1 min doubling to 1 h, the fifth `failing`; `needs_reconnect`;
+    `throttled`; `busy` (`ImportBusy`: due in a minute); `lost` writes nothing).
+  - Pull: at most `PAGES_PER_ROUND` (50) pages a link and round, the next page kept;
+    pages written behind `import_gate.writing()`, each item in a savepoint (only an
+    `IntegrityError` or `DataError`, an overlong remote id or ETag: `skipped`; any other
+    database error fails the page and the token stays, RC13b-4; an overlong page or
+    token: `calendar_sync.token_too_long`, R13b-3); the token with the last page;
+    `TokenExpired` → full read (≤ 12 months back and running series; each page marks
+    what it met, skipped items included, `mark_met`, RC13b-1; at its end, also rounds
+    later, unmet known events count as deleted remotely); over `MAX_LINK_EVENTS`
+    (20,000) the link turns `too_large`. A remote deletion reaching an occurrence she
+    does not see in full (`sync/local.hides`) is not applied (`skipped_hidden`,
+    RC13b-3, as her delete here is 403 `event.private`).
+    Remote events are written through `importing.write_parsed` (`sync/local.write_remote`)
+    as the person; alarms only for a new event (R13b-8); a UID another remote object of
+    the link holds is skipped (`skipped_uid_taken`); a state the import refuses keeps
+    the local one and no conflict; copies (`is_copy`) are skipped. A push decided in a
+    read takes the remote ETag (R13b-9); our own lost send read back under the formed
+    id is answered with the local state (R13b-6).
+  - Push: a pending event link is committed before the first send (no double create);
+    `RemoteIdGone` raises the generation; `If-Match` the base ETag;
+    `PreconditionFailed` forgets the base ETag and the link's token (the next round
+    reads all). A known remote object is never sent without `If-Match` (RC13b-2): a
+    link with a remote object but no ETag (the full read took no remote state: the
+    import refused it or it is too old) is given up (`Round.left`,
+    `push.REMOTE_REFUSED` `calendar_sync.remote_refused`, not due at once; Task 13c
+    shows them) until a read takes a remote state.
+  - No tombstones in linked calendars (re-check M10a): remote deletions go outright
+    (`calendars/removal.remove_outright`, shared with subscriptions; its deletion step
+    alone is `removal.delete_outright`, also `subscription_import._sweep`'s; SQL in
+    `removal_repository.py`; whoever held a notification of it, invitees included, is
+    told her activity changed); override tombstones go once their series is pushed,
+    a local deletion's tombstone once its delete is sent; until then the tombstone
+    upkeep spares it (`worker/upkeep.SPARED`, `event_link_repository.unsent_deletion`,
+    R13b-11).
+  - `sync/marks.on_change` (handler `calendar_sync_mark` on `calendar_event.*`): marks
+    the event link `dirty` and brings the account forward only when the hash
+    changed (a reminder or an internal answer sends nothing).
+  - I12: an event whose `organiser_is_self` is false lets change only `busy`
+    (`event_writes.ELSEWHERE_FIELDS`), the person's answer and reminders; else 409
+    `event.organised_elsewhere` (`require_writable(..., changes=)`).
+  - Loop `worker/calendar_sync.CalendarSync(db, providers=, clock, paused)`:
+    `lease_repository.claim(..., among=provider IN the served ones)`, `SYNC_AT_ONCE`
+    4, `LEASE` 10 min, `CalendarAccount.due` (active|failing, due, person active and
+    no guest, `sync_enabled`); `PROVIDERS` is empty until Tasks 14/15. Counted after
+    the commits: `herd_calendar_sync_rounds_total{outcome}`,
+    `herd_calendar_sync_events_total{kind}`. `HERD_CALENDAR_SYNC_MINUTES` (5, 1–1,440,
+    worker; both Compose files, chart `calendar.syncMinutes`).
 - Overlays (M10 Task 9, `calendars/overlays.py`, `GET /api/calendar/overlays`): open
   tickets' due days, sprints and active automations' next terms in `[from, to)` days,
   stored nowhere, one statement per kind in the module's own repository
