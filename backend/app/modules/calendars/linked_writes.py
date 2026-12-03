@@ -9,7 +9,8 @@ ask `write_refusal`.
   its deletions pin their tombstones; `details.state`), and only by the link's
   person: an event there goes to her provider as hers, with its guests invited in her
   name, so nobody else writes there, an admin on the named way included
-  (`details.reason` `linked_elsewhere`). Her own reminders stay hers to set
+  (`details.reason` `linked_elsewhere`). Whose link it is is judged first: anyone else
+  learns nothing of its mode or state (re-check RC-M10b-4). Her own reminders stay hers to set
   (`ReminderService`, not asked here).
 
 Every refusal is 409 `calendar.read_only`.
@@ -52,10 +53,12 @@ async def write_refusal(
     if kind is not CalendarKind.EXTERNAL:
         return read_only()
     link = await SyncRepository(session, actor.org_id).link_of(calendar_id)
-    if link is None or link[0] != LinkMode.TWO_WAY:
+    if link is None:
+        return read_only()
+    if actor.principal.type != PrincipalType.USER or actor.principal.id != link[2]:
+        return read_only({"reason": LINKED_ELSEWHERE})  # before anything of her link
+    if link[0] != LinkMode.TWO_WAY:
         return read_only()
     if link[1] != LinkStatus.OK:
         return read_only({"state": link[1].value})
-    if actor.principal.type != PrincipalType.USER or actor.principal.id != link[2]:
-        return read_only({"reason": LINKED_ELSEWHERE})
     return None
