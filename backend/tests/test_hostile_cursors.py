@@ -15,12 +15,15 @@ from app.modules.groups.models import Group
 from app.modules.users.models import User
 from app.web.public import create_public_app
 from tests.factories_agents import Bench
+from tests.factories_calendar_accounts import ACCOUNTS, Syncing, connect, syncing
 from tests.factories_dms import People
 from tests.factories_external_agents import agent_token, make_external
 from tests.factories_mcp import make_server
 from tests.factories_tokens import mcp_on
 from tests.factories_writing import Work
 from tests.support.mcp_stub import McpStub
+
+__all__ = ["syncing"]
 
 UUID = "0190f0f0-0000-7000-8000-000000000000"
 
@@ -112,6 +115,13 @@ NEED_A_RUN = {
 
 SERVER_TOOLS = "/api/ai/mcp-servers/{server_id}/tools"
 
+# A person's linked calendar account's lists (plan M10 task 13c): they need an account,
+# the sync switch and a provider (the one in memory).
+ACCOUNT_LISTS = {
+    "/api/calendar/accounts/{account_id}/links",
+    "/api/calendar/accounts/{account_id}/remote-calendars",
+}
+
 # Lists that need more than a cursor (besides the DM inspection's person).
 EXTRA: dict[str, dict[str, str]] = {
     "/api/calendar/events": {"from": "2026-11-23T00:00:00Z", "to": "2026-11-24T00:00:00Z"},
@@ -173,6 +183,8 @@ async def test_hostile_cursors_answer_422_everywhere(
             continue  # test_hostile_cursors_on_a_servers_tools
         if template in AGENT_TOKENS:
             continue  # test_hostile_cursors_on_an_agents_tokens
+        if template in ACCOUNT_LISTS:
+            continue  # test_hostile_cursors_on_an_accounts_lists
         path = template
         for placeholder, value in ids.items():
             path = path.replace(placeholder, value)
@@ -253,3 +265,21 @@ async def test_hostile_cursors_on_a_servers_tools(ai_people: People, mcp_egress:
             continue
         assert response.status_code == 422, (name, response.text)
         assert response.json()["error"]["code"] == "validation_failed"
+
+
+async def test_hostile_cursors_on_an_accounts_lists(syncing: Syncing) -> None:
+    """The lists of a linked calendar account (plan M10 task 13c): its links and the
+    provider's remote calendars (paged by the remote id, decoded before the provider is
+    asked)."""
+    assert {p for p in _list_endpoints() if "{account_id}" in p} == ACCOUNT_LISTS
+    syncing.fake.calendar("cal-a", "Arbeit")
+    made = await connect(syncing.client)
+    for template in sorted(ACCOUNT_LISTS):
+        path = template.replace("{account_id}", made["id"]).removeprefix(ACCOUNTS)
+        for name, cursor in HOSTILE.items():
+            response = await syncing.client.get(ACCOUNTS + path, params={"cursor": cursor})
+            if name == "empty":
+                assert response.status_code == 200, (path, response.text)
+                continue
+            assert response.status_code == 422, (path, name, response.text)
+            assert response.json()["error"]["code"] == "validation_failed"

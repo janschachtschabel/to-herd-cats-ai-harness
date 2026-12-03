@@ -5,6 +5,7 @@ calendars, linking, a mode change to `two_way`) 30 times in 10 minutes per perso
 from app.modules.calendars.sync.accounts import MAX_ACCOUNTS
 from app.modules.calendars.sync.remote_limit import REMOTE_LIMIT
 from tests.factories_calendar_accounts import ACCOUNTS, LINKS, Syncing, connect, link, syncing
+from tests.test_hostile_cursors import HOSTILE
 
 __all__ = ["syncing"]
 
@@ -60,3 +61,19 @@ async def test_asking_the_provider_is_limited_per_person(syncing: Syncing) -> No
         f"{LINKS}/{linked['id']}", json={"mode": "busy_only", "version": linked["version"]}
     )
     assert mode.status_code == 200, mode.text  # a mode that asks nothing passes
+
+
+async def test_a_hostile_cursor_spends_none_of_her_asks(syncing: Syncing) -> None:
+    """The remote calendars' cursor is judged before the provider is asked or the ask
+    counted: a cursor it cannot use is 422 and leaves all 30 asks to her."""
+    syncing.fake.calendar("cal-a", "Arbeit")
+    made = await connect(syncing.client)
+    remote = f"{ACCOUNTS}/{made['id']}/remote-calendars"
+    hostile = [cursor for name, cursor in sorted(HOSTILE.items()) if name != "empty"]
+    for cursor in hostile + hostile:  # more than her 30 asks
+        r = await syncing.client.get(remote, params={"cursor": cursor})
+        assert (r.status_code, r.json()["error"]["code"]) == (422, "validation_failed")
+    assert "calendars" not in syncing.fake.calls
+    for _ in range(REMOTE_LIMIT):
+        r = await syncing.client.get(remote)
+        assert r.status_code == 200, r.text
