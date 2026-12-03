@@ -193,12 +193,14 @@ dahin gilt:
   Eigenschaft, CalDAV: `X-HERD-COPY`): eine Kopie überschreibt nie ein fremdes Objekt,
   und die Kopie eines anderen Kontos wird beim Lesen nicht zum Termin; bestehende
   Kopien behalten ihre Kennung bis zur nächsten neuen Fassung. CalDAV schreibt seine
-  Änderungen in den zuletzt gelesenen Text des Termins (bis 256 KiB, auf
-  `calendar_event_link.remote_text`; ein größerer oder unvollständig gelesener Termin
-  ist hier nur „belegt“ zu ändern): was wir nicht abbilden (Antworten und Namen der
-  Gäste, Anhänge, Links, Kategorien, `X-`Eigenschaften), bleibt beim Server; jeder
-  Teilnehmer geht mit `SCHEDULE-AGENT=CLIENT`, ein CalDAV-Server verschickt also keine
-  Einladungen (nur Google lädt ein). Ein CalDAV-Termin, der vor dem Update gelesen
+  Änderungen in den zuletzt gelesenen Text des Termins (bis 256 KiB je Termin und
+  32 MiB je Verbindung, auf `calendar_event_link.remote_text`; ein größerer oder
+  unvollständig gelesener Termin ist hier nur „belegt“ zu ändern, und davon geht nur
+  `TRANSP` in den Text des Servers): was wir nicht abbilden (Antworten und Namen der
+  Gäste, Anhänge, Links, Kategorien, `X-`Eigenschaften, Ausnahmen in anderer
+  Schreibweise), bleibt beim Server; jeder Teilnehmer, den wir hinzufügen, geht mit
+  `SCHEDULE-AGENT=CLIENT`, ein CalDAV-Server verschickt also für ihn keine Einladung
+  (nur Google lädt ein), die Zeilen des Servers bleiben, wie sie waren. Ein CalDAV-Termin, der vor dem Update gelesen
   wurde, wird vor seiner ersten Änderung einmal neu geholt. Das Ende eines vollen
   Lesens löscht in Paketen von 500 je Transaktion; `delivery` heißt `pending`, bis
   Google den Termin hält; `GET`/`PATCH /api/events/{id}` nennen `held`, warum ein

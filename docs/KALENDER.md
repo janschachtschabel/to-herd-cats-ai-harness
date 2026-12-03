@@ -1137,7 +1137,9 @@ Automation auf.
   Admin liest einen verknüpften Kalender einer Person auf dem benannten Weg, schreibt
   dort aber nichts, weder Termine noch Eingeladene (409 `calendar.read_only` mit
   `details.reason` `linked_elsewhere`): jeder Termin dort ginge als ihrer an ihren
-  Anbieter, und Google lüde seine Adressen in ihrem Namen ein.
+  Anbieter, und Google lüde seine Adressen in ihrem Namen ein. Die Antwort sagt ihm
+  nichts über die Verbindung selbst, weder ihre Art noch ihren Zustand (Nachprüfung
+  RC-M10b-4).
 - **Private Termine kraft Admin-Recht stehen immer im Audit:** Zeigt der Einzelabruf
   oder das Fenster mit `space_id=` einem Admin den Inhalt eines privaten Termins, den er
   ohne Admin-Recht nur als „Belegt“ sähe, entsteht `calendar.private_read` (Ziel der
@@ -1259,8 +1261,10 @@ Kalender verwalten“; die Anbieter beschreiben „CalDAV“ (Task 15) und „Go
   Gäste lädt Google in ihrem Namen ein; darum schreibt auch eine Admin auf dem
   benannten Weg dort nicht (409 `calendar.read_only` mit `details.reason`
   `linked_elsewhere`), auch keine Eingeladenen. Ist die Verbindung `too_large` oder
-  `gone`, wird nichts mehr gesendet; der Kalender ist dann für alle nur zu lesen (409
-  `calendar.read_only` mit `details.state`).
+  `gone`, wird nichts mehr gesendet; der Kalender ist dann auch für ihre Person nur zu
+  lesen (409 `calendar.read_only` mit `details.state`). Wem die Verbindung gehört, wird
+  zuerst geprüft: alle anderen erhalten `linked_elsewhere`, nie die Art oder den
+  Zustand ihrer Verbindung (Nachprüfung RC-M10b-4).
 - **Fremd organisiert (I12):** Organisiert die Person einen gespiegelten Termin dort
   nicht, lässt er hier nur ihre Antwort, ihre Erinnerungen und „belegt“ ändern; jede
   andere Änderung und das Löschen antworten 409 `event.organised_elsewhere`. Ein
@@ -1511,9 +1515,11 @@ unbekannte. Alle Listen sind seitenweise (`limit` ≤ 100, `cursor`).
 Der Anbieter `caldav` (Task 15; RFC 4791, 6578, 6764) gleicht mit jedem Server ab,
 der `sync-collection` kann: Nextcloud, Radicale, iCloud, Fastmail, mailbox.org und
 die meisten anderen. Einladungen über den Server (Scheduling) gibt es nicht: jeder
-Teilnehmer, den wir schreiben, trägt `SCHEDULE-AGENT=CLIENT` (RFC 6638), so verschickt
-auch ein Server, der sonst einlädt, für uns nichts (nur Google lädt ein, Entscheidung
-7).
+Teilnehmer, den wir hinzufügen, trägt `SCHEDULE-AGENT=CLIENT` (RFC 6638), so verschickt
+auch ein Server, der sonst einlädt, für ihn nichts (nur Google lädt ein, Entscheidung
+7). Die Teilnehmerzeilen, die der Server selbst schrieb, bleiben, wie sie waren: Gäste,
+die jemand über den Server einlud, lädt er weiter selbst ein, auch nach einer Änderung
+von hier (Entscheidung zur Nachprüfung M10b).
 
 - **Server finden** (`POST /api/calendar/accounts/caldav/discovery`, `url`; Person
   mit `calendar.sync`): ohne Zugangsdaten wird `/.well-known/caldav` der Adresse
@@ -1595,16 +1601,30 @@ auch ein Server, der sonst einlädt, für uns nichts (nur Google lädt ein, Ents
   keine Benachrichtigung aus.
 - **Was erhalten bleibt** (Modulprüfung M10b, B-2): Ein Termin einer `two_way`
   Verbindung behält den Text, den der Server zuletzt lieferte oder den wir schrieben
-  (`calendar_event_link.remote_text`, höchstens 256 KiB; nie bei `busy_only`, nie für
-  eine Kopie; geht mit der Verknüpfung, steht nie in einem Log). Eine Änderung von hier
+  (`calendar_event_link.remote_text`, höchstens 256 KiB je Termin und 32 MiB je
+  Verbindung, `sync/text_room.py`; nie bei `busy_only`, nie für eine Kopie; geht mit der
+  Verknüpfung, einem Wechsel der Art und dem Termin, steht nie in einer Antwort, einem
+  Audit, einem Ereignis oder Log; nur geladen, wo ein Senden ihn braucht; Nachprüfung
+  RC-M10b-7). Eine Änderung von hier
   wird in diesen Text geschrieben (`caldav/merge.py`): was wir abbilden (Zeiten, Regel,
   Titel, Ort, Text, Status, Sichtbarkeit, „belegt“, Eingeladene), kommt von hier;
   alles andere bleibt, wie der Server es hatte, mit seinen Parametern (Anhänge, Links,
   Kategorien, Konferenzdaten, `X-`Eigenschaften, Alarme, solange wir keine senden).
   Organisiert sie den Termin, behält jede Adresse, die wir weiter senden, ihre Zeile
-  vom Server (Name, Rolle, Antwort); sonst bleiben alle Eingeladenen des Servers, und
-  wir senden keine. Ein Termin, der vor diesem Stand gelesen wurde, wird vor seiner
-  ersten Änderung einmal mit `If-Match` geholt. Ein größerer Text, ein Text, den wir
+  vom Server, wie er sie schrieb (Name, Rolle, Antwort). Ausnahmen einer Serie werden
+  über den Zeitpunkt zugeordnet, den ihre RECURRENCE-ID nennt, gleich in welcher Form
+  der Server ihn schrieb (UTC, eine Zone, eine Ortszeit, ein Datum; Nachprüfung
+  RC-M10b-5); eine Ausnahme in einer Zone, die wir nicht beim Namen kennen und keiner
+  unserer zuordnen können, lässt den Termin unzerlegbar bleiben. Die Zonen des Servers
+  bleiben neben unseren. Organisiert sie den Termin nicht oder wurde er unvollständig
+  gelesen, bleibt der Text des Servers ganz, wie er ist, und nur „belegt“ (`TRANSP`)
+  kommt von hier (Nachprüfung RC-M10b-1, wie bei Google): kein gekürzter Text, keine
+  Regel, keine Ausnahme und kein Eingeladener geht verloren; ändert sie „belegt“ für
+  einen einzelnen Termin einer Serie, für den der Server keine Ausnahme hat, wird eine
+  angelegt aus den Zeilen der Serie zu unseren Zeiten. Ein Termin, der vor diesem Stand
+  gelesen wurde (oder dessen Text keinen Platz mehr hatte), wird vor seiner
+  Änderung einmal mit `If-Match` geholt. Ein größerer Text, ein Text jenseits der 32 MiB
+  der Verbindung, ein Text, den wir
   nicht zerlegen können (`calendar_sync.resource_unmergeable`, der Termin wird für die
   Runde aufgegeben), oder ein Lesen, das etwas auslassen musste, macht den Termin hier
   „unvollständig gelesen“ (nur „belegt“ zu ändern, 409 `calendar_sync.lossy_read`).
@@ -1825,8 +1845,11 @@ Kalender dieses Kontos, der in beide Richtungen abgeglichen wird.
   Eine Änderung dort wird in der nächsten Runde überschrieben; zurückgelesen wird eine
   Kopie nie zum Termin des gespiegelten Kalenders und nie zum Konflikt, auch nicht die
   Kopie eines anderen Kontos (gezählt `skipped_foreign_copy`). Hält der Anbieter unter
-  der Kennung einer Kopie schon ein Objekt, das nicht unsere Marke trägt, wird es nie
-  überschrieben (gezählt `calendar_sync.copy_id_taken`); hält ein CalDAV-Server unter
+  der Kennung einer Kopie schon ein Objekt, wird es gelesen: trägt es die Marke dieses
+  Kontos, ist es die eigene Kopie (eine verlorene Antwort oder eine Kopie, deren
+  Löschung noch wartete, als sie wieder fällig wurde) und wird mit ihrem ETag
+  überschrieben (bei CalDAV seit der Nachprüfung RC-M10b-2); ein Objekt, das nicht
+  unsere Marke trägt, wird nie überschrieben (gezählt `calendar_sync.copy_id_taken`); hält ein CalDAV-Server unter
   der UID der Kopie schon ein anderes Objekt, ebenso nicht (gezählt
   `calendar_sync.copy_uid_taken`).
 - **Dort gelöscht:** Löscht eine Eingeladene ihre Kopie beim Anbieter, gilt das als
