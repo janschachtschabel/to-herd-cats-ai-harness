@@ -34,6 +34,7 @@ from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 
+from sqlalchemy import and_, or_
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.access import actor_for
@@ -56,6 +57,7 @@ from app.modules.calendars.sync.models import CalendarEventLink, EventLinkState,
 from app.modules.calendars.sync.provider import RemoteItem
 from app.modules.calendars.sync.repository import LinkInfo, SyncRepository
 from app.modules.calendars.sync.telling import tell
+from app.modules.calendars.sync.withdrawal import hold_copies
 from app.modules.calendars.transfer_repository import TransferRepository
 
 SKIPPED = "skipped"
@@ -129,6 +131,10 @@ async def write_remote(
     repo = EventLinkRepository(session, actor.org_id)
     calendar = await SyncRepository(session, actor.org_id).calendar(link.calendar_id)
     transfer = TransferRepository(session, actor.org_id)
+    deletable = and_(CalendarEvent.calendar_id == calendar.id, CalendarEvent.uid == draft.uid)
+    if known is not None:  # the rows this write may delete, copies first (RC16-2)
+        deletable = or_(deletable, CalendarEvent.id == known.event_id)
+    await hold_copies(session, actor.org_id, deletable)
     held = await transfer.series_by_uid(calendar.id, draft.uid)
     moved = known is not None and (held is None or held.id != known.event_id)
     if moved and known is not None and await hides(session, actor, known.event_id):
@@ -226,7 +232,10 @@ async def hides(session: AsyncSession, actor: Actor, event_id: uuid.UUID) -> boo
 
 async def delete_local(session: AsyncSession, actor: Actor, event_id: uuid.UUID) -> bool:
     """The event goes outright; False (nothing done) when it holds a row she does not
-    see in full (re-check RC13b-3)."""
+    see in full (re-check RC13b-3). The copies' event links first, before the event
+    (re-check RC16-2)."""
+    rows = or_(CalendarEvent.id == event_id, CalendarEvent.series_id == event_id)
+    await hold_copies(session, actor.org_id, rows)
     if await hides(session, actor, event_id):
         return False
     events = EventRepository(session, actor.org_id)

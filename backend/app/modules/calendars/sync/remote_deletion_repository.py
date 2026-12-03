@@ -85,6 +85,22 @@ class RemoteDeletionRepository:
         named = select(CalendarEvent.id).where(CalendarEvent.org_id == self.org_id, rows)
         return CalendarEventLink.event_id.in_(named)
 
+    async def hold_copies_of(self, rows: ColumnElement[bool]) -> None:
+        """The copies' event links of the event rows `rows`, locked `FOR UPDATE` in id
+        order before the caller locks or deletes those rows (re-check RC16-2): a push,
+        a mark and a read-back of another person's account take a copy's event link
+        before its event, so an outright deletion does too. Their accounts are not
+        locked here: the deleting path may hold its own account already (a round `FOR
+        SHARE`, unlinking for update), and a mark that took one of theirs in id order
+        would then wait for it in a circle."""
+        stmt = (
+            select(CalendarEventLink.id)
+            .where(CalendarEventLink.copy.is_(True), self._of(rows))
+            .order_by(CalendarEventLink.id)
+            .with_for_update()
+        )
+        await self.session.execute(stmt)
+
     async def keep_copies_of(self, rows: ColumnElement[bool]) -> list[uuid.UUID]:
         """Before the event rows `rows` (a condition on `calendar_event`) go or are
         hidden: their copies' remote objects; the accounts concerned."""

@@ -21,9 +21,11 @@ the reconcile decision of a read and what it writes, in the page's transaction
   calendar she takes part in is linked to it as a copy (`copies.link_matched`).
 """
 
+from sqlalchemy import or_
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.actor import Actor
+from app.modules.calendars.event_models import CalendarEvent
 from app.modules.calendars.sync import canonical, copies
 from app.modules.calendars.sync.context import Round
 from app.modules.calendars.sync.event_link_repository import EventLinkRepository
@@ -41,6 +43,7 @@ from app.modules.calendars.sync.models import CalendarEventLink, EventLinkState,
 from app.modules.calendars.sync.provider import RemoteItem
 from app.modules.calendars.sync.reconcile import Action, Base, Local, Remote, decide
 from app.modules.calendars.sync.repository import LinkInfo
+from app.modules.calendars.sync.withdrawal import hold_copies
 
 UNREADABLE = "skipped_unreadable"
 UNREADABLE_REMOTE = "skipped_unreadable_remote"
@@ -64,6 +67,8 @@ async def apply_item(
         return
     rows = None
     if known is not None:
+        mine = or_(CalendarEvent.id == known.event_id, CalendarEvent.series_id == known.event_id)
+        await hold_copies(session, r.org_id, mine)  # before the event (RC16-2)
         try:
             rows = await rows_of(session, actor, known.event_id, busy_only=busy_only)
         except Unreadable:

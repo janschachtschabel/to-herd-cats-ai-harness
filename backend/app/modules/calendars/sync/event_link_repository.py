@@ -210,14 +210,14 @@ class EventLinkRepository:
         """Deletes outright the tombstones of the series' overrides (and, `with_series`,
         the series' own once it is a tombstone): a linked calendar keeps none once the
         provider holds the deletion (re-check M10a: tombstones of a mirror pile up). Their
-        copies' remote objects are kept first (task 16, review R16-1; the deletion's
-        mark woke the copies' accounts)."""
+        copies' event links locked (re-check RC16-2) and their remote objects kept first
+        (task 16, review R16-1; the deletion's mark woke the copies' accounts)."""
         gone = CalendarEvent.series_id == event_id
         if with_series:
             gone = or_(gone, CalendarEvent.id == event_id)
-        await RemoteDeletionRepository(self.session, self.org_id).keep_copies_of(
-            and_(gone, CalendarEvent.deleted_at.is_not(None))
-        )
+        kept = RemoteDeletionRepository(self.session, self.org_id)
+        await kept.hold_copies_of(and_(gone, CalendarEvent.deleted_at.is_not(None)))
+        await kept.keep_copies_of(and_(gone, CalendarEvent.deleted_at.is_not(None)))
         await self.session.execute(
             delete(CalendarEvent)
             .where(

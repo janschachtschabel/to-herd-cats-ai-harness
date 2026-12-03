@@ -53,10 +53,18 @@ async def _woken(session: AsyncSession, actor: Acting, accounts: Sequence[uuid.U
 
 
 async def before_deleting(session: AsyncSession, actor: Acting, rows: ColumnElement[bool]) -> None:
-    """The copies of the event rows `rows` (a condition on `calendar_event`), kept
-    before the rows go outright."""
+    """The copies of the event rows `rows` (a condition on `calendar_event`), their
+    event links locked (`hold_copies_of`, re-check RC16-2) and kept before the rows go
+    outright."""
     repo = RemoteDeletionRepository(session, actor.org_id)
+    await repo.hold_copies_of(rows)
     await _woken(session, actor, await repo.keep_copies_of(rows))
+
+
+async def hold_copies(session: AsyncSession, org_id: uuid.UUID, rows: ColumnElement[bool]) -> None:
+    """The copies' event links of the event rows `rows`, locked before a path that may
+    delete those rows outright locks any of them (re-check RC16-2)."""
+    await RemoteDeletionRepository(session, org_id).hold_copies_of(rows)
 
 
 async def withdraw_rows(session: AsyncSession, actor: Acting, rows: ColumnElement[bool]) -> None:
