@@ -271,6 +271,7 @@ def _imported(**changes: Any) -> dict[str, Any]:
         "status": 200,
         "created": 5000,
         "updated": 0,
+        "unchanged": 0,
         "skipped": 0,
         "seconds": 12.25,
         "api_rss_before_kib": 300_000,
@@ -290,8 +291,10 @@ def test_an_import_is_met_when_every_event_came_in_and_its_peak_is_shown() -> No
         150,
     )
     assert [(c.name, c.met) for c in checks.import_checks(summary)] == [("new_all_in", True)]
-    again = checks.import_summary(_imported(name="again", created=0, updated=5000))
-    assert [c.met for c in checks.import_checks(again)] == [True]
+    again = checks.import_summary(_imported(name="again", created=0, unchanged=5000))
+    assert [c.met for c in checks.import_checks(again)] == [True]  # its own file again
+    changed = checks.import_summary(_imported(created=0, updated=4000, unchanged=1000))
+    assert [c.met for c in checks.import_checks(changed)] == [True]
 
     for changes in ({"skipped": 1, "created": 4999}, {"status": 422}, {"created": 4990}):
         summary = checks.import_summary(_imported(**changes))
@@ -308,7 +311,9 @@ def test_render_judges_each_run_by_its_command(tmp_path: Path) -> None:
     assert ok, text
     assert "| 1 | 1000 | 1000 | 1000 | 340/330/330 | 0.50 | 5.49 | 9.99 | 10.49 | 190.4 |" in text
     assert "| first | 2 | 200 | 200 | 0 | 41.5 | 207.5 | 7 | 195.3 | 256.0 | 10000 |" in text
-    assert "| new | 3 | 5000 | 200 | 5000 | 0 | 0 | 12.2 | 2.45 | 107.0 | 400.0 | 150.0 |" in text
+    assert (
+        "| new | 3 | 5000 | 200 | 5000 | 0 | 0 | 0 | 12.2 | 2.45 | 107.0 | 400.0 | 150.0 |" in text
+    )
     assert "Check run 1 exactly_once: met" in text
     assert "Check run 2 first_all_synced: met" in text
     assert "Check run 3 new_all_in: met" in text

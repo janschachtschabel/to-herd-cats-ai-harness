@@ -111,6 +111,7 @@ class ImportSummary:
     status: int
     created: int
     updated: int
+    unchanged: int  # named in the file as they are (its own file again)
     skipped: int
     seconds: float
     per_event_ms: float
@@ -128,6 +129,7 @@ def import_summary(data: Mapping[str, Any]) -> ImportSummary:
         status=int(data["status"]),
         created=int(data["created"]),
         updated=int(data["updated"]),
+        unchanged=int(data["unchanged"]),
         skipped=int(data["skipped"]),
         seconds=seconds,
         per_event_ms=seconds * 1000 / events if events else 0.0,
@@ -138,7 +140,7 @@ def import_summary(data: Mapping[str, Any]) -> ImportSummary:
 
 
 def import_checks(summary: ImportSummary) -> list[Check]:
-    came_in = summary.created + summary.updated
+    came_in = summary.created + summary.updated + summary.unchanged
     met = summary.status == 200 and summary.skipped == 0 and came_in == summary.events
     detail = f"status {summary.status}, {came_in} of {summary.events} in, {summary.skipped} skipped"
     return [Check(f"{summary.name}_all_in", met, detail)]
@@ -179,17 +181,17 @@ def render_imports(
     number: int, imports: Sequence[Mapping[str, Any]]
 ) -> tuple[list[str], list[Check]]:
     rows = [
-        "| import | run | events | status | created | updated | skipped | s | ms per event"
-        " | API growth MiB | API RSS max MiB | child max MiB |",
-        "|---|---|---|---|---|---|---|---|---|---|---|---|",
+        "| import | run | events | status | created | updated | unchanged | skipped | s"
+        " | ms per event | API growth MiB | API RSS max MiB | child max MiB |",
+        "|---|---|---|---|---|---|---|---|---|---|---|---|---|",
     ]
     found: list[Check] = []
     for data in imports:
         s = import_summary(data)
         rows.append(
             f"| {s.name} | {number} | {s.events} | {s.status} | {s.created} | {s.updated}"
-            f" | {s.skipped} | {s.seconds:.1f} | {s.per_event_ms:.2f} | {s.api_growth_mib:.1f}"
-            f" | {s.api_max_mib:.1f} | {s.child_max_mib:.1f} |"
+            f" | {s.unchanged} | {s.skipped} | {s.seconds:.1f} | {s.per_event_ms:.2f}"
+            f" | {s.api_growth_mib:.1f} | {s.api_max_mib:.1f} | {s.child_max_mib:.1f} |"
         )
         found += import_checks(s)
     return rows, found
