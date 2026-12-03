@@ -4,11 +4,6 @@ import type { Attendee } from './queries'
 export type AttendeeRole = Schemas['AttendeeRole']
 export type AttendeeIn = Schemas['AttendeeIn']
 
-/** How an address is reached: `pending` (module review M10b, C-2) while Google will
- *  deliver it but the round has not sent the event yet; named beside the generated
- *  type until it carries the value. */
-export type Delivery = Attendee['delivery'] | 'pending'
-
 /** An attendee as the list being edited holds it: a person or agent of the system by
  *  id, or an address; `response` and `delivery` only for rows already stored. */
 export interface Draft {
@@ -18,7 +13,7 @@ export interface Draft {
   name: string
   role: AttendeeRole
   response?: Attendee['response']
-  delivery?: Delivery
+  delivery?: Attendee['delivery']
 }
 
 /** One key per principal and per lower-cased address (the server's uniqueness). */

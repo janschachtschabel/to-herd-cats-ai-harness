@@ -1,26 +1,10 @@
 import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { Schemas } from '@/lib/api'
 import { codeText } from '@/lib/errors'
 import { SaveError } from '@/features/shared/forms'
 import type { StoredEvent } from './form'
+import type { Held } from './heldState'
 import { useChangeEvent } from './queries'
-
-/** Why an event of a linked calendar takes only „busy“, her answer and her reminders
- *  here (I12, R14-3): organised by someone else at the provider, or read there only in
- *  part. */
-export type Held = 'event.organised_elsewhere' | 'calendar_sync.lossy_read'
-
-const HELD: readonly Held[] = ['event.organised_elsewhere', 'calendar_sync.lossy_read']
-
-/** `EventOut.held` (module review M10b, C-1; the server fills it only for full sight,
- *  else null). Read through here, so an unknown value counts as none. */
-export function heldOf(
-  event: Pick<Schemas['EventOut'], 'id'> & { held?: string | null | undefined },
-): Held | null {
-  const held = event.held
-  return HELD.find((code) => code === held) ?? null
-}
 
 /** What she may still change of a held event: whether it makes her busy. Saved at
  *  once on the opened row (a series: all its occurrences, as the form's „Als belegt

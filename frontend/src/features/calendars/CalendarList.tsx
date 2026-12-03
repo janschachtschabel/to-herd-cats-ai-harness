@@ -93,7 +93,7 @@ type SyncSign = 'paused' | 'failing' | 'reconnect' | 'too_large' | 'gone'
 /** Why my linked calendar is not being synced, if it is not (M10b-C-9, A-5): too large
  *  or gone at its provider (read-only here), or its account paused, failing or to be
  *  connected again (new events wait here until it syncs again). */
-export function syncSign(link: Link | undefined, account: Account | undefined): SyncSign | null {
+function syncSign(link: Link | undefined, account: Account | undefined): SyncSign | null {
   if (!link) return null
   if (link.state === 'too_large' || link.state === 'gone') return link.state
   if (!account) return null

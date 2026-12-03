@@ -23,7 +23,7 @@ interface EditValues {
  *  differs, and a new secret only when one was typed (an empty field keeps the stored
  *  one). Null when nothing changed. Endpoints are the template's and never sent: a
  *  secret or a client id alone disconnects nobody (`connectors/moving.py`). */
-export function appChanges(app: CalendarApp, values: EditValues): Schemas['ClientUpdate'] | null {
+function appChanges(app: CalendarApp, values: EditValues): Schemas['ClientUpdate'] | null {
   const body: Schemas['ClientUpdate'] = { version: app.version }
   const name = values.name.trim()
   const clientId = values.client_id.trim()

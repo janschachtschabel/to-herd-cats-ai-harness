@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, test } from 'vitest'
 import { makeMe, makeSpace, mockApi, page } from '@/test/api'
 import { makeCalendar, makeEvent, makeOccurrence } from '@/test/calendars'
+import type { Schemas } from '@/lib/api'
 import { makeAccount, makeLink } from '@/test/calendarSync'
 import { shellRoutes } from '@/test/messaging'
 import { renderApp } from '@/test/render'
@@ -31,19 +32,16 @@ const occurrence = makeOccurrence({
 
 beforeEach(() => localStorage.clear())
 
-function heldApi(held: string | null) {
-  // `held` is the API's (module review M10b, C-1): set beside the generated type.
-  const event = {
-    ...makeEvent({
-      id: 'ev',
-      calendar_id: 'cal-work',
-      space_id: 'space-me',
-      title: 'Jour fixe',
-      organizer: { type: 'user', id: 'user-me' },
-      version: 4,
-    }),
+function heldApi(held: Schemas['EventOut']['held']) {
+  const event = makeEvent({
+    id: 'ev',
+    calendar_id: 'cal-work',
+    space_id: 'space-me',
+    title: 'Jour fixe',
+    organizer: { type: 'user', id: 'user-me' },
+    version: 4,
     held,
-  }
+  })
   return mockApi({
     ...shellRoutes(me, [mine]),
     'GET /api/calendars': page([work]),
@@ -73,7 +71,7 @@ describe('a held event offers only what she may change (M10b-C-1)', () => {
   test.each([
     ['event.organised_elsewhere', /organisiert jemand anderes/],
     ['calendar_sync.lossy_read', /größer, als hier gelesen wird/],
-  ])('%s', async (held, said) => {
+  ] as const)('%s', async (held, said) => {
     const api = heldApi(held)
     const { user, dialog } = await openHeld()
     expect(await within(dialog).findByText(said)).toBeInTheDocument()
