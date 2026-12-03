@@ -22,7 +22,9 @@ a date or zone resolved but by its name (`merge_match.py`).
   RC-M10b-1, as Google's `held_out`): the base stays whole and only TRANSP is ours in
   each VEVENT we send; an occurrence whose busy she changed here that the base has no
   override for is added as the base series' lines at our times (with the VTIMEZONEs it
-  needs). Nothing the read cut, no rule, text, guest or override, is written.
+  needs). Nothing the read cut, no rule, text, guest or override, is written. A base
+  override in a zone unknown by name that matches none of ours is `Unmergeable` here
+  too (re-check RC2-M10b-2: else ours would go beside it as a second one).
 - `SCHEDULE-AGENT=CLIENT` (RFC 6638 7.1) only on the ATTENDEE lines we add, so a server
   that schedules sends nobody anything for them (decision 7: only Google delivers); the
   lines the server wrote stay as they were, its scheduling of guests it invited stays
@@ -168,6 +170,8 @@ def _held(theirs: Part, mine: Part) -> Part:
         seen.add(key)
         found = ours.get(key)
         calendar.children.append(_transp(child, found) if found is not None else child)
+    if any(key is not None and key.startswith("U:") and key not in ours for key in seen):
+        raise Unmergeable()  # a base override we cannot place (re-check RC2-M10b-2)
     added = [
         _occurrence(master, child)
         for key, child in ours.items()
