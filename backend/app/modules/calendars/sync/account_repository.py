@@ -4,7 +4,6 @@ organisation and, for a person's own rows, by her id: another's account or link 
 None here, as an unknown id."""
 
 import uuid
-from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
 
@@ -13,7 +12,6 @@ from sqlalchemy import (
     DateTime,
     and_,
     case,
-    delete,
     exists,
     func,
     literal,
@@ -23,7 +21,6 @@ from sqlalchemy import (
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.principal import SystemRole
-from app.modules.calendars.event_models import CalendarEvent
 from app.modules.calendars.models import Calendar, CalendarSetting
 from app.modules.calendars.sync.models import (
     MAX_FAILURES,
@@ -37,6 +34,9 @@ from app.modules.spaces.models import Space, SpaceKind
 from app.modules.users.models import User
 
 SYNCING = (AccountState.ACTIVE, AccountState.FAILING)
+# `last_code` of an account its person paused (`AccountService.set_paused`): neither the
+# switch nor her standing resumes it.
+PAUSED_BY_PERSON = "calendar_sync.paused_by_person"
 
 
 @dataclass(frozen=True, slots=True)
@@ -89,6 +89,14 @@ class AccountRepository:
         if after is not None:
             stmt = stmt.where(CalendarAccount.id > after)
         return list((await self.session.scalars(stmt)).all())
+
+    async def count_own(self, user_id: uuid.UUID) -> int:
+        found = await self.session.scalar(
+            select(func.count()).where(
+                CalendarAccount.org_id == self.org_id, CalendarAccount.user_id == user_id
+            )
+        )
+        return int(found or 0)
 
     async def of_connector(self, connector_id: uuid.UUID) -> list[CalendarAccount]:
         """The accounts on a connector, locked (whoever owns them)."""
@@ -216,37 +224,9 @@ class AccountRepository:
         )
         return {remote: link_id for remote, link_id in (await self.session.execute(stmt)).all()}
 
-    async def live_series(self, calendar_id: uuid.UUID) -> Sequence[CalendarEvent]:
-        """The calendar's live series and single events, locked as every write locks
-        an event row (`FOR NO KEY UPDATE`)."""
-        stmt = (
-            select(CalendarEvent)
-            .where(
-                CalendarEvent.org_id == self.org_id,
-                CalendarEvent.calendar_id == calendar_id,
-                CalendarEvent.series_id.is_(None),
-                CalendarEvent.deleted_at.is_(None),
-            )
-            .order_by(CalendarEvent.id)
-            .with_for_update(key_share=True)
-        )
-        return (await self.session.scalars(stmt)).all()
-
     async def delete(self, row: CalendarAccount | CalendarLink) -> None:
         await self.session.delete(row)
         await self.session.flush()
-
-    async def delete_tombstones(self, calendar_id: uuid.UUID) -> None:
-        """The calendar's tombstones, outright (a mirror read anew keeps none)."""
-        await self.session.execute(
-            delete(CalendarEvent)
-            .where(
-                CalendarEvent.org_id == self.org_id,
-                CalendarEvent.calendar_id == calendar_id,
-                CalendarEvent.deleted_at.is_not(None),
-            )
-            .execution_options(synchronize_session=False)
-        )
 
     async def pause(self, user_id: uuid.UUID | None = None) -> int:
         """Every syncing account of the organisation (or of `user_id`) paused; how many.
@@ -257,7 +237,11 @@ class AccountRepository:
                 CalendarAccount.org_id == self.org_id,
                 CalendarAccount.state.in_(SYNCING),
             )
-            .values(state=AccountState.PAUSED, version=CalendarAccount.version + 1)
+            .values(
+                state=AccountState.PAUSED,
+                version=CalendarAccount.version + 1,
+                leased_until=None,  # a round begun before is lost (`changing.py`)
+            )
             .returning(CalendarAccount.id)
             .execution_options(synchronize_session=False)
         )
@@ -268,7 +252,8 @@ class AccountRepository:
     async def resume(self, now: datetime, user_id: uuid.UUID | None = None) -> int:
         """Every paused account of the organisation (or of `user_id`) whose person may
         sync again (active, no guest) resumed, due at once (never before its
-        `not_before`); `failing` again when it had failed five times; how many."""
+        `not_before`), its lease let go; `failing` again when it had failed five times;
+        how many. One its person paused herself stays paused (`PAUSED_BY_PERSON`)."""
         person = exists().where(
             User.id == CalendarAccount.user_id,
             User.is_active.is_(True),
@@ -284,9 +269,15 @@ class AccountRepository:
             .where(
                 CalendarAccount.org_id == self.org_id,
                 CalendarAccount.state == AccountState.PAUSED,
+                CalendarAccount.last_code.is_distinct_from(PAUSED_BY_PERSON),
                 person,
             )
-            .values(state=state, next_sync_at=at, version=CalendarAccount.version + 1)
+            .values(
+                state=state,
+                next_sync_at=at,
+                version=CalendarAccount.version + 1,
+                leased_until=None,
+            )
             .returning(CalendarAccount.id)
             .execution_options(synchronize_session=False)
         )

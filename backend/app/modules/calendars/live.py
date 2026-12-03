@@ -1,5 +1,6 @@
-"""Calendar changes live (plan M10 task 3a): each `calendar_event.*` outbox event
-becomes one `calendar.changed` for the event's space, with the space's and the
+"""Calendar changes live (plan M10 task 3a): each `calendar_event.*` outbox event (and
+`calendar.emptied`, a linked calendar emptied at once, task 13c) becomes one
+`calendar.changed` for the event's space, with the space's and the
 calendar's id only (never a title, never the event's id), for the space's members
 alone: never by admin power (`messaging/live_repository.space_readers`), as the
 calendar lists hold no space an admin is not in (decision 3, C1)."""
@@ -12,11 +13,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.outbox import Event
 from app.modules.messaging.live_events import CALENDAR, LIVE_CHANNEL, MAX_PAYLOAD_BYTES, LiveEvent
 
+EMPTIED = "calendar.emptied"  # a linked calendar's events went at once (sync/releasing.py)
 TYPES = (
     "calendar_event.created",
     "calendar_event.updated",
     "calendar_event.deleted",
     "calendar_event.responded",  # an answer changes what the event shows
+    EMPTIED,
 )
 
 
