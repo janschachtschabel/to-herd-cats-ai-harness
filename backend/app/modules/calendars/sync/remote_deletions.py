@@ -6,20 +6,25 @@ last ETag where one is known (a refused precondition: the copy changed there, th
 deletion stands, sent without), a 404/410 is done (the provider says so); then the row
 goes in a transaction of its own. At most `BATCH` a round; more: `Round.more`.
 
-Failures never fail the round or keep its links from being read (re-check RC16-3):
-one the provider refuses for this object (`Refused`, or a CalDAV 403, 405 or 423,
-`REFUSED_STATUSES`) gives the row up, counted `REFUSED`; a transient one (`Unavailable`,
-`Throttled`, a timeout) leaves this and the remaining rows for the next round, counted
-`WAITING` (`Round.deletions_waiting`: they do not make the account due at once).
-Only a failure of the account itself (`NotAuthorized`, `TokenExpired`) ends the round."""
+Failures never fail the round or keep its links from being read (re-check RC16-3,
+review M10b-B-4): one the provider refuses for this object (`for_object`: `Refused`, a
+second `PreconditionFailed` (a server that answers 412 to the unconditional delete
+too), `CalendarGone`, `RemoteIdGone`, or a CalDAV 403, 405 or 423, `REFUSED_STATUSES`)
+gives the row up, counted `REFUSED`; any other (`Unavailable`, `Throttled`, a timeout)
+leaves this and the remaining rows for the next round, counted `WAITING`
+(`Round.deletions_waiting`: they do not make the account due at once). Only a failure
+of the account itself (`NotAuthorized`, `TokenExpired`) ends the round."""
 
 from app.modules.calendars.sync.context import Round
 from app.modules.calendars.sync.provider import (
+    CalendarGone,
     LinkState,
+    NotAuthorized,
     PreconditionFailed,
     Refused,
-    Throttled,
-    Unavailable,
+    RemoteIdGone,
+    SyncError,
+    TokenExpired,
 )
 from app.modules.calendars.sync.remote_deletion_repository import RemoteDeletionRepository
 
@@ -28,6 +33,12 @@ DELETED = "copy_withdrawn"
 REFUSED = "remote_deletion_refused"
 WAITING = "remote_deletion_waiting"
 REFUSED_STATUSES = frozenset(f"calendar_sync.http_{n}" for n in (403, 405, 423))
+_FOR_OBJECT = (Refused, PreconditionFailed, CalendarGone, RemoteIdGone)
+
+
+def for_object(failure: SyncError) -> bool:
+    """Whether a failure of a kept deletion refuses that object for good."""
+    return isinstance(failure, _FOR_OBJECT) or failure.code in REFUSED_STATUSES
 
 
 async def work_off(r: Round) -> None:
@@ -41,11 +52,10 @@ async def work_off(r: Round) -> None:
         try:
             await _delete(r, state, remote_id, etag)
             r.counts[DELETED] += 1
-        except Refused as refused:
-            r.counts[REFUSED] += 1
-            r.counts[refused.code] += 1
-        except (Unavailable, Throttled) as failure:
-            if failure.code not in REFUSED_STATUSES:
+        except (NotAuthorized, TokenExpired):
+            raise  # the account's, not the object's
+        except SyncError as failure:
+            if not for_object(failure):
                 r.counts[WAITING] += 1
                 r.deletions_waiting = True
                 return

@@ -29,21 +29,20 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.actor import Actor
 from app.modules.audit.recorder import record
-from app.modules.calendars.sync import remote_limit
+from app.modules.calendars.sync import remote_deletions, remote_limit
 from app.modules.calendars.sync.access import access_of
 from app.modules.calendars.sync.changing import changed
 from app.modules.calendars.sync.context import PROVIDER_CALL_SECONDS, asking
 from app.modules.calendars.sync.models import CalendarAccount
 from app.modules.calendars.sync.provider import (
     LinkState,
+    NotAuthorized,
     PreconditionFailed,
-    Refused,
     SyncError,
     SyncProvider,
-    Unavailable,
+    TokenExpired,
 )
 from app.modules.calendars.sync.remote_deletion_repository import RemoteDeletionRepository
-from app.modules.calendars.sync.remote_deletions import REFUSED_STATUSES
 from app.modules.calendars.sync.withdrawal import TARGET_SET, let_go
 from app.modules.connectors.models import Connector
 
@@ -99,11 +98,12 @@ async def delete_copies_first(
                     except PreconditionFailed:
                         await provider.delete(access, state, remote_id, etag=None)
                     deleted += 1
-                except Refused:
-                    pass  # given up for this object
-                except Unavailable as failure:
-                    if failure.code not in REFUSED_STATUSES:
-                        raise
+                except (NotAuthorized, TokenExpired):
+                    raise
+                except SyncError as failure:
+                    if not remote_deletions.for_object(failure):
+                        raise  # the rest stays kept
+                    # given up for this object
                 done.append(row_id)
     except (TimeoutError, SyncError):
         pass  # the rest stays kept; with the account it stays at the provider
