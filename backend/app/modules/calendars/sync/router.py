@@ -7,16 +7,19 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query, Response
 
+from app.core.clock import SYSTEM_CLOCK
 from app.core.pagination import Page, PageParams
 from app.modules.auth.deps import ActorDep, AuthDep, SessionDep
 from app.modules.calendars.sync.account_repository import ListedLink
 from app.modules.calendars.sync.accounts import AccountService
 from app.modules.calendars.sync.conflicts import ConflictService
 from app.modules.calendars.sync.links import LinkService, Remote
+from app.modules.calendars.sync.pausing import set_paused
 from app.modules.calendars.sync.schemas import (
     AccessIn,
     AccountCreate,
     AccountOut,
+    AccountUpdate,
     ConflictOut,
     LinkCreate,
     LinkModeIn,
@@ -80,6 +83,17 @@ async def connect_account(body: AccountCreate, actor: ActorDep, session: Session
 @accounts.get("/{account_id}", response_model=AccountOut)
 async def get_account(account_id: uuid.UUID, actor: ActorDep, session: SessionDep) -> AccountOut:
     return AccountOut.of(await AccountService(session).own(actor, account_id))
+
+
+@accounts.put("/{account_id}", response_model=AccountOut)
+async def pause_account(
+    account_id: uuid.UUID, body: AccountUpdate, actor: ActorDep, session: SessionDep
+) -> AccountOut:
+    """My own pause: `paused` true until I resume it, false resumes it."""
+    account = await set_paused(
+        session, actor, account_id, paused=body.paused, version=body.version, clock=SYSTEM_CLOCK
+    )
+    return AccountOut.of(account)
 
 
 @accounts.delete("/{account_id}", status_code=204)

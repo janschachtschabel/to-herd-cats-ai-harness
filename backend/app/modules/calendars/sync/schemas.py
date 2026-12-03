@@ -64,13 +64,26 @@ class AccessIn(BaseModel):
     version: int
 
 
+class AccountUpdate(BaseModel):
+    """Her own pause at the account's `version`: `paused` true pauses it until she
+    resumes it (the switch and her standing never do; works while the switch is off),
+    false resumes it (`calendar.sync`). A refused account is not paused (409
+    `calendar_sync.not_syncing`)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    paused: bool
+    version: int
+
+
 class AccountOut(BaseModel):
     """`state`: `active`, `failing` (five failures in a row, still tried, at the longest
     backoff), `needs_reconnect` (the provider refused the access, or its app moved:
     connect again; a new Google account waits so for its consent), `paused` (the
-    organisation's switch is off, or its person cannot sync now). `origins`: where the
+    organisation's switch is off, or its person cannot sync now, or she paused it:
+    `last_code` `calendar_sync.paused_by_person`). `origins`: where the
     access is sent. `last_code`: why the last round failed (`calendar_sync.*`, never
-    text of an answer). `next_sync_at`: when it is due."""
+    text of an answer), or her pause. `next_sync_at`: when it is due."""
 
     model_config = ConfigDict(from_attributes=True)
 
