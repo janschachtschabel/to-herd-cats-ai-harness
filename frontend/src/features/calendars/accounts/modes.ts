@@ -15,10 +15,27 @@ export function modeChoices(writable: boolean): readonly LinkMode[] {
 /** Every mode a stored link may change to; the provider judges `two_way` again. */
 export const LINK_MODES = ALL
 
-/** A change to or from `busy_only` empties the calendar and reads it anew (changes
- *  from here not sent yet are lost): asked first. */
+/** A change to or from `busy_only`, and any change away from `two_way` (M10b-A-2),
+ *  empties the calendar and reads it anew (changes from here not sent yet are lost,
+ *  people invited here lose its events): asked first (RC-M10b-3). */
 export function emptiesOnChange(from: LinkMode, to: LinkMode): boolean {
-  return from !== to && (from === 'busy_only' || to === 'busy_only')
+  return from !== to && (from === 'busy_only' || to === 'busy_only' || from === 'two_way')
+}
+
+/** The question before a change `emptiesOnChange` holds, worded for its case. */
+export function changeQuestion(
+  t: TFunction,
+  from: LinkMode,
+  to: LinkMode,
+): { title: string; text: string } {
+  if (to === 'busy_only')
+    return { title: t('calendar.accounts.busyOnlyTitle'), text: t('calendar.accounts.emptiesText') }
+  if (from === 'busy_only')
+    return {
+      title: t('calendar.accounts.contentAgainTitle'),
+      text: t('calendar.accounts.emptiesText'),
+    }
+  return { title: t('calendar.accounts.readOnlyTitle'), text: t('calendar.accounts.readOnlyText') }
 }
 
 /** What a link's state says beyond „fine“: too large, gone at its provider, changes

@@ -2086,8 +2086,11 @@ Kalender:
   dann ein gewöhnlicher.
 
 Der Modus lässt sich in der Liste der verknüpften Kalender umstellen. Ein Wechsel zu
-oder von „Nur Verfügbarkeit“ leert den Kalender und liest ihn neu; Änderungen von hier,
-die noch nicht beim Dienst sind, gehen dabei verloren, darum fragt der Kalender vorher.
+oder von „Nur Verfügbarkeit“ und jeder Wechsel weg von „In beide Richtungen“ leert den
+Kalender und liest ihn neu; Änderungen von hier, die noch nicht beim Dienst sind, gehen
+dabei verloren, und wer hier zu einem seiner Termine eingeladen ist, verliert ihn hier.
+Darum fragt der Kalender vorher (RC-M10b-3). Ist das Konto pausiert oder gestört, bleibt
+der Kalender bis zum nächsten Abgleich leer.
 
 Termine, die jemand anderes beim Dienst organisiert, und solche, die größer sind, als
 hier gelesen wird (mehr als 100 Gäste, ein zu langer Text, zu viele Ausnahmen), lassen
@@ -2155,8 +2158,9 @@ führt „Verbundene Kalender“ zurück zu den Konten. Eine Fassung zeigt:
   Kalender es), werden die Kopien ihrer Einladungen dort gelöscht (beim Trennen
   höchstens 50 sofort, was darüber hinausgeht, bleibt dort; beim Lösen in den
   nächsten Abgleichen). Änderungen von hier, die noch nicht beim Dienst sind, kommen
-  dort nicht mehr an. Ebenso sagt der Wechsel zu oder von „Nur Verfügbarkeit“, dass
-  Eingeladene hier die Termine verlieren, weil der Kalender neu gelesen wird.
+  dort nicht mehr an. Ebenso sagt der Wechsel zu oder von „Nur Verfügbarkeit“ und
+  der Wechsel von „In beide Richtungen“ zu „Nur lesen“, dass Eingeladene hier die
+  Termine verlieren, weil der Kalender neu gelesen wird.
 - Danach steht der Fokus auf der Überschrift der Seite, des Kontos oder (auf der
   Kalenderseite) des Zeitraums.
 

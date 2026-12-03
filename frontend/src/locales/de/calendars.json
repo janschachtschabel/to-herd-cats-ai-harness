@@ -827,6 +827,8 @@
       "busyOnlyTitle": "Nur Verfügbarkeit abgleichen?",
       "contentAgainTitle": "Wieder Inhalte abgleichen?",
       "emptiesText": "Der Kalender wird dafür geleert und ganz neu gelesen. Änderungen von hier, die noch nicht beim Kalenderdienst sind, gehen verloren, und wer hier zu einem seiner Termine eingeladen ist, verliert diesen hier.",
+      "readOnlyTitle": "Nur noch lesen?",
+      "readOnlyText": "Der Kalender wird dafür geleert und ganz neu gelesen. Änderungen von hier, die noch nicht beim Kalenderdienst sind, gehen verloren, und wer hier zu einem seiner Termine eingeladen ist, verliert diesen hier. Danach änderst du seine Termine nur noch beim Kalenderdienst, und bis zum nächsten Abgleich bleibt er leer.",
       "switchMode": "Umstellen",
       "copy": {
         "label": "Ziel für Einladungen",

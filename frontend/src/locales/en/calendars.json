@@ -827,6 +827,8 @@
       "busyOnlyTitle": "Sync availability only?",
       "contentAgainTitle": "Sync content again?",
       "emptiesText": "The calendar is emptied for it and read anew. Changes from here not yet at the calendar service are lost, and anyone invited here to one of its events loses it here.",
+      "readOnlyTitle": "Read only from now on?",
+      "readOnlyText": "The calendar is emptied for it and read anew. Changes from here not yet at the calendar service are lost, and anyone invited here to one of its events loses it here. After that you change its events only at the calendar service, and it stays empty until the next sync.",
       "switchMode": "Switch",
       "copy": {
         "label": "Target for invitations",

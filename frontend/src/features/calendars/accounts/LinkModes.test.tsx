@@ -101,7 +101,7 @@ describe('choosing calendars and their modes', () => {
     expect(api.find('GET', '/api/calendar/accounts/acc-1/remote-calendars')).toHaveLength(1)
   })
 
-  test('a mode change names the version; to busy only it asks first', async () => {
+  test('a mode change names the version; leaving two-way or to busy only it asks first', async () => {
     const api = linksApi({
       'PATCH /api/calendar/links/:id': (call: Call) => ({
         ...makeLink({ id: 'link-work', calendar_id: 'cal-work' }),
@@ -114,12 +114,18 @@ describe('choosing calendars and their modes', () => {
     const mode = within(row).getByRole('combobox', { name: 'Abgleich für Arbeit' })
     expect(mode).toHaveValue('two_way')
     await user.selectOptions(mode, 'read_only')
+    const leaving = await screen.findByRole('dialog', { name: 'Nur noch lesen?' })
+    expect(leaving).toHaveTextContent('nur noch beim Kalenderdienst')
+    expect(leaving).toHaveTextContent('gehen verloren')
+    expect(api.find('PATCH', '/api/calendar/links/link-work')).toHaveLength(0)
+    await user.click(within(leaving).getByRole('button', { name: 'Umstellen' }))
     await waitFor(() =>
       expect(api.find('PATCH', '/api/calendar/links/link-work')[0]?.body).toEqual({
         mode: 'read_only',
         version: 4,
       }),
     )
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     await user.selectOptions(mode, 'busy_only')
     const ask = await screen.findByRole('dialog', { name: 'Nur Verfügbarkeit abgleichen?' })
     expect(api.find('PATCH', '/api/calendar/links/link-work')).toHaveLength(1)
@@ -137,8 +143,10 @@ describe('choosing calendars and their modes', () => {
       within(row).getByRole('combobox', { name: 'Abgleich für Arbeit' }),
       'read_only',
     )
+    const ask = await screen.findByRole('dialog', { name: 'Nur noch lesen?' })
+    await user.click(within(ask).getByRole('button', { name: 'Umstellen' }))
     expect(
-      await within(row).findByRole('button', { name: 'Aktuelle Fassung laden' }),
+      await within(ask).findByRole('button', { name: 'Aktuelle Fassung laden' }),
     ).toBeInTheDocument()
   })
 
