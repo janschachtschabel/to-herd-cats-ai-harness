@@ -15,7 +15,7 @@ whole app is finished); M9b (Tasks 12 to 19, closed by Task 17: docs, Steckbrief
 demo `docs/demo/m9.md`) and M10 Tasks 1–6, 7a, 7b, 8a, 8b, 9, 10, 11, 12a, 12b, 13a, 13b, 13c, 14, 15, 16, 17, 18, 20 and 23 (`2026-11-18-m10-kalender.md`) are built
 after it, collected for operators of 1.0.0 builds in `docs/RELEASE-NEXT.md` (unreleased;
 versions and `RELEASED` unchanged); next are
-the M10b module review, then Tasks 19, 21, 22 and 24; the M10a module review, its fix wave and re-check are done, and M5
+Tasks 19, 21, 22 and 24; the M10a and M10b module reviews, their fix waves and re-checks are done, and M5
 Tasks 8–12.
 Present: identity, groups, spaces, roles, `can()`, audit (M1); the wiki: pages and tree, Markdown and live editor (`collab/`
 process, generations), versions, trash, tags, attachments (`HERD_DATA_DIR`), full-text
@@ -1776,7 +1776,7 @@ bash deploy/compose/load.sh                             # docker stats idle/warm
 # 200-person load test without Docker: deploy/compose/{loadsetup,loadmix,loadreport}.py,
 # deploy/scripts/measure-processes.sh (RSS/CPU per role from /proc); README of compose
 # Calendar expansion (M10 Task 3c gate; own database, never a shared one):
-#   cd backend && uv run python -m scripts.measure_calendar window --database-url URL --out run.json
+#   cd backend && HERD_MEASURE_DATABASE_URL=URL uv run python -m scripts.measure_calendar window --out run.json
 #   cd backend && uv run python -m scripts.measure_calendar_report run1.json [run2.json …]
 # Live editing under load (Steckbrief, M9b): collab/scripts/live-load.mjs BASE STATE [SECONDS] [TYPE_MS] [STOP_PID]
 bash deploy/scripts/restore-rehearsal.sh                # backup A → restore into empty B → compare → replace
