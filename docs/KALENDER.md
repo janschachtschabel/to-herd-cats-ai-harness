@@ -1791,9 +1791,14 @@ Kalender dieses Kontos, der in beide Richtungen abgeglichen wird.
   `calendar_sync_wake` holt die Konten vor, nie vor `not_before`), und die nächste
   Runde des Kontos löscht es beim Anbieter: am Anfang und am Ende jeder Runde
   höchstens 100, mit `If-Match` des ETags, wo eines bekannt ist (dort geändert: die
-  Löschung steht trotzdem), ein 404/410 gilt als erledigt, ein Objekt, das der
-  Anbieter ablehnt, wird aufgegeben und gezählt (`copy_withdrawal_refused`); jede
-  andere Störung lässt die Zeilen für die nächste Runde. Das gilt, wenn der Termin
+  Löschung steht trotzdem), ein 404/410 gilt als erledigt. Lehnt der Anbieter das
+  Löschen für dieses Objekt ab (bei CalDAV 403, 405 oder 423, etwa ein Kalender, der
+  für sie nur noch lesbar ist), wird die Zeile aufgegeben und gezählt
+  (`remote_deletion_refused`; das Objekt bleibt dort); eine vorübergehende Störung
+  (der Anbieter nicht erreichbar, eine Wartezeit, die Zeit) lässt sie und die übrigen
+  für die nächste reguläre Runde (`remote_deletion_waiting`). Keines von beiden lässt
+  die Runde scheitern oder hält sie davon ab, die Verbindungen zu lesen und zu
+  senden. Das gilt, wenn der Termin
   ganz gelöscht wird (auch beim Leeren eines verbundenen Kalenders), wenn sein
   Grabstein nach 30 Tagen geht (eine Kopie hält nie einen Grabstein), wenn sein
   Kalender archiviert wird, wenn sie absagt, die volle Sicht verliert, ausgeladen
@@ -1804,13 +1809,19 @@ Kalender dieses Kontos, der in beide Richtungen abgeglichen wird.
   Anbieter.
 - **Verbindung lösen, Konto trennen:** Wird die Ziel-Verbindung gelöst, gehen ihre
   Kopien sofort in die Tabelle, und die nächste Runde des Kontos löscht sie (das
-  Konto bleibt ja). Wird das Konto getrennt, löscht die Anfrage seine Kopien beim
-  Anbieter, bevor der Zugang geht: höchstens 50, alle zusammen innerhalb der
-  60 Sekunden eines Anbieter-Aufrufs, nur wenn die Grenze ihrer Anfragen an Anbieter
-  (30 in 10 Minuten) noch eine zulässt (sie zählt als eine), ohne offene Transaktion.
-  Das Konto geht in jedem Fall jetzt: was dabei nicht gelöscht wird (mehr als 50,
-  eine Störung, die Zeit, die Grenze, ein Anbieter, den diese Installation nicht
-  bedient), bleibt beim Anbieter stehen, und hier kann es niemand mehr löschen.
+  Konto bleibt ja). Wird das Konto getrennt, gibt es zuerst seine Kopien auf (das
+  Ziel gelöst und im Audit, alle Kopien in die Tabelle, ihre Verknüpfungen weg) und
+  speichert das, bevor etwas gesendet wird; dann löscht die Anfrage sie beim
+  Anbieter, solange der Zugang noch geht: höchstens 50, alle zusammen (der Zugang
+  samt Erneuern eingeschlossen) innerhalb der 60 Sekunden eines Anbieter-Aufrufs,
+  nur wenn die Grenze ihrer Anfragen an Anbieter (30 in 10 Minuten) noch eine zulässt
+  (sie zählt als eine), ohne offene Transaktion; eine Kopie, deren Löschen der
+  Anbieter für sie ablehnt, wird übergangen. Bricht das Trennen danach ab, bleibt das
+  Konto mit den gemerkten Löschungen, und seine nächste Runde löscht den Rest; nie
+  liest sie eine Kopie als von ihr gelöscht (keine Absage). Geht das Konto, geht es
+  in jedem Fall jetzt: was dabei nicht gelöscht wird (mehr als 50, eine Störung, die
+  Zeit, die Grenze, ein Anbieter, den diese Installation nicht bedient), bleibt beim
+  Anbieter stehen, und hier kann es niemand mehr löschen.
 - **Bekannte UID:** Liest eine Runde im Ziel (nur dort) einen neuen Termin, dessen
   UID einen Termin außerhalb ihrer verbundenen Kalender nennt, an dem sie teilnimmt
   (z. B. eine Einladung, die per Mail schon dort ankam), wird er als ihre Kopie
@@ -1819,7 +1830,8 @@ Kalender dieses Kontos, der in beide Richtungen abgeglichen wird.
   gelöscht, nur verknüpft gehalten, solange sie teilnimmt; nimmt sie nicht mehr teil
   oder ist die Verbindung kein Ziel mehr, geht die Verknüpfung, und die nächste Runde
   liest ihn als gewöhnlichen Termin des Kalenders. Löscht sie ihn dort, geht nur die
-  Verknüpfung (keine Absage). Google gibt einer per `sendUpdates` verschickten
+  Verknüpfung (keine Absage); nimmt sie weiter teil, legt die nächste Runde dann
+  unsere eigene Kopie an seine Stelle. Google gibt einer per `sendUpdates` verschickten
   Einladung meist eine eigene UID; die Verknüpfung greift vor allem bei CalDAV und
   Importen.
 - **Einladungen an Adressen (Entscheidung 7):** Liegt ein Termin in einem
@@ -1839,8 +1851,15 @@ Kalender dieses Kontos, der in beide Richtungen abgeglichen wird.
 - Ohne `HERD_PUBLIC_URL` tragen Kopien keinen Verweis auf den Termin hier: die
   Adresse lässt sich nicht bilden. Eine Installation, in der Personen Ziele für
   Einladungen wählen, setzt sie (Chart `publicUrl`).
-- Kopien und gemerkte Löschungen laufen in den Runden des Workers (`HERD_CALENDAR_SYNC_MINUTES`);
-  ein Konto mit gemerkten Löschungen ist sofort fällig. Die Runden zählen
-  `herd_calendar_sync_events_total{kind}` u. a. mit `copy`, `copy_withdrawn`,
-  `copy_withdrawal_refused`, `copy_no_longer_due`, `copy_declined`,
-  `copy_decline_later` und `copy_decline_refused`.
+- Kopien und gemerkte Löschungen laufen in den Runden des Workers
+  (`HERD_CALENDAR_SYNC_MINUTES`); ein Konto mit gemerkten Löschungen ist sofort
+  fällig, außer eine scheiterte in dieser Runde vorübergehend (dann zur nächsten
+  regulären Runde). Die Runden zählen `herd_calendar_sync_events_total{kind}` u. a.
+  mit `copy`, `copy_withdrawn`, `remote_deletion_refused`, `remote_deletion_waiting`,
+  `copy_no_longer_due`, `copy_declined`, `copy_decline_later` und
+  `copy_decline_refused`.
+- Eine ganze Löschung hier (eine Runde, die einen dort gelöschten Termin löscht, das
+  Leeren eines Kalenders) sperrt zuerst die Verknüpfungen der Kopien des Termins,
+  dann den Termin, wie es auch die Runden der Eingeladenen tun; so warten beide
+  nicht im Kreis. Beendet PostgreSQL doch einmal eine von zwei Transaktionen, scheitert
+  diese Runde einmal und gelingt bei der nächsten.
