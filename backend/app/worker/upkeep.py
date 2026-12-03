@@ -5,7 +5,8 @@ OAuth and OIDC flows at their expiry, collab grants an hour after theirs, rate-l
 hits after the longest limiter window (10 minutes), AI rate windows an hour after they
 began, calendar events 30 days after they were deleted (tombstones for sync and
 feeds), but not one whose deletion a linked calendar has yet to send (`SPARED`:
-`sync/event_link_repository.unsent_deletion`, review R13b-11). The
+`sync/event_link_repository.unsent_deletion`, review R13b-11); a mirror copy spares
+none, its remote object is kept to delete first (`BEFORE`, task 16, review R16-9). The
 modules still clear their own on the way (a login, a new flow, a new grant, a limit
 check); the upkeep catches what nobody comes back for.
 
@@ -24,7 +25,7 @@ clock that schedules, which can run ahead of the wall time (the browser tests mo
 and would end logins still valid; the backups at the clock's `now`, which their runs
 are written with (`app/ops`)."""
 
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from datetime import datetime, timedelta
 
 from sqlalchemy import ColumnElement
@@ -37,6 +38,7 @@ from app.models_registry import Base
 from app.modules.auth.repository import SessionRepository
 from app.modules.backups.repository import BackupRunRepository
 from app.modules.calendars.sync.event_link_repository import unsent_deletion
+from app.modules.calendars.sync.remote_deletion_repository import keep_copies_of_tombstones
 from app.worker.upkeep_repository import delete_older
 
 EXPIRING: dict[str, Upkeep] = {
@@ -48,6 +50,10 @@ EXPIRING: dict[str, Upkeep] = {
 
 # Rows past their period that stay until something else removes them.
 SPARED: dict[str, Callable[[], ColumnElement[bool]]] = {"calendar_event": unsent_deletion}
+# What is kept before rows past their period go (given the period's start).
+BEFORE: dict[str, Callable[[AsyncSession, datetime], Awaitable[None]]] = {
+    "calendar_event": keep_copies_of_tombstones
+}
 
 
 async def remove_expired(session: AsyncSession, table: str, now: datetime, limit: int) -> int:
@@ -55,6 +61,9 @@ async def remove_expired(session: AsyncSession, table: str, now: datetime, limit
     rule = EXPIRING[table]
     target = Base.metadata.tables[table]
     spare = SPARED.get(table)
+    before = BEFORE.get(table)
+    if before is not None:
+        await before(session, now - rule.after)
     return await delete_older(
         session,
         target,

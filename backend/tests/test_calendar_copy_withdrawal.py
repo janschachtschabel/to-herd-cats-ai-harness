@@ -2,7 +2,7 @@
 task 16, review R16-1): kept before the link goes, its account woken, worked off by
 the account's next round (`remote_deletions.work_off`)."""
 
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from sqlalchemy import select
@@ -14,7 +14,8 @@ from app.modules.calendars.sync.engine import Outcome
 from app.modules.calendars.sync.local import person
 from app.modules.calendars.sync.models import CalendarAccount, CalendarEventLink
 from app.modules.calendars.sync.remote_deletion_models import CalendarRemoteDeletion
-from tests.factories_calendar_sync import account_of, clock, drain, event_links
+from app.worker.upkeep import remove_expired
+from tests.factories_calendar_sync import account_of, clock, delete, drain, event_links
 from tests.factories_copies import (
     SINGLE,
     google_for,
@@ -153,3 +154,29 @@ async def test_archiving_the_events_calendar_withdraws_its_copies_and_wakes_them
     ]
     await drain(real_db)
     assert (await account_of(real_db, at.account_id)).next_sync_at == clock.now()
+
+
+async def test_a_copy_never_holds_a_tombstone_and_the_upkeep_keeps_it_to_delete(
+    real_db: RealDb, google_egress: GoogleStub, oauth_stub: OAuthStub, clock: SettableClock
+) -> None:
+    """Review R16-9: an invitee's account that does not sync (paused, failing) holds no
+    deleted event past its 30 days; the upkeep keeps the copy's remote object first."""
+    organiser = await user_id(real_db, real_db.owner_email)
+    anna = await user_id(real_db, real_db.member_email)
+    at = await google_for(real_db, google_egress, oauth_stub, clock, anna, "anna@x.com")
+    event_id = await make_event(
+        real_db, await local_calendar(real_db, organiser), organiser, "Runde", SINGLE
+    )
+    await invite(real_db, event_id, [anna])
+    await synced(real_db, google_egress, at, clock)
+    await delete(real_db, event_id)  # Anna's account does not sync for long
+    await drain(real_db)
+    later = datetime.now(UTC) + timedelta(days=40)
+    async with real_db.database.session_factory() as session, session.begin():
+        assert await remove_expired(session, "calendar_event", later, 100) == 1
+    assert [k.remote_id for k in await _kept(real_db)] == [
+        CalendarEventLink.remote_id_for(event_id, 0)
+    ]
+    assert await event_links(real_db, at.link_id) == []
+    await synced(real_db, google_egress, at, clock)
+    assert masters_in(google_egress, at.remote) == {}

@@ -40,13 +40,17 @@ def _texts(values: Sequence[str]) -> ColumnElement[list[str]]:
 def unsent_deletion() -> ColumnElement[bool]:
     """A tombstone (the correlated `calendar_event` row) whose deletion is not yet
     sent: it, or its series, has an event link that is not `synced`. The upkeep spares
-    it; it goes with its link, or once the deletion is sent (`purge_tombstones`)."""
+    it; it goes with its link, or once the deletion is sent (`purge_tombstones`). A
+    mirror copy spares nothing (task 16, review R16-9: its event lives elsewhere, and
+    an invitee's account that does not sync would hold it): the upkeep keeps its remote
+    object to delete first (`remote_deletion_repository.keep_copies_of_tombstones`)."""
     return exists().where(
         or_(
             CalendarEventLink.event_id == CalendarEvent.id,
             CalendarEventLink.event_id == CalendarEvent.series_id,
         ),
         CalendarEventLink.state != EventLinkState.SYNCED,
+        CalendarEventLink.copy.is_(False),
     )
 
 

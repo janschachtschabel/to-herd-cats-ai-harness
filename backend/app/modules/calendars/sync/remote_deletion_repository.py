@@ -4,15 +4,50 @@ and the accounts holding some (woken by the outbox handler)."""
 
 import uuid
 from collections.abc import Sequence
+from datetime import datetime
 
-from sqlalchemy import ColumnElement, delete, exists, insert, select, union_all
+from sqlalchemy import ColumnElement, delete, exists, insert, or_, select, union_all
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 
 from app.modules.calendars.event_models import CalendarEvent
 from app.modules.calendars.sync.models import CalendarAccount, CalendarEventLink, CalendarLink
 from app.modules.calendars.sync.remote_deletion_models import CalendarRemoteDeletion
 
 _KEPT = ("org_id", "account_id", "calendar_remote_id", "remote_id", "etag")
+_SERIES = aliased(CalendarEvent, name="series_gone")  # made once (module review M10a)
+
+
+async def keep_copies_of_tombstones(session: AsyncSession, before: datetime) -> None:
+    """Before the upkeep deletes the tombstones deleted before `before` (in every
+    organisation, review R16-9): their copies' remote objects (and an override's, by
+    its series too) kept, then the copies' event links gone, so nothing cascades
+    unkept. Two statements, whatever the number."""
+    old = select(_SERIES.id).where(_SERIES.deleted_at < before)
+    gone = select(CalendarEvent.id).where(
+        or_(CalendarEvent.deleted_at < before, CalendarEvent.series_id.in_(old))
+    )
+    copies = (
+        select(
+            CalendarEventLink.org_id,
+            CalendarLink.account_id,
+            CalendarLink.remote_id,
+            CalendarEventLink.remote_id,
+            CalendarEventLink.etag,
+        )
+        .join(CalendarLink, CalendarLink.id == CalendarEventLink.link_id)
+        .where(
+            CalendarEventLink.event_id.in_(gone),
+            CalendarEventLink.copy_ours.is_(True),
+            CalendarEventLink.withdrawn.is_(False),
+        )
+    )
+    await session.execute(insert(CalendarRemoteDeletion).from_select(list(_KEPT), copies))
+    await session.execute(
+        delete(CalendarEventLink)
+        .where(CalendarEventLink.copy.is_(True), CalendarEventLink.event_id.in_(gone))
+        .execution_options(synchronize_session=False)
+    )
 
 
 class RemoteDeletionRepository:
