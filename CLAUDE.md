@@ -12,10 +12,10 @@ M5 Tasks 1–7, M6, M7 and M8 (plans `docs/superpowers/plans/2026-11-12-m1-funda
 are built and make v1.0.0 (version 1.0.0, `backend/alembic/RELEASED` = `9e4b6d2f8a17`,
 release note `docs/RELEASE-1.0.0.md`; the tag is not published: Jan tags only when the
 whole app is finished); M9b (Tasks 12 to 19, closed by Task 17: docs, Steckbrief, spec,
-demo `docs/demo/m9.md`) and M10 Tasks 1–6, 7a, 7b, 8a, 8b, 9, 10, 11, 12a, 12b, 13a, 13b, 18 and 20 (`2026-11-18-m10-kalender.md`) are built
+demo `docs/demo/m9.md`) and M10 Tasks 1–6, 7a, 7b, 8a, 8b, 9, 10, 11, 12a, 12b, 13a, 13b, 13c, 14, 15, 18 and 20 (`2026-11-18-m10-kalender.md`) are built
 after it, collected for operators of 1.0.0 builds in `docs/RELEASE-NEXT.md` (unreleased;
 versions and `RELEASED` unchanged); next are
-Tasks 13c onwards (Task 19 after 16); the M10a module review, its fix wave and re-check are done, and M5
+Tasks 16 and 17, then the M10b module review, then 19 (after 16) and 21–24; the M10a module review, its fix wave and re-check are done, and M5
 Tasks 8–12.
 Present: identity, groups, spaces, roles, `can()`, audit (M1); the wiki: pages and tree, Markdown and live editor (`collab/`
 process, generations), versions, trash, tags, attachments (`HERD_DATA_DIR`), full-text
@@ -85,7 +85,8 @@ agenda views, the calendar list and live refresh (Task 10); the event dialog wit
 series editor, attendees and answers, also in the activity view (Task 11); a purpose on connectors and OAuth apps, so
 calendar accesses reuse M8's without AI rights (Task 13a); the sync core of linked
 calendars, mirrored into `external` calendars by a worker loop, against a provider in
-memory (Task 13b). Agents read calendars (Task 18): `list_calendars`, `list_events`, `read_event`,
+memory (Task 13b); a person's accounts, links and conflicts and their administration
+through the API, without a UI (Task 13c); Google Calendar (Task 14) and CalDAV (Task 15) as providers. Agents read calendars (Task 18): `list_calendars`, `list_events`, `read_event`,
 `find_free_time` (level 1; the catalog has 26 tools); over `/mcp` the first three,
 read only (Task 20).
 Planned, not present: embeddings, hybrid search, Docling conversion (M5 Tasks 8–11).
@@ -511,10 +512,11 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
     `next_sync_at` before it), `leased_until`, `failures`, `last_code`, `version`),
     `calendar_link` (one per calendar, `mode` two_way|read_only|busy_only,
     `sync_token`, `sync_page` (the next page of a read a round left), `full_reads`,
-    `state` ok|too_large), `calendar_event_link` (`remote_id` =
+    `state` ok|too_large|gone), `calendar_event_link` (`remote_id` =
     `remote_id_for(event_id, generation)` for events made here, `etag`, `content_hash`
     of the last reconciled state, `met_in_read` (the last full read that met it),
-    `organiser_is_self`, `state` pending|synced|dirty, `version`) and
+    `organiser_is_self`, `lossy`, `partial`, `withdrawn` (Task 14), `state`
+    pending|synced|dirty, `version`) and
     `calendar_sync_conflict` (the local canon kept 30 days, `remote_deleted`;
     `Upkeep`). StrEnum columns read back as `str`: compare with `==`, never `is`.
     SQL: `sync/repository.py` (accounts, links, marks) and `event_link_repository.py`
@@ -539,7 +541,9 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
     (`LinkInfo.own`, `LINK_REFUSED`). Proof: `tests/test_private_path_sync.py` (the
     engine on savepoints of the test's connection).
   - `provider.SyncProvider` (`calendars`, `changes`, `put`, `delete`; `Access`
-    headers and origins, never in a repr; errors `TokenExpired`,
+    headers and origins, never in a repr, and `renew` for an OAuth access (Task 14,
+    `sync/access.py`); an optional `KnowsIdentity.identity(access)`, the account's
+    stable id, checked by `sync/identity.py`; errors `TokenExpired`,
     `PreconditionFailed`, `RemoteIdGone`, `NotAuthorized`, `Unavailable`,
     `Throttled(retry_after)`; codes only: one that is not `calendar_sync.<word>` of at
     most 64 characters becomes `calendar_sync.failed`, `provider.known_code`). Fake:
@@ -548,8 +552,13 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
     `draft`, `sync`, `change`, `make`; fixtures `fake`, `clock`: export them with
     `__all__`).
   - `engine.sync_account(db, account_id, provider, clock, *, until, version, paused)`
-    → `Result(outcome, counts)`: the access (`credential_headers(..., CALENDAR)`)
-    with no transaction open, then per link `pull.pull_link` and (two_way, not just
+    → `Result(outcome, counts)`: the access (`sync/access.access_of`: the connector's
+    headers, an OAuth one renewable once a provider refuses its token (`oauth/tokens.
+    renew(used=)` under the connector's row lock, headers renewed in place); a refused
+    grant `NotAuthorized`, a credential not to be had now `Unavailable`
+    `calendar_sync.credential_unavailable`) with no transaction open, then the account's
+    identity (`engine._same_account`, a `KnowsIdentity` provider only, next bullet but
+    one), then per link `pull.pull_link` and (two_way, not just
     too_large, read finished) `push.push_link`; every page and every send's answer is
     its own `Round.write()` (`sync/context.py`: maintenance asked, the lease's end by
     the clock (R13b-2: one worker takes no lease over), the account `FOR SHARE` at its
@@ -583,8 +592,9 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
     reads all). A known remote object is never sent without `If-Match` (RC13b-2): a
     link with a remote object but no ETag (the full read took no remote state: the
     import refused it or it is too old) is given up (`Round.left`,
-    `push.REMOTE_REFUSED` `calendar_sync.remote_refused`, not due at once; Task 13c
-    shows them) until a read takes a remote state.
+    `push.REMOTE_REFUSED` `calendar_sync.remote_refused`, not due at once; a link's
+    `held_back` counts them, `account_repository.held_back`) until a read takes a
+    remote state.
   - No tombstones in linked calendars (re-check M10a): remote deletions go outright
     (`calendars/removal.remove_outright`, shared with subscriptions; its deletion step
     alone is `removal.delete_outright`, also `subscription_import._sweep`'s; SQL in
@@ -595,17 +605,296 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
     R13b-11).
   - `sync/marks.on_change` (handler `calendar_sync_mark` on `calendar_event.*`): marks
     the event link `dirty` and brings the account forward only when the hash
-    changed (a reminder or an internal answer sends nothing).
+    changed (a reminder or an internal answer sends nothing); it locks the accounts
+    before the event links (Task 13c, R13c-2).
   - I12: an event whose `organiser_is_self` is false lets change only `busy`
     (`event_writes.ELSEWHERE_FIELDS`), the person's answer and reminders; else 409
-    `event.organised_elsewhere` (`require_writable(..., changes=)`).
+    `event.organised_elsewhere` (`require_writable(..., changes=)`); one read lossily
+    likewise, 409 `calendar_sync.lossy_read` (`SyncRepository.held_here`, Task 14).
   - Loop `worker/calendar_sync.CalendarSync(db, providers=, clock, paused)`:
     `lease_repository.claim(..., among=provider IN the served ones)`, `SYNC_AT_ONCE`
     4, `LEASE` 10 min, `CalendarAccount.due` (active|failing, due, person active and
-    no guest, `sync_enabled`); `PROVIDERS` is empty until Tasks 14/15. Counted after
+    no guest, `sync_enabled`); `PROVIDERS` serves `google` (Task 14) and `caldav`
+    (Task 15). Counted after
     the commits: `herd_calendar_sync_rounds_total{outcome}`,
     `herd_calendar_sync_events_total{kind}`. `HERD_CALENDAR_SYNC_MINUTES` (5, 1–1,440,
-    worker; both Compose files, chart `calendar.syncMinutes`).
+    worker; both Compose files, chart `calendar.syncMinutes`). `PROVIDERS` lives in
+    `sync/providers.py` (the routes ask the same map).
+- Managing linked calendars (M10 Task 13c, decisions 7, 13, 14, 23, I15; migration
+  `f4b8d2e6a1c9`):
+  - Routes `sync/router.py` (`/api/calendar/accounts…`, `/api/calendar/links/{id}`,
+    `/api/calendar/conflicts…`, `COUNTED`, guard `session`): every account, link and
+    conflict is its person's alone, one statement scoped by her id
+    (`account_repository.AccountRepository.own`/`own_link`, `ConflictRepository`):
+    anyone else's id, an admin's too, is 404 `calendar_sync.account_not_found`/
+    `link_not_found`/`conflict_not_found`; agents 403 (`accounts.person_only`).
+    Lists, reading, unlinking, disconnecting and her pause work while the switch is
+    off; connecting, a new password, sync now, linking, a mode and resuming need
+    `calendar.sync`.
+  - `AccountService` (`accounts.py`): `connect` (CalDAV: `checked_origins`, 1–3 bare
+    https origins through `subscription_urls.normalise`, a private host 422
+    `calendar_sync.origin_private`; a header connector `Authorization` holding
+    `base64(user:password)` without the `Basic ` prefix (`core/secrets` refuses a
+    space; the provider of Task 15 adds it), due at once; Google: an OAuth connector
+    through a calendar app, origin `GOOGLE_ORIGIN`, `needs_reconnect` until consent;
+    at most `MAX_ACCOUNTS` (5) per person, counted under the advisory lock
+    `calendar-accounts:<id>`, else 409 `calendar_sync.account_limit`),
+    `authorize` (`FlowService.start(..., purpose=CALENDAR)`), `set_access` (a new app
+    password at the account's version, 409 `calendar_sync.account_version_conflict`;
+    `standing.access_restored`), `sync_now` (`bring_forward`, 409
+    `calendar_sync.not_syncing`), `disconnect(keep_events=)` (every link released,
+    then the connector deleted, an OAuth one revoked; the account cascades).
+    `set_access` and `disconnect` lock the connector before the account.
+  - Her own pause (`pausing.set_paused`, `PUT /api/calendar/accounts/{id}` with
+    `paused` and `version`): a syncing account, or one the switch or her standing
+    paused, turns `paused` with `last_code` `PAUSED_BY_PERSON`
+    (`calendar_sync.paused_by_person`, `account_repository.py`), which
+    `AccountRepository.resume` (the switch, her standing) never resumes; a refused
+    one 409 `calendar_sync.not_syncing`; resuming needs `calendar.sync`. Audited
+    `calendar.account_paused`/`calendar.account_resumed`, no notification.
+  - `LinkService` (`links.py`, `between=session.commit`: the provider is asked with no
+    transaction or pooled connection held, within `PROVIDER_CALL_SECONDS`; a failure
+    502 `ProviderFailed` with its code, an unserved provider 409
+    `calendar_sync.provider_unavailable`; every request that asks counts against
+    `REMOTE_LIMIT`, 30 per person in 10 minutes, `RateLimiter` key
+    `long:calendar-remote:<principal>` at `LIMIT_CLOCK`, a `WallClock`, admitted in the
+    transaction `between` commits, else 429 `calendar_sync.remote_limited` with
+    `Retry-After`): `remote_calendars` (sorted and paged by
+    remote id), `link` (an `external` calendar through `CalendarService.create`;
+    two_way on a read-only remote becomes read_only), `set_mode` (link `version`, 409
+    `calendar_sync.link_version_conflict`; two_way asks the provider, 409
+    `calendar_sync.remote_read_only`; to or from busy_only `releasing.read_anew`),
+    `unlink`. Every change of an account or its links (these, `set_access`, her pause,
+    `standing.*`, a moved app) goes through `changing.changed`: the account's
+    `version` rises (a running round writes nothing more, `Lost`), its lease goes
+    (`leased_until` NULL) and it is due at once (never before `not_before`), so the
+    next claim takes it (review R13c-1; the bulk `pause`/`resume` write the same).
+    `releasing.release(keep_events=)`: kept, the calendar turns `local`; else its
+    events go outright and it is archived. Emptying a calendar (`releasing._empty`,
+    also `read_anew`) is set-based (R13c-5, `release_repository.py`): the people noted
+    in one query, every row of the calendar in one DELETE (foreign keys take the
+    rest), one outbox `calendar.emptied` (`calendars/live.EMPTIED`, in `live.TYPES`:
+    one `calendar.changed`), then each noted person told; never one statement or
+    outbox event per series (`tests/test_calendar_unlinking_scale.py` counts them). A
+    linked calendar is never archived (409 `calendar.unlink_first`): only `release`
+    archives one, after deleting its events and link.
+  - One lock order (review R13c-2): connector → account → link → event link →
+    calendar. `set_access` and `disconnect` take the connector first, as
+    `moving.disconnect_client` → `standing.access_lost` and `flow.finish` →
+    `standing.access_restored` do; `release` deletes events and the link before it
+    locks the calendar; the outbox handler `marks.on_change` locks the accounts of the
+    event's links (`SyncRepository.hold_accounts_of_event`, `FOR NO KEY UPDATE`, id
+    order) before the event links. Keep it on every new path
+    (`tests/test_calendar_sync_lock_order.py`, `test_review_13c.py`).
+  - Conflicts (`conflicts.py`): newest first (UUIDv7 id descending), `get`, `dismiss`
+    (DELETE); no route writes one back. `ConflictOut.kept` is the 13b canon, only what
+    she saw in full (`tests/test_private_path_sync_conflicts.py`).
+  - Notification reason `calendar_sync` with target `notification.calendar_account_id`
+    (cascade; unique per (user, account, reason), partial; the target check widened,
+    `contract_of` `9e4b6d2f8a17`): `sync/telling.tell` (renewed: older rows deleted, then
+    `ON CONFLICT DO NOTHING`, so one transaction tells once; announced as the system)
+    on `failing`, `needs_reconnect` (`engine._finish`, `standing.access_lost`), a kept
+    conflict (`local.keep_conflict`) and a link turning `too_large` or `gone` (`pull`). The
+    activity lists it while the account is hers (`messaging/activity_sync.py`, table
+    stubs) with provider, state, last code and counts of conflicts, too-large and gone links
+    (`ActivityOut.calendar_account`); the frontend words it (`activity/
+    CalendarSentences.SyncSentence`/`SyncDetails`).
+  - `standing.py` (I15; state only, nothing deleted, audited once with the count
+    `calendar.sync_paused`/`calendar.sync_resumed`): `pause_all`/`resume_all` from
+    `calendars/settings.py` when `sync_enabled` changes; `pause_of`/`resume_of` from
+    `UserService` (deactivate, reactivate, to and from guest; `resume_of` only while
+    `may_sync`); resuming is due at once (never before `not_before`) and `failing`
+    again at `MAX_FAILURES`; `needs_reconnect` and her own pause stay. `access_lost`: a calendar app's
+    new endpoints (`connectors/moving.disconnect_client`) revoke and forget a personal
+    calendar connector's tokens instead of deleting it, its accounts
+    `needs_reconnect` with `calendar_sync.origin_moved` and told (links and mirrors
+    stay); `access_restored`: the end of an OAuth flow for a calendar access
+    (`oauth/flow.py`, its `Clock`) and a new password resume refused accounts.
+  - Administration (`sync/admin_router.py`, `/api/admin/calendar/…`, `calendar.manage`,
+    `COUNTED`): `GET /accounts` (`overview.py`: state, failures, last code, due time,
+    link and conflict counts; never origins, names or content) and the calendar apps
+    `/oauth-clients` through `ClientService(session, Purpose.CALENDAR)` (`ClientOut`,
+    no secret). The switch stays `/api/admin/calendar-settings`.
+  - Tests: `tests/factories_calendar_accounts.py` (fixture `syncing`: the fake
+    provider as `caldav` in `providers.PROVIDERS`, a member and an admin, sync on;
+    `connect`, `link`), `test_calendar_accounts.py`, `_unlinking`, `_conflicts`,
+    `_admin`, `_sync_standing`, `_sync_moving`, `_sync_notifications`,
+    `_link_held_back`, `_sync_changes` (leases, her pause), `_sync_lock_order`,
+    `_account_limits`, `_unlinking_scale`, `test_review_13c.py`. Every `calendar_sync.*` literal has de/en texts
+    (`calendars/errors.test.ts` scans `calendar_sync` too).
+- Google Calendar (M10 Task 14, decisions 12–15, 18, I12, I13; `calendars/sync/google/`,
+  no SDK; migration `a7c3e9f1b5d4`):
+  - `client.GoogleClient` (one per provider call, `async with`): every request through
+    `core/egress.py` (`allow_private`/`allow_http` false, `HERD_AI_EGRESS_PROXY`),
+    only when the base's origin is in `Access.origins` (else `calendar_sync.
+    origin_refused`, nothing sent), `User-Agent: to-herd-cats-ai/<version>`, ≤ 8 MiB
+    (`too_large`), JSON (`invalid_answer`). 401: `Access.renew` once, then again; still
+    401 `NotAuthorized`. 429 and 403 `rateLimitExceeded`/`userRateLimitExceeded`:
+    `Throttled(Retry-After)` (default 1 min, 1 s–1 h), quota reasons 1 h; 403
+    `insufficientPermissions`/`authError` `NotAuthorized`; 412 `PreconditionFailed`;
+    `allow=` statuses come back; any other `calendar_sync.http_<n>`; transport
+    `timeout`/`blocked`/`tls`/`unreachable`. Never the answer's text or a header value
+    in an error or log.
+  - One client serves one provider call: at most `client.MAX_REQUESTS` (50) requests
+    within `CALL_SECONDS` (50, each request's timeout cut to what remains; `left`,
+    `time_left`); 400, 403 (other reasons), 404 and 409 refuse one object
+    (`provider.Refused` `calendar_sync.http_<n>`: pull skips that item, push gives up
+    that event for the round, never the account).
+  - One remote object is a series with its exceptions (`mapping.Group`; ETag
+    `group_etag`, a digest of every part's id, ETag and status). `groups.read_page`
+    (`events.list`, `singleEvents` false, `PAGE_SIZE` 40, `syncToken`/`pageToken`, 410
+    `TokenExpired`, 404 `provider.CalendarGone`) reads every series a page touches
+    whole once by one `iCalUID` listing (`showDeleted`, `GROUP_PAGE_SIZE` 1,000; a
+    further page only while requests remain for the rest of the page, else `cut`,
+    counted `calendar_sync.exceptions_cut`); a single event or deleted master as
+    listed; an exception without its master in her calendar is a single event of its
+    own (`calendar_sync.lone_instance`), never a deletion. `Changes.counts` are counted
+    in the round's result. `mapping.to_local` (pure): a changed exception an
+    override, a cancelled one an EXDATE, one that says what its occurrence says none
+    (`held_as`); our UID in `extendedProperties.private.herdUid`; resources left out;
+    her answer is the attendee whose address is the account's identity
+    (`LinkState.identity`, her primary calendar's id; never `self`; `mapping_content.
+    is_own`), `Content.own` (`ical/drafts.py`, never in a file): pull writes it as her
+    principal attendee row (`local.answer_as_drafted`), `canonical` hashes it
+    (`draft_of(own=)`, only when set, so earlier hashes hold) and marks send it;
+    `organizer.self` → `organiser_is_self`. What cannot be read is an item without a
+    draft (skipped, never gone). `RemoteItem.lossy` (a text or attendee list cut, an
+    unreadable or surplus exception, a cut group) sets `calendar_event_link.lossy`:
+    such an event takes only `busy` here (409 `calendar_sync.lossy_read`,
+    `SyncRepository.held_here`) and goes out like one organised elsewhere.
+  - `writing.put`: no ETag → insert with our id (`ids.event_id`, base32hex) and
+    `sendUpdates=all`; 409 → read: `cancelled` `RemoteIdGone`, live (a lost worker)
+    updated; with an ETag the group's is compared first, then `PATCH` the master with
+    `If-Match` its own ETag, times whole (the other form nulled), `recurrence` always;
+    occurrences by the pure `plan.exceptions` (only what differs from Google's
+    exceptions: patch an instance, cancel one an EXDATE covers, write back one no
+    longer overridden, each `If-Match` its exception's ETag; an instance Google lacks
+    (404) is `Stored.left` `calendar_sync.instance_missing`). What does not fit the
+    call's requests or time (`_room`, `MARGIN_SECONDS`) is left: `Stored.complete`
+    false, the link `partial` (and `dirty`, the account due at once); the next read
+    takes its ETag and sends the local state again, never a conflict. Organised
+    elsewhere or lossy (judged again on Google's group at each put): only her answer
+    and `busy` (`mapping_out.held_out`), `busy` alone with `sendUpdates=none`. A
+    cancelled series is withdrawn (`Stored.withdrawn`; deleted there, never sent if
+    never sent; the link `withdrawn`, its tombstone no deletion here); taking place
+    again makes it anew under the next generation id. `delete`: ETag compared,
+    `If-Match`, 404/410 no failure. The stored ETag comes from Google's answers.
+  - A calendar gone at Google (`CalendarGone`) turns its link `gone` (no longer read,
+    told, `ActivityCalendarAccount.gone`); the account stays active.
+  - Identity (review 13c, `sync/identity.py`): each round of a `KnowsIdentity`
+    provider asks it before anything is read (Google: `users/me/calendarList/primary`
+    id) and keeps only `calendar_account.identity_digest` (HMAC-SHA-256, key HKDF from
+    `HERD_SECRET_KEY`, provider and id length-prefixed; never the id or address) and
+    `identity_key` (`key_print`, the key's 8-byte fingerprint); the first round keeps
+    it, another account is `NotAuthorized` `calendar_sync.identity_changed` (stays
+    `needs_reconnect`, told), a digest under `HERD_SECRET_KEY_PREVIOUS` counts and is
+    rewritten, one under an unknown key is learned anew and audited
+    (`calendar.account_identity_relearned`, R14-8); no key: `calendar_sync.
+    secret_key_missing`. `links._asked` (through `access.access_of`, renewing like a
+    round) compares too (502, writes nothing). The account is locked alone (lock
+    order kept).
+  - `preset.py`: `POST /api/admin/calendar/oauth-clients/google` (`name`,
+    `client_id`, `client_secret`) makes the calendar app with Google's endpoints,
+    issuer and the two scopes `calendar.events` and `calendar.calendarlist.readonly`
+    (the purpose adds `access_type=offline`, `prompt=consent`). No UI yet.
+  - Tests against `tests/support/google_calendar_stub.py` (https `google.test`; its
+    state `google_calendar_state.py`: own ids with 409, deleted ids stay, instances,
+    `If-Match`, `organizer.self`, `sendUpdates` logged, `fail(...)`, `refused`
+    tokens, `subject`); fixtures `tests/factories_google.py` (`google_stub`,
+    `google_egress` also sets the secret key, `google_linked`, `real_units`; import
+    them, `__all__`); the OAuth stub's `offline_only`. `test_google_mapping.py`,
+    `test_google_provider.py`, `_provider_writes.py`, `test_google_access.py`,
+    `test_google_sync_reads.py`, `test_google_sync_puts.py`,
+    `test_calendar_sync_identity.py`, `test_calendar_sync_answers.py`; the private
+    path `test_private_path_google.py` (every body sent, `stub.state.log`).
+- CalDAV (M10 Task 15, decisions 13, 18, 19, I14; RFC 4791, 6578, 6764; no
+  migration, no setting; `calendars/sync/caldav/`, `sync/caldav_xml.py`): `PROVIDERS`
+  holds `caldav` (`caldav/provider.CalDavProvider`), so the worker syncs CalDAV
+  accounts. No scheduling.
+  - XML only through `caldav_xml.py`: the standard library's expat, hardened (no
+    `defusedxml`): DOCTYPE, entity declarations and external entities refused, ≤ 8 MiB,
+    depth 32, 250,000 elements, text kept ≤ the answer's size (`buffer_text`, R15-2)
+    (`calendar_sync.xml_refused|xml_too_large|xml_invalid`); always read through
+    `read_multistatus`/`read_error` in a thread (`asyncio.to_thread`), never on the
+    event loop; only it and `core/s3_client.py` (trusted, not hardened) import an XML
+    parser (`tests/test_caldav_xml.py`).
+  - Requests (`caldav/client.DavClient`, one egress client per request): through
+    `core/egress.py` (`hrefs.rules`: a listed host directly, else the proxy),
+    `User-Agent: to-herd-cats-ai/<version>`, `Accept-Encoding: identity`, bodies read
+    bounded (`request(..., limit=)` below `MAX_BYTES`); `Authorization: Basic <secret>` (`provider.basic`: the stored token68
+    `base64(user:password)`) only to a URL `hrefs.within` the confirmed origins
+    (`Access.origins`), anything else `calendar_sync.href_outside` before sending;
+    ≤ 3 redirects, each judged again. `client.check`: 401 `NotAuthorized`, 429/503
+    `Throttled`, else `calendar_sync.http_<status>` (worded with its status by the
+    frontend's `lib/errors.codeText`, R15-9). An ETag, from a header or XML, counts
+    only as ≤ 256 printable ASCII characters (`client.etag_value`, R15-7).
+  - Spelling (`caldav/hrefs.py`): `http://` only for a host `HERD_CALENDAR_ALLOWED_HOSTS`
+    lists (else `calendar_sync.origin_not_https`), a private one only listed
+    (`origin_private`); hrefs compare with percent-encoding normalised (`same`,
+    `within`; `member` counts `href_on_another_host`/`href_outside`, never asked; dot
+    segments, encoded or not, are never members, R15-6); a
+    member's remote id is its segment without `.ics`; our files are
+    `<remote_id>.ics` (`file_name`: the engine's event id + generation, never the
+    UID); a calendar's remote id is its absolute collection URL.
+  - Discovery (`caldav/discovery.py`): `find_origin(url)` PROPFIND
+    `/.well-known/caldav` without credentials, ≤ 3 redirects (a private target after
+    one: `redirect_blocked`), each answer ≤ `DISCOVERY_BYTES` (64 KiB, R15-3);
+    `find_calendars(origin, headers, *, confirmed)`: principal, home set, address set,
+    `VEVENT` collections with `sync-collection`; a home off `confirmed` is named
+    (`other_hosts`), never asked; a principal or home without an origin we spell
+    `calendar_sync.caldav_href_invalid` (R15-5); `addresses_of` (for
+    `organiser_is_self` from ORGANIZER) only when a page has an organiser.
+  - Reading (`caldav/changes.py`): a page is JSON `{b, f, a}` (base token, the
+    segment's first token, after remote id): each page runs the REPORT from `b` again
+    and takes the next `PAGE_SIZE` (100) members by remote id through
+    `calendar-multiget`; the read's token is the segment's first, so nothing changed
+    meanwhile is lost; 507 on the collection goes on as a new segment; 403/409
+    `valid-sync-token` is `TokenExpired`; no `sync-collection`
+    `calendar_sync.caldav_no_sync_collection`; a listing over the byte cap is
+    `provider.TooLarge` (`calendar_sync.listing_too_large`), which `pull` turns into
+    the link's `too_large` (counted `listing_too_large`, the person told, R15-11).
+    Only a 404 or 410 deletes (listing or multiget, R15-4); only the members asked are
+    taken from a multiget (others `member_not_asked`); any other status, an answer
+    without ETag and data, or an ETag off the rule is an item with no draft
+    (`member_unreadable`, `etag_invalid`). One resource is one series with its
+    overrides (`caldav/resources.from_parsed`); a page's bodies are read in **one**
+    child under **one** budget (`ical_bounded.parse_many_bounded` → `ical_page_child`,
+    `ical/pages.parse_many` with one `Budget`, `reading.parse(..., budget=)`, bodies
+    and answers framed by `pages.frame`; the import's gate and rlimits; R15-1): a page
+    it gives up on is unread (`page_unreadable`), never deleted. An unreadable item is
+    a `RemoteItem` with no draft, which `pull` counts `skipped_unreadable_remote` and
+    never applies; `Changes.counts` join the round's counts.
+  - Writing (`caldav/writes.py`): `If-None-Match: *` or `If-Match`; a create's 412
+    reads the member's ETag and writes over it once (I13), else `PreconditionFailed`;
+    `CALDAV:no-uid-conflict` writes over the holder with its ETag and returns its
+    remote id in `Stored`; a PUT without ETag is followed by PROPFIND `getetag`; a PUT
+    or DELETE with `If-Match` answered 404/410 is `PreconditionFailed` (R15-10); a
+    DELETE without one answered 404/410 is done.
+  - Connecting (`sync/caldav_connect.py`; `AccountService(..., between=session.commit)`
+    in the router): `POST /api/calendar/accounts/caldav/discovery`
+    (`CalDavDiscoveryIn`/`Out`, a person with `calendar.sync`) answers `find_origin`
+    within `PROVIDER_CALL_SECONDS` (`calendar_sync.timeout`, R15-3); `connect` judges
+    the account limit (no lock), runs `checked_origins`, `basic_secret` (moved there)
+    and `secrets.encrypt` (no key: 422 `secrets.key_missing` before a password goes
+    out), then `verify` through the optional protocol `provider.Verifies` after
+    `between()`, within `PROVIDER_CALL_SECONDS`: `OtherHosts` 409
+    `calendar_sync.caldav_other_host` with `details.hosts` (≤ `MAX_ORIGINS`, 3; she
+    confirms them and connects again), no `sync-collection` 422, `NotAuthorized` 422
+    `calendar_sync.not_authorized`, else 502 `ProviderFailed` (`sync/errors.py`); then
+    the limit again under the advisory lock `calendar-accounts:<id>` (`between`
+    committed; R15-8), and only then the connector and the account. Discovery and a
+    CalDAV connect count against the R13c-4 limit (`sync/remote_limit.count`, which
+    holds `REMOTE_LIMIT`, `REMOTE_LIMITED`, `LIMIT_CLOCK` for `links.py` too) before a
+    server is asked. `set_access` does not verify.
+  - Tests: the stub `tests/support/caldav_stub.py` (+ `caldav_stub_dav.py`; https for
+    `dav.test`, `home.test`, `other.test`, `private.test`; decision 19's `Switches`;
+    fixtures `caldav_stub`, `caldav_egress` in `tests/factories_caldav.py`),
+    `test_caldav_{xml,hrefs,discovery,resources,provider,sync,connect}.py`;
+    `test_caldav_compatible_server.py` runs with `HERD_TEST_CALDAV_URL`, `_USER` and
+    `_PASSWORD`, in CI's job `caldav` against Radicale
+    (`deploy/scripts/radicale-test-server.sh`, uv's tool cache, never in the image;
+    its dependencies pinned by date, `RADICALE_EXCLUDE_NEWER`). The review's proofs:
+    `test_review_task15.py`, `test_caldav_fixes_15.py`.
 - Overlays (M10 Task 9, `calendars/overlays.py`, `GET /api/calendar/overlays`): open
   tickets' due days, sprints and active automations' next terms in `[from, to)` days,
   stored nowhere, one statement per kind in the module's own repository
@@ -1573,7 +1862,9 @@ cd backend && HERD_DEMO_ADMIN_PASSWORD=… HERD_DEMO_PASSWORD=… \
     `previewing`, never as released, and `writing.effect` never writes for it.
   - A connector's secret goes only to the origin (OAuth: the endpoints) it was given
     for: a server's new origin or a client's new endpoints disconnect its connectors
-    (`connectors/moving.py`; a shared one stays only when the change says so).
+    (`connectors/moving.py`; a shared one stays only when the change says so; a
+    personal calendar one is kept without tokens, its accounts `needs_reconnect`,
+    M10 Task 13c).
   - Purpose (M10 Task 13a, `connectors/purposes.py`): `connector.purpose` and
     `oauth_client.purpose` are `mcp` (server default, everything of M8) or `calendar`.
     `ConnectorRepository`/`ClientRepository`/`ClientService` serve one purpose, `mcp`
@@ -1589,7 +1880,8 @@ cd backend && HERD_DEMO_ADMIN_PASSWORD=… HERD_DEMO_PASSWORD=… \
     `mcp`, in composite foreign keys). `purposes.create_personal` stores a calendar one
     only (`mcp` is a `ValueError`; `enc:`, a blank secret 422 `connector.secret_invalid`,
     generated name `calendar:<id>`, origin in the audit). An origin has one spelling,
-    `connectors/origins.origin_of` (https, IDNA host, IPv6 in brackets, no `:443`),
+    `connectors/origins.origin_of` (https, IDNA host, IPv6 in brackets, no `:443`;
+    with `plain_http=True` also `http://` without `:80`, for CalDAV, M10 Task 15),
     shared by `purposes.bare_origin` (422 `connector.origin_invalid`) and
     `moving.moved_origin` (an unspellable URL counts as moved).
     `credentials.headers_for`/`credential_headers`/`tokens.renew` take the caller's
