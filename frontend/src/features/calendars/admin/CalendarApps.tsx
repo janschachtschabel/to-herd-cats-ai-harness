@@ -1,0 +1,87 @@
+import { useId, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Button } from '@/components/ui/button'
+import { Callback } from '@/features/admin/oidc/Callback'
+import { ConfirmDialog } from '@/features/shared/ConfirmDialog'
+import { ErrorState, LoadingState, LoadMore } from '@/features/shared/states'
+import { useAdminCalendar, useCalendarAppMutations, type CalendarApp } from './appsQueries'
+import { GoogleAppDialog } from './GoogleAppDialog'
+
+/** „Google-Apps“: the OAuth clients people connect their Google calendars through,
+ *  each with the callback to register at Google (copied with one press), made from
+ *  the template and removed at their version. */
+export function CalendarApps() {
+  const { t } = useTranslation()
+  const id = useId()
+  const { apps } = useAdminCalendar()
+  const [creating, setCreating] = useState(false)
+  return (
+    <section
+      aria-labelledby={`${id}-title`}
+      className="flex max-w-2xl flex-col gap-3 rounded-lg border p-4"
+    >
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <h2 id={`${id}-title`} className="text-base font-semibold">
+            {t('calendar.admin.apps.title')}
+          </h2>
+          <p className="text-sm text-muted-foreground">{t('calendar.admin.apps.hint')}</p>
+        </div>
+        <Button size="sm" onClick={() => setCreating(true)}>
+          {t('calendar.admin.apps.create')}
+        </Button>
+      </div>
+      {apps.isPending ? (
+        <LoadingState rows={1} />
+      ) : apps.isError ? (
+        <ErrorState error={apps.error} onRetry={() => void apps.refetch()} />
+      ) : apps.items.length === 0 ? (
+        <p className="text-sm text-muted-foreground">{t('calendar.admin.apps.empty')}</p>
+      ) : (
+        <ul className="flex flex-col divide-y rounded-md border">
+          {apps.items.map((app) => (
+            <AppRow key={app.id} app={app} />
+          ))}
+        </ul>
+      )}
+      <LoadMore hasMore={apps.hasMore} loading={apps.loadingMore} onLoad={apps.loadMore} />
+      <GoogleAppDialog open={creating} onOpenChange={setCreating} />
+    </section>
+  )
+}
+
+function AppRow({ app }: { app: CalendarApp }) {
+  const { t } = useTranslation()
+  const { remove } = useCalendarAppMutations()
+  const [asking, setAsking] = useState(false)
+  return (
+    <li aria-label={app.name} className="flex flex-col gap-2 p-3">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0">
+          <p className="font-medium break-words">{app.name}</p>
+          <p className="text-xs break-all text-muted-foreground">
+            {t('calendar.admin.apps.clientId', { id: app.client_id })}
+          </p>
+        </div>
+        <Button size="sm" variant="outline" onClick={() => setAsking(true)}>
+          {t('calendar.admin.apps.removeItem')}
+        </Button>
+      </div>
+      <Callback url={app.callback_url} copyLabel={t('calendar.admin.apps.copy')} />
+      <ConfirmDialog
+        open={asking}
+        onOpenChange={(open) => {
+          setAsking(open)
+          if (!open) remove.reset()
+        }}
+        title={t('calendar.admin.apps.removeTitle', { name: app.name })}
+        text={t('calendar.admin.apps.removeText')}
+        confirmLabel={t('calendar.admin.apps.remove')}
+        destructive
+        pending={remove.isPending}
+        error={remove.error}
+        onConfirm={() => remove.mutate(app, { onSuccess: () => setAsking(false) })}
+      />
+    </li>
+  )
+}
