@@ -15,6 +15,8 @@ The outcome is kept on the account in a last transaction (`_finish`):
 - `NotAuthorized` (also a connector without its secret): `needs_reconnect`, no longer
   synced until its person connects again (task 13c);
 - `Throttled`: due again when the provider said, not counted as a failure;
+  `not_before` holds that time and a failure's backoff alike, so a change here
+  (`bring_forward`) never asks the provider sooner (review R13b-4);
 - any other failure: its code kept (never text), due again after a backoff (`BACKOFF`
   doubling, at most `MAX_BACKOFF`); the fifth in a row (`MAX_FAILURES`) turns it
   `failing` (still synced, at the longest backoff; its person is told in task 13c);
@@ -165,14 +167,16 @@ async def _finish(r: Round, outcome: str, code: str | None, due: datetime | None
                 row.version += 1
                 return outcome
             if code is None:  # synced or throttled
-                if outcome == Outcome.SYNCED:
-                    row.failures, row.last_code, row.state = 0, None, AccountState.ACTIVE
                 assert due is not None
                 row.next_sync_at = due
+                row.not_before = due if outcome == Outcome.THROTTLED else None
+                if outcome == Outcome.SYNCED:
+                    row.failures, row.last_code, row.state = 0, None, AccountState.ACTIVE
                 return outcome
             row.failures += 1
             row.last_code = code
             row.next_sync_at = now + min(BACKOFF * 2 ** (row.failures - 1), MAX_BACKOFF)
+            row.not_before = row.next_sync_at
             if row.failures >= MAX_FAILURES and row.state != AccountState.FAILING:
                 row.state = AccountState.FAILING
                 row.version += 1

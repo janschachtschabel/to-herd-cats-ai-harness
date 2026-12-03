@@ -5,8 +5,9 @@ organisations (`lease_repository.claim`), so an account is first read by id
 import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass
+from datetime import datetime
 
-from sqlalchemy import String, all_, delete, func, literal, or_, select, update
+from sqlalchemy import DateTime, String, all_, delete, func, literal, or_, select, update
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -253,16 +254,18 @@ class SyncRepository:
         )
         return found
 
-    async def bring_forward(self, account_id: uuid.UUID, now: object) -> None:
-        """The account is due at `now` unless it is sooner (a change here goes out)."""
+    async def bring_forward(self, account_id: uuid.UUID, now: datetime) -> None:
+        """The account is due at `now` unless it is sooner, never before its
+        `not_before` (a provider's wait or a failure's backoff, review R13b-4)."""
+        at = func.greatest(literal(now, DateTime(timezone=True)), CalendarAccount.not_before)
         await self.session.execute(
             update(CalendarAccount)
             .where(
                 CalendarAccount.org_id == self.org_id,
                 CalendarAccount.id == account_id,
-                CalendarAccount.next_sync_at > now,
+                CalendarAccount.next_sync_at > at,
             )
-            .values(next_sync_at=now)
+            .values(next_sync_at=at)
             .execution_options(synchronize_session=False)
         )
 

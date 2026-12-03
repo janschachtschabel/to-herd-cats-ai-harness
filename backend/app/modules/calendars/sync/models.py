@@ -7,8 +7,10 @@ calendar provider and the calendars and events mirrored through it.
   access only there. `state`: `active` and `failing` are synced (`due`), `failing`
   after `MAX_FAILURES` failures in a row (backed off), `needs_reconnect` when the
   provider refused the access, `paused` by the switch or her deactivation (task 13c).
-  `next_sync_at`, `leased_until` (`lease_repository.claim`), `failures`, `last_code`
-  (a code, never text of an answer), `version`.
+  `next_sync_at`, `not_before` (the earliest a provider's wait or a failure's
+  backoff lets it be asked again: a change here never brings `next_sync_at` before
+  it, review R13b-4), `leased_until` (`lease_repository.claim`), `failures`,
+  `last_code` (a code, never text of an answer), `version`.
 - `CalendarLink`: one remote calendar mirrored into one calendar of kind `external`
   in her personal space (1:1). `mode`: `two_way`, `read_only` or `busy_only` (only
   times are stored); `sync_token` the provider's incremental token, stored with the
@@ -136,6 +138,7 @@ class CalendarAccount(UuidPk, OrgScoped, Base):
         String(16), nullable=False, default=AccountState.ACTIVE, server_default="active"
     )
     next_sync_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    not_before: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     leased_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     failures: Mapped[int] = mapped_column(
         Integer, nullable=False, default=0, server_default=text("0")
