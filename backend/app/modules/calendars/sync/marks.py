@@ -11,6 +11,11 @@ wakes anything. The hash is the one the push compares: the event as the account'
 person sees it (`local.rows_of`); a row that no longer reads marks nothing. A change
 during a provider's wait or a backoff waits for it (`bring_forward`, review R13b-4).
 Idempotent: run again, it finds the same.
+
+Locks (review R13c-2): the accounts of the event's links first, in id order
+(`hold_accounts_of_event`), then the event links: the order connector → account →
+link → event link → calendar every path keeps, so a mark never waits in a circle with
+unlinking, disconnecting or a mode change, which take the account first.
 """
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -31,6 +36,7 @@ async def on_change(session: AsyncSession, event: Event) -> None:
         return  # deleted outright (a pull's own removal): nothing to send
     master_id = row.series_id or row.id
     now = CLOCK.now()
+    await repo.hold_accounts_of_event(master_id)  # account before event link (R13c-2)
     found = await repo.links_of_event(master_id)
     if not found:
         account_id = await repo.two_way_account(row.calendar_id)

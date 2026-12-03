@@ -139,11 +139,32 @@ class SyncRepository:
         )
         return found
 
+    async def hold_accounts_of_event(self, event_id: uuid.UUID) -> None:
+        """The accounts of the event's links in a `two_way` linked calendar, locked
+        `FOR NO KEY UPDATE` in id order before any of those links (review R13c-2: the
+        account before its links, as unlinking and disconnecting take them)."""
+        theirs = (
+            select(CalendarLink.account_id)
+            .join(CalendarEventLink, CalendarEventLink.link_id == CalendarLink.id)
+            .where(
+                CalendarEventLink.org_id == self.org_id,
+                CalendarEventLink.event_id == event_id,
+                CalendarLink.mode == LinkMode.TWO_WAY,
+            )
+        )
+        await self.session.execute(
+            select(CalendarAccount.id)
+            .where(CalendarAccount.org_id == self.org_id, CalendarAccount.id.in_(theirs))
+            .order_by(CalendarAccount.id)
+            .with_for_update(key_share=True)  # FOR NO KEY UPDATE
+        )
+
     async def links_of_event(
         self, event_id: uuid.UUID
     ) -> list[tuple[CalendarEventLink, uuid.UUID, uuid.UUID]]:
         """The event's links in a `two_way` linked calendar of the organisation, each
-        with its account and the account's person (for the outbox handler), locked."""
+        with its account and the account's person (for the outbox handler), locked
+        (their accounts first: `hold_accounts_of_event`)."""
         stmt = (
             select(CalendarEventLink, CalendarAccount.id, CalendarAccount.user_id)
             .join(CalendarLink, CalendarLink.id == CalendarEventLink.link_id)

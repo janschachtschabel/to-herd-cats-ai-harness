@@ -14,9 +14,12 @@
   Google: a connector through a calendar app of the organisation, origin
   `GOOGLE_ORIGIN`; the account waits (`needs_reconnect`) for her consent, `authorize`
   starts the OAuth flow (`oauth/flow.py`, the purpose's extra parameters), whose end
-  resumes it (`standing.access_restored`). Audited `calendar.account_connected`.
+  resumes it (`standing.access_restored`). At most `MAX_ACCOUNTS` (5) per person,
+  counted under a lock of hers (409 `calendar_sync.account_limit`, review R13c-3).
+  Audited `calendar.account_connected`.
 - `set_access`: a CalDAV account's new app password, at the account's version (409
-  `calendar_sync.account_version_conflict`); a refused account is synced again.
+  `calendar_sync.account_version_conflict`); a refused account is synced again. Her
+  own pause: `pausing.py`.
 - `sync_now`: due at once (never before a provider's wait or a failure's backoff,
   `SyncRepository.bring_forward`); only a syncing account (409
   `calendar_sync.not_syncing`).
@@ -24,6 +27,12 @@
   calendar or removed, as asked), then the connector deleted (an OAuth one revoked at
   its provider after the commit): the account, its conflicts and its notification go
   with it. Audited `calendar.account_disconnected`.
+
+Locks (review R13c-2): the connector before its account (`set_access`, `disconnect`,
+as a calendar app's move and the end of an OAuth flow take them), then the account's
+links, their event links and calendars (`releasing.py`): connector → account → link →
+event link → calendar everywhere. A change raises the account's version and lets its
+lease go (`changing.changed`, R13c-1).
 """
 
 import base64
@@ -40,10 +49,12 @@ from app.core.config import get_settings
 from app.core.errors import Conflict, Forbidden, NotFound, ValidationFailed
 from app.core.pagination import PageParams, decode_id_cursor
 from app.core.principal import PrincipalType
+from app.core.repository import advisory_xact_lock
 from app.modules.audit.recorder import record
 from app.modules.calendars import subscription_urls
 from app.modules.calendars.sync import standing
 from app.modules.calendars.sync.account_repository import SYNCING, AccountRepository
+from app.modules.calendars.sync.changing import changed
 from app.modules.calendars.sync.models import AccountState, CalendarAccount, Provider
 from app.modules.calendars.sync.releasing import release
 from app.modules.calendars.sync.repository import SyncRepository
@@ -56,6 +67,7 @@ from app.modules.oauth.repository import ClientRepository
 from app.modules.oauth.revocation import schedule_revocation
 
 GOOGLE_ORIGIN = "https://www.googleapis.com"
+MAX_ACCOUNTS = 5  # per person (review R13c-3)
 TARGET = "calendar_account"
 
 
@@ -113,6 +125,9 @@ class AccountService:
     async def connect(self, actor: Actor, data: AccountCreate) -> CalendarAccount:
         person_only(actor)
         await require(self.session, actor, Action.CALENDAR_SYNC)
+        await advisory_xact_lock(self.session, f"calendar-accounts:{actor.principal.id}")
+        if await self._repo(actor).count_own(actor.principal.id) >= MAX_ACCOUNTS:
+            raise Conflict(code="calendar_sync.account_limit")
         if data.provider == "caldav":
             assert data.username is not None and data.password is not None
             origins = checked_origins(data.origins)
@@ -176,22 +191,23 @@ class AccountService:
     async def set_access(
         self, actor: Actor, account_id: uuid.UUID, data: AccessIn
     ) -> CalendarAccount:
-        account = await self.own(actor, account_id, lock=True)
+        found = await self.own(actor, account_id)
         await require(self.session, actor, Action.CALENDAR_SYNC)
+        repo = await purposes.personal_repository(self.session, actor, Purpose.CALENDAR)
+        connector = await repo.get(found.connector_id, lock=True)  # before the account
+        account = await self.own(actor, account_id, lock=True)
         if account.version != data.version:
             raise Conflict(
                 code="calendar_sync.account_version_conflict",
                 details={"current_version": account.version},
             )
-        repo = await purposes.personal_repository(self.session, actor, Purpose.CALENDAR)
-        connector = await repo.get(account.connector_id, lock=True)
         if connector is None or connector.auth_kind != AuthKind.HEADER:
             raise ValidationFailed(code="calendar_sync.not_caldav")
         secret = basic_secret(data.username, data.password)
         connector.secret_ref = secrets.encrypt(secret.get_secret_value())
         connector.version += 1
         if account.state != AccountState.NEEDS_RECONNECT:
-            account.version += 1  # a refused one rises once, by `access_restored`
+            changed(account, self.clock.now())  # a refused one by `access_restored`
         await self.session.flush()
         await record(self.session, actor, "connector.secret_set", "connector", connector.id)
         await standing.access_restored(self.session, actor.org_id, connector.id, self.clock.now())
@@ -207,13 +223,14 @@ class AccountService:
         return account
 
     async def disconnect(self, actor: Actor, account_id: uuid.UUID, *, keep_events: bool) -> None:
+        found = await self.own(actor, account_id)
+        connectors = personal_of(self.session, actor.org_id, actor.principal.id, Purpose.CALENDAR)
+        connector = await connectors.get(found.connector_id, lock=True)  # before the account
         account = await self.own(actor, account_id, lock=True)
         repo = self._repo(actor)
         links = await repo.links_of(account.id)
         for link in links:
             await release(self.session, actor, link, keep_events=keep_events)
-        connectors = personal_of(self.session, actor.org_id, actor.principal.id, Purpose.CALENDAR)
-        connector = await connectors.get(account.connector_id, lock=True)
         details = {"provider": account.provider, "links": len(links), "keep_events": keep_events}
         await record(
             self.session, actor, "calendar.account_disconnected", TARGET, account.id, details

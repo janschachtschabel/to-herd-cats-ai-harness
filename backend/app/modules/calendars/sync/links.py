@@ -7,7 +7,11 @@ as accounts (`accounts.py`): another's link answers 404 `calendar_sync.link_not_
   connection is held while it answers), within `context.PROVIDER_CALL_SECONDS`; a
   failure answers 502 with its code (`calendar_sync.*`, never text of the answer), a
   provider this installation does not serve 409 `calendar_sync.provider_unavailable`.
-  The remote calendars come sorted by their id, paged by it.
+  The remote calendars come sorted by their id, paged by it. Every request that asks
+  (the remote calendars, `link`, a mode change to `two_way`) counts against
+  `REMOTE_LIMIT` (30) per person in 10 minutes (`RateLimiter`, key
+  `long:calendar-remote:<principal>`, wall time; 429 `calendar_sync.remote_limited`
+  with `Retry-After`, review R13c-4); a refusal asks nothing and counts nothing.
 - `link` (`calendar.sync`): a new `external` calendar of her personal space (through
   `CalendarService.create`: it counts toward the space's 20), named and zoned as the
   provider says, and its link, due at once; a remote calendar the provider lets be
@@ -19,9 +23,12 @@ as accounts (`accounts.py`): another's link answers 404 `calendar_sync.link_not_
   read anew (`releasing.read_anew`).
 - `unlink`: `releasing.release`, the events kept as a local calendar or removed.
 
-Every change raises the account's `version` too, so a round begun before (which read
-the links at its start) writes nothing more. Audited `calendar.linked`,
-`calendar.link_changed`, `calendar.unlinked`, ids and the mode only.
+Every change raises the account's `version` too and lets its lease go
+(`changing.changed`, review R13c-1), so a round begun before (which read the links at
+its start) writes nothing more and the next claim takes the account at once. Locks:
+the account, then the link (`own_link`), then what `releasing.py` takes (R13c-2).
+Audited `calendar.linked`, `calendar.link_changed`, `calendar.unlinked`, ids and the
+mode only.
 """
 
 import asyncio
@@ -30,20 +37,23 @@ import builtins
 import uuid
 from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass
+from datetime import timedelta
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import pagination
 from app.core.access import Action, Actor, require
-from app.core.clock import SYSTEM_CLOCK, Clock
-from app.core.errors import AppError, Conflict, NotFound, ValidationFailed
+from app.core.clock import SYSTEM_CLOCK, Clock, WallClock
+from app.core.errors import AppError, Conflict, NotFound, RateLimited, ValidationFailed
 from app.core.pagination import PageParams, decode_id_cursor
+from app.core.ratelimit import LONG, RateLimiter
 from app.modules.audit.recorder import record
 from app.modules.calendars import zones
 from app.modules.calendars.models import DEFAULT_TIME_ZONE, NAME_MAX, CalendarKind
 from app.modules.calendars.service import CalendarService, NewCalendar
 from app.modules.calendars.sync.account_repository import AccountRepository, ListedLink
 from app.modules.calendars.sync.accounts import AccountService, person_only
+from app.modules.calendars.sync.changing import changed
 from app.modules.calendars.sync.context import PROVIDER_CALL_SECONDS, TIMEOUT
 from app.modules.calendars.sync.models import CalendarLink, LinkMode
 from app.modules.calendars.sync.provider import (
@@ -55,12 +65,15 @@ from app.modules.calendars.sync.provider import (
 )
 from app.modules.calendars.sync.providers import PROVIDERS
 from app.modules.calendars.sync.releasing import read_anew, release
-from app.modules.calendars.sync.repository import SyncRepository
 from app.modules.connectors.credentials import CredentialUnavailable, credential_headers
 from app.modules.connectors.models import Purpose
 from app.modules.connectors.repository import personal_of
 
 TARGET = "calendar_link"
+REMOTE_LIMIT = 30
+REMOTE_WINDOW = timedelta(minutes=10)
+REMOTE_LIMITED = "calendar_sync.remote_limited"
+LIMIT_CLOCK: Clock = WallClock()  # rate limits go by the wall time
 
 
 class ProviderFailed(AppError):
@@ -108,6 +121,17 @@ class LinkService:
     def _repo(self, actor: Actor) -> AccountRepository:
         return AccountRepository(self.session, actor.org_id)
 
+    async def _count(self, actor: Actor) -> None:
+        """One request that asks the provider, within `REMOTE_LIMIT` (review R13c-4)."""
+        limiter = RateLimiter(self.session, limit=REMOTE_LIMIT, window=REMOTE_WINDOW)
+        key = f"{LONG}calendar-remote:{actor.principal}"
+        now = LIMIT_CLOCK.now()
+        if await limiter.admit(key, now) is not None:
+            return
+        refused = RateLimited(code=REMOTE_LIMITED)
+        refused.retry_after = await limiter.retry_after(key, now)
+        raise refused
+
     async def _asked(self, actor: Actor, account_id: uuid.UUID) -> builtins.list[RemoteCalendar]:
         account = await AccountService(self.session).own(actor, account_id)
         await require(self.session, actor, Action.CALENDAR_SYNC)
@@ -118,7 +142,8 @@ class LinkService:
         connector = await connectors.get(account.connector_id)
         assert connector is not None  # the account's foreign key
         origins = tuple(account.origins)
-        await self.between()  # nothing held while the provider answers
+        await self._count(actor)
+        await self.between()  # nothing held while the provider answers (commits the hit)
         try:
             headers = await credential_headers(connector, Purpose.CALENDAR)
             async with asyncio.timeout(PROVIDER_CALL_SECONDS):
@@ -179,8 +204,7 @@ class LinkService:
             version=1,
         )
         await repo.add(link)
-        account.version += 1
-        await SyncRepository(self.session, actor.org_id).bring_forward(account.id, self.clock.now())
+        changed(account, self.clock.now())
         details = {"account_id": str(account.id), "calendar_id": str(calendar.id), "mode": mode}
         await record(self.session, actor, "calendar.linked", TARGET, link.id, details)
         return link
@@ -231,9 +255,8 @@ class LinkService:
             await read_anew(self.session, actor, link)
         link.mode = mode
         link.version += 1
-        account.version += 1
+        changed(account, self.clock.now())
         await self.session.flush()
-        await SyncRepository(self.session, actor.org_id).bring_forward(account.id, self.clock.now())
         await record(self.session, actor, "calendar.link_changed", TARGET, link.id, {"mode": mode})
         return link
 
@@ -243,5 +266,5 @@ class LinkService:
         if locked is None:
             raise link_not_found()
         link, account = locked
-        account.version += 1
+        changed(account, self.clock.now())
         await release(self.session, actor, link, keep_events=keep_events)

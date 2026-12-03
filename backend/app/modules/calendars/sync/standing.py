@@ -15,9 +15,15 @@ transaction, so the state says why an account rests:
   end of an OAuth flow, `oauth/flow.py`): its refused accounts are synced again at
   once (`paused` while their person may not sync).
 
-Each raises the account's `version`, so a round begun before writes nothing more
-(`sync/context.Round.write`). Pausing and resuming are audited once with the count
-(`calendar.sync_paused`, `calendar.sync_resumed`), ids only."""
+Each raises the account's `version` and lets its lease go (`changing.py`, review
+R13c-1), so a round begun before writes nothing more (`sync/context.Round.write`) and
+the next claim takes the account at once. An account its person paused herself
+(`AccountService.set_paused`, `PAUSED_BY_PERSON`) keeps her pause: the switch and her
+standing resume only the accounts they paused. Pausing and resuming are audited once
+with the count (`calendar.sync_paused`, `calendar.sync_resumed`), ids only.
+
+Locks: a connector before its accounts (`access_lost`, `access_restored`), as every
+path takes connector → account → link → event link → calendar (review R13c-2)."""
 
 import uuid
 from datetime import datetime
@@ -27,6 +33,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.actor import Actor
 from app.modules.audit.recorder import record
 from app.modules.calendars.sync.account_repository import AccountRepository
+from app.modules.calendars.sync.changing import changed
 from app.modules.calendars.sync.models import AccountState
 from app.modules.calendars.sync.telling import tell
 
@@ -72,7 +79,7 @@ async def resume_of(session: AsyncSession, actor: Actor, user_id: uuid.UUID, now
 async def access_lost(session: AsyncSession, org_id: uuid.UUID, connector_id: uuid.UUID) -> None:
     for account in await AccountRepository(session, org_id).of_connector(connector_id):
         account.state, account.last_code = AccountState.NEEDS_RECONNECT, ORIGIN_MOVED
-        account.version += 1
+        changed(account, None)
         await session.flush()
         await tell(session, org_id, account.user_id, account.id)
 
@@ -87,6 +94,5 @@ async def access_restored(
         syncing = await repo.may_sync(account.user_id)
         account.state = AccountState.ACTIVE if syncing else AccountState.PAUSED
         account.failures, account.last_code, account.not_before = 0, None, None
-        account.next_sync_at = now
-        account.version += 1
+        changed(account, now)
     await session.flush()
