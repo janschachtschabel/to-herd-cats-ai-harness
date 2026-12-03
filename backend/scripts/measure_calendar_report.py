@@ -1,32 +1,52 @@
-"""The evaluation of the calendar's expansion measurement (plan M10 Task 3c, the gate
-for Tasks 4 to 9): per case p50, p95 and max of the calls, queries per call, and the
-expansion's counted work, candidates, rows and occurrences per call; the verdict
-against the gate.
+"""The evaluation of the calendar's measurements (plan M10 Task 3c, the gate for Tasks 4
+to 9, and Task 23, the measurement for the Steckbrief): per case p50, p95 and max of the
+calls, queries per call, and the expansion's counted work, candidates, rows and
+occurrences per call; the verdict against the gate.
 
     uv run python -m scripts.measure_calendar_report RUN.json [RUN.json …]
 
-Gate: the week view (`week`) and the availability load over 14 days
-(`availability_14`) at p95 under 300 ms per call, and the whole week with every page
-(`week_all_pages`) too, every call answered (status 200), over at least 200 calls
-(`MIN_CALLS`; the plan reads the gate "über 200 Aufrufe"), in every run given.
-Several runs (repeated because other work shares the machine) are judged each, and
-the spread of each case's p95 is shown. Exit 0 when the gate holds.
+Each file names its subcommand (`command`; Task 3c's files name none: `window`):
+- `window`: the week view (`week`), „Meine Termine“'s week (`week_mine`, Task 23) and
+  the availability load over 14 days (`availability_14`) at p95 under 300 ms per call,
+  and the whole week with every page (`week_all_pages`) too;
+- `freebusy`: free/busy over the real route for 3 and for 20 people over 14 days
+  (`freebusy_3_14`, `freebusy_20_14`) at p95 under 300 ms, the target of Task 3c's
+  availability load;
+each case every call answered (status 200), over at least 200 calls (`MIN_CALLS`; the
+plan reads the gate "über 200 Aufrufe"). `reminders`, `sync` and `import` are judged by
+their checks (`measure_calendar_checks.py`: each reminder exactly once, every account
+synced, every event imported). Several runs (repeated because other work shares the
+machine) are judged each, and the spread of each case's p95 is shown. Exit 0 when every
+gate and check holds.
 
 Pure functions; scripts/measure_calendar.py records, this module judges, and
-tests/test_measure_calendar_report.py checks it against a fixed series.
+tests/test_measure_calendar_report.py checks it against fixed series.
 """
 
 import json
-import math
 import sys
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-# The plan's gate (week view and availability over 14 days, per call), and the whole
-# week with every page as one more target (the coordinator's, after remedies a and b).
-GATES_MS = {"week": 300.0, "availability_14": 300.0, "week_all_pages": 300.0}
+from scripts import measure_calendar_checks as checks
+from scripts.measure_calendar_stats import percentile
+
+__all__ = ["GATES_MS", "MIN_CALLS", "Call", "Run", "percentile", "render", "verdicts"]
+
+# The plan's gate (week view and availability over 14 days, per call), the whole week
+# with every page as one more target (the coordinator's, after remedies a and b), and
+# „Meine Termine“'s week (Task 23: the week view with attendees).
+GATES_MS = {
+    "week": 300.0,
+    "availability_14": 300.0,
+    "week_all_pages": 300.0,
+    "week_mine": 300.0,
+}
+# Free/busy over the real route (Task 23), at Task 3c's target for the availability load.
+FREEBUSY_GATES_MS = {"freebusy_3_14": 300.0, "freebusy_20_14": 300.0}
+GATES_OF = {"window": GATES_MS, "freebusy": FREEBUSY_GATES_MS}
 MIN_CALLS = 200
 
 
@@ -73,14 +93,8 @@ class Verdict:
 class Run:
     context: dict[str, Any] = field(default_factory=dict)
     cases: dict[str, list[Call]] = field(default_factory=dict)
-
-
-def percentile(values: Sequence[float], q: float) -> float:
-    """The nearest-rank percentile (q in (0, 1])."""
-    if not values:
-        raise ValueError("no values")
-    ordered = sorted(values)
-    return ordered[max(math.ceil(q * len(ordered)), 1) - 1]
+    command: str = "window"
+    data: dict[str, Any] = field(default_factory=dict)  # the whole file
 
 
 def _mean(values: Sequence[int | None]) -> float | None:
@@ -107,11 +121,13 @@ def summarise(case: str, calls: Sequence[Call]) -> Summary:
     )
 
 
-def verdicts(summaries: Mapping[str, Summary]) -> list[Verdict]:
+def verdicts(
+    summaries: Mapping[str, Summary], gates: Mapping[str, float] = GATES_MS
+) -> list[Verdict]:
     """One per gated case: met when measured over at least `MIN_CALLS` calls, every
     call answered, p95 under target."""
     found = []
-    for case, target in GATES_MS.items():
+    for case, target in gates.items():
         summary = summaries.get(case)
         if summary is None:
             found.append(Verdict(case, None, target, False))
@@ -127,16 +143,29 @@ def passed(found: Sequence[Verdict]) -> bool:
 
 def load(path: Path) -> Run:
     data = json.loads(path.read_text())
-    cases = {case: [Call(**call) for call in calls] for case, calls in data["cases"].items()}
-    return Run(context=dict(data.get("context", {})), cases=cases)
+    cases = {
+        case: [Call(**call) for call in calls] for case, calls in data.get("cases", {}).items()
+    }
+    command = str(data.get("command", "window"))
+    return Run(context=dict(data.get("context", {})), cases=cases, command=command, data=data)
 
 
 def _num(value: float | None) -> str:
     return "–" if value is None else f"{value:.1f}"
 
 
+def _checked(number: int, run: Run) -> tuple[list[str], list[checks.Check]]:
+    if run.command == "reminders":
+        return checks.render_reminders(number, run.data["reminders"])
+    if run.command == "sync":
+        return checks.render_sync(number, run.data["rounds"])
+    if run.command == "import":
+        return checks.render_imports(number, run.data["imports"])
+    raise ValueError(f"unknown command {run.command!r}")
+
+
 def render(runs: Sequence[Run]) -> tuple[str, bool]:
-    """A Markdown report of the runs and whether every run met the gate."""
+    """A Markdown report of the runs and whether every run met its gate and checks."""
     lines = [
         "| case | run | n | p50 ms | p95 ms | max ms | queries Ø/max | work Ø | candidates Ø"
         " | rows Ø | occurrences Ø | not 200 |",
@@ -144,7 +173,14 @@ def render(runs: Sequence[Run]) -> tuple[str, bool]:
     ]
     p95s: dict[str, list[float]] = {}
     judged: list[tuple[int, Verdict]] = []
+    tables: list[str] = []
+    found: list[tuple[int, checks.Check]] = []
     for number, run in enumerate(runs, start=1):
+        if run.command not in GATES_OF:
+            rows, run_checks = _checked(number, run)
+            tables += ["", *rows]
+            found += [(number, c) for c in run_checks]
+            continue
         summaries = {case: summarise(case, calls) for case, calls in run.cases.items()}
         for s in summaries.values():
             p95s.setdefault(s.case, []).append(s.p95_ms)
@@ -154,11 +190,12 @@ def render(runs: Sequence[Run]) -> tuple[str, bool]:
                 f" | {_num(s.work_mean)} | {_num(s.candidates_mean)} | {_num(s.rows_mean)}"
                 f" | {_num(s.occurrences_mean)} | {s.errors} |"
             )
-        judged += [(number, v) for v in verdicts(summaries)]
+        judged += [(number, v) for v in verdicts(summaries, GATES_OF[run.command])]
+    lines += tables
     lines.append("")
     for number, run in enumerate(runs, start=1):
         context = ", ".join(f"{k} {v}" for k, v in sorted(run.context.items()))
-        lines.append(f"Run {number}: {context}")
+        lines.append(f"Run {number} ({run.command}): {context}")
     lines.append("")
     for case, values in p95s.items():
         lines.append(f"{case}: p95 {min(values):.1f}–{max(values):.1f} ms over {len(values)} runs")
@@ -170,7 +207,9 @@ def render(runs: Sequence[Run]) -> tuple[str, bool]:
             f"Gate run {number} {v.case}: n {v.n} {enough} {MIN_CALLS},"
             f" p95 {_num(v.p95_ms)} < {v.target_ms:.0f} ms {state}"
         )
-    ok = all(v.met for _, v in judged)
+    for number, c in found:
+        lines.append(f"Check run {number} {c.name}: {'met' if c.met else 'FAILED'} ({c.detail})")
+    ok = all(v.met for _, v in judged) and all(c.met for _, c in found)
     lines.append(f"Verdict: {'gate met' if ok else 'gate FAILED'}")
     return "\n".join(lines), ok
 
