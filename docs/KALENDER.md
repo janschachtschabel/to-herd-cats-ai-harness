@@ -1938,12 +1938,14 @@ Kalender dieses Kontos, der in beide Richtungen abgeglichen wird.
 - **Einladungen an Adressen (Entscheidung 7):** Liegt ein Termin in einem
   Google-Kalender ihres persönlichen Bereichs, den sie in beide Richtungen
   abgleicht, gehen seine Adressen mit `sendUpdates=all` zu Google, und Google lädt sie
-  ein. `delivery` ist `provider` („über Google zugestellt“) nur, solange das Konto
-  aktiv ist und Google den Termin hält (seine Verknüpfung abgeglichen), und `pending`,
-  solange er dort noch nicht angekommen ist (die nächste Runde sendet ihn; ist er
-  angekommen, meldet ein `calendar_event.updated` das einem offenen Dialog); sonst, bei
-  CalDAV (verschickt keine Einladungen) und in einem nur gelesenen Kalender bleibt es
-  bei `not_sent` mit dem Link auf die `.ics`-Datei.
+  ein. `delivery` ist `provider` („über Google zugestellt“), solange das Konto
+  aktiv ist und Google den Termin hält (seine Verknüpfung abgeglichen); `pending`
+  („wird über Google zugestellt“, ohne den Rat, den Termin selbst weiterzugeben), solange
+  die nächste Runde ihn erst senden wird (ein neuer oder geänderter Termin); hat die
+  Runde ihn gesendet, meldet sie den Termin, und ein offener Termin-Dialog zeigt
+  „über Google zugestellt“ (M10b-C-2). Sonst, bei CalDAV (verschickt keine
+  Einladungen) und in einem nur gelesenen Kalender bleibt es bei `not_sent` mit dem
+  Link auf die `.ics`-Datei.
 - **Wann:** Jede Änderung eines Termins weckt die Konten mit Ziel aller Beteiligten
   (Organisatorin und eingeladene Personen, auch die einer Ausnahme) sofort; eine Runde
   legt höchstens so viele Kopien an, wie neben den eigenen Änderungen in ihre 200
@@ -2089,8 +2091,11 @@ die noch nicht beim Dienst sind, gehen dabei verloren, darum fragt der Kalender 
 
 Termine, die jemand anderes beim Dienst organisiert, und solche, die größer sind, als
 hier gelesen wird (mehr als 100 Gäste, ein zu langer Text, zu viele Ausnahmen), lassen
-hier nur „belegt“, die eigene Antwort und die eigenen Erinnerungen ändern; jede andere
-Änderung wird abgelehnt, und der Kalender sagt warum.
+hier nur „belegt“, die eigene Antwort und die eigenen Erinnerungen ändern. Öffnet sie
+so einen Termin, sagt er warum und bietet nur **„Als belegt zeigen“** (sofort
+gespeichert; bei einer Serie für alle ihre Termine), die Antwort und die
+Erinnerungen; „Bearbeiten“, „Löschen“ und „Eingeladene bearbeiten“ stehen dort nicht
+(M10b-C-1).
 
 **Ziel für Einladungen.** Unter den verknüpften Kalendern eines Kontos wählt sie
 unter „Ziel für Einladungen“ einen Kalender, der in beide Richtungen abgeglichen wird,
@@ -2198,10 +2203,18 @@ Fehlt etwas davon, zuerst den Betrieb fragen. Dann:
    kopieren“** kopieren und bei Google am Client unter **„Autorisierte
    Weiterleitungs-URIs“** einfügen, speichern. Erst dann klappt die Zustimmung.
 
+**„Ändern …“** an einer App ändert Namen, Client-ID und den Clientschlüssel an Ort
+und Stelle (M10b-C-4), etwa einen falsch eingetragenen oder bei Google erneuerten
+Schlüssel: ein leeres Feld „Neuer Clientschlüssel“ behält den gespeicherten, der neue
+wird verschlüsselt gespeichert und nie angezeigt. Die Konten, die über die App
+verbunden sind, bleiben verbunden; wer wegen eines falschen Schlüssels nicht
+zustimmen konnte, drückt danach am Konto „Bei Google zustimmen“.
+
 Eine App lässt sich nur entfernen, solange kein Konto sie nutzt; sonst sagt der
-Kalender „Ein verbundenes Konto nutzt diese App noch.“ (409 `oauth_client.in_use`,
-`details.accounts` nennt, wie viele Konten sie nutzen). Eine neue Client-ID, einen neuen
-Clientschlüssel, Namen oder Bereiche nimmt `PATCH
+Kalender, wie viele Konten sie nutzen, und dass sie sich erst entfernen lässt, wenn
+deren Personen sie getrennt haben (409 `oauth_client.in_use`, die Anzahl in
+`details.accounts`; auch ein Konto, das noch auf die Zustimmung wartet, zählt). Eine
+neue Client-ID, einen neuen Clientschlüssel, Namen oder Bereiche nimmt `PATCH
 /api/admin/calendar/oauth-clients/<id>` mit der gelesenen `version` an; der Schlüssel
 kommt nie zurück.
 Hat sie jemand inzwischen geändert, lädt die Liste neu und bietet „Aktuelle Fassung

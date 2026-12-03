@@ -215,6 +215,24 @@ dahin gilt:
   `REPORT`, `PUT` und `DELETE`, auch über `http`, mit ihrem Passwort), und die Suche
   verrät ihr, ob ein Name auf eine private Adresse zeigt
   ([`SICHERHEIT.md`](SICHERHEIT.md), V1.3.6, V12.3.1, V13.2.4).
+- Die Modulprüfung M10b der verbundenen Kalender, in der Oberfläche (ohne Migration
+  und ohne Einstellung): ein Termin, der hier nur „belegt“ ändern lässt (fremd
+  organisiert oder unvollständig gelesen, `held` am Termin), sagt das beim Öffnen und
+  bietet nur „Als belegt zeigen“, die Antwort und die Erinnerungen; eine Adresse, die
+  Google gleich einlädt, heißt „wird über Google zugestellt“ (`delivery` `pending`),
+  bis die Runde den Termin gesendet hat; „Trennen“ und „Lösen“ sagen, was beim
+  Kalenderdienst geschieht (die Termine bleiben, Kopien der Einladungen gehen, ein
+  Google-Zugang wird widerrufen, wer hier eingeladen ist, verliert mit „entfernen“ den
+  Termin); die Kalenderliste zeigt, wenn ein verknüpfter Kalender angehalten ist,
+  scheitert, neu verbunden werden muss, zu groß oder dort weg ist (die beiden letzten
+  sind hier nur zu lesen, ebenso der verknüpfte Kalender einer anderen Person);
+  Termine eines Kalenders „Nur Verfügbarkeit“ heißen „Belegt“; die Aktivität sagt
+  nicht mehr „wird wieder abgeglichen“, wenn ein Konto angehalten ist; die verbundenen
+  Kalender bleiben erreichbar, solange sie ein Konto hat; die Verwaltung ändert den
+  Clientschlüssel einer Google-App an Ort und Stelle („Ändern …“), und eine abgelehnte
+  Entfernung nennt die Zahl der Konten. Die Anleitung für die Google-App beginnt mit
+  dem, was vorher gelten muss (Schalter, `HERD_PUBLIC_URL`, `HERD_SECRET_KEY`)
+  ([`KALENDER.md`](KALENDER.md#verbundene-kalender-in-der-oberfläche)).
 
 ## Was neu ist
 
