@@ -68,6 +68,9 @@ class Content:
     busy: bool = True
     sequence: int = 0
     attendees: tuple[AttendeeDraft, ...] = ()
+    # The answer of a linked account's person, from her provider's `self` attendee
+    # (task 14): never read from nor written to a file.
+    own: Response | None = None
 
 
 @dataclass(frozen=True, slots=True)
