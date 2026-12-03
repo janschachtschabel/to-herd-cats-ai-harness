@@ -76,6 +76,26 @@ describe('the target for invitations', () => {
     )
   })
 
+  // Module review M10b, A-5: a two-way link too large or gone is neither read nor sent,
+  // so it is no target; the stored one still shows what is stored.
+  test('a two-way calendar too large or gone is offered only while it is the target', async () => {
+    const odd = [
+      { ...links[0]!, state: 'too_large' as const },
+      { ...links[1]!, state: 'gone' as const },
+      links[2]!,
+    ]
+    copyApi({ target: 'link-home' }, { 'GET /api/calendar/accounts/:id/links': page(odd) })
+    await renderApp('/calendar/accounts')
+    const choice = within(await target()).getByRole('combobox', { name: 'Ziel für Einladungen' })
+    await waitFor(() =>
+      expect(
+        within(choice)
+          .getAllByRole('option')
+          .map((o) => o.textContent),
+      ).toEqual(['keins', 'Familie']),
+    )
+  })
+
   test('a stale version reloads the account and keeps her choice', async () => {
     let version = 3
     const api = copyApi(
