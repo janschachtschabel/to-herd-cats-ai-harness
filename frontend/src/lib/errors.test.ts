@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from 'vitest'
 import i18n, { setLocale } from '@/lib/i18n'
 import { ApiError } from './api'
-import { errorMessage } from './errors'
+import { codeText, errorMessage } from './errors'
 
 describe('errorMessage', () => {
   afterEach(() => setLocale('de'))
@@ -35,5 +35,23 @@ describe('errorMessage', () => {
       expect(text).not.toBe(t('errors.generic'))
       expect(text).toBe(t(`errors.${code}`))
     }
+  })
+})
+
+describe('code families', () => {
+  afterEach(() => setLocale('de'))
+
+  // A calendar provider's HTTP status (plan M10 task 15, review R15-9): worded with the
+  // status it names, in both languages, also where only the code is known.
+  test('calendar_sync.http_<status> names its status', () => {
+    const t = i18n.t.bind(i18n)
+    for (const locale of ['de', 'en'] as const) {
+      setLocale(locale)
+      const text = errorMessage(t, new ApiError('calendar_sync.http_503', 502))
+      expect(text).not.toBe(t('errors.generic'))
+      expect(text).toContain('503')
+      expect(codeText(t, 'calendar_sync.http_404')).toContain('404')
+    }
+    expect(codeText(t, 'calendar_sync.http_abc')).toBe('')
   })
 })

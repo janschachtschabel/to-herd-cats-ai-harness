@@ -15,7 +15,7 @@ function syncEntry(account: Partial<Account>) {
     author: null,
     snippet: '',
     calendar_account: {
-      id: `acc-${account.state ?? 'active'}-${account.conflicts ?? 0}`,
+      id: `acc-${account.provider ?? 'caldav'}-${account.state ?? 'active'}-${account.conflicts ?? 0}`,
       provider: 'caldav',
       state: 'active',
       last_code: null,
@@ -34,6 +34,7 @@ describe('activity entries of M10 (a linked calendar account, task 13c)', () => 
         syncEntry({ state: 'needs_reconnect', provider: 'google' }),
         syncEntry({ state: 'needs_reconnect', last_code: 'calendar_sync.origin_moved' }),
         syncEntry({ state: 'failing', last_code: 'calendar_sync.timeout' }),
+        syncEntry({ state: 'failing', provider: 'google', last_code: 'calendar_sync.http_503' }),
         syncEntry({ conflicts: 2 }),
         syncEntry({ too_large: 1 }),
       ]),
@@ -52,6 +53,10 @@ describe('activity entries of M10 (a linked calendar account, task 13c)', () => 
       .closest('li')!
     expect(failing).toHaveTextContent('Der Kalenderdienst hat nicht rechtzeitig geantwortet.')
     expect(failing).not.toHaveTextContent('Unbekannt')
+    const status = screen
+      .getByText('Der Abgleich mit deinem Google-Kalender scheitert immer wieder.')
+      .closest('li')!
+    expect(status).toHaveTextContent('Der Kalenderdienst hat mit dem HTTP-Status 503 geantwortet.')
     expect(
       screen.getByText(
         '2 deiner Änderungen am CalDAV-Kalender haben gegen die dortige Fassung verloren; deine Fassung ist aufbewahrt.',

@@ -5,7 +5,7 @@ import { useViewerZone } from '@/features/calendars/zone'
 import { isoToZoned, viewerZone } from '@/features/automations/zoned'
 import type { CalendarSearch } from '@/features/calendars/search'
 import type { ActivityCalendarEvent, ActivityEntry } from '@/lib/api'
-import { errorMessage } from '@/lib/errors'
+import { codeText, errorMessage } from '@/lib/errors'
 import { formatDateTime, formatDay } from '@/lib/format'
 
 const ANSWERS = ['needs_action', 'accepted', 'tentative', 'declined'] as const
@@ -143,9 +143,10 @@ export function SyncSentence({ entry }: { entry: ActivityEntry }) {
 /** Why a failing account's last round failed, worded by its code (never the
  *  provider's own words); nothing for a code without a text. */
 export function SyncDetails({ entry }: { entry: ActivityEntry }) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const account = entry.calendar_account
   const code = account?.state === 'failing' ? account.last_code : null
-  if (!code || !i18n.exists(`errors.${code}`)) return null
-  return <p className="mt-0.5 text-sm text-muted-foreground">{t(`errors.${code}`)}</p>
+  const text = code ? codeText(t, code) : ''
+  if (!text) return null
+  return <p className="mt-0.5 text-sm text-muted-foreground">{text}</p>
 }

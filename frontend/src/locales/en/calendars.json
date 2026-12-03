@@ -158,7 +158,10 @@
       "caldav_no_sync_collection": "This CalDAV server cannot report its changes (sync-collection); it cannot be synced.",
       "caldav_no_principal": "The server named no CalDAV account; is the address right?",
       "caldav_no_sync_token": "The CalDAV server sent no sync state.",
-      "href_outside": "The calendar service names an address outside the confirmed servers; it is not asked."
+      "href_outside": "The calendar service names an address outside the confirmed servers; it is not asked.",
+      "caldav_href_invalid": "The CalDAV server names an address that cannot be a server.",
+      "listing_too_large": "The calendar is too large to sync; it is no longer read.",
+      "http_status": "The calendar service answered with HTTP status {{status}}."
     },
     "connector": {
       "origin_invalid": "Please give the server's address alone: https://, a name, no path."

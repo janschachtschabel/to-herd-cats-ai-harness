@@ -158,7 +158,10 @@
       "caldav_no_sync_collection": "Dieser CalDAV-Server kann Änderungen nicht gezielt melden (sync-collection); ein Abgleich ist mit ihm nicht möglich.",
       "caldav_no_principal": "Der Server hat kein CalDAV-Konto genannt; stimmt die Adresse?",
       "caldav_no_sync_token": "Der CalDAV-Server hat keinen Stand für den Abgleich geschickt.",
-      "href_outside": "Der Kalenderdienst nennt eine Adresse außerhalb der bestätigten Server; sie wird nicht abgefragt."
+      "href_outside": "Der Kalenderdienst nennt eine Adresse außerhalb der bestätigten Server; sie wird nicht abgefragt.",
+      "caldav_href_invalid": "Der CalDAV-Server nennt eine Adresse, die kein Server sein kann.",
+      "listing_too_large": "Der Kalender ist zu groß, um ihn abzugleichen; er wird nicht mehr gelesen.",
+      "http_status": "Der Kalenderdienst hat mit dem HTTP-Status {{status}} geantwortet."
     },
     "connector": {
       "origin_invalid": "Bitte nur die Adresse des Servers angeben: https://, ein Name, kein Pfad."
