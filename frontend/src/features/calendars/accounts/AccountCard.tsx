@@ -11,12 +11,21 @@ import { LinkPicker } from './LinkPicker'
 import { useAccountMutations } from './mutations'
 import { useLinks, type Account } from './queries'
 import { ReleaseDialog } from './ReleaseDialog'
-import { accountTitle, offers, stateOf, stateText } from './state'
+import { offers, stateOf, stateText } from './state'
 
 /** One account: where it goes (provider and host, never the user name), how it
  *  stands and why, when it is due, what may be done with it, and its linked
  *  calendars with the target for invitations. */
-export function AccountCard({ account, syncing }: { account: Account; syncing: boolean }) {
+export function AccountCard({
+  account,
+  title,
+  syncing,
+}: {
+  account: Account
+  /** Its title among her accounts (`state.accountTitles`). */
+  title: string
+  syncing: boolean
+}) {
   const { t, i18n } = useTranslation()
   const id = useId()
   const zone = useViewerZone()
@@ -40,7 +49,7 @@ export function AccountCard({ account, syncing }: { account: Account; syncing: b
             tabIndex={-1}
             className="text-base font-semibold break-words outline-none"
           >
-            {accountTitle(account)}
+            {title}
           </h2>
           <p className="text-sm">
             <span className="font-medium">{said}</span>

@@ -142,8 +142,19 @@
         "type": "object"
       },
       "AccountOut": {
-        "description": "`state`: `active`, `failing` (five failures in a row, still tried, at the longest\nbackoff), `needs_reconnect` (the provider refused the access, or its app moved:\nconnect again; a new Google account waits so for its consent), `paused` (the\norganisation's switch is off, or its person cannot sync now, or she paused it:\n`last_code` `calendar_sync.paused_by_person`). `origins`: where the\naccess is sent. `last_code`: why the last round failed (`calendar_sync.*`, never\ntext of an answer), or her pause. `next_sync_at`: when it is due. `copy_link_id`:\nthe link the copies of her events go to (null: none; `PUT \u2026/copy-target`).",
+        "description": "`state`: `active`, `failing` (five failures in a row, still tried, at the longest\nbackoff), `needs_reconnect` (the provider refused the access, or its app moved:\nconnect again; a new Google account waits so for its consent), `paused` (the\norganisation's switch is off, or its person cannot sync now, or she paused it:\n`last_code` `calendar_sync.paused_by_person`). `origins`: where the\naccess is sent. `last_code`: why the last round failed (`calendar_sync.*`, never\ntext of an answer), or her pause. `next_sync_at`: when it is due. `copy_link_id`:\nthe link the copies of her events go to (null: none; `PUT \u2026/copy-target`).\n`app_name`: the calendar app a Google account connects through (null for CalDAV;\nreview R17-10).",
         "properties": {
+          "app_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "App Name"
+          },
           "copy_link_id": {
             "anyOf": [
               {
@@ -210,6 +221,7 @@
           "last_code",
           "next_sync_at",
           "copy_link_id",
+          "app_name",
           "version"
         ],
         "title": "AccountOut",

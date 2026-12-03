@@ -60,6 +60,28 @@ export function accountTitle(account: Pick<Schemas['AccountOut'], 'provider' | '
   }
 }
 
+/** Every account's title, told apart (R17-10): CalDAV by its host; one Google account
+ *  „Google“; several by their app's name when each connects through another app, else
+ *  counted in their order („Google“, „Google 2“). */
+export function accountTitles(
+  accounts: readonly Pick<Schemas['AccountOut'], 'id' | 'provider' | 'origins' | 'app_name'>[],
+): Map<string, string> {
+  const google = accounts.filter((account) => account.provider === 'google')
+  const apps = new Set(google.map((account) => account.app_name ?? ''))
+  const byApp = google.length > 1 && apps.size === google.length && !apps.has('')
+  const titles = new Map<string, string>()
+  let n = 0
+  for (const account of accounts) {
+    let title = accountTitle(account)
+    if (account.provider === 'google' && google.length > 1) {
+      n += 1
+      title = byApp ? `${title} · ${account.app_name}` : n === 1 ? title : `${title} ${n}`
+    }
+    titles.set(account.id, title)
+  }
+  return titles
+}
+
 /** A sync code in words (`calendar_sync.http_<status>` by its status); a code this
  *  build does not know is named. */
 export function syncCodeText(t: TFunction, code: string): string {

@@ -21,6 +21,7 @@ export function makeAccount(overrides: Partial<Account> = {}): Account {
     last_code: null,
     next_sync_at: '2030-01-01T08:00:00Z',
     copy_link_id: null,
+    app_name: null,
     version: 1,
     ...overrides,
   }

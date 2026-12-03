@@ -118,7 +118,9 @@ class AccountOut(BaseModel):
     `last_code` `calendar_sync.paused_by_person`). `origins`: where the
     access is sent. `last_code`: why the last round failed (`calendar_sync.*`, never
     text of an answer), or her pause. `next_sync_at`: when it is due. `copy_link_id`:
-    the link the copies of her events go to (null: none; `PUT …/copy-target`)."""
+    the link the copies of her events go to (null: none; `PUT …/copy-target`).
+    `app_name`: the calendar app a Google account connects through (null for CalDAV;
+    review R17-10)."""
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -130,11 +132,23 @@ class AccountOut(BaseModel):
     last_code: str | None
     next_sync_at: datetime
     copy_link_id: uuid.UUID | None
+    app_name: str | None
     version: int
 
     @classmethod
-    def of(cls, row: CalendarAccount) -> "AccountOut":
-        return cls.model_validate(row)
+    def of(cls, row: CalendarAccount, app_name: str | None) -> "AccountOut":
+        return cls(
+            id=row.id,
+            provider=row.provider,
+            state=row.state,
+            origins=list(row.origins),
+            failures=row.failures,
+            last_code=row.last_code,
+            next_sync_at=row.next_sync_at,
+            copy_link_id=row.copy_link_id,
+            app_name=app_name,
+            version=row.version,
+        )
 
 
 class CalendarAppOut(BaseModel):

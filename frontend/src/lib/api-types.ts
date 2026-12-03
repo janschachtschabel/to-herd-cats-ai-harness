@@ -5168,8 +5168,12 @@ export interface components {
          *     access is sent. `last_code`: why the last round failed (`calendar_sync.*`, never
          *     text of an answer), or her pause. `next_sync_at`: when it is due. `copy_link_id`:
          *     the link the copies of her events go to (null: none; `PUT …/copy-target`).
+         *     `app_name`: the calendar app a Google account connects through (null for CalDAV;
+         *     review R17-10).
          */
         AccountOut: {
+            /** App Name */
+            app_name: string | null;
             /** Copy Link Id */
             copy_link_id: string | null;
             /** Failures */

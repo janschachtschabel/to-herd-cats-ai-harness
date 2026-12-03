@@ -11,6 +11,7 @@ from app.core.clock import SYSTEM_CLOCK
 from app.core.pagination import Page, PageParams
 from app.modules.auth.deps import ActorDep, AuthDep, SessionDep
 from app.modules.calendars.sync.account_repository import ListedLink
+from app.modules.calendars.sync.account_view import account_out, accounts_out
 from app.modules.calendars.sync.accounts import AccountService
 from app.modules.calendars.sync.apps import list_apps
 from app.modules.calendars.sync.conflicts import ConflictService
@@ -78,7 +79,7 @@ async def list_accounts(
     """My accounts at calendar providers."""
     page = await AccountService(session).list(actor, params)
     return Page[AccountOut](
-        items=[AccountOut.of(a) for a in page.items], next_cursor=page.next_cursor
+        items=await accounts_out(session, actor, page.items), next_cursor=page.next_cursor
     )
 
 
@@ -97,7 +98,7 @@ async def list_calendar_apps(
 @accounts.post("", response_model=AccountOut, status_code=201)
 async def connect_account(body: AccountCreate, actor: ActorDep, session: SessionDep) -> AccountOut:
     service = AccountService(session, between=session.commit)
-    return AccountOut.of(await service.connect(actor, body))
+    return await account_out(session, actor, await service.connect(actor, body))
 
 
 @accounts.post("/caldav/discovery", response_model=CalDavDiscoveryOut)
@@ -112,7 +113,7 @@ async def discover_caldav(
 
 @accounts.get("/{account_id}", response_model=AccountOut)
 async def get_account(account_id: uuid.UUID, actor: ActorDep, session: SessionDep) -> AccountOut:
-    return AccountOut.of(await AccountService(session).own(actor, account_id))
+    return await account_out(session, actor, await AccountService(session).own(actor, account_id))
 
 
 @accounts.put("/{account_id}", response_model=AccountOut)
@@ -123,7 +124,7 @@ async def pause_account(
     account = await set_paused(
         session, actor, account_id, paused=body.paused, version=body.version, clock=SYSTEM_CLOCK
     )
-    return AccountOut.of(account)
+    return await account_out(session, actor, account)
 
 
 @accounts.delete("/{account_id}", status_code=204)
@@ -152,7 +153,8 @@ async def authorize_account(
 async def set_account_access(
     account_id: uuid.UUID, body: AccessIn, actor: ActorDep, session: SessionDep
 ) -> AccountOut:
-    return AccountOut.of(await AccountService(session).set_access(actor, account_id, body))
+    account = await AccountService(session).set_access(actor, account_id, body)
+    return await account_out(session, actor, account)
 
 
 @accounts.put("/{account_id}/copy-target", response_model=AccountOut)
@@ -164,7 +166,7 @@ async def set_account_copy_target(
     account = await set_copy_target(
         session, actor, account_id, body.link_id, version=body.version, clock=SYSTEM_CLOCK
     )
-    return AccountOut.of(account)
+    return await account_out(session, actor, account)
 
 
 @accounts.post("/{account_id}/sync", response_model=AccountOut, status_code=202)
@@ -172,7 +174,8 @@ async def sync_account_now(
     account_id: uuid.UUID, actor: ActorDep, session: SessionDep
 ) -> AccountOut:
     """Due at once: the worker syncs it in its next round."""
-    return AccountOut.of(await AccountService(session).sync_now(actor, account_id))
+    account = await AccountService(session).sync_now(actor, account_id)
+    return await account_out(session, actor, account)
 
 
 @accounts.get("/{account_id}/remote-calendars", response_model=Page[RemoteCalendarOut])

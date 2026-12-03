@@ -11,6 +11,7 @@ import { PageFocus } from '../focus'
 import { AccountCard } from './AccountCard'
 import { ConnectDialog } from './ConnectDialog'
 import { useAccounts } from './queries'
+import { accountTitles } from './state'
 
 /** „Verbundene Kalender“ (`/calendar/accounts`, also where Google's consent comes back
  *  with `status`): my accounts, their state and linked calendars. Connecting, choosing
@@ -22,6 +23,7 @@ export function AccountsPage({ status }: { status?: OAuthStatus | undefined }) {
   const accounts = useAccounts()
   const [connecting, setConnecting] = useState(false)
   const items = accounts.data ?? []
+  const titles = accountTitles(items)
   const heading = useRef<HTMLHeadingElement>(null)
   return (
     <PageFocus.Provider value={heading}>
@@ -62,7 +64,12 @@ export function AccountsPage({ status }: { status?: OAuthStatus | undefined }) {
             )}
             {syncing && items.length === 0 && <EmptyState text={t('calendar.accounts.empty')} />}
             {items.map((account) => (
-              <AccountCard key={account.id} account={account} syncing={syncing} />
+              <AccountCard
+                key={account.id}
+                account={account}
+                title={titles.get(account.id) ?? ''}
+                syncing={syncing}
+              />
             ))}
           </>
         )}
