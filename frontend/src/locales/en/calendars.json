@@ -175,7 +175,7 @@
       "credential_unavailable": "The access cannot be renewed just now; it continues later.",
       "origin_refused": "The calendar service is not at an address you confirmed for this account.",
       "invalid_answer": "The calendar service sent an unreadable answer.",
-      "lossy_read": "This event is larger at the calendar service than is read here (more than 100 guests, too long a text or too many exceptions); only “busy” and your answer can change here.",
+      "lossy_read": "This event is larger at the calendar service than is read here (more than 100 guests, too long a text or too many exceptions); here you can only answer, set your reminders and change “busy”.",
       "refused": "The calendar service refused this event; it is sent again next round.",
       "calendar_gone": "The linked calendar no longer exists at the calendar service; it is no longer synced.",
       "request_budget": "A call to the calendar service would have needed too many requests; it goes on next round."
@@ -426,7 +426,8 @@
       "private": "Private: anyone else reading the calendar sees only “Busy”.",
       "organiser": "You organise this event.",
       "override": "This event of a series was changed on its own.",
-      "loadFailed": "The event's details could not be loaded."
+      "loadFailed": "The event's details could not be loaded.",
+      "heldBusySeries": "Applies to every event of the series; busy times count in availability."
     },
     "attendees": {
       "title": "Attendees",

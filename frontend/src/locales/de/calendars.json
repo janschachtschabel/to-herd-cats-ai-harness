@@ -175,7 +175,7 @@
       "credential_unavailable": "Der Zugang lässt sich gerade nicht erneuern; es geht später weiter.",
       "origin_refused": "Der Kalenderdienst liegt nicht an einer Adresse, die du für dieses Konto bestätigt hast.",
       "invalid_answer": "Der Kalenderdienst hat eine unlesbare Antwort geschickt.",
-      "lossy_read": "Dieser Termin ist beim Kalenderdienst größer, als hier gelesen wird (mehr als 100 Gäste, ein zu langer Text oder zu viele Ausnahmen); hier lassen sich nur „beschäftigt“ und deine Antwort ändern.",
+      "lossy_read": "Dieser Termin ist beim Kalenderdienst größer, als hier gelesen wird (mehr als 100 Gäste, ein zu langer Text oder zu viele Ausnahmen); hier kannst du nur antworten, deine Erinnerungen setzen und „belegt“ ändern.",
       "refused": "Der Kalenderdienst hat diesen Termin abgelehnt; er wird in der nächsten Runde noch einmal gesendet.",
       "calendar_gone": "Den verknüpften Kalender gibt es beim Kalenderdienst nicht mehr; er wird nicht mehr abgeglichen.",
       "request_budget": "Eine Anfrage an den Kalenderdienst hätte zu viele Einzelanfragen gebraucht; es geht in der nächsten Runde weiter."
@@ -426,7 +426,8 @@
       "private": "Privat: wer den Kalender sonst liest, sieht nur „Belegt“.",
       "organiser": "Du organisierst diesen Termin.",
       "override": "Dieser Termin einer Serie wurde einzeln geändert.",
-      "loadFailed": "Die Einzelheiten des Termins konnten nicht geladen werden."
+      "loadFailed": "Die Einzelheiten des Termins konnten nicht geladen werden.",
+      "heldBusySeries": "Gilt für alle Termine der Serie; belegte Zeiten zählen in der Verfügbarkeit."
     },
     "attendees": {
       "title": "Eingeladene",
