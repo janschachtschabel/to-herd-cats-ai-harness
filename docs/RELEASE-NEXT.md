@@ -131,9 +131,13 @@ dahin gilt:
   `b8d4f2a6c1e3`, ohne Einstellung): je Konto ein Ziel für Einladungen
   (`PUT /api/calendar/accounts/<id>/copy-target`), in das jeder Termin, den die Person
   organisiert oder zu dem sie eingeladen ist und den sie ganz sieht, als Kopie geht;
-  nur nach außen, eine dort gelöschte Kopie ist ihre Absage; ein Termin mit bekannter
-  UID wird verknüpft statt verdoppelt; Adressen eines Termins in einem in beide
-  Richtungen abgeglichenen Google-Kalender lädt Google ein (`delivery` `provider`)
+  ein Vorkommen, zu dem sie allein eingeladen ist, als einzelner Termin; nur nach
+  außen, eine dort gelöschte Kopie ist ihre Absage; was eine Kopie hier wegnimmt
+  (Löschen, Archivieren, ein anderes Ziel, Lösen), löscht sie auch beim Anbieter; das
+  Ziel bleibt `two_way` (409 `calendar_sync.copy_target_mode`); ein Termin mit
+  bekannter UID wird im Ziel verknüpft statt verdoppelt; Adressen eines Termins in
+  einem in beide Richtungen abgeglichenen Google-Kalender lädt Google ein (`delivery`
+  `provider`, solange das Konto aktiv ist und Google den Termin hält)
   ([`KALENDER.md`](KALENDER.md#spiegelkopien-und-einladungen-über-den-abgleich)).
 - Die Modulprüfung M10a des Kalenderkerns (ohne Migration und ohne Einstellung): ein Abo
   im persönlichen Bereich macht niemanden belegt; eine private oder abgesagte Ausnahme
@@ -286,7 +290,9 @@ Vorher sichern (README, „Update einer Installation“), dann:
   Standard; `calendar_event_link.lossy`, `partial` und `withdrawn`, Standard `false`)
   sowie `b8d4f2a6c1e3` das Ziel für Einladungen (M10 Task 16:
   `calendar_account.copy_link_id`, ohne Standard, beim Löschen der Verbindung `NULL`;
-  `calendar_event_link.copy`, Standard `false`).
+  `calendar_event_link.copy` und `copy_ours`, Standard `false`; die neue Tabelle
+  `calendar_remote_deletion`, die Objekte von Kopien bis zu ihrer Löschung beim
+  Anbieter merkt, höchstens 30 Tage).
   Sechs ersetzen Bedingungen: `e4b6c8d0f2a3` erweitert die
   erlaubten Gründe einer Benachrichtigung um `totp_locked` (`contract_of`
   `7c2e9a4f1b86`), `e2c7a9f4b6d1` um die fünf Kalendergründe und ihr Ziel, den Termin

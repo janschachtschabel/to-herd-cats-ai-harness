@@ -232,8 +232,9 @@ Abos in der Oberfläche (Task 12b), die Grundlage für Zugänge zu externen Kale
   `principal_id` und Namen, nie mit ihrer Adresse; Adressen mit `email` und dem
   angegebenen Namen. `delivery` sagt, wie die Einladung ankommt: `internal` (in der
   Aktivität), `provider` (eine Adresse eines Termins in einem Google-Kalender, den
-  seine Person in beide Richtungen abgleicht: Google schickt ihr die Einladung, siehe
-  „Spiegelkopien und Einladungen über den Abgleich“), `not_sent` (jede andere Adresse:
+  seine Person in beide Richtungen abgleicht, solange ihr Konto aktiv ist und Google
+  den Termin hält: Google schickt ihr die Einladung, siehe „Spiegelkopien und
+  Einladungen über den Abgleich“), `not_sent` (jede andere Adresse:
   nichts wird verschickt; die `.ics`-Datei des Termins gibt man selbst weiter).
 - **Antworten** (`POST /api/events/<id>/response` mit `accepted`, `tentative` oder
   `declined` und der gelesenen `version`) darf nur, wer eingeladen ist (403
@@ -1419,11 +1420,14 @@ unbekannte. Alle Listen sind seitenweise (`limit` ≤ 100, `cursor`).
   /api/calendar/links/{id}`, mit `version`, 409 `calendar_sync.link_version_conflict`):
   `two_way` nur, wo der Anbieter Schreiben erlaubt (409 `calendar_sync.remote_read_only`);
   ein Wechsel zu oder von `busy_only` leert den Kalender und liest ihn neu (nicht
-  gesendete Änderungen von hier gehen dabei verloren).
+  gesendete Änderungen von hier gehen dabei verloren); die Ziel-Verbindung für
+  Einladungen bleibt `two_way` (409 `calendar_sync.copy_target_mode`, siehe
+  „Spiegelkopien“).
 - **Lösen und Trennen:** `DELETE /api/calendar/links/{id}` löst eine Verbindung,
   `DELETE /api/calendar/accounts/{id}` trennt das Konto (alle Verbindungen, dann den
   Zugang, bei OAuth beim Anbieter widerrufen; seine Konflikte und Benachrichtigung
-  gehen mit). `keep_events=true` (Standard): der Kalender bleibt als gewöhnlicher
+  gehen mit; was mit den Spiegelkopien geschieht, sagt „Spiegelkopien und Einladungen
+  über den Abgleich“). `keep_events=true` (Standard): der Kalender bleibt als gewöhnlicher
   `local`-Kalender mit seinen Terminen (bei `busy_only` also Blöcke ohne Titel);
   `false`: seine Termine werden ganz gelöscht und der Kalender archiviert. Das Leeren
   eines Kalenders (hier und beim Wechsel zu oder von `busy_only`) kostet wenige
@@ -1743,43 +1747,100 @@ Kalender dieses Kontos, der in beide Richtungen abgeglichen wird.
   oder unbekannte) und `two_way` (sonst 409 `calendar_sync.copy_target_not_two_way`).
   Ein Ziel zu wählen verlangt `calendar.sync`, es zu lösen nicht. Die Antwort ist das
   Konto (`copy_link_id`); die Änderung erhöht seine Version, macht es sofort fällig
-  und steht im Audit (`calendar.copy_target_set` mit der Verbindungs-ID). Wechselt
-  der Modus der Ziel-Verbindung weg von `two_way`, ist sie kein Ziel mehr.
+  und steht im Audit (`calendar.copy_target_set` mit der Verbindungs-ID, `null` beim
+  Lösen; ebenso, wenn das Ziel mit seiner Verbindung oder seinem Konto geht).
+- **Das Ziel bleibt `two_way`:** Den Modus der Ziel-Verbindung zu ändern ist 409
+  `calendar_sync.copy_target_mode` („Wählen Sie zuerst ein anderes Ziel für die
+  Einladungen“). Erst ein anderes Ziel oder keines, dann der Modus.
 - **Was kopiert wird:** jeder Termin (Serie oder einzelner Termin), den sie
   organisiert oder zu dem sie eingeladen ist und nicht abgesagt hat, den sie nach der
   Regel der Listen ganz sieht (nie durch Admin-Rechte), der stattfindet, vor höchstens
-  einem Jahr endete und in keinem Kalender dieses Kontos liegt. Eine Kopie zeigt den
-  Termin, wie sie ihn sieht: ein Vorkommen, das sie nicht ganz sieht (eine private
-  Ausnahme, zu der sie nicht eingeladen ist), geht als ausgelassenes Datum (EXDATE),
-  nie mit Inhalt. Eine Kopie trägt keine Eingeladenen, keine Antwort, keine fremde
-  Organisatorin und keine Erinnerungen; ist `HERD_PUBLIC_URL` gesetzt, steht am Ende
-  ihres Textes die Adresse des Termins hier (`/calendar?event=<id>`). Wer nur zu
-  einer Ausnahme einer Serie eingeladen ist, bekommt keine Kopie.
+  einem Jahr endete, in keinem Kalender dieses Kontos liegt und dessen UID kein
+  Termin des Ziel-Kalenders schon trägt (etwa eine Einladung, die per Mail dort
+  ankam: eine Kopie daneben wäre doppelt). Ist sie nur zu einem Vorkommen einer Serie
+  eingeladen (einer Ausnahme, die sie weder organisiert noch deren Serie sie
+  eingeladen ist), wird dieses Vorkommen als einzelner Termin kopiert, unter eigener
+  Kennung und eigener UID; wird sie später zur ganzen Serie eingeladen, tritt die
+  Kopie der Serie an seine Stelle. Eine Kopie zeigt den Termin, wie sie ihn sieht: ein
+  Vorkommen, das sie nicht ganz sieht (eine private Ausnahme, zu der sie nicht
+  eingeladen ist), geht als ausgelassenes Datum (EXDATE), nie mit Inhalt. Eine Kopie
+  trägt keine Eingeladenen, keine Antwort, keine fremde Organisatorin und keine
+  Erinnerungen; ist `HERD_PUBLIC_URL` gesetzt, steht am Ende ihres Textes die Adresse
+  des Termins hier (`/calendar?event=<id>`, siehe „Betrieb“). Eine Kopie zählt nicht
+  zu den Terminen ihrer Verbindung (`MAX_LINK_EVENTS`).
 - **Nur nach außen:** Die Kopie folgt dem Termin hier. Eine Änderung dort wird in der
   nächsten Runde überschrieben; zurückgelesen wird eine Kopie nie zum Termin des
-  gespiegelten Kalenders und nie zum Konflikt.
+  gespiegelten Kalenders und nie zum Konflikt. Hält ein CalDAV-Server unter der UID
+  der Kopie schon ein anderes Objekt, wird es nie überschrieben (gezählt als
+  `calendar_sync.copy_uid_taken`).
 - **Dort gelöscht:** Löscht eine Eingeladene ihre Kopie beim Anbieter, gilt das als
   Absage (die Organisatorin erfährt es wie bei jeder Absage), und es kommt keine neue
-  Kopie. Löscht die Organisatorin ihre Kopie, bleibt sie gelöscht, bis sich der
-  Termin hier ändert; dann wird sie neu angelegt (unter der nächsten Generation der
-  Kennung).
-- **Nicht mehr fällig:** Sagt sie ab, verliert sie die volle Sicht, wird sie
-  ausgeladen, wird der Termin gelöscht oder abgesagt oder das Ziel gewechselt, löscht
-  die nächste Runde die Kopie beim Anbieter. Eine Verbindung zu lösen oder ein Konto
-  zu trennen lässt die Kopien dort stehen.
-- **Bekannte UID:** Liest eine Runde im Ziel einen neuen Termin, dessen UID einen
-  Termin eines anderen Kalenders nennt, an dem sie teilnimmt (z. B. eine Einladung,
-  die per Mail schon dort ankam), wird er als ihre Kopie verknüpft statt als zweiter
-  Termin angelegt. So ein Termin gehört nicht uns: er wird nie geschrieben oder dort
-  gelöscht, nur verknüpft gehalten, solange sie teilnimmt; löscht sie ihn dort, ist
-  das ihre Absage. Google gibt einer per `sendUpdates` verschickten Einladung meist
-  eine eigene UID; die Verknüpfung greift vor allem bei CalDAV und Importen.
+  Kopie, aber nur, solange die Kopie in diesem Ziel noch fällig ist: ist sie es nicht
+  mehr (abgesagt, ausgeladen, das Ziel gewechselt), geht nur ihre Verknüpfung. Lehnt
+  das System die Absage ab (etwa eine fehlende Sicht), wird das gezählt
+  (`copy_decline_refused`) und die Verknüpfung geht; die nächste Runde legt die Kopie
+  wieder an. Schrieb gleichzeitig jemand den Termin (409), bleibt alles, wie es war,
+  und die nächste Runde liest die Löschung erneut (`copy_decline_later`). Löscht die
+  Organisatorin ihre Kopie, bleibt sie gelöscht, bis sich der Termin hier ändert; dann
+  wird sie neu angelegt (unter der nächsten Generation der Kennung).
+- **Gelöscht werden Kopien immer, nie vergessen:** Was eine Kopie hier wegnimmt,
+  merkt sich zuerst ihr Objekt beim Anbieter in der Tabelle `calendar_remote_deletion`
+  (das Konto, der entfernte Kalender, die entfernte Kennung und das letzte ETag; je
+  Löschung eine Anweisung, gleich wie viele Termine), weckt das Konto über das
+  Outbox-Ereignis `calendar_sync.copies_withdrawn` (nur Konto-IDs; der Handler
+  `calendar_sync_wake` holt die Konten vor, nie vor `not_before`), und die nächste
+  Runde des Kontos löscht es beim Anbieter: am Anfang und am Ende jeder Runde
+  höchstens 100, mit `If-Match` des ETags, wo eines bekannt ist (dort geändert: die
+  Löschung steht trotzdem), ein 404/410 gilt als erledigt, ein Objekt, das der
+  Anbieter ablehnt, wird aufgegeben und gezählt (`copy_withdrawal_refused`); jede
+  andere Störung lässt die Zeilen für die nächste Runde. Das gilt, wenn der Termin
+  ganz gelöscht wird (auch beim Leeren eines verbundenen Kalenders), wenn sein
+  Grabstein nach 30 Tagen geht (eine Kopie hält nie einen Grabstein), wenn sein
+  Kalender archiviert wird, wenn sie absagt, die volle Sicht verliert, ausgeladen
+  wird, der Termin abgesagt wird (`copy_no_longer_due`: die Runde, die es bemerkt,
+  löscht die Kopie noch selbst) und wenn das Ziel gelöst oder gewechselt wird (sofort,
+  solange die Verbindung noch schreibt). Eine gemerkte Löschung bleibt höchstens 30
+  Tage (`core/retention.py`); was bis dahin nicht gelöscht werden konnte, bleibt beim
+  Anbieter.
+- **Verbindung lösen, Konto trennen:** Wird die Ziel-Verbindung gelöst, gehen ihre
+  Kopien sofort in die Tabelle, und die nächste Runde des Kontos löscht sie (das
+  Konto bleibt ja). Wird das Konto getrennt, löscht die Anfrage seine Kopien beim
+  Anbieter, bevor der Zugang geht: höchstens 50, alle zusammen innerhalb der
+  60 Sekunden eines Anbieter-Aufrufs, nur wenn die Grenze ihrer Anfragen an Anbieter
+  (30 in 10 Minuten) noch eine zulässt (sie zählt als eine), ohne offene Transaktion.
+  Das Konto geht in jedem Fall jetzt: was dabei nicht gelöscht wird (mehr als 50,
+  eine Störung, die Zeit, die Grenze, ein Anbieter, den diese Installation nicht
+  bedient), bleibt beim Anbieter stehen, und hier kann es niemand mehr löschen.
+- **Bekannte UID:** Liest eine Runde im Ziel (nur dort) einen neuen Termin, dessen
+  UID einen Termin außerhalb ihrer verbundenen Kalender nennt, an dem sie teilnimmt
+  (z. B. eine Einladung, die per Mail schon dort ankam), wird er als ihre Kopie
+  verknüpft statt als zweiter Termin angelegt. So ein Termin gehört nicht uns (die
+  Verknüpfung merkt sich das, `copy_ours` falsch): er wird nie geschrieben oder dort
+  gelöscht, nur verknüpft gehalten, solange sie teilnimmt; nimmt sie nicht mehr teil
+  oder ist die Verbindung kein Ziel mehr, geht die Verknüpfung, und die nächste Runde
+  liest ihn als gewöhnlichen Termin des Kalenders. Löscht sie ihn dort, geht nur die
+  Verknüpfung (keine Absage). Google gibt einer per `sendUpdates` verschickten
+  Einladung meist eine eigene UID; die Verknüpfung greift vor allem bei CalDAV und
+  Importen.
 - **Einladungen an Adressen (Entscheidung 7):** Liegt ein Termin in einem
   Google-Kalender ihres persönlichen Bereichs, den sie in beide Richtungen
   abgleicht, gehen seine Adressen mit `sendUpdates=all` zu Google, und Google lädt sie
-  ein (`delivery` `provider`, „über Google zugestellt“). CalDAV verschickt keine
-  Einladungen, ein nur gelesener Kalender auch nicht: dort bleibt es bei `not_sent`.
+  ein. `delivery` ist `provider` („über Google zugestellt“) nur, solange das Konto
+  aktiv ist und Google den Termin hält (seine Verknüpfung abgeglichen); sonst, bei
+  CalDAV (verschickt keine Einladungen) und in einem nur gelesenen Kalender bleibt es
+  bei `not_sent` mit dem Link auf die `.ics`-Datei.
 - **Wann:** Jede Änderung eines Termins weckt die Konten mit Ziel aller Beteiligten
-  (Organisatorin und eingeladene Personen) sofort; eine Runde legt höchstens so viele
-  Kopien an, wie neben den eigenen Änderungen in ihre 200 passen, und läuft sonst
-  gleich weiter.
+  (Organisatorin und eingeladene Personen, auch die einer Ausnahme) sofort; eine Runde
+  legt höchstens so viele Kopien an, wie neben den eigenen Änderungen in ihre 200
+  passen, und läuft sonst gleich weiter.
+
+### Betrieb
+
+- Ohne `HERD_PUBLIC_URL` tragen Kopien keinen Verweis auf den Termin hier: die
+  Adresse lässt sich nicht bilden. Eine Installation, in der Personen Ziele für
+  Einladungen wählen, setzt sie (Chart `publicUrl`).
+- Kopien und gemerkte Löschungen laufen in den Runden des Workers (`HERD_CALENDAR_SYNC_MINUTES`);
+  ein Konto mit gemerkten Löschungen ist sofort fällig. Die Runden zählen
+  `herd_calendar_sync_events_total{kind}` u. a. mit `copy`, `copy_withdrawn`,
+  `copy_withdrawal_refused`, `copy_no_longer_due`, `copy_declined`,
+  `copy_decline_later` und `copy_decline_refused`.
