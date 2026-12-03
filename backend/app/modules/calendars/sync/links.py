@@ -27,7 +27,9 @@ as accounts (`accounts.py`): another's link answers 404 `calendar_sync.link_not_
 - `set_mode` (`calendar.sync`) at the link's `version` (409
   `calendar_sync.link_version_conflict`); `two_way` only where the provider lets it be
   written (409 `calendar_sync.remote_read_only`); to or from `busy_only` the calendar is
-  read anew (`releasing.read_anew`).
+  read anew (`releasing.read_anew`). The account's copy target keeps `two_way` (409
+  `calendar_sync.copy_target_mode`, review R16-5: its copies are written there; another
+  target is chosen first, which withdraws them while the link still writes).
 - `unlink`: `releasing.release`, the events kept as a local calendar or removed.
 
 Every change raises the account's `version` too and lets its lease go
@@ -82,6 +84,7 @@ from app.modules.connectors.models import Purpose
 from app.modules.connectors.repository import personal_of
 
 TARGET = "calendar_link"
+COPY_TARGET_MODE = "calendar_sync.copy_target_mode"
 
 
 def link_not_found() -> NotFound:
@@ -249,12 +252,12 @@ class LinkService:
             )
         if link.mode == mode:
             return link
+        if account.copy_link_id == link.id:  # copies are written there (review R16-5)
+            raise Conflict("Choose another copy target first", code=COPY_TARGET_MODE)
         if LinkMode.BUSY_ONLY in (link.mode, mode):
             await read_anew(self.session, actor, link)
         link.mode = mode
         link.version += 1
-        if account.copy_link_id == link.id and mode != LinkMode.TWO_WAY:
-            account.copy_link_id = None  # copies are written only to a two-way link
         changed(account, self.clock.now())
         await self.session.flush()
         await record(self.session, actor, "calendar.link_changed", TARGET, link.id, {"mode": mode})

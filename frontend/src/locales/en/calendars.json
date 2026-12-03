@@ -121,6 +121,7 @@
       "remote_read_only": "The calendar service lets this calendar be read only; it cannot be synced both ways.",
       "link_version_conflict": "The link was changed meanwhile; please reload.",
       "account_version_conflict": "The calendar account was changed meanwhile; please reload.",
+      "copy_target_mode": "Invitations are mirrored here, so it stays synced both ways. Choose another target for invitations first.",
       "copy_target_invalid": "Invitations can only be mirrored into a calendar of this account.",
       "copy_target_not_two_way": "Invitations are only mirrored into a calendar synced both ways.",
       "origin_private": "This address is in a private network; the operator has to allow it first.",

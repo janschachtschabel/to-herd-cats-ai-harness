@@ -20,6 +20,11 @@ tombstones) goes in one statement with what hangs on it by the foreign keys, one
 `calendars/live.py`) and each person noted is told her activity changed. Its cost does
 not grow with the number of events.
 
+A copy target unlinked lets its copies go first (`withdrawal.unlinked`, review R16-5):
+their remote objects are kept under the account (with the remote calendar's id), so
+the account's next round deletes them though the link is gone; the clearing of the
+target is audited `calendar.copy_target_set` (R16-16).
+
 Audited as `calendar.unlinked` (ids and whether the events were kept)."""
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -35,7 +40,7 @@ from app.modules.calendars.service import CalendarService
 from app.modules.calendars.sync.account_repository import AccountRepository
 from app.modules.calendars.sync.models import CalendarLink, LinkStatus
 from app.modules.calendars.sync.release_repository import ReleaseRepository
-from app.modules.calendars.sync.withdrawal import before_deleting
+from app.modules.calendars.sync.withdrawal import before_deleting, unlinked
 
 
 async def _empty(session: AsyncSession, actor: Actor, link: CalendarLink) -> None:
@@ -68,6 +73,7 @@ async def release(
     repo = AccountRepository(session, actor.org_id)
     if not keep_events:
         await _empty(session, actor, link)
+    await unlinked(session, actor, link)  # its copies, if it was the target (R16-5)
     calendar_id = link.calendar_id
     await repo.delete(link)  # its event links with it
     calendar = await repo.calendar(calendar_id)  # the calendar last

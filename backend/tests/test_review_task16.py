@@ -5,6 +5,7 @@ from datetime import UTC, datetime
 
 import pytest
 
+from app.core.errors import Conflict
 from app.modules.calendars.models import Calendar
 from app.modules.calendars.service import CalendarService
 from app.modules.calendars.sync import push
@@ -161,14 +162,30 @@ async def test_r16_5_a_target_that_leaves_two_way_keeps_no_stale_copies(
 ) -> None:
     """Decision 15: the state here wins. Once the target link is read-only its copies
     are neither deleted nor ever written again: the event moves here, Anna's Google
-    calendar goes on showing it at its old time, for good."""
+    calendar goes on showing it at its old time, for good.
+
+    Fix wave (rulings-16, R16-5 option a): the target keeps `two_way` (409
+    `calendar_sync.copy_target_mode`); choosing no target first withdraws the copies
+    while the link still writes, and then the mode may change."""
     _, anna, at, _, event_id, rid = await _invited(real_db, google_egress, oauth_stub, clock)
     async with real_db.database.session_factory() as session:
         link = await session.get(CalendarLink, at.link_id)
         assert link is not None
-        await LinkService(session, between=session.commit, clock=clock).set_mode(
-            await person(session, anna), at.link_id, LinkMode.READ_ONLY, link.version
+        links = LinkService(session, between=session.commit, clock=clock)
+        actor = await person(session, anna)
+        with pytest.raises(Conflict) as refused:
+            await links.set_mode(actor, at.link_id, LinkMode.READ_ONLY, link.version)
+        assert refused.value.code == "calendar_sync.copy_target_mode"
+        await session.rollback()
+        account = await session.get(CalendarAccount, at.account_id)
+        assert account is not None
+        await set_copy_target(
+            session, actor, at.account_id, None, version=account.version, clock=clock
         )
+        await session.commit()
+        link = await session.get(CalendarLink, at.link_id)
+        assert link is not None
+        await links.set_mode(actor, at.link_id, LinkMode.READ_ONLY, link.version)
         await session.commit()
     await change(
         real_db,
@@ -180,6 +197,7 @@ async def test_r16_5_a_target_that_leaves_two_way_keeps_no_stale_copies(
         await synced(real_db, google_egress, at, clock)
     held = masters_in(google_egress, at.remote).get(rid)
     assert held is None or "2026-11-26" in str(held["start"])  # gone, or as it is here
+    assert held is None  # withdrawn by the next round
 
 
 async def test_r16_7_a_remote_event_linked_by_its_uid_comes_back_when_its_event_goes(

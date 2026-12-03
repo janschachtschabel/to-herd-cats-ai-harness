@@ -9,7 +9,8 @@ statement per event), so a round of its account deletes it at the provider
   `EventLinkRepository.purge_tombstones`, whose accounts the deletion's mark woke).
 - `withdraw_rows`: event rows that stay but are hidden from everyone (an archived
   calendar's, R16-3): kept, then their copies' event links go.
-- `withdraw_link`: a copy target let go, changed or unlinked (R16-5): its copies.
+- `let_go`: a copy target let go or changed (R16-5): its copies; `unlinked`: a link
+  about to go (unlinked, or its account disconnected), audited when it was the target.
 
 Copies linked by their UID (not ours) keep nothing: they are not our objects. The
 accounts concerned are woken by one outbox event (`WITHDRAWN`, ids only), whose
@@ -23,13 +24,17 @@ from collections.abc import Sequence
 from sqlalchemy import ColumnElement
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.actor import Actor
 from app.core.clock import SYSTEM_CLOCK, Clock
 from app.core.outbox import Acting, Event, emit
-from app.modules.calendars.sync.models import CalendarEventLink
+from app.modules.audit.recorder import record
+from app.modules.calendars.sync.copy_repository import CopyRepository
+from app.modules.calendars.sync.models import CalendarEventLink, CalendarLink
 from app.modules.calendars.sync.remote_deletion_repository import RemoteDeletionRepository
 from app.modules.calendars.sync.repository import SyncRepository
 
 WITHDRAWN = "calendar_sync.copies_withdrawn"
+TARGET_SET = "calendar.copy_target_set"  # audited with the target's link id, or none
 CLOCK: Clock = SYSTEM_CLOCK  # tests swap it
 
 
@@ -62,12 +67,28 @@ async def withdraw_rows(session: AsyncSession, actor: Acting, rows: ColumnElemen
     await _woken(session, actor, accounts)
 
 
-async def withdraw_link(session: AsyncSession, org_id: uuid.UUID, link_id: uuid.UUID) -> None:
-    """The copies of a target let go (its account, locked by the caller, is brought
-    forward by `changing.changed`): kept, their links gone."""
+async def let_go(session: AsyncSession, org_id: uuid.UUID, link_id: uuid.UUID) -> None:
+    """The copies of a target let go or unlinked (its account, locked by the caller, is
+    brought forward by `changing.changed`): ours kept, all their links gone; a remote
+    event linked there by its UID is read again as an event (the link's token
+    forgotten, review R16-7). Locks the link before its event links."""
+    link = await SyncRepository(session, org_id).link(link_id)
+    if link is None:
+        return
     repo = RemoteDeletionRepository(session, org_id)
+    if await repo.holds_linked(link_id):
+        link.sync_token = link.sync_page = None
     await repo.keep_copies_in(link_id)
     await repo.drop_copy_links(CalendarEventLink.link_id == link_id)
+
+
+async def unlinked(session: AsyncSession, actor: Actor, link: CalendarLink) -> None:
+    """A link about to go (`releasing.release`): were it its account's copy target, the
+    clearing is audited (review R16-16: every clearing is); its copies let go."""
+    if await CopyRepository(session, actor.org_id).is_target(link.id):
+        details = {"link_id": None}
+        await record(session, actor, TARGET_SET, "calendar_account", link.account_id, details)
+    await let_go(session, actor.org_id, link.id)
 
 
 async def wake(session: AsyncSession, event: Event) -> None:

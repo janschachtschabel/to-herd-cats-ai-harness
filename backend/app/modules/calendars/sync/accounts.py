@@ -31,10 +31,12 @@
 - `sync_now`: due at once (never before a provider's wait or a failure's backoff,
   `SyncRepository.bring_forward`); only a syncing account (409
   `calendar_sync.not_syncing`).
-- `disconnect`: every link let go (`releasing.release`, the events kept as a local
-  calendar or removed, as asked), then the connector deleted (an OAuth one revoked at
-  its provider after the commit): the account, its conflicts and its notification go
-  with it. Audited `calendar.account_disconnected`.
+- `disconnect`: its mirror copies deleted at the provider first, while its access
+  works and within the request's limits (`disconnecting.py`, task 16, review R16-5;
+  the rest stays there), then every link let go (`releasing.release`, the events kept
+  as a local calendar or removed, as asked), then the connector deleted (an OAuth one
+  revoked at its provider after the commit): the account, its conflicts and its
+  notification go with it. Audited `calendar.account_disconnected`.
 
 Locks (review R13c-2): the connector before its account (`set_access`, `disconnect`,
 as a calendar app's move and the end of an OAuth flow take them), then the account's
@@ -61,6 +63,7 @@ from app.modules.calendars.sync.account_repository import SYNCING, AccountReposi
 from app.modules.calendars.sync.caldav.discovery import Found
 from app.modules.calendars.sync.caldav_connect import basic_secret
 from app.modules.calendars.sync.changing import changed
+from app.modules.calendars.sync.disconnecting import delete_copies_first
 from app.modules.calendars.sync.models import AccountState, CalendarAccount, Provider
 from app.modules.calendars.sync.provider import SyncProvider, Verifies
 from app.modules.calendars.sync.providers import PROVIDERS
@@ -243,6 +246,10 @@ class AccountService:
     async def disconnect(self, actor: Actor, account_id: uuid.UUID, *, keep_events: bool) -> None:
         found = await self.own(actor, account_id)
         connectors = personal_of(self.session, actor.org_id, actor.principal.id, Purpose.CALENDAR)
+        if self.between is not None:  # its copies first, while its access works (R16-5)
+            provider = self.providers.get(found.provider)
+            held = await connectors.get(found.connector_id)
+            await delete_copies_first(self.session, actor, found, held, provider, self.between)
         connector = await connectors.get(found.connector_id, lock=True)  # before the account
         account = await self.own(actor, account_id, lock=True)
         repo = self._repo(actor)

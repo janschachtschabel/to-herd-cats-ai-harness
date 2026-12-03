@@ -5,7 +5,7 @@ and the accounts holding some (woken by the outbox handler)."""
 import uuid
 from collections.abc import Sequence
 
-from sqlalchemy import ColumnElement, delete, exists, insert, select
+from sqlalchemy import ColumnElement, delete, exists, insert, select, union_all
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.calendars.event_models import CalendarEvent
@@ -62,6 +62,18 @@ class RemoteDeletionRepository:
         """Before the link stops being a copy target (or goes): its copies."""
         return await self._keep(CalendarEventLink.link_id == link_id)
 
+    async def holds_linked(self, link_id: uuid.UUID) -> bool:
+        """Whether the link holds a remote event linked by its UID (a copy not ours)."""
+        stmt = select(
+            exists().where(
+                CalendarEventLink.org_id == self.org_id,
+                CalendarEventLink.link_id == link_id,
+                CalendarEventLink.copy.is_(True),
+                CalendarEventLink.copy_ours.is_(False),
+            )
+        )
+        return bool(await self.session.scalar(stmt))
+
     async def keep_one(
         self, known: CalendarEventLink, account_id: uuid.UUID, calendar: str
     ) -> None:
@@ -83,6 +95,30 @@ class RemoteDeletionRepository:
             .where(CalendarEventLink.org_id == self.org_id, CalendarEventLink.copy.is_(True), where)
             .execution_options(synchronize_session=False)
         )
+
+    async def held_by(self, account_id: uuid.UUID, limit: int) -> list[tuple[str, str, str | None]]:
+        """The account's copies made here (not withdrawn) and the remote deletions it
+        holds, as (remote calendar, remote id, ETag), at most `limit`."""
+        copies = (
+            select(CalendarLink.remote_id, CalendarEventLink.remote_id, CalendarEventLink.etag)
+            .join(CalendarLink, CalendarLink.id == CalendarEventLink.link_id)
+            .where(
+                CalendarEventLink.org_id == self.org_id,
+                CalendarLink.account_id == account_id,
+                CalendarEventLink.copy_ours.is_(True),
+                CalendarEventLink.withdrawn.is_(False),
+            )
+        )
+        kept = select(
+            CalendarRemoteDeletion.calendar_remote_id,
+            CalendarRemoteDeletion.remote_id,
+            CalendarRemoteDeletion.etag,
+        ).where(
+            CalendarRemoteDeletion.org_id == self.org_id,
+            CalendarRemoteDeletion.account_id == account_id,
+        )
+        rows = await self.session.execute(union_all(copies, kept).limit(limit))
+        return [(row[0], row[1], row[2]) for row in rows.all()]
 
     async def of_account(self, account_id: uuid.UUID, limit: int) -> list[CalendarRemoteDeletion]:
         stmt = (

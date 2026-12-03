@@ -118,7 +118,8 @@ async def disconnect_account(
     """Its links let go (`keep_events`: their calendars stay as local calendars of my
     personal space; false: their events go and the calendars are archived), its
     access deleted (revoked at the provider), its conflicts with it."""
-    await AccountService(session).disconnect(actor, account_id, keep_events=keep_events)
+    service = AccountService(session, between=session.commit)
+    await service.disconnect(actor, account_id, keep_events=keep_events)
     return Response(status_code=204)
 
 

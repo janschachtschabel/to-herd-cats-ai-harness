@@ -52,6 +52,8 @@ const NOT_ANSWERS = new Set([
   'calendar.changed',
   'calendar.emptied',
   'event.invited',
+  // Outbox type waking accounts with copies to delete (`sync/withdrawal.py`, task 16).
+  'calendar_sync.copies_withdrawn',
   // Columns of a composite foreign key (`event_models.py`).
   'calendar.id',
   'calendar.space_id',

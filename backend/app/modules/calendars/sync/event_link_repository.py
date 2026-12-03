@@ -11,7 +11,6 @@ from sqlalchemy import (
     String,
     all_,
     and_,
-    case,
     delete,
     exists,
     func,
@@ -189,26 +188,6 @@ class EventLinkRepository:
             sight.full_sql(actor, named=False),
         )
         return set((await self.session.scalars(stmt)).all())
-
-    async def mark_copies(self, link_id: uuid.UUID) -> None:
-        """The link's copies to be judged again by its next push (task 16: no longer
-        due there, they are deleted remotely)."""
-        await self.session.execute(
-            sql_update(CalendarEventLink)
-            .where(
-                CalendarEventLink.org_id == self.org_id,
-                CalendarEventLink.link_id == link_id,
-                CalendarEventLink.copy.is_(True),
-            )
-            .values(
-                state=case(
-                    (CalendarEventLink.state == EventLinkState.PENDING, EventLinkState.PENDING),
-                    else_=EventLinkState.DIRTY,
-                ),
-                version=CalendarEventLink.version + 1,
-            )
-            .execution_options(synchronize_session=False)
-        )
 
     async def add_event_link(self, row: CalendarEventLink) -> CalendarEventLink:
         self.session.add(row)

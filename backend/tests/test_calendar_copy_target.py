@@ -3,6 +3,10 @@
 
 from typing import Any
 
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.modules.audit.models import AuditLog
 from tests.factories_calendar_accounts import ACCOUNTS, LINKS, Syncing, connect, link, syncing
 from tests.factories_purposes import sync_on
 
@@ -62,18 +66,55 @@ async def test_the_copy_target_is_a_two_way_link_of_the_same_account(syncing: Sy
     )
 
 
-async def test_leaving_two_way_clears_the_copy_target(syncing: Syncing) -> None:
+async def test_the_copy_target_keeps_two_way(syncing: Syncing, session: AsyncSession) -> None:
+    """Review R16-5: its copies are written there; another target first."""
     syncing.fake.calendar("cal-a", "Arbeit")
     made = await connect(syncing.client)
     linked = await link(syncing.client, made["id"], "cal-a")
     version = (await syncing.client.get(f"{ACCOUNTS}/{made['id']}")).json()["version"]
     assert (await _target(syncing, made, linked["id"], version)).status_code == 200
+    for mode in ("read_only", "busy_only"):
+        moved = await syncing.client.patch(
+            f"{LINKS}/{linked['id']}", json={"mode": mode, "version": linked["version"]}
+        )
+        assert (moved.status_code, moved.json()["error"]["code"]) == (
+            409,
+            "calendar_sync.copy_target_mode",
+        )
+    assert (await _target(syncing, made, None, version + 1)).status_code == 200
     moved = await syncing.client.patch(
         f"{LINKS}/{linked['id']}", json={"mode": "read_only", "version": linked["version"]}
     )
     assert moved.status_code == 200, moved.text
+    assert await _actions(session, "calendar.copy_target_set") == [
+        {"link_id": linked["id"]},
+        {"link_id": None},
+    ]
+
+
+async def test_unlinking_the_copy_target_clears_it_audited(
+    syncing: Syncing, session: AsyncSession
+) -> None:
+    """Review R16-16: every clearing is audited, also the one unlinking makes."""
+    syncing.fake.calendar("cal-a", "Arbeit")
+    made = await connect(syncing.client)
+    linked = await link(syncing.client, made["id"], "cal-a")
+    version = (await syncing.client.get(f"{ACCOUNTS}/{made['id']}")).json()["version"]
+    assert (await _target(syncing, made, linked["id"], version)).status_code == 200
+    assert (await syncing.client.delete(f"{LINKS}/{linked['id']}")).status_code == 204
     after = (await syncing.client.get(f"{ACCOUNTS}/{made['id']}")).json()
     assert after["copy_link_id"] is None
+    assert await _actions(session, "calendar.copy_target_set") == [
+        {"link_id": linked["id"]},
+        {"link_id": None},
+    ]
+
+
+async def _actions(session: AsyncSession, action: str) -> list[dict[str, Any]]:
+    rows = await session.scalars(
+        select(AuditLog).where(AuditLog.action == action).order_by(AuditLog.id)
+    )
+    return [row.details or {} for row in rows.all()]
 
 
 async def test_another_persons_account_or_no_sync_right(syncing: Syncing) -> None:
