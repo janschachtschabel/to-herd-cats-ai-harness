@@ -485,10 +485,11 @@ Seit M10 Task 19 (Entscheidung 20, I18; Einzelheiten in
   Ansicht, „Annehmen“/„Ablehnen“) und in ihrer Aktivität (Grund `event_proposal`,
   „Öffnen“ führt zum Tag). Die Karte zeigt alles, was Annehmen anlegt: Titel, Zeit,
   Kalender, Ort, die Wiederholung in Worten, die Markierung „privat“, den Text
-  (lang: eingeklappt), die Eingeladenen (Anzahl, Namen auf Wunsch) und wann der
-  Vorschlag kam. Neue und entschiedene Vorschläge erscheinen und gehen in jedem ihrer
-  Tabs live (mit dem Aktivitätseintrag). Annehmen legt den Termin als ihren an (sie organisiert ihn)
-  und prüft dabei ihre Rechte in diesem Moment: Darf sie dort nicht mehr schreiben,
+  (lang: eingeklappt), die Eingeladenen (Anzahl, Namen auf Wunsch; einen Agenten nur,
+  wenn sie ihn im Verzeichnis nennen darf, sonst ohne Namen) und wann der Vorschlag
+  kam. Neue und entschiedene Vorschläge erscheinen und gehen in jedem ihrer Tabs live
+  (mit dem Aktivitätseintrag). Annehmen legt den Termin als ihren an (sie organisiert
+  ihn) und prüft dabei ihre Rechte in diesem Moment: Darf sie dort nicht mehr schreiben,
   antwortet es wie beim Anlegen eines Termins (etwa 404 `calendar.not_found`) und der
   Vorschlag bleibt offen. Offene Vorschläge verfallen nach 14 Tagen (409
   `event_proposal.expired`) und gehen 30 Tage danach. Der Vorschlag für einen
@@ -513,8 +514,11 @@ Seit M10 Task 19 (Entscheidung 20, I18; Einzelheiten in
   geschrieben oder gar nicht. Ein privater Termin, den der Agent nur als „belegt“
   sieht, bleibt unberührt.
 - **Adressen einladen** (`invite_external`, Stufe 4, immer mit Freigabe): nur zu ihrem
-  Termin in einem Kalender, der in beide Richtungen mit Google abgeglichen ist; Google
-  verschickt die Einladung.
+  Termin in einem Kalender, der in beide Richtungen mit Google abgeglichen ist und
+  dessen Verknüpfung in Ordnung ist (nicht zu groß, nicht verschwunden); Google
+  verschickt die Einladung, bei einem noch nicht gesendeten Termin mit dem nächsten
+  Abgleich. In einen verknüpften Kalender schreibt ein Agent überhaupt nur über ihre
+  Verknüpfung in beide Richtungen, die in Ordnung ist; sonst `calendar.read_only`.
 - **KI-Kennzeichen**: Jeder Termin, den ein Lauf anlegt, auch ein angenommener
   Vorschlag, trägt `by_agent` (`EventOut`; welcher Lauf, bleibt in der Datenbank; der
   Termin-Dialog zeigt „Von einem Agenten angelegt“). Bei einem privaten Termin sieht

@@ -481,13 +481,19 @@ angefasst (`event.private`), und was er nicht sieht, ist unbekannt.
   dieses Aufrufs; erst dann schreibt er als sie, mit ihren Rechten auf genau diesen
   Bereich beschränkt (`AgentSight.writer`). Ein Termin, zu dem sie in einem
   Teamkalender nur eingeladen ist oder den sie dort organisiert, ist dafür nicht ihrer:
-  Er wird nach der Regel seines Bereichs geschrieben oder gar nicht. Eingeladen werden auch hier nur Personen und Agenten;
+  Er wird nach der Regel seines Bereichs geschrieben oder gar nicht. Einen verknüpften
+  Kalender (`external`) schreibt ein Werkzeug nur, wenn `linked_writes.write_refusal`
+  nichts einwendet (ihre Verknüpfung in beide Richtungen, `ok`), sonst
+  `calendar.read_only`; das gilt auch für `propose_event`. Eingeladen werden auch hier
+  nur Personen und Agenten;
   `update_event` ersetzt mit `attendees` die eingeladenen Personen und Agenten und
   lässt Adressen stehen.
 - **`invite_external`** (Stufe 4, nie lockerer als „Nur nach Freigabe“, auch mit
   `allow`): Adressen nur zu ihrem eigenen Termin in einem Kalender, der in beide
-  Richtungen mit Google abgeglichen ist (Google lädt sie ein); die Freigabe gilt für
-  Termin, Version und Adressen.
+  Richtungen mit Google abgeglichen ist (`DeliveryRepository.delivery`: `provider`,
+  oder `pending`, dann lädt Google sie mit dem nächsten Abgleich ein; `not_sent` wird
+  abgelehnt); die Freigabe gilt für Termin, Version und Adressen. Auch hier senkt der
+  Lauf `copy_out` nur.
 - **Publikum**: Titel und Text erreichen alle Eingeladenen und die Lesenden des
   Kalenders. Jede eingeladene Person muss jeden Bereich lesen dürfen, den der Lauf
   gelesen hat, bei einer Änderung auch die schon Eingeladenen, der Organisator und,
