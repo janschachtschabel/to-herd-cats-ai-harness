@@ -47,6 +47,15 @@
 // with one calendar „Arbeit“ holding one event, user „user“, app password
 // „app-password“; `POST /_stub/retitle` changes the event as another client would
 // (tests/calendar-sync.spec.mjs).
+//
+// Google Calendar (plan M10 task 22): the Google stub of the backend tests runs as a
+// process (public port + 10, the same certificate,
+// `tests.support.google_calendar_stub_process`) with one Google account per person:
+// `POST /_stub/expect` names whose consent comes next, `/_stub/events` and
+// `/_stub/edit` read and change an account's events as Google would. The launcher
+// points the app's Google provider at it (HERD_E2E_GOOGLE_BASE,
+// `tests/support/e2e_google.py`); the consent itself goes through the OAuth stub
+// (public port + 6) with a calendar app of the spec's.
 import { execFileSync, spawn } from "node:child_process";
 import { createServer } from "node:http";
 import { createServer as createTlsServer, get as httpsGet } from "node:https";
@@ -230,6 +239,7 @@ export default async function globalSetup() {
     HERD_MCP_CATALOG_DIR: catalogDir,
     HERD_OIDC_ALLOWED_HOSTS: "localhost",
     HERD_CALENDAR_ALLOWED_HOSTS: "localhost",
+    HERD_E2E_GOOGLE_BASE: `https://localhost:${port + 10}/calendar/v3`,
     HERD_OIDC_STUB_SECRET: "oidc-SECRET-value-7",
     // Every person of every spec signs in from the one address 127.0.0.1, and the
     // limit per client address (30 attempts a minute, the second step of a TOTP
@@ -343,6 +353,7 @@ export default async function globalSetup() {
   const oauthStub = tlsStub("tests.support.oauth_stub", port + 6);
   const oidcStub = tlsStub("tests.support.oidc_stub", port + 7);
   const caldavStub = tlsStub("tests.support.caldav_stub_process", port + 9);
+  const googleStub = tlsStub("tests.support.google_calendar_stub_process", port + 10);
   const teardown = async () => {
     control.closeAllConnections();
     await new Promise((resolve) => control.close(resolve));
@@ -351,7 +362,7 @@ export default async function globalSetup() {
     await restarting;
     if (app.child.exitCode === null) killGroup(app.child, "SIGTERM");
     if (stub.exitCode === null) stub.kill("SIGTERM");
-    for (const { child } of [mcpStub, oauthStub, oidcStub, caldavStub]) {
+    for (const { child } of [mcpStub, oauthStub, oidcStub, caldavStub, googleStub]) {
       if (child.exitCode === null) child.kill("SIGTERM");
     }
     await app.exited;
@@ -360,6 +371,7 @@ export default async function globalSetup() {
     await oauthStub.exited;
     await oidcStub.exited;
     await caldavStub.exited;
+    await googleStub.exited;
     process.removeListener("exit", orphanGuard);
     psql(adminUrl, `DROP DATABASE IF EXISTS ${database} WITH (FORCE)`);
     rmSync(dataDir, { recursive: true, force: true });
@@ -373,6 +385,7 @@ export default async function globalSetup() {
     await readyTls(`https://localhost:${port + 6}/_stub/log`, ca, Date.now() + 90_000);
     await readyTls(`https://localhost:${port + 7}/_stub/log`, ca, Date.now() + 90_000);
     await readyTls(`https://localhost:${port + 9}/_stub/log`, ca, Date.now() + 90_000);
+    await readyTls(`https://localhost:${port + 10}/_stub/log`, ca, Date.now() + 90_000);
   } catch (error) {
     await teardown();
     throw error;
