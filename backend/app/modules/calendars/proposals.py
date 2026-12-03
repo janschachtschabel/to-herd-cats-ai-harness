@@ -167,7 +167,7 @@ class ProposalService:
         invitees = [Invitee(Kind(a["type"]), uuid.UUID(a["id"])) for a in proposal.attendees]
         if invitees:
             event = await InvitationService(self.session).set_attendees(
-                actor, event.id, invitees, version=event.version, copy_out=proposal.copy_out
+                actor, event.id, invitees, version=event.version, run_copy_out=proposal.copy_out
             )
         proposal.state = EventProposalState.ACCEPTED
         proposal.event_id = event.id

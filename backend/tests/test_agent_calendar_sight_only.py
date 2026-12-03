@@ -125,18 +125,24 @@ async def test_a_client_from_outside_reads_with_the_tokens_own_actor(
 async def test_a_writing_tool_writes_as_her_only_alone_and_released(
     bench: Bench, make_space: MakeSpace
 ) -> None:
-    """Task 19: her own calendar is written with her actor without the run's scope only
-    where she is alone with the agent and released that very call; else the run's."""
+    """Task 19 (review R19-4): a calendar of her personal space is written with her
+    actor held to exactly that space, only where she is alone with the agent and
+    released that very call; anything else, a team's space included, with the run's."""
     space = await make_space("team", members=[(bench.people.users["alice"], "editor")])
     await bench.join(space)
     channel = await ctx_in(bench, (await channel_in(bench, space)).id)
     elsewhere = await agent_sight.for_call(
         channel.session, channel.actor, channel.location, alone_with=await channel.alone_with()
     )
-    assert elsewhere.writer(released=True) is channel.actor
     alone = await ctx_in(bench)
     there = await agent_sight.for_call(
         alone.session, alone.actor, alone.location, alone_with=await alone.alone_with()
     )
-    assert there.writer(released=False) is alone.actor
-    assert there.writer(released=True) is there.reader and there.reader.read_scope is None
+    [personal] = there.personal_spaces
+    assert elsewhere.writer(personal, released=True) is channel.actor
+    assert there.writer(personal, released=False) is alone.actor
+    assert there.writer(space.id, released=True) is alone.actor
+    narrowed = there.writer(personal, released=True)
+    assert narrowed.principal == alone.actor.principal
+    assert narrowed.read_scope is not None and narrowed.read_scope.ids() == [personal]
+    assert narrowed.write_scope is not None and narrowed.write_scope.ids() == [personal]

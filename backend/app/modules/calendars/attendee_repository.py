@@ -74,6 +74,21 @@ class AttendeeRepository:
                 found[event_id].append(principal_id)
         return found
 
+    async def people_reached(
+        self, rows: Collection[uuid.UUID], series: Collection[uuid.UUID] = ()
+    ) -> set[uuid.UUID]:
+        """The people invited to the rows and to every override of `series` (what a
+        change of a whole series reaches), in one statement."""
+        overrides = select(CalendarEvent.id).where(
+            CalendarEvent.org_id == self.org_id, CalendarEvent.series_id.in_(list(series))
+        )
+        stmt = select(Attendee.principal_id).where(
+            Attendee.org_id == self.org_id,
+            Attendee.principal_type == PrincipalType.USER,
+            or_(Attendee.event_id.in_(list(rows)), Attendee.event_id.in_(overrides)),
+        )
+        return {row for row in (await self.session.scalars(stmt)).all() if row is not None}
+
     async def page(
         self,
         event_id: uuid.UUID,

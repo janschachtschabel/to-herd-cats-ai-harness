@@ -4,16 +4,19 @@ decision 20, task 19; `calendar_writing.py`).
 - **What a call finds** is what the reading tools see (`calendar_reading.sight_of`,
   `calendars/agent_sight.py`): a calendar they would list, an event they show in full
   (a private event of others is busy only: `event.private`, never touched).
-- **Her own** (her personal space's calendars, an event the asking person sees only as
-  organiser or attendee: `Shown.personal`): written only where she is alone with the
-  agent, always after her release of exactly that call (`Owed.release`, asked by
-  `writing.effect`), then with her actor (`AgentSight.writer`). A team's calendar:
-  only where the space lets agents write directly (`agent_write_policy = direct`, else
-  the hint to `propose_event`) and `calendar.write` for the run's actor.
+- **Her own** (a calendar of her personal space, nothing else: an event she only
+  attends in a team's calendar is written by that space's rule or not at all): written
+  only where she is alone with the agent, always after her release of exactly that
+  call (`Owed.release`, asked by `writing.effect`), then with her actor scoped to that
+  space (`AgentSight.writer`). A team's calendar: only where the space lets agents
+  write directly (`agent_write_policy = direct`, else the hint to `propose_event`) and
+  `calendar.write` for the run's actor, written with it.
 - **Where it goes**: the space's audience (`writing.leaks_into`, which also asks the
   release under the personal mark), her own calendar: no draft read
-  (`writing.carries_draft`); and every person invited (already or now) must read every
-  space the run read (`LEAKS`): title and text reach each of them.
+  (`writing.carries_draft`); and every person the content reaches (the invitees,
+  already or now, of the row, its series and, for a change of the whole or the rest of
+  a series, every override; the organiser) must read every space the run read
+  (`LEAKS`).
 - **A linked calendar** (`external`) is the data location `external` (I18): a run
   whose read spaces' strictest policy excludes it writes nothing there
   (`copy_out_for`), and what it writes elsewhere is not copied out (`copy_out`).
@@ -112,7 +115,7 @@ async def event_target(
     event, shown = found
     if shown.sight is not Sight.FULL:
         return PRIVATE
-    own = shown.personal or seen.own(event.space_id)
+    own = seen.own(event.space_id)
     kind = await _kind(ctx, event.calendar_id)
     return event, Target(seen, event.space_id, event.calendar_id, kind, own)
 

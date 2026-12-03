@@ -27,6 +27,7 @@ Every write goes through `writing.effect` (one savepoint; the release under the 
 
 import uuid
 
+from app.core.principal import PrincipalType
 from app.modules.agents.toolbox.base import NOT_FOUND, Subject, ToolContext
 from app.modules.agents.toolbox.calendar_write_args import (
     CreateEventArgs,
@@ -51,7 +52,7 @@ from app.modules.agents.toolbox.writing import carries_draft, effect, refusal, r
 from app.modules.calendars.attendee_lists import Invitee, invitee_of
 from app.modules.calendars.attendee_repository import AttendeeRepository
 from app.modules.calendars.event_models import CalendarEvent
-from app.modules.calendars.event_writes import writable_kind
+from app.modules.calendars.event_writes import Scope, writable_kind
 from app.modules.calendars.events import EventService, NewEvent
 from app.modules.calendars.invitations import InvitationService
 from app.modules.calendars.models import Calendar
@@ -119,7 +120,7 @@ async def create_event(ctx: ToolContext, args: CreateEventArgs) -> ToolResult:
     uid = f"{ctx.key('create_event', step, call)}@{UID_DOMAIN}"
 
     async def write() -> ToolResult:
-        actor = target.sight.writer(released=ctx.released)
+        actor = target.sight.writer(target.space_id, released=ctx.released)
         new = NewEvent(
             title=args.title,
             times=args.times(),
@@ -153,13 +154,13 @@ async def update_event(ctx: ToolContext, args: UpdateEventArgs) -> ToolResult:
         return refused(SOURCE, "event.no_change", attrs)
     if why := addresses_in(invitees) or await may_write(ctx, target):
         return refusal(SOURCE, why, attrs)
-    people = people_in(invitees) | await _people_of(ctx, event)
+    people = people_in(invitees) | await _people_of(ctx, event, args.scope)
     if why := await audience(ctx, target, people):
         return refusal(SOURCE, why, attrs)
     copy_out = await copy_out_for(ctx)
 
     async def write() -> ToolResult:
-        actor = target.sight.writer(released=ctx.released)
+        actor = target.sight.writer(target.space_id, released=ctx.released)
         written: CalendarEvent = event
         version = args.version
         if change.values:
@@ -199,7 +200,7 @@ async def invite_external(ctx: ToolContext, args: InviteExternalArgs) -> ToolRes
     ctx.owed.release = True  # always her release of exactly these addresses
 
     async def write() -> ToolResult:
-        actor = target.sight.writer(released=ctx.released)
+        actor = target.sight.writer(target.space_id, released=ctx.released)
         current = await AttendeeRepository(ctx.session, ctx.actor.org_id).of_event(event.id)
         wanted = [*map(invitee_of, current), *args.invitees()]
         written = await InvitationService(ctx.session).set_attendees(
@@ -211,11 +212,18 @@ async def invite_external(ctx: ToolContext, args: InviteExternalArgs) -> ToolRes
     return await effect(ctx, SOURCE, attrs, write)
 
 
-async def _people_of(ctx: ToolContext, event: CalendarEvent) -> set[uuid.UUID]:
-    """The people invited to the event row and its series: a change reaches them."""
+async def _people_of(ctx: ToolContext, event: CalendarEvent, scope: Scope) -> set[uuid.UUID]:
+    """The people a change reaches: the invitees of the row and its series, for a
+    change of the whole or the rest of a series those of every override (content
+    reaches the overrides that kept the series' value), and the organiser (who reads
+    her event in full, also after leaving its space)."""
     rows = {event.id, *([event.series_id] if event.series_id else [])}
-    found = await AttendeeRepository(ctx.session, ctx.actor.org_id).people_of(rows)
-    return {person for people in found.values() for person in people}
+    series = () if scope is Scope.THIS else [event.series_id or event.id]
+    repo = AttendeeRepository(ctx.session, ctx.actor.org_id)
+    people = await repo.people_reached(rows, series)
+    if event.organizer_type == PrincipalType.USER:
+        people.add(event.organizer_id)
+    return people
 
 
 async def _addresses_of(ctx: ToolContext, event: CalendarEvent) -> list[Invitee]:

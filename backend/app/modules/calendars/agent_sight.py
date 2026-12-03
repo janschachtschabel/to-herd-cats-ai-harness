@@ -21,11 +21,13 @@ C1), only in spaces AI may read at the caller's data location
 leaves out the person's personal space (and the spaces of events she only attends),
 so where she is alone with the agent the events are read with **her actor without the
 run's scope** (`_unscoped`), and the run's scope is applied here, per row, to whatever
-is not hers. The writing tools (task 19) write her own calendar (her personal space's)
-or an event of hers with the same actor only where she is alone with the agent and
-released exactly that call (`writer`); everywhere else with the run's actor. This
-module is the only place that builds that actor
-(`tests/test_agent_calendar_sight_only.py`); never repeat it elsewhere.
+is not hers. Its one other use (task 19, `writer`): the writing tools write a calendar
+of her personal space, only where she is alone with the agent and released exactly
+that call, with her actor scoped to exactly that space (her principal, `read_scope`
+and `write_scope` that one space: admin power stays capped, nothing else is
+reachable); everywhere else with the run's actor. This module is the only place that
+builds either actor (`tests/test_agent_calendar_sight_only.py`); never repeat it
+elsewhere.
 
 Where she is alone with the agent, her own rows the agent may not read for its read
 scope (she organises or attends them in a space she reads, outside the scope: not
@@ -53,8 +55,9 @@ from datetime import datetime
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import pagination
-from app.core.actor import Actor
+from app.core.actor import Actor, ReadScope, WriteScope
 from app.core.pagination import PageParams, decode_id_cursor
+from app.core.permissions import SpaceRole
 from app.modules.ai.models import DataLocation
 from app.modules.ai.policy_filters import ai_space_ids
 from app.modules.calendars import sight, window
@@ -168,12 +171,14 @@ class AgentSight:
         hers: a tool writes there only alone with her and with her release)."""
         return space_id in self.personal_spaces
 
-    def writer(self, *, released: bool) -> Actor:
-        """The actor a writing tool writes the asking person's own calendar with (plan
-        M10 decision 20, task 19): alone with her and with her release of exactly this
-        call, her actor without the run's scope (the reader; she released what it
-        writes); anything else, the call's actor with the run's scope."""
-        return self.reader if self.alone and released else self.actor
+    def writer(self, space_id: uuid.UUID, *, released: bool) -> Actor:
+        """The actor a writing tool writes with (plan M10 decision 20, task 19): for a
+        calendar of her personal space, alone with her and with her release of exactly
+        this call, her actor scoped to exactly that space (`_narrowed`); anything else,
+        the call's actor with the run's scope."""
+        if self.alone and released and self.own(space_id):
+            return _narrowed(self.actor, space_id)
+        return self.actor
 
     async def window(
         self,
@@ -220,6 +225,18 @@ def _unscoped(actor: Actor) -> Actor:
     `core/access.py` (see the module's docstring). Only `for_call` calls it, and only
     where she is alone with the agent."""
     return replace(actor, read_scope=None, write_scope=None)
+
+
+def _narrowed(actor: Actor, space_id: uuid.UUID) -> Actor:
+    """The asking person's actor held to exactly her personal space (`writer`): her
+    principal (a linked calendar's person, M10b-A-4), her rights there and nowhere
+    else; a scope, so admin power stays capped (`sight.admin_power`)."""
+    drafts = actor.read_scope.drafts if actor.read_scope is not None else True
+    return replace(
+        actor,
+        read_scope=ReadScope.of({space_id: SpaceRole.ADMIN}, drafts=drafts),
+        write_scope=WriteScope.of({space_id}),
+    )
 
 
 async def for_call(
