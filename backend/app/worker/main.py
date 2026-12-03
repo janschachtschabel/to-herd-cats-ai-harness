@@ -32,7 +32,7 @@ backup runs. Calendar subscriptions are fetched by a loop of their own
 `calendar_fetch.FETCH_AT_ONCE` + 1 connections, none while a host answers. Linked
 calendars are synced by another (`calendar_sync.py`, task 13b): up to
 `calendar_sync.SYNC_AT_ONCE` + 1 connections, none while a provider answers; it serves
-the providers of `PROVIDERS` (none until tasks 14 and 15 add Google and CalDAV).
+the providers of `PROVIDERS` (CalDAV since task 15; Google comes with task 14).
 
 In maintenance (plan M9 decision 9) the loops pause: the process's maintenance cache
 (`modules/maintenance/cache.py`), which the worker runs, tells them; a paused pass

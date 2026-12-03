@@ -1219,9 +1219,8 @@ Der Abgleich (Task 13b) spiegelt einen externen Kalender (Google, CalDAV) in ein
 eigenen Kalender der Art `external` im persönlichen Bereich der Person; seine Termine
 liegen in Postgres, so gelten Rechte, Verfügbarkeit, Erinnerungen und Werkzeuge wie
 überall. Verbinden, Kalender wählen und die Konfliktliste beschreibt „Verbundene
-Kalender verwalten“; die Anbieter kommen mit Task 14 (Google) und 15 (CalDAV); bis
-dahin läuft der Abgleich nur gegen einen Anbieter im Speicher (Tests) und der Worker
-bedient keinen Anbieter.
+Kalender verwalten“; CalDAV bedient die Installation seit Task 15 (siehe „CalDAV“),
+Google kommt mit Task 14.
 
 - **Tabellen:** `calendar_account` (Person, Anbieter, ihr Zugang mit Zweck `calendar`,
   bestätigte Ursprünge, Zustand `active`/`needs_reconnect`/`failing`/`paused`, wann
@@ -1361,14 +1360,15 @@ allein: jede fremde ID, auch für Admins, antwortet 404
 unbekannte. Alle Listen sind seitenweise (`limit` ≤ 100, `cursor`).
 
 - **Verbinden** (`POST /api/calendar/accounts`):
-  - CalDAV: die bestätigten Ursprünge (ein bis drei, nur `https://host[:port]`, der
-    erste ist der des Servers; eine private Adresse nur, wenn
-    `HERD_CALENDAR_ALLOWED_HOSTS` sie nennt, sonst 422 `calendar_sync.origin_private`),
-    Benutzername (ohne `:`, sonst 422 `calendar_sync.username_invalid`) und ein
-    App-Passwort. Gespeichert wird `base64(Benutzer:Passwort)` verschlüsselt (`enc:`)
-    als Zugang mit Zweck `calendar`; es kommt nie zurück. Das Konto ist sofort fällig.
-    Eine Adresse mit Pfad, `http://` oder einem ungültigen Namen: 422
-    `connector.origin_invalid`.
+  - CalDAV: die bestätigten Ursprünge (ein bis drei, `https://host[:port]`, der
+    erste ist der des Servers; `http://` nur und eine private Adresse nur, wenn
+    `HERD_CALENDAR_ALLOWED_HOSTS` sie nennt, sonst 422 `calendar_sync.origin_not_https`
+    bzw. `calendar_sync.origin_private`), Benutzername (ohne `:`, sonst 422
+    `calendar_sync.username_invalid`) und ein App-Passwort. Vor dem Speichern wird der
+    Server mit diesem Zugang gefragt (siehe „CalDAV“). Gespeichert wird
+    `base64(Benutzer:Passwort)` verschlüsselt (`enc:`) als Zugang mit Zweck `calendar`;
+    es kommt nie zurück. Das Konto ist sofort fällig.
+    Eine Adresse mit Pfad oder einem ungültigen Namen: 422 `connector.origin_invalid`.
   - Google: eine Kalender-App der Organisation (`oauth_client_id`). Das Konto wartet
     (`needs_reconnect`), bis die Person zustimmt: `POST …/{id}/authorize` gibt die
     Adresse der Zustimmung; deren Ende macht das Konto `active` und sofort fällig.
@@ -1471,3 +1471,73 @@ unbekannte. Alle Listen sind seitenweise (`limit` ≤ 100, `cursor`).
   das Markieren einer Änderung von hier (Outbox) sperrt das Konto vor der
   Termin-Verbindung; Lösen löscht Termine und Verbindung, bevor es den Kalender sperrt.
   So warten zwei Anfragen nie im Kreis aufeinander.
+
+## CalDAV
+
+Der Anbieter `caldav` (Task 15; RFC 4791, 6578, 6764) gleicht mit jedem Server ab,
+der `sync-collection` kann: Nextcloud, Radicale, iCloud, Fastmail, mailbox.org und
+die meisten anderen. Einladungen über den Server (Scheduling) gibt es nicht.
+
+- **Server finden** (`POST /api/calendar/accounts/caldav/discovery`, `url`; Person
+  mit `calendar.sync`): ohne Zugangsdaten wird `/.well-known/caldav` der Adresse
+  gefragt; höchstens drei Umleitungen, jede wie die Adresse selbst geprüft. Die
+  Antwort nennt den gefundenen Ursprung (`origin`) und die Zahl der Umleitungen; die
+  Person bestätigt ihn, erst dann gehen Zugangsdaten dorthin. Codes (422): eine
+  Adresse, die kein Server sein kann `calendar_sync.origin_invalid`, http
+  `calendar_sync.origin_not_https`, privat `calendar_sync.origin_private`, eine
+  Umleitung dorthin `calendar_sync.redirect_blocked`, eine unbrauchbare
+  `calendar_sync.redirect_invalid`, mehr als drei `calendar_sync.too_many_redirects`;
+  ein Server, der nicht antwortet, 502 (`calendar_sync.unreachable`, `…tls`,
+  `…timeout`, `…http_<Status>`). Ein Server, der seinen Dienst nur unter einem Pfad
+  anbietet und weder `/.well-known/caldav` noch `/` beantwortet, wird nicht gefunden.
+- **Prüfen beim Verbinden:** Bevor der Zugang gespeichert wird, fragt die
+  Installation den Server mit ihm (nach dem Ende der Transaktion der Anfrage,
+  höchstens 60 Sekunden): `current-user-principal`, `calendar-home-set`,
+  `calendar-user-address-set`, dann die Kalender mit `VEVENT`. Liegen ihre Kalender
+  auf einem anderen Host (iCloud: `pXX-caldav.icloud.com`), antwortet das Verbinden
+  409 `calendar_sync.caldav_other_host` mit `details.hosts`; dieser Host wird nicht
+  angesprochen, bis die Person ihn als weiteren Ursprung bestätigt und erneut
+  verbindet. Ein Server ohne `sync-collection` ist 422
+  `calendar_sync.caldav_no_sync_collection` (ein zweiter Abgleichweg über CTag und
+  ETag-Vergleich ist bewusst nicht gebaut), ein abgelehntes Passwort 422
+  `calendar_sync.not_authorized`; jeder andere Fehler 502 mit seinem Code. Es wird
+  nichts gespeichert, bevor die Prüfung bestand. Ein neues Passwort (`PUT …/access`)
+  wird nicht vorab geprüft; ein falsches zeigt die nächste Runde
+  (`needs_reconnect`).
+- **Zugangsdaten** gehen als `Authorization: Basic <base64(Benutzer:Passwort)>` und
+  nur an die bestätigten Ursprünge: jede Adresse, die der Server nennt (Kalender,
+  Termine, Umleitungen), wird vor dem Senden mit ihnen verglichen; eine andere wird
+  nie mit Zugangsdaten gefragt. `http://` nur für Hosts in
+  `HERD_CALENDAR_ALLOWED_HOSTS` (ein Server im eigenen Netz); alle Anfragen gehen
+  durch den Egress-Schutz (private Ziele nur mit Freigabe, sonst über
+  `HERD_AI_EGRESS_PROXY`, wenn gesetzt), mit `User-Agent: to-herd-cats-ai/<Version>`
+  und `Accept-Encoding: identity`.
+- **Lesen:** `sync-collection` ab dem Token, die Termine mit `calendar-multiget`, je
+  Seite 100. Ein abgelaufenes Token (403/409 mit `valid-sync-token`) liest den
+  Kalender ganz neu, ohne Dubletten. Kürzt der Server die Antwort (507 auf dem
+  Kalender), wird in weiteren Seiten und Runden weitergelesen. Eine Ressource ist ein
+  Stammtermin mit seinen Ausnahmen; eine, die sich nicht lesen lässt, wird gezählt
+  (`skipped_unreadable_remote`) und nicht übernommen; Adressen außerhalb des
+  Kalenders oder auf einem anderen Host werden nicht gefragt und gezählt
+  (`href_outside`, `href_on_another_host`). Ob die Person einen Termin organisiert,
+  sagt `ORGANIZER` gegen ihre `calendar-user-address-set`.
+- **Schreiben:** Die Datei heißt nach unserer Termin-ID und Generation
+  (`<id>.ics`), nie nach der UID. Neu mit `If-None-Match: *`, geändert und gelöscht
+  mit `If-Match`; 412 ist ein Konflikt. Ging die Antwort auf ein Anlegen verloren,
+  findet der nächste Versuch die eigene Datei (412) und schreibt sie mit ihrem ETag
+  über: nichts entsteht doppelt. Lehnt der Server die UID ab, weil eine andere
+  Ressource sie hält (`no-uid-conflict`), wird jene mit ihrem ETag überschrieben und
+  verknüpft. Antwortet ein PUT ohne ETag (der Server speichert in eigener Form), wird
+  er nachgelesen; ein Server, der den Text umschreibt, löst so keine Schleife und
+  keine Benachrichtigung aus.
+- **XML** liest ein gehärteter Parser der Standardbibliothek (`caldav_xml.py`): keine
+  DOCTYPE- oder Entitätsdeklaration, höchstens 8 MiB, Tiefe 32, 250.000 Elemente;
+  sonst `calendar_sync.xml_refused`, `…xml_too_large`, `…xml_invalid`.
+- **Geprüft** gegen einen eigenen Stub mit den Eigenheiten echter Server
+  (`tests/support/caldav_stub.py`), in der CI gegen Radicale (Job `caldav`,
+  `deploy/scripts/radicale-test-server.sh`; Radicale ist GPL-3.0 und läuft nur als
+  Testprozess, nie im Image); von Hand gegen Nextcloud mit dem Demo-Protokoll von M10
+  (`docs/demo/m10.md`, noch offen).
+  `tests/test_caldav_compatible_server.py` läuft gegen jeden Server, wenn
+  `HERD_TEST_CALDAV_URL`, `HERD_TEST_CALDAV_USER` und `HERD_TEST_CALDAV_PASSWORD`
+  gesetzt sind; es braucht einen beschreibbaren Kalender und räumt hinter sich auf.

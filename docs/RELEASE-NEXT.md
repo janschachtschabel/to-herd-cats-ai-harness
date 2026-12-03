@@ -27,7 +27,7 @@ dahin gilt:
 - Auch `RELEASE-1.0.0.md` ist nicht endgültig; beide Notizen werden zur Freigabe
   zusammengeführt.
 - Auf dem Arbeitszweig liegt außerdem der Anfang von M10 (Kalender, Tasks 1 bis 6, 7a,
-  7b, 8a, 8b, 9, 10, 11, 12a, 12b, 13a, 13b, 13c, 18 und 20, [`KALENDER.md`](KALENDER.md); Task 9, die Überlagerungen, bringt keine
+  7b, 8a, 8b, 9, 10, 11, 12a, 12b, 13a, 13b, 13c, 15, 18 und 20, [`KALENDER.md`](KALENDER.md); Task 9, die Überlagerungen, bringt keine
   Migration und keine Einstellung; Task 10 ist die Kalenderseite unter „Arbeit“, Task 11
   der Termin-Dialog mit Serien-Editor und Einladungen, beide ohne Migration; Task 5
   bringt Verfügbarkeit, Terminsuche und die Zeitzone im Profil; Task 6 sind die
@@ -97,7 +97,15 @@ dahin gilt:
   ein verbundener Kalender wird erst nach dem Lösen archiviert (409
   `calendar.unlink_first`), und ändert sich ein Endpunkt einer Kalender-App, behalten
   ihre Zugänge Konto und Kalender, verlieren aber ihre Tokens, wo Task 13a sie
-  löschte). Er ist
+  löschte; Task 15 bringt den ersten Anbieter, CalDAV, ohne Migration und ohne neue
+  Einstellung: der Worker gleicht CalDAV-Konten jetzt wirklich ab, `POST
+  /api/calendar/accounts/caldav/discovery` findet den Server ohne Zugangsdaten, und
+  das Verbinden fragt den Server vorher (ein Server ohne `sync-collection` wird
+  abgelehnt, ein Kalender auf einem zweiten Host muss bestätigt werden); `http://`
+  geht nur noch für Hosts in `HERD_CALENDAR_ALLOWED_HOSTS` (sonst 422
+  `calendar_sync.origin_not_https` statt `connector.origin_invalid`); API und Worker
+  brauchen dafür ausgehende Verbindungen zu den CalDAV-Servern (oder dem Proxy), mit
+  `networkPolicy.enabled` über `networkPolicy.aiEgress`). Er ist
   hier nur bei den Migrationen erwähnt und wird
   beschrieben, wenn M10 fertig ist.
 - Die Modulprüfung M10a des Kalenderkerns (ohne Migration und ohne Einstellung): ein Abo
