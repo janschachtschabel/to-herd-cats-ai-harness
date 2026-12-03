@@ -24,7 +24,7 @@ from sqlalchemy.orm import aliased
 
 from app.modules.automations.sight import AutomationSight
 from app.modules.automations.sight import seen as automation_seen
-from app.modules.messaging import activity_calendar, activity_subscriptions
+from app.modules.messaging import activity_calendar, activity_subscriptions, activity_sync
 from app.modules.messaging.models import Conversation, Message
 from app.modules.messaging.notification_models import Notification, NotificationReason
 from app.modules.messaging.repository import ConversationScope, visible_conversations
@@ -135,6 +135,7 @@ def mine(viewer: Viewer) -> ColumnElement[bool]:
     )
     about_event = activity_calendar.seen(viewer.scope.principal.id, viewer.member_spaces)
     about_subscription = activity_subscriptions.seen(viewer.moderated_spaces)
+    about_sync = activity_sync.seen(viewer.scope.principal.id)
     return and_(
         Notification.org_id == viewer.scope.org_id,
         Notification.user_id == viewer.scope.principal.id,
@@ -147,5 +148,6 @@ def mine(viewer: Viewer) -> ColumnElement[bool]:
             about_account,
             about_event,
             about_subscription,
+            about_sync,
         ),
     )

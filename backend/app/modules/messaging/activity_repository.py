@@ -18,7 +18,8 @@ it still waits comes with it. One bound to a calendar event (plan M10 task 4) is
 while the person attends that event row, a reminder also while she belongs to its
 space (`activity_calendar.py`). One bound to a calendar subscription (it was paused,
 plan M10 task 8b) is seen while the person moderates its space
-(`activity_subscriptions.py`). Only reasons this
+(`activity_subscriptions.py`); one bound to a linked calendar's account (plan M10 task
+13c) by its person while the account exists (`activity_sync.py`). Only reasons this
 release knows are listed (a later release may write others, plan M10 decision 7).
 """
 
@@ -43,7 +44,7 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.automations.sight import AutomationSight
-from app.modules.messaging import activity_calendar, activity_subscriptions
+from app.modules.messaging import activity_calendar, activity_subscriptions, activity_sync
 from app.modules.messaging.activity_calendar import EventEntry
 from app.modules.messaging.activity_sight import (
     AUTOMATION,
@@ -54,6 +55,7 @@ from app.modules.messaging.activity_sight import (
     mine,
 )
 from app.modules.messaging.activity_subscriptions import SubscriptionEntry
+from app.modules.messaging.activity_sync import AccountEntry
 from app.modules.messaging.models import Conversation, ConversationKind, Message, MessageKind
 from app.modules.messaging.notification_models import Notification
 from app.modules.messaging.repository import ConversationScope
@@ -82,6 +84,7 @@ class ActivityEntry:
     account_awaiting: bool | None = None  # an account's: whether it still awaits approval
     calendar_event: EventEntry | None = None  # a calendar event's (plan M10 task 4)
     calendar_subscription: SubscriptionEntry | None = None  # paused (plan M10 task 8b)
+    calendar_account: AccountEntry | None = None  # a linked calendar's (plan M10 task 13c)
 
 
 class ActivityRepository:
@@ -155,6 +158,7 @@ class ActivityRepository:
                 case((about_account, User.awaiting_approval_since.is_not(None)), else_=None),
                 *activity_calendar.columns(self.scope.principal.id),
                 *activity_subscriptions.columns(),
+                *activity_sync.columns(),
             )
             .outerjoin(Conversation, Conversation.id == Notification.conversation_id)
             .outerjoin(Message, Message.id == Notification.message_id)
@@ -169,6 +173,10 @@ class ActivityRepository:
                 activity_subscriptions.SUBSCRIPTION,
                 activity_subscriptions.SUBSCRIPTION.c.id == Notification.calendar_subscription_id,
             )
+            .outerjoin(
+                activity_sync.ACCOUNT,
+                activity_sync.ACCOUNT.c.id == Notification.calendar_account_id,
+            )
             .outerjoin(User, and_(User.id == author_id, User.org_id == Notification.org_id))
             .where(self._mine())
             .order_by(Notification.id.desc())
@@ -182,7 +190,8 @@ class ActivityRepository:
             replace(
                 ActivityEntry(*row[:13]),
                 calendar_event=activity_calendar.entry(row[13:22]),
-                calendar_subscription=activity_subscriptions.entry(row[22:]),
+                calendar_subscription=activity_subscriptions.entry(row[22:27]),
+                calendar_account=activity_sync.entry(row[27:]),
             )
             for row in await self.session.execute(stmt)
         ]

@@ -8,7 +8,8 @@ import uuid
 from dataclasses import dataclass
 from datetime import datetime
 
-from sqlalchemy import DateTime, and_, func, literal, select, update
+from sqlalchemy import DateTime, and_, delete, func, literal, select, update
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.calendars.event_models import CalendarEvent
@@ -21,6 +22,7 @@ from app.modules.calendars.sync.models import (
     LinkStatus,
 )
 from app.modules.connectors.models import Connector
+from app.modules.messaging.notification_models import Notification, NotificationReason
 from app.modules.spaces.models import Space, SpaceKind
 from app.modules.users.models import User
 
@@ -206,3 +208,33 @@ class SyncRepository:
             .limit(1)
         )
         return found is not None
+
+    async def tell(self, user_id: uuid.UUID, account_id: uuid.UUID) -> Notification | None:
+        """The one `calendar_sync` notification about the account for its person,
+        renewed (unread, on top: an earlier one goes) unless this transaction wrote it
+        already (a second cause in one transaction tells once); the new row, or None."""
+        about = and_(
+            Notification.org_id == self.org_id,
+            Notification.user_id == user_id,
+            Notification.calendar_account_id == account_id,
+            Notification.reason == NotificationReason.CALENDAR_SYNC,
+        )
+        await self.session.execute(delete(Notification).where(about, Notification.created_at < func.now()))
+        row = {
+            "org_id": self.org_id,
+            "user_id": user_id,
+            "reason": NotificationReason.CALENDAR_SYNC,
+            "calendar_account_id": account_id,
+            "created_at": func.now(),
+        }
+        stmt = (
+            insert(Notification)
+            .values([row])
+            .on_conflict_do_nothing(
+                index_elements=["user_id", "calendar_account_id", "reason"],
+                index_where=Notification.calendar_account_id.is_not(None),
+            )
+            .returning(Notification)
+        )
+        told: Notification | None = await self.session.scalar(stmt)
+        return told

@@ -32,7 +32,8 @@ task 13b).
   formed here, is answered with the local state (review R13b-6). Copies this system
   wrote (`is_copy`, task 16) never become events here.
 - A link over `MAX_LINK_EVENTS` events turns `too_large`: the page that would pass it
-  writes nothing, the calendar stays as it is and is no longer read.
+  writes nothing, the calendar stays as it is and is no longer read; its person is
+  told (`telling.tell`, task 13c).
 """
 
 from datetime import timedelta
@@ -74,6 +75,7 @@ from app.modules.calendars.sync.provider import (
 )
 from app.modules.calendars.sync.reconcile import Action, Base, Local, Remote, decide
 from app.modules.calendars.sync.repository import LinkInfo, SyncRepository
+from app.modules.calendars.sync.telling import tell
 
 MAX_AGE = timedelta(days=365)
 PAGES_PER_ROUND = 50
@@ -145,7 +147,9 @@ async def _apply(
         return False
     if new and await repo.count(link.id) + new > models.MAX_LINK_EVENTS:
         row.state = LinkStatus.TOO_LARGE
+        row.version += 1
         r.counts["too_large"] += 1
+        await tell(session, r.org_id, r.user_id, r.account_id)
         return False
     if full and first:
         row.full_reads += 1

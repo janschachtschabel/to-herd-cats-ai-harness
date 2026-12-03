@@ -24,7 +24,7 @@ it as reconciled, and writing a remote state into it, inside the caller's transa
   remote one is gone; never one holding a row she does not see in full (`hides`,
   re-check RC13b-3: her own delete here is refused so too).
 - `keep_conflict`: the local version that lost, as plain data (`canonical.kept`), for
-  its person, 30 days (`core/retention.py`).
+  its person, 30 days (`core/retention.py`); she is told (`telling.tell`, task 13c).
 """
 
 import uuid
@@ -54,6 +54,7 @@ from app.modules.calendars.sync.models import (
 )
 from app.modules.calendars.sync.provider import RemoteItem
 from app.modules.calendars.sync.repository import LinkInfo, SyncRepository
+from app.modules.calendars.sync.telling import tell
 from app.modules.calendars.transfer_repository import TransferRepository
 
 SKIPPED = "skipped"
@@ -216,3 +217,4 @@ async def keep_conflict(
             kept=canonical.kept(rows.draft),
         )
     )
+    await tell(session, actor.org_id, actor.principal.id, account_id)

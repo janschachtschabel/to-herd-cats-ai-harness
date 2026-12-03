@@ -96,6 +96,22 @@ class ActivityCalendarSubscription(BaseModel):
     paused: bool
 
 
+class ActivityCalendarAccount(BaseModel):
+    """The linked calendar's account a `calendar_sync` notification is about (plan M10
+    task 13c; its address: `/api/calendar/accounts/{id}`); shown to its person while it
+    exists. What holds now: `state` (`active`, `failing`, `needs_reconnect`,
+    `paused`), `last_code` (the last failure's code, never text of an answer),
+    `conflicts` (kept conflicts, `/api/calendar/conflicts`) and `too_large` (links no
+    longer read)."""
+
+    id: uuid.UUID
+    provider: str
+    state: str
+    last_code: str | None
+    conflicts: int
+    too_large: int
+
+
 class ActivityOut(BaseModel):
     """A notification: why, where, from whom, and the first 140 characters of the
     message's Markdown. `parent_id`: the thread the message is in (null: top level).
@@ -105,7 +121,8 @@ class ActivityOut(BaseModel):
     `skill_proposal` has `skill_proposal` instead (plan M6 task 9), an `automation`
     the automation (plan M7), a `signup` the waiting account (plan M9), an
     `invitation`, `invite_reply` or `event_reminder` the calendar event (plan M10), a
-    `calendar_paused` the calendar subscription; `author` may be an
+    `calendar_paused` the calendar subscription, a `calendar_sync` the linked
+    calendar's account; `author` may be an
     agent (`type`)."""
 
     id: uuid.UUID
@@ -121,6 +138,7 @@ class ActivityOut(BaseModel):
     account: ActivityAccount | None = None
     calendar_event: ActivityCalendarEvent | None = None
     calendar_subscription: ActivityCalendarSubscription | None = None
+    calendar_account: ActivityCalendarAccount | None = None
     parent_id: uuid.UUID | None
     author: ActivityAuthor | None
     snippet: str
@@ -180,6 +198,17 @@ class ActivityOut(BaseModel):
                 host=found.host,
                 paused=found.paused,
             )
+        account_entry = entry.calendar_account
+        calendar_account = None
+        if account_entry is not None:
+            calendar_account = ActivityCalendarAccount(
+                id=account_entry.id,
+                provider=account_entry.provider,
+                state=account_entry.state,
+                last_code=account_entry.last_code,
+                conflicts=account_entry.conflicts,
+                too_large=account_entry.too_large,
+            )
         return cls(
             id=n.id,
             reason=n.reason,
@@ -193,6 +222,7 @@ class ActivityOut(BaseModel):
             account=account,
             calendar_event=calendar_event,
             calendar_subscription=subscription,
+            calendar_account=calendar_account,
             message_id=n.message_id,
             parent_id=entry.parent_id,
             author=author,

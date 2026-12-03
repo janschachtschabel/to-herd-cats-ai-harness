@@ -18,13 +18,13 @@ The outcome is kept on the account in a last transaction (`_finish`):
 - `ImportBusy` (the process's import write slot taken, as for subscriptions): due in
   `BUSY_RETRY`, outcome `busy`, not a failure;
 - `NotAuthorized` (also a connector without its secret): `needs_reconnect`, no longer
-  synced until its person connects again (task 13c);
+  synced until its person connects again; she is told (`telling.tell`, task 13c);
 - `Throttled`: due again when the provider said, not counted as a failure;
   `not_before` holds that time and a failure's backoff alike, so a change here
   (`bring_forward`) never asks the provider sooner (review R13b-4);
 - any other failure: its code kept (never text), due again after a backoff (`BACKOFF`
   doubling, at most `MAX_BACKOFF`); the fifth in a row (`MAX_FAILURES`) turns it
-  `failing` (still synced, at the longest backoff; its person is told in task 13c);
+  `failing` (still synced, at the longest backoff; its person is told, task 13c);
 - `Lost` (no longer this worker's, or maintenance began): nothing more is written.
 
 Times come from the `Clock`; nothing of an event's content reaches a log, a metric
@@ -58,6 +58,7 @@ from app.modules.calendars.sync.provider import (
 from app.modules.calendars.sync.pull import pull_link
 from app.modules.calendars.sync.push import push_link
 from app.modules.calendars.sync.repository import LinkInfo, SyncRepository
+from app.modules.calendars.sync.telling import tell
 from app.modules.connectors.credentials import CredentialUnavailable, credential_headers
 from app.modules.connectors.models import Connector, Purpose
 
@@ -183,6 +184,7 @@ async def _finish(r: Round, outcome: str, code: str | None, due: datetime | None
             if outcome == Outcome.NEEDS_RECONNECT:
                 row.state, row.last_code = AccountState.NEEDS_RECONNECT, code
                 row.version += 1
+                await tell(session, r.org_id, r.user_id, r.account_id)
                 return outcome
             if code is None:  # synced, throttled or busy
                 assert due is not None
@@ -202,6 +204,7 @@ async def _finish(r: Round, outcome: str, code: str | None, due: datetime | None
             if row.failures >= MAX_FAILURES and row.state != AccountState.FAILING:
                 row.state = AccountState.FAILING
                 row.version += 1
+                await tell(session, r.org_id, r.user_id, r.account_id)
                 return Outcome.FAILING
             return outcome
     except Lost:
