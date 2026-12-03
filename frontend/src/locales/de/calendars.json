@@ -697,7 +697,8 @@
         "clientIdLabel": "Client-ID",
         "secret": "Clientschlüssel",
         "required": "Bitte ausfüllen.",
-        "submit": "Anlegen"
+        "submit": "Anlegen",
+        "inUse": "Ein verbundenes Konto nutzt diese App noch."
       },
       "overview": {
         "title": "Verbundene Konten",
@@ -752,6 +753,7 @@
         "otherHost": "Deine Kalender liegen auch auf diesem Server:",
         "otherHostHint": "Dein Passwort ginge dann auch dorthin. Verbinde nur, wenn der Server zu deinem Kalenderdienst gehört.",
         "confirmHosts": "Auch diesen Server bestätigen und verbinden",
+        "tooManyHosts": "Dein Kalenderdienst verteilt sich auf mehr Server, als ein Konto fassen kann (höchstens {{count}}). So lässt er sich hier nicht verbinden.",
         "noSyncTitle": "Mit diesem Server ist kein Abgleich möglich",
         "noSyncHint": "Server wie Nextcloud, iCloud, Fastmail oder mailbox.org können das. Ein Kalender, der nur gelesen werden soll, lässt sich stattdessen als Abo über seine .ics-Adresse einbinden."
       },

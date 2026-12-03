@@ -7,7 +7,7 @@ import { Field, FormActions, SaveError } from '@/features/shared/forms'
 import type { Schemas } from '@/lib/api'
 import { bodyResolver } from '@/lib/formResolver'
 import { bodySchema } from '@/lib/schemas'
-import { addressOf, noSyncCollection, otherHosts, withHosts } from './caldav'
+import { addressOf, MAX_ORIGINS, noSyncCollection, otherHosts, withHosts } from './caldav'
 import { useCalDavConnect } from './mutations'
 import { PasswordFields, type Credentials } from './PasswordFields'
 
@@ -113,9 +113,9 @@ function CredentialsForm({
   const send = (values: Credentials, to = origins) =>
     connect.mutate(body(values, to), { onSuccess: onDone })
   const hosts = otherHosts(connect.error)
+  const next = hosts && withHosts(origins, hosts)
   const confirmHosts = () => {
-    if (!hosts) return
-    const next = withHosts(origins, hosts)
+    if (!next) return
     onOrigins(next)
     void form.handleSubmit((values) => send(values, next))()
   }
@@ -135,12 +135,18 @@ function CredentialsForm({
               </li>
             ))}
           </ul>
-          <p className="text-muted-foreground">{t('calendar.accounts.caldav.otherHostHint')}</p>
-          <div>
-            <Button type="button" size="sm" disabled={connect.isPending} onClick={confirmHosts}>
-              {t('calendar.accounts.caldav.confirmHosts')}
-            </Button>
-          </div>
+          {next ? (
+            <>
+              <p className="text-muted-foreground">{t('calendar.accounts.caldav.otherHostHint')}</p>
+              <div>
+                <Button type="button" size="sm" disabled={connect.isPending} onClick={confirmHosts}>
+                  {t('calendar.accounts.caldav.confirmHosts')}
+                </Button>
+              </div>
+            </>
+          ) : (
+            <p>{t('calendar.accounts.caldav.tooManyHosts', { count: MAX_ORIGINS })}</p>
+          )}
         </div>
       ) : noSyncCollection(connect.error) ? (
         <div

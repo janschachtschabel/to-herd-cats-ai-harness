@@ -78,8 +78,9 @@ describe('review 17: my calendar accounts', () => {
     // The resend then names the fourth again and "confirm" repeats for ever.
     const confirmed = ['https://dav.example.com']
     const named = ['https://a.example', 'https://b.example', 'https://c.example']
-    const next = withHosts(confirmed, named)
-    const again = withHosts(next, ['https://c.example'])
-    expect(again).not.toEqual(next) // else the same request is sent again and again
+    // Adapted in the fix wave: hosts that do not fit give no list to send again (null),
+    // so the dialog offers no confirm; those that fit are confirmed.
+    expect(withHosts(confirmed, named)).toBeNull()
+    expect(withHosts(confirmed, named.slice(0, 2))).toEqual([...confirmed, ...named.slice(0, 2)])
   })
 })

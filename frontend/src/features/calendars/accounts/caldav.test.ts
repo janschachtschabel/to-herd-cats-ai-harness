@@ -18,11 +18,12 @@ describe('the CalDAV steps', () => {
     expect(otherHosts(new ApiError('calendar_sync.not_authorized', 422))).toBeNull()
   })
 
-  test('the origins stay at most three, the server first, each once', () => {
-    expect(withHosts(['https://a'], ['https://b', 'https://a', 'https://c', 'https://d'])).toEqual([
+  test('the origins are the server first, each once; more than three do not fit', () => {
+    expect(withHosts(['https://a'], ['https://b', 'https://a', 'https://c'])).toEqual([
       'https://a',
       'https://b',
       'https://c',
     ])
+    expect(withHosts(['https://a'], ['https://b', 'https://c', 'https://d'])).toBeNull()
   })
 })

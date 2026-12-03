@@ -19,10 +19,12 @@ export function otherHosts(error: unknown): string[] | null {
   return Array.isArray(hosts) ? hosts.filter((h): h is string => typeof h === 'string') : []
 }
 
-/** The confirmed origins with the hosts she confirmed besides: the server's first, each
- *  once, at most `MAX_ORIGINS`. */
-export function withHosts(origins: readonly string[], hosts: readonly string[]): string[] {
-  return [...new Set([...origins, ...hosts])].slice(0, MAX_ORIGINS)
+/** The confirmed origins with the hosts she confirmed besides, each once; null when
+ *  they do not fit one account (`MAX_ORIGINS`): then no confirm is offered, as sending
+ *  fewer would be refused for the same host again (R17-4). */
+export function withHosts(origins: readonly string[], hosts: readonly string[]): string[] | null {
+  const all = [...new Set([...origins, ...hosts])]
+  return all.length > MAX_ORIGINS ? null : all
 }
 
 /** Whether the server cannot be synced with at all (no `sync-collection`). */

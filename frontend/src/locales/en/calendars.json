@@ -697,7 +697,8 @@
         "clientIdLabel": "Client ID",
         "secret": "Client secret",
         "required": "Please fill in.",
-        "submit": "Add"
+        "submit": "Add",
+        "inUse": "A connected account still uses this app."
       },
       "overview": {
         "title": "Connected accounts",
@@ -752,6 +753,7 @@
         "otherHost": "Your calendars are also on this server:",
         "otherHostHint": "Your password would go there too. Connect only if the server belongs to your calendar service.",
         "confirmHosts": "Confirm this server too and connect",
+        "tooManyHosts": "Your calendar service spreads over more servers than an account can hold ({{count}} at most). It cannot be connected here.",
         "noSyncTitle": "No syncing is possible with this server",
         "noSyncHint": "Servers such as Nextcloud, iCloud, Fastmail or mailbox.org can do it. A calendar only to be read can be added as a subscription through its .ics address instead."
       },

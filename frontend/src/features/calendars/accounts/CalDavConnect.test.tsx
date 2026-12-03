@@ -100,6 +100,23 @@ describe('connecting a CalDAV account', () => {
     })
   })
 
+  test('more servers than an account holds are said, never confirmed (R17-4)', async () => {
+    const api = connectApi({
+      'POST /api/calendar/accounts': apiError(409, 'calendar_sync.caldav_other_host', 'other', {
+        hosts: ['https://a.example', 'https://b.example', 'https://c.example'],
+      }),
+    })
+    const { dialog, user } = await openCalDav()
+    await findServer(dialog, user)
+    await confirmAndFill(dialog, user)
+    const note = await within(dialog).findByRole('alert')
+    expect(note).toHaveTextContent(/mehr Server, als ein Konto fassen kann/)
+    expect(
+      within(dialog).queryByRole('button', { name: 'Auch diesen Server bestätigen und verbinden' }),
+    ).toBeNull()
+    expect(api.find('POST', '/api/calendar/accounts')).toHaveLength(1)
+  })
+
   test('a server without sync-collection gets the clear note', async () => {
     connectApi({
       'POST /api/calendar/accounts': apiError(422, 'calendar_sync.caldav_no_sync_collection'),
