@@ -874,12 +874,18 @@ Im Kalender ([`KALENDER.md`](KALENDER.md)) heißt das:
   nach fünf Fehlschlägen selbst an (ihre Moderatoren sehen es in der Aktivität). Die
   Termine bleiben, wie sie zuletzt waren. Ein Moderator trägt unter „Abo verwalten …“
   die Adresse neu ein; dann wird es sofort abgerufen.
-- **Verbundene Konten** scheitern mit `calendar_sync.credential_unavailable` und
-  stehen nach fünf Runden auf „Fehlerhaft“. Bei CalDAV trägt die Person ein neues
-  App-Passwort ein. Bei Google trägt zuerst ein Admin den Clientschlüssel der
-  Google-App neu ein („Ändern …“ unter Verwaltung → Kalender-Einstellungen), dann
-  verbindet die Person ihr Konto neu. Die verknüpften Kalender und ihre Termine
-  bleiben dabei.
+- **Verbundene Konten** stehen nach ihrer nächsten Runde auf „Muss neu verbunden
+  werden“ (Code `calendar_sync.credential_unreadable`); ihre Personen sehen in der
+  Aktivität „Dein …-Kalender muss neu verbunden werden: Sein gespeicherter Zugang lässt
+  sich nicht mehr lesen, weil der Schlüssel der Installation gewechselt hat.“ Bei
+  CalDAV trägt die Person auf der Kalenderseite unter **„Verbundene Kalender …“** mit
+  **„Neues App-Passwort …“** ihr App-Passwort neu ein. Bei Google trägt zuerst ein Admin den
+  Clientschlüssel der Google-App neu ein (**„Ändern …“** unter Verwaltung →
+  Kalender-Einstellungen → Google-Apps), dann drückt die Person am Konto **„Neu
+  verbinden“** und stimmt bei Google zu. Danach wird wieder abgeglichen; die
+  verknüpften Kalender und ihre Termine bleiben dabei. (Ganz ohne `HERD_SECRET_KEY`
+  scheitern die Runden stattdessen mit `calendar_sync.secret_key_missing`, bis der
+  Schlüssel gesetzt ist.)
 - **Die Kennung eines Kontos** (die Prüfsumme `identity_digest`) lernt der erste
   Abgleich unter dem neuen Schlüssel neu und schreibt dafür
   `calendar.account_identity_relearned` ins Audit.

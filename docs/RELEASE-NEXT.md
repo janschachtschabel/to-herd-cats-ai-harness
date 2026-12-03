@@ -131,11 +131,17 @@ dahin gilt:
   `{outcome}` summieren über ihn), neue Zähler der API
   `herd_calendar_feed_requests_total{outcome}` und
   `herd_calendar_import_skipped_total{code}`, neue Gauges des Workers
-  `herd_calendar_accounts{state}`, `herd_calendar_links_too_large`,
+  `herd_calendar_accounts{provider,state}`, `herd_calendar_links_too_large`,
   `herd_calendar_sync_lag_seconds` und `herd_calendar_reminder_lag_seconds`, und die
   Alarme `HerdCalendarSyncFailing`, `HerdCalendarSyncLag`,
   `HerdCalendarRemindersLate` und `HerdCalendarSubscriptionsFailing` in der
-  PrometheusRule des Charts ([`KALENDER.md`](KALENDER.md#betrieb))). Er ist
+  PrometheusRule des Charts ([`KALENDER.md`](KALENDER.md#betrieb)); ein verbundenes
+  Konto, dessen gespeicherter Zugang sich mit dem Schlüssel der Installation nicht
+  mehr entschlüsseln lässt (eine Wiederherstellung ohne den alten `HERD_SECRET_KEY`),
+  wird `needs_reconnect` mit `calendar_sync.credential_unreadable`, statt bis
+  `failing` weiter zu scheitern; jede gescheiterte Runde und jeder gescheiterte Abruf
+  eines Abos schreibt eine Logzeile mit ID und Code (`calendar.sync_round_failed`,
+  `calendar.fetch_round_failed`)). Er ist
   hier nur bei den Migrationen erwähnt und wird
   beschrieben, wenn M10 fertig ist.
 - Auf dem Arbeitszweig liegen außerdem die Spiegelkopien (M10 Task 16, Migration

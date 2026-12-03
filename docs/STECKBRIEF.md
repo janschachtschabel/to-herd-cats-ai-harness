@@ -1766,7 +1766,7 @@ in [`NACHRICHTEN.md`](NACHRICHTEN.md), der KI-Anbindung in [`KI.md`](KI.md), der
 | `herd_calendar_import_skipped_total{code}` | Zähler (API) | ausgelassene Termine eines Imports je Code (`ical.*`) |
 | `herd_calendar_reminder_lag_seconds` | Gauge (nur mit Worker, alle 10 s) | Wartezeit der ältesten fälligen Erinnerung |
 | `herd_calendar_sync_lag_seconds` | Gauge (nur mit Worker, alle 10 s) | Wartezeit des ältesten fälligen Kontos, das ein Worker nehmen könnte |
-| `herd_calendar_accounts{state}` | Gauge (nur mit Worker, alle 10 s) | verbundene Konten je Zustand: `active`, `needs_reconnect`, `failing`, `paused` |
+| `herd_calendar_accounts{provider,state}` | Gauge (nur mit Worker, alle 10 s) | verbundene Konten je Anbieter und Zustand: `active`, `needs_reconnect`, `failing`, `paused` |
 | `herd_calendar_links_too_large` | Gauge (nur mit Worker, alle 10 s) | verknüpfte Kalender, die zu groß sind und nicht mehr gelesen werden |
 
 Alarme in der PrometheusRule des Charts: `HerdOutboxBacklog` (ältestes offenes
@@ -1794,7 +1794,8 @@ Abhilfe in [`AGENTEN.md`](AGENTEN.md#metriken-und-alarme) und
 und `HerdAutoscalerAtMax` (ein Autoscaler des Charts 30 Minuten am Maximum, Warnung;
 braucht kube-state-metrics). Seit M10 für den Kalender, je als Warnung:
 `HerdCalendarSyncFailing` (mehr als die Hälfte der Abgleichsrunden eines Anbieters in
-30 Minuten, mindestens 5, gescheitert, 15 Minuten lang), `HerdCalendarSyncLag` (ein
+30 Minuten, mindestens 5, gescheitert, oder mindestens die Hälfte seiner Konten,
+mindestens 3, seit 15 Minuten „scheitert“; je 15 Minuten lang), `HerdCalendarSyncLag` (ein
 Konto wartet über 15 Minuten, 15 Minuten lang), `HerdCalendarRemindersLate` (eine
 Erinnerung wartet über 5 Minuten, 5 Minuten lang) und
 `HerdCalendarSubscriptionsFailing` (mehr als die Hälfte der Abrufe von Abos in einer
