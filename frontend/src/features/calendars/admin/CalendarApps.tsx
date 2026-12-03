@@ -1,3 +1,4 @@
+import type { TFunction } from 'i18next'
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
@@ -8,10 +9,12 @@ import { ApiError } from '@/lib/api'
 import { ErrorState, LoadingState, LoadMore } from '@/features/shared/states'
 import { useAdminCalendar, useCalendarAppMutations, type CalendarApp } from './appsQueries'
 import { GoogleAppDialog } from './GoogleAppDialog'
+import { GoogleAppEditDialog } from './GoogleAppEditDialog'
 
 /** „Google-Apps“: the OAuth clients people connect their Google calendars through,
  *  each with the callback to register at Google (copied with one press), made from
- *  the template and removed at their version. */
+ *  the template, changed in place (a new client secret, M10b-C-4) and removed at their
+ *  version. */
 export function CalendarApps() {
   const { t } = useTranslation()
   const id = useId()
@@ -56,9 +59,11 @@ function AppRow({ app }: { app: CalendarApp }) {
   const { t } = useTranslation()
   const { remove, reload } = useCalendarAppMutations()
   // An app in use is refused in the calendar's words: a person's account uses it, no
-  // connector or server (R17-9); a stale version offers the fresh one (R17-2).
+  // connector or server (R17-9), counted where the refusal says how many (M10b-C-4);
+  // a stale version offers the fresh one (R17-2).
   const inUse = remove.error instanceof ApiError && remove.error.code === 'oauth_client.in_use'
   const [asking, setAsking] = useState(false)
+  const [editing, setEditing] = useState(false)
   return (
     <li aria-label={app.name} className="flex flex-col gap-2 p-3">
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -68,9 +73,14 @@ function AppRow({ app }: { app: CalendarApp }) {
             {t('calendar.admin.apps.clientId', { id: app.client_id })}
           </p>
         </div>
-        <Button size="sm" variant="outline" onClick={() => setAsking(true)}>
-          {t('calendar.admin.apps.removeItem')}
-        </Button>
+        <div className="flex gap-2">
+          <Button size="sm" variant="outline" onClick={() => setEditing(true)}>
+            {t('calendar.admin.apps.editItem')}
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => setAsking(true)}>
+            {t('calendar.admin.apps.removeItem')}
+          </Button>
+        </div>
       </div>
       <Callback url={app.callback_url} copyLabel={t('calendar.admin.apps.copy')} />
       <ConfirmDialog
@@ -88,7 +98,7 @@ function AppRow({ app }: { app: CalendarApp }) {
         errorView={
           inUse ? (
             <p role="alert" className="text-sm font-medium text-destructive">
-              {t('calendar.admin.apps.inUse')}
+              {inUseText(t, remove.error)}
             </p>
           ) : (
             <SaveError
@@ -102,6 +112,16 @@ function AppRow({ app }: { app: CalendarApp }) {
         }
         onConfirm={() => remove.mutate(app, { onSuccess: () => setAsking(false) })}
       />
+      <GoogleAppEditDialog app={app} open={editing} onOpenChange={setEditing} />
     </li>
   )
+}
+
+/** How many accounts hold the app, from the refusal's `details.accounts` (a count
+ *  only), and that their people disconnect them; without a count, in general words. */
+function inUseText(t: TFunction, error: unknown): string {
+  const count = error instanceof ApiError ? error.details?.accounts : undefined
+  return typeof count === 'number' && Number.isInteger(count) && count > 0
+    ? t('calendar.admin.apps.inUseCount', { count })
+    : t('calendar.admin.apps.inUse')
 }

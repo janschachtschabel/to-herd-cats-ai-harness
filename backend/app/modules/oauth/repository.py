@@ -10,7 +10,7 @@ which ask about one app by its id."""
 import uuid
 from datetime import datetime
 
-from sqlalchemy import ColumnElement, delete, func, or_, select
+from sqlalchemy import ColumnElement, delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.repository import advisory_xact_lock
@@ -63,15 +63,22 @@ class ClientRepository:
             stmt = stmt.where(OAuthClient.id != other_than)
         return bool(await self.session.scalar(stmt))
 
-    async def in_use(self, client_id: uuid.UUID) -> bool:
-        connectors = select(Connector.id).where(
-            Connector.org_id == self.org_id, Connector.oauth_client_id == client_id
+    async def uses(self, client_id: uuid.UUID) -> int:
+        """How many connectors and MCP servers name the app (a calendar app: one
+        connector per linked account)."""
+        connectors = (
+            select(func.count())
+            .select_from(Connector)
+            .where(Connector.org_id == self.org_id, Connector.oauth_client_id == client_id)
+            .scalar_subquery()
         )
-        servers = select(McpServer.id).where(
-            McpServer.org_id == self.org_id, McpServer.oauth_client_id == client_id
+        servers = (
+            select(func.count())
+            .select_from(McpServer)
+            .where(McpServer.org_id == self.org_id, McpServer.oauth_client_id == client_id)
+            .scalar_subquery()
         )
-        stmt = select(or_(connectors.exists(), servers.exists()))
-        return bool(await self.session.scalar(stmt))
+        return int(await self.session.scalar(select(connectors + servers)) or 0)
 
     async def purpose_of(self, client_id: uuid.UUID) -> Purpose | None:
         """An app's purpose, whatever it is (None: no such app): the callback learns

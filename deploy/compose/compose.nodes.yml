@@ -203,6 +203,8 @@ services:
       HERD_CALENDAR_ALLOWED_HOSTS: ${HERD_CALENDAR_ALLOWED_HOSTS:-}
       HERD_CALENDAR_SUBSCRIPTION_MINUTES: ${HERD_CALENDAR_SUBSCRIPTION_MINUTES:-60}
       HERD_CALENDAR_SYNC_MINUTES: ${HERD_CALENDAR_SYNC_MINUTES:-5}
+      # Mirror copies carry the address of their event here (docs/KALENDER.md).
+      HERD_PUBLIC_URL: ${HERD_PUBLIC_URL:-}
     env_file: *ai-keys
     depends_on: *after-migrate
     # The due loop removes the files of deleted attachments after their grace

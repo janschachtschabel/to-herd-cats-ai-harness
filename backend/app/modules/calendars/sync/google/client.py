@@ -237,7 +237,7 @@ def _json(raw: bytes, status: int) -> Json | None:
         return None
     try:
         data = json.loads(raw)
-    except ValueError:
+    except (ValueError, RecursionError):  # nested too deep (review M10b-B-5)
         if 200 <= status < 300:
             raise Unavailable(INVALID) from None
         return None

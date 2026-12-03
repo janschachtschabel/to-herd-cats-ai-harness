@@ -1,12 +1,23 @@
-"""The measurement of the calendar's expansion (plan M10 Task 3c, the gate for Tasks 4 to
-9): as a process against a database of its own, through `window.list_window` and the
-real route (the public app in this process, over ASGI), and the availability load
-shape (the events of 20 people's personal calendars loaded in one statement and
-expanded by `expansion.effective`, the shared expansion Task 5 uses).
+"""The calendar's measurements (plan M10 Tasks 3c and 23), each as processes against a
+database of its own. `window`: the expansion through `window.list_window` and the real
+route (the public app in this process, over ASGI), „Meine Termine“, series whose count
+per period varies, and the availability load shape (the events of 20 people's personal
+calendars loaded in one statement and expanded by `expansion.effective`). The others
+live in their own modules (`measure_calendar_<command>.py`): `freebusy` (the route for
+3 and 20 people), `reminders` (1,000 due at once, worker processes), `sync` (rounds of
+CalDAV accounts against the stub) and `import` (a 5,000-event `.ics`).
 
-    uv run python -m scripts.measure_calendar window \
-        --database-url postgresql+asyncpg://herd:herd@localhost:5433/herd_measure_x \
-        --out run.json [--calls 200] [--extra-calls 50]
+    export HERD_MEASURE_DATABASE_URL=postgresql+asyncpg://herd:…@localhost:5433/herd_measure_x
+    uv run python -m scripts.measure_calendar window --out run.json \
+        [--calls 200] [--extra-calls 50] [--only CASE …]
+    uv run python -m scripts.measure_calendar freebusy|reminders|sync|import \
+        --out run.json  (each command's --help names its options)
+
+The database comes from `HERD_MEASURE_DATABASE_URL` (never the command line, where `ps`
+shows its password) and must be the measurement's own: its name holds `measure`, or
+`--own-database` says so (review R23-8). The subcommands run in any order on one
+database (each run's people apart, the stock and the import in the installation's
+organisation, which signs in).
 
 The database is migrated and, on its first run, filled (`measure_calendar_seed`);
 later runs reuse the stock. Each case first warms up (10 calls, not recorded), then
@@ -18,21 +29,19 @@ rule candidates). Calls rotate over ten windows around the anchor (Monday 23 Nov
 
 import argparse
 import asyncio
+import importlib
 import json
-import logging
 import os
-import platform
-import secrets
 import subprocess
 import time
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Coroutine
 from dataclasses import asdict
 from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from httpx import ASGITransport, AsyncClient
-from sqlalchemy import event, func, select, text, update
+from httpx import AsyncClient
+from sqlalchemy import event
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.access import actor_for
@@ -40,31 +49,25 @@ from app.core.actor import Actor
 from app.core.db import Database, set_database
 from app.core.errors import ValidationFailed
 from app.core.heap import freeze_startup_heap
-from app.core.migrations import upgrade_head
 from app.core.pagination import PageParams
-from app.core.security import hash_password
 from app.modules.auth.context import AuthContext
 from app.modules.calendars import expansion
-from app.modules.calendars.event_models import CalendarEvent
 from app.modules.calendars.window import list_window
 from app.modules.users.models import User
-from app.web.public import create_public_app
 from scripts import measure_calendar_seed as stock_of
+from scripts.measure_calendar_app import (
+    Queries,
+    context_of,
+    database_url,
+    signed_in,
+    stock_in,
+)
+from scripts.measure_calendar_cli import parser
 from scripts.measure_calendar_report import Call
 from scripts.measure_calendar_shapes import busy_times, month_grids, spans, weeks
 
 WARM_UP = 10
 TOO_DENSE = "calendar.window_too_dense"
-
-
-class Queries:
-    """SQL statements sent through the engine."""
-
-    def __init__(self) -> None:
-        self.count = 0
-
-    def hit(self, *_: Any) -> None:
-        self.count += 1
 
 
 type Measured = Callable[[int], Awaitable[Call]]
@@ -96,7 +99,12 @@ class Bench:
         return Call(**{**asdict(found), "ms": ms, "queries": self.queries.count - before})
 
     def window(
-        self, actor: Actor, windows: list[tuple[datetime, datetime]], *, every_page: bool
+        self,
+        actor: Actor,
+        windows: list[tuple[datetime, datetime]],
+        *,
+        every_page: bool,
+        mine: bool = False,
     ) -> Measured:
         async def measured(i: int) -> Call:
             start, end = windows[i % len(windows)]
@@ -113,7 +121,7 @@ class Bench:
                         end=end,
                         calendar_ids=None,
                         space_id=None,
-                        mine=False,
+                        mine=mine,
                         query=None,
                         params=PageParams(limit=100, cursor=cursor),
                         viewer_zone=stock_of.ZONE,
@@ -134,7 +142,9 @@ class Bench:
 
         return measured
 
-    def route(self, client: AsyncClient, windows: list[tuple[datetime, datetime]]) -> Measured:
+    def route(
+        self, client: AsyncClient, windows: list[tuple[datetime, datetime]], *, mine: bool = False
+    ) -> Measured:
         async def measured(i: int) -> Call:
             start, end = windows[i % len(windows)]
             params: dict[str, str | int] = {
@@ -143,6 +153,8 @@ class Bench:
                 "limit": 100,
                 "time_zone": stock_of.ZONE,
             }
+            if mine:
+                params["mine"] = "true"
             before, started = self.queries.count, time.perf_counter()
             r = await client.get("/api/calendar/events", params=params)
             ms = (time.perf_counter() - started) * 1000
@@ -172,57 +184,12 @@ class Bench:
         return measured
 
 
-async def _stock(database: Database) -> stock_of.Stock:
-    async with database.engine.begin() as connection:
-        await connection.run_sync(upgrade_head)
-    async with database.session_factory() as session:
-        found = await stock_of.find(session)
-        if found is None:
-            found = await stock_of.seed(session, hash_password(secrets.token_urlsafe(16)))
-            await session.commit()
-    return found
-
-
-async def _client(database: Database, user: User) -> AsyncClient:
-    """A signed-in client of the public app; the person's password is a new random one."""
-    password = secrets.token_urlsafe(24)
-    async with database.session_factory() as session:
-        await session.execute(
-            update(User).where(User.id == user.id).values(password_hash=hash_password(password))
-        )
-        await session.commit()
-    transport = ASGITransport(app=create_public_app(), raise_app_exceptions=False)
-    client = AsyncClient(
-        transport=transport, base_url="http://measure", headers={"X-Requested-With": "herd"}
-    )
-    r = await client.post("/api/auth/login", json={"email": user.email, "password": password})
-    if r.status_code != 200:
-        raise SystemExit(f"login: {r.status_code}")
-    logging.getLogger("app.request").setLevel(logging.WARNING)  # one line per call otherwise
-    return client
-
-
-async def _context(database: Database, head: str) -> dict[str, Any]:
-    async with database.session_factory() as session:
-        version = await session.scalar(text("SHOW server_version"))
-        events = await session.scalar(select(func.count()).select_from(CalendarEvent))
-    return {
-        "load_average_before": round(os.getloadavg()[0], 2),
-        "cpus": os.cpu_count(),
-        "python": platform.python_version(),
-        "postgres": version,
-        "events": events,
-        "head": head,
-        "started": datetime.now().astimezone().isoformat(timespec="seconds"),
-    }
-
-
 async def window(args: argparse.Namespace) -> dict[str, Any]:
     database = Database(args.database_url)
     set_database(database)  # the public app's sessions
     queries = Queries()
     event.listen(database.engine.sync_engine, "before_cursor_execute", queries.hit)
-    stock = await _stock(database)
+    stock = await stock_in(database)
     async with database.session_factory() as session:
         actors = {
             name: await actor_for(session, AuthContext(user=await session.get_one(User, user.id)))
@@ -230,20 +197,35 @@ async def window(args: argparse.Namespace) -> dict[str, Any]:
                 ("viewer", stock.viewer),
                 ("idle", stock.idle_viewer),
                 ("bound", stock.bound_viewer),
+                ("varying", stock.varying_viewer),
             )
         }
-    context = await _context(database, args.head)
+    context = await context_of(database, args.head)
     bench, calls, extra = Bench(database, queries), args.calls, args.extra_calls
-    client = await _client(database, stock.viewer)
+    client = await signed_in(database, stock.viewer)
     freeze_startup_heap()  # as `app.launch` does once its apps exist
     cases: dict[str, list[dict[str, Any]]] = {}
     plan: list[tuple[str, Measured, int]] = [
         ("week", bench.window(actors["viewer"], weeks(), every_page=False), calls),
         ("week_route", bench.route(client, weeks()), calls),
         ("week_all_pages", bench.window(actors["viewer"], weeks(), every_page=True), calls),
+        ("week_mine", bench.window(actors["viewer"], weeks(), every_page=False, mine=True), calls),
+        ("week_mine_route", bench.route(client, weeks(), mine=True), calls),
+        (
+            "week_mine_all_pages",
+            bench.window(actors["viewer"], weeks(), every_page=True, mine=True),
+            calls,
+        ),
+        ("week_varying", bench.window(actors["varying"], weeks(), every_page=False), calls),
+        (
+            "week_varying_all_pages",
+            bench.window(actors["varying"], weeks(), every_page=True),
+            calls,
+        ),
         ("month", bench.window(actors["viewer"], month_grids(), every_page=False), calls),
         ("month_route", bench.route(client, month_grids()), calls),
         ("month_all_pages", bench.window(actors["viewer"], month_grids(), every_page=True), extra),
+        ("month_varying", bench.window(actors["varying"], month_grids(), every_page=False), calls),
         ("availability_14", bench.availability(stock.org_id, stock.people, 14), calls),
         ("availability_62", bench.availability(stock.org_id, stock.people, 62), calls),
         ("idle_4001", bench.window(actors["idle"], weeks(), every_page=False), extra),
@@ -260,20 +242,21 @@ async def window(args: argparse.Namespace) -> dict[str, Any]:
     return {"context": context, "cases": cases}
 
 
+type Command = Callable[[argparse.Namespace], Coroutine[Any, Any, dict[str, Any]]]
+
+
+def _command(name: str) -> Command:
+    """The subcommand's `measure` (each in a module of its own, loaded when asked)."""
+    if name == "window":
+        return window
+    module = importlib.import_module(f"scripts.measure_calendar_{name}")
+    found: Command = module.measure
+    return found
+
+
 def main() -> None:
-    parser = argparse.ArgumentParser(
-        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
-    )
-    sub = parser.add_subparsers(dest="command", required=True)
-    run = sub.add_parser("window", help="measure the window, the route and availability")
-    run.add_argument(
-        "--database-url", required=True, help="a database of its own, never a shared one"
-    )
-    run.add_argument("--out", required=True)
-    run.add_argument("--calls", type=int, default=200)
-    run.add_argument("--extra-calls", type=int, default=50)
-    run.add_argument("--only", nargs="*", help="measure only these cases")
-    args = parser.parse_args()
+    args = parser(__doc__ or "").parse_args()
+    args.database_url = database_url(os.environ, own_database=args.own_database)
     head = subprocess.run(
         ["git", "rev-parse", "--short", "HEAD"],  # noqa: S607 - git from PATH, as a developer runs it
         capture_output=True,
@@ -281,8 +264,8 @@ def main() -> None:
         check=False,
     )
     args.head = head.stdout.strip()
-    measured = asyncio.run(window(args))
-    Path(args.out).write_text(json.dumps(measured, indent=1))
+    measured = asyncio.run(_command(args.command)(args))
+    Path(args.out).write_text(json.dumps({"command": args.command, **measured}, indent=1))
 
 
 if __name__ == "__main__":

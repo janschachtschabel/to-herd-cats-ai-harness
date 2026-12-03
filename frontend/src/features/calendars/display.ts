@@ -8,11 +8,14 @@ import type { Occurrence } from './queries'
 export type CalendarColor = Schemas['CalendarColor']
 
 /** What the views show of a calendar: its worded name, tone, and what one may do
- *  (null while its space's role is not known). */
+ *  (null while its space's role is not known); `busyOnly`: a linked calendar whose
+ *  events may hold times alone (linked „Nur Verfügbarkeit“, or a link not known to
+ *  me), so an untitled one reads „Belegt“ (M10b-C-7). */
 export interface CalendarInfo {
   label: string
   color: CalendarColor
   abilities: CalendarAbilities | null
+  busyOnly?: boolean
 }
 
 /** A calendar's name in chips, the agenda and the look at an event; one the list does
@@ -49,10 +52,18 @@ export const TONE_EDGE: Record<CalendarColor, string> = {
   slate: 'border-l-slate-500 dark:border-l-slate-400',
 }
 
-/** The title to show: „Belegt“ for what one sees only as busy, never a title. */
-export function eventTitle(t: TFunction, occurrence: Occurrence): string {
+/** The title to show: „Belegt“ for what one sees only as busy, never a title, and for
+ *  an untitled event of a calendar linked for availability only (its times alone are
+ *  kept, M10b-C-7). */
+export function eventTitle(
+  t: TFunction,
+  occurrence: Occurrence,
+  calendar?: Pick<CalendarInfo, 'busyOnly'>,
+): string {
   if (occurrence.redacted) return t('calendar.event.busy')
-  return occurrence.title?.trim() || t('calendar.event.untitled')
+  const title = occurrence.title?.trim()
+  if (title) return title
+  return t(calendar?.busyOnly ? 'calendar.event.busy' : 'calendar.event.untitled')
 }
 
 /** The start on the clock (with the zone's short name where the clock shows it twice). */

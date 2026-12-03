@@ -18,6 +18,8 @@ import { calendarLabel, eventTitle, occurrenceKey, whenText, type CalendarInfo }
 import type { Occurrence } from '../queries'
 import { choicesFor, kindOf, targetOf, type Choice, type Opened } from './change'
 import { EventEdit } from './EventEdit'
+import { heldOf } from './heldState'
+import { HeldBusy } from './Held'
 import { changedSince, currentOf, movedTo, timesMoved, type InWindow } from './live'
 import { Reminders } from '../reminders/Reminders'
 import { useDeleteEvent, useEvent } from './queries'
@@ -28,7 +30,8 @@ import { Gone, Notes, StepNote } from './ViewNotes'
 /** An opened occurrence (plan M10 task 11): what one sees of it, its attendees and
  *  one's answer; with `calendar.write` in its space (from `my_role`) and full sight
  *  also changing and deleting. A redacted event, or one whose attendees answer 403
- *  `event.private`, offers no editing. Its times follow the event as it is refreshed
+ *  `event.private`, offers no editing; one held by its linked calendar (`held`, M10b-C-1)
+ *  offers only „busy“ beside her answer and reminders. Its times follow the event as it is refreshed
  *  (`found`: what the window holds of it now; M10a-C-1); one that became an override
  *  shows the override's row (RC-M10a-6). A series occurrence is edited only once the
  *  window was read at its row's version (`window`, RC-M10a-5). */
@@ -118,7 +121,9 @@ function OpenedEvent({
 
   const refused = attendees.error instanceof ApiError && attendees.error.code === 'event.private'
   const full = Boolean(stored && !stored.redacted && !refused)
-  const canEdit = full && Boolean(calendar?.abilities?.write)
+  // Held (M10b-C-1): only busy, her answer and her reminders change here.
+  const held = stored && full ? heldOf(stored) : null
+  const canEdit = full && !held && Boolean(calendar?.abilities?.write)
   const opened: Opened | null = stored
     ? { event: stored, series: series.data ?? null, occurrence: occurrence.recurrence_id }
     : null
@@ -129,8 +134,8 @@ function OpenedEvent({
   const cancelled = (stored?.status ?? occurrence.status) === 'cancelled'
   const title =
     stored && !stored.redacted
-      ? stored.title?.trim() || t('calendar.event.untitled')
-      : eventTitle(t, occurrence)
+      ? eventTitle(t, { ...occurrence, title: stored.title, redacted: false }, calendar)
+      : eventTitle(t, occurrence, calendar)
 
   // Editing starts from, or reloads to, the row and the occurrence as they are now,
   // once the window was read at the row's version (RC-M10a-5).
@@ -228,7 +233,12 @@ function OpenedEvent({
       {stored?.visibility === 'private' && full && (
         <p className="text-sm text-muted-foreground">{t('calendar.view.private')}</p>
       )}
-      {organises && <p className="text-sm text-muted-foreground">{t('calendar.view.organiser')}</p>}
+      {organises && held !== 'event.organised_elsewhere' && (
+        <p className="text-sm text-muted-foreground">{t('calendar.view.organiser')}</p>
+      )}
+      {stored && held && Boolean(calendar?.abilities?.write) && (
+        <HeldBusy event={stored} held={held} series={kind === 'series'} />
+      )}
       {(occurrence.redacted || stored?.redacted) && (
         <p className="text-sm text-muted-foreground">{t('calendar.event.redacted')}</p>
       )}

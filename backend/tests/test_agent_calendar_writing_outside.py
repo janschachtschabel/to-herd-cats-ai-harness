@@ -19,9 +19,9 @@ from app.modules.calendars.event_models import CalendarEvent
 from app.modules.calendars.invitations import InvitationService
 from app.modules.calendars.sync.local import person
 from app.modules.calendars.sync.models import (
-    CalendarEventLink,
     LinkMode,
 )
+from app.modules.calendars.sync.remote_ids import copy_id
 from tests.factories_agent_calendar import ctx_in, event_in, own_event, read_event
 from tests.factories_agents import Bench
 from tests.factories_calendar_sync import change, clock, drain
@@ -166,11 +166,12 @@ async def test_an_event_written_by_such_a_run_is_not_copied_out_until_a_person_c
         copy_out=False,
     )
     await invited_by_run(real_db, event_id, anna)
-    rid = CalendarEventLink.remote_id_for(event_id, 0)
-    for linked_at in (olga, at):
+    for linked_at in (olga, at):  # a copy goes under its account's id (M10b-B-1)
+        rid = copy_id(linked_at.account_id, event_id, 0)
         assert (await synced(real_db, google_egress, linked_at, clock)).outcome == "synced"
         assert rid not in masters_in(google_egress, linked_at.remote)
     await change(real_db, event_id, title="Von Olga geändert")
     for linked_at in (olga, at):
+        rid = copy_id(linked_at.account_id, event_id, 0)
         await synced(real_db, google_egress, linked_at, clock)
         assert masters_in(google_egress, linked_at.remote)[rid]["summary"] == "Von Olga geändert"

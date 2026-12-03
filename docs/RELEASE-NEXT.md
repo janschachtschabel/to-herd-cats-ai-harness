@@ -199,6 +199,59 @@ dahin gilt:
   Fokus kehrt nach dem Schließen eines Termins zurück; der geöffnete Termin folgt
   seinen Zeiten (auch wenn er inzwischen einzeln geändert wurde); die doppelte Stunde
   wird unterschieden; eine Einladung zu einer Serie öffnet deren nächsten Termin.
+- Die Modulprüfung M10b der verbundenen Kalender (Migration `c3f7a9e1d5b8`, keine
+  Einstellung): in einem verknüpften Kalender schreibt nur die Person, der die
+  Verknüpfung gehört, und nur, solange sie in beide Richtungen läuft und `ok` ist
+  (sonst 409 `calendar.read_only` mit `details.reason` `linked_elsewhere` bzw.
+  `details.state`; auch ein Admin auf dem benannten Weg schreibt dort nicht mehr,
+  denn der Termin ginge in ihrem Namen an ihren Anbieter); ein Ziel für Einladungen
+  muss `ok` sein (409 `calendar_sync.copy_target_unavailable`), eines, das zu groß wird
+  oder beim Anbieter verschwindet, wird geleert (protokolliert); eine Verknüpfung, die
+  `two_way` verlässt, wird neu gelesen. Spiegelkopien tragen eine Kennung je Konto
+  (nicht mehr die des Termins) und eine Marke ihres Kontos (Google: eine private
+  Eigenschaft, CalDAV: `X-HERD-COPY`): eine Kopie überschreibt nie ein fremdes Objekt,
+  und die Kopie eines anderen Kontos wird beim Lesen nicht zum Termin; bestehende
+  Kopien behalten ihre Kennung bis zur nächsten neuen Fassung. CalDAV schreibt seine
+  Änderungen in den zuletzt gelesenen Text des Termins (bis 256 KiB je Termin und
+  32 MiB je Verbindung, auf `calendar_event_link.remote_text`; ein größerer oder
+  unvollständig gelesener Termin ist hier nur „belegt“ zu ändern, und davon geht nur
+  `TRANSP` in den Text des Servers): was wir nicht abbilden (Antworten und Namen der
+  Gäste, Anhänge, Links, Kategorien, `X-`Eigenschaften, Ausnahmen in anderer
+  Schreibweise), bleibt beim Server; jeder Teilnehmer, den wir hinzufügen, geht mit
+  `SCHEDULE-AGENT=CLIENT`, ein CalDAV-Server verschickt also für ihn keine Einladung
+  (nur Google lädt ein), die Zeilen des Servers bleiben, wie sie waren. Ein CalDAV-Termin, der vor dem Update gelesen
+  wurde, wird vor seiner ersten Änderung einmal neu geholt. Das Ende eines vollen
+  Lesens löscht in Paketen von 500 je Transaktion; `delivery` heißt `pending`, bis
+  Google den Termin hält; `GET`/`PATCH /api/events/{id}` nennen `held`, warum ein
+  Termin hier nur „belegt“ zu ändern ist; ein Anbieter, der Unlesbares antwortet, ist
+  `calendar_sync.invalid_answer` statt eines Fehlers 500; eine Kalender-App, die noch
+  Konten nutzen, antwortet beim Entfernen mit ihrer Anzahl (`details.accounts`). Der
+  getrennte Worker (`compose.nodes.yml`, Chart) bekommt `HERD_PUBLIC_URL`, damit
+  Kopien auf ihren Termin verweisen; wer `HERD_PUBLIC_URL` erst jetzt setzt, bekommt
+  seine Kopien einmal neu geschickt. Eine Freigabe in `HERD_CALENDAR_ALLOWED_HOSTS`
+  gilt für Abos und CalDAV zugleich: jede Person mit `calendar.sync` darf einen dort
+  gelisteten Host als CalDAV-Server nennen (lesen und schreiben, mit `PROPFIND`,
+  `REPORT`, `PUT` und `DELETE`, auch über `http`, mit ihrem Passwort), und die Suche
+  verrät ihr, ob ein Name auf eine private Adresse zeigt
+  ([`SICHERHEIT.md`](SICHERHEIT.md), V1.3.6, V12.3.1, V13.2.4).
+- Die Modulprüfung M10b der verbundenen Kalender, in der Oberfläche (ohne Migration
+  und ohne Einstellung): ein Termin, der hier nur „belegt“ ändern lässt (fremd
+  organisiert oder unvollständig gelesen, `held` am Termin), sagt das beim Öffnen und
+  bietet nur „Als belegt zeigen“, die Antwort und die Erinnerungen; eine Adresse, die
+  Google gleich einlädt, heißt „wird über Google zugestellt“ (`delivery` `pending`),
+  bis die Runde den Termin gesendet hat; „Trennen“ und „Lösen“ sagen, was beim
+  Kalenderdienst geschieht (die Termine bleiben, Kopien der Einladungen gehen, ein
+  Google-Zugang wird widerrufen, wer hier eingeladen ist, verliert mit „entfernen“ den
+  Termin); die Kalenderliste zeigt, wenn ein verknüpfter Kalender angehalten ist,
+  scheitert, neu verbunden werden muss, zu groß oder dort weg ist (die beiden letzten
+  sind hier nur zu lesen, ebenso der verknüpfte Kalender einer anderen Person);
+  Termine eines Kalenders „Nur Verfügbarkeit“ heißen „Belegt“; die Aktivität sagt
+  nicht mehr „wird wieder abgeglichen“, wenn ein Konto angehalten ist; die verbundenen
+  Kalender bleiben erreichbar, solange sie ein Konto hat; die Verwaltung ändert den
+  Clientschlüssel einer Google-App an Ort und Stelle („Ändern …“), und eine abgelehnte
+  Entfernung nennt die Zahl der Konten. Die Anleitung für die Google-App beginnt mit
+  dem, was vorher gelten muss (Schalter, `HERD_PUBLIC_URL`, `HERD_SECRET_KEY`)
+  ([`KALENDER.md`](KALENDER.md#verbundene-kalender-in-der-oberfläche)).
 
 ## Was neu ist
 
@@ -328,7 +381,9 @@ Vorher sichern (README, „Update einer Installation“), dann:
   `calendar_account.copy_link_id`, ohne Standard, beim Löschen der Verbindung `NULL`;
   `calendar_event_link.copy` und `copy_ours`, Standard `false`; die neue Tabelle
   `calendar_remote_deletion`, die Objekte von Kopien bis zu ihrer Löschung beim
-  Anbieter merkt, höchstens 30 Tage) sowie `d6e1a3f7b9c2` die Vorschläge von Agenten
+  Anbieter merkt, höchstens 30 Tage), `c3f7a9e1d5b8` den zuletzt gelesenen Text
+  eines CalDAV-Termins (Modulprüfung M10b: `calendar_event_link.remote_text`, ohne
+  Standard; geht mit seiner Verknüpfung) sowie `d6e1a3f7b9c2` die Vorschläge von Agenten
   (M10 Task 19: die Tabelle `calendar_event_proposal`, offene verfallen nach 14 Tagen,
   Zeilen gehen 30 Tage danach; `calendar_event.created_by_run_id`, ohne Standard, das
   KI-Kennzeichen; `calendar_event.copy_out`, Standard `true`; die Spalte

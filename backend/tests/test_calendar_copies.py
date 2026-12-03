@@ -13,7 +13,8 @@ from app.core.config import get_settings
 from app.modules.calendars.attendee_models import Response
 from app.modules.calendars.event_models import CalendarEvent
 from app.modules.calendars.event_writes import Scope
-from app.modules.calendars.sync.models import CalendarEventLink, EventLinkState
+from app.modules.calendars.sync.models import EventLinkState
+from app.modules.calendars.sync.remote_ids import copy_id
 from app.modules.messaging.notification_models import Notification, NotificationReason
 from tests.factories_calendar_sync import change, clock, conflicts, drain, event_links, masters
 from tests.factories_copies import (
@@ -78,9 +79,9 @@ async def test_a_recurring_invitation_reaches_every_attendees_linked_calendar(
     await change(
         real_db, event_id, scope=Scope.THIS, occurrence="2026-12-01T10:00:00", title="Spezial"
     )
-    rid = CalendarEventLink.remote_id_for(event_id, 0)
     for at in accounts:
         assert (await synced(real_db, google_egress, at, clock)).outcome == "synced"
+        rid = copy_id(at.account_id, event_id, 0)
         copy = masters_in(google_egress, at.remote)[rid]
         assert copy["summary"] == "Jour fixe"
         assert copy["description"] == f"Agenda\n\n{BASE}/calendar?event={event_id}"
@@ -101,7 +102,7 @@ async def test_copies_go_out_only_and_local_wins(
     real_db: RealDb, google_egress: GoogleStub, oauth_stub: OAuthStub, clock: SettableClock
 ) -> None:
     _, _, at, event_id = await _organiser_and_anna(real_db, google_egress, oauth_stub, clock)
-    rid = CalendarEventLink.remote_id_for(event_id, 0)
+    rid = copy_id(at.account_id, event_id, 0)
     await synced(real_db, google_egress, at, clock)
     await change(real_db, event_id, title="Neuer Titel")
     assert (await synced(real_db, google_egress, at, clock)).counts["pushed"] == 1
@@ -114,7 +115,7 @@ async def test_a_remote_edit_of_a_copy_is_overwritten_and_never_becomes_an_event
     real_db: RealDb, google_egress: GoogleStub, oauth_stub: OAuthStub, clock: SettableClock
 ) -> None:
     _, _, at, event_id = await _organiser_and_anna(real_db, google_egress, oauth_stub, clock)
-    rid = CalendarEventLink.remote_id_for(event_id, 0)
+    rid = copy_id(at.account_id, event_id, 0)
     await synced(real_db, google_egress, at, clock)
     google_egress.state.edit(at.remote, rid, summary="Dort geändert", location="Woanders")
     result = await synced(real_db, google_egress, at, clock)
@@ -149,7 +150,7 @@ async def test_deleting_my_copy_remotely_declines(
     organiser, anna, at, event_id = await _organiser_and_anna(
         real_db, google_egress, oauth_stub, clock
     )
-    rid = CalendarEventLink.remote_id_for(event_id, 0)
+    rid = copy_id(at.account_id, event_id, 0)
     await synced(real_db, google_egress, at, clock)
     google_egress.state.remove(at.remote, rid)
     result = await synced(real_db, google_egress, at, clock)
@@ -179,7 +180,7 @@ async def test_an_organisers_deleted_copy_stays_deleted_until_the_event_changes(
     event_id = await make_event(
         real_db, await local_calendar(real_db, organiser), organiser, "Plan"
     )
-    rid = CalendarEventLink.remote_id_for(event_id, 0)
+    rid = copy_id(at.account_id, event_id, 0)
     await synced(real_db, google_egress, at, clock)
     google_egress.state.remove(at.remote, rid)
     assert (await synced(real_db, google_egress, at, clock)).counts["copy_deleted"] == 1
@@ -202,11 +203,11 @@ async def test_a_changed_event_recreates_the_deleted_copy_under_a_new_generation
         real_db, await local_calendar(real_db, organiser), organiser, "Plan"
     )
     await synced(real_db, google_egress, at, clock)
-    google_egress.state.remove(at.remote, CalendarEventLink.remote_id_for(event_id, 0))
+    google_egress.state.remove(at.remote, copy_id(at.account_id, event_id, 0))
     await synced(real_db, google_egress, at, clock)
     await change(real_db, event_id, title="Plan B")
     assert (await synced(real_db, google_egress, at, clock)).counts["pushed"] == 1
-    again = CalendarEventLink.remote_id_for(event_id, 1)
+    again = copy_id(at.account_id, event_id, 1)
     assert list(masters_in(google_egress, at.remote)) == [again]
     assert masters_in(google_egress, at.remote)[again]["summary"] == "Plan B"
     [held] = await event_links(real_db, at.link_id)

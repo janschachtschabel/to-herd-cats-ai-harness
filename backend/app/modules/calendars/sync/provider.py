@@ -15,6 +15,11 @@ provider in memory (`tests/support/fake_calendar_provider.py`).
   second object; with an ETag it is sent `If-Match` (`PreconditionFailed` when the
   remote object changed meanwhile). `RemoteIdGone`: the provider never takes that id
   again (Google keeps a deleted id); the engine raises the generation.
+- `RemoteItem.text` (CalDAV): the resource as read, kept on a `two_way` event link
+  (`OutItem.base_text`, `Stored.text` after a write) so a push merges into it and never
+  takes away what the read left out (review M10b-B-2, `caldav/merge.py`);
+  `copy_mark`: the object is a mirror copy made here, and whose (`remote_ids`, review
+  M10b-B-1): another account's is never an event of a mirror.
 - `RemoteItem.organiser_is_self`: the person of the account organises it (I12); `lossy`:
   the read left something out (attendees beyond 100, a text cut, an occurrence it
   could not take: review R14-3), so the event is read-only here but for `busy` and her
@@ -105,6 +110,8 @@ class RemoteItem:
     deleted: bool = False
     organiser_is_self: bool = True
     lossy: bool = False
+    text: str | None = field(default=None, repr=False)  # CalDAV: the resource as read
+    copy_mark: str | None = None  # a copy made here, by whose account (`remote_ids`)
 
 
 @dataclass(frozen=True, slots=True)
@@ -124,6 +131,8 @@ class OutItem:
     draft: EventDraft
     organiser_is_self: bool = True
     copy: bool = False
+    owner: str | None = field(default=None, repr=False)  # a copy's `remote_ids.owner_mark`
+    base_text: str | None = field(default=None, repr=False)  # `RemoteItem.text` as kept
 
 
 @dataclass(frozen=True, slots=True)
@@ -134,6 +143,7 @@ class Stored:
     complete: bool = True
     left: tuple[str, ...] = ()
     withdrawn: bool = False
+    text: str | None = field(default=None, repr=False)  # CalDAV: the resource as written
 
 
 class SyncError(Exception):

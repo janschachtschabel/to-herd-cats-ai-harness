@@ -61,7 +61,8 @@ class AttendeeOut(BaseModel):
     """`principal_id` for a person or agent, `email` for an address (a person's
     address is never shown); `name` the person's, agent's or the address's display
     name. `delivery`: `internal` (the activity view), `provider` (an address the
-    event's two-way linked Google calendar tells), `not_sent` (an address: pass the
+    event's two-way linked Google calendar told), `pending` (one it tells with its next
+    round: the event is not yet sent there), `not_sent` (an address: pass the
     event's `.ics` on)."""
 
     id: uuid.UUID
@@ -75,7 +76,11 @@ class AttendeeOut(BaseModel):
 
     @classmethod
     def of(
-        cls, attendee: CalendarEventAttendee, name: str, *, provider: bool = False
+        cls,
+        attendee: CalendarEventAttendee,
+        name: str,
+        *,
+        by_link: Delivery = Delivery.NOT_SENT,
     ) -> "AttendeeOut":
         return cls(
             id=attendee.id,
@@ -85,12 +90,12 @@ class AttendeeOut(BaseModel):
             name=name,
             role=AttendeeRole(attendee.role),
             response=Response(attendee.response),
-            delivery=delivery_of(attendee, provider=provider),
+            delivery=delivery_of(attendee, by_link=by_link),
         )
 
     @classmethod
-    def listed(cls, row: Listed, *, provider: bool = False) -> "AttendeeOut":
-        return cls.of(row.attendee, row.name, provider=provider)
+    def listed(cls, row: Listed, *, by_link: Delivery = Delivery.NOT_SENT) -> "AttendeeOut":
+        return cls.of(row.attendee, row.name, by_link=by_link)
 
 
 class ResponseIn(BaseModel):

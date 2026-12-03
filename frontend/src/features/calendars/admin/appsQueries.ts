@@ -30,7 +30,8 @@ export function useAdminCalendar() {
 }
 
 /** A Google app from the template (name, client id and secret; the secret is
- *  forgotten once sent, `gcTime: 0`) and removing one at its version (409
+ *  forgotten once sent, `gcTime: 0`), changing one in place at its version (name,
+ *  client id, a new secret; M10b-C-4) and removing one at its version (409
  *  `oauth_client.in_use` while an account uses it). `reload` reads the apps again. */
 export function useCalendarAppMutations() {
   const queryClient = useQueryClient()
@@ -39,6 +40,17 @@ export function useCalendarAppMutations() {
     gcTime: 0,
     mutationFn: async (body: Schemas['GooglePresetIn']) =>
       unwrap(await api.POST('/api/admin/calendar/oauth-clients/google', { body })),
+    onSuccess: refresh,
+  })
+  const update = useMutation({
+    gcTime: 0,
+    mutationFn: async ({ id, body }: { id: string; body: Schemas['ClientUpdate'] }) =>
+      unwrap(
+        await api.PATCH('/api/admin/calendar/oauth-clients/{client_id}', {
+          params: { path: { client_id: id } },
+          body,
+        }),
+      ),
     onSuccess: refresh,
   })
   const remove = useMutation({
@@ -51,5 +63,5 @@ export function useCalendarAppMutations() {
     // Any answer reads the apps again, so a stale version can go again (R17-2).
     onSettled: refresh,
   })
-  return { createGoogle, remove, reload: refresh }
+  return { createGoogle, update, remove, reload: refresh }
 }

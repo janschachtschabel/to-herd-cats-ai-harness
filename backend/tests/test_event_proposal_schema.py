@@ -57,5 +57,5 @@ def test_the_migration_contracts_only_the_check_it_widens() -> None:
     revisions = {r.path.name: r for r in load(VERSIONS).values()}
     (mine,) = [r for name, r in revisions.items() if name.endswith("_m10_event_proposals.py")]
     assert mine.contract_of == released
-    assert mine.down == ("b8d4f2a6c1e3",)
+    assert mine.down == ("c3f7a9e1d5b8",)
     assert "only widens" in Path(mine.path).read_text()

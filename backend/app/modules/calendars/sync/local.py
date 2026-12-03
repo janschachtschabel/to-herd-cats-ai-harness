@@ -57,6 +57,7 @@ from app.modules.calendars.sync.models import CalendarEventLink, EventLinkState,
 from app.modules.calendars.sync.provider import RemoteItem
 from app.modules.calendars.sync.repository import LinkInfo, SyncRepository
 from app.modules.calendars.sync.telling import tell
+from app.modules.calendars.sync.text_room import TextRoom
 from app.modules.calendars.sync.withdrawal import hold_copies
 from app.modules.calendars.transfer_repository import TransferRepository
 
@@ -122,6 +123,7 @@ async def write_remote(
     known: CalendarEventLink | None,
     item: RemoteItem,
     counts: Counter[str],
+    texts: TextRoom,
 ) -> bool:
     """The remote item written over the local event (`known`'s) or as a new one;
     whether it was written."""
@@ -180,6 +182,7 @@ async def write_remote(
     known.content_hash = rows.hash
     known.organiser_is_self = item.organiser_is_self
     known.lossy, known.partial, known.withdrawn = item.lossy, False, False
+    await texts.keep_read(session, link.mode, known, item.text)  # M10b-B-2, RC-M10b-7
     known.state = EventLinkState.SYNCED
     known.version += 1
     counts["pulled"] += 1

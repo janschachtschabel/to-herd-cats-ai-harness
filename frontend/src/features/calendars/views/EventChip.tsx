@@ -38,7 +38,7 @@ export function EventChip({
 }) {
   const { t, i18n } = useTranslation()
   const locale = i18n.language
-  const title = eventTitle(t, occurrence)
+  const title = eventTitle(t, occurrence, calendar)
   const range = timeRange(t, occurrence, zone, locale)
   const cancelled = occurrence.status === 'cancelled'
   const label = calendarLabel(t, calendar)

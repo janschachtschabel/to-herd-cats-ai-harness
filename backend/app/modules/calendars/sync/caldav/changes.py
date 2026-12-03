@@ -45,7 +45,7 @@ from urllib.parse import urljoin, urlsplit
 from app.core.config import get_settings
 from app.core.errors import ValidationFailed
 from app.modules.calendars import ical_bounded
-from app.modules.calendars.sync.caldav import hrefs, resources
+from app.modules.calendars.sync.caldav import hrefs, merge, resources
 from app.modules.calendars.sync.caldav.client import DavClient, check, etag_value
 from app.modules.calendars.sync.caldav_xml import (
     CALDAV,
@@ -171,7 +171,7 @@ async def read(
             items.append(RemoteItem(remote, None))  # unread there: never applied
         else:
             self_ = read.organiser_is_self if mine is None else resources.mine(read.draft, mine)
-            items.append(RemoteItem(remote, bodies[remote][0], read.draft, False, self_))
+            items.append(_item(remote, bodies[remote], read, self_))
     if len(ordered) > PAGE_SIZE:
         return Changes(items, next_page=Page(state.base, token, chunk[-1]).dump(), counts=counts)
     if truncated:
@@ -225,6 +225,23 @@ async def _fetched(
     if left := len(asked - gone - set(bodies)):
         counts[MEMBER_UNREADABLE] += left
     return gone, bodies
+
+
+def _item(remote: str, body: tuple[str, bytes], read: resources.Read, self_: bool) -> RemoteItem:
+    """A member read: its text kept when it is small enough and UTF-8 (review M10b-B-2;
+    else read lossily: it takes only `busy` here), its copy mark (M10b-B-1)."""
+    etag, data = body
+    text: str | None = None
+    if len(data) <= merge.MAX_BASE_BYTES:
+        try:
+            text = data.decode()
+        except UnicodeDecodeError:
+            text = None
+    lossy = read.lossy or text is None
+    mark = merge.copy_mark(data)
+    return RemoteItem(
+        remote, etag, read.draft, organiser_is_self=self_, lossy=lossy, text=text, copy_mark=mark
+    )
 
 
 async def _parsed(

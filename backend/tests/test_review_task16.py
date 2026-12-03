@@ -19,6 +19,7 @@ from app.modules.calendars.sync.models import (
     CalendarLink,
     LinkMode,
 )
+from app.modules.calendars.sync.remote_ids import copy_id
 from tests.factories_calendar_sync import change, clock, delete, drain, masters
 from tests.factories_copies import (
     SINGLE,
@@ -49,7 +50,7 @@ async def _invited(real_db: RealDb, stub: GoogleStub, oauth: OAuthStub, clock: S
     event_id = await make_event(real_db, calendar_id, organiser, "Runde", SINGLE)
     await invite(real_db, event_id, [anna])
     await synced(real_db, stub, at, clock)
-    rid = CalendarEventLink.remote_id_for(event_id, 0)
+    rid = copy_id(at.account_id, event_id, 0)
     assert rid in masters_in(stub, at.remote)
     return organiser, anna, at, calendar_id, event_id, rid
 
@@ -68,11 +69,11 @@ async def test_r16_1_an_event_deleted_at_the_organisers_provider_takes_its_copie
     at = await google_for(real_db, google_egress, oauth_stub, clock, anna, "anna@x.com")
     event_id = await make_event(real_db, olga.calendar_id, organiser, "In Google", SINGLE)
     await invite(real_db, event_id, [anna])
-    rid = CalendarEventLink.remote_id_for(event_id, 0)
+    rid = copy_id(at.account_id, event_id, 0)
     await synced(real_db, google_egress, olga, clock)
     await synced(real_db, google_egress, at, clock)
     assert rid in masters_in(google_egress, at.remote)
-    google_egress.state.remove(olga.remote, rid)
+    google_egress.state.remove(olga.remote, CalendarEventLink.remote_id_for(event_id, 0))
     await synced(real_db, google_egress, olga, clock)
     await drain(real_db)
     for _ in range(2):

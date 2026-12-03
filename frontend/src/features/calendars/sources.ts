@@ -51,11 +51,18 @@ export function useCalendarSources(spaceId: string | undefined) {
     const bySpace = new Map<string, CalendarGroup>()
     for (const calendar of calendars.items) {
       const space = spaceById.get(calendar.space_id)
-      const link = linked.get(calendar.id)
+      const mine = linked.get(calendar.id)
+      const link = mine?.link
       const info: CalendarInfo = {
         label: calendarName(t, calendar, space?.kind),
         color: calendar.color,
-        abilities: space ? calendarAbilities(space.my_role, calendar.kind, link?.mode) : null,
+        abilities: space
+          ? calendarAbilities(space.my_role, calendar.kind, link?.mode, link?.state)
+          : null,
+        // Only times: a link „Nur Verfügbarkeit“, or a linked calendar whose link is not
+        // (yet) known to me, so its untitled events never flash „Ohne Titel“ (M10b-C-7).
+        busyOnly:
+          calendar.kind === 'external' && link?.mode !== 'two_way' && link?.mode !== 'read_only',
       }
       infos.set(calendar.id, info)
       const group = bySpace.get(calendar.space_id) ?? {
@@ -67,7 +74,13 @@ export function useCalendarSources(spaceId: string | undefined) {
             : space.name,
         calendars: [],
       }
-      group.calendars.push({ id: calendar.id, ...info, source: calendar, link })
+      group.calendars.push({
+        id: calendar.id,
+        ...info,
+        source: calendar,
+        link,
+        account: mine?.account,
+      })
       bySpace.set(calendar.space_id, group)
     }
     const rank = (group: CalendarGroup) => {

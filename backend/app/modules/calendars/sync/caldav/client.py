@@ -196,9 +196,15 @@ async def _read(answer: httpx.Response, limit: int) -> bytes:
 
 
 def _wait(value: str | None) -> timedelta:
-    if value is not None and value.strip().isdigit():
-        return min(max(timedelta(seconds=int(value.strip())), timedelta(seconds=1)), LONGEST_WAIT)
-    return DEFAULT_WAIT
+    """`Retry-After` in seconds, held to 1 s to `LONGEST_WAIT`; its digits bounded
+    before they are a number (review M10b-B-5: never an `OverflowError` or the
+    interpreter's digit limit)."""
+    digits = value.strip() if value is not None else ""
+    if not (digits.isascii() and digits.isdigit()):
+        return DEFAULT_WAIT
+    longest = int(LONGEST_WAIT.total_seconds())
+    seconds = longest if len(digits) > len(str(longest)) else min(int(digits), longest)
+    return max(timedelta(seconds=seconds), timedelta(seconds=1))
 
 
 def check(answer: Answer, *ok: int) -> Answer:

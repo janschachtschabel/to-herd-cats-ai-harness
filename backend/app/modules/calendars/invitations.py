@@ -31,6 +31,7 @@ from app.core.access import Action, Actor, can
 from app.core.errors import Forbidden, ValidationFailed
 from app.core.pagination import Page, PageParams, decode_id_cursor, id_page
 from app.modules.calendars.attendee_lists import (
+    Delivery,
     Diff,
     Invitee,
     Kind,
@@ -71,12 +72,12 @@ ATTENDEES = "attendees"  # how `calendar_event.updated` and the audit name the c
 
 @dataclass(frozen=True, slots=True)
 class Attendees:
-    """A page of an event's attendees; `provider`: its calendar's link tells the
-    addresses (`delivery` `provider`)."""
+    """A page of an event's attendees; `by_link`: how its calendar's link tells the
+    addresses (`delivery` `provider`, `pending`, or `not_sent`)."""
 
     event: CalendarEvent
     page: Page[Listed]
-    provider: bool
+    by_link: Delivery
 
 
 class InvitationService:
@@ -137,8 +138,8 @@ class InvitationService:
         rows = await AttendeeRepository(self.session, actor.org_id).page(
             seen.event.id, after, params.limit + 1
         )
-        provider = await DeliveryRepository(self.session, actor.org_id).delivers(seen.event)
-        return Attendees(seen.event, id_page(rows, params.limit, lambda r: r.attendee.id), provider)
+        by_link = await DeliveryRepository(self.session, actor.org_id).delivery(seen.event)
+        return Attendees(seen.event, id_page(rows, params.limit, lambda r: r.attendee.id), by_link)
 
     async def respond(
         self, actor: Actor, event_id: uuid.UUID, response: Response, *, version: int

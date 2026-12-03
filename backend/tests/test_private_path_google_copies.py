@@ -21,6 +21,7 @@ from app.modules.calendars.events import EventService, NewEvent
 from app.modules.calendars.invitations import InvitationService
 from app.modules.calendars.sync import marks
 from app.modules.calendars.sync.models import CalendarAccount, CalendarEventLink, CalendarLink
+from app.modules.calendars.sync.remote_ids import copy_id
 from app.modules.users.models import User
 from tests.factories import MakeUser
 from tests.factories_calendar import SECRET, PrivateEvent, actor_of
@@ -106,7 +107,7 @@ async def test_an_occurrence_she_does_not_see_goes_in_her_copy_as_an_exdate_alon
     await invitations.set_attendees(organiser, override.id, [], version=override.version)
     account_id = await _target(session, google_egress, p.outsider, clock)
     assert (await _sync(session, google_egress, account_id, clock)).outcome == "synced"
-    rid = CalendarEventLink.remote_id_for(series_id, 0)
+    rid = copy_id(account_id, series_id, 0)
     held = google_egress.state.calendars[CAL].events
     assert held[rid]["summary"] == "Reihe"
     assert [k for k in held if k.startswith(f"{rid}_")] == []  # no instance written
@@ -152,7 +153,7 @@ async def test_a_private_occurrence_copy_goes_only_to_its_invitee_and_leaves_wit
     google_egress.state.log.clear()
     outsider = await _target(session, google_egress, p.outsider, clock)
     assert (await _sync(session, google_egress, outsider, clock)).outcome == "synced"
-    rid = CalendarEventLink.remote_id_for(override_id, 0)
+    rid = copy_id(outsider, override_id, 0)
     held = google_egress.state.calendars[CAL].events
     assert held[rid]["summary"] == f"{SECRET}-Titel"  # she attends it: in full
     assert not held[rid].get("recurrence")

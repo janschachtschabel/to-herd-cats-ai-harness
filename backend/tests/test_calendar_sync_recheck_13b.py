@@ -36,6 +36,7 @@ from tests.test_private_path_sync import (
     _own_calendar,
     _sent,
     _sync,
+    written_before_a4,
 )
 
 __all__ = ["clock", "fake"]  # fixtures
@@ -107,16 +108,18 @@ async def test_rc13b_3_a_remote_deletion_never_removes_an_occurrence_she_does_no
     account_id, remote = await _account(session, p.reader, calendar_id, space_id, clock.now())
     fake.calendar(remote)
     events = EventService(session)
-    series = await events.create(as_admin, calendar_id, NewEvent("Reihe", WEEKLY))
+    async with written_before_a4(session, calendar_id):
+        series = await events.create(as_admin, calendar_id, NewEvent("Reihe", WEEKLY))
     series_id, version = series.id, series.version
-    await events.update(
-        as_admin,
-        series_id,
-        Change({"title": f"{SECRET}-Titel", "visibility": "private"}),
-        scope=Scope.THIS,
-        occurrence="2026-11-30T10:00:00",
-        version=version,
-    )
+    async with written_before_a4(session, calendar_id):
+        await events.update(
+            as_admin,
+            series_id,
+            Change({"title": f"{SECRET}-Titel", "visibility": "private"}),
+            scope=Scope.THIS,
+            occurrence="2026-11-30T10:00:00",
+            version=version,
+        )
     await _sync(session, fake, account_id, clock)
     assert SECRET not in _sent(fake, remote)
     # Here she is refused:
@@ -163,18 +166,20 @@ async def test_gap_an_event_made_private_after_it_was_sent_is_deleted_at_her_pro
     account_id, remote = await _account(session, p.reader, calendar_id, space_id, clock.now())
     fake.calendar(remote)
     events = EventService(session)
-    made = await events.create(as_admin, calendar_id, NewEvent("Offen", WEEKLY))
+    async with written_before_a4(session, calendar_id):
+        made = await events.create(as_admin, calendar_id, NewEvent("Offen", WEEKLY))
     made_id, version = made.id, made.version
     await _sync(session, fake, account_id, clock)
     assert [d.content.title for d in fake.live(remote).values()] == ["Offen"]
-    await events.update(
-        as_admin,
-        made_id,
-        Change({"title": f"{SECRET}-Titel", "visibility": "private"}),
-        scope=Scope.ALL,
-        occurrence=None,
-        version=version,
-    )
+    async with written_before_a4(session, calendar_id):
+        await events.update(
+            as_admin,
+            made_id,
+            Change({"title": f"{SECRET}-Titel", "visibility": "private"}),
+            scope=Scope.ALL,
+            occurrence=None,
+            version=version,
+        )
     await _mark_all(session)
     clock.advance(timedelta(hours=2))
     await _sync(session, fake, account_id, clock)

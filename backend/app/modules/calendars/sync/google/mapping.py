@@ -55,6 +55,7 @@ from app.modules.calendars.sync.provider import RemoteItem
 type Json = Mapping[str, Any]
 
 UID_KEY = "herdUid"
+COPY_KEY = "herdCopy"  # a mirror copy's account mark (`remote_ids.owner_mark`, M10b-B-1)
 
 
 @dataclass(frozen=True, slots=True)
@@ -94,10 +95,14 @@ def _alarms(event: Json) -> tuple[int, ...]:
     return tuple(sorted(minutes))[:MAX_ALARMS]
 
 
-def _uid(master: Json) -> str:
+def _private(master: Json) -> Json:
     extended = master.get("extendedProperties")
     private = extended.get("private") if isinstance(extended, Mapping) else None
-    ours = private.get(UID_KEY) if isinstance(private, Mapping) else None
+    return private if isinstance(private, Mapping) else {}
+
+
+def _uid(master: Json) -> str:
+    ours = _private(master).get(UID_KEY)
     return (
         word(ours, MAX_UID)
         or word(master.get("iCalUID"), MAX_UID)
@@ -213,7 +218,11 @@ def to_local(group: Group, *, zone: str, identity: str | None = None) -> RemoteI
         utc_start=start.instant if single and not start.zoned and not start.all_day else None,
     )
     lossy = read.lossy or (cut and not single)
-    return RemoteItem(remote_id, etag, draft, organiser_is_self=mine, lossy=lossy)
+    mark = _private(master).get(COPY_KEY)
+    copy_mark = mark if isinstance(mark, str) else None
+    return RemoteItem(
+        remote_id, etag, draft, organiser_is_self=mine, lossy=lossy, copy_mark=copy_mark
+    )
 
 
 def lossy(group: Group, zone: str, identity: str | None) -> bool:

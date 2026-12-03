@@ -64,7 +64,11 @@
       "too_many_people": "Availability can be asked for at most 50 people at once.",
       "version_conflict": "The calendar changed meanwhile; please reload it.",
       "window_too_long": "Availability can be asked for at most 62 days at once.",
-      "read_only": "This calendar is read-only: a subscription filled from its address, or a linked calendar that is only read.",
+      "read_only": "This calendar is read-only: a subscription filled from its address, a connected calendar that is only read, or another person's linked calendar (only she writes into it).",
+      "read_only_state": {
+        "too_large": "This linked calendar is too large (over 20,000 events) and is no longer synced, so it is read-only here.",
+        "gone": "This linked calendar was deleted or is no longer shared at the calendar service, so it is read-only here."
+      },
       "unlink_first": "This calendar is linked to a calendar account; unlink it first."
     },
     "event": {
@@ -125,6 +129,7 @@
       "copy_target_mode": "Invitations are mirrored here, so it stays synced both ways. Choose another target for invitations first.",
       "copy_target_invalid": "Invitations can only be mirrored into a calendar of this account.",
       "copy_target_not_two_way": "Invitations are only mirrored into a calendar synced both ways.",
+      "copy_target_unavailable": "This calendar is not being synced right now (too large, or gone at the calendar service); invitations cannot be mirrored there.",
       "origin_private": "This address is in a private network; the operator has to allow it first.",
       "username_invalid": "The user name may hold no colon and no control characters.",
       "not_caldav": "Only a CalDAV account takes a password.",
@@ -171,7 +176,7 @@
       "credential_unavailable": "The access cannot be renewed just now; it continues later.",
       "origin_refused": "The calendar service is not at an address you confirmed for this account.",
       "invalid_answer": "The calendar service sent an unreadable answer.",
-      "lossy_read": "This event is larger at the calendar service than is read here (more than 100 guests, too long a text or too many exceptions); only “busy” and your answer can change here.",
+      "lossy_read": "This event is larger at the calendar service than is read here (more than 100 guests, too long a text or too many exceptions); here you can only answer, set your reminders and change “busy”.",
       "refused": "The calendar service refused this event; it is sent again next round.",
       "calendar_gone": "The linked calendar no longer exists at the calendar service; it is no longer synced.",
       "request_budget": "A call to the calendar service would have needed too many requests; it goes on next round."
@@ -224,6 +229,8 @@
       "conflicts_one": "One of your changes to the {{provider}} calendar lost against the version there; yours is kept.",
       "conflicts_other": "{{count}} of your changes to the {{provider}} calendar lost against the version there; yours are kept.",
       "fine": "Your {{provider}} calendar is synced again.",
+      "paused": "Your {{provider}} calendar is not being synced at the moment: syncing is off right now or not switched on for you.",
+      "pausedByMe": "You paused syncing your {{provider}} calendar.",
       "otherAccount": "Your {{provider}} calendar needs to be connected again: the consent came from another {{provider}} account than the one connected first; nothing is synced with that account."
     }
   },
@@ -261,7 +268,15 @@
       "unknownSpace": "Another space",
       "spaceNotLoaded": "Space (name not loaded)",
       "subscription": "subscription",
-      "linked": "linked"
+      "linked": "linked",
+      "sync": {
+        "paused": "paused",
+        "failing": "sync failing",
+        "reconnect": "connect again",
+        "too_large": "too large",
+        "gone": "gone there",
+        "open": "{{state}}: {{calendar}} is not being synced; go to connected calendars"
+      }
     },
     "event": {
       "busy": "Busy",
@@ -423,7 +438,8 @@
       "private": "Private: anyone else reading the calendar sees only “Busy”.",
       "organiser": "You organise this event.",
       "override": "This event of a series was changed on its own.",
-      "loadFailed": "The event's details could not be loaded."
+      "loadFailed": "The event's details could not be loaded.",
+      "heldBusySeries": "Applies to every event of the series; busy times count in availability."
     },
     "attendees": {
       "title": "Attendees",
@@ -456,6 +472,8 @@
       },
       "notSent": "not delivered",
       "notSentHint": "Addresses outside the system get no invitation from here; pass the event on to them yourself.",
+      "pending": "to be delivered by Google",
+      "pendingHint": "Google sends this address the invitation once the linked calendar is next synced.",
       "byProvider": "delivered by Google",
       "byProviderHint": "Google sends this address the invitation from the linked calendar.",
       "downloadIcs": "Download the event as an .ics file",
@@ -710,7 +728,15 @@
         "secret": "Client secret",
         "required": "Please fill in.",
         "submit": "Add",
-        "inUse": "A connected account still uses this app."
+        "inUse": "Connected accounts still use this app. It can only be removed once their people have disconnected them under “Connected calendars”; change a wrong client secret with “Change …”.",
+        "editItem": "Change …",
+        "editTitle": "Change “{{name}}”",
+        "editDescription": "For example a client secret entered wrongly or renewed at Google. The accounts connected through the app stay connected.",
+        "newSecret": "New client secret",
+        "newSecretHint": "Leave empty to keep the current one. It is stored encrypted and never shown again.",
+        "save": "Save",
+        "inUseCount_one": "One connected account still uses this app. It can only be removed once its person has disconnected it under “Connected calendars”; change a wrong client secret with “Change …”.",
+        "inUseCount_other": "{{count}} connected accounts still use this app. It can only be removed once their people have disconnected them under “Connected calendars”; change a wrong client secret with “Change …”."
       },
       "overview": {
         "title": "Connected accounts",
@@ -812,7 +838,9 @@
       "unlink": "Unlink …",
       "busyOnlyTitle": "Sync availability only?",
       "contentAgainTitle": "Sync content again?",
-      "emptiesText": "The calendar is emptied for it and read anew. Changes from here not yet at the calendar service are lost.",
+      "emptiesText": "The calendar is emptied for it and read anew. Changes from here not yet at the calendar service are lost, and anyone invited here to one of its events loses it here.",
+      "readOnlyTitle": "Read only from now on?",
+      "readOnlyText": "The calendar is emptied for it and read anew. Changes from here not yet at the calendar service are lost, and anyone invited here to one of its events loses it here. After that you change its events only at the calendar service, and it stays empty until the next sync.",
       "switchMode": "Switch",
       "copy": {
         "label": "Target for invitations",
@@ -839,12 +867,16 @@
       },
       "release": {
         "accountTitle": "Disconnect account?",
-        "accountText": "The account and all its links end; nothing changes at the calendar service.",
+        "accountText": "The account and all its links end. Your events at the calendar service stay there.",
+        "accountRevoked": "The access is revoked at Google.",
+        "accountCopies": "The copies of your invitations that syncing made there are deleted (at most 50; any beyond that stay there).",
         "linkTitle": "Unlink “{{name}}”?",
-        "linkText": "This calendar is no longer synced; nothing changes at the calendar service.",
+        "linkText": "This calendar is no longer synced. Its events at the calendar service stay there.",
+        "linkCopies": "It is your target for invitations: the copies of your invitations there are deleted in the next syncs.",
+        "unsent": "Changes from here not yet at the calendar service no longer reach it.",
         "what": "What becomes of the events here?",
         "keep": "Keep the events (the calendar stays as an ordinary calendar)",
-        "remove": "Remove the events (the calendar is archived)",
+        "remove": "Remove the events (the calendar is archived; anyone invited here to one of these events loses it here too)",
         "disconnect": "Disconnect",
         "unlink": "Unlink"
       },

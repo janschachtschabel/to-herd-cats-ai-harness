@@ -21,6 +21,7 @@ from sqlalchemy import (
 from sqlalchemy import update as sql_update
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import undefer
 
 from app.core.actor import Actor
 from app.modules.calendars import sight
@@ -28,7 +29,13 @@ from app.modules.calendars.attendee_models import CalendarEventAttendee as Atten
 from app.modules.calendars.event_models import CalendarEvent
 from app.modules.calendars.ical.drafts import Response
 from app.modules.calendars.sync.conflict_models import CalendarSyncConflict
-from app.modules.calendars.sync.models import CalendarEventLink, EventLinkState
+from app.modules.calendars.sync.models import (
+    CalendarEventLink,
+    CalendarLink,
+    EventLinkState,
+    LinkMode,
+    LinkStatus,
+)
 from app.modules.calendars.sync.remote_deletion_repository import RemoteDeletionRepository
 
 
@@ -43,7 +50,9 @@ def unsent_deletion() -> ColumnElement[bool]:
     it; it goes with its link, or once the deletion is sent (`purge_tombstones`). A
     mirror copy spares nothing (task 16, review R16-9: its event lives elsewhere, and
     an invitee's account that does not sync would hold it): the upkeep keeps its remote
-    object to delete first (`remote_deletion_repository.keep_copies_of_tombstones`)."""
+    object to delete first (`remote_deletion_repository.keep_copies_of_tombstones`).
+    Only a link that sends spares one (review M10b-A-2): `two_way` and `ok`; any other
+    never sends the deletion, so nothing would ever let it go."""
     return exists().where(
         or_(
             CalendarEventLink.event_id == CalendarEvent.id,
@@ -51,6 +60,9 @@ def unsent_deletion() -> ColumnElement[bool]:
         ),
         CalendarEventLink.state != EventLinkState.SYNCED,
         CalendarEventLink.copy.is_(False),
+        CalendarLink.id == CalendarEventLink.link_id,
+        CalendarLink.mode == LinkMode.TWO_WAY,
+        CalendarLink.state == LinkStatus.OK,
     )
 
 
@@ -59,22 +71,41 @@ class EventLinkRepository:
         self.session = session
         self.org_id = org_id
 
-    async def _one(self, *where: ColumnElement[bool]) -> CalendarEventLink | None:
+    async def _one(
+        self, *where: ColumnElement[bool], text: bool = False
+    ) -> CalendarEventLink | None:
+        stmt = select(CalendarEventLink).where(CalendarEventLink.org_id == self.org_id, *where)
+        if text:  # deferred: loaded only where a push merges (re-check RC-M10b-7)
+            stmt = stmt.options(undefer(CalendarEventLink.remote_text))
         found: CalendarEventLink | None = await self.session.scalar(
-            select(CalendarEventLink)
-            .where(CalendarEventLink.org_id == self.org_id, *where)
-            .with_for_update()
-            .execution_options(populate_existing=True)
+            stmt.with_for_update().execution_options(populate_existing=True)
         )
         return found
+
+    async def text_bytes(self, link_id: uuid.UUID, event_link_id: uuid.UUID | None = None) -> int:
+        """The octets of the texts the link keeps (`remote_text`), or of one event
+        link's (the stored length, never the text read)."""
+        where = (
+            CalendarEventLink.link_id == link_id
+            if event_link_id is None
+            else CalendarEventLink.id == event_link_id
+        )
+        found = await self.session.scalar(
+            select(
+                func.coalesce(func.sum(func.octet_length(CalendarEventLink.remote_text)), 0)
+            ).where(CalendarEventLink.org_id == self.org_id, where)
+        )
+        return int(found or 0)
 
     async def event_link(self, link_id: uuid.UUID, remote_id: str) -> CalendarEventLink | None:
         return await self._one(
             CalendarEventLink.link_id == link_id, CalendarEventLink.remote_id == remote_id
         )
 
-    async def event_link_by_id(self, event_link_id: uuid.UUID) -> CalendarEventLink | None:
-        return await self._one(CalendarEventLink.id == event_link_id)
+    async def event_link_by_id(
+        self, event_link_id: uuid.UUID, *, text: bool = False
+    ) -> CalendarEventLink | None:
+        return await self._one(CalendarEventLink.id == event_link_id, text=text)
 
     async def of_event(self, link_id: uuid.UUID, event_id: uuid.UUID) -> CalendarEventLink | None:
         """The link's event link of the event (one at most), locked."""
@@ -113,9 +144,10 @@ class EventLinkRepository:
             .execution_options(synchronize_session=False)
         )
 
-    async def unmet(self, link_id: uuid.UUID, read: int) -> list[CalendarEventLink]:
-        """The link's reconciled events the full read `read` did not meet (gone
-        remotely), locked; ones made here and not yet confirmed are left (never sent)."""
+    async def unmet(self, link_id: uuid.UUID, read: int, limit: int) -> list[CalendarEventLink]:
+        """At most `limit` of the link's reconciled events the full read `read` did not
+        meet (gone remotely), locked in id order; ones made here and not yet confirmed
+        are left (never sent)."""
         stmt = (
             select(CalendarEventLink)
             .where(
@@ -128,6 +160,7 @@ class EventLinkRepository:
                 ),
             )
             .order_by(CalendarEventLink.id)
+            .limit(limit)
             .with_for_update()
         )
         return list((await self.session.scalars(stmt)).all())

@@ -2,7 +2,7 @@
 open live stream and one activity, against one or more API nodes.
 
     LOAD_PASSWORD=… python loadmix.py STATE SECONDS --bases URL[,URL…] \
-        [--think 2.0] [--grace 5] [--settle 10]
+        [--think 2.0] [--grace 5] [--settle 10] [--scenario mixed|calendar]
 
 STATE comes from loadsetup.py. Every person signs in at node i mod len(bases), opens
 `GET /api/stream` there and, after everyone is connected and SETTLE seconds of quiet,
@@ -15,6 +15,20 @@ two actions. The mix (in steps of 5 %, by person):
     ticket_move 10 % PATCH /api/tickets/{n} (own ticket to the next status)
     board 15 %       GET /api/spaces/{id}/board and GET /api/tickets?assignee=me, in turn
     page_save 10 %   PATCH /api/pages/{id} (an own page of the team)
+
+The calendar scenario (plan M10 Task 23; `--scenario calendar`, STATE from loadsetup.py
+with `--events`):
+
+    calendar_week 40 %  GET /api/calendar/events, this week in Europe/Berlin, every page
+                     (each page a sample of its own)
+    calendar_mine 15 %  the same with mine=true („Meine Termine“)
+    freebusy 15 %    POST /api/calendar/freebusy for three of the team over 14 days on
+                     every fifth turn, the week view on the others (free/busy counts 60
+                     queries per person in 10 minutes; at THINK 2 a person takes about
+                     300 turns in 10 minutes, so she stays at or below it however long
+                     the run): 3 % of the turns ask free/busy, 52 % take the week
+    event_write 15 % POST /api/calendars/{team calendar}/events (a single event)
+    message_write 15 %  as above (live delivery)
 
 Live delivery: the time from sending a message to `message.created` with its id on
 every stream of the team (the author's included); events still missing GRACE seconds
@@ -32,6 +46,8 @@ from dataclasses import dataclass, field
 from typing import Any
 
 import httpx
+from loadcalendar import CALENDAR_ACTIVITIES, CALENDAR_PATTERN
+from loadcalendar import act as calendar_act
 from loadreport import Sample, render
 
 HEADERS = {"X-Requested-With": "herd"}
@@ -43,6 +59,7 @@ PATTERN = (
     + ["board"] * 3
     + ["page_save"] * 2
 )  # 20 slots of 5 %
+PATTERNS = {"mixed": PATTERN, "calendar": CALENDAR_PATTERN}
 WORDS = "angebot bericht budget handbuch kunde planung projekt server termin urlaub".split()
 
 
@@ -114,7 +131,13 @@ async def _stream(person: Person, run: Run, stop: asyncio.Event) -> None:
 async def _act(person: Person, run: Run, rng: random.Random, turn: int) -> None:
     team, c = person.team, person.client
     body: dict[str, Any]
-    if person.activity == "page_read":
+    if person.activity in CALENDAR_ACTIVITIES:
+
+        def timed(name: str, request: Any) -> Any:
+            return _timed(run, name, request)
+
+        await calendar_act(person.activity, team, c, rng, turn, timed)
+    elif person.activity == "page_read":
         await _timed(run, "page_read", c.get(f"/api/pages/{rng.choice(team['page_ids'])}"))
     elif person.activity == "search":
         q = " ".join(rng.sample(WORDS, 2))
@@ -180,14 +203,17 @@ async def _prepare(person: Person, password: str) -> None:
         person.versions[person.own_page] = page["version"]
 
 
-def _people(state: dict[str, Any], bases: list[str]) -> list[Person]:
+def _people(state: dict[str, Any], bases: list[str], scenario: str) -> list[Person]:
     people: list[Person] = []
     savers: dict[int, int] = defaultdict(int)
+    pattern = PATTERNS[scenario]
     for t, team in enumerate(state["teams"]):
         team["index"] = t
+        if scenario == "calendar" and not team.get("calendar_id"):
+            raise SystemExit("the calendar scenario needs a state from loadsetup.py --events")
         for member in team["people"]:
             i = len(people)
-            activity = PATTERN[i % len(PATTERN)]
+            activity = pattern[i % len(pattern)]
             client = httpx.AsyncClient(base_url=bases[i % len(bases)], timeout=30)
             person = Person(i, member["email"], activity, team, member["tickets"], client)
             if activity == "page_save":
@@ -208,7 +234,7 @@ def _live(run: Run, state: dict[str, Any]) -> tuple[list[float], int]:
 
 
 async def main(args: argparse.Namespace, state: dict[str, Any]) -> None:
-    people = _people(state, args.bases.split(","))
+    people = _people(state, args.bases.split(","), args.scenario)
     run, stop = Run(), asyncio.Event()
     gate = asyncio.Semaphore(8)
 
@@ -250,6 +276,7 @@ if __name__ == "__main__":
     parser.add_argument("--think", type=float, default=2.0)
     parser.add_argument("--grace", type=float, default=5.0)
     parser.add_argument("--settle", type=float, default=10.0)
+    parser.add_argument("--scenario", choices=sorted(PATTERNS), default="mixed")
     arguments = parser.parse_args()
     with open(arguments.state, encoding="utf-8") as source:
         asyncio.run(main(arguments, json.load(source)))

@@ -19,8 +19,9 @@
   only a backstop (a second create is 409 `event.uid_taken`).
 - `invite_external` (level 4, never looser than `confirm`: always a person's release of
   exactly these addresses at this version): adds addresses to an event of hers in a
-  calendar linked both ways with Google (`DeliveryRepository.delivers`), which tells
-  them; only alone with her and only if what the run read may go outside.
+  calendar linked both ways with Google (`DeliveryRepository.delivery`: `provider`, or
+  `pending` until its next round), which tells them; only alone with her and only if
+  what the run read may go outside.
 - A run's write only ever lowers `copy_out` (I18, `copy_out_for`, review R19-1): false
   while what it read may not reach a linked calendar (over a series, its overrides and
   split parts too), so mirror copies leave it out until a person changes it.
@@ -52,18 +53,20 @@ from app.modules.agents.toolbox.calendar_write_checks import (
     people_in,
 )
 from app.modules.agents.toolbox.writing import carries_draft, effect, refusal, refused
-from app.modules.calendars.attendee_lists import Invitee, invitee_of
+from app.modules.calendars.attendee_lists import Delivery, Invitee, invitee_of
 from app.modules.calendars.attendee_repository import AttendeeRepository
 from app.modules.calendars.event_models import CalendarEvent
-from app.modules.calendars.event_writes import Scope, writable_kind
+from app.modules.calendars.event_writes import Scope
 from app.modules.calendars.events import EventService, NewEvent
 from app.modules.calendars.invitations import InvitationService
+from app.modules.calendars.linked_writes import write_refusal
 from app.modules.calendars.models import Calendar
 from app.modules.calendars.proposals import ProposalService, Proposed
 from app.modules.calendars.sync.delivery_repository import DeliveryRepository
 from app.runtime.loop import ToolResult
 
 SOURCE = "calendar"
+TOLD = (Delivery.PROVIDER, Delivery.PENDING)  # Google tells them (PENDING: next round)
 UID_DOMAIN = "agent.herd"
 
 
@@ -75,7 +78,7 @@ async def propose_event(ctx: ToolContext, args: ProposeEventArgs) -> ToolResult:
     invitees = args.invitees()
     if why := addresses_in(invitees):
         return refusal(SOURCE, why, attrs)
-    if not await writable_kind(ctx.session, ctx.actor.org_id, target.calendar_id):
+    if await write_refusal(ctx.session, ctx.actor, target.calendar_id) is not None:
         return refused(SOURCE, "calendar.read_only", attrs)
     if why := await may_go_outside(ctx, target):
         return refusal(SOURCE, why, attrs)
@@ -196,7 +199,8 @@ async def invite_external(ctx: ToolContext, args: InviteExternalArgs) -> ToolRes
     event, target = found
     if not target.own or not target.sight.alone:
         return refusal(SOURCE, OWN_ONLY_ALONE if target.own else NOT_DELIVERED, attrs)
-    if not await DeliveryRepository(ctx.session, ctx.actor.org_id).delivers(event):
+    delivery = await DeliveryRepository(ctx.session, ctx.actor.org_id).delivery(event)
+    if delivery not in TOLD:
         return refusal(SOURCE, NOT_DELIVERED, attrs)
     if why := await may_go_outside(ctx, target) or await carries_draft(ctx):
         return refusal(SOURCE, why, attrs)

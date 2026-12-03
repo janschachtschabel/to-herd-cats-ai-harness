@@ -10,6 +10,7 @@ from sqlalchemy import select, update
 from app.modules.calendars.event_models import EventVisibility
 from app.modules.calendars.event_times import Times
 from app.modules.calendars.events import EventService, NewEvent
+from app.modules.calendars.models import Calendar, CalendarKind
 from app.modules.calendars.reminder_models import CalendarEventReminder
 from app.modules.calendars.sync import marks
 from app.modules.calendars.sync.engine import sync_account
@@ -66,11 +67,16 @@ async def test_r13b_1_another_persons_private_event_is_never_sent_to_her_provide
         owner = await session.scalar(select(User).where(User.email == real_db.owner_email))
         assert owner is not None
         actor = await person(session, owner.id)
+        calendar = await session.get(Calendar, at.calendar_id)
+        assert calendar is not None
+        calendar.kind = CalendarKind.LOCAL  # written before review M10b-A-4 refused it
+        await session.flush()
         await EventService(session).create(
             actor,
             at.calendar_id,
             NewEvent("Kündigung Real member", WHEN, visibility=EventVisibility.PRIVATE),
         )
+        calendar.kind = CalendarKind.EXTERNAL
     await drain(real_db)
     await sync(real_db, fake, at, clock)
     sent = [d.content.title for d in fake.live(at.remote).values()]

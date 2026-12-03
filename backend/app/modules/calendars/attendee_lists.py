@@ -29,11 +29,14 @@ class Kind(StrEnum):
 class Delivery(StrEnum):
     """How an invitation reaches its attendee: `internal` (a person or agent of the
     system: the activity view), `provider` (an address of an event in a `two_way`
-    linked Google calendar: Google tells it, task 16, decision 7), `not_sent` (any
-    other address: nothing sends it; the `.ics` file is for passing on)."""
+    linked Google calendar: Google told it, task 16, decision 7), `pending` (such an
+    event not yet sent there: Google tells it with the next round, review M10b-C-2),
+    `not_sent` (any other address: nothing sends it; the `.ics` file is for passing
+    on)."""
 
     INTERNAL = "internal"
     PROVIDER = "provider"
+    PENDING = "pending"
     NOT_SENT = "not_sent"
 
 
@@ -73,12 +76,14 @@ def invitee_of(attendee: CalendarEventAttendee) -> Invitee:
     return Invitee(kind, attendee.principal_id, None, "", attendee.role)
 
 
-def delivery_of(attendee: CalendarEventAttendee, *, provider: bool = False) -> Delivery:
-    """How the attendee hears of the event (`provider`: its calendar's link sends the
-    addresses, `DeliveryRepository.delivers`)."""
+def delivery_of(
+    attendee: CalendarEventAttendee, *, by_link: Delivery = Delivery.NOT_SENT
+) -> Delivery:
+    """How the attendee hears of the event (`by_link`: how its calendar's link tells
+    the addresses, `DeliveryRepository.delivery`)."""
     if attendee.principal_type is not None:
         return Delivery.INTERNAL
-    return Delivery.PROVIDER if provider else Delivery.NOT_SENT
+    return by_link
 
 
 @dataclass(frozen=True, slots=True)

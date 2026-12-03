@@ -24,7 +24,6 @@
   code. Nothing is stored before it passed.
 """
 
-import asyncio
 import base64
 from collections.abc import Awaitable, Callable
 
@@ -35,7 +34,7 @@ from app.core.errors import Conflict, ValidationFailed
 from app.modules.calendars.sync.caldav import hrefs
 from app.modules.calendars.sync.caldav.changes import NO_SYNC_COLLECTION
 from app.modules.calendars.sync.caldav.discovery import DiscoveryFailed, Found, find_origin
-from app.modules.calendars.sync.context import PROVIDER_CALL_SECONDS, TIMEOUT
+from app.modules.calendars.sync.context import PROVIDER_CALL_SECONDS, asking
 from app.modules.calendars.sync.errors import ProviderFailed
 from app.modules.calendars.sync.provider import (
     Access,
@@ -64,10 +63,8 @@ MAX_HOSTS = MAX_ORIGINS
 
 async def discover(url: str) -> Found:
     try:
-        async with asyncio.timeout(PROVIDER_CALL_SECONDS):
+        async with asking(PROVIDER_CALL_SECONDS):
             return await find_origin(url)
-    except TimeoutError:
-        raise ProviderFailed(code=TIMEOUT) from None
     except DiscoveryFailed as failed:
         code = failed.code
         if code == "calendar_sync.blocked":
@@ -75,6 +72,8 @@ async def discover(url: str) -> Found:
         if code in REFUSED_ADDRESSES:
             raise ValidationFailed(code=code) from None
         raise ProviderFailed(code=code) from None
+    except SyncError as failed:  # a timeout or a malformed answer (`asking`)
+        raise ProviderFailed(code=failed.code) from None
 
 
 def checked_origins(origins: list[str]) -> list[str]:
@@ -112,10 +111,8 @@ async def verify(
         await between()  # nothing held while the server answers
     access = Access({"Authorization": secret.get_secret_value()}, tuple(origins))
     try:
-        async with asyncio.timeout(PROVIDER_CALL_SECONDS):
+        async with asking(PROVIDER_CALL_SECONDS):
             await provider.verify(access)
-    except TimeoutError:
-        raise ProviderFailed(code=TIMEOUT) from None
     except OtherHosts as elsewhere:
         hosts = sorted(elsewhere.hosts)[:MAX_HOSTS]
         raise Conflict(code=elsewhere.code, details={"hosts": hosts}) from None

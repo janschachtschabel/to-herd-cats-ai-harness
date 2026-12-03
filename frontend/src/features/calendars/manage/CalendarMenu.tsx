@@ -114,7 +114,12 @@ export function CalendarMenu({ calendar }: { calendar: Listed }) {
       )}
       {link && (
         <ReleaseDialog
-          target={{ kind: 'link', id: link.id, name: calendar.label }}
+          target={{
+            kind: 'link',
+            id: link.id,
+            name: calendar.label,
+            copies: calendar.account?.copy_link_id === link.id,
+          }}
           open={open === 'unlink'}
           onOpenChange={show('unlink')}
         />

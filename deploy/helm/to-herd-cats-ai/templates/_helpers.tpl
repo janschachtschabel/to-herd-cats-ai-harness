@@ -352,6 +352,10 @@ size and the CPU time of reading it, the private hosts a subscription may name. 
 # Linked calendars (docs/KALENDER.md): synced by the worker.
 - name: HERD_CALENDAR_SYNC_MINUTES
   value: {{ .Values.calendar.syncMinutes | int64 | quote }}
+{{- if include "herd.publicUrl" . }}
+# Mirror copies carry the address of their event here (docs/KALENDER.md).
+{{ include "herd.publicUrlEnv" . }}
+{{- end }}
 {{- end -}}
 
 {{/* The collab container's own environment (collab.env comes after). */}}

@@ -64,7 +64,11 @@
       "too_many_people": "Die Verfügbarkeit lässt sich für höchstens 50 Personen auf einmal abfragen.",
       "version_conflict": "Der Kalender wurde inzwischen geändert; bitte neu laden.",
       "window_too_long": "Die Verfügbarkeit lässt sich für höchstens 62 Tage auf einmal abfragen.",
-      "read_only": "Dieser Kalender ist nur zu lesen: ein Abo, das aus seiner Adresse gefüllt wird, oder ein verbundener Kalender, der nur gelesen wird.",
+      "read_only": "Dieser Kalender ist nur zu lesen: ein Abo, das aus seiner Adresse gefüllt wird, ein verbundener Kalender, der nur gelesen wird, oder der verknüpfte Kalender einer anderen Person (in den schreibt nur sie).",
+      "read_only_state": {
+        "too_large": "Dieser verknüpfte Kalender ist zu groß (über 20.000 Termine) und wird nicht mehr abgeglichen; hier ist er darum nur zu lesen.",
+        "gone": "Dieser verknüpfte Kalender ist beim Kalenderdienst gelöscht oder nicht mehr freigegeben; hier ist er darum nur zu lesen."
+      },
       "unlink_first": "Dieser Kalender ist mit einem Kalenderkonto verknüpft; löse zuerst die Verknüpfung."
     },
     "event": {
@@ -125,6 +129,7 @@
       "copy_target_mode": "Hierhin werden Einladungen gespiegelt; er bleibt in beide Richtungen abgeglichen. Wähle zuerst ein anderes Ziel für die Einladungen.",
       "copy_target_invalid": "Einladungen können nur in einen Kalender dieses Kontos gespiegelt werden.",
       "copy_target_not_two_way": "Einladungen werden nur in einen Kalender gespiegelt, der in beide Richtungen abgeglichen wird.",
+      "copy_target_unavailable": "Dieser Kalender wird gerade nicht abgeglichen (zu groß oder beim Kalenderdienst nicht mehr vorhanden); Einladungen können dort nicht gespiegelt werden.",
       "origin_private": "Diese Adresse liegt in einem privaten Netz; der Betrieb muss sie erst erlauben.",
       "username_invalid": "Der Benutzername darf keinen Doppelpunkt und keine Steuerzeichen enthalten.",
       "not_caldav": "Ein Passwort gibt es nur für ein CalDAV-Konto.",
@@ -171,7 +176,7 @@
       "credential_unavailable": "Der Zugang lässt sich gerade nicht erneuern; es geht später weiter.",
       "origin_refused": "Der Kalenderdienst liegt nicht an einer Adresse, die du für dieses Konto bestätigt hast.",
       "invalid_answer": "Der Kalenderdienst hat eine unlesbare Antwort geschickt.",
-      "lossy_read": "Dieser Termin ist beim Kalenderdienst größer, als hier gelesen wird (mehr als 100 Gäste, ein zu langer Text oder zu viele Ausnahmen); hier lassen sich nur „beschäftigt“ und deine Antwort ändern.",
+      "lossy_read": "Dieser Termin ist beim Kalenderdienst größer, als hier gelesen wird (mehr als 100 Gäste, ein zu langer Text oder zu viele Ausnahmen); hier kannst du nur antworten, deine Erinnerungen setzen und „belegt“ ändern.",
       "refused": "Der Kalenderdienst hat diesen Termin abgelehnt; er wird in der nächsten Runde noch einmal gesendet.",
       "calendar_gone": "Den verknüpften Kalender gibt es beim Kalenderdienst nicht mehr; er wird nicht mehr abgeglichen.",
       "request_budget": "Eine Anfrage an den Kalenderdienst hätte zu viele Einzelanfragen gebraucht; es geht in der nächsten Runde weiter."
@@ -224,6 +229,8 @@
       "conflicts_one": "Eine deiner Änderungen am {{provider}}-Kalender hat gegen die dortige Fassung verloren; deine Fassung ist aufbewahrt.",
       "conflicts_other": "{{count}} deiner Änderungen am {{provider}}-Kalender haben gegen die dortige Fassung verloren; deine Fassung ist aufbewahrt.",
       "fine": "Dein {{provider}}-Kalender wird wieder abgeglichen.",
+      "paused": "Dein {{provider}}-Kalender wird zurzeit nicht abgeglichen: Der Abgleich ist gerade aus oder für dich nicht eingeschaltet.",
+      "pausedByMe": "Du hast den Abgleich mit deinem {{provider}}-Kalender angehalten.",
       "otherAccount": "Dein {{provider}}-Kalender muss neu verbunden werden: Die Zustimmung kam von einem anderen {{provider}}-Konto als dem zuerst verbundenen; mit diesem Konto wird nichts abgeglichen."
     }
   },
@@ -261,7 +268,15 @@
       "unknownSpace": "Weiterer Bereich",
       "spaceNotLoaded": "Bereich (Name nicht geladen)",
       "subscription": "Abo",
-      "linked": "verknüpft"
+      "linked": "verknüpft",
+      "sync": {
+        "paused": "angehalten",
+        "failing": "Abgleich scheitert",
+        "reconnect": "neu verbinden",
+        "too_large": "zu groß",
+        "gone": "dort weg",
+        "open": "{{state}}: {{calendar}} wird nicht abgeglichen; zu den verbundenen Kalendern"
+      }
     },
     "event": {
       "busy": "Belegt",
@@ -423,7 +438,8 @@
       "private": "Privat: wer den Kalender sonst liest, sieht nur „Belegt“.",
       "organiser": "Du organisierst diesen Termin.",
       "override": "Dieser Termin einer Serie wurde einzeln geändert.",
-      "loadFailed": "Die Einzelheiten des Termins konnten nicht geladen werden."
+      "loadFailed": "Die Einzelheiten des Termins konnten nicht geladen werden.",
+      "heldBusySeries": "Gilt für alle Termine der Serie; belegte Zeiten zählen in der Verfügbarkeit."
     },
     "attendees": {
       "title": "Eingeladene",
@@ -456,6 +472,8 @@
       },
       "notSent": "nicht zugestellt",
       "notSentHint": "Adressen außerhalb des Systems bekommen von hier keine Einladung; gib ihnen den Termin selbst weiter.",
+      "pending": "wird über Google zugestellt",
+      "pendingHint": "Google schickt dieser Adresse die Einladung, sobald der verbundene Kalender das nächste Mal abgeglichen ist.",
       "byProvider": "über Google zugestellt",
       "byProviderHint": "Google schickt dieser Adresse die Einladung aus dem verbundenen Kalender.",
       "downloadIcs": "Termin als .ics-Datei herunterladen",
@@ -710,7 +728,15 @@
         "secret": "Clientschlüssel",
         "required": "Bitte ausfüllen.",
         "submit": "Anlegen",
-        "inUse": "Ein verbundenes Konto nutzt diese App noch."
+        "inUse": "Verbundene Konten nutzen diese App noch. Entfernen lässt sie sich erst, wenn ihre Personen sie unter „Verbundene Kalender“ getrennt haben; einen falschen Clientschlüssel änderst du mit „Ändern …“.",
+        "editItem": "Ändern …",
+        "editTitle": "„{{name}}“ ändern",
+        "editDescription": "Etwa einen falsch eingetragenen oder bei Google erneuerten Clientschlüssel. Die Konten, die über die App verbunden sind, bleiben verbunden.",
+        "newSecret": "Neuer Clientschlüssel",
+        "newSecretHint": "Leer lassen, um den bisherigen zu behalten. Er wird verschlüsselt gespeichert und nie wieder angezeigt.",
+        "save": "Speichern",
+        "inUseCount_one": "Ein verbundenes Konto nutzt diese App noch. Entfernen lässt sie sich erst, wenn seine Person es unter „Verbundene Kalender“ getrennt hat; einen falschen Clientschlüssel änderst du mit „Ändern …“.",
+        "inUseCount_other": "{{count}} verbundene Konten nutzen diese App noch. Entfernen lässt sie sich erst, wenn ihre Personen sie unter „Verbundene Kalender“ getrennt haben; einen falschen Clientschlüssel änderst du mit „Ändern …“."
       },
       "overview": {
         "title": "Verbundene Konten",
@@ -812,7 +838,9 @@
       "unlink": "Lösen …",
       "busyOnlyTitle": "Nur Verfügbarkeit abgleichen?",
       "contentAgainTitle": "Wieder Inhalte abgleichen?",
-      "emptiesText": "Der Kalender wird dafür geleert und ganz neu gelesen. Änderungen von hier, die noch nicht beim Kalenderdienst sind, gehen verloren.",
+      "emptiesText": "Der Kalender wird dafür geleert und ganz neu gelesen. Änderungen von hier, die noch nicht beim Kalenderdienst sind, gehen verloren, und wer hier zu einem seiner Termine eingeladen ist, verliert diesen hier.",
+      "readOnlyTitle": "Nur noch lesen?",
+      "readOnlyText": "Der Kalender wird dafür geleert und ganz neu gelesen. Änderungen von hier, die noch nicht beim Kalenderdienst sind, gehen verloren, und wer hier zu einem seiner Termine eingeladen ist, verliert diesen hier. Danach änderst du seine Termine nur noch beim Kalenderdienst, und bis zum nächsten Abgleich bleibt er leer.",
       "switchMode": "Umstellen",
       "copy": {
         "label": "Ziel für Einladungen",
@@ -839,12 +867,16 @@
       },
       "release": {
         "accountTitle": "Konto trennen?",
-        "accountText": "Das Konto und alle seine Verknüpfungen enden; beim Kalenderdienst ändert sich nichts.",
+        "accountText": "Das Konto und alle seine Verknüpfungen enden. Deine Termine beim Kalenderdienst bleiben dort.",
+        "accountRevoked": "Der Zugang wird bei Google widerrufen.",
+        "accountCopies": "Die Kopien deiner Einladungen, die der Abgleich dort angelegt hat, werden gelöscht (höchstens 50; was darüber hinausgeht, bleibt dort stehen).",
         "linkTitle": "„{{name}}“ lösen?",
-        "linkText": "Dieser Kalender wird nicht mehr abgeglichen; beim Kalenderdienst ändert sich nichts.",
+        "linkText": "Dieser Kalender wird nicht mehr abgeglichen. Seine Termine beim Kalenderdienst bleiben dort.",
+        "linkCopies": "Er ist dein Ziel für Einladungen: Die Kopien deiner Einladungen dort werden in den nächsten Abgleichen gelöscht.",
+        "unsent": "Änderungen von hier, die noch nicht beim Kalenderdienst sind, kommen dort nicht mehr an.",
         "what": "Was wird aus den Terminen hier?",
         "keep": "Termine behalten (der Kalender bleibt als gewöhnlicher Kalender)",
-        "remove": "Termine entfernen (der Kalender wird archiviert)",
+        "remove": "Termine entfernen (der Kalender wird archiviert; wer hier zu einem dieser Termine eingeladen ist, verliert ihn hier auch)",
         "disconnect": "Trennen",
         "unlink": "Lösen"
       },

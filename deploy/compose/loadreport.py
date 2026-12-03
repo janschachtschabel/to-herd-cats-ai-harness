@@ -22,6 +22,11 @@ KINDS = {
     "message_write": "write",
     "ticket_move": "write",
     "page_save": "write",
+    # the calendar scenario (plan M10 Task 23)
+    "calendar_week": "read",
+    "calendar_mine": "read",
+    "freebusy": "read",  # a read with a body: POST /api/calendar/freebusy
+    "event_write": "write",
 }
 TARGETS_MS = {"read": 300, "write": 500, "live": 2000}
 

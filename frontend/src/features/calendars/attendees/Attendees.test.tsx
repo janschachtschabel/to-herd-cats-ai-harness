@@ -4,6 +4,7 @@ import { makeEntry, makeMe, makeSpace, mockApi, page } from '@/test/api'
 import { makeAttendee, makeCalendar, makeEvent, makeOccurrence } from '@/test/calendars'
 import { shellRoutes } from '@/test/messaging'
 import { renderApp } from '@/test/render'
+import { calendarEventKeys } from '../live'
 
 const me = makeMe(['directory.read'], { id: 'user-me' })
 const team = makeSpace({ id: 'space-team', name: 'Projekt Apfel', my_role: 'editor' })
@@ -98,6 +99,34 @@ describe('attendees', () => {
     expect(
       within(dialog).queryByRole('link', { name: 'Termin als .ics-Datei herunterladen' }),
     ).toBeNull()
+  })
+
+  // Module review M10b, C-2: until the round has sent the event, Google has not invited
+  // the address yet; it is „wird über Google zugestellt“, never „nicht zugestellt“ with
+  // the advice to pass the event on. The round's settle announces the event
+  // (`calendar.changed`), and the open dialog shows „über Google zugestellt“.
+  test('an address Google will invite is „wird über Google zugestellt“ until it is sent', async () => {
+    let delivery = 'pending'
+    const api = eventApi({
+      'GET /api/events/ev-1/attendees': () => page([lea, { ...outside, delivery }]),
+    })
+    const { dialog, queryClient } = await openEvent()
+    const list = await within(dialog).findByRole('list', { name: 'Eingeladene' })
+    const row = () => within(list).getAllByRole('listitem')[1]!
+    expect(row()).toHaveTextContent('wird über Google zugestellt')
+    expect(row()).not.toHaveTextContent('nicht zugestellt')
+    expect(row()).not.toHaveTextContent('selbst weiter')
+    expect(
+      within(dialog).queryByRole('link', { name: 'Termin als .ics-Datei herunterladen' }),
+    ).toBeNull()
+    delivery = 'provider'
+    for (const queryKey of calendarEventKeys('space-team'))
+      await queryClient.invalidateQueries({ queryKey })
+    await waitFor(() =>
+      expect(api.find('GET', '/api/events/ev-1/attendees').length).toBeGreaterThan(1),
+    )
+    await waitFor(() => expect(row()).not.toHaveTextContent('wird über'))
+    expect(row()).toHaveTextContent('über Google zugestellt')
   })
 
   test('invite a person found in the directory and an address, remove one, save the list', async () => {

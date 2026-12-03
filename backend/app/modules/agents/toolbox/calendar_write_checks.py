@@ -40,7 +40,7 @@ from app.modules.ai.models import DataLocation
 from app.modules.calendars.agent_sight import AgentSight
 from app.modules.calendars.attendee_lists import Invitee, Kind
 from app.modules.calendars.event_models import CalendarEvent
-from app.modules.calendars.event_writes import writable_kind
+from app.modules.calendars.linked_writes import write_refusal
 from app.modules.calendars.models import CalendarKind
 from app.modules.calendars.repository import CalendarRepository
 from app.modules.calendars.sight import Sight
@@ -135,7 +135,7 @@ async def may_write(ctx: ToolContext, target: Target) -> str | None:
             return PROPOSE_INSTEAD
         if not await can(ctx.session, ctx.actor, Action.CALENDAR_WRITE, target.space_id):
             return "Not allowed here."
-    if not await writable_kind(ctx.session, ctx.actor.org_id, target.calendar_id):
+    if await write_refusal(ctx.session, ctx.actor, target.calendar_id) is not None:
         return "Refused (calendar.read_only)."
     return await may_go_outside(ctx, target)
 

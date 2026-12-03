@@ -55,3 +55,26 @@ describe('code families', () => {
     expect(codeText(t, 'calendar_sync.http_abc')).toBe('')
   })
 })
+
+describe('codes worded by a detail', () => {
+  afterEach(() => setLocale('de'))
+
+  // A two-way link too large or gone is read-only here (module review M10b, A-5): the
+  // refusal names the link's state in `details.state`, and the text says why.
+  test('calendar.read_only says a linked calendar is too large or gone', () => {
+    const t = i18n.t.bind(i18n)
+    for (const locale of ['de', 'en'] as const) {
+      setLocale(locale)
+      const plain = errorMessage(t, new ApiError('calendar.read_only', 409))
+      expect(plain).toBe(t('errors.calendar.read_only'))
+      for (const state of ['too_large', 'gone']) {
+        const error = new ApiError('calendar.read_only', 409, undefined, null, { state })
+        const text = errorMessage(t, error)
+        expect(text).toBe(t(`errors.calendar.read_only_state.${state}`))
+        expect(text).not.toBe(plain)
+      }
+      const unknown = new ApiError('calendar.read_only', 409, undefined, null, { state: 'odd' })
+      expect(errorMessage(t, unknown)).toBe(plain)
+    }
+  })
+})

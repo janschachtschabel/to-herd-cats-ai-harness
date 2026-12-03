@@ -11,6 +11,8 @@ connection (`_Beside`), so it sees the fixture's rows."""
 
 import json
 import uuid
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from typing import Any
 
@@ -117,6 +119,22 @@ async def _own_calendar(session: AsyncSession, user: User) -> tuple[uuid.UUID, u
     return calendar.id, space.id
 
 
+@asynccontextmanager
+async def written_before_a4(session: AsyncSession, calendar_id: uuid.UUID) -> AsyncIterator[None]:
+    """Another's write in her linked calendar, refused since review M10b-A-4 (only the
+    link's person writes there): made as while the calendar was local, as rows written
+    before may be, so that what such a row holds is still proven never sent."""
+    calendar = await session.get(Calendar, calendar_id)
+    assert calendar is not None
+    calendar.kind = CalendarKind.LOCAL
+    await session.flush()
+    try:
+        yield
+    finally:
+        calendar.kind = CalendarKind.EXTERNAL
+        await session.flush()
+
+
 async def _sync(
     session: AsyncSession, fake: FakeCalendarProvider, account_id: uuid.UUID, clock: SettableClock
 ) -> Result:
@@ -165,9 +183,12 @@ async def test_an_admins_private_event_in_her_calendar_is_never_sent(
         "description": f"{SECRET}-Text",
         "visibility": EventVisibility.PRIVATE,
     }
-    await EventService(session).create(
-        await actor_of(session, admin), calendar_id, NewEvent(f"{SECRET}-Titel", WEEKLY, **content)
-    )
+    async with written_before_a4(session, calendar_id):
+        await EventService(session).create(
+            await actor_of(session, admin),
+            calendar_id,
+            NewEvent(f"{SECRET}-Titel", WEEKLY, **content),
+        )
     assert (await _sync(session, fake, account_id, clock)).outcome == "synced"
     assert fake.creates == 0 and "put" not in fake.calls
     assert SECRET not in _sent(fake, remote)
@@ -187,19 +208,21 @@ async def test_an_occurrence_made_private_is_left_out_of_sends_and_holds_a_remot
     account_id, remote = await _account(session, p.reader, calendar_id, space_id, clock.now())
     fake.calendar(remote)
     events = EventService(session)
-    series = await events.create(as_admin, calendar_id, NewEvent("Reihe", WEEKLY))
+    async with written_before_a4(session, calendar_id):
+        series = await events.create(as_admin, calendar_id, NewEvent("Reihe", WEEKLY))
     series_id, version = series.id, series.version
     await _sync(session, fake, account_id, clock)
     assert [d.content.title for d in fake.live(remote).values()] == ["Reihe"]
     secret = {"title": f"{SECRET}-Titel", "visibility": "private"}
-    await events.update(
-        as_admin,
-        series_id,
-        Change(secret),
-        scope=Scope.THIS,
-        occurrence="2026-11-30T10:00:00",
-        version=version,
-    )
+    async with written_before_a4(session, calendar_id):
+        await events.update(
+            as_admin,
+            series_id,
+            Change(secret),
+            scope=Scope.THIS,
+            occurrence="2026-11-30T10:00:00",
+            version=version,
+        )
     await _mark_all(session)
     await _sync(session, fake, account_id, clock)
     [sent] = fake.live(remote).values()
@@ -209,14 +232,15 @@ async def test_an_occurrence_made_private_is_left_out_of_sends_and_holds_a_remot
     # Changed here and deleted there: a deletion reaching an occurrence she does not see
     # in full is not applied (re-check RC13b-3, as her own delete here is 403), nor kept.
     stored = await events.get(as_admin, series_id)
-    await events.update(
-        as_admin,
-        series_id,
-        Change({"description": "neu"}),
-        scope=Scope.ALL,
-        occurrence=None,
-        version=stored.event.version,
-    )
+    async with written_before_a4(session, calendar_id):
+        await events.update(
+            as_admin,
+            series_id,
+            Change({"description": "neu"}),
+            scope=Scope.ALL,
+            occurrence=None,
+            version=stored.event.version,
+        )
     await _mark_all(session)
     [rid] = fake.live(remote)
     fake.remove(remote, rid)

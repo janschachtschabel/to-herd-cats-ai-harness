@@ -11,7 +11,7 @@ from app.modules.calendars.attendee_models import Response
 from app.modules.calendars.invitations import InvitationService
 from app.modules.calendars.sync import copies
 from app.modules.calendars.sync.engine import Outcome
-from app.modules.calendars.sync.models import CalendarEventLink
+from app.modules.calendars.sync.remote_ids import copy_id
 from tests.factories_calendar_sync import clock, event_links, link_of
 from tests.factories_copies import (
     SINGLE,
@@ -42,7 +42,7 @@ async def _deleted_there(real_db: RealDb, stub: GoogleStub, oauth: OAuthStub, cl
     )
     await invite(real_db, event_id, [anna])
     await synced(real_db, stub, at, clock)
-    rid = CalendarEventLink.remote_id_for(event_id, 0)
+    rid = copy_id(at.account_id, event_id, 0)
     assert rid in masters_in(stub, at.remote)
     stub.state.remove(at.remote, rid)  # Anna deletes her copy at Google
     return anna, at, event_id

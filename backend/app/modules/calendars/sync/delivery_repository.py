@@ -1,15 +1,19 @@
 """Whether a provider tells an event's outside addresses (plan M10 task 16, decision 7;
-`attendee_lists.Delivery.PROVIDER`): the event's calendar has a `two_way` link of a
+`attendee_lists.Delivery`): the event's calendar has a `two_way` link of a
 Google account (`sendUpdates=all`), read (`ok`), in the account's person's own personal
 space (a round sends no other), the account `active` (one paused, failing or waiting
 for a new consent sends nothing) and the event sent and confirmed there (its event
-link `synced`; one not yet sent, or refused, has told nobody: review R16-11)."""
+link `synced`; one not yet sent, or refused, has told nobody: review R16-11). Such a
+link with the event not yet confirmed is `pending` (review M10b-C-2: Google tells the
+addresses with the next round, which then announces the event so a reader looks
+again, `push._sent`)."""
 
 import uuid
 
-from sqlalchemy import exists, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.modules.calendars.attendee_lists import Delivery
 from app.modules.calendars.event_models import CalendarEvent
 from app.modules.calendars.models import Calendar
 from app.modules.calendars.sync.models import (
@@ -31,16 +35,20 @@ class DeliveryRepository:
         self.session = session
         self.org_id = org_id
 
-    async def delivers(self, event: CalendarEvent) -> bool:
-        """Whether the event row's addresses are told by a provider (an override's by
-        its series' event link)."""
-        sent = exists().where(
-            CalendarEventLink.link_id == CalendarLink.id,
-            CalendarEventLink.event_id == (event.series_id or event.id),
-            CalendarEventLink.state == EventLinkState.SYNCED,
+    async def delivery(self, event: CalendarEvent) -> Delivery:
+        """How the event row's addresses are told by its calendar's link (an
+        override's by its series' event link)."""
+        sent = (
+            select(CalendarEventLink.state)
+            .where(
+                CalendarEventLink.link_id == CalendarLink.id,
+                CalendarEventLink.event_id == (event.series_id or event.id),
+            )
+            .scalar_subquery()
         )
         stmt = (
-            select(CalendarLink.id)
+            select(sent)
+            .select_from(CalendarLink)
             .join(CalendarAccount, CalendarAccount.id == CalendarLink.account_id)
             .join(Calendar, Calendar.id == CalendarLink.calendar_id)
             .join(Space, Space.id == Calendar.space_id)
@@ -54,8 +62,10 @@ class DeliveryRepository:
                 Calendar.kind.in_(LINKABLE_KINDS),
                 Space.kind == SpaceKind.PERSONAL,
                 Space.owner_user_id == CalendarAccount.user_id,
-                sent,
             )
             .limit(1)
         )
-        return await self.session.scalar(stmt) is not None
+        found = (await self.session.execute(stmt)).first()
+        if found is None:
+            return Delivery.NOT_SENT
+        return Delivery.PROVIDER if found[0] == EventLinkState.SYNCED else Delivery.PENDING

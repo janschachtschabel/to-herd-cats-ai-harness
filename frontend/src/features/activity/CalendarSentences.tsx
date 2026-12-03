@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { AnswerButtons } from '@/features/calendars/attendees/AnswerButtons'
 import { InvitationMoved, useAnswerInvitation } from '@/features/calendars/attendees/queries'
 import { useViewerZone } from '@/features/calendars/zone'
+import { PAUSED_BY_PERSON } from '@/features/calendars/accounts/state'
 import { isoToZoned, viewerZone } from '@/features/automations/zoned'
 import type { CalendarSearch } from '@/features/calendars/search'
 import type { ActivityCalendarEvent, ActivityEntry } from '@/lib/api'
@@ -138,7 +139,9 @@ const PROVIDERS: Readonly<Record<string, string>> = { google: 'Google', caldav: 
  *  again (her access refused, its app moved, or a consent from another account than
  *  the first, task 14), its syncing failing, a linked
  *  calendar too large or gone at its provider (task 14 review), or changes of hers that lost against the provider's version
- *  (kept for her). The server sends ids, the state, a code and counts only. */
+ *  (kept for her). An account paused since (by her, or for her: the switch, her
+ *  standing) says so, never that it is synced again (M10b-C-3). The server sends ids,
+ *  the state, a code and counts only. */
 export function SyncSentence({ entry }: { entry: ActivityEntry }) {
   const { t } = useTranslation()
   const account = entry.calendar_account
@@ -152,6 +155,13 @@ export function SyncSentence({ entry }: { entry: ActivityEntry }) {
     return <>{t('activity.sync.reconnect', { provider })}</>
   }
   if (account.state === 'failing') return <>{t('activity.sync.failing', { provider })}</>
+  if (account.state === 'paused') {
+    return account.last_code === PAUSED_BY_PERSON ? (
+      <>{t('activity.sync.pausedByMe', { provider })}</>
+    ) : (
+      <>{t('activity.sync.paused', { provider })}</>
+    )
+  }
   if (account.too_large > 0) return <>{t('activity.sync.tooLarge', { provider })}</>
   if (account.gone > 0) return <>{t('activity.sync.gone', { provider })}</>
   if (account.conflicts > 0)

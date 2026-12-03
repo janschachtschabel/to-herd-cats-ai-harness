@@ -15,7 +15,11 @@ task 13b).
   `too_old`, not stored); each page notes what it met (`met_in_read`, the link's
   `full_reads`), and once its last page is written every reconciled event it did not
   meet counts as deleted remotely, also when the read took several rounds; nothing is
-  ever made twice (matched by remote id).
+  ever made twice (matched by remote id). Those deletions go `UNMET_BATCH` at a time,
+  each batch in a transaction of its own behind the write gate (review M10b-A-6): the
+  link keeps its new token and `DELETIONS_LEFT` as its page while some are left, and a
+  batch counts as a page of the round; each event of a batch is judged as any deleted
+  item (a conflict, a row she does not see), and one left standing counts as met.
 - Each item in a savepoint of its own (review R13b-3): one the database refuses for
   its data (`IntegrityError`, `DataError`) is counted `skipped` (`REJECTED`) and the
   page goes on; any other database error fails the page (RC13b-4); a remote id or ETag
@@ -42,6 +46,7 @@ task 13b).
 """
 
 from datetime import timedelta
+from typing import Literal
 
 from sqlalchemy.exc import DataError, IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -52,7 +57,7 @@ from app.modules.calendars import event_times, import_gate
 from app.modules.calendars.ical.drafts import EventDraft
 from app.modules.calendars.import_plan import times_of
 from app.modules.calendars.recurrence import SeriesInvalid
-from app.modules.calendars.sync import models
+from app.modules.calendars.sync import models, withdrawal
 from app.modules.calendars.sync.context import Round
 from app.modules.calendars.sync.event_link_repository import EventLinkRepository
 from app.modules.calendars.sync.local import SKIPPED
@@ -77,6 +82,8 @@ TOKEN_TOO_LONG = "calendar_sync.token_too_long"  # noqa: S105 (a code, not a sec
 TOO_LONG = "skipped_too_long"
 REJECTED = "skipped_rejected"
 LISTING_TOO_LARGE = "listing_too_large"  # its listing passes the byte cap (R15-11)
+UNMET_BATCH = 500  # deletions after a full read, per transaction (review M10b-A-6)
+DELETIONS_LEFT = "herd:deletions-left"  # a page no provider forms: deletions go on
 
 
 async def pull_link(r: Round, link: LinkInfo) -> bool:
@@ -84,6 +91,14 @@ async def pull_link(r: Round, link: LinkInfo) -> bool:
     it turned too large, is gone, or its read goes on next round."""
     token, page = link.sync_token, link.sync_page
     for _ in range(PAGES_PER_ROUND):
+        if page == DELETIONS_LEFT:
+            async with import_gate.writing().slot(), r.write() as session:
+                left = await _delete_unmet(r, session, link)
+            if left is None:
+                return False
+            if not left:
+                return True
+            continue
         state = LinkState(link.remote_id, token, link.time_zone, r.identity)
         try:
             changes = await r.call(r.provider.changes(r.access, state, page))
@@ -113,11 +128,12 @@ async def pull_link(r: Round, link: LinkInfo) -> bool:
             raise Unavailable(TOKEN_TOO_LONG)
         async with import_gate.writing().slot(), r.write() as session:
             full, first = token is None, page is None
-            if not await _apply(r, session, link, changes, full=full, first=first):
-                return False
-        if changes.next_page is None:
+            following = await _apply(r, session, link, changes, full=full, first=first)
+        if following is False:
+            return False
+        if following is None:
             return True
-        page = changes.next_page
+        page = following
     r.more = True
     return False
 
@@ -126,6 +142,7 @@ async def _too_large(r: Round, session: AsyncSession, row: CalendarLink) -> None
     row.state = LinkStatus.TOO_LARGE
     row.version += 1
     r.counts["too_large"] += 1
+    await withdrawal.unavailable(session, await r.actor(session), row, row.state)
     await tell(session, r.org_id, r.user_id, r.account_id)
 
 
@@ -135,6 +152,7 @@ async def _gone(r: Round, link: LinkInfo) -> None:
         if row is not None and row.state != LinkStatus.GONE:
             row.state = LinkStatus.GONE
             row.version += 1
+            await withdrawal.unavailable(session, await r.actor(session), row, row.state)
             await tell(session, r.org_id, r.user_id, r.account_id)
 
 
@@ -157,9 +175,10 @@ async def _apply(
     *,
     full: bool,
     first: bool,
-) -> bool:
-    """One page in the caller's transaction; False when the link turned too large or
-    is to be read again (`Round.read_again`)."""
+) -> str | None | Literal[False]:
+    """One page in the caller's transaction: the page that follows (`DELETIONS_LEFT`
+    when the read ended with deletions left), None when the read ended, False when the
+    link turned too large or is to be read again (`Round.read_again`)."""
     repo = EventLinkRepository(session, r.org_id)
     items = changes.items
     fitting = [item for item in items if _fits(item)]
@@ -187,19 +206,46 @@ async def _apply(
         met = [item.remote_id for item in items if len(item.remote_id) <= models.REMOTE_ID_MAX]
         await repo.mark_met(link.id, met, read)
     if changes.next_page is None:
-        if full:
-            for gone in await repo.unmet(link.id, read):
-                await _guarded(
-                    r, session, actor, link, RemoteItem(gone.remote_id, None, deleted=True)
-                )
         row.sync_token, row.sync_page = changes.next_token, None
+        if full and await _unmet_batch(r, session, actor, link, read):
+            row.sync_page = DELETIONS_LEFT
     else:
         row.sync_page = changes.next_page
     if link.id in r.read_again:  # an item left for the next round (review R16-4)
         row.sync_token, row.sync_page = None, None
         r.more = True
         return False
-    return True
+    return row.sync_page
+
+
+async def _delete_unmet(r: Round, session: AsyncSession, link: LinkInfo) -> bool | None:
+    """The next batch of a finished full read's deletions; whether some are left, None
+    when the link is no longer there or is to be read again."""
+    row = await SyncRepository(session, r.org_id).link(link.id)
+    if row is None or row.sync_page != DELETIONS_LEFT:
+        return None
+    left = await _unmet_batch(r, session, await r.actor(session), link, row.full_reads)
+    row.sync_page = DELETIONS_LEFT if left else None
+    if link.id in r.read_again:
+        row.sync_token, row.sync_page = None, None
+        r.more = True
+        return None
+    return left
+
+
+async def _unmet_batch(
+    r: Round, session: AsyncSession, actor: Actor, link: LinkInfo, read: int
+) -> bool:
+    """Applies up to `UNMET_BATCH` of the read's unmet events as deleted remotely, then
+    counts those still standing as met (they are not taken again in this read);
+    whether more are left."""
+    repo = EventLinkRepository(session, r.org_id)
+    gone = await repo.unmet(link.id, read, UNMET_BATCH + 1)
+    batch = [known.remote_id for known in gone[:UNMET_BATCH]]
+    for remote_id in batch:
+        await _guarded(r, session, actor, link, RemoteItem(remote_id, None, deleted=True))
+    await repo.mark_met(link.id, batch, read)
+    return len(gone) > UNMET_BATCH
 
 
 async def _guarded(

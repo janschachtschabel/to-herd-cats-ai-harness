@@ -8,7 +8,7 @@ import { ConfirmDialog } from '@/features/shared/ConfirmDialog'
 import { SaveError } from '@/features/shared/forms'
 import { ErrorState, LoadingState } from '@/features/shared/states'
 import { calendarKeys } from '../keys'
-import { emptiesOnChange, LINK_MODES, linkNotes } from './modes'
+import { changeQuestion, emptiesOnChange, LINK_MODES, linkNotes } from './modes'
 import { useLinkName } from './names'
 import { useLinkMutations, type Link, type LinkMode } from './queries'
 import { ReleaseDialog } from './ReleaseDialog'
@@ -19,11 +19,14 @@ export function LinkList({
   links,
   syncing,
   heading,
+  copyLinkId,
 }: {
   links: UseQueryResult<Link[]>
   syncing: boolean
   /** The account's heading: where the focus goes once a link is let go. */
   heading: RefObject<HTMLElement | null>
+  /** The account's target for invitations, if any. */
+  copyLinkId: string | null
 }) {
   const { t } = useTranslation()
   const nameOf = useLinkName()
@@ -45,6 +48,7 @@ export function LinkList({
               name={nameOf(link)}
               syncing={syncing}
               heading={heading}
+              copies={link.id === copyLinkId}
             />
           ))}
         </ul>
@@ -58,11 +62,13 @@ function LinkRow({
   name,
   syncing,
   heading,
+  copies,
 }: {
   link: Link
   name: string
   syncing: boolean
   heading: RefObject<HTMLElement | null>
+  copies: boolean
 }) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
@@ -76,6 +82,7 @@ function LinkRow({
     if (emptiesOnChange(link.mode, mode)) setAsking(mode)
     else change(mode)
   }
+  const question = asking && changeQuestion(t, link.mode, asking)
   const reload = () => {
     setMode.reset()
     void queryClient.invalidateQueries({ queryKey: calendarKeys.links(link.account_id) })
@@ -119,12 +126,8 @@ function LinkRow({
       <ConfirmDialog
         open={asking !== null}
         onOpenChange={(open) => !open && setAsking(null)}
-        title={
-          asking === 'busy_only'
-            ? t('calendar.accounts.busyOnlyTitle')
-            : t('calendar.accounts.contentAgainTitle')
-        }
-        text={t('calendar.accounts.emptiesText')}
+        title={question?.title ?? ''}
+        text={question?.text ?? ''}
         confirmLabel={t('calendar.accounts.switchMode')}
         pending={setMode.isPending}
         error={setMode.error}
@@ -132,7 +135,7 @@ function LinkRow({
         onConfirm={() => asking && change(asking)}
       />
       <ReleaseDialog
-        target={{ kind: 'link', id: link.id, name }}
+        target={{ kind: 'link', id: link.id, name, copies }}
         open={releasing}
         onOpenChange={setReleasing}
         fallback={heading}

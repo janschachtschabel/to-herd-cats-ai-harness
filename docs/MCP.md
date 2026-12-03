@@ -557,7 +557,8 @@ mit `ai.manage` (sonst 404 `ai.not_found`): `GET`/`POST`, `GET`/`PATCH`/`DELETE
   `HERD_MCP_ALLOWED_HOSTS` sie nennt (ein GitLab im Firmennetz ist sein eigener
   Autorisierungsserver). Aufgerufen wird der Anbieter nur über den geschützten Ausgang.
 - Schreiben nennt die `version` (409 `oauth_client.version_conflict`). Ein Client, den
-  ein Konnektor oder ein Server nennt, wird nicht gelöscht (409 `oauth_client.in_use`).
+  ein Konnektor oder ein Server nennt, wird nicht gelöscht (409 `oauth_client.in_use`;
+  `details.accounts` zählt seit der Modulprüfung M10b die Konnektoren und Server).
 - **Neue Endpunkte trennen** (Review M8 1, Befund 4): Ändert sich
   `authorization_endpoint`, `token_endpoint` oder `revocation_endpoint` (jede Änderung
   der Adresse; an Token- und Widerrufsadresse gehen Token), wird jeder Konnektor über

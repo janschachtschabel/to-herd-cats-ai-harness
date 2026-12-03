@@ -6,9 +6,13 @@ delivered only through a two-way linked Google calendar (decision 7)."""
 import uuid
 from datetime import UTC, datetime
 
+from sqlalchemy import func, select
+
+from app.core.outbox import EventOutbox
 from app.core.pagination import PageParams
 from app.modules.calendars.attendee_models import Response
 from app.modules.calendars.event_models import CalendarEvent
+from app.modules.calendars.event_writes import UPDATED
 from app.modules.calendars.invitation_schemas import AttendeeOut
 from app.modules.calendars.invitations import InvitationService
 from app.modules.calendars.sync.copy_target import set_copy_target
@@ -19,6 +23,7 @@ from app.modules.calendars.sync.models import (
     CalendarEventLink,
     LinkMode,
 )
+from app.modules.calendars.sync.remote_ids import copy_id
 from tests.factories_calendar_sync import clock, event_links, linked, masters
 from tests.factories_copies import (
     SINGLE,
@@ -114,10 +119,9 @@ async def test_declining_or_losing_sight_removes_my_copy(
         real_db, await local_calendar(real_db, organiser), organiser, "Runde", SINGLE
     )
     await invite(real_db, event_id, [anna, ben])
-    rid = CalendarEventLink.remote_id_for(event_id, 0)
-    for at in (for_anna, for_ben):
+    for at in (for_anna, for_ben):  # each account's copy under an id of its own (M10b-B-1)
         await synced(real_db, google_egress, at, clock)
-        assert rid in masters_in(google_egress, at.remote)
+        assert copy_id(at.account_id, event_id, 0) in masters_in(google_egress, at.remote)
     await answer(real_db, event_id, anna, Response.DECLINED)
     assert (await synced(real_db, google_egress, for_anna, clock)).counts["copy_withdrawn"] == 1
     assert masters_in(google_egress, for_anna.remote) == {}
@@ -135,8 +139,18 @@ async def _deliveries(real_db: RealDb, event_id: uuid.UUID) -> list[str]:
         actor = await person(session, event.organizer_id)
         listed = await InvitationService(session).attendees(actor, event_id, PageParams())
         return [
-            AttendeeOut.listed(row, provider=listed.provider).delivery for row in listed.page.items
+            AttendeeOut.listed(row, by_link=listed.by_link).delivery for row in listed.page.items
         ]
+
+
+async def _updates(real_db: RealDb, event_id: uuid.UUID) -> int:
+    async with real_db.database.session_factory() as session:
+        found = await session.scalar(
+            select(func.count())
+            .select_from(EventOutbox)
+            .where(EventOutbox.subject_id == event_id, EventOutbox.type == UPDATED)
+        )
+        return int(found or 0)
 
 
 async def test_external_delivery_is_provider_only_in_a_two_way_linked_google_calendar(
@@ -151,12 +165,14 @@ async def test_external_delivery_is_provider_only_in_a_two_way_linked_google_cal
     for calendar_id in (google.calendar_id, caldav.calendar_id, local):
         made[calendar_id] = await make_event(real_db, calendar_id, organiser, "Mit Gast", SINGLE)
         await invite(real_db, made[calendar_id], [anna], emails=("gast@example.org",))
-    # not yet sent (review R16-11): the provider has told nobody
+    # not yet sent (review R16-11): the provider has told nobody, it will (M10b-C-2)
     assert sorted(await _deliveries(real_db, made[google.calendar_id])) == [
         "internal",
-        "not_sent",
+        "pending",
     ]
+    before = await _updates(real_db, made[google.calendar_id])
     await synced(real_db, google_egress, google, clock)
+    assert await _updates(real_db, made[google.calendar_id]) == before + 1  # read again
     expected = {google.calendar_id: "provider", caldav.calendar_id: "not_sent", local: "not_sent"}
     for calendar_id, delivery in expected.items():
         assert sorted(await _deliveries(real_db, made[calendar_id])) == sorted(
@@ -231,7 +247,7 @@ async def test_letting_the_copy_target_go_deletes_its_copies_remotely(
     )
     await invite(real_db, event_id, [anna])
     await synced(real_db, google_egress, at, clock)
-    assert CalendarEventLink.remote_id_for(event_id, 0) in masters_in(google_egress, at.remote)
+    assert copy_id(at.account_id, event_id, 0) in masters_in(google_egress, at.remote)
     async with real_db.database.session_factory() as session, session.begin():
         account = await session.get(CalendarAccount, at.account_id)
         assert account is not None

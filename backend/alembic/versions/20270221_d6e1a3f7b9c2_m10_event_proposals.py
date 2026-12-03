@@ -22,8 +22,8 @@ row valid before stays valid (`tests/test_event_proposal_schema.py`). The reason
 release (1.0.0) never writes the new columns, the table or the reason.
 
 Revision ID: d6e1a3f7b9c2
-Revises: b8d4f2a6c1e3
-Create Date: 2027-02-08 09:00:00.000000
+Revises: c3f7a9e1d5b8
+Create Date: 2027-02-21 09:00:00.000000
 """
 
 from collections.abc import Sequence
@@ -33,7 +33,7 @@ from alembic import op
 from sqlalchemy.dialects import postgresql
 
 revision: str = "d6e1a3f7b9c2"
-down_revision: str | None = "b8d4f2a6c1e3"
+down_revision: str | None = "c3f7a9e1d5b8"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 contract_of = "9e4b6d2f8a17"

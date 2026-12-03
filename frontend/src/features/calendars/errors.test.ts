@@ -50,6 +50,10 @@ const NOT_ANSWERS = new Set([
   'calendar_sync.calendar_list_cut',
   // A copy's UID held by another CalDAV member: the copy is refused, counted (task 16).
   'calendar_sync.copy_uid_taken',
+  // A copy's id held by an object not ours; a CalDAV text a push cannot write into:
+  // the event is refused for the round, counted (review M10b-B-1, B-2).
+  'calendar_sync.copy_id_taken',
+  'calendar_sync.resource_unmergeable',
   // Live event names and outbox types (`calendars/live.py`).
   'calendar.changed',
   'calendar.emptied',

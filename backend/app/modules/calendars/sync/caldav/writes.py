@@ -5,7 +5,11 @@
   as a file name).
 - `put` without an ETag creates: `If-None-Match: *`. When that is refused (412), the
   object is our own from an attempt whose answer was lost (I13): its ETag is read and
-  it is written over with `If-Match`, so nothing is made twice. With an ETag:
+  it is written over with `If-Match`, so nothing is made twice. A mirror copy's is
+  read first (review M10b-B-1, re-check RC-M10b-2): a member carrying this account's
+  mark (`X-HERD-COPY`) is our own copy (a lost answer, or one kept while its deletion
+  waited) and is written over with its ETag; any other is `Refused`
+  (`remote_ids.ID_TAKEN`). With an ETag:
   `If-Match`, and 412 is `PreconditionFailed` (the engine's conflict path), as is a
   404 or 410 (the member went meanwhile, review R15-10: the engine forgets the ETag and
   the token and reads anew; the round never fails for good).
@@ -22,13 +26,25 @@
   from XML follows the header's rule (`client.etag_value`, R15-7); another is none.
 - `delete` sends `If-Match` when it has an ETag (412, 404 and 410 `PreconditionFailed`,
   R15-10); without one a member already gone (404, 410) is no failure.
+- What goes (review M10b-B-2, `merge.py`): over an object we read, our modelled state
+  merged into its text as last read (`OutItem.base_text`; a link kept without one reads
+  the member once, `If-Match` its ETag: another ETag is `PreconditionFailed`), so
+  nothing we do not model is taken away there; a text we cannot take apart is
+  `Refused` (`UNMERGEABLE`), as is one beyond the merge's own bounds (8 MiB, 100,000
+  lines, `merge_lines.py`; re-check RC2-M10b-1): nothing is sent for the round. The
+  merge runs in a thread, never on the event loop. A copy is written whole with its
+  mark (`X-HERD-COPY`, review M10b-B-1). Where she does not organise it or the read
+  was lossy, only TRANSP is ours (re-check RC-M10b-1). Every ATTENDEE line we add
+  carries `SCHEDULE-AGENT=CLIENT`; the server's stay as they were. The text written
+  comes back as `Stored.text` (≤ 256 KiB; never a copy's).
 - XML answers are read in a thread (`caldav_xml.read_multistatus`, `read_error`).
 """
 
+import asyncio
 from dataclasses import replace
 from datetime import datetime
 
-from app.modules.calendars.sync.caldav import hrefs, resources
+from app.modules.calendars.sync.caldav import hrefs, merge, resources
 from app.modules.calendars.sync.caldav.client import DavClient, check, etag_value
 from app.modules.calendars.sync.caldav_xml import (
     CALDAV,
@@ -46,10 +62,12 @@ from app.modules.calendars.sync.provider import (
     Stored,
     Unavailable,
 )
+from app.modules.calendars.sync.remote_ids import ID_TAKEN
 
 _ETAG = propfind([(DAV, "getetag")])
 GONE = frozenset({404, 410})
 UID_TAKEN = "calendar_sync.copy_uid_taken"  # a copy's UID held by another member
+UNMERGEABLE = "calendar_sync.resource_unmergeable"  # a text we cannot write into
 
 
 def _url(link: LinkState, client: DavClient, remote_id: str) -> str:
@@ -98,11 +116,16 @@ async def put(
         headers["If-None-Match"] = "*"
     else:
         headers["If-Match"] = etag
-    body = resources.to_ics(item.draft, now=now)
+    body = await _body(client, url, item, etag, now)
     answer = await client.request("PUT", url, body=body, headers=headers)
     if etag is not None and answer.status in GONE:
         raise PreconditionFailed()
     if answer.status == 412:
+        if etag is None and item.copy:
+            held = await _own_copy(client, url, item.owner) if again else None
+            if held is None:
+                raise Refused(ID_TAKEN)  # another's object (or gone meanwhile: next round)
+            return await put(client, link, item, etag=held, now=now, again=False)
         held = await etag_of(client, url) if etag is None and again else None
         if held is None:
             raise PreconditionFailed()
@@ -118,7 +141,55 @@ async def put(
             moved = replace(item, remote_id=holder)
             return await put(client, link, moved, etag=held, now=now, again=False)
     check(answer, 200, 201, 204)
-    return Stored(item.remote_id, answer.etag or await etag_of(client, url))
+    kept = body.decode() if len(body) <= merge.MAX_BASE_BYTES and not item.copy else None
+    return Stored(item.remote_id, answer.etag or await etag_of(client, url), text=kept)
+
+
+async def _body(
+    client: DavClient, url: str, item: OutItem, etag: str | None, now: datetime
+) -> bytes:
+    """What goes (review M10b-B-2): a copy whole with its mark; over a known object
+    our state merged into its text as read (fetched once when none was kept)."""
+    ours = resources.to_ics(item.draft, now=now)
+    base = item.base_text
+    if base is None and etag is not None and not item.copy:
+        base = await _current(client, url, etag)
+    try:  # in a thread: linear, bounded, but never on the event loop (RC2-M10b-1)
+        if item.copy:
+            return await asyncio.to_thread(merge.whole, ours, mark=item.owner)
+        if base is None:
+            return await asyncio.to_thread(merge.whole, ours)
+        return await asyncio.to_thread(merge.merged, base, ours, own=item.organiser_is_self)
+    except (merge.Unmergeable, UnicodeDecodeError):
+        raise Refused(UNMERGEABLE) from None
+
+
+async def _own_copy(client: DavClient, url: str, owner: str | None) -> str | None:
+    """The ETag of the member under a copy's id when it carries this account's mark
+    (re-check RC-M10b-2: our own copy, kept at the server while its deletion waited or
+    made by an attempt whose answer was lost), else None."""
+    answer = await client.request("GET", url)
+    if answer.status in GONE:
+        return None
+    check(answer, 200)
+    if owner is None or merge.copy_mark(answer.body) != owner:
+        return None
+    return answer.etag or await etag_of(client, url)
+
+
+async def _current(client: DavClient, url: str, etag: str) -> str:
+    """The member's text now, when it is still the state `etag` names (a link kept
+    before its text was: read once)."""
+    answer = await client.request("GET", url)
+    if answer.status in GONE:
+        raise PreconditionFailed()
+    check(answer, 200)
+    if answer.etag is not None and answer.etag != etag:
+        raise PreconditionFailed()
+    try:
+        return answer.body.decode()
+    except UnicodeDecodeError:
+        raise Refused(UNMERGEABLE) from None
 
 
 async def delete(client: DavClient, link: LinkState, remote_id: str, *, etag: str | None) -> None:

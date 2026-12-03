@@ -11,15 +11,17 @@ import {
 } from '@/components/ui/dropdown-menu'
 import type { SpaceChoice } from './CalendarFields'
 import { usePermission } from '@/features/auth/queries'
+import { useHasAccounts } from '../accounts/queries'
 import { FeedsDialog } from '../feeds/FeedsDialog'
 import { SubscribeDialog } from '../subscriptions/SubscribeDialog'
 import { CreateCalendarDialog } from './CreateCalendarDialog'
 
 /** The page's own actions beside „Neuer Termin“: a new calendar or a subscription in
  *  a space one moderates (`spaces`), one's feeds (`calendar.feed` in `/auth/me`) and
- *  one's connected calendars (`calendar.sync`, or whenever a listed calendar is
- *  `external`: accounts kept while syncing is off can still be paused or let go,
- *  R17-7). Nothing is shown when nothing is offered. */
+ *  one's connected calendars (`calendar.sync`, whenever a listed calendar is
+ *  `external`, or whenever she holds an account at all: accounts kept while syncing is
+ *  off, linked or not, can still be paused or let go, R17-7, M10b-C-8). Nothing is
+ *  shown when nothing is offered. */
 export function CalendarActions({
   spaces,
   zone,
@@ -32,7 +34,9 @@ export function CalendarActions({
 }) {
   const { t } = useTranslation()
   const feeds = usePermission('calendar.feed')
-  const accounts = usePermission('calendar.sync') || linked
+  const syncs = usePermission('calendar.sync')
+  const holds = useHasAccounts({ enabled: !syncs && !linked })
+  const accounts = syncs || linked || holds
   const [open, setOpen] = useState<'create' | 'subscribe' | 'feeds' | null>(null)
   const show = (which: typeof open) => (next: boolean) => setOpen(next ? which : null)
   const moderates = spaces.length > 0

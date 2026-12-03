@@ -46,7 +46,7 @@ from tests.factories_google import (
 from tests.factories_purposes import calendar_connector
 from tests.support.clock import SettableClock
 from tests.support.google_calendar_stub import GoogleStub
-from tests.test_private_path_sync import _Beside, _mark_all, _own_calendar
+from tests.test_private_path_sync import _Beside, _mark_all, _own_calendar, written_before_a4
 
 __all__ = ["_google_stub", "_oauth_stub", "clock", "google_egress", "google_stub", "oauth_stub"]
 
@@ -150,9 +150,12 @@ async def test_an_admins_private_event_in_her_calendar_never_reaches_google(
         "description": f"{SECRET}-Text",
         "visibility": EventVisibility.PRIVATE,
     }
-    await EventService(session).create(
-        await actor_of(session, admin), calendar_id, NewEvent(f"{SECRET}-Titel", WEEKLY, **content)
-    )
+    async with written_before_a4(session, calendar_id):
+        await EventService(session).create(
+            await actor_of(session, admin),
+            calendar_id,
+            NewEvent(f"{SECRET}-Titel", WEEKLY, **content),
+        )
     assert (await _sync(session, google_egress, account_id, clock)).outcome == "synced"
     assert google_egress.state.requests("POST") == []
     assert google_egress.state.requests("PATCH") == []
@@ -171,20 +174,22 @@ async def test_an_occurrence_made_private_goes_to_google_as_an_exdate_alone(
     calendar_id, space_id = await _own_calendar(session, p.reader)
     account_id = await _google(session, google_egress, p.reader, calendar_id, space_id, clock.now())
     events = EventService(session)
-    series = await events.create(as_admin, calendar_id, NewEvent("Reihe", WEEKLY))
+    async with written_before_a4(session, calendar_id):
+        series = await events.create(as_admin, calendar_id, NewEvent("Reihe", WEEKLY))
     series_id, version = series.id, series.version
     await _sync(session, google_egress, account_id, clock)
     rid = CalendarEventLink.remote_id_for(series_id, 0)
     assert google_egress.state.calendars[CAL].events[rid]["summary"] == "Reihe"
     secret = {"title": f"{SECRET}-Titel", "visibility": "private"}
-    await events.update(
-        as_admin,
-        series_id,
-        Change(secret),
-        scope=Scope.THIS,
-        occurrence="2026-11-30T10:00:00",
-        version=version,
-    )
+    async with written_before_a4(session, calendar_id):
+        await events.update(
+            as_admin,
+            series_id,
+            Change(secret),
+            scope=Scope.THIS,
+            occurrence="2026-11-30T10:00:00",
+            version=version,
+        )
     await _mark_all(session)
     assert (await _sync(session, google_egress, account_id, clock)).outcome == "synced"
     held = google_egress.state.calendars[CAL].events

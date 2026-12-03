@@ -1190,6 +1190,13 @@ Automation auf.
   Termine sieht ein Admin über das Fenster mit `space_id=<Bereich>` oder den Abruf
   eines Termins per ID; nur dort sieht er auch den Inhalt privater Termine (E4), und
   das Öffnen eines fremden Team- oder persönlichen Bereichs steht im Audit.
+- **In verknüpften Kalendern schreibt nur ihre Person** (Modulprüfung M10b, A-4): Ein
+  Admin liest einen verknüpften Kalender einer Person auf dem benannten Weg, schreibt
+  dort aber nichts, weder Termine noch Eingeladene (409 `calendar.read_only` mit
+  `details.reason` `linked_elsewhere`): jeder Termin dort ginge als ihrer an ihren
+  Anbieter, und Google lüde seine Adressen in ihrem Namen ein. Die Antwort sagt ihm
+  nichts über die Verbindung selbst, weder ihre Art noch ihren Zustand (Nachprüfung
+  RC-M10b-4).
 - **Private Termine kraft Admin-Recht stehen immer im Audit:** Zeigt der Einzelabruf
   oder das Fenster mit `space_id=` einem Admin den Inhalt eines privaten Termins, den er
   ohne Admin-Recht nur als „Belegt“ sähe, entsteht `calendar.private_read` (Ziel der
@@ -1226,6 +1233,12 @@ Automation auf.
   `calendar.unlinked`, `calendar.sync_paused`/`calendar.sync_resumed` (mit der
   Anzahl), dazu `connector.created`/`connector.secret_set` des Zugangs, nur mit IDs,
   Anbieter, Modus und Zahlen.
+- **In einen verknüpften Kalender schreibt nur seine Person** (M10b-A-4): Was dort
+  entsteht, geht unter ihrem Namen zu ihrem Anbieter (bei Google mit Einladungen an
+  die Eingeladenen). Darum lehnt ein Kalender der Art `external` jede Änderung an
+  Terminen und Eingeladenen von allen anderen ab, auch von einem Admin auf dem
+  benannten Weg: 409 `calendar.read_only`. Ein Admin sieht ihre Termine dort weiter
+  (mit Audit, siehe oben); eigene Erinnerungen bleiben jedem erlaubt.
 
 ## Schreibgrenze
 
@@ -1290,7 +1303,7 @@ Kalender verwalten“; die Anbieter beschreiben „CalDAV“ (Task 15) und „Go
   fällig, frühestens wann wieder (`not_before`: Wartebitte des Anbieters oder
   Fehlerpause), Sperrfrist, Fehlerzähler, letzter Fehlercode), `calendar_link` (ein
   Kalender je fernem Kalender, Modus, Sync-Token, die nächste Seite eines
-  unterbrochenen Lesens, Zahl der Volleinlesungen, `ok`/`too_large`),
+  unterbrochenen Lesens, Zahl der Volleinlesungen, `ok`/`too_large`/`gone`),
   `calendar_event_link` (ferne Kennung und Generation, ETag, Inhalts-Hash des zuletzt
   abgeglichenen Standes, welche Volleinlesung ihn zuletzt sah, ob die Person den
   Termin dort organisiert, Zustand `pending`/`synced`/`dirty`) und
@@ -1300,17 +1313,36 @@ Kalender verwalten“; die Anbieter beschreiben „CalDAV“ (Task 15) und „Go
   `calendar.unlink_first`); erst die Verbindung lösen.
 - **Modus je Verbindung:** `two_way` (Änderungen gehen in beide Richtungen),
   `read_only` und `busy_only`: dort ist der Kalender hier nur zu lesen (409
-  `calendar.read_only`; eigene Erinnerungen bleiben) und nichts wird gesendet;
+  `calendar.read_only`; eigene Erinnerungen bleiben) und nichts wird gesendet; wer
+  eine Verbindung aus `two_way` nimmt, lässt den Kalender neu lesen, damit keine nicht
+  gesendete Änderung von hier für immer bleibt. Ebenso nur zu lesen ist eine
+  `two_way`-Verbindung im Zustand `too_large` oder `gone` (M10b-A-5): sie wird weder
+  gelesen noch gesendet, darum nimmt sie hier nichts mehr an (409 `calendar.read_only`,
+  der Zustand in `details.state`), ist kein Ziel für Einladungen (ein Ziel, das so
+  wird, wird gelöst und steht im Audit) und hält keine Grabsteine fest;
   `busy_only` speichert von einem fernen Termin nur Zeiten, Status und „belegt“, keinen
   Titel, Ort, Text, keine Eingeladenen und keine Alarme.
+- **Wer dort schreibt (Modulprüfung M10b, A-4/A-5):** Termine eines verknüpften
+  Kalenders schreibt nur die Person, der die Verknüpfung gehört, und nur, solange sie
+  `two_way` und `ok` ist. Ein Termin dort geht als ihrer an ihren Anbieter, und dessen
+  Gäste lädt Google in ihrem Namen ein; darum schreibt auch eine Admin auf dem
+  benannten Weg dort nicht (409 `calendar.read_only` mit `details.reason`
+  `linked_elsewhere`), auch keine Eingeladenen. Ist die Verbindung `too_large` oder
+  `gone`, wird nichts mehr gesendet; der Kalender ist dann auch für ihre Person nur zu
+  lesen (409 `calendar.read_only` mit `details.state`). Wem die Verbindung gehört, wird
+  zuerst geprüft: alle anderen erhalten `linked_elsewhere`, nie die Art oder den
+  Zustand ihrer Verbindung (Nachprüfung RC-M10b-4).
 - **Fremd organisiert (I12):** Organisiert die Person einen gespiegelten Termin dort
   nicht, lässt er hier nur ihre Antwort, ihre Erinnerungen und „belegt“ ändern; jede
-  andere Änderung und das Löschen antworten 409 `event.organised_elsewhere`.
+  andere Änderung und das Löschen antworten 409 `event.organised_elsewhere`. Ein
+  Termin nennt das in `held` (`GET` und `PATCH /api/events/<id>`:
+  `event.organised_elsewhere` oder `calendar_sync.lossy_read`, sonst `null`; nur wer
+  ihn ganz sieht, bekommt es), so kann die Oberfläche es sagen, bevor jemand ändert.
 - **Nur, was sie ganz sieht:** Zum Anbieter geht nur, was die Person des Kontos nach
-  der Regel der Listen ganz sieht (nie durch Adminrechte). Legt eine Admin auf dem
-  benannten Weg einen privaten Termin in ihren verbundenen Kalender, sieht sie ihn
-  hier nur als „belegt“, und er geht nie hinaus (war er schon draußen, wird er dort
-  gelöscht); eine Ausnahme einer Serie, die sie nicht ganz sieht, fehlt draußen (ein
+  der Regel der Listen ganz sieht (nie durch Adminrechte). Liegt ein privater Termin
+  einer anderen in ihrem verbundenen Kalender (vor der Modulprüfung M10b konnte eine
+  Admin auf dem benannten Weg dort schreiben), sieht sie ihn hier nur als „belegt“,
+  und er geht nie hinaus (war er schon draußen, wird er dort gelöscht); eine Ausnahme einer Serie, die sie nicht ganz sieht, fehlt draußen (ein
   `EXDATE`). Auch eine Konfliktfassung hält nur, was sie ganz sieht. Verbunden wird
   nur ein Kalender der Art `local` oder `external` ihres eigenen persönlichen
   Bereichs; jede andere Verbindung wird weder gelesen noch gesendet (`link_refused`).
@@ -1347,8 +1379,12 @@ Kalender verwalten“; die Anbieter beschreiben „CalDAV“ (Task 15) und „Go
   höchstens 12 Monaten endeten, und laufende Serien, und behandelt danach jeden
   bekannten Termin, den sie nicht mehr sah, als fern gelöscht, auch wenn sie mehrere
   Runden dauerte; was sie sah, auch übersprungen (zu alt, zu langer ETag, vom Import
-  abgelehnt), gilt als gesehen und wird nicht gelöscht. Eine Serie, die hier nicht
-  mehr lesbar ist, wird übersprungen, nie fern gelöscht.
+  abgelehnt), gilt als gesehen und wird nicht gelöscht. Diese Löschungen gehen in
+  Paketen von höchstens 500 je Transaktion, jedes Paket hinter der Schreibsperre und
+  wie eine Seite gezählt; bleiben welche übrig, behält die Verbindung ihr neues Token
+  und als Seitenmarke `herd:deletions-left`, und die nächste Runde löscht weiter, bevor
+  sie etwas sendet. Eine Serie, die hier nicht mehr lesbar ist, wird übersprungen, nie
+  fern gelöscht.
   Mehr als 20.000 Termine in einer Verbindung: sie wird `too_large`, der Kalender
   bleibt, wie er ist, und wird nicht mehr gelesen.
 - **Senden** (nur `two_way`): ein hier angelegter Termin bekommt seine ferne Kennung,
@@ -1414,8 +1450,9 @@ Kalender verwalten“; die Anbieter beschreiben „CalDAV“ (Task 15) und „Go
 ## Verbundene Kalender verwalten
 
 Was eine Person und die Verwaltung mit dem Abgleich tun (Task 13c). Alle Routen der
-Person verlangen, dass sie eine Person ist (kein Agent); Lesen, Lösen und Trennen
-gehen auch bei ausgeschaltetem Schalter, Verbinden, ein neues Passwort, „Jetzt
+Person verlangen, dass sie eine Person ist (kein Agent); Lesen, Lösen, Trennen, ihr
+eigenes Anhalten und das Entfernen des Ziels für Einladungen gehen auch bei
+ausgeschaltetem Schalter, Verbinden, ein neues Passwort, „Jetzt
 abgleichen“, Kalender verbinden und den Modus ändern verlangen `calendar.sync` (403
 `auth.permission_denied`). Konten, Verbindungen und Konflikte gehören ihrer Person
 allein: jede fremde ID, auch für Admins, antwortet 404
@@ -1473,7 +1510,10 @@ unbekannte. Alle Listen sind seitenweise (`limit` ≤ 100, `cursor`).
   zu dessen 20), mit Namen und Zeitzone des Anbieters; einen Kalender, den der
   Anbieter nur lesen lässt, verbindet `two_way` als `read_only`. Schon verbunden: 409
   `calendar_sync.already_linked`; unbekannt: 404 `calendar_sync.remote_not_found`.
-- **Verbindungen** (`GET …/{id}/links`): Modus, `ok` oder `too_large`, `held_back`
+- **Verbindungen** (`GET …/{id}/links`): Modus, Zustand (`ok`, `too_large`: über
+  20.000 Termine, oder `gone`: beim Anbieter gelöscht oder nicht mehr freigegeben;
+  beide werden nicht mehr gelesen, und eine `two_way`-Verbindung ist dann hier nur zu
+  lesen, M10b-A-5), `held_back`
   (Änderungen von hier, die nicht gesendet werden, weil der Anbieter einen Stand hält,
   den das Lesen nicht übernahm) und `version`. Der Modus (`PATCH
   /api/calendar/links/{id}`, mit `version`, 409 `calendar_sync.link_version_conflict`):
@@ -1485,10 +1525,15 @@ unbekannte. Alle Listen sind seitenweise (`limit` ≤ 100, `cursor`).
 - **Lösen und Trennen:** `DELETE /api/calendar/links/{id}` löst eine Verbindung,
   `DELETE /api/calendar/accounts/{id}` trennt das Konto (alle Verbindungen, dann den
   Zugang, bei OAuth beim Anbieter widerrufen; seine Konflikte und Benachrichtigung
-  gehen mit; was mit den Spiegelkopien geschieht, sagt „Spiegelkopien und Einladungen
-  über den Abgleich“). `keep_events=true` (Standard): der Kalender bleibt als gewöhnlicher
+  gehen mit). Beim Anbieter bleiben ihre Termine, wie sie sind; nur die Kopien ihrer
+  Einladungen im Ziel werden dort gelöscht (beim Trennen höchstens 50 in der Anfrage,
+  beim Lösen des Ziels in den nächsten Runden; siehe „Spiegelkopien und Einladungen
+  über den Abgleich“), und Änderungen von hier, die noch nicht gesendet sind, kommen
+  dort nicht mehr an. `keep_events=true` (Standard): der Kalender bleibt als gewöhnlicher
   `local`-Kalender mit seinen Terminen (bei `busy_only` also Blöcke ohne Titel);
-  `false`: seine Termine werden ganz gelöscht und der Kalender archiviert. Das Leeren
+  `false`: seine Termine werden ganz gelöscht und der Kalender archiviert; wer hier zu
+  einem dieser Termine eingeladen war, verliert ihn hier mit (beim Anbieter bleibt
+  er). Das Leeren
   eines Kalenders (hier und beim Wechsel zu oder von `busy_only`) kostet wenige
   Anweisungen, gleich wie viele Termine er hat: alle Zeilen in einer Anweisung, die
   Benachrichtigten in einer Abfrage, ein Outbox-Ereignis `calendar.emptied` (live ein
@@ -1503,9 +1548,11 @@ unbekannte. Alle Listen sind seitenweise (`limit` ≤ 100, `cursor`).
   nach 30 Tagen.
 - **Benachrichtigung** (Grund `calendar_sync`, eine je Person und Konto, nur IDs):
   wenn das Konto `failing` oder `needs_reconnect` wird, ein Konflikt entsteht oder
-  eine Verbindung `too_large` wird; ein neuer Anlass erneuert sie als ungelesen. Die
-  Aktivität zeigt Anbieter, Zustand, Code und die Zahl der Konflikte und zu großen
-  Verbindungen, solange das Konto besteht.
+  eine Verbindung `too_large` oder `gone` wird; ein neuer Anlass erneuert sie als
+  ungelesen. Die Aktivität zeigt Anbieter, Zustand, Code und die Zahl der Konflikte,
+  zu großen und verschwundenen Verbindungen, solange das Konto besteht, und zwar, wie
+  es jetzt steht: Ist das Konto inzwischen angehalten (von ihr, vom Schalter oder
+  ihrem Stand), sagt der Eintrag das (M10b-C-3).
 - **Anhalten (I15):** Schaltet die Verwaltung den Abgleich aus, werden alle Konten,
   die abgeglichen werden, `paused` (nichts wird gelöscht; ein abgelehntes bleibt
   `needs_reconnect`); schaltet sie ihn wieder ein, laufen sie weiter, sofort fällig
@@ -1527,7 +1574,8 @@ unbekannte. Alle Listen sind seitenweise (`limit` ≤ 100, `cursor`).
   Benutzername, Kalendername oder Termin). Die Kalender-Apps (Googles OAuth-Client)
   verwaltet `/api/admin/calendar/oauth-clients` wie die MCP-Apps (das Geheimnis kommt
   nie zurück; `callback_url` ist beim Anbieter einzutragen). Der Schalter bleibt
-  `PUT /api/admin/calendar-settings`. Die Oberfläche dafür kommt später.
+  `PUT /api/admin/calendar-settings`. Die Oberfläche beschreibt „Verbundene Kalender
+  in der Oberfläche“.
 - **Laufende Runde:** Jede Änderung an einem Konto oder seinen Verbindungen
   (Verbinden, Modus, Lösen, neues Passwort, Anhalten und Fortsetzen durch sie, den
   Schalter oder ihren Stand, eine umgezogene App) erhöht die Version des Kontos: eine
@@ -1545,7 +1593,12 @@ unbekannte. Alle Listen sind seitenweise (`limit` ≤ 100, `cursor`).
 
 Der Anbieter `caldav` (Task 15; RFC 4791, 6578, 6764) gleicht mit jedem Server ab,
 der `sync-collection` kann: Nextcloud, Radicale, iCloud, Fastmail, mailbox.org und
-die meisten anderen. Einladungen über den Server (Scheduling) gibt es nicht.
+die meisten anderen. Einladungen über den Server (Scheduling) gibt es nicht: jeder
+Teilnehmer, den wir hinzufügen, trägt `SCHEDULE-AGENT=CLIENT` (RFC 6638), so verschickt
+auch ein Server, der sonst einlädt, für ihn nichts (nur Google lädt ein, Entscheidung
+7). Die Teilnehmerzeilen, die der Server selbst schrieb, bleiben, wie sie waren: Gäste,
+die jemand über den Server einlud, lädt er weiter selbst ein, auch nach einer Änderung
+von hier (Entscheidung zur Nachprüfung M10b).
 
 - **Server finden** (`POST /api/calendar/accounts/caldav/discovery`, `url`; Person
   mit `calendar.sync`): ohne Zugangsdaten wird `/.well-known/caldav` der Adresse
@@ -1625,6 +1678,35 @@ die meisten anderen. Einladungen über den Server (Scheduling) gibt es nicht.
   verknüpft. Antwortet ein PUT ohne ETag (der Server speichert in eigener Form), wird
   er nachgelesen; ein Server, der den Text umschreibt, löst so keine Schleife und
   keine Benachrichtigung aus.
+- **Was erhalten bleibt** (Modulprüfung M10b, B-2): Ein Termin einer `two_way`
+  Verbindung behält den Text, den der Server zuletzt lieferte oder den wir schrieben
+  (`calendar_event_link.remote_text`, höchstens 256 KiB je Termin und 32 MiB je
+  Verbindung, `sync/text_room.py`; nie bei `busy_only`, nie für eine Kopie; geht mit der
+  Verknüpfung, einem Wechsel der Art und dem Termin, steht nie in einer Antwort, einem
+  Audit, einem Ereignis oder Log; nur geladen, wo ein Senden ihn braucht; Nachprüfung
+  RC-M10b-7). Eine Änderung von hier
+  wird in diesen Text geschrieben (`caldav/merge.py`): was wir abbilden (Zeiten, Regel,
+  Titel, Ort, Text, Status, Sichtbarkeit, „belegt“, Eingeladene), kommt von hier;
+  alles andere bleibt, wie der Server es hatte, mit seinen Parametern (Anhänge, Links,
+  Kategorien, Konferenzdaten, `X-`Eigenschaften, Alarme, solange wir keine senden).
+  Organisiert sie den Termin, behält jede Adresse, die wir weiter senden, ihre Zeile
+  vom Server, wie er sie schrieb (Name, Rolle, Antwort). Ausnahmen einer Serie werden
+  über den Zeitpunkt zugeordnet, den ihre RECURRENCE-ID nennt, gleich in welcher Form
+  der Server ihn schrieb (UTC, eine Zone, eine Ortszeit, ein Datum; Nachprüfung
+  RC-M10b-5); eine Ausnahme in einer Zone, die wir nicht beim Namen kennen und keiner
+  unserer zuordnen können, lässt den Termin unzerlegbar bleiben. Die Zonen des Servers
+  bleiben neben unseren. Organisiert sie den Termin nicht oder wurde er unvollständig
+  gelesen, bleibt der Text des Servers ganz, wie er ist, und nur „belegt“ (`TRANSP`)
+  kommt von hier (Nachprüfung RC-M10b-1, wie bei Google): kein gekürzter Text, keine
+  Regel, keine Ausnahme und kein Eingeladener geht verloren; ändert sie „belegt“ für
+  einen einzelnen Termin einer Serie, für den der Server keine Ausnahme hat, wird eine
+  angelegt aus den Zeilen der Serie zu unseren Zeiten. Ein Termin, der vor diesem Stand
+  gelesen wurde (oder dessen Text keinen Platz mehr hatte), wird vor seiner
+  Änderung einmal mit `If-Match` geholt. Ein größerer Text, ein Text jenseits der 32 MiB
+  der Verbindung, ein Text, den wir
+  nicht zerlegen können (`calendar_sync.resource_unmergeable`, der Termin wird für die
+  Runde aufgegeben), oder ein Lesen, das etwas auslassen musste, macht den Termin hier
+  „unvollständig gelesen“ (nur „belegt“ zu ändern, 409 `calendar_sync.lossy_read`).
 - **XML** liest ein gehärteter Parser der Standardbibliothek (`caldav_xml.py`): keine
   DOCTYPE- oder Entitätsdeklaration, höchstens 8 MiB, Tiefe 32, 250.000 Elemente,
   behaltener Text höchstens so groß wie die Antwort; sonst `calendar_sync.xml_refused`,
@@ -1803,8 +1885,11 @@ Kalender dieses Kontos, der in beide Richtungen abgeglichen wird.
   `null` und der gelesenen `version` des Kontos; 409
   `calendar_sync.account_version_conflict`). Das Ziel muss eine Verbindung desselben
   Kontos sein (sonst 422 `calendar_sync.copy_target_invalid`, auch für eine fremde
-  oder unbekannte) und `two_way` (sonst 409 `calendar_sync.copy_target_not_two_way`).
-  Ein Ziel zu wählen verlangt `calendar.sync`, es zu lösen nicht. Die Antwort ist das
+  oder unbekannte), `two_way` (sonst 409 `calendar_sync.copy_target_not_two_way`) und
+  `ok` (409 `calendar_sync.copy_target_unavailable` mit `details.state` für eine
+  Verbindung `too_large` oder `gone`, dorthin wird nichts gesendet). Wird das Ziel
+  `too_large` oder `gone`, löst die Runde es (im Audit mit `reason`) und gibt seine
+  Kopien auf. Ein Ziel zu wählen verlangt `calendar.sync`, es zu lösen nicht. Die Antwort ist das
   Konto (`copy_link_id`); die Änderung erhöht seine Version, macht es sofort fällig
   und steht im Audit (`calendar.copy_target_set` mit der Verbindungs-ID, `null` beim
   Lösen; ebenso, wenn das Ziel mit seiner Verbindung oder seinem Konto geht).
@@ -1827,10 +1912,24 @@ Kalender dieses Kontos, der in beide Richtungen abgeglichen wird.
   Erinnerungen; ist `HERD_PUBLIC_URL` gesetzt, steht am Ende ihres Textes die Adresse
   des Termins hier (`/calendar?event=<id>`, siehe „Betrieb“). Eine Kopie zählt nicht
   zu den Terminen ihrer Verbindung (`MAX_LINK_EVENTS`).
-- **Nur nach außen:** Die Kopie folgt dem Termin hier. Eine Änderung dort wird in der
-  nächsten Runde überschrieben; zurückgelesen wird eine Kopie nie zum Termin des
-  gespiegelten Kalenders und nie zum Konflikt. Hält ein CalDAV-Server unter der UID
-  der Kopie schon ein anderes Objekt, wird es nie überschrieben (gezählt als
+- **Eine Kennung je Konto** (Modulprüfung M10b, B-1): Eine Kopie geht unter einer
+  Kennung, die Konto und Termin nennt (`v` und ein Digest in base32hex, dann die
+  Generation; `sync/remote_ids.py`), nie unter der des Termins selbst: verknüpfen
+  mehrere Personen einen Kalender (ein Teamkalender), hält jede ihre eigene Kopie, und
+  keine fällt mit dem Objekt des Termins zusammen. Sie trägt die Marke ihres Kontos
+  (Google: `extendedProperties.private.herdCopy`, CalDAV: `X-HERD-COPY`, ein Digest,
+  nie eine ID). Ältere Kopien behalten ihre Kennung bis zu ihrer nächsten Generation;
+  eine gemerkte Löschung unter einer Kennung, die wieder vergeben wird, wird vergessen.
+- **Nur nach außen:** Die Kopie folgt dem Termin hier und wird immer ganz geschrieben.
+  Eine Änderung dort wird in der nächsten Runde überschrieben; zurückgelesen wird eine
+  Kopie nie zum Termin des gespiegelten Kalenders und nie zum Konflikt, auch nicht die
+  Kopie eines anderen Kontos (gezählt `skipped_foreign_copy`). Hält der Anbieter unter
+  der Kennung einer Kopie schon ein Objekt, wird es gelesen: trägt es die Marke dieses
+  Kontos, ist es die eigene Kopie (eine verlorene Antwort oder eine Kopie, deren
+  Löschung noch wartete, als sie wieder fällig wurde) und wird mit ihrem ETag
+  überschrieben (bei CalDAV seit der Nachprüfung RC-M10b-2); ein Objekt, das nicht
+  unsere Marke trägt, wird nie überschrieben (gezählt `calendar_sync.copy_id_taken`); hält ein CalDAV-Server unter
+  der UID der Kopie schon ein anderes Objekt, ebenso nicht (gezählt
   `calendar_sync.copy_uid_taken`).
 - **Dort gelöscht:** Löscht eine Eingeladene ihre Kopie beim Anbieter, gilt das als
   Absage (die Organisatorin erfährt es wie bei jeder Absage), und es kommt keine neue
@@ -1896,10 +1995,14 @@ Kalender dieses Kontos, der in beide Richtungen abgeglichen wird.
 - **Einladungen an Adressen (Entscheidung 7):** Liegt ein Termin in einem
   Google-Kalender ihres persönlichen Bereichs, den sie in beide Richtungen
   abgleicht, gehen seine Adressen mit `sendUpdates=all` zu Google, und Google lädt sie
-  ein. `delivery` ist `provider` („über Google zugestellt“) nur, solange das Konto
-  aktiv ist und Google den Termin hält (seine Verknüpfung abgeglichen); sonst, bei
-  CalDAV (verschickt keine Einladungen) und in einem nur gelesenen Kalender bleibt es
-  bei `not_sent` mit dem Link auf die `.ics`-Datei.
+  ein. `delivery` ist `provider` („über Google zugestellt“), solange das Konto
+  aktiv ist und Google den Termin hält (seine Verknüpfung abgeglichen); `pending`
+  („wird über Google zugestellt“, ohne den Rat, den Termin selbst weiterzugeben), solange
+  die nächste Runde ihn erst senden wird (ein neuer oder geänderter Termin); hat die
+  Runde ihn gesendet, meldet sie den Termin, und ein offener Termin-Dialog zeigt
+  „über Google zugestellt“ (M10b-C-2). Sonst, bei CalDAV (verschickt keine
+  Einladungen) und in einem nur gelesenen Kalender bleibt es bei `not_sent` mit dem
+  Link auf die `.ics`-Datei.
 - **Wann:** Jede Änderung eines Termins weckt die Konten mit Ziel aller Beteiligten
   (Organisatorin und eingeladene Personen, auch die einer Ausnahme) sofort; eine Runde
   legt höchstens so viele Kopien an, wie neben den eigenen Änderungen in ihre 200
@@ -1909,7 +2012,11 @@ Kalender dieses Kontos, der in beide Richtungen abgeglichen wird.
 
 - Ohne `HERD_PUBLIC_URL` tragen Kopien keinen Verweis auf den Termin hier: die
   Adresse lässt sich nicht bilden. Eine Installation, in der Personen Ziele für
-  Einladungen wählen, setzt sie (Chart `publicUrl`).
+  Einladungen wählen, setzt sie, und zwar dort, wo die Kopien entstehen: beim
+  **Worker** (Rolle `all` und der Hostinger-Stack haben sie ohnehin; `compose.nodes.yml`
+  reicht sie dem Dienst `worker` durch, der Chart mit `publicUrl` auch dem
+  Worker-Deployment). Wird sie später gesetzt, ändert sich der Text jeder Kopie, und
+  jede wird einmal neu gesendet.
 - Kopien und gemerkte Löschungen laufen in den Runden des Workers
   (`HERD_CALENDAR_SYNC_MINUTES`); ein Konto mit gemerkten Löschungen ist sofort
   fällig, außer eine scheiterte in dieser Runde vorübergehend (dann zur nächsten
@@ -1936,14 +2043,22 @@ sie trennen oder anhalten, sonst nichts.
 
 - Kalender → „Kalender verwalten“ → **„Verbundene Kalender …“** (Adresse
   `/calendar/accounts`). Der Eintrag steht dort mit `calendar.sync` und, auch ohne,
-  solange ein verknüpfter (`external`) Kalender in der Liste steht: So erreicht sie
-  ihre Konten auch, wenn der Abgleich für sie aus ist. Dort stehen ihre Konten, je mit
+  solange ein verknüpfter (`external`) Kalender in der Liste steht oder sie überhaupt
+  ein Konto hat (auch eines ohne Verknüpfung, M10b-C-8): So erreicht sie ihre Konten
+  auch, wenn der Abgleich für sie aus ist, und kann sie trennen. Dort stehen ihre Konten, je mit
   Zustand, verknüpften Kalendern und Knöpfen; oben „Konto verbinden“ und „Konflikte“.
   Mehrere Google-Konten heißen nach ihrer Google-App („Google · Firma“), wenn jedes
   eine andere nutzt, sonst gezählt („Google“, „Google 2“).
 - Verknüpfte Kalender erscheinen in ihrem persönlichen Bereich wie andere Kalender, in
-  der Kalenderliste mit „verknüpft“ (in beide Richtungen) oder „nur lesen“. Termine
-  eines in beide Richtungen verknüpften Kalenders ändert sie hier wie andere; das Menü
+  der Kalenderliste mit „verknüpft“ (in beide Richtungen) oder „nur lesen“. Wird einer
+  gerade nicht abgeglichen, steht daneben ein Hinweis, der zu den verbundenen
+  Kalendern führt (M10b-C-9): **„angehalten“** (von ihr, vom Schalter oder ihrem
+  Stand), **„Abgleich scheitert“**, **„neu verbinden“**, oder am Kalender selbst
+  **„zu groß“** bzw. **„dort weg“**. In einen angehaltenen, scheiternden oder neu zu
+  verbindenden Kalender kann sie weiter Termine eintragen; sie gehen hinaus, sobald
+  er wieder abgeglichen wird. Ein Kalender „zu groß“ oder „dort weg“ ist hier nur zu
+  lesen (M10b-A-5). Termine eines in beide Richtungen verknüpften Kalenders ändert sie
+  hier wie andere; das Menü
   eines verknüpften Kalenders bietet „Verknüpfung lösen …“ statt „Archivieren“ (ein
   verknüpfter Kalender lässt sich nicht archivieren, 409 `calendar.unlink_first`).
 - Die Aktivität sagt, wenn ein Konto neu verbunden werden muss, der Abgleich immer
@@ -2023,16 +2138,24 @@ Kalender:
   Dienst den Kalender schreiben lässt; sonst wird diese Wahl nicht angeboten.
 - **Nur lesen:** der Kalender kommt herein, Änderungen hier gibt es nicht.
 - **Nur Verfügbarkeit (keine Inhalte):** nur „belegt“ kommt herein, kein Titel, Ort
-  oder Text.
+  oder Text; die Termine heißen im Kalender „Belegt“ (M10b-C-7). Wird die Verknüpfung
+  gelöst und die Termine behalten, heißen sie danach „Ohne Titel“: der Kalender ist
+  dann ein gewöhnlicher.
 
 Der Modus lässt sich in der Liste der verknüpften Kalender umstellen. Ein Wechsel zu
-oder von „Nur Verfügbarkeit“ leert den Kalender und liest ihn neu; Änderungen von hier,
-die noch nicht beim Dienst sind, gehen dabei verloren, darum fragt der Kalender vorher.
+oder von „Nur Verfügbarkeit“ und jeder Wechsel weg von „In beide Richtungen“ leert den
+Kalender und liest ihn neu; Änderungen von hier, die noch nicht beim Dienst sind, gehen
+dabei verloren, und wer hier zu einem seiner Termine eingeladen ist, verliert ihn hier.
+Darum fragt der Kalender vorher (RC-M10b-3). Ist das Konto pausiert oder gestört, bleibt
+der Kalender bis zum nächsten Abgleich leer.
 
 Termine, die jemand anderes beim Dienst organisiert, und solche, die größer sind, als
 hier gelesen wird (mehr als 100 Gäste, ein zu langer Text, zu viele Ausnahmen), lassen
-hier nur „belegt“, die eigene Antwort und die eigenen Erinnerungen ändern; jede andere
-Änderung wird abgelehnt, und der Kalender sagt warum.
+hier nur „belegt“, die eigene Antwort und die eigenen Erinnerungen ändern. Öffnet sie
+so einen Termin, sagt er warum und bietet nur **„Als belegt zeigen“** (sofort
+gespeichert; bei einer Serie für alle ihre Termine), die Antwort und die
+Erinnerungen; „Bearbeiten“, „Löschen“ und „Eingeladene bearbeiten“ stehen dort nicht
+(M10b-C-1).
 
 **Ziel für Einladungen.** Unter den verknüpften Kalendern eines Kontos wählt sie
 unter „Ziel für Einladungen“ einen Kalender, der in beide Richtungen abgeglichen wird,
@@ -2084,16 +2207,39 @@ führt „Verbundene Kalender“ zurück zu den Konten. Eine Fassung zeigt:
 - **„Trennen …“** am Konto beendet das Konto und alle seine Verknüpfungen,
   **„Lösen …“** an einem Kalender nur diese Verknüpfung. Beide fragen, was aus den
   Terminen hier wird: **behalten** (der Kalender bleibt als gewöhnlicher Kalender)
-  oder **entfernen** (der Kalender wird archiviert). Beim Dienst ändert sich nichts.
-  Danach steht der Fokus auf der Überschrift der Seite, des Kontos oder (auf der
+  oder **entfernen** (der Kalender wird archiviert; wer hier zu einem dieser Termine
+  eingeladen ist, verliert ihn hier auch).
+- Beim Dienst bleiben ihre Termine, wie sie sind. Der Dialog sagt, was dort doch
+  geschieht (M10b-B-6, C-5): Beim Trennen eines Google-Kontos wird der Zugang bei
+  Google widerrufen; hat das Konto ein Ziel für Einladungen (oder ist der gelöste
+  Kalender es), werden die Kopien ihrer Einladungen dort gelöscht (beim Trennen
+  höchstens 50 sofort, was darüber hinausgeht, bleibt dort; beim Lösen in den
+  nächsten Abgleichen). Änderungen von hier, die noch nicht beim Dienst sind, kommen
+  dort nicht mehr an. Ebenso sagt der Wechsel zu oder von „Nur Verfügbarkeit“ und
+  der Wechsel von „In beide Richtungen“ zu „Nur lesen“, dass Eingeladene hier die
+  Termine verlieren, weil der Kalender neu gelesen wird.
+- Danach steht der Fokus auf der Überschrift der Seite, des Kontos oder (auf der
   Kalenderseite) des Zeitraums.
 
 ### Für die Verwaltung: eine Google-App einrichten
 
 Personen verbinden Google nur über eine Google-App der Organisation. Unter
 **Verwaltung → Kalender-Einstellungen** (`/admin/calendar`) stehen dafür „Google-Apps“
-und die Übersicht „Verbundene Konten“. Ohne `HERD_PUBLIC_URL` gibt es keine
-Weiterleitungs-URI; dann zuerst den Betrieb fragen.
+und die Übersicht „Verbundene Konten“.
+
+**Zuerst muss gelten** (sonst sehen Personen „Das Verbinden externer Kalender ist für
+dich nicht eingeschaltet“, oder die Einrichtung scheitert):
+
+- Auf derselben Seite ist der Schalter **„Eigene Kalender verbinden“** an. Ohne ihn
+  hat niemand `calendar.sync`.
+- Der Betrieb hat **`HERD_PUBLIC_URL`** gesetzt (die öffentliche Adresse der
+  Installation); ohne sie gibt es keine Weiterleitungs-URI.
+- Der Betrieb hat **`HERD_SECRET_KEY`** gesetzt. Ohne ihn wird der Clientschlüssel der
+  App abgelehnt („Der Server hat keinen Schlüssel (HERD_SECRET_KEY) …“,
+  `secrets.key_missing`), und jeder Abgleich eines Google-Kontos scheitert mit
+  `calendar_sync.secret_key_missing`.
+
+Fehlt etwas davon, zuerst den Betrieb fragen. Dann:
 
 1. In der [Google Cloud Console](https://console.cloud.google.com/) ein Projekt
    wählen oder anlegen.
@@ -2118,8 +2264,20 @@ Weiterleitungs-URI; dann zuerst den Betrieb fragen.
    kopieren“** kopieren und bei Google am Client unter **„Autorisierte
    Weiterleitungs-URIs“** einfügen, speichern. Erst dann klappt die Zustimmung.
 
+**„Ändern …“** an einer App ändert Namen, Client-ID und den Clientschlüssel an Ort
+und Stelle (M10b-C-4), etwa einen falsch eingetragenen oder bei Google erneuerten
+Schlüssel: ein leeres Feld „Neuer Clientschlüssel“ behält den gespeicherten, der neue
+wird verschlüsselt gespeichert und nie angezeigt. Die Konten, die über die App
+verbunden sind, bleiben verbunden; wer wegen eines falschen Schlüssels nicht
+zustimmen konnte, drückt danach am Konto „Bei Google zustimmen“.
+
 Eine App lässt sich nur entfernen, solange kein Konto sie nutzt; sonst sagt der
-Kalender „Ein verbundenes Konto nutzt diese App noch.“ (409 `oauth_client.in_use`).
+Kalender, wie viele Konten sie nutzen, und dass sie sich erst entfernen lässt, wenn
+deren Personen sie getrennt haben (409 `oauth_client.in_use`, die Anzahl in
+`details.accounts`; auch ein Konto, das noch auf die Zustimmung wartet, zählt). Eine
+neue Client-ID, einen neuen Clientschlüssel, Namen oder Bereiche nimmt `PATCH
+/api/admin/calendar/oauth-clients/<id>` mit der gelesenen `version` an; der Schlüssel
+kommt nie zurück.
 Hat sie jemand inzwischen geändert, lädt die Liste neu und bietet „Aktuelle Fassung
 laden“. Die Übersicht „Verbundene Konten“ nennt je Konto die Person, den Dienst, den
 Zustand mit Grund, Fehlschläge in Folge, den nächsten Abgleich (nur, solange es

@@ -6,6 +6,7 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query'
+import { useMemo } from 'react'
 import { api, unwrap, type Page, type Schemas } from '@/lib/api'
 import { pagedQuery } from '@/lib/paging'
 import { calendarKeys, remoteKey } from '../keys'
@@ -75,6 +76,15 @@ export function useLinks(account: Account) {
   })
 }
 
+const NO_ACCOUNTS: Account[] = []
+
+/** My link of a calendar and the account it belongs to (its state: syncing, paused,
+ *  failing, to be connected again; M10b-C-9). */
+export interface LinkedCalendar {
+  link: Link
+  account: Account | undefined
+}
+
 function byCalendar(results: { data?: Link[] | undefined }[]): ReadonlyMap<string, Link> {
   const links = new Map<string, Link>()
   for (const result of results)
@@ -82,13 +92,31 @@ function byCalendar(results: { data?: Link[] | undefined }[]): ReadonlyMap<strin
   return links
 }
 
-/** Every link of mine by its calendar's id: which of my `external` calendars are
- *  written here (`two_way`) and how one is let go. Asked only while `enabled` (a
- *  listed calendar is external). */
-export function useLinkedCalendars({ enabled = true } = {}): ReadonlyMap<string, Link> {
+/** Every link of mine by its calendar's id, with its account: which of my `external`
+ *  calendars are written here (`two_way`), how one is let go and whether its account
+ *  syncs. Asked only while `enabled` (a listed calendar is external). */
+export function useLinkedCalendars({ enabled = true } = {}): ReadonlyMap<string, LinkedCalendar> {
   const accounts = useQuery({ ...accountsQuery, enabled })
-  const ids = enabled ? (accounts.data ?? []).map((account) => account.id) : []
-  return useQueries({ queries: ids.map((id) => linksQuery(id)), combine: byCalendar })
+  const listed = (enabled && accounts.data) || NO_ACCOUNTS
+  const links = useQueries({
+    queries: listed.map((account) => linksQuery(account.id)),
+    combine: byCalendar,
+  })
+  return useMemo(() => {
+    const byId = new Map(listed.map((account) => [account.id, account]))
+    const linked = new Map<string, LinkedCalendar>()
+    for (const [calendarId, link] of links)
+      linked.set(calendarId, { link, account: byId.get(link.account_id) })
+    return linked
+  }, [links, listed])
+}
+
+/** Whether I hold any calendar account (also one with no link, or while syncing is
+ *  off for me), so the accounts page stays reachable to let it go (M10b-C-8). Asked
+ *  only while `enabled`. */
+export function useHasAccounts({ enabled = true } = {}): boolean {
+  const accounts = useQuery({ ...accountsQuery, enabled })
+  return enabled && (accounts.data?.length ?? 0) > 0
 }
 
 /** The account's calendars at its provider, asked now (and counted: 30 asks in 10

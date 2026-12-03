@@ -19,6 +19,11 @@ the reconcile decision of a read and what it writes, in the page's transaction
 - A copy (task 16, I17: its event link has `copy`) goes to `copies.pull_copy`: never an
   event, never a conflict. A new remote event whose UID names an event of another
   calendar she takes part in is linked to it as a copy (`copies.link_matched`).
+- A new remote object that is another account's mirror copy (`RemoteItem.copy_mark`
+  not this account's, review M10b-B-1: a team calendar two people link) is passed over
+  (`FOREIGN_COPY`): its event lives here already, and taking it by its UID would make
+  her event and that copy one object. A `two_way` link keeps a read item's text
+  where there is room (`text_room.py`, review M10b-B-2, re-check RC-M10b-7).
 """
 
 from sqlalchemy import or_
@@ -26,7 +31,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.actor import Actor
 from app.modules.calendars.event_models import CalendarEvent
-from app.modules.calendars.sync import canonical, copies
+from app.modules.calendars.sync import canonical, copies, remote_ids
 from app.modules.calendars.sync.context import Round
 from app.modules.calendars.sync.event_link_repository import EventLinkRepository
 from app.modules.calendars.sync.local import (
@@ -44,6 +49,8 @@ from app.modules.calendars.sync.provider import RemoteItem
 from app.modules.calendars.sync.reconcile import Action, Base, Local, Remote, decide
 from app.modules.calendars.sync.repository import LinkInfo
 from app.modules.calendars.sync.withdrawal import hold_copies
+
+FOREIGN_COPY = "skipped_foreign_copy"
 
 UNREADABLE = "skipped_unreadable"
 UNREADABLE_REMOTE = "skipped_unreadable_remote"
@@ -65,6 +72,10 @@ async def apply_item(
         return
     if known is None and await copies.link_matched(r, session, actor, link, item):
         return
+    if known is None and item.copy_mark not in (None, remote_ids.owner_mark(r.account_id)):
+        r.counts[SKIPPED] += 1
+        r.counts[FOREIGN_COPY] += 1
+        return
     rows = None
     if known is not None:
         mine = or_(CalendarEvent.id == known.event_id, CalendarEvent.series_id == known.event_id)
@@ -85,6 +96,7 @@ async def apply_item(
     )
     if known is not None and item.draft is not None:
         known.lossy = item.lossy
+        await r.texts.keep_read(session, link.mode, known, item.text)
     if known is not None and known.withdrawn and item.deleted and rows is not None:
         r.counts[WITHDRAWN] += 1  # our own deletion of an event cancelled here
         return
@@ -93,7 +105,7 @@ async def apply_item(
     action = Action.PUSH if ours else decide(_base(known), local, remote)
     r.counts[action.value] += 1
     if action in (Action.PULL, Action.CONFLICT_REMOTE_WINS) and not item.deleted:
-        written = await write_remote(session, actor, link, known, item, r.counts)
+        written = await write_remote(session, actor, link, known, item, r.counts, r.texts)
         if written and action is Action.CONFLICT_REMOTE_WINS and rows is not None:
             await keep_conflict(session, actor, r.account_id, rows, remote_deleted=False)
     elif action in (Action.DELETE_LOCAL, Action.CONFLICT_REMOTE_WINS):

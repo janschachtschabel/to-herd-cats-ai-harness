@@ -232,14 +232,19 @@ class SyncRepository:
             .execution_options(synchronize_session=False)
         )
 
-    async def mode_of(self, calendar_id: uuid.UUID) -> LinkMode | None:
-        """The mode of the calendar's link (None: not linked)."""
-        found = await self.session.scalar(
-            select(CalendarLink.mode).where(
-                CalendarLink.org_id == self.org_id, CalendarLink.calendar_id == calendar_id
+    async def link_of(
+        self, calendar_id: uuid.UUID
+    ) -> tuple[LinkMode, LinkStatus, uuid.UUID] | None:
+        """The calendar's link: its mode, state and its account's person (None: not
+        linked)."""
+        found = (
+            await self.session.execute(
+                select(CalendarLink.mode, CalendarLink.state, CalendarAccount.user_id)
+                .join(CalendarAccount, CalendarAccount.id == CalendarLink.account_id)
+                .where(CalendarLink.org_id == self.org_id, CalendarLink.calendar_id == calendar_id)
             )
-        )
-        return LinkMode(found) if found is not None else None
+        ).first()
+        return (LinkMode(found[0]), LinkStatus(found[1]), found[2]) if found else None
 
     async def held_here(self, event_id: uuid.UUID) -> str | None:
         """Why the event takes only `busy` here, as the refusal's code: it mirrors a

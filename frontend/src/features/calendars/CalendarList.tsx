@@ -1,16 +1,24 @@
+import { Link as RouterLink } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/utils'
 import { TONE_DOT, type CalendarInfo } from './display'
 import { CalendarMenu } from './manage/CalendarMenu'
-import type { Link } from './accounts/queries'
+import type { Account, Link } from './accounts/queries'
+import { stateOf } from './accounts/state'
 import type { Calendar } from './queries'
 
 export interface CalendarGroup {
   spaceId: string
   spaceName: string
   /** `source`: the calendar as the API gave it (kind, default, version); `link`: my
-   *  own link of an external calendar (task 17), when it is mine. */
-  calendars: (CalendarInfo & { id: string; source: Calendar; link?: Link | undefined })[]
+   *  own link of an external calendar (task 17), when it is mine, and `account` the
+   *  account it belongs to. */
+  calendars: (CalendarInfo & {
+    id: string
+    source: Calendar
+    link?: Link | undefined
+    account?: Account | undefined
+  })[]
 }
 
 /** The calendars by space, each with a switch to show or hide it; a calendar one may
@@ -54,6 +62,7 @@ export function CalendarList({
                 <span className="min-w-0 flex-1 truncate">{calendar.label}</span>{' '}
                 <ReadOnlyMark calendar={calendar} />
               </label>
+              <SyncMark calendar={calendar} />
               <CalendarMenu calendar={calendar} />
             </div>
           ))}
@@ -77,4 +86,38 @@ function ReadOnlyMark({ calendar }: { calendar: CalendarGroup['calendars'][numbe
           ? t('calendar.list.readOnly')
           : null
   return text && <span className="shrink-0 text-xs text-muted-foreground">{text}</span>
+}
+
+type SyncSign = 'paused' | 'failing' | 'reconnect' | 'too_large' | 'gone'
+
+/** Why my linked calendar is not being synced, if it is not (M10b-C-9, A-5): too large
+ *  or gone at its provider (read-only here), or its account paused, failing or to be
+ *  connected again (new events wait here until it syncs again). */
+function syncSign(link: Link | undefined, account: Account | undefined): SyncSign | null {
+  if (!link) return null
+  if (link.state === 'too_large' || link.state === 'gone') return link.state
+  if (!account) return null
+  const state = stateOf(account)
+  if (state === 'paused' || state === 'paused_by_me') return 'paused'
+  if (state === 'failing') return 'failing'
+  if (state === 'consent' || state === 'reconnect') return 'reconnect'
+  return null
+}
+
+/** The sign as a link to the accounts page, where it is dealt with; its name starts
+ *  with the visible word (WCAG 2.5.3). */
+function SyncMark({ calendar }: { calendar: CalendarGroup['calendars'][number] }) {
+  const { t } = useTranslation()
+  const sign = syncSign(calendar.link, calendar.account)
+  if (!sign) return null
+  const word = t(`calendar.list.sync.${sign}`)
+  return (
+    <RouterLink
+      to="/calendar/accounts"
+      aria-label={t('calendar.list.sync.open', { state: word, calendar: calendar.label })}
+      className="shrink-0 rounded-sm px-1 text-xs font-medium text-amber-800 underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none dark:text-amber-300"
+    >
+      {word}
+    </RouterLink>
+  )
 }

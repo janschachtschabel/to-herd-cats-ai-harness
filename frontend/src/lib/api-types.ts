@@ -6324,7 +6324,8 @@ export interface components {
          * @description `principal_id` for a person or agent, `email` for an address (a person's
          *     address is never shown); `name` the person's, agent's or the address's display
          *     name. `delivery`: `internal` (the activity view), `provider` (an address the
-         *     event's two-way linked Google calendar tells), `not_sent` (an address: pass the
+         *     event's two-way linked Google calendar told), `pending` (one it tells with its next
+         *     round: the event is not yet sent there), `not_sent` (an address: pass the
          *     event's `.ics` on).
          */
         AttendeeOut: {
@@ -7491,11 +7492,13 @@ export interface components {
          * Delivery
          * @description How an invitation reaches its attendee: `internal` (a person or agent of the
          *     system: the activity view), `provider` (an address of an event in a `two_way`
-         *     linked Google calendar: Google tells it, task 16, decision 7), `not_sent` (any
-         *     other address: nothing sends it; the `.ics` file is for passing on).
+         *     linked Google calendar: Google told it, task 16, decision 7), `pending` (such an
+         *     event not yet sent there: Google tells it with the next round, review M10b-C-2),
+         *     `not_sent` (any other address: nothing sends it; the `.ics` file is for passing
+         *     on).
          * @enum {string}
          */
-        Delivery: "internal" | "provider" | "not_sent";
+        Delivery: "internal" | "provider" | "pending" | "not_sent";
         /**
          * DiffOut
          * @description Line by line from `from_number` to `to_number`; a changed line is a `delete`
@@ -7796,7 +7799,12 @@ export interface components {
          *     organiser from outside, as an imported file names her (the `organizer` is who
          *     imported it). `by_agent`: the AI mark, an agent's run made it (a tool, or a
          *     proposal its person accepted; task 19); only in full sight, never which run.
-         *     `redacted`: the caller sees only times and "busy"; content fields are null.
+         *     `redacted`: the caller sees only times and "busy"; content fields are null. `held`
+         *     (the single event's read and change, review M10b-C-1): why the event takes only
+         *     `busy` here (her answer and reminders aside), as the code a refused write answers:
+         *     `event.organised_elsewhere` (mirrored from a provider where she does not organise
+         *     it) or `calendar_sync.lossy_read` (its read left something out); null otherwise,
+         *     and always null without full sight.
          */
         EventOut: {
             /** All Day */
@@ -7821,6 +7829,8 @@ export interface components {
             exdates: string[];
             /** First Day */
             first_day: string | null;
+            /** Held */
+            held?: ("event.organised_elsewhere" | "calendar_sync.lossy_read") | null;
             /**
              * Id
              * Format: uuid
