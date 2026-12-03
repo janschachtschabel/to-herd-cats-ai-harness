@@ -17,7 +17,8 @@
   `calendar.manage` (403 without it, task 13c's routes). An app of another purpose
   answers like an unknown id and is in no list; the moving rule holds for each.
 - A client a connector or an MCP server names is not deleted (409
-  `oauth_client.in_use`). Every write names the version it read (409
+  `oauth_client.in_use`, `details.count` how many: a calendar app's accounts, whose
+  people disconnect them, review M10b-C-4). Every write names the version it read (409
   `oauth_client.version_conflict`).
 """
 
@@ -161,8 +162,9 @@ class ClientService:
                 code="oauth_client.version_conflict",
                 details={"current_version": client.version},
             )
-        if await repo.in_use(client.id):
-            raise Conflict(code="oauth_client.in_use")
+        uses = await repo.uses(client.id)
+        if uses:  # a count only (review M10b-C-4): the people disconnect them
+            raise Conflict(code="oauth_client.in_use", details={"count": uses})
         await repo.delete(client)
         await self._audit(actor, "oauth_client.deleted", client, {"name": client.name})
 
