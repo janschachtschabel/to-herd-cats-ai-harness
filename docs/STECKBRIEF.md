@@ -588,14 +588,18 @@ mitbenutzt; das Lastmittel steht bei jedem Lauf. Zwei Läufe.
 ### Kalender (M10)
 
 **Lokale Messung** ohne Docker (Plan M10, Task 23), 03.12.2026, die Anwendung auf dem
-Stand `85037bd` (dazu kamen nur die Skripte von Task 23):
-`backend/scripts/measure_calendar.py` mit den Unterbefehlen `window`, `freebusy`,
-`reminders`, `sync` und `import`, je als Prozesse gegen eine eigene Datenbank auf dem
-lokalen PostgreSQL 16.15 (Python 3.13), ausgewertet mit `measure_calendar_report.py`
-(Tore und Prüfungen je Unterbefehl). Die Maschine (4 vCPU Intel Xeon @ 2,10 GHz) teilten
-andere Arbeiten mit Testläufen; das Lastmittel (1 min) vor und nach jedem Lauf steht
-dabei, es reichte von 0,8 bis 14,9. Jede Messung lief mindestens zweimal; angegeben
-ist die Spanne. Wie Task 3c gemessen ist, steht unter
+Stand `85037bd` (dazu kamen nur die Skripte von Task 23 und ihre Korrekturen nach der
+Review, Stand `0092cde`; die Läufe der Fix-Welle am Nachmittag sind als solche
+genannt): `backend/scripts/measure_calendar.py` mit den Unterbefehlen `window`,
+`freebusy`, `reminders`, `sync` und `import`, je als Prozesse gegen eine eigene
+Datenbank auf dem lokalen PostgreSQL 16.15 (Python 3.13), ausgewertet mit
+`measure_calendar_report.py` (Tore und Prüfungen je Unterbefehl). Die Adresse der
+Datenbank kommt nur aus `HERD_MEASURE_DATABASE_URL`, ihr Name muss `measure` enthalten
+(sonst `--own-database`); die Unterbefehle laufen in beliebiger Reihenfolge auf
+derselben Datenbank. Die Maschine (4 vCPU Intel Xeon @ 2,10 GHz) teilten andere
+Arbeiten mit Testläufen; das Lastmittel (1 min) vor und nach jedem Lauf steht dabei,
+es reichte von 0,8 bis 15,3. Jede Messung lief mindestens zweimal; angegeben ist die
+Spanne. Wie Task 3c gemessen ist, steht unter
 [Kalender (M10), Entfaltung](#kalender-m10-entfaltung).
 
 **Wochenansicht und Verfügbarkeit (`window`, wie Task 3c).** Der Bestand aus Task 3c
@@ -628,22 +632,39 @@ Aufwärmaufrufe, dann 200 (ganzes Monatsraster und Sonderfälle: 50). Drei Läuf
 | 4.001 ruhende Jahresserien, Novemberwoche | 451–806 | 530–1.189 | 2 | 4.001 / 8.002 / 168.042 | 616–654 |
 | Kalender nahe der Arbeitsgrenze (11.500 Serien) | 1.340–1.932 | 1.509–2.135 | 2 | 11.500 / 23.000 / 483.000 | 1.098 (ein Lauf) |
 
-Kein Aufruf antwortete anders als 200. **Zum Vergleich am selben Tag** der Code-Stand
-von Task 3c (`a407ea5`, eigene Datenbank mit dessen Bestand ohne Eingeladene; zwei
-Läufe, Lastmittel 4,4/7,2 und 5,0/6,4): Woche eine Seite p50 59–67 ms, p95 87–89 ms;
-ganze Woche p50 235–284 ms, p95 319–459 ms; Verfügbarkeit 14 Tage p95 61–64 ms.
-Dieselben Fälle kosten also mit dem alten Code heute so viel wie mit dem neuen: Die höheren Zahlen
-gegenüber dem 19.11. kommen von der Maschine (fremde Last), nicht aus M10. Die
-Kandidaten je Wochenseite sind seit `502089a` höher (1.208 statt 755; der Kandidat
-hinter dem Fenster zählt mit), der alte Code zählt heute ebenso.
+Kein Aufruf antwortete anders als 200. **Alter und neuer Stand abwechselnd**
+(Fix-Welle der Review, 03.12.2026 14:48–14:58): der Stand, der am 19.11. gemessen
+wurde (`4c4e3c0`, eigene Datenbank mit dessen Bestand: 27.030 Zeilen, ohne Eingeladene)
+und der neue Stand (`0092cde`, Bestand wie oben) je dreimal im Wechsel, alt zuerst,
+`--only week week_all_pages availability_14`, je 200 Aufrufe; Lastmittel vor/nach
+zwischen 4,0 und 5,5 in allen sechs Läufen:
 
-- **Urteil: Tor erfüllt** (Wochenansicht p95 unter 300 ms): eine Seite p95 89–103 ms,
-  über die echte Route 93–117 ms, „Meine Termine“ 28–30 ms, Verfügbarkeit über 14 Tage
+| Fall | `4c4e3c0` p50 ms | `4c4e3c0` p95 ms | `4c4e3c0` max ms | neu p50 ms | neu p95 ms | neu max ms |
+|---|---|---|---|---|---|---|
+| Woche, eine Seite | 63–74 | 89–104 | 334–563 | 62–68 | 80–95 | 105–133 |
+| Woche, alle Seiten | 260–282 | **365–440** | 632–794 | 242–271 | **294–350** | 348–528 |
+| Verfügbarkeit, 14 Tage | 50–57 | 68–76 | 338–351 | 47–51 | 65–69 | 81–107 |
+
+Bei dieser Last war der neue Stand für die ganze Woche in jedem Paar schneller in p95
+und max; eine Seite und die Verfügbarkeit liegen gleichauf (in einem Paar p95 0,7 ms
+schlechter, sonst besser); die Mediane liegen nah beieinander. Woher der Abstand
+in p95 und max kommt, ist nicht gemessen; dem alten Stand fehlt das Einfrieren des
+Start-Heaps (`276309a`, nach `4c4e3c0`), ohne das volle Sammelläufe 200–300 ms kosten.
+Ein Vergleich auf ruhiger Maschine fehlt: Der neue Stand allein lag bei Lastmittel
+1,7/1,1 bei 303 ms (Tabelle oben), der alte am 19.11. bei 216–259 ms; ob der
+Unterschied aus M10 oder von der Maschine kommt, zeigen diese Läufe nicht. Die
+Kandidaten je Wochenseite zählt der alte Stand anders (755 statt 1.208; seit `502089a`
+zählt der Kandidat hinter dem Fenster mit).
+
+- **Urteil: Tor je Aufruf erfüllt, ganze Woche knapp verfehlt.** Erfüllt ist das Tor
+  der Wochenansicht je Aufruf (p95 unter 300 ms): eine Seite p95 80–103 ms, über die
+  echte Route 93–117 ms, „Meine Termine“ 28–30 ms, Verfügbarkeit über 14 Tage
   58–96 ms, in jedem Lauf. **Verfehlt** ist das zusätzliche Ziel aus Task 3c für die
-  ganze Woche mit allen Seiten: p95 303–319 ms (p50 238–247 ms), knapp über 300 ms,
-  auch im Lauf bei Lastmittel 1,7/1,1 (303 ms). Keine Verschlechterung durch M10: Der
-  Stand von Task 3c lag heute auf derselben Maschine bei 319–459 ms. Gebaut ist darum
-  keine Abhilfe; was sie wäre, steht im nächsten Punkt.
+  ganze Woche mit allen Seiten, die die Kalenderseite lädt (Seite um Seite): p95
+  294–350 ms in sechs Läufen, nur einer darunter (294 ms), auch im ruhigsten Lauf
+  (Lastmittel 1,7/1,1) 303 ms. `measure_calendar_report` sagt darum für jeden Lauf
+  „gate FAILED“. Gebaut ist keine Abhilfe (so entschieden nach der Review); der Hebel steht
+  im nächsten Punkt und unter [Nicht gemessen](#nicht-gemessen-hier-nicht-möglich-oder-nicht-gemacht).
 - **Wohin die Zeit einer Wochenseite geht** (Profil, ganze Woche): rund 60 % die
   Entfaltung (Regeln von `dateutil`, das Mischen der Vorkommen, das Vorspringen),
   rund 20 % SQL. Im Statement der Termine kostet die Auswahl der Kalender, aus denen
@@ -672,7 +693,8 @@ hinter dem Fenster zählt mit), der alte Code zählt heute ebenso.
 selben Prozess (ASGI), Bestand wie oben, 14 Tage ab dem Stichtag, 3 bzw. 20 Personen
 (belegt durch ihren persönlichen Kalender, die Team-Termine, die sie organisieren, und
 die Einladungen, die sie nicht abgelehnt haben). Die Ratenbegrenzung (60 je Person in
-10 Minuten) ist vor jedem Aufruf außerhalb der Zeit geleert. 200 Aufrufe je Fall.
+10 Minuten) ist vor jedem Aufruf außerhalb der Zeit geleert (seit der Fix-Welle nur der
+Schlüssel der fragenden Person, `long:freebusy:user:<id>`). 200 Aufrufe je Fall.
 
 | Fall | Lauf 1 (Last 0,8/1,0): p50 / p95 / max | Lauf 2 (Last 13,8/14,6) | Lauf 3 (Last 6,9/6,8) | Abfragen | belegte Spannen |
 |---|---|---|---|---|---|
@@ -687,27 +709,34 @@ erfüllt in den Läufen 1 und 3, für 20 Personen bei Lastmittel 14 knapp verfeh
 (307 ms). Kein Aufruf antwortete anders als 200.
 
 **1.000 zugleich fällige Erinnerungen (`reminders`).** 20 Personen, 1.000 Einzeltermine
-in ihren persönlichen Kalendern, je eine Erinnerung 10 Minuten vorher, alle auf dieselbe
-Sekunde fällig; drei Worker-Prozesse (`HERD_ROLE=worker`, `python -m app.launch`), die
-vor der Fälligkeit bereitstehen. Gezählt: Benachrichtigungen `event_reminder` in der
+in ihren persönlichen Kalendern, je eine Erinnerung 10 Minuten vorher. Die Erinnerungen
+liegen zuerst zwei Stunden in der Zukunft; erst wenn jeder der drei Worker-Prozesse
+(`HERD_ROLE=worker`, `python -m app.launch`) seine erste Messprobe gegeben hat, setzt
+die Messung alle auf dieselbe Sekunde, 5 s voraus (in den Läufen 1 und 2 war das nicht
+gesichert, Review R23-6; „bereit vor Fälligkeit“ zeigt, wie lange vorher der letzte
+Worker bereitstand). Gezählt: Benachrichtigungen `event_reminder` in der
 Datenbank, abgefeuerte Erinnerungen (`reminded_for` gesetzt) und je Worker
 `herd_calendar_reminders_total{outcome="sent"}` aus `/metrics`; DB-Verbindungen: alle
 zur Messdatenbank (die drei Worker und der Messprozess), alle 0,25 s.
 
-| Lauf (Lastmittel) | fällig | Benachrichtigungen | gefeuert | gesendet je Worker | erste / p50 / p95 / letzte nach Fälligkeit | RSS je Worker max | DB-Verbindungen max |
-|---|---|---|---|---|---|---|---|
-| 1 (1,0/3,2) | 1.000 | 1.000 | 1.000 | 324 / 331 / 345 | 0,1 / 7,7 / 17,2 / **18,5 s** | 229,5 MiB | 31 |
-| 2 (14,2/14,4) | 1.000 | 1.000 | 1.000 | 343 / 334 / 323 | 1,4 / 33,5 / 55,8 / **57,9 s** | 229,2 MiB | 36 |
+| Lauf (Lastmittel) | fällig | Benachrichtigungen | gefeuert | gesendet je Worker | erste / p50 / p95 / letzte nach Fälligkeit | bereit vor Fälligkeit | RSS je Worker max | DB-Verbindungen max |
+|---|---|---|---|---|---|---|---|---|
+| 1 (1,0/3,2) | 1.000 | 1.000 | 1.000 | 324 / 331 / 345 | 0,1 / 7,7 / 17,2 / **18,5 s** | – | 229,5 MiB | 31 |
+| 2 (14,2/14,4) | 1.000 | 1.000 | 1.000 | 343 / 334 / 323 | 1,4 / 33,5 / 55,8 / **57,9 s** | – | 229,2 MiB | 36 |
+| 3 (5,0/5,0) | 1.000 | 1.000 | 1.000 | 300 / 358 / 342 | 1,9 / 12,8 / 21,8 / **23,0 s** | 5,0 s | 227,3 MiB | 29 |
+| 4 (3,4/3,6) | 1.000 | 1.000 | 1.000 | 341 / 332 / 327 | 4,6 / 12,1 / 18,6 / **19,4 s** | 5,2 s | 229,4 MiB | 33 |
 
-- **Genau einmal:** in beiden Läufen genau 1.000 Benachrichtigungen, 1.000 gefeuerte
+- **Genau einmal:** in jedem Lauf genau 1.000 Benachrichtigungen, 1.000 gefeuerte
   Erinnerungen und zusammen 1.000 gesendete über die drei Worker (keine doppelt, keine
   verloren); die Worker teilen sich die Arbeit gleichmäßig (`FOR UPDATE SKIP LOCKED`).
 - **Dauer:** rund 54 Erinnerungen je Sekunde mit drei Workern bei ruhiger Maschine
   (eine Transaktion je Erinnerung: Zeile sperren, Termin und Person halten,
-  Benachrichtigung schreiben), rund 17 je Sekunde bei Lastmittel 14. Die
-  Fälligkeits-Schleife nimmt je Runde bis 50 (`BATCH`) und macht ohne Pause weiter,
-  solange es mehr gibt; die erste Erinnerung kommt darum nach 0,1–1,4 s, die letzte
-  nach der Zeit, die alle zusammen brauchen.
+  Benachrichtigung schreiben), rund 17 je Sekunde bei Lastmittel 14, bei Lastmittel
+  3–5 rund 47–68 je Sekunde ab der ersten. Die Fälligkeits-Schleife fragt alle 5 s
+  (`POLL_SECONDS`), nimmt je Runde bis 50 (`BATCH`) und macht ohne Pause weiter,
+  solange es mehr gibt; die erste Erinnerung kommt darum nach 0,1–4,6 s (je nachdem,
+  wann die Schleife zuletzt gefragt hat), die letzte nach der Zeit, die alle zusammen
+  brauchen.
 
 **Eine Abgleich-Runde für 200 Verbindungen (`sync`).** Der CalDAV-Stub der Tests als
 eigener Prozess (https für `localhost`, Zertifikat für den Lauf, `SSL_CERT_FILE`), sein
@@ -717,30 +746,41 @@ Verknüpfung `two_way` ihres Kalenders `external` mit dem Kalender des Stubs; ei
 (`SYNC_AT_ONCE` 4 Konten zugleich, wie in Produktion). Drei Runden: alle Konten auf
 einmal fällig, gewartet, bis jedes abgeglichen ist: `first` (erstes Lesen: jeder Termin
 gespiegelt), `again` (nichts geändert: das Sync-Token antwortet leer) und `changed`
-(5 Termine beim Stub umbenannt). DB-Verbindungen: alle zur Messdatenbank (der Worker
-und der Messprozess) ohne die zählende, alle 0,25 s.
+(5 Termine beim Stub umbenannt). Die Dauer einer Runde reicht vom ersten Zugriff
+(das erste Konto genommen, `leased_until` − `LEASE`) bis zum letzten Abschluss
+(`next_sync_at` − Abstand); die Zeit davor, in der die Schleife noch auf ihre nächste
+Frage wartet (sie fragt nach einer leeren Runde erst nach 15 s wieder,
+`calendar_sync.POLL_SECONDS`), steht als „gewartet“ daneben. In den Läufen 1 und 2
+zählte die Dauer ab der Fälligkeit, also mit dieser Wartezeit (Review R23-2): Für
+`first` macht das wenig aus, `again` und `changed` sind dort um bis zu 15 s zu lang;
+die Läufe 3 und 4 der Fix-Welle messen wie beschrieben. DB-Verbindungen: alle zur
+Messdatenbank (der Worker und der Messprozess) ohne die zählende, alle 0,25 s. Das RSS
+des Workers enthält nicht die Kindprozesse, die die Seiten lesen; ihre eigene Spitze
+(`VmHWM`) steht in den Läufen 3 und 4 daneben.
 
-| Runde | Lauf 1 (Last 3,8/3,3): Dauer, je Konto | Lauf 2 (Last 15,3/11,1): Dauer, je Konto | Termine danach | DB-Verbindungen max (Lauf 1 / 2) | RSS des Workers, Beginn → max (Lauf 1 / 2) |
-|---|---|---|---|---|---|
-| `first` | **514 s**, 2,6 s | **642 s**, 3,2 s | 10.200 | 12 / 13 | 217 → 246 / 217 → 248 MiB |
-| `again` | 23 s, 0,12 s | 26 s, 0,13 s | 10.200 | 11 / 9 | 247 / 248 MiB |
-| `changed` | 89 s, 0,44 s | 145 s, 0,72 s | 10.200 | 10 / 11 | 247 / 251 MiB |
+| Runde | Lauf 1 (Last 3,8/3,3) | Lauf 2 (Last 15,3/11,1) | Lauf 3 (Last 5,2/6,3): gewartet; Dauer, je Konto | Lauf 4 (Last 6,1/3,8): gewartet; Dauer, je Konto | Termine danach | DB-Verbindungen max (Lauf 1 / 2 / 3 / 4) | RSS des Workers, Beginn → max (Lauf 3 / 4) | Kindprozess max (Lauf 3 / 4) |
+|---|---|---|---|---|---|---|---|---|
+| `first` | 514 s | 642 s | 14,9 s; **510 s**, 2,5 s | 15,0 s; **499 s**, 2,5 s | 10.200 | 12 / 13 / 12 / 13 | 217 → 247 / 217 → 244 MiB | 24 / 24 MiB |
+| `again` | 23 s (mit Warten) | 26 s (mit Warten) | 15,0 s; **9,4 s**, 47 ms | 14,8 s; **8,2 s**, 41 ms | 10.200 | 11 / 9 / 9 / 8 | 247 / 245 MiB | – |
+| `changed` | 89 s (mit Warten) | 145 s (mit Warten) | 14,9 s; **84,5 s**, 0,42 s | 14,8 s; **72,4 s**, 0,36 s | 10.200 | 10 / 11 / 11 / 10 | 247 → 250 / 245 MiB | 23 / 23 MiB |
 
 - Alle 200 Konten in jeder Runde abgeglichen, keines gescheitert.
-- **Das erste Lesen ist teuer:** 50–63 ms je Termin. Jede Seite (hier eine je Konto)
-  wird in einem Kindprozess gelesen (`parse_many_bounded`, wie der Import), und
-  geschrieben wird hinter dem Import-Tor des Prozesses (eine Schreibphase zugleich):
-  Vier Konten zugleich teilen sich eine Schreibphase. Ein Worker spiegelt so rund
-  950–1.200 neue Termine je Minute; 200 Konten mit je 51 Terminen brauchten 9–11 Minuten.
-  Mehr Worker teilen sich die Konten (`SKIP LOCKED`).
-- **Danach ist eine Runde billig:** ohne Änderung 0,12–0,13 s je Konto (eine Anfrage mit
-  dem Sync-Token), mit fünf geänderten Terminen 0,44–0,72 s. Bei
-  `HERD_CALENDAR_SYNC_MINUTES` 5 (Standard) kosten 200 ruhige Konten einen Worker rund
-  25 s je 5 Minuten.
+- **Das erste Lesen ist teuer:** 49–63 ms je Termin. Jede Seite (hier eine je Konto)
+  wird in einem Kindprozess gelesen (`parse_many_bounded`, wie der Import, höchstens
+  zwei zugleich je Prozess, `import_gate`), und geschrieben wird hinter dem Import-Tor
+  des Prozesses (eine Schreibphase zugleich): Vier Konten zugleich teilen sich eine
+  Schreibphase. Ein Worker spiegelt so rund 950–1.230 neue Termine je Minute; 200
+  Konten mit je 51 Terminen brauchten 8–11 Minuten. Mehr Worker teilen sich die Konten
+  (`SKIP LOCKED`).
+- **Danach ist eine Runde billig:** ohne Änderung 41–47 ms je Konto (eine Anfrage mit
+  dem Sync-Token; 200 Konten in 8–9 s), mit fünf geänderten Terminen 0,36–0,42 s je
+  Konto. Bei `HERD_CALENDAR_SYNC_MINUTES` 5 (Standard) kosten 200 ruhige Konten einen
+  Worker rund 8–9 s je 5 Minuten.
 - **Speicher und Verbindungen:** Der Worker wächst beim ersten Lesen um rund 30 MiB
-  und bleibt dann stehen (246–251 MiB); höchstens 12–13 Verbindungen zur Datenbank
-  zusammen mit dem Messprozess, meist 8–9 (`SYNC_AT_ONCE` 4 plus die übrigen Schleifen
-  des Workers).
+  und bleibt dann stehen (244–251 MiB); dazu kommen beim Lesen bis zu zwei
+  Kindprozesse mit je 23–24 MiB. Höchstens 12–13 Verbindungen zur Datenbank zusammen
+  mit dem Messprozess, meist 8–9 (`SYNC_AT_ONCE` 4 plus die übrigen Schleifen des
+  Workers).
 - Kopien (Task 16) sind nicht gemessen (optional laut Plan): kein Konto nennt eine
   Kopie.
 
@@ -750,13 +790,19 @@ UTC), 7 % ganztägig, 15 % wöchentliche Serien mit `COUNT`; jeder zehnte mit zw
 Eingeladenen (Adressen), jeder fünfte mit einem Alarm.
 `POST /api/calendars/{id}/import` im selben Prozess (ASGI) in einen leeren Kalender
 (`new`) und dieselbe Datei noch einmal (`again`: nach UID erkannt). Speicher: RSS des
-Prozesses (alle 20 ms) und `ru_maxrss` der Kindprozesse (das Lesen).
+Prozesses und die eigene Spitze (`VmHWM` aus `/proc`, nach dem `exec`) jedes
+Kindprozesses, der liest, alle 20 ms; die Läufe 1–3 gaben als Kindprozess
+`ru_maxrss` an, das ist aber das RSS des API-Prozesses, aus dem der Kindprozess
+abgezweigt wird (Review R23-1): Ihre Spalte ist darum leer, gemessen ist sie in den
+Läufen 4 und 5 der Fix-Welle.
 
 | Lauf (Lastmittel) | `new`: Dauer, angelegt | `again`: Dauer, unverändert | übersprungen | RSS des API-Prozesses vorher → max | Kindprozess max |
 |---|---|---|---|---|---|
-| 1 (2,8/3,3) | **71,5 s**, 5.000 | 63,3 s, 5.000 | 0 | 224 → 245 MiB | 281 MiB |
-| 2 (11,0/11,3) | 85,7 s, 5.000 | 51,7 s, 5.000 | 0 | 222 → 245 MiB | 280 MiB |
-| 3 (11,1/7,1) | 65,5 s, 5.000 | 43,8 s, 5.000 | 0 | 222 → 244 MiB | 279 MiB |
+| 1 (2,8/3,3) | **71,5 s**, 5.000 | 63,3 s, 5.000 | 0 | 224 → 245 MiB | – |
+| 2 (11,0/11,3) | 85,7 s, 5.000 | 51,7 s, 5.000 | 0 | 222 → 245 MiB | – |
+| 3 (11,1/7,1) | 65,5 s, 5.000 | 43,8 s, 5.000 | 0 | 222 → 244 MiB | – |
+| 4 (5,1/5,2) | 78,4 s, 5.000 | 54,3 s, 5.000 | 0 | 222 → 244 MiB | 56 MiB |
+| 5 (5,7/4,8) | 77,4 s, 5.000 | 56,2 s, 5.000 | 0 | 222 → 244 MiB | 56 MiB |
 
 - **Alles drin:** jedes Mal 200, alle 5.000 angelegt bzw. als unverändert erkannt,
   nichts übersprungen.
@@ -771,21 +817,30 @@ Prozesses (alle 20 ms) und `ru_maxrss` der Kindprozesse (das Lesen).
   ganz zurückgerollt. Für `/api/calendars/*/import` darum die Lesezeit des Proxys
   erhöhen ([`KALENDER.md`](KALENDER.md), etwa `proxy_read_timeout 300s;`).
 - **Speicher:** Der API-Prozess wächst um rund 20 MiB (die Ergebnisse des Lesens), der
-  Kindprozess braucht 279–281 MiB, unter seiner Grenze von 1 GiB (`RLIMIT_AS`).
+  Kindprozess erreicht selbst 55–56 MiB (`VmHWM`, die letzte Probe vor seinem Ende),
+  weit unter seiner Grenze von 1 GiB (`RLIMIT_AS`). Auf der Maschine braucht ein Import
+  also zusammen rund 300 MiB, solange er liest.
 
 **Lasttest mit dem Kalender.** `deploy/compose/loadmix.py --scenario calendar` (mit
 `loadsetup.py --events N`, [`deploy/compose/README.md`](../deploy/compose/README.md))
-mischt für jede Person mit offenem Stream die Wochenansicht mit allen Seiten (40 %),
-„Meine Termine“ (15 %), Verfügbarkeit für drei aus dem Team über 14 Tage (15 %), neue
-Termine im Team-Kalender (15 %) und Nachrichten (15 %). Gemacht ist nur ein kurzer
-Probelauf, nicht der Lauf mit 200 Personen: 40 Personen in zwei Teams mit je 60
-Terminen (jeder fünfte eine wöchentliche Serie, drei Eingeladene je Termin), 90 s,
-Pause 2 s, ein Prozess `HERD_ROLE=all` (Lastmittel 3,9/5,1), rund 25 Anfragen je
-Sekunde:
+mischt für jede Person mit offenem Stream die Wochenansicht mit allen Seiten,
+„Meine Termine“, Verfügbarkeit für drei aus dem Team über 14 Tage, neue Termine im
+Team-Kalender und Nachrichten. Die Verfügbarkeit fragt eine Person nur in jeder
+fünften Runde, sonst sieht sie die Woche: so bleibt sie unter der Grenze von 60 je
+10 Minuten (bei Pause 2 s rund 300 Runden), und die Runden teilen sich rund 52 %
+Woche, 15 % „Meine Termine“, 3 % Verfügbarkeit, 15 % neue Termine und 15 %
+Nachrichten (eine kleinere `--think` überschreitet die Grenze; die 429 zählen dann
+als Fehler). Gemacht ist nur ein kurzer Probelauf, nicht der Lauf mit 200 Personen,
+und zwar noch mit der Verfügbarkeit in jeder zweiten Runde (Anteile darum 47,5 %
+Woche, 7,5 % Verfügbarkeit; in 90 s blieb jede Person unter 60): 40 Personen in zwei
+Teams mit je 60 Terminen (jeder fünfte eine wöchentliche Serie, drei Eingeladene je
+Termin), 90 s, Pause 2 s, ein Prozess `HERD_ROLE=all` (Lastmittel 3,9/5,1), rund 25
+Anfragen je Sekunde. Jede Seite der Woche ist eine eigene Probe (die Zeile misst eine
+Seite, nicht die ganze Woche):
 
 | Endpunkt | Ziel p95 | n | p50 / p95 / p99 ms |
 |---|---|---|---|
-| Woche mit allen Seiten `GET /api/calendar/events` | 300 | 812 | 49 / **234** / 384 |
+| Woche, je Seite `GET /api/calendar/events` | 300 | 812 Seiten | 49 / **234** / 384 |
 | „Meine Termine“ | 300 | 269 | 46 / **216** / 363 |
 | Verfügbarkeit `POST /api/calendar/freebusy` | 300 | 129 | 81 / **344** / 442 |
 | Neuer Termin `POST /api/calendars/{id}/events` | 500 | 258 | 108 / **375** / 739 |
@@ -1556,7 +1611,12 @@ zurück.
   einem echten CalDAV-Server unter Last (Radicale nur in der CI, ein Konto);
   Spiegelkopien (Task 16); Abos von `.ics`-Adressen unter Last; mehrere Worker beim
   Abgleich; die Wochenansicht über mehrere API-Prozesse; die Kalenderseite im Browser;
-  CPU und Speicher der Datenbank.
+  CPU und Speicher der Datenbank; der Lasttest mit 200 Personen und dem Kalender (nur
+  ein Probelauf mit 40). Offen ist die ganze Woche mit allen Seiten (p95 knapp über
+  300 ms, [Kalender (M10)](#kalender-m10)); eine Abhilfe ist nicht gebaut. Der Hebel
+  wäre, die Serien nicht auf jeder Seite neu zu entfalten: Eine Serie, die schon auf
+  Seite 1 angesetzt war, setzt Seite 2 heute wieder vom Fensteranfang an
+  (`expansion.effective` je Seite); rund 60 % der Zeit einer Seite ist Entfaltung.
 
 ### Empfehlung Request und Limit
 
