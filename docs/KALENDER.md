@@ -231,8 +231,10 @@ Abos in der Oberfläche (Task 12b), die Grundlage für Zugänge zu externen Kale
   sieht (bei „Belegt“ 403 `event.private`). Personen und Agenten erscheinen mit
   `principal_id` und Namen, nie mit ihrer Adresse; Adressen mit `email` und dem
   angegebenen Namen. `delivery` sagt, wie die Einladung ankommt: `internal` (in der
-  Aktivität), `not_sent` (eine Adresse: nichts wird verschickt; die `.ics`-Datei des
-  Termins gibt man selbst weiter).
+  Aktivität), `provider` (eine Adresse eines Termins in einem Google-Kalender, den
+  seine Person in beide Richtungen abgleicht: Google schickt ihr die Einladung, siehe
+  „Spiegelkopien und Einladungen über den Abgleich“), `not_sent` (jede andere Adresse:
+  nichts wird verschickt; die `.ics`-Datei des Termins gibt man selbst weiter).
 - **Antworten** (`POST /api/events/<id>/response` mit `accepted`, `tentative` oder
   `declined` und der gelesenen `version`) darf nur, wer eingeladen ist (403
   `event.not_invited`, auch für die Organisatorin, die nicht eingeladen ist). Hat sich
@@ -1159,7 +1161,8 @@ Automation auf.
   und Konflikte anderer antworten auch Admins 404 wie eine unbekannte ID. Die
   Übersicht der Verwaltung (`GET /api/admin/calendar/accounts`) zeigt nur Zustand,
   Codes und Zahlen. Im Audit: `calendar.account_connected`,
-  `calendar.account_disconnected`, `calendar.linked`, `calendar.link_changed`,
+  `calendar.account_disconnected`, `calendar.copy_target_set`, `calendar.linked`,
+  `calendar.link_changed`,
   `calendar.unlinked`, `calendar.sync_paused`/`calendar.sync_resumed` (mit der
   Anzahl), dazu `connector.created`/`connector.secret_set` des Zugangs, nur mit IDs,
   Anbieter, Modus und Zahlen.
@@ -1726,3 +1729,57 @@ mit einem eigenen kleinen Client; kein Google-SDK.
   Ausnahmen in einer Antwort), das Leeren von `recurrence`, das Löschen der anderen
   Zeitform per PATCH, `transparency` einer Teilnehmerin auf ihrer Kopie und eine
   Einladung zu einem einzelnen Termin einer fremden Serie.
+
+## Spiegelkopien und Einladungen über den Abgleich
+
+Damit eine Person ihre Termine auch in ihrem verbundenen Kalender sieht (Task 16,
+Entscheidung 15, I17), wählt sie je Konto ein **Ziel für Einladungen**: einen
+Kalender dieses Kontos, der in beide Richtungen abgeglichen wird.
+
+- **Ziel wählen** (`PUT /api/calendar/accounts/<id>/copy-target` mit `link_id` oder
+  `null` und der gelesenen `version` des Kontos; 409
+  `calendar_sync.account_version_conflict`). Das Ziel muss eine Verbindung desselben
+  Kontos sein (sonst 422 `calendar_sync.copy_target_invalid`, auch für eine fremde
+  oder unbekannte) und `two_way` (sonst 409 `calendar_sync.copy_target_not_two_way`).
+  Ein Ziel zu wählen verlangt `calendar.sync`, es zu lösen nicht. Die Antwort ist das
+  Konto (`copy_link_id`); die Änderung erhöht seine Version, macht es sofort fällig
+  und steht im Audit (`calendar.copy_target_set` mit der Verbindungs-ID). Wechselt
+  der Modus der Ziel-Verbindung weg von `two_way`, ist sie kein Ziel mehr.
+- **Was kopiert wird:** jeder Termin (Serie oder einzelner Termin), den sie
+  organisiert oder zu dem sie eingeladen ist und nicht abgesagt hat, den sie nach der
+  Regel der Listen ganz sieht (nie durch Admin-Rechte), der stattfindet, vor höchstens
+  einem Jahr endete und in keinem Kalender dieses Kontos liegt. Eine Kopie zeigt den
+  Termin, wie sie ihn sieht: ein Vorkommen, das sie nicht ganz sieht (eine private
+  Ausnahme, zu der sie nicht eingeladen ist), geht als ausgelassenes Datum (EXDATE),
+  nie mit Inhalt. Eine Kopie trägt keine Eingeladenen, keine Antwort, keine fremde
+  Organisatorin und keine Erinnerungen; ist `HERD_PUBLIC_URL` gesetzt, steht am Ende
+  ihres Textes die Adresse des Termins hier (`/calendar?event=<id>`). Wer nur zu
+  einer Ausnahme einer Serie eingeladen ist, bekommt keine Kopie.
+- **Nur nach außen:** Die Kopie folgt dem Termin hier. Eine Änderung dort wird in der
+  nächsten Runde überschrieben; zurückgelesen wird eine Kopie nie zum Termin des
+  gespiegelten Kalenders und nie zum Konflikt.
+- **Dort gelöscht:** Löscht eine Eingeladene ihre Kopie beim Anbieter, gilt das als
+  Absage (die Organisatorin erfährt es wie bei jeder Absage), und es kommt keine neue
+  Kopie. Löscht die Organisatorin ihre Kopie, bleibt sie gelöscht, bis sich der
+  Termin hier ändert; dann wird sie neu angelegt (unter der nächsten Generation der
+  Kennung).
+- **Nicht mehr fällig:** Sagt sie ab, verliert sie die volle Sicht, wird sie
+  ausgeladen, wird der Termin gelöscht oder abgesagt oder das Ziel gewechselt, löscht
+  die nächste Runde die Kopie beim Anbieter. Eine Verbindung zu lösen oder ein Konto
+  zu trennen lässt die Kopien dort stehen.
+- **Bekannte UID:** Liest eine Runde im Ziel einen neuen Termin, dessen UID einen
+  Termin eines anderen Kalenders nennt, an dem sie teilnimmt (z. B. eine Einladung,
+  die per Mail schon dort ankam), wird er als ihre Kopie verknüpft statt als zweiter
+  Termin angelegt. So ein Termin gehört nicht uns: er wird nie geschrieben oder dort
+  gelöscht, nur verknüpft gehalten, solange sie teilnimmt; löscht sie ihn dort, ist
+  das ihre Absage. Google gibt einer per `sendUpdates` verschickten Einladung meist
+  eine eigene UID; die Verknüpfung greift vor allem bei CalDAV und Importen.
+- **Einladungen an Adressen (Entscheidung 7):** Liegt ein Termin in einem
+  Google-Kalender ihres persönlichen Bereichs, den sie in beide Richtungen
+  abgleicht, gehen seine Adressen mit `sendUpdates=all` zu Google, und Google lädt sie
+  ein (`delivery` `provider`, „über Google zugestellt“). CalDAV verschickt keine
+  Einladungen, ein nur gelesener Kalender auch nicht: dort bleibt es bei `not_sent`.
+- **Wann:** Jede Änderung eines Termins weckt die Konten mit Ziel aller Beteiligten
+  (Organisatorin und eingeladene Personen) sofort; eine Runde legt höchstens so viele
+  Kopien an, wie neben den eigenen Änderungen in ihre 200 passen, und läuft sonst
+  gleich weiter.

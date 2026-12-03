@@ -127,6 +127,14 @@ dahin gilt:
   nur seine Verbindung an (Zustand `gone`, die Aktivität sagt es)). Er ist
   hier nur bei den Migrationen erwähnt und wird
   beschrieben, wenn M10 fertig ist.
+- Auf dem Arbeitszweig liegen außerdem die Spiegelkopien (M10 Task 16, Migration
+  `b8d4f2a6c1e3`, ohne Einstellung): je Konto ein Ziel für Einladungen
+  (`PUT /api/calendar/accounts/<id>/copy-target`), in das jeder Termin, den die Person
+  organisiert oder zu dem sie eingeladen ist und den sie ganz sieht, als Kopie geht;
+  nur nach außen, eine dort gelöschte Kopie ist ihre Absage; ein Termin mit bekannter
+  UID wird verknüpft statt verdoppelt; Adressen eines Termins in einem in beide
+  Richtungen abgeglichenen Google-Kalender lädt Google ein (`delivery` `provider`)
+  ([`KALENDER.md`](KALENDER.md#spiegelkopien-und-einladungen-über-den-abgleich)).
 - Die Modulprüfung M10a des Kalenderkerns (ohne Migration und ohne Einstellung): ein Abo
   im persönlichen Bereich macht niemanden belegt; eine private oder abgesagte Ausnahme
   bleibt es, wenn ihre Serie wieder öffentlich wird oder wieder stattfindet; Inhalt
@@ -252,7 +260,7 @@ sich keine Instanz an, schließt das Relay mit 4502 `collab.unavailable`.
 
 Vorher sichern (README, „Update einer Installation“), dann:
 
-- **Migrationen:** dreiundzwanzig neue Revisionen nach `9e4b6d2f8a17`, alle erweiternd (neue
+- **Migrationen:** vierundzwanzig neue Revisionen nach `9e4b6d2f8a17`, alle erweiternd (neue
   Tabellen, neue Spalten mit Standard, ein Index): `a3c5e7f9b2d4` Wartung, `c4d8e1f7a2b9` TOTP,
   `daa60bc7c565` Collab-Instanzen, `e1f4a7c2b9d3`, `f2a5b8c3d6e9`, `a6c9d2e5f8b1`
   Sitzungen (letzte Nutzung, Gerät und Anmeldezeit, erneute Anmeldung), `b7d0e3f6a9c2`
@@ -275,7 +283,10 @@ Vorher sichern (README, „Update einer Installation“), dann:
   `calendar_link`, `calendar_event_link` und `calendar_sync_conflict`) sowie
   `a7c3e9f1b5d4` den Fingerabdruck des Anbieter-Kontos und den Stand je Termin bei
   Google (M10 Task 14: `calendar_account.identity_digest` und `identity_key`, ohne
-  Standard; `calendar_event_link.lossy`, `partial` und `withdrawn`, Standard `false`).
+  Standard; `calendar_event_link.lossy`, `partial` und `withdrawn`, Standard `false`)
+  sowie `b8d4f2a6c1e3` das Ziel für Einladungen (M10 Task 16:
+  `calendar_account.copy_link_id`, ohne Standard, beim Löschen der Verbindung `NULL`;
+  `calendar_event_link.copy`, Standard `false`).
   Sechs ersetzen Bedingungen: `e4b6c8d0f2a3` erweitert die
   erlaubten Gründe einer Benachrichtigung um `totp_locked` (`contract_of`
   `7c2e9a4f1b86`), `e2c7a9f4b6d1` um die fünf Kalendergründe und ihr Ziel, den Termin
