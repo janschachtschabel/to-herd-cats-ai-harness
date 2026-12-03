@@ -474,11 +474,14 @@ angefasst (`event.private`), und was er nicht sieht, ist unbekannt.
   Eingeladen werden nur Personen und Agenten des Systems (höchstens 50).
 - **`create_event`**, **`update_event`** (Stufe 3): in den Kalender eines Bereichs nur,
   wenn der Bereich Agenten direkt schreiben lässt (`agent_write_policy = direct`, sonst
-  der Hinweis auf `propose_event`) und der Lauf dort `calendar.write` hat. In den
-  **eigenen** Kalender der Person (ihr persönlicher Bereich, ein Termin, den sie nur
-  als Organisatorin oder Eingeladene sieht) nur in ihrer Direktnachricht allein mit
-  dem Agenten und immer erst nach ihrer Freigabe genau dieses Aufrufs; erst dann
-  schreibt er mit ihren Rechten. Eingeladen werden auch hier nur Personen und Agenten;
+  der Hinweis auf `propose_event`) und der Lauf dort `calendar.write` hat; er schreibt
+  dann mit den Rechten des Laufs, auch nach einer Freigabe. In den **eigenen** Kalender
+  der Person, beim Schreiben nur ein Kalender ihres persönlichen Bereichs, nur in
+  ihrer Direktnachricht allein mit dem Agenten und immer erst nach ihrer Freigabe genau
+  dieses Aufrufs; erst dann schreibt er als sie, mit ihren Rechten auf genau diesen
+  Bereich beschränkt (`AgentSight.writer`). Ein Termin, zu dem sie in einem
+  Teamkalender nur eingeladen ist oder den sie dort organisiert, ist dafür nicht ihrer:
+  Er wird nach der Regel seines Bereichs geschrieben oder gar nicht. Eingeladen werden auch hier nur Personen und Agenten;
   `update_event` ersetzt mit `attendees` die eingeladenen Personen und Agenten und
   lässt Adressen stehen.
 - **`invite_external`** (Stufe 4, nie lockerer als „Nur nach Freigabe“, auch mit
@@ -487,15 +490,26 @@ angefasst (`event.private`), und was er nicht sieht, ist unbekannt.
   Termin, Version und Adressen.
 - **Publikum**: Titel und Text erreichen alle Eingeladenen und die Lesenden des
   Kalenders. Jede eingeladene Person muss jeden Bereich lesen dürfen, den der Lauf
-  gelesen hat; in einen Bereich gilt die Publikumsregel wie für Seiten, in den eigenen
+  gelesen hat, bei einer Änderung auch die schon Eingeladenen, der Organisator und,
+  wenn sie die ganze Serie oder die folgenden Termine betrifft, die Eingeladenen ihrer
+  Einzeltermine; in einen Bereich gilt die Publikumsregel wie für Seiten, in den eigenen
   Kalender nichts aus einem Entwurf.
 - **Verknüpfte Kalender** (`external`) sind der Datenstandort `external`: Hat der Lauf
   einen Bereich gelesen, dessen Richtlinie ihn nicht zulässt, schreibt er nichts
   hinein, und was er anderswo schreibt, geht nicht als Spiegelkopie hinaus
-  (`calendar_event.copy_out`), bis eine Person den Termin ändert.
+  (`calendar_event.copy_out`), bis eine Person den Termin ändert. Ein Lauf senkt
+  `copy_out` nur, nie hebt er es; bei einer Serie reicht das in alle Einzeltermine und
+  abgetrennten Teile.
 - Jeder Termin, den ein Lauf anlegt (auch ein angenommener Vorschlag), trägt das
-  **KI-Kennzeichen** `created_by_run_id` („Von einem Agenten angelegt“ im Termin-Dialog);
-  bei einem privaten Termin sieht es nur, wer ihn ganz sieht.
+  **KI-Kennzeichen** (`EventOut.by_agent`, „Von einem Agenten angelegt“ im
+  Termin-Dialog; der Lauf steht nur in `calendar_event.created_by_run_id`); bei einem
+  privaten Termin sieht es nur, wer ihn ganz sieht. Eine Änderung durch `update_event`
+  hinterlässt am Termin keines: Der Lauf ändert als die Person bzw. mit den Rechten
+  des Laufs, im Ausgang steht nur `event_outbox.run_id`; Nachweis sind die Freigabe
+  (wo nötig) und das Protokoll des Laufs (Entscheidung R19-7).
+- Ohne persönliche Markierung läuft ein Werkzeugaufruf ohne eigenen Savepoint; eine
+  Kalenderschreibung, die ihre Freigabe braucht, fragt in `writing.effect`, bevor sie
+  irgendetwas schreibt.
 
 #### Externe Werkzeuge (seit M8)
 

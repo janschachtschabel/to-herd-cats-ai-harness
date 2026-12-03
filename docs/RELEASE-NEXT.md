@@ -162,11 +162,11 @@ dahin gilt:
   Kalenderseite über der Ansicht und in ihrer Aktivität, Grund `event_proposal`) und
   annimmt (der Termin entsteht als ihrer, mit ihren Rechten in dem Moment) oder
   ablehnt; `create_event` und `update_event` (Stufe 3) schreiben in Kalender eines
-  Bereichs mit `agent_write_policy = direct`, sonst nur ein Vorschlag, in ihren
-  eigenen Kalender nur in ihrer Direktnachricht allein mit dem Agenten und nur nach
-  ihrer Freigabe; `invite_external` (Stufe 4, immer mit Freigabe) lädt Adressen nur zu
+  Bereichs mit `agent_write_policy = direct`, sonst nur ein Vorschlag, in die
+  Kalender ihres persönlichen Bereichs nur in ihrer Direktnachricht allein mit dem
+  Agenten und nur nach ihrer Freigabe; `invite_external` (Stufe 4, immer mit Freigabe) lädt Adressen nur zu
   ihrem Termin in einem in beide Richtungen mit Google abgeglichenen Kalender ein.
-  Jeder Termin, den ein Lauf anlegt, trägt das KI-Kennzeichen (`created_by_run_id`,
+  Jeder Termin, den ein Lauf anlegt, trägt das KI-Kennzeichen (`EventOut.by_agent`,
   im Termin-Dialog „Von einem Agenten angelegt“; bei einem privaten Termin nur für
   wen ihn ganz sieht). Hat ein Lauf einen Bereich gelesen, dessen Richtlinie den
   Datenstandort `external` nicht zulässt, schreibt er nichts in einen verknüpften
