@@ -5,10 +5,11 @@
   as a file name).
 - `put` without an ETag creates: `If-None-Match: *`. When that is refused (412), the
   object is our own from an attempt whose answer was lost (I13): its ETag is read and
-  it is written over with `If-Match`, so nothing is made twice. Never for a mirror
-  copy (review M10b-B-1): a member under a copy's id may be another's object, so the
-  copy is `Refused` (`remote_ids.ID_TAKEN`); our own lost attempt is met by the next read, which
-  takes its ETag, and the copy then goes `If-Match`. With an ETag:
+  it is written over with `If-Match`, so nothing is made twice. A mirror copy's is
+  read first (review M10b-B-1, re-check RC-M10b-2): a member carrying this account's
+  mark (`X-HERD-COPY`) is our own copy (a lost answer, or one kept while its deletion
+  waited) and is written over with its ETag; any other is `Refused`
+  (`remote_ids.ID_TAKEN`). With an ETag:
   `If-Match`, and 412 is `PreconditionFailed` (the engine's conflict path), as is a
   404 or 410 (the member went meanwhile, review R15-10: the engine forgets the ETag and
   the token and reads anew; the round never fails for good).
@@ -118,7 +119,10 @@ async def put(
         raise PreconditionFailed()
     if answer.status == 412:
         if etag is None and item.copy:
-            raise Refused(ID_TAKEN)
+            held = await _own_copy(client, url, item.owner) if again else None
+            if held is None:
+                raise Refused(ID_TAKEN)  # another's object (or gone meanwhile: next round)
+            return await put(client, link, item, etag=held, now=now, again=False)
         held = await etag_of(client, url) if etag is None and again else None
         if held is None:
             raise PreconditionFailed()
@@ -155,6 +159,19 @@ async def _body(
         return merge.merged(base, ours, own=item.organiser_is_self)
     except (merge.Unmergeable, UnicodeDecodeError):
         raise Refused(UNMERGEABLE) from None
+
+
+async def _own_copy(client: DavClient, url: str, owner: str | None) -> str | None:
+    """The ETag of the member under a copy's id when it carries this account's mark
+    (re-check RC-M10b-2: our own copy, kept at the server while its deletion waited or
+    made by an attempt whose answer was lost), else None."""
+    answer = await client.request("GET", url)
+    if answer.status in GONE:
+        return None
+    check(answer, 200)
+    if owner is None or merge.copy_mark(answer.body) != owner:
+        return None
+    return answer.etag or await etag_of(client, url)
 
 
 async def _current(client: DavClient, url: str, etag: str) -> str:
