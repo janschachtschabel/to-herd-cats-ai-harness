@@ -144,6 +144,9 @@ async def split(
             organizer_type=event.organizer_type,
             organizer_id=event.organizer_id,
             organizer_email=event.organizer_email,
+            # the run's mark and hold follow the content (M10c-A-1/A-4)
+            created_by_run_id=event.created_by_run_id,
+            copy_out=event.copy_out,
             version=1,
             **content,
         )

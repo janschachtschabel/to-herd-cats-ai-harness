@@ -506,11 +506,16 @@ angefasst (`event.private`), und was er nicht sieht, ist unbekannt.
   hinein, und was er anderswo schreibt, geht nicht als Spiegelkopie hinaus
   (`calendar_event.copy_out`), bis eine Person den Termin ändert. Ein Lauf senkt
   `copy_out` nur, nie hebt er es; bei einer Serie reicht das in alle Einzeltermine und
-  abgetrennten Teile.
+  abgetrennten Teile, auch in später entstehende: Ein neuer Einzeltermin (auch einer,
+  den ein Import anlegt) und der Teil, den „diesen und folgende“ abtrennt, übernehmen
+  `copy_out` der Zeile, aus der sie kommen (Modulprüfung M10c, A-1). Die Änderung einer
+  Person gibt die Zeilen, die sie schreibt, wieder frei.
 - Jeder Termin, den ein Lauf anlegt (auch ein angenommener Vorschlag), trägt das
   **KI-Kennzeichen** (`EventOut.by_agent`, „Von einem Agenten angelegt“ im
   Termin-Dialog; der Lauf steht nur in `calendar_event.created_by_run_id`); bei einem
-  privaten Termin sieht es nur, wer ihn ganz sieht. Eine Änderung durch `update_event`
+  privaten Termin sieht es nur, wer ihn ganz sieht. Einzeltermine und abgetrennte Teile
+  eines solchen Termins tragen es mit, wer auch immer sie anlegt (sie halten den Inhalt
+  des Laufs; Modulprüfung M10c, A-4). Eine Änderung durch `update_event`
   hinterlässt am Termin keines: Der Lauf ändert als die Person bzw. mit den Rechten
   des Laufs, im Ausgang steht nur `event_outbox.run_id`; Nachweis sind die Freigabe
   (wo nötig) und das Protokoll des Laufs (Entscheidung R19-7).

@@ -537,7 +537,9 @@ Seit M10 Task 19 (Entscheidung 20, I18; Einzelheiten in
 - **KI-Kennzeichen**: Jeder Termin, den ein Lauf anlegt, auch ein angenommener
   Vorschlag, trägt `by_agent` (`EventOut`; welcher Lauf, bleibt in der Datenbank; der
   Termin-Dialog zeigt „Von einem Agenten angelegt“). Bei einem privaten Termin sieht
-  das Kennzeichen nur, wer ihn ganz sieht. Ändert ein Lauf einen Termin
+  das Kennzeichen nur, wer ihn ganz sieht. Ein Einzeltermin und der Teil, den „diesen
+  und folgende“ abtrennt, übernehmen es von der Zeile, aus der sie kommen, auch wenn
+  eine Person sie anlegt oder ein Import (Modulprüfung M10c, A-4). Ändert ein Lauf einen Termin
   (`update_event`), bleibt am Termin kein Kennzeichen: Er ändert ihn als die Person;
   Nachweis sind ihre Freigabe (wo nötig) und das Protokoll des Laufs.
 - **Nach außen** (I18): Ein verknüpfter Kalender ist der Datenstandort `external`. Hat
@@ -546,7 +548,10 @@ Seit M10 Task 19 (Entscheidung 20, I18; Einzelheiten in
   schreibt, hat `copy_out = false` und geht nicht als Spiegelkopie hinaus, bis eine
   Person den Termin ändert (dann wieder `true`). Ein Lauf setzt `copy_out` nie zurück
   auf `true`, er senkt es nur; das reicht bei einer Serie in alle ihre Einzeltermine
-  und abgetrennten Teile. Ein angenommener Vorschlag behält, was der Lauf dafür
+  und abgetrennten Teile, auch in später entstehende: Ein neuer Einzeltermin (auch aus
+  einem Import) und ein abgetrennter Teil übernehmen `copy_out` der Zeile, aus der sie
+  kommen; erst die Änderung einer Person gibt die Zeilen frei, die sie schreibt
+  (Modulprüfung M10c, A-1). Ein angenommener Vorschlag behält, was der Lauf dafür
   festgehalten hat.
 
 ## Kalender über `/mcp`

@@ -122,6 +122,9 @@ def override_row(master: CalendarEvent, draft: OverrideDraft) -> CalendarEvent:
         organizer_type=master.organizer_type,
         organizer_id=master.organizer_id,
         organizer_email=master.organizer_email,
+        # the AI mark and the hold of its series, like every new override (M10c-A-1/A-4)
+        created_by_run_id=master.created_by_run_id,
+        copy_out=master.copy_out,
         sequence=0,
         version=1,
     )
