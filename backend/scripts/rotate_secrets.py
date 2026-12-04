@@ -5,7 +5,11 @@ wechseln"):
         uv run python -m scripts.rotate_secrets
 
 All or nothing, in one transaction. Prints how many references were rotated; values
-and keys are never printed. Afterwards HERD_SECRET_KEY_PREVIOUS can be removed.
+and keys are never printed. Afterwards HERD_SECRET_KEY_PREVIOUS can be removed. A
+linked calendar account's identity digest (`calendar_account.identity_digest`, a keyed
+digest, not an `enc:` reference) is not rotated here: each round rewrites it under the
+new key while the old one is still the previous, and an account that did not sync
+meanwhile learns it anew at its next round (docs/KALENDER.md, "Google Kalender").
 """
 
 import asyncio

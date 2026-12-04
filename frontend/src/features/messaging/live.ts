@@ -1,9 +1,13 @@
 import { useQueryClient, type InfiniteData, type QueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo } from 'react'
 import type { Conversation, Page } from '@/lib/api'
+import { userKeys } from '@/features/admin/users/queries'
 import { agentKeys } from '@/features/agents/keys'
 import { approvalKeys } from '@/features/approvals/queries'
 import { automationEventKeys, automationKeys } from '@/features/automations/queries'
+import { backupKeys } from '@/features/backup/queries'
+import { calendarKeys } from '@/features/calendars/keys'
+import { calendarEventKeys } from '@/features/calendars/live'
 import { noteRunProgress } from '@/features/agents/live'
 import { proposalEventKeys } from '@/features/proposals/live'
 import { proposalKeys } from '@/features/proposals/queries'
@@ -46,6 +50,8 @@ export function keysFor(queryClient: QueryClient, event: LiveEvent): Key[] {
         automationKeys.lists,
         automationKeys.details,
         automationKeys.allFirings,
+        backupKeys.all,
+        calendarKeys.all,
       ]
     case 'access.changed':
       // Reload whatever is shown; what is gone answers 404 and is dropped.
@@ -71,7 +77,9 @@ export function keysFor(queryClient: QueryClient, event: LiveEvent): Key[] {
         messagingKeys.message(conversation),
       ]
     case 'conversation.read':
-      return [messagingKeys.unread]
+      return conversation
+        ? [messagingKeys.unread, messagingKeys.readPosition(conversation)]
+        : [messagingKeys.unread]
     case 'channel.changed':
       return conversation
         ? [messagingKeys.channels, messagingKeys.conversation(conversation)]
@@ -79,16 +87,20 @@ export function keysFor(queryClient: QueryClient, event: LiveEvent): Key[] {
     case 'dm.inspected':
       return conversation ? [messagingKeys.conversation(conversation)] : []
     case 'notification.created':
-      // A new release card comes with an activity entry for the person asked.
-      return [activityKeys.all, approvalKeys.mine]
+      // A new release card comes with an activity entry for the person asked; an
+      // account awaiting approval with one for each user administrator; an agent's
+      // event proposal with one for its person (review R19-11).
+      return [activityKeys.all, approvalKeys.mine, userKeys.all, calendarKeys.proposals]
     case 'activity.changed':
-      return [activityKeys.all]
+      // A proposal decided or gone leaves the calendar's strip with its entry.
+      return [activityKeys.all, calendarKeys.proposals]
     case 'ticket.created':
     case 'ticket.updated':
-      // Its timeline entries arrive as `message.created` in the ticket's thread.
-      return ticketEventKeys(queryClient, event.ticketId, event.spaceId)
+      // Its timeline entries arrive as `message.created` in the ticket's thread; a due
+      // day shows in the calendar's overlays.
+      return [...ticketEventKeys(queryClient, event.ticketId, event.spaceId), calendarKeys.overlays]
     case 'sprint.changed':
-      return sprintEventKeys(queryClient, event.spaceId)
+      return [...sprintEventKeys(queryClient, event.spaceId), calendarKeys.overlays]
     case 'run.progress':
       return event.runId ? [agentKeys.run(event.runId), agentKeys.runEvents(event.runId)] : []
     case 'proposal.changed':
@@ -98,7 +110,18 @@ export function keysFor(queryClient: QueryClient, event: LiveEvent): Key[] {
       // skills an accepted one changed.
       return [skillProposalKeys.all, skillKeys.all]
     case 'automation.changed':
-      return automationEventKeys(event.automationId ?? null)
+      // A next term (or a pause) shows in the calendar's overlays too.
+      return [...automationEventKeys(event.automationId ?? null), calendarKeys.overlays]
+    case 'backup.changed':
+      return [backupKeys.all]
+    case 'calendar.changed':
+      // Ids only: the calendar views refetch what they show (the server judges).
+      return calendarEventKeys(event.spaceId)
+    case 'event.invited':
+      // An invitation reaches someone outside the space too, who gets no
+      // `calendar.changed`: every calendar view refetches; its activity entry comes as
+      // `notification.created`.
+      return [calendarKeys.all]
     case 'card.changed':
       // A run's card was decided, answered or settled (ran or stale): the cards, the
       // run, and their messages.

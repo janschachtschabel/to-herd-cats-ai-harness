@@ -20,6 +20,15 @@ test('a mark is a row of its own in the timeline', () => {
   expect(items.map((item) => item.kind)).toEqual(['mark'])
 })
 
+test('a mark that notes only earlier answers is no row', () => {
+  const spacesOnly = makeEvent({
+    kind: 'mark',
+    seq: 1,
+    content: { read: { personal: false }, source: 'conversation' },
+  })
+  expect(buildTimeline([spacesOnly], makeRun())).toEqual([])
+})
+
 test('the run page says that the history held personal content', async () => {
   const run = makeRun()
   mockApi({

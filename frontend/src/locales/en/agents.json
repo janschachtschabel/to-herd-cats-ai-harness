@@ -16,9 +16,9 @@
       },
       "explain": {
         "1": "Reads pages, tickets and the conversation, and answers. Changes nothing.",
-        "2": "Reads like level 1, proposes changes to pages, comments and creates tickets. A person accepts proposals.",
-        "3": "Like level 2, writes pages directly (only in spaces that allow it), hands tickets on and writes messages in conversations it is a member of.",
-        "4": "Like level 3, and may also use writing tools of external servers. Every such call waits for the asking person to release exactly these arguments."
+        "2": "Reads like level 1, proposes changes to pages, proposes events, comments and creates tickets. A person accepts proposals.",
+        "3": "Like level 2, writes pages and events directly (only in spaces that allow it), hands tickets on and writes messages in conversations it is a member of.",
+        "4": "Like level 3, and may also use writing tools of external servers and invite outside addresses to events in a calendar linked with Google. Every such call waits for the asking person to release exactly these arguments."
       },
       "withheld": "Only an admin gives higher levels.",
       "save": "Save level"
@@ -56,6 +56,10 @@
         "list_tree": "Look at the page tree",
         "list_versions": "Look at versions",
         "search_tickets": "Search tickets",
+        "list_calendars": "List calendars",
+        "list_events": "List events",
+        "read_event": "Read an event",
+        "find_free_time": "Find free time",
         "read_conversation": "Read the conversation",
         "search_past_runs": "Search earlier runs",
         "submit_result": "Hand in a result",
@@ -71,7 +75,11 @@
         "propose_skill": "Propose a skill",
         "update_page": "Change a page directly",
         "assign_ticket": "Hand a ticket on",
-        "post_message": "Write a message"
+        "post_message": "Write a message",
+        "propose_event": "Propose an event",
+        "create_event": "Create an event",
+        "update_event": "Change an event",
+        "invite_external": "Invite outside addresses"
       },
       "external": {
         "group": "External tools · {{server}}",

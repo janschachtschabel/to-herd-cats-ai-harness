@@ -24,11 +24,49 @@ import { HOSTILE } from "./fixtures/hostile.mjs";
 const ROOT = new URL("..", import.meta.url).pathname;
 const CORPUS = join(ROOT, "collab", "test", "corpus");
 
+// The longest page the API stores (`backend/app/modules/wiki/models.MAX_CONTENT_CHARS`,
+// code points; a JS length counts UTF-16 units, never fewer).
+const MAX_PAGE_CHARS = 200_000;
+
 function repo() {
   const files = execFileSync("git", ["ls-files", "*.md"], { cwd: ROOT }).toString().split("\n");
-  return files
-    .filter(Boolean)
-    .map((file) => ({ name: file, md: readFileSync(join(ROOT, file), "utf8") }));
+  return files.filter(Boolean).flatMap((file) => {
+    const md = readFileSync(join(ROOT, file), "utf8");
+    if (md.length <= MAX_PAGE_CHARS) return [{ name: file, md }];
+    const parts = fitted(md);
+    return parts.map((part, i) => ({ name: `${file} (${i + 1}/${parts.length})`, md: part }));
+  });
+}
+
+/** A file longer than a page as pages: split before level 1–2 headings outside code
+ * fences, each part as long as fits (a file the API could not store as one page is
+ * still opened whole, part by part). */
+function fitted(markdown) {
+  const blocks = [];
+  let current = [];
+  let fence = false;
+  for (const line of markdown.split("\n")) {
+    if (/^\s*(```|~~~)/.test(line)) fence = !fence;
+    if (!fence && /^#{1,2} /.test(line) && current.length) {
+      blocks.push(current.join("\n"));
+      current = [];
+    }
+    current.push(line);
+  }
+  blocks.push(current.join("\n"));
+  const parts = [];
+  let part = null;
+  for (const block of blocks) {
+    if (block.length > MAX_PAGE_CHARS) throw new Error("a section is longer than a page");
+    if (part !== null && part.length + 1 + block.length <= MAX_PAGE_CHARS) {
+      part += `\n${block}`;
+    } else {
+      if (part !== null) parts.push(part);
+      part = block;
+    }
+  }
+  parts.push(part);
+  return parts;
 }
 
 function constructs() {

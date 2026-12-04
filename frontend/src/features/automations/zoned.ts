@@ -56,7 +56,9 @@ function wallClock(instant: number, zone: string): number {
 }
 
 /** The instant of a wall time in a zone (ISO, UTC); a time the clock change skips
- *  becomes the next valid one, as the API does with terms. Null while incomplete. */
+ *  becomes the next valid one, as the API does with terms, and one the clock shows
+ *  twice (the hour it goes back) the first, as the API reads it. Null while
+ *  incomplete. */
 export function zonedToIso(date: string, time: string, zone: string): string | null {
   const d = DATE.exec(date)
   const t = TIME.exec(time)
@@ -66,6 +68,11 @@ export function zonedToIso(date: string, time: string, zone: string): string | n
   // A second pass settles a guess that crossed the zone's offset change (a skipped
   // wall time lands as far past the gap as it was into it).
   guess = wanted - (wallClock(guess, zone) - guess)
+  // The same wall time half an hour, an hour or two earlier: the first of a doubled one.
+  for (const minutes of [120, 60, 30]) {
+    const earlier = guess - minutes * 60_000
+    if (wallClock(earlier, zone) === wanted) return new Date(earlier).toISOString()
+  }
   return new Date(guess).toISOString()
 }
 

@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from app.core.clock import SYSTEM_CLOCK
+from app.core.clock import SYSTEM_CLOCK, WallClock
 from app.core.models_base import utcnow
 from tests.support import e2e_clock
 
@@ -30,6 +30,22 @@ def test_the_clock_moves_by_the_files_offset_and_back(tmp_path: Path) -> None:
         undo()
     path.write_text("86400")
     assert abs(SYSTEM_CLOCK.now() - utcnow()) < timedelta(seconds=5)  # undone
+
+
+def test_the_wall_clock_stays_where_the_e2e_clock_moves_the_system_clock(
+    tmp_path: Path,
+) -> None:
+    """Sessions, second factors and rate limits count by `core.clock.WallClock`
+    (`auth/timing`, `totp/timing`, `calendars/freebusy.LIMIT_CLOCK`): a browser test
+    that moves the scheduling clock a day ahead leaves them where they are."""
+    path = tmp_path / "offset"
+    path.write_text("86400")
+    undo = e2e_clock.install(path)
+    try:
+        assert SYSTEM_CLOCK.now() - utcnow() > timedelta(hours=23)
+        assert abs(WallClock().now() - utcnow()) < timedelta(seconds=5)
+    finally:
+        undo()
 
 
 def test_the_launcher_refuses_production(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:

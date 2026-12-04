@@ -31,11 +31,13 @@ works.
   person's own connector answers only where the person is alone with the agent
   (`writing.into_own`); anywhere else it ends `policy_blocked` (`personal_connector`)
   without its answer. A run whose history window holds a message marked personal
-  starts marked, journaled at once as a `mark` event (`personal_mark.py`); its answer
-  is marked too. A run whose question was deleted before it started (no person's
-  message after the last answer, the mentioning message deleted, the ticket gone, the
-  automation's term gone) ends `completed` at once, without a call, an answer or a
-  notice.
+  starts marked; its answer is marked too. What the take-up gives a run (the place's
+  space, a page thread's page, its memory, the history window judged by `carried.py`:
+  answers its policy refuses left out) is journaled at once on one `mark` event
+  (`take_up.py`), so its journal equals its `Reads`. A run whose question was deleted
+  before it started (no person's message after the last answer, the mentioning
+  message deleted, the ticket gone, the automation's term gone) ends `completed` at
+  once, without a call, an answer or a notice.
 
 Taking a run up again (plan M6 decision 1): the run replays its journal (`journal.py`)
 and goes on after its last recorded step, with what it had read restored; the
@@ -52,7 +54,7 @@ from collections.abc import Callable
 from dataclasses import replace
 
 from app.core import secrets
-from app.modules.agents import briefing, personal_mark, place
+from app.modules.agents import briefing, personal_mark, place, take_up
 from app.modules.agents.actor import Reads, allowed_actor
 from app.modules.agents.closing import PERSONAL_DETAIL, close
 from app.modules.agents.control_repository import ControlRepository
@@ -64,6 +66,7 @@ from app.modules.agents.repository import AgentRepository
 from app.modules.agents.run_models import EventKind, StopReason
 from app.modules.agents.standing import run_target
 from app.modules.agents.step_host import Lost, RunHost, Suspended, Unit, Working
+from app.modules.agents.step_records import snapshot
 from app.modules.agents.toolbox import external_bound
 from app.modules.agents.toolbox.base import ToolSpec
 from app.modules.agents.toolbox.catalog import offered
@@ -127,6 +130,7 @@ class Executor:
                 return Outcome("error", detail="attempts")
             org, user = claimed.org_id, claimed.user_id
             journal = replay(await steps.journal())
+            taken = snapshot(journal.reads)  # what the journal holds: the take-up adds
             where = await steps.conversation()
             place_space = where.space_id
             if place_space is not None:  # a channel's or a thread's: its policy counts
@@ -151,12 +155,20 @@ class Executor:
             found = await place.asked(session, claimed)
             if found is None:  # its question was deleted: nothing to answer
                 return Outcome("completed")
-            seq = journal.seq
+            given = await take_up.judged_history(
+                session, org, found.turns, location, claimed.id
+            )  # answers whose reads its policy refuses are left out (RC2-18-3)
+            found = replace(found, turns=given.turns)
             present = personal_mark.in_window(found.turns)  # the history it is given
-            if present and not journal.reads.personal:  # journaled before any model call
+            journal.reads.personal |= present
+            journal.reads.own_spaces |= given.carried  # earlier answers' policy (RC18-1)
+            seq = journal.seq
+            noted = take_up.fact(
+                journal.reads, taken, left_out=given.left_out, noted=journal.left_out
+            )
+            if noted is not None:  # journaled before any model call (RC2-18-1)
                 seq += 1
-                await steps.event(seq, EventKind.MARK, personal_mark.mark_event())
-                journal.reads.personal = True
+                await steps.event(seq, EventKind.MARK, noted)
             target = _target(connection, uses.model)
             deadline = self.clock() + agent.max_runtime_seconds
             entries = await AgentRepository(session, org).tool_entries(agent.id)
@@ -189,7 +201,8 @@ class Executor:
             )
         if dropped:  # after the take-up's transaction: counted, never named
             count_left_out(dropped)
-        sections = [*briefed.sections, personal_mark.PRESENT] if present else briefed.sections
+        told = personal_mark.sections([spec.name for spec in tools], present)
+        sections = [*briefed.sections, *told]
         instructions = context.instructions(
             agent.name,
             agent.instructions,

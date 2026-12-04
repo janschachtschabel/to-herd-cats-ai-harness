@@ -21,6 +21,14 @@ hold every term behind it: the due loop sets its automation aside (`set_aside`, 
 transaction of its own; review M7, finding 3): its next term SET_ASIDE_FIRST later,
 doubling with every failure in a row (`term_errors`) up to SET_ASIDE_MAX. A logged
 term ends the streak (`AutomationRepository.log`).
+
+The due loop (`app/worker/due.py`, `DueLoop.pass_once`) fires due terms one per
+transaction, at most `due.BATCH` per round, so a stop request is seen between batches.
+A transaction that fails before the term is claimed (a lost connection) leaves it due
+as it was: the next round, here or in another worker, fires it. One that fails once the
+term is claimed sets its automation aside (logged with ids and the error's class only,
+counted in `herd_automation_terms_set_aside_total`), and the round goes on with the
+next term. Runs it starts are queued; the run loop takes them up like any other.
 """
 
 import uuid

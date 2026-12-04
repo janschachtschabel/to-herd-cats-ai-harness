@@ -8,8 +8,19 @@ M5 Tasks 1–7, M6, M7 and M8 (plans `docs/superpowers/plans/2026-11-12-m1-funda
 `…-m2-wiki.md`, `2026-11-13-m3-nachrichten.md`, `2026-11-13-m4-tickets.md`,
 `2026-11-13-m4b-boards-sprints.md`, `2026-11-13-m5-ki-grundlage.md`,
 `2026-11-14-m6-agenten-als-mitarbeiter.md`, `2026-11-14-m7-automatisierung.md`,
-`2026-11-15-m8-oeffnung.md`) are built; next are M5 Tasks 8–12 and M9 (spec 14). Present: identity, groups, spaces, roles,
-`can()`, audit (M1); the wiki: pages and tree, Markdown and live editor (`collab/`
+`2026-11-15-m8-oeffnung.md`) and M9a (`2026-11-15-m9-produktion.md`, Tasks 1–11 and 5b)
+are built and make v1.0.0 (version 1.0.0, `backend/alembic/RELEASED` = `9e4b6d2f8a17`,
+release note `docs/RELEASE-1.0.0.md`; the tag is not published: Jan tags only when the
+whole app is finished); M9b (Tasks 12 to 19, closed by Task 17: docs, Steckbrief, spec,
+demo `docs/demo/m9.md`) and M10, the calendar (Tasks 1–24, `2026-11-18-m10-kalender.md`,
+demo `docs/demo/m10.md`; the M10a, M10b and M10c module reviews and the whole-M10 review,
+their fix waves and re-checks done; closed by Task 24: spec, README, Steckbrief) are built
+after it, collected for operators of 1.0.0 builds in `docs/RELEASE-NEXT.md` and prepared
+as `docs/RELEASE-1.1.0.md` (unreleased; versions and `RELEASED` unchanged until Jan's
+word). Acceptance (a) of M10 stands against the Google stub until Jan's real-Google check
+(J6). Next: M11 (`2026-12-03-m11-drive-und-mail.md`, paused on Jan's word of 3 Dec 2026)
+and M5 Tasks 8–12.
+Present: identity, groups, spaces, roles, `can()`, audit (M1); the wiki: pages and tree, Markdown and live editor (`collab/`
 process, generations), versions, trash, tags, attachments (`HERD_DATA_DIR`), full-text
 search, import/export (M2); messaging: event outbox and worker role, channels, direct
 messages (2–9 people), threads, mentions, reactions, read state, page threads with a
@@ -25,7 +36,8 @@ daily view grouped by person with what changed status since the last working day
 Monday to Friday) (M4b); AI connections (OpenAI protocol, `env:`/`enc:` secrets, SSRF
 guard, optional egress proxy), model assignment and the derived `ai.use`, usage per
 call, AI policy per space and the `no_ai` lock, agents as principals with a run loop in
-the worker (M5 Tasks 1–7); agents as colleagues: levels 1–3 and a 22-tool catalog with
+the worker (M5 Tasks 1–7); agents as colleagues: levels 1–3 and a 22-tool catalog (26 since M10
+Task 18, 30 since Task 19) with
 per-agent grants, the read and write scope per place, mention/ticket/handover triggers,
 one open run per thread, approvals and questions, the run journal with replay after a
 lost worker, run view and cancel, page and skill proposals, skills (SKILL.md only),
@@ -39,15 +51,72 @@ catalog's tools within the person's rights, the token's spaces and the AI policy
 external agents with ticket pick-up, external MCP servers with per-tool approval and
 fingerprints (write tools level 4, always released), connectors (bearer/header, OAuth
 with PKCE; shared or personal), the catalogue (GitHub, GitLab, operator files), a cap
-on external calls per run (M8). Planned, not present: embeddings, hybrid search,
-Docling conversion (M5 Tasks 8–11), S3, collab with Redis, OIDC (M9). Operations: `README.md` (Betriebshinweise),
+on external calls per run (M8); production (M9a): backup archives (database and files
+from one snapshot) with verify, schedule, grandfather-father-son retention, restic
+offsite and alerts, restore into an empty installation with a rehearsal; OIDC sign-in
+(Google preset, generic providers, linking) with self-registration only through a
+provider that vouches for the address and only into an account that waits for an
+admin's approval; collab grants instead of the session
+cookie; a retention rule for every table; the full chart (HPA, PDB, backup CronJob);
+the ASVS 5.0 L2 check; the 200-person load test. Built after v1.0.0 (M9b): maintenance
+mode and restore into a running installation from the command line (Task 12); backups
+in the administration with the maintenance page (Task 13); attachments in
+S3-compatible storage (Task 14: own SigV4 client, copy between storages, backups
+through the store); several collab instances, each page bound to one in Postgres, no
+Redis (Task 15); optional TOTP for every password account (Task 16: profile setup,
+two-step sign-in, recovery codes, admin reset, second factor for new access tokens);
+the ASVS gaps J7–J14 (Task 18: idle timeout, own sessions, re-authentication before
+linking, write limits, optional virus scan, database TLS, internal token rotation, OAuth
+callback per app with `iss`, optional separate database roles). Calendar (M10): calendars per space with their rights and defaults (Task 1); time zones and
+RFC 5545 recurrence as pure functions on `python-dateutil` (Task 2); events with
+recurrence and private visibility, the window, sight and expansion (Task 3a); changing
+and deleting events and series by occurrence, split and rule (Task 3b); the measured
+expansion with its two remedies (Task 3c); invitations of people, agents and addresses
+with their answers, notifications in the activity view and „Meine Termine“
+(`mine=true`) (Task 4); free/busy and the free-slot search, the person's own time
+zone in the profile (Task 5); reminders fired by the due loop (Task 6); reading and
+writing iCalendar as pure
+functions on `icalendar` (Task 7a); importing and exporting `.ics` files (a calendar's
+import by UID, read in a child process under limits; one event's and a whole
+calendar's export, streamed; private events as busy under a UID made for the reader)
+(Task 7b); feeds of a calendar or „Meine Termine“ for other calendar clients, fetched
+with HTTP Basic (Task 8a); subscriptions of a space to `.ics` addresses, read-only
+calendars the worker's own fetch loop fills as the system (Task 8b); overlays of ticket due dates, sprints and
+automation terms, stored nowhere (Task 9); the calendar page with month, week, day and
+agenda views, the calendar list and live refresh (Task 10); the event dialog with the
+series editor, attendees and answers, also in the activity view (Task 11); a purpose on connectors and OAuth apps, so
+calendar accesses reuse M8's without AI rights (Task 13a); the sync core of linked
+calendars, mirrored into `external` calendars by a worker loop, against a provider in
+memory (Task 13b); a person's accounts, links and conflicts and their administration
+through the API, without a UI (Task 13c); Google Calendar (Task 14) and CalDAV (Task 15) as providers; mirror copies of one's events into a linked calendar and invitations sent by Google (Task 16); the calendar UI for accounts, links, conflicts and their administration (Task 17). Agents read calendars (Task 18): `list_calendars`, `list_events`, `read_event`,
+`find_free_time` (level 1); over `/mcp` the first three, read only (Task 20). Agents
+propose and write events (Task 19): `propose_event` (level 2), `create_event`,
+`update_event` (level 3), `invite_external` (level 4, always released); the catalog has
+30 tools.
+Planned, not present: embeddings, hybrid search, Docling conversion (M5 Tasks 8–11).
+Operations: `README.md` (Betriebshinweise),
 `docs/STECKBRIEF.md` (update its measurements each milestone), `docs/WIKI.md` (wiki use
 and reverse-proxy operation), `docs/NACHRICHTEN.md` (messaging use, worker/outbox, SSE
 behind a proxy), `docs/TICKETS.md` (ticket use and operation, sprints and the new
-boards), `docs/KI.md` (connections, keys, egress, assignment, usage, policy, the stub),
+boards), `docs/KALENDER.md` (calendars, one file in three parts by reader: „Für
+Personen“ and „Für die Verwaltung“ in plain language, without file names or code
+identifiers but for a „Für Entwickler“ line; „Betrieb“ with settings, the worker's
+loops and their connections, metrics, alerts and what M10 leaves out; then
+„Nachschlagen: die Regeln im Einzelnen“, the rules with routes and codes that other
+documents link to: keep its headings, their anchors are linked, and exactly one
+heading „Betrieb“),
+`docs/KI.md` (connections, keys, egress, assignment, usage, policy, the stub),
 `docs/AGENTEN.md` (agents and automations: use, admin, worker runs and the due loop,
 limits, metrics and alerts), `docs/MCP.md` (tokens, `/mcp` with Claude Code and Codex,
-external agents, servers, connectors, catalogue, operation, metrics and alerts).
+external agents, servers, connectors, catalogue, operation, metrics and alerts),
+`docs/SICHERUNG.md` (backup, restore, retention), `docs/HOSTINGER.md` (install on a
+Hostinger VPS, the simplest path), `docs/ANMELDUNG.md` (password and
+OIDC sign-in, approval), `docs/SICHERHEIT.md` (ASVS rows; `tests/test_security_doc.py`),
+`docs/RELEASE-<version>.md` (release notes, linked from the README; `docs/RELEASE-NEXT.md`
+collects what comes after the last one, task by task, until the next tag;
+`docs/RELEASE-1.1.0.md` is the note prepared from it for M9b and M10, not released:
+versions, `RELEASED` and the chart stay at 1.0.0 until Jan tags, and what is added to
+RELEASE-NEXT before then is carried into it).
 Demos per milestone in `docs/demo/m*.md` (each executed and logged).
 
 ## Stack (present)
@@ -74,6 +143,24 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
   `features/tickets` (board with `@dnd-kit/core`, no sortable; `sprints/`, `my-board/`,
   `daily/`); what to offer comes from `ticketAbilities(my_role)`. Sprint events go live
   as one SSE name, `sprint.changed` (`space_id`, `sprint_id`).
+- Calendars (M10, `modules/calendars`): every calendar belongs to a space (`calendar`,
+  at most 20 not archived per space, 409 `calendar.limit`; archived = 404 for
+  everyone and emptied at once, `archiving.archive_calendar` → `emptying.empty_calendar`,
+  review M10c-C-2/C-3), rights `calendar.read` (viewer), `calendar.write` (editor),
+  `calendar.moderate` (moderator), `calendar.manage` (admins) and the derived
+  `calendar.sync` and `calendar.feed` (active non-guests while
+  `calendar_setting.sync_enabled` resp. `feeds_enabled` is on, `calendars/standing.py`;
+  `PUT /api/admin/calendar-settings`, a switch left out stays, audited). Defaults (one
+  in the own personal space, one in „Allgemein“) are made by the first list call of a
+  person acting for herself (`calendars/defaults.py`, space row lock plus a partial
+  unique index); they have no stored name (`name` null, the frontend words them:
+  `features/calendars/name.ts`), count toward the 20 and are never archived (409
+  `calendar.default_kept`). Calendar lists filter with `access.member_space_ids`
+  (`visible_space_ids` without the admin branch, C1): an admin reaches another team or
+  personal space's calendars only by naming the space (`access.require`, audited),
+  never in her own lists. The calendar routers include `auth/write_limits.COUNTED`
+  (the admin switch, a setting, is exempt in `tests/test_write_limit_routes.py`); a new
+  calendar content route does too.
 - AI (`modules/ai`): connections (`provider.py` makes the provider calls, through
   `core/egress.py` or `HERD_AI_EGRESS_PROXY`), secrets (`core/secrets.py`: `env:HERD_AI_*`
   or `enc:` under `HERD_SECRET_KEY`; `scripts/rotate_secrets.py`), assignments and the
@@ -84,7 +171,8 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
 - Agents (`modules/agents`): agents and personal agents, the read and write scope per
   place (`scope.py`), triggers and places (`triggers.py`, `place.py`), runs (`runs.py`,
   `executor.py`, `step_host.py`, journal `journal.py`, cancel and waiting
-  `control.py`), the tool catalog and tools (`toolbox/`, grants `grants.py`), approvals
+  `control.py`), the tool catalog (`toolbox/catalog.py` joins `catalog_reading.py` and
+  `catalog_acting.py`, in the order offered) and tools (`toolbox/`, grants `grants.py`), approvals
   and questions (`approvals/`), memory (`memory.py`), run view (`run_view.py`), gauges
   (`gauge_repository.py`); a step's checks (`step_checks.py`) and an external tool's
   call in two transactions around the send (`external_step.py`, metric and cap:
@@ -97,9 +185,1420 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
   take-over (`pausing.py`, `takeover.py`, `standing.py`), `sight.py` (who sees one),
   gauges and retention SQL (`metrics.py`, `upkeep_repository.py`). The due loop is
   `app/worker/due.py` (`SKIP LOCKED`, one transaction per term, unique
-  `(automation_id, due_at)`; it also runs the wiki's review pass,
-  `modules/wiki/review_pass.py`, the log's retention and `mcp_call`'s after 90 days). Time comes from
+  `(automation_id, due_at)`; it also runs calendar reminders, `worker/calendar_due.py`,
+  the wiki's review pass, `modules/wiki/review_pass.py`, the log's retention,
+  `mcp_call`'s after 90 days and reminder notifications' 30 days after their
+  occurrence (`calendars/reminder_upkeep.py`); each part describes itself in its own module, `due.py`'s
+  docstring only names them). Time comes from
   `core/clock.py`. Frontend `features/automations`.
+- Calendar time (M10 Task 2, `modules/calendars`, pure): `zones.py` (IANA names only;
+  `localise` moves a gap's wall time on by the gap and takes the first of a doubled
+  one), `recurrence_rule.py` (the RRULE subset: `DAILY` up, `COUNT` ≤ 5,000, ASCII
+  digits, codes `event.rrule_invalid`/`event.rrule_unsupported`, UNTIL outside
+  1900–2399 `event.time_out_of_range`; the canonical text reads back as itself),
+  `recurrence_series.py` (`Series`, `Occurrence`, `bounded`), `recurrence.py` (series
+  and occurrences), `recurrence_scan.py` (the rule's matches: the only code that imports
+  `python-dateutil`, `tests/test_calendar_imports.py` scans `app` and `scripts`;
+  `recurrence_jump.py` may too). A `Series` is wall times in its zone (start,
+  RDATE, EXDATE, RECURRENCE-ID; all-day: 00:00 UTC, no zone); DTSTART is always the
+  first occurrence; series lie in 1900–2399 and `dateutil` runs 7,600 years ahead so its
+  scan ends at our 2399 (a weekly rule's week holding 31 December 2399 breaks its scan
+  in its year 10000: that week is scanned again 7,200 years ahead); an endless rule jumps whole periods to the window
+  (`recurrence_jump.jump`). Where `dateutil` departs from RFC 5545 our layer corrects it
+  (BYDAY mixing plain and numbered days is one list; a weekly BYSETPOS counts in the
+  whole first week); `test_calendar_recurrence_oracle.py` compares with a brute-force
+  RFC expander that does not use `dateutil`. Two occurrences at one instant show once
+  (the earlier id); a gap occurrence's id is the rule's wall time
+  (`recurrence_id_at` maps an instant back). Every write path calls `check_series`
+  (refuses a rule that never matches).
+- iCalendar (M10 Task 7a, `modules/calendars/ical`, pure): the only code that imports
+  `icalendar`, pinned to 7.3.x (`tests/test_calendar_imports.py`; the inner names it
+  uses: `tests/test_ical_library.py`). `reading.parse(data, default_zone=, limit=)` →
+  `Parsed(events, problems)` is lenient and never raises for the file's sake (a last
+  guard per event: `ical.event_unreadable`): odd forms (UNTIL as a date or local time,
+  an all-day UNTIL instant read on its UTC day, EXDATE as a date or in another zone,
+  an instant naming an occurrence in a gap) become the series' wall times (`times.py`),
+  and whatever it leaves out counts once per event by an `ical.*` code
+  (`problems.CODES`; a `SeriesInvalid` code maps through `problems.FROM_SERIES`). Cost
+  is work: the work of one parse is charged where it is done, by counted operations,
+  never the clock (`ical/budget.py`, `calendars/recurrence_cost.py`: a definition's
+  size and each `Definition.offset_at` by its ruled observances and rule lists, names
+  looked up, zone comparisons and rankings, rule checks and `recurrence_ids` passes by
+  the periods `dateutil` scans; beyond `WORK_LIMIT` the rest is `ical.over_budget`).
+  Where work is done inside C calls or Python loops without calls, a structural cap
+  bounds it: a TZID ≤ 255 characters and ≤ 8 parts (`ical.time_zone_too_large`, like a
+  VTIMEZONE beyond `vtimezone.MAX_*`: 1,000 observances, 20 ruled, 5,000 onsets, rule
+  lists of 3 months, 3 weekdays, 10 days of the month), ≤ 1,000 RDATEs and ≤ 1,000
+  overrides per series (`ical.over_limit`), lines in one flat pass (nesting ≤ 6), a
+  component's properties indexed by name. `tests/test_ical_hostile.py` reads 21
+  hostile shapes at 5 MiB within 15 million Python calls each (`HERD_TEST_ICAL_WALL=1`
+  also times them). An import (Task 7b) parses in a child process under a CPU-time and
+  address-space rlimit besides (`calendars/ical_bounded.py`, next bullet);
+  subscriptions (Task 8b) do the same in the worker. `writing.calendar_ics(…, name=, now=)`
+  (streamed) and `event_ics(event, now=)` write only the RFC's forms: TZID plus one
+  VTIMEZONE per zone covering 1900–2399, every change `tzdata` has as onsets and yearly
+  rules for today's changes (`vtimezone_out.py`; only `UTC` as `…Z`), DURATION in
+  exact hours where a DTEND would land in a doubled hour, TRANSP always, a parameter
+  that holds a backslash quoted (quoted parameters are read verbatim, RFC 6868 carets).
+  A redacted series or override (`ExportEvent.redacted`, `ExportOverride.redacted`)
+  carries only its times, TRANSP, `CLASS:PRIVATE`, `STATUS:CONFIRMED`/`CANCELLED` and
+  `now` as DTSTAMP; a visible override carries `ExportOverride.stamp` (its own last
+  change) or the series'. A redacted series is written under `ExportEvent.opaque_uid`
+  (required), which the caller makes with `ical/opaque.opaque_uid(uid,
+  key=key_from_secret(HERD_SECRET_KEY), purpose=Purpose.FEED|EXPORT, audience=<feed or
+  person id>)` (HMAC-SHA-256 over length-prefixed parts, never a plain hash; an empty
+  secret is refused). Never use
+  `icalendar`'s date decoding or `Calendar.from_ical` on input: it resolves TZIDs
+  through a process-wide cache that every parsed VTIMEZONE feeds (one organisation's
+  file would define zones for the next). Zones resolve per file (`ical/zones.py`:
+  IANA, the Windows table, a globally unique TZID's last three parts, then the file's
+  VTIMEZONE compared with tzdata across the years the event spans, ≤ 100 comparisons
+  per file; of the zones that fit: most years, a zone the definition names, canonical
+  zones before links and `Etc/…` (`ical/zone_names.py`, links from `tzdata.zi`), the
+  longest follower of the definition in 1981–2037). Drafts (`drafts.py`): a `Series`,
+  `Content` (texts without control characters, U+2028/2029/0085 as line breaks, cut
+  to decision 5's lengths; status, visibility, busy, sequence ≤ 2^31 − 1, attendees),
+  overrides by recurrence id (a cancelled one is an EXDATE; one without its series is
+  `ical.override_orphaned`), alarms as minutes before the start; a UID is one line.
+- iCalendar import and export (M10 Task 7b, `modules/calendars`, routes
+  `ical_router.py`):
+  - Import `POST /api/calendars/{id}/import`, the raw `.ics` as the body
+    (`calendar.moderate`, `COUNTED` and `UPLOAD`; at most
+    `HERD_CALENDAR_IMPORT_MAX_BYTES`, 5 MiB, 413 `calendar.import_too_large`). The
+    route checks the rights (`importing.importable`, the one admin access audit) and
+    commits before it spools, scans (`core/virus_scan.py`) and reads the body.
+  - Reading: `ical_bounded.parse_bounded` runs `reading.parse` in a child
+    (`ical_child.py`, `python -E -s -m`, only `PATH` and `LC_ALL`, RLIMIT_CPU
+    `HERD_CALENDAR_PARSE_CPU_SECONDS` (20) and RLIMIT_AS 1 GiB, JSON back through
+    `ical/transport.py`); any failure there is 422 `calendar.import_too_costly`.
+  - `calendars/import_gate.py`: per process and event loop 2 parses and 1 write
+    phase at a time, 4 waiting each for at most 10 s, else 429
+    `calendar.import_busy` with `Retry-After: 5` (nothing written, no connection
+    held while waiting).
+  - Writing: `importing.import_ics` in one transaction, each event in a savepoint;
+    an `IntegrityError` of one event is `ical.event_rejected` (any other database
+    error fails the import). A live series with the file's UID
+    (`TransferRepository.series_by_uid`, locked) is written over
+    (`import_rows.update`) unless the importer lacks full sight of it or an override
+    (`ical.private_untouched`) or the file changes a visibility, a new override's
+    included, of an event she neither organises nor administers
+    (`ical.visibility_organiser_only`; `import_checks.py`); any other UID, a
+    tombstone's too, is a new row (`import_rows.create`). A new override runs
+    `series.ON_OVERRIDE`. Rows admin power alone shows in full write
+    `calendar.private_read` after the savepoint; a write over one is
+    `calendar.admin_write` (change `import`).
+  - Detached instances (a RECURRENCE-ID without its series in the file,
+    `ical/reading_instances.py`, `drafts.InstanceDraft`): written onto the stored
+    series of their UID as that one override (`import_instances.py`; no series:
+    `ical.override_orphaned`; full sight of the series is judged before anything else,
+    `ical.private_untouched`; no such live occurrence: `ical.override_unmatched`).
+    Every override an import makes passes `after_change(..., made=)`, judged by
+    `import_plan.moved_from` against the occurrence it replaces: moved, its people's
+    answers reset and they are told, as for PATCH `scope=this`.
+  - Times: `import_plan.plan` checks every row with `event_times.check` and a
+    `spend` on one `Budget` (`IMPORT_WORK` 10 million, `recurrence_cost`), in a
+    worker thread (`asyncio.to_thread`; pure, the stored rows' times read before as
+    `stored_times`); a row whose stored times are the file's costs `ROW_WORK` alone.
+    A single row whose start the file wrote in UTC (`times.Start.utc_start`, carried
+    as the drafts' `utc_start`) keeps that instant: made, in the calendar's zone (Task
+    7a ruling 7; a doubled hour's second pass stays there, re-check RC-M10a-4); over a
+    timed row, in that row's zone: the stored times when the instants are equal, else
+    the file's instants (`import_plan._at_instant`); a write never changes `tzid` only
+    because a file wrote UTC (review M10a B-2: importing one's own export changes
+    nothing).
+    An endless rule naming at most one occurrence per period is checked for overlap
+    by its first two occurrences (`recurrence_gaps.gap_floor`). Beyond the budget:
+    `ical.over_budget`. 5,000 endless yearly series import whole
+    (`tests/test_calendar_import_work.py`).
+  - Attendees become addresses (`import_people.set_addresses`, `not_sent`; compared
+    by `attendee_models.fold_address`, one for one as PostgreSQL's `lower`; where the
+    index still holds two for one, e.g. an ICU `lower`, `AttendeeRepository.add`
+    raises `AddressTaken` in a savepoint: the PUT 422 `event.attendee_duplicate`, the
+    import `ical.event_rejected`); an
+    event's VALARMs replace the importer's reminders of it (a person only), and an
+    event without one leaves them. Every skipped code has de/en texts under
+    `calendars.importSkipped` (`tests/test_calendar_import_code_texts.py`). The
+    result is `CalendarImportResultOut` and one `calendar.imported` audit entry.
+  - `calendar_event.sequence` (migration `b4d6f8a2c9e3`) rises with every write of
+    `PLACING_FIELDS` (`event_writes.raise_sequence`); an import keeps the file's, at
+    least stored + 1 when the placing changed. `calendar_event.organizer_email` is
+    the file's outside ORGANIZER (shown only in FULL sight, written back; overrides
+    and split parts keep it; EventView shows it).
+  - Export: `GET /api/events/{id}.ics` (as `EventService.get`; a series with its
+    overrides, an override always alone as a detached instance: the series' UID or
+    the reader's opaque one, RECURRENCE-ID in the series' form,
+    `export_rows.as_instance`) and `GET /api/calendars/{id}/export.ics`
+    (`calendar.read`), streamed by `exporting.calendar_chunks` (`ical.writing.Writer`,
+    `EXPORT_PAGE` 200 series a page) on `core/db.get_reading_session`; each page's
+    transaction is rolled back before its first chunk is sent, and once more before
+    `END:VCALENDAR` (no idle connection while the reader reads; tests override it with `tests/app_session.
+    reading_session_override`, a session beside the test's). Both exports and every
+    feed answer `Cache-Control: no-store` (review M10a, C-9).
+  - Every row goes through `sight.of(..., named=True)` (`export_rows`, pure): BUSY is
+    redacted under `opaque_uid(..., purpose=Purpose.EXPORT, audience=<exporter id>)`,
+    an override she does not see becomes an EXDATE; without `HERD_SECRET_KEY` a
+    calendar's export leaves redacted rows out (`X-Herd-Calendar-Omitted`) and a
+    single one is 503 `calendar.secret_key_missing`. An admin's full sight of others'
+    private rows is audited in `prepare_calendar` before the stream begins
+    (`CalendarExport.audited`; a later private row goes as BUSY). Proof:
+    `tests/test_private_path_ical.py`. DTSTAMP is the export's moment; only the
+    exporter's own reminders become VALARMs.
+  - Settings (`core/config_calendar.py`): the import limits go to the API and, since
+    Task 8b, the worker (both Compose files, the chart's `herd.calendarEnv`:
+    `calendar.importMaxBytes`, `calendar.parseCpuSeconds`). The import and export UI
+    is Task 12b.
+- Feeds (M10 Task 8a, `calendars/{feed_models,feeds,feed_repository,feed_auth,
+  feed_serving,feed_event_repository,feed_ending,feed_router}.py`): `calendar_feed` (a
+  person's, `calendar_id` or NULL = „Meine Termine“, `busy_only`, SHA-256 of a
+  `herd_cal_` token shown once, `last_used_at` to the minute, `revoked_at`; revoked rows
+  go after 30 days). `GET|POST /api/calendar/feeds`, `DELETE …/{id}` (COUNTED; list and
+  revoke work while the switch is off): making one needs `calendar.feed`, a calendar of
+  `member_space_ids` (else 404 `calendar.not_found`), `require_second_factor` and < 10
+  live (409 `calendar.feed_limit`, recounted under an advisory lock after the code, and
+  `calendar.feed` judged again on the person's row and the switch held FOR SHARE,
+  `CalendarSettingRepository.standing_held`); busy-only needs `HERD_SECRET_KEY` (503).
+  Feeds end without their person in `feed_ending.py`, audited once as
+  `calendar_feed.ended` (ids, counts, a reason): switching feeds off ends every live
+  feed (`feeds_disabled`; no token comes back with the switch), deactivating a person
+  ends hers (`user_deactivated`) and so does making her a guest (`role_guest`,
+  `UserService.update`; both after writing her row, at the service's `Clock`),
+  archiving a calendar ends its feeds (`calendar_archived`; `archiving.archive_calendar`
+  is the one path of `CalendarService.archive` and `SubscriptionService.remove`,
+  re-check RC-M10a-3; a feed made for it while it is archived re-finds it locked after
+  the code: 404). `FeedRepository._revoke`
+  locks the rows in id order before it writes them (two such calls never deadlock,
+  review M10a B-7).
+  - The fetch `GET /api/calendar/feeds/{feed_id}.ics` (router `feed_fetch`, no
+    COUNTED, no session): `feed_auth.resolve` reserves a `FailureLimiter` attempt per
+    address (`calendar-feed-fail-addr:<limit_key(address)>`) and per feed and address
+    (`calendar-feed-fail:<id>:<limit_key(address)>`), as the sign-in counts an address
+    (`login_ip_rate_limit_per_minute`, 30) and an account (`login_rate_limit_per_minute`,
+    5; re-check RC-M10a-2: a guesser varying the id is held, stale fetches behind one
+    address do not lock its right tokens out), looks the feed
+    up in one statement with its person and the switch, compares the Basic password's
+    hash in constant time (a dummy for an unknown or malformed id) and raises
+    `FeedDenied` for every refusal; the route answers `feed_auth.denied()` (401,
+    `WWW-Authenticate: Basic`, no body). Every refusal but the lock runs the same
+    statements (`tests/test_calendar_feed_fetch.py` compares them); keep it so. Only
+    after the token matched: `FETCH_LIMIT` 30 fetches per feed in 10 minutes
+    (`RateLimiter`, key `long:calendar-feed:<id>`, `feed_auth.LIMIT_CLOCK` a
+    `WallClock`; 429 `Retry-After`, no body) and a busy-only feed without
+    `HERD_SECRET_KEY` 503 `calendar.secret_key_missing` (`feed_serving.prepare`).
+  - `feed_serving`: the lists' rule at every fetch (`named=False`, never admin
+    power): a calendar's `listed_events_sql` or „Meine Termine“'s `attends_sql` (there
+    an override she does not attend is NONE, an EXDATE, as `mine=true`), in calendars
+    not archived; series with overrides, then overrides seen without their series
+    (detached instances; `lone_page` judges the series by a correlated NOT EXISTS on a
+    module-level table alias, the rule adapted with `ClauseAdapter`), then tombstones
+    as `STATUS:CANCELLED` (`export_rows.as_cancelled`), each UID once. Rows are written
+    by `exporting.build_rows` under `Reader(feed id, key, Purpose.FEED)`; busy-only
+    turns FULL into BUSY. Streamed like the export (rollback per page and before the
+    last chunk, `FEED_PAGE` 200). Proof: `tests/test_private_path_feeds.py`. The UI is
+    Task 12b.
+- Calendar subscriptions (M10 Task 8b, decision 11, I8; `modules/calendars`):
+  - `calendar_subscription` (one per calendar, `(calendar_id, space_id)` foreign key,
+    cascade): `url_ref` (`enc:` only, `secrets.encrypt`; 422 `secrets.key_missing`
+    without a key; rotated by `ai/secret_rotation.py`), `host` (all anyone is shown:
+    the address may hold a secret, never in an answer, log or audit), `etag`,
+    `body_sha256` (migration `d9f2b4c6e8a1`: the SHA-256 of the last body written
+    whole; dropped with the ETag on a new address, a new zone, a partial write),
+    `next_fetch_at`, `leased_until`, `failures`, `last_code`, `fetched_at`,
+    `paused_at`, `answered_empty`, `version`. `calendar.kind`
+    `local`|`subscription`|`external` (`CalendarKind`, every member the database
+    admits); a non-local calendar is read-only for everyone (409 `calendar.read_only` from
+    `event_writes.read_only()` in `require_writable`, `EventService.create` and
+    `importing.importable`; `calendars/linked_writes.write_refusal`) except an
+    `external` one whose link is `two_way` and `ok`, for the link's person alone
+    (Task 13b, review M10b-A-4/A-5: anyone else, an admin on the named way too, 409
+    `calendar.read_only` with `details.reason` `linked_elsewhere`, judged before
+    anything of the link, re-check RC-M10b-4; for her a link `too_large` or `gone`
+    with `details.state`; an import stays refused there too); a
+    person's own reminders stay allowed.
+  - `subscription_urls.normalise` (webcal → https, https only, no user part, IDNA
+    host ≤ 253 characters, port 0 refused, `:443` dropped, ≤ 2,048 printable
+    characters, a literal private address or
+    `localhost` refused unless `HERD_CALENDAR_ALLOWED_HOSTS` lists it; codes
+    `subscription.url_*`); `rules_for` gives the egress rules (the allowance) and the
+    proxy (`HERD_AI_EGRESS_PROXY` unless the allowance covers the host).
+  - `SubscriptionService` (`subscriptions.py`, routes `subscription_router.py`,
+    `COUNTED`, guard `subscription` in `tests/route_table.py`): `calendar.moderate`
+    (a reader 403, an unseen space or archived calendar 404 `subscription.not_found`);
+    create makes the calendar through `CalendarService.create` (counts toward the 20)
+    and the row due at once; `update` (`version`, 409
+    `subscription.version_conflict`): a new address forgets the ETag and failures and
+    is due at once, `paused` pauses or resumes; `fetch_now` (POST `…/fetch`, 202) is
+    due at once and resumes (`_due_now` also clears `leased_until`: a stopped worker's
+    lease never holds a press up; each raises `version`, so a running fetch writes
+    nothing, review M10c-B-1); `remove` deletes the row and archives the calendar, its
+    events deleted after the calendar's lock (the fetch's order) and its feeds ended
+    (`archiving.archive_calendar`, as below).
+    Archiving the calendar (`CalendarService.archive`) deletes its subscription in the
+    same transaction (`calendar.unsubscribed`); a new calendar `time_zone` drops the
+    ETag and raises the subscription's `version` (floating times are read again).
+    Audits `calendar.subscribed`, `calendar.subscription_changed` (field names),
+    `calendar.unsubscribed`, ids only.
+  - The system as importer: `PrincipalType.SYSTEM` (`Principal.system()`, id
+    `UUID(int=0)`; output only, no input schema accepts it) acts through
+    `subscription_import.system_actor` (`SystemRole.MEMBER`, no groups), so it
+    organises every event it writes: nobody is busy by them (free/busy counts `user`
+    organisers, and a personal space's `local` and `external` calendars only, never a
+    subscription's: M10a-A-1), no default reminder, no invitation notice, `sight.organises` gives
+    it FULL sight of its own rows. `calendar_event.organizer_type` admits `system`.
+  - `subscription_import.mirror`: a file with no event and `ical.unreadable` is
+    `subscription.not_calendar` (nothing changes); a valid calendar without events
+    empties the mirror only when `answered_empty` says the answer before was empty
+    too (the first writes nothing: `Mirrored.held_empty`, outcome `unchanged`); else
+    `importing.write_parsed` (the one import path, shared with `import_ics`; no
+    `calendar.imported` audit per fetch) and every live series whose UID the file
+    lacks is deleted outright, no tombstone (review M10a B-1: a source renaming its
+    events piles up nothing; overrides, attendees, reminders and notifications go by
+    their `ON DELETE CASCADE` foreign keys, the row is locked `FOR UPDATE` first,
+    `calendar_event.deleted` is emitted with ids only by `event_writes.emit_change`
+    (no `ON_ANNOUNCE` hooks: nothing is left to reckon) and whoever held a
+    notification of it is told her activity changed; an override the file dropped and
+    a series left with no live occurrence, tombstones after the write, are then deleted
+    the same way, `subscription_import._sweep`, re-check RC-M10a-1), keeping the UIDs the
+    reader left out (`reading.Parsed.left_out`: skipped for any code, over limit or
+    budget, a group of lone occurrences all skipped; carried by `ical/transport.py`;
+    the kept UIDs go as one array parameter, `uid <> ALL(…)`) and holding every
+    deletion while `Parsed.uid_unknown` (no readable UID, no calendar; a broken line
+    in an event with a UID is not one). A write that
+    left an event out (`Mirrored.partial`, `ImportResult.left_out`) keeps no ETag and
+    no `body_sha256`.
+    `CLASS:PRIVATE` events of a file are private with the system as organiser: busy
+    only for everyone but an admin on the named way (`docs/KALENDER.md`).
+  - Fetching (`subscription_fetch.fetch`): through `core/egress.py`, its own
+    redirect loop (≤ 3, each target through `normalise`: private `blocked`, else
+    `redirect_invalid`), `If-None-Match`, 30 s a request and 90 s in all, the body
+    inflated (gzip/deflate) in bounded slices and counted packed and unpacked against
+    `HERD_CALENDAR_IMPORT_MAX_BYTES` (data after the stream's end or a cut stream:
+    `encoding`, reading stops); `If-None-Match` only to the stored address's host, and
+    an ETag only kept when the final answer came from it; `User-Agent:
+    to-herd-cats-ai/<version>` (`app.version.app_version`), never the library's;
+    failures are codes only (`FetchFailed`:
+    `subscription.http_<status>`, `timeout`, `unreachable`, `tls`, `blocked`,
+    `too_large`, `encoding`, `too_many_redirects`, `redirect_invalid`), never the
+    answer's text. Tests: `tests/support/ics_stub.py` (https for `ics.test`,
+    `other.test`, `private.test`; fixtures `ics_stub`, `ics_egress` in
+    `tests/factories_subscriptions.py`; `subscription_key`, `moderated` in
+    `factories_subscriptions_api.py`; the loop's in `factories_fetch_loop.py`).
+  - The loop (`worker/calendar_fetch.CalendarFetch`, a worker task of its own beside
+    the due loop, which never calls the network; paused in maintenance, asked again
+    right before each write (a fetch begun before writes nothing, its lease runs
+    out); a round still waiting on a host is cancelled when the worker stops; a round
+    gathers its fetches with `return_exceptions`, so none outlives it; time from a
+    `Clock`): `lease_repository.claim` (generic: a model with `id`, `leased_until`,
+    `version`, `due(now)`, `due_order()`; `FOR UPDATE SKIP LOCKED`, leased `LEASE`
+    10 min, committed at once, each row as `(id, lease, version)`; `among=` a further
+    condition; the sync loop reuses it; both loops are served by `worker/round_loop.RoundLoop`)
+    takes `FETCH_AT_ONCE` (2), worked together: `FetchRepository.to_fetch(id,
+    version)` copies what the fetch needs (`ToFetch`) in a short transaction, nothing
+    for a row paused or no longer at the claimed version (review M10a B-3), whose
+    lease then goes back at once (`subscription_outcome.let_go`); a body
+    whose SHA-256 is the stored `body_sha256` is `unchanged` at once, neither parsed
+    nor written (B-6); the fetch and `ical_bounded.parse_bounded` run with no
+    transaction and no pooled connection; the write runs behind
+    `import_gate.writing()` in one transaction (`ImportBusy`: released, due in
+    1 min, `busy`). `subscription_outcome.held` locks the row (its calendar first,
+    `FOR SHARE`: every path takes the calendar before its subscription, `remove`,
+    `archive` and a new zone `FOR UPDATE`) and writes only for the
+    lease and version the fetch began with (a moderator's change meanwhile releases
+    it, a lost lease writes nothing). `succeeded` (due again
+    `HERD_CALENDAR_SUBSCRIPTION_MINUTES`, 60, 15–1,440, worker only), `failed`
+    (backoff 5 min doubling to the interval; the fifth in a row (`MAX_FAILURES`)
+    sets `paused_at`, raises `version` and inserts one `calendar_paused` notification
+    per moderator of the space now (membership of her own or a group, moderator or
+    admin, `person_holds_role`; system admins without one are left out), announced
+    as the system). Counted after the commit:
+    `herd_calendar_subscription_fetches_total{outcome}` (`fetched`,
+    `not_modified`, `unchanged`, `failed`, `paused`, `busy`).
+  - Notification reason `calendar_paused` with its own target
+    `notification.calendar_subscription_id` (migration `c8e1f5a3d7b2`, `contract_of`
+    `9e4b6d2f8a17`: the reason, target and organiser checks only widen); the activity
+    lists it while the person moderates the space (`moderated_spaces`,
+    `messaging/activity_subscriptions.py`, table stubs; who sees any entry is
+    `messaging/activity_sight.mine`, split from `activity_repository.py`) and shows the host
+    (`ActivityOut.calendar_subscription`).
+  - Settings: `HERD_CALENDAR_ALLOWED_HOSTS` (API and worker) and
+    `HERD_CALENDAR_SUBSCRIPTION_MINUTES` (worker) in both Compose files and the chart
+    (`calendar.allowedHosts`, `calendar.subscriptionMinutes`; with
+    `networkPolicy.enabled` the worker reaches addresses through
+    `networkPolicy.aiEgress`); not in the Hostinger stack. The UI is Task 12b.
+- Calendar sync core (M10 Task 13b, decisions 12–14, I12/I13/I15, review R13b-1..11;
+  `modules/calendars/sync/`, migration `e3a7c9d1f5b2`):
+  - Tables `calendar_account` (a person's, `provider` google|caldav, `connector_id` +
+    `purpose` `calendar` in a composite FK, `origins`, `state`
+    active|needs_reconnect|failing|paused, `next_sync_at`, `not_before` (a provider's
+    wait or a failure's backoff: `SyncRepository.bring_forward` never brings
+    `next_sync_at` before it), `leased_until`, `failures`, `last_code`, `version`),
+    `calendar_link` (one per calendar, `mode` two_way|read_only|busy_only,
+    `sync_token`, `sync_page` (the next page of a read a round left), `full_reads`,
+    `state` ok|too_large|gone), `calendar_event_link` (`remote_id` =
+    `remote_id_for(event_id, generation)` for events made here, `etag`, `content_hash`
+    of the last reconciled state, `met_in_read` (the last full read that met it),
+    `organiser_is_self`, `lossy`, `partial`, `withdrawn` (Task 14), `state`
+    pending|synced|dirty, `version`) and
+    `calendar_sync_conflict` (the local canon kept 30 days, `remote_deleted`;
+    `Upkeep`). StrEnum columns read back as `str`: compare with `==`, never `is`.
+    SQL: `sync/repository.py` (accounts, links, marks) and `event_link_repository.py`
+    (event links, conflicts, tombstones, sight).
+  - `reconcile.decide(base, local, remote)` (pure; "changed here" = the hash differs,
+    never the version; "changed there" = the ETag first: the base's ETag again is never
+    a change, else the hash, else the ETag (R13b-5); both changed: the remote wins as a
+    conflict; remote delete vs local change: conflict; local delete vs remote change:
+    the deletion stands; a new ETag over the same content renews the ETag only).
+    `canonical.content_hash` (singles by instant and length, series by wall start,
+    zone and canonical rule; content, external addresses folded; busy_only: times,
+    status, busy) and `canonical.kept`.
+  - Sight (R13b-1): `local.rows_of(session, actor, ...)` reads the event as the
+    account's person sees it by the lists' rule (`EventLinkRepository.full_rows`,
+    `sight.listed_events_sql` ∧ `full_sql(named=False)`, never admin power): a series
+    she does not see in full is None (never sent; deleted remotely if it was; never
+    kept), an override she does not see so is left out as an EXDATE
+    (`canonical.draft_of(..., left_out=)`); `unlinked` never offers such a row; the
+    marks, the push and the pull all hash this one view. `Unreadable` (a stored series
+    that no longer reads) is skipped, never deleted remotely. A link whose calendar is
+    not `local`/`external` in the person's own personal space is neither read nor sent
+    (`LinkInfo.own`, `LINK_REFUSED`). Proof: `tests/test_private_path_sync.py` (the
+    engine on savepoints of the test's connection).
+  - `provider.SyncProvider` (`calendars`, `changes`, `put`, `delete`; `Access`
+    headers and origins, never in a repr, and `renew` for an OAuth access (Task 14,
+    `sync/access.py`); an optional `KnowsIdentity.identity(access)`, the account's
+    stable id, checked by `sync/identity.py`; errors `TokenExpired`,
+    `PreconditionFailed`, `RemoteIdGone`, `NotAuthorized`, `Unavailable`,
+    `Throttled(retry_after)`; codes only: one that is not `calendar_sync.<word>` of at
+    most 64 characters becomes `calendar_sync.failed`, `provider.known_code`). Fake:
+    `tests/support/fake_calendar_provider.py` (`fail`, `gate`, `before_call`,
+    `expire`, `rewrite`); factories `tests/factories_calendar_sync.py` (`linked`,
+    `draft`, `sync`, `change`, `make`; fixtures `fake`, `clock`: export them with
+    `__all__`).
+  - `engine.sync_account(db, account_id, provider, clock, *, until, version, paused)`
+    → `Result(outcome, counts)`: the access (`sync/access.access_of`: the connector's
+    headers, an OAuth one renewable once a provider refuses its token (`oauth/tokens.
+    renew(used=)` under the connector's row lock, headers renewed in place); a refused
+    grant `NotAuthorized`, a credential not to be had now `Unavailable`
+    `calendar_sync.credential_unavailable`) with no transaction open, then the account's
+    identity (`engine._same_account`, a `KnowsIdentity` provider only, next bullet but
+    one), then per link `pull.pull_link` and (two_way, not just
+    too_large, read finished) `push.push_link`; every page and every send's answer is
+    its own `Round.write()` (`sync/context.py`: maintenance asked, the lease's end by
+    the clock (R13b-2: one worker takes no lease over), the account `FOR SHARE` at its
+    claimed lease and version, else `Lost`); no transaction during a provider call,
+    each call through `Round.call` (`PROVIDER_CALL_SECONDS` 60, else
+    `calendar_sync.timeout`; `context.asking`, also on the request paths that ask a
+    provider, maps `ValueError`/`OverflowError`/`RecursionError` to `Unavailable`
+    `calendar_sync.invalid_answer`, review M10b-B-5). Outcomes kept by `_finish` (synced, due at once when
+    work was left (`Round.more`) or something was marked or made during the round
+    that it did not leave on purpose (`Round.left`, `unsettled`, R13b-10); failed with
+    backoff 1 min doubling to 1 h, the fifth `failing`; `needs_reconnect`;
+    `throttled`; `busy` (`ImportBusy`: due in a minute); `lost` writes nothing).
+  - Pull: at most `PAGES_PER_ROUND` (50) pages a link and round, the next page kept;
+    pages written behind `import_gate.writing()`, each item in a savepoint (only an
+    `IntegrityError` or `DataError`, an overlong remote id or ETag: `skipped`; any other
+    database error fails the page and the token stays, RC13b-4; an overlong page or
+    token: `calendar_sync.token_too_long`, R13b-3); the token with the last page;
+    `TokenExpired` → full read (≤ 12 months back and running series; each page marks
+    what it met, skipped items included, `mark_met`, RC13b-1; at its end, also rounds
+    later, unmet known events count as deleted remotely, `pull.UNMET_BATCH` (500) a
+    transaction behind the gate, each batch a page of the round, the link's page
+    `DELETIONS_LEFT` while some are left, one left standing marked met, review
+    M10b-A-6); a link leaving `two_way` is read anew (`links.set_mode`, M10b-A-2);
+    over `MAX_LINK_EVENTS`
+    (20,000) the link turns `too_large`. A remote deletion reaching an occurrence she
+    does not see in full (`sync/local.hides`) is not applied (`skipped_hidden`,
+    RC13b-3, as her delete here is 403 `event.private`).
+    Remote events are written through `importing.write_parsed` (`sync/local.write_remote`)
+    as the person; alarms only for a new event (R13b-8); a UID another remote object of
+    the link holds is skipped (`skipped_uid_taken`); a state the import refuses keeps
+    the local one and no conflict; a copy (an event link with `copy`, known by its
+    remote id) never becomes an event (`copies.pull_copy`, Task 16). A push decided in a
+    read takes the remote ETag (R13b-9); our own lost send read back under the formed
+    id is answered with the local state (R13b-6).
+  - Push: a pending event link is committed before the first send (no double create);
+    `RemoteIdGone` raises the generation; `If-Match` the base ETag;
+    `PreconditionFailed` forgets the base ETag and the link's token (the next round
+    reads all). A known remote object is never sent without `If-Match` (RC13b-2): a
+    link with a remote object but no ETag (the full read took no remote state: the
+    import refused it or it is too old) is given up (`Round.left`,
+    `push_read.REMOTE_REFUSED` `calendar_sync.remote_refused`, not due at once; a link's
+    `held_back` counts them, `account_repository.held_back`) until a read takes a
+    remote state.
+  - No tombstones in linked calendars (re-check M10a): remote deletions go outright
+    (`calendars/removal.remove_outright`, shared with subscriptions; its deletion step
+    alone is `removal.delete_outright`, also `subscription_import._sweep`'s; SQL in
+    `removal_repository.py`; whoever held a notification of it, invitees included, is
+    told her activity changed); override tombstones go once their series is pushed,
+    a local deletion's tombstone once its delete is sent; until then the tombstone
+    upkeep spares it (`worker/upkeep.SPARED`, `event_link_repository.unsent_deletion`,
+    R13b-11); never for a copy, whose remote object `worker/upkeep.BEFORE`
+    (`remote_deletion_repository.keep_copies_of_tombstones`) keeps before the
+    tombstones go (Task 16, R16-9).
+  - `sync/marks.on_change` (handler `calendar_sync_mark` on `calendar_event.*`): marks
+    the event link `dirty` and brings the account forward only when the hash
+    changed (a reminder or an internal answer sends nothing); it locks the accounts
+    before the event links (Task 13c, R13c-2), the accounts that may copy the event
+    among them (`hold_accounts_of_event(master, also=copying)`, Task 16); the links
+    found are the series' and its overrides' (an occurrence's copy), each judged by
+    its own row.
+  - I12: an event whose `organiser_is_self` is false lets change only `busy`
+    (`event_writes.ELSEWHERE_FIELDS`), the person's answer and reminders; else 409
+    `event.organised_elsewhere` (`require_writable(..., changes=)`); one read lossily
+    likewise, 409 `calendar_sync.lossy_read` (`SyncRepository.held_here`, Task 14);
+    `EventOut.held` names that code in FULL sight only (`EventService.held`, GET and
+    PATCH of an event, review M10b-C-1).
+  - Loop `worker/calendar_sync.CalendarSync(db, providers=, clock, paused)`:
+    `lease_repository.claim(..., among=provider IN the served ones)`, `SYNC_AT_ONCE`
+    4, `LEASE` 10 min, `CalendarAccount.due` (active|failing, due, person active and
+    no guest, `sync_enabled`); `PROVIDERS` serves `google` (Task 14) and `caldav`
+    (Task 15). Counted after
+    the commits: `herd_calendar_sync_rounds_total{provider,outcome}` (Task 21),
+    `herd_calendar_sync_events_total{kind}`. `HERD_CALENDAR_SYNC_MINUTES` (5, 1–1,440,
+    worker; both Compose files, chart `calendar.syncMinutes`). `PROVIDERS` lives in
+    `sync/providers.py` (the routes ask the same map).
+- Calendar operation (M10 Task 21, decisions 22, 23; `docs/KALENDER.md` „Betrieb“):
+  metrics carry outcomes, kinds, codes, states and providers only
+  (`tests/test_calendar_metrics.py`; its `PLAN_NAMES` maps the plan's names to the
+  built ones). API counters (`calendars/metrics.py`):
+  `herd_calendar_feed_requests_total{outcome}` (`served`, `denied`, `limited`,
+  `unavailable`; counted in `feed_auth`/`feed_serving`) and
+  `herd_calendar_import_skipped_total{code}` (`metrics.count_skipped`, after the
+  commit; a code outside `problems.CODES` and `importing.IMPORT_CODES` counts as
+  `other`). Worker gauges (`calendars/gauges.py`, SQL in `gauge_repository.py`):
+  `herd_calendar_accounts{provider,state}`, `herd_calendar_links_too_large`,
+  `herd_calendar_sync_lag_seconds` (the oldest account a claim could take: due, no
+  lease running), `herd_calendar_reminder_lag_seconds`; registered by
+  `calendar_gauges()` on first use, never on import (an API process exports none),
+  read every 10 s by `DueLoop.update_metrics` in a step of their own after the
+  automations' (own timeout, `calendar.metrics_failed`), `multiprocess_mode="livemax"`;
+  in maintenance the two lags read 0 (`calendar_lags_held`). Each failed round and
+  fetch logs `calendar.sync_round_failed`/`calendar.fetch_round_failed` (id, outcome,
+  code). Alerts in the chart's `files/prometheus-rules.yaml` (promtool cases in
+  `tests/rules-test.yaml`): `HerdCalendarSyncFailing` (per provider: over half of 30
+  minutes' rounds failed, at least 5, or the lasting state, at least half of the
+  active and failing accounts failing, at least 3, held 15 min by a subquery; for
+  15 min), `HerdCalendarSyncLag` (over 15 min, for 15 min),
+  `HerdCalendarRemindersLate` (over 5 min, for 5 min) and
+  `HerdCalendarSubscriptionsFailing` (over half of an hour's fetches failed, at least
+  10, for 15 min; the onset only, paused sources stay paused). A stored access the
+  key cannot decrypt (`connectors.credentials.CredentialUnreadable`) turns an account
+  `needs_reconnect` with `calendar_sync.credential_unreadable`; no key at all stays a
+  failure, `calendar_sync.secret_key_missing` (`sync/access.py`). The compose smoke
+  fires one event reminder. A new calendar metric gets a test in
+  `test_calendar_metrics.py` and a row in KALENDER.md's table; a new gauge goes into
+  `calendar_gauges()`, which `scripts/check_alert_metrics.py` calls.
+- Managing linked calendars (M10 Task 13c, decisions 7, 13, 14, 23, I15; migration
+  `f4b8d2e6a1c9`):
+  - Routes `sync/router.py` (`/api/calendar/accounts…`, `/api/calendar/links/{id}`,
+    `/api/calendar/conflicts…`, `COUNTED`, guard `session`): every account, link and
+    conflict is its person's alone, one statement scoped by her id
+    (`account_repository.AccountRepository.own`/`own_link`, `ConflictRepository`):
+    anyone else's id, an admin's too, is 404 `calendar_sync.account_not_found`/
+    `link_not_found`/`conflict_not_found`; agents 403 (`accounts.person_only`).
+    Lists, reading, unlinking, disconnecting and her pause work while the switch is
+    off; connecting, a new password, sync now, linking, a mode and resuming need
+    `calendar.sync`.
+  - `AccountService` (`accounts.py`): `connect` (CalDAV: `checked_origins`, 1–3 bare
+    https origins through `subscription_urls.normalise`, a private host 422
+    `calendar_sync.origin_private`; a header connector `Authorization` holding
+    `base64(user:password)` without the `Basic ` prefix (`core/secrets` refuses a
+    space; the provider of Task 15 adds it), due at once; Google: an OAuth connector
+    through a calendar app, origin `GOOGLE_ORIGIN`, `needs_reconnect` until consent;
+    at most `MAX_ACCOUNTS` (5) per person, counted under the advisory lock
+    `calendar-accounts:<id>`, else 409 `calendar_sync.account_limit`),
+    `authorize` (`FlowService.start(..., purpose=CALENDAR)`), `set_access` (a new app
+    password at the account's version, 409 `calendar_sync.account_version_conflict`;
+    `standing.access_restored`), `sync_now` (the account locked, `changing.changed`:
+    version raised, lease let go, review M10c-B-1; 409
+    `calendar_sync.not_syncing`), `disconnect(keep_events=)` (every link released,
+    then the connector deleted, an OAuth one revoked; the account cascades).
+    `set_access` and `disconnect` lock the connector before the account.
+  - Her own pause (`pausing.set_paused`, `PUT /api/calendar/accounts/{id}` with
+    `paused` and `version`): a syncing account, or one the switch or her standing
+    paused, turns `paused` with `last_code` `PAUSED_BY_PERSON`
+    (`calendar_sync.paused_by_person`, `account_repository.py`), which
+    `AccountRepository.resume` (the switch, her standing) never resumes; a refused
+    one 409 `calendar_sync.not_syncing`; resuming needs `calendar.sync`. Audited
+    `calendar.account_paused`/`calendar.account_resumed`, no notification.
+  - `LinkService` (`links.py`, `between=session.commit`: the provider is asked with no
+    transaction or pooled connection held, within `PROVIDER_CALL_SECONDS`; a failure
+    502 `ProviderFailed` with its code, an unserved provider 409
+    `calendar_sync.provider_unavailable`; every request that asks counts against
+    `REMOTE_LIMIT`, 30 per person in 10 minutes, `RateLimiter` key
+    `long:calendar-remote:<principal>` at `LIMIT_CLOCK`, a `WallClock`, admitted in the
+    transaction `between` commits, else 429 `calendar_sync.remote_limited` with
+    `Retry-After`): `remote_calendars` (sorted and paged by
+    remote id), `link` (an `external` calendar through `CalendarService.create`;
+    two_way on a read-only remote becomes read_only), `set_mode` (link `version`, 409
+    `calendar_sync.link_version_conflict`; two_way asks the provider, 409
+    `calendar_sync.remote_read_only`; to or from busy_only `releasing.read_anew`),
+    `unlink`. Every change of an account or its links (these, `set_access`, her pause,
+    `standing.*`, a moved app) goes through `changing.changed`: the account's
+    `version` rises (a running round writes nothing more, `Lost`), its lease goes
+    (`leased_until` NULL) and it is due at once (never before `not_before`), so the
+    next claim takes it (review R13c-1; the bulk `pause`/`resume` write the same).
+    `releasing.release(keep_events=)`: kept, the calendar turns `local`; else its
+    events go outright and it is archived. Emptying a calendar
+    (`calendars/emptying.empty_calendar`: `releasing._empty`, also `read_anew`, and
+    every archive, M10c-C-2) is set-based (R13c-5, `release_repository.py`): the people
+    noted in one query, the copies kept (`before_deleting`), every row of the calendar
+    in one DELETE (foreign keys take the rest), one outbox `calendar.emptied` when a
+    row went (`calendars/live.EMPTIED`, in `live.TYPES`: one `calendar.changed`), then
+    each noted person told (`activity.changed`, no cancellation); never one statement
+    or outbox event per series (`tests/test_calendar_unlinking_scale.py`,
+    `test_calendar_archiving.py` count them). `CalendarService.archive` empties a
+    `local` calendar before it locks it (after the cheap refusals, `_archivable`); a
+    subscription's is emptied inside `archive_calendar`, after the calendar's lock.
+    Rows a writer that raced an archive left there go with the worker's upkeep
+    (`archived_rows.empty_archived` in `worker/upkeep.run_upkeep`: bounded batches by
+    id, `empty_calendar(..., among=)` as the system; re-check RC-M10c-C-1). A
+    linked calendar is never archived (409 `calendar.unlink_first`): only `release`
+    archives one, after deleting its events and link.
+  - One lock order (review R13c-2): connector → account → link → event link →
+    calendar. `set_access` and `disconnect` take the connector first, as
+    `moving.disconnect_client` → `standing.access_lost` and `flow.finish` →
+    `standing.access_restored` do; `release` deletes events and the link before it
+    locks the calendar; the outbox handler `marks.on_change` locks the accounts of the
+    event's links (`SyncRepository.hold_accounts_of_event`, `FOR NO KEY UPDATE`, id
+    order) before the event links. Keep it on every new path
+    (`tests/test_calendar_sync_lock_order.py`, `test_review_13c.py`).
+  - Conflicts (`conflicts.py`): newest first (UUIDv7 id descending), `get`, `dismiss`
+    (DELETE); no route writes one back. `ConflictOut.kept` is the 13b canon, only what
+    she saw in full (`tests/test_private_path_sync_conflicts.py`).
+  - Notification reason `calendar_sync` with target `notification.calendar_account_id`
+    (cascade; unique per (user, account, reason), partial; the target check widened,
+    `contract_of` `9e4b6d2f8a17`): `sync/telling.tell` (renewed: older rows deleted, then
+    `ON CONFLICT DO NOTHING`, so one transaction tells once; announced as the system)
+    on `failing`, `needs_reconnect` (`engine._finish`, `standing.access_lost`), a kept
+    conflict (`local.keep_conflict`) and a link turning `too_large` or `gone` (`pull`). The
+    activity lists it while the account is hers (`messaging/activity_sync.py`, table
+    stubs) with provider, state, last code and counts of conflicts, too-large and gone links
+    (`ActivityOut.calendar_account`); the frontend words it (`activity/
+    CalendarSentences.SyncSentence`/`SyncDetails`; an account paused since, by her or
+    for her, says so, never „wird wieder abgeglichen“, M10b-C-3).
+  - `standing.py` (I15; state only, nothing deleted, audited once with the count
+    `calendar.sync_paused`/`calendar.sync_resumed`): `pause_all`/`resume_all` from
+    `calendars/settings.py` when `sync_enabled` changes; `pause_of`/`resume_of` from
+    `UserService` (deactivate, reactivate, to and from guest; `resume_of` only while
+    `may_sync`); resuming is due at once (never before `not_before`) and `failing`
+    again at `MAX_FAILURES`; `needs_reconnect` and her own pause stay. `access_lost`: a calendar app's
+    new endpoints (`connectors/moving.disconnect_client`) revoke and forget a personal
+    calendar connector's tokens instead of deleting it, its accounts
+    `needs_reconnect` with `calendar_sync.origin_moved` and told (links and mirrors
+    stay); `access_restored`: the end of an OAuth flow for a calendar access
+    (`oauth/flow.py`, its `Clock`) and a new password resume refused accounts.
+  - Administration (`sync/admin_router.py`, `/api/admin/calendar/…`, `calendar.manage`,
+    `COUNTED`): `GET /accounts` (`overview.py`: state, failures, last code, due time,
+    link and conflict counts; never origins, names or content) and the calendar apps
+    `/oauth-clients` through `ClientService(session, Purpose.CALENDAR)` (`ClientOut`,
+    no secret). The switch stays `/api/admin/calendar-settings`.
+  - Tests: `tests/factories_calendar_accounts.py` (fixture `syncing`: the fake
+    provider as `caldav` in `providers.PROVIDERS`, a member and an admin, sync on;
+    `connect`, `link`), `test_calendar_accounts.py`, `_unlinking`, `_conflicts`,
+    `_admin`, `_sync_standing`, `_sync_moving`, `_sync_notifications`,
+    `_link_held_back`, `_sync_changes` (leases, her pause), `_sync_lock_order`,
+    `_account_limits`, `_unlinking_scale`, `test_review_13c.py`. Every `calendar_sync.*` literal has de/en texts
+    (`calendars/errors.test.ts` scans `calendar_sync` too).
+- Google Calendar (M10 Task 14, decisions 12–15, 18, I12, I13; `calendars/sync/google/`,
+  no SDK; migration `a7c3e9f1b5d4`):
+  - `client.GoogleClient` (one per provider call, `async with`): every request through
+    `core/egress.py` (`allow_private`/`allow_http` false, `HERD_AI_EGRESS_PROXY`),
+    only when the base's origin is in `Access.origins` (else `calendar_sync.
+    origin_refused`, nothing sent), `User-Agent: to-herd-cats-ai/<version>`, ≤ 8 MiB
+    (`too_large`), JSON (`invalid_answer`). 401: `Access.renew` once, then again; still
+    401 `NotAuthorized`. 429 and 403 `rateLimitExceeded`/`userRateLimitExceeded`:
+    `Throttled(Retry-After)` (default 1 min, 1 s–1 h), quota reasons 1 h; 403
+    `insufficientPermissions`/`authError` `NotAuthorized`; 412 `PreconditionFailed`;
+    `allow=` statuses come back; any other `calendar_sync.http_<n>`; transport
+    `timeout`/`blocked`/`tls`/`unreachable`. Never the answer's text or a header value
+    in an error or log.
+  - One client serves one provider call: at most `client.MAX_REQUESTS` (50) requests
+    within `CALL_SECONDS` (50, each request's timeout cut to what remains; `left`,
+    `time_left`); 400, 403 (other reasons), 404 and 409 refuse one object
+    (`provider.Refused` `calendar_sync.http_<n>`: pull skips that item, push gives up
+    that event for the round, never the account).
+  - One remote object is a series with its exceptions (`mapping.Group`; ETag
+    `group_etag`, a digest of every part's id, ETag and status). `groups.read_page`
+    (`events.list`, `singleEvents` false, `PAGE_SIZE` 40, `syncToken`/`pageToken`, 410
+    `TokenExpired`, 404 `provider.CalendarGone`) reads every series a page touches
+    whole once by one `iCalUID` listing (`showDeleted`, `GROUP_PAGE_SIZE` 1,000; a
+    further page only while requests remain for the rest of the page, else `cut`,
+    counted `calendar_sync.exceptions_cut`); a single event or deleted master as
+    listed; an exception without its master in her calendar is a single event of its
+    own (`calendar_sync.lone_instance`), never a deletion. `Changes.counts` are counted
+    in the round's result. `mapping.to_local` (pure): a changed exception an
+    override, a cancelled one an EXDATE, one that says what its occurrence says none
+    (`held_as`); our UID in `extendedProperties.private.herdUid`; resources left out;
+    her answer is the attendee whose address is the account's identity
+    (`LinkState.identity`, her primary calendar's id; never `self`; `mapping_content.
+    is_own`), `Content.own` (`ical/drafts.py`, never in a file): pull writes it as her
+    principal attendee row (`local.answer_as_drafted`), `canonical` hashes it
+    (`draft_of(own=)`, only when set, so earlier hashes hold) and marks send it;
+    `organizer.self` → `organiser_is_self`. What cannot be read is an item without a
+    draft (skipped, never gone). `RemoteItem.lossy` (a text or attendee list cut, an
+    unreadable or surplus exception, a cut group) sets `calendar_event_link.lossy`:
+    such an event takes only `busy` here (409 `calendar_sync.lossy_read`,
+    `SyncRepository.held_here`) and goes out like one organised elsewhere.
+  - `writing.put`: no ETag → insert with our id (`ids.event_id`, base32hex) and
+    `sendUpdates=all`; 409 → read: `cancelled` `RemoteIdGone`, live (a lost worker)
+    updated; with an ETag the group's is compared first, then `PATCH` the master with
+    `If-Match` its own ETag, times whole (the other form nulled), `recurrence` always;
+    occurrences by the pure `plan.exceptions` (only what differs from Google's
+    exceptions: patch an instance, cancel one an EXDATE covers, write back one no
+    longer overridden, each `If-Match` its exception's ETag; an instance Google lacks
+    (404) is `Stored.left` `calendar_sync.instance_missing`). What does not fit the
+    call's requests or time (`_room`, `MARGIN_SECONDS`) is left: `Stored.complete`
+    false, the link `partial` (and `dirty`, the account due at once); the next read
+    takes its ETag and sends the local state again, never a conflict. Organised
+    elsewhere or lossy (judged again on Google's group at each put): only her answer
+    and `busy` (`mapping_out.held_out`), `busy` alone with `sendUpdates=none`. A
+    cancelled series is withdrawn (`Stored.withdrawn`; deleted there, never sent if
+    never sent; the link `withdrawn`, its tombstone no deletion here); taking place
+    again makes it anew under the next generation id. `delete`: ETag compared,
+    `If-Match`, 404/410 no failure. The stored ETag comes from Google's answers.
+  - A calendar gone at Google (`CalendarGone`) turns its link `gone` (no longer read,
+    told, `ActivityCalendarAccount.gone`); the account stays active.
+  - Identity (review 13c, `sync/identity.py`): each round of a `KnowsIdentity`
+    provider asks it before anything is read (Google: `users/me/calendarList/primary`
+    id) and keeps only `calendar_account.identity_digest` (HMAC-SHA-256, key HKDF from
+    `HERD_SECRET_KEY`, provider and id length-prefixed; never the id or address) and
+    `identity_key` (`key_print`, the key's 8-byte fingerprint); the first round keeps
+    it, another account is `NotAuthorized` `calendar_sync.identity_changed` (stays
+    `needs_reconnect`, told), a digest under `HERD_SECRET_KEY_PREVIOUS` counts and is
+    rewritten, one under an unknown key is learned anew and audited
+    (`calendar.account_identity_relearned`, R14-8); no key: `calendar_sync.
+    secret_key_missing`. `links._asked` (through `access.access_of`, renewing like a
+    round) compares too (502, writes nothing). The account is locked alone (lock
+    order kept).
+  - `preset.py`: `POST /api/admin/calendar/oauth-clients/google` (`name`,
+    `client_id`, `client_secret`) makes the calendar app with Google's endpoints,
+    issuer and the two scopes `calendar.events` and `calendar.calendarlist.readonly`
+    (the purpose adds `access_type=offline`, `prompt=consent`). No UI yet.
+  - Tests against `tests/support/google_calendar_stub.py` (https `google.test`; its
+    state `google_calendar_state.py`: own ids with 409, deleted ids stay, instances,
+    `If-Match`, `organizer.self`, `sendUpdates` logged, `fail(...)`, `refused`
+    tokens, `subject`); fixtures `tests/factories_google.py` (`google_stub`,
+    `google_egress` also sets the secret key, `google_linked`, `real_units`; import
+    them, `__all__`); the OAuth stub's `offline_only`. `test_google_mapping.py`,
+    `test_google_provider.py`, `_provider_writes.py`, `test_google_access.py`,
+    `test_google_sync_reads.py`, `test_google_sync_puts.py`,
+    `test_calendar_sync_identity.py`, `test_calendar_sync_answers.py`; the private
+    path `test_private_path_google.py` (every body sent, `stub.state.log`).
+- CalDAV (M10 Task 15, decisions 13, 18, 19, I14; RFC 4791, 6578, 6764; no
+  migration, no setting; `calendars/sync/caldav/`, `sync/caldav_xml.py`): `PROVIDERS`
+  holds `caldav` (`caldav/provider.CalDavProvider`), so the worker syncs CalDAV
+  accounts. No scheduling.
+  - XML only through `caldav_xml.py`: the standard library's expat, hardened (no
+    `defusedxml`): DOCTYPE, entity declarations and external entities refused, ≤ 8 MiB,
+    depth 32, 250,000 elements, text kept ≤ the answer's size (`buffer_text`, R15-2)
+    (`calendar_sync.xml_refused|xml_too_large|xml_invalid`); always read through
+    `read_multistatus`/`read_error` in a thread (`asyncio.to_thread`), never on the
+    event loop; only it and `core/s3_client.py` (trusted, not hardened) import an XML
+    parser (`tests/test_caldav_xml.py`).
+  - Requests (`caldav/client.DavClient`, one egress client per request): through
+    `core/egress.py` (`hrefs.rules`: a listed host directly, else the proxy),
+    `User-Agent: to-herd-cats-ai/<version>`, `Accept-Encoding: identity`, bodies read
+    bounded (`request(..., limit=)` below `MAX_BYTES`); `Authorization: Basic <secret>` (`provider.basic`: the stored token68
+    `base64(user:password)`) only to a URL `hrefs.within` the confirmed origins
+    (`Access.origins`), anything else `calendar_sync.href_outside` before sending;
+    ≤ 3 redirects, each judged again. `client.check`: 401 `NotAuthorized`, 429/503
+    `Throttled`, else `calendar_sync.http_<status>` (worded with its status by the
+    frontend's `lib/errors.codeText`, R15-9). An ETag, from a header or XML, counts
+    only as ≤ 256 printable ASCII characters (`client.etag_value`, R15-7).
+  - Spelling (`caldav/hrefs.py`): `http://` only for a host `HERD_CALENDAR_ALLOWED_HOSTS`
+    lists (else `calendar_sync.origin_not_https`), a private one only listed
+    (`origin_private`); hrefs compare with percent-encoding normalised (`same`,
+    `within`; `member` counts `href_on_another_host`/`href_outside`, never asked; dot
+    segments, encoded or not, are never members, R15-6); a
+    member's remote id is its segment without `.ics`; our files are
+    `<remote_id>.ics` (`file_name`: the engine's event id + generation, never the
+    UID); a calendar's remote id is its absolute collection URL.
+  - Discovery (`caldav/discovery.py`): `find_origin(url)` PROPFIND
+    `/.well-known/caldav` without credentials, ≤ 3 redirects (a private target after
+    one: `redirect_blocked`), each answer ≤ `DISCOVERY_BYTES` (64 KiB, R15-3);
+    `find_calendars(origin, headers, *, confirmed)`: principal, home set, address set,
+    `VEVENT` collections with `sync-collection`; a home off `confirmed` is named
+    (`other_hosts`), never asked; a principal or home without an origin we spell
+    `calendar_sync.caldav_href_invalid` (R15-5); `addresses_of` (for
+    `organiser_is_self` from ORGANIZER) only when a page has an organiser.
+  - Reading (`caldav/changes.py`): a page is JSON `{b, f, a}` (base token, the
+    segment's first token, after remote id): each page runs the REPORT from `b` again
+    and takes the next `PAGE_SIZE` (100) members by remote id through
+    `calendar-multiget`; the read's token is the segment's first, so nothing changed
+    meanwhile is lost; 507 on the collection goes on as a new segment; 403/409
+    `valid-sync-token` is `TokenExpired`; no `sync-collection`
+    `calendar_sync.caldav_no_sync_collection`; a listing over the byte cap is
+    `provider.TooLarge` (`calendar_sync.listing_too_large`), which `pull` turns into
+    the link's `too_large` (counted `listing_too_large`, the person told, R15-11).
+    Only a 404 or 410 deletes (listing or multiget, R15-4); only the members asked are
+    taken from a multiget (others `member_not_asked`); any other status, an answer
+    without ETag and data, or an ETag off the rule is an item with no draft
+    (`member_unreadable`, `etag_invalid`). One resource is one series with its
+    overrides (`caldav/resources.from_parsed`); a page's bodies are read in **one**
+    child under **one** budget (`ical_bounded.parse_many_bounded` → `ical_page_child`,
+    `ical/pages.parse_many` with one `Budget`, `reading.parse(..., budget=)`, bodies
+    and answers framed by `pages.frame`; the import's gate and rlimits; R15-1): a page
+    it gives up on is unread (`page_unreadable`), never deleted. An unreadable item is
+    a `RemoteItem` with no draft, which `pull` counts `skipped_unreadable_remote` and
+    never applies; `Changes.counts` join the round's counts.
+  - Writing (`caldav/writes.py`): `If-None-Match: *` or `If-Match`; a create's 412
+    reads the member's ETag and writes over it once (I13), else `PreconditionFailed`;
+    `CALDAV:no-uid-conflict` writes over the holder with its ETag and returns its
+    remote id in `Stored`; a PUT without ETag is followed by PROPFIND `getetag`; a PUT
+    or DELETE with `If-Match` answered 404/410 is `PreconditionFailed` (R15-10); a
+    DELETE without one answered 404/410 is done. A copy's create answered 412 reads
+    the member: carrying this account's `X-HERD-COPY` it is ours and written over with
+    its ETag, else `Refused` `remote_ids.ID_TAKEN` (M10b-B-1, re-check RC-M10b-2).
+    Review M10b-B-2: a `two_way` link's event link keeps the resource's text as last
+    read or written (`calendar_event_link.remote_text`, migration `c3f7a9e1d5b8`,
+    deferred: loaded only by `push_read` through `event_link_by_id(..., text=True)`;
+    ≤ `merge.MAX_BASE_BYTES` 256 KiB, else the read is lossy; ≤
+    `text_room.LINK_TEXT_BYTES` 32 MiB a link in sum, `Round.texts`: a read beyond it
+    is lossy, a write beyond it keeps none; never busy_only or a copy; deleted with
+    the link, `repr=False`, never answered or logged, `test_private_path_caldav_text.py`,
+    RC-M10b-7); a push merges into it (`caldav/merge.py`, pure, content lines only
+    (`merge_lines.py`), never `icalendar`; VEVENTs matched by the occurrence their
+    RECURRENCE-ID names in any form (`merge_match.py`, zones by name only; a base
+    override in an unknown zone that matches none is `Unmergeable`, RC-M10b-5, held
+    too, RC2-M10b-2; folded by offsets, linear, ≤ `merge_lines.MAX_BYTES` 8 MiB and
+    `MAX_LINES` 100,000 else `Unmergeable`, run in `asyncio.to_thread` by
+    `writes._body`, never on the event loop, RC2-M10b-1). Where
+    she organises it and the read was whole (`own`): our `MODELLED` properties, the
+    rest of the base with its parameters, its VTIMEZONEs ours lack, ORGANIZER the
+    base's, ATTENDEE the base's line as written per address we send, VALARMs ours if
+    any. Else (organised elsewhere or lossy, RC-M10b-1): the base whole, only TRANSP
+    ours, an occurrence she changed without a base override added as the base
+    series' lines at our times. `Unmergeable` is `Refused`
+    `calendar_sync.resource_unmergeable`); a link without text GETs the member once
+    (`If-Match` its ETag). `SCHEDULE-AGENT=CLIENT` only on ATTENDEE lines we add (the
+    server's stay as written); a copy goes whole (`merge.whole`) with `X-HERD-COPY`
+    (`remote_ids.owner_mark`). A CalDAV read with any reader problem but
+    `resources.HARMLESS` is lossy.
+  - Connecting (`sync/caldav_connect.py`; `AccountService(..., between=session.commit)`
+    in the router): `POST /api/calendar/accounts/caldav/discovery`
+    (`CalDavDiscoveryIn`/`Out`, a person with `calendar.sync`) answers `find_origin`
+    within `PROVIDER_CALL_SECONDS` (`calendar_sync.timeout`, R15-3); `connect` judges
+    the account limit (no lock), runs `checked_origins`, `basic_secret` (moved there)
+    and `secrets.encrypt` (no key: 422 `secrets.key_missing` before a password goes
+    out), then `verify` through the optional protocol `provider.Verifies` after
+    `between()`, within `PROVIDER_CALL_SECONDS`: `OtherHosts` 409
+    `calendar_sync.caldav_other_host` with `details.hosts` (≤ `MAX_ORIGINS`, 3; she
+    confirms them and connects again), no `sync-collection` 422, `NotAuthorized` 422
+    `calendar_sync.not_authorized`, else 502 `ProviderFailed` (`sync/errors.py`); then
+    the limit again under the advisory lock `calendar-accounts:<id>` (`between`
+    committed; R15-8), and only then the connector and the account. Discovery and a
+    CalDAV connect count against the R13c-4 limit (`sync/remote_limit.count`, which
+    holds `REMOTE_LIMIT`, `REMOTE_LIMITED`, `LIMIT_CLOCK` for `links.py` too) before a
+    server is asked. `set_access` does not verify.
+  - Tests: the stub `tests/support/caldav_stub.py` (+ `caldav_stub_dav.py`; https for
+    `dav.test`, `home.test`, `other.test`, `private.test`; decision 19's `Switches`;
+    fixtures `caldav_stub`, `caldav_egress` in `tests/factories_caldav.py`),
+    `test_caldav_{xml,hrefs,discovery,resources,provider,sync,connect}.py`;
+    `test_caldav_compatible_server.py` runs with `HERD_TEST_CALDAV_URL`, `_USER` and
+    `_PASSWORD`, in CI's job `caldav` against Radicale
+    (`deploy/scripts/radicale-test-server.sh`, uv's tool cache, never in the image;
+    its dependencies pinned by date, `RADICALE_EXCLUDE_NEWER`). The review's proofs:
+    `test_review_task15.py`, `test_caldav_fixes_15.py`.
+- Mirror copies (M10 Task 16, decisions 7 and 15, I17, review 16; migration
+  `b8d4f2a6c1e3`, no setting; `calendars/sync/{copies,copy_repository,copy_target,
+  linking,push_read,withdrawal,remote_deletions,disconnecting}.py`):
+  - `calendar_account.copy_link_id` (FK `calendar_link`, `ON DELETE SET NULL`) names
+    the account's copy target, a `two_way` link of the same account:
+    `PUT /api/calendar/accounts/{id}/copy-target` (`link_id` or null, the account's
+    `version`; `copy_target.set_copy_target`: 409 `calendar_sync.account_version_conflict`,
+    422 `calendar_sync.copy_target_invalid` for another account's or an unknown link,
+    409 `calendar_sync.copy_target_not_two_way`, 409 `calendar_sync.copy_target_unavailable`
+    with `details.state` for one not `ok`; a target turning `too_large` or `gone`
+    is cleared, audited with `reason`, `withdrawal.unavailable`, M10b-A-5; choosing needs `calendar.sync`,
+    clearing not; the old target's copies let go, `withdrawal.let_go`;
+    `changing.changed`; `AccountOut.copy_link_id`). Every clearing is audited
+    `calendar.copy_target_set` (`withdrawal.TARGET_SET`; `link_id` null also when the
+    target is unlinked or its account disconnected, `withdrawal.unlinked`). The
+    target's mode stays `two_way`: `links.set_mode` answers 409
+    `calendar_sync.copy_target_mode` (R16-5).
+  - A copy is an event link with `calendar_event_link.copy` set; `copy_ours` (a check:
+    only with `copy`) says it was made here (`copies.ours`, never the remote id's
+    form, R16-17). Due (`CopyRepository.due`): a live row, not cancelled, ended ≤ 365
+    days ago (`copies.MAX_AGE`) that she takes part in (`copy_repository.takes_part`:
+    a series or single event she organises or is invited to and did not decline, or
+    an override she alone is invited to, `alone`, copied as a single event under its
+    own remote id and `copies.occurrence_uid`, R16-12), seen in full by the lists'
+    rule only (`sight.listed_events_sql` ∧ `full_sql(named=False)`, never admin power;
+    `tests/test_private_path_google_copies.py`), in no calendar of the account, with
+    no event link in any of its links and whose UID no live series of the target's
+    calendar holds (`not_held_in`, R16-6; CalDAV refuses a copy over a member holding
+    its UID, `calendar_sync.copy_uid_taken`). The push of the target link makes each
+    `pending` under `remote_ids.copy_id(account, event, 0)` (review M10b-B-1: a digest
+    of account and event in base32hex after `v`, plus the generation; never the
+    event's own id, so two accounts on one remote calendar never share a copy; stored
+    ids stay, `remote_ids.formed`; making or renaming one forgets its kept deletions,
+    `RemoteDeletionRepository.forget_remote`, M10b-A-1) within `PUSH_BATCH`, marked
+    with `remote_ids.owner_mark(account)` (Google `extendedProperties.private.herdCopy`,
+    CalDAV `X-HERD-COPY`): an object under its id with another mark is `Refused`
+    `calendar_sync.copy_id_taken`, and an unknown item carrying another account's mark
+    is skipped (`pull_item.FOREIGN_COPY`). `CopyRepository.due` starts from her own
+    rows (`taking_part`, M10b-A-3; `_finish` asks it at every round's end that sent
+    for the copy target, so a copy due meanwhile is due at once, RC-M10b-6);
+    `copies.copy_rows`
+    is `local.rows_of` without attendees, her answer, organiser and alarms,
+    `HERD_PUBLIC_URL/calendar?event=<id>` appended to the text when set; None once no
+    longer due (`takes_part`, the link still the target): `push_read` withdraws it
+    there (`copies.withdraw`, counted `copy_no_longer_due`). Copies never count toward
+    `MAX_LINK_EVENTS` (`EventLinkRepository.count`, R16-10) and never hold a tombstone.
+  - Withdrawal (R16-1/3/5): whatever takes a copy's event link away first keeps its
+    remote object in `calendar_remote_deletion` (account, the remote calendar's id, the
+    remote id, the last ETag; one INSERT … SELECT per deletion, never a statement per
+    event; `core/retention.py` 30 days) and wakes the accounts through the outbox event
+    `calendar_sync.copies_withdrawn` (account ids only; handler `calendar_sync_wake`,
+    `withdrawal.wake`, locks only accounts in id order, `bring_forward`):
+    `removal.delete_outright` and `releasing._empty` (`before_deleting`), archiving a
+    calendar (`emptying.empty_calendar` → `before_deleting`), a target let go or
+    unlinked (`let_go`, `unlinked`), a no longer due copy (`copies.withdraw`), purged
+    tombstones (`EventLinkRepository.purge_tombstones`, the upkeep's `BEFORE`). Each
+    round works them off at its start and end (`remote_deletions.work_off`, `BATCH`
+    100: `If-Match` where an ETag is known, a refused precondition sent without, 404/410
+    done, counted `copy_withdrawn`); one refused for its object (`Refused`, or
+    `REFUSED_STATUSES`: a CalDAV 403, 405, 423) drops its row, counted
+    `remote_deletion_refused`; a transient failure leaves the rows for the next round
+    (`remote_deletion_waiting`, `Round.deletions_waiting`); neither fails the round
+    or keeps its links from being read (re-check RC16-3). An account holding some is
+    due (`engine._waiting`) unless one failed for now. Disconnecting
+    (`AccountService(..., between=session.commit)`) first withdraws them in the
+    transaction `between()` commits (`disconnecting.withdraw_copies`: target cleared
+    and audited, `let_go` per link, `changing.changed`; RC16-1: nothing is sent while
+    a copy's event link stands), then deletes at most `disconnecting.AT_ONCE` (50) kept
+    rows, the access included within `PROVIDER_CALL_SECONDS` (RC16-4), after one
+    `remote_limit.admit`, forgetting each row sent; the rest stays at the provider
+    once the account goes (`docs/KALENDER.md`).
+  - Locks (re-check RC16-2): a copy's event link belongs to another person's account
+    than its event's calendar, so every path that may delete event rows outright
+    takes their copies' event links first (`RemoteDeletionRepository.hold_copies_of`,
+    `withdrawal.hold_copies`, `FOR UPDATE` in id order: `before_deleting`,
+    `purge_tombstones`, `pull_item` before `rows_of`, `local.delete_local`,
+    `local.write_remote`), as a push, a mark and a read-back take an event link before
+    its event. Not their accounts: the deleting path may hold its own already, and a
+    mark holding one of theirs would wait for it in a circle
+    (`tests/test_calendar_copy_lock_order.py`, also a deadlock's retry).
+  - Read back (`pull_item` → `copies.pull_copy`): never an event, never a conflict; a
+    remote change is overwritten (`partial` set, so `push_read.read` pushes); deleted
+    there (`_deleted_there`): not ours, or no longer due at this link, only the event
+    link goes (R16-2, R16-8); an organiser's copy `withdrawn` until the event's hash
+    changes, then made anew under the next generation (`copies.takes_place_again`); an
+    invitee's decline (`InvitationService.respond`) in its own savepoint: a refusal
+    counted `copy_decline_refused` and the link goes, a 409 `copy_decline_later` and
+    the link's token and page forgotten (`Round.read_again`), the item read again next
+    round (R16-4).
+  - A new remote item in the copy target only, whose UID names an event outside her
+    linked calendars that she organises or is invited to (declined too) and sees in
+    full (`linking.match`, `CopyRepository.match`), is linked as a copy under its own
+    remote id (`copies.link_matched`, counted `linked`, `copy_ours` false): never sent
+    nor deleted remotely, kept while she takes part (`settle_linked`; once not, the
+    link goes and the link's token is forgotten, so the object is read as an event,
+    R16-7). Google gives `sendUpdates` invitations their own UID, so this mostly
+    serves CalDAV and imports.
+  - `marks.on_change` also judges copies by `copy_rows`' hash and brings forward every
+    account with a target whose person organises the event or is invited to it or an
+    override (`CopyRepository.copying_accounts`) and holds no copy of the series yet;
+    `engine._waiting` asks `due_for(..., 1)` after a round that copied.
+  - Delivery (decision 7): `DeliveryRepository.delivery(event)` (a `two_way`, `ok`
+    link of a Google account to a calendar of its person's own personal space, the
+    account `active`) makes an address `provider` once the series' event link is
+    `synced` (R16-11), `pending` before (review M10b-C-2; `InvitationService.attendees`
+    → `Attendees.by_link`, `AttendeeOut.listed(..., by_link=)`); the send that settles
+    an event with attendees emits `calendar_event.updated` with no fields
+    (`push._announce_sent`); CalDAV, read-only links and anything else stay
+    `not_sent`. Frontend: `calendar.attendees.byProvider`.
+  - Tests: `tests/factories_copies.py` (`google_for(..., target=, mode=)` a Google
+    account per person on the real database, `invite`, `answer`, `synced`,
+    `masters_in`), `test_calendar_copies.py`, `_copies_linking`, `_copies_count`,
+    `_copies_ours`, `_copy_target`, `_copy_withdrawal`, `_copy_declines`,
+    `_copy_unlinking`, `_copy_occurrences`, `_copy_lock_order`,
+    `test_calendar_remote_deletion_failures.py`, `test_private_path_google_copies.py`,
+    the proofs `test_review_task16.py`, `test_recheck_task16.py`. Task 19's `copy_out` goes into
+    `CopyRepository.due` and `takes_part`.
+- Overlays (M10 Task 9, `calendars/overlays.py`, `GET /api/calendar/overlays`): open
+  tickets' due days, sprints and active automations' next terms in `[from, to)` days,
+  stored nowhere, one statement per kind in the module's own repository
+  (`ViewRepository.due_between`, `SprintRepository.overlapping`,
+  `ManageRepository.terms_between`). Tickets and sprints of `member_space_ids` only
+  (never admin power, no audit); automations by `automations/sight.py` and only in a
+  member space or one's own. Paged by (starts_on, kind, id), automations within a day
+  by their term (`at`); a term's day is the viewer's (`time_zone`) whose midnights
+  hold it (`_day_of`, rising with the instant; computed in Python, as PostgreSQL's
+  zone names lack tzdata's links), the cursor bound to it. Private events never show
+  (`tests/test_private_path_overlays.py`); done/cancelled tickets do not either.
+- Free/busy (M10 Task 5, `calendars/freebusy.py`, `busy_spans.py`,
+  `freebusy_repository.py`, `slot_search.py`, `availability_router.py`;
+  `POST /api/calendar/freebusy` and `/free-slots`): busy is no content, answers carry
+  instants only (schemas checked in `tests/test_freebusy.py`). A person is busy by
+  events of her personal space's `local` and `external` calendars
+  (`freebusy_repository.PERSONAL_BUSY_KINDS`, `BusyRow.owners_busy`; a subscription's
+  make nobody busy, M10a-A-1), events she organises and events she is invited to and
+  did not decline (per row: an override's own attendees), `busy` and not cancelled
+  only, private ones too (times only); never by sight (`sight.py` is not asked). The
+  window is widened to the 5-minute grid before loading; spans are rounded outward,
+  merged and only then cut to the window (a narrow window tells no minute). One
+  statement loads the rows of all people (`busy_rows`, the people each row concerns as
+  a column); `busy_spans.spans_of` expands each row once through `expansion.effective`
+  (an all-day row once per zone of its people, `app_user.time_zone`, else UTC) under
+  one `Budget`: its work bounds the query (422 `calendar.window_too_dense`), its
+  occurrence cap (2,000) each person alone: a denser person is named in
+  `not_computable` (free slots: `not_considered`, the slots laid for the others) and
+  nobody else's answer changes. Agents are always free; ids that are no active person
+  or agent the directory shows the asker are left out. `except_event` and
+  `except_occurrence` (both routes, Task 12a, `freebusy_except.py`): the named row and,
+  for a series, its overrides are left out, each only when the asker sees it in FULL
+  by the lists' rule (`listed_events_sql` ∧ `full_sql(named=False)`,
+  `FreeBusyRepository.rows_of`, one statement; never admin power); with
+  `except_occurrence` (a naive wall time, as PATCH's `occurrence`) and a series named,
+  only that occurrence is dropped (added to `spans_of`'s `taken`, under the same
+  `Budget`) with an override standing for it; anything unseen or mismatched is ignored
+  silently, a malformed occurrence is a schema 422 for everyone
+  (`tests/test_freebusy_except.py`, `test_private_path_freebusy.py`). `directory.read`, ≤ 50 people,
+  ≤ 62 days, 60 queries per asker in 10 minutes for both routes together
+  (`core/ratelimit.RateLimiter` with `window=`, key `long:freebusy:<principal>`,
+  judged at the wall time `freebusy.LIMIT_CLOCK`, a `core.clock.WallClock`; 429
+  `calendar.freebusy_limited`, counted; `freebusy.count` commits). A run's step counts
+  with `count(..., run=True)` (`slot_search.find_slots(..., run=True)`) inside its
+  transaction (`RateLimiter.admit`) under the asking person's runs' own key
+  `long:freebusy-agent:<principal>`, `freebusy.RUN_LIMIT` (30) in the same 10 minutes:
+  all her agents together, never her own 60, and her requests never wait on a step's
+  lock of the key. The routes are POST reads, exempt from the write limit.
+  `slots.free_slots` is pure (working hours as wall times of a zone, `zones.localise`
+  per day; slots of a multiple of 5 minutes, else 422 `calendar.invalid_duration`, laid
+  from each gap's start on the grid; every page reads the whole range and continues
+  from the last slot's end, so pages are one long page). `app_user.time_zone` (IANA or
+  null) is set in `PATCH /api/auth/me` (null clears it; 422 `users.invalid_time_zone`)
+  and in the profile (`features/profile/TimeZoneSection.tsx`).
+- Agents read calendars (M10 Task 18, decision 20; `calendars/agent_sight.py`,
+  `agent_sight_repository.py`, `agents/toolbox/calendar_reading.py`,
+  `calendar_free_time.py`): `list_calendars`, `list_events` (≤ 62 days, pages of 50),
+  `read_event`, `find_free_time`, all level 1 READ taking a `CallContext` (in FULL
+  sight `read_event` names `version` and an override's series and occurrence,
+  `list_events` `occurrence=<recurrence id>` or an override's `series id=`: what
+  `update_event`/`invite_external` take; busy lines nothing, review M10c-A-2)
+  (`find_free_time` a `ToolContext`: it needs the place). `agent_sight.for_call(session,
+  actor, location, alone_with=await ctx.alone_with())` decides what they see (plain
+  values: `calendars` never imports `agents` for it; its SQL is the repository's and
+  `sight.py`'s, `test_event_scope`'s no-SQL guard lists it; `CallContext.alone_with()`
+  is None, a run's `ToolContext` names the asker at the place `ALONE`): the lists' rule
+  (never admin power, never the named way) ∩ `ai_space_ids(org, location)` in the
+  statement (`window.list_window(among=, judge=)`, the clause in `sight.window_sql`; a
+  judge is refused with `space_id` or `query`), then per row, **before** the space's
+  rule, whether it is the asker's own (`Shown.personal`: a personal space, or FULL for
+  her only as organiser/attendee). Own: as she sees it only alone (each line "(yours)",
+  the whole result sets `Reads.personal`, journaled `read.personal`, not in
+  `MARKS_LINES`), else BUSY; of a space: the space's rule within the run's read scope,
+  private always BUSY. A row read by its space's rule notes its space in `Reads.spaces`
+  (leak rule, rights check, strictest policy); an own row only in `Reads.own_spaces`
+  (journaled `read.own_spaces`, replayed; the strictest policy alone: she need not read
+  that space, the mark says who may read the row). Alone with her, rows of hers left
+  out for the run's scope are counted on `list_events`' first page (a count only; it
+  marks the run like her own rows, `read.personal`). Attendees by name or "external
+  attendee <n>" (also for a name that holds `@`), kind, role, answer; never an
+  address.
+  `find_free_time`: `slot_search.find_slots(..., run=True)`, refused where a guest reads
+  along (`scope.guest_reads_along`), errors by code only; not over `/mcp`. Tests:
+  `test_agent_calendar_*.py`, `test_agent_free_time.py`, `test_private_path_agents.py`.
+- Calendar over `/mcp` (M10 Task 20, decision 21): `mcp_tools/exposed.READ_TOOLS`
+  holds `list_calendars`, `list_events`, `read_event` (the catalog's runners, for every
+  token mode and agent tokens within their grants; an agent token's calendars are its
+  agent's spaces where its responsible person is a member too, never by her admin
+  right); never `find_free_time` or a calendar write. Their catalog descriptions hold
+  for a run and a token alike (no place named). `TokenContext.from_outside` (a `CallContext` property, False
+  elsewhere) makes `calendar_reading._sight` call `agent_sight.for_client(session,
+  actor, location)` instead of `for_call`: the token's actor as it is (its read scope
+  is the token's spaces ∩ policy), nothing is the person's own (`personal` always
+  False, no mark, no `(yours)`), so a row shows by its space's rule within the scope
+  (`sight.of(..., attends=False)`): private always BUSY (her own token too), a row she
+  only organises or attends outside the spaces she reads there NONE (absent, `read_event`
+  answers like an unknown id), her personal space a space like any. Linked
+  (`external`) calendars never: `agent_sight.SERVED_OUTSIDE` (`local`, `subscription`) passed as
+  `kinds` to `window.list_window` (`sight.window_sql`'s `Calendar.kind` clause) and to
+  `AgentSightRepository.calendars`/`find`. `mcp_tools` imports the tools, never
+  `agent_sight` (`test_agent_calendar_sight_only.IMPORTERS` unchanged). Tests:
+  `test_mcp_calendar_tools.py`, `test_mcp_calendar_reach.py`, `test_private_path_mcp.py`.
+- Agents propose and write events (M10 Task 19, decision 20, I18; migration
+  `d6e1a3f7b9c2` on `c3f7a9e1d5b8`; `agents/toolbox/{calendar_write_args,calendar_write_checks,
+  calendar_writing}.py`):
+  - What a call finds is what the reading tools see (`calendar_reading.sight_of`): a
+    calendar `list_calendars` names, an event `read_event` shows in FULL; a BUSY one
+    answers `PRIVATE` (`event.private`), never touched; anything else `NOT_FOUND`.
+  - `propose_event` (level 2, PROPOSE, `CALENDAR_READ`): no run rights at the
+    calendar; `ProposalService.propose(actor, calendar, …)` (`calendars/proposals.py`,
+    `proposal_{models,repository,router,schemas}.py`) stores a `calendar_event_proposal`
+    for the asking person alone (people and agents only, ≤ 50; `copy_out` from the run's
+    reads), told once by the notification `event_proposal`
+    (`notification.event_proposal_id`, announced as the agent;
+    `messaging/activity_proposals.py`, listed while open and not expired). Routes
+    `/api/calendar/proposals` (guard `session`; anyone else's id, an admin's too, 404
+    `event_proposal.not_found`): list (`from`/`to`, open ones only), get (also her
+    decided ones until they go: `state`, `event_id`, review M10c-A-6), `accept`/`reject` at
+    `version` (409 `event_proposal.version_conflict`/`decided`/`expired`). Accepting
+    makes the event through `EventService.create` as her, with her rights then (a
+    refusal keeps it open), organiser her, the AI mark set, its `copy_out` kept. Open
+    ones expire after `EXPIRES_AFTER` (14 days); rows go 30 days after `expires_at`
+    (`core/retention.py`). Schemas are `EventProposal*` (page proposals own
+    `Proposal*`).
+  - `create_event`/`update_event` (level 3, WRITE, `CALENDAR_WRITE`): a team calendar
+    needs `agent_write_policy = direct` (else `PROPOSE_INSTEAD`), `calendar.write` for
+    the run's actor and `linked_writes.write_refusal(ctx.session, ctx.actor, calendar)
+    is None` (also `propose_event`; a linked calendar only through her `two_way` link
+    that is `ok`, else `calendar.read_only`), and is written with the run's actor,
+    released or not. Her own, for writing, is a calendar of her personal space only
+    (`AgentSight.own`; an event she only attends or organises in a team calendar is
+    the space's, by its rule or not at all, review R19-2): only at the place `ALONE`
+    (`OWN_ONLY_ALONE`) and always after her release (`ctx.owed.release`); then
+    `AgentSight.writer(space_id, released=True)` gives her actor narrowed to exactly
+    that space (`_narrowed`: her principal, `read_scope` and `write_scope` that one
+    space, so admin power stays capped; the principal stays hers, as M10b-A-4 compares
+    it), never an unscoped actor for writing (R19-4). No tool passes
+    `AgentSight.reader` to a service (`test_agent_calendar_sight_only`).
+    Attendees people and agents only (`ADDRESSES_REFUSED`); `update_event`'s list
+    replaces people and agents and keeps addresses, on the row the scope names: with
+    `scope=this|following` and no other field it first makes the override or the split
+    part through `EventService.update`, as a person's PATCH does (an occurrence with an
+    override already: 409 `event.occurrence_overridden`, named by its own id; review
+    M10c-A-5). The audience: a team calendar
+    `writing.leaks_into`, her own `carries_draft`, and every person reached must read
+    every space the run read (`ScopeRepository.read_by_all`, else `LEAKS`): those
+    invited now, those already invited, the organiser (a person) and, for
+    `scope=all|following`, the people of the overrides it reaches
+    (`AttendeeRepository.people_reached`, R19-3). A replay makes no second event
+    because the journal holds the committed step; the UID `ctx.key(...)@agent.herd`
+    is only a backstop (a second create is 409 `event.uid_taken`).
+  - `invite_external` (level 4, `floor=Grant.CONFIRM`: never looser than confirm):
+    addresses only to her event in a calendar linked `two_way` with Google
+    (`DeliveryRepository.delivery`: `PROVIDER` or `PENDING`, the next round tells them;
+    `NOT_SENT` is `NOT_DELIVERED`); the release binds event, version and addresses; it
+    passes the run's `copy_out_for(ctx)` (RC19-1).
+  - I18: an `external` calendar is the data location `external`: `copy_out_for(ctx)`
+    (`agents/read_policy.reads_allowed_at`, shared with `step_checks.policy_allows`)
+    refuses a run whose read spaces' strictest policy excludes it (`LINKED_REFUSED`);
+    what it writes elsewhere gets `calendar_event.copy_out = false`, which mirror
+    copies skip (`sync/copy_repository`). A run's write only ever lowers it
+    (`EventService.update(..., run_copy_out=)`, `InvitationService.set_attendees(...,
+    run_copy_out=)`, `EventRepository.mark_copy_out`/`lower_copy_out`: over a series its
+    overrides and split parts too, R19-1/R19-3); only a person's change (`run_copy_out`
+    None) sets it true again. An accepted proposal passes the proposal's value. A new
+    override (`series.add_override`, also an import's `import_rows.override_row`) and
+    the part a split makes (`series_split`) take `copy_out` and `created_by_run_id`
+    from the row they come from (review M10c-A-1/A-4); a person's write then frees the
+    rows it wrote.
+  - The AI mark `calendar_event.created_by_run_id` (no foreign key) shows as
+    `EventOut.by_agent` (FULL sight only, never the run's id, R19-6; `EventView` says
+    „Von einem Agenten angelegt“). `update_event` leaves no mark on the event: the
+    release and the run's journal are the record (R19-7, `docs/AGENTEN.md`).
+  - `personal_step.run_tool` catches `ReleaseFirst` outside the personal mark too; an
+    unmarked call takes no savepoint of its own (a calendar write asks in
+    `writing.effect` before it writes anything, R19-12).
+  - Proposals of an archived calendar are in no list and no activity and expire
+    (`proposal_repository.open_page`, `activity_proposals.seen`, R19-9). A decision
+    emits `activity.changed` for her (`withdrawn_as`); `notification.created` and
+    `activity.changed` invalidate `calendarKeys.proposals` (R19-11).
+    `EventProposalOut` carries `created_at` and each invitee's `name`
+    (`ProposalService.names`, `DirectoryRepository.names`: a person the directory
+    shows her, an agent only by `directory.nameable`; null otherwise, RC19-2), and `ProposalCard` shows
+    what accepting makes: the rule in words (`proposals/words.ts`), the private mark,
+    the text folded, the invitees counted with their names on demand (R19-5, R19-10).
+  - Frontend `features/calendars/proposals/` (`queries.ts`: `useProposals`,
+    `useDecideProposal`; `ProposalCard`, `ProposalStrip` above the view in
+    `CalendarPage`); the activity words `event_proposal` and opens its day
+    (`calendarTarget`). Tests: `test_event_proposals.py`,
+    `test_agent_calendar_writing.py`, `test_agent_calendar_writing_outside.py`,
+    `test_private_path_agent_writes.py`, `test_event_proposal_schema.py`,
+    `test_review_task19.py`, `test_recheck_task19.py`, `test_agent_calendar_linked_writes.py`
+    (the tools under M10b-A-4/A-5 and the deliveries).
+- Calendar page (M10 Task 10, `frontend/src/features/calendars`; the plan's
+  `features/calendar/` is this one folder): route `/calendar` (`search.ts`: `space`
+  the named way, `view` month|week|day|agenda, `date`), sidebar „Kalender“ under
+  „Arbeit“, a „Kalender“ link in a space's tabs. Own components, no calendar or date
+  library: `dates.ts` (plain `YYYY-MM-DD` days on UTC dates; `weekStart(locale)` from
+  `Intl.Locale` week info; a view's window = its days' starts in the viewer's zone,
+  `dayStart` moves a skipped midnight on; an all-day occurrence floats on 00:00 UTC, so
+  its days are the same in every zone), `layout.ts` (`columns` for overlaps, wall
+  minutes per grid day, `byDay`), `views/` (MonthView: WAI-ARIA grid, roving tab stop,
+  arrows/Home/End, Enter opens the day, 3 events then „+N weitere“; TimeGrid for week
+  and day; AgendaView pages with „Weitere Termine laden“; `EventChip` a button whose
+  name starts with its visible text; the month shows events first, then at most one
+  overlay line, the rest in „+N weitere“). The viewer zone is the profile's
+  `time_zone` (`zone.ts`, `useCalendarZone`; the browser's while it has none or one
+  the browser does not know; decision 9 as changed in Task 12a), named on the page
+  with a link to the profile when the browser's differs (`ZoneNote.tsx`); the first
+  visit without one PATCHes the browser's zone once per browser and person
+  (localStorage `herd.calendar.zoneOffered:<id>`, marked by the mutation's own
+  `onSettled` on success or 422, and whenever the calendar sees a stored zone).
+  `queries.ts`: `useCalendars`, `useSpaceCalendars`,
+  `useWindow` (pages of 100; grid views fetch page after page, the agenda on request;
+  the last answer stays while the next window loads, so a view stays mounted and the
+  month keeps its focus; a 422 `calendar.window_too_dense` keeps what loaded; calendar
+  queries never retry a 4xx, `retryCalendar`). `sources.ts` words calendars
+  (`name.ts`), tones them (`display.ts`, eight fixed tones as edge and dot only) and
+  takes their abilities from the space's `my_role` (`calendarAbilities`; none, and a
+  default named „Standardkalender“, until the spaces are known). Hidden calendars live
+  in localStorage (`visibility.ts`, a refused write keeps them for the page) and are filtered from the loaded window (never
+  `calendar_ids`, no refetch: events of calendars the list does not hold stay, named
+  „Kalender“). Tones in `display.ts` keep ≥ 3:1 against page, muted and accent in
+  both themes.
+  Opening an event shows `event/EventView` (Task 11; see the next bullet). `search.ts`
+  also takes `event` (+ `occurrence`, the start instant of one occurrence) and
+  `subscription` (a subscription calendar's id): `linked.ts` opens the event from the
+  window (an override of it too), else from its stored row, or the subscription's
+  dialog, then takes the keys out of the address (replace); a series named without
+  `occurrence` that the window lacks moves the address to its next live occurrence from
+  now, else its last (`linkedSeries.seriesOccurrence` over one's own events of its
+  calendar, `mine`, in steps up to two years; `queries.useSeriesOccurrence`, key outside
+  `calendars`), and with none found opens as itself (`EventView` `whole`: no times, no
+  editing), never its stored first occurrence (RC-M10a-7); `opening.useOpening` holds
+  the opened event, its `found` and the window's read. The activity's „Öffnen“ on the
+  four calendar reasons leads there (`activity/CalendarSentences.calendarTarget`,
+  M10a-C-8). Dialogs opened
+  from state return the focus through `focus.useReturnFocus` (`onCloseAutoFocus`): to
+  what opened them, else to the period's heading (`Toolbar`'s `h2`, `tabIndex=-1`),
+  which also takes the focus when a day opens (M10a-C-2/C-6). `useViewerZone()`
+  (`zone.ts`) is the read-only zone (profile, else browser); the activity's calendar
+  times use it and name it where the browser's differs (M10a-C-3).
+  `calendar.changed` → `calendars/live.ts` (`calendarEventKeys(spaceId)`: lists,
+  the space's list, every window, events); keys in `calendars/keys.ts`.
+- Event dialog (M10 Task 11, `features/calendars/{event,recurrence,attendees}`):
+  `event/EventView` (one opened occurrence: `GET /api/events/{id}`, its series for an
+  override, its attendees; „Bearbeiten“/„Löschen“ only with `calendarAbilities(my_role)
+  .write` and full sight: not `redacted`, attendees not 403 `event.private`, and not
+  `held` (`event/heldState.heldOf` reads `EventOut.held`, `event.organised_elsewhere` |
+  `calendar_sync.lossy_read`: no edit, delete or attendee editor; `HeldBusy` says why
+  and offers „Als belegt zeigen“, PATCHed at once on the opened row, `scope=all`,
+  M10b-C-1)),
+  `EventDialog` („Neuer Termin“ in the page header where some listed calendar is
+  writable; attendees are PUT after the create, a failed PUT keeps the event and says
+  so), `EventEdit`/`EventForm`/`EventFields` (react-hook-form, checked as the
+  `EventCreate` body plus `form.problemsOf`). Pure: `event/form.ts` (wall dates and
+  times in the event's zone, all-day first/last day;
+  `EventValues.loaded`, the opened instants, used by `instantOf` while the fields
+  still show them, so the end-before-start check and `boundsAt` work on instants on
+  the day the clocks go back; `zonedToIso` reads a doubled wall time as the first, as
+  the server does (the automations form keeps a one-off term's loaded instant the same
+  way, `AutomationValues.loadedAt`); `clock.ts` names the zone time where the clock shows a time twice,
+  and `layout.segmentOn` gives a box at least its real length (M10a-C-5); `moveStart` keeps the length and,
+  only when creating, lets a one-day weekly rule follow), `event/change.ts` (`kindOf`
+  single/series/override, `targetOf(choice)`: an override's „nur dieser“ is its own
+  row `scope=all`, its „folgende“/„alle“ go to the series at the override's
+  `recurrence_id` and the series' version; `changeOf` sends the version and only what
+  changed: with `scope=all` the times move the series' first occurrence by the opened
+  occurrence's move; `ruleOf` sends a rule only when the person set one (`ruleIsNew`,
+  the form alone at one anchor) or ticked all-day on or off (the end in the new kind;
+  never for `this` or an override's own row): a rule left as it was is moved by the
+  server; one set moves with the start (weekdays and
+  UNTIL by the days moved unless chosen, a month's day from the moved start, or as the
+  form read it at `Target.ruleDay` when the start keeps its day); a custom rule stays,
+  leaving it also sends `rdates: []`). An override's rule is read at its
+  `recurrence_id` (`form.ruleAnchor`). `event/ScopeDialog` asks this/following/all on
+  save and delete; a new rule blocks „nur dieser“; `following`/`all` with a new rule
+  or times show the `dry_run` counts before saving, and a 409 of the dry run reloads
+  like one on saving (`onPreviewConflict`); a change that makes a series public again or
+  lets it take place again says, for `following`/`all`, that private and cancelled
+  exceptions stay so (`ScopeDialog` `reopens`, review A-3). `recurrence/rrule.ts`:
+  form ↔ RRULE (daily, weekly on days, monthly on the start's day, n-th or last
+  weekday (never a fifth: `monthlyChoices` offers it as the last, `-1XX`, a stored
+  `5XX` is custom; `monthlyShown`), yearly, also with the start's BYMONTH/BYMONTHDAY written out;
+  never/until/count; UNTIL a date when all-day, else the day's end in the zone as
+  UTC; an UNTIL instant before the start's time of day (`Anchor.time`) reads as the
+  rule's last occurrence before it, a part split off); anything else, and every
+  series with RDATEs, is „Eigene Regel“ and never sent unless the person picks
+  another kind. Writes do not await their
+  invalidations; a dry run is a counted write, so its key (`keys.dryRunKey`,
+  `['calendar-dry-run', …]`) lies outside `calendars` and it never refetches
+  (`staleTime: Infinity`); an event deleted as a whole is not refetched, one after a
+  refused delete is. The opened occurrence follows the event (`event/live.ts`, M10a-C-1): a single event's
+  or an override's times from its stored row, a series occurrence's from the window by
+  its recurrence id (`inWindow`, `currentOf`); one the window shows as an override made
+  since shows the override's row (`live.movedTo`, `useEvent(id, { keep: true })` so an
+  open form stays, `changedSince` compares row ids too; RC-M10a-6). „Bearbeiten“,
+  „Aktuelle Fassung laden“ and a 409's reload of a series occurrence wait until the
+  window was read at the row's version (`event/step.ts`: `useWindowRead` notes the
+  row's cached version when the window's fetch begins, from the query cache's own
+  events, never renders; `inStep`; `useStepGate` asks the window again, says „Der
+  Kalender wird neu geladen …“ and, when the window fails, says so and opens nothing;
+  RC-M10a-5). One that is gone, or an event 404
+  `event.not_found`, shows „Diesen Termin gibt es so nicht mehr.“ with „Schließen“
+  (`ViewNotes.Gone`). The edit form holds the event and the occurrence as opened
+  (`EventView` keeps both in state; a refresh never remounts the form): when the live
+  version or the occurrence's times differ it says so and offers „Aktuelle Fassung
+  laden“ (which takes both); 409 `event.version_conflict` refetches,
+  then re-keys the form with the fresh event and says so; respond likewise. A single event's weekly rule
+  follows its start in the form as when making one. Attendees: `attendees/{AttendeeList,AttendeeEditor,Attendees}`
+  (directory search with `directory.read`, groups filtered by `DirectoryCombobox`'s
+  `accept`; addresses with an optional name; the whole list PUT at the event's
+  version; `not_sent` addresses „nicht zugestellt“, and `Attendees` then links the event's
+  `.ics`, `eventIcsUrl`, Task 7b; `pending` „wird über Google zugestellt“ without it
+  until the round sent the event, `provider` „über Google zugestellt“, M10b-C-2),
+  `AnswerButtons`; the activity answers an invitation after reading the event's
+  version and refuses when its times moved since the entry (`useAnswerInvitation`,
+  `InvitationMoved`). The private mark
+  is editable by the organiser or with `calendar.manage` (from `/auth/me`). An event
+  whose zone the browser does not know is read in the viewer's zone (`form.valuesOf`,
+  `change.baseWall`, `timeline.pickInterval`; `form.unknownZone` → a note in
+  `EventEdit`), and no zone is sent unless one is chosen.
+- Calendar UI of M10 Task 12a (`features/calendars/{availability,overlays,reminders}`,
+  each with its own `queries.ts`): `reminders/Reminders` in `EventView` (one's own,
+  ≤ 3 presets, PUT at the event's version, 409 refetches and keeps the choice, 404
+  hides it; none at creation). `availability/` (only with `directory.read`):
+  `FormAvailability` under the create and edit forms (`EventForm` children may be a
+  function of the form), people from `people.ts` (organiser/„Du“ first, declined
+  left out, addresses only named, ≤ 50), `useFreeBusy` (key `calendar-freebusy`,
+  outside `calendars` so live refresh never spends the 60-per-10-minutes limit; 60 s
+  stale) for every day the event touches in its zone (`isZone` else the browser's;
+  free/busy said only when the answer covers the event as the form holds it), bars
+  of the first day `aria-hidden` with an sr-only list; editing sends `except_event`
+  (the edited row's id) and, for an occurrence of a series that is no override,
+  `except_occurrence` (`availability/queries.LeftOut`) to both routes; `FindTime` dialog → `SlotList`
+  (`useFreeSlots` keyed by a round per press, `gcTime` 0: each search asks anew;
+  starts at max(day start, now rounded up to 5 minutes), a range that is over is said,
+  not asked), `timeline.ts` (pure: bars, `hourMarks` on 23/25-hour days,
+  `searchProblem` mirrors the server's codes, `pickInterval` moves the form like
+  `moveStart`). `overlays/`: switches per kind (`herd.calendar.overlays` holds the
+  kinds switched off; automations only with `ai.use` or `agent.manage`; none on: no
+  request), `useOverlays` through `queries.useLoaded`, `overlaysByDay` →
+  `ViewProps.overlays` (week/day in the all-day row, agenda up to the last loaded
+  day; none during a title search; „Keine Termine“ only with none listed),
+  `OverlayChip` links to ticket, sprints or automation; `ticket.*`, `sprint.changed`
+  and `automation.changed` also invalidate `calendarKeys.overlays`. Every
+  `calendar.*`/`event.*` literal in `backend/app` is worded or on the commented
+  `NOT_ANSWERS` list (`calendars/errors.test.ts` reads the backend through
+  `import.meta.glob`; `vite.config.ts` allows `backend/app` under Vitest only).
+- Calendar UI of M10 Task 12b (`features/calendars/{manage,transfer,subscriptions,feeds,admin}`,
+  each with its own `queries.ts`): `calendarAbilities(my_role, kind)` gives `write`
+  to `local` calendars only, so subscription and external calendars never offer
+  „Neuer Termin“, edit/delete or a target (the list marks them „Abo“/„nur lesen“).
+  The page header's „Kalender verwalten“ (`manage/CalendarActions`: new calendar and
+  subscribe in `sources.moderated` spaces, own personal space first; „Feeds …“ with
+  `calendar.feed`) and a menu per listed calendar (`manage/CalendarMenu`: export link
+  `transfer.calendarExportUrl`; with moderate: import (local), „Abo verwalten …“
+  (subscription), edit, archive (never a default)). `manage/form.changesOf(opened,
+  values, version)` sends only what changed against the opened row, so a 409's
+  reload takes only the version and keeps the input, and `changedMeanwhile` names the
+  fields the fresh row changed; a named default's empty name is refused in words
+  (`nameProblem`; the API cannot null a name). Import posts the raw file
+  (`text/calendar`), the result in a `role="status"` with every skipped code worded
+  (`calendars.importSkipped.<code>`, else `transfer.unknownCode`; any 413 is
+  `import_too_large`). Subscriptions show only `host`; `useSubscriptions` asks again by
+  `pollDelay` (every 5 s while one is due, else when the earliest comes due, ≤ 1 h);
+  `subscription.http_<n>` is worded with its status. Feeds: the token and Basic user
+  (the feed id) only in `FeedsDialog`'s state until „Fertig“ (closing otherwise asks
+  first); a TOTP code field when `useTotpStatus().enabled_at`. Mutations carrying a
+  secret (feed creation, subscribe, a subscription's update) have `gcTime: 0`, as
+  access tokens. The admin page `/admin/calendar` (`calendar.manage`) PUTs only the
+  switches the person touched (`settingsBody(opened, touched, version)`; untouched
+  ones show the stored row, also after a 409's reload), asks before switching feeds
+  off only when she did, shows a refusal in that dialog and invalidates `/auth/me`. The event's `.ics` link is in `EventView`
+  (`attendees/queries.eventIcsUrl`). e2e `tests/calendar-transfer.spec.mjs`:
+  `global-setup.mjs` serves `e2e/fixtures/ics/*.ics` over https on public port + 8,
+  listening before anything else starts (`listenOn`: a taken port fails in words)
+  (`HERD_CALENDAR_ALLOWED_HOSTS=localhost`; `calendar-helpers.mjs`, whose
+  `clearSpaceCalendars` the spec runs afterwards).
+- Calendar UI of M10 Task 17 (`features/calendars/{accounts,conflicts}` and
+  `admin/{CalendarApps,GoogleAppDialog,AccountOverview,appsQueries}`; pure logic in
+  `accounts/{state,modes,caldav,copyTarget}.ts`, `conflicts/{kept,keptTimes}.ts` and
+  `recurrence/words.ts`): routes
+  `/calendar/accounts` (`search.calendarAccountsSearch`, `status` the OAuth return,
+  worded under `calendar.accounts.consent.*`, kept on the page and taken out of the
+  address once shown, `onStatusShown`) and `/calendar/conflicts`; offered by
+  `/auth/me` (`calendar.sync`: connect, pick, sync now; letting go and her own pause
+  without it; `calendar.manage`: the admin sections). `accounts/queries.ts`:
+  `useAccounts` and `useLinks(account)` ask again by `state.pollDelay`;
+  `useRemoteCalendars` (key `remoteKey`, `['calendar-remote', id]` outside
+  `calendars`, `gcTime` 0, never retried or refetched: the provider is asked, 30 in
+  10 minutes, only when the picker opens); `useLinkedCalendars` (a map calendar →
+  `LinkedCalendar` {link, account}, so `calendarAbilities(my_role, kind, mode, state)`
+  gives `write` to an `external` calendar only through her own `two_way` link in state
+  `ok`: another person's linked calendar, an admin's view included, and one too large
+  or gone are read-only, M10b-A-4/A-5; the list marks it „verknüpft“, and
+  `CalendarList.syncSign` adds a link to the accounts page while its account is
+  paused, failing or to be connected again, or the link is too large or gone,
+  M10b-C-9; `CalendarInfo.busyOnly`, a link `busy_only` or not known to her, words an
+  untitled event „Belegt“, `display.eventTitle`, M10b-C-7; `lib/errors.detailText`
+  words `calendar.read_only` by `details.state`);
+  `useLinkMutations`, `useCalendarApps` (`GET /api/calendar/apps`, Task 17's one
+  backend route: `id`, `name`, needs `calendar.sync`). Every account answer carries
+  `app_name` (the Google app, null for CalDAV; `sync/account_view.accounts_out`, one
+  statement a page, `account_app_repository.py`), so `state.accountTitles` names
+  several Google accounts by their app when each differs, else „Google 2“. A link whose
+  calendar is not listed is named by `names.remoteName` (a CalDAV collection's last
+  segment, else „Verknüpfter Kalender“), never its address. `accounts/mutations.ts`:
+  secret-bearing mutations (`connect`, `setAccess`, `createGoogle`) and `discover` (an
+  address may hold credentials) have `gcTime` 0; password fields start empty
+  (`new-password`) and nothing stored comes back. Sync now, pause and an app's removal
+  reload on any answer and offer „Aktuelle Fassung laden“ on 409 (a paused account is
+  not polled); `useGoogleConnect` remembers the account it made per app, so pressing
+  again after a failed authorize asks consent for it and makes no second. States
+  (`state.stateOf`): a Google account `needs_reconnect` with no code waits for consent,
+  `paused` with `calendar_sync.paused_by_person` is her own pause. CalDAV
+  (`CalDavConnect`): discovery without credentials → the origin confirmed (redirects
+  said) → user name and app password; 409 `calendar_sync.caldav_other_host` lists
+  `details.hosts` (`caldav.otherHosts`) and resends with them only after „Auch diesen
+  Server bestätigen“ (`withHosts`; null beyond 3 origins, then no confirm and
+  `caldav.tooManyHosts` in words); `caldav_no_sync_collection` gets its own note; each
+  step takes the focus (the origin found, then the user name). The J1 note (`PrivacyNote`, `role="note"`) sits in the connect dialog and
+  the picker. A mode change to or from `busy_only` or away from `two_way` (it empties
+  the calendar since M10b-A-2) asks first (`modes.emptiesOnChange`, worded by
+  `modes.changeQuestion`, RC-M10b-3);
+  disconnect and unlink ask keep or remove (`ReleaseDialog`, keep the default; it says
+  what happens at the provider, `releaseText` from the target's `provider` and
+  `copies`: her events stay, the invitations' copies go, a Google access is revoked,
+  unsent changes never arrive, M10b-B-6/C-5; once
+  let go the focus goes to its `fallback`, the account's heading, else the page's
+  through `focus.PageFocus`, provided by the calendar, accounts and conflicts pages;
+  `PageHeader`'s `headingRef`). An `external` calendar's menu offers „Verknüpfung lösen
+  …“, never archive; the page header's menu links „Verbundene Kalender …“ with
+  `calendar.sync`, while a listed calendar is `external` (`sources.hasExternal`) or
+  while she holds any account (`accounts/queries.useHasAccounts`, M10b-C-8), and
+  the conflicts page links back. Conflicts: the kept version read-only (`keptView`:
+  the event's rows, a series with its first occurrence's end, an all-day one's days,
+  its rule in words through `recurrence/words.ruleWords` or „Eigene Regel“ with the
+  rule as code, extra and left-out dates and her answer `own`; each override its own
+  block of what differs from the series, its time only if moved, named by the
+  occurrence, an all-day series' by its day), „Termin öffnen“ while `event_id`,
+  „Erledigt“ deletes and moves the focus to the next card's heading (else the page's). The activity's `calendar_sync`
+  „Öffnen“ (`activity/syncTarget.ts`) leads to the conflicts when only conflicts wait,
+  else to the accounts. `/admin/calendar` adds Google apps from the template (the
+  callback copied with `Callback`'s `copyLabel`; „Ändern …“, `GoogleAppEditDialog`,
+  PATCHes only what changed against the listed app at its version, a typed secret
+  alone, `gcTime` 0, M10b-C-4; `oauth_client.in_use` worded with `details.accounts`,
+  the count, and that their people disconnect them) and the overview table (`user_name`, state worded as the
+  person's, the next sync only while active or failing). e2e `tests/calendar-sync.spec.mjs` against
+  `tests.support.caldav_stub_process` (public port + 9, Host rewritten to `dav.test`,
+  `POST /_stub/retitle`). Each account card's „Ziel für Einladungen“
+  (`accounts/CopyTarget.tsx`, Task 16's `PUT …/copy-target` at the account's version
+  through `useAccountMutations().copyTarget`) offers the account's `two_way` links in
+  state `ok` (M10b-A-5) and
+  „keins“ (`copyTarget.copyChoices`), choosing only with `calendar.sync`, clearing
+  always; any answer reloads the accounts (a 409 version conflict keeps her choice to
+  apply again, a 403 reloads `/auth/me`), and a mode change reloads them too; a mode
+  change Task 16 refuses for the target (409 `calendar_sync.copy_target_mode`) keeps
+  the mode and is worded by its code, else generically.
+- Heap: `app/core/heap.freeze_startup_heap` (gc.collect + gc.freeze) runs in
+  `app.launch.serve` once the servers are built (api, all, worker): full collections no
+  longer walk the start-up heap (200–300 ms each before); `scripts/measure_calendar.py`
+  does the same. Tests never freeze the pytest process: the autouse fixture
+  `no_heap_freeze` (`tests/conftest.py`) replaces it; `test_launch.py` proves serving
+  calls it.
+- Calendar measurements (M10 Tasks 3c and 23, Steckbrief „Kalender (M10)“):
+  `HERD_MEASURE_DATABASE_URL=… uv run python -m scripts.measure_calendar <command> --out
+  run.json` (the URL never on the command line; a database whose name holds no
+  `measure` is refused unless `--own-database`) with `window` (stock
+  `measure_calendar_seed.py`), `freebusy`, `reminders` (worker processes), `sync` (the
+  CalDAV stub as a process, `measure_calendar_caldav.py`, one worker) and `import`, each
+  `measure_calendar_<command>.py`, in any order on one database (the stock and the
+  import in the installation's organisation, the only one that signs in; other runs in
+  organisations of their own, `measure_calendar_people.py`); options in
+  `measure_calendar_cli.py`; worker processes and sampling (resident sets, a child's
+  own `VmHWM`, never `RUSAGE_CHILDREN`) in `measure_calendar_procs.py`;
+  `measure_calendar_report.py` judges the files (gates per command, checks in
+  `measure_calendar_checks.py`; tests `test_measure_calendar_{report,checks,procs,
+  people}.py`). The load test's calendar scenario: `deploy/compose/loadmix.py
+  --scenario calendar` (`loadcalendar.py`, free/busy on every fifth turn to stay below
+  its limit; `loadsetup.py --events N`).
+- Clocks: `WallClock` lives in `core/clock.py` (wall time for sessions, TOTP and rate
+  limits; the e2e clock moves `SystemClock` alone); `auth/timing.py`, `totp/timing.py`
+  and `calendars/freebusy.py` import it from there.
 - MCP (M8): `app/mcp/` is the only code that imports the MCP SDK (`mcp`, `mcp_types`;
   `tests/test_mcp_imports.py`): the endpoint (`endpoint.py`: Origin, token, POST only;
   `server.py`: one stateless SDK server per request, JSON answers), the client
@@ -120,17 +1619,257 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
   agents, skill proposals (`sight.py` is the one visibility rule for routes and
   activity). Frontend `features/{ai,agents,runs,approvals,proposals,skills}`.
 - Collab (`collab/`, Node 22, ESM): Hocuspocus server, talks only to the API's
-  `/internal/collab/*` (token); `collab/schema.mjs` is the one editor schema shared with
-  the frontend.
+  `/internal/collab/*` (internal token plus, per connection, a grant `herd_cg_…` bound
+  to one page and generation, `wiki/collab_grants.py`; the session cookie never leaves
+  the API); `collab/schema.mjs` is the one editor schema shared with the frontend.
+  Several instances (M9b Task 15, `wiki/collab_instances.py`,
+  `collab_owner_repository.py`): each process announces itself every 5 s
+  (`collab/instance.mjs`, `HERD_COLLAB_ADVERTISE_URL`, required; role all:
+  `ws://127.0.0.1:<collab port>`; the chart: the pod IP) and counts as alive for 15 s
+  (judged by the database's `clock_timestamp()`, never a node's clock);
+  the relay binds each page to one live, non-draining instance (`collab_page_owner`,
+  epoch rising with each new binding; least busy = fewest unexpired bindings) and dials
+  it, with none 4502. Auth/load return the epoch; save and check name instance and
+  epoch (409 `collab.not_owner` → 4409; the save locks the binding after the page).
+  SIGTERM drains: draining, save, close 1012, release (`DELETE
+  /internal/collab/instances/{id}`). There is no `HERD_COLLAB_URL` any more.
+- Operations (M9, `app/ops/`): `python -m app.ops backup create|verify|list|run|schedule`
+  and `restore check|apply [--replace --confirm NAME [--allow-superuser]]`, `maintenance status|off`
+  (dispatcher `ops/cli.py`, `run(argv, settings, clock)`);
+  archive format 1 (`archive.py`, `manifest.py`), `pg_dump`/`pg_restore` only through
+  `pgtools.py` (password in `PGPASSWORD` of a built environment; `pg_restore` reads
+  the archive's dump as a stream, no scratch file), retention and restic (`retention.py`,
+  `offsite.py`, `forget --group-by host,tags`), advisory locks `herd.backup` and
+  `herd.schema` (session locks: commit right after taking one, never hold a
+  transaction open; a restore holds both and marks only runs started by the archive's
+  `created_at`). A backup writes only into the backup directory (`.part` files, removed
+  under the lock by the next run; a killed run counts as failed). State
+  in `modules/backups` (`backup_run`, gauges read by the worker). Settings in
+  `core/config_ops.py` (`HERD_BACKUP_*`). Deleted files keep a tombstone for 48 h
+  (`core/storage_tombstones.py`). Rehearsal `deploy/scripts/restore-rehearsal.sh` with
+  `scripts/compare_databases.py` (on S3 with `HERD_STORAGE=s3` in its environment; it
+  runs as a LOGIN-only owner role it makes, and also backs up a replaced installation
+  and restores and replaces with that).
+  Replacing a running installation (M9b, `replace.py`): safety archive (`pre_restore`),
+  maintenance on, the archive's files into the configured storage, one `psql`
+  transaction (`swap.py`: explicit `BEGIN`/`COMMIT`, COMMIT only after `pg_restore`
+  ended well), migrate, `finish_restore`, maintenance off. A dump runs only the entries
+  of its table of contents that `ops/dump_toc.py` judges ours (`archive.dump_foreign`
+  otherwise; checked in every check and before every restore, restored with
+  `--use-list` from a memfd; SCHEMA public and its COMMENT, whatever their owner, and
+  EXTENSION plpgsql are taken and left out: the swap makes `public` owned by
+  `CURRENT_ROLE`), a replace needs pg_restore/psql 16.10+/17.6+ and runs
+  under a random `--restrict-key` (`restore.tools_too_old`). After any failure or
+  cancel the database says what it holds (`swap_outcome.py`): rolled back keeps the old
+  state and audits `backup.restore_failed`; `restore.swap_broken`/`restore.swap_unknown`
+  keep maintenance on (the old state may be gone). A dump runs as the restoring role,
+  so a replace as a superuser is refused (`core/db_roles.superuser_problem`): the
+  administration 409 `restore.superuser_refused`, the CLI the same code unless
+  `--allow-superuser`. `backup.manage` is owner-only (`OWNER_ONLY_ACTIONS`;
+  `modules/backups/guard.py` answers 404 `backup.not_found`).
+- Backups in the administration (M9b Task 13, `modules/backups`: `router.py`,
+  `service.py`, `archives.py`, `checking.py`, `jobs.py`, `replacing.py`, `live.py`):
+  One request or replace starts at a time (transaction try-lock `herd.backup.admin`,
+  else 409 `backup.busy`).
+  "Jetzt sichern" is a `backup_run` row (`trigger=admin`, `running`) that the worker's
+  `BackupJobLoop` takes up with `run_backup(..., run_id=)`; `REQUEST_GRACE` (10 min)
+  spares a young request from upkeep and other backups (`spare_requests_since`), a
+  restore spares none. Replacing from the UI runs in the API process that took the
+  request (`ReplaceRunner`, `replace_running(via="admin", wait=False)`), at most once;
+  never queue it (an archive would bring the request back). `backup.changed` goes as a
+  direct `pg_notify` to each active owner (ops act as system, maybe without a worker),
+  payload ids only. Archive names must match `archives.NAME`, regular files only;
+  uploads stream to a `.part` (0600), are verified and refused on any problem, and are
+  never touched by retention. The API and worker need `HERD_BACKUP_DIR` mounted (the
+  chart only on a shareable claim: ReadWriteMany or `backup.persistence.existingClaim`,
+  `chart-rules-admin.sh`); `HERD_BACKUP_UPLOAD_MAX_BYTES` (`backup.uploadMaxBytes`, API
+  only). Frontend `features/backup`; a 503 `maintenance.active` on any request shows
+  `features/shared/MaintenancePage.tsx` (`onMaintenance` in `lib/api.ts`), which polls
+  `GET /api/maintenance` and reloads `/` once a fresh answer says it ended.
+- Maintenance (M9b, `modules/maintenance`): one row per org (`maintenance`); each
+  process holds the state in `cache.py` (`maintenance_cache()`, `in_maintenance()`;
+  NOTIFY `herd_maintenance` and a 5 s poll; a failed read keeps the last state, and a
+  starting process counts as in maintenance until its first read succeeds), started
+  by the public app's lifespan and the worker. Never ask the database whether it is in
+  maintenance on a request path (tables are locked during the swap). While active:
+  `/api/*` and `/mcp` answer 503 `maintenance.active` with `Retry-After: 30` except
+  `GET /api/maintenance` (`middleware.py`), the relay and the internal collab API
+  close/refuse (4503; instance heartbeats and releases too), live streams end, the
+  worker's dispatcher, run loop and due loop pause (a new loop takes
+  `paused=in_maintenance`).
+- Storage (M9b): `core/storage.py` is the one `Storage` protocol (`put` with size and
+  SHA-256, checked: `StoredContentMismatch`; `stat`, `entries`); `get_storage()` picks
+  `LocalStorage` or `S3Storage` (`core/storage_s3.py`) from `HERD_STORAGE`; backup,
+  restore and replace go through it. S3 is our own client, no SDK:
+  `core/s3_signing.py` (SigV4, AWS test vectors in `tests/test_s3_signing.py`),
+  `core/s3_client.py` (path-style, `x-amz-content-sha256`, fixed `s3.*` codes); requests
+  go through `core/egress.py` with the endpoint's host as the one private allowance.
+  Settings `core/config_storage.py` (`HERD_STORAGE`, `HERD_S3_*`; the secret key as a
+  value or `HERD_S3_SECRET_ACCESS_KEY_FILE`, read like every secret file by
+  `core/config_files.py`, never in a repr, log, error or URL). A failing store answers
+  503 `storage.unavailable`. The worker's due loop removes tombstoned files, so the
+  worker mounts the files where they are local (`compose.nodes.yml`; the chart beside an
+  API pod on ReadWriteOnce). `python -m app.ops storage copy --to s3|local`
+  (idempotent, `ops/storage_copy.py`) and `storage check`. Tests run against
+  `tests/support/s3_stub.py` (checks signatures itself; fixtures in
+  `tests/factories_s3.py`); `tests/test_s3_compatible_store.py` runs against a real
+  store when `HERD_TEST_S3_ENDPOINT`, `HERD_TEST_S3_ACCESS_KEY_ID` and
+  `HERD_TEST_S3_SECRET_ACCESS_KEY` are set (SeaweedFS, Apache-2.0, a test binary only).
+- Hostinger stack (M9b Task 19, Jan's rules `vorgaben/hostinger-docker.md`): the root
+  `docker-compose.yml` with `.env.example` (every variable empty, German comments) for
+  the Docker Manager's "Compose from URL": GHCR image, no build, no ports, no bind
+  mounts, default network `${TRAEFIK_NETWORK:-herd-web}` (never `external`), Traefik
+  labels (router/service `herd-app`), no anchors, tabs, nested variables or `$$`.
+  `python -m app.stack init` (`app/stack/init.py`) generates the secrets once into the
+  volumes `secrets`/`db-secret`, checks `DOMAIN` (bare lower-case host name with a dot,
+  no IP address; exit 2, never corrected) and the one-time admin with the app's password
+  rules, skips missing values (exit 0) (the secrets: `secret_key`, `internal_token`,
+  `db_owner_password`, and `db_password` in `db-secret`); `python -m app.stack set-secret-key`
+  (`app/stack/secret_key.py`) puts a saved key back from stdin. The app reads every
+  secret through `HERD_*_FILE` (`core/config_files.py`); the image's services pull on
+  every deploy (`pull_policy: always`) and none but init disables its check. Rules are
+  enforced by `tests/test_hostinger_compose.py`; CI runs
+  `deploy/scripts/hostinger-smoke.sh`. `deploy/compose/` stays the build/reference variant.
+- The app's database role is never a superuser (review M9b F2-1): every shipped stack
+  with its own PostgreSQL runs `python -m app.stack db-owner` (`app/stack/db_owner.py`)
+  as the superuser before the app, on every start: role `herd_owner` (LOGIN only, an
+  existing one taken back to that), its password from a file written once and set as a
+  SCRAM verifier, and the database, schema `public` and every object in it handed to it.
+  Compose: service `db-owner`, volume `secrets` (`compose.yml`, overlays nodes, s3,
+  roles; `POSTGRES_PASSWORD` only for db-owner); Hostinger: service `db-owner`
+  (`ONE_SHOT` in `tests/test_hostinger_compose.py`), password from `init`; chart with
+  `postgresql.enabled`: the migrate Job's init container, Secret key `owner-password`
+  (`herd.databasePasswordKey`). An empty `HERD_DATABASE_PASSWORD_FILE` counts as unset.
+  Tests that need the roles: `tests/factories_roles.py` (`database_roles`).
+- Retention (M9): `core/retention.py` holds a rule for every table (`Keep`, `Upkeep`,
+  `Cleans`; `tests/test_retention.py` fails for a table without one); the due loop's
+  `worker/upkeep.py` deletes expired rows.
+  Rate-limit hits stay 10 minutes (`ratelimit.LONGEST_WINDOW`): a limiter counts over
+  `WINDOW` (a minute) or, for keys starting with `ratelimit.LONG`, up to 10 minutes;
+  `prune_stale(session, now)` drops each by its own window in two statements sharing
+  one batch (`stale_batches`: older than 10 minutes by the `hit_at` index; short keys
+  older than a minute by the partial index `ix_rate_limit_hit_short_hit_at`, whose
+  predicate `SHORT_KEYS` is a literal so a generic plan still uses it); each batch takes
+  the oldest first (`ORDER BY hit_at`, so neither plan scans the table) and deletes by
+  `id = ANY(ARRAY(…))` (`tests/test_rate_limit_window.py` checks both plans on an
+  analysed busy table).
+- Sign-in (M9): `modules/oidc` (providers, flow with PKCE/state/nonce and a binding
+  cookie, ID token check with PyJWT, `admission.py` decides login/link/signup/refuse,
+  Google preset in `providers.py`); settings in `core/config_auth.py`
+  (`HERD_OIDC_*`). Self-registration (Google, or a generic provider with
+  `trust_email`) creates an inactive account waiting for approval
+  (`app_user.awaiting_approval_since`; `users` approve/reject, audit, admin
+  notification); rejecting deletes the never-active account and what signup created
+  (`users/removal_repository.py`; the audit keeps ids only); deleting a provider ends
+  its people's sessions. Nothing else creates accounts without an admin; the first
+  owner's `HERD_BOOTSTRAP_ADMIN_PASSWORD` passes the password checks (exit 4 if not). Stub
+  `tests/support/oidc_stub.py`.
+- Second factor (M9b Task 16, `modules/totp`): RFC 6238 on `hmac` only (`codes.py`),
+  the secret `enc:` under `HERD_SECRET_KEY` (rotated by `rotate_secrets`), recovery
+  codes as SHA-256 (`recovery.py`); a used time step or recovery code is spent in one
+  statement (`repository.py`). Checking (`factor.py`) counts wrong codes per person
+  (`second-factor-fail:<id>`, the login limit); ten wrong codes within 24 h lock the
+  factor for 1 h (`user_totp.locked_until`, one atomic UPDATE; 429
+  `auth.second_factor_locked` even for a right code, audit `user.totp_locked`,
+  notification `totp_locked`; a right code resets the count); `begin` commits, so call
+  it before any lock. A password or OIDC sign-in of a person with TOTP opens no session: login
+  answers 202 and leaves a `sign_in_challenge` (hash only, 5 min, 5 wrong codes) bound
+  to the cookie `herd_sign_in` (`cookies.py`); `sign_in.py` is the second step.
+  Whatever ends a person's sessions ends her waiting sign-ins too. Codes are judged at
+  the wall time (`timing.TOTP_CLOCK`, not the e2e clock; tests swap in a
+  `SettableClock` through the fixture `totp_time`). New access tokens of a person with
+  TOTP need a code (`gate.py`). Frontend `features/profile/totp`, the QR code with
+  `uqr`; e2e `tests/totp.spec.mjs` with an authenticator in `totp-helpers.mjs`.
+- Security (M9b Task 18, ASVS J7–J14; rows in `docs/SICHERHEIT.md`):
+  - Sessions are judged at the wall time (`auth/timing.SESSION_CLOCK`, not the e2e
+    clock). A session unused for `HERD_SESSION_IDLE_HOURS` (24, 0 = off) ends, and the
+    end is recorded on its row (expiry = the idle moment: by the request that finds it,
+    a logout, the worker's upkeep), so raising the setting later revives nothing. Only
+    the person's own requests count as use: the SPA marks requests after more than 60 s
+    without input in the tab `X-Herd-Unattended: 1` (`lib/attention.ts`), which
+    `current_auth` does not count, and while she works with no counted request for
+    5 min it sends `POST /api/auth/me/touch` (204, no write; typing only in the live
+    editor keeps the session). The touch in `current_auth` commits at once and never
+    waits (`SKIP LOCKED`); `/api/stream` and collab's checks do not touch.
+    `/api/auth/me` names `session_limits` (`idle_hours`, null when off; `ttl_hours`).
+    `user_session.device` ("Browser · System", never a version, `auth/device.py`) and
+    `signed_in_at` are noted by the one hand-over helper `auth/handover.py` (password,
+    OIDC, second factor). `/api/auth/me/sessions` (`sessions_router.py`,
+    `own_sessions.py`): list, end one, end all others (the audit counts only sessions
+    still running).
+  - Linking a provider account needs the password, or a fresh login at a provider the
+    person already uses, at most 10 min ago (`auth/reauth.py`, 403
+    `auth.reauth_required`; frontend `profile/identities/ReauthDialog.tsx`). Only a
+    sign-in started for it (`?reauth=true`: `prompt=login`, `max_age=600`, an
+    `auth_time` within 10 min or `oidc.reauth_stale`; `oidc/fresh.py`, column `reauth`
+    on `oidc_flow` and `sign_in_challenge`) counts; an ordinary provider sign-in, maybe
+    silent, does not.
+  - Writes count per person/agent and minute in PostgreSQL (`core/write_limit.py`,
+    `HERD_WRITE_RATE_PER_MINUTE` 120, uploads apart `HERD_UPLOAD_RATE_PER_MINUTE` 30;
+    429 `rate.limited`): content routers include `auth/write_limits.COUNTED`, single
+    content routes of other routers carry it at the route, upload routes carry `UPLOAD`
+    besides (decided at the route, never by path); agent and `/mcp` writes count in
+    `writing.effect` inside the step's transaction. `tests/test_write_limit_routes.py`
+    fails for any unsafe `/api` route that is neither counted nor on its commented
+    exemption list: a new write route adds `COUNTED` or an exemption with its reason.
+    Bulk scripts wait out a 429 (`Retry-After`).
+  - `HERD_CLAMAV_ADDRESS` (optional clamd, `core/virus_scan.py`): attachments, imports
+    and skill imports are scanned before storing, never while a transaction or pooled
+    connection waits; a find is 422 `attachment.rejected_by_scan`, a failed scan 503
+    `attachment.scan_unavailable` (fail closed). Uploaded backup archives are not
+    scanned (owner-only, a database dump; `docs/SICHERHEIT.md`). Stub
+    `tests/support/clamd_stub.py`.
+  - `HERD_DATABASE_SSLMODE`/`HERD_DATABASE_SSLROOTCERT` (`core/config_database.py`,
+    `core/db_tls.py`) reach every engine (`make_engine` sets `connect_args`), the LISTEN
+    connection and `pgtools.child_env` (`PGSSLMODE`, `PGSSLROOTCERT`; for verify-full
+    without a file `PGSSLROOTCERT=system`, as asyncpg uses the system's CAs; verify-ca
+    without `HERD_DATABASE_SSLROOTCERT` is a settings error at start, the chart refuses
+    it without `database.caSecret`); the setting wins over the URL's. A failing `pg_dump`/`pg_restore`/`psql` logs only its
+    connection-level error line, masked; an SQL error only as `query failed`
+    (`ops/tool_errors.py`).
+    `HERD_INTERNAL_TOKEN_PREVIOUS` is accepted besides the current token during a
+    rotation (API only; collab sends the current one).
+  - OAuth apps have their own callback `/api/ai/oauth/{oauth_client.id}/callback`
+    (`oauth/callbacks.py`); a response at another callback uses the flow up (`invalid`);
+    `iss` is compared with `oauth_client.issuer` when sent or promised
+    (`issuer_in_response`, `issuer_mismatch`). The old shared callback only finishes
+    flows whose stored `redirect_uri` is the shared one.
+  - Optional separate roles: `HERD_MIGRATE_DATABASE_URL` (+ `_PASSWORD`) owns the
+    schema and is used by Alembic and every `python -m app.ops` command and pg tool;
+    `HERD_DATABASE_RUNTIME_ROLE` gets data rights after every migration run
+    (`core/db_roles.py`, also `ALTER DEFAULT PRIVILEGES`; `alembic_version` stays
+    read-only for it). With them, restoring from the administration is refused
+    (`restore.not_schema_owner`: the role must hold schema `public`'s owner, CREATE on it
+    and every table in it). Overlay `deploy/compose/compose.roles.yml` (role all:
+    the container still holds the owner's password, so the split stops SQL injection,
+    not code in the container); chart `database.migrate`.
 - Browser tests (`e2e/`, Node 22, ESM): Playwright (`@playwright/test`), live editing,
-  messaging, tickets, agents, automations and MCP in the real app (role all, worker
+  messaging, tickets, agents, automations, MCP, backups and TOTP in the real app (role all, worker
   included) on a throwaway database, with the OpenAI stub
   (`backend/tests/support/openai_stub.py`) and the MCP and OAuth stubs (over https)
   started by `global-setup.mjs`; a CI job of its own. Helpers per area
   (`tests/helpers.mjs`, `messaging-helpers.mjs`, `live-typing-helpers.mjs`,
   `tickets-helpers.mjs`, `ai-helpers.mjs`, `agents-helpers.mjs`,
-  `automations-helpers.mjs`, `mcp-helpers.mjs`); wait on concrete elements or
-  responses (`openLive()` waits for the page's `/api/stream`), never fixed sleeps.
+  `automations-helpers.mjs`, `mcp-helpers.mjs`, `calendar-helpers.mjs`); wait on concrete
+  elements or responses (`openLive()` waits for the page's `/api/stream`), never fixed
+  sleeps. The calendar (M10 Task 22): `calendar.spec.mjs` (a series with an invitation,
+  the invitee's week and activity, an outsider and an admin outside the space, the
+  month from the keyboard, moving in the dialog, a reminder after `POST /clock`),
+  `calendar-sync.spec.mjs` (CalDAV), `calendar-google.spec.mjs` (helpers
+  `calendar-google-helpers.mjs`; against `tests.support.google_calendar_stub_process`
+  at public port + 10, one Google account per person: `POST /_stub/expect` names whose
+  consent comes next, the next unseen bearer token is that account's, `/_stub/events`
+  and `/_stub/edit` read and change its events; the consent through the OAuth stub with
+  a calendar app of the spec's, tokens without expiry; the launcher points the app's
+  Google provider, origin and egress at the stub only with `HERD_E2E_GOOGLE_BASE`,
+  `tests/support/e2e_google.py`); both conflict tests change the two sides while the
+  account is paused (`holdAccount`), so one round meets both, and a conflict card holds
+  no control but „Erledigt“ and „Termin öffnen“ (`expectReadOnlyConflict`),
+  `calendar-agent.spec.mjs` (`find_free_time` and `propose_event` scripted through the
+  OpenAI stub, the whole stub log and the page searched for the private titles). A
+  spec's wall times are written with `inBerlin(day, "HH:MM")` (the offset that day has,
+  never a fixed `+01:00`); `npm run check` (`node --test tests/*.check.mjs`, part of
+  `npm test` and a CI step) holds the agent spec to it in winter and summer.
 - Dependencies (runtime): only MIT, MIT-0, BSD-2-Clause, BSD-3-Clause, 0BSD, Apache-2.0,
   ISC, PostgreSQL, PSF-2.0, Python-2.0, MPL-2.0 (unmodified use), Unlicense, CC0-1.0,
   BlueOak-1.0.0 or OFL-1.1 (fonts). CI checks it (`backend/scripts/check_licenses.py`).
@@ -160,7 +1899,8 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
 
 ```bash
 cd backend && uv sync
-cd backend && uv run pytest && uv run ruff check . && uv run ruff format --check . && uv run mypy app scripts
+cd backend && uv run pytest && uv run ruff check . && uv run ruff format --check . && uv run mypy app scripts \
+  && uv run python -m scripts.check_migrations
 cd backend && uv export --frozen --no-dev --no-hashes --no-emit-project > /tmp/runtime.txt \
   && uv run python scripts/check_licenses.py python /tmp/runtime.txt \
   && uv run python scripts/check_licenses.py npm ../frontend/package-lock.json \
@@ -178,7 +1918,8 @@ cd frontend && npm run dev            # proxies /api and /collab to http://local
 
 ```bash
 cd collab && npm ci && npm run lint && npm test   # live-editing process (Hocuspocus, node 22)
-cd collab && npm run test:integration             # real API on a throwaway database (psql, uv)
+cd collab && npm run test:integration             # real API on a throwaway database (psql, uv),
+                                                  # one instance and two (integration-instances)
 ```
 
 ```bash
@@ -195,23 +1936,39 @@ cd e2e && npm ci && npx playwright install chromium && npx playwright test
 ```bash
 docker build -t to-herd-cats-ai:local .                 # the image (SPA + API + collab, uid 10001)
 bash deploy/compose/smoke.sh                            # compose reference: build, start, check, tear down
-SMOKE_NODES=1 bash deploy/compose/smoke.sh              # compose.nodes.yml: api-a, api-b, worker; message A → SSE B
+SMOKE_NODES=1 bash deploy/compose/smoke.sh              # compose.nodes.yml: api-a, api-b, worker, collab-a, collab-b;
+                                                        # message A → SSE B; two collab instances, a page bound
                                                         # (both modes also: a ticket's system entries from the worker
                                                         # and a one-off automation fired exactly once by the due loop)
+SMOKE_S3=1 bash deploy/compose/smoke.sh                 # compose.s3.yml (SeaweedFS): attachments in S3, restore, copy back
 bash deploy/compose/load.sh                             # docker stats idle/warm/load + latency (Steckbrief)
+# 200-person load test without Docker: deploy/compose/{loadsetup,loadmix,loadreport}.py,
+# deploy/scripts/measure-processes.sh (RSS/CPU per role from /proc); README of compose
+# Calendar expansion (M10 Task 3c gate; own database, never a shared one):
+#   cd backend && HERD_MEASURE_DATABASE_URL=URL uv run python -m scripts.measure_calendar window --out run.json
+#   cd backend && uv run python -m scripts.measure_calendar_report run1.json [run2.json …]
+# Live editing under load (Steckbrief, M9b): collab/scripts/live-load.mjs BASE STATE [SECONDS] [TYPE_MS] [STOP_PID]
+bash deploy/scripts/restore-rehearsal.sh                # backup A → restore into empty B → compare → replace
+                                                        # running B (--replace) (PGHOST/PGPORT, REHEARSAL_PORT)
+bash deploy/scripts/hostinger-smoke.sh                  # root docker-compose.yml: config, empty first deploy,
+                                                        # values, host-network Traefik (image ghcr.io/…:$HOSTINGER_SMOKE_TAG)
 ```
 
 ```bash
 bash deploy/helm/scripts/check-chart-version.sh         # chart version = appVersion = pyproject version
-bash deploy/helm/scripts/check-chart-rules.sh           # chart behaviour (HELM="docker run ... alpine/helm" works too)
+bash deploy/helm/scripts/check-chart-rules.sh           # chart behaviour (HELM="docker run ... alpine/helm" works too;
+                                                        # sources chart-rules-scaling.sh, chart-rules-placement.sh,
+                                                        # chart-rules-storage.sh and chart-rules-admin.sh)
+cd backend && uv run python ../deploy/helm/scripts/check_values.py   # values files vs schema, @param vs schema
 helm lint --strict deploy/helm/to-herd-cats-ai          # also with -f deploy/helm/to-herd-cats-ai/ci/*-values.yaml
+                                                        # (ci/full-values.yaml switches everything on)
 helm template t deploy/helm/to-herd-cats-ai | kubeconform -strict -summary
 promtool test rules deploy/helm/to-herd-cats-ai/tests/rules-test.yaml
 ```
 
 CI (`.github/workflows/ci.yml`, pull requests and pushes to `main`; tags through
 `release.yml`) runs all of the above plus `pip-audit`, `npm audit --audit-level=high`,
-the image build, `smoke.sh` (single and `SMOKE_NODES=1`) and Trivy. A tag `vX.Y.Z`
+the image build, `smoke.sh` (single, `SMOKE_NODES=1` and `SMOKE_S3=1`) and Trivy. A tag `vX.Y.Z`
 (`release.yml`) publishes `ghcr.io/<owner>/to-herd-cats-ai:X.Y.Z`/`:X.Y` and the chart
 as OCI under `ghcr.io/<owner>/charts`; tag, pyproject and chart versions must match.
 
@@ -238,7 +1995,11 @@ cd backend && HERD_DEMO_ADMIN_PASSWORD=… HERD_DEMO_PASSWORD=… \
   `Ported-from: to-herd-cats-ai@<sha>:<path>`.
 - Alembic: one migration per slice, never edited after merge.
 - Alembic: migrations must stay backward compatible with the previous release (expand
-  first, contract in a later release). `/ready` stays ready when the database is at a
+  first, contract in a later release). `backend/alembic/RELEASED` names the last
+  released revision (set by hand to the head when tagging; `release.yml` refuses a tag
+  where it is not, `check_migrations.py --require-released-head`); `scripts/check_migrations.py`
+  refuses drops, renames and type changes after it unless `contract_of` names a
+  released revision, and demands one head. `/ready` stays ready when the database is at a
   revision this code does not know (a newer release migrated before its pods rolled
   out); it is not ready only with no revision or a known older one.
 - Outbox handlers: register with `@handler(...)` from `app.worker.registry` in the
@@ -254,10 +2015,201 @@ cd backend && HERD_DEMO_ADMIN_PASSWORD=… HERD_DEMO_PASSWORD=… \
   ticket is ever written into a channel or DM (acceptance M4; `e2e/tests/tickets-quiet`).
   A ticket's sprint belongs to its space (foreign key `(sprint_id, space_id)`); lock
   sprints before tickets.
+- Calendar events (M10 Task 3a, `modules/calendars`): `calendar_event` (foreign key
+  `(calendar_id, space_id)`; a series is its rule, RDATEs and EXDATEs as wall times
+  of `tzid`, expanded when read; `recurs_until` = when the last occurrence ends, a
+  single event's end, NULL endless; overrides are rows with `series_id` and
+  `recurrence_id`; tombstones `deleted_at`; one live master per UID and calendar,
+  `NULLS NOT DISTINCT`). The API calls every zone `time_zone` (calendar, event, the
+  window's viewer zone); the column stays `tzid`. Times are checked in
+  `event_times.check` (every write path: aware instants in 1900–2399, at most 366 days,
+  no series that overlaps itself, `recurrence_gaps`; 422 with the series' code); a
+  stored event is a `Series` through `event_times.series_of`; readers (expansion,
+  export, feeds) take `event_times.placed_series`, which reads a single row (an
+  override too) whose wall time reads back as another instant (a doubled hour's
+  second pass) as its stored instant in `UTC` (review M10a B-5; series keep the first
+  pass; comparisons with a file keep `series_of`). `calendars/sight.py` is
+  the one rule of who sees an event and how much (`of(actor, event, *, reads, attends,
+  named)` → `FULL`/`BUSY`/`NONE`; its organiser always, inside a run's read scope;
+  private content otherwise only for admins on the named way), and holds the SQL forms
+  services use; do not restate it. A `FULL` from admin power alone
+  (`sight.by_admin_power`, member admins and open spaces included) writes
+  `calendar.private_read` (one per admin, event and day). Lists (window, search, mine)
+  use `sight.listed_events_sql` (member spaces and one's own, never admin power);
+  another space only by naming it (`space_id`, an event by id: `access.require`,
+  audited). An event one may not see answers like an unknown id (404
+  `event.not_found`, one statement, `EventRepository.find`). A private event is
+  `redacted` for every other reader on every output path; each new path (export,
+  feed, notification, tool, `/mcp`, …) proves it in its own
+  `tests/test_private_path_<area>.py` with the fixture
+  `tests/factories_calendar.private_event`. Expanding stored events goes through
+  `expansion.effective` (rows in, effective occurrences out: overrides, EXDATEs,
+  all-day days in the viewer's zone; bounded by `Budget`: 2,000 occurrences and
+  counted work, a row 40, a rule candidate 1, `MAX_WORK` 500,000); never copy it. The
+  window (`window.list_window`) loads in one statement (without `description`), pages
+  by (start, id) with a cursor bound to its `time_zone` and refuses beyond the budget
+  (422 `calendar.window_too_dense`, counted). Outbox `calendar_event.*` with ids only;
+  live one `calendar.changed` (`space_id`, `calendar_id`) for the space's members alone
+  (`calendars/live.py`, `space_readers` without admin power); a calendar itself made,
+  changed (name, tone, zone, kind on release with events kept, a link's mode) or
+  archived emits one `calendar.created`/`.updated`/`.archived` too (`live.announce`,
+  ids only, in `live.TYPES`, review M10c-C-4). Live delivery is
+  `messaging/live_events.py` (shape), `live_publish.py` (outbox → NOTIFY) and
+  `live_decode.py` (payload → `LiveEvent`).
 - Demo data: `backend/scripts/demo_seed.py` (+ `demo_tickets.py`, `demo_sprints.py`,
   `demo_messaging.py`, `demo_ai.py`, `demo_ai_model.py`, `demo_automations.py`,
-  `demo_mcp.py`, shared API helpers in `demo_api.py`) goes through the public API only;
-  extend it and its test with each milestone.
+  `demo_mcp.py`, `demo_oidc.py` (only with `--oidc-stub`), `demo_totp.py` (only with
+  `--totp-file PATH`: Ben with TOTP, key and recovery codes in a new 0600 file),
+  `demo_calendar.py` (the team calendar „Team Nord“ with a series and its answers, a
+  reminder, a day out, a private appointment; with `--calendar-stub URL` only Anna's
+  CalDAV account on that stub, its calendar „Arbeit“ linked both ways),
+  `demo_pages.py`, shared API helpers in
+  `demo_api.py`) goes through the public API only; extend it and its test with each
+  milestone.
+- Calendar event writes (M10 Task 3b, `modules/calendars`): `PATCH`/`DELETE
+  /api/events/{id}` with `scope=all|this|following`, `occurrence` (the wall time in the
+  series' zone, ISO without offset) and `version` (409 `event.version_conflict`). The
+  path (`event_change.py`) finds by id, locks (a series before its override, retried
+  when a split re-homed it) and judges sight on the locked row; the one write check is
+  `event_writes.require_writable` (sight FULL else 403 `event.private`, then
+  `calendar.write`, then visibility only organiser/admin, then the version), inside
+  `refusals_roll_back` (a savepoint). Services never commit: the caller owns the
+  transaction; the audit of a refused admin-power access outlives its rollback through
+  `audit/kept.py` (`get_session` writes it after the rollback, `after_rollback`; it is
+  the only caller, as no other path that rolls back acts with admin power: a new one
+  that may must call `kept.write` after its rollback, M10a-A-8). Every override a series operation writes
+  (`Edited.reached`) needs full sight too (`series_reach.require_full_sight`, also in a
+  dry run); `scope=all` content reaches each override field that kept the series' old
+  value (private and cancelled reach all), fail-closed: an override private or
+  cancelled stays so when the series opens or takes place again (M10a-A-3); content
+  compared by value reaches only overrides the writer sees in FULL
+  (`series_reach.full_sight`, `spreading`): the others keep theirs and are neither
+  written nor refused for it, so no answer depends on what they hold (M10a-A-4; times,
+  rules, private and cancelled reach them as before). Splits go through `series_cut.cut` (the new
+  part starts at the first rule occurrence that is no gap time, its rule written out;
+  RDATEs and gap occurrences before it stay with the old part as overrides);
+  a change that moves a series' start and names no rule moves the rule along
+  (`rule_move.moved_rule` in `series_rebase.rebase`, for `scope=all` and the part
+  `following` splits off, across timed ↔ all-day too: daily and weekly rules shift
+  every occurrence (plain weekdays by the days, WKST where a weekly INTERVAL > 1
+  would change weeks, the start counted among the days); monthly and yearly forms are
+  re-read from the new start (a form from the month's end stays so only while the new
+  start is in its month's last 7 days, else the positive form; a fifth weekday is
+  `-1XX`, never `±5XX`), so an UNTIL-bounded series may gain or lose occurrences;
+  other month days by the days; UNTIL by the wall-time move (in a clock gap before
+  the new start's time: the last second before the gap), written in the new kind on a
+  change of kind (the last start day as a date, or that day's end in the new zone);
+  what cannot move keeps its days), so a counted part keeps its rest (I5; properties
+  in `tests/test_rule_move.py` and `tests/test_rule_move_months.py`); a series
+  with no live occurrence left is a tombstone; "the first" is the first live
+  occurrence. A write that needs the admin role audits `calendar.admin_write` once
+  (column names; none for a change that changes nothing). Hooks: `series.ON_OVERRIDE`
+  (a new override) and `series_split.CARRY` (the part split off) are where later tasks
+  copy what hangs on a series (attendees, reminders). Deleted rows are tombstones
+  (`deleted_at`, 30 days, `core/retention.py`); the series' outbox event names the
+  overrides it wrote (`overrides`). The in-session test client shares one session:
+  test what must survive a rollback on `real_db`.
+- Calendar invitations (M10 Task 4, `modules/calendars`): `calendar_event_attendee`
+  (a principal `user`/`agent` or an `email` with a display `name`; `role`, `response`;
+  ≤ 100 per event, `attendee_models.MAX_ATTENDEES`; unique per principal and per
+  lower-cased address). Attending (organiser or an attendee row of that row) is SQL
+  only, `sight.attends_sql(actor)`, read per row as a column (`EventRepository.find`
+  returns `(event, attends)`, `in_window` `(event, reads, attends)` triples,
+  `attended(events, …)`; `Seen.attends`); an attendee sees the row in FULL, private
+  included, and nothing else of the calendar or space. `InvitationService`
+  (`invitations.py`): `set_attendees` (the event write check, version + 1, a series'
+  added/removed reach its overrides, each override whose list changes version + 1 too
+  (M10a-A-2), `calendar_event.updated` fields `["attendees"]`),
+  `attendees` (FULL else 403 `event.private`), `respond` (403 `event.not_invited`,
+  version checked not bumped; a series' answer follows overrides that held the same
+  answer). Inviting checks `attendee_repository.known` (`directory.read`: any active
+  person, else readers of the space; agents need `ai.use`; which agents is the
+  directory's one rule, `directory/repository.nameable`/`DirectoryRepository.nameable_agents`,
+  shared with the picker and free/busy: `calendars` never imports `agents`,
+  `tests/test_calendar_imports.py`, M10a-A-7). Agents are `accepted` at
+  once and are never told; addresses are `delivery` `not_sent`, or `provider`/`pending`
+  where `sync/delivery_repository.DeliveryRepository.delivery` says so (Task 16, M10b-C-2).
+  `invitation_effects.py`: the hooks `copy_attendees` on
+  `series.ON_OVERRIDE` and `series_split.CARRY` (registered when it is imported, by
+  `events.py`; `calendars/__init__.py` stays empty: `core.access` imports
+  `calendars.standing`), a time change of the named row resets the other attendees'
+  answers and tells them, cancel/delete tells them (deleting one occurrence or the
+  following ones too: an overridden occurrence's people, else the series'); the people
+  of each override a series write makes a tombstone or cancels with the series are
+  told too, each person once per write (`invitation_effects.tell`, the series first).
+  Deleting an agent deletes its attendee rows (`AgentRepository.delete`, like its
+  memberships). Outbox `calendar_event.invited`
+  (one per person, `calendar_id` + `user_id`) and `.responded` (`response`); live
+  `event.invited` (`{"event_id"}`, for that person alone). Notifications
+  (`calendars/notifications.py`): `invitation`, `invite_reply` (organiser, a person,
+  on declined/tentative, never her own) in the activity view only, one per (person,
+  event, reason), renewed by `NotificationRepository.renew_about_event` only when the
+  stored one is older than the cause's outbox event (a redelivery leaves a read one
+  read; a new one is dated no earlier than its cause); the activity
+  shows one only while the person attends the row and its calendar is not archived
+  (`messaging/activity_calendar.py`, table stubs: messaging never imports calendars),
+  and lists only reasons it knows (`activity_repository.KNOWN`; the reason check
+  admits all five calendar reasons since migration `e2c7a9f4b6d1`).
+  Without `space_id` the window's rule carries `sight.listed_calendars_sql` (a guard on
+  the joined `calendar`: member spaces, or a calendar holding an event one organises or
+  is invited to, each by its own index), so the window walks only calendars it can list
+  from. Make SQLAlchemy aliases once at module level, never per call (an alias is a
+  reference cycle of a few thousand objects).
+- Calendar reminders (M10 Task 6, `modules/calendars`): `calendar_event_reminder` (an
+  event row, a person, `minutes` 0–40,320, ≤ 3 per person and row; `next_at`, when
+  due, and `occurs_at`, the occurrence it is due for (`next_at` = `occurs_at` −
+  minutes unless set aside); `reminded_for`, the occurrence last fired or skipped;
+  `fire_errors`). `reminder_schedule.reschedule` reckons over `expansion.effective` in
+  doubling windows from now (all-day: midnight in the calendar's zone), each row once
+  per instant (`Reckoning`), locking the reminder rows (a firing finishes first); a
+  `reminded_for` still to come that the row no longer has where it was is forgotten
+  (`forget_moved`: a moved occurrence reminds once at its new time, an unchanged one
+  never twice) and its notification withdrawn unless the row is cancelled or deleted
+  (`withdraw`, `activity.changed` to the person; re-check RC6-2); `copy_reminders`
+  hands a future reminded occurrence's notification to the override or split part
+  that took it (`NotificationRepository.hand_over_reminder`, after locking the
+  source's reminders: writers lock reminders before notifications, as the firing
+  does). A calendar's new `time_zone` reckons its all-day rows' reminders
+  (`reminder_effects.rezone`, from `CalendarService.update`), moving `reminded_for` to
+  the same day's new midnight (RC6-1); reckoning reads the rows after locking their
+  reminders, as stored (`ReminderRepository.events`, `populate_existing`, M10a-A-5). Writes reckon through the hook `event_writes.ON_ANNOUNCE`
+  (`reminder_effects.reckon`, also the series of an override) only when
+  `Announced.places` (a new or deleted row, or a field of `PLACING_FIELDS`: never a
+  title or the attendees); `copy_reminders` sits on `series.ON_OVERRIDE` and
+  `series_split.CARRY` (`reminder_effects` registers when `events.py` imports it).
+  Defaults: a new non-all-day event reminds its organiser (a person) 10 min before;
+  a person's accepting gives the default where she has none; declining removes her
+  reminders (`after_response`, people only). `ReminderService` (`reminders.py`,
+  `GET`/`PUT /api/events/{id}/reminders`, COUNTED): the event by the lists' rule
+  (`sight.listed_events_sql`, never admin power; else 404), the event's version read
+  (409, not bumped), people only (403 `event.reminders_people_only`); kept minutes keep
+  their row (`ReminderRepository.replace`); a series' change reaches overrides that
+  held the same minutes. Firing (`reminder_firing.fire_next`,
+  `worker/calendar_due.CalendarDue`, one transaction each, claim `FOR UPDATE SKIP
+  LOCKED` by `next_at` alone, no network, paused in maintenance): right after the claim
+  it takes the event row and the person `FOR KEY SHARE SKIP LOCKED` (`hold_keys`;
+  `held`: left due for a later round); event rows are locked `FOR NO KEY UPDATE`
+  everywhere (`EventRepository.lock`, `overrides_of`, `override_at`), so a write and a
+  firing never wait in a circle; keep both. Then `gone` (the person no longer passes
+  `sight.person_lists_sql`: deleted), `past` (ended and begun > 5 min ago: skipped),
+  `sent` (`NotificationRepository.add_reminder`: `notification.occurs_at`, all-day its
+  day at 00:00 UTC; one per occurrence, unique `(user_id, calendar_event_id, reason,
+  occurs_at) NULLS NOT DISTINCT`, a further reminder of it replaces the row, new id on
+  top, announced with `notifications.announce_as`); counted after the commit
+  (`herd_calendar_reminders_total{outcome}`); the due loop's cleanup deletes
+  `event_reminder` notifications 30 days after `occurs_at`, in batches over the partial
+  index `uq_notification_calendar_event_occurrence` (`core/retention.py` rule
+  `notification`, `calendars/reminder_upkeep.py`, M10a-A-6; at most every
+  `due.REMINDER_CLEANUP_EVERY_SECONDS`, an hour: an empty pass walks the calendar
+  notifications). A firing that raises sets the reminder
+  aside in its own transaction (`reminder_firing.set_aside`: 1 min doubling to 1 h by
+  `fire_errors`, outcome `set_aside`; a successful firing resets it); a round that
+  fired none (all held or set aside) asks for no next round at once. The activity
+  lists `event_reminder` while the person attends the row or is a member of its space
+  (`activity_calendar.seen`, `member_spaces`), `redacted` (no title) for a private
+  event she does not attend; entries carry `occurs_at` (the frontend words an all-day
+  one by its date, `formatDay`). Write paths reckon with `reminder_schedule.CLOCK`
+  (tests monkeypatch it, fixture `clock` in `tests/factories_reminders.py`).
 - AI and agents:
   - Only `app/runtime/` imports Pydantic AI (and DBOS, should it ever come); nothing
     else does.
@@ -273,7 +2225,41 @@ cd backend && HERD_DEMO_ADMIN_PASSWORD=… HERD_DEMO_PASSWORD=… \
   - The read scope of a run is the asker's rights ∩ the agent's memberships and open
     spaces ∩ the audience of the place; the write scope is the place's space (in a DM
     alone with the agent, no limit beyond rights). `core/access.py` applies both to any
-    actor without knowing agents. Nothing read in a run goes into a space whose
+    actor without knowing agents. The one exception (M10 decision 20), with two uses:
+    `calendars/agent_sight.py` reads, only at the place `ALONE`, with the asker's actor
+    without the run's scope (`_unscoped`), so another agent reaches her own events (her
+    personal calendars, events she only attends), and applies the run's scope itself to
+    everything that is not hers; and it writes (Task 19, `AgentSight.writer(space_id,
+    released=)`) a calendar of her personal space, only at `ALONE` and released, with
+    her actor narrowed to exactly that space (`_narrowed`: her principal, read and
+    write scope that one space), never an unscoped actor for writing. Nothing else
+    builds either actor (`tests/test_agent_calendar_sight_only.py`, also
+    `test_a_writing_tool_writes_as_her_only_alone_and_released`); never repeat it. What a run reads as
+    hers there is noted in `Reads.own_spaces`: `step_checks.policy_allows` (model calls,
+    external servers, `search_past_runs`) counts those spaces like `Reads.spaces`;
+    `allowed_actor.still_visible` and the leak rule do not. What a run read follows
+    its agent messages (`message.run_id`, re-checks RC18-1, RC2-18-1..4): what its
+    take-up gives a run (the place's space, a page thread's page, memory, the history's
+    share) is journaled once on its `mark` event (`agents/take_up.py`: `spaces`,
+    `read.pages|drafts|own_spaces|personal`, `left_out`; a take-up again that adds
+    nothing writes nothing), so its journal equals its `Reads`. `agents/carried.py`
+    judges every agent answer a run is given (history window, `read_conversation`;
+    `search_past_runs` judges every hit, words or tool result, by its whole run's
+    `spaces` ∪ `own_spaces` and asks its whole run's pages and tickets, re-check
+    RC3-18-1/2, and a hit found brings those spaces into `own_spaces`; its statement
+    judges words by the run's tool calls and its take-up's `mark`, `[]` a JSON array,
+    review M10c-A-3) by the run's policy check against the
+    current policies of the spaces its run journaled (`PastRunRepository.reads`, which
+    loads only `content['spaces']` and `content['read']`; two statements for all):
+    refused, the answer is left out (never reaches the model, never ends the run; only
+    the count of those the window would have held is journaled, `left_out`; a resumed
+    run still ends `policy_blocked` when something it was already given is refused); kept, its spaces join `Reads.own_spaces`. A
+    deleted message carries nothing; people's messages are unchanged; page state
+    (`no_ai`, trash, a move) is not carried (known limit). A `mark` without
+    `read.personal` marks nothing (`RunRepository.marked`; the run view shows others
+    only `source` and `read.personal`, the timeline no row). Tests:
+    `test_history_carries_policy.py`, `test_history_policy_recheck2.py`,
+    `test_history_take_up.py`. Nothing read in a run goes into a space whose
     audience may not see it.
   - Hiding: whatever a caller may not see answers exactly like an unknown id (404 with
     the area's `not_found` code); people without `ai.use` see no agents, runs, skills or
@@ -287,7 +2273,9 @@ cd backend && HERD_DEMO_ADMIN_PASSWORD=… HERD_DEMO_PASSWORD=… \
     failure answers the same 401 `token.invalid`; rights are resolved on every call.
   - `/mcp` answers like the REST API would for an unknown id: never drafts, `no_ai`
     content, spaces the policy for its data location excludes, or anything outside the
-    token's scope; no tool that needs a run or a release, no `assign_ticket`.
+    token's scope; no tool that needs a run or a release, no `assign_ticket`. Calendars
+    read only (decision 21: private busy, nothing she only attends, no `external`
+    calendar, no `find_free_time`).
   - What an external server returns (results, descriptions, every word of a tool's
     schema) is untrusted, framed and cut; a model gets a schema's structure only
     (`mcp_servers/schema_view.py`); it never grants anything. A tool is callable only with its approved
@@ -295,7 +2283,10 @@ cd backend && HERD_DEMO_ADMIN_PASSWORD=… HERD_DEMO_PASSWORD=… \
     suggests. Write tools are level 4 and wait for the asker's release of the exact
     arguments; a lost worker never sends a call again (`external_outcome_unknown`).
   - A result through the asker's own connector marks the run (`Reads.personal`, like
-    the draft mark): a write others may read waits for the asker's release of exactly
+    the draft mark): it writes without her release only into its own DM alone with
+    her (those messages are `message.personal`); every other write (any space, her
+    personal space and a space only she belongs to included, memory pages, proposals,
+    tickets, channel posts, external calls) waits for the asker's release of exactly
     that content (`personal_mark.ReleaseFirst`; released, it is unmarked), its answer
     and questions where others read stay held back, and every call of an external
     server it does not use with the asker's own connector (read tools included) waits
@@ -304,10 +2295,50 @@ cd backend && HERD_DEMO_ADMIN_PASSWORD=… HERD_DEMO_PASSWORD=… \
     message a marked run writes is `message.personal` (only alone with the asker); a
     run is marked, journaled at once, when such content enters its context (history
     window: a `mark` event; `search_past_runs`, `read_conversation`: `read.personal`);
-    never by memory alone. No marked content in its context: no mark.
+    a calendar tool's result holding the asker's own events (only alone, M10 Task 18)
+    marks it the same way;
+    never by memory alone. No marked content in its context: no mark; nothing
+    unmarks by heuristic, only the asker's "Neu beginnen" in her DM alone with the
+    agent (`conversation.fresh_start_at`, `agents/fresh_start.py`): runs there after it
+    reach nothing from before it (history window, `read_conversation`,
+    `search_past_runs`); memory she released stays. The cut is the database clock,
+    serialised with her messages on the DM's row (`messaging/dating.py`). Every event
+    of a marked run is the asker's alone (the run view redacts the whole run for
+    anyone else); a call the release gate finds to change nothing (a preview) runs
+    `previewing`, never as released, and `writing.effect` never writes for it.
   - A connector's secret goes only to the origin (OAuth: the endpoints) it was given
     for: a server's new origin or a client's new endpoints disconnect its connectors
-    (`connectors/moving.py`; a shared one stays only when the change says so).
+    (`connectors/moving.py`; a shared one stays only when the change says so; a
+    personal calendar one is kept without tokens, its accounts `needs_reconnect`,
+    M10 Task 13c).
+  - Purpose (M10 Task 13a, `connectors/purposes.py`): `connector.purpose` and
+    `oauth_client.purpose` are `mcp` (server default, everything of M8) or `calendar`.
+    `ConnectorRepository`/`ClientRepository`/`ClientService` serve one purpose, `mcp`
+    unless named, so every M8 path sees `mcp` rows alone (a calendar row answers like
+    an unknown id; `tests/test_connector_purposes.py` sweeps every connector, OAuth and
+    MCP server route of the route table); only `name_taken` (the unique names span
+    purposes) and by-id paths that judge the row's own purpose (key rotation, a client's
+    move, renewal, a flow's end) span them. `rule_for(purpose)`: `mcp` `ai.use`/
+    `ai.manage` (404 `ai.not_found`), `calendar` `calendar.sync`/`calendar.manage` (403);
+    a calendar connector is personal, serves no MCP server and connects only through an
+    app of its purpose (checks plus the foreign key `(oauth_client_id, purpose)`); an
+    MCP server names only `mcp` connectors and apps (`mcp_server.purpose`, constant
+    `mcp`, in composite foreign keys). `purposes.create_personal` stores a calendar one
+    only (`mcp` is a `ValueError`; `enc:`, a blank secret 422 `connector.secret_invalid`,
+    generated name `calendar:<id>`, origin in the audit). An origin has one spelling,
+    `connectors/origins.origin_of` (https, IDNA host, IPv6 in brackets, no `:443`;
+    with `plain_http=True` also `http://` without `:80`, for CalDAV, M10 Task 15),
+    shared by `purposes.bare_origin` (422 `connector.origin_invalid`) and
+    `moving.moved_origin` (an unspellable URL counts as moved).
+    `credentials.headers_for`/`credential_headers`/`tokens.renew` take the caller's
+    purpose (default `mcp`) and refuse another (`WrongPurpose`). The OAuth callback
+    stays the app's own; the connector's purpose picks the right checked again and the
+    next page (`Rule.return_to`: `/ai/oauth/done`, `/calendar/accounts`; without a
+    session or flow, the purpose of the app whose callback was hit,
+    `oauth/repository.callback_purpose`), the request carries
+    `Rule.extra_authorization` (Google: `access_type=offline`, `prompt=consent`), each on
+    the purpose's allow-list `Rule.extra_keys`. Going below migration `d5f8a1c3e7b9`
+    deletes calendar connectors and apps.
   - Settings use the `HERD_MCP_` prefix (never `HERD_AI_`); add each to both Compose
     files, the chart (values, schema, chart rule) and `docs/MCP.md`.
 - Automations:

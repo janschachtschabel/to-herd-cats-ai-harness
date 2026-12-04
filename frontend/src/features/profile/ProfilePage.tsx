@@ -6,11 +6,15 @@ import { PageHeader } from '@/features/shared/states'
 import { MyUsage } from '@/features/ai/usage/MyUsage'
 import { TokensLink } from '@/features/tokens/TokensLink'
 import { SUPPORTED_LOCALES, type Locale } from '@/lib/i18n'
+import { LinkedAccounts } from './identities/LinkedAccounts'
 import { PasswordForm } from './PasswordForm'
+import { SessionsSection } from './sessions/SessionsSection'
+import { TimeZoneSection } from './TimeZoneSection'
+import { TotpSection } from './totp/TotpSection'
 import { useChangeLocale } from './queries'
 
-/** The person's own settings. */
-export function ProfilePage() {
+/** The person's own settings; `linked`/`linkError` come back from linking an account. */
+export function ProfilePage({ linked, linkError }: { linked?: string; linkError?: string }) {
   const { t, i18n } = useTranslation()
   const changeLocale = useChangeLocale()
   const languageId = useId()
@@ -31,9 +35,13 @@ export function ProfilePage() {
           ))}
         </NativeSelect>
       </section>
+      <TimeZoneSection />
       <section className="mt-8 border-t pt-6">
         <PasswordForm />
       </section>
+      <TotpSection />
+      <SessionsSection />
+      <LinkedAccounts linked={linked} linkError={linkError} />
       <TokensLink />
       <MyUsage />
     </div>

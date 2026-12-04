@@ -25,6 +25,19 @@ def _table(user: User, group: Group) -> list[tuple[str, str, str, dict[str, obje
     users, groups, inspect = "/api/admin/users", "/api/admin/groups", "/api/admin/dm-inspect"
     grant = {"conversation_id": str(uuid7()), "reason": "a reason of some length"}
     member_ref = {"member_type": "user", "member_id": str(user.id)}
+    providers = "/api/admin/oidc-providers"
+    calendar = "/api/admin/calendar-settings"
+    sync_accounts = "/api/admin/calendar/accounts"
+    calendar_apps = "/api/admin/calendar/oauth-clients"
+    calendar_app = {
+        "name": "X",
+        "authorization_endpoint": "https://accounts.example.com/o/auth",
+        "token_endpoint": "https://oauth.example.com/token",
+        "client_id": "x",
+        "scopes": "calendar",
+    }
+    google_app = {"name": "G", "client_id": "x", "client_secret": {"value": "s"}}
+    new_provider = {"kind": "google", "client_id": "c", "client_secret": {"value": "s"}}
     return [
         ("GET", "/api/admin/audit", "/api/admin/audit", None),
         ("GET", users, users, None),
@@ -32,6 +45,34 @@ def _table(user: User, group: Group) -> list[tuple[str, str, str, dict[str, obje
         ("PATCH", f"{users}/{{user_id}}", f"{users}/{user.id}", {"name": "X", "version": 1}),
         ("POST", f"{users}/{{user_id}}/deactivate", f"{users}/{user.id}/deactivate", None),
         ("POST", f"{users}/{{user_id}}/reactivate", f"{users}/{user.id}/reactivate", None),
+        ("POST", f"{users}/{{user_id}}/sign-out", f"{users}/{user.id}/sign-out", None),
+        ("POST", f"{users}/{{user_id}}/totp/reset", f"{users}/{user.id}/totp/reset", None),
+        ("GET", f"{users}/pending/count", f"{users}/pending/count", None),
+        ("POST", f"{users}/{{user_id}}/approve", f"{users}/{user.id}/approve", {"version": 1}),
+        ("POST", f"{users}/{{user_id}}/reject", f"{users}/{user.id}/reject", {"version": 1}),
+        ("GET", f"{users}/{{user_id}}/identities", f"{users}/{user.id}/identities", None),
+        (
+            "DELETE",
+            f"{users}/{{user_id}}/identities/{{identity_id}}",
+            f"{users}/{user.id}/identities/{uuid7()}",
+            None,
+        ),
+        ("GET", providers, providers, None),
+        ("POST", providers, providers, new_provider),
+        ("GET", f"{providers}/{{provider_id}}", f"{providers}/{uuid7()}", None),
+        (
+            "PATCH",
+            f"{providers}/{{provider_id}}",
+            f"{providers}/{uuid7()}",
+            {"name": "X", "version": 1},
+        ),
+        (
+            "DELETE",
+            f"{providers}/{{provider_id}}",
+            f"{providers}/{uuid7()}?version=1",
+            None,
+        ),
+        ("POST", f"{providers}/{{provider_id}}/check", f"{providers}/{uuid7()}/check", None),
         ("GET", groups, groups, None),
         ("POST", groups, groups, {"name": "Neu"}),
         ("GET", f"{groups}/{{group_id}}", f"{groups}/{group.id}", None),
@@ -43,6 +84,25 @@ def _table(user: User, group: Group) -> list[tuple[str, str, str, dict[str, obje
             "DELETE",
             f"{groups}/{{group_id}}/members/{{member_type}}/{{member_id}}",
             f"{groups}/{group.id}/members/user/{user.id}",
+            None,
+        ),
+        ("GET", calendar, calendar, None),
+        ("PUT", calendar, calendar, {"sync_enabled": True, "version": 1}),
+        ("GET", sync_accounts, sync_accounts, None),
+        ("GET", calendar_apps, calendar_apps, None),
+        ("POST", calendar_apps, calendar_apps, calendar_app),
+        ("POST", f"{calendar_apps}/google", f"{calendar_apps}/google", google_app),
+        ("GET", f"{calendar_apps}/{{client_id}}", f"{calendar_apps}/{uuid7()}", None),
+        (
+            "PATCH",
+            f"{calendar_apps}/{{client_id}}",
+            f"{calendar_apps}/{uuid7()}",
+            {"name": "X", "version": 1},
+        ),
+        (
+            "DELETE",
+            f"{calendar_apps}/{{client_id}}",
+            f"{calendar_apps}/{uuid7()}?version=1",
             None,
         ),
         ("GET", inspect, f"{inspect}?user_id={user.id}", None),

@@ -29,7 +29,7 @@ depends on the call: `assign_ticket` asks the ticket service's rule); see
 
 import uuid
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from enum import StrEnum
 from typing import Any
@@ -43,6 +43,7 @@ from app.core.permissions import Action
 from app.core.principal import Principal
 from app.modules.agents.actor import Reads
 from app.modules.agents.repository import AgentRepository
+from app.modules.agents.scope import PlaceKind, place_of
 from app.modules.ai.models import DataLocation
 from app.modules.wiki.models import VersionSource
 from app.runtime.loop import ToolResult
@@ -110,6 +111,20 @@ class CallContext:
         actor (an agent token at `/mcp`); a run's "me" is its asker."""
         return None
 
+    async def alone_with(self) -> uuid.UUID | None:
+        """The person the caller answers alone, if it does: a run in her DM alone with
+        its agent (the place `ALONE`). Only there does a tool hand over what is hers
+        alone (her calendars: `calendars/agent_sight.py`); None outside a run."""
+        return None
+
+    @property
+    def from_outside(self) -> bool:
+        """Whether the caller is a client outside the system (a token at `/mcp`), which
+        the calendar's reading tools serve by plan M10 decision 21: within the token's
+        spaces by the lists' rule alone, private events busy, no event one only attends
+        and no mirrored calendar (`calendars/agent_sight.for_client`)."""
+        return False
+
 
 @dataclass(frozen=True, slots=True)
 class WriteContext(CallContext):
@@ -146,13 +161,27 @@ class WriteContext(CallContext):
         raise NotImplementedError
 
 
+@dataclass(slots=True)
+class Owed:
+    """What one call owes before it writes: under the personal mark, the person's
+    release, noted by the checks (`writing.leaks_into`) and asked by `writing.effect`
+    once nothing else refused the call (module review M8 3, H3)."""
+
+    release: bool = False
+
+
 @dataclass(frozen=True, slots=True)
 class ToolContext(WriteContext):
     run: RunRef
     call: CallRef | None = None  # None only outside a run (a tool called directly)
     # The asking person released this call (`approvals/gate.py`): under the personal
-    # mark it may write where others read (`writing.release_first`).
+    # mark it may write outside its own DM alone with her (`writing.release_first`).
     released: bool = False
+    # Under the personal mark, a call the gate found to change nothing (`update_page`'s
+    # preview): it runs without a release, yet never writes (`writing.effect`), and
+    # its result is the asker's alone like every event of a marked run (`runs.py`).
+    previewing: bool = False
+    owed: Owed = field(default_factory=Owed)  # this call's, fresh for each call
 
     @property
     def by(self) -> Authorship:
@@ -172,6 +201,11 @@ class ToolContext(WriteContext):
 
     def answers_in(self, conversation_id: uuid.UUID) -> bool:
         return conversation_id == self.run.conversation_id
+
+    async def alone_with(self) -> uuid.UUID | None:
+        run = self.run
+        place = await place_of(self.session, run.org_id, run.conversation_id, run.user_id)
+        return run.user_id if place is not None and place.kind == PlaceKind.ALONE else None
 
     async def posts_in(self, space_id: uuid.UUID) -> bool:
         """In a channel of a space the agent is a member of."""

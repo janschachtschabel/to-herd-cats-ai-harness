@@ -1,10 +1,11 @@
 import { createRoute, lazyRouteComponent, notFound, redirect } from '@tanstack/react-router'
+import { calendarSearch } from '@/features/calendars/search'
 import { pageQuery } from '@/features/wiki/queries'
 import { ticketSearch } from '@/features/tickets/filters'
 import { adminTree } from './adminRoutes'
 import { aiWorkRoutes } from './aiRoutes'
 import { appRoute, loginRoute, rootRoute } from './base'
-import { messageSearch } from './search'
+import { calendarAccountsSearch, messageSearch, profileSearch } from './search'
 import { skillProposalRoute, skillRoute, spaceTree } from './spaceRoutes'
 import { tokenRoutes } from './tokenRoutes'
 
@@ -32,6 +33,18 @@ const TicketsPage = lazyRouteComponent(
 const TicketScreen = lazyRouteComponent(
   () => import('@/features/tickets/TicketScreen'),
   'TicketScreen',
+)
+const CalendarPage = lazyRouteComponent(
+  () => import('@/features/calendars/CalendarPage'),
+  'CalendarPage',
+)
+const AccountsPage = lazyRouteComponent(
+  () => import('@/features/calendars/accounts/AccountsPage'),
+  'AccountsPage',
+)
+const ConflictsPage = lazyRouteComponent(
+  () => import('@/features/calendars/conflicts/ConflictsPage'),
+  'ConflictsPage',
 )
 const ActivityPage = lazyRouteComponent(
   () => import('@/features/activity/ActivityPage'),
@@ -126,6 +139,51 @@ const ticketRoute = createRoute({
   },
 })
 
+/** The calendar (plan M10): view and day in the address; `space` names one space;
+ *  `event` and `subscription` open one (M10a-C-8). */
+const calendarRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/calendar',
+  validateSearch: calendarSearch,
+  loader: () => CalendarPage.preload?.(),
+  component: function CalendarRoute() {
+    const search = calendarRoute.useSearch()
+    const navigate = calendarRoute.useNavigate()
+    return (
+      <CalendarPage
+        search={search}
+        onSearch={(next, options) => void navigate({ search: next, replace: options?.replace })}
+      />
+    )
+  },
+})
+
+/** My connected calendars (plan M10 task 17); Google's consent comes back here with
+ *  `status`. */
+const calendarAccountsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/calendar/accounts',
+  validateSearch: calendarAccountsSearch,
+  loader: () => AccountsPage.preload?.(),
+  component: function CalendarAccountsRoute() {
+    const { status } = calendarAccountsRoute.useSearch()
+    const navigate = calendarAccountsRoute.useNavigate()
+    return (
+      <AccountsPage
+        status={status}
+        onStatusShown={() => void navigate({ search: {}, replace: true })}
+      />
+    )
+  },
+})
+
+/** The local versions my linked events lost against their provider's (task 17). */
+const calendarConflictsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/calendar/conflicts',
+  component: ConflictsPage,
+})
+
 const activityRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/activity',
@@ -135,7 +193,12 @@ const activityRoute = createRoute({
 const profileRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/profile',
-  component: ProfilePage,
+  validateSearch: profileSearch,
+  loader: () => ProfilePage.preload?.(),
+  component: function ProfileRoute() {
+    const { linked, link_error } = profileRoute.useSearch()
+    return <ProfilePage linked={linked} linkError={link_error} />
+  },
 })
 
 export const routeTree = rootRoute.addChildren([
@@ -151,6 +214,9 @@ export const routeTree = rootRoute.addChildren([
     ticketsRoute,
     myBoardRoute,
     ticketRoute,
+    calendarRoute,
+    calendarAccountsRoute,
+    calendarConflictsRoute,
     activityRoute,
     profileRoute,
     ...tokenRoutes,

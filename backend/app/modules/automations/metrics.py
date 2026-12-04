@@ -11,12 +11,15 @@ fired in the due loop (`DueLoop.fire_one`) or by the event handler
 """
 
 from dataclasses import dataclass
+from datetime import UTC, datetime
 
 from prometheus_client import Counter, Gauge
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db import after_commit
 from app.core.metrics import REGISTRY
+from app.modules.automations.upkeep_repository import UpkeepRepository
+from app.modules.wiki.review_repository import ReviewRepository
 
 
 @dataclass(frozen=True, slots=True)
@@ -97,3 +100,18 @@ def count_firing(session: AsyncSession, label: str) -> None:
         automation_metrics().firings.labels(outcome=label).inc()
 
     after_commit(session, count)
+
+
+async def update_automation_gauges(session: AsyncSession, now: datetime) -> None:
+    """The gauges of automations and the page review, read at `now` (the due loop's)."""
+    upkeep = UpkeepRepository(session)
+    count, oldest = await upkeep.due(now)
+    paused = await upkeep.paused()
+    unchecked = await ReviewRepository(session).unchecked(now.astimezone(UTC).date())
+    metrics = automation_metrics()
+    metrics.due.set(count)
+    lag = (now - oldest).total_seconds() if oldest is not None else 0.0
+    metrics.oldest_due.set(max(lag, 0.0))
+    for reason, n in paused.items():
+        metrics.paused.labels(reason=reason.value).set(n)
+    metrics.review_spaces.set(unchecked)

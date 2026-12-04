@@ -126,10 +126,11 @@ async def _asked(reads: ReadRepository, claimed: Claimed) -> Asked | None:
 
 def _turn(said: Said, claimed: Claimed) -> Turn:
     if said.by_agent and said.author_id == claimed.agent_id:
-        return Turn("agent", said.text, flagged=said.personal)
+        return Turn("agent", said.text, flagged=said.personal, run=said.run_id)
     if not said.by_agent and said.author_id == claimed.user_id:
         asked = said.message_id is not None and said.message_id == claimed.trigger_message_id
         return Turn("person", said.text, keep=asked)  # its question stays in the window
     name = said.author_name or "someone"
     who = f"{name} (agent)" if said.by_agent else name
-    return Turn("other", said.text, who, flagged=said.personal)
+    run = said.run_id if said.by_agent else None
+    return Turn("other", said.text, who, flagged=said.personal, run=run)

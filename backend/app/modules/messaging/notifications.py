@@ -27,7 +27,7 @@ import uuid
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.outbox import Event, emit
+from app.core.outbox import Acting, Event, emit
 from app.modules.messaging.notification_models import Notification, NotificationReason
 from app.modules.messaging.notification_repository import NotificationRepository
 from app.modules.messaging.repository import readers_of
@@ -70,11 +70,15 @@ async def notify_on_message(session: AsyncSession, event: Event) -> None:
 
 
 async def _withdrawn(session: AsyncSession, event: Event, user_id: uuid.UUID) -> None:
+    await withdrawn_as(session, event.acting, user_id)
+
+
+async def withdrawn_as(session: AsyncSession, actor: Acting, user_id: uuid.UUID) -> None:
     """The person's activity view lost an entry (ids only, for that person)."""
     await emit(
         session,
         type="activity.changed",
-        actor=event.acting,
+        actor=actor,
         space_id=None,
         subject_type="user",
         subject_id=user_id,
@@ -84,11 +88,22 @@ async def _withdrawn(session: AsyncSession, event: Event, user_id: uuid.UUID) ->
 
 async def announce(session: AsyncSession, event: Event, notification: Notification) -> None:
     """`notification.created` for a new notification (ids only, for its person)."""
+    await announce_as(session, event.acting, event.space_id, notification)
+
+
+async def announce_as(
+    session: AsyncSession,
+    actor: Acting,
+    space_id: uuid.UUID | None,
+    notification: Notification,
+) -> None:
+    """`announce` for a notification no outbox event caused (a reminder that came due:
+    its person is the actor)."""
     await emit(
         session,
         type="notification.created",
-        actor=event.acting,
-        space_id=event.space_id,
+        actor=actor,
+        space_id=space_id,
         subject_type="notification",
         subject_id=notification.id,
         payload={

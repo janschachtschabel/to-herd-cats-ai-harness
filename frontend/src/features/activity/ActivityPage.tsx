@@ -1,6 +1,11 @@
 import {
   AtSign,
+  BellRing,
+  CalendarCheck,
   CalendarClock,
+  CalendarOff,
+  CalendarPlus,
+  CalendarSearch,
   Check,
   CheckCheck,
   ClipboardCheck,
@@ -9,9 +14,12 @@ import {
   MessageSquare,
   MessageSquareReply,
   OctagonAlert,
+  RefreshCwOff,
   ScrollText,
+  ShieldAlert,
   ShieldCheck,
   UserCheck,
+  UserPlus,
 } from 'lucide-react'
 import { useNavigate } from '@tanstack/react-router'
 import { useMemo, useState } from 'react'
@@ -21,7 +29,17 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { AgentBadge } from '@/features/agents/AgentBadge'
 import { useMe } from '@/features/auth/queries'
+import {
+  CalendarDetails,
+  CalendarSentence,
+  calendarTarget,
+  SyncDetails,
+  SyncSentence,
+} from './CalendarSentences'
+import { syncTarget } from './syncTarget'
+import { useViewerZone } from '@/features/calendars/zone'
 import { AutomationSentence, ReviewDueSentence } from './Sentences'
+import { signupText } from './wording'
 import { conversationLabel } from '@/features/messaging/display'
 import { plainMentions } from '@/features/messaging/mentions'
 import { messageTarget, useOpenMessage } from '@/features/messaging/targets'
@@ -123,6 +141,14 @@ const REASON_ICONS: Record<ActivityEntry['reason'], typeof AtSign> = {
   skill_proposal: ScrollText,
   automation: CalendarClock,
   review_due: ClipboardCheck,
+  signup: UserPlus,
+  totp_locked: ShieldAlert,
+  invitation: CalendarPlus,
+  invite_reply: CalendarCheck,
+  event_reminder: BellRing,
+  calendar_paused: CalendarOff,
+  calendar_sync: RefreshCwOff,
+  event_proposal: CalendarSearch,
 }
 
 /** Where an entry happened, for its sentence: its conversation, or where a proposal
@@ -159,20 +185,33 @@ function ActivityItem({
   const Icon = REASON_ICONS[entry.reason]
   const where = whereOf(t, entry, me?.user.id, spaceNames)
   const author = entry.author?.name ?? null
+  const calendar = calendarTarget(entry, useViewerZone())
+  const sync = syncTarget(entry)
   const opens = Boolean(
+    calendar ||
+    sync ||
     (entry.conversation && entry.message_id) ||
     entry.skill_proposal ||
     entry.proposal ||
-    entry.automation,
+    entry.automation ||
+    entry.account,
   )
 
   const go = () => {
     if (!entry.read_at) read.mutate()
     if (entry.conversation && entry.message_id) {
       open(messageTarget(entry.conversation, entry.message_id, entry.parent_id))
+    } else if (calendar) {
+      void navigate({ to: '/calendar', search: calendar })
+    } else if (sync) {
+      void navigate({ to: sync })
     } else if (entry.skill_proposal) {
       const proposalId = entry.skill_proposal.id
       void navigate({ to: '/skill-proposals/$proposalId', params: { proposalId } })
+    } else if (entry.reason === 'totp_locked') {
+      void navigate({ to: '/profile' })
+    } else if (entry.account) {
+      void navigate({ to: '/admin/users', search: { filter: 'pending' } })
     } else if (entry.automation) {
       const automationId = entry.automation.id
       void navigate({ to: '/automations/$automationId', params: { automationId } })
@@ -201,6 +240,18 @@ function ActivityItem({
             <AutomationSentence entry={entry} />
           ) : entry.reason === 'review_due' ? (
             <ReviewDueSentence entry={entry} />
+          ) : entry.reason === 'signup' ? (
+            signupText(t, entry)
+          ) : entry.reason === 'totp_locked' ? (
+            t('activity.totpLocked')
+          ) : entry.reason === 'calendar_sync' ? (
+            <SyncSentence entry={entry} />
+          ) : entry.reason === 'calendar_paused' ? (
+            t('activity.subscriptionPaused', { host: entry.calendar_subscription?.host ?? '' })
+          ) : entry.reason === 'invitation' ||
+            entry.reason === 'invite_reply' ||
+            entry.reason === 'event_reminder' ? (
+            <CalendarSentence entry={entry} />
           ) : (
             <>
               <span className="font-medium">{author ?? t('messaging.message.unknownAuthor')}</span>{' '}
@@ -209,10 +260,12 @@ function ActivityItem({
                   <AgentBadge />{' '}
                 </>
               )}
-              {t(`activity.reasons.${entry.reason}`, { where })}
+              {t(`activity.reasons.${entry.reason}`, { where, title: entry.event_proposal?.title })}
             </>
           )}
         </p>
+        <CalendarDetails entry={entry} />
+        <SyncDetails entry={entry} />
         {entry.snippet && (
           <p className="mt-0.5 line-clamp-2 text-sm text-muted-foreground">
             {plainMentions(entry.snippet)}

@@ -12,6 +12,9 @@ const apiTarget = process.env.HERD_API_PROXY ?? 'http://localhost:8080'
 // turns into Markdown and the server knows what the browser's editor does on loading. Its packages
 // resolve from this project (one copy of Tiptap and Yjs, whatever collab/ has installed).
 const collabDir = path.resolve(import.meta.dirname, '../collab')
+// Tests read the backend's source as text (the calendar's error codes,
+// `features/calendars/errors.test.ts`); the dev server never serves it.
+const backendApp = path.resolve(import.meta.dirname, '../backend/app')
 const SHARED = [
   '@tiptap/core',
   '@tiptap/pm',
@@ -42,7 +45,7 @@ export default defineConfig({
   },
   server: {
     port: 5173,
-    fs: { allow: ['.', collabDir] },
+    fs: { allow: ['.', collabDir, ...(process.env.VITEST ? [backendApp] : [])] },
     proxy: { '/api': { target: apiTarget }, '/collab': { target: apiTarget, ws: true } },
   },
   test: {

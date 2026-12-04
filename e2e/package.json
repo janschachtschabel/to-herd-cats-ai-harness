@@ -8,7 +8,8 @@
     "node": ">=22"
   },
   "scripts": {
-    "test": "playwright test"
+    "check": "node --test tests/*.check.mjs",
+    "test": "npm run check && playwright test"
   },
   "dependencies": {
     "@playwright/test": "1.65.0"

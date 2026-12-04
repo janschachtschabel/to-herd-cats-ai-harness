@@ -10,6 +10,9 @@ starts no run.
   writes anew; nothing is folded into what an earlier call wrote.
 - A preview's token (`update_page`) is bound to the access token, so the second call
   that saves may come in another request.
+- The calendar's reading tools serve a token as a client from outside
+  (`from_outside`, plan M10 decision 21): the lists' rule within the token's spaces,
+  private events busy, none the person only attends, no mirrored calendar.
 - A token answers in no conversation; it posts in a channel of any space its actor
   may post in (`channel.post`, inside the token's write scope: the service checks).
 """
@@ -33,6 +36,10 @@ class TokenContext(WriteContext):
     @property
     def agent_self(self) -> uuid.UUID | None:
         return self.agent_id
+
+    @property
+    def from_outside(self) -> bool:
+        return True
 
     @property
     def by(self) -> Authorship:
