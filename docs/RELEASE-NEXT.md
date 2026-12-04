@@ -342,7 +342,7 @@ dahin gilt:
   Sitzungen im Profil („Angemeldete Geräte“), erneute Anmeldung vor dem Verknüpfen
   eines Anbieters, Schreibgrenze je Person und Minute, optionaler Virenscan (clamd),
   TLS zur Datenbank, wechselbares internes Token, Rückruf je OAuth-App mit Prüfung von
-  `iss`, optional getrennte Datenbankrollen. ASVS 5.0 L2 jetzt 196 erfüllt, 53 nicht
+  `iss`, optional getrennte Datenbankrollen. ASVS 5.0 L2 jetzt 197 erfüllt, 52 nicht
   anwendbar, 4 Lücken als dokumentierte Abweichungen ([`SICHERHEIT.md`](SICHERHEIT.md)).
 - **Aus den Reviews (Fix-Wellen):** Das Einspielen nimmt aus einem Archiv nur, was zu
   unserem Schema gehört (`archive.dump_foreign`), nutzt den `\restrict`-Schutz von

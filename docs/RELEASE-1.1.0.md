@@ -339,7 +339,8 @@ Aus M10:
 - **Archivieren leert einen Kalender sofort**, auch das Beenden eines Abos: Seine
   Termine werden für alle gelöscht, mit Einladungen, Antworten, Erinnerungen und
   Benachrichtigungen. Der Dialog sagt es vorher. Ein verknüpfter Kalender wird erst
-  gelöst, dann archiviert.
+  gelöst, dann archiviert. Was jemand im selben Augenblick noch hineinschrieb, löscht
+  die nächste Aufräumrunde des Workers.
 - **In einem verknüpften Kalender schreibt nur die Person, der die Verknüpfung
   gehört**, auch ein Admin nicht: Der Termin ginge in ihrem Namen an ihren Anbieter.
 - **Admins haben fremde Team- und persönliche Kalender nicht in ihren Listen.** Sie
