@@ -167,6 +167,10 @@ describe('changing a calendar', () => {
     const api = manageApi({ 'DELETE /api/calendars/cal-team': { status: 204 } })
     const { user } = await rowAction('Apfel', 'Archivieren …')
     const dialog = await screen.findByRole('dialog', { name: 'Kalender „Apfel“ archivieren?' })
+    // its events go for everyone, the invited too (review M10c-C-2/C-3)
+    expect(
+      within(dialog).getByText(/Termine werden für alle gelöscht, auch für eingeladene Personen/),
+    ).toBeInTheDocument()
     await user.click(within(dialog).getByRole('button', { name: 'Archivieren' }))
     await waitFor(() => expect(api.find('DELETE', '/api/calendars/cal-team')).toHaveLength(1))
     expect(api.find('DELETE', '/api/calendars/cal-team')[0]!.query.get('version')).toBe('1')

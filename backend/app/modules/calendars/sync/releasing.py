@@ -13,12 +13,9 @@ events and their event links go first, the calendar is locked last.
   the next round reads the remote calendar whole in the new mode. Changes made here
   and not yet sent are given up with them; the person chose so.
 
-`_empty` is set-based (review R13c-5): the people holding a notification about one of
-its rows are found in one query, every row of the calendar (series, overrides,
-tombstones) goes in one statement with what hangs on it by the foreign keys, one
-`calendar.emptied` outbox event announces it (ids only; one `calendar.changed` live,
-`calendars/live.py`) and each person noted is told her activity changed. Its cost does
-not grow with the number of events.
+`_empty` is `calendars/emptying.empty_calendar` (set-based, review R13c-5): a few
+statements per calendar whatever the number of its events, one `calendar.emptied`,
+each person who held a notification of a row told her activity changed.
 
 A copy target unlinked lets its copies go first (`withdrawal.unlinked`, review R16-5):
 their remote objects are kept under the account (with the remote calendar's id), so
@@ -30,35 +27,18 @@ Audited as `calendar.unlinked` (ids and whether the events were kept)."""
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.actor import Actor
-from app.core.outbox import emit
 from app.modules.audit.recorder import record
-from app.modules.calendars.event_models import CalendarEvent
-from app.modules.calendars.live import EMPTIED
+from app.modules.calendars.emptying import empty_calendar
+from app.modules.calendars.live import CHANGED, announce
 from app.modules.calendars.models import CalendarKind
-from app.modules.calendars.reminder_schedule import tell
 from app.modules.calendars.service import CalendarService
 from app.modules.calendars.sync.account_repository import AccountRepository
 from app.modules.calendars.sync.models import CalendarLink, LinkStatus
-from app.modules.calendars.sync.release_repository import ReleaseRepository
-from app.modules.calendars.sync.withdrawal import before_deleting, unlinked
+from app.modules.calendars.sync.withdrawal import unlinked
 
 
 async def _empty(session: AsyncSession, actor: Actor, link: CalendarLink) -> None:
-    repo = ReleaseRepository(session, actor.org_id)
-    noted = await repo.noted_people(link.calendar_id)
-    await before_deleting(session, actor, CalendarEvent.calendar_id == link.calendar_id)
-    await repo.delete_events(link.calendar_id)
-    await emit(
-        session,
-        type=EMPTIED,
-        actor=actor,
-        space_id=link.space_id,
-        subject_type="calendar",
-        subject_id=link.calendar_id,
-        payload={"calendar_id": str(link.calendar_id)},
-    )
-    for user_id in noted:
-        await tell(session, actor.org_id, user_id)
+    await empty_calendar(session, actor, link.space_id, link.calendar_id)
 
 
 async def release(
@@ -83,6 +63,7 @@ async def release(
         calendar.kind = CalendarKind.LOCAL
         calendar.version += 1
         await session.flush()
+        await announce(session, actor, CHANGED, calendar.space_id, calendar.id)  # M10c-C-4
         return
     await CalendarService(session).archive(actor, calendar.id, calendar.version)
 

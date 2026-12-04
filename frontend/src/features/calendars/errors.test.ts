@@ -57,6 +57,9 @@ const NOT_ANSWERS = new Set([
   // Live event names and outbox types (`calendars/live.py`).
   'calendar.changed',
   'calendar.emptied',
+  'calendar.created', // a calendar itself made, changed, archived (review M10c-C-4)
+  'calendar.updated',
+  'calendar.archived',
   'event.invited',
   // Outbox type waking accounts with copies to delete (`sync/withdrawal.py`, task 16).
   'calendar_sync.copies_withdrawn',

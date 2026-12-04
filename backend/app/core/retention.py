@@ -169,7 +169,10 @@ RETENTION: Mapping[str, Retention] = {
     "oidc_flow": Upkeep("expires_at", timedelta(0), EXPIRY),
     "user_identity": Keep("a person's link to a sign-in provider; she or an admin unlinks"),
     # Calendars (M10)
-    "calendar": Keep(_CONTENT + "; archived calendars stay (their events and links point at them)"),
+    "calendar": Keep(
+        _CONTENT + "; an archived calendar is emptied when archived (its events go at once,"
+        " M10c-C-2), its row stays: its ended feeds and expired proposals point at it"
+    ),
     "calendar_setting": Keep(_SETTING),
     # A deleted event stays a tombstone for sync and feeds, then goes; a series takes
     # its overrides along (foreign key, ON DELETE CASCADE). A tombstone whose event link

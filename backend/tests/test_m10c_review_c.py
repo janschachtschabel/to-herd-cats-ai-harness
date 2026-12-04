@@ -46,7 +46,13 @@ async def test_c3_archiving_a_calendar_tells_the_people_invited_to_its_events(
     moderator archives its calendar, and nothing tells her: the event is 404, her
     invitation leaves the activity (`activity_calendar.seen` hides an archived
     calendar's entries), and no cancellation takes its place. Deleting or cancelling
-    the same event tells her (Task 4, decision 7)."""
+    the same event tells her (Task 4, decision 7).
+
+    Ruled (rulings-m10c C-2/C-3, the review's option 1): archiving empties the calendar
+    as unlinking with „entfernen“ does, so her invitation goes with its event and she is
+    told her activity changed (`activity.changed`, ids only, for her alone). The last
+    assertion was adjusted to that ruling: the review's draft asked for an entry left
+    in her activity."""
     t = await team(make_client, make_user, make_space)
     made = await new_event(t.organiser_client, t.calendar["id"], title="Planung")
     await invite(t.organiser_client, made, person(t.outsider))
@@ -55,6 +61,10 @@ async def test_c3_archiving_a_calendar_tells_the_people_invited_to_its_events(
     assert [e["reason"] for e in before["items"]] == ["invitation"]
     calendar = (await t.organiser_client.get("/api/calendars")).json()["items"]
     [listed] = [c for c in calendar if c["id"] == t.calendar["id"]]
+    told = select(func.count()).where(
+        EventOutbox.type == "activity.changed", EventOutbox.subject_id == t.outsider.id
+    )
+    told_before = await session.scalar(told)
     gone = await t.organiser_client.delete(
         f"/api/calendars/{t.calendar['id']}", params={"version": listed["version"]}
     )
@@ -62,7 +72,8 @@ async def test_c3_archiving_a_calendar_tells_the_people_invited_to_its_events(
     await calendar_handlers(session)
     assert (await t.outsider_client.get(f"/api/events/{made['id']}")).status_code == 404
     after = (await t.outsider_client.get("/api/activity", params={"limit": 100})).json()
-    assert after["items"], "nothing tells the invitee that her meeting is gone"
+    assert after["items"] == []  # the invitation went with its event
+    assert await session.scalar(told) == (told_before or 0) + 1, "nothing tells the invitee"
 
 
 async def test_c4_a_change_of_a_calendar_itself_is_announced_live(

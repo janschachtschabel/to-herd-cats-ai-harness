@@ -83,7 +83,8 @@ async def test_a_calendar_change_waits_for_a_running_write_and_never_deadlocks_w
         titles = await session.scalars(
             select(CalendarEvent.title).where(CalendarEvent.calendar_id == sub.calendar_id)
         )
-        assert sorted(titles) == ["Eins", "Zwei"]
+        # archiving empties the calendar after the write it waited for (M10c-C-2)
+        assert sorted(titles) == (["Eins", "Zwei"] if change == "time_zone" else [])
 
 
 async def _claimed(real_db: RealDb, clock: SettableClock) -> Any:

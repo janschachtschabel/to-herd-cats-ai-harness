@@ -102,12 +102,9 @@ class RemoteDeletionRepository:
         await self.session.execute(stmt)
 
     async def keep_copies_of(self, rows: ColumnElement[bool]) -> list[uuid.UUID]:
-        """Before the event rows `rows` (a condition on `calendar_event`) go or are
-        hidden: their copies' remote objects; the accounts concerned."""
+        """Before the event rows `rows` (a condition on `calendar_event`) go: their
+        copies' remote objects; the accounts concerned."""
         return await self._keep(self._of(rows))
-
-    async def drop_copies_of(self, rows: ColumnElement[bool]) -> None:
-        await self.drop_copy_links(self._of(rows))
 
     async def keep_copies_in(self, link_id: uuid.UUID) -> list[uuid.UUID]:
         """Before the link stops being a copy target (or goes): its copies."""

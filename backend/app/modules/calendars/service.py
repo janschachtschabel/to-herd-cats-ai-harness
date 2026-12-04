@@ -13,7 +13,9 @@ reaches only by naming the space (`list_in`, `readable`), which goes through
 At most `MAX_CALENDARS_PER_SPACE` calendars that are not archived per space (409
 `calendar.limit`), counted under the space's row lock. Every change names the version
 it read (409 `calendar.version_conflict`). A default calendar cannot be archived (409
-`calendar.default_kept`). Archiving a subscription's calendar ends the subscription
+`calendar.default_kept`). Archiving empties the calendar at once (its events go for
+everyone, invitations included; review M10c-C-2/C-3, `archiving.py`). Archiving a
+subscription's calendar ends the subscription
 in the same transaction (deleted, its address with it; `calendar.unsubscribed`);
 a linked calendar is let go first (409 `calendar.unlink_first`: `DELETE
 /api/calendar/links/{id}`, task 13c; a round holds its account while it writes). A
@@ -21,6 +23,10 @@ calendar's `time_zone` (IANA; 422
 `calendar.invalid_time_zone` otherwise) is the zone of a new event that names none,
 and where its all-day days start: changing it reckons their reminders anew
 (`reminder_effects.rezone`) and makes a subscription read its file whole again.
+
+Making, changing and archiving a calendar each emit one outbox event (ids only,
+`live.announce`), which the space's members receive as `calendar.changed` (review
+M10c-C-4).
 
 `require` writes an admin's `space.admin_access` in the request's transaction; when a
 change after it is refused (409) and the request rolls back, `audit/kept.py` writes the
@@ -42,7 +48,8 @@ from app.core.pagination import PageParams, decode_id_cursor
 from app.modules.calendars import zones
 from app.modules.calendars.archiving import archive_calendar
 from app.modules.calendars.defaults import ensure_default, ensure_defaults, wants_default
-from app.modules.calendars.event_models import CalendarEvent
+from app.modules.calendars.emptying import empty_calendar
+from app.modules.calendars.live import CHANGED, MADE, announce
 from app.modules.calendars.models import (
     DEFAULT_TIME_ZONE,
     MAX_CALENDARS_PER_SPACE,
@@ -54,7 +61,6 @@ from app.modules.calendars.reminder_effects import rezone
 from app.modules.calendars.repository import CalendarRepository
 from app.modules.calendars.subscription_repository import SubscriptionRepository
 from app.modules.calendars.sync.account_repository import AccountRepository
-from app.modules.calendars.sync.withdrawal import withdraw_rows
 
 EDITABLE = ("name", "color", "time_zone")
 
@@ -65,6 +71,15 @@ class NewCalendar:
     color: CalendarColor = CalendarColor.BLUE
     time_zone: str = DEFAULT_TIME_ZONE
     kind: CalendarKind = CalendarKind.LOCAL  # `subscription`: made by its subscription
+
+
+def _archivable(calendar: Calendar, version: int) -> None:
+    if calendar.version != version:
+        raise Conflict(
+            code="calendar.version_conflict", details={"current_version": calendar.version}
+        )
+    if calendar.is_default:
+        raise Conflict("A default calendar is kept", code="calendar.default_kept")
 
 
 def calendar_not_found() -> NotFound:
@@ -125,7 +140,7 @@ class CalendarService:
                 f"At most {MAX_CALENDARS_PER_SPACE} calendars per space",
                 code="calendar.limit",
             )
-        return await repo.add(
+        made = await repo.add(
             Calendar(
                 org_id=actor.org_id,
                 space_id=space_id,
@@ -135,6 +150,8 @@ class CalendarService:
                 kind=new.kind,
             )
         )
+        await announce(self.session, actor, MADE, space_id, made.id)
+        return made
 
     async def update(
         self, actor: Actor, calendar_id: uuid.UUID, version: int, values: dict[str, Any]
@@ -154,6 +171,7 @@ class CalendarService:
         if "time_zone" in changed:
             await rezone(self.session, calendar, before)
             await self._reread(actor, calendar)
+        await announce(self.session, actor, CHANGED, calendar.space_id, calendar.id)
         return calendar
 
     async def _reread(self, actor: Actor, calendar: Calendar) -> None:
@@ -168,17 +186,19 @@ class CalendarService:
             await self.session.flush()
 
     async def archive(self, actor: Actor, calendar_id: uuid.UUID, version: int) -> None:
-        """Gone for everyone: out of every list, 404 by id; its rows stay. A default
-        calendar is kept (409 `calendar.default_kept`): it is made once and there is no
-        way back from archiving. Its events' mirror copies are withdrawn first (task 16,
-        review R16-3: nobody sees those events any more), event links before the
-        calendar is locked (the order of linked calendars, review R13c-2); a refusal
-        after rolls them back with the rest."""
-        await self._moderated(actor, calendar_id)
-        await withdraw_rows(self.session, actor, CalendarEvent.calendar_id == calendar_id)
+        """Gone for everyone and for good: out of every list, 404 by id, and emptied
+        (`archiving.archive_calendar`, review M10c-C-2/C-3). A default calendar is kept
+        (409 `calendar.default_kept`): it is made once and there is no way back from
+        archiving. A local calendar's events go before it is locked (their copies'
+        event links, then the rows: the order of linked calendars, review R13c-2, as
+        `sync/releasing.release`); a subscription's after, in its fetch's order. A
+        refusal after rolls them back with the rest."""
+        found = await self._moderated(actor, calendar_id)
+        _archivable(found, version)  # judged again under the lock: nothing deleted first
+        if found.kind == CalendarKind.LOCAL:
+            await empty_calendar(self.session, actor, found.space_id, found.id)
         calendar = await self._managed(actor, calendar_id, version)
-        if calendar.is_default:
-            raise Conflict("A default calendar is kept", code="calendar.default_kept")
+        _archivable(calendar, version)
         if await AccountRepository(self.session, actor.org_id).link_of_calendar(calendar.id):
             raise Conflict("The calendar is linked", code="calendar.unlink_first")
         subscription = await SubscriptionRepository(self.session, actor.org_id).of_calendar(
@@ -186,8 +206,8 @@ class CalendarService:
         )
         await archive_calendar(self.session, actor, calendar, subscription)
 
-    async def _moderated(self, actor: Actor, calendar_id: uuid.UUID) -> None:
-        """The calendar is there for someone with `calendar.moderate` in its space (not
+    async def _moderated(self, actor: Actor, calendar_id: uuid.UUID) -> Calendar:
+        """The calendar, there for someone with `calendar.moderate` in its space (not
         locked), else 404."""
         calendar = await self._repo(actor).find(calendar_id, visible_space_ids(actor))
         if calendar is None:
@@ -196,6 +216,7 @@ class CalendarService:
             await require(self.session, actor, Action.CALENDAR_MODERATE, calendar.space_id)
         except NotFound:
             raise calendar_not_found() from None
+        return calendar
 
     async def _managed(self, actor: Actor, calendar_id: uuid.UUID, version: int) -> Calendar:
         """The calendar, locked for a change by someone with `calendar.moderate` in
