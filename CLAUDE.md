@@ -12,11 +12,14 @@ M5 Tasks 1–7, M6, M7 and M8 (plans `docs/superpowers/plans/2026-11-12-m1-funda
 are built and make v1.0.0 (version 1.0.0, `backend/alembic/RELEASED` = `9e4b6d2f8a17`,
 release note `docs/RELEASE-1.0.0.md`; the tag is not published: Jan tags only when the
 whole app is finished); M9b (Tasks 12 to 19, closed by Task 17: docs, Steckbrief, spec,
-demo `docs/demo/m9.md`) and M10 Tasks 1–6, 7a, 7b, 8a, 8b, 9, 10, 11, 12a, 12b, 13a, 13b, 13c, 14, 15, 16, 17, 18, 19, 20, 21, 22 and 23 (`2026-11-18-m10-kalender.md`, demo `docs/demo/m10.md`) are built
-after it, collected for operators of 1.0.0 builds in `docs/RELEASE-NEXT.md` (unreleased;
-versions and `RELEASED` unchanged); next is Task 24 (the M10c and whole-M10 reviews, the
-spec, the 1.1.0 note); the M10a and M10b module reviews, their fix waves and re-checks are
-done; then M11 and M5 Tasks 8–12.
+demo `docs/demo/m9.md`) and M10, the calendar (Tasks 1–24, `2026-11-18-m10-kalender.md`,
+demo `docs/demo/m10.md`; the M10a, M10b and M10c module reviews and the whole-M10 review,
+their fix waves and re-checks done; closed by Task 24: spec, README, Steckbrief) are built
+after it, collected for operators of 1.0.0 builds in `docs/RELEASE-NEXT.md` and prepared
+as `docs/RELEASE-1.1.0.md` (unreleased; versions and `RELEASED` unchanged until Jan's
+word). Acceptance (a) of M10 stands against the Google stub until Jan's real-Google check
+(J6). Next: M11 (`2026-12-03-m11-drive-und-mail.md`, paused on Jan's word of 3 Dec 2026)
+and M5 Tasks 8–12.
 Present: identity, groups, spaces, roles, `can()`, audit (M1); the wiki: pages and tree, Markdown and live editor (`collab/`
 process, generations), versions, trash, tags, attachments (`HERD_DATA_DIR`), full-text
 search, import/export (M2); messaging: event outbox and worker role, channels, direct
@@ -64,8 +67,7 @@ Redis (Task 15); optional TOTP for every password account (Task 16: profile setu
 two-step sign-in, recovery codes, admin reset, second factor for new access tokens);
 the ASVS gaps J7–J14 (Task 18: idle timeout, own sessions, re-authentication before
 linking, write limits, optional virus scan, database TLS, internal token rotation, OAuth
-callback per app with `iss`, optional separate database roles). Calendar (M10, so
-far): calendars per space with their rights and defaults (Task 1); time zones and
+callback per app with `iss`, optional separate database roles). Calendar (M10): calendars per space with their rights and defaults (Task 1); time zones and
 RFC 5545 recurrence as pure functions on `python-dateutil` (Task 2); events with
 recurrence and private visibility, the window, sight and expansion (Task 3a); changing
 and deleting events and series by occurrence, split and rule (Task 3b); the measured
@@ -96,9 +98,13 @@ Operations: `README.md` (Betriebshinweise),
 `docs/STECKBRIEF.md` (update its measurements each milestone), `docs/WIKI.md` (wiki use
 and reverse-proxy operation), `docs/NACHRICHTEN.md` (messaging use, worker/outbox, SSE
 behind a proxy), `docs/TICKETS.md` (ticket use and operation, sprints and the new
-boards), `docs/KALENDER.md` (calendars for people, the administration and operation:
-use, rights, audit, and „Betrieb“ with settings, the worker's loops and their
-connections, metrics, alerts and what M10 leaves out),
+boards), `docs/KALENDER.md` (calendars, one file in three parts by reader: „Für
+Personen“ and „Für die Verwaltung“ in plain language, without file names or code
+identifiers but for a „Für Entwickler“ line; „Betrieb“ with settings, the worker's
+loops and their connections, metrics, alerts and what M10 leaves out; then
+„Nachschlagen: die Regeln im Einzelnen“, the rules with routes and codes that other
+documents link to: keep its headings, their anchors are linked, and exactly one
+heading „Betrieb“),
 `docs/KI.md` (connections, keys, egress, assignment, usage, policy, the stub),
 `docs/AGENTEN.md` (agents and automations: use, admin, worker runs and the due loop,
 limits, metrics and alerts), `docs/MCP.md` (tokens, `/mcp` with Claude Code and Codex,
@@ -107,7 +113,10 @@ external agents, servers, connectors, catalogue, operation, metrics and alerts),
 Hostinger VPS, the simplest path), `docs/ANMELDUNG.md` (password and
 OIDC sign-in, approval), `docs/SICHERHEIT.md` (ASVS rows; `tests/test_security_doc.py`),
 `docs/RELEASE-<version>.md` (release notes, linked from the README; `docs/RELEASE-NEXT.md`
-collects what comes after the last one until the next tag, then becomes its note).
+collects what comes after the last one, task by task, until the next tag;
+`docs/RELEASE-1.1.0.md` is the note prepared from it for M9b and M10, not released:
+versions, `RELEASED` and the chart stay at 1.0.0 until Jan tags, and what is added to
+RELEASE-NEXT before then is carried into it).
 Demos per milestone in `docs/demo/m*.md` (each executed and logged).
 
 ## Stack (present)
@@ -136,7 +145,8 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
   as one SSE name, `sprint.changed` (`space_id`, `sprint_id`).
 - Calendars (M10, `modules/calendars`): every calendar belongs to a space (`calendar`,
   at most 20 not archived per space, 409 `calendar.limit`; archived = 404 for
-  everyone), rights `calendar.read` (viewer), `calendar.write` (editor),
+  everyone and emptied at once, `archiving.archive_calendar` → `emptying.empty_calendar`,
+  review M10c-C-2/C-3), rights `calendar.read` (viewer), `calendar.write` (editor),
   `calendar.moderate` (moderator), `calendar.manage` (admins) and the derived
   `calendar.sync` and `calendar.feed` (active non-guests while
   `calendar_setting.sync_enabled` resp. `feeds_enabled` is on, `calendars/standing.py`;
@@ -417,8 +427,11 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
     and the row due at once; `update` (`version`, 409
     `subscription.version_conflict`): a new address forgets the ETag and failures and
     is due at once, `paused` pauses or resumes; `fetch_now` (POST `…/fetch`, 202) is
-    due at once and resumes; `remove` deletes the row and archives the calendar, its
-    feeds ended (`archiving.archive_calendar`, as below).
+    due at once and resumes (`_due_now` also clears `leased_until`: a stopped worker's
+    lease never holds a press up; each raises `version`, so a running fetch writes
+    nothing, review M10c-B-1); `remove` deletes the row and archives the calendar, its
+    events deleted after the calendar's lock (the fetch's order) and its feeds ended
+    (`archiving.archive_calendar`, as below).
     Archiving the calendar (`CalendarService.archive`) deletes its subscription in the
     same transaction (`calendar.unsubscribed`); a new calendar `time_zone` drops the
     ETag and raises the subscription's `version` (floating times are read again).
@@ -694,7 +707,8 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
     `calendar-accounts:<id>`, else 409 `calendar_sync.account_limit`),
     `authorize` (`FlowService.start(..., purpose=CALENDAR)`), `set_access` (a new app
     password at the account's version, 409 `calendar_sync.account_version_conflict`;
-    `standing.access_restored`), `sync_now` (`bring_forward`, 409
+    `standing.access_restored`), `sync_now` (the account locked, `changing.changed`:
+    version raised, lease let go, review M10c-B-1; 409
     `calendar_sync.not_syncing`), `disconnect(keep_events=)` (every link released,
     then the connector deleted, an OAuth one revoked; the account cascades).
     `set_access` and `disconnect` lock the connector before the account.
@@ -723,12 +737,20 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
     (`leased_until` NULL) and it is due at once (never before `not_before`), so the
     next claim takes it (review R13c-1; the bulk `pause`/`resume` write the same).
     `releasing.release(keep_events=)`: kept, the calendar turns `local`; else its
-    events go outright and it is archived. Emptying a calendar (`releasing._empty`,
-    also `read_anew`) is set-based (R13c-5, `release_repository.py`): the people noted
-    in one query, every row of the calendar in one DELETE (foreign keys take the
-    rest), one outbox `calendar.emptied` (`calendars/live.EMPTIED`, in `live.TYPES`:
-    one `calendar.changed`), then each noted person told; never one statement or
-    outbox event per series (`tests/test_calendar_unlinking_scale.py` counts them). A
+    events go outright and it is archived. Emptying a calendar
+    (`calendars/emptying.empty_calendar`: `releasing._empty`, also `read_anew`, and
+    every archive, M10c-C-2) is set-based (R13c-5, `release_repository.py`): the people
+    noted in one query, the copies kept (`before_deleting`), every row of the calendar
+    in one DELETE (foreign keys take the rest), one outbox `calendar.emptied` when a
+    row went (`calendars/live.EMPTIED`, in `live.TYPES`: one `calendar.changed`), then
+    each noted person told (`activity.changed`, no cancellation); never one statement
+    or outbox event per series (`tests/test_calendar_unlinking_scale.py`,
+    `test_calendar_archiving.py` count them). `CalendarService.archive` empties a
+    `local` calendar before it locks it (after the cheap refusals, `_archivable`); a
+    subscription's is emptied inside `archive_calendar`, after the calendar's lock.
+    Rows a writer that raced an archive left there go with the worker's upkeep
+    (`archived_rows.empty_archived` in `worker/upkeep.run_upkeep`: bounded batches by
+    id, `empty_calendar(..., among=)` as the system; re-check RC-M10c-C-1). A
     linked calendar is never archived (409 `calendar.unlink_first`): only `release`
     archives one, after deleting its events and link.
   - One lock order (review R13c-2): connector → account → link → event link →
@@ -1029,7 +1051,7 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
     `calendar_sync.copies_withdrawn` (account ids only; handler `calendar_sync_wake`,
     `withdrawal.wake`, locks only accounts in id order, `bring_forward`):
     `removal.delete_outright` and `releasing._empty` (`before_deleting`), archiving a
-    calendar (`withdraw_rows`, before the calendar's lock), a target let go or
+    calendar (`emptying.empty_calendar` → `before_deleting`), a target let go or
     unlinked (`let_go`, `unlinked`), a no longer due copy (`copies.withdraw`), purged
     tombstones (`EventLinkRepository.purge_tombstones`, the upkeep's `BEFORE`). Each
     round works them off at its start and end (`remote_deletions.work_off`, `BATCH`
@@ -1150,7 +1172,10 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
 - Agents read calendars (M10 Task 18, decision 20; `calendars/agent_sight.py`,
   `agent_sight_repository.py`, `agents/toolbox/calendar_reading.py`,
   `calendar_free_time.py`): `list_calendars`, `list_events` (≤ 62 days, pages of 50),
-  `read_event`, `find_free_time`, all level 1 READ taking a `CallContext`
+  `read_event`, `find_free_time`, all level 1 READ taking a `CallContext` (in FULL
+  sight `read_event` names `version` and an override's series and occurrence,
+  `list_events` `occurrence=<recurrence id>` or an override's `series id=`: what
+  `update_event`/`invite_external` take; busy lines nothing, review M10c-A-2)
   (`find_free_time` a `ToolContext`: it needs the place). `agent_sight.for_call(session,
   actor, location, alone_with=await ctx.alone_with())` decides what they see (plain
   values: `calendars` never imports `agents` for it; its SQL is the repository's and
@@ -1206,7 +1231,8 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
     (`notification.event_proposal_id`, announced as the agent;
     `messaging/activity_proposals.py`, listed while open and not expired). Routes
     `/api/calendar/proposals` (guard `session`; anyone else's id, an admin's too, 404
-    `event_proposal.not_found`): list (`from`/`to`), get, `accept`/`reject` at
+    `event_proposal.not_found`): list (`from`/`to`, open ones only), get (also her
+    decided ones until they go: `state`, `event_id`, review M10c-A-6), `accept`/`reject` at
     `version` (409 `event_proposal.version_conflict`/`decided`/`expired`). Accepting
     makes the event through `EventService.create` as her, with her rights then (a
     refusal keeps it open), organiser her, the AI mark set, its `copy_out` kept. Open
@@ -1228,7 +1254,11 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
     it), never an unscoped actor for writing (R19-4). No tool passes
     `AgentSight.reader` to a service (`test_agent_calendar_sight_only`).
     Attendees people and agents only (`ADDRESSES_REFUSED`); `update_event`'s list
-    replaces people and agents and keeps addresses. The audience: a team calendar
+    replaces people and agents and keeps addresses, on the row the scope names: with
+    `scope=this|following` and no other field it first makes the override or the split
+    part through `EventService.update`, as a person's PATCH does (an occurrence with an
+    override already: 409 `event.occurrence_overridden`, named by its own id; review
+    M10c-A-5). The audience: a team calendar
     `writing.leaks_into`, her own `carries_draft`, and every person reached must read
     every space the run read (`ScopeRepository.read_by_all`, else `LEAKS`): those
     invited now, those already invited, the organiser (a person) and, for
@@ -1249,7 +1279,11 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
     (`EventService.update(..., run_copy_out=)`, `InvitationService.set_attendees(...,
     run_copy_out=)`, `EventRepository.mark_copy_out`/`lower_copy_out`: over a series its
     overrides and split parts too, R19-1/R19-3); only a person's change (`run_copy_out`
-    None) sets it true again. An accepted proposal passes the proposal's value.
+    None) sets it true again. An accepted proposal passes the proposal's value. A new
+    override (`series.add_override`, also an import's `import_rows.override_row`) and
+    the part a split makes (`series_split`) take `copy_out` and `created_by_run_id`
+    from the row they come from (review M10c-A-1/A-4); a person's write then frees the
+    rows it wrote.
   - The AI mark `calendar_event.created_by_run_id` (no foreign key) shows as
     `EventOut.by_agent` (FULL sight only, never the run's id, R19-6; `EventView` says
     „Von einem Agenten angelegt“). `update_event` leaves no mark on the event: the
@@ -2016,7 +2050,10 @@ cd backend && HERD_DEMO_ADMIN_PASSWORD=… HERD_DEMO_PASSWORD=… \
   by (start, id) with a cursor bound to its `time_zone` and refuses beyond the budget
   (422 `calendar.window_too_dense`, counted). Outbox `calendar_event.*` with ids only;
   live one `calendar.changed` (`space_id`, `calendar_id`) for the space's members alone
-  (`calendars/live.py`, `space_readers` without admin power). Live delivery is
+  (`calendars/live.py`, `space_readers` without admin power); a calendar itself made,
+  changed (name, tone, zone, kind on release with events kept, a link's mode) or
+  archived emits one `calendar.created`/`.updated`/`.archived` too (`live.announce`,
+  ids only, in `live.TYPES`, review M10c-C-4). Live delivery is
   `messaging/live_events.py` (shape), `live_publish.py` (outbox → NOTIFY) and
   `live_decode.py` (payload → `LiveEvent`).
 - Demo data: `backend/scripts/demo_seed.py` (+ `demo_tickets.py`, `demo_sprints.py`,
@@ -2209,7 +2246,9 @@ cd backend && HERD_DEMO_ADMIN_PASSWORD=… HERD_DEMO_PASSWORD=… \
     judges every agent answer a run is given (history window, `read_conversation`;
     `search_past_runs` judges every hit, words or tool result, by its whole run's
     `spaces` ∪ `own_spaces` and asks its whole run's pages and tickets, re-check
-    RC3-18-1/2, and a hit found brings those spaces into `own_spaces`) by the run's policy check against the
+    RC3-18-1/2, and a hit found brings those spaces into `own_spaces`; its statement
+    judges words by the run's tool calls and its take-up's `mark`, `[]` a JSON array,
+    review M10c-A-3) by the run's policy check against the
     current policies of the spaces its run journaled (`PastRunRepository.reads`, which
     loads only `content['spaces']` and `content['read']`; two statements for all):
     refused, the answer is left out (never reaches the model, never ends the run; only
