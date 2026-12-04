@@ -8,7 +8,9 @@ Menschen. Die Spezifikation steht in
 **Version 1.0.0** (erste Freigabe; was sie enthält, Hinweise zum Update und bekannte
 Grenzen: [`docs/RELEASE-1.0.0.md`](docs/RELEASE-1.0.0.md)). Was seitdem dazukam und beim
 Update von einem 1.0.0-Build zu beachten ist (noch nicht veröffentlicht; ein Tag folgt,
-wenn die ganze App fertig ist): [`docs/RELEASE-NEXT.md`](docs/RELEASE-NEXT.md).
+wenn die ganze App fertig ist): die vorbereitete Notiz
+[`docs/RELEASE-1.1.0.md`](docs/RELEASE-1.1.0.md) (M9b und M10; Version und Tag setzt
+nur Jan) und, je Aufgabe nachgeführt, [`docs/RELEASE-NEXT.md`](docs/RELEASE-NEXT.md).
 
 **Stand: M10 (Kalender) ist gebaut, auf M9 (Produktion, M9a und M9b), Meilenstein 8
 (Öffnung: MCP), M7, M6 und aus M5 der KI-Grundlage (Tasks 1 bis 7): Kalender je
@@ -183,8 +185,8 @@ Aus M9b der Rest des Betriebs:
   Virenscan (clamd), TLS zur Datenbank, wechselbares internes Token, eigener Rückruf je
   OAuth-App mit Prüfung von `iss`, optional getrennte Datenbankrollen.
 
-Aus M10 der Kalender (nach Version 1.0.0, siehe
-[`docs/RELEASE-NEXT.md`](docs/RELEASE-NEXT.md)):
+Aus M10 der Kalender (nach Version 1.0.0, siehe die vorbereitete Notiz
+[`docs/RELEASE-1.1.0.md`](docs/RELEASE-1.1.0.md)):
 
 - **Kalender in jedem Bereich** (persönlich, Team, offen; bis 20 je Bereich) mit
   denselben Rollen wie Wiki und Tickets: lesen ab Leser, Termine schreiben ab Autor,
@@ -1053,7 +1055,10 @@ von M9a und seiner Fix-Welle (Antwort J1), beschrieben in
 Jan hat am 18.11.2026 entschieden, dass er erst kommt, wenn die ganze App fertig ist.
 Bis dahin gibt es kein Image und kein Chart in der Registry (also auch nicht für den
 Hostinger-Stack), und was nach dem Stand von 1.0.0 dazukam, sammelt
-[`docs/RELEASE-NEXT.md`](docs/RELEASE-NEXT.md).
+[`docs/RELEASE-NEXT.md`](docs/RELEASE-NEXT.md). Daraus vorbereitet, nicht
+veröffentlicht, ist die Notiz für M9b und M10:
+[`docs/RELEASE-1.1.0.md`](docs/RELEASE-1.1.0.md). Die Versionen stehen weiter auf
+1.0.0, und `RELEASED` bleibt, bis getaggt wird.
 
 **Vor dem Taggen, von Hand:**
 

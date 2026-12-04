@@ -1,5 +1,8 @@
 # to-herd-cats-ai: nächste Freigabe (noch nicht veröffentlicht)
 
+**Als Notiz vorbereitet:** Was hier gesammelt ist, steht für den Betrieb geordnet in
+[`RELEASE-1.1.0.md`](RELEASE-1.1.0.md) (vorbereitet, nicht veröffentlicht).
+
 Diese Notiz sammelt, was nach dem Stand von [`RELEASE-1.0.0.md`](RELEASE-1.0.0.md)
 (Code-Stand `b8f7ce4`, Alembic-Revision `9e4b6d2f8a17`) dazugekommen ist: M9b Tasks 12
 bis 16 und 18, die Nacharbeiten an der Hostinger-Installation (Task 19) und die
