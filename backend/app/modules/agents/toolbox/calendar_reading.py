@@ -18,6 +18,10 @@ events busy, none she only attends, no mirrored calendar).
   line by line.
 - Titles, places and texts often come from outside (imports, subscriptions): every
   result is framed `<untrusted source="calendar">` by the loop, like any tool result.
+- What a write takes is named where an event is shown in full (review M10c-A-2):
+  `read_event` its `version` (and an override's series and occurrence), `list_events`
+  an occurrence's recurrence id (`occurrence=`, the wall time in the series' zone) or
+  an override's series. Busy lines gain nothing.
 - Whatever a tool may not see answers like an unknown id ("not found"). Alone with
   her, `list_events`' first page says how many of her own events it left out for the
   run's scope (`LEFT_OUT`, a count only; review R18-5); like her own rows, the count
@@ -152,6 +156,7 @@ async def list_events(ctx: CallContext, args: ListEventsArgs) -> ToolResult:
         own |= shown.own
         mark = " (yours)" if shown.own else ""
         line = f"- {at} title={item.title!r} event id={item.event_id}{mark}"
+        line += _which(item.recurrence_id, item.series_id)
         if item.location:
             line += f" location={item.location!r}"
         if item.status != "confirmed":
@@ -183,6 +188,8 @@ async def read_event(ctx: CallContext, args: ReadEventArgs) -> ToolResult:
         return _result(ctx, lines, read, False, attrs)
     lines = [
         f"title: {event.title}" + (" (yours)" if shown.own else ""),
+        f"version: {event.version}",
+        *_override_of(event),
         f"when: {at}" + (" (first occurrence)" if event.recurring else ""),
         f"recurrence: {event.rrule or '-'}",
         f"location: {event.location or '-'}",
@@ -193,6 +200,23 @@ async def read_event(ctx: CallContext, args: ReadEventArgs) -> ToolResult:
     ]
     text = "\n".join(lines) + "\n\n" + (event.description or "")
     return _result(ctx, [text], read, shown.own, attrs)
+
+
+def _which(recurrence_id: str | None, series_id: uuid.UUID | None) -> str:
+    """What `update_event` takes for this line (review M10c-A-2): an occurrence of a
+    series its recurrence id (the wall time in the series' zone); an override, which
+    its own id changes alone, the series it belongs to."""
+    if recurrence_id is not None:
+        return f" occurrence={recurrence_id}"
+    return f" series id={series_id}" if series_id is not None else ""
+
+
+def _override_of(event: CalendarEvent) -> list[str]:
+    """An override's series and the occurrence it stands for (`update_event` changes
+    the series from there with the series' id and that occurrence)."""
+    if event.series_id is None or event.recurrence_id is None:
+        return []
+    return [f"override of series {event.series_id}, occurrence {event.recurrence_id.isoformat()}"]
 
 
 def _result(

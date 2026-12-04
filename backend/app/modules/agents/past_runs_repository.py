@@ -66,20 +66,23 @@ class PastRunRepository:
         `conversation_id`, only runs there; with `after`, only runs created after it)
         whose text holds `text`, newest first: a
         tool result whose noted spaces are all `readable` (none noted: none), and the
-        model's own words (and a final result) whose run read only `readable` spaces."""
+        model's own words (and a final result) whose run read only `readable` spaces
+        (its tool calls' and its take-up's `mark`, M10c-A-3; `[]` is a JSON array,
+        never the string `"[]"`, so a run that read no space is found without any
+        readable one)."""
         space = aliased(Space)  # `readable` is over `space` too: never correlated with it
         allowed = (
-            select(func.coalesce(func.jsonb_agg(cast(space.id, Text)), cast("[]", JSONB)))
+            select(func.coalesce(func.jsonb_agg(cast(space.id, Text)), cast([], JSONB)))
             .where(space.id.in_(readable))
             .scalar_subquery()
         )
-        spaces = func.coalesce(RunEvent.content["spaces"], cast("[]", JSONB))
+        spaces = func.coalesce(RunEvent.content["spaces"], cast([], JSONB))
         other = aliased(RunEvent)
-        other_spaces = func.coalesce(other.content["spaces"], cast("[]", JSONB))
+        other_spaces = func.coalesce(other.content["spaces"], cast([], JSONB))
         read_elsewhere = exists(
             select(literal(1)).where(
                 other.run_id == RunEvent.run_id,
-                other.kind == EventKind.TOOL_CALL,
+                other.kind.in_((EventKind.TOOL_CALL, EventKind.MARK)),
                 ~other_spaces.op("<@", is_comparison=True)(allowed),
             )
         )

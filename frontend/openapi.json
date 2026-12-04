@@ -30485,6 +30485,7 @@
     },
     "/api/calendar/proposals/{proposal_id}": {
       "get": {
+        "description": "My proposal: an open one not expired, or one I decided (its `state` and, once\naccepted, the `event_id` it made) until it goes.",
         "operationId": "get_proposal_api_calendar_proposals__proposal_id__get",
         "parameters": [
           {

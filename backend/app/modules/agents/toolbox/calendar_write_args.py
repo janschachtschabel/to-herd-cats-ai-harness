@@ -90,7 +90,9 @@ class UpdateEventArgs(EventUpdate):
     """`event_id` at the `version` read (`read_event`), and only the fields that change;
     `scope` (`all`, `this`, `following`) and `occurrence` (its recurrence id, as
     `list_events` names it) as for a person's change. `attendees`, when given, is the
-    whole list of people and agents (addresses stay as they are)."""
+    whole list of people and agents (addresses stay as they are) of the row written:
+    with `scope=this` the occurrence's new override, with `following` the part split
+    off (an occurrence with an override already is named by the override's own id)."""
 
     event_id: uuid.UUID
     scope: Scope = Scope.ALL

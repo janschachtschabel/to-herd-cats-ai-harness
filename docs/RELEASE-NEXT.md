@@ -272,6 +272,21 @@ dahin gilt:
   Entfernung nennt die Zahl der Konten. Die Anleitung für die Google-App beginnt mit
   dem, was vorher gelten muss (Schalter, `HERD_PUBLIC_URL`, `HERD_SECRET_KEY`)
   ([`KALENDER.md`](KALENDER.md#verbundene-kalender-in-der-oberfläche)).
+- Die Modulprüfung M10c der Kalenderarbeit der Agenten (ohne Migration und ohne
+  Einstellung): Ein Einzeltermin und der Teil, den „diesen und folgende“ abtrennt
+  (auch ein Einzeltermin aus einem Import), übernehmen das KI-Kennzeichen und die
+  Zurückhaltung vor Spiegelkopien (`copy_out`) der Serie, aus der sie kommen; erst die
+  Änderung einer Person gibt die Zeilen frei, die sie schreibt. `read_event` nennt die
+  Version eines ganz gesehenen Termins (bei einem Einzeltermin auch seine Serie und
+  sein Vorkommen), `list_events` die Recurrence-ID (`occurrence=`) jedes ganz
+  gesehenen Vorkommens einer Serie, also genau das, was `update_event` und
+  `invite_external` brauchen. `update_event` mit `attendees` und `scope=this` oder
+  `following` setzt die Liste am neuen Einzeltermin bzw. am abgetrennten Teil, nicht
+  mehr an der ganzen Serie. `search_past_runs` findet die Worte früherer Läufe, die
+  keinen Bereich gelesen haben, auch wenn der laufende keinen lesen kann.
+  `GET /api/calendar/proposals/{id}` liefert auch entschiedene Vorschläge, bis sie
+  gehen (`state`, beim angenommenen `event_id`)
+  ([`AGENTEN.md`](AGENTEN.md#kalender-lesen-seit-m10)).
 
 ## Was neu ist
 

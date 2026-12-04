@@ -187,6 +187,9 @@ async def add_override(
         organizer_type=series.organizer_type,
         organizer_id=series.organizer_id,
         organizer_email=series.organizer_email,
+        # the run's mark and hold follow the content (M10c-A-1/A-4)
+        created_by_run_id=series.created_by_run_id,
+        copy_out=series.copy_out,
         version=1,
         # starts at its series' SEQUENCE, above it when the change names its time
         sequence=series.sequence,

@@ -227,7 +227,7 @@ Mit jedem Token (lesend):
 | `search_tickets` | Tickets nach Text und Filtern |
 | `list_calendars` | die Kalender der Bereiche des Tokens (seit M10, [Kalender](#kalender-nur-lesend)) |
 | `list_events` | die Termine eines Zeitraums (höchstens 62 Tage, Seiten zu 50), optional eines Kalenders, in einer Zeitzone (ohne Angabe die der Person, sonst UTC) |
-| `read_event` | einen Termin nach ID: Zeit, Regel, Ort, Status, Eingeladene (nie eine Adresse), Text |
+| `read_event` | einen Termin nach ID: Version, Zeit, Regel, Ort, Status, Eingeladene (nie eine Adresse), Text |
 
 Zusätzlich mit einem `write`-Token:
 

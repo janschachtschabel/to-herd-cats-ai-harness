@@ -512,8 +512,9 @@ Seit M10 Task 19 (Entscheidung 20, I18; Einzelheiten in
   verfällt.
 - **API** (nur die eigenen; fremde, auch für Admins, 404 `event_proposal.not_found`):
   `GET /api/calendar/proposals` (offene, älteste zuerst, Seiten, mit `from`/`to` die,
-  deren Termin in den Zeitraum reicht), `GET /api/calendar/proposals/{id}`,
-  `POST …/{id}/accept` (antwortet mit dem Termin) und `POST …/{id}/reject`, beide mit
+  deren Termin in den Zeitraum reicht), `GET /api/calendar/proposals/{id}` (auch die
+  entschiedenen, bis sie gehen: `state` und beim angenommenen `event_id`, der
+  angelegte Termin; Modulprüfung M10c, A-6), `POST …/{id}/accept` (antwortet mit dem Termin) und `POST …/{id}/reject`, beide mit
   `version` (409 `event_proposal.version_conflict`, schon entschieden 409
   `event_proposal.decided`). Ein Vorschlag lädt nur Personen und Agenten des Systems
   ein, höchstens 50 (422 `event_proposal.address_refused`,
@@ -537,7 +538,9 @@ Seit M10 Task 19 (Entscheidung 20, I18; Einzelheiten in
 - **KI-Kennzeichen**: Jeder Termin, den ein Lauf anlegt, auch ein angenommener
   Vorschlag, trägt `by_agent` (`EventOut`; welcher Lauf, bleibt in der Datenbank; der
   Termin-Dialog zeigt „Von einem Agenten angelegt“). Bei einem privaten Termin sieht
-  das Kennzeichen nur, wer ihn ganz sieht. Ändert ein Lauf einen Termin
+  das Kennzeichen nur, wer ihn ganz sieht. Ein Einzeltermin und der Teil, den „diesen
+  und folgende“ abtrennt, übernehmen es von der Zeile, aus der sie kommen, auch wenn
+  eine Person sie anlegt oder ein Import (Modulprüfung M10c, A-4). Ändert ein Lauf einen Termin
   (`update_event`), bleibt am Termin kein Kennzeichen: Er ändert ihn als die Person;
   Nachweis sind ihre Freigabe (wo nötig) und das Protokoll des Laufs.
 - **Nach außen** (I18): Ein verknüpfter Kalender ist der Datenstandort `external`. Hat
@@ -546,7 +549,10 @@ Seit M10 Task 19 (Entscheidung 20, I18; Einzelheiten in
   schreibt, hat `copy_out = false` und geht nicht als Spiegelkopie hinaus, bis eine
   Person den Termin ändert (dann wieder `true`). Ein Lauf setzt `copy_out` nie zurück
   auf `true`, er senkt es nur; das reicht bei einer Serie in alle ihre Einzeltermine
-  und abgetrennten Teile. Ein angenommener Vorschlag behält, was der Lauf dafür
+  und abgetrennten Teile, auch in später entstehende: Ein neuer Einzeltermin (auch aus
+  einem Import) und ein abgetrennter Teil übernehmen `copy_out` der Zeile, aus der sie
+  kommen; erst die Änderung einer Person gibt die Zeilen frei, die sie schreibt
+  (Modulprüfung M10c, A-1). Ein angenommener Vorschlag behält, was der Lauf dafür
   festgehalten hat.
 
 ## Kalender über `/mcp`

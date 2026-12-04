@@ -192,8 +192,9 @@ ACTING: tuple[ToolSpec, ...] = (
         "update_event",
         "Change an event (by its id) at the version you read (read_event): only the "
         "fields that change; scope all, this or following with the occurrence's "
-        "recurrence id for one of a series; attendees, if given, is the whole list of "
-        "people and agents of the system.",
+        "recurrence id for one of a series (an occurrence with an override of its own "
+        "by the override's id); attendees, if given, is the whole list of people and "
+        "agents of the system for what the scope names.",
         calendar_write_args.UpdateEventArgs,
         calendar_writing.update_event,
         3,

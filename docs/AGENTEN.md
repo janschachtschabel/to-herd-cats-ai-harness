@@ -408,10 +408,15 @@ entscheidet, was ein Werkzeug sieht, `agents/toolbox/calendar_reading.py` und
 `calendar_free_time.py`):
 
 - **`list_calendars`**, **`list_events`** (Zeitraum mit Offset, höchstens 62 Tage, Seiten
-  zu 50 Vorkommen, Zeiten in `time_zone` oder der Zone der Person, sonst UTC),
-  **`read_event`** (Zeit, Regel, Ort, Status, Eingeladene mit Art, Rolle und Antwort,
+  zu 50 Vorkommen, Zeiten in `time_zone` oder der Zone der Person, sonst UTC; bei einem
+  ganz gesehenen Vorkommen einer Serie `occurrence=` mit seiner Recurrence-ID, der
+  Wandzeit in der Zone der Serie, bei einem Einzeltermin `series id=`),
+  **`read_event`** (Version, bei einem Einzeltermin seine Serie und sein Vorkommen,
+  Zeit, Regel, Ort, Status, Eingeladene mit Art, Rolle und Antwort,
   eine Adresse nie selbst: ohne Namen, oder mit einem Namen, der ein `@` enthält,
-  „external attendee 1“, „… 2“; Text). Sie lesen
+  „external attendee 1“, „… 2“; Text). Version und Recurrence-ID sind, was
+  `update_event` und `invite_external` brauchen; „busy“-Zeilen nennen sie nicht
+  (Modulprüfung M10c, A-2). Sie lesen
   wie jedes Werkzeug: Listenregel der Kalender (nie Admin-Recht), Lesebereich des Laufs,
   nur Bereiche, deren KI-Richtlinie die Verbindung des Laufs zulässt (in der Abfrage).
   Private Termine anderer sind nur „busy“, ohne Titel, Ort, Text. Jeder zurückgegebene
@@ -488,7 +493,11 @@ angefasst (`event.private`), und was er nicht sieht, ist unbekannt.
   `calendar.read_only`; das gilt auch für `propose_event`. Eingeladen werden auch hier
   nur Personen und Agenten;
   `update_event` ersetzt mit `attendees` die eingeladenen Personen und Agenten und
-  lässt Adressen stehen.
+  lässt Adressen stehen, und zwar an der Zeile, die der Umfang nennt: mit
+  `scope=this` an einem neuen Einzeltermin des Vorkommens, mit `following` am
+  abgetrennten Teil, wie eine Änderung durch eine Person sie anlegt; hat das Vorkommen
+  schon einen Einzeltermin, nennt der Aufruf ihn mit dessen eigener ID (sonst 409
+  `event.occurrence_overridden`; Modulprüfung M10c, A-5).
 - **`invite_external`** (Stufe 4, nie lockerer als „Nur nach Freigabe“, auch mit
   `allow`): Adressen nur zu ihrem eigenen Termin in einem Kalender, der in beide
   Richtungen mit Google abgeglichen ist (`DeliveryRepository.delivery`: `provider`,
@@ -506,11 +515,16 @@ angefasst (`event.private`), und was er nicht sieht, ist unbekannt.
   hinein, und was er anderswo schreibt, geht nicht als Spiegelkopie hinaus
   (`calendar_event.copy_out`), bis eine Person den Termin ändert. Ein Lauf senkt
   `copy_out` nur, nie hebt er es; bei einer Serie reicht das in alle Einzeltermine und
-  abgetrennten Teile.
+  abgetrennten Teile, auch in später entstehende: Ein neuer Einzeltermin (auch einer,
+  den ein Import anlegt) und der Teil, den „diesen und folgende“ abtrennt, übernehmen
+  `copy_out` der Zeile, aus der sie kommen (Modulprüfung M10c, A-1). Die Änderung einer
+  Person gibt die Zeilen, die sie schreibt, wieder frei.
 - Jeder Termin, den ein Lauf anlegt (auch ein angenommener Vorschlag), trägt das
   **KI-Kennzeichen** (`EventOut.by_agent`, „Von einem Agenten angelegt“ im
   Termin-Dialog; der Lauf steht nur in `calendar_event.created_by_run_id`); bei einem
-  privaten Termin sieht es nur, wer ihn ganz sieht. Eine Änderung durch `update_event`
+  privaten Termin sieht es nur, wer ihn ganz sieht. Einzeltermine und abgetrennte Teile
+  eines solchen Termins tragen es mit, wer auch immer sie anlegt (sie halten den Inhalt
+  des Laufs; Modulprüfung M10c, A-4). Eine Änderung durch `update_event`
   hinterlässt am Termin keines: Der Lauf ändert als die Person bzw. mit den Rechten
   des Laufs, im Ausgang steht nur `event_outbox.run_id`; Nachweis sind die Freigabe
   (wo nötig) und das Protokoll des Laufs (Entscheidung R19-7).
@@ -1526,7 +1540,10 @@ Ein Lauf arbeitet im Worker (`backend/app/worker/runs.py`,
     (nie der laufende): ein Werkzeugergebnis nur, solange jeder Bereich, aus dem es
     stammt, jetzt lesbar ist und seine Richtlinie die Verbindung zulässt (dieselbe
     Regel wie bei der Schwärzung in `GET /api/runs/{id}/events`); die eigenen Worte des
-    Modells nur, solange jeder Bereich lesbar ist, den ihr Lauf gelesen hat. Außerhalb
+    Modells nur, solange jeder Bereich lesbar ist, den ihr Lauf gelesen hat (seine
+    Werkzeuge und seine Übernahme); ein Lauf, der keinen Bereich gelesen hat (etwa nur
+    ihren eigenen Kalender), wird auch gefunden, wenn der laufende keinen Bereich lesen
+    kann (Modulprüfung M10c, A-3). Außerhalb
     einer Direktnachricht allein mit dem Agenten nur Läufe desselben Gesprächs. Enthält
     ein Ergebnis Worte des Modells oder einen Treffer aus einem Lauf, der keinen Bereich
     gelesen hat, liest es in der Laufansicht nur die fragende Person (Attribut

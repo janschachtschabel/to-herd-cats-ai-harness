@@ -1,6 +1,6 @@
 """My event proposals (plan M10 task 19): the open ones an agent's run made for me, and
-my decision on each (`proposals.py`). Only mine: anyone else's id is 404
-`event_proposal.not_found`."""
+my decision on each (`proposals.py`); by id also the ones I decided, until they go.
+Only mine: anyone else's id is 404 `event_proposal.not_found`."""
 
 import uuid
 from typing import Annotated
@@ -40,6 +40,8 @@ async def list_proposals(
 async def get_proposal(
     proposal_id: uuid.UUID, actor: ActorDep, session: SessionDep
 ) -> EventProposalOut:
+    """My proposal: an open one not expired, or one I decided (its `state` and, once
+    accepted, the `event_id` it made) until it goes."""
     service = ProposalService(session)
     proposal = await service.get(actor, proposal_id)
     return EventProposalOut.of(proposal, await service.names(actor, [proposal]))
