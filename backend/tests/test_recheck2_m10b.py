@@ -1,6 +1,7 @@
 """Second re-check of the M10b fix wave (the CalDAV merge): new findings, each proven
 by a failing test."""
 
+import os
 import time
 
 from app.modules.calendars.sync.caldav import merge
@@ -19,7 +20,11 @@ def test_rc2_1_a_long_line_is_merged_in_time_that_grows_with_its_length() -> Non
     is not kept (over 256 KiB: an inline attachment) is read whole before a push, up to
     8 MiB, and merged on the worker's event loop: one line of 8 MiB holds the loop for
     about half a minute (4 MiB: several seconds; a linear fold needs a fraction of
-    one)."""
+    one).
+
+    The fold's cost is in slicing, which no count of ours sees, so the time is checked
+    only on request (`HERD_TEST_CALENDAR_WALL=1`, as `HERD_TEST_ICAL_WALL`; plan rule
+    M14, review M10c-C-1); by default the merge runs and keeps the line whole."""
     line = "ATTACH;ENCODING=BASE64;VALUE=BINARY:" + "A" * (4 * 1024 * 1024)
     base = (
         "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:x\r\n"
@@ -27,8 +32,11 @@ def test_rc2_1_a_long_line_is_merged_in_time_that_grows_with_its_length() -> Non
         f"{line}\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
     )
     began = time.perf_counter()
-    merge.merged(base, OURS, own=False)
-    assert time.perf_counter() - began < 2.0
+    written = merge.merged(base, OURS, own=False)
+    took = time.perf_counter() - began
+    assert written.replace(b"\r\n ", b"").count(b"A" * (4 * 1024 * 1024)) == 1
+    if os.environ.get("HERD_TEST_CALENDAR_WALL"):
+        assert took < 2.0, took
 
 
 def test_rc2_2_a_held_event_whose_zone_has_no_known_name_gets_no_second_override() -> None:

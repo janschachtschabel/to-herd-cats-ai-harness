@@ -600,8 +600,8 @@
       "archiveItem": "Archive …",
       "archive": "Archive",
       "archiveTitle": "Archive calendar “{{name}}”?",
-      "archiveText": "The calendar and its events disappear from every list for everyone. It cannot be brought back here.",
-      "archiveSubscriptionText": "The calendar and its events disappear from every list for everyone, and the subscription ends. It cannot be brought back here.",
+      "archiveText": "The calendar disappears from every list for everyone, and its events are deleted for everyone, invited people included. None of it can be brought back.",
+      "archiveSubscriptionText": "The calendar disappears from every list for everyone, its events are deleted for everyone, and the subscription ends. None of it can be brought back.",
       "defaultNameKept": "A default calendar that was once given a name keeps one: enter a name.",
       "changedMeanwhile": "Someone else changed meanwhile: {{fields}}. What you typed stays; saving sends only what you changed yourself.",
       "accounts": "Connected calendars …",
@@ -656,7 +656,7 @@
       "endItem": "End subscription …",
       "end": "End subscription",
       "endTitle": "End subscription “{{name}}”?",
-      "endText": "The subscription ends, and its calendar is archived with its events for everyone. It cannot be brought back here."
+      "endText": "The subscription ends, its calendar is archived, and its events are deleted for everyone. None of it can be brought back."
     },
     "feeds": {
       "menu": "Feeds …",

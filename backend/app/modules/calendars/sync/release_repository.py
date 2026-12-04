@@ -1,5 +1,6 @@
-"""The SQL of emptying a linked calendar (`releasing.py`, review R13c-5): a few
-statements per calendar, whatever the number of its events."""
+"""The SQL of emptying a calendar (`calendars/emptying.py`: a linked calendar let go,
+review R13c-5, and an archived one, M10c-C-2): a few statements per calendar, whatever
+the number of its events."""
 
 import uuid
 
@@ -29,12 +30,14 @@ class ReleaseRepository:
         )
         return list((await self.session.scalars(stmt)).all())
 
-    async def delete_events(self, calendar_id: uuid.UUID) -> None:
+    async def delete_events(self, calendar_id: uuid.UUID) -> int:
         """Every row of the calendar outright (series, overrides, tombstones) in one
         statement; their attendees, reminders, notifications and event links go by
-        their foreign keys (`ON DELETE CASCADE`), a kept conflict loses its event."""
-        await self.session.execute(
+        their foreign keys (`ON DELETE CASCADE`), a kept conflict loses its event. The
+        number of rows deleted."""
+        result = await self.session.execute(
             delete(CalendarEvent)
             .where(CalendarEvent.org_id == self.org_id, CalendarEvent.calendar_id == calendar_id)
             .execution_options(synchronize_session=False)
         )
+        return int(getattr(result, "rowcount", 0) or 0)

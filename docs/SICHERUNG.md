@@ -347,7 +347,9 @@ eine neue Tabelle keine hat. Drei Arten:
   (1 h nach Ende), `oauth_flow` und `oidc_flow` (bei Ablauf), `collab_grant` (1 h nach
   Ablauf), `rate_limit_hit` (10 min, das längste Fenster einer Grenze), `ai_rate_window` (1 h).
   Alle übrigen Kalendertabellen bleiben (`Keep`) und gehen mit ihrem Kalender, Termin
-  oder Konto.
+  oder Konto. Ein archivierter Kalender (auch ein beendetes Abo) behält nur seine
+  Zeile: Seine Termine mit allem, was an ihnen hängt, löscht schon das Archivieren
+  (Review M10c-C-2); eine Sicherung von davor enthält sie noch.
 - **Räumt selbst auf** (`Cleans`): die Outbox (`event_outbox` 7 Tage nach der
   Zustellung, mit `event_delivery`; gescheiterte Ereignisse bleiben für den Betreiber,
   `herd_outbox_failed`) und `event_lane` (sobald der Handler das Ereignis hatte).

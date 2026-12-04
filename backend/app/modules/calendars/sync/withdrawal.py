@@ -5,10 +5,9 @@ statement per event), so a round of its account deletes it at the provider
 (`remote_deletions.work_off`).
 
 - `before_deleting`: event rows about to go outright (`removal.delete_outright`, a
-  linked calendar emptied, `releasing._empty`; a purged tombstone keeps its copies in
+  calendar emptied, `calendars/emptying.py`: a linked one let go and every archived
+  one, R16-3 and M10c-C-2; a purged tombstone keeps its copies in
   `EventLinkRepository.purge_tombstones`, whose accounts the deletion's mark woke).
-- `withdraw_rows`: event rows that stay but are hidden from everyone (an archived
-  calendar's, R16-3): kept, then their copies' event links go.
 - `let_go`: a copy target let go or changed (R16-5): its copies; `unlinked`: a link
   about to go (unlinked, or its account disconnected), audited when it was the target;
   `unavailable`: a target that turned `too_large` or `gone` is cleared, audited with
@@ -68,14 +67,6 @@ async def hold_copies(session: AsyncSession, org_id: uuid.UUID, rows: ColumnElem
     """The copies' event links of the event rows `rows`, locked before a path that may
     delete those rows outright locks any of them (re-check RC16-2)."""
     await RemoteDeletionRepository(session, org_id).hold_copies_of(rows)
-
-
-async def withdraw_rows(session: AsyncSession, actor: Acting, rows: ColumnElement[bool]) -> None:
-    """The copies of rows that stay but no one sees any more: kept, their links gone."""
-    repo = RemoteDeletionRepository(session, actor.org_id)
-    accounts = await repo.keep_copies_of(rows)
-    await repo.drop_copies_of(rows)
-    await _woken(session, actor, accounts)
 
 
 async def let_go(session: AsyncSession, org_id: uuid.UUID, link_id: uuid.UUID) -> None:

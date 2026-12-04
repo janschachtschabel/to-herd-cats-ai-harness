@@ -287,6 +287,22 @@ dahin gilt:
   `GET /api/calendar/proposals/{id}` liefert auch entschiedene Vorschläge, bis sie
   gehen (`state`, beim angenommenen `event_id`)
   ([`AGENTEN.md`](AGENTEN.md#kalender-lesen-seit-m10)).
+- Die Modulprüfung M10c, Betrieb und Kalender (ohne Migration und ohne Einstellung):
+  **Archivieren leert einen Kalender sofort** (auch das Beenden eines Abos): seine
+  Termine werden für alle gelöscht, mit Einladungen, Antworten, Erinnerungen und
+  Benachrichtigungen, wie beim Lösen einer Verknüpfung mit „entfernen“; wer eine
+  Benachrichtigung zu einem davon hatte, bekommt ein Neuladen ihrer Aktivität (keine
+  Absage); Spiegelkopien werden zurückgezogen; der Dialog sagt es vorher. Bisher
+  blieben die Termine eines archivierten Kalenders für immer in der Datenbank.
+  Anlegen, Ändern und Archivieren eines Kalenders (auch als Abo oder Verknüpfung), ein
+  neuer Modus einer Verknüpfung und das Lösen mit behaltenen Terminen gehen jetzt live
+  hinaus (Outbox `calendar.created`, `calendar.updated`, `calendar.archived`, als
+  `calendar.changed` an die Mitglieder des Bereichs), so laden offene Kalenderseiten
+  ihre Liste neu. „Jetzt abrufen“ (auch eine neue Adresse und Fortsetzen) und „Jetzt
+  abgleichen“ geben die Leihe eines Workers frei, der mitten in einer Runde stehen
+  blieb (Neustart, Rollout), statt bis zu zehn Minuten zu warten; „Jetzt abgleichen“
+  erhöht dabei die Version des Kontos
+  ([`KALENDER.md`](KALENDER.md), [`SICHERHEIT.md`](SICHERHEIT.md) V15.3.2).
 
 ## Was neu ist
 
@@ -371,9 +387,18 @@ anders gesagt):
 | `HERD_S3_ENDPOINT`, `HERD_S3_REGION` (`us-east-1`), `HERD_S3_BUCKET`, `HERD_S3_PREFIX`, `HERD_S3_ACCESS_KEY_ID`, `HERD_S3_SECRET_ACCESS_KEY` (`_FILE`) | – | der S3-Speicher | `s3.endpoint`, `s3.region`, `s3.bucket`, `s3.prefix`, `s3.existingSecret` |
 | `HERD_COLLAB_ADVERTISE_URL` | – | Adresse, unter der die API einen Collab-Prozess erreicht (`ws://host:port`); **Pflicht für jeden Collab-Prozess**, in Rolle `all` und im Chart gesetzt | aus der Pod-IP |
 | `HERD_BACKUP_UPLOAD_MAX_BYTES` | `2147483648` | größtes Archiv, das ein Inhaber hochlädt (nur API) | `backup.uploadMaxBytes` |
+| `HERD_CALENDAR_IMPORT_MAX_BYTES` | `5242880` (5 MiB) | API und Worker: größte `.ics`-Datei eines Imports (darüber 413 `calendar.import_too_large`) und größte Antwort eines Abos, entpackt gezählt (1 KiB bis 100 MiB) | `calendar.importMaxBytes` |
+| `HERD_CALENDAR_PARSE_CPU_SECONDS` | `20` | API und Worker: CPU-Sekunden des Kindprozesses, der eine Datei liest (Import, Abo, eine Seite CalDAV; 1 bis 300, darüber 422 `calendar.import_too_costly`) | `calendar.parseCpuSeconds` |
+| `HERD_CALENDAR_ALLOWED_HOSTS` | leer | API **und Worker**: private Hosts (Namen oder CIDR, kommagetrennt), die ein Abo oder ein CalDAV-Konto nennen darf; ein CalDAV-Server darunter auch über `http://` | `calendar.allowedHosts` |
+| `HERD_CALENDAR_SUBSCRIPTION_MINUTES` | `60` | nur Worker: Minuten zwischen zwei Abrufen eines Abos (15 bis 1.440) | `calendar.subscriptionMinutes` |
+| `HERD_CALENDAR_SYNC_MINUTES` | `5` | nur Worker: Minuten zwischen zwei Abgleichen eines verbundenen Kontos (1 bis 1.440) | `calendar.syncMinutes` |
 
 Ein leerer Wert von `HERD_DATABASE_PASSWORD_FILE` gilt jetzt als nicht gesetzt (so hebt
 `compose.roles.yml` die Datei aus `compose.yml` für die Laufzeitrolle auf).
+
+Wer eigene Compose-Dateien oder Manifeste pflegt: Die Kalender-Einstellungen braucht
+auch der Worker (Abos und verbundene Kalender laufen dort), nicht nur die API; Collab
+liest keine davon ([`KALENDER.md`](KALENDER.md), „Betrieb“).
 
 Der Hostinger-Stack reicht von diesen nur `HERD_BACKUP_UPLOAD_MAX_BYTES` durch; dort
 gelten für die übrigen die Standards ([`HOSTINGER.md`](HOSTINGER.md#grenzen)).

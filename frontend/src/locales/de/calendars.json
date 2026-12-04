@@ -600,8 +600,8 @@
       "archiveItem": "Archivieren …",
       "archive": "Archivieren",
       "archiveTitle": "Kalender „{{name}}“ archivieren?",
-      "archiveText": "Der Kalender und seine Termine verschwinden für alle aus jeder Liste. Zurückholen lässt er sich hier nicht.",
-      "archiveSubscriptionText": "Der Kalender und seine Termine verschwinden für alle aus jeder Liste, und das Abo endet. Zurückholen lässt er sich hier nicht.",
+      "archiveText": "Der Kalender verschwindet für alle aus jeder Liste, und seine Termine werden für alle gelöscht, auch für eingeladene Personen. Zurückholen lässt sich nichts davon.",
+      "archiveSubscriptionText": "Der Kalender verschwindet für alle aus jeder Liste, seine Termine werden für alle gelöscht, und das Abo endet. Zurückholen lässt sich nichts davon.",
       "defaultNameKept": "Ein Standardkalender, der einmal einen Namen bekommen hat, behält einen: Gib einen Namen ein.",
       "changedMeanwhile": "Inzwischen hat jemand anderes geändert: {{fields}}. Deine Eingaben bleiben stehen; gespeichert wird nur, was du selbst änderst.",
       "accounts": "Verbundene Kalender …",
@@ -656,7 +656,7 @@
       "endItem": "Abo beenden …",
       "end": "Abo beenden",
       "endTitle": "Abo „{{name}}“ beenden?",
-      "endText": "Das Abo endet, und sein Kalender wird mit seinen Terminen für alle archiviert. Zurückholen lässt er sich hier nicht."
+      "endText": "Das Abo endet, sein Kalender wird archiviert, und seine Termine werden für alle gelöscht. Zurückholen lässt sich nichts davon."
     },
     "feeds": {
       "menu": "Feeds …",

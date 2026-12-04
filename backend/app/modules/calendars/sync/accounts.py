@@ -28,9 +28,9 @@
 - `set_access`: a CalDAV account's new app password, at the account's version (409
   `calendar_sync.account_version_conflict`); a refused account is synced again. Her
   own pause: `pausing.py`.
-- `sync_now`: due at once (never before a provider's wait or a failure's backoff,
-  `SyncRepository.bring_forward`); only a syncing account (409
-  `calendar_sync.not_syncing`).
+- `sync_now`: due at once (never before a provider's wait or a failure's backoff)
+  through `changing.changed`, its lease let go and its version raised (review
+  M10c-B-1); only a syncing account (409 `calendar_sync.not_syncing`).
 - `disconnect`: its mirror copies deleted at the provider first, while its access
   works and within the request's limits (`disconnecting.py`, task 16, review R16-5;
   the rest stays there), then every link let go (`releasing.release`, the events kept
@@ -68,7 +68,6 @@ from app.modules.calendars.sync.models import AccountState, CalendarAccount, Pro
 from app.modules.calendars.sync.provider import SyncProvider, Verifies
 from app.modules.calendars.sync.providers import PROVIDERS
 from app.modules.calendars.sync.releasing import release
-from app.modules.calendars.sync.repository import SyncRepository
 from app.modules.calendars.sync.schemas import AccessIn, AccountCreate
 from app.modules.connectors import purposes
 from app.modules.connectors.models import AuthKind, ConnectorScope, Purpose
@@ -235,12 +234,16 @@ class AccountService:
         return account
 
     async def sync_now(self, actor: Actor, account_id: uuid.UUID) -> CalendarAccount:
-        account = await self.own(actor, account_id)
+        """Due at once (never before `not_before`) and its lease let go, as every change
+        of an account (`changing.changed`): a worker that stopped mid-round keeps no
+        one waiting for its lease, and a round still running writes nothing more
+        (review M10c-B-1)."""
+        account = await self.own(actor, account_id, lock=True)
         await require(self.session, actor, Action.CALENDAR_SYNC)
         if account.state not in SYNCING:
             raise Conflict(code="calendar_sync.not_syncing")
-        await SyncRepository(self.session, actor.org_id).bring_forward(account.id, self.clock.now())
-        await self.session.refresh(account)
+        changed(account, self.clock.now())
+        await self.session.flush()
         return account
 
     async def disconnect(self, actor: Actor, account_id: uuid.UUID, *, keep_events: bool) -> None:

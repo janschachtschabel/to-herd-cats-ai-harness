@@ -4,8 +4,8 @@ import { SaveError } from '@/features/shared/forms'
 import type { Calendar } from '../queries'
 import { useCalendarMutations, useReloadCalendars } from './queries'
 
-/** Archiving takes the calendar out of every list for everyone (its events with it; a
- *  subscription ends). It names the version the list holds; after a 409 the list is
+/** Archiving takes the calendar out of every list for everyone and deletes its events
+ *  for everyone, invitations included (review M10c-C-2/C-3; a subscription ends). It names the version the list holds; after a 409 the list is
  *  loaded again and one confirms once more. A default calendar is never offered. */
 export function ArchiveCalendarDialog({
   calendar,

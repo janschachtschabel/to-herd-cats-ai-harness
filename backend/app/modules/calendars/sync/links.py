@@ -62,6 +62,7 @@ from app.core.pagination import (
 )
 from app.modules.audit.recorder import record
 from app.modules.calendars import zones
+from app.modules.calendars.live import CHANGED, announce
 from app.modules.calendars.models import DEFAULT_TIME_ZONE, NAME_MAX, CalendarKind
 from app.modules.calendars.service import CalendarService, NewCalendar
 from app.modules.calendars.sync import identity, remote_limit
@@ -259,6 +260,7 @@ class LinkService:
         changed(account, self.clock.now())
         await self.session.flush()
         await record(self.session, actor, "calendar.link_changed", TARGET, link.id, {"mode": mode})
+        await announce(self.session, actor, CHANGED, link.space_id, link.calendar_id)  # M10c-C-4
         return link
 
     async def unlink(self, actor: Actor, link_id: uuid.UUID, *, keep_events: bool) -> None:

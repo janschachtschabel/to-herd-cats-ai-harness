@@ -40,7 +40,12 @@ Einladungen über den Abgleich (Task 16), verbundene Kalender in der Oberfläche
   sie Mitglied sind.
 - **Höchstens 20 Kalender je Bereich**, archivierte nicht mitgezählt (darüber 409
   `calendar.limit`). Ein archivierter Kalender ist für alle weg (in keiner Liste, per ID
-  404); zurückholen lässt er sich nicht.
+  404); zurückholen lässt er sich nicht. Darum leert das Archivieren ihn sofort: Seine
+  Termine werden für alle gelöscht, mit ihren Einladungen, Antworten, Erinnerungen und
+  Benachrichtigungen; wer eine Benachrichtigung zu einem davon hatte, bekommt nur ein
+  Neuladen ihrer Aktivität, keine Absage (wie beim Lösen einer Verknüpfung mit
+  „entfernen“). Gespiegelte Kopien bei Google oder CalDAV werden zurückgezogen. Nur die
+  Zeile des Kalenders bleibt (Review M10c-C-2/C-3).
 - **Zeitzone je Kalender** (`time_zone`, IANA-Name, ohne Angabe `Europe/Berlin`): Sie
   gilt für neue Termine, die keine eigene Zone nennen; schon angelegte Termine behalten
   ihre. Ein unbekannter Name antwortet 422 `calendar.invalid_time_zone`.
@@ -648,7 +653,11 @@ Aufruf.
   `sprint.changed`, `automation.changed`, nur IDs).
 - **Live:** Ändert sich ein Kalender oder ein Termin in einem Bereich, lädt die Seite
   die betroffenen Listen und Zeiträume neu (`calendar.changed` mit Bereich und Kalender,
-  nur IDs); eine Einladung (`event.invited`) lädt alle Kalenderansichten neu.
+  nur IDs); eine Einladung (`event.invited`) lädt alle Kalenderansichten neu. Ein
+  Kalender selbst meldet sich, wenn er angelegt (auch als Abo oder Verknüpfung),
+  geändert (Name, Farbe, Zone; eine Verknüpfung, die mit ihren Terminen gelöst wird,
+  oder ein neuer Modus der Verknüpfung) oder archiviert wird (Outbox `calendar.created`,
+  `calendar.updated`, `calendar.archived`, Review M10c-C-4).
 
 ## Der Termin-Dialog
 
@@ -817,7 +826,9 @@ an (nur, wofür man das Recht hat; ohne jedes Recht fehlen Menü und Knopf ganz)
   die Eingaben bleiben, der Dialog nennt die Felder, die der andere geändert hat,
   gespeichert wird dann auf der neuen Version, und was der andere geändert hat, wird
   nicht zurückgeschrieben. 409 `calendar.limit` („höchstens 20 Kalender“) und
-  `calendar.default_kept` sind in Worten gesagt; Archivieren fragt vorher.
+  `calendar.default_kept` sind in Worten gesagt; Archivieren fragt vorher und sagt,
+  dass die Termine des Kalenders für alle gelöscht werden, auch für Eingeladene (beim
+  Beenden eines Abos ebenso).
 - **Import:** eine `.ics`-Datei wählen, „Importieren“. Das Ergebnis nennt angelegte,
   aktualisierte und unveränderte Termine und unter „Nicht übernommen“ jeden Code in
   Worten mit seiner Zahl (ein unbekannter: „Übergangen mit dem Code <Code>.“).
@@ -1107,8 +1118,11 @@ Admins); lesen dürfen ihn alle, die den Bereich lesen.
   `subscription.version_conflict`) und `url` und/oder `paused`. Eine neue Adresse wird
   sofort abgerufen (ETag und Fehlschläge vergessen); `paused: false` setzt fort, ebenso
   sofort. `POST /api/calendar-subscriptions/<id>/fetch` macht es sofort fällig (und
-  setzt ein pausiertes fort). `DELETE …?version=` beendet das Abo und archiviert seinen
-  Kalender (für alle weg, wie jeder archivierte Kalender).
+  setzt ein pausiertes fort). Alle drei geben auch die Leihe eines Workers frei, der
+  mitten in einer Runde stehen blieb (Neustart, Rollout); ein Abruf, der noch läuft,
+  schreibt dann nichts mehr (Review M10c-B-1). `DELETE …?version=` beendet das Abo und
+  archiviert seinen Kalender (für alle weg und geleert, wie jeder archivierte Kalender:
+  kein gespiegelter Termin bleibt).
 - **Nur lesbar:** In einen Abo-Kalender schreibt niemand außer dem Abo, auch kein
   Admin: Anlegen, Ändern, Löschen, Einladen und Importieren antworten 409
   `calendar.read_only`. Eigene Erinnerungen an seine Termine setzt jede Person wie
@@ -1193,7 +1207,8 @@ Automation auf.
   Ändern, Archivieren oder Beenden während ein Abruf gerade schreibt, wartet, bis er
   fertig ist (erst der Kalender, dann das Abo, auf jedem Weg), und scheitert nicht.
 - **Den Kalender archivieren** (`DELETE /api/calendars/<id>`) beendet sein Abo in
-  derselben Transaktion (die Adresse wird gelöscht; `calendar.unsubscribed`).
+  derselben Transaktion (die Adresse wird gelöscht; `calendar.unsubscribed`) und löscht
+  seine gespiegelten Termine.
 - **Metrik:** `herd_calendar_subscription_fetches_total{outcome}` mit `fetched`,
   `not_modified`, `unchanged` (die erste leere Antwort oder dieselbe Antwort wie
   zuletzt), `failed`, `paused` und `busy`
@@ -1532,7 +1547,9 @@ unbekannte. Alle Listen sind seitenweise (`limit` ≤ 100, `cursor`).
   `calendar_sync.not_caldav`): ein abgelehntes Konto wird sofort wieder abgeglichen.
 - **Jetzt abgleichen** (`POST …/{id}/sync`, 202): sofort fällig, nie vor einer
   Wartebitte oder Fehlerpause; nur ein Konto, das abgeglichen wird (409
-  `calendar_sync.not_syncing`).
+  `calendar_sync.not_syncing`). Wie jede Änderung am Konto erhöht es dessen Version und
+  gibt die Lease frei (Review M10c-B-1): auch nach dem Neustart eines Workers, der
+  mitten in einer Runde stand, nimmt die nächste Runde es gleich.
 - **Kalender wählen** (`GET …/{id}/remote-calendars`): der Anbieter wird jetzt mit
   ihrem Zugang gefragt, nachdem die Transaktion der Anfrage endete (höchstens 60
   Sekunden); ein Fehler antwortet 502 mit seinem Code (`calendar_sync.*`, nie Text der
