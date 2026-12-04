@@ -277,8 +277,10 @@ dahin gilt:
   Termine werden für alle gelöscht, mit Einladungen, Antworten, Erinnerungen und
   Benachrichtigungen, wie beim Lösen einer Verknüpfung mit „entfernen“; wer eine
   Benachrichtigung zu einem davon hatte, bekommt ein Neuladen ihrer Aktivität (keine
-  Absage); Spiegelkopien werden zurückgezogen; der Dialog sagt es vorher. Bisher
-  blieben die Termine eines archivierten Kalenders für immer in der Datenbank.
+  Absage); Spiegelkopien werden zurückgezogen; der Dialog sagt es vorher. Was ein
+  Schreiber, der den Kalender kurz zuvor las, danach noch hineinschrieb, löscht die
+  nächste Aufräumrunde des Workers. Bisher blieben die Termine eines archivierten
+  Kalenders für immer in der Datenbank.
   Anlegen, Ändern und Archivieren eines Kalenders (auch als Abo oder Verknüpfung), ein
   neuer Modus einer Verknüpfung und das Lösen mit behaltenen Terminen gehen jetzt live
   hinaus (Outbox `calendar.created`, `calendar.updated`, `calendar.archived`, als

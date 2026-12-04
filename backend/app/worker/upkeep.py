@@ -14,6 +14,9 @@ Before that it records the end of login sessions the idle limit ended
 (`HERD_SESSION_IDLE_HOURS`, R18-3), so a longer or no idle limit later does not revive
 a session nobody came back to.
 
+It also empties archived calendars of the rows a writer that raced the archive left
+in them (`calendars/archived_rows.py`, re-check RC-M10c-C-1), a batch at a time.
+
 It also marks backups whose process died (`backup_run` rows still `running` while no
 backup holds the backup lock, plan M9 task 8) `interrupted`, so a backup killed by its
 job's time limit does not stay `running`.
@@ -37,6 +40,7 @@ from app.core.retention import EXPIRY, RETENTION, Upkeep
 from app.models_registry import Base
 from app.modules.auth.repository import SessionRepository
 from app.modules.backups.repository import BackupRunRepository
+from app.modules.calendars.archived_rows import empty_archived
 from app.modules.calendars.sync.event_link_repository import unsent_deletion
 from app.modules.calendars.sync.remote_deletion_repository import keep_copies_of_tombstones
 from app.worker.upkeep_repository import delete_older
@@ -83,8 +87,8 @@ async def end_idle_sessions(session: AsyncSession, wall: datetime, limit: int) -
 
 async def run_upkeep(database: Database, *, wall: datetime, now: datetime, limit: int) -> int:
     """The idle sessions' ends, then every expiring table at `wall`, batch by batch
-    (one transaction each), then the dead backups at `now`; how many rows were
-    removed."""
+    (one transaction each), then the rows left in archived calendars, then the dead
+    backups at `now`; how many rows were removed."""
     while True:
         async with database.session_factory() as session, session.begin():
             count = await end_idle_sessions(session, wall, limit)
@@ -98,6 +102,12 @@ async def run_upkeep(database: Database, *, wall: datetime, now: datetime, limit
             removed += count
             if count < limit:
                 break
+    while True:
+        async with database.session_factory() as session, session.begin():
+            count = await empty_archived(session, limit)
+        removed += count
+        if count < limit:
+            break
     async with database.session_factory() as session, session.begin():
         await BackupRunRepository(session).interrupt_dead(now)
     return removed

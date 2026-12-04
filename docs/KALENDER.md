@@ -45,7 +45,10 @@ Einladungen über den Abgleich (Task 16), verbundene Kalender in der Oberfläche
   Benachrichtigungen; wer eine Benachrichtigung zu einem davon hatte, bekommt nur ein
   Neuladen ihrer Aktivität, keine Absage (wie beim Lösen einer Verknüpfung mit
   „entfernen“). Gespiegelte Kopien bei Google oder CalDAV werden zurückgezogen. Nur die
-  Zeile des Kalenders bleibt (Review M10c-C-2/C-3).
+  Zeile des Kalenders bleibt (Review M10c-C-2/C-3). Ein Termin, den jemand im selben
+  Augenblick noch anlegte (oder ein Import, ein angenommener Vorschlag, ein Agent), kann
+  danach noch im archivierten Kalender landen; den löscht die nächste Aufräumrunde des
+  Workers auf demselben Weg (Re-Check RC-M10c-C-1).
 - **Zeitzone je Kalender** (`time_zone`, IANA-Name, ohne Angabe `Europe/Berlin`): Sie
   gilt für neue Termine, die keine eigene Zone nennen; schon angelegte Termine behalten
   ihre. Ein unbekannter Name antwortet 422 `calendar.invalid_time_zone`.
