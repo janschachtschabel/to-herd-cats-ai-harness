@@ -11,31 +11,42 @@ overrides, tombstones) goes in one statement with what hangs on it by the foreig
 announces it when a row went (ids only; one `calendar.changed` live, `live.py`) and
 each person noted is told her activity changed. Its cost does not grow with the number
 of events. Nobody is told a cancellation: the event leaves her lists, her activity and
-her mirror copy (as unlinking with „entfernen“ does, rulings M10b B-6/C-5)."""
+her mirror copy (as unlinking with „entfernen“ does, rulings M10b B-6/C-5).
+
+The worker's upkeep runs it too, on the rows a writer that raced an archive left in an
+archived calendar, a bounded batch at a time (`archived_rows.py`, re-check
+RC-M10c-C-1)."""
 
 import uuid
+from collections.abc import Sequence
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.actor import Actor
 from app.core.outbox import emit
-from app.modules.calendars.event_models import CalendarEvent
 from app.modules.calendars.live import EMPTIED
 from app.modules.calendars.reminder_schedule import tell
-from app.modules.calendars.sync.release_repository import ReleaseRepository
+from app.modules.calendars.sync.release_repository import ReleaseRepository, rows_of
 from app.modules.calendars.sync.withdrawal import before_deleting
 
 
 async def empty_calendar(
-    session: AsyncSession, actor: Actor, space_id: uuid.UUID, calendar_id: uuid.UUID
+    session: AsyncSession,
+    actor: Actor,
+    space_id: uuid.UUID,
+    calendar_id: uuid.UUID,
+    *,
+    among: Sequence[uuid.UUID] | None = None,
 ) -> None:
-    """Every row of the calendar outright; the caller orders the locks (event links
-    and events before the calendar, as `releasing.release`, unless the calendar's own
-    writer takes the calendar first, as a subscription's fetch does)."""
+    """Every row of the calendar outright (or those of `among`); the caller orders the
+    locks (event links and events before the calendar, as `releasing.release`, unless
+    the calendar's own writer takes the calendar first, as a subscription's fetch
+    does)."""
     repo = ReleaseRepository(session, actor.org_id)
-    noted = await repo.noted_people(calendar_id)
-    await before_deleting(session, actor, CalendarEvent.calendar_id == calendar_id)
-    if await repo.delete_events(calendar_id):
+    rows = rows_of(calendar_id, among)
+    noted = await repo.noted_people(rows)
+    await before_deleting(session, actor, rows)
+    if await repo.delete_events(rows):
         await emit(
             session,
             type=EMPTIED,

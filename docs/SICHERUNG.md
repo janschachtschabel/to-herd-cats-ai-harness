@@ -349,7 +349,9 @@ eine neue Tabelle keine hat. Drei Arten:
   Alle übrigen Kalendertabellen bleiben (`Keep`) und gehen mit ihrem Kalender, Termin
   oder Konto. Ein archivierter Kalender (auch ein beendetes Abo) behält nur seine
   Zeile: Seine Termine mit allem, was an ihnen hängt, löscht schon das Archivieren
-  (Review M10c-C-2); eine Sicherung von davor enthält sie noch.
+  (Review M10c-C-2); ein Termin, der im selben Augenblick noch hineingeschrieben wurde,
+  geht mit der nächsten Aufräumrunde des Workers (Re-Check RC-M10c-C-1). Eine Sicherung
+  von davor enthält sie noch.
 - **Räumt selbst auf** (`Cleans`): die Outbox (`event_outbox` 7 Tage nach der
   Zustellung, mit `event_delivery`; gescheiterte Ereignisse bleiben für den Betreiber,
   `herd_outbox_failed`) und `event_lane` (sobald der Handler das Ereignis hatte).

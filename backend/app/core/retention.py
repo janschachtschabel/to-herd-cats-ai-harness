@@ -171,7 +171,8 @@ RETENTION: Mapping[str, Retention] = {
     # Calendars (M10)
     "calendar": Keep(
         _CONTENT + "; an archived calendar is emptied when archived (its events go at once,"
-        " M10c-C-2), its row stays: its ended feeds and expired proposals point at it"
+        " M10c-C-2; a row that raced it goes with the next upkeep, worker/upkeep.py,"
+        " RC-M10c-C-1), its row stays: its ended feeds and expired proposals point at it"
     ),
     "calendar_setting": Keep(_SETTING),
     # A deleted event stays a tombstone for sync and feeds, then goes; a series takes
