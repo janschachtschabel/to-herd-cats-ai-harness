@@ -1,36 +1,917 @@
-# Kalender: Bedienung und Betrieb
+# Kalender: Bedienung, Verwaltung und Betrieb
 
-Der Kalender entsteht mit Meilenstein 10 (Plan
-`docs/superpowers/plans/2026-11-18-m10-kalender.md`, Entscheidungen 2 und 3). Diese
-Seite beschreibt ihn für drei Leserkreise:
+Diese Seite beschreibt den Kalender für drei Leserkreise. Jeder Teil steht für sich;
+lies den, der zu dir passt.
 
-- **Für Personen**, die den Kalender benutzen: „Die Kalenderseite“, „Der
-  Termin-Dialog“, „Einladungen und Antworten“, „Erinnerungen“, „Verfügbarkeit und
-  Terminsuche“, „Zeitzone der Person“, „Feeds“, „Verbundene Kalender in der
-  Oberfläche“ (Google und CalDAV verbinden, Konflikte, Trennen).
-- **Für die Verwaltung** (Moderatoren eines Bereichs und Admins): „Kalender und
-  Bereiche“, „Standardkalender“, „Kalender in der Oberfläche verwalten“, „Import und
-  Export“, „Abos“, „Was Admins sehen und was im Audit steht“, „Für die Verwaltung:
-  eine Google-App einrichten“.
-- **Für den Betrieb** (wer die Installation einrichtet und überwacht): „Betrieb“ am
-  Ende: Einstellungen, die Schleifen im Worker mit ihren Datenbankverbindungen,
-  Metriken, Alarme und was es (noch) nicht gibt.
+| Wer du bist | Dein Teil | Was darin steht |
+|---|---|---|
+| Du benutzt den Kalender | [Für Personen: den Kalender benutzen](#für-personen-den-kalender-benutzen) | Termine, Serien, Einladungen, Erinnerungen, freie Zeit finden, Import und Export, Abos, Feeds, eigene Kalender bei Google oder einem anderen Dienst verbinden |
+| Du verwaltest einen Bereich oder die Organisation | [Für die Verwaltung: Einstellungen, Rechte und Audit](#für-die-verwaltung-einstellungen-rechte-und-audit) | wer was darf, Kalender eines Bereichs, die Kalender-Einstellungen, eine Google-App einrichten, was Admins sehen, was im Audit steht |
+| Du richtest die Installation ein und überwachst sie | [Betrieb](#betrieb) | Einstellungen, die Arbeit des Workers im Hintergrund, Metriken, Alarme, Grenzen |
 
-Dazwischen stehen die genauen Regeln (Serien, Sicht, Abgleich), auf die sich die
-Abschnitte beziehen. Sie wuchs mit den Aufgaben: Kalender, Standardkalender, Rechte,
-Termine (anlegen, lesen, sehen, ändern; Tasks 3a bis 3c),
-Einladungen und Antworten (Task 4), Verfügbarkeit, Terminsuche und die Zeitzone der
-Person (Task 5), Erinnerungen (Task 6), Import und Export von iCalendar-Dateien
-(Task 7b), Feeds für andere Kalenderprogramme (Task 8a), Abos von iCalendar-Adressen
-(Task 8b), Überlagerungen (Task 9), die Kalenderseite (Task 10), den Termin-Dialog mit
-Serien-Editor und Einladungen (Task 11), Erinnerungen, Verfügbarkeit und Überlagerungen
-in der Oberfläche (Task 12a), das Verwalten von Kalendern, Import, Export, Feeds und
-Abos in der Oberfläche (Task 12b), die Grundlage für Zugänge zu externen Kalendern
-(Task 13a), den Abgleich verbundener Kalender mit Google und CalDAV (Tasks 13b bis 15),
-das Lesen von Kalendern durch Agenten (Task 18), Vorschlagen und Schreiben
-von Terminen durch Agenten (Task 19), Kalender über `/mcp` (Task 20), Spiegelkopien und
-Einladungen über den Abgleich (Task 16), verbundene Kalender in der Oberfläche
-(Task 17) und den Betrieb (Task 21).
+Die ersten beiden Teile kommen ohne Fachwörter der Technik aus. Der Teil „Betrieb“
+nennt Einstellungen, Metriken und Alarme beim Namen. Danach folgt ein
+[Nachschlageteil](#nachschlagen-die-regeln-im-einzelnen) für Betrieb und Entwicklung:
+die genauen Regeln mit Schnittstellen, Codes und Grenzen, auf die sich die anderen
+Dokumente beziehen.
+
+## Für Personen: den Kalender benutzen
+
+### Den Kalender öffnen und ansehen
+
+- **Öffnen:** In der Seitenleiste steht unter „Arbeit“ der Eintrag „Kalender“. Er zeigt
+  die Kalender aller Bereiche, in denen du Mitglied bist, und deinen eigenen.
+- **Aus einem Bereich:** Auch jeder Bereich hat oben den Eintrag „Kalender“. Dann
+  siehst du nur die Kalender dieses Bereichs. „Alle meine Kalender“ zeigt wieder alle.
+- **Dein eigener Kalender:** Jede Person hat „Mein Kalender“ in ihrem persönlichen
+  Bereich. Im Bereich „Allgemein“ gibt es einen gemeinsamen Kalender. Beide entstehen
+  von selbst.
+- **Vier Ansichten:** Monat, Woche, Tag und Agenda. Die Agenda ist eine Liste der
+  nächsten 30 Tage. Mit „Heute“ und den Pfeilen blätterst du.
+- **Die Kalenderliste** am Rand zeigt deine Kalender nach Bereich, jeden mit seiner
+  Farbe. Mit dem Schalter davor blendest du einen Kalender aus und wieder ein. Das
+  merkt sich dein Browser.
+- **Was an einem Kalender stehen kann:** „nur lesen“ (du darfst dort keine Termine
+  eintragen), „Abo“ (ein Kalender von einer Adresse im Netz, nur zum Lesen) und
+  „verknüpft“ (ein Kalender, den du mit einem anderen Dienst verbunden hast).
+- **Suchen:** Die Suche oben auf der Seite findet Termine nach ihrem Titel.
+- **Mit der Tastatur:** In der Monatsansicht wählst du mit den Pfeiltasten einen Tag.
+  Pos1 und Ende springen an den Rand der Woche. Die Eingabetaste öffnet den Tag.
+- **Mehr im Kalender zeigen:** Unter der Kalenderliste steht „Im Kalender einblenden“.
+  Dort schaltest du ein, ob der Kalender auch Fälligkeiten von Tickets, Sprints und
+  die nächsten Termine von Automationen zeigt. Sie stehen gestrichelt da. Ein Klick
+  führt zum Ticket, zu den Sprints oder zur Automation.
+- **Sehr volle Zeiträume:** Stehen in einem Zeitraum mehr als 2.000 Termine, zeigt die
+  Seite ihn nicht ganz. Wähle dann eine kürzere Ansicht (Woche oder Tag) oder nur
+  einen Bereich.
+
+### Die eigene Zeitzone
+
+- Der Kalender zeigt alle Zeiten in deiner Zeitzone. Sie steht in deinem Profil.
+- Hast du noch keine gewählt, nimmt der Kalender beim ersten Öffnen die deines
+  Browsers und speichert sie für dich.
+- Unter dem Titel der Seite steht, in welcher Zeitzone die Zeiten gezeigt werden.
+  Steht dein Browser auf einer anderen (etwa auf einer Reise), sagt die Seite das und
+  bietet „Im Profil ändern“ an.
+- Ganztägige Termine bleiben in jeder Zeitzone auf ihrem Tag.
+
+### Einen Termin anlegen
+
+1. Drücke oben „Neuer Termin“. Der Knopf steht da, sobald du in einem der gezeigten
+   Kalender Termine eintragen darfst.
+2. Wähle den Kalender. Angeboten werden nur Kalender, in die du schreiben darfst.
+3. Trage Titel, Beginn und Ende ein. Der Termin beginnt zunächst am gewählten Tag um
+   9 Uhr. Verschiebst du den Beginn, wandert das Ende mit.
+4. Wer will, setzt „Ganztägig“, eine Wiederholung, Ort und Beschreibung.
+5. „Als belegt zeigen“ sagt, ob der Termin dich für andere als belegt zeigt.
+   Ganztägige Termine sind zunächst frei.
+6. „Privat“ verbirgt den Inhalt vor anderen (siehe „Private Termine“).
+7. Du kannst gleich Personen einladen (siehe „Einladen und antworten“).
+
+Der Termin erinnert dich von selbst 10 Minuten vorher. Bei ganztägigen Terminen gibt
+es keine Erinnerung von selbst.
+
+### Einen Termin ansehen, ändern oder löschen
+
+- **Ansehen:** Ein Klick auf einen Termin öffnet ihn. Du siehst Zeit, Ort, Kalender,
+  Beschreibung, die Eingeladenen und ihre Antworten.
+- **Ändern und löschen:** „Bearbeiten“ und „Löschen“ stehen da, wenn du in dem Bereich
+  Termine schreiben darfst und den Termin ganz siehst. An Terminen aus einem Abo
+  stehen sie nie.
+- **Verschieben:** Du verschiebst einen Termin, indem du seine Zeiten änderst. Mit der
+  Maus ziehen lässt er sich nicht.
+- **Als Datei mitnehmen:** Unten im Termin steht „Als .ics-Datei herunterladen“. Die
+  Datei lässt sich in jedes andere Kalenderprogramm einlesen oder weitergeben.
+- **Wenn zwei zugleich ändern:** Hat jemand den Termin geändert, während du ihn
+  bearbeitest, sagt der Kalender das und bietet „Aktuelle Fassung laden“ an. Er
+  überschreibt nie still, was die andere Person geändert hat.
+- **Wenn es den Termin nicht mehr gibt:** Dann steht dort „Diesen Termin gibt es so
+  nicht mehr.“
+
+### Termine, die sich wiederholen
+
+- **Wiederholungen:** täglich, wöchentlich an gewählten Wochentagen, monatlich (am
+  selben Tag des Monats oder etwa „am zweiten Dienstag“ oder „am letzten Freitag“) und
+  jährlich. Jede auch „alle 2 Wochen“ und so weiter.
+- **Ende:** nie, an einem Tag oder nach einer Zahl von Terminen.
+- **Ändern oder löschen:** Der Kalender fragt, was du meinst:
+  - „Nur dieser Termin“: Nur dieser eine Termin ändert sich.
+  - „Dieser und alle folgenden“: Die Serie wird an dieser Stelle geteilt.
+  - „Alle Termine der Serie“: Die ganze Serie ändert sich.
+- **Vorher gesagt:** Ändert „Dieser und alle folgenden“ oder „Alle“ die Zeiten oder
+  die Wiederholung, können einzeln geänderte Termine dabei wegfallen. Der Kalender
+  nennt vor dem Speichern, wie viele.
+- **„Eigene Regel“:** So heißt eine Wiederholung, die der Kalender nicht in seinem
+  Formular darstellen kann, etwa aus einer eingelesenen Datei. Sie bleibt, wie sie
+  ist, solange du keine andere Wiederholung wählst.
+
+### Private Termine
+
+- Ein privater Termin zeigt anderen nur „Belegt“ und seine Zeit. Titel, Ort,
+  Beschreibung und Eingeladene sehen sie nicht.
+- Ganz sehen ihn nur, wer ihn organisiert, und wer eingeladen ist.
+- „Privat“ ein- und ausschalten kann nur, wer den Termin organisiert, oder ein Admin.
+- Was Admins sehen können, steht unter „Was Admins von deinen Kalendern sehen“.
+
+### Einladen und antworten
+
+- **Einladen:** Im Termin unter „Eingeladene bearbeiten“. Du kannst Personen aus dem
+  Verzeichnis einladen, Agenten (wenn du mit Agenten arbeiten darfst) und Adressen
+  von außerhalb. Jede Einladung ist „Erforderlich“ oder „Optional“. Höchstens 100 je
+  Termin.
+- **Was die Eingeladenen sehen:** Der Termin steht in ihrem Kalender, und sie
+  bekommen eine Nachricht in ihrer Aktivität unter „Für mich“. Eingeladene sehen den
+  Termin auch dann, wenn sie den Bereich sonst nicht sehen dürfen. Nur diesen einen
+  Termin, nichts sonst aus dem Bereich.
+- **Antworten:** „Zusagen“, „Vielleicht“ oder „Absagen“, im Termin oder gleich in der
+  Aktivität.
+- **Was du als Organisatorin erfährst:** Sagt jemand ab oder antwortet „Vielleicht“,
+  steht das in deiner Aktivität.
+- **Wenn sich die Zeit ändert:** Die Antworten der anderen stehen wieder auf offen, und
+  sie werden benachrichtigt. Ein neuer Titel oder Ort ändert keine Antwort.
+- **Absagen und Löschen:** Wird ein Termin abgesagt oder gelöscht, erfahren es die
+  Eingeladenen.
+- **Serien:** Einladungen und Antworten gelten für die ganze Serie. Ein einzeln
+  geänderter Termin hat danach seine eigene Liste.
+- **Adressen von außerhalb:** Der Kalender verschickt selbst keine E-Mails. An einer
+  solchen Adresse steht „nicht zugestellt“. Gib dann die Datei des Termins weiter
+  („Als .ics-Datei herunterladen“). Eine Ausnahme: Liegt der Termin in einem
+  Kalender, den du in beide Richtungen mit Google verbunden hast, lädt Google die
+  Adresse ein. Dann steht dort „wird über Google zugestellt“ und danach „über Google
+  zugestellt“.
+- **Agenten:** Ein eingeladener Agent gilt sofort als zugesagt. Die Einladung lässt
+  ihn nichts tun.
+- **Nachrichten zu Terminen** stehen nur in deiner Aktivität, nie in einem Kanal oder
+  einer Direktnachricht.
+
+### Sich erinnern lassen
+
+- **Eigene Erinnerungen:** Im geöffneten Termin stehen deine Erinnerungen. Bis zu
+  drei je Termin: zu Beginn, 5, 10, 15 oder 30 Minuten, 1 oder 2 Stunden, 1 oder 2
+  Tage oder 1 Woche vorher. „Erinnerungen speichern“ übernimmt sie.
+- **Nur für dich:** Jede Person hat ihre eigenen Erinnerungen. Niemand sonst sieht
+  sie.
+- **Wo sie ankommen:** in deiner Aktivität unter „Für mich“.
+- **Von selbst:** Wer einen Termin mit Uhrzeit anlegt oder zusagt, wird 10 Minuten
+  vorher erinnert. Wer absagt, verliert seine Erinnerungen an dem Termin.
+- **Serien:** Eine Erinnerung an einer Serie gilt für jeden ihrer Termine.
+- **Verschobene Termine:** Wird ein Termin verschoben, erinnert er zur neuen Zeit.
+- **Private Termine anderer:** Auch an einen Termin, den du nur als „Belegt“ siehst,
+  kannst du dich erinnern lassen. Die Erinnerung nennt dann keinen Titel.
+
+### Sehen, wer Zeit hat, und freie Zeit finden
+
+Das geht für alle außer Gästen.
+
+- **Verfügbarkeit:** Beim Anlegen und Ändern eines Termins zeigt der Kalender für
+  dich und die Eingeladenen, wann sie an dem Tag belegt sind. Du siehst nur, dass
+  jemand belegt ist, nie womit.
+- **„Zeit finden“:** sucht Zeiten, zu denen alle frei sind. Du gibst die Dauer, den
+  Zeitraum (höchstens 62 Tage) und die Arbeitszeit an (zunächst 9 bis 17 Uhr, ohne
+  Wochenende). Ein gewählter Vorschlag wird Beginn und Ende des Termins.
+- **Grenzen:** höchstens 50 Personen auf einmal und 60 Abfragen in 10 Minuten. Wer
+  mehr fragt, wartet kurz.
+- **Was als belegt zählt:** Termine in deinem persönlichen Bereich, Termine, die du
+  organisierst, und Termine, zu denen du eingeladen bist und nicht abgesagt hast.
+  Jeweils nur, wenn sie als belegt gelten. Abos machen niemanden belegt. Agenten sind
+  immer frei.
+
+### Kalender anlegen, ändern und archivieren
+
+Das geht in Bereichen, die du moderierst. Deinen persönlichen Bereich moderierst du
+immer selbst.
+
+- **Anlegen:** oben „Kalender verwalten“ → „Neuer Kalender …“. Du wählst Bereich,
+  Namen, Farbe und Zeitzone. Ein Bereich fasst höchstens 20 Kalender.
+- **Ändern:** in der Kalenderliste das Menü am Kalender → „Bearbeiten …“.
+- **Archivieren:** im selben Menü „Archivieren …“. **Achtung: Das löscht alle Termine
+  des Kalenders für alle**, auch für Eingeladene, und lässt sich nicht zurücknehmen.
+  Der Kalender fragt vorher. „Mein Kalender“ und der gemeinsame Kalender in
+  „Allgemein“ lassen sich nicht archivieren.
+
+### Termine aus einer Datei einlesen und als Datei ausgeben
+
+Kalenderprogramme tauschen Termine als Dateien mit der Endung `.ics` aus.
+
+- **Ausgeben:** im Menü am Kalender „Als .ics-Datei exportieren“. Das darf, wer den
+  Kalender lesen darf. Private Termine anderer stehen in der Datei nur als belegt.
+- **Einlesen:** im Menü am Kalender „Termine importieren …“. Das dürfen Moderatoren
+  des Bereichs. Datei wählen, „Importieren“.
+- **Das Ergebnis** nennt, wie viele Termine angelegt, aktualisiert und unverändert
+  sind, und unter „Nicht übernommen“, was der Kalender ausgelassen hat und warum.
+- **Zweimal dieselbe Datei:** Ein Termin, den es aus derselben Quelle schon gibt,
+  wird aktualisiert, nicht verdoppelt.
+- **Größe:** Eine Datei darf im Standard 5 MiB groß sein. Ist sie zu groß oder zu
+  aufwendig, sagt der Kalender das.
+- **Eingeladene aus einer Datei** werden als Adressen übernommen. Eine Einladung
+  bekommen sie von hier nicht.
+
+### Einen Kalender aus dem Netz abonnieren
+
+Ein Abo zeigt einen Kalender von einer Adresse im Netz, etwa Feiertage oder den
+Kalender eines Vereins. Es ist nur zum Lesen.
+
+- **Abonnieren:** „Kalender verwalten“ → „Kalender abonnieren …“, in einem Bereich,
+  den du moderierst. Du gibst die Adresse an, dazu Bereich, Namen, Farbe und
+  Zeitzone.
+- **Aktuell halten:** Der Kalender holt die Adresse von selbst ab, im Standard jede
+  Stunde. „Abo verwalten …“ im Menü am Kalender zeigt den Zustand und bietet „Jetzt
+  abrufen“, „Pausieren“, „Adresse ändern“ und „Abo beenden …“.
+- **Die Adresse bleibt verborgen:** Eine solche Adresse kann ein Geheimnis enthalten.
+  Nach dem Abonnieren zeigt der Kalender nur noch den Namen des Servers, nie die
+  ganze Adresse.
+- **Wenn das Abrufen scheitert:** Nach fünf Fehlschlägen in Folge hält das Abo an.
+  Die Moderatoren des Bereichs erfahren es in ihrer Aktivität („Abo pausiert“).
+  „Fortsetzen“ startet es wieder.
+- **Abo beenden** löscht seine Termine hier, wie Archivieren.
+- **Abos machen niemanden belegt.**
+
+### Den Kalender in einem anderen Programm lesen (Feeds)
+
+Ein Feed gibt einen deiner Kalender oder „Meine Termine“ an ein anderes
+Kalenderprogramm, etwa Thunderbird, Apple Kalender oder Nextcloud. Das Programm ruft
+ihn mit Benutzername und Passwort ab. Feeds gibt es nur, wenn die Verwaltung sie
+eingeschaltet hat, und nicht für Gäste.
+
+- **Anlegen:** „Kalender verwalten“ → „Feeds …“ → „Neuer Feed“. Du wählst den Kalender
+  oder „Meine Termine“ (alles, was du organisierst oder wozu du eingeladen bist).
+- **„Nur belegte Zeiten“:** Dann zeigt der Feed keine Inhalte, nur wann du belegt
+  bist.
+- **Einmal gezeigt:** Danach zeigt der Kalender Adresse, Benutzername und Passwort
+  **genau einmal**. Trage sie gleich in dein Programm ein. Später lassen sie sich
+  nicht mehr anzeigen; dann legst du einen neuen Feed an.
+- **Mit Authenticator-App:** Hast du für deine Anmeldung eine Authenticator-App
+  eingerichtet, fragt der Kalender beim Anlegen nach ihrem Code.
+- **Was der Feed zeigt:** bei jedem Abruf das, was du gerade sehen darfst. Private
+  Termine anderer nur als belegt.
+- **Widerrufen:** In der Liste der Feeds. Das Programm bekommt danach nichts mehr.
+- **Grenzen:** höchstens zehn Feeds je Person, je Feed 30 Abrufe in 10 Minuten.
+- **Feeds enden von selbst**, wenn die Verwaltung Feeds ausschaltet, wenn dein Konto
+  deaktiviert oder zum Gast wird oder wenn der Kalender archiviert wird.
+
+### Was ein Agent mit deinem Kalender tun kann
+
+Das gilt, wenn deine Organisation Agenten nutzt.
+
+- **Lesen:** Ein Agent liest die Kalender der Bereiche, die er lesen darf. Private
+  Termine anderer sieht er nur als belegt.
+- **Deine eigenen Termine** liest ein Agent nur, wenn du ihn in einer Direktnachricht
+  allein mit ihm fragst. In einem Kanal sieht er von dir nur, wann du belegt bist.
+- **Freie Zeit finden:** Ein Agent kann für mehrere Personen freie Zeiten suchen. Er
+  nennt dabei nie, womit jemand belegt ist.
+- **Vorschläge:** Ein Agent kann dir einen Termin vorschlagen. Der Vorschlag steht als
+  gestrichelte Karte über der Kalenderansicht und in deiner Aktivität. Nur du siehst
+  ihn. „Annehmen“ legt den Termin als deinen an, „Ablehnen“ verwirft ihn. Ein offener
+  Vorschlag verfällt nach 14 Tagen.
+- **Direkt eintragen:** In die Kalender eines Bereichs trägt ein Agent nur ein, wenn
+  der Bereich das erlaubt. In deinen persönlichen Kalender nur in der Direktnachricht
+  allein mit dir, und erst, wenn du zugestimmt hast.
+- **Adressen von außerhalb einladen** kann ein Agent nur mit deiner Zustimmung zu
+  genau dieser Einladung.
+- **Kennzeichen:** An einem Termin, den ein Agent angelegt hat, steht „Von einem
+  Agenten angelegt“.
+
+### Verbundene Kalender in der Oberfläche
+
+Du kannst eigene Kalender bei Google oder bei einem anderen Kalenderdienst (über
+CalDAV) mit dem Kalender hier verbinden. Dann stehen deine Termine von dort hier, und
+je nach Wahl gehen Änderungen in beide Richtungen. Das geht, wenn die Verwaltung den
+Schalter „Eigene Kalender verbinden“ eingeschaltet hat, und nicht für Gäste. Ist das
+Verbinden für dich aus, siehst du deine Konten weiter und kannst sie trennen oder
+anhalten, sonst nichts.
+
+#### Wo es steht
+
+- Kalender → „Kalender verwalten“ → **„Verbundene Kalender …“**. Dort stehen deine
+  Konten, je mit Zustand, verknüpften Kalendern und Knöpfen; oben „Konto verbinden“
+  und „Konflikte“. Höchstens fünf Konten je Person. Mehrere Google-Konten heißen nach
+  ihrer Google-App („Google · Firma“), wenn jedes eine andere nutzt, sonst gezählt
+  („Google“, „Google 2“).
+- Verknüpfte Kalender erscheinen in deinem persönlichen Bereich wie andere Kalender,
+  in der Kalenderliste mit „verknüpft“ (in beide Richtungen) oder „nur lesen“.
+- Wird einer gerade nicht abgeglichen, steht daneben ein Hinweis, der zu den
+  verbundenen Kalendern führt: **„angehalten“**, **„Abgleich scheitert“**, **„neu
+  verbinden“**, oder am Kalender selbst **„zu groß“** bzw. **„dort weg“**.
+- In einen angehaltenen, scheiternden oder neu zu verbindenden Kalender kannst du
+  weiter Termine eintragen; sie gehen hinaus, sobald er wieder abgeglichen wird. Ein
+  Kalender „zu groß“ oder „dort weg“ ist hier nur zu lesen.
+- Das Menü eines verknüpften Kalenders bietet „Verknüpfung lösen …“ statt
+  „Archivieren“. Ein verknüpfter Kalender lässt sich nicht archivieren.
+- Deine Aktivität sagt, wenn ein Konto neu verbunden werden muss, der Abgleich immer
+  wieder scheitert, ein Kalender zu groß oder dort weg ist oder eine Änderung verloren
+  hat. „Öffnen“ führt zu den Konflikten, wenn nur solche warten, sonst zu den
+  verbundenen Kalendern.
+
+#### Was Admins sehen (J1)
+
+Vor dem Verbinden und beim Wählen der Kalender steht der Hinweis: Abgeglichene Termine
+liegen in deinem persönlichen Bereich. Ein Admin kann deinen persönlichen Bereich
+öffnen und sieht dann auch diese Termine; das wird im Audit festgehalten. Mit „Nur
+Verfügbarkeit (keine Inhalte)“ liegen keine Inhalte hier, nur die Zeiten, in denen du
+belegt bist.
+
+#### Google Kalender verbinden (für Personen)
+
+1. „Konto verbinden“ drücken und **„Google Kalender“** wählen.
+2. Gibt es mehrere Google-Apps der Organisation, die gewünschte wählen (sonst steht
+   keine Auswahl da). Gibt es keine, steht dort „Die Verwaltung hat noch keine
+   Google-App eingerichtet“: dann zuerst die Verwaltung fragen.
+3. **„Weiter zu Google“**: Der Browser geht zu Google. Dort mit dem Google-Konto
+   anmelden, dessen Kalender verbunden werden sollen, und den Zugriff auf die Kalender
+   erlauben. Ein Passwort wird hier nie eingegeben.
+4. Google schickt zurück auf „Verbundene Kalender“; oben steht, wie es ausging
+   („verbunden“, „abgebrochen“, „abgelaufen“ …). Bricht man bei Google ab, wird nichts
+   verbunden; das Konto wartet dann mit „Wartet auf deine Zustimmung bei Google“ und
+   dem Knopf **„Bei Google zustimmen“**. Die Meldung steht nur dieses eine Mal; ein
+   Neuladen sagt sie nicht noch einmal. Scheitert schon der Weg zu Google, legt ein
+   zweites „Weiter zu Google“ kein weiteres Konto an, sondern fragt für das eben
+   angelegte noch einmal.
+5. **„Kalender wählen …“** und je Kalender den Abgleich wählen (siehe „Kalender
+   wählen“), dann „Verknüpfen“.
+
+#### Einen CalDAV-Server verbinden (für Personen)
+
+CalDAV bieten zum Beispiel Nextcloud, iCloud, Fastmail und mailbox.org an. Man braucht
+die Adresse des Servers, den Benutzernamen und ein **App-Passwort**: ein eigenes
+Passwort nur für diesen Zugang, das man in den Einstellungen des Kalenderdienstes
+anlegt (bei iCloud „App-spezifisches Passwort“ unter appleid.apple.com, bei Nextcloud
+unter Einstellungen → Sicherheit → „Neues App-Passwort erstellen“, bei Fastmail unter
+Einstellungen → Passwörter & Sicherheit → App-Passwörter). Das Hauptpasswort gehört
+hier nicht hinein.
+
+1. „Konto verbinden“ drücken und **„CalDAV-Server“** wählen.
+2. Unter **„Adresse des Servers“** die Adresse eintragen, wie der Dienst sie nennt,
+   etwa `cloud.example.com`, `https://caldav.fastmail.com` oder
+   `https://caldav.icloud.com` (ohne `https://` ergänzt der Kalender es), und
+   **„Server suchen“** drücken. Dabei geht noch kein Passwort weg.
+3. Der Kalender zeigt den Server, den er unter dieser Adresse gefunden hat (auch, wenn
+   die Adresse dorthin weiterleitet). Nur an diesen Server geht gleich das Passwort.
+   Kennt man ihn, **„Ja, diesen Server verwenden“**; sonst „Andere Adresse“.
+4. **Benutzername** und **App-Passwort** eintragen, **„Verbinden“**. Der Kalender
+   fragt den Server einmal mit diesem Zugang, bevor er ihn speichert. Das Passwort
+   wird verschlüsselt gespeichert und nie wieder angezeigt; das Feld ist beim nächsten
+   Öffnen leer.
+5. Liegen die Kalender auf einem **zweiten Server** (bei iCloud üblich, etwa
+   `p42-caldav.icloud.com`), nennt der Kalender ihn, bevor das Passwort dorthin geht.
+   Gehört er zum Dienst, **„Auch diesen Server bestätigen und verbinden“**. Ein Konto
+   fasst höchstens drei Server; verteilt sich der Dienst auf mehr, sagt der Kalender
+   das und bietet kein Bestätigen an (so lässt er sich hier nicht verbinden).
+6. Kann der Server Änderungen nicht gezielt melden, steht dort „Mit diesem Server ist
+   kein Abgleich möglich“. Ein solcher Kalender lässt sich nur lesend als Abo über
+   seine Adresse einbinden (siehe „Einen Kalender aus dem Netz abonnieren“).
+7. **„Kalender wählen …“** wie bei Google.
+
+Ändert man das App-Passwort beim Dienst, am Konto **„Neues App-Passwort …“** drücken
+und Benutzername und neues App-Passwort eintragen.
+
+#### Kalender wählen und der Abgleich
+
+„Kalender wählen …“ fragt den Dienst jedes Mal neu, welche Kalender es gibt (höchstens
+30-mal in 10 Minuten; sonst steht „Zu viele Anfragen an den Kalenderdienst“). Je
+Kalender:
+
+- **In beide Richtungen:** Änderungen hier gehen zum Dienst und umgekehrt. Nur, wo der
+  Dienst den Kalender schreiben lässt; sonst wird diese Wahl nicht angeboten.
+- **Nur lesen:** der Kalender kommt herein, Änderungen hier gibt es nicht.
+- **Nur Verfügbarkeit (keine Inhalte):** nur „belegt“ kommt herein, kein Titel, Ort
+  oder Text; die Termine heißen im Kalender „Belegt“. Wird die Verknüpfung gelöst und
+  die Termine behalten, heißen sie danach „Ohne Titel“: der Kalender ist dann ein
+  gewöhnlicher.
+
+Abgeglichen wird von selbst alle paar Minuten (im Standard alle fünf) und gleich nach
+einer Änderung hier.
+
+Der Modus lässt sich in der Liste der verknüpften Kalender umstellen. Ein Wechsel zu
+oder von „Nur Verfügbarkeit“ und jeder Wechsel weg von „In beide Richtungen“ leert den
+Kalender und liest ihn neu; Änderungen von hier, die noch nicht beim Dienst sind, gehen
+dabei verloren, und wer hier zu einem seiner Termine eingeladen ist, verliert ihn hier.
+Darum fragt der Kalender vorher. Ist das Konto pausiert oder gestört, bleibt der
+Kalender bis zum nächsten Abgleich leer.
+
+Termine, die jemand anderes beim Dienst organisiert, und solche, die größer sind, als
+hier gelesen wird (mehr als 100 Gäste, ein zu langer Text, zu viele Ausnahmen), lassen
+hier nur „belegt“, die eigene Antwort und die eigenen Erinnerungen ändern. Öffnet man
+so einen Termin, sagt er warum und bietet nur **„Als belegt zeigen“** (sofort
+gespeichert; bei einer Serie für alle ihre Termine), die Antwort und die
+Erinnerungen; „Bearbeiten“, „Löschen“ und „Eingeladene bearbeiten“ stehen dort nicht.
+
+**Ziel für Einladungen.** Unter den verknüpften Kalendern eines Kontos wählst du
+unter „Ziel für Einladungen“ einen Kalender, der in beide Richtungen abgeglichen wird,
+oder „keins“, und bestätigst mit „Übernehmen“. Dorthin geht eine Kopie jedes Termins,
+den du hier organisierst oder zu dem du hier eingeladen bist. So stehen auch die
+Termine aus den Kalendern deiner Bereiche in deinem Kalender beim Dienst. Andere
+Kalender stehen nicht zur Wahl. Ist das Verbinden für dich aus, siehst du das Ziel nur
+und kannst es mit „Ziel entfernen“ lösen. Hat sich das Konto inzwischen geändert, lädt
+die Seite es neu und behält deine Wahl; du übernimmst sie dann noch einmal. Solange
+ein Kalender Ziel ist, lässt sich sein Abgleich nicht von „In beide Richtungen“
+wegstellen; wähle dann zuerst ein anderes Ziel oder „keins“.
+
+#### Zustände eines Kontos
+
+- **Wird abgeglichen:** alles läuft; darunter steht der nächste Abgleich.
+  **„Jetzt abgleichen“** stößt ihn sofort an.
+- **Der Abgleich scheitert:** fünf Versuche in Folge sind gescheitert; der Grund steht
+  darunter, es wird weiter versucht.
+- **Muss neu verbunden werden:** der Dienst hat den Zugang abgelehnt, oder der
+  gespeicherte Zugang lässt sich nicht mehr lesen, weil der Schlüssel der Installation
+  gewechselt hat (etwa nach einer Wiederherstellung; darunter steht dann „Der
+  gespeicherte Zugang lässt sich nicht mehr lesen …“). CalDAV: „Neues App-Passwort …“;
+  Google: „Neu verbinden“. Danach wird wieder abgeglichen; die verknüpften Kalender
+  und ihre Termine bleiben.
+- **Von dir angehalten:** mit „Anhalten“ selbst angehalten; „Fortsetzen“ setzt fort.
+- **Angehalten:** der Abgleich ist für die Organisation aus oder für dich nicht
+  eingeschaltet; er geht weiter, sobald er wieder an ist.
+- Am einzelnen Kalender: **„Zu groß“** (über 20.000 Termine, wird nicht mehr
+  abgeglichen), **beim Dienst gelöscht** oder nicht mehr freigegeben (was hier ist,
+  bleibt), und wie viele Änderungen von hier noch warten.
+
+#### Konflikte
+
+Wurde ein Termin hier geändert, während er auch beim Dienst geändert wurde, gilt die
+Fassung des Dienstes. Die eigene steht unter **„Konflikte“**: nur zum Lesen, mit
+„Termin öffnen“, um nachzutragen, was man behalten will, und **„Erledigt“**, das sie
+entfernt (sonst nach 30 Tagen; mit der Tastatur steht der Fokus danach auf der
+nächsten Fassung). Zurückschreiben lässt sich eine aufbewahrte Fassung nicht. Oben führt „Verbundene Kalender“ zurück zu den Konten. Eine Fassung zeigt:
+
+- Zeit (bei einer Serie das erste Vorkommen mit seinem Ende, bei ganztägigen, wie
+  viele Tage jedes dauert), die Wiederholung in Worten („Wöchentlich am Montag, bis
+  31.12.2026“; eine Regel, die der Kalender nicht in Worten kennt, als „Eigene Regel“
+  mit der Regel selbst), zusätzliche und ausgelassene Daten, Ort, Text, Status,
+  Sichtbarkeit, belegt/frei, Eingeladene und die eigene Antwort;
+- jedes **geänderte Vorkommen** als eigenen Block, benannt nach dem Vorkommen, das es
+  ersetzt (bei einer ganztägigen Serie nach dem Tag), mit dem, worin es von der Serie
+  abweicht: seiner Zeit, wenn es verschoben ist, Titel, Ort, Text, Eingeladenen usw.
+
+#### Trennen und lösen
+
+- **„Trennen …“** am Konto beendet das Konto und alle seine Verknüpfungen,
+  **„Lösen …“** an einem Kalender nur diese Verknüpfung. Beide fragen, was aus den
+  Terminen hier wird: **behalten** (der Kalender bleibt als gewöhnlicher Kalender)
+  oder **entfernen** (der Kalender wird archiviert; wer hier zu einem dieser Termine
+  eingeladen ist, verliert ihn hier auch).
+- Beim Dienst bleiben deine Termine, wie sie sind. Der Dialog sagt, was dort doch
+  geschieht: Beim Trennen eines Google-Kontos wird der Zugang bei Google widerrufen;
+  hat das Konto ein Ziel für Einladungen (oder ist der gelöste Kalender es), werden
+  die Kopien deiner Einladungen dort gelöscht (beim Trennen höchstens 50 sofort, was
+  darüber hinausgeht, bleibt dort; beim Lösen in den nächsten Abgleichen). Änderungen
+  von hier, die noch nicht beim Dienst sind, kommen dort nicht mehr an.
+- Mit der Tastatur: Danach steht der Fokus auf der Überschrift der Seite, des Kontos
+  oder (auf der Kalenderseite) des Zeitraums.
+
+Für Entwickler: Die Seiten sind `/calendar/accounts` und `/calendar/conflicts`; was
+angeboten wird, kommt aus `/auth/me` (`calendar.sync`, `calendar.manage`). Die Regeln
+dahinter stehen im Nachschlageteil unter „Verbundene Kalender verwalten“ und
+„Spiegelkopien und Einladungen über den Abgleich“ (Modulprüfung M10b: A-5, C-1, C-5,
+C-7, C-8, C-9, B-6, RC-M10b-3).
+
+### Was Admins von deinen Kalendern sehen
+
+- Admins haben die Kalender fremder Team-Bereiche und deinen persönlichen Kalender
+  nicht in ihren Listen.
+- Ein Admin kann einen fremden Bereich gezielt öffnen, auch deinen persönlichen. Dann
+  sieht er dessen Kalender und Termine. Das wird jedes Mal im Audit festgehalten.
+- Nur auf diesem Weg sieht ein Admin auch den Inhalt eines privaten Termins. Auch das
+  steht im Audit.
+- Deine verbundenen Konten, deine Konflikte, deine Feeds und die Vorschläge von
+  Agenten an dich sieht niemand außer dir, auch kein Admin. Die Verwaltung sieht von
+  einem verbundenen Konto nur, dass es besteht und in welchem Zustand es ist.
+
+### Was der Kalender nicht kann
+
+- Termine mit der Maus verschieben (ändere die Zeiten im Termin).
+- Selbst E-Mails mit Einladungen verschicken (gib die Datei des Termins weiter, oder
+  nutze einen mit Google verbundenen Kalender).
+- Eine Fassung aus den Konflikten zurückschreiben (trage von Hand nach).
+- Räume und Geräte buchen.
+- Einen persönlichen Kalender für jemand anderen führen (nutzt dafür einen Kalender
+  in einem Team-Bereich).
+- Microsoft 365 verbinden.
+
+Die ganze Liste mit Gründen steht unter [Was es (noch) nicht gibt](#was-es-noch-nicht-gibt).
+
+## Für die Verwaltung: Einstellungen, Rechte und Audit
+
+Dieser Teil ist für zwei Gruppen: für **Moderatoren**, die die Kalender eines Bereichs
+pflegen, und für **Admins**, die den Kalender für die ganze Organisation einstellen.
+
+### Wer was darf
+
+Jeder Kalender gehört zu einem Bereich. Die Rolle im Bereich entscheidet:
+
+| Rolle im Bereich | Was sie im Kalender darf |
+|---|---|
+| Leser | Kalender und Termine sehen, Kalender als Datei ausgeben, sich erinnern lassen |
+| Autor | dazu Termine anlegen, ändern und löschen, Personen einladen |
+| Moderator | dazu Kalender anlegen, ändern und archivieren, Termine aus Dateien einlesen, Kalender abonnieren |
+
+Dazu gilt:
+
+- **Eingeladene** sehen ihren Termin immer, auch ohne Rolle im Bereich. Sonst nichts
+  aus dem Bereich.
+- **Private Termine** sehen andere nur als „Belegt“.
+- **Gäste** sehen Kalender nur in Bereichen, in denen sie Mitglied sind. Sie können
+  keine eigenen Kalender verbinden, keine Feeds anlegen und nicht sehen, wer Zeit hat.
+- **Den persönlichen Bereich** moderiert jede Person selbst.
+- **Admins** stellen den Kalender für die Organisation ein (unten). Die Kalender
+  fremder Bereiche stehen nicht in ihren Listen (siehe „Was Admins sehen“).
+
+### Die Kalender eines Bereichs pflegen (Moderatoren)
+
+Die Schritte stehen im Teil für Personen: „Kalender anlegen, ändern und archivieren“,
+„Termine aus einer Datei einlesen und als Datei ausgeben“ und „Einen Kalender aus dem
+Netz abonnieren“. Was Moderatoren wissen sollten:
+
+- **Höchstens 20 Kalender je Bereich.** Archivierte zählen nicht mit.
+- **Archivieren löscht.** Ein archivierter Kalender ist für alle weg und lässt sich
+  nicht zurückholen. Seine Termine werden sofort gelöscht, mit Einladungen, Antworten
+  und Erinnerungen, auch für Eingeladene außerhalb des Bereichs. Sie bekommen keine
+  Absage; der Termin verschwindet bei ihnen. Wer die Termine behalten will, gibt den
+  Kalender vorher als Datei aus.
+- **Die Standardkalender** („Mein Kalender“ und der Kalender in „Allgemein“) lassen
+  sich nicht archivieren.
+- **Die Zeitzone eines Kalenders** gilt für neue Termine, die keine eigene nennen.
+  Schon angelegte Termine behalten ihre.
+- **Einlesen:** Ein Termin, den es aus derselben Quelle schon gibt, wird überschrieben.
+  Private Termine, die die einlesende Person nicht ganz sieht, bleiben unberührt.
+- **Abos:** Hält ein Abo nach fünf Fehlschlägen an, steht das in der Aktivität der
+  Moderatoren. Unter „Abo verwalten …“ stehen der Grund und „Fortsetzen“. Liegt es
+  nicht an der Adresse, sondern scheitern viele Abos zugleich, den Betrieb fragen.
+- **Agenten:** Ob Agenten in die Kalender des Bereichs direkt schreiben oder nur
+  vorschlagen, regelt die Einstellung des Bereichs „Wie Agenten Seiten ändern“. Steht
+  sie auf „Direkt schreiben“, tragen Agenten der Stufe 3 dort auch Termine direkt ein.
+  Sonst schlagen sie der fragenden Person den Termin vor.
+
+### Die Kalender-Einstellungen der Organisation (Admins)
+
+Unter **Verwaltung → Kalender-Einstellungen** stehen zwei Schalter. Beide sind am
+Anfang aus.
+
+- **„Eigene Kalender verbinden“:** Ist er an, dürfen alle außer Gästen eigene
+  Kalender bei Google oder einem anderen Dienst verbinden.
+  - Ausschalten hält alle Konten an. Es wird nichts gelöscht: Die verknüpften
+    Kalender und ihre Termine bleiben, sie werden nur nicht mehr abgeglichen.
+    Personen können ihre Konten weiter trennen.
+  - Wieder einschalten setzt den Abgleich fort. Was eine Person selbst angehalten
+    hat, bleibt angehalten.
+- **„Feeds für andere Kalender-Apps“:** Ist er an, dürfen alle außer Gästen Feeds
+  anlegen.
+  - **Ausschalten beendet jeden Feed endgültig.** Wieder einschalten bringt keinen
+    zurück; jede Person legt ihre Feeds neu an und trägt die neuen Zugangsdaten in ihr
+    Programm ein. Darum fragt die Seite vorher.
+
+Gespeichert wird nur der Schalter, den man selbst umgestellt hat. Jede Änderung steht
+im Audit.
+
+**Was das Konto einer Person mit ihrem Kalender macht:**
+
+- Wird eine Person deaktiviert oder zum Gast, enden ihre Feeds, und ihre verbundenen
+  Konten halten an.
+- Wird sie wieder aktiv oder kein Gast mehr, laufen die Konten weiter. Feeds legt sie
+  neu an.
+
+### Für die Verwaltung: eine Google-App einrichten
+
+Personen verbinden Google nur über eine Google-App der Organisation. Unter
+**Verwaltung → Kalender-Einstellungen** stehen dafür „Google-Apps“ und die Übersicht
+„Verbundene Konten“.
+
+**Zuerst muss gelten** (sonst sehen Personen „Das Verbinden externer Kalender ist für
+dich nicht eingeschaltet“, oder die Einrichtung scheitert):
+
+- Auf derselben Seite ist der Schalter **„Eigene Kalender verbinden“** an.
+- Der Betrieb hat die **öffentliche Adresse der Installation** gesetzt; ohne sie gibt
+  es keine Weiterleitungs-URI.
+- Der Betrieb hat den **Schlüssel der Installation** gesetzt. Ohne ihn wird der
+  Clientschlüssel der App abgelehnt („Der Server hat keinen Schlüssel …“), und jeder
+  Abgleich eines Google-Kontos scheitert.
+
+Fehlt etwas davon, zuerst den Betrieb fragen (für den Betrieb: `HERD_PUBLIC_URL` und
+`HERD_SECRET_KEY`, siehe „Betrieb“). Dann:
+
+1. In der [Google Cloud Console](https://console.cloud.google.com/) ein Projekt
+   wählen oder anlegen.
+2. Unter „APIs & Dienste“ → „Bibliothek“ die **Google Calendar API** aktivieren.
+3. Unter „Google Auth Platform“ (früher „OAuth-Zustimmungsbildschirm“) einrichten:
+   - Zielgruppe **„Intern“**, wenn alle Personen im eigenen Google Workspace sind;
+     sonst „Extern“.
+   - Bei „Extern“ steht die App zunächst auf **„Testen“**: Dann können nur
+     eingetragene Testnutzer zustimmen, und Google beendet ihren Zugriff nach
+     **sieben Tagen** (das Konto hier wird dann „Muss neu verbunden werden“). Für den
+     dauerhaften Betrieb die App veröffentlichen („In Produktion“); Google prüft
+     Apps mit Kalenderzugriff dabei unter Umständen.
+   - Unter „Datenzugriff“ die Bereiche `…/auth/calendar.events` und
+     `…/auth/calendar.calendarlist.readonly` eintragen (die App fragt genau diese).
+4. Unter „Clients“ (früher „Anmeldedaten“) **„Client erstellen“** → Anwendungstyp
+   **„Webanwendung“**, Name nach Wahl.
+5. Hier unter „Google-Apps“ **„Google-App anlegen …“**: einen Namen (so sehen
+   Personen die App, wenn es mehrere gibt), die **Client-ID** und den
+   **Clientschlüssel** von Google eintragen, „Anlegen“. Der Schlüssel wird
+   verschlüsselt gespeichert und nie wieder angezeigt.
+6. Die App zeigt nun ihre **Weiterleitungs-URI**. Mit **„Weiterleitungs-URI
+   kopieren“** kopieren und bei Google am Client unter **„Autorisierte
+   Weiterleitungs-URIs“** einfügen, speichern. Erst dann klappt die Zustimmung.
+
+**„Ändern …“** an einer App ändert Namen, Client-ID und den Clientschlüssel an Ort
+und Stelle, etwa einen falsch eingetragenen oder bei Google erneuerten Schlüssel: Ein
+leeres Feld „Neuer Clientschlüssel“ behält den gespeicherten, der neue wird
+verschlüsselt gespeichert und nie angezeigt. Die Konten, die über die App verbunden
+sind, bleiben verbunden; wer wegen eines falschen Schlüssels nicht zustimmen konnte,
+drückt danach am Konto „Bei Google zustimmen“. Hat jemand die App inzwischen
+geändert, lädt die Liste neu und bietet „Aktuelle Fassung laden“.
+
+Eine App lässt sich nur entfernen, solange kein Konto sie nutzt. Sonst sagt der
+Kalender, wie viele Konten sie nutzen, und dass sie sich erst entfernen lässt, wenn
+deren Personen sie getrennt haben. Auch ein Konto, das noch auf die Zustimmung wartet,
+zählt.
+
+**Hinweis zur Prüfung:** Der Abgleich mit Google ist bisher nur gegen einen
+nachgebildeten Google-Dienst geprüft, noch nicht gegen echtes Google.
+
+Für Entwickler: Die Seite ist `/admin/calendar` (Recht `calendar.manage`); eine App
+ändert `PATCH /api/admin/calendar/oauth-clients/<id>` mit der gelesenen `version`
+(der Schlüssel kommt nie zurück), eine abgelehnte Entfernung ist 409
+`oauth_client.in_use` mit der Anzahl in `details.accounts`, ein fehlender Schlüssel
+`secrets.key_missing` bzw. `calendar_sync.secret_key_missing` (M10b-C-4).
+
+### Die Übersicht der verbundenen Konten
+
+Auf derselben Seite steht „Verbundene Konten“. Je Konto nennt sie die Person, den
+Dienst, den Zustand mit Grund, Fehlschläge in Folge, den nächsten Abgleich und wie
+viele Verknüpfungen und Konflikte es hat. Adressen, Anmeldedaten, Kalendernamen und
+Termine stehen dort nie.
+
+Wofür sie gut ist: Meldet eine Person, dass ihr Abgleich nicht läuft, zeigt die
+Übersicht Zustand und Grund. Ein einzelnes Konto mit „Muss neu verbunden werden“
+bringt die Person selbst in Ordnung. Scheitern viele Konten zugleich, liegt es meist
+am Weg der Installation nach außen; dann den Betrieb fragen.
+
+### Was Admins sehen
+
+- **Listen sind für alle gleich.** Auch ein Admin sieht in seinen Kalenderlisten, in
+  der Suche und unter „Meine Termine“ nur die Bereiche, in denen er Mitglied ist, und
+  seine eigenen Termine.
+- **Fremde Bereiche nur gezielt.** Ein Admin kann einen fremden Team-Bereich oder den
+  persönlichen Bereich einer Person öffnen und sieht dann dessen Kalender und
+  Termine. Das steht im Audit, einmal je Admin, Bereich und Tag.
+- **Private Termine.** Nur auf diesem gezielten Weg sieht ein Admin den Inhalt eines
+  privaten Termins. Auch das steht im Audit, einmal je Admin, Termin und Tag.
+- **Schreiben kraft Admin-Recht** steht ebenfalls im Audit: wenn ein Admin einen
+  Termin ändert oder löscht, den er ohne sein Admin-Recht nicht ändern dürfte.
+- **Auch ein abgelehnter Versuch bleibt im Audit.** Der Blick in den Bereich hat
+  stattgefunden.
+- **Verknüpfte Kalender einer Person** kann ein Admin so lesen, aber nicht
+  beschreiben: Jeder Termin dort ginge in ihrem Namen an ihren Kalenderdienst.
+- **Ganz der Person gehören** ihre verbundenen Konten, Verknüpfungen, Konflikte,
+  Feeds und die Vorschläge von Agenten an sie. Ein Admin kann sie nicht öffnen.
+- **Feeds eines Admins** zeigen nur, was seine Listen zeigen.
+- **Hinweis für Personen:** Vor dem Verbinden eines Kalenders sagt der Kalender jeder
+  Person, dass abgeglichene Termine in ihrem persönlichen Bereich liegen und ein
+  Admin diesen öffnen kann.
+
+### Was im Audit steht
+
+Das Audit hält fest, wer was getan hat. Es nennt nie Titel, Texte, Adressen oder
+Passwörter, nur wer, wann, was und an welchem Kalender oder Termin.
+
+- der gezielte Blick eines Admins in einen fremden Bereich;
+- der Blick eines Admins in einen privaten Termin;
+- das Ändern oder Löschen eines Termins kraft Admin-Recht (mit den Namen der
+  geänderten Felder, nie ihren Werten);
+- jede Änderung der beiden Schalter, und wie viele Feeds oder Konten sie beendet
+  bzw. angehalten hat;
+- das Einlesen einer Datei (mit den Zahlen des Ergebnisses);
+- das Abonnieren, Ändern und Beenden eines Abos (nie mit seiner Adresse);
+- das Anlegen und Widerrufen eines Feeds, und wenn Feeds von selbst enden (mit dem
+  Grund);
+- das Verbinden und Trennen eines Kontos, das Verknüpfen und Lösen eines Kalenders,
+  ein neuer Modus, ein neues Ziel für Einladungen, das Anhalten und Fortsetzen.
+
+Die Namen der Einträge stehen im Nachschlageteil unter
+[Was Admins sehen und was im Audit steht](#was-admins-sehen-und-was-im-audit-steht).
+
+### Agenten und der Kalender
+
+- **Werkzeuge:** Agenten haben Werkzeuge zum Lesen von Kalendern, zum Finden freier
+  Zeit, zum Vorschlagen und (ab Stufe 3) zum Schreiben von Terminen. Jeder Agent hat
+  sie nach seiner Stufe. Wer sie einem Agenten nicht geben will, sperrt sie bei dem
+  Agenten unter „Werkzeuge“.
+- **Adressen von außerhalb einladen** dürfen nur Agenten der Stufe 4, und jede solche
+  Einladung wartet auf die Zustimmung der fragenden Person.
+- **Schutz der eigenen Termine:** Die eigenen Termine einer Person liest ein Agent
+  nur in ihrer Direktnachricht allein mit ihm.
+- **KI-Richtlinie:** Die KI-Richtlinie eines Bereichs gilt auch für seine Kalender.
+- **Zugangstoken:** Programme von außen, die mit einem Zugangstoken arbeiten, können
+  Kalender lesen, aber nichts schreiben. Private Termine sehen sie nur als belegt,
+  verknüpfte Kalender gar nicht.
+
+Mehr dazu: [`AGENTEN.md`](AGENTEN.md#kalender-lesen-seit-m10) und
+[`MCP.md`](MCP.md#kalender-nur-lesend).
+
+### Wann die Verwaltung den Betrieb braucht
+
+- Abos, verbundene Kalender oder Feeds „nur belegte Zeiten“ melden, dass der
+  Installation ein Schlüssel fehlt.
+- Viele Abos oder viele Konten scheitern zugleich.
+- Ein Kalenderdienst im eigenen Netz lässt sich nicht verbinden (der Betrieb muss ihn
+  freigeben).
+- Große Dateien lassen sich nicht einlesen (die Grenze stellt der Betrieb ein).
+- Erinnerungen kommen spät.
+
+## Betrieb
+
+Dieser Teil ist für den Betrieb: wer die Installation einrichtet und überwacht. Für
+Personen und die Verwaltung in der App stehen die beiden Teile oben. Die genauen Regeln
+hinter jedem Abschnitt stehen im Nachschlageteil danach.
+
+### Einstellungen
+
+Alle Einstellungen des Kalenders haben einen Standard; keine ist Pflicht (Plan M10,
+Entscheidung 22). Der Kalender läuft also auch ganz ohne sie, etwa im Hostinger-Stack
+([`HOSTINGER.md`](HOSTINGER.md#kalender)).
+
+| Variable | Standard | Wer liest sie | Bedeutung | Chart |
+|---|---|---|---|---|
+| `HERD_CALENDAR_IMPORT_MAX_BYTES` | 5 MiB (5.242.880) | API, Worker | größte `.ics`-Datei eines Imports (darüber 413 `calendar.import_too_large`) und größte Antwort eines Abos, entpackt gezählt (1 KiB bis 100 MiB) | `calendar.importMaxBytes` |
+| `HERD_CALENDAR_PARSE_CPU_SECONDS` | 20 | API, Worker | CPU-Sekunden, die der Kindprozess zum Lesen einer Datei (Import, Abo, eine Seite CalDAV) haben darf (1 bis 300; darüber 422 `calendar.import_too_costly`) | `calendar.parseCpuSeconds` |
+| `HERD_CALENDAR_ALLOWED_HOSTS` | leer | API, Worker | private Hosts (Namen oder Netze in CIDR-Form, kommagetrennt), die ein Abo oder ein CalDAV-Konto nennen darf; ein CalDAV-Server darunter auch über `http://` | `calendar.allowedHosts` |
+| `HERD_CALENDAR_SUBSCRIPTION_MINUTES` | 60 | Worker | Minuten zwischen zwei Abrufen eines Abos (15 bis 1.440) | `calendar.subscriptionMinutes` |
+| `HERD_CALENDAR_SYNC_MINUTES` | 5 | Worker | Minuten zwischen zwei Abgleichen eines verbundenen Kontos (1 bis 1.440); eine Änderung hier geht sofort hinaus | `calendar.syncMinutes` |
+
+Dazu nutzt der Kalender, was es schon gibt: `HERD_SECRET_KEY` (Abo-Adressen,
+Passwörter und Tokens der Zugänge, Kennungen in Exporten und Feeds, die Prüfsumme
+der Kontokennung; ohne ihn kein Abo, kein verbundenes Konto, kein Feed „nur
+belegt“), `HERD_PUBLIC_URL` (die Weiterleitungs-URI der Google-App und der Verweis in
+Spiegelkopien) und `HERD_AI_EGRESS_PROXY` (der Weg nach außen für Abos, Google und
+CalDAV, außer zu einem Host aus `HERD_CALENDAR_ALLOWED_HOSTS`). In Compose stehen die
+fünf Variablen in `deploy/compose/compose.yml` und `compose.nodes.yml` (API-Knoten
+ohne die zwei Minuten-Werte, die nur der Worker liest). Im Chart prüft
+`deploy/helm/scripts/chart-rules-admin.sh`, dass sie an API und Worker (die zwei
+Minuten-Werte nur an den Worker) und nie an Collab gehen; mit
+`networkPolicy.enabled` erreicht der Worker Abo-Adressen, Google und CalDAV-Server
+erst, wenn `networkPolicy.aiEgress` sie (oder den Proxy) freigibt.
+
+### Die Schleifen im Worker
+
+Der Kalender bringt keinen eigenen Prozess mit; seine Arbeit im Hintergrund macht der
+Worker (`HERD_ROLE=worker` oder `all`), in drei Teilen. Laufen mehrere Worker, teilen
+sie sich die Arbeit, ohne dass etwas doppelt geschieht.
+
+| Teil | Was er tut | Wie oft, wie viel zugleich | Wenn er nicht nachkommt |
+|---|---|---|---|
+| **Erinnerungen** | verschickt fällige Erinnerungen an Termine in die Aktivität der Personen | sieht alle 5 Sekunden nach, bis zu 50 je Durchgang, ohne Pause weiter, solange es mehr gibt | `HerdCalendarRemindersLate` meldet es; mehr Worker teilen sich die Erinnerungen |
+| **Abos** | holt die `.ics`-Adressen der Abos ab und schreibt ihre Termine | sieht alle 15 Sekunden nach, holt bis zu 2 Abos zugleich; jedes Abo alle 60 Minuten (`HERD_CALENDAR_SUBSCRIPTION_MINUTES`) | Abos werden später aktuell; scheitern viele, meldet es `HerdCalendarSubscriptionsFailing` |
+| **Verbundene Kalender** | gleicht die Konten der Personen bei Google und auf CalDAV-Servern in beide Richtungen ab | sieht alle 15 Sekunden nach, gleicht bis zu 4 Konten zugleich ab; jedes Konto alle 5 Minuten (`HERD_CALENDAR_SYNC_MINUTES`) | `HerdCalendarSyncLag` meldet es; mehr Worker oder ein größerer Abstand helfen |
+
+- **Ein Worker fällt aus:** Was er gerade abholte oder abglich, nimmt ein anderer
+  nach spätestens 10 Minuten wieder auf; halb Geschriebenes gilt nicht. Eine
+  Erinnerung geht nie verloren und nie doppelt hinaus.
+- **Wartungsmodus:** Alle drei Teile halten an und setzen danach von selbst fort;
+  die Alarme für Verspätungen schweigen solange.
+- **Datenbankverbindungen:** Die README-Rechnung („Autoskalierung und
+  Datenbankverbindungen“: höchstens 16 je Pod) gilt unverändert; `max_connections`
+  muss für den Kalender nicht steigen. Er nimmt seine Verbindungen aus demselben Pool
+  des Workers (5, unter Last bis 15): in der Spitze bis zu 3 für Abos und 5 für den
+  Abgleich, keine, solange er auf einen Server draußen wartet. Ist der Pool voll,
+  wartet der Worker, statt mehr zu öffnen.
+- **Schreiben nacheinander:** Ein Import, ein Abo und eine gelesene Seite eines
+  verbundenen Kalenders schreiben in einem Prozess nie gleichzeitig; was warten muss,
+  kommt eine Minute später dran (ein Import antwortet dann 429
+  `calendar.import_busy`). Dateien von außen liest ein eigener kleiner Prozess mit
+  Grenzen für Rechenzeit und Speicher (1 GiB), höchstens zwei zugleich.
+
+Für Entwickler: `worker/calendar_due.py` (in der Fälligkeits-Schleife `due.py`),
+`worker/calendar_fetch.py` (`FETCH_AT_ONCE`), `worker/calendar_sync.py`
+(`SYNC_AT_ONCE`, je Anbieteraufruf höchstens 60 s, je Kalender und Runde höchstens 50
+Seiten); Abos und Konten werden mit `FOR UPDATE SKIP LOCKED` und einer Sperrfrist von
+10 Minuten genommen, Schreiben hinter `import_gate.writing`; keiner der Teile zählt
+zur Bereitschaft (`/ready`).
+
+### Metriken
+
+Nur Ausgänge, Arten, Codes, Zustände und Anbieter stehen in Labels, nie ein Titel, eine
+Adresse oder eine ID (`tests/test_calendar_metrics.py`). Die Zähler des Workers und
+alle Gauges exportieren nur Prozesse mit Worker; die Gauges liest jeder Worker alle
+10 s aus der Datenbank (alle Worker melden denselben Wert, also das Maximum nehmen).
+
+| Metrik | Art | Wo gezählt | Bedeutung |
+|---|---|---|---|
+| `herd_calendar_window_too_dense_total` | Zähler (API; Läufe: Worker) | Fenster, Werkzeuge | Fenster, die mit 422 `calendar.window_too_dense` abgelehnt wurden |
+| `herd_calendar_freebusy_limited_total` | Zähler (API; Läufe: Worker) | Verfügbarkeit, freie Zeiten | Anfragen über der Grenze (429 `calendar.freebusy_limited`) |
+| `herd_calendar_import_skipped_total{code}` | Zähler (API) | Import, nach dem Commit | ausgelassene oder gekürzte Termine eines Imports je Code (`ical.*`, wie die Antwort des Imports sie nennt; ein unbekannter Code zählt als `other`) |
+| `herd_calendar_feed_requests_total{outcome}` | Zähler (API) | Abruf eines Feeds | `served`, `denied` (401: jede Ablehnung; auch die erste Anfrage vieler Kalenderprogramme, die ihr Passwort erst nach der Rückfrage schicken, also allein kein Zeichen für Raten), `limited` (429), `unavailable` (503: Feed „nur belegt“ ohne `HERD_SECRET_KEY`) |
+| `herd_calendar_reminders_total{outcome}` | Zähler (Worker) | Fälligkeits-Schleife | `sent`, `past`, `gone`, `set_aside` |
+| `herd_calendar_reminder_lag_seconds` | Gauge (Worker) | Datenbank | wie lange die am längsten wartende Erinnerung schon fällig ist (0 ohne, 0 im Wartungsmodus) |
+| `herd_calendar_subscription_fetches_total{outcome}` | Zähler (Worker) | Abo-Schleife | `fetched`, `not_modified`, `unchanged`, `failed`, `paused`, `busy` |
+| `herd_calendar_sync_rounds_total{provider,outcome}` | Zähler (Worker) | Abgleich-Schleife | Runden je Anbieter (`google`, `caldav`) und Ausgang: `synced`, `failed`, `failing`, `needs_reconnect`, `throttled`, `busy`, `lost` |
+| `herd_calendar_sync_events_total{kind}` | Zähler (Worker) | Abgleich-Schleife | was die Runden mit Terminen taten: Entscheidungen beim Lesen (`pull`, `push`, `delete_local`, `delete_remote`, `conflict_remote_wins`, `nothing`) und Senden (`out_…`), geschrieben (`pulled`, `pushed`), `conflict_kept` (eine unterlegene Fassung aufbewahrt), übergangene Einträge je Grund, bei CalDAV `href_on_another_host` und `href_outside` (Einträge auf fremden Hosts oder außerhalb des Kalenders, nie abgefragt) |
+| `herd_calendar_sync_lag_seconds` | Gauge (Worker) | Datenbank | wie lange das am längsten wartende Konto schon fällig ist, ohne dass ein Worker es nimmt (0 ohne, 0 im Wartungsmodus). Ein Konto in einer laufenden Runde wartet nicht; eines, dessen Runde jedes Mal abbricht, erscheint hier also nicht (es zeigt sich in den Runden und im Log) |
+| `herd_calendar_accounts{provider,state}` | Gauge (Worker) | Datenbank | verbundene Konten je Anbieter und Zustand: `active`, `needs_reconnect`, `failing`, `paused` |
+| `herd_calendar_links_too_large` | Gauge (Worker) | Datenbank | verknüpfte Kalender, die zu groß sind und nicht mehr gelesen werden |
+
+### Alarme
+
+In der PrometheusRule des Charts (`files/prometheus-rules.yaml`, mit promtool-Tests in
+`tests/rules-test.yaml`), je als Warnung. Wo man nachsieht: die Übersicht der
+Verwaltung (**Verwaltung → Kalender-Einstellungen → Verbundene Konten**: Zustand und
+Grund je Konto), am Abo **„Abo verwalten …“** (Host und Grund), und die Logs des
+Workers. `networkPolicy.aiEgress` ist im Chart die Liste der Ziele, die Worker und API
+nach außen erreichen dürfen, wenn `networkPolicy.enabled` an ist; Google, die
+CalDAV-Server und die Abo-Adressen (oder der Proxy davor) müssen darin stehen.
+
+- **`HerdCalendarSyncFailing`** (je Anbieter): Der Abgleich scheitert für viele, auf
+  zwei Wegen gemessen: Mehr als die Hälfte der Runden eines Anbieters in 30 Minuten
+  ist gescheitert (mindestens 5), oder mindestens die Hälfte seiner Konten, die
+  abgeglichen werden, steht auf „Der Abgleich scheitert“ (mindestens 3) und das seit
+  15 Minuten; je 15 Minuten lang. Der zweite Weg hält den Alarm, solange der Ausfall
+  dauert: Ein scheiterndes Konto versucht es nur noch stündlich, sodass in einer
+  kleinen Installation bald zu wenige Runden scheitern, um den ersten Weg zu halten.
+  Das kaputte Konto einer einzelnen Person löst ihn nicht aus; sie erfährt es in
+  ihrer Aktivität. Abhilfe: Jede gescheiterte Runde steht im Log als
+  `calendar.sync_round_failed` mit der Konto-ID und dem Code. `calendar_sync.timeout`,
+  `unreachable`, `blocked`, `tls`: der Weg nach außen (Proxy,
+  `networkPolicy.aiEgress`, `calendar.allowedHosts` für einen Server im eigenen
+  Netz); `calendar_sync.secret_key_missing`: `HERD_SECRET_KEY` fehlt;
+  `calendar_sync.http_<Status>`: der Anbieter. Ein unerwarteter Fehler steht zusätzlich
+  als `calendar.sync_failed` mit der Fehlerart im Log.
+- **`HerdCalendarSyncLag`**: Ein Konto wartet seit mehr als 15 Minuten auf seinen
+  Abgleich, 15 Minuten lang. Die Worker kommen nicht nach (4 Konten zugleich je
+  Worker) oder ihr Zugriff auf die Datenbank scheitert (`calendar.sync_pass_failed`
+  im Log). Abhilfe: mehr Worker-Repliken, oder `HERD_CALENDAR_SYNC_MINUTES` größer.
+  Im Wartungsmodus schweigt er.
+- **`HerdCalendarRemindersLate`**: Eine Erinnerung wartet seit mehr als 5 Minuten, 5
+  Minuten lang. Die Fälligkeits-Schleife hängt oder kommt nicht nach
+  (`automations.pass_failed`, `calendar.reminder_failed` im Log; oft zugleich
+  `HerdAutomationsLagging`). Läuft ein Worker? Mehr Worker teilen sich die
+  Erinnerungen. Im Wartungsmodus schweigt er.
+- **`HerdCalendarSubscriptionsFailing`**: Mehr als die Hälfte der Abrufe von Abos in
+  einer Stunde ist gescheitert (mindestens 10), 15 Minuten lang. Ein Abo hält sich nach
+  fünf Fehlschlägen in Folge selbst an und sagt es seinen Moderatoren; mindestens 10
+  heißt, dass mehrere Quellen zugleich scheitern, meist am Weg nach außen. Er meldet
+  den Beginn: Sind die Quellen angehalten, wird nichts mehr von ihnen geholt und der
+  Alarm endet von selbst, doch sie bleiben angehalten, bis ein Moderator jedes Abo
+  unter „Abo verwalten …“ fortsetzt. Jeder gescheiterte Abruf steht im Log als
+  `calendar.fetch_round_failed` mit der Abo-ID und dem Code (`subscription.timeout`,
+  `unreachable`, `blocked`, `tls`, `subscription.http_<Status>`; ein unerwarteter
+  Fehler zusätzlich als `calendar.fetch_failed`).
+
+Ohne Worker fehlen die Gauges ganz; dann meldet sich `HerdWorkerAbsent`. Einzelne
+Konten und Abos melden sich außerdem ihren Personen bzw. Moderatoren in der Aktivität.
+
+### Was es (noch) nicht gibt
+
+Nach Entscheidung 23 des Plans gehört nicht zu M10, jeweils mit Grund:
+
+- **Eine unterlegene Fassung zurückschreiben** („Meine Fassung wiederherstellen“): Sie
+  bleibt 30 Tage unter „Konflikte“ lesbar; nachtragen geht von Hand.
+- **CalDAV-Server ohne `sync-collection`** (RFC 6578): Nextcloud, Radicale, iCloud,
+  Fastmail und mailbox.org können es; einen anderen Server bindet man als Abo über
+  seine `.ics`-Adresse ein (nur lesend).
+- **Einladungen über CalDAV verschicken** (RFC 6638): Einladungen an Adressen
+  verschickt nur ein verbundener Google-Kalender; sonst gibt man die `.ics` des Termins
+  weiter.
+- **Termine mit der Maus verschieben** und ein Editor für einzelne zusätzliche Daten
+  einer Serie (`RDATE`): Verschieben geht im Dialog, auch mit der Tastatur.
+- **Über `/mcp`:** freie Zeiten suchen und Termine schreiben (nur lesen geht, siehe
+  „Kalender über `/mcp`“).
+- **Von Anfang an nicht:** Gespräche an einem Termin; Termine in der globalen Suche
+  (im Kalender gibt es die Titelsuche); Räume und Ressourcen; Stellvertretung für
+  persönliche Kalender (geteilt wird über Team-Kalender); Aufgaben (`VTODO`) und
+  Journale; eigener Mailversand von Einladungen (kommt mit M11); Push-Benachrichtigungen
+  von Google (Änderungen von dort kommen nach höchstens `HERD_CALENDAR_SYNC_MINUTES`);
+  geteilte Team-Verbindungen zu externen Kalendern (Team-Kalender abonnieren eine
+  `.ics`); Microsoft 365 (über CalDAV nicht erreichbar); Läufe von Agenten, die ein
+  Termin auslöst (dafür gibt es Aufgaben); ein einzelnes Vorkommen einer Serie
+  absagen (eine Antwort gilt für die ganze Serie bzw. Ausnahme).
+- **Google im Status „Testen“:** Solange die Google-App der Organisation nicht
+  veröffentlicht ist, beendet Google jeden Zugang nach sieben Tagen; das Konto steht
+  dann auf „Muss neu verbunden werden“ (siehe „Für die Verwaltung: eine Google-App
+  einrichten“). Daran ändert M10 nichts; die Prüfung der App durch Google gehört zu M11.
+  Die Probe gegen ein echtes Google-Konto steht noch aus (Frage J6); geprüft ist der
+  Weg gegen einen Stub, der Googles Antworten nachbildet.
+
+## Nachschlagen: die Regeln im Einzelnen
+
+Dieser Teil ist für Betrieb und Entwicklung. Er nennt Schnittstellen, Codes, Grenzen
+und die Regeln genau (Serien, Sicht, Abgleich) und ist die Stelle, auf die andere
+Dokumente verweisen. Wer den Kalender nur benutzt oder verwaltet, braucht ihn nicht.
+
+Der Kalender entstand mit Meilenstein 10 (Plan
+`docs/superpowers/plans/2026-11-18-m10-kalender.md`, Entscheidungen 2 und 3). Die
+Abschnitte wuchsen mit den Aufgaben: Kalender, Standardkalender, Rechte, Termine
+(anlegen, lesen, sehen, ändern; Tasks 3a bis 3c), Einladungen und Antworten (Task 4),
+Verfügbarkeit, Terminsuche und die Zeitzone der Person (Task 5), Erinnerungen
+(Task 6), Import und Export von iCalendar-Dateien (Task 7b), Feeds für andere
+Kalenderprogramme (Task 8a), Abos von iCalendar-Adressen (Task 8b), Überlagerungen
+(Task 9), die Kalenderseite (Task 10), der Termin-Dialog mit Serien-Editor und
+Einladungen (Task 11), Erinnerungen, Verfügbarkeit und Überlagerungen in der
+Oberfläche (Task 12a), das Verwalten von Kalendern, Import, Export, Feeds und Abos in
+der Oberfläche (Task 12b), die Grundlage für Zugänge zu externen Kalendern (Task 13a),
+der Abgleich verbundener Kalender mit Google und CalDAV (Tasks 13b bis 15), das Lesen
+von Kalendern durch Agenten (Task 18), Vorschlagen und Schreiben von Terminen durch
+Agenten (Task 19), Kalender über `/mcp` (Task 20), Spiegelkopien und Einladungen über
+den Abgleich (Task 16). Die verbundenen Kalender in der Oberfläche (Task 17) stehen
+Schritt für Schritt im Teil für Personen, das Einrichten einer Google-App im Teil für
+die Verwaltung, der Betrieb (Task 21) im Teil „Betrieb“.
 
 ## Kalender und Bereiche
 
@@ -2089,432 +2970,3 @@ Kalender dieses Kontos, der in beide Richtungen abgeglichen wird.
   dann den Termin, wie es auch die Runden der Eingeladenen tun; so warten beide
   nicht im Kreis. Beendet PostgreSQL doch einmal eine von zwei Transaktionen, scheitert
   diese Runde einmal und gelingt bei der nächsten.
-
-## Verbundene Kalender in der Oberfläche
-
-Wie eine Person ihre Kalender von Google oder einem CalDAV-Server verbindet und wie die
-Verwaltung das vorbereitet (Task 17). Angeboten wird nur, was `/auth/me` erlaubt:
-Verbinden, Kalender wählen und „Jetzt abgleichen“ mit `calendar.sync` (der Schalter
-„Eigene Kalender verbinden“ ist an, die Person ist kein Gast), die Verwaltung mit
-`calendar.manage`. Ist der Abgleich für sie aus, sieht sie ihre Konten weiter und kann
-sie trennen oder anhalten, sonst nichts.
-
-### Wo es steht
-
-- Kalender → „Kalender verwalten“ → **„Verbundene Kalender …“** (Adresse
-  `/calendar/accounts`). Der Eintrag steht dort mit `calendar.sync` und, auch ohne,
-  solange ein verknüpfter (`external`) Kalender in der Liste steht oder sie überhaupt
-  ein Konto hat (auch eines ohne Verknüpfung, M10b-C-8): So erreicht sie ihre Konten
-  auch, wenn der Abgleich für sie aus ist, und kann sie trennen. Dort stehen ihre Konten, je mit
-  Zustand, verknüpften Kalendern und Knöpfen; oben „Konto verbinden“ und „Konflikte“.
-  Mehrere Google-Konten heißen nach ihrer Google-App („Google · Firma“), wenn jedes
-  eine andere nutzt, sonst gezählt („Google“, „Google 2“).
-- Verknüpfte Kalender erscheinen in ihrem persönlichen Bereich wie andere Kalender, in
-  der Kalenderliste mit „verknüpft“ (in beide Richtungen) oder „nur lesen“. Wird einer
-  gerade nicht abgeglichen, steht daneben ein Hinweis, der zu den verbundenen
-  Kalendern führt (M10b-C-9): **„angehalten“** (von ihr, vom Schalter oder ihrem
-  Stand), **„Abgleich scheitert“**, **„neu verbinden“**, oder am Kalender selbst
-  **„zu groß“** bzw. **„dort weg“**. In einen angehaltenen, scheiternden oder neu zu
-  verbindenden Kalender kann sie weiter Termine eintragen; sie gehen hinaus, sobald
-  er wieder abgeglichen wird. Ein Kalender „zu groß“ oder „dort weg“ ist hier nur zu
-  lesen (M10b-A-5). Termine eines in beide Richtungen verknüpften Kalenders ändert sie
-  hier wie andere; das Menü
-  eines verknüpften Kalenders bietet „Verknüpfung lösen …“ statt „Archivieren“ (ein
-  verknüpfter Kalender lässt sich nicht archivieren, 409 `calendar.unlink_first`).
-- Die Aktivität sagt, wenn ein Konto neu verbunden werden muss, der Abgleich immer
-  wieder scheitert, ein Kalender zu groß oder dort weg ist oder eine Änderung verloren
-  hat; „Öffnen“ führt zu den Konflikten, wenn nur solche warten, sonst zu den
-  verbundenen Kalendern.
-
-### Was Admins sehen (J1)
-
-Vor dem Verbinden und beim Wählen der Kalender steht der Hinweis: Abgeglichene Termine
-liegen in ihrem persönlichen Bereich, und ein Admin kann ihren persönlichen Bereich
-öffnen (auf dem benannten Weg, im Audit) und sieht dann auch diese Termine. Mit „Nur
-Verfügbarkeit (keine Inhalte)“ liegen keine Inhalte hier, nur die Zeiten, in denen sie
-belegt ist.
-
-### Google Kalender verbinden (für Personen)
-
-1. „Konto verbinden“ drücken und **„Google Kalender“** wählen.
-2. Gibt es mehrere Google-Apps der Organisation, die gewünschte wählen (sonst steht
-   keine Auswahl da). Gibt es keine, steht dort „Die Verwaltung hat noch keine
-   Google-App eingerichtet“: dann zuerst die Verwaltung fragen (siehe unten).
-3. **„Weiter zu Google“**: Der Browser geht zu Google. Dort mit dem Google-Konto
-   anmelden, dessen Kalender verbunden werden sollen, und den Zugriff auf die Kalender
-   erlauben. Ein Passwort wird hier nie eingegeben.
-4. Google schickt zurück auf „Verbundene Kalender“; oben steht, wie es ausging
-   („verbunden“, „abgebrochen“, „abgelaufen“ …). Bricht man bei Google ab, wird nichts
-   verbunden; das Konto wartet dann mit „Wartet auf deine Zustimmung bei Google“ und
-   dem Knopf **„Bei Google zustimmen“**. Die Meldung steht nur dieses eine Mal: Die
-   Adresse vergisst sie, ein Neuladen sagt sie nicht noch einmal. Scheitert schon der
-   Weg zu Google, legt ein zweites „Weiter zu Google“ kein weiteres Konto an, sondern
-   fragt für das eben angelegte noch einmal.
-5. **„Kalender wählen …“** und je Kalender den Abgleich wählen (siehe „Kalender
-   wählen“), dann „Verknüpfen“.
-
-### Einen CalDAV-Server verbinden (für Personen)
-
-CalDAV bieten zum Beispiel Nextcloud, iCloud, Fastmail und mailbox.org an. Man braucht
-die Adresse des Servers, den Benutzernamen und ein **App-Passwort**: ein eigenes
-Passwort nur für diesen Zugang, das man in den Einstellungen des Kalenderdienstes
-anlegt (bei iCloud „App-spezifisches Passwort“ unter appleid.apple.com, bei Nextcloud
-unter Einstellungen → Sicherheit → „Neues App-Passwort erstellen“, bei Fastmail unter
-Einstellungen → Passwörter & Sicherheit → App-Passwörter). Das Hauptpasswort gehört
-hier nicht hinein.
-
-1. „Konto verbinden“ drücken und **„CalDAV-Server“** wählen.
-2. Unter **„Adresse des Servers“** die Adresse eintragen, wie der Dienst sie nennt,
-   etwa `cloud.example.com`, `https://caldav.fastmail.com` oder
-   `https://caldav.icloud.com` (ohne `https://` ergänzt der Kalender es), und
-   **„Server suchen“** drücken. Dabei geht noch kein Passwort weg.
-3. Der Kalender zeigt den Server, den er unter dieser Adresse gefunden hat (auch, wenn
-   die Adresse dorthin weiterleitet). Nur an diesen Server geht gleich das Passwort.
-   Kennt man ihn, **„Ja, diesen Server verwenden“**; sonst „Andere Adresse“.
-4. **Benutzername** und **App-Passwort** eintragen, **„Verbinden“**. Der Kalender
-   fragt den Server einmal mit diesem Zugang, bevor er ihn speichert. Das Passwort
-   wird verschlüsselt gespeichert und nie wieder angezeigt; das Feld ist beim nächsten
-   Öffnen leer.
-5. Liegen die Kalender auf einem **zweiten Server** (bei iCloud üblich, etwa
-   `p42-caldav.icloud.com`), nennt der Kalender ihn, bevor das Passwort dorthin geht.
-   Gehört er zum Dienst, **„Auch diesen Server bestätigen und verbinden“**. Ein Konto
-   fasst höchstens drei Server; verteilt sich der Dienst auf mehr, sagt der Kalender
-   das und bietet kein Bestätigen an (so lässt er sich hier nicht verbinden).
-6. Kann der Server Änderungen nicht gezielt melden („sync-collection“), steht dort
-   „Mit diesem Server ist kein Abgleich möglich“. Ein solcher Kalender lässt sich nur
-   lesend als Abo über seine `.ics`-Adresse einbinden („Abos“).
-7. **„Kalender wählen …“** wie bei Google.
-
-Ändert man das App-Passwort beim Dienst, am Konto **„Neues App-Passwort …“** drücken
-und Benutzername und neues App-Passwort eintragen.
-
-### Kalender wählen und der Abgleich
-
-„Kalender wählen …“ fragt den Dienst jedes Mal neu, welche Kalender es gibt (höchstens
-30-mal in 10 Minuten; sonst steht „Zu viele Anfragen an den Kalenderdienst“). Je
-Kalender:
-
-- **In beide Richtungen:** Änderungen hier gehen zum Dienst und umgekehrt. Nur, wo der
-  Dienst den Kalender schreiben lässt; sonst wird diese Wahl nicht angeboten.
-- **Nur lesen:** der Kalender kommt herein, Änderungen hier gibt es nicht.
-- **Nur Verfügbarkeit (keine Inhalte):** nur „belegt“ kommt herein, kein Titel, Ort
-  oder Text; die Termine heißen im Kalender „Belegt“ (M10b-C-7). Wird die Verknüpfung
-  gelöst und die Termine behalten, heißen sie danach „Ohne Titel“: der Kalender ist
-  dann ein gewöhnlicher.
-
-Der Modus lässt sich in der Liste der verknüpften Kalender umstellen. Ein Wechsel zu
-oder von „Nur Verfügbarkeit“ und jeder Wechsel weg von „In beide Richtungen“ leert den
-Kalender und liest ihn neu; Änderungen von hier, die noch nicht beim Dienst sind, gehen
-dabei verloren, und wer hier zu einem seiner Termine eingeladen ist, verliert ihn hier.
-Darum fragt der Kalender vorher (RC-M10b-3). Ist das Konto pausiert oder gestört, bleibt
-der Kalender bis zum nächsten Abgleich leer.
-
-Termine, die jemand anderes beim Dienst organisiert, und solche, die größer sind, als
-hier gelesen wird (mehr als 100 Gäste, ein zu langer Text, zu viele Ausnahmen), lassen
-hier nur „belegt“, die eigene Antwort und die eigenen Erinnerungen ändern. Öffnet sie
-so einen Termin, sagt er warum und bietet nur **„Als belegt zeigen“** (sofort
-gespeichert; bei einer Serie für alle ihre Termine), die Antwort und die
-Erinnerungen; „Bearbeiten“, „Löschen“ und „Eingeladene bearbeiten“ stehen dort nicht
-(M10b-C-1).
-
-**Ziel für Einladungen.** Unter den verknüpften Kalendern eines Kontos wählt sie
-unter „Ziel für Einladungen“ einen Kalender, der in beide Richtungen abgeglichen wird,
-oder „keins“, und bestätigt mit „Übernehmen“; dorthin geht eine Kopie jedes Termins,
-den sie organisiert oder zu dem sie eingeladen ist (siehe „Spiegelkopien und
-Einladungen über den Abgleich“). Andere Kalender stehen nicht zur Wahl. Ohne
-`calendar.sync` sieht sie das Ziel nur und kann es mit „Ziel entfernen“ lösen. Hat
-sich das Konto inzwischen geändert, lädt die Seite es neu und behält ihre Wahl; sie
-übernimmt sie dann noch einmal. Solange eine Verbindung Ziel ist, lässt sich ihr
-Modus nicht von „In beide Richtungen“ wegstellen (409
-`calendar_sync.copy_target_mode`, Task 16); sie wählt dann zuerst ein anderes Ziel
-oder „keins“.
-
-### Zustände eines Kontos
-
-- **Wird abgeglichen:** alles läuft; darunter steht der nächste Abgleich.
-  **„Jetzt abgleichen“** stößt ihn sofort an.
-- **Der Abgleich scheitert:** fünf Versuche in Folge sind gescheitert; der Grund steht
-  darunter, es wird weiter versucht.
-- **Muss neu verbunden werden:** der Dienst hat den Zugang abgelehnt, oder der
-  gespeicherte Zugang lässt sich nicht mehr lesen, weil der Schlüssel der Installation
-  gewechselt hat (etwa nach einer Wiederherstellung; darunter steht dann „Der
-  gespeicherte Zugang lässt sich nicht mehr lesen …“). CalDAV: „Neues App-Passwort …“;
-  Google: „Neu verbinden“. Danach wird wieder abgeglichen; die verknüpften Kalender
-  und ihre Termine bleiben.
-- **Von dir angehalten:** mit „Anhalten“ selbst angehalten; „Fortsetzen“ setzt fort.
-- **Angehalten:** der Abgleich ist für die Organisation aus oder für die Person nicht
-  eingeschaltet; er geht weiter, sobald er wieder an ist.
-- Am einzelnen Kalender: **„Zu groß“** (über 20.000 Termine, wird nicht mehr
-  abgeglichen), **beim Dienst gelöscht** oder nicht mehr freigegeben (was hier ist,
-  bleibt), und wie viele Änderungen von hier noch warten.
-
-### Konflikte
-
-Wurde ein Termin hier geändert, während er auch beim Dienst geändert wurde, gilt die
-Fassung des Dienstes. Die eigene steht unter **„Konflikte“** (`/calendar/conflicts`):
-nur zum Lesen, mit „Termin öffnen“, um nachzutragen, was man behalten will, und
-**„Erledigt“**, das sie entfernt (sonst nach 30 Tagen; danach steht der Fokus auf der
-nächsten Fassung). Zurückschreiben lässt sich eine aufbewahrte Fassung nicht. Oben
-führt „Verbundene Kalender“ zurück zu den Konten. Eine Fassung zeigt:
-
-- Zeit (bei einer Serie das erste Vorkommen mit seinem Ende, bei ganztägigen, wie
-  viele Tage jedes dauert), die Wiederholung in Worten („Wöchentlich am Montag, bis
-  31.12.2026“; eine Regel, die der Kalender nicht in Worten kennt, als „Eigene Regel“
-  mit der Regel selbst), zusätzliche und ausgelassene Daten, Ort, Text, Status,
-  Sichtbarkeit, belegt/frei, Eingeladene und die eigene Antwort;
-- jedes **geänderte Vorkommen** als eigenen Block, benannt nach dem Vorkommen, das es
-  ersetzt (bei einer ganztägigen Serie nach dem Tag), mit dem, worin es von der Serie
-  abweicht: seiner Zeit, wenn es verschoben ist, Titel, Ort, Text, Eingeladenen usw.
-
-### Trennen und lösen
-
-- **„Trennen …“** am Konto beendet das Konto und alle seine Verknüpfungen,
-  **„Lösen …“** an einem Kalender nur diese Verknüpfung. Beide fragen, was aus den
-  Terminen hier wird: **behalten** (der Kalender bleibt als gewöhnlicher Kalender)
-  oder **entfernen** (der Kalender wird archiviert; wer hier zu einem dieser Termine
-  eingeladen ist, verliert ihn hier auch).
-- Beim Dienst bleiben ihre Termine, wie sie sind. Der Dialog sagt, was dort doch
-  geschieht (M10b-B-6, C-5): Beim Trennen eines Google-Kontos wird der Zugang bei
-  Google widerrufen; hat das Konto ein Ziel für Einladungen (oder ist der gelöste
-  Kalender es), werden die Kopien ihrer Einladungen dort gelöscht (beim Trennen
-  höchstens 50 sofort, was darüber hinausgeht, bleibt dort; beim Lösen in den
-  nächsten Abgleichen). Änderungen von hier, die noch nicht beim Dienst sind, kommen
-  dort nicht mehr an. Ebenso sagt der Wechsel zu oder von „Nur Verfügbarkeit“ und
-  der Wechsel von „In beide Richtungen“ zu „Nur lesen“, dass Eingeladene hier die
-  Termine verlieren, weil der Kalender neu gelesen wird.
-- Danach steht der Fokus auf der Überschrift der Seite, des Kontos oder (auf der
-  Kalenderseite) des Zeitraums.
-
-### Für die Verwaltung: eine Google-App einrichten
-
-Personen verbinden Google nur über eine Google-App der Organisation. Unter
-**Verwaltung → Kalender-Einstellungen** (`/admin/calendar`) stehen dafür „Google-Apps“
-und die Übersicht „Verbundene Konten“.
-
-**Zuerst muss gelten** (sonst sehen Personen „Das Verbinden externer Kalender ist für
-dich nicht eingeschaltet“, oder die Einrichtung scheitert):
-
-- Auf derselben Seite ist der Schalter **„Eigene Kalender verbinden“** an. Ohne ihn
-  hat niemand `calendar.sync`.
-- Der Betrieb hat **`HERD_PUBLIC_URL`** gesetzt (die öffentliche Adresse der
-  Installation); ohne sie gibt es keine Weiterleitungs-URI.
-- Der Betrieb hat **`HERD_SECRET_KEY`** gesetzt. Ohne ihn wird der Clientschlüssel der
-  App abgelehnt („Der Server hat keinen Schlüssel (HERD_SECRET_KEY) …“,
-  `secrets.key_missing`), und jeder Abgleich eines Google-Kontos scheitert mit
-  `calendar_sync.secret_key_missing`.
-
-Fehlt etwas davon, zuerst den Betrieb fragen. Dann:
-
-1. In der [Google Cloud Console](https://console.cloud.google.com/) ein Projekt
-   wählen oder anlegen.
-2. Unter „APIs & Dienste“ → „Bibliothek“ die **Google Calendar API** aktivieren.
-3. Unter „Google Auth Platform“ (früher „OAuth-Zustimmungsbildschirm“) einrichten:
-   - Zielgruppe **„Intern“**, wenn alle Personen im eigenen Google Workspace sind;
-     sonst „Extern“.
-   - Bei „Extern“ steht die App zunächst auf **„Testen“**: Dann können nur
-     eingetragene Testnutzer zustimmen, und Google beendet ihren Zugriff nach
-     **sieben Tagen** (das Konto hier wird dann „Muss neu verbunden werden“). Für den
-     dauerhaften Betrieb die App veröffentlichen („In Produktion“); Google prüft
-     Apps mit Kalenderzugriff dabei unter Umständen.
-   - Unter „Datenzugriff“ die Bereiche `…/auth/calendar.events` und
-     `…/auth/calendar.calendarlist.readonly` eintragen (die App fragt genau diese).
-4. Unter „Clients“ (früher „Anmeldedaten“) **„Client erstellen“** → Anwendungstyp
-   **„Webanwendung“**, Name nach Wahl.
-5. Hier unter „Google-Apps“ **„Google-App anlegen …“**: einen Namen (so sehen
-   Personen die App, wenn es mehrere gibt), die **Client-ID** und den
-   **Clientschlüssel** von Google eintragen, „Anlegen“. Der Schlüssel wird
-   verschlüsselt gespeichert und nie wieder angezeigt.
-6. Die App zeigt nun ihre **Weiterleitungs-URI**. Mit **„Weiterleitungs-URI
-   kopieren“** kopieren und bei Google am Client unter **„Autorisierte
-   Weiterleitungs-URIs“** einfügen, speichern. Erst dann klappt die Zustimmung.
-
-**„Ändern …“** an einer App ändert Namen, Client-ID und den Clientschlüssel an Ort
-und Stelle (M10b-C-4), etwa einen falsch eingetragenen oder bei Google erneuerten
-Schlüssel: ein leeres Feld „Neuer Clientschlüssel“ behält den gespeicherten, der neue
-wird verschlüsselt gespeichert und nie angezeigt. Die Konten, die über die App
-verbunden sind, bleiben verbunden; wer wegen eines falschen Schlüssels nicht
-zustimmen konnte, drückt danach am Konto „Bei Google zustimmen“.
-
-Eine App lässt sich nur entfernen, solange kein Konto sie nutzt; sonst sagt der
-Kalender, wie viele Konten sie nutzen, und dass sie sich erst entfernen lässt, wenn
-deren Personen sie getrennt haben (409 `oauth_client.in_use`, die Anzahl in
-`details.accounts`; auch ein Konto, das noch auf die Zustimmung wartet, zählt). Eine
-neue Client-ID, einen neuen Clientschlüssel, Namen oder Bereiche nimmt `PATCH
-/api/admin/calendar/oauth-clients/<id>` mit der gelesenen `version` an; der Schlüssel
-kommt nie zurück.
-Hat sie jemand inzwischen geändert, lädt die Liste neu und bietet „Aktuelle Fassung
-laden“. Die Übersicht „Verbundene Konten“ nennt je Konto die Person, den Dienst, den
-Zustand mit Grund, Fehlschläge in Folge, den nächsten Abgleich (nur, solange es
-abgeglichen wird oder scheitert; sonst „–“) und wie viele Verknüpfungen und Konflikte
-es hat; Adressen, Anmeldedaten, Kalendernamen und Termine stehen dort nie.
-
-## Betrieb
-
-Dieser Teil ist für den Betrieb: wer die Installation einrichtet und überwacht. Für
-Personen und die Verwaltung in der App stehen die Abschnitte oben.
-
-### Einstellungen
-
-Alle Einstellungen des Kalenders haben einen Standard; keine ist Pflicht (Plan M10,
-Entscheidung 22). Der Kalender läuft also auch ganz ohne sie, etwa im Hostinger-Stack
-([`HOSTINGER.md`](HOSTINGER.md#kalender)).
-
-| Variable | Standard | Wer liest sie | Bedeutung | Chart |
-|---|---|---|---|---|
-| `HERD_CALENDAR_IMPORT_MAX_BYTES` | 5 MiB (5.242.880) | API, Worker | größte `.ics`-Datei eines Imports (darüber 413 `calendar.import_too_large`) und größte Antwort eines Abos, entpackt gezählt (1 KiB bis 100 MiB) | `calendar.importMaxBytes` |
-| `HERD_CALENDAR_PARSE_CPU_SECONDS` | 20 | API, Worker | CPU-Sekunden, die der Kindprozess zum Lesen einer Datei (Import, Abo, eine Seite CalDAV) haben darf (1 bis 300; darüber 422 `calendar.import_too_costly`) | `calendar.parseCpuSeconds` |
-| `HERD_CALENDAR_ALLOWED_HOSTS` | leer | API, Worker | private Hosts (Namen oder Netze in CIDR-Form, kommagetrennt), die ein Abo oder ein CalDAV-Konto nennen darf; ein CalDAV-Server darunter auch über `http://` | `calendar.allowedHosts` |
-| `HERD_CALENDAR_SUBSCRIPTION_MINUTES` | 60 | Worker | Minuten zwischen zwei Abrufen eines Abos (15 bis 1.440) | `calendar.subscriptionMinutes` |
-| `HERD_CALENDAR_SYNC_MINUTES` | 5 | Worker | Minuten zwischen zwei Abgleichen eines verbundenen Kontos (1 bis 1.440); eine Änderung hier geht sofort hinaus | `calendar.syncMinutes` |
-
-Dazu nutzt der Kalender, was es schon gibt: `HERD_SECRET_KEY` (Abo-Adressen,
-Passwörter und Tokens der Zugänge, Kennungen in Exporten und Feeds, die Prüfsumme
-der Kontokennung; ohne ihn kein Abo, kein verbundenes Konto, kein Feed „nur
-belegt“), `HERD_PUBLIC_URL` (die Weiterleitungs-URI der Google-App und der Verweis in
-Spiegelkopien) und `HERD_AI_EGRESS_PROXY` (der Weg nach außen für Abos, Google und
-CalDAV, außer zu einem Host aus `HERD_CALENDAR_ALLOWED_HOSTS`). In Compose stehen die
-fünf Variablen in `deploy/compose/compose.yml` und `compose.nodes.yml` (API-Knoten
-ohne die zwei Minuten-Werte, die nur der Worker liest). Im Chart prüft
-`deploy/helm/scripts/chart-rules-admin.sh`, dass sie an API und Worker (die zwei
-Minuten-Werte nur an den Worker) und nie an Collab gehen; mit
-`networkPolicy.enabled` erreicht der Worker Abo-Adressen, Google und CalDAV-Server
-erst, wenn `networkPolicy.aiEgress` sie (oder den Proxy) freigibt.
-
-### Die Schleifen im Worker
-
-Der Kalender bringt keinen eigenen Prozess mit; seine Arbeit im Hintergrund macht der
-Worker (`HERD_ROLE=worker` oder `all`), in drei Teilen. Laufen mehrere Worker, teilen
-sie sich die Arbeit, ohne dass etwas doppelt geschieht.
-
-| Teil | Was er tut | Wie oft, wie viel zugleich | Wenn er nicht nachkommt |
-|---|---|---|---|
-| **Erinnerungen** | verschickt fällige Erinnerungen an Termine in die Aktivität der Personen | sieht alle 5 Sekunden nach, bis zu 50 je Durchgang, ohne Pause weiter, solange es mehr gibt | `HerdCalendarRemindersLate` meldet es; mehr Worker teilen sich die Erinnerungen |
-| **Abos** | holt die `.ics`-Adressen der Abos ab und schreibt ihre Termine | sieht alle 15 Sekunden nach, holt bis zu 2 Abos zugleich; jedes Abo alle 60 Minuten (`HERD_CALENDAR_SUBSCRIPTION_MINUTES`) | Abos werden später aktuell; scheitern viele, meldet es `HerdCalendarSubscriptionsFailing` |
-| **Verbundene Kalender** | gleicht die Konten der Personen bei Google und auf CalDAV-Servern in beide Richtungen ab | sieht alle 15 Sekunden nach, gleicht bis zu 4 Konten zugleich ab; jedes Konto alle 5 Minuten (`HERD_CALENDAR_SYNC_MINUTES`) | `HerdCalendarSyncLag` meldet es; mehr Worker oder ein größerer Abstand helfen |
-
-- **Ein Worker fällt aus:** Was er gerade abholte oder abglich, nimmt ein anderer
-  nach spätestens 10 Minuten wieder auf; halb Geschriebenes gilt nicht. Eine
-  Erinnerung geht nie verloren und nie doppelt hinaus.
-- **Wartungsmodus:** Alle drei Teile halten an und setzen danach von selbst fort;
-  die Alarme für Verspätungen schweigen solange.
-- **Datenbankverbindungen:** Die README-Rechnung („Autoskalierung und
-  Datenbankverbindungen“: höchstens 16 je Pod) gilt unverändert; `max_connections`
-  muss für den Kalender nicht steigen. Er nimmt seine Verbindungen aus demselben Pool
-  des Workers (5, unter Last bis 15): in der Spitze bis zu 3 für Abos und 5 für den
-  Abgleich, keine, solange er auf einen Server draußen wartet. Ist der Pool voll,
-  wartet der Worker, statt mehr zu öffnen.
-- **Schreiben nacheinander:** Ein Import, ein Abo und eine gelesene Seite eines
-  verbundenen Kalenders schreiben in einem Prozess nie gleichzeitig; was warten muss,
-  kommt eine Minute später dran (ein Import antwortet dann 429
-  `calendar.import_busy`). Dateien von außen liest ein eigener kleiner Prozess mit
-  Grenzen für Rechenzeit und Speicher (1 GiB), höchstens zwei zugleich.
-
-Für Entwickler: `worker/calendar_due.py` (in der Fälligkeits-Schleife `due.py`),
-`worker/calendar_fetch.py` (`FETCH_AT_ONCE`), `worker/calendar_sync.py`
-(`SYNC_AT_ONCE`, je Anbieteraufruf höchstens 60 s, je Kalender und Runde höchstens 50
-Seiten); Abos und Konten werden mit `FOR UPDATE SKIP LOCKED` und einer Sperrfrist von
-10 Minuten genommen, Schreiben hinter `import_gate.writing`; keiner der Teile zählt
-zur Bereitschaft (`/ready`).
-
-### Metriken
-
-Nur Ausgänge, Arten, Codes, Zustände und Anbieter stehen in Labels, nie ein Titel, eine
-Adresse oder eine ID (`tests/test_calendar_metrics.py`). Die Zähler des Workers und
-alle Gauges exportieren nur Prozesse mit Worker; die Gauges liest jeder Worker alle
-10 s aus der Datenbank (alle Worker melden denselben Wert, also das Maximum nehmen).
-
-| Metrik | Art | Wo gezählt | Bedeutung |
-|---|---|---|---|
-| `herd_calendar_window_too_dense_total` | Zähler (API; Läufe: Worker) | Fenster, Werkzeuge | Fenster, die mit 422 `calendar.window_too_dense` abgelehnt wurden |
-| `herd_calendar_freebusy_limited_total` | Zähler (API; Läufe: Worker) | Verfügbarkeit, freie Zeiten | Anfragen über der Grenze (429 `calendar.freebusy_limited`) |
-| `herd_calendar_import_skipped_total{code}` | Zähler (API) | Import, nach dem Commit | ausgelassene oder gekürzte Termine eines Imports je Code (`ical.*`, wie die Antwort des Imports sie nennt; ein unbekannter Code zählt als `other`) |
-| `herd_calendar_feed_requests_total{outcome}` | Zähler (API) | Abruf eines Feeds | `served`, `denied` (401: jede Ablehnung; auch die erste Anfrage vieler Kalenderprogramme, die ihr Passwort erst nach der Rückfrage schicken, also allein kein Zeichen für Raten), `limited` (429), `unavailable` (503: Feed „nur belegt“ ohne `HERD_SECRET_KEY`) |
-| `herd_calendar_reminders_total{outcome}` | Zähler (Worker) | Fälligkeits-Schleife | `sent`, `past`, `gone`, `set_aside` |
-| `herd_calendar_reminder_lag_seconds` | Gauge (Worker) | Datenbank | wie lange die am längsten wartende Erinnerung schon fällig ist (0 ohne, 0 im Wartungsmodus) |
-| `herd_calendar_subscription_fetches_total{outcome}` | Zähler (Worker) | Abo-Schleife | `fetched`, `not_modified`, `unchanged`, `failed`, `paused`, `busy` |
-| `herd_calendar_sync_rounds_total{provider,outcome}` | Zähler (Worker) | Abgleich-Schleife | Runden je Anbieter (`google`, `caldav`) und Ausgang: `synced`, `failed`, `failing`, `needs_reconnect`, `throttled`, `busy`, `lost` |
-| `herd_calendar_sync_events_total{kind}` | Zähler (Worker) | Abgleich-Schleife | was die Runden mit Terminen taten: Entscheidungen beim Lesen (`pull`, `push`, `delete_local`, `delete_remote`, `conflict_remote_wins`, `nothing`) und Senden (`out_…`), geschrieben (`pulled`, `pushed`), `conflict_kept` (eine unterlegene Fassung aufbewahrt), übergangene Einträge je Grund, bei CalDAV `href_on_another_host` und `href_outside` (Einträge auf fremden Hosts oder außerhalb des Kalenders, nie abgefragt) |
-| `herd_calendar_sync_lag_seconds` | Gauge (Worker) | Datenbank | wie lange das am längsten wartende Konto schon fällig ist, ohne dass ein Worker es nimmt (0 ohne, 0 im Wartungsmodus). Ein Konto in einer laufenden Runde wartet nicht; eines, dessen Runde jedes Mal abbricht, erscheint hier also nicht (es zeigt sich in den Runden und im Log) |
-| `herd_calendar_accounts{provider,state}` | Gauge (Worker) | Datenbank | verbundene Konten je Anbieter und Zustand: `active`, `needs_reconnect`, `failing`, `paused` |
-| `herd_calendar_links_too_large` | Gauge (Worker) | Datenbank | verknüpfte Kalender, die zu groß sind und nicht mehr gelesen werden |
-
-### Alarme
-
-In der PrometheusRule des Charts (`files/prometheus-rules.yaml`, mit promtool-Tests in
-`tests/rules-test.yaml`), je als Warnung. Wo man nachsieht: die Übersicht der
-Verwaltung (**Verwaltung → Kalender-Einstellungen → Verbundene Konten**: Zustand und
-Grund je Konto), am Abo **„Abo verwalten …“** (Host und Grund), und die Logs des
-Workers. `networkPolicy.aiEgress` ist im Chart die Liste der Ziele, die Worker und API
-nach außen erreichen dürfen, wenn `networkPolicy.enabled` an ist; Google, die
-CalDAV-Server und die Abo-Adressen (oder der Proxy davor) müssen darin stehen.
-
-- **`HerdCalendarSyncFailing`** (je Anbieter): Der Abgleich scheitert für viele, auf
-  zwei Wegen gemessen: Mehr als die Hälfte der Runden eines Anbieters in 30 Minuten
-  ist gescheitert (mindestens 5), oder mindestens die Hälfte seiner Konten, die
-  abgeglichen werden, steht auf „Der Abgleich scheitert“ (mindestens 3) und das seit
-  15 Minuten; je 15 Minuten lang. Der zweite Weg hält den Alarm, solange der Ausfall
-  dauert: Ein scheiterndes Konto versucht es nur noch stündlich, sodass in einer
-  kleinen Installation bald zu wenige Runden scheitern, um den ersten Weg zu halten.
-  Das kaputte Konto einer einzelnen Person löst ihn nicht aus; sie erfährt es in
-  ihrer Aktivität. Abhilfe: Jede gescheiterte Runde steht im Log als
-  `calendar.sync_round_failed` mit der Konto-ID und dem Code. `calendar_sync.timeout`,
-  `unreachable`, `blocked`, `tls`: der Weg nach außen (Proxy,
-  `networkPolicy.aiEgress`, `calendar.allowedHosts` für einen Server im eigenen
-  Netz); `calendar_sync.secret_key_missing`: `HERD_SECRET_KEY` fehlt;
-  `calendar_sync.http_<Status>`: der Anbieter. Ein unerwarteter Fehler steht zusätzlich
-  als `calendar.sync_failed` mit der Fehlerart im Log.
-- **`HerdCalendarSyncLag`**: Ein Konto wartet seit mehr als 15 Minuten auf seinen
-  Abgleich, 15 Minuten lang. Die Worker kommen nicht nach (4 Konten zugleich je
-  Worker) oder ihr Zugriff auf die Datenbank scheitert (`calendar.sync_pass_failed`
-  im Log). Abhilfe: mehr Worker-Repliken, oder `HERD_CALENDAR_SYNC_MINUTES` größer.
-  Im Wartungsmodus schweigt er.
-- **`HerdCalendarRemindersLate`**: Eine Erinnerung wartet seit mehr als 5 Minuten, 5
-  Minuten lang. Die Fälligkeits-Schleife hängt oder kommt nicht nach
-  (`automations.pass_failed`, `calendar.reminder_failed` im Log; oft zugleich
-  `HerdAutomationsLagging`). Läuft ein Worker? Mehr Worker teilen sich die
-  Erinnerungen. Im Wartungsmodus schweigt er.
-- **`HerdCalendarSubscriptionsFailing`**: Mehr als die Hälfte der Abrufe von Abos in
-  einer Stunde ist gescheitert (mindestens 10), 15 Minuten lang. Ein Abo hält sich nach
-  fünf Fehlschlägen in Folge selbst an und sagt es seinen Moderatoren; mindestens 10
-  heißt, dass mehrere Quellen zugleich scheitern, meist am Weg nach außen. Er meldet
-  den Beginn: Sind die Quellen angehalten, wird nichts mehr von ihnen geholt und der
-  Alarm endet von selbst, doch sie bleiben angehalten, bis ein Moderator jedes Abo
-  unter „Abo verwalten …“ fortsetzt. Jeder gescheiterte Abruf steht im Log als
-  `calendar.fetch_round_failed` mit der Abo-ID und dem Code (`subscription.timeout`,
-  `unreachable`, `blocked`, `tls`, `subscription.http_<Status>`; ein unerwarteter
-  Fehler zusätzlich als `calendar.fetch_failed`).
-
-Ohne Worker fehlen die Gauges ganz; dann meldet sich `HerdWorkerAbsent`. Einzelne
-Konten und Abos melden sich außerdem ihren Personen bzw. Moderatoren in der Aktivität.
-
-### Was es (noch) nicht gibt
-
-Nach Entscheidung 23 des Plans gehört nicht zu M10, jeweils mit Grund:
-
-- **Eine unterlegene Fassung zurückschreiben** („Meine Fassung wiederherstellen“): Sie
-  bleibt 30 Tage unter „Konflikte“ lesbar; nachtragen geht von Hand.
-- **CalDAV-Server ohne `sync-collection`** (RFC 6578): Nextcloud, Radicale, iCloud,
-  Fastmail und mailbox.org können es; einen anderen Server bindet man als Abo über
-  seine `.ics`-Adresse ein (nur lesend).
-- **Einladungen über CalDAV verschicken** (RFC 6638): Einladungen an Adressen
-  verschickt nur ein verbundener Google-Kalender; sonst gibt man die `.ics` des Termins
-  weiter.
-- **Termine mit der Maus verschieben** und ein Editor für einzelne zusätzliche Daten
-  einer Serie (`RDATE`): Verschieben geht im Dialog, auch mit der Tastatur.
-- **Über `/mcp`:** freie Zeiten suchen und Termine schreiben (nur lesen geht, siehe
-  „Kalender über `/mcp`“).
-- **Von Anfang an nicht:** Gespräche an einem Termin; Termine in der globalen Suche
-  (im Kalender gibt es die Titelsuche); Räume und Ressourcen; Stellvertretung für
-  persönliche Kalender (geteilt wird über Team-Kalender); Aufgaben (`VTODO`) und
-  Journale; eigener Mailversand von Einladungen (kommt mit M11); Push-Benachrichtigungen
-  von Google (Änderungen von dort kommen nach höchstens `HERD_CALENDAR_SYNC_MINUTES`);
-  geteilte Team-Verbindungen zu externen Kalendern (Team-Kalender abonnieren eine
-  `.ics`); Microsoft 365 (über CalDAV nicht erreichbar); Läufe von Agenten, die ein
-  Termin auslöst (dafür gibt es Aufgaben); ein einzelnes Vorkommen einer Serie
-  absagen (eine Antwort gilt für die ganze Serie bzw. Ausnahme).
-- **Google im Status „Testen“:** Solange die Google-App der Organisation nicht
-  veröffentlicht ist, beendet Google jeden Zugang nach sieben Tagen; das Konto steht
-  dann auf „Muss neu verbunden werden“ (siehe „Für die Verwaltung: eine Google-App
-  einrichten“). Daran ändert M10 nichts; die Prüfung der App durch Google gehört zu M11.
-  Die Probe gegen ein echtes Google-Konto steht noch aus (Frage J6); geprüft ist der
-  Weg gegen einen Stub, der Googles Antworten nachbildet.

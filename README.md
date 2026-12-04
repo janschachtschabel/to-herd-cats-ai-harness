@@ -231,8 +231,9 @@ Aus M10 der Kalender (nach Version 1.0.0, siehe die vorbereitete Notiz
 
 Bedienung und Betrieb des Wikis: [`docs/WIKI.md`](docs/WIKI.md), der Nachrichten:
 [`docs/NACHRICHTEN.md`](docs/NACHRICHTEN.md), der Tickets:
-[`docs/TICKETS.md`](docs/TICKETS.md), des Kalenders (Termine, Einladungen, Import,
-Feeds, Abos, verbundene Kalender, Betrieb): [`docs/KALENDER.md`](docs/KALENDER.md),
+[`docs/TICKETS.md`](docs/TICKETS.md), des Kalenders (drei Teile: für Personen, für
+die Verwaltung und für den Betrieb, danach die Regeln zum Nachschlagen):
+[`docs/KALENDER.md`](docs/KALENDER.md),
 der KI-Anbindung (Verbindungen, Schlüssel,
 Zuordnung, Verbrauch, Richtlinie): [`docs/KI.md`](docs/KI.md), der Agenten (Bedienung,
 Verwaltung, Worker, Metriken) und der Aufgaben: [`docs/AGENTEN.md`](docs/AGENTEN.md), von
