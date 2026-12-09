@@ -148,19 +148,15 @@ class _Reader(HTMLParser):
             out.syntax(EMPHASIS[tag])
         elif tag in ("ul", "ol"):
             self.lists.append([1] if tag == "ol" else [])
-            if len(self.lists) > 1:
-                out.prefixes.append("  ")
         elif tag == "li":
             numbers = self.lists[-1] if self.lists else []
-            out.item(f"{numbers[0]}. " if numbers else "- ")
+            out.enter_item(f"{numbers[0]}. " if numbers else "- ")
             if numbers:
                 numbers[0] += 1
         elif tag == "blockquote":
-            out.prefixes.append("> ")
+            out.enter_quote()
         elif tag == "pre":
-            out.preformatted += 1
-            if markdown:
-                out.syntax("")  # the fence goes here when the block ends
+            out.open_pre()
         elif tag in ("td", "th") and self._cells_before():
             out.syntax(" | ")
         elif tag == "a" and href and markdown:
@@ -178,19 +174,12 @@ class _Reader(HTMLParser):
             out.syntax(EMPHASIS[tag])
         elif tag in ("ul", "ol") and self.lists:
             self.lists.pop()
-            if self.lists and out.prefixes:
-                out.prefixes.pop()
-        elif tag == "blockquote" and "> " in out.prefixes:
-            out.prefixes.reverse()
-            out.prefixes.remove("> ")
-            out.prefixes.reverse()
+        elif tag == "li":
+            out.leave(quote=False)
+        elif tag == "blockquote":
+            out.leave(quote=True)
         elif tag == "pre":
-            out.preformatted -= 1
-            if out.markdown:
-                fence = fence_for(out.since(element.mark))
-                out.insert(element.mark + 1, fence + "\n")
-                out.line()
-                out.syntax(fence)
+            out.close_pre()
         elif tag == "a" and element.href:
             self._link_closed(element)
         if tag in BLOCKS:
@@ -205,6 +194,9 @@ class _Reader(HTMLParser):
 
     def _link_closed(self, element: _Open) -> None:
         out, url = self.out, element.href or ""
+        if out.fenced:  # inside a fence: no link, the address after its text
+            out.text(f" ({url})")
+            return
         shown = out.since(element.mark).strip()
         if out.markdown:
             if not shown:
@@ -230,6 +222,7 @@ def _convert(html: str, limit: int, markdown: bool) -> Text:
         reader._close_to(0)
     except (_Stop, Full):
         truncated = True
+    writer.finish()
     text = writer.result()
     return Text(text, truncated or len(text) > limit)
 

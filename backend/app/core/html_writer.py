@@ -1,14 +1,21 @@
 """The output side of `core/html_text.py` (plan M11 decisions 10 and 12): text written
 as plain text or as Markdown, with whitespace folded, line and paragraph breaks,
-prefixes (quotes, list items), links and fences. Pure; it never writes raw HTML (in
-Markdown every character Markdown or HTML would act on is escaped) and never a
-control character.
+containers (quotes, list items), links and fences. Pure; it never writes raw HTML (in
+Markdown every character Markdown or HTML would act on is escaped, and preformatted
+text stays inside its fence) and never a control character.
+
+Every line starts with its containers' prefix: a quote's `> ` (in Markdown), a list
+item's marker on its first line and as many spaces on every other, so a fence inside
+an item or a quote never ends it (review R8-8). Preformatted text in Markdown is
+collected and written whole once it ends: the fence longer than any run of
+backticks in it, every line under the containers' prefix, a blank one too.
 
 `Writer.write` raises `Full` once `limit` characters are written; the caller stops
-there and reports `truncated`.
+there and reports `truncated` (`finish` still closes an open fence).
 """
 
 import re
+import sys
 
 # NUL, C0 (but tab and line feed), DEL and C1 never leave; a carriage return neither.
 _CONTROLS: dict[int, str | None] = {
@@ -20,13 +27,22 @@ _CONTROLS.update({0x2028: "\n", 0x2029: "\n"})
 _MARKDOWN = str.maketrans({ch: "\\" + ch for ch in "\\`*_[]<>|~#!&"})
 _BACKTICKS = re.compile(r"`+")
 ALLOWED_SCHEMES = ("https://", "http://", "mailto:")
-# Characters a URL loses (browsers drop them inside a scheme) or that end it.
-_URL_DROP: dict[int, str | None] = {code: None for code in (*range(0x00, 0x21), 0x7F)}
-
-
-def _inks(value: str) -> bool:
-    """Whether a written piece holds more than whitespace."""
-    return bool(value) and not value.isspace()
+# Characters a URL loses: whitespace and controls (browsers drop them inside a scheme
+# or they end it), C1, the line and paragraph separators and bidi controls (review
+# R8-11: an address is text that leaves too).
+_URL_DROP: dict[int, str | None] = dict.fromkeys(
+    [
+        *range(0x00, 0x21),
+        *range(0x7F, 0xA0),
+        0x061C,
+        0x200E,
+        0x200F,
+        0x2028,
+        0x2029,
+        *range(0x202A, 0x202F),
+        *range(0x2066, 0x206A),
+    ]
+)
 
 
 class Full(Exception):
@@ -39,14 +55,31 @@ def clean(value: str) -> str:
 
 def link_target(href: str | None) -> str | None:
     """The address a link may name: `https`, `http` or `mailto` only (anything else,
-    `javascript:` in any spelling included, is None), without whitespace or control
-    characters and with `<`, `>` and quotes percent-encoded."""
+    `javascript:` in any spelling included, is None), without whitespace, control,
+    separator or bidi characters and with `<`, `>` and quotes percent-encoded."""
     if not href:
         return None
     url = href.translate(_URL_DROP)
     if not url.lower().startswith(ALLOWED_SCHEMES) or len(url) > 2048:
         return None
     return url.replace("<", "%3C").replace(">", "%3E").replace('"', "%22")
+
+
+def _inks(value: str) -> bool:
+    """Whether a written piece holds more than whitespace."""
+    return bool(value) and not value.isspace()
+
+
+class _Container:
+    """A quote (`> `) or a list item (its marker once, then as many spaces)."""
+
+    __slots__ = ("continued", "first", "quote", "written")
+
+    def __init__(self, first: str, *, quote: bool) -> None:
+        self.first = first
+        self.continued = first if quote else " " * len(first)
+        self.quote = quote
+        self.written = quote
 
 
 class Writer:
@@ -58,10 +91,10 @@ class Writer:
         self._breaks = 0  # line breaks owed before the next text (2: a paragraph)
         self._space = False  # a space owed before the next text
         self._at_line_start = True
-        self.prefixes: list[str] = []  # "> " per quote, indentation per list
-        self._marker = ""  # a list item's marker, written once on its first line
+        self.containers: list[_Container] = []
         self.preformatted = 0
-        self.inked = 0  # pieces written that hold more than whitespace (`inked_since`)
+        self._fenced: list[str] | None = None  # Markdown's preformatted text, collected
+        self.inked = 0  # pieces written that hold more than whitespace
 
     # -- what comes out --------------------------------------------------------------
 
@@ -69,7 +102,7 @@ class Writer:
         return "".join(self._parts).strip()[: self._limit]
 
     def mark(self) -> int:
-        """Where the output stands now (`since`, `insert`)."""
+        """Where the output stands now (`since`, `drop_since`)."""
         return len(self._parts)
 
     def since(self, mark: int) -> str:
@@ -81,12 +114,6 @@ class Writer:
         self._size -= sum(len(part) for part in dropped)
         self.inked -= sum(1 for part in dropped if _inks(part))
 
-    def insert(self, mark: int, value: str) -> None:
-        self._parts.insert(mark, value)
-        self._size += len(value)
-        self.inked += _inks(value)
-        self._check()
-
     # -- structure ---------------------------------------------------------------------
 
     def line(self) -> None:
@@ -95,14 +122,53 @@ class Writer:
     def block(self) -> None:
         self._breaks = max(self._breaks, 2)
 
-    def item(self, marker: str) -> None:
+    def enter_quote(self) -> None:
+        self.containers.append(_Container("> ", quote=True))
+
+    def enter_item(self, marker: str) -> None:
         self.line()
-        self._marker = marker
+        self.containers.append(_Container(marker, quote=False))
+
+    def leave(self, *, quote: bool) -> None:
+        """The innermost container of that kind ends."""
+        for index in range(len(self.containers) - 1, -1, -1):
+            if self.containers[index].quote == quote:
+                del self.containers[index]
+                return
+
+    @property
+    def fenced(self) -> bool:
+        """Whether Markdown's preformatted text is being collected (no syntax now)."""
+        return self._fenced is not None
+
+    def open_pre(self) -> None:
+        self.preformatted += 1
+        if self.markdown and self._fenced is None:
+            self._fenced = []
+
+    def close_pre(self) -> None:
+        self.preformatted -= 1
+        if not self.preformatted:
+            self._write_fence()
+
+    def finish(self) -> None:
+        """Close an open fence, even beyond the limit (`result` cuts there: a fence
+        cut open runs to the end, still a fence)."""
+        limit, self._limit = self._limit, sys.maxsize
+        try:
+            self._write_fence()
+        finally:
+            self._limit = limit
 
     # -- text ----------------------------------------------------------------------------
 
     def text(self, data: str) -> None:
         data = clean(data)
+        if self._fenced is not None:
+            self._fenced.append(data)
+            self._size += len(data)
+            self._check()
+            return
         if self.preformatted:
             self._raw_lines(data)
             return
@@ -118,7 +184,10 @@ class Writer:
         self._space = data[-1].isspace()
 
     def syntax(self, value: str) -> None:
-        """Write `value` as it is (Markdown's own marks, or text already escaped)."""
+        """Write `value` as it is (Markdown's own marks, or text already escaped);
+        nothing while preformatted text is collected for a fence."""
+        if self._fenced is not None:
+            return
         self._lead()
         self._put(value)
 
@@ -132,9 +201,24 @@ class Writer:
                 self._lead()
                 self._put(piece)
 
+    def _write_fence(self) -> None:
+        if self._fenced is None:
+            return
+        body = "".join(self._fenced)
+        self._fenced = None
+        self._size -= len(body)
+        fence = fence_for(body)
+        self._lead()
+        self._put(fence)
+        continued = "".join(c.continued for c in self.containers)
+        for piece in body.split("\n"):
+            self._put("\n" + ((continued + piece) if piece else continued.rstrip()))
+        self._put("\n" + continued + fence)
+        self.line()
+
     def _lead(self) -> None:
         if self._size and self._breaks:
-            quoted = "".join(p for p in self.prefixes if p == "> ").rstrip()
+            quoted = "".join(c.first for c in self.containers if c.quote).rstrip()
             between = quoted if self.markdown else ""
             self._put("\n" + (between + "\n") * (self._breaks - 1))
             self._at_line_start = True
@@ -144,12 +228,17 @@ class Writer:
         self._space = False
         if self._at_line_start:
             self._at_line_start = False
-            lead = "".join(self.prefixes) + self._marker
-            self._marker = ""
-            if lead and self.markdown:
+            lead = "".join(self._prefix(c) for c in self.containers)
+            if lead:
                 self._put(lead)
-            elif lead:
-                self._put(lead.replace("> ", ""))
+
+    def _prefix(self, container: _Container) -> str:
+        if container.quote:
+            return container.first if self.markdown else ""
+        if container.written:
+            return container.continued
+        container.written = True
+        return container.first
 
     def _put(self, value: str) -> None:
         self._parts.append(value)
