@@ -120,6 +120,8 @@ class FlowService:
             repo = await ConnectorService(self.session).repo(actor, scope)
         elif scope == ConnectorScope.PERSONAL:
             repo = await purposes.personal_repository(self.session, actor, purpose)
+        elif scope == ConnectorScope.SPACE:
+            repo = await self._space_repo(actor, connector_id, purpose)
         else:
             raise connector_not_found()
         connector = await repo.get(connector_id)
@@ -128,6 +130,20 @@ class FlowService:
         if connector.auth_kind != AuthKind.OAUTH:
             raise ValidationFailed(code="connector.not_oauth")
         return repo, connector
+
+    async def _space_repo(
+        self, actor: Actor, connector_id: uuid.UUID, purpose: Purpose
+    ) -> ConnectorRepository:
+        """A space's connector (plan M11): its space's right as it is now, checked at
+        the start, at the callback and at disconnecting; a connector of a space the
+        actor cannot read answers like an unknown id."""
+        found = await standing_of(self.session, actor.org_id, connector_id)
+        if found is None or found.space_id is None or found.purpose != purpose:
+            raise connector_not_found()
+        try:
+            return await purposes.space_repository(self.session, actor, purpose, found.space_id)
+        except NotFound:
+            raise connector_not_found() from None
 
     async def _client(self, connector: Connector) -> OAuthClient:
         assert connector.oauth_client_id is not None
@@ -196,7 +212,7 @@ class FlowService:
         standing = await standing_of(self.session, auth.org_id, flow.connector_id)
         if standing is None:
             return Finished(Outcome.INVALID, purpose=await self._purpose_of(auth, via))
-        scope, purpose = ConnectorScope(standing[0]), standing[1]
+        scope, purpose = standing.scope, standing.purpose
         try:
             repo, connector = await self._oauth(actor, scope, flow.connector_id, purpose)
         except (NotFound, Forbidden, ValidationFailed):

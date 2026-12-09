@@ -10,8 +10,9 @@ name the one its people connect with. Its `issuer` (RFC 8414) is compared with t
 of an authorization response (RFC 9207), which `issuer_in_response` says the server
 always sends (M9b, J13); each app has a callback of its own (`callbacks.py`).
 
-`purpose` (plan M10 decision 18): `mcp` (managed with `ai.manage`, M8) or `calendar`
-(the Google app, managed with `calendar.manage`); `connectors/purposes.py` decides.
+`purpose` (plan M10 decision 18): `mcp` (managed with `ai.manage`, M8), `calendar`
+(the Google app, managed with `calendar.manage`), or since M11 `drive` and `mail` (one
+Google app each, `drive.manage`, `mail.manage`); `connectors/purposes.py` decides.
 
 `oauth_flow`: one authorization in progress. Only the SHA-256 of `state` is kept; the
 PKCE verifier is `enc:`; the flow belongs to the login session that started it and
@@ -59,7 +60,7 @@ class OAuthClient(UuidPk, OrgScoped, Timestamps, Base):
         UniqueConstraint("org_id", "name"),
         # The target of `connector`'s (oauth_client_id, purpose) foreign key.
         UniqueConstraint("id", "purpose"),
-        CheckConstraint("purpose IN ('mcp', 'calendar')", name="purpose"),
+        CheckConstraint("purpose IN ('mcp', 'calendar', 'drive', 'mail')", name="purpose"),
         CheckConstraint(
             "token_auth IN ('client_secret_basic', 'client_secret_post')", name="token_auth"
         ),

@@ -21,12 +21,18 @@ request come from the purpose (`Rule.extra_authorization`), never from a column.
 `create_personal` is how the calendar (task 13c) stores a person's access: the secret
 `enc:` only, a generated name (`calendar:<id>`, never typed by anyone: connector names
 are unique per owner across purposes, so a typed one could collide with an MCP one),
-the origin it was given for in the audit entry, never the secret."""
+the origin it was given for in the audit entry, never the secret.
+
+- `drive`, `mail` (plan M11 decisions 4 to 6): Google Drive and mailbox accesses, of a
+  person (`create_personal`, with `drive.connect` resp. `mail.connect`) or of a team or
+  open space (`create_for_space`: that right and `drive.moderate` resp.
+  `mail.moderate` in the space, `Rule.space_use`; never a personal space). Both
+  purposes' apps are managed with `drive.manage` resp. `mail.manage`, 403 without.
+  `mail` also takes a `password` (an IMAP/SMTP account's, `enc:` only); its origin is
+  spelled by the mail module (`imaps://host:port`), recorded as given. The OAuth
+  callback of a space's connector checks the space's right again (`oauth/flow.py`)."""
 
 import uuid
-from collections.abc import Mapping
-from dataclasses import dataclass
-from types import MappingProxyType
 from urllib.parse import urlsplit
 
 from pydantic import SecretStr
@@ -39,62 +45,39 @@ from app.core.errors import Forbidden, ValidationFailed
 from app.core.principal import PrincipalType
 from app.modules.ai.access import require_ai
 from app.modules.audit.recorder import record
-from app.modules.connectors.models import AuthKind, Connector, ConnectorScope, Purpose
+from app.modules.connectors.models import (
+    SPACE_PURPOSES,
+    AuthKind,
+    Connector,
+    ConnectorScope,
+    Purpose,
+)
 from app.modules.connectors.origins import InvalidOrigin, origin_of
-from app.modules.connectors.repository import ConnectorRepository, personal_of
+from app.modules.connectors.repository import ConnectorRepository, personal_of, space_of
+from app.modules.connectors.rules import KINDS, Rule, rule_for
 from app.modules.connectors.schemas import check_auth, check_header
 from app.modules.oauth.repository import ClientRepository
+from app.modules.spaces.models import SpaceKind
+from app.modules.spaces.repository import SpaceRepository
 
 __all__ = [
     "Purpose",
     "Rule",
+    "create_for_space",
     "create_personal",
     "personal_repository",
     "require_right",
     "rule_for",
+    "space_repository",
 ]
 
-
-@dataclass(frozen=True, slots=True)
-class Rule:
-    use: Action  # connecting one's own connector, and finishing its OAuth flow
-    manage: Action  # managing the purpose's OAuth apps (and shared connectors: `mcp`)
-    return_to: str  # the page the OAuth callback sends the browser to
-    extra_authorization: Mapping[str, str]  # added to the authorization request
-    # What `extra_authorization` may name (`oauth.protocol.authorization_url` refuses
-    # anything else): an allow-list, so no purpose adds a parameter that changes how
-    # the response comes back or what is asked (`response_mode`, `request`, `nonce`).
-    extra_keys: frozenset[str]
-
-    def __post_init__(self) -> None:
-        if not set(self.extra_authorization) <= self.extra_keys:
-            raise ValueError("an extra authorization parameter outside the allow-list")
-
-
-_RULES: Mapping[Purpose, Rule] = {
-    Purpose.MCP: Rule(
-        Action.AI_USE, Action.AI_MANAGE, "/ai/oauth/done", MappingProxyType({}), frozenset()
-    ),
-    Purpose.CALENDAR: Rule(
-        Action.CALENDAR_SYNC,
-        Action.CALENDAR_MANAGE,
-        "/calendar/accounts",
-        # Google gives a refresh token only for offline access, and again only when
-        # asked to show the consent once more (a reconnect after a revocation).
-        MappingProxyType({"access_type": "offline", "prompt": "consent"}),
-        frozenset({"access_type", "prompt"}),
-    ),
-}
-
-
-def rule_for(purpose: Purpose) -> Rule:
-    return _RULES[purpose]
+_MAX_ORIGIN_CHARS = 300
 
 
 async def require_right(
     session: AsyncSession, actor: Actor, purpose: Purpose, action: Action
 ) -> None:
-    """`mcp`: hidden without the right (404 `ai.not_found`); `calendar`: 403."""
+    """`mcp`: hidden without the right (404 `ai.not_found`); every other purpose: 403."""
     if purpose == Purpose.MCP:
         await require_ai(session, actor, action)
     else:
@@ -106,11 +89,30 @@ async def personal_repository(
 ) -> ConnectorRepository:
     """The acting person's own connectors of `purpose` (never `mcp`), after checking
     `rule.use`."""
-    _calendar_only(purpose)
+    _not_mcp(purpose)
+    await _require_use(session, actor, purpose)
+    return personal_of(session, actor.org_id, actor.principal.id, purpose)
+
+
+async def space_repository(
+    session: AsyncSession, actor: Actor, purpose: Purpose, space_id: uuid.UUID
+) -> ConnectorRepository:
+    """The space's connectors of `purpose` (`drive`, `mail`), after checking the acting
+    person's `rule.use` and `rule.space_use` in the space as it is now (a space she may
+    not read: 404 `space.not_found`; the right missing: 403; an admin without a
+    membership: audited, `access.require`)."""
+    rule = rule_for(purpose)
+    if rule.space_use is None:
+        raise ValueError("no space owns a connector of this purpose")
+    await _require_use(session, actor, purpose)
+    await require(session, actor, rule.space_use, space_id)
+    return space_of(session, actor.org_id, space_id, purpose)
+
+
+async def _require_use(session: AsyncSession, actor: Actor, purpose: Purpose) -> None:
     if actor.principal.type != PrincipalType.USER:
         raise Forbidden(code="auth.permission_denied")
     await require_right(session, actor, purpose, rule_for(purpose).use)
-    return personal_of(session, actor.org_id, actor.principal.id, purpose)
 
 
 def bare_origin(origin: str, *, plain_http: bool = False) -> str:
@@ -127,11 +129,53 @@ def bare_origin(origin: str, *, plain_http: bool = False) -> str:
     raise ValidationFailed(code="connector.origin_invalid")
 
 
-def _calendar_only(purpose: Purpose) -> None:
+def _not_mcp(purpose: Purpose) -> None:
     """An MCP connector is made and reached through `ConnectorService` (its names and
     `ai.use`'s 404); asking this module for one is a programming error."""
     if purpose == Purpose.MCP:
-        raise ValueError("purposes serves calendar connectors, not mcp ones")
+        raise ValueError("purposes serves calendar, drive and mail connectors, not mcp ones")
+
+
+def _origin(kind: AuthKind, origin: str, plain_http: bool) -> str:
+    """`bare_origin`'s spelling; a password's origin as the mail module spelled it
+    (`scheme://host:port`, printable, at most 300 characters)."""
+    if kind != AuthKind.PASSWORD:
+        return bare_origin(origin, plain_http=plain_http)
+    plain = origin.isprintable() and not any(c.isspace() for c in origin)
+    if not plain or "://" not in origin or len(origin) > _MAX_ORIGIN_CHARS:
+        raise ValidationFailed(code="connector.origin_invalid")
+    return origin
+
+
+def _check_given(
+    purpose: Purpose,
+    kind: AuthKind,
+    secret: SecretStr | None,
+    header_name: str | None,
+    oauth_client_id: uuid.UUID | None,
+) -> None:
+    if kind not in KINDS[purpose]:
+        raise ValidationFailed(code="connector.auth_kind_invalid")
+    try:
+        check_auth(kind, header_name)
+        check_header(header_name)
+    except ValueError:
+        raise ValidationFailed(code="connector.header_name_invalid") from None
+    if (kind == AuthKind.OAUTH) != (oauth_client_id is not None) or (
+        (kind == AuthKind.OAUTH) == (secret is not None)
+    ):
+        raise ValidationFailed(code="connector.secret_invalid")
+    if secret is not None and not secret.get_secret_value().strip():
+        raise ValidationFailed(code="connector.secret_invalid")  # never the database's check
+
+
+async def _check_client(
+    session: AsyncSession, actor: Actor, purpose: Purpose, oauth_client_id: uuid.UUID | None
+) -> None:
+    if oauth_client_id is not None:
+        clients = ClientRepository(session, actor.org_id, purpose)
+        if await clients.get_shared_lock(oauth_client_id) is None:
+            raise ValidationFailed(code="connector.oauth_client_invalid")
 
 
 async def create_personal(
@@ -147,43 +191,97 @@ async def create_personal(
     plain_http: bool = False,
 ) -> Connector:
     """The acting person's new connector of `purpose` (never `mcp`; checks `rule.use`).
-    `bearer` and `header` take the secret (stored `enc:`; empty or blank: 422
-    `connector.secret_invalid`); `oauth` names an app of the same purpose and gets its
+    `bearer`, `header` and `password` (mail only) take the secret (stored `enc:`; empty
+    or blank: 422 `connector.secret_invalid`; a kind the purpose does not store: 422
+    `connector.auth_kind_invalid`); `oauth` names an app of the same purpose and gets its
     tokens through the flow (`oauth/flow.py`). `origin` is recorded as `bare_origin`
     spells it (`plain_http`: a listed CalDAV server's `http` origin, task 15)."""
     repo = await personal_repository(session, actor, purpose)
-    where = bare_origin(origin, plain_http=plain_http)
-    try:
-        check_auth(kind, header_name)
-        check_header(header_name)
-    except ValueError:
-        raise ValidationFailed(code="connector.header_name_invalid") from None
-    if (kind == AuthKind.OAUTH) != (oauth_client_id is not None) or (
-        (kind == AuthKind.OAUTH) == (secret is not None)
-    ):
-        raise ValidationFailed(code="connector.secret_invalid")
-    if secret is not None and not secret.get_secret_value().strip():
-        raise ValidationFailed(code="connector.secret_invalid")  # never the database's check
-    if oauth_client_id is not None:
-        clients = ClientRepository(session, actor.org_id, purpose)
-        if await clients.get_shared_lock(oauth_client_id) is None:
-            raise ValidationFailed(code="connector.oauth_client_invalid")
+    _check_given(purpose, kind, secret, header_name, oauth_client_id)
+    where = _origin(kind, origin, plain_http)
+    await _check_client(session, actor, purpose, oauth_client_id)
+    return await _store(
+        session,
+        actor,
+        repo,
+        ConnectorScope.PERSONAL,
+        purpose,
+        kind,
+        where,
+        secret=secret,
+        header_name=header_name,
+        oauth_client_id=oauth_client_id,
+    )
+
+
+async def create_for_space(
+    session: AsyncSession,
+    actor: Actor,
+    *,
+    purpose: Purpose,
+    space_id: uuid.UUID,
+    kind: AuthKind,
+    origin: str,
+    secret: SecretStr | None = None,
+    oauth_client_id: uuid.UUID | None = None,
+) -> Connector:
+    """A team or open space's new connector of `purpose` (`drive`, `mail`; checks the
+    acting person's `rule.use` and `rule.space_use` in the space; a personal space: 422
+    `connector.space_invalid`). `oauth` names an app of the purpose; `password` (mail)
+    takes the secret, stored `enc:` only (no key: 422 `secrets.key_missing`)."""
+    if purpose not in SPACE_PURPOSES:
+        raise ValueError("no space owns a connector of this purpose")
+    repo = await space_repository(session, actor, purpose, space_id)
+    space = await SpaceRepository(session).get(actor.org_id, space_id)
+    if space is None or space.kind == SpaceKind.PERSONAL:
+        raise ValidationFailed(code="connector.space_invalid")
+    _check_given(purpose, kind, secret, None, oauth_client_id)
+    where = _origin(kind, origin, False)
+    await _check_client(session, actor, purpose, oauth_client_id)
+    return await _store(
+        session,
+        actor,
+        repo,
+        ConnectorScope.SPACE,
+        purpose,
+        kind,
+        where,
+        secret=secret,
+        oauth_client_id=oauth_client_id,
+    )
+
+
+async def _store(
+    session: AsyncSession,
+    actor: Actor,
+    repo: ConnectorRepository,
+    scope: ConnectorScope,
+    purpose: Purpose,
+    kind: AuthKind,
+    where: str,
+    *,
+    secret: SecretStr | None,
+    header_name: str | None = None,
+    oauth_client_id: uuid.UUID | None = None,
+) -> Connector:
     connector_id = uuid7()
     connector = await repo.create(
         connector_id=connector_id,
-        scope=ConnectorScope.PERSONAL,
+        scope=scope,
         name=f"{purpose.value}:{connector_id}",
         auth_kind=kind,
         header_name=header_name,
         secret_ref=secrets.encrypt(secret.get_secret_value()) if secret is not None else None,
         oauth_client_id=oauth_client_id,
     )
-    details = {
-        "scope": ConnectorScope.PERSONAL.value,
+    details: dict[str, object] = {
+        "scope": scope.value,
         "purpose": purpose.value,
         "auth_kind": kind.value,
         "origin": where,
         "secret": "enc" if secret is not None else None,
     }
+    if repo.space_id is not None:
+        details["space_id"] = str(repo.space_id)
     await record(session, actor, "connector.created", "connector", connector.id, details)
     return connector

@@ -17,6 +17,13 @@
   purpose needs is `connectors/purposes.py`. A `calendar` connector is personal, serves
   no MCP server and names only an OAuth client of its own purpose (the composite
   foreign key holds that in the database, too).
+- `drive`, `mail` (plan M11 decision 6): a Google Drive or a mailbox access, personal
+  (`owner_id`) or of a space (`scope` `space`, `space_id` set, `owner_id` empty: only
+  these two purposes; a space's connection is used by the space's rights, decision 3).
+  A `mail` access may be a `password` (an IMAP/SMTP account's password, `enc:` in
+  `secret_ref`; user name, hosts and ports live with the mailbox): its plaintext comes
+  only from `credentials.password_for`, never as a header. A space connector is in no
+  list of shared ones (`scope = 'shared'` alone names those).
 """
 
 import uuid
@@ -49,17 +56,25 @@ class Purpose(StrEnum):
 
     MCP = "mcp"
     CALENDAR = "calendar"
+    DRIVE = "drive"
+    MAIL = "mail"
 
 
 class ConnectorScope(StrEnum):
     SHARED = "shared"
     PERSONAL = "personal"
+    SPACE = "space"
 
 
 class AuthKind(StrEnum):
     BEARER = "bearer"
     HEADER = "header"
     OAUTH = "oauth"
+    PASSWORD = "password"  # noqa: S105 (the name of a kind, no secret)
+
+
+# The purposes whose connectors a space may own (decision 6).
+SPACE_PURPOSES = (Purpose.DRIVE, Purpose.MAIL)
 
 
 def _in(column: str, values: type[StrEnum]) -> str:
@@ -71,7 +86,11 @@ class Connector(UuidPk, OrgScoped, Timestamps, Base):
     __table_args__ = (
         CheckConstraint(_in("scope", ConnectorScope), name="scope"),
         CheckConstraint(_in("auth_kind", AuthKind), name="auth_kind"),
-        CheckConstraint("(scope = 'personal') = (owner_id IS NOT NULL)", name="owner"),
+        CheckConstraint(
+            "(scope = 'personal') = (owner_id IS NOT NULL)"
+            " AND (scope = 'space') = (space_id IS NOT NULL)",
+            name="owner",
+        ),
         CheckConstraint("(auth_kind = 'header') = (header_name IS NOT NULL)", name="header_name"),
         CheckConstraint(
             "secret_ref LIKE 'enc:%' OR (scope = 'shared' AND secret_ref LIKE 'env:%')",
@@ -116,9 +135,11 @@ class Connector(UuidPk, OrgScoped, Timestamps, Base):
         # The target of `mcp_server`'s (connector_id, purpose) foreign key (R13a-8).
         UniqueConstraint("id", "purpose"),
         CheckConstraint(
-            "purpose = 'mcp' OR (scope = 'personal' AND mcp_server_id IS NULL)",
+            "purpose = 'mcp' OR (scope IN ('personal', 'space') AND mcp_server_id IS NULL)",
             name="purpose_personal",
         ),
+        CheckConstraint("scope <> 'space' OR purpose IN ('drive', 'mail')", name="space_purpose"),
+        CheckConstraint("auth_kind <> 'password' OR purpose = 'mail'", name="password_purpose"),
         # An OAuth connector connects through an app of its own purpose.
         ForeignKeyConstraint(
             ["oauth_client_id", "purpose"],
@@ -131,6 +152,10 @@ class Connector(UuidPk, OrgScoped, Timestamps, Base):
     scope: Mapped[ConnectorScope] = mapped_column(String(16), nullable=False)
     owner_id: Mapped[uuid.UUID | None] = mapped_column(
         PG_UUID(as_uuid=True), ForeignKey("app_user.id", ondelete="CASCADE")
+    )
+    # `space` only: the team or open space the connector belongs to (plan M11).
+    space_id: Mapped[uuid.UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("space.id", ondelete="CASCADE"), index=True
     )
     name: Mapped[str] = mapped_column(String(MAX_NAME_CHARS), nullable=False)
     auth_kind: Mapped[AuthKind] = mapped_column(String(16), nullable=False)

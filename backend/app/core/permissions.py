@@ -24,6 +24,12 @@ class Action(StrEnum):
     CALENDAR_READ = "calendar.read"  # see the space's calendars and their events (plan M10)
     CALENDAR_WRITE = "calendar.write"  # create, change and delete events in them
     CALENDAR_MODERATE = "calendar.moderate"  # create, rename, archive calendars; import
+    # Google Drive and mail (plan M11 decision 4): what a space's own connection gives.
+    DRIVE_READ = "drive.read"  # details and content through the space's Drive connection
+    DRIVE_MODERATE = "drive.moderate"  # connect the space; attach through it; lock links
+    MAIL_READ = "mail.read"  # read the space's team mailbox, take mail over
+    MAIL_SEND = "mail.send"  # drafts and sending from the team mailbox
+    MAIL_MODERATE = "mail.moderate"  # connect the team mailbox, switch its intake
     # System-wide
     SPACE_CREATE = "space.create"
     DIRECTORY_READ = "directory.read"  # find people and groups to add to a space
@@ -40,6 +46,10 @@ class Action(StrEnum):
     # holds direct messages that admins read only through the audited inspection.
     BACKUP_MANAGE = "backup.manage"
     CALENDAR_MANAGE = "calendar.manage"  # the organisation's calendar switches (plan M10)
+    # The organisation's Drive and mail switches, Google apps, overview and disconnecting
+    # (plan M11 decisions 3 to 5): admins; never anyone's content.
+    DRIVE_MANAGE = "drive.manage"
+    MAIL_MANAGE = "mail.manage"
     AI_USE = "ai.use"  # derived from the AI assignment, never from a role (DERIVED_ACTIONS)
     # Own personal agents (spec 8.1, plan M6 decision 13): derived, `ai.use` while the
     # organisation allows personal agents.
@@ -53,6 +63,10 @@ class Action(StrEnum):
     # One's own outgoing iCalendar feeds (plan M10 decision 11): derived likewise, with
     # the organisation's feeds switch.
     CALENDAR_FEED = "calendar.feed"
+    # Connecting one's own Google Drive or mailbox (plan M11 decision 4): derived, every
+    # active person but guests while the organisation's switch for it is on.
+    DRIVE_CONNECT = "drive.connect"
+    MAIL_CONNECT = "mail.connect"
 
 
 class SpaceRole(StrEnum):
@@ -111,12 +125,25 @@ SPACE_ACTION_MIN_ROLE: dict[Action, SpaceRole] = {
     Action.CALENDAR_READ: SpaceRole.VIEWER,
     Action.CALENDAR_WRITE: SpaceRole.EDITOR,
     Action.CALENDAR_MODERATE: SpaceRole.MODERATOR,
+    Action.DRIVE_READ: SpaceRole.VIEWER,
+    Action.DRIVE_MODERATE: SpaceRole.MODERATOR,
+    # A team mailbox holds post from outside with people's data: authors, not readers
+    # (in an open space everyone reads; decision 4).
+    Action.MAIL_READ: SpaceRole.EDITOR,
+    Action.MAIL_SEND: SpaceRole.EDITOR,
+    Action.MAIL_MODERATE: SpaceRole.MODERATOR,
 }
 
 # The space actions that only read; every other space action writes (a `write_scope`
 # holds them, `core/actor.WriteScope`).
 READ_ACTIONS: frozenset[Action] = frozenset(
-    {Action.SPACE_READ, Action.TICKET_READ, Action.CALENDAR_READ}
+    {
+        Action.SPACE_READ,
+        Action.TICKET_READ,
+        Action.CALENDAR_READ,
+        Action.DRIVE_READ,
+        Action.MAIL_READ,
+    }
 )
 WRITE_ACTIONS: frozenset[Action] = frozenset(SPACE_ACTION_MIN_ROLE) - READ_ACTIONS
 
@@ -128,7 +155,8 @@ ADMIN_ROLES: frozenset[SystemRole] = frozenset({SystemRole.OWNER, SystemRole.ADM
 # and the organisation's switch, plan M6 decision 13; `mcp.use` from the
 # organisation's MCP switch, plan M8 decision 5; `calendar.sync` from the
 # organisation's calendar sync switch and `calendar.feed` from its feeds switch, plan
-# M10 decision 2).
+# M10 decision 2; `drive.connect` and `mail.connect` from the organisation's Drive and
+# mail switches, plan M11 decision 4).
 DERIVED_ACTIONS: frozenset[Action] = frozenset(
     {
         Action.AI_USE,
@@ -136,6 +164,8 @@ DERIVED_ACTIONS: frozenset[Action] = frozenset(
         Action.MCP_USE,
         Action.CALENDAR_SYNC,
         Action.CALENDAR_FEED,
+        Action.DRIVE_CONNECT,
+        Action.MAIL_CONNECT,
     }
 )
 

@@ -175,6 +175,8 @@ RETENTION: Mapping[str, Retention] = {
         " RC-M10c-C-1), its row stays: its ended feeds and expired proposals point at it"
     ),
     "calendar_setting": Keep(_SETTING),
+    # Drive and mail (M11)
+    "integration_setting": Keep(_SETTING),
     # A deleted event stays a tombstone for sync and feeds, then goes; a series takes
     # its overrides along (foreign key, ON DELETE CASCADE). A tombstone whose event link
     # (its own or its series') is not `synced` stays until its deletion is sent or its

@@ -34,6 +34,7 @@ from app.modules.calendars.sync.models import CalendarAccount, CalendarEventLink
 from app.modules.calendars.sync.remote_deletion_models import CalendarRemoteDeletion
 from app.modules.connectors.models import Connector
 from app.modules.groups.models import Group, GroupMember
+from app.modules.integrations.models import IntegrationSetting
 from app.modules.maintenance.models import Maintenance
 from app.modules.mcp_servers.models import McpServer, McpServerTool
 from app.modules.mcp_tools.models import McpCall
@@ -93,6 +94,7 @@ __all__ = [
     "CalendarSyncConflict",
     "CalendarRemoteDeletion",
     "CalendarEventProposal",
+    "IntegrationSetting",
     "AgentTool",
     "AiBudget",
     "AiConnection",

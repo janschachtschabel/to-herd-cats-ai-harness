@@ -64,6 +64,13 @@ def check_auth(kind: AuthKind, header_name: str | None) -> None:
         raise ValueError("header_name is needed for auth_kind header, and only for it")
 
 
+def check_http_kind(kind: AuthKind | None) -> None:
+    """A connector of the AI administration (`mcp`) puts its secret on an HTTP request;
+    a `password` is a mailbox's alone (plan M11 decision 6)."""
+    if kind == AuthKind.PASSWORD:
+        raise ValueError("auth_kind password is for mailboxes only")
+
+
 def check_secret(
     kind: AuthKind, secret: SecretIn | None, oauth_client_id: uuid.UUID | None
 ) -> None:
@@ -92,6 +99,7 @@ class ConnectorCreate(BaseModel):
     @model_validator(mode="after")
     def _shape(self) -> Self:
         check_header(self.header_name)
+        check_http_kind(self.auth_kind)
         check_auth(self.auth_kind, self.header_name)
         check_secret(self.auth_kind, self.secret, self.oauth_client_id)
         return self
@@ -113,6 +121,7 @@ class ConnectorUpdate(BaseModel):
     @model_validator(mode="after")
     def _shape(self) -> Self:
         check_header(self.header_name)
+        check_http_kind(self.auth_kind)
         for field in ("name", "auth_kind", "secret"):
             if field in self.model_fields_set and getattr(self, field) is None:
                 raise ValueError(f"{field} cannot be removed")

@@ -134,6 +134,8 @@ class ClientService:
                 "personal_connectors_disconnected": gone.personal,
                 "shared_connectors_disconnected": gone.shared,
             }
+            if gone.space:
+                details["moved"]["space_connectors_disconnected"] = gone.space
         changed: set[str] = set()
         for name in data.model_fields_set & set(_FIELDS):
             value = getattr(data, name)

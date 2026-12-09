@@ -1,0 +1,78 @@
+"""The organisation's integration switches (plan M11 decision 5), read with `drive.manage`
+or `mail.manage` and set each with its own right (an admin without `mail.manage` never
+turns the mail switch; a change naming a switch she may not set changes nothing),
+audited when they change, at the row's `version` (409
+`integrations.settings_version_conflict`). A switch left out stays. Turning a switch
+tells every active person (`access.changed`), so their clients reload their rights
+(`drive.connect`, `mail.connect`). Off means no new connection; what the switch does to
+existing connections (they rest, `paused` with `switch_off`) belongs to the drive and
+mail modules (plan M11 tasks 3 and 11)."""
+
+from dataclasses import dataclass
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.access import Action, Actor, can, require
+from app.core.access_events import access_changed
+from app.core.errors import Conflict, Forbidden
+from app.modules.audit.recorder import changes, record, snapshot
+from app.modules.integrations.repository import IntegrationSettingRepository
+from app.modules.users.repository import UserRepository
+
+# Each switch and the right that sets it.
+FIELDS: dict[str, Action] = {
+    "drive_enabled": Action.DRIVE_MANAGE,
+    "mail_enabled": Action.MAIL_MANAGE,
+}
+
+
+@dataclass(frozen=True, slots=True)
+class IntegrationSettings:
+    drive_enabled: bool
+    mail_enabled: bool
+    version: int
+
+
+class IntegrationSettingsService:
+    def __init__(self, session: AsyncSession) -> None:
+        self.session = session
+
+    async def get(self, actor: Actor) -> IntegrationSettings:
+        if not any([await can(self.session, actor, right) for right in FIELDS.values()]):
+            raise Forbidden(code="auth.permission_denied")
+        row = await IntegrationSettingRepository(self.session, actor.org_id).get()
+        if row is None:
+            return IntegrationSettings(False, False, 1)
+        return IntegrationSettings(row.drive_enabled, row.mail_enabled, row.version)
+
+    async def set(self, actor: Actor, values: dict[str, bool], version: int) -> IntegrationSettings:
+        """`values`: the switches to set (of `FIELDS`); the others stay. Each named
+        switch needs its own right, all before anything is written."""
+        for name in values:
+            await require(self.session, actor, FIELDS[name])
+        if not values:
+            await self.get(actor)  # an empty change still needs one of the rights
+        row = await IntegrationSettingRepository(self.session, actor.org_id).lock()
+        if row.version != version:
+            raise Conflict(
+                code="integrations.settings_version_conflict",
+                details={"current_version": row.version},
+            )
+        before = snapshot(row, tuple(FIELDS))
+        for name, value in values.items():
+            setattr(row, name, value)
+        changed = changes(before, row)
+        if changed:
+            row.version += 1
+            await self.session.flush()
+            await record(
+                self.session,
+                actor,
+                "integrations.settings_set",
+                "organization",
+                actor.org_id,
+                changed,
+            )
+            everyone = await UserRepository(self.session).active_ids(actor.org_id)
+            await access_changed(self.session, actor, everyone, space_id=None)
+        return IntegrationSettings(row.drive_enabled, row.mail_enabled, row.version)

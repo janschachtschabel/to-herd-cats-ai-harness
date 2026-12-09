@@ -9,8 +9,9 @@ is no other place that decides who may do what.
   `ai.use` while the organisation allows personal agents, `mcp.use` every active
   person but guests while the organisation's MCP switch is on
   (`modules/tokens/standing.py`), `calendar.sync` and `calendar.feed` likewise with
-  the calendar sync and feeds switches (`modules/calendars/standing.py`); no role
-  grants any of them.
+  the calendar sync and feeds switches (`modules/calendars/standing.py`), and
+  `drive.connect` and `mail.connect` with the Drive and mail switches
+  (`modules/integrations/standing.py`); no role grants any of them.
 - Inside a space the effective role decides: the highest of the actor's direct role
   and its groups' roles; in `open` spaces everyone but a guest is at least `viewer`.
 - A space the actor may not read does not exist for it: `require` answers 404 as for
@@ -64,8 +65,12 @@ from app.modules.audit.recorder import record_admin_access
 from app.modules.auth.context import AuthContext
 from app.modules.calendars.standing import holds_calendar_feed, holds_calendar_sync
 from app.modules.groups.repository import GroupRepository
+from app.modules.integrations.standing import Switch, holds_connect
 from app.modules.spaces.models import SpaceKind
 from app.modules.tokens.standing import holds_mcp_use
+
+# The derived connect rights and the organisation's switch each follows (plan M11).
+_CONNECT_SWITCHES = {Action.DRIVE_CONNECT: Switch.DRIVE, Action.MAIL_CONNECT: Switch.MAIL}
 
 # Spaces an admin may open without a membership, but not unnoticed.
 ADMIN_ACCESS_AUDITED_KINDS = frozenset({SpaceKind.TEAM, SpaceKind.PERSONAL})
@@ -205,7 +210,7 @@ async def _derived(session: AsyncSession, actor: Actor, action: Action) -> bool:
     while the organisation allows personal agents. `mcp.use`: the person as now and
     the organisation's switch (no AI assignment needed). `calendar.sync` and
     `calendar.feed`: the same, with the organisation's calendar sync and feeds
-    switches."""
+    switches; `drive.connect` and `mail.connect` with the Drive and mail switches."""
     if actor.principal.type != PrincipalType.USER:
         return False
     if action == Action.MCP_USE:
@@ -214,6 +219,9 @@ async def _derived(session: AsyncSession, actor: Actor, action: Action) -> bool:
         return await holds_calendar_sync(session, actor.org_id, actor.principal.id)
     if action == Action.CALENDAR_FEED:
         return await holds_calendar_feed(session, actor.org_id, actor.principal.id)
+    if action in _CONNECT_SWITCHES:
+        switch = _CONNECT_SWITCHES[action]
+        return await holds_connect(session, actor.org_id, actor.principal.id, switch)
     if await effective_assignment(session, actor.org_id, actor.principal.id) is None:
         return False
     if action == Action.AGENT_CREATE_PERSONAL:

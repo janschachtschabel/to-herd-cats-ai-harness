@@ -203,6 +203,8 @@ ROUTES: list[tuple[str, str, str]] = [
     ("DELETE", "/api/calendars/{calendar_id}", "calendar"),
     ("GET", "/api/admin/calendar-settings", "admin"),
     ("PUT", "/api/admin/calendar-settings", "admin"),
+    ("GET", "/api/admin/integration-settings", "admin"),
+    ("PUT", "/api/admin/integration-settings", "admin"),
     ("GET", "/api/admin/calendar/accounts", "admin"),
     ("GET", "/api/admin/calendar/oauth-clients", "admin"),
     ("POST", "/api/admin/calendar/oauth-clients", "admin"),
@@ -555,6 +557,7 @@ BODIES: dict[tuple[str, str], dict[str, object]] = {
     ("POST", "/api/spaces/{space_id}/calendars"): {"name": "X"},
     ("PATCH", "/api/calendars/{calendar_id}"): {"name": "X", "version": 1},
     ("PUT", "/api/admin/calendar-settings"): {"sync_enabled": True, "version": 1},
+    ("PUT", "/api/admin/integration-settings"): {"drive_enabled": True, "version": 1},
     ("POST", "/api/admin/calendar/oauth-clients"): {
         "name": "X",
         "authorization_endpoint": "https://accounts.example.com/o/auth",
