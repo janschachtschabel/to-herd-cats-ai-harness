@@ -16,26 +16,17 @@ its raw bytes, pure, never raising for the mail's sake.
 from datetime import datetime
 from email.feedparser import BytesFeedParser
 from email.message import Message
-from email.policy import Compat32
 from typing import NamedTuple
 
 from app.core import html_text
 from app.modules.mail.mime import headers, parts, prepass, problems, text
 from app.modules.mail.mime.headers import NOBODY, Address
 from app.modules.mail.mime.parts import AttachmentInfo
+from app.modules.mail.mime.raw import RAW
 
 TEXT_LIMIT = 500_000
 
-
-class _Raw(Compat32):
-    """`compat32` that hands header values back as stored (8-bit bytes as surrogates,
-    which `text.unescape` reads as UTF-8), never as a `Header` that drops them."""
-
-    def header_fetch_parse(self, name: str, value: str) -> str:
-        return value
-
-
-RAW = _Raw()
+__all__ = ["RAW", "ReadMail", "head_only", "parse", "read"]
 
 
 class ReadMail(NamedTuple):

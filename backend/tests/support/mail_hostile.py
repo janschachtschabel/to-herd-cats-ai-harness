@@ -183,29 +183,100 @@ HEAD_SHAPES: dict[str, Callable[[int], bytes]] = {
 
 
 def unclosed_nesting_short_lines(size: int) -> bytes:
-    """Levels open up to the prepass's cap, then the most lines it lets through."""
-    from app.modules.mail.mime.prepass import MAX_DEPTH, MAX_LINES
+    """Levels open up to the prepass's cap, then the most short lines its work lets
+    through (each line is held against every open boundary)."""
+    from app.modules.mail.mime.prepass import MAX_DEPTH, WORK_BASE
 
     opening = b"".join(
         b"Content-Type: multipart/mixed; boundary=l%d\r\n\r\n--l%d\r\n" % (n, n)
         for n in range(MAX_DEPTH)
     )
-    lines = MAX_LINES - 3 * MAX_DEPTH - 10
+    lines = WORK_BASE // (2 + MAX_DEPTH) - 20 * MAX_DEPTH
     return _HEAD + opening + b"Content-Type: text/plain\r\n\r\n" + b"x\n" * lines
 
 
-SHAPES[unclosed_nesting_short_lines.__name__] = unclosed_nesting_short_lines
+def short_lines_at_the_cap(size: int) -> bytes:
+    """One level open and as many one-character lines as the prepass's work allows."""
+    from app.modules.mail.mime.prepass import WORK_BASE
+
+    head = _HEAD + b"Content-Type: multipart/mixed; boundary=c\r\n\r\n--c\r\n\r\n"
+    return head + b"y\n" * (WORK_BASE // 3 - 100)
 
 
-def boundary_checks_at_the_cap(size: int) -> bytes:
-    """Four levels open and as many lines as the prepass lets the parser check."""
-    from app.modules.mail.mime.prepass import MAX_CHECKS
-
+def boundary_without_blank_line(size: int) -> bytes:
+    """Review R8-1: each first boundary right after its part's headers."""
     opening = b"".join(
-        b"Content-Type: multipart/mixed; boundary=c%d\r\n\r\n--c%d\r\n" % (n, n) for n in range(4)
+        b"Content-Type: multipart/mixed; boundary=l%d\r\n--l%d\r\n" % (n, n) for n in range(100)
     )
-    lines = MAX_CHECKS // 4 - 40
-    return _HEAD + opening + b"Content-Type: text/plain\r\n\r\n" + b"y\n" * lines
+    return _HEAD + opening + b"Content-Type: text/plain\r\n\r\n" + _fill(b"x\r\n", size)
 
 
-SHAPES[boundary_checks_at_the_cap.__name__] = boundary_checks_at_the_cap
+def doubled_boundary(size: int) -> bytes:
+    """Review R8-2: `--b` then `--b--`, which the parser takes as one boundary."""
+    parts = b"".join(b"X: y\r\n\r\npart %d\r\n--b\r\n" % n for n in range(10_000))
+    head = _HEAD + b"Content-Type: multipart/mixed; boundary=b\r\n\r\n--b\r\n--b--\r\n"
+    return head + parts
+
+
+def eight_bit_boundary(size: int) -> bytes:
+    """Review R8-3: a boundary of 8-bit bytes, matched by the parser's policy."""
+    parts = b"".join(
+        b"--b\xff\r\nContent-Type: text/plain\r\n\r\npart %d\r\n" % n for n in range(10_000)
+    )
+    return _HEAD + b"Content-Type: multipart/mixed; boundary=b\xff\r\n\r\n" + parts
+
+
+def message_attachment_of_short_words(size: int) -> bytes:
+    """Review R8-4: an attached message whose headers are long runs of short words."""
+    inner = b"".join(b"X-%d: " % n + b"a " * 4_500 + b"\r\n" for n in range(220))
+    return _HEAD + b"Content-Type: message/rfc822\r\n\r\n" + inner + b"\r\nbody\r\n"
+
+
+def wide_table_row(size: int) -> bytes:
+    """Review R8-5: one table row of 99,000 cells (just under `html_text.MAX_NODES`)."""
+    head = _HEAD + b"Content-Type: text/html\r\n\r\n<table><tr>"
+    return head + b"<td>a" * 99_000
+
+
+def html_tags_on_short_lines(size: int) -> bytes:
+    """Nodes for `html_text` and lines for the parser from the same bytes."""
+    head = _HEAD + b"Content-Type: multipart/mixed; boundary=h\r\n\r\n--h\r\n"
+    return head + b"Content-Type: text/html\r\n\r\n" + _fill(b"<b>\n", size)
+
+
+def addresses_in_to(size: int) -> bytes:
+    """Deviation 8: a 100,000-character To of 10,000 addresses (500 are read)."""
+    people = b",".join(b"p%d@x.example" % n for n in range(10_000))[:100_000]
+    return _HEAD + b"To: " + people.rsplit(b",", 1)[0] + b"\r\n\r\nbody\r\n"
+
+
+def references_5000(size: int) -> bytes:
+    """Deviation 8: References with 5,000 ids (the last 20 are kept)."""
+    ids = b" ".join(b"<%d@x.example>" % n for n in range(5_000))
+    return _HEAD + b"References: " + ids + b"\r\nIn-Reply-To: <4999@x.example>\r\n\r\nbody\r\n"
+
+
+def address_fields_worst(size: int) -> bytes:
+    """The address fields at what `getaddresses` spends most on per character, as many
+    as the prepass's work lets through."""
+    from app.modules.mail.mime.prepass import ADDRESS_WORK, MAX_LIST_FIELD_CHARS, WORK_BASE
+
+    field = b"@" * (MAX_LIST_FIELD_CHARS - 10)
+    names = (b"To", b"Cc", b"Reply-To")[: WORK_BASE // (ADDRESS_WORK * MAX_LIST_FIELD_CHARS)]
+    return _HEAD + b"".join(name + b": " + field + b"\r\n" for name in names) + b"\r\nbody\r\n"
+
+
+for _shape in (
+    unclosed_nesting_short_lines,
+    short_lines_at_the_cap,
+    boundary_without_blank_line,
+    doubled_boundary,
+    eight_bit_boundary,
+    message_attachment_of_short_words,
+    wide_table_row,
+    html_tags_on_short_lines,
+    addresses_in_to,
+    references_5000,
+    address_fields_worst,
+):
+    SHAPES[_shape.__name__] = _shape
