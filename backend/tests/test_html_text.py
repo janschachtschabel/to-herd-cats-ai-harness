@@ -1,0 +1,123 @@
+"""HTML as text and as Markdown (plan M11 decisions 10 and 12, Task 8): `html.parser`
+only, counted nodes and depth, dropped elements, links only `https`/`http`/`mailto`,
+no raw HTML in what comes out."""
+
+import sys
+from types import FrameType
+
+from app.core import html_text
+
+HOSTILE = """<html><head><title>Secret title</title>
+<meta http-equiv="refresh" content="0;url=https://evil.example/">
+<style>body { color: red }</style><script>alert('x')</script></head>
+<body onload="steal()"><h1 onclick="x()">Hello</h1>
+<p>First <b>bold</b> and <i>it</i> &amp; more.</p>
+<img src="https://track.example/pixel.gif" alt="tracking pixel">
+<form action="https://evil.example/login"><input name="pw" value="hunter2">
+<button>Send password</button></form>
+<template><p>hidden template</p></template><svg><text>svg text</text></svg>
+<a href="https://example.org/doc">the doc</a>
+<a href="javascript:alert(1)">click me</a>
+<a href="mailto:anna@example.org">Anna</a>
+<ul><li>one</li><li>two</li></ul>
+<p>&lt;script&gt;not code&lt;/script&gt;</p>
+</body></html>"""
+
+GONE = (
+    "Secret title",
+    "evil.example",
+    "color: red",
+    "alert",
+    "steal",
+    "track.example",
+    "tracking pixel",
+    "hunter2",
+    "Send password",
+    "hidden template",
+    "svg text",
+    "javascript",
+    "onclick",
+)
+
+
+def test_html_with_script_style_and_event_handlers_becomes_plain_text_and_markdown() -> None:
+    text = html_text.to_text(HOSTILE, limit=10_000)
+    assert not text.truncated
+    for word in GONE:
+        assert word not in text.text, word
+    assert "Hello" in text.text and "First bold and it & more." in text.text
+    assert "the doc (https://example.org/doc)" in text.text
+    assert "Anna (mailto:anna@example.org)" in text.text
+    assert "one" in text.text and "two" in text.text
+    assert "<script>not code</script>" in text.text  # text as text, shown as text
+
+    markdown = html_text.to_markdown(HOSTILE, limit=10_000)
+    for word in GONE:
+        assert word not in markdown.text, word
+    assert "# Hello" in markdown.text
+    assert "**bold**" in markdown.text and "_it_" in markdown.text
+    assert "[the doc](<https://example.org/doc>)" in markdown.text
+    assert "- one" in markdown.text and "- two" in markdown.text
+    assert "<script>" not in markdown.text  # no raw HTML: escaped
+    assert "\\<script\\>not code\\</script\\>" in markdown.text
+
+
+def test_a_javascript_link_becomes_text() -> None:
+    for href in ("javascript:alert(1)", " JaVaScRiPt:x", "data:text/html,x", "vbscript:x", "//x"):
+        html = f'<a href="{href}">click</a>'
+        assert html_text.to_text(html, limit=100).text == "click"
+        assert html_text.to_markdown(html, limit=100).text == "click"
+
+
+def test_text_and_markdown_cut_at_their_limit() -> None:
+    html = "<p>" + "word " * 1000 + "</p>"
+    text = html_text.to_text(html, limit=100)
+    assert text.truncated and len(text.text) <= 100
+    markdown = html_text.to_markdown(html, limit=100)
+    assert markdown.truncated and len(markdown.text) <= 100
+
+
+def test_preformatted_text_keeps_its_lines() -> None:
+    html = "<pre>a  b\n  c</pre><p>x   y</p>"
+    assert html_text.to_text(html, limit=100).text == "a  b\n  c\n\nx y"
+    markdown = html_text.to_markdown(html, limit=100).text
+    assert "```\na  b\n  c\n```" in markdown
+
+
+def test_a_fence_is_longer_than_any_backticks_inside() -> None:
+    markdown = html_text.to_markdown("<pre>```\nx</pre>", limit=100).text
+    assert markdown.startswith("````\n```\nx\n````")
+
+
+def _calls(function: object, *args: object, **kwargs: object) -> int:
+    count = 0
+
+    def note(frame: FrameType, event: str, arg: object) -> None:
+        nonlocal count
+        if event == "call":
+            count += 1
+
+    sys.setprofile(note)
+    try:
+        function(*args, **kwargs)  # type: ignore[operator]
+    finally:
+        sys.setprofile(None)
+    return count
+
+
+def test_deep_or_huge_html_is_cut_by_count() -> None:
+    deep = "<div>" * 100_000 + "x" + "</div>" * 100_000
+    found = html_text.to_text(deep, limit=500_000)
+    assert found.truncated
+    wide = "<b>x</b>" * 300_000
+    found = html_text.to_markdown(wide, limit=10_000_000)
+    assert found.truncated
+    # Each stops after a fixed count of nodes, not after its bytes.
+    assert _calls(html_text.to_text, deep, limit=500_000) < 3_000_000
+    assert _calls(html_text.to_markdown, wide, limit=10_000_000) < 6_000_000
+
+
+def test_unclosed_paragraphs_do_not_count_as_depth() -> None:
+    html = "<p>x" * 1000
+    found = html_text.to_text(html, limit=100_000)
+    assert not found.truncated and found.text.count("x") == 1000
