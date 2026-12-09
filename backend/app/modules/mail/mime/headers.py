@@ -3,7 +3,9 @@ head for lists (`read_head`, in the process: no parser of `email` runs over the
 bytes) and the field readers `reading.read` shares. Pure, never raises for the
 mail's sake.
 
-- Each field is read up to `MAX_FIELD` characters; RFC 2047 words are found by a
+- Each field is read up to `MAX_FIELD` characters (by `read`, the address fields and
+  `References`/`In-Reply-To` up to `MAX_LIST_FIELD`: the first `MAX_ADDRESSES` of a
+  field and the last `MAX_IDS` ids are kept, review deviation 8); RFC 2047 words are found by a
   linear pattern and each decoded alone by `email.header.decode_header`; their
   charsets only through `text.codec`.
 - Addresses are parsed before any word is decoded (a name's words never become an
@@ -20,10 +22,11 @@ from typing import NamedTuple
 from app.modules.mail.mime import text
 
 MAX_FIELD = 10_000  # characters of one field that are read
+MAX_LIST_FIELD = 100_000  # `read`: To, Cc, Reply-To, From, References, In-Reply-To
 MAX_HEAD_SCAN = 256 * 1024  # bytes of a head `read_head` looks at
 MAX_NAME = 200
 MAX_ADDRESS = 320
-MAX_ADDRESSES = 100  # of one field
+MAX_ADDRESSES = 500  # of one field; more are left out
 MAX_SUBJECT = 1_000
 MAX_PARENS = 100  # comments nest by recursion in `email.utils`: beyond, unread
 MAX_IDS = 20
@@ -132,26 +135,42 @@ def header_text(value: str | None, limit: int) -> tuple[str, bool]:
     return text.clean(decoded, header=True)[:limit], known
 
 
-def addresses(value: str | None) -> tuple[tuple[Address, ...], bool]:
-    """The addresses of a field, each with its decoded name; False when the field
-    holds something that does not read as addresses."""
+class Listed(NamedTuple):
+    """A field's addresses; `readable` False when it holds something that does not
+    read as addresses, `limited` when addresses beyond `MAX_ADDRESSES` were left out."""
+
+    addresses: tuple[Address, ...]
+    readable: bool
+    limited: bool
+
+
+def listed(value: str | None, *, limit: int = MAX_FIELD) -> Listed:
+    """The addresses of a field's first `limit` characters, each with its decoded name
+    (the first `MAX_ADDRESSES`)."""
     if not value or not value.strip():
-        return (), True
-    value = value[:MAX_FIELD]
+        return Listed((), True, False)
+    value = value[:limit]
     if value.count("(") > MAX_PARENS:
-        return (), False
+        return Listed((), False, False)
     try:
         pairs = email.utils.getaddresses([value], strict=True)
     except Exception:  # noqa: BLE001 (RecursionError and the like: unread)
-        return (), False
+        return Listed((), False, False)
     found: list[Address] = []
     for name, address in pairs[:MAX_ADDRESSES]:
         cleaned = text.clean(address, header=True)
         if not cleaned or " " in cleaned or len(cleaned) > MAX_ADDRESS or "@" not in cleaned:
-            return tuple(found), False
+            return Listed(tuple(found), False, False)
         shown, _ = header_text(name, MAX_NAME)
         found.append(Address(shown, cleaned))
-    return tuple(found), len(pairs) <= MAX_ADDRESSES
+    return Listed(tuple(found), True, len(pairs) > MAX_ADDRESSES)
+
+
+def addresses(value: str | None) -> tuple[tuple[Address, ...], bool]:
+    """`listed` of a field's first `MAX_FIELD` characters: its addresses, and False when
+    it does not read as addresses."""
+    found = listed(value)
+    return found.addresses, found.readable
 
 
 def date_of(value: str | None) -> datetime | None:
@@ -164,12 +183,18 @@ def date_of(value: str | None) -> datetime | None:
     return moment if moment.tzinfo else moment.replace(tzinfo=UTC)
 
 
-def message_ids(value: str | None) -> tuple[str, ...]:
-    """The `<id>`s of a field (`References`: the last `MAX_IDS`)."""
+def message_ids(value: str | None, *, limit: int = MAX_FIELD) -> tuple[str, ...]:
+    """The `<id>`s of a field's first `limit` characters (`References`: the last
+    `MAX_IDS`)."""
+    return ids_of(value, limit=limit)[0]
+
+
+def ids_of(value: str | None, *, limit: int = MAX_FIELD) -> tuple[tuple[str, ...], bool]:
+    """`message_ids`, and True when ids beyond the last `MAX_IDS` were left out."""
     if not value:
-        return ()
-    found = [f"<{text.clean(m, header=True)}>" for m in _MESSAGE_ID.findall(value[:MAX_FIELD])]
-    return tuple(found[-MAX_IDS:])
+        return (), False
+    found = [f"<{text.clean(m, header=True)}>" for m in _MESSAGE_ID.findall(value[:limit])]
+    return tuple(found[-MAX_IDS:]), len(found) > MAX_IDS
 
 
 def content_type(value: str | None) -> str:

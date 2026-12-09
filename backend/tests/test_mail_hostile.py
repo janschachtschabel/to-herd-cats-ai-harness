@@ -92,6 +92,22 @@ def test_the_prepass_refuses_before_the_parser_runs(monkeypatch: pytest.MonkeyPa
     assert len(parsed) == 1  # the count is not vacuous
 
 
+@pytest.mark.parametrize("form", ["addresses_in_to", "references_5000", "address_fields_worst"])
+def test_list_fields_at_their_caps_are_read_not_refused(form: str) -> None:
+    """Review deviation 8: such shapes reach the parser and `getaddresses` (their
+    counted calls are judged above), cut where `read` cuts them."""
+    mail = reading.read(SHAPES[form](mail_hostile.SIZE))
+    assert problems.TOO_COSTLY not in mail.problems
+    assert mail.sender.address == "mallory@attacker.example"
+
+
+def test_a_list_field_beyond_its_cap_is_refused() -> None:
+    field = b"To: " + b"a" * (prepass.MAX_LIST_FIELD_CHARS + 1) + b"\r\n\r\n"
+    with pytest.raises(problems.TooCostly) as refused:
+        prepass.check(field)
+    assert refused.value.code == problems.HEADER_LIMIT
+
+
 @pytest.mark.parametrize(
     ("raw", "code"),
     [

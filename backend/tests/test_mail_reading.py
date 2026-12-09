@@ -239,3 +239,33 @@ def test_a_refused_charset_reads_with_replacement_characters_and_says_so(charset
 def test_clean_puts_a_replacement_character_for_a_lone_surrogate() -> None:
     assert text.clean("a\ud800b\udfff", header=True) == "a�b�"
     assert text.clean("a\ud800\nb", header=False) == "a�\nb"
+
+
+def _with(fields: bytes) -> bytes:
+    return b"From: a@example.net\r\nSubject: s\r\n" + fields + b"\r\n\r\nhi\r\n"
+
+
+def test_an_address_field_beyond_ten_thousand_characters_reads_whole() -> None:
+    """Review deviation 8: To, Cc, Reply-To and From read up to 100,000 characters."""
+    people = [f"person{n}@long-domain-of-a-company.example" for n in range(400)]
+    raw = _with(b"To: " + ", ".join(people).encode())
+    assert len(raw) > 16_000
+    mail = reading.read(raw)
+    assert [person.address for person in mail.to] == people
+    assert mail.problems == ()
+
+
+def test_more_than_five_hundred_addresses_are_cut_and_named() -> None:
+    people = b",".join(b"p%d@x.example" % n for n in range(10_000))[:100_000]
+    mail = reading.read(_with(b"Cc: " + people.rsplit(b",", 1)[0]))
+    assert len(mail.cc) == headers.MAX_ADDRESSES == 500
+    assert mail.cc[-1] == Address("", "p499@x.example")
+    assert mail.problems == (problems.HEADER_LIMIT,)
+
+
+def test_references_keep_the_last_twenty_and_more_are_named() -> None:
+    ids = [f"<{n}@x.example>" for n in range(5_000)]
+    mail = reading.read(_with(b"References: " + " ".join(ids).encode()))
+    assert mail.references == tuple(ids[-20:])
+    assert mail.problems == (problems.HEADER_LIMIT,)
+    assert reading.read(_with(b"References: " + " ".join(ids[:20]).encode())).problems == ()

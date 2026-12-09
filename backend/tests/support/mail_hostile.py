@@ -261,8 +261,9 @@ def address_fields_worst(size: int) -> bytes:
     as the prepass's work lets through."""
     from app.modules.mail.mime.prepass import ADDRESS_WORK, MAX_LIST_FIELD_CHARS, WORK_BASE
 
-    field = b"@" * (MAX_LIST_FIELD_CHARS - 10)
-    names = (b"To", b"Cc", b"Reply-To")[: WORK_BASE // (ADDRESS_WORK * MAX_LIST_FIELD_CHARS)]
+    field = b"@" * (MAX_LIST_FIELD_CHARS - 10)  # 10 calls a character, the most found
+    fit = WORK_BASE // (ADDRESS_WORK * MAX_LIST_FIELD_CHARS) - 1  # room for the lines
+    names = (b"To", b"Cc", b"Reply-To")[:fit]
     return _HEAD + b"".join(name + b": " + field + b"\r\n" for name in names) + b"\r\nbody\r\n"
 
 

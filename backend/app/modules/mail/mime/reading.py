@@ -102,10 +102,18 @@ def _read(root: Message, *, text_limit: int, complete: bool) -> ReadMail:
     found: set[str] = set()
 
     def people(name: str) -> tuple[Address, ...]:
-        listed, readable = headers.addresses(_field(root, name))
-        if not readable:
+        listed = headers.listed(_field(root, name), limit=headers.MAX_LIST_FIELD)
+        if not listed.readable:
             found.add(problems.HEADER_INVALID)
-        return listed
+        if listed.limited:
+            found.add(problems.HEADER_LIMIT)
+        return listed.addresses
+
+    def ids(name: str) -> tuple[str, ...]:
+        kept, limited = headers.ids_of(_field(root, name), limit=headers.MAX_LIST_FIELD)
+        if limited:
+            found.add(problems.HEADER_LIMIT)
+        return kept
 
     subject, known = headers.header_text(_field(root, "subject"), headers.MAX_SUBJECT)
     senders = people("from")
@@ -116,8 +124,9 @@ def _read(root: Message, *, text_limit: int, complete: bool) -> ReadMail:
     body, truncated, from_html, known_body = _body(walked, text_limit)
     if not (known and known_body):
         found.add(problems.CHARSET_UNKNOWN)
-    ids = headers.message_ids(_field(root, "message-id"))
-    replied = headers.message_ids(_field(root, "in-reply-to"))
+    own = headers.message_ids(_field(root, "message-id"))
+    replied = headers.message_ids(_field(root, "in-reply-to"), limit=headers.MAX_LIST_FIELD)
+    references = ids("references")
     return ReadMail(
         subject=subject,
         sender=senders[0] if senders else NOBODY,
@@ -125,9 +134,9 @@ def _read(root: Message, *, text_limit: int, complete: bool) -> ReadMail:
         to=people("to"),
         cc=people("cc"),
         date=headers.date_of(_field(root, "date")),
-        message_id=ids[0] if ids else None,
+        message_id=own[0] if own else None,
         in_reply_to=replied[0] if replied else None,
-        references=headers.message_ids(_field(root, "references")),
+        references=references,
         text=body,
         truncated=truncated or not complete,
         from_html=from_html,
