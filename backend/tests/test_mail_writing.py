@@ -1,0 +1,172 @@
+"""Writing a mail (plan M11 Task 8, decision 15): `writing.compose` and its helpers.
+Line breaks in a header are refused, a local part must be ASCII, an IDN domain goes
+out as punycode, and what `compose` writes `read` reads back."""
+
+from datetime import UTC, datetime
+from pathlib import Path
+
+import pytest
+
+from app.modules.mail.mime import problems, reading, writing
+from app.modules.mail.mime.headers import Address
+from app.modules.mail.mime.writing import InvalidOutgoing, Outgoing
+
+NOW = datetime(2026, 12, 9, 14, 30, tzinfo=UTC)
+ANNA = Address("Anna Müller", "anna@example.org")
+DATA = Path(__file__).parent / "data" / "mail"
+
+
+def _draft(**changes: object) -> Outgoing:
+    values: dict[str, object] = {
+        "to": (Address("Ben Beispiel", "ben@example.net"),),
+        "cc": (Address("", "carla@example.com"),),
+        "subject": "Grüße und ein langer Betreff " + "lang " * 30,
+        "text": "Hallo Ben,\n\nwie besprochen. Ümläute und eine sehr lange Zeile "
+        + "x" * 1200
+        + "\n\nAnna",
+        "in_reply_to": "<question-1@example.net>",
+        "references": ("<start-0@example.net>", "<question-1@example.net>"),
+    }
+    values.update(changes)
+    return Outgoing(**values)  # type: ignore[arg-type]
+
+
+def test_what_compose_writes_read_reads_back() -> None:
+    draft = _draft()
+    raw = writing.compose(draft, sender=ANNA, message_id="<m-1@example.org>", now=NOW)
+    assert all(len(line) <= 998 for line in raw.split(b"\r\n"))
+    assert raw.isascii()
+    mail = reading.read(raw)
+    assert mail.subject == draft.subject.strip()
+    assert mail.sender == ANNA
+    assert mail.to == draft.to and mail.cc == draft.cc
+    assert mail.text == draft.text
+    assert mail.message_id == "<m-1@example.org>"
+    assert mail.in_reply_to == "<question-1@example.net>"
+    assert mail.references == draft.references
+    assert mail.date == NOW
+    assert mail.problems == () and mail.attachments == ()
+
+
+def test_a_draft_without_copy_or_reference_has_no_such_header() -> None:
+    raw = writing.compose(
+        _draft(cc=(), in_reply_to=None, references=()),
+        sender=ANNA,
+        message_id="<m-2@example.org>",
+        now=NOW,
+    )
+    head = raw.split(b"\r\n\r\n", 1)[0].lower()
+    for name in (b"\r\ncc:", b"in-reply-to:", b"references:", b"bcc:"):
+        assert name not in head
+
+
+@pytest.mark.parametrize(
+    "draft",
+    [
+        _draft(subject="Hallo\r\nBcc: victim@example.org"),
+        _draft(subject="Hallo\nX"),
+        _draft(subject="a b"),
+        _draft(to=(Address("Ben\r\nBcc: x@y.z", "ben@example.net"),)),
+        _draft(to=(Address("Ben", "ben@example.net\r\nBcc: x@y.z"),)),
+        _draft(cc=(Address("", "carla@example.com\n"),)),
+        _draft(in_reply_to="<a@b>\r\nBcc: x@y.z"),
+        _draft(references=("<a@b>\nX: y",)),
+    ],
+)
+def test_a_line_break_in_a_header_is_refused(draft: Outgoing) -> None:
+    with pytest.raises(InvalidOutgoing) as refused:
+        writing.compose(draft, sender=ANNA, message_id="<m-3@example.org>", now=NOW)
+    assert refused.value.code == problems.HEADER_INVALID
+
+
+def test_a_non_ascii_local_part_is_refused() -> None:
+    with pytest.raises(InvalidOutgoing) as refused:
+        writing.compose(
+            _draft(to=(Address("", "jürgen@example.org"),)),
+            sender=ANNA,
+            message_id="<m-4@example.org>",
+            now=NOW,
+        )
+    assert refused.value.code == problems.ADDRESS_UNSUPPORTED
+
+
+@pytest.mark.parametrize(
+    "address",
+    [
+        "no-at-sign",
+        "a@",
+        "@b.example",
+        "a b@c.example",
+        "a@b@c.example",
+        "a@-bad-.example",
+        '"quoted"@b.example',
+    ],
+)
+def test_an_address_that_does_not_read_is_refused(address: str) -> None:
+    with pytest.raises(InvalidOutgoing):
+        writing.compose(
+            _draft(to=(Address("", address),)), sender=ANNA, message_id="<m@x.example>", now=NOW
+        )
+
+
+def test_an_idn_domain_is_written_as_punycode() -> None:
+    raw = writing.compose(
+        _draft(to=(Address("Jörg", "joerg@bücher.example"),)),
+        sender=ANNA,
+        message_id="<m-5@example.org>",
+        now=NOW,
+    )
+    assert b"joerg@xn--bcher-kva.example" in raw
+    assert reading.read(raw).to == (Address("Jörg", "joerg@xn--bcher-kva.example"),)
+
+
+def test_no_recipient_is_refused() -> None:
+    with pytest.raises(InvalidOutgoing):
+        writing.compose(_draft(to=(), cc=()), sender=ANNA, message_id="<m@x.example>", now=NOW)
+
+
+def test_references_keep_the_last_twenty() -> None:
+    many = tuple(f"<r{n}@example.org>" for n in range(30))
+    raw = writing.compose(
+        _draft(references=many), sender=ANNA, message_id="<m-6@example.org>", now=NOW
+    )
+    assert reading.read(raw).references == many[-20:]
+
+
+def test_new_message_ids_are_unique_and_of_the_domain() -> None:
+    first, second = writing.new_message_id("bücher.example"), writing.new_message_id("x.example")
+    assert first.startswith("<") and first.endswith("@xn--bcher-kva.example>")
+    assert first != writing.new_message_id("bücher.example") and second.endswith("@x.example>")
+
+
+@pytest.mark.parametrize(
+    ("subject", "expected"),
+    [
+        ("Termin", "Re: Termin"),
+        ("Re: Termin", "Re: Termin"),
+        ("RE: re:Termin", "Re: Termin"),
+        ("AW: Re: Termin", "Re: Termin"),
+        ("", "Re: "),
+        ("Rechnung", "Re: Rechnung"),
+    ],
+)
+def test_a_reply_subject_says_re_once(subject: str, expected: str) -> None:
+    assert writing.reply_subject(subject) == expected
+
+
+def test_a_reply_goes_to_reply_to_when_present() -> None:
+    mail = reading.read((DATA / "reply_to.eml").read_bytes())
+    to, cc = writing.reply_recipients(mail, "ben@example.net", all=False)
+    assert to == [Address("Ticket 77", "tickets+77@vendor.example")] and cc == []
+    to, cc = writing.reply_recipients(mail, "BEN@example.net", all=True)
+    assert to == [
+        Address("Ticket 77", "tickets+77@vendor.example"),
+        Address("", "team@example.net"),
+    ]
+    assert cc == [Address("Fritz, F.", "fritz@example.net")]
+
+
+def test_a_reply_without_reply_to_goes_to_the_sender() -> None:
+    mail = reading.read((DATA / "plain.eml").read_bytes())
+    to, cc = writing.reply_recipients(mail, "ben@example.net", all=True)
+    assert to == [Address("Anna Müller", "anna@example.org")] and cc == []

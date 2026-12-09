@@ -33,6 +33,7 @@ _FIELD = re.compile(rb"([!-9;-~]+):")  # a field's name (RFC 5322: printable, no
 _WORD = re.compile(r"=\?([^?\s]{1,40})\?([bBqQ])\?([^?\s]*)\?=")
 _BETWEEN_WORDS = re.compile(r"\s+")
 _MESSAGE_ID = re.compile(r"<([^<>\s]{1,995})>")
+_FOLD = re.compile(r"\r?\n(?=[ \t])")
 
 
 class Address(NamedTuple):
@@ -85,6 +86,11 @@ def fields_of(raw: bytes, wanted: tuple[str, ...]) -> dict[str, str]:
         name: text.unescape(b"".join(parts).decode("ascii", "surrogateescape"))[:MAX_FIELD]
         for name, parts in found.items()
     }
+
+
+def unfold(value: str) -> str:
+    """A field as one line (RFC 5322 2.2.3: a line break before white space goes)."""
+    return _FOLD.sub("", value)
 
 
 def words(value: str) -> tuple[str, bool]:

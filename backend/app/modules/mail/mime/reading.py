@@ -104,7 +104,7 @@ def head_only(raw: bytes, code: str) -> ReadMail:
 
 def _field(root: Message, name: str) -> str | None:
     value = root.get(name)
-    return text.unescape(value) if isinstance(value, str) else None
+    return headers.unfold(text.unescape(value)) if isinstance(value, str) else None
 
 
 def _read(root: Message, *, text_limit: int, complete: bool) -> ReadMail:

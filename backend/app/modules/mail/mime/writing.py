@@ -1,0 +1,143 @@
+"""Writing a mail (plan M11 decision 15): `compose` builds the bytes of one plain-text
+message from a draft, as pure function; the helpers make a `Message-ID`, a reply's
+subject and its recipients.
+
+- The sender is always the mailbox's address (the caller's `sender`); To and Cc
+  together at least one, no Bcc, no attachments, no signature.
+- A line break or control character in a subject, a name, an address or a message id
+  is `InvalidOutgoing(mail.header_invalid)`; a local part that is not ASCII is
+  `mail.address_unsupported` (SMTPUTF8 is not spoken); a domain in Unicode goes out
+  as punycode (IDNA).
+- `References` keeps the last `MAX_REFERENCES`; the text is UTF-8, quoted-printable
+  (no line beyond SMTP's 998 octets).
+"""
+
+import re
+import secrets
+from datetime import datetime
+from email import policy
+from email.headerregistry import Address as HeaderAddress
+from email.message import EmailMessage
+from email.utils import format_datetime
+from typing import NamedTuple
+
+from app.modules.mail.mime import problems
+from app.modules.mail.mime.headers import Address
+from app.modules.mail.mime.reading import ReadMail
+
+MAX_REFERENCES = 20
+MAX_HEADER_TEXT = 998
+_LOCAL = re.compile(r"[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+(\.[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+)*")
+_LABEL = re.compile(r"[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?")
+_MESSAGE_ID = re.compile(r"<[!-;=?-~]{1,995}>")  # printable ASCII without < > or space
+_REPLY_PREFIX = re.compile(r"^(\s*(re|aw)\s*:\s*)+", re.IGNORECASE)
+
+
+class Outgoing(NamedTuple):
+    to: tuple[Address, ...]
+    cc: tuple[Address, ...]
+    subject: str
+    text: str
+    in_reply_to: str | None
+    references: tuple[str, ...]
+
+
+class InvalidOutgoing(ValueError):
+    """A draft that cannot be written as it is (`code` in `problems.CODES`)."""
+
+    def __init__(self, code: str) -> None:
+        super().__init__(code)
+        self.code = code
+
+
+def _header_text(value: str) -> str:
+    if len(value) > MAX_HEADER_TEXT or any(
+        ord(c) < 0x20 or 0x7F <= ord(c) < 0xA0 or c in "  " for c in value
+    ):
+        raise InvalidOutgoing(problems.HEADER_INVALID)
+    return value
+
+
+def domain_ascii(domain: str) -> str:
+    """`domain` in ASCII (IDNA), each label checked."""
+    try:
+        ascii_domain = domain.encode("idna").decode("ascii")
+    except UnicodeError:
+        raise InvalidOutgoing(problems.HEADER_INVALID) from None
+    labels = ascii_domain.split(".")
+    if len(ascii_domain) > 253 or not all(_LABEL.fullmatch(label) for label in labels):
+        raise InvalidOutgoing(problems.HEADER_INVALID)
+    return ascii_domain.lower()
+
+
+def _address(person: Address) -> HeaderAddress:
+    name = _header_text(person.name)
+    local, at, domain = _header_text(person.address).rpartition("@")
+    if not at or not local or not domain:
+        raise InvalidOutgoing(problems.HEADER_INVALID)
+    if not local.isascii():
+        raise InvalidOutgoing(problems.ADDRESS_UNSUPPORTED)
+    if not _LOCAL.fullmatch(local) or len(local) > 64:
+        raise InvalidOutgoing(problems.HEADER_INVALID)
+    return HeaderAddress(display_name=name, username=local, domain=domain_ascii(domain))
+
+
+def _message_id(value: str) -> str:
+    if not _MESSAGE_ID.fullmatch(value):
+        raise InvalidOutgoing(problems.HEADER_INVALID)
+    return value
+
+
+def compose(draft: Outgoing, *, sender: Address, message_id: str, now: datetime) -> bytes:
+    """The bytes of `draft` as one `text/plain` mail from `sender`."""
+    if not draft.to and not draft.cc:
+        raise InvalidOutgoing(problems.HEADER_INVALID)
+    message = EmailMessage(policy=policy.SMTP)
+    message["From"] = _address(sender)
+    if draft.to:
+        message["To"] = [_address(person) for person in draft.to]
+    if draft.cc:
+        message["Cc"] = [_address(person) for person in draft.cc]
+    message["Subject"] = _header_text(draft.subject)
+    message["Date"] = format_datetime(now)
+    message["Message-ID"] = _message_id(message_id)
+    if draft.in_reply_to:
+        message["In-Reply-To"] = _message_id(draft.in_reply_to)
+    references = [_message_id(value) for value in draft.references][-MAX_REFERENCES:]
+    if references:
+        message["References"] = " ".join(references)
+    body = draft.text.replace("\r\n", "\n").replace("\r", "\n")
+    message.set_content(body, subtype="plain", charset="utf-8", cte="quoted-printable")
+    return message.as_bytes()
+
+
+def new_message_id(domain: str) -> str:
+    """A fresh `<…@domain>` (128 random bits)."""
+    return f"<{secrets.token_hex(16)}@{domain_ascii(domain)}>"
+
+
+def reply_subject(subject: str) -> str:
+    """`Re: ` exactly once in front (any `Re:`/`AW:` before it goes)."""
+    return "Re: " + _REPLY_PREFIX.sub("", subject).lstrip()
+
+
+def reply_recipients(mail: ReadMail, own: str, *, all: bool) -> tuple[list[Address], list[Address]]:
+    """(To, Cc) of a reply: `Reply-To` before `From`; replying to all adds the other
+    recipients, never the mailbox's own address and nobody twice."""
+    own_folded = own.casefold()
+    seen = {own_folded}
+    to: list[Address] = []
+    cc: list[Address] = []
+
+    def add(target: list[Address], people: tuple[Address, ...]) -> None:
+        for person in people:
+            folded = person.address.casefold()
+            if person.address and folded not in seen:
+                seen.add(folded)
+                target.append(person)
+
+    add(to, mail.reply_to or ((mail.sender,) if mail.sender.address else ()))
+    if all:
+        add(to, mail.to)
+        add(cc, mail.cc)
+    return to, cc

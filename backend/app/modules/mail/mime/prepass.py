@@ -14,7 +14,8 @@ block inside a delivery status), it counts more, never less.
 What it counts: fields per header block (`MAX_FIELDS`) and in all (`MAX_ALL_FIELDS`),
 characters per field with its continuations (`MAX_FIELD_CHARS`), parts begun (each
 boundary line, each block of a delivery status: `MAX_SEPARATORS`), nesting
-(`MAX_DEPTH`: the parser checks every line against each enclosing boundary).
+(`MAX_DEPTH`) and the boundary checks the parser will make, every line against each
+enclosing boundary (`MAX_CHECKS`).
 """
 
 import email.message
@@ -29,7 +30,9 @@ MAX_FIELDS = 1_000
 MAX_ALL_FIELDS = 20_000
 MAX_FIELD_CHARS = 10_000
 MAX_SEPARATORS = 400
-MAX_DEPTH = 16
+MAX_DEPTH = 12
+# Boundary checks the parser makes: each line against each enclosing multipart.
+MAX_CHECKS = 2_000_000
 
 # `email.feedparser.headerRE`, on bytes.
 _HEADER_LINE = re.compile(rb"(From |[\041-\071\073-\176]*:|[\t ])")
@@ -66,9 +69,14 @@ class _Pass:
         self.separators = 0
         self.all_fields = 0
         self.block: _Block | None = _Block()  # None: in a body
+        self.multiparts = 0  # enclosing boundaries
+        self.checks = 0
 
     def run(self, lines: list[bytes]) -> None:
         for line in lines:
+            self.checks += self.multiparts
+            if self.checks > MAX_CHECKS:
+                raise TooCostly(TOO_COSTLY)
             if line[:2] == b"--" and self._boundary(line):
                 continue
             if not self._in_head(line) and not line and self._in_status():
@@ -111,6 +119,7 @@ class _Pass:
             else:
                 self._separated()
                 self.block = _Block()
+            self.multiparts = sum(level.kind in ("multipart", "unmatched") for level in self.stack)
             return True
         return False
 
@@ -175,5 +184,6 @@ class _Pass:
 
     def _enter(self, level: _Level) -> None:
         self.stack.append(level)
+        self.multiparts += level.kind in ("multipart", "unmatched")
         if len(self.stack) > MAX_DEPTH:
             raise TooCostly(TOO_COSTLY)
