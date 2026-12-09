@@ -688,9 +688,15 @@ mit `ai.manage` (sonst 404 `ai.not_found`): `GET`/`POST`, `GET`/`PATCH`/`DELETE
   `credentials.password_for` ist die einzige Stelle, die es entschlüsselt); die Routen
   hier nehmen diese Art nicht an (422). Für diese Seiten gilt dasselbe wie für
   Kalender-Zugänge: keine Liste zeigt sie, jede ID antwortet wie eine unbekannte, und
-  ein Zugang eines Bereichs steht auch in keiner Abfrage geteilter Zugänge
-  (`scope = 'shared'`). Bei der Rückkehr vom Anbieter wird das Recht im Bereich noch
-  einmal geprüft; fehlt es inzwischen, endet sie mit `invalid` auf `/drive/connected`
+  ein Zugang eines Bereichs steht auch in keiner Abfrage geteilter Zugänge dieses Codes
+  (`scope = 'shared'`; Prozesse von 1.0.0 fragen anders, siehe
+  [Rolling Update](#rolling-update)). Die ID eines Zugangs eines Bereichs, den die
+  Person nicht lesen darf, antwortet wie eine unbekannte, bevor irgendein Recht geprüft
+  wird. Trennen braucht nur `drive.moderate` bzw. `mail.moderate` im Bereich, auch bei
+  ausgeschaltetem Schalter. Der Ursprung eines Passwort-Zugangs ist genau
+  `imaps|imap|smtps|smtp://host:port` (ohne Benutzerteil, Pfad, Query oder Fragment,
+  sonst 422 `connector.origin_invalid`). Bei der Rückkehr vom Anbieter wird das Recht
+  im Bereich noch einmal geprüft; fehlt es inzwischen, endet sie mit `invalid` auf `/drive/connected`
   bzw. `/mail/connected`, ohne dass ein Code eingelöst wird. Bekommt eine Drive- oder
   Postfach-App neue Endpunkte, werden persönliche und Bereichs-Zugänge über sie
   widerrufen und gelöscht. Die Datenbank hält auch das (`ck_connector_space_purpose`,
@@ -1224,6 +1230,19 @@ Anfragen und nimmt keine neuen an (wie `/api`). Ein Client, dessen Anfrage dabei
 abbricht, wiederholt sie; lesende Werkzeuge sind gefahrlos, ein schreibendes Werkzeug
 kann dann zweimal wirken (wie jeder abgebrochene `POST`). Die Migrationen von M8
 erweitern nur; ein Pod des vorigen Releases bedient `/mcp` nicht, bis er ersetzt ist.
+
+Zugänge für Drive und Postfächer (M11, Migration `b5d9e3a7c1f4`) sieht ein Prozess von
+1.0.0 mit: Er fragt geteilte Zugänge mit `owner_id IS NULL` ab, persönliche nur nach
+`owner_id`, und sein Schema kennt weder die Art `space` noch `password`. Solange
+irgendein Bereich einen Zugang hat, antwortet dort `GET /api/ai/connectors` (die
+geteilten) mit 500; solange eine Person einen Postfach-Zugang mit Passwort hat, ihre
+Liste persönlicher Zugänge ebenso. Über die ID kann dort jemand mit `ai.manage` den
+Zugang eines Bereichs löschen oder seinen OAuth-Ablauf starten; einem MCP-Server
+zuordnen kann er keinen (Fremdschlüssel über den Zweck), Inhalte gelangen nicht
+hinaus. Darum: `drive_enabled` und `mail_enabled` erst einschalten, wenn alle
+API-Prozesse den neuen Code ausführen, und vor dem Zurückgehen auf Code von 1.0.0 beide
+Schalter ausschalten und alle Bereichs- und Passwort-Zugänge trennen, oder unter
+`b5d9e3a7c1f4` zurückmigrieren (deren Downgrade löscht diese Zeilen).
 
 ## Sicherheit: was ein externer Client sieht
 

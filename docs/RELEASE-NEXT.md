@@ -213,11 +213,21 @@ dahin gilt:
   solange ein Schalter aus ist, hält niemand das abgeleitete Recht. Die Seiten der
   KI-Verwaltung zeigen weder Drive- noch Postfach-Zugänge oder -Apps; ein Zugang eines
   Bereichs steht in keiner Liste geteilter Zugänge ([`MCP.md`](MCP.md#oauth-konnektoren)).
-  Ein selbst gebauter Prozess von 1.0.0 fragt geteilte Zugänge noch mit
-  `owner_id IS NULL` ab und beantwortete seine Liste mit 500, sobald ein Bereich einen
-  Zugang hat (sein Schema kennt die Art `space` nicht; einem MCP-Server zuordnen kann er
-  ihn nicht, das verhindert der Fremdschlüssel über den Zweck): die Schalter erst
-  einschalten, wenn alle API-Prozesse ersetzt sind.
+  **Neben 1.0.0:** Ein Prozess von 1.0.0 (beim schrittweisen Ersetzen oder nach einem
+  Zurückrollen) liest die neuen Zeilen mit: Er fragt geteilte Zugänge mit
+  `owner_id IS NULL` ab und die einer Person nur nach `owner_id`, und sein Schema kennt
+  weder die Art `space` noch `password`. Darum antwortet dort die Liste geteilter
+  Zugänge der KI-Verwaltung mit 500, solange irgendein Bereich einen Zugang hat, und die
+  Liste persönlicher Zugänge einer Person mit 500, solange sie einen Postfach-Zugang mit
+  Passwort hat; über die ID kann dort jemand mit `ai.manage` den Zugang eines Bereichs
+  löschen oder seinen OAuth-Ablauf starten. Inhalte gelangen nicht hinaus, und einem
+  MCP-Server zuordnen kann er keinen (der Fremdschlüssel über den Zweck). Zwei Regeln:
+  die Schalter `drive_enabled` und `mail_enabled` erst einschalten, wenn alle
+  API-Prozesse den neuen Code ausführen; **vor dem Zurückgehen auf Code von 1.0.0**
+  beide Schalter ausschalten und alle Bereichs- und Passwort-Zugänge trennen, oder die
+  Datenbank unter `b5d9e3a7c1f4` zurückmigrieren (deren Downgrade löscht diese Zeilen).
+  Einen Zugang eines Bereichs trennen darf die Moderation des Bereichs auch bei
+  ausgeschaltetem Schalter.
 - Die Modulprüfung M10a des Kalenderkerns (ohne Migration und ohne Einstellung): ein Abo
   im persönlichen Bereich macht niemanden belegt; eine private oder abgesagte Ausnahme
   bleibt es, wenn ihre Serie wieder öffentlich wird oder wieder stattfindet; Inhalt

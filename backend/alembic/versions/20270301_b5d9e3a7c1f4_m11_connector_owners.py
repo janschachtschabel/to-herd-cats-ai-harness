@@ -16,10 +16,18 @@ for mail, and the organisation's integration switches.
 This migration only widens: each replaced check admits every row the one before
 admitted (the new column is NULL on every existing row), so the drops pass
 `check_migrations` with `contract_of`. The previous release (1.0.0) never writes the
-new values or column; it filters shared connectors by `owner_id IS NULL`, which a
-space connector meets, but its answer schema knows no scope `space` and no
-`password`, and an MCP server can name only an `mcp` connector (the foreign key of
-M10, R13a-8), so a 1.0.0 build lists none and sends none (task 1's report).
+new values or column, but it reads them (review M11 R1-1, documented, not prevented):
+it lists shared connectors by `owner_id IS NULL`, which a space connector meets, and a
+person's by `owner_id` alone, which her mailbox password meets; its answer schema
+knows no scope `space` and no kind `password`, so its shared list (the AI
+administration's) answers 500 while any space connector exists, and her personal list
+500 while she holds a password one. By id it lets an `ai.manage` holder delete a
+space's connector or start its OAuth flow. Nothing leaks and nothing is sent: an MCP
+server names only an `mcp` connector (the foreign key of M10, R13a-8). Hence the
+operators' rules (`docs/RELEASE-NEXT.md`, `docs/MCP.md`): switch Drive and mail on
+only after every API process runs this code; before running 1.0.0 code again, switch
+both off and disconnect every space and password access, or migrate below this
+revision (the downgrade deletes the rows).
 
 Downgrade: below this revision a drive or mail row would break the narrower checks
 (and, below M10's purpose migration, count as MCP), so the downgrade deletes them
