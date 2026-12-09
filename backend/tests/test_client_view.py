@@ -22,7 +22,9 @@ ADMIN_SYSTEM = [
     "calendar.manage",  # the organisation's calendar switches (plan M10)
     "directory.read",
     "dm.inspect",
+    "drive.manage",  # the organisation's integration switches and Drive apps (plan M11)
     "group.manage",
+    "mail.manage",
     "page.purge",
     "skill.manage",
     "space.create",
