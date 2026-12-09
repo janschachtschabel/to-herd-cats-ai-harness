@@ -184,6 +184,14 @@ async def timed[T](connector_id: uuid.UUID, grant: str, request: Awaitable[T]) -
         )
 
 
+def plain_token(connector: Connector) -> str:
+    """The OAuth connector's stored access token, for the moment of a call
+    (`core/google_api.access_for`); `NotAuthorized` without one."""
+    if connector.secret_ref is None:
+        raise NotAuthorized()
+    return _plain(connector.secret_ref)
+
+
 def _plain(ref: str) -> str:
     try:
         return secrets.resolve(ref).get_secret_value()
