@@ -10,11 +10,10 @@ from urllib.parse import parse_qsl, urlsplit
 import pytest
 from httpx import AsyncClient
 
-from app.core import egress
+from app.core import egress, google_transport
 from app.core.egress import Network
 from app.core.pagination import PageParams
 from app.modules.calendars.sync.engine import sync_account
-from app.modules.calendars.sync.google import client as google_client
 from app.modules.calendars.sync.google.preset import SCOPES
 from app.modules.calendars.sync.links import LinkService
 from app.modules.calendars.sync.local import person
@@ -164,7 +163,7 @@ async def test_every_request_goes_through_the_egress_guard(
         guarded.append(rules)
         return real(rules, **kwargs)  # type: ignore[arg-type]
 
-    monkeypatch.setattr(google_client.egress, "client", counted)
+    monkeypatch.setattr(google_transport.egress, "client", counted)
     provider, access = provider_for(google_egress), access_for(google_egress)
     await provider.calendars(access)
     await provider.identity(access)

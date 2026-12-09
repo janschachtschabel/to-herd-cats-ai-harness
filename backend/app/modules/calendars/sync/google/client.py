@@ -15,8 +15,11 @@
   403 (any other reason), 404 and 409 refuse one object (`Refused`, review R14-10: the
   engine gives up that event, not the account); any other is `Unavailable` with
   `calendar_sync.http_<status>`; a failed connection `timeout`, `blocked`, `tls` or
-  `unreachable`. Only codes, never the answer's text or the access's headers, reach an
-  error or a log.
+  `unreachable`, a broken packing `encoding`. Only codes, never the answer's text or
+  the access's headers, reach an error or a log.
+- The request itself, the bounded read and Google's ways of asking to wait are
+  `core/google_transport.py`'s (plan M11 task 2, lifted from here with their
+  behaviour); its `google.*` codes become `calendar_sync.*` ones here.
 - One client serves one provider call: at most `MAX_REQUESTS` requests (review R14-1,
   R14-11; `left` says how many remain, a request beyond is `Unavailable` with
   `OVER_BUDGET`, which the callers never reach) within `CALL_SECONDS` (each request's
@@ -25,20 +28,15 @@
 """
 
 import json
-import ssl
 import time
 from collections.abc import Collection, Mapping
 from dataclasses import dataclass
-from datetime import timedelta
 from typing import Any
 from urllib.parse import urlsplit
 
 import httpx
 
-from app.core import egress
-from app.core.egress import EgressBlocked, EgressRules
-from app.core.telemetry import SERVICE_NAME
-from app.modules.ai.provider import egress_proxy
+from app.core import google_transport as transport
 from app.modules.calendars.sync.provider import (
     Access,
     NotAuthorized,
@@ -47,11 +45,9 @@ from app.modules.calendars.sync.provider import (
     Throttled,
     Unavailable,
 )
-from app.version import app_version
 
 type Json = dict[str, Any]
 
-RULES = EgressRules(allow_private=False, allow_http=False)
 TIMEOUT_SECONDS = 30.0
 CALL_SECONDS = 50.0  # below `context.PROVIDER_CALL_SECONDS`
 MAX_REQUESTS = 50
@@ -60,12 +56,6 @@ MAX_BYTES = 8 * 1024 * 1024
 ORIGIN_REFUSED = "calendar_sync.origin_refused"
 TOO_LARGE = "calendar_sync.too_large"
 INVALID = "calendar_sync.invalid_answer"
-WAIT = timedelta(minutes=1)
-QUOTA_WAIT = timedelta(hours=1)
-SHORTEST, LONGEST = timedelta(seconds=1), timedelta(hours=1)
-_THROTTLED = {"rateLimitExceeded", "userRateLimitExceeded"}
-_QUOTA = {"quotaExceeded", "dailyLimitExceeded"}
-_REFUSED = {"insufficientPermissions", "authError"}
 _ONE_OBJECT = {400, 403, 404, 409}
 
 
@@ -79,36 +69,6 @@ class Reply:
 def origin_of(url: str) -> str:
     parts = urlsplit(url)
     return f"{parts.scheme}://{parts.netloc}".lower()
-
-
-def _reason(data: Json | None) -> str | None:
-    error = data.get("error") if isinstance(data, Mapping) else None
-    errors = error.get("errors") if isinstance(error, Mapping) else None
-    first = errors[0] if isinstance(errors, list) and errors else None
-    reason = first.get("reason") if isinstance(first, Mapping) else None
-    return reason if isinstance(reason, str) else None
-
-
-def _wait(value: str | None, default: timedelta = WAIT) -> timedelta:
-    """`Retry-After` in seconds, held to 1 s to 1 h (review R14-5: never a timedelta
-    of a huge number)."""
-    try:
-        seconds = int(value) if value is not None else int(default.total_seconds())
-    except ValueError:
-        seconds = int(default.total_seconds())
-    longest = int(LONGEST.total_seconds())
-    return timedelta(seconds=min(max(seconds, int(SHORTEST.total_seconds())), longest))
-
-
-def _by_tls(exc: BaseException) -> bool:
-    seen: BaseException | None = exc
-    for _ in range(8):
-        if seen is None:
-            return False
-        if isinstance(seen, ssl.SSLError):
-            return True
-        seen = seen.__cause__ or seen.__context__
-    return False
 
 
 class GoogleClient:
@@ -127,7 +87,7 @@ class GoogleClient:
         return self._ends - time.monotonic()
 
     async def __aenter__(self) -> "GoogleClient":
-        self._http = egress.client(RULES, timeout=TIMEOUT_SECONDS, proxy=egress_proxy())
+        self._http = transport.http_client(TIMEOUT_SECONDS)
         await self._http.__aenter__()
         return self
 
@@ -159,13 +119,12 @@ class GoogleClient:
             raise NotAuthorized()
         if status == 412:
             raise PreconditionFailed()
-        reason = _reason(reply.data)
-        if status == 403 and reason in _REFUSED:
+        reason = transport.reason_of(reply.data)
+        if status == 403 and reason in transport.REFUSED:
             raise NotAuthorized()
-        if status == 403 and reason in _QUOTA:
-            raise Throttled(QUOTA_WAIT)
-        if status == 429 or (status == 403 and reason in _THROTTLED):
-            raise Throttled(_wait(reply.retry_after))
+        wait = transport.waiting(status, reason, reply.retry_after)
+        if wait is not None:
+            raise Throttled(wait)
         if status in _ONE_OBJECT:
             raise Refused(f"calendar_sync.http_{status}")
         raise Unavailable(f"calendar_sync.http_{status}")
@@ -185,51 +144,28 @@ class GoogleClient:
         if remaining <= 0:
             raise Unavailable("calendar_sync.timeout")
         self.left -= 1
-        headers = {
-            **self.access.headers,
-            "Accept": "application/json",
-            "User-Agent": f"{SERVICE_NAME}/{app_version()}",
-        }
+        headers = {**self.access.headers, "Accept": "application/json"}
         if if_match is not None:
             headers["If-Match"] = if_match
         content = json.dumps(body).encode() if body is not None else None
         if content is not None:
             headers["Content-Type"] = "application/json"
         try:
-            request = self._http.build_request(
+            answer = await transport.send(
+                self._http,
                 method,
                 f"{self.base}{path}",
                 params=query,
                 headers=headers,
                 content=content,
-                timeout=min(TIMEOUT_SECONDS, remaining),
+                request_seconds=min(TIMEOUT_SECONDS, remaining),
+                max_bytes=MAX_BYTES,
             )
-            answer = await self._http.send(request, stream=True)
-            try:
-                retry_after = answer.headers.get("retry-after")
-                raw = await _read(answer)
-            finally:
-                await answer.aclose()
-        except EgressBlocked:
-            raise Unavailable("calendar_sync.blocked") from None
-        except httpx.TimeoutException:
-            raise Unavailable("calendar_sync.timeout") from None
-        except httpx.ConnectError as exc:
-            code = "calendar_sync.tls" if _by_tls(exc) else "calendar_sync.unreachable"
-            raise Unavailable(code) from None
-        except httpx.HTTPError:
-            raise Unavailable("calendar_sync.unreachable") from None
-        return Reply(answer.status_code, _json(raw, answer.status_code), retry_after)
-
-
-async def _read(answer: httpx.Response) -> bytes:
-    chunks, size = [], 0
-    async for chunk in answer.aiter_bytes():
-        size += len(chunk)
-        if size > MAX_BYTES:
-            raise Unavailable(TOO_LARGE)
-        chunks.append(chunk)
-    return b"".join(chunks)
+        except transport.TooLarge:
+            raise Unavailable(TOO_LARGE) from None
+        except transport.GoogleError as failed:
+            raise Unavailable(f"calendar_sync.{failed.code.removeprefix('google.')}") from None
+        return Reply(answer.status, _json(answer.body, answer.status), answer.retry_after)
 
 
 def _json(raw: bytes, status: int) -> Json | None:

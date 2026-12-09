@@ -7,11 +7,11 @@ from datetime import timedelta
 import pytest
 from pydantic import SecretStr
 
+from app.core import google_transport
 from app.core.config import get_settings
 from app.modules.ai.secret_rotation import rotate_secrets
 from app.modules.calendars.event_writes import Scope
 from app.modules.calendars.sync.engine import Result, sync_account
-from app.modules.calendars.sync.google import client as google_client
 from app.modules.calendars.sync.provider import OutItem
 from tests.factories_calendar_sync import (
     account_of,
@@ -189,7 +189,7 @@ async def test_r14_4_the_self_attendee_of_another_persons_calendar_is_not_her_an
 def test_r14_5_a_huge_retry_after_is_the_longest_wait() -> None:
     """`Retry-After: 99999999999999999999` raises `OverflowError` out of the client
     (only `ValueError` is caught): no `Throttled`, an unexpected error in the round."""
-    assert google_client._wait("9" * 20) == google_client.LONGEST
+    assert google_transport.wait_of("9" * 20) == google_transport.LONGEST
 
 
 async def test_r14_6_an_exception_written_back_is_not_sent_again_with_every_put(
