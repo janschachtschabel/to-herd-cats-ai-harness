@@ -678,6 +678,23 @@ mit `ai.manage` (sonst 404 `ai.not_found`): `GET`/`POST`, `GET`/`PATCH`/`DELETE
     eine Kalender-App namens „GitHub“ die Installation von GitHub mit diesem 409: dann
     die Kalender-App umbenennen. Kalender-Zugänge tragen einen erzeugten Namen
     (`calendar:<id>`), der nie mit einem getippten zusammenstößt.
+- **Zwecke `drive` und `mail` (M11):** Zugänge zu Google Drive und zu Postfächern
+  gehören einer Person (mit `drive.connect` bzw. `mail.connect`, die nur gelten, solange
+  der Schalter unter `PUT /api/admin/integration-settings` an ist, Standard aus) oder
+  einem Team- oder offenen Bereich (Art `space`, angelegt und verbunden mit
+  `drive.moderate` bzw. `mail.moderate` im Bereich, nie in einem persönlichen). Ihre
+  Apps verwaltet `drive.manage` bzw. `mail.manage` (sonst 403). Ein Postfach-Zugang kann
+  statt OAuth ein Passwort tragen (Art `password`, nur `enc:`, nie als Kopfzeile;
+  `credentials.password_for` ist die einzige Stelle, die es entschlüsselt); die Routen
+  hier nehmen diese Art nicht an (422). Für diese Seiten gilt dasselbe wie für
+  Kalender-Zugänge: keine Liste zeigt sie, jede ID antwortet wie eine unbekannte, und
+  ein Zugang eines Bereichs steht auch in keiner Abfrage geteilter Zugänge
+  (`scope = 'shared'`). Bei der Rückkehr vom Anbieter wird das Recht im Bereich noch
+  einmal geprüft; fehlt es inzwischen, endet sie mit `invalid` auf `/drive/connected`
+  bzw. `/mail/connected`, ohne dass ein Code eingelöst wird. Bekommt eine Drive- oder
+  Postfach-App neue Endpunkte, werden persönliche und Bereichs-Zugänge über sie
+  widerrufen und gelöscht. Die Datenbank hält auch das (`ck_connector_space_purpose`,
+  `ck_connector_password_purpose`).
 
 ### Erneuerung
 

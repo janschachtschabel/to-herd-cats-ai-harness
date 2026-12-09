@@ -198,6 +198,26 @@ dahin gilt:
   `GET …/{id}`, `POST …/{id}/accept` und `…/reject` (mit `version`). Wer einem Agenten
   die neuen Werkzeuge nicht geben will, sperrt sie unter „Werkzeugfreigaben“
   ([`KALENDER.md`](KALENDER.md#agenten-schlagen-termine-vor-und-schreiben)).
+- M11 Task 1 legt die Grundlage für Google Drive und Postfächer (Migration
+  `b5d9e3a7c1f4`, ohne Einstellung; noch ohne Oberfläche und ohne Abgleich): Zugänge
+  und OAuth-Apps haben die neuen Zwecke `drive` und `mail`; ein Zugang kann jetzt auch
+  einem Team- oder offenen Bereich gehören (Art `space`, angelegt und verbunden nur mit
+  `drive.moderate` bzw. `mail.moderate` im Bereich, bei der Rückkehr vom Anbieter noch
+  einmal geprüft), und ein Postfach-Zugang kann ein Passwort sein (nur `enc:`
+  gespeichert, nie als Kopfzeile). Neue Rechte: `drive.read`, `drive.moderate`,
+  `mail.read`, `mail.send`, `mail.moderate` im Bereich, `drive.manage` und
+  `mail.manage` für die Verwaltung, abgeleitet `drive.connect` und `mail.connect`. Neu
+  ist die Route `GET|PUT /api/admin/integration-settings` mit den Schaltern
+  `drive_enabled` und `mail_enabled` (Standard **aus**, mit `version`, jeder Schalter
+  braucht sein eigenes Verwaltungsrecht, protokolliert als `integrations.settings_set`);
+  solange ein Schalter aus ist, hält niemand das abgeleitete Recht. Die Seiten der
+  KI-Verwaltung zeigen weder Drive- noch Postfach-Zugänge oder -Apps; ein Zugang eines
+  Bereichs steht in keiner Liste geteilter Zugänge ([`MCP.md`](MCP.md#oauth-konnektoren)).
+  Ein selbst gebauter Prozess von 1.0.0 fragt geteilte Zugänge noch mit
+  `owner_id IS NULL` ab und beantwortete seine Liste mit 500, sobald ein Bereich einen
+  Zugang hat (sein Schema kennt die Art `space` nicht; einem MCP-Server zuordnen kann er
+  ihn nicht, das verhindert der Fremdschlüssel über den Zweck): die Schalter erst
+  einschalten, wenn alle API-Prozesse ersetzt sind.
 - Die Modulprüfung M10a des Kalenderkerns (ohne Migration und ohne Einstellung): ein Abo
   im persönlichen Bereich macht niemanden belegt; eine private oder abgesagte Ausnahme
   bleibt es, wenn ihre Serie wieder öffentlich wird oder wieder stattfindet; Inhalt
@@ -418,7 +438,7 @@ sich keine Instanz an, schließt das Relay mit 4502 `collab.unavailable`.
 
 Vorher sichern (README, „Update einer Installation“), dann:
 
-- **Migrationen:** sechsundzwanzig neue Revisionen nach `9e4b6d2f8a17`, alle erweiternd (neue
+- **Migrationen:** siebenundzwanzig neue Revisionen nach `9e4b6d2f8a17`, alle erweiternd (neue
   Tabellen, neue Spalten mit Standard, ein Index): `a3c5e7f9b2d4` Wartung, `c4d8e1f7a2b9` TOTP,
   `daa60bc7c565` Collab-Instanzen, `e1f4a7c2b9d3`, `f2a5b8c3d6e9`, `a6c9d2e5f8b1`
   Sitzungen (letzte Nutzung, Gerät und Anmeldezeit, erneute Anmeldung), `b7d0e3f6a9c2`
@@ -454,8 +474,11 @@ Vorher sichern (README, „Update einer Installation“), dann:
   (M10 Task 19: die Tabelle `calendar_event_proposal`, offene verfallen nach 14 Tagen,
   Zeilen gehen 30 Tage danach; `calendar_event.created_by_run_id`, ohne Standard, das
   KI-Kennzeichen; `calendar_event.copy_out`, Standard `true`; die Spalte
-  `notification.event_proposal_id`).
-  Sieben ersetzen Bedingungen: `e4b6c8d0f2a3` erweitert die
+  `notification.event_proposal_id`) sowie `b5d9e3a7c1f4` die Zugänge für Drive und
+  Postfächer (M11 Task 1: die Spalte `connector.space_id`, ohne Standard, beim Löschen
+  des Bereichs mit gelöscht; die Tabelle `integration_setting` mit beiden Schaltern
+  aus).
+  Acht ersetzen Bedingungen: `e4b6c8d0f2a3` erweitert die
   erlaubten Gründe einer Benachrichtigung um `totp_locked` (`contract_of`
   `7c2e9a4f1b86`), `e2c7a9f4b6d1` um die fünf Kalendergründe und ihr Ziel, den Termin
   (`contract_of` `9e4b6d2f8a17`), `f3a9c6e1d8b4` den eindeutigen Index der
@@ -469,7 +492,9 @@ Vorher sichern (README, „Update einer Installation“), dann:
   Task 13c; `contract_of` `9e4b6d2f8a17`), `a7c3e9f1b5d4` die Zustände einer
   Kalenderverbindung um `gone` (M10 Task 14; `contract_of` `9e4b6d2f8a17`),
   `d6e1a3f7b9c2` das Ziel einer Benachrichtigung um den Vorschlag (Grund
-  `event_proposal`, M10 Task 19; `contract_of` `9e4b6d2f8a17`); jede Zeile, die vorher galt, gilt weiter, und der
+  `event_proposal`, M10 Task 19; `contract_of` `9e4b6d2f8a17`), `b5d9e3a7c1f4` die
+  Arten, Zwecke und Eigentümer der Zugänge und die Zwecke der OAuth-Apps um `drive`,
+  `mail`, `space` und `password` (M11 Task 1; `contract_of` `9e4b6d2f8a17`); jede Zeile, die vorher galt, gilt weiter, und der
   alte Code schreibt weiter nur erlaubte Werte. Ein Prozess von 1.0.0 liefe also gegen
   die neue Datenbank weiter, bis er ersetzt ist (`check_migrations.py` mit
   `RELEASED=9e4b6d2f8a17`), mit einer Lücke: Die Aktivität einer Person mit einer
