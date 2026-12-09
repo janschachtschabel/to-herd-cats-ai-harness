@@ -120,6 +120,29 @@ def test_an_idn_domain_is_written_as_punycode() -> None:
     assert reading.read(raw).to == (Address("Jörg", "joerg@xn--bcher-kva.example"),)
 
 
+def test_an_idn_domain_is_written_as_today_s_idna_names_it() -> None:
+    """UTS-46 non-transitional: `ß` stays `ß` (IDNA 2003 made it `ss`, another domain)."""
+    raw = writing.compose(
+        _draft(to=(Address("", "post@straße.example"),)),
+        sender=ANNA,
+        message_id="<m-7@example.org>",
+        now=NOW,
+    )
+    assert b"post@xn--strae-oqa.example" in raw and b"strasse" not in raw
+
+
+@pytest.mark.parametrize("domain", ["bü_cher.example", "-bücher.example", "bücher..example"])
+def test_an_idn_domain_idna_refuses_is_unsupported(domain: str) -> None:
+    with pytest.raises(InvalidOutgoing) as refused:
+        writing.compose(
+            _draft(to=(Address("", f"a@{domain}"),)),
+            sender=ANNA,
+            message_id="<m@x.example>",
+            now=NOW,
+        )
+    assert refused.value.code == problems.ADDRESS_UNSUPPORTED
+
+
 def test_no_recipient_is_refused() -> None:
     with pytest.raises(InvalidOutgoing):
         writing.compose(_draft(to=(), cc=()), sender=ANNA, message_id="<m@x.example>", now=NOW)

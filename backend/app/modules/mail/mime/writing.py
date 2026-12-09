@@ -21,6 +21,8 @@ from email.message import EmailMessage
 from email.utils import format_datetime
 from typing import NamedTuple
 
+import idna
+
 from app.modules.mail.mime import problems
 from app.modules.mail.mime.headers import Address
 from app.modules.mail.mime.reading import ReadMail
@@ -59,11 +61,15 @@ def _header_text(value: str) -> str:
 
 
 def domain_ascii(domain: str) -> str:
-    """`domain` in ASCII (IDNA), each label checked."""
-    try:
-        ascii_domain = domain.encode("idna").decode("ascii")
-    except UnicodeError:
-        raise InvalidOutgoing(problems.HEADER_INVALID) from None
+    """`domain` in ASCII, each label checked. A domain that is not ASCII is written as
+    today's IDNA names it (UTS-46, non-transitional: `ß` stays `ß`, never Python's IDNA
+    2003 codec, which makes it `ss`, another domain); one IDNA refuses is unsupported."""
+    ascii_domain = domain
+    if not domain.isascii():
+        try:
+            ascii_domain = idna.encode(domain, uts46=True, transitional=False).decode("ascii")
+        except (UnicodeError, ValueError):  # idna.IDNAError is a UnicodeError
+            raise InvalidOutgoing(problems.ADDRESS_UNSUPPORTED) from None
     labels = ascii_domain.split(".")
     if len(ascii_domain) > 253 or not all(_LABEL.fullmatch(label) for label in labels):
         raise InvalidOutgoing(problems.HEADER_INVALID)
