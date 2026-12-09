@@ -15,7 +15,7 @@ imports `html.parser` (`tests/test_mail_imports.py`). Pure.
 from html.parser import HTMLParser
 from typing import NamedTuple
 
-from app.core.html_writer import Full, Writer, fence_for, link_target
+from app.core.html_writer import Full, Writer, link_target
 
 MAX_NODES = 200_000
 MAX_DEPTH = 200
