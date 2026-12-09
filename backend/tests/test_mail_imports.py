@@ -53,6 +53,8 @@ def test_only_html_text_imports_the_html_parser() -> None:
 def test_only_the_wire_imports_imap_and_smtp() -> None:
     for library in ("imaplib", "smtplib", "poplib"):
         assert {path for path in _importers(library) if WIRE not in path.parents} == set()
+    assert WIRE / "imap_session.py" in _importers("imaplib")
+    assert WIRE / "smtp_session.py" in _importers("smtplib")
 
 
 def test_the_readers_child_imports_nothing_heavy() -> None:
