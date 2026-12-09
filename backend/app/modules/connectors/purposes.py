@@ -29,8 +29,9 @@ the origin it was given for in the audit entry, never the secret.
   `mail.moderate` in the space, `Rule.space_use`; never a personal space). Both
   purposes' apps are managed with `drive.manage` resp. `mail.manage`, 403 without.
   `mail` also takes a `password` (an IMAP/SMTP account's, `enc:` only); its origin is
-  spelled by the mail module (`imaps://host:port`), recorded as given. The OAuth
-  callback of a space's connector checks the space's right again (`oauth/flow.py`)."""
+  `scheme://host:port` (`origins.mail_origin_of`). Who reaches these connectors is
+  `connectors/reach.py`'s (the OAuth callback of a space's connector checks the space's
+  right again, `oauth/flow.py`)."""
 
 import uuid
 from urllib.parse import urlsplit
@@ -40,10 +41,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from uuid_utils.compat import uuid7
 
 from app.core import secrets
-from app.core.access import Action, Actor, require
-from app.core.errors import Forbidden, ValidationFailed
-from app.core.principal import PrincipalType
-from app.modules.ai.access import require_ai
+from app.core.access import Actor
+from app.core.errors import ValidationFailed
 from app.modules.audit.recorder import record
 from app.modules.connectors.models import (
     SPACE_PURPOSES,
@@ -52,8 +51,13 @@ from app.modules.connectors.models import (
     ConnectorScope,
     Purpose,
 )
-from app.modules.connectors.origins import InvalidOrigin, origin_of
-from app.modules.connectors.repository import ConnectorRepository, personal_of, space_of
+from app.modules.connectors.origins import InvalidOrigin, mail_origin_of, origin_of
+from app.modules.connectors.reach import (
+    personal_repository,
+    require_right,
+    space_repository,
+)
+from app.modules.connectors.repository import ConnectorRepository
 from app.modules.connectors.rules import KINDS, Rule, rule_for
 from app.modules.connectors.schemas import check_auth, check_header
 from app.modules.oauth.repository import ClientRepository
@@ -71,49 +75,6 @@ __all__ = [
     "space_repository",
 ]
 
-_MAX_ORIGIN_CHARS = 300
-
-
-async def require_right(
-    session: AsyncSession, actor: Actor, purpose: Purpose, action: Action
-) -> None:
-    """`mcp`: hidden without the right (404 `ai.not_found`); every other purpose: 403."""
-    if purpose == Purpose.MCP:
-        await require_ai(session, actor, action)
-    else:
-        await require(session, actor, action)
-
-
-async def personal_repository(
-    session: AsyncSession, actor: Actor, purpose: Purpose
-) -> ConnectorRepository:
-    """The acting person's own connectors of `purpose` (never `mcp`), after checking
-    `rule.use`."""
-    _not_mcp(purpose)
-    await _require_use(session, actor, purpose)
-    return personal_of(session, actor.org_id, actor.principal.id, purpose)
-
-
-async def space_repository(
-    session: AsyncSession, actor: Actor, purpose: Purpose, space_id: uuid.UUID
-) -> ConnectorRepository:
-    """The space's connectors of `purpose` (`drive`, `mail`), after checking the acting
-    person's `rule.use` and `rule.space_use` in the space as it is now (a space she may
-    not read: 404 `space.not_found`; the right missing: 403; an admin without a
-    membership: audited, `access.require`)."""
-    rule = rule_for(purpose)
-    if rule.space_use is None:
-        raise ValueError("no space owns a connector of this purpose")
-    await _require_use(session, actor, purpose)
-    await require(session, actor, rule.space_use, space_id)
-    return space_of(session, actor.org_id, space_id, purpose)
-
-
-async def _require_use(session: AsyncSession, actor: Actor, purpose: Purpose) -> None:
-    if actor.principal.type != PrincipalType.USER:
-        raise Forbidden(code="auth.permission_denied")
-    await require_right(session, actor, purpose, rule_for(purpose).use)
-
 
 def bare_origin(origin: str, *, plain_http: bool = False) -> str:
     """The origin as `origins.origin_of` spells it (the one `moving` compares); 422
@@ -129,22 +90,16 @@ def bare_origin(origin: str, *, plain_http: bool = False) -> str:
     raise ValidationFailed(code="connector.origin_invalid")
 
 
-def _not_mcp(purpose: Purpose) -> None:
-    """An MCP connector is made and reached through `ConnectorService` (its names and
-    `ai.use`'s 404); asking this module for one is a programming error."""
-    if purpose == Purpose.MCP:
-        raise ValueError("purposes serves calendar, drive and mail connectors, not mcp ones")
-
-
 def _origin(kind: AuthKind, origin: str, plain_http: bool) -> str:
-    """`bare_origin`'s spelling; a password's origin as the mail module spelled it
-    (`scheme://host:port`, printable, at most 300 characters)."""
+    """`bare_origin`'s spelling; a password's origin as `origins.mail_origin_of` spells
+    it (`scheme://host:port`, never a user part, path, query or fragment: review M11
+    R1-3, the origin goes into the audit entry)."""
     if kind != AuthKind.PASSWORD:
         return bare_origin(origin, plain_http=plain_http)
-    plain = origin.isprintable() and not any(c.isspace() for c in origin)
-    if not plain or "://" not in origin or len(origin) > _MAX_ORIGIN_CHARS:
-        raise ValidationFailed(code="connector.origin_invalid")
-    return origin
+    try:
+        return mail_origin_of(origin)
+    except InvalidOrigin:
+        raise ValidationFailed(code="connector.origin_invalid") from None
 
 
 def _check_given(

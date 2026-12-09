@@ -48,7 +48,7 @@ from app.core.errors import Forbidden, NotFound, Unauthorized, ValidationFailed
 from app.core.models_base import utcnow
 from app.modules.audit.recorder import record
 from app.modules.auth.context import AuthContext
-from app.modules.connectors import purposes
+from app.modules.connectors import purposes, reach
 from app.modules.connectors.credentials import CredentialUnavailable
 from app.modules.connectors.models import AuthKind, Connector, ConnectorScope, Purpose
 from app.modules.connectors.repository import ConnectorRepository, standing_of
@@ -115,13 +115,20 @@ class FlowService:
         scope: ConnectorScope,
         connector_id: uuid.UUID,
         purpose: Purpose = Purpose.MCP,
+        *,
+        connecting: bool = True,
     ) -> tuple[ConnectorRepository, Connector]:
+        """`connecting` False (disconnecting): a space's connector needs the space's
+        moderate right alone, never the switch (review M11 R1-4, `connectors/reach.py`;
+        a connector of a space she cannot read answers like an unknown id, R1-2)."""
         if purpose == Purpose.MCP:
             repo = await ConnectorService(self.session).repo(actor, scope)
         elif scope == ConnectorScope.PERSONAL:
             repo = await purposes.personal_repository(self.session, actor, purpose)
         elif scope == ConnectorScope.SPACE:
-            repo = await self._space_repo(actor, connector_id, purpose)
+            repo = await reach.space_connector(
+                self.session, actor, connector_id, purpose, connecting=connecting
+            )
         else:
             raise connector_not_found()
         connector = await repo.get(connector_id)
@@ -130,20 +137,6 @@ class FlowService:
         if connector.auth_kind != AuthKind.OAUTH:
             raise ValidationFailed(code="connector.not_oauth")
         return repo, connector
-
-    async def _space_repo(
-        self, actor: Actor, connector_id: uuid.UUID, purpose: Purpose
-    ) -> ConnectorRepository:
-        """A space's connector (plan M11): its space's right as it is now, checked at
-        the start, at the callback and at disconnecting; a connector of a space the
-        actor cannot read answers like an unknown id."""
-        found = await standing_of(self.session, actor.org_id, connector_id)
-        if found is None or found.space_id is None or found.purpose != purpose:
-            raise connector_not_found()
-        try:
-            return await purposes.space_repository(self.session, actor, purpose, found.space_id)
-        except NotFound:
-            raise connector_not_found() from None
 
     async def _client(self, connector: Connector) -> OAuthClient:
         assert connector.oauth_client_id is not None
@@ -284,7 +277,7 @@ class FlowService:
         purpose: Purpose = Purpose.MCP,
     ) -> Connector:
         service = ConnectorService(self.session)
-        repo, _ = await self._oauth(actor, scope, connector_id, purpose)
+        repo, _ = await self._oauth(actor, scope, connector_id, purpose, connecting=False)
         connector = await service.current(repo, connector_id, version)
         schedule_revocation(self.session, connector, await self._client(connector))
         forget(connector)
