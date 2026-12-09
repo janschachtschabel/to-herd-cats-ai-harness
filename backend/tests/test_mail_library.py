@@ -96,3 +96,40 @@ def test_the_wire_libraries_have_what_tasks_9a_to_9c_use() -> None:
     for name in ("ehlo", "starttls", "mail", "rcpt", "data", "rset", "has_extn", "quit"):
         assert callable(getattr(smtplib.SMTP, name))
     assert issubclass(smtplib.SMTP_SSL, smtplib.SMTP)
+
+
+def test_where_the_bounded_socket_comes_in() -> None:
+    """Task 9a: the mail wire hands `imaplib` and `smtplib` a socket it dialled itself
+    (`wire/imap_session.BoundedIMAP4`, `wire/smtp_session.BoundedSMTP`). These are the
+    points it overrides or relies on; each must still be where it was."""
+    create = inspect.signature(imaplib.IMAP4._create_socket)
+    assert list(create.parameters) == ["self", "timeout"]
+    opening = inspect.getsource(imaplib.IMAP4.open)
+    assert "self.sock = self._create_socket(timeout)" in opening
+    assert "self.file = self.sock.makefile('rb')" in opening
+    assert list(inspect.signature(imaplib.IMAP4.read).parameters) == ["self", "size"]
+    responses = inspect.getsource(imaplib.IMAP4._get_response)
+    assert "data = self.read(size)" in responses  # a literal comes through `read`
+    assert "self.file.readline(" in inspect.getsource(imaplib.IMAP4.readline)
+    assert "self.sock.sendall(data)" in inspect.getsource(imaplib.IMAP4.send)
+    assert imaplib.Literal.pattern == rb".*{(?P<size>\d+)}$"
+    starting = inspect.getsource(imaplib.IMAP4.__init__)
+    assert "self.open(host, port, timeout)" in starting and "self._connect()" in starting
+    assert "'PREAUTH' in self.untagged_responses" in inspect.getsource(imaplib.IMAP4._connect)
+    assert "self.literal = _Authenticator(authobject).process" in inspect.getsource(
+        imaplib.IMAP4.authenticate
+    )
+    assert list(inspect.signature(imaplib.IMAP4._simple_command).parameters) == [
+        "self",
+        "name",
+        "args",
+    ]
+    assert callable(imaplib.IMAP4._refresh_capabilities)
+    sockets = inspect.signature(smtplib.SMTP._get_socket)
+    assert list(sockets.parameters) == ["self", "host", "port", "timeout"]
+    connecting = inspect.getsource(smtplib.SMTP.connect)
+    assert "self.sock = self._get_socket(host, port, self.timeout)" in connecting
+    replies = inspect.getsource(smtplib.SMTP.getreply)
+    assert "self.file = self.sock.makefile('rb')" in replies
+    assert "self.sock.sendall(s)" in inspect.getsource(smtplib.SMTP.send)
+    assert "local_hostname" in inspect.signature(smtplib.SMTP.__init__).parameters
