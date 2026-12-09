@@ -15,11 +15,10 @@
 """
 
 import asyncio
-from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
 from weakref import WeakKeyDictionary
 
 from app.core.errors import RateLimited
+from app.core.slot_gate import SlotGate
 
 PARSE_SLOTS = 2
 PARSE_QUEUE = 4
@@ -37,32 +36,12 @@ class ImportBusy(RateLimited):
         super().__init__("Other imports are running; try again in a moment")
 
 
-class Gate:
-    """`slots` at a time; at most `queue` more wait, each at most `wait` seconds."""
+class Gate(SlotGate):
+    """`slots` at a time; at most `queue` more wait, each at most `wait` seconds;
+    beyond, `ImportBusy`."""
 
     def __init__(self, slots: int, queue: int, wait: float) -> None:
-        self._slots = asyncio.Semaphore(slots)
-        self._capacity = slots + queue
-        self._wait = wait
-        self._inside = 0
-
-    @asynccontextmanager
-    async def slot(self) -> AsyncIterator[None]:
-        if self._inside >= self._capacity:
-            raise ImportBusy()
-        self._inside += 1
-        try:
-            try:
-                async with asyncio.timeout(self._wait):
-                    await self._slots.acquire()
-            except TimeoutError:
-                raise ImportBusy() from None
-            try:
-                yield
-            finally:
-                self._slots.release()
-        finally:
-            self._inside -= 1
+        super().__init__(slots, queue, wait, busy=ImportBusy)
 
 
 _PARSING: "WeakKeyDictionary[asyncio.AbstractEventLoop, Gate]" = WeakKeyDictionary()

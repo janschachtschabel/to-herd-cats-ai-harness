@@ -1,0 +1,38 @@
+"""A bounded number of callers at a time in one event loop, with a bounded queue
+(lifted from `calendars/import_gate.py`, review M10 task 7b R7b-3 c; also the mail
+reader's children, `mail/mime_bounded.py`): `slots` inside, at most `queue` more
+waiting, each at most `wait` seconds; beyond either, `busy()` is raised (a 429 with
+`Retry-After`). A caller holds no connection while it waits."""
+
+import asyncio
+from collections.abc import AsyncIterator, Callable
+from contextlib import asynccontextmanager
+
+
+class SlotGate:
+    def __init__(
+        self, slots: int, queue: int, wait: float, *, busy: Callable[[], Exception]
+    ) -> None:
+        self._slots = asyncio.Semaphore(slots)
+        self._capacity = slots + queue
+        self._wait = wait
+        self._busy = busy
+        self._inside = 0
+
+    @asynccontextmanager
+    async def slot(self) -> AsyncIterator[None]:
+        if self._inside >= self._capacity:
+            raise self._busy()
+        self._inside += 1
+        try:
+            try:
+                async with asyncio.timeout(self._wait):
+                    await self._slots.acquire()
+            except TimeoutError:
+                raise self._busy() from None
+            try:
+                yield
+            finally:
+                self._slots.release()
+        finally:
+            self._inside -= 1

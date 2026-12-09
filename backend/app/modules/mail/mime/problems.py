@@ -9,6 +9,7 @@ HEADER_LIMIT = "mail.header_limit"  # header fields beyond their count or length
 CHARSET_UNKNOWN = "mail.charset_unknown"  # read with replacement characters
 ADDRESS_UNSUPPORTED = "mail.address_unsupported"  # a local part that is not ASCII
 HEADER_INVALID = "mail.header_invalid"  # an address or header that does not read
+ATTACHMENT_MISSING = "mail.attachment_not_found"  # no attachment of that index
 
 CODES = frozenset(
     {
@@ -20,6 +21,7 @@ CODES = frozenset(
         CHARSET_UNKNOWN,
         ADDRESS_UNSUPPORTED,
         HEADER_INVALID,
+        ATTACHMENT_MISSING,
     }
 )
 
