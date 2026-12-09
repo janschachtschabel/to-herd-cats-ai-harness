@@ -21,7 +21,10 @@ Anything else raises `InvalidOrigin`: there is no "same" for what has no spellin
 `plain_http` (M10 task 15, a CalDAV server the operator lists in
 `HERD_CALENDAR_ALLOWED_HOSTS`): `http://host[:port]` is spelled too, its own port 80
 dropped; whether such an origin may be used is the caller's to judge. `moving` never
-asks for it."""
+asks for it.
+
+`mail_origin_of` (M11) spells a mailbox password's origin, `imaps://host:port` and the
+like, with the same host rules."""
 
 import ipaddress
 import re
@@ -58,6 +61,34 @@ def origin_of(url: str, *, plain_http: bool = False) -> str:
         raise InvalidOrigin(url)
     default = _DEFAULT_PORTS[parts.scheme]
     return f"{parts.scheme}://{host}" + ("" if port in (None, default) else f":{port}")
+
+
+MAIL_SCHEMES = frozenset({"imaps", "imap", "smtps", "smtp"})
+
+
+def mail_origin_of(url: str) -> str:
+    """A mailbox password's origin (plan M11 task 1, review R1-3): `scheme://host:port`
+    with a scheme of `MAIL_SCHEMES`, the host spelled as `origin_of` spells it and the
+    port named (1 to 65535); a user part, path, query or fragment (even an empty `?`
+    or `#`) is refused, as anything else: the origin goes into the audit entry."""
+    if any(c.isspace() or not c.isprintable() for c in url):
+        raise InvalidOrigin(url)
+    try:
+        parts = urlsplit(url)
+        port = parts.port
+    except ValueError:
+        raise InvalidOrigin(url) from None
+    netloc = parts.netloc
+    whole = url == f"{parts.scheme}://{netloc}"
+    if not whole or parts.scheme not in MAIL_SCHEMES or "@" in netloc or not parts.hostname:
+        raise InvalidOrigin(url)
+    if port is None or port == 0:
+        raise InvalidOrigin(url)
+    if netloc.startswith("["):
+        host = _ipv6(parts.hostname, url)
+    else:
+        host = _name(parts.hostname, url)
+    return f"{parts.scheme}://{host}:{port}"
 
 
 def same_origin(a: str, b: str) -> bool:
