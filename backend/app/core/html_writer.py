@@ -24,6 +24,11 @@ ALLOWED_SCHEMES = ("https://", "http://", "mailto:")
 _URL_DROP: dict[int, str | None] = {code: None for code in (*range(0x00, 0x21), 0x7F)}
 
 
+def _inks(value: str) -> bool:
+    """Whether a written piece holds more than whitespace."""
+    return bool(value) and not value.isspace()
+
+
 class Full(Exception):
     """`limit` characters are written."""
 
@@ -56,6 +61,7 @@ class Writer:
         self.prefixes: list[str] = []  # "> " per quote, indentation per list
         self._marker = ""  # a list item's marker, written once on its first line
         self.preformatted = 0
+        self.inked = 0  # pieces written that hold more than whitespace (`inked_since`)
 
     # -- what comes out --------------------------------------------------------------
 
@@ -73,10 +79,12 @@ class Writer:
         dropped = self._parts[mark:]
         del self._parts[mark:]
         self._size -= sum(len(part) for part in dropped)
+        self.inked -= sum(1 for part in dropped if _inks(part))
 
     def insert(self, mark: int, value: str) -> None:
         self._parts.insert(mark, value)
         self._size += len(value)
+        self.inked += _inks(value)
         self._check()
 
     # -- structure ---------------------------------------------------------------------
@@ -146,6 +154,7 @@ class Writer:
     def _put(self, value: str) -> None:
         self._parts.append(value)
         self._size += len(value)
+        self.inked += _inks(value)
         self._check()
 
     def _check(self) -> None:

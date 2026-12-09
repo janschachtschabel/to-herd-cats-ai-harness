@@ -121,3 +121,15 @@ def test_unclosed_paragraphs_do_not_count_as_depth() -> None:
     html = "<p>x" * 1000
     found = html_text.to_text(html, limit=100_000)
     assert not found.truncated and found.text.count("x") == 1000
+
+
+def test_a_wide_table_row_costs_its_cells_once() -> None:
+    """Review R8-5: 99,000 cells (just under `MAX_NODES`) in one row, each judged by
+    a count of what the row wrote, never by joining the row again."""
+    html = "<table><tr>" + "<td>a" * 99_000
+    for convert in (html_text.to_text, html_text.to_markdown):
+        found = convert(html, limit=1_000_000)
+        assert not found.truncated
+        assert found.text.startswith("a | a | a") and found.text.count("a") == 99_000
+        assert _calls(convert, html, limit=1_000_000) < 3_000_000
+    assert html_text.to_text("<table><tr><td> </td><td>b</td></tr></table>", limit=99).text == "b"

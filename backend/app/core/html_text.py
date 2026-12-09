@@ -53,6 +53,7 @@ class _Open(NamedTuple):
     dropped: bool
     mark: int  # where the output stood when it opened
     href: str | None  # an allowed link's address
+    inked: int  # the writer's `inked` when it opened (a row: whether a cell wrote text)
 
 
 class _Reader(HTMLParser):
@@ -93,7 +94,7 @@ class _Reader(HTMLParser):
             self._opened(tag, href)
             if tag == "a":
                 mark = self.out.mark()  # after the "[" of a Markdown link
-        self.open.append(_Open(tag, dropped, mark, href))
+        self.open.append(_Open(tag, dropped, mark, href, self.out.inked))
         if dropped:
             self.hidden += 1
 
@@ -166,8 +167,10 @@ class _Reader(HTMLParser):
             out.syntax("[")
 
     def _cells_before(self) -> bool:
+        """Whether the open row holds text yet: a count, never the row joined again
+        (review R8-5: a wide row's cells would copy the row each)."""
         row = next((e for e in reversed(self.open) if e.tag == "tr"), None)
-        return row is not None and bool(self.out.since(row.mark).strip())
+        return row is not None and self.out.inked > row.inked
 
     def _closed(self, element: _Open) -> None:
         out, tag = self.out, element.tag
