@@ -399,6 +399,7 @@ anders gesagt):
 | `HERD_CALENDAR_SYNC_MINUTES` | `5` | nur Worker: Minuten zwischen zwei Abgleichen eines verbundenen Kontos (1 bis 1.440) | `calendar.syncMinutes` |
 | `HERD_MAIL_MAX_BYTES` | `26214400` (25 MiB) | größter Anhang, den der Kindprozess aus einer Mail herausschreibt, und künftig größte Mail (1 MiB bis 200 MiB); vorbereitet für Mail (M11), noch ohne Route | noch nicht (M11 Task 21) |
 | `HERD_MAIL_PARSE_CPU_SECONDS` | `10` | CPU-Sekunden des Kindprozesses, der eine Mail liest oder einen Anhang herausschreibt (1 bis 300, darüber 422 `mail.too_costly`); vorbereitet für Mail (M11) | noch nicht (M11 Task 21) |
+| `HERD_MAIL_ALLOWED_HOSTS` | leer | API und Worker: Mailserver im eigenen Netz oder auf einem anderen Port als 993, 143, 465 und 587 (Namen oder private Netze in CIDR, kommagetrennt), die ein IMAP- oder SMTP-Host sein oder auflösen darf; leer: nur öffentliche Adressen auf diesen vier Ports. Metadaten- und Link-local-Adressen nie. IMAP und SMTP gehen nicht über `HERD_AI_EGRESS_PROXY`; vorbereitet für Mail (M11), noch ohne Route | noch nicht (M11 Task 21) |
 
 Ein leerer Wert von `HERD_DATABASE_PASSWORD_FILE` gilt jetzt als nicht gesetzt (so hebt
 `compose.roles.yml` die Datei aus `compose.yml` für die Laufzeitrolle auf).
@@ -407,7 +408,7 @@ Wer eigene Compose-Dateien oder Manifeste pflegt: Die Kalender-Einstellungen bra
 auch der Worker (Abos und verbundene Kalender laufen dort), nicht nur die API; Collab
 liest keine davon ([`KALENDER.md`](KALENDER.md), „Betrieb“).
 
-Die beiden `HERD_MAIL_*`-Einstellungen stehen noch in keiner Compose-Datei und nicht
+Die drei `HERD_MAIL_*`-Einstellungen stehen noch in keiner Compose-Datei und nicht
 im Chart; das holt M11 Task 21 nach, zusammen mit den Routen, die Mails lesen. Bis
 dahin gelten ihre Standards, und niemand muss etwas setzen.
 
