@@ -34,6 +34,17 @@ def test_the_prepass_reads_header_lines_as_the_parser_does() -> None:
         assert not email.feedparser.headerRE.match(line.decode())
 
 
+def test_the_prepass_ends_a_boundary_line_as_the_parser_does() -> None:
+    """A boundary followed by `--`, blanks and a line end only (`_parsegen`'s check)."""
+    pattern = r"(?P<end>--)?(?P<ws>[ \t]*)(?P<linesep>\r\n|\r|\n)?$"
+    assert email.feedparser.boundaryendRE.pattern == pattern
+    assert prepass._BOUNDARY_END.pattern == rb"(--)?[ \t]*(\r\n|\r|\n)?$"
+    for rest in (b"", b"--", b"  \t\r\n", b"--\n", b"\r", b"x", b"-- x", b"\n\n"):
+        assert bool(prepass._BOUNDARY_END.match(rest)) == bool(
+            email.feedparser.boundaryendRE.match(rest.decode())
+        ), rest
+
+
 def test_the_parser_splits_lines_at_cr_lf_and_crlf() -> None:
     parser = email.feedparser.BytesFeedParser(policy=Compat32())
     parser.feed(b"A: 1\rB: 2\nC: 3\r\n\r\nbody")
