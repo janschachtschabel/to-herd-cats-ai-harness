@@ -27,12 +27,13 @@ MAX_ADDRESSES = 100  # of one field
 MAX_SUBJECT = 1_000
 MAX_PARENS = 100  # comments nest by recursion in `email.utils`: beyond, unread
 MAX_IDS = 20
+MAX_ID = 250  # characters of one `<id>`, brackets included: a longer one is left out
 
 LISTED = ("subject", "from", "date", "message-id", "content-type")
 _FIELD = re.compile(rb"([!-9;-~]+):")  # a field's name (RFC 5322: printable, no colon)
 _WORD = re.compile(r"=\?([^?\s]{1,40})\?([bBqQ])\?([^?\s]*)\?=")
 _BETWEEN_WORDS = re.compile(r"\s+")
-_MESSAGE_ID = re.compile(r"<([^<>\s]{1,995})>")
+_MESSAGE_ID = re.compile(rf"<([^<>\s]{{1,{MAX_ID - 2}}})>")
 _FOLD = re.compile(r"\r?\n(?=[ \t])")
 
 

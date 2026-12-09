@@ -121,8 +121,9 @@ def test_r8_10_no_line_of_a_reply_is_longer_than_smtp_allows() -> None:
     """`read` hands back a `Message-ID` of up to 997 characters; `compose` takes it as
     `In-Reply-To` and writes a line of 1,009 octets (RFC 5322 2.1.1: at most 998)."""
     theirs = b"Message-ID: <" + b"a" * 985 + b"@example.net>\r\nFrom: a@example.net\r\n\r\nhi"
-    replied = reading.read(theirs).message_id
-    assert replied is not None
+    # Adjusted for ruling R8-10 (read keeps at most 250 characters per id): `read`
+    # now gives back no such id, so the draft names it as a caller could.
+    replied = reading.read(theirs).message_id or "<" + "a" * 985 + "@example.net>"
     draft = writing.Outgoing(
         to=(Address("", "a@example.net"),),
         cc=(),

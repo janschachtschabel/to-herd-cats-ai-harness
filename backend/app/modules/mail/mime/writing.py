@@ -8,8 +8,10 @@ subject and its recipients.
   is `InvalidOutgoing(mail.header_invalid)`; a local part that is not ASCII is
   `mail.address_unsupported` (SMTPUTF8 is not spoken); a domain in Unicode goes out
   as punycode (IDNA).
-- `References` keeps the last `MAX_REFERENCES`; the text is UTF-8, quoted-printable
-  (no line beyond SMTP's 998 octets).
+- An id is at most `headers.MAX_ID` characters: a longer `In-Reply-To` or reference
+  is left out, a longer `Message-ID` refused. `References` keeps the last
+  `MAX_REFERENCES`; the text is UTF-8, quoted-printable. No line passes SMTP's 998
+  octets (the policy folds every header field).
 """
 
 import re
@@ -24,14 +26,14 @@ from typing import NamedTuple
 import idna
 
 from app.modules.mail.mime import problems
-from app.modules.mail.mime.headers import Address
+from app.modules.mail.mime.headers import MAX_ID, Address
 from app.modules.mail.mime.reading import ReadMail
 
 MAX_REFERENCES = 20
 MAX_HEADER_TEXT = 998
 _LOCAL = re.compile(r"[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+(\.[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+)*")
 _LABEL = re.compile(r"[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?")
-_MESSAGE_ID = re.compile(r"<[!-;=?-~]{1,995}>")  # printable ASCII without < > or space
+_MESSAGE_ID = re.compile(r"<[!-;=?-~]+>")  # printable ASCII without < > or space
 _REPLY_PREFIX = re.compile(r"^(\s*(re|aw)\s*:\s*)+", re.IGNORECASE)
 
 
@@ -89,9 +91,15 @@ def _address(person: Address) -> HeaderAddress:
 
 
 def _message_id(value: str) -> str:
-    if not _MESSAGE_ID.fullmatch(value):
+    if not _MESSAGE_ID.fullmatch(value) or len(value) > MAX_ID:
         raise InvalidOutgoing(problems.HEADER_INVALID)
     return value
+
+
+def _replied(values: tuple[str, ...]) -> list[str]:
+    """The ids a reply names, each checked; one beyond `MAX_ID` is left out (`read`
+    keeps none such, and a line of it could pass SMTP's 998 octets)."""
+    return [_message_id(value) for value in values if len(value) <= MAX_ID]
 
 
 def compose(draft: Outgoing, *, sender: Address, message_id: str, now: datetime) -> bytes:
@@ -107,9 +115,10 @@ def compose(draft: Outgoing, *, sender: Address, message_id: str, now: datetime)
     message["Subject"] = _header_text(draft.subject)
     message["Date"] = format_datetime(now)
     message["Message-ID"] = _message_id(message_id)
-    if draft.in_reply_to:
-        message["In-Reply-To"] = _message_id(draft.in_reply_to)
-    references = [_message_id(value) for value in draft.references][-MAX_REFERENCES:]
+    replied = _replied((draft.in_reply_to,) if draft.in_reply_to else ())
+    if replied:
+        message["In-Reply-To"] = replied[0]
+    references = _replied(draft.references)[-MAX_REFERENCES:]
     if references:
         message["References"] = " ".join(references)
     body = draft.text.replace("\r\n", "\n").replace("\r", "\n")
@@ -118,8 +127,9 @@ def compose(draft: Outgoing, *, sender: Address, message_id: str, now: datetime)
 
 
 def new_message_id(domain: str) -> str:
-    """A fresh `<…@domain>` (128 random bits)."""
-    return f"<{secrets.token_hex(16)}@{domain_ascii(domain)}>"
+    """A fresh `<…@domain>` (128 random bits); beyond `MAX_ID` characters (a domain of
+    more than 216) `mail.header_invalid`."""
+    return _message_id(f"<{secrets.token_hex(16)}@{domain_ascii(domain)}>")
 
 
 def reply_subject(subject: str) -> str:

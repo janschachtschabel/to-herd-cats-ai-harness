@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from app.modules.mail.mime import problems, reading, writing
+from app.modules.mail.mime import headers, problems, reading, writing
 from app.modules.mail.mime.headers import Address
 from app.modules.mail.mime.writing import InvalidOutgoing, Outgoing
 
@@ -193,3 +193,49 @@ def test_a_reply_without_reply_to_goes_to_the_sender() -> None:
     mail = reading.read((DATA / "plain.eml").read_bytes())
     to, cc = writing.reply_recipients(mail, "ben@example.net", all=True)
     assert to == [Address("Anna Müller", "anna@example.org")] and cc == []
+
+
+_LONG_ID = "<" + "i" * 240 + "@example.net>"  # 254 characters: beyond `MAX_ID`
+
+
+@pytest.mark.parametrize(
+    "draft",
+    [
+        _draft(
+            to=tuple(Address("x" * 200, f"p{n}@" + "d" * 60 + ".example") for n in range(100)),
+            cc=(Address("Ünïcödé " * 120, "a" * 64 + "@" + ("l" * 63 + ".") * 3 + "example"),),
+            subject="s" * 998,
+            in_reply_to="<" + "r" * 236 + "@example.net>",
+            references=tuple(f"<{n}" + "r" * 230 + "@example.net>" for n in range(20)),
+        ),
+        _draft(subject="ü" * 998, in_reply_to=_LONG_ID, references=(_LONG_ID,) * 20),
+        _draft(subject=("w " * 499).strip(), text="x" * 100_000),
+    ],
+    ids=["widest", "encoded", "spaced"],
+)
+def test_no_line_compose_writes_is_longer_than_smtp_allows(draft: Outgoing) -> None:
+    """RFC 5322 2.1.1: at most 998 octets a line, every header field included."""
+    raw = writing.compose(draft, sender=ANNA, message_id="<m-8@example.org>", now=NOW)
+    assert max(len(line) for line in raw.split(b"\r\n")) <= 998
+
+
+def test_an_id_beyond_max_id_is_left_out_of_a_reply() -> None:
+    kept = "<k@example.net>"
+    draft = _draft(in_reply_to=_LONG_ID, references=(kept, _LONG_ID))
+    mail = reading.read(
+        writing.compose(draft, sender=ANNA, message_id="<m-9@example.org>", now=NOW)
+    )
+    assert mail.in_reply_to is None and mail.references == (kept,)
+
+
+def test_read_keeps_no_id_beyond_max_id() -> None:
+    longest = "<" + "i" * (writing.MAX_ID - 14) + "@example.net>"
+    assert len(longest) == writing.MAX_ID
+    raw = (
+        f"Message-ID: {_LONG_ID}\r\nIn-Reply-To: {longest}\r\nReferences: {_LONG_ID} {longest}"
+        "\r\nFrom: a@example.net\r\n\r\nhi"
+    ).encode()
+    mail = reading.read(raw)
+    assert mail.message_id is None and mail.in_reply_to == longest
+    assert mail.references == (longest,)
+    assert headers.read_head(raw).message_id is None
