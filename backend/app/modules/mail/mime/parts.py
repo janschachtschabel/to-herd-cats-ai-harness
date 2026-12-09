@@ -5,7 +5,9 @@ recursion) that finds the text part, the HTML part and the attachments, within
 A part is an attachment when it says so, names a file, is not text, or is text other
 than plain or HTML; `message/*` counts as one attachment and is not walked into
 (archives are never opened either). Attachments are numbered in walk order, so the
-index `attachment_bounded` takes finds the same part.
+index `attachment_bounded` takes finds the same part. An attached message is
+measured and written from the parts the parser kept, as they were sent (`pieces`:
+header lines as stored, never folded again; review R8-4).
 """
 
 from dataclasses import dataclass
@@ -75,7 +77,7 @@ def walk(root: Message) -> Walked:
             found.add(problems.PART_LIMIT)
             complete = False
             continue
-        info = AttachmentInfo(len(attachments), filename(part), mime_of(kind), len(content(part)))
+        info = AttachmentInfo(len(attachments), filename(part), mime_of(kind), size_of(part))
         attachments.append((info, part))
     return Walked(text_part, html_part, tuple(attachments), complete, frozenset(found))
 
@@ -89,17 +91,79 @@ def is_attachment(part: Message, kind: str) -> bool:
 
 def content(part: Message) -> bytes:
     """A part's bytes as they were sent (transfer encoding undone); a message as its
-    bytes."""
-    if part.get_content_maintype() == "message" and part.is_multipart():
-        inner = part.get_payload()
-        if isinstance(inner, list) and inner and isinstance(inner[0], Message):
-            try:
-                return inner[0].as_bytes()
-            except Exception:  # noqa: BLE001 (what cannot be written again is empty)
-                return b""
-        return b""
+    text (`pieces`)."""
+    if _is_message(part):
+        return b"".join(_bytes(piece) for piece in pieces(part))
     data = part.get_payload(decode=True)
     return data if isinstance(data, bytes) else b""
+
+
+def size_of(part: Message) -> int:
+    """`len(content(part))` without writing an attached message out (about its size,
+    exactly for bytes the parser read)."""
+    if _is_message(part):
+        return sum(len(piece) for piece in pieces(part))
+    return len(content(part))
+
+
+def pieces(part: Message) -> list[str]:
+    """The text of an attached message, in order, as `email.generator` lays it out
+    but with every header as the parser stored it: one walk without recursion, a
+    piece per header, body, boundary line, preamble and epilogue."""
+    found: list[str] = []
+    pending: list[Message | str] = list(reversed(_inner(part)))
+    while pending:
+        item = pending.pop()
+        if isinstance(item, str):
+            found.append(item)
+            continue
+        found.extend(f"{name}: {value}\r\n" for name, value in item.raw_items())
+        found.append("\r\n")
+        pending.extend(reversed(_body(item)))
+    return found
+
+
+def _is_message(part: Message) -> bool:
+    return part.get_content_maintype() == "message" and part.is_multipart()
+
+
+def _inner(part: Message) -> list[Message | str]:
+    payload = part.get_payload()
+    return (
+        [child for child in payload if isinstance(child, Message)]
+        if isinstance(payload, list)
+        else []
+    )
+
+
+def _body(message: Message) -> list[Message | str]:
+    payload = message.get_payload()
+    if isinstance(payload, str):
+        return [payload]
+    if not isinstance(payload, list):
+        return []
+    children = [child for child in payload if isinstance(child, Message)]
+    boundary = message.get_boundary() if message.get_content_maintype() == "multipart" else None
+    if boundary is None:
+        return list(children)
+    laid: list[Message | str] = []
+    if message.preamble is not None:
+        laid.append(message.preamble + "\r\n")
+    for number, child in enumerate(children):
+        laid += [("\r\n" if number else "") + f"--{boundary}\r\n", child]
+    laid.append(f"\r\n--{boundary}--\r\n")
+    if message.epilogue is not None:
+        laid.append(message.epilogue)
+    return laid
+
+
+def _bytes(piece: str) -> bytes:
+    """A piece's bytes: what the parser read comes back as it was (8-bit bytes kept
+    as surrogates); anything else, a decoded RFC 2231 boundary, as UTF-8."""
+    try:
+        return piece.encode("utf-8", "surrogateescape")
+    except UnicodeEncodeError:
+        return piece.encode("utf-8", "replace")
 
 
 def body_text(part: Message) -> tuple[str, bool]:

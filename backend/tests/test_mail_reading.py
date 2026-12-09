@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from app.modules.mail.mime import headers, problems, reading, text
+from app.modules.mail.mime import headers, parts, problems, reading, text
 from app.modules.mail.mime.headers import Address
 
 DATA = Path(__file__).parent / "data" / "mail"
@@ -205,3 +205,19 @@ def test_read_head_reads_the_five_fields_of_a_list() -> None:
     assert headers.read_head(b"").sender == Address("", "")
     cut = headers.read_head(b"Subject: only a piece of a he")  # a head cut at 16 KiB
     assert cut.subject == "only a piece of a he"
+
+
+def test_an_attached_message_is_measured_and_written_as_it_was_sent() -> None:
+    """Review R8-4: from the parts the parser kept, never folded again."""
+    inner = (
+        b"From: a@b.example\r\nSubject: =?x?q?y?=\r\n folded \xff\r\n"
+        b"Content-Type: multipart/mixed; boundary=i\r\n\r\npre\r\n--i\r\n"
+        b"Content-Type: text/plain\r\n\r\none\r\n--i\r\n\r\ntwo\r\n--i--\r\nepi"
+    )
+    raw = (
+        b"From: m@x.example\r\nContent-Type: multipart/mixed; boundary=o\r\n\r\n--o\r\n"
+        b"Content-Type: message/rfc822\r\n\r\n" + inner + b"\r\n--o--\r\n"
+    )
+    ((info, part),) = parts.walk(reading.parse(raw)).attachments
+    assert parts.content(part) == inner
+    assert info.size == len(inner) == reading.read(raw).attachments[0].size
