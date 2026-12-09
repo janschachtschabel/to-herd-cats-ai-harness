@@ -1,0 +1,23 @@
+From: Ben <ben@example.net>
+To: Emil <emil@example.com>
+Subject: Fwd: Termin
+Date: Sat, 5 Dec 2026 09:00:00 +0100
+Message-ID: <fwd-1@example.net>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="fwd"
+
+--fwd
+Content-Type: text/plain; charset=utf-8
+
+Siehe unten.
+--fwd
+Content-Type: message/rfc822
+
+From: Carla <carla@example.com>
+To: ben@example.net
+Subject: Termin
+Message-ID: <alt-1@example.com>
+Content-Type: text/plain
+
+Passt dir Freitag um 10 Uhr?
+--fwd--

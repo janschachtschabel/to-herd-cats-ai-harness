@@ -1,0 +1,67 @@
+"""Text that leaves a mail (plan M11 decision 12): no NUL, no C0 or C1 control
+characters but line feed and tab, U+2028/2029 as line breaks; in a header (sender,
+subject, names, file names) also no line breaks and no bidi controls. And bytes read
+by a charset only through a codec that is safe to run on a stranger's bytes. Pure."""
+
+import codecs
+
+_C0_C1 = [*range(0x00, 0x09), 0x0B, 0x0C, *range(0x0E, 0x20), *range(0x7F, 0xA0)]
+_BIDI = [0x061C, 0x200E, 0x200F, *range(0x202A, 0x202F), *range(0x2066, 0x206A)]
+
+_BODY: dict[int, str | None] = dict.fromkeys(_C0_C1)
+_BODY.update({0x0D: "\n", 0x2028: "\n", 0x2029: "\n"})
+_HEADER: dict[int, str | None] = dict.fromkeys([*_C0_C1, *_BIDI])
+_HEADER.update({0x09: " ", 0x0A: " ", 0x0D: " ", 0x2028: " ", 0x2029: " "})
+
+# Codecs that are text encodings but run in Python over their whole input
+# (`punycode` in quadratic time) or turn text into code points by escapes.
+_REFUSED_CODECS = frozenset(
+    {"punycode", "idna", "raw_unicode_escape", "unicode_escape", "undefined"}
+)
+MAX_CHARSET = 40
+
+
+def clean(value: str, *, header: bool) -> str:
+    """`value` without what must never leave (decision 12)."""
+    if header:
+        return value.translate(_HEADER).strip()
+    return value.replace("\r\n", "\n").translate(_BODY)
+
+
+def codec(charset: str | None) -> str | None:
+    """The codec a declared charset names, if it is one we run (else None)."""
+    if not charset:
+        return "ascii"
+    name = charset.strip().strip("\"'").lower()
+    if not name or len(name) > MAX_CHARSET:
+        return None
+    try:
+        info = codecs.lookup(name)
+    except (LookupError, ValueError):
+        return None
+    if not getattr(info, "_is_text_encoding", True) or info.name in _REFUSED_CODECS:
+        return None
+    return info.name
+
+
+def decode(data: bytes, charset: str | None) -> tuple[str, bool]:
+    """`data` as text by `charset` (unknown or refused: UTF-8 with replacement
+    characters, and False)."""
+    name = codec(charset)
+    if name is None:
+        return data.decode("utf-8", "replace"), False
+    if name == "ascii":  # undeclared or US-ASCII: 8-bit bytes are most often UTF-8
+        name = "utf-8"
+    try:
+        return data.decode(name, "replace"), True
+    except Exception:  # noqa: BLE001 (a codec's own failure on a stranger's bytes)
+        return data.decode("utf-8", "replace"), False
+
+
+def unescape(value: str) -> str:
+    """A header value as `email` keeps it (8-bit bytes as surrogates) in readable
+    text: the bytes as UTF-8, replacement characters where they are not."""
+    try:
+        return value.encode("utf-8", "surrogateescape").decode("utf-8", "replace")
+    except UnicodeEncodeError:
+        return value.encode("utf-8", "replace").decode("utf-8", "replace")

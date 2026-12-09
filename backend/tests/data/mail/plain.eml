@@ -1,0 +1,19 @@
+Return-Path: <anna@example.org>
+Received: from mail.example.org (mail.example.org [192.0.2.10])
+	by mx.example.net; Tue, 1 Dec 2026 09:00:00 +0100
+From: =?utf-8?q?Anna_M=C3=BCller?= <anna@example.org>
+To: Ben Beispiel <ben@example.net>
+Subject: =?utf-8?q?Gr=C3=BC=C3=9Fe_aus?= =?utf-8?q?_Hamburg?=
+Date: Tue, 1 Dec 2026 09:00:00 +0100
+Message-ID: <plain-1@example.org>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+Hallo Ben,
+
+viele Gr=C3=BC=C3=9Fe aus Hamburg!
+Ein sehr langer Satz, der weich umbrochen wird, weil quoted-printable nicht mehr=
+ als 76 Zeichen je Zeile mag.
+
+Anna
