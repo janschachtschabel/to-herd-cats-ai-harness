@@ -228,6 +228,12 @@ dahin gilt:
   Datenbank unter `b5d9e3a7c1f4` zurückmigrieren (deren Downgrade löscht diese Zeilen).
   Einen Zugang eines Bereichs trennen darf die Moderation des Bereichs auch bei
   ausgeschaltetem Schalter.
+- M11 Task 2 (ohne Migration, ohne Einstellung, ohne Route; nichts zu tun): ein eigener
+  kleiner Client für Googles REST-Schnittstellen und darauf der nur lesende Drive-Client,
+  noch ohne Verbindungen und Oberfläche. Der Google-Kalender nutzt seither denselben
+  Transport: Antworten werden jetzt selbst entpackt und nach dem Entpacken gezählt (wie
+  bisher höchstens 8 MiB, verlangt wie bisher `gzip` oder `deflate`); eine kaputt
+  verpackte Antwort zählt als Fehler `calendar_sync.encoding`.
 - Die Modulprüfung M10a des Kalenderkerns (ohne Migration und ohne Einstellung): ein Abo
   im persönlichen Bereich macht niemanden belegt; eine private oder abgesagte Ausnahme
   bleibt es, wenn ihre Serie wieder öffentlich wird oder wieder stattfindet; Inhalt

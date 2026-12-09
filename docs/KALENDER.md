@@ -2680,8 +2680,10 @@ mit einem eigenen kleinen Client; kein Google-SDK.
   https; mit `HERD_AI_EGRESS_PROXY` über den Proxy), nur an
   `https://www.googleapis.com` und nur, weil das Konto diesen Ursprung trägt (sonst
   `calendar_sync.origin_refused`). `User-Agent: to-herd-cats-ai/<Version>`, eine
-  Antwort höchstens 8 MiB (`calendar_sync.too_large`), nur JSON
-  (`calendar_sync.invalid_answer`).
+  Antwort höchstens 8 MiB, gezählt nach dem Entpacken (`calendar_sync.too_large`;
+  verlangt wird nur `gzip` oder `deflate`, eine kaputte Verpackung ist
+  `calendar_sync.encoding`), nur JSON (`calendar_sync.invalid_answer`). Den Transport
+  teilt sich der Kalender seit M11 mit Google Drive (`core/google_transport.py`).
 - **Token:** Läuft das Zugangstoken in der nächsten Minute ab, wird es vorher erneuert;
   lehnt Google es ab (401), wird es einmal erneuert und die Anfrage wiederholt. Zwei
   Worker, denen Google zugleich absagt, erneuern einmal (die Zeile des Zugangs ist
