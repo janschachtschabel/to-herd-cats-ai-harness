@@ -322,6 +322,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/integration-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Integration Settings */
+        get: operations["get_integration_settings_api_admin_integration_settings_get"];
+        /** Set Integration Settings */
+        put: operations["set_integration_settings_api_admin_integration_settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/oidc-providers": {
         parameters: {
             query?: never;
@@ -5334,7 +5352,7 @@ export interface components {
          * Action
          * @enum {string}
          */
-        Action: "space.read" | "space.manage" | "page.create" | "page.edit" | "page.publish" | "page.trash" | "page.moderate" | "channel.post" | "channel.manage" | "ticket.read" | "ticket.create" | "ticket.edit" | "ticket.assign" | "calendar.read" | "calendar.write" | "calendar.moderate" | "space.create" | "directory.read" | "user.manage" | "group.manage" | "audit.read" | "page.purge" | "tag.manage" | "dm.inspect" | "ai.manage" | "agent.manage" | "skill.manage" | "backup.manage" | "calendar.manage" | "ai.use" | "agent.create_personal" | "mcp.use" | "calendar.sync" | "calendar.feed";
+        Action: "space.read" | "space.manage" | "page.create" | "page.edit" | "page.publish" | "page.trash" | "page.moderate" | "channel.post" | "channel.manage" | "ticket.read" | "ticket.create" | "ticket.edit" | "ticket.assign" | "calendar.read" | "calendar.write" | "calendar.moderate" | "drive.read" | "drive.moderate" | "mail.read" | "mail.send" | "mail.moderate" | "space.create" | "directory.read" | "user.manage" | "group.manage" | "audit.read" | "page.purge" | "tag.manage" | "dm.inspect" | "ai.manage" | "agent.manage" | "skill.manage" | "backup.manage" | "calendar.manage" | "drive.manage" | "mail.manage" | "ai.use" | "agent.create_personal" | "mcp.use" | "calendar.sync" | "calendar.feed" | "drive.connect" | "mail.connect";
         /**
          * ActivityAccount
          * @description The self-registered account a `signup` notification is about (plan M9 task 5b;
@@ -6416,7 +6434,7 @@ export interface components {
          * AuthKind
          * @enum {string}
          */
-        AuthKind: "bearer" | "header" | "oauth";
+        AuthKind: "bearer" | "header" | "oauth" | "password";
         /** AuthOption */
         AuthOption: {
             /** Header Name */
@@ -7296,7 +7314,7 @@ export interface components {
          * ConnectorScope
          * @enum {string}
          */
-        ConnectorScope: "shared" | "personal";
+        ConnectorScope: "shared" | "personal" | "space";
         /**
          * ConnectorUpdate
          * @description Only the fields sent change; `secret` replaces the stored one. An `oauth`
@@ -8599,6 +8617,30 @@ export interface components {
             /** Oauth Client Id */
             oauth_client_id: string | null;
             server: components["schemas"]["CreatedServerOut"];
+        };
+        /**
+         * IntegrationSettingsIn
+         * @description `drive_enabled`: whether people may connect Google Drive (`drive.connect`; set
+         *     with `drive.manage`); `mail_enabled`: whether they may connect mailboxes
+         *     (`mail.connect`; set with `mail.manage`). Files and post of others reach the system
+         *     either way. A switch left out stays as it is (neither can be null).
+         */
+        IntegrationSettingsIn: {
+            /** Drive Enabled */
+            drive_enabled?: boolean | null;
+            /** Mail Enabled */
+            mail_enabled?: boolean | null;
+            /** Version */
+            version: number;
+        };
+        /** IntegrationSettingsOut */
+        IntegrationSettingsOut: {
+            /** Drive Enabled */
+            drive_enabled: boolean;
+            /** Mail Enabled */
+            mail_enabled: boolean;
+            /** Version */
+            version: number;
         };
         /**
          * Kind
@@ -13580,6 +13622,59 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_integration_settings_api_admin_integration_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntegrationSettingsOut"];
+                };
+            };
+        };
+    };
+    set_integration_settings_api_admin_integration_settings_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IntegrationSettingsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntegrationSettingsOut"];
+                };
             };
             /** @description Validation Error */
             422: {

@@ -339,6 +339,11 @@
           "calendar.read",
           "calendar.write",
           "calendar.moderate",
+          "drive.read",
+          "drive.moderate",
+          "mail.read",
+          "mail.send",
+          "mail.moderate",
           "space.create",
           "directory.read",
           "user.manage",
@@ -352,11 +357,15 @@
           "skill.manage",
           "backup.manage",
           "calendar.manage",
+          "drive.manage",
+          "mail.manage",
           "ai.use",
           "agent.create_personal",
           "mcp.use",
           "calendar.sync",
-          "calendar.feed"
+          "calendar.feed",
+          "drive.connect",
+          "mail.connect"
         ],
         "title": "Action",
         "type": "string"
@@ -2752,7 +2761,8 @@
         "enum": [
           "bearer",
           "header",
-          "oauth"
+          "oauth",
+          "password"
         ],
         "title": "AuthKind",
         "type": "string"
@@ -5325,7 +5335,8 @@
       "ConnectorScope": {
         "enum": [
           "shared",
-          "personal"
+          "personal",
+          "space"
         ],
         "title": "ConnectorScope",
         "type": "string"
@@ -8686,6 +8697,66 @@
           "connector_id"
         ],
         "title": "InstallOut",
+        "type": "object"
+      },
+      "IntegrationSettingsIn": {
+        "additionalProperties": false,
+        "description": "`drive_enabled`: whether people may connect Google Drive (`drive.connect`; set\nwith `drive.manage`); `mail_enabled`: whether they may connect mailboxes\n(`mail.connect`; set with `mail.manage`). Files and post of others reach the system\neither way. A switch left out stays as it is (neither can be null).",
+        "properties": {
+          "drive_enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Drive Enabled"
+          },
+          "mail_enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mail Enabled"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version"
+        ],
+        "title": "IntegrationSettingsIn",
+        "type": "object"
+      },
+      "IntegrationSettingsOut": {
+        "properties": {
+          "drive_enabled": {
+            "title": "Drive Enabled",
+            "type": "boolean"
+          },
+          "mail_enabled": {
+            "title": "Mail Enabled",
+            "type": "boolean"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "drive_enabled",
+          "mail_enabled",
+          "version"
+        ],
+        "title": "IntegrationSettingsOut",
         "type": "object"
       },
       "Kind": {
@@ -21215,6 +21286,66 @@
         "summary": "Remove Group Member",
         "tags": [
           "groups"
+        ]
+      }
+    },
+    "/api/admin/integration-settings": {
+      "get": {
+        "operationId": "get_integration_settings_api_admin_integration_settings_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntegrationSettingsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Integration Settings",
+        "tags": [
+          "integrations"
+        ]
+      },
+      "put": {
+        "operationId": "set_integration_settings_api_admin_integration_settings_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IntegrationSettingsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntegrationSettingsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Integration Settings",
+        "tags": [
+          "integrations"
         ]
       }
     },
