@@ -1,0 +1,98 @@
+"""What mail uses of the standard library's `email`, `imaplib` and `smtplib`, and how
+it behaves, in Python 3.13 (plan M11 Task 8): this fails loudly when a new Python
+moves or changes one of these, before anything else can break quietly. The prepass
+mirrors the parser's reading of lines and header blocks (`mime/prepass.py`), so that
+reading is pinned here too."""
+
+import email.feedparser
+import email.header
+import email.utils
+import imaplib
+import inspect
+import smtplib
+import sys
+from datetime import UTC, datetime
+from email.headerregistry import Address as HeaderAddress
+from email.message import EmailMessage, Message
+from email.policy import SMTP, Compat32
+
+from app.modules.mail.mime import prepass
+
+
+def test_the_python_is_3_13() -> None:
+    assert sys.version_info[:2] == (3, 13)
+
+
+def test_the_prepass_reads_header_lines_as_the_parser_does() -> None:
+    assert email.feedparser.headerRE.pattern == r"^(From |[\041-\071\073-\176]*:|[\t ])"
+    assert prepass._HEADER_LINE.pattern == rb"(From |[\041-\071\073-\176]*:|[\t ])"
+    for line in (b"From x", b"Subject: y", b"\tcontinued", b" more", b":odd", b"X-A:b"):
+        assert prepass._HEADER_LINE.match(line)
+        assert email.feedparser.headerRE.match(line.decode())
+    for line in (b"", b"body text", b"no colon here"):
+        assert not prepass._HEADER_LINE.match(line)
+        assert not email.feedparser.headerRE.match(line.decode())
+
+
+def test_the_parser_splits_lines_at_cr_lf_and_crlf() -> None:
+    parser = email.feedparser.BytesFeedParser(policy=Compat32())
+    parser.feed(b"A: 1\rB: 2\nC: 3\r\n\r\nbody")
+    found = parser.close()
+    assert (found["A"], found["B"], found["C"]) == ("1", "2", "3")
+    assert b"A: 1\rB: 2\nC: 3\r\n".splitlines() == [b"A: 1", b"B: 2", b"C: 3"]
+
+
+def test_what_the_prepass_and_the_reader_ask_of_a_message() -> None:
+    part = Message()
+    part.set_default_type("message/rfc822")
+    assert part.get_content_type() == "message/rfc822"
+    part.set_raw(
+        *Compat32().header_source_parse(["Content-Type: multipart/mixed;\n", ' boundary="b c"\n'])
+    )
+    assert part.get_content_maintype() == "multipart" and part.get_boundary() == "b c"
+    assert inspect.signature(Compat32.header_fetch_parse).parameters.keys() == {
+        "self",
+        "name",
+        "value",
+    }
+    rfc2231 = Message()
+    rfc2231["Content-Disposition"] = "attachment; filename*=utf-8''a%C3%A4.txt"
+    assert rfc2231.get_param("filename", header="content-disposition") == (
+        "utf-8",
+        "",
+        "a\xc3\xa4.txt",
+    )
+    encoded = Message()
+    encoded["Content-Transfer-Encoding"] = "base64"
+    encoded.set_payload("YWJj")
+    assert encoded.get_payload(decode=True) == b"abc"
+
+
+def test_header_words_and_addresses() -> None:
+    assert email.header.decode_header("=?utf-8?q?=C3=A4?=") == [(b"\xc3\xa4", "utf-8")]
+    assert "strict" in inspect.signature(email.utils.getaddresses).parameters
+    assert email.utils.getaddresses(["A <a@b.example>, c@d.example"], strict=True) == [
+        ("A", "a@b.example"),
+        ("", "c@d.example"),
+    ]
+    assert email.utils.getaddresses(["a <b@c> <d@e>"], strict=True) == [("", "")]
+    moment = email.utils.parsedate_to_datetime("Tue, 1 Dec 2026 09:00:00 +0000")
+    assert moment == datetime(2026, 12, 1, 9, tzinfo=UTC)
+
+
+def test_what_writing_builds_on() -> None:
+    message = EmailMessage(policy=SMTP)
+    message["From"] = HeaderAddress(display_name="Ä", username="a", domain="b.example")
+    message.set_content("x", subtype="plain", charset="utf-8", cte="quoted-printable")
+    raw = message.as_bytes()
+    assert b"\r\n" in raw and b"=?utf-8?" in raw and b"<a@b.example>" in raw
+    assert email.utils.format_datetime(datetime(2026, 12, 1, tzinfo=UTC)).startswith("Tue, 01 Dec")
+
+
+def test_the_wire_libraries_have_what_tasks_9a_to_9c_use() -> None:
+    for name in ("authenticate", "select", "uid", "starttls", "logout", "capability"):
+        assert callable(getattr(imaplib.IMAP4, name))
+    assert issubclass(imaplib.IMAP4_SSL, imaplib.IMAP4)
+    for name in ("ehlo", "starttls", "mail", "rcpt", "data", "rset", "has_extn", "quit"):
+        assert callable(getattr(smtplib.SMTP, name))
+    assert issubclass(smtplib.SMTP_SSL, smtplib.SMTP)
