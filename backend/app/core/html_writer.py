@@ -21,7 +21,7 @@ _MARKDOWN = str.maketrans({ch: "\\" + ch for ch in "\\`*_[]<>|~#!&"})
 _BACKTICKS = re.compile(r"`+")
 ALLOWED_SCHEMES = ("https://", "http://", "mailto:")
 # Characters a URL loses (browsers drop them inside a scheme) or that end it.
-_URL_DROP: dict[int, str | None] = {code: None for code in range(0x00, 0x21)} | {0x7F: None}
+_URL_DROP: dict[int, str | None] = {code: None for code in (*range(0x00, 0x21), 0x7F)}
 
 
 class Full(Exception):
