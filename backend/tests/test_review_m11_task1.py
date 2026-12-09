@@ -1,5 +1,8 @@
-"""Review of M11 task 1 (proofs, all failing on purpose; see
-`.superpowers/sdd/m11/review-task-1.md`)."""
+"""Review of M11 task 1 (`.superpowers/sdd/m11/review-task-1.md`, rulings-1.md).
+
+R1-1 was ruled "document": its two tests state, as facts, what 1.0.0's statements meet
+(the rollback rules in `docs/RELEASE-NEXT.md` and `docs/MCP.md` rest on them). R1-2 to
+R1-4 were fixed; their tests prove the fixes."""
 
 import uuid
 
@@ -8,7 +11,7 @@ from pydantic import SecretStr
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.errors import NotFound, ValidationFailed
+from app.core.errors import Forbidden, NotFound, ValidationFailed
 from app.modules.audit.models import AuditLog
 from app.modules.connectors import purposes
 from app.modules.connectors.models import AuthKind, ConnectorScope, Purpose
@@ -23,32 +26,33 @@ from tests.factories_spaces import MakeSpace
 from tests.support.oauth_stub import OAuthStub
 
 
-async def test_r1_1_the_shared_list_of_1_0_0_does_not_meet_a_space_connector(
+async def test_r1_1_the_shared_list_of_1_0_0_meets_a_space_connector(
     oauth_ready: OAuthStub, ai_people: People, session: AsyncSession, make_space: MakeSpace
 ) -> None:
     """R1-1: 1.0.0 (`ce66f5c:backend/app/modules/connectors/repository.py`, `_mine`)
-    asks for shared connectors with `owner_id IS NULL`, not `scope = 'shared'` (the
-    plan's premise in decision 6). A space's connector meets that statement, and
-    1.0.0's `ConnectorOut` (scope: shared|personal) then fails the whole list."""
+    asks for shared connectors with `owner_id IS NULL`, not `scope = 'shared'`. A
+    space's connector meets that statement, and 1.0.0's `ConnectorOut` (scope:
+    shared|personal) then fails the whole list (500): documented, not prevented."""
     await switch_on(ai_people.admin)
     admin = ai_people.users["admin"]
     space = await make_space(SpaceKind.TEAM, members=[(admin, SpaceRole.MODERATOR)])
     app = await app_of(session, admin, oauth_ready, Purpose.DRIVE)
-    await space_connector(session, admin, space.id, Purpose.DRIVE, app)
+    spaces = await space_connector(session, admin, space.id, Purpose.DRIVE, app)
     shared = await make_connector(ai_people.admin)
     found = await session.scalars(
         text("SELECT id FROM connector WHERE org_id = :org AND owner_id IS NULL"),
         {"org": admin.org_id},
     )
-    assert set(found) == {uuid.UUID(shared["id"])}
+    assert set(found) == {uuid.UUID(shared["id"]), spaces.id}
 
 
-async def test_r1_1_the_personal_list_of_1_0_0_meets_no_kind_it_cannot_show(
+async def test_r1_1_the_personal_list_of_1_0_0_meets_a_password_connector(
     ai_people: People, session: AsyncSession
 ) -> None:
     """R1-1, the personal side: 1.0.0 lists a person's connectors by `owner_id` alone;
     its `ConnectorOut.auth_kind` knows bearer|header|oauth, so one mailbox password
-    fails her whole list of personal connectors there (500)."""
+    fails her whole list of personal connectors there (500): documented, not
+    prevented."""
     await switch_on(ai_people.admin)
     alice = ai_people.users["alice"]
     await personal_connector(session, alice, Purpose.MAIL)
@@ -56,7 +60,7 @@ async def test_r1_1_the_personal_list_of_1_0_0_meets_no_kind_it_cannot_show(
         text("SELECT auth_kind FROM connector WHERE org_id = :org AND owner_id = :me"),
         {"org": alice.org_id, "me": alice.id},
     )
-    assert set(kinds) <= {"bearer", "header", "oauth"}
+    assert set(kinds) == {"password"}
 
 
 async def test_r1_2_a_space_connector_of_an_unreadable_space_answers_like_an_unknown_id(
@@ -67,10 +71,8 @@ async def test_r1_2_a_space_connector_of_an_unreadable_space_answers_like_an_unk
     session: AsyncSession,
     make_space: MakeSpace,
 ) -> None:
-    """R1-2: `FlowService._space_repo` looks the connector up before it asks for the
-    connect right, so whoever lacks `drive.connect` (a guest; anyone while the switch
-    is off) gets 403 for a real id and 404 for an unknown one, in a space she cannot
-    read."""
+    """R1-2: a connector of a space she cannot read answers like an unknown id, judged
+    before any right (a guest lacks `drive.connect`, and would get 403 otherwise)."""
     admin, alice, gast = (people.users[n] for n in ("admin", "alice", "gast"))
     await switch_on(people.admin, mail=False)
     space = await make_space(SpaceKind.TEAM, members=[(alice, SpaceRole.MODERATOR)])
@@ -94,10 +96,8 @@ async def test_r1_2_a_space_connector_of_an_unreadable_space_answers_like_an_unk
 async def test_r1_3_a_password_origin_with_a_user_part_never_reaches_the_audit(
     ai_people: People, session: AsyncSession
 ) -> None:
-    """R1-3: a password connector's origin is recorded as given (printable, `://`,
-    at most 300 characters) and written into the audit entry; `bare_origin` refuses a
-    user part, this path does not, so `imaps://user:password@host` lands in the audit
-    (hard rule 10, I10)."""
+    """R1-3: a password connector's origin with a user part is refused (422
+    `connector.origin_invalid`) before anything is recorded (hard rule 10, I10)."""
     await switch_on(ai_people.admin)
     actor = await actor_of(session, ai_people.users["alice"])
     try:
@@ -109,8 +109,83 @@ async def test_r1_3_a_password_origin_with_a_user_part_never_reaches_the_audit(
             origin="imaps://anna:geheim-im-ursprung@imap.example.com:993",
             secret=SecretStr("app-password-1"),
         )
-    except ValidationFailed:
+    except ValidationFailed as refused:
+        assert refused.code == "connector.origin_invalid"
         return
     entries = await session.scalars(select(AuditLog).where(AuditLog.action == "connector.created"))
     assert not [e for e in entries if "geheim-im-ursprung" in str(e.details)]
     pytest.fail("an origin with a user part was accepted")
+
+
+@pytest.mark.parametrize(
+    "origin",
+    [
+        "imaps://imap.example.com:993?user=anna",
+        "imaps://imap.example.com:993#geheim",
+        "imaps://imap.example.com:993/INBOX",
+        "https://imap.example.com",
+        "imaps://:993",
+        "imaps://imap.example.com:99999",
+    ],
+)
+async def test_r1_3_a_password_origin_is_scheme_host_and_port_only(
+    origin: str, ai_people: People, session: AsyncSession
+) -> None:
+    await switch_on(ai_people.admin)
+    actor = await actor_of(session, ai_people.users["alice"])
+    with pytest.raises(ValidationFailed) as refused:
+        await purposes.create_personal(
+            session,
+            actor,
+            purpose=Purpose.MAIL,
+            kind=AuthKind.PASSWORD,
+            origin=origin,
+            secret=SecretStr("app-password-1"),
+        )
+    assert refused.value.code == "connector.origin_invalid"
+
+
+async def test_r1_4_a_moderator_disconnects_a_space_access_with_the_switch_off(
+    people: People,
+    oauth_egress: OAuthStub,
+    public_url: str,
+    secret_key: None,
+    session: AsyncSession,
+    make_space: MakeSpace,
+) -> None:
+    """R1-4: disconnecting a space's access needs `drive.moderate` in the space only,
+    never `drive.connect` or the switch (decision 3; decision 5: existing ones rest);
+    an editor still may not."""
+    admin, alice, bob = (people.users[n] for n in ("admin", "alice", "bob"))
+    await switch_on(people.admin, mail=False)
+    space = await make_space(
+        SpaceKind.TEAM, members=[(alice, SpaceRole.MODERATOR), (bob, SpaceRole.EDITOR)]
+    )
+    drive = await app_of(session, admin, oauth_egress, Purpose.DRIVE)
+    connector = await space_connector(session, alice, space.id, Purpose.DRIVE, drive)
+    await switch_on(people.admin, drive=False, mail=None)
+    flows = FlowService(session)
+    with pytest.raises(Forbidden):
+        await flows.disconnect(
+            await actor_of(session, bob),
+            ConnectorScope.SPACE,
+            connector.id,
+            connector.version,
+            purpose=Purpose.DRIVE,
+        )
+    done = await flows.disconnect(
+        await actor_of(session, alice),
+        ConnectorScope.SPACE,
+        connector.id,
+        connector.version,
+        purpose=Purpose.DRIVE,
+    )
+    assert done.id == connector.id
+    with pytest.raises(Forbidden):  # starting one still needs the switch
+        await flows.start(
+            await actor_of(session, alice),
+            await session_id_of(session, alice),
+            ConnectorScope.SPACE,
+            connector.id,
+            purpose=Purpose.DRIVE,
+        )

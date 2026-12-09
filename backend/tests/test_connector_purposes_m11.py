@@ -107,7 +107,8 @@ async def test_a_space_connector_is_in_no_list_of_shared_connectors(
     spaces = {made[p]["oauth"] for p in made}
     r = await ai_people.admin.get("/api/ai/connectors", params={"limit": 100})
     assert [item["id"] for item in r.json()["items"]] == [shared["id"]]
-    # A query without a purpose filter, as a build before M11 asks for shared ones.
+    # A query without a purpose filter, as this code asks for shared ones (1.0.0 asks
+    # `owner_id IS NULL`, which a space connector meets: review R1-1, documented).
     org = ai_people.users["admin"].org_id
     found = await session.scalars(
         text("SELECT id FROM connector WHERE org_id = :org AND scope = 'shared'"), {"org": org}
