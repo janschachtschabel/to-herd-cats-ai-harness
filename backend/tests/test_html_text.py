@@ -164,3 +164,10 @@ def test_a_fence_cut_at_the_limit_still_runs_to_the_end() -> None:
     assert markdown.truncated
     lines = markdown.text.split("\n")
     assert lines[0] == "- ```" and all(line.startswith("  ") for line in lines[1:])
+
+
+def test_no_lone_surrogate_leaves_html_text() -> None:
+    """Review R8-7: text and a link's address alike."""
+    html = '<p>a\ud800b</p><a href="https://x.example/\udc80p">l\udfff</a><pre>\ud800</pre>'
+    for convert in (html_text.to_text, html_text.to_markdown):
+        convert(html, limit=1_000).text.encode("utf-8")

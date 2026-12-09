@@ -22,14 +22,15 @@ _CONTROLS: dict[int, str | None] = {
     code: None for code in (*range(0x00, 0x20), *range(0x7F, 0xA0)) if code not in (9, 10)
 }
 _CONTROLS.update({0x2028: "\n", 0x2029: "\n"})
+_CONTROLS.update(dict.fromkeys(range(0xD800, 0xE000), "\ufffd"))  # no lone surrogate
 # What Markdown or HTML would act on, escaped by a backslash (CommonMark: any ASCII
 # punctuation may be escaped).
 _MARKDOWN = str.maketrans({ch: "\\" + ch for ch in "\\`*_[]<>|~#!&"})
 _BACKTICKS = re.compile(r"`+")
 ALLOWED_SCHEMES = ("https://", "http://", "mailto:")
 # Characters a URL loses: whitespace and controls (browsers drop them inside a scheme
-# or they end it), C1, the line and paragraph separators and bidi controls (review
-# R8-11: an address is text that leaves too).
+# or they end it), C1, the line and paragraph separators, bidi controls (review
+# R8-11: an address is text that leaves too) and lone surrogates (R8-7).
 _URL_DROP: dict[int, str | None] = dict.fromkeys(
     [
         *range(0x00, 0x21),
@@ -41,6 +42,7 @@ _URL_DROP: dict[int, str | None] = dict.fromkeys(
         0x2029,
         *range(0x202A, 0x202F),
         *range(0x2066, 0x206A),
+        *range(0xD800, 0xE000),
     ]
 )
 

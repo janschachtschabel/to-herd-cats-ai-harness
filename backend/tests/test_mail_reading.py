@@ -221,3 +221,21 @@ def test_an_attached_message_is_measured_and_written_as_it_was_sent() -> None:
     ((info, part),) = parts.walk(reading.parse(raw)).attachments
     assert parts.content(part) == inner
     assert info.size == len(inner) == reading.read(raw).attachments[0].size
+
+
+@pytest.mark.parametrize(
+    "charset", ["utf-7", "UTF7", "unicode-escape", "unicode_escape", "punycode"]
+)
+def test_a_refused_charset_reads_with_replacement_characters_and_says_so(charset: str) -> None:
+    """Review R8-7: codec names compared alike however they are spelled; `utf-7`
+    refused too (its decoder yields lone surrogates)."""
+    assert text.codec(charset) is None
+    raw = b"From: a@example.org\r\nContent-Type: text/plain; charset=" + charset.encode()
+    mail = reading.read(raw + b"\r\n\r\nhi +2AA- \\ud800 x")
+    assert mail.text.startswith("hi") and problems.CHARSET_UNKNOWN in mail.problems
+    mail.text.encode("utf-8")
+
+
+def test_clean_puts_a_replacement_character_for_a_lone_surrogate() -> None:
+    assert text.clean("a\ud800b\udfff", header=True) == "a�b�"
+    assert text.clean("a\ud800\nb", header=False) == "a�\nb"
