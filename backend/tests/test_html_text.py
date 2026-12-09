@@ -121,3 +121,53 @@ def test_unclosed_paragraphs_do_not_count_as_depth() -> None:
     html = "<p>x" * 1000
     found = html_text.to_text(html, limit=100_000)
     assert not found.truncated and found.text.count("x") == 1000
+
+
+def test_a_wide_table_row_costs_its_cells_once() -> None:
+    """Review R8-5: 99,000 cells (just under `MAX_NODES`) in one row, each judged by
+    a count of what the row wrote, never by joining the row again."""
+    html = "<table><tr>" + "<td>a" * 99_000
+    for convert in (html_text.to_text, html_text.to_markdown):
+        found = convert(html, limit=1_000_000)
+        assert not found.truncated
+        assert found.text.startswith("a | a | a") and found.text.count("a") == 99_000
+        assert _calls(convert, html, limit=1_000_000) < 3_000_000
+    assert html_text.to_text("<table><tr><td> </td><td>b</td></tr></table>", limit=99).text == "b"
+
+
+FENCED = (  # (HTML, the first line, the containers' prefix of every other line)
+    ("<ul><li><pre>x\n&lt;img src=x&gt;\n\n[c](javascript:x)</pre></li></ul>", "- ```", "  "),
+    ("<ol><li>a<pre>p\n\nq</pre></li></ol>", "1. a", "   "),
+    ("<blockquote><pre>a\n\n&lt;script&gt;</pre></blockquote>", "> ```", "> "),
+    ("<blockquote><ul><li><pre>p\n\nq</pre></li></ul></blockquote>", "> - ```", ">   "),
+    ("<ul><li>a<ul><li>b<pre>c\n\nd</pre></li></ul></li></ul>", "- a", "    "),
+)
+
+
+def test_a_fence_keeps_its_containers_prefix_on_every_line() -> None:
+    """Review R8-8: preformatted text in a list item or a quote never leaves it, so
+    nothing in it is read as Markdown again: every line of the fence carries the
+    containers' prefix (a blank one without its trailing spaces) and it closes."""
+    for html, first, prefix in FENCED:
+        lines = html_text.to_markdown(html, limit=10_000).text.split("\n")
+        assert lines[0] == first, lines
+        opening = next(n for n, line in enumerate(lines) if line.endswith("```"))
+        closing = next(n for n in range(opening + 1, len(lines)) if lines[n].endswith("```"))
+        assert lines[closing] == prefix + "```", lines
+        for line in lines[opening + 1 : closing]:
+            assert line.startswith(prefix) or line == prefix.rstrip(), lines
+
+
+def test_a_fence_cut_at_the_limit_still_runs_to_the_end() -> None:
+    html = "<ul><li><pre>" + "line\n" * 1_000 + "</pre></li></ul><p>[x](javascript:y)</p>"
+    markdown = html_text.to_markdown(html, limit=500)
+    assert markdown.truncated
+    lines = markdown.text.split("\n")
+    assert lines[0] == "- ```" and all(line.startswith("  ") for line in lines[1:])
+
+
+def test_no_lone_surrogate_leaves_html_text() -> None:
+    """Review R8-7: text and a link's address alike."""
+    html = '<p>a\ud800b</p><a href="https://x.example/\udc80p">l\udfff</a><pre>\ud800</pre>'
+    for convert in (html_text.to_text, html_text.to_markdown):
+        convert(html, limit=1_000).text.encode("utf-8")

@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from app.modules.mail.mime import headers, problems, reading, text
+from app.modules.mail.mime import headers, parts, problems, reading, text
 from app.modules.mail.mime.headers import Address
 
 DATA = Path(__file__).parent / "data" / "mail"
@@ -205,3 +205,67 @@ def test_read_head_reads_the_five_fields_of_a_list() -> None:
     assert headers.read_head(b"").sender == Address("", "")
     cut = headers.read_head(b"Subject: only a piece of a he")  # a head cut at 16 KiB
     assert cut.subject == "only a piece of a he"
+
+
+def test_an_attached_message_is_measured_and_written_as_it_was_sent() -> None:
+    """Review R8-4: from the parts the parser kept, never folded again."""
+    inner = (
+        b"From: a@b.example\r\nSubject: =?x?q?y?=\r\n folded \xff\r\n"
+        b"Content-Type: multipart/mixed; boundary=i\r\n\r\npre\r\n--i\r\n"
+        b"Content-Type: text/plain\r\n\r\none\r\n--i\r\n\r\ntwo\r\n--i--\r\nepi"
+    )
+    raw = (
+        b"From: m@x.example\r\nContent-Type: multipart/mixed; boundary=o\r\n\r\n--o\r\n"
+        b"Content-Type: message/rfc822\r\n\r\n" + inner + b"\r\n--o--\r\n"
+    )
+    ((info, part),) = parts.walk(reading.parse(raw)).attachments
+    assert parts.content(part) == inner
+    assert info.size == len(inner) == reading.read(raw).attachments[0].size
+
+
+@pytest.mark.parametrize(
+    "charset", ["utf-7", "UTF7", "unicode-escape", "unicode_escape", "punycode"]
+)
+def test_a_refused_charset_reads_with_replacement_characters_and_says_so(charset: str) -> None:
+    """Review R8-7: codec names compared alike however they are spelled; `utf-7`
+    refused too (its decoder yields lone surrogates)."""
+    assert text.codec(charset) is None
+    raw = b"From: a@example.org\r\nContent-Type: text/plain; charset=" + charset.encode()
+    mail = reading.read(raw + b"\r\n\r\nhi +2AA- \\ud800 x")
+    assert mail.text.startswith("hi") and problems.CHARSET_UNKNOWN in mail.problems
+    mail.text.encode("utf-8")
+
+
+def test_clean_puts_a_replacement_character_for_a_lone_surrogate() -> None:
+    assert text.clean("a\ud800b\udfff", header=True) == "a�b�"
+    assert text.clean("a\ud800\nb", header=False) == "a�\nb"
+
+
+def _with(fields: bytes) -> bytes:
+    return b"From: a@example.net\r\nSubject: s\r\n" + fields + b"\r\n\r\nhi\r\n"
+
+
+def test_an_address_field_beyond_ten_thousand_characters_reads_whole() -> None:
+    """Review deviation 8: To, Cc, Reply-To and From read up to 100,000 characters."""
+    people = [f"person{n}@long-domain-of-a-company.example" for n in range(400)]
+    raw = _with(b"To: " + ", ".join(people).encode())
+    assert len(raw) > 16_000
+    mail = reading.read(raw)
+    assert [person.address for person in mail.to] == people
+    assert mail.problems == ()
+
+
+def test_more_than_five_hundred_addresses_are_cut_and_named() -> None:
+    people = b",".join(b"p%d@x.example" % n for n in range(10_000))[:100_000]
+    mail = reading.read(_with(b"Cc: " + people.rsplit(b",", 1)[0]))
+    assert len(mail.cc) == headers.MAX_ADDRESSES == 500
+    assert mail.cc[-1] == Address("", "p499@x.example")
+    assert mail.problems == (problems.HEADER_LIMIT,)
+
+
+def test_references_keep_the_last_twenty_and_more_are_named() -> None:
+    ids = [f"<{n}@x.example>" for n in range(5_000)]
+    mail = reading.read(_with(b"References: " + " ".join(ids).encode()))
+    assert mail.references == tuple(ids[-20:])
+    assert mail.problems == (problems.HEADER_LIMIT,)
+    assert reading.read(_with(b"References: " + " ".join(ids[:20]).encode())).problems == ()

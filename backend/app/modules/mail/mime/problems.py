@@ -7,7 +7,7 @@ TOO_LARGE = "mail.too_large"  # beyond `HERD_MAIL_MAX_BYTES` (or an attachment's
 PART_LIMIT = "mail.part_limit"  # parts, attachments or nesting beyond the walk's caps
 HEADER_LIMIT = "mail.header_limit"  # header fields beyond their count or length
 CHARSET_UNKNOWN = "mail.charset_unknown"  # read with replacement characters
-ADDRESS_UNSUPPORTED = "mail.address_unsupported"  # a local part that is not ASCII
+ADDRESS_UNSUPPORTED = "mail.address_unsupported"  # a local part not ASCII, a domain IDNA refuses
 HEADER_INVALID = "mail.header_invalid"  # an address or header that does not read
 ATTACHMENT_MISSING = "mail.attachment_not_found"  # no attachment of that index
 

@@ -16,26 +16,17 @@ its raw bytes, pure, never raising for the mail's sake.
 from datetime import datetime
 from email.feedparser import BytesFeedParser
 from email.message import Message
-from email.policy import Compat32
 from typing import NamedTuple
 
 from app.core import html_text
 from app.modules.mail.mime import headers, parts, prepass, problems, text
 from app.modules.mail.mime.headers import NOBODY, Address
 from app.modules.mail.mime.parts import AttachmentInfo
+from app.modules.mail.mime.raw import RAW
 
 TEXT_LIMIT = 500_000
 
-
-class _Raw(Compat32):
-    """`compat32` that hands header values back as stored (8-bit bytes as surrogates,
-    which `text.unescape` reads as UTF-8), never as a `Header` that drops them."""
-
-    def header_fetch_parse(self, name: str, value: str) -> str:
-        return value
-
-
-RAW = _Raw()
+__all__ = ["RAW", "ReadMail", "head_only", "parse", "read"]
 
 
 class ReadMail(NamedTuple):
@@ -111,10 +102,18 @@ def _read(root: Message, *, text_limit: int, complete: bool) -> ReadMail:
     found: set[str] = set()
 
     def people(name: str) -> tuple[Address, ...]:
-        listed, readable = headers.addresses(_field(root, name))
-        if not readable:
+        listed = headers.listed(_field(root, name), limit=headers.MAX_LIST_FIELD)
+        if not listed.readable:
             found.add(problems.HEADER_INVALID)
-        return listed
+        if listed.limited:
+            found.add(problems.HEADER_LIMIT)
+        return listed.addresses
+
+    def ids(name: str) -> tuple[str, ...]:
+        kept, limited = headers.ids_of(_field(root, name), limit=headers.MAX_LIST_FIELD)
+        if limited:
+            found.add(problems.HEADER_LIMIT)
+        return kept
 
     subject, known = headers.header_text(_field(root, "subject"), headers.MAX_SUBJECT)
     senders = people("from")
@@ -125,8 +124,9 @@ def _read(root: Message, *, text_limit: int, complete: bool) -> ReadMail:
     body, truncated, from_html, known_body = _body(walked, text_limit)
     if not (known and known_body):
         found.add(problems.CHARSET_UNKNOWN)
-    ids = headers.message_ids(_field(root, "message-id"))
-    replied = headers.message_ids(_field(root, "in-reply-to"))
+    own = headers.message_ids(_field(root, "message-id"))
+    replied = headers.message_ids(_field(root, "in-reply-to"), limit=headers.MAX_LIST_FIELD)
+    references = ids("references")
     return ReadMail(
         subject=subject,
         sender=senders[0] if senders else NOBODY,
@@ -134,9 +134,9 @@ def _read(root: Message, *, text_limit: int, complete: bool) -> ReadMail:
         to=people("to"),
         cc=people("cc"),
         date=headers.date_of(_field(root, "date")),
-        message_id=ids[0] if ids else None,
+        message_id=own[0] if own else None,
         in_reply_to=replied[0] if replied else None,
-        references=headers.message_ids(_field(root, "references")),
+        references=references,
         text=body,
         truncated=truncated or not complete,
         from_html=from_html,

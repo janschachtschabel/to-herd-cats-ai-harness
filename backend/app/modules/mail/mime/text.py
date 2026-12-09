@@ -1,22 +1,28 @@
 """Text that leaves a mail (plan M11 decision 12): no NUL, no C0 or C1 control
 characters but line feed and tab, U+2028/2029 as line breaks; in a header (sender,
-subject, names, file names) also no line breaks and no bidi controls. And bytes read
-by a charset only through a codec that is safe to run on a stranger's bytes. Pure."""
+subject, names, file names) also no line breaks and no bidi controls; never a lone
+surrogate (a JSON answer or PostgreSQL would refuse it; review R8-7), U+FFFD in its
+place. And bytes read by a charset only through a codec that is safe to run on a
+stranger's bytes. Pure."""
 
 import codecs
 
 _C0_C1 = [*range(0x00, 0x09), 0x0B, 0x0C, *range(0x0E, 0x20), *range(0x7F, 0xA0)]
 _BIDI = [0x061C, 0x200E, 0x200F, *range(0x202A, 0x202F), *range(0x2066, 0x206A)]
 
-_BODY: dict[int, str | None] = dict.fromkeys(_C0_C1)
+_SURROGATES: dict[int, str | None] = dict.fromkeys(range(0xD800, 0xE000), "\ufffd")
+
+_BODY: dict[int, str | None] = {**_SURROGATES, **dict.fromkeys(_C0_C1)}
 _BODY.update({0x0D: "\n", 0x2028: "\n", 0x2029: "\n"})
-_HEADER: dict[int, str | None] = dict.fromkeys([*_C0_C1, *_BIDI])
+_HEADER: dict[int, str | None] = {**_SURROGATES, **dict.fromkeys([*_C0_C1, *_BIDI])}
 _HEADER.update({0x09: " ", 0x0A: " ", 0x0D: " ", 0x2028: " ", 0x2029: " "})
 
 # Codecs that are text encodings but run in Python over their whole input
-# (`punycode` in quadratic time) or turn text into code points by escapes.
+# (`punycode` in quadratic time), turn text into code points by escapes, or yield
+# lone surrogates (`utf_7`). Compared by the codec's name with `_` for `-`
+# (`codecs.lookup` names `unicode-escape`, `utf-7`).
 _REFUSED_CODECS = frozenset(
-    {"punycode", "idna", "raw_unicode_escape", "unicode_escape", "undefined"}
+    {"punycode", "idna", "raw_unicode_escape", "unicode_escape", "undefined", "utf_7"}
 )
 MAX_CHARSET = 40
 
@@ -39,7 +45,8 @@ def codec(charset: str | None) -> str | None:
         info = codecs.lookup(name)
     except (LookupError, ValueError):
         return None
-    if not getattr(info, "_is_text_encoding", True) or info.name in _REFUSED_CODECS:
+    refused = info.name.replace("-", "_") in _REFUSED_CODECS
+    if refused or not getattr(info, "_is_text_encoding", True):
         return None
     return info.name
 

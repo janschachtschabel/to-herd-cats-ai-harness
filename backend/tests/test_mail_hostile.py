@@ -1,9 +1,9 @@
 """Hostile mails (plan M11 Task 8, decision 13, Review Focus 2): `reading.read` and
 `headers.read_head` never raise and never hang. Work is counted as Python calls
 (`sys.setprofile`), never timed (plan M11, Global Constraints); where work is done in
-C calls or loops without calls, a structural cap bounds it (the prepass's lines,
-fields, characters, separators, depth and boundary checks; `html_text`'s nodes and
-depth; `headers`' scanned bytes and field length), so the count stays faithful.
+C calls or loops without calls, a structural cap bounds it (the prepass's work on
+lines and address fields, fields, characters, separators and depth; `html_text`'s
+nodes and depth; `headers`' scanned bytes and field length), so the count stays faithful.
 
 `HERD_TEST_MAIL_WALL=1` also times each shape (a loose check, off by default)."""
 
@@ -20,9 +20,9 @@ from tests.support import mail_hostile
 
 SHAPES = mail_hostile.SHAPES
 HEAD_SHAPES = mail_hostile.HEAD_SHAPES
-# The most one mail may cost: the prepass lets through at most 500,000 lines (about
-# three calls each in the parser) and 2,000,000 boundary checks (one call each);
-# `html_text` stops after 200,000 nodes (about nine calls each).
+# The most one mail may cost: the prepass lets the parser at most `WORK_BASE` (3
+# million) calls on lines and address fields at a read's size; `html_text` stops
+# after 200,000 nodes (about nine calls each).
 MAX_CALLS = 5_000_000
 MAX_HEAD_CALLS = 100_000  # one head of a list (decision 13: 16 KiB fetched; here 1 MiB)
 MAX_SECONDS = 10  # loosely: the child's CPU limit (`HERD_MAIL_PARSE_CPU_SECONDS`)
@@ -92,15 +92,31 @@ def test_the_prepass_refuses_before_the_parser_runs(monkeypatch: pytest.MonkeyPa
     assert len(parsed) == 1  # the count is not vacuous
 
 
+@pytest.mark.parametrize("form", ["addresses_in_to", "references_5000", "address_fields_worst"])
+def test_list_fields_at_their_caps_are_read_not_refused(form: str) -> None:
+    """Review deviation 8: such shapes reach the parser and `getaddresses` (their
+    counted calls are judged above), cut where `read` cuts them."""
+    mail = reading.read(SHAPES[form](mail_hostile.SIZE))
+    assert problems.TOO_COSTLY not in mail.problems
+    assert mail.sender.address == "mallory@attacker.example"
+
+
+def test_a_list_field_beyond_its_cap_is_refused() -> None:
+    field = b"To: " + b"a" * (prepass.MAX_LIST_FIELD_CHARS + 1) + b"\r\n\r\n"
+    with pytest.raises(problems.TooCostly) as refused:
+        prepass.check(field)
+    assert refused.value.code == problems.HEADER_LIMIT
+
+
 @pytest.mark.parametrize(
     ("raw", "code"),
     [
         (b"X: " + b"a" * (prepass.MAX_FIELD_CHARS + 1) + b"\r\n\r\n", problems.HEADER_LIMIT),
         (b"X: a\r\n" * (prepass.MAX_FIELDS + 1) + b"\r\n", problems.HEADER_LIMIT),
-        (b"\n" * (prepass.MAX_LINES + 1), problems.TOO_COSTLY),
+        (b"\n" * (prepass.WORK_BASE // 2 + 1), problems.TOO_COSTLY),
     ],
 )
-def test_the_prepass_counts_fields_characters_and_lines(raw: bytes, code: str) -> None:
+def test_the_prepass_counts_fields_characters_and_work(raw: bytes, code: str) -> None:
     with pytest.raises(problems.TooCostly) as refused:
         prepass.check(raw)
     assert refused.value.code == code
