@@ -67,11 +67,14 @@ def read(raw: bytes, *, text_limit: int = TEXT_LIMIT, complete: bool = True) -> 
 
 
 def head_only(raw: bytes, code: str) -> ReadMail:
-    """What a list would show of a mail that cannot be read whole."""
-    found = headers.fields_of(raw, ("subject", "from", "date", "message-id"))
+    """What a list would show of a mail that cannot be read whole, and what it replies
+    to (the intake finds a reply's ticket by it, task 15b)."""
+    wanted = ("subject", "from", "date", "message-id", "in-reply-to", "references")
+    found = headers.fields_of(raw, wanted)
     subject, _ = headers.header_text(found.get("subject"), headers.MAX_SUBJECT)
     senders, _ = headers.addresses(found.get("from"))
     ids = headers.message_ids(found.get("message-id"))
+    replied = headers.message_ids(found.get("in-reply-to"))
     return ReadMail(
         subject=subject,
         sender=senders[0] if senders else NOBODY,
@@ -80,8 +83,8 @@ def head_only(raw: bytes, code: str) -> ReadMail:
         cc=(),
         date=headers.date_of(found.get("date")),
         message_id=ids[0] if ids else None,
-        in_reply_to=None,
-        references=(),
+        in_reply_to=replied[0] if replied else None,
+        references=headers.message_ids(found.get("references")),
         text="",
         truncated=True,
         from_html=False,

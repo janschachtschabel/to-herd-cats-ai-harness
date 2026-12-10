@@ -10,7 +10,10 @@ turned into tickets by the worker.
 - `failures`: polls failed in a row (the fifth pauses it), `stuck_remote_id` and
   `stuck_tries`: a mail whose fetch or write failed, and how often (the third is
   skipped);
-- `ix_mailbox_next_poll_at`: the claim's order, among mailboxes with the intake on.
+- `ix_mailbox_next_poll_at`: the claim's order, among mailboxes with the intake on;
+- `ix_mail_ref_mailbox_id_message_id_hash` (refs of messages: whether the intake
+  posted a mail already) and `ix_mail_ref_mailbox_id_created_at` (refs of tickets: the
+  intake's tickets of the last hour).
 
 Columns on a table no release has: nothing released reads or writes `mailbox`.
 
@@ -63,9 +66,23 @@ def upgrade() -> None:
         ["next_poll_at"],
         postgresql_where=sa.text("intake"),
     )
+    op.create_index(
+        "ix_mail_ref_mailbox_id_message_id_hash",
+        "mail_ref",
+        ["mailbox_id", "message_id_hash"],
+        postgresql_where=sa.text("message_id_row IS NOT NULL"),
+    )
+    op.create_index(
+        "ix_mail_ref_mailbox_id_created_at",
+        "mail_ref",
+        ["mailbox_id", "created_at"],
+        postgresql_where=sa.text("ticket_id IS NOT NULL"),
+    )
 
 
 def downgrade() -> None:
+    op.drop_index("ix_mail_ref_mailbox_id_created_at", table_name="mail_ref")
+    op.drop_index("ix_mail_ref_mailbox_id_message_id_hash", table_name="mail_ref")
     op.drop_index("ix_mailbox_next_poll_at", table_name="mailbox")
     op.drop_constraint(op.f("ck_mailbox_poll_counts"), "mailbox", type_="check")
     op.drop_constraint(op.f("ck_mailbox_intake_team"), "mailbox", type_="check")
