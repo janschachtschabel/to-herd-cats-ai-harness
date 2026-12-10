@@ -208,13 +208,18 @@ class DriveAccountRepository:
         stmt = self._rows().where(DriveAccount.owner_id == owner_id).order_by(DriveAccount.id)
         return list(await self.session.scalars(stmt.with_for_update()))
 
-    async def of_spaces(self, space_ids: Sequence[uuid.UUID]) -> list[DriveAccount]:
+    async def of_spaces(
+        self, space_ids: Sequence[uuid.UUID], *, lock: bool = True
+    ) -> list[DriveAccount]:
+        """The spaces' connections in id order; locked `FOR UPDATE` for an ending,
+        a plain read for a search's plan (`lock=False`, review M11a MA-2)."""
         stmt = (
             self._rows()
             .where(and_(DriveAccount.space_id.in_(space_ids)))
             .order_by(DriveAccount.id)
-            .with_for_update()
         )
+        if lock:
+            stmt = stmt.with_for_update()
         return list(await self.session.scalars(stmt))
 
     async def delete(self, account: DriveAccount) -> None:

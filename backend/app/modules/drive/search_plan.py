@@ -87,7 +87,7 @@ async def connections(
     repo = DriveAccountRepository(session, actor.org_id)
     spaces = {link.space_id for link in links if link.via_space and link.account_id}
     space_accounts: dict[uuid.UUID, DriveAccount] = {}
-    for account in await repo.of_spaces(sorted(spaces)):
+    for account in await repo.of_spaces(sorted(spaces), lock=False):
         if (
             account.space_id is not None
             and account.shown_state == AccountState.ACTIVE
