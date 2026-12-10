@@ -3,6 +3,7 @@ servers, the state; never a password, a connector or a token. The address is not
 field of a change (fixed after connecting: another address is another mailbox)."""
 
 import uuid
+from datetime import datetime
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, SecretStr, StringConstraints
@@ -59,13 +60,15 @@ class MailboxChangeIn(BaseModel):
     """What changes, at `version`. A new host, port or security of either server needs
     `password` again (422 `mailbox.secret_required`); a new route (those, the user name,
     the password) is checked at the servers first and raises `route_version`. IMAP
-    mailboxes only, but for `label` and `file_sent`."""
+    mailboxes only, but for `label`, `file_sent` and `intake` (a space's mailbox only:
+    its incoming mail becomes tickets every reader of the space reads, task 15b)."""
 
     model_config = ConfigDict(extra="forbid")
 
     version: int
     label: Label | None = None
     file_sent: bool | None = None
+    intake: bool | None = None
     username: UserName | None = None
     password: Password | None = None
     imap_host: Host | None = None
@@ -91,7 +94,9 @@ class MailboxOut(BaseModel):
     """`ownership`: `person` (`space_id` null) or `space`. `state`: `active`, `failing`,
     `needs_reconnect` (waiting for a consent or a new password: `last_code`, a code) or
     `paused` (`pause_code`: `switch_off`, `user_deactivated`, `failures`).
-    `route_version` rises with every new route (a release of a send binds it)."""
+    `route_version` rises with every new route (a release of a send binds it).
+    `intake`: a space's mailbox turns its incoming mail into tickets, since
+    `intake_since`; `last_polled_at`: when the last poll that read everything began."""
 
     id: uuid.UUID
     kind: str
@@ -111,6 +116,9 @@ class MailboxOut(BaseModel):
     pause_code: str | None
     last_code: str | None
     route_version: int
+    intake: bool
+    intake_since: datetime | None
+    last_polled_at: datetime | None
     version: int
 
     @classmethod
@@ -134,6 +142,9 @@ class MailboxOut(BaseModel):
             pause_code=box.pause_code,
             last_code=box.last_code,
             route_version=box.route_version,
+            intake=box.intake,
+            intake_since=box.intake_since,
+            last_polled_at=box.last_polled_at,
             version=box.version,
         )
 
