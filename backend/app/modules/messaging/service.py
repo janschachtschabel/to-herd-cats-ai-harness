@@ -230,7 +230,8 @@ class MessageService:
         await self.session.flush()
         await self._emit(actor, conversation, message, "message.deleted")
         if not own:
-            details = {"conversation_id": str(conversation.id), "author_id": str(message.author_id)}
+            author = str(message.author_id) if message.author_id is not None else None
+            details = {"conversation_id": str(conversation.id), "author_id": author}
             await record(self.session, actor, "message.moderated", "message", message.id, details)
 
     async def list(

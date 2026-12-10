@@ -46,9 +46,11 @@ class ThreadRepository:
         offset: int = 0,
         parent: Message | None = None,
         via_token: str | None = None,
+        kind: MessageKind = MessageKind.SYSTEM,
     ) -> Message | None:
         """The system message `client_id` (an event's, or one entry of it); None if it
-        exists already. With `parent`: a reply in its thread (a run's notice where it
+        exists already. `kind` `mail`: a mail the intake posts (`mail_messages.py`).
+        With `parent`: a reply in its thread (a run's notice where it
         answers a mention; the caller counts the reply). `via_token`: the name of the
         access token whose `/mcp` call caused it (the AI mark, plan M8)."""
         stmt = (
@@ -60,7 +62,7 @@ class ThreadRepository:
                 parent_id=parent.id if parent is not None else None,
                 author_type=SYSTEM_AUTHOR,
                 author_id=None,
-                kind=MessageKind.SYSTEM,
+                kind=kind,
                 body_md=body_md,
                 client_id=client_id,
                 via_token=via_token,

@@ -170,7 +170,8 @@ class ReadRepository:
         unseen: ColumnElement[bool] = and_(
             Message.conversation_id == Conversation.id,
             Message.deleted_at.is_(None),
-            Message.kind == MessageKind.HUMAN,  # a page's timeline is nothing to read
+            # A page's timeline is nothing to read; a mail is (plan M11 task 15a).
+            Message.kind.in_((MessageKind.HUMAN, MessageKind.MAIL)),
             Message.author_id.is_distinct_from(me),
             or_(position.is_(None), Message.id > position),
         )

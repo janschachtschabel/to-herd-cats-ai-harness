@@ -60,10 +60,13 @@ class MessageHit:
 
 
 def searchable() -> ColumnElement[bool]:
-    """The messages the search index holds (`ix_message_search_tsv`'s predicate, as
-    literals, so every plan can use the partial index)."""
+    """The messages the search index holds (`ix_message_search_text`'s predicate, as
+    literals, so every plan can use the partial index): a person's and a mail (plan
+    M11 task 15a)."""
     return and_(
-        Message.kind == literal_column(f"'{MessageKind.HUMAN.value}'"),
+        Message.kind.in_(
+            [literal_column(f"'{k.value}'") for k in (MessageKind.HUMAN, MessageKind.MAIL)]
+        ),
         Message.deleted_at.is_(None),
     )
 

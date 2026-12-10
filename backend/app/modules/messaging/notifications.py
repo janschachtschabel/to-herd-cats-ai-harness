@@ -28,6 +28,7 @@ import uuid
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.outbox import Acting, Event, emit
+from app.modules.messaging.models import MessageKind
 from app.modules.messaging.notification_models import Notification, NotificationReason
 from app.modules.messaging.notification_repository import NotificationRepository
 from app.modules.messaging.repository import readers_of
@@ -42,8 +43,10 @@ async def notify_on_message(session: AsyncSession, event: Event) -> None:
         return
     repo = NotificationRepository(session, event.org_id)
     message = await repo.message(uuid.UUID(event.payload["message_id"]))
-    if message is None or message.deleted_at is not None or message.author_id is None:
+    if message is None or message.deleted_at is not None:
         return
+    if message.author_id is None and message.kind != MessageKind.MAIL:
+        return  # a timeline entry; a mail (plan M11 task 15a) tells like a comment
     wanted: dict[uuid.UUID, NotificationReason] = {}
     mentioned = (await MentionRepository(session, event.org_id).of([message.id])).get(
         message.id, []
@@ -62,7 +65,8 @@ async def notify_on_message(session: AsyncSession, event: Event) -> None:
         people = ticket_hooks().people(session, event.org_id, message.conversation_id)
         for user_id in await people:
             wanted.setdefault(user_id, NotificationReason.TICKET_COMMENT)
-    wanted.pop(message.author_id, None)
+    if message.author_id is not None:
+        wanted.pop(message.author_id, None)
     readers = await readers_of(session, event.org_id, message.conversation_id, wanted)
     added = await repo.add(message, [(u, r) for u, r in wanted.items() if u in readers])
     for notification in added:
