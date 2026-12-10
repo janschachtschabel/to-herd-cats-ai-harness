@@ -8,8 +8,8 @@ from typing import Any
 import httpx
 import pytest
 
+from app.core import google_transport
 from app.modules.calendars.sync import accounts, providers
-from app.modules.calendars.sync.google import client
 from app.modules.calendars.sync.google.provider import GOOGLE_BASE, GoogleProvider
 from tests.support import e2e_clock, e2e_google
 from tests.support.google_calendar_stub_process import Accounts, Served
@@ -23,14 +23,15 @@ def test_install_points_provider_origin_and_egress_at_the_stub_and_undoes() -> N
         google = providers.PROVIDERS["google"]
         assert isinstance(google, GoogleProvider) and google.base == STUB
         assert accounts.GOOGLE_ORIGIN == "https://localhost:24110"
-        assert client.RULES.private_hosts == frozenset({"localhost"})
-        assert (client.RULES.allow_private, client.RULES.allow_http) == (False, False)
+        assert google_transport.RULES.private_hosts == frozenset({"localhost"})
+        rules = google_transport.RULES
+        assert (rules.allow_private, rules.allow_http) == (False, False)
     finally:
         undo()
     google = providers.PROVIDERS["google"]
     assert isinstance(google, GoogleProvider) and google.base == GOOGLE_BASE
     assert accounts.GOOGLE_ORIGIN == "https://www.googleapis.com"
-    assert client.RULES.private_hosts == frozenset()
+    assert google_transport.RULES.private_hosts == frozenset()
 
 
 def test_install_refuses_plain_http() -> None:
