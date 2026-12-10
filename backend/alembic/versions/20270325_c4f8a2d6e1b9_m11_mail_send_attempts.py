@@ -62,9 +62,7 @@ def upgrade() -> None:
         sa.PrimaryKeyConstraint("id", name=op.f("pk_mail_send_attempt")),
     )
     op.create_index(op.f("ix_mail_send_attempt_org_id"), "mail_send_attempt", ["org_id"])
-    op.create_index(
-        "ix_mail_send_attempt_mailbox_id_at", "mail_send_attempt", ["mailbox_id", "at"]
-    )
+    op.create_index("ix_mail_send_attempt_mailbox_id_at", "mail_send_attempt", ["mailbox_id", "at"])
     op.create_index("ix_mail_send_attempt_at", "mail_send_attempt", ["at"])
 
 

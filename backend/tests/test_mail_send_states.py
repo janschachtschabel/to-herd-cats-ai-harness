@@ -54,9 +54,7 @@ def test_a_send_never_outlives_send_stale() -> None:
     assert SEND_STALE.total_seconds() >= longest + 30
 
 
-async def _running(
-    people: People, drafting: Inboxed, session: AsyncSession
-) -> dict[str, object]:
+async def _running(people: People, drafting: Inboxed, session: AsyncSession) -> dict[str, object]:
     """A draft whose send began (committed `sending` in the test's session) and whose
     provider was not asked yet."""
     draft = await make_draft(people.alice, drafting.id)
@@ -106,9 +104,7 @@ async def test_an_unknown_draft_may_be_discarded_and_is_audited_so(
     drafting.stubs.smtp["tls"].state.modes.add("drop_after_data")
     unknown = await send(people.alice, await make_draft(people.alice, drafting.id))
     assert unknown["state"] == "unknown"
-    r = await people.alice.delete(
-        draft_url(unknown["id"]), params={"version": unknown["version"]}
-    )
+    r = await people.alice.delete(draft_url(unknown["id"]), params={"version": unknown["version"]})
     assert r.status_code == 204
     [entry] = await audits(session, "mail.unknown_discarded")
     assert entry.details == {"mailbox_id": drafting.id, "state": "unknown"}  # ids only
