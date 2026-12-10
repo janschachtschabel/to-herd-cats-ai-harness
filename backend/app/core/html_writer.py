@@ -1,8 +1,9 @@
 """The output side of `core/html_text.py` (plan M11 decisions 10 and 12): text written
 as plain text or as Markdown, with whitespace folded, line and paragraph breaks,
 containers (quotes, list items), links and fences. Pure; it never writes raw HTML (in
-Markdown every character Markdown or HTML would act on is escaped, and preformatted
-text stays inside its fence) and never a control character.
+Markdown every character Markdown or HTML would act on is escaped, `<`, `>` and `&`
+as entities, and preformatted text stays inside its fence) and never a control
+character.
 
 Every line starts with its containers' prefix: a quote's `> ` (in Markdown), a list
 item's marker on its first line and as many spaces on every other, so a fence inside
@@ -24,8 +25,17 @@ _CONTROLS: dict[int, str | None] = {
 _CONTROLS.update({0x2028: "\n", 0x2029: "\n"})
 _CONTROLS.update(dict.fromkeys(range(0xD800, 0xE000), "\ufffd"))  # no lone surrogate
 # What Markdown or HTML would act on, escaped by a backslash (CommonMark: any ASCII
-# punctuation may be escaped).
-_MARKDOWN = str.maketrans({ch: "\\" + ch for ch in "\\`*_[]<>|~#!&"})
+# punctuation may be escaped); `<`, `>` and `&` as entities: GFM's autolink literal
+# takes a backslash into its address and ends at `<`, which then opened raw HTML
+# (review RC8-6).
+_MARKDOWN = str.maketrans(
+    {
+        **{ch: "\\" + ch for ch in "\\`*_[]|~#!"},
+        "<": "&lt;",
+        ">": "&gt;",
+        "&": "&amp;",
+    }
+)
 _BACKTICKS = re.compile(r"`+")
 ALLOWED_SCHEMES = ("https://", "http://", "mailto:")
 # Characters a URL loses: whitespace and controls (browsers drop them inside a scheme
