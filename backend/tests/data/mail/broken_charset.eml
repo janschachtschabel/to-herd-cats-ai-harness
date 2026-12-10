@@ -1,0 +1,9 @@
+From: Gustav <gustav@example.org>
+To: ben@example.net
+Subject: Rohes Ãœ im Betreff
+Date: not a date
+Message-ID: <broken-1@example.org>
+Content-Type: text/plain; charset=x-no-such-charset
+Content-Transfer-Encoding: 8bit
+
+Text mit ÿþ kaputten Bytes.

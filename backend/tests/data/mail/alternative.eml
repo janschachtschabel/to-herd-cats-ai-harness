@@ -1,0 +1,17 @@
+From: Carla <carla@example.com>
+To: ben@example.net
+Subject: Termin
+Date: Thu, 3 Dec 2026 08:15:00 +0100
+Message-ID: <alt-1@example.com>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="alt-b"
+
+--alt-b
+Content-Type: text/plain; charset=us-ascii
+
+Passt dir Freitag um 10 Uhr?
+--alt-b
+Content-Type: text/html; charset=us-ascii
+
+<p>HTML version: <b>Freitag</b></p>
+--alt-b--
