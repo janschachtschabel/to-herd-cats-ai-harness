@@ -32,7 +32,10 @@ backup runs. Calendar subscriptions are fetched by a loop of their own
 `calendar_fetch.FETCH_AT_ONCE` + 1 connections, none while a host answers. Linked
 calendars are synced by another (`calendar_sync.py`, task 13b): up to
 `calendar_sync.SYNC_AT_ONCE` + 1 connections, none while a provider answers; it serves
-the providers of `PROVIDERS` (Google since task 14, CalDAV since task 15).
+the providers of `PROVIDERS` (Google since task 14, CalDAV since task 15). Team
+mailboxes whose intake is on are polled by a loop of their own (`mail_poll.py`, plan
+M11 task 15b): up to `mail_poll.MAIL_AT_ONCE` + 1 connections, none while a server
+answers.
 
 In maintenance (plan M9 decision 9) the loops pause: the process's maintenance cache
 (`modules/maintenance/cache.py`), which the worker runs, tells them; a paused pass
@@ -57,6 +60,7 @@ from app.worker.calendar_fetch import CalendarFetch
 from app.worker.calendar_sync import PROVIDERS, CalendarSync
 from app.worker.dispatcher import Dispatcher
 from app.worker.due import DueLoop
+from app.worker.mail_poll import MailPoll
 from app.worker.metrics import worker_metrics
 from app.worker.registry import Handler
 from app.worker.runs import RunLoop
@@ -89,6 +93,7 @@ class Worker:
         backups: BackupJobLoop | None = None,
         fetching: CalendarFetch | None = None,
         syncing: CalendarSync | None = None,
+        mailing: MailPoll | None = None,
     ) -> None:
         self.dispatcher = dispatcher
         self.runs = runs
@@ -96,6 +101,7 @@ class Worker:
         self.backups = backups
         self.fetching = fetching
         self.syncing = syncing
+        self.mailing = mailing
         self.metrics = worker_metrics()  # only processes with a worker export these
         self._running = False
         self._stop = asyncio.Event()
@@ -148,6 +154,7 @@ class Worker:
         backing = asyncio.create_task(self.backups.serve(self._stop)) if self.backups else None
         fetching = asyncio.create_task(self.fetching.serve(self._stop)) if self.fetching else None
         syncing = asyncio.create_task(self.syncing.serve(self._stop)) if self.syncing else None
+        mailing = asyncio.create_task(self.mailing.serve(self._stop)) if self.mailing else None
         loops = [asyncio.create_task(self._loop(ROUTER, self._route_pass))]
         for handler in self.dispatcher.handlers:
             loops.append(asyncio.create_task(self._loop(handler.name, self._lane_pass(handler))))
@@ -161,7 +168,9 @@ class Worker:
             for task in loops:
                 task.cancel()
             extra = [
-                task for task in (running, firing, backing, fetching, syncing) if task is not None
+                task
+                for task in (running, firing, backing, fetching, syncing, mailing)
+                if task is not None
             ]
             for task in (listening, metering, *loops, *extra):
                 with suppress(asyncio.CancelledError):
@@ -250,4 +259,5 @@ def create_worker(database: Database) -> Worker:
         BackupJobLoop(database),
         CalendarFetch(database),
         CalendarSync(database, providers=PROVIDERS),
+        MailPoll(database),
     )
