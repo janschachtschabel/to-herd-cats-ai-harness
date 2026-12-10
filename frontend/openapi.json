@@ -7054,6 +7054,68 @@
         "title": "DriveStartedOut",
         "type": "object"
       },
+      "DriveTakeOverIn": {
+        "additionalProperties": false,
+        "description": "`space_id`: where the page is made (`page.create` there), below `parent_id`;\n`file_id`: a file below the linked folder (else the linked file itself).",
+        "properties": {
+          "file_id": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z0-9_-]{1,128}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File Id"
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id"
+          },
+          "space_id": {
+            "format": "uuid",
+            "title": "Space Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "space_id"
+        ],
+        "title": "DriveTakeOverIn",
+        "type": "object"
+      },
+      "DriveTakeOverOut": {
+        "description": "`page`: the new draft; `link`: its link to the source; `truncated`: the page\nholds less than the file (a sheet beyond 500 rows, text beyond a page's length).",
+        "properties": {
+          "link": {
+            "$ref": "#/components/schemas/DriveLinkOut"
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageOut"
+          },
+          "truncated": {
+            "title": "Truncated",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "page",
+          "link",
+          "truncated"
+        ],
+        "title": "DriveTakeOverOut",
+        "type": "object"
+      },
       "Effect": {
         "description": "What a tool does: reads, proposes (a human decides), or writes.",
         "enum": [
@@ -34940,6 +35002,59 @@
           }
         },
         "summary": "Drive Link Children",
+        "tags": [
+          "drive"
+        ]
+      }
+    },
+    "/api/drive/links/{link_id}/page": {
+      "post": {
+        "operationId": "take_drive_file_over_api_drive_links__link_id__page_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "link_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Link Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DriveTakeOverIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DriveTakeOverOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Take Drive File Over",
         "tags": [
           "drive"
         ]

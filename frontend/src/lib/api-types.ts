@@ -3744,6 +3744,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/drive/links/{link_id}/page": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Take Drive File Over */
+        post: operations["take_drive_file_over_api_drive_links__link_id__page_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/drive/links/{link_id}/title": {
         parameters: {
             query?: never;
@@ -8551,6 +8568,33 @@ export interface components {
             account: components["schemas"]["DriveAccountOut"];
             /** Authorization Url */
             authorization_url: string;
+        };
+        /**
+         * DriveTakeOverIn
+         * @description `space_id`: where the page is made (`page.create` there), below `parent_id`;
+         *     `file_id`: a file below the linked folder (else the linked file itself).
+         */
+        DriveTakeOverIn: {
+            /** File Id */
+            file_id?: string | null;
+            /** Parent Id */
+            parent_id?: string | null;
+            /**
+             * Space Id
+             * Format: uuid
+             */
+            space_id: string;
+        };
+        /**
+         * DriveTakeOverOut
+         * @description `page`: the new draft; `link`: its link to the source; `truncated`: the page
+         *     holds less than the file (a sheet beyond 500 rows, text beyond a page's length).
+         */
+        DriveTakeOverOut: {
+            link: components["schemas"]["DriveLinkOut"];
+            page: components["schemas"]["PageOut"];
+            /** Truncated */
+            truncated: boolean;
         };
         /**
          * Effect
@@ -22225,6 +22269,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DriveListingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    take_drive_file_over_api_drive_links__link_id__page_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                link_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DriveTakeOverIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DriveTakeOverOut"];
                 };
             };
             /** @description Validation Error */
