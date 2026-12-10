@@ -223,7 +223,7 @@ dahin gilt:
   löschen oder seinen OAuth-Ablauf starten. Inhalte gelangen nicht hinaus, und einem
   MCP-Server zuordnen kann er keinen (der Fremdschlüssel über den Zweck). Zwei Regeln:
   die Schalter `drive_enabled` und `mail_enabled` erst einschalten, wenn alle
-  API-Prozesse den neuen Code ausführen; **vor dem Zurückgehen auf Code von 1.0.0**
+  Prozesse (API und Worker) den neuen Code ausführen; **vor dem Zurückgehen auf Code von 1.0.0**
   beide Schalter ausschalten und alle Bereichs- und Passwort-Zugänge trennen, oder die
   Datenbank unter `b5d9e3a7c1f4` zurückmigrieren (deren Downgrade löscht diese Zeilen).
   Einen Zugang eines Bereichs trennen darf die Moderation des Bereichs auch bei
@@ -249,7 +249,8 @@ dahin gilt:
   **Neben 1.0.0:** Ein Prozess von 1.0.0 wählt eine solche Meldung nie aus (seine
   Aktivität kennt nur die Ziele, die er selbst schreibt): Liste, Zähler und „gelesen“
   lassen sie aus, nichts scheitert. Den Drive-Schalter trotzdem erst einschalten, wenn
-  alle API-Prozesse den neuen Code ausführen (die Regel für Task 1 gilt weiter). Neu für
+  alle Prozesse, API und Worker, den neuen Code ausführen (die Regel für Task 1 gilt
+  weiter). Neu für
   Drive: Google-Apps unter `/api/admin/drive/oauth-clients` (Vorlage `…/google`, Umfang
   `drive.readonly`; je Zweck eine Rückruf-Adresse bei Google), die Auswahl für Personen
   `GET /api/drive/apps`. Eine misslungene Zustimmung widerruft nichts mehr bei Google
@@ -265,7 +266,10 @@ dahin gilt:
   `ticket.drive_linked`/`ticket.drive_unlinked` ([`DRIVE.md`](DRIVE.md)). **Neben
   1.0.0:** Ein Prozess von 1.0.0 zeigt diese Zeitleisten-Einträge als „hat das Ticket
   geändert“ und kennt das Live-Ereignis nicht (es kommt nur, solange Drive an ist);
-  nichts scheitert. Nach dem Review: Einen für KI gesperrten Verweis löst nur die
+  nichts scheitert. Ein **Worker** von 1.0.0 kennt die Ereignisse `drive_link.*` und die
+  neuen Zeitleisten-Einträge nicht und lässt sie fallen (kein Live-Ereignis, kein
+  Eintrag in der Zeitleiste der Aufgabe), bis er den neuen Code ausführt: auch die
+  Worker ersetzen, bevor Drive eingeschaltet wird (Review M11a MA-5). Nach dem Review: Einen für KI gesperrten Verweis löst nur die
   Moderation (403 sonst); Anhängen und Titel-Auffrischen zählen nur gegen die
   Schreibgrenze.
 - M11 Task 5 öffnet verwiesene Ordner und durchsucht sie (Migration `f2a6c8e4b1d7`,
@@ -403,6 +407,16 @@ dahin gilt:
   Oberfläche jetzt als Text und zählt sie nicht mehr. Audit `mail.taken_over` mit IDs
   ([`MAIL.md`](MAIL.md)). **Neben 1.0.0:** nichts zu beachten (1.0.0 kennt `mail_ref`
   nicht).
+- M11 Task 15a bereitet den Mail-Eingang vor (Migration `f1c5a9e3d7b4`, ohne
+  Einstellung, ohne Route): das System als Meldender einer Aufgabe, die Nachrichtenart
+  `mail` in Aufgabendiskussionen und die Benachrichtigung `mail_paused`
+  (`notification.mailbox_id`), wenn ein Postfach neu verbunden werden muss. Die Suche
+  nutzt den neuen Index `ix_message_search_text`; der alte `ix_message_search_tsv`
+  bleibt bis zu einer späteren Version. **Neben 1.0.0:** Solange noch kein Eingang
+  schreibt (Task 15b), entsteht nichts davon außer `mail_paused`; ein 1.0.0-Prozess,
+  der einer solchen Benachrichtigung, einer Mail-Nachricht oder einer vom System
+  gemeldeten Aufgabe begegnet, kennt den Wert nicht: Mail erst einschalten, wenn jeder
+  API-Prozess die neue Version fährt (wie bei Task 1).
 - Die Modulprüfung M10a des Kalenderkerns (ohne Migration und ohne Einstellung): ein Abo
   im persönlichen Bereich macht niemanden belegt; eine private oder abgesagte Ausnahme
   bleibt es, wenn ihre Serie wieder öffentlich wird oder wieder stattfindet; Inhalt

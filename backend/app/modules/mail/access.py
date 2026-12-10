@@ -1,7 +1,7 @@
 """The one place that hands out a mailbox's access (plan M11 decision 3, task 11).
 
 - `for_use(session, actor, mailbox_id, action)`: a personal mailbox's to its person
-  alone and only while she holds `mail.connect` (as Drive's `usable_for`: a guest's
+  alone and only while she holds `mail.connect` (as Drive's `details.candidates`: a guest's
   or, with mail off, anyone's own mailbox is not there for her, review R11-5; anyone
   else, an admin too: 404 `mailbox.not_found`, as for an unknown id); a
   team mailbox's to whoever holds `action` (`mail.read`, `mail.send`, `mail.moderate`)

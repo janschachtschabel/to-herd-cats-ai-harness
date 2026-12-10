@@ -4,7 +4,7 @@ from datetime import datetime
 
 from pydantic import BaseModel
 
-from app.core.principal import PrincipalType
+from app.core.principal import SYSTEM_ID, PrincipalType
 from app.modules.messaging.activity_repository import ActivityEntry
 from app.modules.messaging.models import ConversationKind
 from app.modules.messaging.notification_models import NotificationReason
@@ -128,6 +128,19 @@ class ActivityEventProposal(BaseModel):
     all_day: bool
 
 
+class ActivityMailbox(BaseModel):
+    """The mailbox a `mail_paused` notification is about (plan M11 task 15a; its
+    address: `/api/mailboxes/{id}`); shown to its owner, or while the person moderates
+    its space (`space_id`; null: her own). `state` as it is now, `last_code` why (a
+    `mail.*` code); never the address."""
+
+    id: uuid.UUID
+    label: str
+    space_id: uuid.UUID | None
+    state: str
+    last_code: str | None
+
+
 class ActivityDriveAccount(BaseModel):
     """The Drive connection a `drive_reconnect` notification is about (plan M11 task 3;
     its address: `/api/drive/accounts/{id}`); shown to its owner, or while the person
@@ -150,7 +163,9 @@ class ActivityOut(BaseModel):
     `invitation`, `invite_reply` or `event_reminder` the calendar event (plan M10), a
     `calendar_paused` the calendar subscription, a `calendar_sync` the linked
     calendar's account, an `event_proposal` the proposal, a `drive_reconnect` the Drive
-    connection; `author` may be an agent (`type`)."""
+    connection, a `mail_paused` the mailbox; `author` may be an agent (`type`) or, for a
+    mail posted into a ticket's thread (plan M11 task 15a), the installation
+    (`type` `system`, its name `system`, worded by the client)."""
 
     id: uuid.UUID
     reason: NotificationReason
@@ -168,6 +183,7 @@ class ActivityOut(BaseModel):
     calendar_account: ActivityCalendarAccount | None = None
     event_proposal: ActivityEventProposal | None = None
     drive_account: ActivityDriveAccount | None = None
+    mailbox: ActivityMailbox | None = None
     parent_id: uuid.UUID | None
     author: ActivityAuthor | None
     snippet: str
@@ -179,6 +195,8 @@ class ActivityOut(BaseModel):
         if entry.author_id is not None and entry.author_name is not None:
             kind = PrincipalType(entry.author_type or PrincipalType.USER)
             author = ActivityAuthor(type=kind, id=entry.author_id, name=entry.author_name)
+        elif entry.author_type == PrincipalType.SYSTEM and n.message_id is not None:
+            author = ActivityAuthor(type=PrincipalType.SYSTEM, id=SYSTEM_ID, name="system")
         conversation = None
         if n.conversation_id is not None and entry.conversation_kind is not None:
             conversation = ActivityConversation(
@@ -267,6 +285,7 @@ class ActivityOut(BaseModel):
             drive_account=(
                 ActivityDriveAccount(**asdict(entry.drive_account)) if entry.drive_account else None
             ),
+            mailbox=ActivityMailbox(**asdict(entry.mailbox)) if entry.mailbox else None,
             message_id=n.message_id,
             parent_id=entry.parent_id,
             author=author,

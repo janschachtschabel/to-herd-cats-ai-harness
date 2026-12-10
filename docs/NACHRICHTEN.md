@@ -126,7 +126,10 @@ Ticket-Thread). Der Zähler steht in der Seitenleiste und im Fenstertitel („(3
 mehr sehen darf, oder zu gelöschten Nachrichten verschwinden. Mit Agenten (M6) kommen
 `approval` und `question` (Karten eines Laufs, die einen fragen) und `run_stopped`
 (ein Lauf des eigenen Agenten an einem Ticket kam nicht zu Ende oder startete nicht;
-für die verantwortliche Person, ohne Textausschnitt).
+für die verantwortliche Person, ohne Textausschnitt). Mit M11 kommt `mail_paused`
+(ein eigenes Postfach oder eines eines moderierten Bereichs ruht, ohne Adresse,
+[`docs/MAIL.md`](MAIL.md)); eine Mail in der Diskussion einer Aufgabe (Art `mail`)
+erscheint als `ticket_comment` des „E-Mail-Eingangs“, ihr Ausschnitt als Text.
 
 ### Suche
 

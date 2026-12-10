@@ -51,6 +51,7 @@ class ActivityService:
             member_spaces=member_space_ids(actor),
             moderated_spaces=space_ids_with(actor, Action.CALENDAR_MODERATE),
             drive_spaces=space_ids_with(actor, Action.DRIVE_MODERATE),
+            mail_spaces=space_ids_with(actor, Action.MAIL_MODERATE),
         )
 
     async def list(

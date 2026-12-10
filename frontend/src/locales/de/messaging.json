@@ -135,6 +135,10 @@
       "page_review_due": "Die Prüffrist der Seite ist abgelaufen.",
       "automation_started": "Aufgabe von {{actor}} gestartet.",
       "unknown": "{{actor}} hat die Seite geändert."
+    },
+    "mail": {
+      "intake": "E-Mail-Eingang",
+      "badge": "E-Mail"
     }
   },
   "activity": {
@@ -160,6 +164,26 @@
     "reviewDue": {
       "named": "Die Prüffrist der Seite „{{title}}“ ist abgelaufen. Bitte prüfen.",
       "page": "Die Prüffrist einer Seite ist abgelaufen. Bitte prüfen."
+    },
+    "mailPaused": {
+      "person": {
+        "needs_reconnect": "Dein Postfach „{{label}}“ muss neu verbunden werden: Der Server nimmt den Zugang nicht mehr an.",
+        "paused": "Dein Postfach „{{label}}“ ist pausiert.",
+        "failing": "Dein Postfach „{{label}}“ ist gerade nicht erreichbar.",
+        "active": "Dein Postfach „{{label}}“ ist wieder verbunden."
+      },
+      "space": {
+        "needs_reconnect": "Das Postfach „{{label}}“ im Bereich {{space}} muss neu verbunden werden: Der Server nimmt den Zugang nicht mehr an.",
+        "paused": "Das Postfach „{{label}}“ im Bereich {{space}} ist pausiert.",
+        "failing": "Das Postfach „{{label}}“ im Bereich {{space}} ist gerade nicht erreichbar.",
+        "active": "Das Postfach „{{label}}“ im Bereich {{space}} ist wieder verbunden."
+      },
+      "anySpace": {
+        "needs_reconnect": "Das Postfach „{{label}}“ eines deiner Bereiche muss neu verbunden werden: Der Server nimmt den Zugang nicht mehr an.",
+        "paused": "Das Postfach „{{label}}“ eines deiner Bereiche ist pausiert.",
+        "failing": "Das Postfach „{{label}}“ eines deiner Bereiche ist gerade nicht erreichbar.",
+        "active": "Das Postfach „{{label}}“ eines deiner Bereiche ist wieder verbunden."
+      }
     }
   },
   "dmInspect": {

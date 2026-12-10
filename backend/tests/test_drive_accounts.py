@@ -1,8 +1,8 @@
 """Drive connections (plan M11 decision 3, task 3): a person connects Google Drive for
 herself (`drive.connect`, the switch on) or for a team space she moderates (never a
 personal space); her lists hold hers and her spaces' only; the administration sees
-every connection without content and may disconnect it, never use it; `usable_for`
-names the space's before her own and never another person's. States, pauses and
+every connection without content and may disconnect it, never use it;
+`details.candidates` names the space's before her own and never another person's. States, pauses and
 endings: `test_drive_account_states.py`; two sessions and the audit on the real
 database: `test_drive_account_races.py`."""
 
@@ -10,8 +10,10 @@ import uuid
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.modules.drive.accounts import usable_for
-from app.modules.drive.models import MAX_PERSONAL
+from app.core.access import Actor
+from app.modules.drive.details import candidates
+from app.modules.drive.link_models import DriveLink
+from app.modules.drive.models import MAX_PERSONAL, DriveAccount
 from app.modules.oauth.models import OAuthClient
 from app.modules.spaces.models import SpaceKind, SpaceRole
 from tests.factories_calendar import actor_of
@@ -36,6 +38,22 @@ from tests.factories_drive_accounts import (
 from tests.factories_integrations import switch_on
 from tests.factories_spaces import MakeSpace, personal_space_of
 from tests.support.oauth_stub import OAuthStub
+
+
+async def usable_for(
+    session: AsyncSession, actor: Actor, space_id: uuid.UUID | None, account_id: str | None = None
+) -> list[DriveAccount]:
+    """The connections `details.candidates` asks for a link (one made through the space's
+    connection `account_id` when named, else one of her own)."""
+    link = DriveLink(
+        org_id=actor.org_id,
+        space_id=space_id or uuid.uuid4(),
+        via_space=account_id is not None,
+        account_id=uuid.UUID(account_id) if account_id else None,
+        file_id="f",
+    )
+    return await candidates(session, actor, link)
+
 
 __all__ = [
     "_drive_stub",
@@ -156,7 +174,7 @@ async def test_my_lists_hold_no_account_of_a_space_i_am_not_in_even_as_admin(
     assert len(page.json()["items"]) == 1 and page.json()["next_cursor"]
 
 
-async def test_usable_for_orders_the_space_account_before_my_own_and_never_names_anothers(
+async def test_candidates_order_the_space_account_before_my_own_and_never_name_anothers(
     people: People,
     drive_app: OAuthClient,
     oauth_stub: OAuthStub,
@@ -173,13 +191,14 @@ async def test_usable_for_orders_the_space_account_before_my_own_and_never_names
     waiting = await start(people.alice, drive_app)  # never consented: not usable
     await connect(people.bob, oauth_stub, drive_app)  # Bob's own: never Alice's
     actor = await actor_of(session, alice)
-    found = [a.id for a in await usable_for(session, actor, team.id)]
+    found = [a.id for a in await usable_for(session, actor, team.id, spaces.account["id"])]
     assert found == [uuid.UUID(spaces.account["id"]), uuid.UUID(hers.account["id"])]
     assert uuid.UUID(waiting["account"]["id"]) not in found
     found = [a.id for a in await usable_for(session, actor, None)]
     assert found == [uuid.UUID(hers.account["id"])]
     # Carol reads nothing of the space: only her own (none).
-    assert await usable_for(session, await actor_of(session, people.users["carol"]), team.id) == []
+    carol = await actor_of(session, people.users["carol"])
+    assert await usable_for(session, carol, team.id, spaces.account["id"]) == []
     # A guest holds no `drive.connect`: the space's only, while she reads it.
     gast = people.users["gast"]
     assert await usable_for(session, await actor_of(session, gast), None) == []

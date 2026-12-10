@@ -79,7 +79,7 @@ async def test_the_widened_notification_checks_accept_every_released_row(
             row = (
                 f"SELECT CAST(:reason AS text) AS reason, NULL::uuid AS calendar_event_id,"
                 f" NULL::uuid AS calendar_subscription_id, NULL::uuid AS calendar_account_id,"
-                f" NULL::uuid AS event_proposal_id, NULL::uuid AS drive_account_id, {values}"
+                f" NULL::uuid AS event_proposal_id, NULL::uuid AS drive_account_id, NULL::uuid AS mailbox_id, {values}"
             )
             before, after = (
                 await session.execute(

@@ -11,6 +11,7 @@ import {
   ClipboardCheck,
   FilePen,
   HardDrive,
+  MailWarning,
   MessageCircleQuestion,
   MessageSquare,
   MessageSquareReply,
@@ -40,7 +41,7 @@ import {
 import { driveTarget, syncTarget } from './syncTarget'
 import { useViewerZone } from '@/features/calendars/zone'
 import { AutomationSentence, ReviewDueSentence } from './Sentences'
-import { driveText, signupText } from './wording'
+import { driveText, mailText, signupText } from './wording'
 import { conversationLabel } from '@/features/messaging/display'
 import { plainMentions } from '@/features/messaging/mentions'
 import { messageTarget, useOpenMessage } from '@/features/messaging/targets'
@@ -151,6 +152,7 @@ const REASON_ICONS: Record<ActivityEntry['reason'], typeof AtSign> = {
   calendar_sync: RefreshCwOff,
   event_proposal: CalendarSearch,
   drive_reconnect: HardDrive,
+  mail_paused: MailWarning,
 }
 
 /** Where an entry happened, for its sentence: its conversation, or where a proposal
@@ -186,7 +188,9 @@ function ActivityItem({
   const unread = !entry.read_at && !entry.done_at
   const Icon = REASON_ICONS[entry.reason]
   const where = whereOf(t, entry, me?.user.id, spaceNames)
-  const author = entry.author?.name ?? null
+  // A mail taken into a ticket's thread is the installation's (M11 task 15a): worded.
+  const intake = entry.author?.type === 'system'
+  const author = intake ? t('messaging.mail.intake') : (entry.author?.name ?? null)
   const calendar = calendarTarget(entry, useViewerZone())
   const sync = syncTarget(entry)
   const drive = driveTarget(entry)
@@ -254,6 +258,8 @@ function ActivityItem({
             <SyncSentence entry={entry} />
           ) : entry.reason === 'drive_reconnect' ? (
             driveText(t, entry, spaceNames)
+          ) : entry.reason === 'mail_paused' ? (
+            mailText(t, entry, spaceNames)
           ) : entry.reason === 'calendar_paused' ? (
             t('activity.subscriptionPaused', { host: entry.calendar_subscription?.host ?? '' })
           ) : entry.reason === 'invitation' ||
@@ -276,7 +282,7 @@ function ActivityItem({
         <SyncDetails entry={entry} />
         {entry.snippet && (
           <p className="mt-0.5 line-clamp-2 text-sm text-muted-foreground">
-            {plainMentions(entry.snippet)}
+            {intake ? entry.snippet : plainMentions(entry.snippet)}
           </p>
         )}
         <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">

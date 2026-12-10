@@ -771,8 +771,58 @@
         "title": "ActivityEventProposal",
         "type": "object"
       },
+      "ActivityMailbox": {
+        "description": "The mailbox a `mail_paused` notification is about (plan M11 task 15a; its\naddress: `/api/mailboxes/{id}`); shown to its owner, or while the person moderates\nits space (`space_id`; null: her own). `state` as it is now, `last_code` why (a\n`mail.*` code); never the address.",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "last_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Code"
+          },
+          "space_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Space Id"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "space_id",
+          "state",
+          "last_code"
+        ],
+        "title": "ActivityMailbox",
+        "type": "object"
+      },
       "ActivityOut": {
-        "description": "A notification: why, where, from whom, and the first 140 characters of the\nmessage's Markdown. `parent_id`: the thread the message is in (null: top level).\n`read_at`/`done_at`: null until marked. An `assignment` points at a timeline entry:\n`author` is who assigned, `snippet` is empty. A `proposal` for a new page at the top\nlevel has no conversation and no message, but `proposal` (plan M6); a\n`skill_proposal` has `skill_proposal` instead (plan M6 task 9), an `automation`\nthe automation (plan M7), a `signup` the waiting account (plan M9), an\n`invitation`, `invite_reply` or `event_reminder` the calendar event (plan M10), a\n`calendar_paused` the calendar subscription, a `calendar_sync` the linked\ncalendar's account, an `event_proposal` the proposal, a `drive_reconnect` the Drive\nconnection; `author` may be an agent (`type`).",
+        "description": "A notification: why, where, from whom, and the first 140 characters of the\nmessage's Markdown. `parent_id`: the thread the message is in (null: top level).\n`read_at`/`done_at`: null until marked. An `assignment` points at a timeline entry:\n`author` is who assigned, `snippet` is empty. A `proposal` for a new page at the top\nlevel has no conversation and no message, but `proposal` (plan M6); a\n`skill_proposal` has `skill_proposal` instead (plan M6 task 9), an `automation`\nthe automation (plan M7), a `signup` the waiting account (plan M9), an\n`invitation`, `invite_reply` or `event_reminder` the calendar event (plan M10), a\n`calendar_paused` the calendar subscription, a `calendar_sync` the linked\ncalendar's account, an `event_proposal` the proposal, a `drive_reconnect` the Drive\nconnection, a `mail_paused` the mailbox; `author` may be an agent (`type`) or, for a\nmail posted into a ticket's thread (plan M11 task 15a), the installation\n(`type` `system`, its name `system`, worded by the client).",
         "properties": {
           "account": {
             "anyOf": [
@@ -885,6 +935,16 @@
             "format": "uuid",
             "title": "Id",
             "type": "string"
+          },
+          "mailbox": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ActivityMailbox"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "message_id": {
             "anyOf": [
@@ -11564,7 +11624,8 @@
           "system",
           "agent",
           "approval",
-          "question"
+          "question",
+          "mail"
         ],
         "title": "MessageKind",
         "type": "string"
@@ -12361,7 +12422,8 @@
           "calendar_paused",
           "calendar_sync",
           "event_proposal",
-          "drive_reconnect"
+          "drive_reconnect",
+          "mail_paused"
         ],
         "title": "NotificationReason",
         "type": "string"
@@ -19965,7 +20027,7 @@
         "type": "object"
       },
       "SystemEntryOut": {
-        "description": "A system message's timeline entry, for the client to word: `key` is the page or\nticket event (`page.published`, `ticket.status_changed`, ...), `actor` who caused\nit (null if unknown; an agent with `type` `agent`), `number` the restored version\n(only for `page.version_restored`), `old`/`new` what a ticket field changed from\nand to (null where there was nothing, and always for title and description),\n`run_id` the agent's run that made a ticket change (plan M6 task 6),\n`automation_id` the automation whose term `automation.started` opened (plan M7;\n`actor` is its owner), `budget_scope` whose daily limit stopped a run\n(`run.stopped` to `budget`: `user`, `agent` or `organisation`), `stop_detail` why\nbeyond the reason (`run.stopped` to `policy_blocked`: `personal_connector`, the\nanswer held what the asking person read with her own connector).",
+        "description": "A system message's timeline entry, for the client to word: `key` is the page or\nticket event (`page.published`, `ticket.status_changed`, ...), `actor` who caused\nit (null if unknown; an agent with `type` `agent`; the installation with `type`\n`system` and the name `system`, worded by the client, plan M11 task 15a), `number`\nthe restored version (only for `page.version_restored`), `old`/`new` what a ticket\nfield changed from and to (null where there was nothing, and always for title and\ndescription), `run_id` the agent's run that made a ticket change (plan M6 task 6),\n`automation_id` the automation whose term `automation.started` opened (plan M7;\n`actor` is its owner), `budget_scope` whose daily limit stopped a run\n(`run.stopped` to `budget`: `user`, `agent` or `organisation`), `stop_detail` why\nbeyond the reason (`run.stopped` to `policy_blocked`: `personal_connector`, the\nanswer held what the asking person read with her own connector).",
         "properties": {
           "actor": {
             "anyOf": [

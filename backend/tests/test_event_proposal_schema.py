@@ -21,7 +21,7 @@ def _row(bits: tuple[bool, ...]) -> str:
         f"{'gen_random_uuid()' if bit else 'NULL::uuid'} AS {name}"
         for name, bit in zip((*ALL, "event_proposal_id"), bits, strict=True)
     )
-    return f"SELECT CAST(:reason AS text) AS reason, NULL::uuid AS drive_account_id, {values}"
+    return f"SELECT CAST(:reason AS text) AS reason, NULL::uuid AS drive_account_id, NULL::uuid AS mailbox_id, {values}"
 
 
 async def test_the_widened_target_accepts_every_earlier_row_and_the_proposal_alone(

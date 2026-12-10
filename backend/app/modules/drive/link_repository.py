@@ -9,7 +9,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.access import Actor
 from app.modules.drive.link_models import DriveLink, TargetKind
-from app.modules.drive.sight import locked_elsewhere_sql, locked_sql, readable_links_sql
+from app.modules.drive.sight import (
+    locked_elsewhere_sql,
+    locked_sql,
+    readable_links_sql,
+    way_in_sql,
+)
 from app.modules.tickets.models import WorkItem
 
 
@@ -124,13 +129,15 @@ class LinkRepository:
         return {row[0].id: (row[0], bool(row[1])) for row in await self.session.execute(stmt)}
 
     async def folders_via(self, space_id: uuid.UUID, account_id: uuid.UUID) -> set[str]:
-        """The folders linked in the space through the space's connection."""
+        """The folders linked in the space through the space's connection, on a target
+        that is still a way in (`way_in_sql`: no trashed page, no draft; MA-1)."""
         stmt = select(DriveLink.file_id).where(
             DriveLink.org_id == self.org_id,
             DriveLink.space_id == space_id,
             DriveLink.account_id == account_id,
             DriveLink.via_space,
             DriveLink.is_folder,
+            way_in_sql(),
         )
         return set(await self.session.scalars(stmt))
 

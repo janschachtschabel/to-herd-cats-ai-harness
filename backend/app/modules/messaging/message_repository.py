@@ -81,14 +81,14 @@ class MessageRepository:
     ) -> list[Message]:
         """Top-level messages of a conversation: newest first, older than `older_than`;
         or, with `newer_than`, oldest first from just after it. With `human_only`,
-        without system messages."""
+        without system messages (a mail stays, plan M11 task 15a)."""
         stmt = select(Message).where(
             self._visible(),
             Message.conversation_id == conversation_id,
             Message.parent_id.is_(None),
         )
         if human_only:
-            stmt = stmt.where(Message.kind == MessageKind.HUMAN)
+            stmt = stmt.where(Message.kind.in_((MessageKind.HUMAN, MessageKind.MAIL)))
         if newer_than is not None:
             stmt = stmt.where(Message.id > newer_than).order_by(Message.id)
         else:

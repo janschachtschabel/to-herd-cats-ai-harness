@@ -40,6 +40,14 @@ Agenten folgen.
   das Passwort nicht mehr an, oder die Verwaltung hat die Google-App umgestellt);
   *pausiert* (die Verwaltung hat Mail ausgeschaltet, das Konto der Person ist
   deaktiviert, oder das Postfach scheiterte mehrmals).
+- **Wenn ein Postfach ruht**: Nimmt der Server oder Google den Zugang nicht mehr an
+  oder hat die Verwaltung die Google-App umgestellt, sagt es die Aktivität (Grund
+  „Postfach ruht“, `mail_paused`): der Person ihr eigenes, den Moderierenden eines
+  Bereichs das des Bereichs, einmal je Wechsel, ohne Adresse. Der Eintrag zeigt den
+  Zustand, wie er jetzt ist, und verschwindet mit dem Postfach oder, für eine
+  Moderatorin, sobald sie den Bereich nicht mehr moderiert. Wartet ein Postfach nach
+  dem Einschalten von Mail oder einer Person auf einen neuen Zugang, kommt der Eintrag
+  dann.
 - **Was eine Liste zeigt**: die eigenen Postfächer und die der Bereiche, in denen man
   Mails lesen darf, mit Adresse, Servern und Zustand; nie ein Passwort oder Token. Ein
   eigenes Postfach sieht und nutzt nur seine Person, auch die Verwaltung nicht, und
@@ -461,5 +469,33 @@ Für Entwickler: `backend/app/modules/mail/` (`mailboxes.py`, `mailbox_changes.p
     `DraftOut.mail_ref_id`, beim Löschen des Verweises `NULL`).
   - Audit `mail.taken_over` (Ziel `mail_ref`) mit Postfach, Bereich, Aufgabe oder
     Nachricht, nur IDs; die Ereignisse von Aufgabe und Nachricht tragen IDs wie immer.
+- Für den Eingang (M11 Task 15a, Migration `f1c5a9e3d7b4`, noch ohne Schreiber; der
+  Eingang selbst ist Task 15b):
+  - `tickets/intake.create_from_outside(session, org_id, space_id, *, title,
+    description_md)` legt eine Aufgabe mit dem System als Meldendem an
+    (`work_item.reporter_type` `system`, ID `UUID(int=0)`): Art `task`, Priorität
+    `normal`, der erste offene Status des Bereichs, Ereignis `ticket.created` und
+    Audit `ticket.created` wie sonst; ein Titel über 200 oder mit NUL ist ein
+    `ValueError`. Ausgaben nennen den Meldenden als `{type: system}`; `read_ticket`
+    und `/mcp` schreiben „system“, die Oberfläche „E-Mail-Eingang“. Das System bekommt
+    nie eine Benachrichtigung; sein Ereignis ist niemandes eigenes (keine `run_id`).
+  - `messaging/mail_messages.post_mail(session, conversation, *, body, client_id)`
+    schreibt eine Nachricht der Art `mail` (`author_type` `system`, ohne Autor) in
+    den Faden einer Aufgabe: nur ein Text, dessen Inhalt ganz in einem Zaun steht
+    (wie `mail/quoting.py` ihn schreibt, geprüft von `fenced_body`; sonst `ValueError`),
+    ohne Erwähnungen, Karten oder Auslöser;
+    derselbe `client_id` schreibt einmal (in einem anderen Gespräch `ValueError`).
+    Sie zählt als ungelesen, benachrichtigt Zuständige und Meldende mit
+    `ticket_comment` (nur IDs) und wird gefunden (Index `ix_message_search_text`);
+    löschen kann sie, wer moderiert, bearbeiten niemand.
+  - `mail/notifications.py`: `notification.mailbox_id` (Löschen mit dem Postfach),
+    Grund `mail_paused`, einmal je Person und Postfach (neu geschrieben bei jedem
+    Wechsel), angekündigt als das System. Gesagt wird beim Wechsel eines nutzbaren
+    Postfachs auf `needs_reconnect` (ein verweigerter Zugang beim Lesen oder Senden,
+    nur zur `route_version` des Aufrufs; „Prüfen“ mit verweigertem Passwort; eine
+    umgestellte Mail-App) und beim Fortsetzen eines Postfachs, das auf einen Zugang
+    wartet. Die Aktivität zeigt `ActivityOut.mailbox` (`id`, `label`, `space_id`,
+    `state` wie jetzt, `last_code`), nie die Adresse (`messaging/activity_mail.py`;
+    Beweis `tests/test_private_path_mail_activity.py`).
 - Sperrreihenfolge: Schalter → Advisory-Sperre → `mailbox` → Zugang; `mailbox` →
   `mail_draft`; `mailbox` → Aufgabe → `mail_ref`.

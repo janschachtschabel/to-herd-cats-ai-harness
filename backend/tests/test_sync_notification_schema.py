@@ -57,7 +57,9 @@ def _row(bits: tuple[bool, ...]) -> str:
         f"{'gen_random_uuid()' if bit else 'NULL::uuid'} AS {name}"
         for name, bit in zip((*TARGETS, "calendar_account_id"), bits, strict=True)
     )
-    later = "NULL::uuid AS event_proposal_id, NULL::uuid AS drive_account_id"
+    later = (
+        "NULL::uuid AS event_proposal_id, NULL::uuid AS drive_account_id, NULL::uuid AS mailbox_id"
+    )
     return f"SELECT CAST(:reason AS text) AS reason, {later}, {values}"
 
 

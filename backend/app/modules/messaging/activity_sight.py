@@ -27,6 +27,7 @@ from app.modules.automations.sight import seen as automation_seen
 from app.modules.messaging import (
     activity_calendar,
     activity_drive,
+    activity_mail,
     activity_proposals,
     activity_subscriptions,
     activity_sync,
@@ -82,6 +83,7 @@ class Viewer:
     member_spaces: Select[uuid.UUID] | None = None  # a reminder's event: her lists' spaces
     moderated_spaces: Select[uuid.UUID] | None = None  # a paused subscription's: she moderates
     drive_spaces: Select[uuid.UUID] | None = None  # a Drive connection's: she moderates
+    mail_spaces: Select[uuid.UUID] | None = None  # a mailbox's: she moderates (task 15a)
 
 
 def mine(viewer: Viewer) -> ColumnElement[bool]:
@@ -145,6 +147,7 @@ def mine(viewer: Viewer) -> ColumnElement[bool]:
     about_sync = activity_sync.seen(viewer.scope.principal.id)
     about_proposal_event = activity_proposals.seen(viewer.scope.principal.id)
     about_drive = activity_drive.seen(viewer.scope.principal.id, viewer.drive_spaces)
+    about_mailbox = activity_mail.seen(viewer.scope.principal.id, viewer.mail_spaces)
     return and_(
         Notification.org_id == viewer.scope.org_id,
         Notification.user_id == viewer.scope.principal.id,
@@ -160,5 +163,6 @@ def mine(viewer: Viewer) -> ColumnElement[bool]:
             about_sync,
             about_proposal_event,
             about_drive,
+            about_mailbox,
         ),
     )

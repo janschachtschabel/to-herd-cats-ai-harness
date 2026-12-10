@@ -6,6 +6,10 @@ rule, for other modules' lists and tools as for the links' own queries.
   she sees there (outside the trash; a draft only where she sees drafts), a ticket
   where she reads tickets, the space itself. A route naming one target judges that
   target instead (`links.py`, admin power audited there).
+- `way_in_sql()`: links that open a way in through a space's connection
+  (`LinkRepository.folders_via`, review M11a MA-1): a ticket's, the space's own, or a
+  page's while it is published and outside the trash, whoever asks (a draft is never a
+  way in for a non-moderator).
 - `locked_sql(alias)`: a link locked for AI, by its own `no_ai` or its page's.
 - `locked_elsewhere_sql()`: another link of the same file in the organisation is
   locked; it never says which or where.
@@ -26,7 +30,7 @@ from app.core.access import Action, Actor, draft_space_ids, member_space_ids, sp
 from app.modules.ai.models import DataLocation
 from app.modules.ai.policy_filters import ai_space_ids
 from app.modules.drive.link_models import DriveLink
-from app.modules.wiki.models import Page
+from app.modules.wiki.models import Page, PageStatus
 from app.modules.wiki.repository import page_seen
 
 # Made once (an alias is a reference cycle of its own).
@@ -51,6 +55,15 @@ def readable_links_sql(actor: Actor) -> ColumnElement[bool]:
             DriveLink.space_target,
         ),
     )
+
+
+def way_in_sql() -> ColumnElement[bool]:
+    live_page = select(_PAGE.id).where(
+        _PAGE.id == DriveLink.page_id,
+        _PAGE.trashed_at.is_(None),
+        _PAGE.status == PageStatus.PUBLISHED,
+    )
+    return or_(DriveLink.page_id.is_(None), exists(live_page))
 
 
 def locked_sql(link: type[DriveLink]) -> ColumnElement[bool]:

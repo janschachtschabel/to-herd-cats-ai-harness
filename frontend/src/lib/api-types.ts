@@ -6407,6 +6407,28 @@ export interface components {
             title: string;
         };
         /**
+         * ActivityMailbox
+         * @description The mailbox a `mail_paused` notification is about (plan M11 task 15a; its
+         *     address: `/api/mailboxes/{id}`); shown to its owner, or while the person moderates
+         *     its space (`space_id`; null: her own). `state` as it is now, `last_code` why (a
+         *     `mail.*` code); never the address.
+         */
+        ActivityMailbox: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Label */
+            label: string;
+            /** Last Code */
+            last_code: string | null;
+            /** Space Id */
+            space_id: string | null;
+            /** State */
+            state: string;
+        };
+        /**
          * ActivityOut
          * @description A notification: why, where, from whom, and the first 140 characters of the
          *     message's Markdown. `parent_id`: the thread the message is in (null: top level).
@@ -6418,7 +6440,9 @@ export interface components {
          *     `invitation`, `invite_reply` or `event_reminder` the calendar event (plan M10), a
          *     `calendar_paused` the calendar subscription, a `calendar_sync` the linked
          *     calendar's account, an `event_proposal` the proposal, a `drive_reconnect` the Drive
-         *     connection; `author` may be an agent (`type`).
+         *     connection, a `mail_paused` the mailbox; `author` may be an agent (`type`) or, for a
+         *     mail posted into a ticket's thread (plan M11 task 15a), the installation
+         *     (`type` `system`, its name `system`, worded by the client).
          */
         ActivityOut: {
             account?: components["schemas"]["ActivityAccount"] | null;
@@ -6442,6 +6466,7 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            mailbox?: components["schemas"]["ActivityMailbox"] | null;
             /** Message Id */
             message_id: string | null;
             /** Parent Id */
@@ -10587,7 +10612,7 @@ export interface components {
          * MessageKind
          * @enum {string}
          */
-        MessageKind: "human" | "system" | "agent" | "approval" | "question";
+        MessageKind: "human" | "system" | "agent" | "approval" | "question" | "mail";
         /**
          * MessageOut
          * @description `author` is null for system messages; those carry `system` instead (null for
@@ -10874,7 +10899,7 @@ export interface components {
          * NotificationReason
          * @enum {string}
          */
-        NotificationReason: "mention" | "reply" | "assignment" | "ticket_comment" | "proposal" | "approval" | "question" | "run_stopped" | "skill_proposal" | "automation" | "review_due" | "signup" | "totp_locked" | "invitation" | "invite_reply" | "event_reminder" | "calendar_paused" | "calendar_sync" | "event_proposal" | "drive_reconnect";
+        NotificationReason: "mention" | "reply" | "assignment" | "ticket_comment" | "proposal" | "approval" | "question" | "run_stopped" | "skill_proposal" | "automation" | "review_due" | "signup" | "totp_locked" | "invitation" | "invite_reply" | "event_reminder" | "calendar_paused" | "calendar_sync" | "event_proposal" | "drive_reconnect" | "mail_paused";
         /** OAuthSpec */
         OAuthSpec: {
             /** Authorization Endpoint */
@@ -13577,10 +13602,11 @@ export interface components {
          * SystemEntryOut
          * @description A system message's timeline entry, for the client to word: `key` is the page or
          *     ticket event (`page.published`, `ticket.status_changed`, ...), `actor` who caused
-         *     it (null if unknown; an agent with `type` `agent`), `number` the restored version
-         *     (only for `page.version_restored`), `old`/`new` what a ticket field changed from
-         *     and to (null where there was nothing, and always for title and description),
-         *     `run_id` the agent's run that made a ticket change (plan M6 task 6),
+         *     it (null if unknown; an agent with `type` `agent`; the installation with `type`
+         *     `system` and the name `system`, worded by the client, plan M11 task 15a), `number`
+         *     the restored version (only for `page.version_restored`), `old`/`new` what a ticket
+         *     field changed from and to (null where there was nothing, and always for title and
+         *     description), `run_id` the agent's run that made a ticket change (plan M6 task 6),
          *     `automation_id` the automation whose term `automation.started` opened (plan M7;
          *     `actor` is its owner), `budget_scope` whose daily limit stopped a run
          *     (`run.stopped` to `budget`: `user`, `agent` or `organisation`), `stop_detail` why

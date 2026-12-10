@@ -3,7 +3,6 @@ never touching `version` (plan M11 decision 13)."""
 
 import uuid
 from datetime import datetime
-from typing import Any
 
 from sqlalchemy import case, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -85,21 +84,27 @@ class BackoffRepository:
 
     async def failed(
         self, mailbox_id: uuid.UUID, code: str, *, refused: bool, route_version: int
-    ) -> None:
+    ) -> uuid.UUID | None:
         """Another failure, its code kept; a refusal of the credentials turns a usable
-        mailbox `needs_reconnect`, unless its route changed since the call began."""
-        state: Any = Mailbox.state
+        mailbox `needs_reconnect`, unless its route changed since the call began. The
+        mailbox's organisation when it turned now (to tell its people), else None."""
+        turned = None
         if refused:
-            state = case(
-                (
-                    Mailbox.state.in_(_USABLE) & (Mailbox.route_version == route_version),
-                    MailboxState.NEEDS_RECONNECT.value,
-                ),
-                else_=Mailbox.state,
+            turned = await self.session.scalar(
+                update(Mailbox)
+                .execution_options(synchronize_session=False)
+                .where(
+                    Mailbox.id == mailbox_id,
+                    Mailbox.state.in_(_USABLE),
+                    Mailbox.route_version == route_version,
+                )
+                .values(state=MailboxState.NEEDS_RECONNECT.value)
+                .returning(Mailbox.org_id)
             )
         await self.session.execute(
             update(Mailbox)
             .execution_options(synchronize_session=False)
             .where(Mailbox.id == mailbox_id)
-            .values(timeouts=0, last_code=code, state=state)
+            .values(timeouts=0, last_code=code)
         )
+        return turned

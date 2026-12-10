@@ -167,6 +167,13 @@ Systemmeldung. Auf eine Systemmeldung antwortet niemand (422 `message.bad_parent
 **„Systemmeldungen ausblenden“** über der Diskussion blendet die grauen Zeilen aus; die
 Kommentare bleiben (`GET /api/conversations/{id}/messages?include_system=false`).
 
+**Aus Mails (M11):** Eine Aufgabe kann das System selbst melden (der Mail-Eingang;
+Meldender „E-Mail-Eingang“, in Ausgaben `reporter.type` `system`), und eine Mail kann
+als Nachricht der Art `mail` in der Diskussion stehen: grau markiert „E-Mail“, der
+Text als Zitat in einem Codeblock, ohne Erwähnungen oder Aufgabenkarten. Sie
+benachrichtigt Zuständige und Meldende wie ein Kommentar; löschen kann sie, wer
+moderiert, bearbeiten niemand. Mehr in [`docs/MAIL.md`](MAIL.md).
+
 Benachrichtigungen aus der Diskussion: Erwähnungen und Antworten wie überall; dazu
 bekommen die zugewiesene und die meldende Person jeden neuen Kommentar anderer in ihre
 Aktivität (Grund `ticket_comment`), nicht zusätzlich zu einer Erwähnung oder Antwort und

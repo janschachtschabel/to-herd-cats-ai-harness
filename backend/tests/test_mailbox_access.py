@@ -114,7 +114,7 @@ async def test_a_guest_gets_no_access_to_her_own_mailbox(
     people: People, mailing: MailStubs, session: AsyncSession
 ) -> None:
     """`mail.connect` (active non-guests while mail is on) is needed to use one's own
-    mailbox, as Drive's `usable_for` asks `drive.connect` (review R11-5); disconnecting
+    mailbox, as Drive's `details.candidates` asks `drive.connect` (review R11-5); disconnecting
     it stays hers."""
     box = await connect_imap(people.alice, mailing)
     url = f"/api/admin/users/{people.id('alice')}"

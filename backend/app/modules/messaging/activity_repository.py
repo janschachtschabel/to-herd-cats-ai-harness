@@ -22,7 +22,8 @@ plan M10 task 8b) is seen while the person moderates its space
 13c) by its person while the account exists (`activity_sync.py`); one bound to an event
 proposal (plan M10 task 19) by its person while it is open (`activity_proposals.py`);
 one bound to a Drive connection (plan M11 task 3) by its owner or while she moderates
-its space (`activity_drive.py`). Only reasons this
+its space (`activity_drive.py`), and likewise one bound to a mailbox (plan M11 task
+15a, `activity_mail.py`). Only reasons this
 release knows are listed (a later release may write others, plan M10 decision 7).
 """
 
@@ -50,12 +51,14 @@ from app.modules.automations.sight import AutomationSight
 from app.modules.messaging import (
     activity_calendar,
     activity_drive,
+    activity_mail,
     activity_proposals,
     activity_subscriptions,
     activity_sync,
 )
 from app.modules.messaging.activity_calendar import EventEntry
 from app.modules.messaging.activity_drive import DriveEntry
+from app.modules.messaging.activity_mail import MailEntry
 from app.modules.messaging.activity_proposals import ProposalEntry
 from app.modules.messaging.activity_sight import (
     AUTOMATION,
@@ -98,6 +101,7 @@ class ActivityEntry:
     calendar_account: AccountEntry | None = None  # a linked calendar's (plan M10 task 13c)
     event_proposal: ProposalEntry | None = None  # an agent's proposal (plan M10 task 19)
     drive_account: DriveEntry | None = None  # a Drive connection's (plan M11 task 3)
+    mailbox: MailEntry | None = None  # a mailbox's (plan M11 task 15a)
 
 
 class ActivityRepository:
@@ -112,6 +116,7 @@ class ActivityRepository:
         member_spaces: Select[uuid.UUID] | None = None,
         moderated_spaces: Select[uuid.UUID] | None = None,
         drive_spaces: Select[uuid.UUID] | None = None,
+        mail_spaces: Select[uuid.UUID] | None = None,
     ) -> None:
         self.session = session
         self.scope = scope
@@ -123,6 +128,7 @@ class ActivityRepository:
             member_spaces,
             moderated_spaces,
             drive_spaces,
+            mail_spaces,
         )
 
     def _mine(self) -> ColumnElement[bool]:
@@ -184,6 +190,7 @@ class ActivityRepository:
                 *activity_sync.columns(),
                 *activity_proposals.columns(),
                 *activity_drive.columns(),
+                *activity_mail.columns(),
             )
             .outerjoin(Conversation, Conversation.id == Notification.conversation_id)
             .outerjoin(Message, Message.id == Notification.message_id)
@@ -210,6 +217,7 @@ class ActivityRepository:
                 activity_drive.ACCOUNT,
                 activity_drive.ACCOUNT.c.id == Notification.drive_account_id,
             )
+            .outerjoin(activity_mail.MAILBOX, activity_mail.MAILBOX.c.id == Notification.mailbox_id)
             .outerjoin(User, and_(User.id == author_id, User.org_id == Notification.org_id))
             .where(self._mine())
             .order_by(Notification.id.desc())
@@ -226,7 +234,8 @@ class ActivityRepository:
                 calendar_subscription=activity_subscriptions.entry(row[22:27]),
                 calendar_account=activity_sync.entry(row[27:34]),
                 event_proposal=activity_proposals.entry(row[34:39]),
-                drive_account=activity_drive.entry(row[39:]),
+                drive_account=activity_drive.entry(row[39:43]),
+                mailbox=activity_mail.entry(row[43:]),
             )
             for row in await self.session.execute(stmt)
         ]

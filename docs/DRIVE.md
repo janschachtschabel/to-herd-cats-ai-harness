@@ -155,6 +155,12 @@ Rechte, Schalter), der nur lesende Drive-Client (Task 2), die **Verbindungen**
   durch die Verwaltung getrennt). Über eine fremde Verbindung lesen kann die Verwaltung
   nicht; liest eine Administratorin über die Verbindung eines Bereichs, in dem sie
   nicht Mitglied ist, wird das protokolliert.
+- Die Verbindung eines Bereichs läuft über das Google-Konto der Moderatorin, die
+  zugestimmt hat, und **bleibt in Betrieb**, wenn diese Person deaktiviert wird oder den
+  Bereich verlässt (pausiert werden nur persönliche Verbindungen). Soll das Konto nicht
+  mehr lesen, trennt die Moderation des Bereichs die Verbindung (auch bei
+  ausgeschaltetem Schalter) oder die Verwaltung in der Übersicht; danach verbindet die
+  Moderation den Bereich mit einem anderen Konto neu.
 - Ändert die Verwaltung die Endpunkte einer Drive-App, gehen deren Zugänge verloren:
   Die Verbindungen bleiben, stehen auf *neu verbinden* und ihre Personen bzw.
   Moderationen werden benachrichtigt. Neu verbinden geht dann über eine Drive-App.
