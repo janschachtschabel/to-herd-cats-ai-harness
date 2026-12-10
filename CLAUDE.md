@@ -22,9 +22,9 @@ word). Acceptance (a) of M10 stands against the Google stub until Jan's real-Goo
 `mail`, space connectors, the password kind and the integration switches; Task 2, the
 Google REST core and Drive client; Task 3, Drive connections; Task 4, Drive links of
 pages, tickets and spaces; Task 5, Drive folders and the search; Task 6, a Drive file
-taken over as a page; Task 7, the Drive interface; Tasks 8, 9a–9c, 10, 11, 12 and 13,
-mail as pure functions, the wire, IMAP, SMTP, Gmail, mailboxes, the inbox, drafts and
-sending, built) and M5 Tasks 8–12.
+taken over as a page; Task 7, the Drive interface; Tasks 8, 9a–9c, 10, 11, 12, 13 and
+14, mail as pure functions, the wire, IMAP, SMTP, Gmail, mailboxes, the inbox, drafts and
+sending, a mail taken over into a ticket or a thread, built) and M5 Tasks 8–12.
 Present: identity, groups, spaces, roles, `can()`, audit (M1); the wiki: pages and tree, Markdown and live editor (`collab/`
 process, generations), versions, trash, tags, attachments (`HERD_DATA_DIR`), full-text
 search, import/export (M2); messaging: event outbox and worker role, channels, direct
@@ -120,7 +120,8 @@ folders and accounts, the search, taking a file over as a page, where each is fo
 the interface; grows
 with M11),
 `docs/MAIL.md` (mailboxes: IMAP and Gmail per person and per space, check, states,
-the switch, the administration, the inbox, drafts and sending; grows with M11),
+the switch, the administration, the inbox, drafts and sending, taking mail over into
+tickets and threads; grows with M11),
 `docs/SICHERUNG.md` (backup, restore, retention), `docs/HOSTINGER.md` (install on a
 Hostinger VPS, the simplest path), `docs/ANMELDUNG.md` (password and
 OIDC sign-in, approval), `docs/SICHERHEIT.md` (ASVS rows; `tests/test_security_doc.py`),
@@ -1504,8 +1505,9 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
   first); a TOTP code field when `useTotpStatus().enabled_at`. Mutations carrying a
   secret (feed creation, subscribe, a subscription's update) have `gcTime: 0`, as
   access tokens. The admin page `/admin/calendar` (`calendar.manage`) PUTs only the
-  switches the person touched (`settingsBody(opened, touched, version)`; untouched
-  ones show the stored row, also after a 409's reload), asks before switching feeds
+  switches the person touched that differ from the stored row as it stands now
+  (`settingsBody(stored, touched, version)`, review M11 R7-2: a switch she left alone is
+  never sent; untouched ones show the stored row, also after a 409's reload), asks before switching feeds
   off only when she did, shows a refusal in that dialog and invalidates `/auth/me`. The event's `.ics` link is in `EventView`
   (`attendees/queries.eventIcsUrl`). e2e `tests/calendar-transfer.spec.mjs`:
   `global-setup.mjs` serves `e2e/fixtures/ics/*.ics` over https on public port + 8,
@@ -1852,9 +1854,12 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
     `accounts/outcome.ts`, back to the page kept in `sessionStorage`
     `herd.drive.return` before the consent, else `/profile`); `/drive/search?q=`
     (`search/DriveSearchPage`, reached from the command palette's „In Drive nach …
-    suchen“); `/admin/integrations` (`drive.manage` or `mail.manage`, else not found;
-    nav „Integrationen“): the switches (`settingsBody(opened, touched, version)`: only
-    switches touched and changed are sent; a 409 reloads and keeps them), with
+    suchen“, offered only with `drive.connect` or once a folder link she reads is
+    loaded, `search/offer.useOffersDriveSearch`, review M11 R7-5); `/admin/integrations`
+    (`drive.manage` or `mail.manage`, else not found; nav „Integrationen“): the
+    switches (`settingsBody(stored, touched, version)`: only switches touched that
+    differ from the stored row as it stands now are sent, R7-2; a 409 reloads and keeps
+    them), with
     `drive.manage` the Drive apps (create from the template with `gcTime` 0, remove;
     `oauth_client.in_use` worded; no edit dialog) and the overview of connections
     (owner as person or space name, „Trennen“). The activity's `drive_reconnect`
@@ -1864,8 +1869,10 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
     a folder's content and an account browsed (`pick/queries.ts`), the search and the
     take-over ask only on a press, keys `googleKeys` (`['drive-google', …]`, outside
     `driveKeys.all = ['drive']`, so live and resync never refetch them; `staleTime`
-    Infinity), never retried on a 4xx (`retryDrive`). Live `drive.changed`
-    invalidates `driveKeys.links`; resync all of `driveKeys`.
+    Infinity, `refetchOnReconnect` false), never retried on an API answer
+    (`retryDrive`), and `access.changed` invalidates everything but them
+    (`messaging/live.ASKS_A_PROVIDER`, `GOOGLE_ROOT`; review M11 R7-1). Live
+    `drive.changed` invalidates `driveKeys.links`; resync all of `driveKeys`.
   - Attaching (`links/AttachDialog`, `links/sources.useSources`): her own active
     connections (`drive.connect`), the space's with `drive.moderate`, and the folders
     linked through the space's connection (the target's and the space's own; an
@@ -1874,9 +1881,13 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
     Google address); the AI lock is anyone's choice. Connecting (`useConnectDrive`)
     remembers the row it made per app, so pressing again asks the consent for it
     (`reconnect`); `drive.app_required` offers the apps. The take-over
-    (`takeover/TakeOverDialog`) offers a type `takeover/convertible.CONVERTIBLE` lists
-    (mirrors `CONVERTERS`), any space where she makes pages, says another space than
-    the link's and whether the page will be locked, and opens the page made.
+    (`takeover/TakeOverDialog`) offers a file the server calls `convertible`
+    (`DriveLinkOut.convertible`, `DriveItemOut.convertible` from
+    `takeover.convertible_type`, review M11 R7-4), any space where she makes pages,
+    says another space than the link's and whether the page will be locked, and opens
+    the page made. The deepest level a picker opens (5) lists its folders as links
+    without opening them (`pick/ItemList`, `drive.pick.deepest`, R7-3); a browsed
+    account's root is named by its owner („Meine Ablage“ or the space's, R7-5).
   - Every `drive.*`, `google.*` and `integrations.*` literal of `backend/app` is
     worded or on the commented `NOT_ANSWERS` list (`features/drive/errors.test.ts`);
     `google.http_<n>` is worded with its status (`lib/errors.ts` `FAMILIES`). Tests:
@@ -2024,9 +2035,15 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
     `{name, address}`, ≤ 50 each), `subject` (≤ 500), `text`, `in_reply_to`,
     `references` (≤ 20), `thread` (Gmail's thread of a reply), `message_id` (made at
     creation on the mailbox's domain, `writing.new_message_id`; send and resend carry
-    it), `state` draft|sending|sent|failed|discarded (`EDITABLE` draft, failed; `OPEN`
-    those and sending), `sending_at`, `ended_at` (sent or discarded; rows go 30 days
-    after, `core/retention.py`), `last_code`, `version`. No `run_id` yet (Task 19).
+    it), `state` draft|sending|sent|failed|unknown|discarded (`sending`: a send runs;
+    `unknown`: it may have gone out; migration `c4f8a2d6e1b9`, review M11 R13-1;
+    `EDITABLE` draft, failed; `OPEN` those, sending and unknown; a `sending` row whose
+    `sending_at` lies `SEND_STALE` (2 min) back reads as `unknown`,
+    `draft_models.state_at`), `sending_at`, `ended_at` (sent or discarded; rows go 30
+    days after, `core/retention.py`), `last_code`, `mail_ref_id` (a reply from a ticket,
+    Task 14), `version`. No `run_id` yet (Task 19). `mail_send_attempt` (`mailbox_id`,
+    `at`): one row per send begun, a resend's too; the daily limit counts them; two
+    days kept (R13-3).
   - Routes (`draft_router.py`, `COUNTED`, guard `session`, `no-store`): `POST
     /api/mailboxes/{id}/drafts` (201), `POST …/messages/{remote_id}/reply` (`all`;
     the mail read through `InboxService.read_threaded`, counted like the inbox), `GET
@@ -2042,17 +2059,21 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
     `mail.draft_limit`); a mailbox without an address yet 409 `mailbox.unavailable`;
     `update` only draft/failed (409 `mail.draft_state`, `details.state`) at `version`
     (409 `mail.draft_version_conflict`, `details.current_version`), a change raises
-    `version` and makes failed a draft; `discard` all but sent/discarded, `sending`
-    too. Saved fields are checked by `draft_texts.checked` (`mail.recipients_too_many`,
+    `version` and makes failed a draft; `discard` all but sent/discarded, never while
+    a send runs (409 `mail.draft_sending`, R13-2), an unknown one audited
+    `mail.unknown_discarded`. Saved fields are checked by `draft_texts.checked` (`mail.recipients_too_many`,
     `mail.recipient_twice` by casefold, `mail.text_invalid` for NUL, then
     `mime/writing.check`); a reply is prefilled unchecked (`reply_of`: Reply-To first,
-    valid ids only, the last 20 references, a fixed quote line) and checked at send.
+    valid ids only, the last 20 references, a fixed quote line) and checked at send;
+    reply-all beyond 50 recipients is 422 `mail.recipients_too_many`, never cut
+    (R13-4).
   - Sending (`sending.py`): `begin` (one transaction: locks, `Stale` 409
     `mail.draft_stale` for a named `route_version` no longer the mailbox's, state
-    (`send` from draft/failed, `resend` from sending only), version, a usable mailbox,
+    (`send` from draft/failed, `resend` from unknown, failed or a stale sending, never
+    while a send runs), version, a usable mailbox,
     `backoff.before_call`, `compose` from the mailbox's address alone (no recipient 422
-    `mail.recipients_missing`), `HERD_MAIL_SEND_PER_DAY` in 24 h by `sending_at`
-    (unknown outcomes count) and `SEND_LIMIT` 10 in 10 min (`RateLimiter`
+    `mail.recipients_missing`), `HERD_MAIL_SEND_PER_DAY` in 24 h by
+    `mail_send_attempt` (every attempt counts) and `SEND_LIMIT` 10 in 10 min (`RateLimiter`
     `long:mail-send:<mailbox>` at `LIMIT_CLOCK`), else 429 `mail.send_limited` with
     `Retry-After`; then `sending`, `version` + 1, committed before anything goes out);
     `transmitting.transmit` (no transaction, through the gate: `Sent(copy_code)`,
@@ -2060,8 +2081,9 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
     `SendUnknown` and any other failure; the sent copy when `file_sent`, its failure
     only `mail.sent_copy_failed`); `finish` (one transaction: `backoff.after_call`, a
     refused sign-in `needs_reconnect`; the draft only while `sending` at `begin`'s
-    version: sent (audit `mail.sent`, mailbox id and the count), failed, or sending
-    with the code). Nothing is resent on its own, passing causes included (a refused
+    version and not stale: sent (audit `mail.sent`, mailbox id and the count), failed,
+    or unknown with the code; a stale one writes nothing). A route change and
+    "Neu verbinden" are held up only by a send that runs (`mailbox.sending`). Nothing is resent on its own, passing causes included (a refused
     send is `failed` and sent again by hand); `resend` sends the same `Message-ID`.
     `herd_mail_sends_total{outcome}` (`sent`, `failed`, `unknown`, `limited`).
   - Gmail: `Fetched.thread` (`gmail/mapping.thread_of`) becomes the reply's `thread`,
@@ -2070,7 +2092,54 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
     `send`, `draft_row`, `sent_messages`), `test_mail_drafts.py`,
     `test_mail_sending.py`, `test_mail_sending_races.py` (`real_db`: marked before the
     send, a lost send, two sends, the daily limit), `test_mail_sending_gmail.py`,
-    `test_private_path_mail_drafts.py`.
+    `test_private_path_mail_drafts.py`, `test_mail_send_states.py`, the review's
+    `test_review_m11_task13.py`.
+- Mail taken over (M11 Task 14, decision 16, I1, I5, lock order 4; migration
+  `d7a3f9c1b5e2`; `modules/mail/{ref_models,ref_repository,quoting,takeover,
+  takeover_router}.py`):
+  - `mail_ref`: `mailbox_id` (`SET NULL`: the copy stays), `remote_id`, `message_id`
+    (≤ 998, the mail's Message-ID or NULL), `message_id_hash`
+    (`ref_models.identity_hash`: SHA-256 of the Message-ID, else of
+    `remote:<remote_id>`), exactly one of `ticket_id` and `message_id_row` (both
+    cascade; check `ck_mail_ref_target`), always `space_id`, `created_at`; unique
+    `(mailbox_id, message_id_hash)` where a ticket. `mail_draft.mail_ref_id` (`SET
+    NULL`).
+  - `quoting.py` (pure, decision 16): the mail's text in a fence longer than any
+    backtick run (`fenced`), names, addresses, the subject and attachment names as
+    padded code spans longer than any run in them (`code_span`), `title_of` (≤ 200,
+    `NO_SUBJECT` „(ohne Betreff)“), `as_ticket` (≤ 100,000: head „Von … am … UTC“,
+    `Hinweise:` with the reader's codes, the fence, `Anhänge:`), `as_message` (≤
+    20,000, `Betreff:`); cut by bisection on the text with `CUT_NOTE` after the fence.
+  - `TakeoverService` (`takeover.py`, `between=session.commit`): `as_ticket` judges
+    `ticket.create` first, reads the mail as the inbox does (`InboxService.read`:
+    counted, `mail.read`, no transaction while the provider answers), takes the
+    mailbox again by her rights now (`access.for_use`) and locks it
+    (`mailbox_rules.lock_reached`), then the ticket (`TicketService.create`) and the
+    ref in one savepoint; a second time 409 `mail.already_taken` with
+    `details.key`/`number` only when she reads that ticket (the loser at the unique
+    index rolls her ticket back and hears the same). `into_thread` judges the
+    conversation first (a DM, with no space, 422 `mail.thread_invalid`; `require_post`),
+    then posts her message (`MessageService.post`, no mentions). `refs_of(actor,
+    number, params)` for the ticket's readers (`tickets.base.readable`), oldest
+    first, `can_open` by `access.may_read` (her rights now, no audit, a resting
+    mailbox counts), `mailbox_id`/`remote_id` only then. `ticket_ref`/`same_mail`:
+    a reply with `mail_ref_id` names a ref of a ticket she reads on that very mail
+    (else 404 `mail.ref_not_found`), whose Message-ID the mail still has (else 409
+    `mail.ref_moved`). `from_outside_ticket`/`from_outside_message` are Task 18's
+    hooks. Audit `mail.taken_over` (target `mail_ref`; mailbox, space, ticket or
+    message ids only).
+  - Routes (`COUNTED`, `no-store`): `POST /api/mailboxes/{id}/messages/{remote_id}/
+    ticket` (`space_id`) and `…/thread` (`conversation_id`, `thread_root_id`), 201
+    `TakenOut`; `GET /api/tickets/{number}/mail-refs` (guard `ticket`, paged).
+  - The frontend reads mention tokens only outside code (`messaging/codeRanges.ts`:
+    `mentionsIn` sends none from code, `asChips` leaves them as written there for
+    `MessageMarkdown`, which ticket descriptions use too); ticket cards already skip
+    code (`tickets/refs.ticketRefs`). No mail UI yet.
+  - Tests: `tests/factories_takeover.py` (fixture `taking`: a team space with Alice
+    moderator, Bob editor, Carol viewer, a channel and a team mailbox on the stubs;
+    `as_ticket`, `take_ticket`, `into_thread`, `refs_url`), `test_mail_quoting.py`,
+    `test_mail_takeover.py`, `test_mail_takeover_refs.py`,
+    `test_private_path_mail_takeover.py`.
 - Gmail (M11 Task 10, decisions 11, 13, 15, I5, I7; no migration, no setting;
   `modules/mail/gmail/{reaching,asking,mapping,reading,news,sending,provider,preset}.py`,
   `mail/{apps,app_router,outgoing}.py`): `GmailProvider` is `PROVIDERS["gmail"]`
