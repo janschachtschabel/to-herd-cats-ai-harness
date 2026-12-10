@@ -36,6 +36,7 @@ from app.modules.connectors.models import Connector
 from app.modules.drive.models import DriveAccount
 from app.modules.groups.models import Group, GroupMember
 from app.modules.integrations.models import IntegrationSetting
+from app.modules.mail.models import Mailbox
 from app.modules.maintenance.models import Maintenance
 from app.modules.mcp_servers.models import McpServer, McpServerTool
 from app.modules.mcp_tools.models import McpCall
@@ -96,6 +97,7 @@ __all__ = [
     "CalendarRemoteDeletion",
     "CalendarEventProposal",
     "IntegrationSetting",
+    "Mailbox",
     "AgentTool",
     "AiBudget",
     "AiConnection",
