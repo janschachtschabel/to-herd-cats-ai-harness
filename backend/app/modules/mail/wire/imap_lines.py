@@ -8,7 +8,8 @@ and no `BODYSTRUCTURE` is ever asked for, so nothing parses one.
   `FLAGS`, `RFC822.SIZE`, `INTERNALDATE` and one `BODY[...]` (a literal's size, `NIL`
   or a quoted string), each at most once, in any order; numbers at most
   `MAX_DIGITS` digits, at most `MAX_FLAGS` flags of at most `MAX_FLAG` characters, the
-  date in its one fixed form. Anything else is `mail.protocol`.
+  date in its one fixed form (read in UTC; outside 1970–2399 unknown, None). Anything
+  else is `mail.protocol`.
 - `entries(data)`: what `imaplib` collected for FETCH, as (prefix, body) pairs.
 - `special_use(lines)`: the folder marked `\\Sent` in a `LIST (SPECIAL-USE)` answer
   (Task 9c files the sent copy there): at most `MAX_FOLDER_LINES` lines of at most
@@ -21,7 +22,7 @@ and no `BODYSTRUCTURE` is ever asked for, so nothing parses one.
 
 import re
 from collections.abc import Sequence
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta, timezone
 from typing import NamedTuple
 
 from app.modules.mail.provider import PROTOCOL, MailFailed
@@ -33,6 +34,7 @@ MAX_FLAG = 64
 MAX_FOLDER_LINES = 500
 MAX_FOLDER_NAME = 255
 LARGEST_UID = 2**32 - 1
+FIRST_YEAR, LAST_YEAR = 1970, 2399  # an arrival outside them is unknown
 
 MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 _MONTH = {name.lower(): number for number, name in enumerate(MONTHS, start=1)}
@@ -91,7 +93,9 @@ def _matched(pattern: re.Pattern[bytes], line: bytes, at: int) -> re.Match[bytes
     return found
 
 
-def _date(found: re.Match[bytes]) -> datetime:
+def _date(found: re.Match[bytes]) -> datetime | None:
+    """The instant in UTC; one outside `FIRST_YEAR`..`LAST_YEAR` (or at the calendar's
+    edge, where it cannot be told in UTC) is unknown, None (review R9b-3)."""
     day, month, year, hour, minute, second, sign, zone_h, zone_m = found.groups()
     number = _MONTH.get(month.decode().lower())
     if number is None:
@@ -99,11 +103,16 @@ def _date(found: re.Match[bytes]) -> datetime:
     offset = timedelta(hours=int(zone_h), minutes=int(zone_m))
     try:
         zone = timezone(-offset if sign == b"-" else offset)
-        return datetime(
+        written = datetime(
             int(year), number, int(day), int(hour), int(minute), int(second), tzinfo=zone
         )
     except ValueError:
         raise _refused() from None
+    try:
+        instant = written.astimezone(UTC)
+    except OverflowError:
+        return None
+    return instant if FIRST_YEAR <= instant.year <= LAST_YEAR else None
 
 
 def _flags(found: re.Match[bytes]) -> tuple[str, ...]:

@@ -30,6 +30,30 @@ def test_the_items_come_in_any_order_and_the_body_may_be_inline() -> None:
     assert fetch_prefix(b'1 (UID 3 INTERNALDATE " 1-Jan-2026 00:00:00 +0000")').uid == 3
 
 
+@pytest.mark.parametrize(
+    "written",
+    [
+        b"01-Jan-0001 00:00:00 +2359",
+        b"31-Dec-9999 23:59:59 -2359",
+        b"31-Dec-1969 23:59:59 +0000",
+        b"01-Jan-2400 00:00:00 +0000",
+    ],
+)
+def test_an_arrival_outside_1970_to_2399_is_unknown(written: bytes) -> None:
+    """Review R9b-3: never an instant that cannot be told in UTC later."""
+    found = fetch_prefix(b'1 (UID 3 INTERNALDATE "' + written + b'")')
+    assert found.uid == 3 and found.internal_date is None
+
+
+def test_an_arrival_is_read_in_utc_up_to_the_edges() -> None:
+    for written, instant in (
+        (b"01-Jan-1970 00:00:00 +0000", datetime(1970, 1, 1, tzinfo=UTC)),
+        (b"31-Dec-2399 23:59:59 +0000", datetime(2399, 12, 31, 23, 59, 59, tzinfo=UTC)),
+    ):
+        found = fetch_prefix(b'1 (UID 3 INTERNALDATE "' + written + b'")')
+        assert found.internal_date == instant and found.internal_date.tzinfo is UTC
+
+
 HOSTILE_PREFIXES = {
     "too_long": b"1 (UID 3 FLAGS (" + b" ".join([b"\\a"] * 400) + b"))",
     "nested_parens": b"1 (UID 3 FLAGS ((\\Seen)))",

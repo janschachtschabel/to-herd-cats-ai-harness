@@ -122,7 +122,7 @@ def heads(client: BoundedIMAP4, validity: int, uids: list[int]) -> list[Listed]:
 
 def _listed(validity: int, uid: int, entry: Entry) -> Listed:
     prefix = entry.prefix
-    if prefix.size is None or prefix.internal_date is None or prefix.flags is None:
+    if prefix.size is None or prefix.flags is None:
         raise MailFailed(PROTOCOL)
     assert entry.body is not None
     return Listed(

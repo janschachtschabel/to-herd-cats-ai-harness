@@ -127,13 +127,14 @@ type Cursor = str  # the provider's own fixed form (IMAP: `<uidvalidity>-<uid>`)
 
 class Listed(NamedTuple):
     """One mail of a list: its head from the five fields (`headers.read_head`), its
-    size, whether it was seen, and when it arrived (IMAP `INTERNALDATE`)."""
+    size, whether it was seen, and when it arrived (IMAP `INTERNALDATE`, in UTC; None
+    when the server's date lies outside 1970–2399)."""
 
     remote_id: str
     head: Head
     size: int
     seen: bool
-    date: datetime
+    date: datetime | None
 
 
 class Listing(NamedTuple):
