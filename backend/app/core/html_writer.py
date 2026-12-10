@@ -1,8 +1,9 @@
 """The output side of `core/html_text.py` (plan M11 decisions 10 and 12): text written
 as plain text or as Markdown, with whitespace folded, line and paragraph breaks,
 containers (quotes, list items), links and fences. Pure; it never writes raw HTML (in
-Markdown every character Markdown or HTML would act on is escaped, and preformatted
-text stays inside its fence) and never a control character.
+Markdown every character Markdown or HTML would act on is escaped, `<`, `>` and `&`
+as entities, and preformatted text stays inside its fence) and never a control
+character.
 
 Every line starts with its containers' prefix: a quote's `> ` (in Markdown), a list
 item's marker on its first line and as many spaces on every other, so a fence inside
@@ -24,8 +25,17 @@ _CONTROLS: dict[int, str | None] = {
 _CONTROLS.update({0x2028: "\n", 0x2029: "\n"})
 _CONTROLS.update(dict.fromkeys(range(0xD800, 0xE000), "\ufffd"))  # no lone surrogate
 # What Markdown or HTML would act on, escaped by a backslash (CommonMark: any ASCII
-# punctuation may be escaped).
-_MARKDOWN = str.maketrans({ch: "\\" + ch for ch in "\\`*_[]<>|~#!&"})
+# punctuation may be escaped); `<`, `>` and `&` as entities: GFM's autolink literal
+# takes a backslash into its address and ends at `<`, which then opened raw HTML
+# (review RC8-6).
+_MARKDOWN = str.maketrans(
+    {
+        **{ch: "\\" + ch for ch in "\\`*_[]|~#!"},
+        "<": "&lt;",
+        ">": "&gt;",
+        "&": "&amp;",
+    }
+)
 _BACKTICKS = re.compile(r"`+")
 ALLOWED_SCHEMES = ("https://", "http://", "mailto:")
 # Characters a URL loses: whitespace and controls (browsers drop them inside a scheme
@@ -97,6 +107,10 @@ class Writer:
         self.preformatted = 0
         self._fenced: list[str] | None = None  # Markdown's preformatted text, collected
         self.inked = 0  # pieces written that hold more than whitespace
+        # The containers' prefixes, joined once while they stay as they are (review
+        # RC8-5: never asked again for every line); None after any change.
+        self._steady: str | None = None
+        self._marks: str | None = None
 
     # -- what comes out --------------------------------------------------------------
 
@@ -126,16 +140,19 @@ class Writer:
 
     def enter_quote(self) -> None:
         self.containers.append(_Container("> ", quote=True))
+        self._steady = self._marks = None
 
     def enter_item(self, marker: str) -> None:
         self.line()
         self.containers.append(_Container(marker, quote=False))
+        self._steady = self._marks = None
 
     def leave(self, *, quote: bool) -> None:
         """The innermost container of that kind ends."""
         for index in range(len(self.containers) - 1, -1, -1):
             if self.containers[index].quote == quote:
                 del self.containers[index]
+                self._steady = self._marks = None
                 return
 
     @property
@@ -220,8 +237,7 @@ class Writer:
 
     def _lead(self) -> None:
         if self._size and self._breaks:
-            quoted = "".join(c.first for c in self.containers if c.quote).rstrip()
-            between = quoted if self.markdown else ""
+            between = self._quote_marks() if self.markdown else ""
             self._put("\n" + (between + "\n") * (self._breaks - 1))
             self._at_line_start = True
         elif self._space and self._size and not self._at_line_start:
@@ -230,9 +246,26 @@ class Writer:
         self._space = False
         if self._at_line_start:
             self._at_line_start = False
-            lead = "".join(self._prefix(c) for c in self.containers)
+            lead = self._line_lead()
             if lead:
                 self._put(lead)
+
+    def _line_lead(self) -> str:
+        """A line's prefix, joined once while the containers stay as they are (a
+        list item writes its marker on its first line: that prefix is not kept)."""
+        if self._steady is None:
+            pending = any([not c.written for c in self.containers])
+            lead = "".join([self._prefix(c) for c in self.containers])
+            if pending:
+                return lead
+            self._steady = lead
+        return self._steady
+
+    def _quote_marks(self) -> str:
+        """What a blank line inside quotes holds (Markdown), joined once likewise."""
+        if self._marks is None:
+            self._marks = "".join([c.first for c in self.containers if c.quote]).rstrip()
+        return self._marks
 
     def _prefix(self, container: _Container) -> str:
         if container.quote:

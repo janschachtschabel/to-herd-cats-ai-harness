@@ -18,6 +18,7 @@ from app.core import egress
 from app.core.config import Settings
 from app.core.egress import Network
 from app.modules.mail import remote_ids
+from app.modules.mail.mime_bounded import MailBusy
 from app.modules.mail.provider import Access, Endpoint, MailFailed, MailProvider, NotAuthorized
 from app.modules.mail.remote_ids import InvalidRemoteId
 from app.modules.mail.wire import pool
@@ -159,6 +160,34 @@ async def test_a_wrong_password_is_not_authorized(mail_egress: MailStubs) -> Non
         await ImapProvider().check(mail_access(mail_egress, password="a\0b"))
 
 
+@pytest.mark.parametrize(
+    ("part", "mode", "code"),
+    [
+        ("imap", "no_plain", "mail.auth_unsupported"),
+        ("imap", "auth_bad", "mail.auth_unsupported"),
+        ("imap", "auth_unavailable", "mail.unreachable"),
+        ("smtp", "no_plain", "mail.auth_unsupported"),
+        ("smtp", "auth_504", "mail.auth_unsupported"),
+        ("smtp", "auth_454", "mail.unreachable"),
+    ],
+)
+async def test_a_refusal_that_is_no_wrong_password_says_so(
+    mail_egress: MailStubs, part: str, mode: str, code: str
+) -> None:
+    """Review R9a-5: only a refusal of the credentials is `mail.auth_failed`; a server
+    without PLAIN, or answering BAD or 504, is `mail.auth_unsupported`; a temporary
+    one (`NO [UNAVAILABLE]`, 454) is `mail.unreachable`."""
+    stub = mail_egress.imap["tls"] if part == "imap" else mail_egress.smtp["tls"]
+    stub.state.modes.update({mode, "marker"})
+    failed = await _failed(mail_access(mail_egress))
+    assert not isinstance(failed, NotAuthorized)
+    assert (failed.code, failed.part) == (code, part)
+    assert MARKER not in repr(failed) and MARKER not in str(failed)
+    if mode == "no_plain":  # refused before the password goes out
+        assert not any(b"AUTH" in line.upper() for line in stub.state.lines())
+    assert pool.running() == 0
+
+
 @pytest.mark.parametrize("part", ["imap", "smtp"])
 @pytest.mark.parametrize("security", ["tls", "starttls"])
 async def test_a_silent_server_ends_and_its_thread_with_it(
@@ -293,6 +322,63 @@ async def test_a_cut_call_answers_timeout_and_its_thread_ends() -> None:
     finally:
         left.close()
         right.close()
+
+
+async def test_beyond_the_threads_and_their_queue_a_call_is_busy() -> None:
+    """Review R9a-3: at most `QUEUE` calls wait behind the `SIZE` threads."""
+    held = threading.Event()
+
+    def hang(line: pool.Line) -> None:
+        held.wait(20)
+
+    calls = [
+        asyncio.create_task(pool.run(hang, deadline=30.0)) for _ in range(pool.SIZE + pool.QUEUE)
+    ]
+    try:
+        for _ in range(100):
+            if pool.running() == pool.SIZE:
+                break
+            await asyncio.sleep(0.01)
+        with pytest.raises(MailBusy):
+            await pool.run(hang, deadline=30.0)
+        with pytest.raises(MailBusy):
+            await pool.lookup("imap.test", 993)
+    finally:
+        held.set()
+        await asyncio.gather(*calls)
+    assert pool.running() == 0
+    await pool.run(lambda line: None, deadline=5.0)  # every place is free again
+
+
+async def test_names_are_looked_up_in_the_wire_s_threads_within_the_call(
+    mail_stubs: MailStubs, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Review R9a-4: the system's resolver runs in the wire's own threads (never the
+    event loop's default pool), and a lookup that hangs ends with the call."""
+    threads: list[str] = []
+    release = threading.Event()
+
+    def hanging(host: str, port: int, *args: object, **kwargs: object) -> object:
+        threads.append(threading.current_thread().name)
+        release.wait(20)
+        raise socket.gaierror("no answer")
+
+    monkeypatch.setattr(egress, "_network", Network())  # the system's resolver
+    monkeypatch.setattr(socket, "getaddrinfo", hanging)
+    try:
+        failed = await _failed(
+            mail_access(mail_stubs, imap_port=993, smtp_port=465),
+            ImapProvider(call_seconds=0.2, command_seconds=30.0),
+        )
+        assert (failed.code, failed.part) == ("mail.timeout", "imap")
+        assert threads and all(name.startswith(pool.THREAD_PREFIX) for name in threads)
+    finally:
+        release.set()
+    for _ in range(50):
+        if pool.idle():
+            break
+        await asyncio.sleep(0.1)
+    assert pool.idle()
 
 
 def test_the_allowance_setting_is_checked() -> None:

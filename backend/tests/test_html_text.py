@@ -59,7 +59,7 @@ def test_html_with_script_style_and_event_handlers_becomes_plain_text_and_markdo
     assert "[the doc](<https://example.org/doc>)" in markdown.text
     assert "- one" in markdown.text and "- two" in markdown.text
     assert "<script>" not in markdown.text  # no raw HTML: escaped
-    assert "\\<script\\>not code\\</script\\>" in markdown.text
+    assert "&lt;script&gt;not code&lt;/script&gt;" in markdown.text
 
 
 def test_a_javascript_link_becomes_text() -> None:

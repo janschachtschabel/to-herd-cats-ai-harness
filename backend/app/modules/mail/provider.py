@@ -8,7 +8,8 @@ IMAP/SMTP (`wire/imap_provider.ImapProvider`) and the Gmail API (Task 10) fulfil
   effect outside is sending (Task 9c).
 - Failures are `MailFailed` with a fixed code from `CODES` (I9): never anything a
   server said, never a host, never a secret. `NotAuthorized` and `Throttled` are its
-  own kinds, so a caller can say "connect again" or "wait".
+  own kinds, so a caller can say "connect again" or "wait"; only a refusal of the
+  credentials is `NotAuthorized` (`mail.auth_failed`).
 - Task 9a brought `check`; Task 9b listing, search, reading and news (`Listing`,
   `Fetched`, `News`; a `Cursor` is the provider's own fixed form, for IMAP
   `<uidvalidity>-<uid>` like a remote id); sending and the sent copy come in Task 9c.
@@ -31,6 +32,9 @@ TIMEOUT = "mail.timeout"
 PROTOCOL = "mail.protocol"
 BACKING_OFF = "mail.backing_off"
 THROTTLED = "mail.throttled"
+# The server signs in no other way than we do (no AUTH PLAIN; IMAP BAD, SMTP 504):
+# not the password's fault (review R9a-5).
+AUTH_UNSUPPORTED = "mail.auth_unsupported"
 # Task 9b: a mail no longer there (or its UIDVALIDITY changed), a mail beyond the
 # caller's cap, a search whose answer is beyond its bytes, a list cursor of another
 # UIDVALIDITY (the list starts again).
@@ -41,7 +45,7 @@ CURSOR_STALE = "mail.cursor_stale"
 
 CODES = frozenset(
     {UNREACHABLE, BLOCKED, TLS, TLS_REQUIRED, AUTH_FAILED, TIMEOUT, PROTOCOL, BACKING_OFF}
-    | {THROTTLED}
+    | {THROTTLED, AUTH_UNSUPPORTED}
     | {NOT_FOUND, TOO_LARGE, SEARCH_TOO_BROAD, CURSOR_STALE}
 )
 

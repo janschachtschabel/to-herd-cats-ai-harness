@@ -16,7 +16,9 @@ from email.headerregistry import Address as HeaderAddress
 from email.message import EmailMessage, Message
 from email.policy import SMTP, Compat32
 
-from app.modules.mail.mime import prepass
+import pytest
+
+from app.modules.mail.mime import parser, prepass
 
 
 def test_the_python_is_3_13() -> None:
@@ -43,6 +45,36 @@ def test_the_prepass_ends_a_boundary_line_as_the_parser_does() -> None:
         assert bool(prepass._BOUNDARY_END.match(rest)) == bool(
             email.feedparser.boundaryendRE.match(rest.decode())
         ), rest
+
+
+def test_what_mime_parser_reads_of_the_parser(monkeypatch: pytest.MonkeyPatch) -> None:
+    """`mime/parser.py` (review RC8-3/RC8-4) leans on the parser's insides: a
+    `BufferedSubFile` with `_eofstack` and `_closed` (its matchers' stack, pushed and
+    popped by its own methods); `FeedParser._input`,
+    `_new_message` and `_parse_headers`; a boundary's matcher a closure over
+    `separator`, a delivery status' `NLCRE.match`. Each end it meets is known."""
+    lines = email.feedparser.BufferedSubFile()
+    assert {"_eofstack", "_closed"} <= set(vars(lines))
+    assert {"_new_message", "_parse_headers", "_parsegen"} <= set(vars(email.feedparser.FeedParser))
+    source = inspect.getsource(email.feedparser.FeedParser._parsegen)
+    assert "def boundarymatch(line):" in source
+    assert "if not line.startswith(separator):" in source
+    assert "push_eof_matcher(NLCRE.match)" in source
+    seen: list[tuple[str, ...]] = []
+    real = parser._starts_of
+
+    def noting(matchers: list[object]) -> tuple[str, ...]:
+        found = real(matchers)  # type: ignore[arg-type]
+        seen.append(found)
+        return found
+
+    monkeypatch.setattr(parser, "_starts_of", noting)
+    parser.parse(
+        b"Content-Type: multipart/mixed; boundary=a\r\n\r\n--a\r\n"
+        b"Content-Type: message/delivery-status\r\n\r\nA: 1\r\n\r\nB: 2\r\n--a--\r\n"
+    )
+    assert ("--a",) in seen and ("--a", "\r", "\n") in seen
+    assert all("" not in found for found in seen)
 
 
 def test_the_parser_splits_lines_at_cr_lf_and_crlf() -> None:
@@ -136,6 +168,18 @@ def test_where_the_bounded_socket_comes_in() -> None:
         "args",
     ]
     assert callable(imaplib.IMAP4._refresh_capabilities)
+    # A refused AUTHENTICATE is judged by its type and response code (review R9a-5): the
+    # tagged answer comes through `_get_tagged_response`, its code is filed untagged.
+    assert list(inspect.signature(imaplib.IMAP4._get_tagged_response).parameters) == [
+        "self",
+        "tag",
+        "expect_bye",
+    ]
+    assert "typ, data = self._get_tagged_response(tag" in inspect.getsource(
+        imaplib.IMAP4._command_complete
+    )
+    assert "if typ in ('OK', 'NO', 'BAD') and self._match(Response_code, dat):" in responses
+    assert "auth" in inspect.getsource(smtplib.SMTP.ehlo)  # AUTH offers: esmtp_features
     sockets = inspect.signature(smtplib.SMTP._get_socket)
     assert list(sockets.parameters) == ["self", "host", "port", "timeout"]
     connecting = inspect.getsource(smtplib.SMTP.connect)

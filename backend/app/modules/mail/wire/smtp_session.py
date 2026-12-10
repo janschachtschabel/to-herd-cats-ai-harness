@@ -7,7 +7,10 @@ overrides are pinned in `tests/test_mail_library.py`:
 - `starttls` is ours: the extension must be offered and STARTTLS answered 220, else
   `mail.tls_required` before AUTH is sent; the reader made before TLS is dropped.
 - Sign-in is `AUTH PLAIN` with the initial response, built here (`smtplib`'s own
-  wants an ASCII password).
+  wants an ASCII password), only where the server offers PLAIN (else
+  `mail.auth_unsupported`, the password not sent). A refusal by its code alone (review
+  R9a-5): 504 `mail.auth_unsupported`, 454 `mail.unreachable` (for now), another 4xx
+  `Throttled`, anything else (535) `NotAuthorized`.
 """
 
 import base64
@@ -18,7 +21,15 @@ from pydantic import SecretStr
 
 from app.core import egress_tcp
 from app.core.egress import Network
-from app.modules.mail.provider import PROTOCOL, TLS_REQUIRED, MailFailed, NotAuthorized, Throttled
+from app.modules.mail.provider import (
+    AUTH_UNSUPPORTED,
+    PROTOCOL,
+    TLS_REQUIRED,
+    UNREACHABLE,
+    MailFailed,
+    NotAuthorized,
+    Throttled,
+)
 from app.modules.mail.wire.bounded import CountingSocket
 from app.modules.mail.wire.imap_session import plain
 
@@ -69,12 +80,18 @@ def greet(client: BoundedSMTP, security: str) -> None:
 
 
 def sign_in(client: BoundedSMTP, username: str, secret: SecretStr) -> None:
+    if "PLAIN" not in client.esmtp_features.get("auth", "").upper().split():
+        raise MailFailed(AUTH_UNSUPPORTED)
     response = base64.b64encode(plain(username, secret)).decode("ascii")
     code, _ = client.docmd("AUTH", "PLAIN " + response)
     if code == 235:
         return
     if code == 334:  # wants more than PLAIN's one answer: cancel
         client.docmd("*")
+    if code == 504:
+        raise MailFailed(AUTH_UNSUPPORTED)
+    if code == 454:
+        raise MailFailed(UNREACHABLE)
     if 400 <= code < 500:
         raise Throttled(WAIT_SECONDS)
     raise NotAuthorized()

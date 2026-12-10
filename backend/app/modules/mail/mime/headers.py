@@ -9,7 +9,8 @@ mail's sake.
   linear pattern and each decoded alone by `email.header.decode_header`; their
   charsets only through `text.codec`.
 - Addresses are parsed before any word is decoded (a name's words never become an
-  address) by `email.utils.getaddresses(strict=True)`; a sender always has her
+  address) by `email.utils.getaddresses(strict=True)`, one address at a time
+  (`address_chunks`: never a whole field, never a group); a sender always has her
   address, never only a name (`Address.shown`).
 """
 
@@ -19,14 +20,14 @@ import re
 from datetime import UTC, datetime
 from typing import NamedTuple
 
-from app.modules.mail.mime import text
+from app.modules.mail.mime import address_chunks, text
 
 MAX_FIELD = 10_000  # characters of one field that are read
 MAX_LIST_FIELD = 100_000  # `read`: To, Cc, Reply-To, From, References, In-Reply-To
 MAX_HEAD_SCAN = 256 * 1024  # bytes of a head `read_head` looks at
 MAX_NAME = 200
 MAX_ADDRESS = 320
-MAX_ADDRESSES = 500  # of one field; more are left out
+MAX_ADDRESSES = address_chunks.MAX_CHUNKS  # of one field; more are left out
 MAX_SUBJECT = 1_000
 MAX_PARENS = 100  # comments nest by recursion in `email.utils`: beyond, unread
 MAX_IDS = 20
@@ -146,24 +147,29 @@ class Listed(NamedTuple):
 
 def listed(value: str | None, *, limit: int = MAX_FIELD) -> Listed:
     """The addresses of a field's first `limit` characters, each with its decoded name
-    (the first `MAX_ADDRESSES`)."""
+    (the first `MAX_ADDRESSES`): the field cut into one piece per address
+    (`address_chunks`, review RC8-2), each piece parsed alone."""
     if not value or not value.strip():
         return Listed((), True, False)
     value = value[:limit]
     if value.count("(") > MAX_PARENS:
         return Listed((), False, False)
-    try:
-        pairs = email.utils.getaddresses([value], strict=True)
-    except Exception:  # noqa: BLE001 (RecursionError and the like: unread)
-        return Listed((), False, False)
+    cut = address_chunks.chunks(value)
     found: list[Address] = []
-    for name, address in pairs[:MAX_ADDRESSES]:
+    for piece in cut.pieces:
+        try:
+            pairs = email.utils.getaddresses([piece], strict=True)
+        except Exception:  # noqa: BLE001 (RecursionError and the like: unread)
+            return Listed(tuple(found), False, False)
+        if len(pairs) != 1:
+            return Listed(tuple(found), False, False)
+        ((name, address),) = pairs
         cleaned = text.clean(address, header=True)
         if not cleaned or " " in cleaned or len(cleaned) > MAX_ADDRESS or "@" not in cleaned:
             return Listed(tuple(found), False, False)
         shown, _ = header_text(name, MAX_NAME)
         found.append(Address(shown, cleaned))
-    return Listed(tuple(found), True, len(pairs) > MAX_ADDRESSES)
+    return Listed(tuple(found), not cut.oversized, cut.more)
 
 
 def addresses(value: str | None) -> tuple[tuple[Address, ...], bool]:

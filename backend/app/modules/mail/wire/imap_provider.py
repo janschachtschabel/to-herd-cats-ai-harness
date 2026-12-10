@@ -3,14 +3,16 @@ wire's guarded connections. Task 9a brings `check`; Task 9b listing, search, rea
 and news (`imap_listing`, `imap_fetch`, `imap_news`), Task 9c sending and the sent
 copy.
 
-A call resolves and checks its hosts on the event loop (`connection.reach`), then does
-its work in one of the wire's threads (`pool.run`) within `call_seconds`; each socket
-command within `command_seconds`. Both are injected for tests (tenths of a second),
-never measured. Every id and cursor is read in its fixed form (`remote_ids`) and the
-search text checked before anything is dialled (I11): a malformed one reaches no
-server. The connection's own bytes cover the greeting and the sign-in
-(`SETUP_BYTES`); each command's answer then has its own bound (`imap_fetch`)."""
+A call resolves and checks its hosts (`connection.reach`, the lookups in the wire's
+threads), then does its work in one of them (`pool.run`): all of it within one
+deadline, `call_seconds` (review R9a-4); each socket command within `command_seconds`.
+Both are injected for tests (tenths of a second), never measured. Every id and cursor
+is read in its fixed form (`remote_ids`) and the search text checked before anything
+is dialled (I11): a malformed one reaches no server. The connection's own bytes cover
+the greeting and the sign-in (`SETUP_BYTES`); each command's answer then has its own
+bound (`imap_fetch`)."""
 
+import time
 from collections.abc import Callable
 from datetime import datetime
 from typing import IO
@@ -18,7 +20,16 @@ from typing import IO
 from app.core.clock import SYSTEM_CLOCK, Clock
 from app.core.egress import Network
 from app.modules.mail import remote_ids
-from app.modules.mail.provider import Access, Cursor, Fetched, Listing, News, Part
+from app.modules.mail.provider import (
+    TIMEOUT,
+    Access,
+    Cursor,
+    Fetched,
+    Listing,
+    MailFailed,
+    News,
+    Part,
+)
 from app.modules.mail.wire import connection, imap_fetch, imap_listing, imap_news, pool
 from app.modules.mail.wire.connection import CALL_SECONDS, COMMAND_SECONDS, Reached
 from app.modules.mail.wire.imap_session import CHECK_BYTES, BoundedIMAP4, examine_inbox
@@ -41,15 +52,23 @@ class ImapProvider:
         self.command_seconds = command_seconds
         self.clock = clock
 
-    async def _reach(self, access: Access, part: Part) -> Reached:
-        seconds = min(self.command_seconds, self.call_seconds)
+    async def _reach(self, access: Access, part: Part, end: float | None = None) -> Reached:
+        """`part`'s host resolved and checked before `end` (`time.monotonic`; None: a
+        call of its own begins now)."""
+        if end is None:
+            end = time.monotonic() + self.call_seconds
+        left = end - time.monotonic()
+        if left <= 0:
+            raise MailFailed(TIMEOUT, part=part)
+        seconds = min(self.command_seconds, left)
         return await connection.reach(access, part, network=self.network, seconds=seconds)
 
     async def check(self, access: Access) -> None:
         """Sign in to IMAP and look at the inbox (`EXAMINE INBOX`), then sign in to
         SMTP and say goodbye: one call, one deadline."""
-        imap_at = await self._reach(access, "imap")
-        smtp_at = await self._reach(access, "smtp")
+        end = time.monotonic() + self.call_seconds
+        imap_at = await self._reach(access, "imap", end)
+        smtp_at = await self._reach(access, "smtp", end)
         seconds = self.command_seconds
 
         def work(line: Line) -> None:
@@ -60,11 +79,13 @@ class ImapProvider:
             with connection.smtp(smtp_at, line, max_bytes=CHECK_BYTES, command_seconds=seconds):
                 pass
 
-        await pool.run(work, deadline=self.call_seconds)
+        await pool.run(work, deadline=end - time.monotonic())
 
     async def _reading[T](self, access: Access, work: Callable[[BoundedIMAP4], T]) -> T:
-        """One IMAP call: signed in, `work` on the client, logged out."""
-        imap_at = await self._reach(access, "imap")
+        """One IMAP call within one deadline: signed in, `work` on the client, logged
+        out."""
+        end = time.monotonic() + self.call_seconds
+        imap_at = await self._reach(access, "imap", end)
         seconds = self.command_seconds
 
         def run(line: Line) -> T:
@@ -73,7 +94,7 @@ class ImapProvider:
             ) as client:
                 return work(client)
 
-        return await pool.run(run, deadline=self.call_seconds)
+        return await pool.run(run, deadline=end - time.monotonic())
 
     async def list_inbox(self, access: Access, before: Cursor | None, limit: int) -> Listing:
         at = remote_ids.imap_cursor(before) if before is not None else None

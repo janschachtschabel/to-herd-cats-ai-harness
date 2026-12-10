@@ -270,13 +270,18 @@ async def test_a_list_cursor_of_another_uidvalidity_is_stale(mail_egress: MailSt
     assert caught.value.code == "mail.cursor_stale"
 
 
-@pytest.mark.xfail(strict=True, reason="R9a-5 comes with the Task 9a fix wave")
 async def test_a_throttled_or_refused_login_is_its_own_error(mail_egress: MailStubs) -> None:
+    """Reading signs in as the check does (review R9a-5): only a refused password is
+    `NotAuthorized`; a refusal for now is transient, an unknown mechanism its own code."""
     stub = _stub(mail_egress)
     with pytest.raises(NotAuthorized):
         await ImapProvider().list_inbox(mail_access(mail_egress, password="wrong"), None, 10)
-    stub.state.auth_reply = b"NO [UNAVAILABLE] try later"
-    with pytest.raises(MailFailed) as caught:
-        await ImapProvider().list_inbox(mail_access(mail_egress), None, 10)
-    assert not isinstance(caught.value, NotAuthorized)
-    assert caught.value.code in {"mail.unreachable", "mail.throttled"}
+    for reply, code in (
+        (b"NO [UNAVAILABLE] try later", "mail.unreachable"),
+        (b"BAD no such mechanism", "mail.auth_unsupported"),
+    ):
+        stub.state.auth_reply = reply
+        with pytest.raises(MailFailed) as caught:
+            await ImapProvider().list_inbox(mail_access(mail_egress), None, 10)
+        assert not isinstance(caught.value, NotAuthorized)
+        assert caught.value.code == code

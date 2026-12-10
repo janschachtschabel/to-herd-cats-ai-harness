@@ -5,7 +5,8 @@ initial response) and QUIT; every line read is logged.
 
 Modes besides the shared ones (`silent`, `endless_line`, `flood`): `no_starttls` (the
 extension is withheld), `marker` (server text `MARKER` in the greeting and every
-refusal)."""
+refusal), `no_plain` (AUTH offers LOGIN only), `auth_504` and `auth_454` (AUTH answered
+so)."""
 
 import base64
 import binascii
@@ -34,7 +35,7 @@ class SmtpStub(LineStub):
                 offers = [b"smtp.test"]
                 if self.security == "starttls" and not secured and "no_starttls" not in modes:
                     offers.append(b"STARTTLS")
-                offers.append(b"AUTH PLAIN")
+                offers.append(b"AUTH LOGIN" if "no_plain" in modes else b"AUTH PLAIN")
                 reply = b"".join(b"250-" + o + b"\r\n" for o in offers[:-1])
                 wire.send(reply + b"250 " + offers[-1] + b"\r\n")
             elif word == b"STARTTLS" and self.security == "starttls" and not secured:
@@ -46,8 +47,11 @@ class SmtpStub(LineStub):
                 secured = True
             elif word == b"AUTH":
                 mechanism, _, initial = argument.partition(b" ")
-                if mechanism.upper() != b"PLAIN":
+                if mechanism.upper() != b"PLAIN" or "auth_504" in modes:
                     wire.send(b"504 no" + said + b"\r\n")
+                    continue
+                if "auth_454" in modes:
+                    wire.send(b"454 4.7.0 try later" + said + b"\r\n")
                     continue
                 if not initial:
                     wire.send(b"334 \r\n")
