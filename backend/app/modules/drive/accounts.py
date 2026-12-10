@@ -21,10 +21,9 @@ open space, list, rename, connect again, disconnect; the administration's overvi
 - Lists filter with `member_space_ids`, never by admin power; the administration
   (`drive.manage`) sees every connection's owner, label and state, never content, and
   may disconnect it (audited `by_admin`), never use it.
-- `usable_for`: the connections a request may read through (decision 7): first the
-  space's, active, while the person holds `drive.read` there (an admin without a
-  membership: audited); then her own active ones while she holds `drive.connect`;
-  never another person's."""
+- Which connection a request reads through (decision 7) is judged where it reads:
+  `details.candidates` (details, browsing, re-walk, take-over), `attaching.usable` and
+  `search_plan.connections` (review M11a MA-3)."""
 
 import uuid
 from dataclasses import dataclass
@@ -275,24 +274,3 @@ class AccountService:
             raise _not_found()
         await ending.release(self.session, actor, [account], "by_admin")
 
-
-async def usable_for(
-    session: AsyncSession, actor: Actor, space_id: uuid.UUID | None
-) -> list[DriveAccount]:
-    """See the module's docstring."""
-    repo = DriveAccountRepository(session, actor.org_id)
-    found: list[DriveAccount] = []
-    if space_id is not None:
-        account = await repo.of_space(space_id)
-        if (
-            account is not None
-            and account.shown_state == AccountState.ACTIVE
-            and await can(session, actor, Action.DRIVE_READ, space_id)
-        ):
-            await require(session, actor, Action.DRIVE_READ, space_id)  # audits admin power
-            found.append(account)
-    if actor.principal.type == PrincipalType.USER and await can(
-        session, actor, Action.DRIVE_CONNECT
-    ):
-        found += await repo.personal_active(actor.principal.id)
-    return found

@@ -1,19 +1,24 @@
 """Drive connections on the committed database (plan M11 task 3): two requests never
 both make a person's connection beyond `MAX_PERSONAL` (counted again under the
 advisory lock `drive-accounts:<id>`), and an admin whose request reads through a space's
-connection without being a member is audited (`access.require`), in the request's own
-committed transaction."""
+connection without being a member is audited (`access.require`) where a request
+chooses its connection, `details.candidates` and `attaching.usable` (review M11a MA-3),
+in the request's own committed transaction."""
 
 import asyncio
+import uuid
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.principal import Principal
 from app.modules.audit.models import ADMIN_ACCESS, AuditLog
 from app.modules.connectors.models import Purpose
-from app.modules.drive.accounts import usable_for
+from app.modules.drive.attaching import usable
+from app.modules.drive.details import candidates
+from app.modules.drive.link_models import DriveLink, TargetKind
 from app.modules.drive.models import MAX_PERSONAL, AccountState, DriveAccount
+from app.modules.drive.targets import Resolved
 from app.modules.integrations.models import IntegrationSetting
 from app.modules.oauth.models import OAuthClient
 from app.modules.spaces.models import Space, SpaceKind, SpaceRole
@@ -95,15 +100,24 @@ async def test_an_admin_using_a_space_account_she_is_no_member_of_is_audited(
             google_sub_hash="0" * 16 + "." + "0" * 64,
         )
         session.add(account)
-    for user, audited in ((member, 0), (owner, 1)):
-        async with real_db.database.session_factory() as session, session.begin():
-            actor = await actor_of(session, user)
-            found = await usable_for(session, actor, team.id)
-            assert [a.id for a in found] == [account.id]  # the space's, not her own
-        async with real_db.database.session_factory() as session:
-            entries = await session.scalars(
-                select(AuditLog).where(
-                    AuditLog.action == ADMIN_ACCESS, AuditLog.target_id == team.id
+    link = DriveLink(org_id=member.org_id, space_id=team.id, via_space=True, account_id=account.id)
+    target = Resolved(TargetKind.TICKET, uuid.uuid4(), team.id)
+    for path in ("candidates", "usable"):
+        for user, audited in ((member, 0), (owner, 1)):
+            async with real_db.database.session_factory() as session, session.begin():
+                actor = await actor_of(session, user)
+                if path == "candidates":
+                    found = await candidates(session, actor, link)
+                    assert [a.id for a in found] == [account.id]  # the space's, not her own
+                else:
+                    held = await session.get(DriveAccount, account.id)
+                    assert await usable(session, actor, target, held)  # a moderator's way
+            async with real_db.database.session_factory() as session:
+                entries = await session.scalars(
+                    select(AuditLog).where(
+                        AuditLog.action == ADMIN_ACCESS, AuditLog.target_id == team.id
+                    )
                 )
-            )
-            assert [e.actor_id for e in entries] == [owner.id] * audited
+                assert [e.actor_id for e in entries] == [owner.id] * audited
+                await session.execute(delete(AuditLog).where(AuditLog.target_id == team.id))
+                await session.commit()
