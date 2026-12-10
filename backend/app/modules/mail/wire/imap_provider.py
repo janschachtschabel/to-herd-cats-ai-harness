@@ -29,7 +29,11 @@ class ImapProvider:
         self.call_seconds = call_seconds
         self.command_seconds = command_seconds
 
-    async def _reach(self, access: Access, part: Part, end: float) -> Reached:
+    async def _reach(self, access: Access, part: Part, end: float | None = None) -> Reached:
+        """`part`'s host resolved and checked before `end` (`time.monotonic`; None: a
+        call of its own begins now)."""
+        if end is None:
+            end = time.monotonic() + self.call_seconds
         left = end - time.monotonic()
         if left <= 0:
             raise MailFailed(TIMEOUT, part=part)
