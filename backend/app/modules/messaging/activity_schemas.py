@@ -1,4 +1,5 @@
 import uuid
+from dataclasses import asdict
 from datetime import datetime
 
 from pydantic import BaseModel
@@ -127,6 +128,17 @@ class ActivityEventProposal(BaseModel):
     all_day: bool
 
 
+class ActivityDriveAccount(BaseModel):
+    """The Drive connection a `drive_reconnect` notification is about (plan M11 task 3;
+    its address: `/api/drive/accounts/{id}`); shown to its owner, or while the person
+    moderates its space (`space_id`; null: her own). `state` as it is now."""
+
+    id: uuid.UUID
+    label: str
+    space_id: uuid.UUID | None
+    state: str
+
+
 class ActivityOut(BaseModel):
     """A notification: why, where, from whom, and the first 140 characters of the
     message's Markdown. `parent_id`: the thread the message is in (null: top level).
@@ -137,8 +149,8 @@ class ActivityOut(BaseModel):
     the automation (plan M7), a `signup` the waiting account (plan M9), an
     `invitation`, `invite_reply` or `event_reminder` the calendar event (plan M10), a
     `calendar_paused` the calendar subscription, a `calendar_sync` the linked
-    calendar's account, an `event_proposal` the proposal; `author` may be an
-    agent (`type`)."""
+    calendar's account, an `event_proposal` the proposal, a `drive_reconnect` the Drive
+    connection; `author` may be an agent (`type`)."""
 
     id: uuid.UUID
     reason: NotificationReason
@@ -155,6 +167,7 @@ class ActivityOut(BaseModel):
     calendar_subscription: ActivityCalendarSubscription | None = None
     calendar_account: ActivityCalendarAccount | None = None
     event_proposal: ActivityEventProposal | None = None
+    drive_account: ActivityDriveAccount | None = None
     parent_id: uuid.UUID | None
     author: ActivityAuthor | None
     snippet: str
@@ -251,6 +264,9 @@ class ActivityOut(BaseModel):
             calendar_subscription=subscription,
             calendar_account=calendar_account,
             event_proposal=event_proposal,
+            drive_account=(
+                ActivityDriveAccount(**asdict(entry.drive_account)) if entry.drive_account else None
+            ),
             message_id=n.message_id,
             parent_id=entry.parent_id,
             author=author,

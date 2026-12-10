@@ -28,6 +28,7 @@ def _table(user: User, group: Group) -> list[tuple[str, str, str, dict[str, obje
     providers = "/api/admin/oidc-providers"
     calendar = "/api/admin/calendar-settings"
     integrations = "/api/admin/integration-settings"
+    drive_accounts = "/api/admin/drive-accounts"
     sync_accounts = "/api/admin/calendar/accounts"
     calendar_apps = "/api/admin/calendar/oauth-clients"
     calendar_app = {
@@ -91,6 +92,13 @@ def _table(user: User, group: Group) -> list[tuple[str, str, str, dict[str, obje
         ("PUT", calendar, calendar, {"sync_enabled": True, "version": 1}),
         ("GET", integrations, integrations, None),
         ("PUT", integrations, integrations, {"mail_enabled": True, "version": 1}),
+        ("GET", drive_accounts, drive_accounts, None),
+        (
+            "POST",
+            f"{drive_accounts}/{{account_id}}/disconnect",
+            f"{drive_accounts}/{uuid7()}/disconnect",
+            None,
+        ),
         ("GET", sync_accounts, sync_accounts, None),
         ("GET", calendar_apps, calendar_apps, None),
         ("POST", calendar_apps, calendar_apps, calendar_app),

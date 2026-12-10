@@ -20,8 +20,9 @@ space (`activity_calendar.py`). One bound to a calendar subscription (it was pau
 plan M10 task 8b) is seen while the person moderates its space
 (`activity_subscriptions.py`); one bound to a linked calendar's account (plan M10 task
 13c) by its person while the account exists (`activity_sync.py`); one bound to an event
-proposal (plan M10 task 19) by its person while it is open (`activity_proposals.py`).
-Only reasons this
+proposal (plan M10 task 19) by its person while it is open (`activity_proposals.py`);
+one bound to a Drive connection (plan M11 task 3) by its owner or while she moderates
+its space (`activity_drive.py`). Only reasons this
 release knows are listed (a later release may write others, plan M10 decision 7).
 """
 
@@ -48,11 +49,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.modules.automations.sight import AutomationSight
 from app.modules.messaging import (
     activity_calendar,
+    activity_drive,
     activity_proposals,
     activity_subscriptions,
     activity_sync,
 )
 from app.modules.messaging.activity_calendar import EventEntry
+from app.modules.messaging.activity_drive import DriveEntry
 from app.modules.messaging.activity_proposals import ProposalEntry
 from app.modules.messaging.activity_sight import (
     AUTOMATION,
@@ -94,6 +97,7 @@ class ActivityEntry:
     calendar_subscription: SubscriptionEntry | None = None  # paused (plan M10 task 8b)
     calendar_account: AccountEntry | None = None  # a linked calendar's (plan M10 task 13c)
     event_proposal: ProposalEntry | None = None  # an agent's proposal (plan M10 task 19)
+    drive_account: DriveEntry | None = None  # a Drive connection's (plan M11 task 3)
 
 
 class ActivityRepository:
@@ -107,11 +111,18 @@ class ActivityRepository:
         manages_users: bool = False,
         member_spaces: Select[uuid.UUID] | None = None,
         moderated_spaces: Select[uuid.UUID] | None = None,
+        drive_spaces: Select[uuid.UUID] | None = None,
     ) -> None:
         self.session = session
         self.scope = scope
         self.viewer = Viewer(
-            scope, skills, automations, manages_users, member_spaces, moderated_spaces
+            scope,
+            skills,
+            automations,
+            manages_users,
+            member_spaces,
+            moderated_spaces,
+            drive_spaces,
         )
 
     def _mine(self) -> ColumnElement[bool]:
@@ -172,6 +183,7 @@ class ActivityRepository:
                 *activity_subscriptions.columns(),
                 *activity_sync.columns(),
                 *activity_proposals.columns(),
+                *activity_drive.columns(),
             )
             .outerjoin(Conversation, Conversation.id == Notification.conversation_id)
             .outerjoin(Message, Message.id == Notification.message_id)
@@ -194,6 +206,10 @@ class ActivityRepository:
                 activity_proposals.PROPOSAL,
                 activity_proposals.PROPOSAL.c.id == Notification.event_proposal_id,
             )
+            .outerjoin(
+                activity_drive.ACCOUNT,
+                activity_drive.ACCOUNT.c.id == Notification.drive_account_id,
+            )
             .outerjoin(User, and_(User.id == author_id, User.org_id == Notification.org_id))
             .where(self._mine())
             .order_by(Notification.id.desc())
@@ -209,7 +225,8 @@ class ActivityRepository:
                 calendar_event=activity_calendar.entry(row[13:22]),
                 calendar_subscription=activity_subscriptions.entry(row[22:27]),
                 calendar_account=activity_sync.entry(row[27:34]),
-                event_proposal=activity_proposals.entry(row[34:]),
+                event_proposal=activity_proposals.entry(row[34:39]),
+                drive_account=activity_drive.entry(row[39:]),
             )
             for row in await self.session.execute(stmt)
         ]

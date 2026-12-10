@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.errors import Forbidden, NotFound, ValidationFailed
 from app.core.principal import Principal
 from app.modules.connectors.models import Connector, ConnectorScope, Purpose
+from app.modules.drive.models import DriveAccount
 from app.modules.mcp_servers.models import McpServer
 from app.modules.oauth.flow import FlowService
 from app.modules.spaces.models import SpaceKind, SpaceRole
@@ -21,11 +22,20 @@ from app.modules.spaces.repository import SpaceRepository
 from tests.factories_calendar import actor_of
 from tests.factories_connectors import PERSONAL, make_connector
 from tests.factories_dms import People
+from tests.factories_drive_accounts import (
+    _drive_stub,
+    _oauth_stub,
+    drive_egress,
+    drive_google,
+    drive_stub,
+    oauth_stub,
+)
 from tests.factories_integrations import app_of, personal_connector, space_connector, switch_on
 from tests.factories_mcp import make_server
 from tests.factories_oauth import callback_for, make_oauth_client, query_of
 from tests.factories_purposes import session_id_of
 from tests.factories_spaces import MakeSpace, personal_space_of
+from tests.support.google_drive_stub import DriveStub
 from tests.support.mcp_stub import McpStub
 from tests.support.oauth_stub import OAuthStub
 from tests.test_connector_purposes import (
@@ -35,6 +45,8 @@ from tests.test_connector_purposes import (
     _routes,
     _same_as_unknown,
 )
+
+__all__ = ["_drive_stub", "_oauth_stub", "drive_egress", "drive_google", "drive_stub", "oauth_stub"]
 
 
 async def _rows(
@@ -132,9 +144,8 @@ async def test_a_space_connector_is_in_no_list_of_shared_connectors(
 
 async def test_a_space_connector_needs_the_spaces_moderate_right_at_create_and_at_the_callback(
     people: People,
-    oauth_egress: OAuthStub,
-    public_url: str,
-    secret_key: None,
+    oauth_stub: OAuthStub,
+    drive_google: DriveStub,
     session: AsyncSession,
     make_space: MakeSpace,
 ) -> None:
@@ -142,7 +153,7 @@ async def test_a_space_connector_needs_the_spaces_moderate_right_at_create_and_a
     `drive.moderate` in the space, nothing of AI."""
     admin, alice, bob = (people.users[n] for n in ("admin", "alice", "bob"))
     space = await make_space(SpaceKind.TEAM, members=[(alice, SpaceRole.EDITOR)])
-    drive = await app_of(session, admin, oauth_egress, Purpose.DRIVE)
+    drive = await app_of(session, admin, oauth_stub, Purpose.DRIVE)
     with pytest.raises(Forbidden):  # the switch is off: nobody holds `drive.connect`
         await space_connector(session, alice, space.id, Purpose.DRIVE, drive)
     await switch_on(people.admin, mail=False)
@@ -165,6 +176,9 @@ async def test_a_space_connector_needs_the_spaces_moderate_right_at_create_and_a
         space.id,
         None,
     )
+    # The connection it serves (task 3): the callback asks which Google account it is.
+    session.add(DriveAccount(org_id=alice.org_id, space_id=space.id, connector_id=connector.id))
+    await session.flush()
     flows = FlowService(session)
 
     async def start(user: Any) -> str:
@@ -190,7 +204,7 @@ async def test_a_space_connector_needs_the_spaces_moderate_right_at_create_and_a
         "access_type": "offline",
         "prompt": "consent",
     }
-    r = await people.alice.get(callback_for(url), params=oauth_egress.state.authorize(url))
+    r = await people.alice.get(callback_for(url), params=oauth_stub.state.authorize(url))
     assert urlsplit(r.headers["location"]).path == "/drive/connected"
     assert query_of(r.headers["location"]) == {
         "status": "connected",
@@ -202,9 +216,9 @@ async def test_a_space_connector_needs_the_spaces_moderate_right_at_create_and_a
     row = await session.get(Connector, connector.id, populate_existing=True)
     assert row is not None
     kept = (row.secret_ref, row.refresh_token_ref, row.version)
-    exchanges = len(oauth_egress.state.token_requests("authorization_code"))
-    r = await people.alice.get(callback_for(url), params=oauth_egress.state.authorize(url))
+    exchanges = len(oauth_stub.state.token_requests("authorization_code"))
+    r = await people.alice.get(callback_for(url), params=oauth_stub.state.authorize(url))
     assert r.headers["location"] == "/drive/connected?status=invalid"
     row = await session.get(Connector, connector.id, populate_existing=True)
     assert row is not None and (row.secret_ref, row.refresh_token_ref, row.version) == kept
-    assert len(oauth_egress.state.token_requests("authorization_code")) == exchanges
+    assert len(oauth_stub.state.token_requests("authorization_code")) == exchanges

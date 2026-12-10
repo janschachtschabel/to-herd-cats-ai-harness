@@ -87,6 +87,7 @@ async def subject_of(access: GoogleAccess) -> str:
 def fixed_access(connector_id: uuid.UUID, token: str) -> GoogleAccess:
     """An access holding a fresh token as it is (nothing to renew: a refusal of a token
     just issued is a refusal)."""
+
     async def headers() -> dict[str, str]:
         return {"Authorization": f"Bearer {token}"}
 

@@ -26,9 +26,9 @@ parameters. The callback stays the app's own (one address at the provider, J13);
 the end the connector's purpose decides which right is checked again (`rule.use`:
 `calendar.sync`, not `ai.use`, for a calendar access) and the page the browser goes
 to (`rule.return_to`). A response no flow explains goes to the page of the purpose of
-the app whose callback it came to, with or without a session (R13a-5). A calendar
-access connected resumes its accounts that waited for it (`sync/standing.
-access_restored`, task 13c).
+the app whose callback it came to, with or without a session (R13a-5). What a purpose
+does around storing the tokens is `purpose_hooks.py` (a calendar access resumes its
+accounts; a Drive access must reach the Google account its connection had, M11).
 """
 
 import hashlib
@@ -54,6 +54,7 @@ from app.modules.connectors.models import AuthKind, Connector, ConnectorScope, P
 from app.modules.connectors.repository import ConnectorRepository, standing_of
 from app.modules.connectors.service import ConnectorService, connector_not_found
 from app.modules.oauth import protocol
+from app.modules.oauth import purpose_hooks as hooks
 from app.modules.oauth.callbacks import arrived_where_sent, issuer_matches, redirect_uri
 from app.modules.oauth.models import OAuthClient, OAuthFlow
 from app.modules.oauth.repository import ClientRepository, FlowRepository, callback_purpose
@@ -72,6 +73,7 @@ class Outcome(StrEnum):
     FAILED = "failed"  # the provider answered with an error, or the exchange failed
     INVALID = "invalid"  # unknown, used, expired or someone else's state; rights gone
     ISSUER_MISMATCH = "issuer_mismatch"  # `iss` not the app's issuer (RFC 9207)
+    OTHER_ACCOUNT = "other_account"  # "Neu verbinden" reached another account (M11 task 3)
 
 
 @dataclass(frozen=True, slots=True)
@@ -233,12 +235,21 @@ class FlowService:
         )
         try:
             tokens = await timed(connector.id, "authorization_code", exchange)
-            locked = await repo.get(connector.id, lock=True)
-            if locked is None or locked.oauth_client_id != client_id:
-                return Finished(Outcome.INVALID, purpose=purpose)
-            store(locked, tokens, keep_refresh=False)
         except protocol.TokenFailure:
             return Finished(Outcome.FAILED, connector, purpose)
+        try:
+            consent = await hooks.before_store(
+                self.session, purpose, auth.org_id, connector.id, tokens
+            )
+        except hooks.Refused as refused:
+            self.session.expunge(connector)  # kept as read for the answer's address
+            await self.session.rollback()
+            await hooks.drop(connector.id, credentials, tokens)
+            return Finished(Outcome(refused.refusal.value), connector, purpose)
+        locked = await repo.get(connector.id, lock=True)
+        if locked is None or locked.oauth_client_id != client_id:
+            return Finished(Outcome.INVALID, purpose=purpose)
+        store(locked, tokens, keep_refresh=False)
         locked.version += 1
         await self.session.flush()
         details: dict[str, object] = {
@@ -248,10 +259,7 @@ class FlowService:
         if purpose != Purpose.MCP:
             details["purpose"] = purpose.value
         await record(self.session, actor, "connector.connected", "connector", locked.id, details)
-        if purpose == Purpose.CALENDAR:  # its waiting accounts sync (task 13c)
-            from app.modules.calendars.sync.standing import access_restored  # noqa: PLC0415
-
-            await access_restored(self.session, actor.org_id, locked.id, self.clock.now())
+        await hooks.after_store(self.session, actor, consent, locked, self.clock.now())
         return Finished(Outcome.CONNECTED, locked, purpose)
 
     async def _purpose_of(self, auth: AuthContext | None, via: uuid.UUID | None) -> Purpose:

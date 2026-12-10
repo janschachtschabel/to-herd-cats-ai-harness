@@ -25,12 +25,15 @@ connectors are `mcp` ones; a client's are of the client's purpose (the foreign k
 A Drive or mail access through a moved app (plan M11 decision 3), personal or a
 space's, is revoked and deleted like a personal MCP one: its connection keeps its row
 and reads as `needs_reconnect` (`connector_id` set NULL by the foreign key), and
-"Neu verbinden" hangs a new access on it. A space's connector is never kept for the
+"Neu verbinden" hangs a new access on it; the connections are locked before their
+connectors and those that were usable turn `needs_reconnect` and are told
+(`drive/notifications.access_lost`). A space's connector is never kept for the
 `keep_shared` of shared ones.
 """
 
 import uuid
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -41,6 +44,9 @@ from app.modules.oauth.models import OAuthClient
 from app.modules.oauth.repository import ClientRepository
 from app.modules.oauth.revocation import schedule_revocation
 from app.modules.oauth.tokens import forget
+
+if TYPE_CHECKING:
+    from app.modules.drive.models import DriveAccount
 
 MOVING_ENDPOINTS = ("authorization_endpoint", "token_endpoint", "revocation_endpoint")
 
@@ -82,6 +88,11 @@ async def disconnect_client(
     personal and space connector through it revoked and deleted (a calendar one kept
     without tokens, its accounts refused); every shared one revoked and without
     tokens, unless `keep_shared`."""
+    drive_held: list[DriveAccount] = []
+    if client.purpose == Purpose.DRIVE:  # the connections before their connectors
+        from app.modules.drive.repository import DriveAccountRepository  # noqa: PLC0415
+
+        drive_held = await DriveAccountRepository(session, client.org_id).held_for_client(client.id)
     bound = await bound_connectors(session, client.org_id, client_id=client.id)
     personal: list[Connector] = []
     spaces: list[Connector] = []
@@ -105,6 +116,10 @@ async def disconnect_client(
             connector.version += 1
             shared += 1
     await delete_connectors(session, personal + spaces)
+    if drive_held:
+        from app.modules.drive.notifications import access_lost  # noqa: PLC0415
+
+        await access_lost(session, drive_held)
     if calendar:
         from app.modules.calendars.sync import standing  # noqa: PLC0415 -- calendars uses us
 

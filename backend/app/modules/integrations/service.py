@@ -4,9 +4,9 @@ turns the mail switch; a change naming a switch she may not set changes nothing)
 audited when they change, at the row's `version` (409
 `integrations.settings_version_conflict`). A switch left out stays. Turning a switch
 tells every active person (`access.changed`), so their clients reload their rights
-(`drive.connect`, `mail.connect`). Off means no new connection; what the switch does to
-existing connections (they rest, `paused` with `switch_off`) belongs to the drive and
-mail modules (plan M11 tasks 3 and 11)."""
+(`drive.connect`, `mail.connect`). Off means no new connection, and existing Drive connections
+rest (`paused` with `switch_off`, `drive/ending.py`); on again resumes only those the
+switch paused. Mailboxes follow in task 11."""
 
 from dataclasses import dataclass
 
@@ -16,6 +16,8 @@ from app.core.access import Action, Actor, can, require
 from app.core.access_events import access_changed
 from app.core.errors import Conflict, Forbidden
 from app.modules.audit.recorder import changes, record, snapshot
+from app.modules.drive import ending as drive_ending
+from app.modules.drive.models import PauseCode
 from app.modules.integrations.repository import IntegrationSettingRepository
 from app.modules.users.repository import UserRepository
 
@@ -73,6 +75,11 @@ class IntegrationSettingsService:
                 actor.org_id,
                 changed,
             )
+            if "drive_enabled" in changed:  # connections rest while it is off
+                if row.drive_enabled:
+                    await drive_ending.resume_switch(self.session, actor)
+                else:
+                    await drive_ending.pause(self.session, actor, PauseCode.SWITCH_OFF)
             everyone = await UserRepository(self.session).active_ids(actor.org_id)
             await access_changed(self.session, actor, everyone, space_id=None)
         return IntegrationSettings(row.drive_enabled, row.mail_enabled, row.version)

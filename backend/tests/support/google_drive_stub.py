@@ -203,7 +203,12 @@ def build_app(state: DriveStubState) -> Starlette:
             status, answer = _route(state, request)
             return _respond(state, status, answer)
 
-    paths = [f"{BASE}/about", f"{BASE}/files", f"{BASE}/files/{{file_id}}", f"{BASE}/files/{{file_id}}/export"]
+    paths = [
+        f"{BASE}/about",
+        f"{BASE}/files",
+        f"{BASE}/files/{{file_id}}",
+        f"{BASE}/files/{{file_id}}/export",
+    ]
     return Starlette(routes=[Route(p, handle, methods=["GET"]) for p in paths])
 
 

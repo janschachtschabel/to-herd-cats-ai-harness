@@ -65,6 +65,11 @@ ship without a decision on who may call it. Guards:
   see the space (or the subscription's calendar is archived) gets 404
   `subscription.not_found`, as for an id nobody has; a reader of the space 403 (plan
   M10 task 8b). The space's list and making one are `space`.
+- Drive connections (plan M11 task 3): one's own and those of one's spaces
+  (`/api/drive/accounts…`) are `session`: another person's id answers 404
+  `drive.account_not_found`, an admin's too, and a space's to whoever cannot read the
+  space (`test_drive_accounts.py`); a space's own route is `space`; the
+  administration's overview `admin` (`drive.manage`).
 - `backup`: `backup.manage` (owners only); everyone else, admins included, gets 404
   `backup.not_found`, as for an unknown archive (plan M9 task 13).
 Every unsafe method also needs the CSRF header (→ 403 `auth.csrf`).
@@ -205,6 +210,15 @@ ROUTES: list[tuple[str, str, str]] = [
     ("PUT", "/api/admin/calendar-settings", "admin"),
     ("GET", "/api/admin/integration-settings", "admin"),
     ("PUT", "/api/admin/integration-settings", "admin"),
+    ("GET", "/api/admin/drive-accounts", "admin"),
+    ("POST", "/api/admin/drive-accounts/{account_id}/disconnect", "admin"),
+    ("GET", "/api/drive/accounts", "session"),
+    ("POST", "/api/drive/accounts", "session"),
+    ("PATCH", "/api/drive/accounts/{account_id}", "session"),
+    ("DELETE", "/api/drive/accounts/{account_id}", "session"),
+    ("POST", "/api/drive/accounts/{account_id}/reconnect", "session"),
+    ("GET", "/api/spaces/{space_id}/drive-account", "space"),
+    ("POST", "/api/spaces/{space_id}/drive-account", "space"),
     ("GET", "/api/admin/calendar/accounts", "admin"),
     ("GET", "/api/admin/calendar/oauth-clients", "admin"),
     ("POST", "/api/admin/calendar/oauth-clients", "admin"),
@@ -555,6 +569,7 @@ BODIES: dict[tuple[str, str], dict[str, object]] = {
     },
     ("PATCH", "/api/sprints/{sprint_id}"): {"name": "X", "version": 1},
     ("POST", "/api/spaces/{space_id}/calendars"): {"name": "X"},
+    ("POST", "/api/spaces/{space_id}/drive-account"): {"oauth_client_id": str(uuid7())},
     ("PATCH", "/api/calendars/{calendar_id}"): {"name": "X", "version": 1},
     ("PUT", "/api/admin/calendar-settings"): {"sync_enabled": True, "version": 1},
     ("PUT", "/api/admin/integration-settings"): {"drive_enabled": True, "version": 1},
