@@ -71,7 +71,8 @@ def _header_text(value: str) -> str:
 def domain_ascii(domain: str) -> str:
     """`domain` in ASCII, each label checked. A domain that is not ASCII is written as
     today's IDNA names it (UTS-46, non-transitional: `ß` stays `ß`, never Python's IDNA
-    2003 codec, which makes it `ss`, another domain); one IDNA refuses is unsupported."""
+    2003 codec, which makes it `ss`, another domain); one IDNA refuses is unsupported,
+    so is an ASCII `xn--` label IDNA cannot decode."""
     ascii_domain = domain
     if not domain.isascii():
         try:
@@ -81,6 +82,12 @@ def domain_ascii(domain: str) -> str:
     labels = ascii_domain.split(".")
     if len(ascii_domain) > 253 or not all(_LABEL.fullmatch(label) for label in labels):
         raise InvalidOutgoing(problems.HEADER_INVALID)
+    for label in labels:
+        if label[:4].lower() == "xn--":  # an A-label must be one IDNA decodes
+            try:
+                idna.decode(label.lower())
+            except (UnicodeError, ValueError):
+                raise InvalidOutgoing(problems.ADDRESS_UNSUPPORTED) from None
     return ascii_domain.lower()
 
 

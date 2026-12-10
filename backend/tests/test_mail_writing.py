@@ -131,8 +131,22 @@ def test_an_idn_domain_is_written_as_today_s_idna_names_it() -> None:
     assert b"post@xn--strae-oqa.example" in raw and b"strasse" not in raw
 
 
-@pytest.mark.parametrize("domain", ["bü_cher.example", "-bücher.example", "bücher..example"])
+def test_a_valid_a_label_passes_as_written() -> None:
+    assert writing.domain_ascii("XN--strae-oqa.Example") == "xn--strae-oqa.example"
+
+
+@pytest.mark.parametrize(
+    "domain",
+    [
+        "bü_cher.example",
+        "-bücher.example",
+        "bücher..example",
+        "xn--a.example",  # an ASCII label that is no A-label (review notes of RC8)
+        "XN--ZZZZ.example",
+    ],
+)
 def test_an_idn_domain_idna_refuses_is_unsupported(domain: str) -> None:
+    """Unicode refused by IDNA, or an ASCII `xn--` label IDNA cannot decode."""
     with pytest.raises(InvalidOutgoing) as refused:
         writing.compose(
             _draft(to=(Address("", f"a@{domain}"),)),
