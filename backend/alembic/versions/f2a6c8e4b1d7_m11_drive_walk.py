@@ -35,14 +35,10 @@ WALK = (
 
 def upgrade() -> None:
     op.add_column("drive_link", sa.Column("folder_ids", postgresql.JSONB(), nullable=True))
-    op.add_column(
-        "drive_link", sa.Column("walked_at", sa.DateTime(timezone=True), nullable=True)
-    )
+    op.add_column("drive_link", sa.Column("walked_at", sa.DateTime(timezone=True), nullable=True))
     op.add_column(
         "drive_link",
-        sa.Column(
-            "walk_truncated", sa.Boolean(), server_default=sa.text("false"), nullable=False
-        ),
+        sa.Column("walk_truncated", sa.Boolean(), server_default=sa.text("false"), nullable=False),
     )
     op.create_check_constraint(op.f("ck_drive_link_walk"), "drive_link", WALK)
 
