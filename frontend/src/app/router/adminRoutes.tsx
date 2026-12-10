@@ -65,6 +65,11 @@ const CalendarSettingsPage = lazyRouteComponent(
   'CalendarSettingsPage',
 )
 
+const IntegrationsPage = lazyRouteComponent(
+  () => import('@/features/admin/integrations/IntegrationsPage'),
+  'IntegrationsPage',
+)
+
 const BackupPage = lazyRouteComponent(() => import('@/features/backup/BackupPage'), 'BackupPage')
 
 const SkillsAdminPage = lazyRouteComponent(
@@ -273,6 +278,18 @@ const skillsRoute = createRoute({
 
 /** The calendar switches (plan M10 task 12b): syncing one's own external calendars and
  *  feeds for other calendar apps (`calendar.manage`). */
+/** Google Drive and mailboxes (plan M11 task 7): the switches (each with its own
+ *  manage right), the Drive apps and connections. */
+const integrationsRoute = createRoute({
+  getParentRoute: () => adminRoute,
+  path: '/integrations',
+  loader: ({ context }) => {
+    if (!hasPermission(context.me, 'drive.manage') && !hasPermission(context.me, 'mail.manage'))
+      throw notFound()
+  },
+  component: IntegrationsPage,
+})
+
 const calendarSettingsRoute = createRoute({
   getParentRoute: () => adminRoute,
   path: '/calendar',
@@ -311,5 +328,6 @@ export const adminTree = adminRoute.addChildren([
   agentRoute,
   skillsRoute,
   calendarSettingsRoute,
+  integrationsRoute,
   backupRoute,
 ])

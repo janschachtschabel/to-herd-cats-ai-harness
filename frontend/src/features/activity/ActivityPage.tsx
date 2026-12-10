@@ -37,7 +37,7 @@ import {
   SyncDetails,
   SyncSentence,
 } from './CalendarSentences'
-import { syncTarget } from './syncTarget'
+import { driveTarget, syncTarget } from './syncTarget'
 import { useViewerZone } from '@/features/calendars/zone'
 import { AutomationSentence, ReviewDueSentence } from './Sentences'
 import { driveText, signupText } from './wording'
@@ -189,9 +189,11 @@ function ActivityItem({
   const author = entry.author?.name ?? null
   const calendar = calendarTarget(entry, useViewerZone())
   const sync = syncTarget(entry)
+  const drive = driveTarget(entry)
   const opens = Boolean(
     calendar ||
     sync ||
+    drive ||
     (entry.conversation && entry.message_id) ||
     entry.skill_proposal ||
     entry.proposal ||
@@ -207,6 +209,8 @@ function ActivityItem({
       void navigate({ to: '/calendar', search: calendar })
     } else if (sync) {
       void navigate({ to: sync })
+    } else if (drive) {
+      void navigate(drive)
     } else if (entry.skill_proposal) {
       const proposalId = entry.skill_proposal.id
       void navigate({ to: '/skill-proposals/$proposalId', params: { proposalId } })

@@ -8,6 +8,7 @@ import { automationEventKeys, automationKeys } from '@/features/automations/quer
 import { backupKeys } from '@/features/backup/queries'
 import { calendarKeys } from '@/features/calendars/keys'
 import { calendarEventKeys } from '@/features/calendars/live'
+import { driveKeys } from '@/features/drive/keys'
 import { noteRunProgress } from '@/features/agents/live'
 import { proposalEventKeys } from '@/features/proposals/live'
 import { proposalKeys } from '@/features/proposals/queries'
@@ -52,6 +53,7 @@ export function keysFor(queryClient: QueryClient, event: LiveEvent): Key[] {
         automationKeys.allFirings,
         backupKeys.all,
         calendarKeys.all,
+        driveKeys.all,
       ]
     case 'access.changed':
       // Reload whatever is shown; what is gone answers 404 and is dropped.
@@ -122,6 +124,10 @@ export function keysFor(queryClient: QueryClient, event: LiveEvent): Key[] {
       // `calendar.changed`: every calendar view refetches; its activity entry comes as
       // `notification.created`.
       return [calendarKeys.all]
+    case 'drive.changed':
+      // A link made, changed or gone in the space (ids only): the lists of links read
+      // again; nothing that asks Google is asked again on its own.
+      return [driveKeys.links]
     case 'card.changed':
       // A run's card was decided, answered or settled (ran or stale): the cards, the
       // run, and their messages.

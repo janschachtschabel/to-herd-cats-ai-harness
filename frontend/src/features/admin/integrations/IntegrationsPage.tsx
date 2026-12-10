@@ -1,0 +1,32 @@
+import { useTranslation } from 'react-i18next'
+import { useMe } from '@/features/auth/queries'
+import { ErrorState, LoadingState, PageHeader } from '@/features/shared/states'
+import { DriveAccountsOverview } from './DriveAccountsOverview'
+import { DriveApps } from './DriveApps'
+import { IntegrationSettingsForm } from './IntegrationSettingsForm'
+import { useIntegrationSettings } from './queries'
+
+/** The administration's integrations (`/admin/integrations`, `drive.manage` or
+ *  `mail.manage`): the switches, and with `drive.manage` the Drive apps and the
+ *  overview of Drive connections (mailboxes come with M11 task 16). */
+export function IntegrationsPage() {
+  const { t } = useTranslation()
+  const me = useMe()
+  const mayDrive = me?.permissions.includes('drive.manage') ?? false
+  const mayMail = me?.permissions.includes('mail.manage') ?? false
+  const settings = useIntegrationSettings()
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHeader title={t('drive.admin.pageTitle')} />
+      {settings.isPending ? (
+        <LoadingState rows={3} />
+      ) : settings.isError ? (
+        <ErrorState error={settings.error} onRetry={() => void settings.refetch()} />
+      ) : (
+        <IntegrationSettingsForm settings={settings.data} mayDrive={mayDrive} mayMail={mayMail} />
+      )}
+      {mayDrive && <DriveApps />}
+      {mayDrive && <DriveAccountsOverview />}
+    </div>
+  )
+}

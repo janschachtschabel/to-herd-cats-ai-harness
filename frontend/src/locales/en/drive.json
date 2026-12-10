@@ -23,7 +23,218 @@
       "account_not_found": "This Drive connection does not exist (any more).",
       "account_limit": "There are already as many Drive connections as allowed.",
       "account_version_conflict": "The Drive connection was changed meanwhile. Please reload.",
-      "app_required": "Choose the Google app to connect again through."
+      "app_required": "Choose the Google app to connect again through.",
+      "access_lost": "The Google app of this connection was changed. Please connect again.",
+      "account_unavailable": "This Drive connection cannot be used right now.",
+      "conversion_unavailable": "This file cannot be taken over as a page.",
+      "file_not_found": "This file does not exist, or it cannot be opened through this connection.",
+      "file_too_large": "The file is too large to take over.",
+      "limited": "Too many requests to Google in a short time. Please wait a few minutes.",
+      "link_exists": "This file is already attached here.",
+      "link_limit": "As many Drive files as allowed are already attached here.",
+      "link_not_found": "This link does not exist (any more).",
+      "link_version_conflict": "The link was changed meanwhile. Please reload.",
+      "not_a_folder": "This is not a folder.",
+      "search_changed": "The searched folders changed meanwhile. Please search again."
+    },
+    "google": {
+      "account_refused": "Google refuses access for this account.",
+      "blocked": "Google's address was blocked.",
+      "credential_unavailable": "The access to Google cannot be had right now. Please try again later.",
+      "credential_unreadable": "The stored access cannot be read. Please connect again.",
+      "encoding": "Google sent an unreadable answer.",
+      "failed": "The request to Google failed.",
+      "file_unavailable": "The file cannot be reached at Google.",
+      "invalid_answer": "Google sent an unexpected answer.",
+      "not_authorized": "Google no longer accepts the access. Please connect again.",
+      "origin_refused": "This Google address is not cleared for the access.",
+      "secret_key_missing": "The installation lacks its secret key. Please ask an administrator.",
+      "throttled": "Google is slowing requests down. Please try again later.",
+      "timeout": "Google did not answer in time.",
+      "tls": "The secure connection to Google failed.",
+      "too_large": "Google's answer is too large.",
+      "unavailable": "Google cannot be reached right now.",
+      "unreachable": "Google cannot be reached right now.",
+      "wrong_purpose": "This access is meant for something else.",
+      "http_status": "Google answered with status {{status}}."
+    },
+    "integrations": {
+      "settings_version_conflict": "The switches were changed meanwhile. Please reload."
+    },
+    "connector": {
+      "space_invalid": "A personal space gets no connection of its own."
+    }
+  },
+  "nav": {
+    "integrations": "Integrations"
+  },
+  "drive": {
+    "accounts": {
+      "title": "Google Drive",
+      "hint": "Connect your Google account to attach Drive files to pages, tickets and spaces. It only reads, never writes.",
+      "off": "Google Drive is switched off in this installation. Existing connections rest.",
+      "empty": "No Drive connection yet.",
+      "noApp": "There is no Google app for Drive yet. An administrator can add one under “Integrations”.",
+      "app": "Google app",
+      "connect": "Connect Google Drive",
+      "connectSpace": "Connect the space with Google Drive",
+      "reconnect": "Connect again",
+      "rename": "Rename",
+      "label": "Name of the connection",
+      "disconnect": "Disconnect",
+      "disconnectTitle": "Disconnect “{{label}}”?",
+      "disconnectText": "Its access is revoked at Google. Attached files keep their title but open only through another connection.",
+      "state": {
+        "active": "Connected",
+        "needs_reconnect": "Needs to be connected again",
+        "paused": "Paused",
+        "paused_switch": "Paused while Google Drive is switched off"
+      }
+    },
+    "space": {
+      "title": "The space's Google Drive",
+      "who": "One connection for the whole space: whoever may read the space sees files attached through it. Moderators connect and disconnect it.",
+      "none": "This space has no Drive connection."
+    },
+    "connected": {
+      "title": "Google Drive",
+      "back": "Back",
+      "status": {
+        "connected": "Google Drive is connected.",
+        "denied": "You declined the consent at Google. Nothing was connected.",
+        "failed": "Connecting with Google failed. Please try again.",
+        "invalid": "This answer from Google matches no running connection. Please start again.",
+        "issuer_mismatch": "The answer did not come from the provider the connection started with. Nothing was connected.",
+        "other_account": "You chose another Google account than this connection's. Nothing was changed."
+      }
+    },
+    "links": {
+      "title": {
+        "page": "Drive files",
+        "ticket": "Drive files",
+        "space": "The space's Drive files"
+      },
+      "attach": "Attach a Drive file",
+      "empty": "No Drive file attached yet.",
+      "locked": "Locked for AI",
+      "lockedElsewhere": "Locked for AI elsewhere",
+      "openAtGoogle": "Open at Google",
+      "details": "Details",
+      "content": "Content",
+      "refreshTitle": "Refresh the title",
+      "rewalk": "Read the subfolders again",
+      "lock": "Lock for AI",
+      "unlock": "Release for AI",
+      "detach": "Detach",
+      "detachTitle": "Detach “{{title}}”?",
+      "detachText": "The link is removed. The file at Google stays as it is.",
+      "walked": "Subfolders read on {{when}}",
+      "walkedPart": "Subfolders only partly read on {{when}}"
+    },
+    "details": {
+      "noAccess": "You have no access to this file. You see only its title.",
+      "nameNow": "Name today",
+      "type": "Kind",
+      "size": "Size",
+      "modified": "Modified"
+    },
+    "kind": {
+      "folder": "Folder"
+    },
+    "attach": {
+      "title": "Attach a Drive file",
+      "description": "Choose a file or folder from Google Drive or paste a Drive address.",
+      "noSource": "You have no Drive connection to attach through.",
+      "toProfile": "Connect in your profile",
+      "take": "Attach",
+      "source": "Through",
+      "noAi": "Lock for AI",
+      "noAiHint": "Agents then read this file nowhere, not through other links either.",
+      "own": "My connection “{{label}}”",
+      "space": "The space's connection “{{label}}”",
+      "folder": "Folder “{{title}}”",
+      "paste": "Drive address or file id",
+      "pasteHint": "For example an address starting with https://drive.google.com/ or https://docs.google.com/.",
+      "pasteWrong": "I find no Drive file in that.",
+      "pasteGo": "Attach this file"
+    },
+    "pick": {
+      "empty": "This folder is empty.",
+      "truncated": "Not everything was read: Google cut the list short.",
+      "trail": "Folder path",
+      "search": "Search in Drive",
+      "searchPlaceholder": "Name contains …",
+      "searchGo": "Search",
+      "root": "My Drive"
+    },
+    "search": {
+      "title": "Search in Drive",
+      "description": "Searches the attached Drive folders you may read. Every search asks Google.",
+      "input": "Search term",
+      "go": "Search",
+      "hint": "Single attached files are not searched, only folders.",
+      "empty": "Nothing found.",
+      "results": "Results",
+      "truncated": "Not every folder could be searched.",
+      "via": "In “{{title}}”",
+      "toPage": "to the page",
+      "toSpace": "to the space",
+      "inPalette": "Search Drive for “{{q}}”"
+    },
+    "takeover": {
+      "open": "Take over as a page",
+      "title": "Take over as a page",
+      "description": "The content is copied once as Markdown into a new page. Later changes at Google do not follow.",
+      "notConvertible": "This kind of file cannot be taken over as a page.",
+      "space": "Space",
+      "otherSpace": "The new page lies in another space than the link: whoever may read there reads its content, even without access at Google.",
+      "willLock": "The file is locked for AI: the new page will be too.",
+      "mayLock": "If the file or a folder above it is locked for AI anywhere, the new page will be too.",
+      "submit": "Take over",
+      "made": "The page “{{title}}” was made.",
+      "madeLocked": "It is locked for AI, like the file.",
+      "truncated": "The content was too long and was cut.",
+      "openPage": "Open the page"
+    },
+    "admin": {
+      "pageTitle": "Integrations",
+      "switchesTitle": "Switches",
+      "switchesHint": "Switched off, nobody connects anything new; existing connections rest until it is switched on again.",
+      "drive": "Google Drive",
+      "driveHint": "People and spaces may connect Google Drive.",
+      "mail": "Email",
+      "mailHint": "People and spaces may connect mailboxes.",
+      "apps": {
+        "title": "Google apps for Drive",
+        "hint": "Through a Google app, people and spaces give their consent at Google. The app needs read access to Drive only.",
+        "create": "Add a Google app",
+        "empty": "No Google app for Drive yet.",
+        "clientId": "Client id {{id}}",
+        "removeItem": "Remove",
+        "copy": "Copy the callback address",
+        "removeTitle": "Remove the app “{{name}}”?",
+        "removeText": "Connections running through this app must be disconnected first.",
+        "remove": "Remove",
+        "inUse": "Drive connections still run through this app. Their people or spaces must disconnect them first.",
+        "dialogTitle": "Add a Google app for Drive",
+        "dialogDescription": "Enter the values from the Google Cloud Console. The secret is stored encrypted and never shown again.",
+        "required": "Please fill in every field.",
+        "name": "Name",
+        "clientIdLabel": "Client id",
+        "secret": "Client secret",
+        "submit": "Add"
+      },
+      "accounts": {
+        "title": "Drive connections",
+        "hint": "Every connection of this installation with its state and last failure. File names and addresses are not shown here.",
+        "empty": "No Drive connection yet.",
+        "space": "Space {{name}}",
+        "aSpace": "a space",
+        "person": "A person",
+        "disconnect": "Disconnect",
+        "disconnectTitle": "Disconnect “{{label}}”?",
+        "disconnectText": "Its access is revoked at Google. Attached files keep their title."
+      }
     }
   }
 }

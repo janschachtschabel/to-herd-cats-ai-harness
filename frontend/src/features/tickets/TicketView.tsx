@@ -1,6 +1,8 @@
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { AgentBadge } from '@/features/agents/AgentBadge'
+import { DriveLinks } from '@/features/drive/links/DriveLinks'
+import { ticketTarget } from '@/features/drive/target'
 import { useMe } from '@/features/auth/queries'
 import { DiscussionPanel } from '@/features/messaging/discussion/DiscussionPanel'
 import { useSpace } from '@/features/spaces/queries'
@@ -70,6 +72,11 @@ export function TicketView({
         <div className="flex min-w-0 flex-col gap-6">
           <TicketDescription ticket={ticket} editable={abilities.edit} />
           <TicketChildren ticket={ticket} />
+          <DriveLinks
+            target={ticketTarget(ticket.number, ticket.space_id)}
+            role={role}
+            editable={abilities.edit}
+          />
         </div>
         <TicketFields ticket={ticket} abilities={abilities} meId={me?.user.id} />
       </div>

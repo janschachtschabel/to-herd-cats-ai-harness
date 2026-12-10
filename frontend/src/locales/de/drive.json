@@ -23,7 +23,218 @@
       "account_not_found": "Diese Drive-Verbindung gibt es nicht (mehr).",
       "account_limit": "Es sind schon so viele Drive-Verbindungen da, wie erlaubt sind.",
       "account_version_conflict": "Die Drive-Verbindung wurde inzwischen geändert. Bitte neu laden.",
-      "app_required": "Wähle die Google-App, über die neu verbunden werden soll."
+      "app_required": "Wähle die Google-App, über die neu verbunden werden soll.",
+      "access_lost": "Die Google-App dieser Verbindung wurde geändert. Bitte neu verbinden.",
+      "account_unavailable": "Diese Drive-Verbindung ist gerade nicht nutzbar.",
+      "conversion_unavailable": "Diese Datei lässt sich nicht als Seite übernehmen.",
+      "file_not_found": "Diese Datei gibt es nicht, oder sie lässt sich über diese Verbindung nicht öffnen.",
+      "file_too_large": "Die Datei ist zu groß, um sie zu übernehmen.",
+      "limited": "Zu viele Anfragen an Google in kurzer Zeit. Bitte warte ein paar Minuten.",
+      "link_exists": "Diese Datei hängt hier schon.",
+      "link_limit": "Hier hängen schon so viele Drive-Dateien, wie erlaubt sind.",
+      "link_not_found": "Diese Verknüpfung gibt es nicht (mehr).",
+      "link_version_conflict": "Die Verknüpfung wurde inzwischen geändert. Bitte neu laden.",
+      "not_a_folder": "Das ist kein Ordner.",
+      "search_changed": "Die durchsuchten Ordner haben sich inzwischen geändert. Bitte suche neu."
+    },
+    "google": {
+      "account_refused": "Google verweigert den Zugang für dieses Konto.",
+      "blocked": "Die Adresse von Google wurde blockiert.",
+      "credential_unavailable": "Der Zugang zu Google ist gerade nicht zu bekommen. Bitte später noch einmal.",
+      "credential_unreadable": "Der gespeicherte Zugang lässt sich nicht lesen. Bitte neu verbinden.",
+      "encoding": "Google hat eine unlesbare Antwort geschickt.",
+      "failed": "Die Anfrage an Google ist fehlgeschlagen.",
+      "file_unavailable": "Die Datei ist bei Google nicht erreichbar.",
+      "invalid_answer": "Google hat eine unerwartete Antwort geschickt.",
+      "not_authorized": "Google nimmt den Zugang nicht mehr an. Bitte neu verbinden.",
+      "origin_refused": "Diese Adresse von Google ist für den Zugang nicht freigegeben.",
+      "secret_key_missing": "Der Installation fehlt ihr geheimer Schlüssel. Bitte die Verwaltung fragen.",
+      "throttled": "Google bremst gerade. Bitte später noch einmal.",
+      "timeout": "Google hat nicht rechtzeitig geantwortet.",
+      "tls": "Die gesicherte Verbindung zu Google ist fehlgeschlagen.",
+      "too_large": "Die Antwort von Google ist zu groß.",
+      "unavailable": "Google ist gerade nicht erreichbar.",
+      "unreachable": "Google ist gerade nicht erreichbar.",
+      "wrong_purpose": "Dieser Zugang ist für etwas anderes bestimmt.",
+      "http_status": "Google hat mit Status {{status}} geantwortet."
+    },
+    "integrations": {
+      "settings_version_conflict": "Die Schalter wurden inzwischen geändert. Bitte neu laden."
+    },
+    "connector": {
+      "space_invalid": "Ein persönlicher Bereich bekommt keine eigene Verbindung."
+    }
+  },
+  "nav": {
+    "integrations": "Integrationen"
+  },
+  "drive": {
+    "accounts": {
+      "title": "Google Drive",
+      "hint": "Verbinde dein Google-Konto, um Drive-Dateien an Seiten, Aufgaben und Bereiche zu hängen. Gelesen wird nur, nie geschrieben.",
+      "off": "Google Drive ist in dieser Installation ausgeschaltet. Bestehende Verbindungen ruhen.",
+      "empty": "Noch keine Drive-Verbindung.",
+      "noApp": "Es gibt noch keine Google-App für Drive. Eine Person der Verwaltung kann sie unter „Integrationen“ anlegen.",
+      "app": "Google-App",
+      "connect": "Mit Google Drive verbinden",
+      "connectSpace": "Bereich mit Google Drive verbinden",
+      "reconnect": "Neu verbinden",
+      "rename": "Umbenennen",
+      "label": "Name der Verbindung",
+      "disconnect": "Trennen",
+      "disconnectTitle": "Verbindung „{{label}}“ trennen?",
+      "disconnectText": "Der Zugang wird bei Google widerrufen. Angehängte Dateien bleiben mit ihrem Titel stehen, lassen sich aber nur noch über eine andere Verbindung öffnen.",
+      "state": {
+        "active": "Verbunden",
+        "needs_reconnect": "Muss neu verbunden werden",
+        "paused": "Pausiert",
+        "paused_switch": "Pausiert, solange Google Drive ausgeschaltet ist"
+      }
+    },
+    "space": {
+      "title": "Google Drive des Bereichs",
+      "who": "Eine Verbindung für den ganzen Bereich: wer den Bereich lesen darf, sieht Dateien, die über sie angehängt wurden. Verbinden und trennen dürfen Moderierende.",
+      "none": "Dieser Bereich hat keine Drive-Verbindung."
+    },
+    "connected": {
+      "title": "Google Drive",
+      "back": "Zurück",
+      "status": {
+        "connected": "Google Drive ist verbunden.",
+        "denied": "Du hast die Zustimmung bei Google abgelehnt. Es wurde nichts verbunden.",
+        "failed": "Die Verbindung mit Google ist fehlgeschlagen. Bitte versuche es noch einmal.",
+        "invalid": "Diese Rückmeldung von Google passt zu keiner laufenden Verbindung. Bitte beginne neu.",
+        "issuer_mismatch": "Die Rückmeldung kam nicht von dem Anbieter, bei dem die Verbindung begonnen wurde. Es wurde nichts verbunden.",
+        "other_account": "Du hast ein anderes Google-Konto gewählt als das dieser Verbindung. Es wurde nichts geändert."
+      }
+    },
+    "links": {
+      "title": {
+        "page": "Drive-Dateien",
+        "ticket": "Drive-Dateien",
+        "space": "Drive-Dateien des Bereichs"
+      },
+      "attach": "Drive-Datei anhängen",
+      "empty": "Noch keine Drive-Datei angehängt.",
+      "locked": "Für KI gesperrt",
+      "lockedElsewhere": "Anderswo für KI gesperrt",
+      "openAtGoogle": "Bei Google öffnen",
+      "details": "Details",
+      "content": "Inhalt",
+      "refreshTitle": "Titel aktualisieren",
+      "rewalk": "Unterordner neu einlesen",
+      "lock": "Für KI sperren",
+      "unlock": "Für KI freigeben",
+      "detach": "Lösen",
+      "detachTitle": "„{{title}}“ lösen?",
+      "detachText": "Die Verknüpfung wird entfernt. Die Datei bei Google bleibt unverändert.",
+      "walked": "Unterordner eingelesen am {{when}}",
+      "walkedPart": "Unterordner am {{when}} nur teilweise eingelesen"
+    },
+    "details": {
+      "noAccess": "Du hast keinen Zugang zu dieser Datei. Du siehst nur ihren Titel.",
+      "nameNow": "Heutiger Name",
+      "type": "Art",
+      "size": "Größe",
+      "modified": "Geändert"
+    },
+    "kind": {
+      "folder": "Ordner"
+    },
+    "attach": {
+      "title": "Drive-Datei anhängen",
+      "description": "Wähle eine Datei oder einen Ordner aus Google Drive oder füge eine Drive-Adresse ein.",
+      "noSource": "Du hast keine Drive-Verbindung, über die du anhängen kannst.",
+      "toProfile": "Im Profil verbinden",
+      "take": "Anhängen",
+      "source": "Über",
+      "noAi": "Für KI sperren",
+      "noAiHint": "Agenten lesen diese Datei dann nirgends, auch nicht über andere Verknüpfungen.",
+      "own": "Meine Verbindung „{{label}}“",
+      "space": "Verbindung des Bereichs „{{label}}“",
+      "folder": "Ordner „{{title}}“",
+      "paste": "Drive-Adresse oder Datei-ID",
+      "pasteHint": "Zum Beispiel eine Adresse, die mit https://drive.google.com/ oder https://docs.google.com/ beginnt.",
+      "pasteWrong": "Darin finde ich keine Drive-Datei.",
+      "pasteGo": "Diese Datei anhängen"
+    },
+    "pick": {
+      "empty": "Dieser Ordner ist leer.",
+      "truncated": "Nicht alles gelesen: Google hat die Liste gekürzt.",
+      "trail": "Ordnerpfad",
+      "search": "In Drive suchen",
+      "searchPlaceholder": "Name enthält …",
+      "searchGo": "Suchen",
+      "root": "Meine Ablage"
+    },
+    "search": {
+      "title": "In Drive suchen",
+      "description": "Durchsucht die angehängten Drive-Ordner, die du lesen darfst. Jede Suche fragt Google.",
+      "input": "Suchbegriff",
+      "go": "Suchen",
+      "hint": "Angehängte einzelne Dateien werden nicht durchsucht, nur Ordner.",
+      "empty": "Nichts gefunden.",
+      "results": "Treffer",
+      "truncated": "Nicht alle Ordner konnten durchsucht werden.",
+      "via": "In „{{title}}“",
+      "toPage": "zur Seite",
+      "toSpace": "zum Bereich",
+      "inPalette": "In Drive nach „{{q}}“ suchen"
+    },
+    "takeover": {
+      "open": "Als Seite übernehmen",
+      "title": "Als Seite übernehmen",
+      "description": "Der Inhalt wird einmal als Markdown in eine neue Seite kopiert. Spätere Änderungen bei Google kommen nicht nach.",
+      "notConvertible": "Diese Art von Datei lässt sich nicht als Seite übernehmen.",
+      "space": "Bereich",
+      "otherSpace": "Die neue Seite liegt in einem anderen Bereich als die Verknüpfung: wer dort lesen darf, liest ihren Inhalt, auch ohne Zugang bei Google.",
+      "willLock": "Die Datei ist für KI gesperrt: die neue Seite wird es auch.",
+      "mayLock": "Ist die Datei oder ein Ordner darüber irgendwo für KI gesperrt, wird die neue Seite es auch.",
+      "submit": "Übernehmen",
+      "made": "Die Seite „{{title}}“ ist angelegt.",
+      "madeLocked": "Sie ist für KI gesperrt, wie die Datei.",
+      "truncated": "Der Inhalt war zu lang und wurde gekürzt.",
+      "openPage": "Seite öffnen"
+    },
+    "admin": {
+      "pageTitle": "Integrationen",
+      "switchesTitle": "Schalter",
+      "switchesHint": "Ausgeschaltet verbindet niemand Neues; bestehende Verbindungen ruhen, bis wieder eingeschaltet wird.",
+      "drive": "Google Drive",
+      "driveHint": "Personen und Bereiche dürfen Google Drive verbinden.",
+      "mail": "E-Mail",
+      "mailHint": "Personen und Bereiche dürfen Postfächer verbinden.",
+      "apps": {
+        "title": "Google-Apps für Drive",
+        "hint": "Über eine Google-App holen Personen und Bereiche ihre Zustimmung bei Google ein. Die App braucht nur Lesezugriff auf Drive.",
+        "create": "Google-App anlegen",
+        "empty": "Noch keine Google-App für Drive.",
+        "clientId": "Client-ID {{id}}",
+        "removeItem": "Entfernen",
+        "copy": "Rückruf-Adresse kopieren",
+        "removeTitle": "App „{{name}}“ entfernen?",
+        "removeText": "Verbindungen, die über diese App laufen, müssen vorher getrennt werden.",
+        "remove": "Entfernen",
+        "inUse": "Über diese App laufen noch Drive-Verbindungen. Ihre Personen oder Bereiche müssen sie zuerst trennen.",
+        "dialogTitle": "Google-App für Drive anlegen",
+        "dialogDescription": "Trage die Daten aus der Google Cloud Console ein. Der geheime Schlüssel wird verschlüsselt gespeichert und nie wieder angezeigt.",
+        "required": "Bitte fülle alle Felder aus.",
+        "name": "Name",
+        "clientIdLabel": "Client-ID",
+        "secret": "Client-Geheimnis",
+        "submit": "Anlegen"
+      },
+      "accounts": {
+        "title": "Drive-Verbindungen",
+        "hint": "Alle Verbindungen dieser Installation mit Zustand und letztem Fehler. Dateinamen und Adressen siehst du hier nicht.",
+        "empty": "Noch keine Drive-Verbindung.",
+        "space": "Bereich {{name}}",
+        "aSpace": "ein Bereich",
+        "person": "Eine Person",
+        "disconnect": "Trennen",
+        "disconnectTitle": "Verbindung „{{label}}“ trennen?",
+        "disconnectText": "Der Zugang wird bei Google widerrufen. Angehängte Dateien bleiben mit ihrem Titel stehen."
+      }
     }
   }
 }

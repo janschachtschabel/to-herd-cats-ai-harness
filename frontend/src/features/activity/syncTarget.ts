@@ -11,3 +11,14 @@ export function syncTarget(
   const fine = account.state === 'active' && account.too_large === 0 && account.gone === 0
   return fine && account.conflicts > 0 ? '/calendar/conflicts' : '/calendar/accounts'
 }
+
+/** Where „Öffnen“ leads for a Drive connection to connect again (M11 task 7): her
+ *  own connections in the profile, a space's on the space's page. */
+export function driveTarget(
+  entry: ActivityEntry,
+): { to: '/profile' } | { to: '/spaces/$spaceId/settings'; params: { spaceId: string } } | null {
+  const account = entry.drive_account
+  if (entry.reason !== 'drive_reconnect' || !account) return null
+  if (!account.space_id) return { to: '/profile' }
+  return { to: '/spaces/$spaceId/settings', params: { spaceId: account.space_id } }
+}

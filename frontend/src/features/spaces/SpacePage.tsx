@@ -2,6 +2,7 @@ import { Settings } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
+import { SpaceDriveAccount } from '@/features/drive/accounts/SpaceDriveAccount'
 import { ErrorState, LoadingState } from '@/features/shared/states'
 import { SpaceTags } from '@/features/tags/SpaceTags'
 import { ticketAbilities } from '@/features/tickets/abilities'
@@ -51,6 +52,7 @@ export function SpacePage({ spaceId }: { spaceId: string }) {
       </section>
       {abilities.moderate && <SpaceTags spaceId={spaceId} />}
       {ticketAbilities(data.my_role).manageStatuses && <StatusSettings spaceId={spaceId} />}
+      <SpaceDriveAccount space={data} />
       {canEditSettings(data) && (
         <SpaceSettingsDialog space={data} open={editing} onOpenChange={setEditing} />
       )}

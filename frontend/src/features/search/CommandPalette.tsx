@@ -1,6 +1,6 @@
 // Ported-from: to-herd-cats-ai@46352bb:frontend/src/features/search/CommandPalette.tsx
 import { useNavigate, useParams } from '@tanstack/react-router'
-import { Search } from 'lucide-react'
+import { HardDrive, Search } from 'lucide-react'
 import { useId, useState, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
@@ -133,6 +133,22 @@ export function CommandPalette({
                 </li>
               ))}
             </ul>
+          )}
+          {q !== '' && (
+            <div className="border-t p-2">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="w-full justify-start"
+                onClick={() => {
+                  onOpenChange(false)
+                  void navigate({ to: '/drive/search', search: { q } })
+                }}
+              >
+                <HardDrive aria-hidden />
+                {t('drive.search.inPalette', { q })}
+              </Button>
+            </div>
           )}
           {results.hasMore && (
             <div className="flex justify-center p-2">

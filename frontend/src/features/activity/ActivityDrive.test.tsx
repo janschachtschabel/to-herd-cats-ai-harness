@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import { describe, expect, test } from 'vitest'
 import { makeMe, makeSpace, mockApi, page } from '@/test/api'
 import { makeActivity, shellRoutes } from '@/test/messaging'
@@ -25,7 +25,7 @@ function driveEntry(account: Partial<Account>) {
 }
 
 describe('activity entries of M11 (a Drive connection, task 3)', () => {
-  test('says whose connection needs a new consent, by its state now, and offers no page', async () => {
+  test('says whose connection needs a new consent, by its state now, and opens where it is connected again (task 7)', async () => {
     const team = makeSpace({ id: 'space-team', name: 'Projekt Apfel', my_role: 'moderator' })
     mockApi({
       ...shellRoutes(makeMe([]), [team]),
@@ -36,11 +36,10 @@ describe('activity entries of M11 (a Drive connection, task 3)', () => {
         driveEntry({ label: 'Wieder', state: 'active' }),
       ]),
     })
-    await renderApp('/activity')
+    const { user, router } = await renderApp('/activity')
     const own = await screen.findByText(
       'Deine Drive-Verbindung „Privat“ muss neu verbunden werden: Google nimmt den Zugang nicht mehr an.',
     )
-    expect(own.closest('li')).not.toHaveTextContent('Öffnen')
     expect(
       screen.getByText(
         'Die Drive-Verbindung „Team“ im Bereich Projekt Apfel muss neu verbunden werden: Google nimmt den Zugang nicht mehr an.',
@@ -52,5 +51,7 @@ describe('activity entries of M11 (a Drive connection, task 3)', () => {
     expect(
       screen.getByText('Deine Drive-Verbindung „Wieder“ ist wieder verbunden.'),
     ).toBeInTheDocument()
+    await user.click(within(own.closest('li')!).getByRole('button', { name: 'Öffnen' }))
+    expect(router.state.location.pathname).toBe('/profile')
   })
 })

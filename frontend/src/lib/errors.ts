@@ -9,6 +9,11 @@ const FAMILIES: readonly { pattern: RegExp; key: string; value: string }[] = [
     key: 'errors.calendar_sync.http_status',
     value: 'status',
   },
+  {
+    pattern: /^google\.http_(\d{3})$/,
+    key: 'errors.google.http_status',
+    value: 'status',
+  },
 ]
 
 /** Codes worded more closely by a detail they carry: `calendar.read_only` names the

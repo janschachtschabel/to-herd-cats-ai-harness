@@ -14,11 +14,12 @@ import {
   nodeOf,
   page,
 } from '@/test/api'
+import { makeDriveLink } from '@/test/drive'
 import { renderApp } from '@/test/render'
 import { makeTicketSummary, STATUSES, statusRef } from '@/test/tickets'
 
 const KEY_LIKE =
-  /\b(app|common|actions|states|forms|validation|errors|notFound|auth|nav|userMenu|profile|roles|systemRoles|principals|spaces|users|groups|audit|wiki|search|tickets)\.[\w.]+/
+  /\b(app|common|actions|states|forms|validation|errors|notFound|auth|nav|userMenu|profile|roles|systemRoles|principals|spaces|users|groups|audit|wiki|search|tickets|drive)\.[\w.]+/
 
 /** What a person reads, text node by text node, and the accessible labels; scripts
  *  (next-themes injects one) left out. */
@@ -121,6 +122,15 @@ function api(locale: Locale) {
         next_cursor: null,
       })),
     },
+    // Drive (M11 task 7): a page's link and a space without a connection.
+    'GET /api/pages/:id/drive-links': page([makeDriveLink({ no_ai: true, walked_at: null })]),
+    'GET /api/spaces/:id/drive-links': page([]),
+    'GET /api/spaces/:id/drive-account': {
+      status: 404,
+      body: { error: { code: 'drive.account_not_found', message: '', trace_id: '0' } },
+    },
+    'GET /api/drive/accounts': page([]),
+    'GET /api/drive/apps': page([]),
     'GET /api/admin/users': page([makeUser(), makeUser({ is_active: false, name: 'Jan' })]),
     'GET /api/admin/groups': page([group]),
     'GET /api/admin/groups/:id': group,

@@ -24,6 +24,7 @@ export const LIVE_EVENTS = [
   'backup.changed',
   'calendar.changed',
   'event.invited',
+  'drive.changed',
   'resync',
 ] as const
 
@@ -97,7 +98,8 @@ function idOrNull(value: unknown): string | null {
  *  space is all a client refreshes by; an agent run's progress adds `run_id` and
  *  `step`; a proposal's is `{"space_id", "proposal_id"}`, a skill proposal's adds
  *  `proposal_id`; an automation's is `{"automation_id", "space_id"}`; a calendar's
- *  `{"space_id", "calendar_id"}`, an invitation's `{"event_id"}`); null if unreadable. */
+ *  `{"space_id", "calendar_id"}`, an invitation's `{"event_id"}`, a Drive link's
+ *  `{"space_id"}`); null if unreadable. */
 export function parseLiveEvent(type: LiveEventType, data: string): LiveEvent | null {
   try {
     const value: unknown = JSON.parse(data || '{}')

@@ -1,5 +1,6 @@
 import type { PageMode } from '@/features/wiki/PageScreen'
 import type { OAuthStatus, RemoteStatus } from '@/features/mcp/display'
+import { outcomeOf, type Outcome } from '@/features/drive/accounts/outcome'
 
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -145,4 +146,17 @@ export interface CalendarAccountsSearch {
 /** `/calendar/accounts`: the consent's outcome, only the API's fixed words. */
 export function calendarAccountsSearch(search: Record<string, unknown>): CalendarAccountsSearch {
   return { status: OAUTH_STATUSES.find((status) => status === search.status) }
+}
+
+/** `/drive/connected`: the consent's outcome, only the API's fixed words. */
+export function driveConnectedSearch(search: Record<string, unknown>): {
+  status?: Outcome | undefined
+} {
+  return { status: outcomeOf(search.status) }
+}
+
+/** `/drive/search`: the text searched, at most 200 characters (the API's bound). */
+export function driveSearchSearch(search: Record<string, unknown>): { q?: string | undefined } {
+  const q = typeof search.q === 'string' ? search.q.trim() : ''
+  return { q: q && q.length <= 200 ? q : undefined }
 }

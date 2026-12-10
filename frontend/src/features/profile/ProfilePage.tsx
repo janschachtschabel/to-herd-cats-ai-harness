@@ -4,6 +4,7 @@ import { Label } from '@/components/ui/label'
 import { NativeSelect } from '@/components/ui/native-select'
 import { PageHeader } from '@/features/shared/states'
 import { MyUsage } from '@/features/ai/usage/MyUsage'
+import { DriveAccounts } from '@/features/drive/accounts/DriveAccounts'
 import { TokensLink } from '@/features/tokens/TokensLink'
 import { SUPPORTED_LOCALES, type Locale } from '@/lib/i18n'
 import { LinkedAccounts } from './identities/LinkedAccounts'
@@ -42,6 +43,7 @@ export function ProfilePage({ linked, linkError }: { linked?: string; linkError?
       <TotpSection />
       <SessionsSection />
       <LinkedAccounts linked={linked} linkError={linkError} />
+      <DriveAccounts />
       <TokensLink />
       <MyUsage />
     </div>

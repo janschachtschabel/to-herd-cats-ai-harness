@@ -8,6 +8,7 @@ import { appRoute, loginRoute, rootRoute } from './base'
 import { calendarAccountsSearch, messageSearch, profileSearch } from './search'
 import { skillProposalRoute, skillRoute, spaceTree } from './spaceRoutes'
 import { tokenRoutes } from './tokenRoutes'
+import { driveRoutes } from './driveRoutes'
 
 export type { RouterContext } from './base'
 
@@ -220,6 +221,7 @@ export const routeTree = rootRoute.addChildren([
     activityRoute,
     profileRoute,
     ...tokenRoutes,
+    ...driveRoutes,
     ...aiWorkRoutes,
     adminTree,
   ]),

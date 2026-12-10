@@ -6,6 +6,7 @@ import {
   Eye,
   History,
   LogIn,
+  Plug,
   ScrollText,
   Search,
   Shield,
@@ -39,6 +40,7 @@ const ADMIN_ICONS: Record<AdminLink['to'], typeof UserRound> = {
   '/admin/agents': Bot,
   '/admin/skills': ScrollText,
   '/admin/calendar': CalendarCog,
+  '/admin/integrations': Plug,
   '/admin/backup': DatabaseBackup,
 }
 

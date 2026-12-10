@@ -37,6 +37,8 @@ export const NAV_SECTIONS: readonly NavSection[] = [
       'agent.manage',
       'skill.manage',
       'calendar.manage',
+      'drive.manage',
+      'mail.manage',
       'backup.manage',
     ],
   },
@@ -54,6 +56,7 @@ export interface AdminLink {
     | '/admin/agents'
     | '/admin/skills'
     | '/admin/calendar'
+    | '/admin/integrations'
     | '/admin/backup'
   labelKey:
     | 'nav.users'
@@ -66,6 +69,7 @@ export interface AdminLink {
     | 'nav.agents'
     | 'nav.skills'
     | 'nav.calendarSettings'
+    | 'nav.integrations'
     | 'nav.backup'
   permission: Permission
 }
@@ -81,6 +85,8 @@ export const ADMIN_LINKS: readonly AdminLink[] = [
   { to: '/admin/agents', labelKey: 'nav.agents', permission: 'agent.manage' },
   { to: '/admin/skills', labelKey: 'nav.skills', permission: 'skill.manage' },
   { to: '/admin/calendar', labelKey: 'nav.calendarSettings', permission: 'calendar.manage' },
+  { to: '/admin/integrations', labelKey: 'nav.integrations', permission: 'drive.manage' },
+  { to: '/admin/integrations', labelKey: 'nav.integrations', permission: 'mail.manage' },
   // Owners only (plan M9 decision 10): an archive holds every direct message.
   { to: '/admin/backup', labelKey: 'nav.backup', permission: 'backup.manage' },
 ]
@@ -103,5 +109,7 @@ export function visibleSections(
 
 /** The administration pages `me` may open. */
 export function adminLinks(me: Me | null): AdminLink[] {
-  return ADMIN_LINKS.filter((link) => holds(me, link.permission))
+  // A page that either of two rights opens is listed once per right: shown once.
+  const held = ADMIN_LINKS.filter((link) => holds(me, link.permission))
+  return held.filter((link, i) => held.findIndex((other) => other.to === link.to) === i)
 }
