@@ -1,7 +1,9 @@
 """The one place that hands out a mailbox's access (plan M11 decision 3, task 11).
 
 - `for_use(session, actor, mailbox_id, action)`: a personal mailbox's to its person
-  alone (anyone else, an admin too: 404 `mailbox.not_found`, as for an unknown id); a
+  alone and only while she holds `mail.connect` (as Drive's `usable_for`: a guest's
+  or, with mail off, anyone's own mailbox is not there for her, review R11-5; anyone
+  else, an admin too: 404 `mailbox.not_found`, as for an unknown id); a
   team mailbox's to whoever holds `action` (`mail.read`, `mail.send`, `mail.moderate`)
   in its space now, through `access.require` (an admin without a membership: audited);
   anyone else 404. A mailbox that rests (`paused`, `needs_reconnect`) gives none: 409
@@ -74,6 +76,8 @@ async def for_use(
 ) -> tuple[MailboxRef, Access]:
     repo = MailboxRepository(session, actor.org_id)
     box = await reached(session, actor, await repo.get(mailbox_id), action)
+    if box.owner_id is not None and not await can(session, actor, Action.MAIL_CONNECT):
+        raise NotFound(code=NOT_FOUND)  # her own only while she may connect (R11-5)
     state = box.shown_state
     if state not in USABLE:
         raise Conflict(code="mailbox.unavailable", details={"state": state.value})

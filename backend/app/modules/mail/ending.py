@@ -12,8 +12,11 @@ and a reason, never an address:
   space today; rejecting a never-active signup (`users/service.reject_signup`) ends the
   person's.
 - `pause(..., code)` / `resume_switch` / `resume_person`: the switch off pauses every
-  mailbox not paused (`switch_off`); a person's deactivation pauses hers
-  (`user_deactivated`, also over the switch's pause); the switch on again resumes only
+  mailbox not paused (`switch_off`) and takes over a pause by failures of a space's or
+  an active person's mailbox (review R11-2: off, mail rests whatever its reason; on
+  again, such a mailbox resumes like the others and the intake judges it anew); a
+  person's deactivation pauses hers (`user_deactivated`, also over the switch's
+  pause); the switch on again resumes only
   what it paused (a mailbox of an inactive person stays), her reactivation hers
   (paused by the switch instead while it is off). The switch is held FOR SHARE first
   on a person's paths (review M11 R3-1; the switch's own paths hold it FOR UPDATE), and
@@ -36,7 +39,6 @@ from app.modules.audit.recorder import record
 from app.modules.connectors.models import Connector, Purpose
 from app.modules.connectors.repository import delete_connectors
 from app.modules.integrations.repository import IntegrationSettingRepository
-from app.modules.integrations.standing import Switch
 from app.modules.mail import access
 from app.modules.mail.models import Mailbox, MailboxState, PauseCode
 from app.modules.mail.repository import MailboxRepository
@@ -85,19 +87,18 @@ async def end_space(session: AsyncSession, actor: Actor, space_id: uuid.UUID) ->
     await release(session, actor, boxes, "space_deleted")
 
 
-async def _switch_on(session: AsyncSession, actor: Actor, user_id: uuid.UUID) -> bool:
-    """The switch held FOR SHARE (with the person's row) before her rows are locked."""
-    held = await IntegrationSettingRepository(session, actor.org_id).standing_held(
-        user_id, Switch.MAIL
-    )
-    return held is not None and held.enabled
+async def _switch_on(session: AsyncSession, actor: Actor) -> bool:
+    """The switch held FOR SHARE before the person's rows are locked; the row made at
+    version 1 if missing, so it is always there to hold (as Drive's, review R3-1, R11-6).
+    The person's row is the caller's (`UserService` wrote it)."""
+    return (await IntegrationSettingRepository(session, actor.org_id).held()).mail_enabled
 
 
 async def pause(
     session: AsyncSession, actor: Actor, code: PauseCode, *, owner_id: uuid.UUID | None = None
 ) -> None:
     if owner_id is not None:
-        await _switch_on(session, actor, owner_id)
+        await _switch_on(session, actor)
     paused = await MailboxRepository(session, actor.org_id).pause(code, owner_id=owner_id)
     await _audit(session, actor, PAUSED, code, paused, owner_id)
 
@@ -109,7 +110,7 @@ async def resume_switch(session: AsyncSession, actor: Actor) -> None:
 
 
 async def resume_person(session: AsyncSession, actor: Actor, user_id: uuid.UUID) -> None:
-    switch_on = await _switch_on(session, actor, user_id)
+    switch_on = await _switch_on(session, actor)
     repo = MailboxRepository(session, actor.org_id)
     still = None if switch_on else PauseCode.SWITCH_OFF
     moved = await repo.resume(PauseCode.USER_DEACTIVATED, owner_id=user_id, still=still)

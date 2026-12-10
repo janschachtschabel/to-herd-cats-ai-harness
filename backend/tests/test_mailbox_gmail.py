@@ -84,6 +84,9 @@ async def test_reconnecting_gmail_must_reach_the_same_address(
     stored = await row(session, box["id"])
     assert stored is not None
     route_version = stored.route_version
+    connector = await session.get(Connector, stored.connector_id)
+    assert connector is not None
+    secret = connector.secret_ref
     url = f"{of(box['id'])}/reconnect"
     r = await people.alice.post(url, json={"version": stored.version})
     assert r.status_code == 200, r.text
@@ -92,9 +95,13 @@ async def test_reconnecting_gmail_must_reach_the_same_address(
     gmail_mailing.state.address = "someone.else@example.com"
     status = await consent(people.alice, oauth_stub, again["authorization_url"])
     assert status == "other_account"
-    assert oauth_stub.state.issued[-1] in oauth_stub.state.revoked  # the new tokens
+    # The new tokens are forgotten, never revoked: at Google a revocation takes the
+    # whole grant of account and app, the running access too (review M11 R3-2, R11-1).
+    assert oauth_stub.state.revoked == []
     kept = await row(session, box["id"])
     assert kept is not None and kept.address == ADDRESS
+    connector = await session.get(Connector, kept.connector_id, populate_existing=True)
+    assert connector is not None and connector.secret_ref == secret  # the old tokens
     gmail_mailing.state.address = ADDRESS.upper()  # Google's spelling may differ
     r = await people.alice.post(url, json={"version": kept.version})
     assert r.status_code == 200, r.text
