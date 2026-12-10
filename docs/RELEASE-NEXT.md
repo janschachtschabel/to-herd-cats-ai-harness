@@ -407,6 +407,16 @@ dahin gilt:
   Oberfläche jetzt als Text und zählt sie nicht mehr. Audit `mail.taken_over` mit IDs
   ([`MAIL.md`](MAIL.md)). **Neben 1.0.0:** nichts zu beachten (1.0.0 kennt `mail_ref`
   nicht).
+- M11 Task 15a bereitet den Mail-Eingang vor (Migration `f1c5a9e3d7b4`, ohne
+  Einstellung, ohne Route): das System als Meldender einer Aufgabe, die Nachrichtenart
+  `mail` in Aufgabendiskussionen und die Benachrichtigung `mail_paused`
+  (`notification.mailbox_id`), wenn ein Postfach neu verbunden werden muss. Die Suche
+  nutzt den neuen Index `ix_message_search_text`; der alte `ix_message_search_tsv`
+  bleibt bis zu einer späteren Version. **Neben 1.0.0:** Solange noch kein Eingang
+  schreibt (Task 15b), entsteht nichts davon außer `mail_paused`; ein 1.0.0-Prozess,
+  der einer solchen Benachrichtigung, einer Mail-Nachricht oder einer vom System
+  gemeldeten Aufgabe begegnet, kennt den Wert nicht: Mail erst einschalten, wenn jeder
+  API-Prozess die neue Version fährt (wie bei Task 1).
 - Die Modulprüfung M10a des Kalenderkerns (ohne Migration und ohne Einstellung): ein Abo
   im persönlichen Bereich macht niemanden belegt; eine private oder abgesagte Ausnahme
   bleibt es, wenn ihre Serie wieder öffentlich wird oder wieder stattfindet; Inhalt
