@@ -4,8 +4,9 @@ resumptions; the people told when one needs a new consent."""
 
 import uuid
 from collections.abc import Sequence
+from dataclasses import dataclass
 
-from sqlalchemy import Select, and_, case, func, or_, select, update
+from sqlalchemy import ColumnElement, Select, and_, case, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.repository import advisory_xact_lock
@@ -21,6 +22,12 @@ _RESUMED = case(
     ),
     else_=AccountState.ACTIVE.value,
 )
+
+
+@dataclass(frozen=True, slots=True)
+class Resumed:
+    ids: list[uuid.UUID]
+    to_tell: list[uuid.UUID]
 
 
 class DriveAccountRepository:
@@ -123,45 +130,74 @@ class DriveAccountRepository:
         """Every row not paused (of the person, when named) paused with `code`; a
         person's deactivation also takes over the switch's pause of her rows, so the
         switch alone never resumes them. The ids changed."""
-        stmt = update(DriveAccount).where(DriveAccount.org_id == self.org_id)
         if owner_id is None:
-            stmt = stmt.where(DriveAccount.state != AccountState.PAUSED)
+            which = DriveAccount.state != AccountState.PAUSED
         else:
-            stmt = stmt.where(
+            which = and_(
                 DriveAccount.owner_id == owner_id,
                 or_(
                     DriveAccount.state != AccountState.PAUSED,
                     DriveAccount.pause_code == PauseCode.SWITCH_OFF,
                 ),
             )
-        stmt = stmt.values(
-            state=AccountState.PAUSED.value,
-            pause_code=code.value,
-            version=DriveAccount.version + 1,
+        ids = await self._held_ids(which)
+        if not ids:
+            return []
+        stmt = (
+            update(DriveAccount)
+            .where(DriveAccount.id.in_(ids))
+            .values(
+                state=AccountState.PAUSED.value,
+                pause_code=code.value,
+                version=DriveAccount.version + 1,
+            )
         )
-        return list(await self.session.scalars(stmt.returning(DriveAccount.id)))
+        await self.session.execute(stmt)
+        return ids
 
     async def resume(
         self, code: PauseCode, *, owner_id: uuid.UUID | None = None, still: PauseCode | None
-    ) -> list[uuid.UUID]:
+    ) -> Resumed:
         """Every row paused with `code` (of the person, when named): resumed, or, with
         `still`, paused by that code instead. A row of an inactive person stays as it
-        is when the switch resumes. The ids resumed or moved."""
-        stmt = update(DriveAccount).where(
-            DriveAccount.org_id == self.org_id,
-            DriveAccount.state == AccountState.PAUSED,
-            DriveAccount.pause_code == code,
-        )
+        is when the switch resumes. The ids resumed or moved, and of those resumed the
+        ones that consented once and now read `needs_reconnect` (to be told, R3-3)."""
+        which = and_(DriveAccount.state == AccountState.PAUSED, DriveAccount.pause_code == code)
         if owner_id is not None:
-            stmt = stmt.where(DriveAccount.owner_id == owner_id)
+            which = and_(which, DriveAccount.owner_id == owner_id)
         else:
             active = select(User.id).where(User.id == DriveAccount.owner_id, User.is_active)
-            stmt = stmt.where(or_(DriveAccount.owner_id.is_(None), active.exists()))
+            which = and_(which, or_(DriveAccount.owner_id.is_(None), active.exists()))
+        ids = await self._held_ids(which)
+        if not ids:
+            return Resumed([], [])
+        stmt = update(DriveAccount).where(DriveAccount.id.in_(ids))
         if still is not None:
             stmt = stmt.values(pause_code=still.value, version=DriveAccount.version + 1)
-        else:
-            stmt = stmt.values(state=_RESUMED, pause_code=None, version=DriveAccount.version + 1)
-        return list(await self.session.scalars(stmt.returning(DriveAccount.id)))
+            await self.session.execute(stmt)
+            return Resumed(ids, [])
+        stmt = stmt.values(state=_RESUMED, pause_code=None, version=DriveAccount.version + 1)
+        returned = await self.session.execute(
+            stmt.returning(
+                DriveAccount.id,
+                DriveAccount.google_sub_hash.is_not(None)
+                & or_(DriveAccount.last_code.is_not(None), DriveAccount.connector_id.is_(None)),
+            )
+        )
+        rows = returned.all()
+        return Resumed(ids, sorted(row[0] for row in rows if row[1]))
+
+    async def _held_ids(self, which: ColumnElement[bool]) -> list[uuid.UUID]:
+        """The ids of the organisation's rows `which` names, locked in id order before
+        any is written (review R3-4: two bulk changes never wait in a circle, as
+        `FeedRepository._revoke`)."""
+        stmt = (
+            select(DriveAccount.id)
+            .where(DriveAccount.org_id == self.org_id, which)
+            .order_by(DriveAccount.id)
+            .with_for_update()
+        )
+        return list(await self.session.scalars(stmt))
 
     async def of_owner(self, owner_id: uuid.UUID) -> list[DriveAccount]:
         stmt = self._rows().where(DriveAccount.owner_id == owner_id).order_by(DriveAccount.id)

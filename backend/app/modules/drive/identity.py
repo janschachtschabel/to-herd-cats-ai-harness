@@ -11,12 +11,14 @@ the same key; never the id itself, never a plain hash.
 another account. A hash under `HERD_SECRET_KEY_PREVIOUS` counts and is kept anew under
 the current key; one under a key neither current nor previous (the old key gone before
 the person connected again) cannot be judged and is learned anew (trust on first use,
-as the calendar's identity, review M10 R14-8). Without a key no consent is stored at
+as the calendar's identity, review M10 R14-8), audited `drive.account_identity_relearned`
+(`consent.connected`, review M11 R3-6). Without a key no consent is stored at
 all (`secrets.key_missing` before the flow), so `KeyMissing` is a failure here."""
 
 import hashlib
 import hmac
 import uuid
+from dataclasses import dataclass
 
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
@@ -61,7 +63,13 @@ def _print(key: bytes) -> str:
     return hmac.new(key, PRINT_INFO, hashlib.sha256).digest()[:PRINT_BYTES].hex()
 
 
-def judged(kept: str | None, subject: str) -> str:
+@dataclass(frozen=True, slots=True)
+class Judged:
+    sub_hash: str
+    relearned: bool  # a kept hash under an unknown key was replaced unjudged (R3-6)
+
+
+def judged(kept: str | None, subject: str) -> Judged:
     """The hash to keep for `subject` (see the module's docstring)."""
     settings = get_settings()
     key = _key(settings.secret_key)
@@ -69,14 +77,14 @@ def judged(kept: str | None, subject: str) -> str:
         raise KeyMissing()
     current = _hash(key, subject)
     if kept is None:
-        return current
+        return Judged(current, relearned=False)
     kept_print = kept.partition(".")[0]
     for candidate in (key, _key(settings.secret_key_previous)):
         if candidate is not None and hmac.compare_digest(kept_print, _print(candidate)):
             if hmac.compare_digest(kept, _hash(candidate, subject)):
-                return current
+                return Judged(current, relearned=False)
             raise OtherAccount()
-    return current  # made under a key that is gone: learned anew
+    return Judged(current, relearned=True)  # made under a key that is gone: learned anew
 
 
 async def subject_of(access: GoogleAccess) -> str:

@@ -45,6 +45,7 @@ class Field(StrEnum):
 
     ASSIGNEE = "assignee"
     DESCRIPTION = "description"
+    DRIVE_LINK = "drive_link"  # a Drive link attached (null → its id) or detached (M11)
     DUE_ON = "due_on"
     KIND = "kind"
     PAGE = "page"  # a page linked (from null to its id) or unlinked (from its id to null)
@@ -59,6 +60,7 @@ class Field(StrEnum):
 VALUED = frozenset(
     {
         Field.ASSIGNEE,
+        Field.DRIVE_LINK,
         Field.DUE_ON,
         Field.KIND,
         Field.PAGE,

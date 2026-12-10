@@ -284,6 +284,62 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/drive/oauth-clients": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Drive Oauth Clients */
+        get: operations["list_drive_oauth_clients_api_admin_drive_oauth_clients_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/drive/oauth-clients/google": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Drive Google App
+         * @description A Google Drive app from the template: register the callback it names at Google.
+         */
+        post: operations["create_drive_google_app_api_admin_drive_oauth_clients_google_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/drive/oauth-clients/{client_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Drive Oauth Client */
+        get: operations["get_drive_oauth_client_api_admin_drive_oauth_clients__client_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete Drive Oauth Client */
+        delete: operations["delete_drive_oauth_client_api_admin_drive_oauth_clients__client_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Drive Oauth Client */
+        patch: operations["update_drive_oauth_client_api_admin_drive_oauth_clients__client_id__patch"];
+        trace?: never;
+    };
     "/api/admin/groups": {
         parameters: {
             query?: never;
@@ -3514,6 +3570,69 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/drive/apps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Drive Apps */
+        get: operations["list_drive_apps_api_drive_apps_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/drive/links/{link_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Drive Link Details
+         * @description Asks Google (counted: 60 per person in 10 minutes); never changes the link.
+         */
+        get: operations["drive_link_details_api_drive_links__link_id__get"];
+        put?: never;
+        post?: never;
+        /** Detach Drive Link */
+        delete: operations["detach_drive_link_api_drive_links__link_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Lock Drive Link
+         * @description The lock for AI (`drive.moderate` in the link's space).
+         */
+        patch: operations["lock_drive_link_api_drive_links__link_id__patch"];
+        trace?: never;
+    };
+    "/api/drive/links/{link_id}/title": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Refresh Drive Link Title
+         * @description The title as Google names the file now (the target's edit right, a connection
+         *     that opens it).
+         */
+        post: operations["refresh_drive_link_title_api_drive_links__link_id__title_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/events/{event_id}": {
         parameters: {
             query?: never;
@@ -3801,6 +3920,24 @@ export interface paths {
         get: operations["diff_versions_api_pages__page_id__diff_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pages/{page_id}/drive-links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Page Drive Links */
+        get: operations["list_page_drive_links_api_pages__page_id__drive_links_get"];
+        put?: never;
+        /** Attach To Page */
+        post: operations["attach_to_page_api_pages__page_id__drive_links_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4647,6 +4784,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/spaces/{space_id}/drive-links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Space Drive Links */
+        get: operations["list_space_drive_links_api_spaces__space_id__drive_links_get"];
+        put?: never;
+        /**
+         * Attach To Space
+         * @description The space itself: `drive.moderate` there.
+         */
+        post: operations["attach_to_space_api_spaces__space_id__drive_links_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/spaces/{space_id}/epics": {
         parameters: {
             query?: never;
@@ -5118,6 +5276,24 @@ export interface paths {
         head?: never;
         /** Update Ticket */
         patch: operations["update_ticket_api_tickets__number__patch"];
+        trace?: never;
+    };
+    "/api/tickets/{number}/drive-links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Ticket Drive Links */
+        get: operations["list_ticket_drive_links_api_tickets__number__drive_links_get"];
+        put?: never;
+        /** Attach To Ticket */
+        post: operations["attach_to_ticket_api_tickets__number__drive_links_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/tickets/{number}/move-category": {
@@ -7845,6 +8021,19 @@ export interface components {
             version: number;
         };
         /**
+         * DriveAppOut
+         * @description A Drive app to connect through (`oauth_client_id` of a connection): id and name.
+         */
+        DriveAppOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /**
          * DriveConnectIn
          * @description `oauth_client_id`: one of the organisation's Drive apps.
          */
@@ -7856,6 +8045,137 @@ export interface components {
              * Format: uuid
              */
             oauth_client_id: string;
+        };
+        /**
+         * DriveFileOut
+         * @description What Google says of the file now (`name` may differ from the link's title).
+         */
+        DriveFileOut: {
+            /** Is Folder */
+            is_folder: boolean;
+            /** Mime */
+            mime: string;
+            /** Modified */
+            modified: string | null;
+            /** Name */
+            name: string;
+            /** Size */
+            size: number | null;
+        };
+        /** DriveGoogleAppIn */
+        DriveGoogleAppIn: {
+            /** Client Id */
+            client_id: string;
+            client_secret: components["schemas"]["SecretIn"];
+            /** Name */
+            name: string;
+        };
+        /**
+         * DriveLinkDetailsOut
+         * @description `access` false (no connection of hers opens it, or it is gone): `file` null.
+         */
+        DriveLinkDetailsOut: {
+            /** Access */
+            access: boolean;
+            file: components["schemas"]["DriveFileOut"] | null;
+            link: components["schemas"]["DriveLinkOut"];
+        };
+        /**
+         * DriveLinkIn
+         * @description `account_id`: the connection to attach through (her own, or the space's);
+         *     `no_ai`: lock it for AI at once.
+         */
+        DriveLinkIn: {
+            /**
+             * Account Id
+             * Format: uuid
+             */
+            account_id: string;
+            /** File Id */
+            file_id: string;
+            /**
+             * No Ai
+             * @default false
+             */
+            no_ai?: boolean;
+        };
+        /** DriveLinkLockIn */
+        DriveLinkLockIn: {
+            /** No Ai */
+            no_ai: boolean;
+            /** Version */
+            version: number;
+        };
+        /**
+         * DriveLinkOut
+         * @description `target`: `page` (`page_id`), `ticket` (`ticket_id`) or `space` (the space
+         *     itself); `kind`: `file` or `folder`; `web_link`: Google's address of the file,
+         *     built from `file_id`; `no_ai`: this link is locked for AI; `locked_elsewhere`:
+         *     another link of the same file in the organisation is (or its page), never which;
+         *     `via_space`: attached through the space's connection, which then serves its
+         *     details to the space's readers.
+         */
+        DriveLinkOut: {
+            /**
+             * Added By Id
+             * Format: uuid
+             */
+            added_by_id: string;
+            /**
+             * Added By Type
+             * @enum {string}
+             */
+            added_by_type: "user" | "agent";
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** File Id */
+            file_id: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "file" | "folder";
+            /** Locked Elsewhere */
+            locked_elsewhere: boolean;
+            /** Mime */
+            mime: string;
+            /** No Ai */
+            no_ai: boolean;
+            /** Page Id */
+            page_id: string | null;
+            /**
+             * Space Id
+             * Format: uuid
+             */
+            space_id: string;
+            /**
+             * Target
+             * @enum {string}
+             */
+            target: "page" | "ticket" | "space";
+            /** Ticket Id */
+            ticket_id: string | null;
+            /** Title */
+            title: string;
+            /** Version */
+            version: number;
+            /** Via Space */
+            via_space: boolean;
+            /** Web Link */
+            web_link: string;
+        };
+        /** DriveLinkVersionIn */
+        DriveLinkVersionIn: {
+            /** Version */
+            version: number;
         };
         /**
          * DriveReconnectIn
@@ -9980,6 +10300,20 @@ export interface components {
         Page_DriveAdminAccountOut_: {
             /** Items */
             items: components["schemas"]["DriveAdminAccountOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
+        /** Page[DriveAppOut] */
+        Page_DriveAppOut_: {
+            /** Items */
+            items: components["schemas"]["DriveAppOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
+        /** Page[DriveLinkOut] */
+        Page_DriveLinkOut_: {
+            /** Items */
+            items: components["schemas"]["DriveLinkOut"][];
             /** Next Cursor */
             next_cursor?: string | null;
         };
@@ -13665,6 +13999,168 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_drive_oauth_clients_api_admin_drive_oauth_clients_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ClientOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_drive_google_app_api_admin_drive_oauth_clients_google_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DriveGoogleAppIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_drive_oauth_client_api_admin_drive_oauth_clients__client_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                client_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_drive_oauth_client_api_admin_drive_oauth_clients__client_id__delete: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header?: never;
+            path: {
+                client_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_drive_oauth_client_api_admin_drive_oauth_clients__client_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                client_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClientUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientOut"];
+                };
             };
             /** @description Validation Error */
             422: {
@@ -20734,6 +21230,168 @@ export interface operations {
             };
         };
     };
+    list_drive_apps_api_drive_apps_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_DriveAppOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    drive_link_details_api_drive_links__link_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                link_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DriveLinkDetailsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    detach_drive_link_api_drive_links__link_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                link_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lock_drive_link_api_drive_links__link_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                link_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DriveLinkLockIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DriveLinkOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    refresh_drive_link_title_api_drive_links__link_id__title_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                link_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DriveLinkVersionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DriveLinkOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_event_api_events__event_id__get: {
         parameters: {
             query?: never;
@@ -21478,6 +22136,75 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DiffOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_page_drive_links_api_pages__page_id__drive_links_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path: {
+                page_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_DriveLinkOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    attach_to_page_api_pages__page_id__drive_links_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                page_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DriveLinkIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DriveLinkOut"];
                 };
             };
             /** @description Validation Error */
@@ -23313,6 +24040,75 @@ export interface operations {
             };
         };
     };
+    list_space_drive_links_api_spaces__space_id__drive_links_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path: {
+                space_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_DriveLinkOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    attach_to_space_api_spaces__space_id__drive_links_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DriveLinkIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DriveLinkOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     epics_api_spaces__space_id__epics_get: {
         parameters: {
             query?: {
@@ -24387,6 +25183,75 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TicketOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_ticket_drive_links_api_tickets__number__drive_links_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path: {
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_DriveLinkOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    attach_to_ticket_api_tickets__number__drive_links_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DriveLinkIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DriveLinkOut"];
                 };
             };
             /** @description Validation Error */

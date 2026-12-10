@@ -15,7 +15,8 @@ parameter), and a query (`q`) over `max_query` characters too; then the route:
 `incomplete` sets it; a folder named by `in parents` that is unknown, forbidden or
 `unreadable` is 404 "File not found" while `strict_parents` is on, the default, as
 real Drive answers it, to be confirmed at J1, review R2-3), `files.get` (404 for an
-unknown id, 403 `forbidden` for one in `forbidden`, 500 for one in `unreadable`),
+unknown id and for one `only` other tokens open, 403 `forbidden` for one in
+`forbidden`, 500 for one in `unreadable`),
 `alt=media` and `files.export` (403 `fileNotExportable` for a file that is no Google
 document, 400 for a type it lacks). Answers can be made large (`huge`, bytes of padding),
 packed (`packed`, gzip) and slow (`drip`, seconds between chunks of `chunk` bytes)."""
@@ -115,11 +116,13 @@ def _listing(state: DriveStubState, query: dict[str, str]) -> tuple[int, dict[st
 
 
 def _one(
-    state: DriveStubState, file_id: str, query: dict[str, str], export: bool
+    state: DriveStubState, file_id: str, query: dict[str, str], export: bool, token: str
 ) -> tuple[int, dict[str, Any] | bytes]:
     if file_id in state.unreadable:
         return error(500, "backendError")
     found = state.files.get(file_id)
+    if file_id in state.only and token not in state.only[file_id]:
+        found = None
     hidden = found is not None and found.shared_drive and not export
     if found is None or (hidden and not _flag(query, "supportsAllDrives")):
         return error(404, "notFound")
@@ -139,10 +142,10 @@ def _one(
 
 def _route(state: DriveStubState, request: Request) -> tuple[int, dict[str, Any] | bytes]:
     query = dict(request.query_params)
+    token = request.headers.get("authorization", "").removeprefix("Bearer ")
     if request.url.path == f"{BASE}/about":
         if query != {"fields": "user(permissionId)"}:
             return error(400, "invalidParameter")
-        token = request.headers.get("authorization", "").removeprefix("Bearer ")
         return 200, {"user": {"permissionId": state.subjects.get(token, state.subject)}}
     export = request.url.path.endswith("/export")
     if export and set(query) != {"mimeType"}:
@@ -152,7 +155,7 @@ def _route(state: DriveStubState, request: Request) -> tuple[int, dict[str, Any]
     file_id = request.path_params.get("file_id")
     if file_id is None:
         return _listing(state, query)
-    return _one(state, file_id, query, export)
+    return _one(state, file_id, query, export, token)
 
 
 def _respond(state: DriveStubState, status: int, body: dict[str, Any] | bytes) -> Response:

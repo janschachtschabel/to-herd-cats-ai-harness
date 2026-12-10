@@ -63,6 +63,9 @@ class DriveStubState:
     refused: set[str] = field(default_factory=set)
     forbidden: set[str] = field(default_factory=set)
     unreadable: set[str] = field(default_factory=set)
+    # Files only some tokens open (file id → those tokens); another token is answered
+    # 404, as Google answers a file an account cannot see (task 4).
+    only: dict[str, set[str]] = field(default_factory=dict)
     strict_parents: bool = True
     incomplete: bool = False
     all_drives: bool = True

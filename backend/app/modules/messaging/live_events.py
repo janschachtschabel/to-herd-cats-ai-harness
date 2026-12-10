@@ -13,7 +13,7 @@ only, never content:
      "n": <run_id>, "k": <step> (`run.progress` only),
      "y": <automation_id> (`automation.changed`, with "u" and "s"),
      "b": <backup_run_id|null> (`backup.changed`, with "u"),
-     "l": <calendar_id> (`calendar.changed`, with "s"),
+     "l": <calendar_id> (`calendar.changed`, with "s"; `drive.changed` has "s" alone),
      "e": <event_id> (`event.invited`, with "u")}
 
 `u` names the one person an event is for (`notification.created`,
@@ -97,8 +97,9 @@ LIVE_TYPES: dict[str, str] = {
 }
 BACKUP = "backup.changed"  # sent directly (`modules/backups/live.py`), not from the outbox
 CALENDAR = "calendar.changed"  # published by `modules/calendars/live.py`
+DRIVE = "drive.changed"  # published by `modules/drive/live.py` (the space's id alone)
 INVITED = "event.invited"
-LIVE_NAMES = frozenset(LIVE_TYPES.values()) | {BACKUP, CALENDAR}
+LIVE_NAMES = frozenset(LIVE_TYPES.values()) | {BACKUP, CALENDAR, DRIVE}
 TICKET_TYPES = frozenset({"ticket.created", "ticket.updated"})
 # Events for a space (no conversation, no person): sprints for whoever may read tickets
 # there, proposals for whoever may edit pages there (`LiveEvent.space_action`).
@@ -153,6 +154,8 @@ class LiveEvent:
         """What a space event's recipients may do in the space."""
         if self.name == CALENDAR:
             return Action.CALENDAR_READ
+        if self.name == DRIVE:
+            return Action.DRIVE_READ
         return Action.PAGE_EDIT if self.name == "proposal.changed" else Action.TICKET_READ
 
     def payload(self) -> str:
@@ -191,6 +194,8 @@ class LiveEvent:
         """The server-sent event: its name and the ids a client reloads by (a ticket
         event also `ticket_id` and `space_id`; a sprint event only `space_id` and
         `sprint_id`; a proposal event only `space_id` and `proposal_id`)."""
+        if self.for_space and self.name == DRIVE:
+            return sse_frame(self.name, {"space_id": str(self.space_id)})
         if self.for_space and self.name == CALENDAR:
             return sse_frame(
                 self.name, {"space_id": str(self.space_id), "calendar_id": _text(self.calendar_id)}

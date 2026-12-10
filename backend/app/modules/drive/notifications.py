@@ -5,10 +5,12 @@ and the one notification `drive_reconnect`, in the caller's transaction.
   (`NotAuthorized` of a provider call, Tasks 4 onwards; `code` a `google.*` code). The
   row turns `needs_reconnect` with `last_code`; only the turn tells, so a second
   refusal tells no one again. A paused row keeps its pause (it is not used) and notes
-  the code, so resuming it reads `needs_reconnect`.
+  the code, so resuming it reads `needs_reconnect` and tells then (`ending._tell`,
+  review R3-3).
 - `access_lost(session, accounts)`: the connector of each went with a moved or deleted
   OAuth app (`connectors/moving.py`; the foreign key sets `connector_id` NULL): those
-  that were usable turn `needs_reconnect` with `ACCESS_LOST` and are told.
+  that were usable turn `needs_reconnect` with `ACCESS_LOST` and are told; a paused one
+  notes the code and is told when it is resumed (review R3-3).
 
 Who is told: a person's connection its owner; a space's the people who moderate the
 space now (`spaces/moderators.py`). The activity shows it while that holds

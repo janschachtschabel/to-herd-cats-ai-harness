@@ -13,13 +13,24 @@ needs, so the administration names only the app's id and secret
 
 from pydantic import BaseModel, ConfigDict
 
+from app.core.google_oauth import (
+    AUTHORIZATION_ENDPOINT,
+    ISSUER,
+    REVOCATION_ENDPOINT,
+    TOKEN_ENDPOINT,
+)
 from app.modules.ai.schemas import SecretIn
 from app.modules.oauth.schemas import ClientCreate, ClientId, Name
 
-AUTHORIZATION_ENDPOINT = "https://accounts.google.com/o/oauth2/v2/auth"
-TOKEN_ENDPOINT = "https://oauth2.googleapis.com/token"  # noqa: S105 (an address)
-REVOCATION_ENDPOINT = "https://oauth2.googleapis.com/revoke"
-ISSUER = "https://accounts.google.com"
+__all__ = [
+    "AUTHORIZATION_ENDPOINT",
+    "ISSUER",
+    "REVOCATION_ENDPOINT",
+    "SCOPES",
+    "TOKEN_ENDPOINT",
+    "GooglePresetIn",
+    "client_create",
+]
 SCOPES = (
     "https://www.googleapis.com/auth/calendar.events",
     "https://www.googleapis.com/auth/calendar.calendarlist.readonly",

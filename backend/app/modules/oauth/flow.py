@@ -244,7 +244,9 @@ class FlowService:
         except hooks.Refused as refused:
             self.session.expunge(connector)  # kept as read for the answer's address
             await self.session.rollback()
-            await hooks.drop(connector.id, credentials, tokens)
+            # The fresh tokens are forgotten, never revoked: Google revokes the whole
+            # grant of the account and app, the tokens a connection keeps included
+            # (review M11 R3-2).
             return Finished(Outcome(refused.refusal.value), connector, purpose)
         locked = await repo.get(connector.id, lock=True)
         if locked is None or locked.oauth_client_id != client_id:
