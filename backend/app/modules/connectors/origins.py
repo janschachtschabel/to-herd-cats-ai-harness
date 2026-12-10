@@ -24,7 +24,7 @@ dropped; whether such an origin may be used is the caller's to judge. `moving` n
 asks for it.
 
 `mail_origin_of` (M11) spells a mailbox password's origin, `imaps://host:port` and the
-like, with the same host rules."""
+like, with the same host rules; `host_spelling` spells a bare host by them."""
 
 import ipaddress
 import re
@@ -124,3 +124,16 @@ def _name(host: str, url: str) -> str:
         except ValueError:
             raise InvalidOrigin(url) from None
     return ascii_host
+
+
+def host_spelling(host: str) -> str:
+    """A bare host as the origins spell it (M11 task 11, a mailbox's servers): a name
+    by the rules above, an IPv4 address, or an IPv6 address with or without its
+    brackets, spelled in them; anything else raises `InvalidOrigin`."""
+    if not host or any(c.isspace() or not c.isprintable() for c in host):
+        raise InvalidOrigin(host)
+    if host.startswith("[") != host.endswith("]"):
+        raise InvalidOrigin(host)
+    if host.startswith("[") or ":" in host:
+        return _ipv6(host.removeprefix("[").removesuffix("]"), host)
+    return _name(host, host)
