@@ -20,3 +20,22 @@ export function signupText(t: TFunction, entry: ActivityEntry): string {
     name,
   })
 }
+
+const DRIVE_STATES = ['needs_reconnect', 'paused', 'active'] as const
+
+/** A Drive connection that needs a new consent (plan M11 task 3): the person's own, or
+ *  a space's (to its moderators), by its state now: still waiting, paused since, or
+ *  connected again. */
+export function driveText(
+  t: TFunction,
+  entry: ActivityEntry,
+  spaceNames: ReadonlyMap<string, string>,
+): string {
+  const account = entry.drive_account
+  const label = account?.label ?? ''
+  const found = DRIVE_STATES.find((state) => state === account?.state) ?? 'needs_reconnect'
+  if (!account?.space_id) return t(`activity.driveReconnect.person.${found}`, { label })
+  const space = spaceNames.get(account.space_id)
+  if (space === undefined) return t(`activity.driveReconnect.anySpace.${found}`, { label })
+  return t(`activity.driveReconnect.space.${found}`, { label, space })
+}

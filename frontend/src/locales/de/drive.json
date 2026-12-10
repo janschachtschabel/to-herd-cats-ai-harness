@@ -1,0 +1,29 @@
+{
+  "activity": {
+    "driveReconnect": {
+      "person": {
+        "needs_reconnect": "Deine Drive-Verbindung „{{label}}“ muss neu verbunden werden: Google nimmt den Zugang nicht mehr an.",
+        "paused": "Deine Drive-Verbindung „{{label}}“ ist pausiert.",
+        "active": "Deine Drive-Verbindung „{{label}}“ ist wieder verbunden."
+      },
+      "space": {
+        "needs_reconnect": "Die Drive-Verbindung „{{label}}“ im Bereich {{space}} muss neu verbunden werden: Google nimmt den Zugang nicht mehr an.",
+        "paused": "Die Drive-Verbindung „{{label}}“ im Bereich {{space}} ist pausiert.",
+        "active": "Die Drive-Verbindung „{{label}}“ im Bereich {{space}} ist wieder verbunden."
+      },
+      "anySpace": {
+        "needs_reconnect": "Die Drive-Verbindung „{{label}}“ eines deiner Bereiche muss neu verbunden werden: Google nimmt den Zugang nicht mehr an.",
+        "paused": "Die Drive-Verbindung „{{label}}“ eines deiner Bereiche ist pausiert.",
+        "active": "Die Drive-Verbindung „{{label}}“ eines deiner Bereiche ist wieder verbunden."
+      }
+    }
+  },
+  "errors": {
+    "drive": {
+      "account_not_found": "Diese Drive-Verbindung gibt es nicht (mehr).",
+      "account_limit": "Es sind schon so viele Drive-Verbindungen da, wie erlaubt sind.",
+      "account_version_conflict": "Die Drive-Verbindung wurde inzwischen geändert. Bitte neu laden.",
+      "app_required": "Wähle die Google-App, über die neu verbunden werden soll."
+    }
+  }
+}

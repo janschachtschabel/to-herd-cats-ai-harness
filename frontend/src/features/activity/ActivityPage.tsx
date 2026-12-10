@@ -10,6 +10,7 @@ import {
   CheckCheck,
   ClipboardCheck,
   FilePen,
+  HardDrive,
   MessageCircleQuestion,
   MessageSquare,
   MessageSquareReply,
@@ -39,7 +40,7 @@ import {
 import { syncTarget } from './syncTarget'
 import { useViewerZone } from '@/features/calendars/zone'
 import { AutomationSentence, ReviewDueSentence } from './Sentences'
-import { signupText } from './wording'
+import { driveText, signupText } from './wording'
 import { conversationLabel } from '@/features/messaging/display'
 import { plainMentions } from '@/features/messaging/mentions'
 import { messageTarget, useOpenMessage } from '@/features/messaging/targets'
@@ -149,6 +150,7 @@ const REASON_ICONS: Record<ActivityEntry['reason'], typeof AtSign> = {
   calendar_paused: CalendarOff,
   calendar_sync: RefreshCwOff,
   event_proposal: CalendarSearch,
+  drive_reconnect: HardDrive,
 }
 
 /** Where an entry happened, for its sentence: its conversation, or where a proposal
@@ -246,6 +248,8 @@ function ActivityItem({
             t('activity.totpLocked')
           ) : entry.reason === 'calendar_sync' ? (
             <SyncSentence entry={entry} />
+          ) : entry.reason === 'drive_reconnect' ? (
+            driveText(t, entry, spaceNames)
           ) : entry.reason === 'calendar_paused' ? (
             t('activity.subscriptionPaused', { host: entry.calendar_subscription?.host ?? '' })
           ) : entry.reason === 'invitation' ||

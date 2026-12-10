@@ -26,6 +26,8 @@ function dumpSpec() {
     cwd: backend,
     env: { ...process.env, HERD_ENVIRONMENT: 'production', HERD_LOG_LEVEL: 'WARNING' },
     encoding: 'utf8',
+    // The spec passed Node's default 1 MiB buffer with M11 task 3.
+    maxBuffer: 64 * 1024 * 1024,
     stdio: ['ignore', 'pipe', 'inherit'],
   })
 }

@@ -1,0 +1,29 @@
+{
+  "activity": {
+    "driveReconnect": {
+      "person": {
+        "needs_reconnect": "Your Drive connection “{{label}}” needs to be connected again: Google no longer accepts its access.",
+        "paused": "Your Drive connection “{{label}}” is paused.",
+        "active": "Your Drive connection “{{label}}” is connected again."
+      },
+      "space": {
+        "needs_reconnect": "The Drive connection “{{label}}” in the space {{space}} needs to be connected again: Google no longer accepts its access.",
+        "paused": "The Drive connection “{{label}}” in the space {{space}} is paused.",
+        "active": "The Drive connection “{{label}}” in the space {{space}} is connected again."
+      },
+      "anySpace": {
+        "needs_reconnect": "The Drive connection “{{label}}” of one of your spaces needs to be connected again: Google no longer accepts its access.",
+        "paused": "The Drive connection “{{label}}” of one of your spaces is paused.",
+        "active": "The Drive connection “{{label}}” of one of your spaces is connected again."
+      }
+    }
+  },
+  "errors": {
+    "drive": {
+      "account_not_found": "This Drive connection does not exist (any more).",
+      "account_limit": "There are already as many Drive connections as allowed.",
+      "account_version_conflict": "The Drive connection was changed meanwhile. Please reload.",
+      "app_required": "Choose the Google app to connect again through."
+    }
+  }
+}

@@ -250,6 +250,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/drive-accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List All Drive Accounts */
+        get: operations["list_all_drive_accounts_api_admin_drive_accounts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/drive-accounts/{account_id}/disconnect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Admin Disconnect Drive Account */
+        post: operations["admin_disconnect_drive_account_api_admin_drive_accounts__account_id__disconnect_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/groups": {
         parameters: {
             query?: never;
@@ -3421,6 +3455,65 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/drive/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Drive Accounts
+         * @description Mine and those of the spaces I belong to (never by admin power).
+         */
+        get: operations["list_drive_accounts_api_drive_accounts_get"];
+        put?: never;
+        /** Connect My Drive */
+        post: operations["connect_my_drive_api_drive_accounts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/drive/accounts/{account_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Disconnect Drive Account
+         * @description Revoked at Google and gone; links keep their titles.
+         */
+        delete: operations["disconnect_drive_account_api_drive_accounts__account_id__delete"];
+        options?: never;
+        head?: never;
+        /** Rename Drive Account */
+        patch: operations["rename_drive_account_api_drive_accounts__account_id__patch"];
+        trace?: never;
+    };
+    "/api/drive/accounts/{account_id}/reconnect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reconnect Drive Account */
+        post: operations["reconnect_drive_account_api_drive_accounts__account_id__reconnect_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/events/{event_id}": {
         parameters: {
             query?: never;
@@ -4536,6 +4629,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/spaces/{space_id}/drive-account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Space Drive Account */
+        get: operations["get_space_drive_account_api_spaces__space_id__drive_account_get"];
+        put?: never;
+        /** Connect Space Drive */
+        post: operations["connect_space_drive_api_spaces__space_id__drive_account_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/spaces/{space_id}/epics": {
         parameters: {
             query?: never;
@@ -5524,6 +5635,25 @@ export interface components {
             unread: number;
         };
         /**
+         * ActivityDriveAccount
+         * @description The Drive connection a `drive_reconnect` notification is about (plan M11 task 3;
+         *     its address: `/api/drive/accounts/{id}`); shown to its owner, or while the person
+         *     moderates its space (`space_id`; null: her own). `state` as it is now.
+         */
+        ActivityDriveAccount: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Label */
+            label: string;
+            /** Space Id */
+            space_id: string | null;
+            /** State */
+            state: string;
+        };
+        /**
          * ActivityEventProposal
          * @description The event proposal an `event_proposal` notification is about (plan M10 task 19:
          *     an agent's run proposed an event to her; its address:
@@ -5562,8 +5692,8 @@ export interface components {
          *     the automation (plan M7), a `signup` the waiting account (plan M9), an
          *     `invitation`, `invite_reply` or `event_reminder` the calendar event (plan M10), a
          *     `calendar_paused` the calendar subscription, a `calendar_sync` the linked
-         *     calendar's account, an `event_proposal` the proposal; `author` may be an
-         *     agent (`type`).
+         *     calendar's account, an `event_proposal` the proposal, a `drive_reconnect` the Drive
+         *     connection; `author` may be an agent (`type`).
          */
         ActivityOut: {
             account?: components["schemas"]["ActivityAccount"] | null;
@@ -5580,6 +5710,7 @@ export interface components {
             created_at: string;
             /** Done At */
             done_at: string | null;
+            drive_account?: components["schemas"]["ActivityDriveAccount"] | null;
             event_proposal?: components["schemas"]["ActivityEventProposal"] | null;
             /**
              * Id
@@ -7659,6 +7790,101 @@ export interface components {
             type: "dm";
         };
         /**
+         * DriveAccountOut
+         * @description `ownership`: `person` (her own: `space_id` null) or `space`. `state`: `active`,
+         *     `needs_reconnect` (waiting for a consent, or Google refused the access:
+         *     `last_code`, a code) or `paused` (`pause_code`: `switch_off`, the organisation's
+         *     switch; `user_deactivated`).
+         */
+        DriveAccountOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Label */
+            label: string;
+            /** Last Code */
+            last_code: string | null;
+            /** Ownership */
+            ownership: string;
+            /** Pause Code */
+            pause_code: string | null;
+            /** Space Id */
+            space_id: string | null;
+            /** State */
+            state: string;
+            /** Version */
+            version: number;
+        };
+        /**
+         * DriveAdminAccountOut
+         * @description The administration's view: also whose person it is (`owner_id`).
+         */
+        DriveAdminAccountOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Label */
+            label: string;
+            /** Last Code */
+            last_code: string | null;
+            /** Owner Id */
+            owner_id: string | null;
+            /** Ownership */
+            ownership: string;
+            /** Pause Code */
+            pause_code: string | null;
+            /** Space Id */
+            space_id: string | null;
+            /** State */
+            state: string;
+            /** Version */
+            version: number;
+        };
+        /**
+         * DriveConnectIn
+         * @description `oauth_client_id`: one of the organisation's Drive apps.
+         */
+        DriveConnectIn: {
+            /** Label */
+            label?: string | null;
+            /**
+             * Oauth Client Id
+             * Format: uuid
+             */
+            oauth_client_id: string;
+        };
+        /**
+         * DriveReconnectIn
+         * @description `oauth_client_id`: needed only when the connection lost its access entirely (a
+         *     moved or deleted app); otherwise the access it has asks again.
+         */
+        DriveReconnectIn: {
+            /** Oauth Client Id */
+            oauth_client_id?: string | null;
+            /** Version */
+            version: number;
+        };
+        /** DriveRenameIn */
+        DriveRenameIn: {
+            /** Label */
+            label: string;
+            /** Version */
+            version: number;
+        };
+        /**
+         * DriveStartedOut
+         * @description The connection, waiting for the consent at `authorization_url`.
+         */
+        DriveStartedOut: {
+            account: components["schemas"]["DriveAccountOut"];
+            /** Authorization Url */
+            authorization_url: string;
+        };
+        /**
          * Effect
          * @description What a tool does: reads, proposes (a human decides), or writes.
          * @enum {string}
@@ -9225,7 +9451,7 @@ export interface components {
          * NotificationReason
          * @enum {string}
          */
-        NotificationReason: "mention" | "reply" | "assignment" | "ticket_comment" | "proposal" | "approval" | "question" | "run_stopped" | "skill_proposal" | "automation" | "review_due" | "signup" | "totp_locked" | "invitation" | "invite_reply" | "event_reminder" | "calendar_paused" | "calendar_sync" | "event_proposal";
+        NotificationReason: "mention" | "reply" | "assignment" | "ticket_comment" | "proposal" | "approval" | "question" | "run_stopped" | "skill_proposal" | "automation" | "review_due" | "signup" | "totp_locked" | "invitation" | "invite_reply" | "event_reminder" | "calendar_paused" | "calendar_sync" | "event_proposal" | "drive_reconnect";
         /** OAuthSpec */
         OAuthSpec: {
             /** Authorization Endpoint */
@@ -9740,6 +9966,20 @@ export interface components {
         Page_DmOut_: {
             /** Items */
             items: components["schemas"]["DmOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
+        /** Page[DriveAccountOut] */
+        Page_DriveAccountOut_: {
+            /** Items */
+            items: components["schemas"]["DriveAccountOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
+        /** Page[DriveAdminAccountOut] */
+        Page_DriveAdminAccountOut_: {
+            /** Items */
+            items: components["schemas"]["DriveAdminAccountOut"][];
             /** Next Cursor */
             next_cursor?: string | null;
         };
@@ -13364,6 +13604,67 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Page_MessageOut_"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_all_drive_accounts_api_admin_drive_accounts_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_DriveAdminAccountOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_disconnect_drive_account_api_admin_drive_accounts__account_id__disconnect_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -20267,6 +20568,172 @@ export interface operations {
             };
         };
     };
+    list_drive_accounts_api_drive_accounts_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_DriveAccountOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    connect_my_drive_api_drive_accounts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DriveConnectIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DriveStartedOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    disconnect_drive_account_api_drive_accounts__account_id__delete: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header?: never;
+            path: {
+                account_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rename_drive_account_api_drive_accounts__account_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DriveRenameIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DriveAccountOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reconnect_drive_account_api_drive_accounts__account_id__reconnect_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DriveReconnectIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DriveStartedOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_event_api_events__event_id__get: {
         parameters: {
             query?: never;
@@ -22767,6 +23234,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConversationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_space_drive_account_api_spaces__space_id__drive_account_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DriveAccountOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    connect_space_drive_api_spaces__space_id__drive_account_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DriveConnectIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DriveStartedOut"];
                 };
             };
             /** @description Validation Error */

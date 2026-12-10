@@ -696,6 +696,44 @@
         "title": "ActivityCountOut",
         "type": "object"
       },
+      "ActivityDriveAccount": {
+        "description": "The Drive connection a `drive_reconnect` notification is about (plan M11 task 3;\nits address: `/api/drive/accounts/{id}`); shown to its owner, or while the person\nmoderates its space (`space_id`; null: her own). `state` as it is now.",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "space_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Space Id"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "space_id",
+          "state"
+        ],
+        "title": "ActivityDriveAccount",
+        "type": "object"
+      },
       "ActivityEventProposal": {
         "description": "The event proposal an `event_proposal` notification is about (plan M10 task 19:\nan agent's run proposed an event to her; its address:\n`/api/calendar/proposals/{id}`); shown to its person while it is open and has not\nexpired. Its agent is the entry's `author`.",
         "properties": {
@@ -734,7 +772,7 @@
         "type": "object"
       },
       "ActivityOut": {
-        "description": "A notification: why, where, from whom, and the first 140 characters of the\nmessage's Markdown. `parent_id`: the thread the message is in (null: top level).\n`read_at`/`done_at`: null until marked. An `assignment` points at a timeline entry:\n`author` is who assigned, `snippet` is empty. A `proposal` for a new page at the top\nlevel has no conversation and no message, but `proposal` (plan M6); a\n`skill_proposal` has `skill_proposal` instead (plan M6 task 9), an `automation`\nthe automation (plan M7), a `signup` the waiting account (plan M9), an\n`invitation`, `invite_reply` or `event_reminder` the calendar event (plan M10), a\n`calendar_paused` the calendar subscription, a `calendar_sync` the linked\ncalendar's account, an `event_proposal` the proposal; `author` may be an\nagent (`type`).",
+        "description": "A notification: why, where, from whom, and the first 140 characters of the\nmessage's Markdown. `parent_id`: the thread the message is in (null: top level).\n`read_at`/`done_at`: null until marked. An `assignment` points at a timeline entry:\n`author` is who assigned, `snippet` is empty. A `proposal` for a new page at the top\nlevel has no conversation and no message, but `proposal` (plan M6); a\n`skill_proposal` has `skill_proposal` instead (plan M6 task 9), an `automation`\nthe automation (plan M7), a `signup` the waiting account (plan M9), an\n`invitation`, `invite_reply` or `event_reminder` the calendar event (plan M10), a\n`calendar_paused` the calendar subscription, a `calendar_sync` the linked\ncalendar's account, an `event_proposal` the proposal, a `drive_reconnect` the Drive\nconnection; `author` may be an agent (`type`).",
         "properties": {
           "account": {
             "anyOf": [
@@ -822,6 +860,16 @@
               }
             ],
             "title": "Done At"
+          },
+          "drive_account": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ActivityDriveAccount"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "event_proposal": {
             "anyOf": [
@@ -6275,6 +6323,258 @@
         "title": "DmPlaceIn",
         "type": "object"
       },
+      "DriveAccountOut": {
+        "description": "`ownership`: `person` (her own: `space_id` null) or `space`. `state`: `active`,\n`needs_reconnect` (waiting for a consent, or Google refused the access:\n`last_code`, a code) or `paused` (`pause_code`: `switch_off`, the organisation's\nswitch; `user_deactivated`).",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "last_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Code"
+          },
+          "ownership": {
+            "title": "Ownership",
+            "type": "string"
+          },
+          "pause_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pause Code"
+          },
+          "space_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Space Id"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "ownership",
+          "space_id",
+          "state",
+          "pause_code",
+          "last_code",
+          "version"
+        ],
+        "title": "DriveAccountOut",
+        "type": "object"
+      },
+      "DriveAdminAccountOut": {
+        "description": "The administration's view: also whose person it is (`owner_id`).",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "last_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Code"
+          },
+          "owner_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner Id"
+          },
+          "ownership": {
+            "title": "Ownership",
+            "type": "string"
+          },
+          "pause_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pause Code"
+          },
+          "space_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Space Id"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "ownership",
+          "space_id",
+          "state",
+          "pause_code",
+          "last_code",
+          "version",
+          "owner_id"
+        ],
+        "title": "DriveAdminAccountOut",
+        "type": "object"
+      },
+      "DriveConnectIn": {
+        "additionalProperties": false,
+        "description": "`oauth_client_id`: one of the organisation's Drive apps.",
+        "properties": {
+          "label": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "oauth_client_id": {
+            "format": "uuid",
+            "title": "Oauth Client Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "oauth_client_id"
+        ],
+        "title": "DriveConnectIn",
+        "type": "object"
+      },
+      "DriveReconnectIn": {
+        "additionalProperties": false,
+        "description": "`oauth_client_id`: needed only when the connection lost its access entirely (a\nmoved or deleted app); otherwise the access it has asks again.",
+        "properties": {
+          "oauth_client_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oauth Client Id"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version"
+        ],
+        "title": "DriveReconnectIn",
+        "type": "object"
+      },
+      "DriveRenameIn": {
+        "additionalProperties": false,
+        "properties": {
+          "label": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Label",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "label",
+          "version"
+        ],
+        "title": "DriveRenameIn",
+        "type": "object"
+      },
+      "DriveStartedOut": {
+        "description": "The connection, waiting for the consent at `authorization_url`.",
+        "properties": {
+          "account": {
+            "$ref": "#/components/schemas/DriveAccountOut"
+          },
+          "authorization_url": {
+            "title": "Authorization Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "account",
+          "authorization_url"
+        ],
+        "title": "DriveStartedOut",
+        "type": "object"
+      },
       "Effect": {
         "description": "What a tool does: reads, proposes (a human decides), or writes.",
         "enum": [
@@ -10181,7 +10481,8 @@
           "event_reminder",
           "calendar_paused",
           "calendar_sync",
-          "event_proposal"
+          "event_proposal",
+          "drive_reconnect"
         ],
         "title": "NotificationReason",
         "type": "string"
@@ -11637,6 +11938,60 @@
           "items"
         ],
         "title": "Page[DmOut]",
+        "type": "object"
+      },
+      "Page_DriveAccountOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DriveAccountOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "Page[DriveAccountOut]",
+        "type": "object"
+      },
+      "Page_DriveAdminAccountOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DriveAdminAccountOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "Page[DriveAdminAccountOut]",
         "type": "object"
       },
       "Page_EpicOut_": {
@@ -20887,6 +21242,103 @@
         "summary": "Inspected Messages",
         "tags": [
           "messaging"
+        ]
+      }
+    },
+    "/api/admin/drive-accounts": {
+      "get": {
+        "operationId": "list_all_drive_accounts_api_admin_drive_accounts_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_DriveAdminAccountOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List All Drive Accounts",
+        "tags": [
+          "drive"
+        ]
+      }
+    },
+    "/api/admin/drive-accounts/{account_id}/disconnect": {
+      "post": {
+        "operationId": "admin_disconnect_drive_account_api_admin_drive_accounts__account_id__disconnect_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "account_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Account Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Disconnect Drive Account",
+        "tags": [
+          "drive"
         ]
       }
     },
@@ -31959,6 +32411,257 @@
         ]
       }
     },
+    "/api/drive/accounts": {
+      "get": {
+        "description": "Mine and those of the spaces I belong to (never by admin power).",
+        "operationId": "list_drive_accounts_api_drive_accounts_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_DriveAccountOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Drive Accounts",
+        "tags": [
+          "drive"
+        ]
+      },
+      "post": {
+        "operationId": "connect_my_drive_api_drive_accounts_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DriveConnectIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DriveStartedOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Connect My Drive",
+        "tags": [
+          "drive"
+        ]
+      }
+    },
+    "/api/drive/accounts/{account_id}": {
+      "delete": {
+        "description": "Revoked at Google and gone; links keep their titles.",
+        "operationId": "disconnect_drive_account_api_drive_accounts__account_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "account_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Account Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "title": "Version",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Disconnect Drive Account",
+        "tags": [
+          "drive"
+        ]
+      },
+      "patch": {
+        "operationId": "rename_drive_account_api_drive_accounts__account_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "account_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Account Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DriveRenameIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DriveAccountOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rename Drive Account",
+        "tags": [
+          "drive"
+        ]
+      }
+    },
+    "/api/drive/accounts/{account_id}/reconnect": {
+      "post": {
+        "operationId": "reconnect_drive_account_api_drive_accounts__account_id__reconnect_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "account_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Account Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DriveReconnectIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DriveStartedOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Reconnect Drive Account",
+        "tags": [
+          "drive"
+        ]
+      }
+    },
     "/api/events/{event_id}": {
       "delete": {
         "description": "Deletes the event (a tombstone for 30 days): the series with its overrides, one\noccurrence (`this`), or this and the following (`following`).",
@@ -36525,6 +37228,100 @@
         "summary": "Create Channel",
         "tags": [
           "messaging"
+        ]
+      }
+    },
+    "/api/spaces/{space_id}/drive-account": {
+      "get": {
+        "operationId": "get_space_drive_account_api_spaces__space_id__drive_account_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "space_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Space Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DriveAccountOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Space Drive Account",
+        "tags": [
+          "drive"
+        ]
+      },
+      "post": {
+        "operationId": "connect_space_drive_api_spaces__space_id__drive_account_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "space_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Space Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DriveConnectIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DriveStartedOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Connect Space Drive",
+        "tags": [
+          "drive"
         ]
       }
     },
