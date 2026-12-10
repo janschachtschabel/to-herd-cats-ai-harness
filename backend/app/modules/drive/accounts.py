@@ -273,4 +273,3 @@ class AccountService:
         if account is None:
             raise _not_found()
         await ending.release(self.session, actor, [account], "by_admin")
-

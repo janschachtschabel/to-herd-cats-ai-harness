@@ -70,7 +70,11 @@ async def test_no_title_in_outbox_live_or_audit(
     assert r.status_code == 200, r.text
     assert (await people.bob.delete(url)).status_code == 204
     rows = list(
-        await session.scalars(select(EventOutbox).where(EventOutbox.type.like("drive_link.%")))
+        await session.scalars(
+            select(EventOutbox)
+            .where(EventOutbox.type.like("drive_link.%"))
+            .order_by(EventOutbox.id)  # review M11a MA-6: a fixed order
+        )
     )
     assert [r.type for r in rows] == [
         "drive_link.created",

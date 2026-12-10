@@ -9,7 +9,9 @@
   all answer alike: `access: false`, no file (the same body; a connection asks once
   either way). It never writes the link: the title stays what was attached. A
   connection Google refuses turns `needs_reconnect` (`notifications.access_refused`,
-  the refused ones in id order, review M11 R4-3), the next one is asked.
+  the refused ones in id order, review M11 R4-3), the next one is asked; so is the next
+  after a passing failure (5xx, timeout, quota), which is answered (502 with the last
+  code) only when no connection opened the file (review M11a MA-4).
 - `refresh_title(actor, link_id, version)`: the target's edit right, then a connection
   of hers that opens the file (as above; none: 404 `drive.file_not_found`), then the
   title written under the target's and the link's lock at the version read (409
@@ -155,6 +157,7 @@ class LinkDetails:
         task 6's take-over into another space)."""
         accesses: list[tuple[uuid.UUID, GoogleAccess]] = []
         refused: list[tuple[uuid.UUID, str]] = []
+        failed: str | None = None  # the last passing failure (review M11a MA-4)
         for account in await candidates(self.session, actor, link, own_only=own_only):
             if only is not None and account.id != only:
                 continue
@@ -163,8 +166,9 @@ class LinkDetails:
             except NotAuthorized as denied:
                 refused.append((account.id, denied.code))
                 continue
-            except GoogleError as failed:
-                raise ProviderFailed(code=failed.code) from None
+            except GoogleError as error:
+                failed = error.code
+                continue
             if access is not None:
                 accesses.append((account.id, access))
         await tell_refused(self.session, actor, refused)
@@ -175,19 +179,23 @@ class LinkDetails:
         for account_id, access in accesses:
             try:
                 file = await reaching.client(access).get(file_id)
-            except NotAuthorized as failed:
-                refused.append((account_id, failed.code))
+            except NotAuthorized as denied:
+                refused.append((account_id, denied.code))
                 continue
-            except GoogleError as failed:
-                raise ProviderFailed(code=failed.code) from None
+            except GoogleError as error:
+                failed = error.code
+                continue
             if file is not None:
                 found = Opened(file, account_id, access)
                 break
         if refused:
             # Told in a short transaction of its own, committed at once: a caller that
-            # asks Google next holds no transaction and no row lock (I5, review M11 R5-1).
+            # asks Google next holds no transaction and no row lock (I5, review M11 R5-1),
+            # and also when a passing failure is answered next (MA-4).
             await tell_refused(self.session, actor, refused)
             await self.between()
+        if found is None and failed is not None:
+            raise ProviderFailed(code=failed)
         return found
 
 
