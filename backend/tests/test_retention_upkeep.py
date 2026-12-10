@@ -1,6 +1,7 @@
 """The due loop's expiry upkeep (plan M9 task 8): login sessions, OAuth and OIDC flows,
 collab grants, rate-limit hits, AI rate windows, sign-ins waiting for a second factor,
-calendar events deleted, calendar feeds revoked and sync conflicts kept 30 days ago go once their time
+calendar events deleted, calendar feeds revoked, sync conflicts kept 30 days ago, mail drafts
+ended and mail send attempts go once their time
 column is older than the catalogue's period, across
 organisations, in bounded batches; younger rows stay. `remove_expired` is given its time; the due loop gives it the wall time, never
 its `SettableClock`."""
@@ -37,6 +38,7 @@ from app.modules.wiki.collab_models import CollabGrant, CollabInstance
 from app.modules.wiki.models import Page
 from app.worker.due import DueLoop
 from app.worker.upkeep import EXPIRING, remove_expired
+from tests.factories_retention_mail import attempt, ended_draft
 from tests.factories_retention_sync import conflict, proposal, remote_deletion
 from tests.real_db import RealDb
 from tests.support.clock import SettableClock
@@ -208,6 +210,8 @@ MAKERS: dict[str, Make] = {
     "oauth_flow": _oauth,
     "oidc_flow": _oidc,
     "sign_in_challenge": _challenge,
+    "mail_draft": ended_draft,
+    "mail_send_attempt": attempt,
 }
 
 

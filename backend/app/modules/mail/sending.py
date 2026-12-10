@@ -6,23 +6,28 @@ sent from inside a transaction and nothing is sent twice on its own.
   without (a released run's send, task 19) none is judged here. A named
   `route_version` (what a release bound) no longer the mailbox's is `Stale` (409
   `mail.draft_stale`): a new server or access since, nothing goes out. Then the state
-  (`draft` or `failed`; a resend `sending` only, else 409 `mail.draft_state`), the
+  (`draft` or `failed`; a resend `unknown`, `failed` or a stale `sending` one, never
+  while a send is running, review R13-1; else 409 `mail.draft_state`), the
   `version` (409 `mail.draft_version_conflict`), a usable mailbox and its access as
   they stand under the lock (409 `mailbox.unavailable`), its backoff (503), the mail
   composed from the mailbox's address alone (422 with the field's code; no recipient
   422 `mail.recipients_missing`), the limits (`HERD_MAIL_SEND_PER_DAY` in 24 hours
-  counted from `sending_at`, unknown outcomes too, and `SEND_LIMIT` in
+  counted over `mail_send_attempt`, one row per send begun, unknown outcomes and
+  resends too, review R13-3, and `SEND_LIMIT` in
   `SEND_WINDOW` by `RateLimiter` `long:mail-send:<mailbox>` at the wall time; else 429
   `mail.send_limited` with `Retry-After`, counted `limited`). The draft turns
-  `sending` (`sending_at` now, `version` + 1): committed before anything is sent.
+  `sending` (`sending_at` now, `version` + 1) and the attempt is written: committed
+  before anything is sent.
 - `transmit` (`transmitting.py`, no transaction, through the gate): `Sent`, `Refused`
   (surely nothing went out) or `Unknown` (it may have gone); the sent copy.
 - `finish` (one transaction): the provider's answer for the mailbox first
   (`backoff.after_call`; a refused sign-in turns it `needs_reconnect`), then the draft,
-  only while it is still `sending` at the version `begin` left: `sent` (`ended_at`,
-  audited `mail.sent` with ids and the count of recipients), `failed` with the code,
-  or it stays `sending` with the code (the outcome unknown: nobody sends it again on
-  their own; `resend` is an explicit act with the same `Message-ID`).
+  only while it is still `sending` at the version `begin` left and not stale
+  (`draft_models.stale`: a call that outlived `SEND_STALE` writes nothing, its draft
+  already counts as `unknown`): `sent` (`ended_at`, audited `mail.sent` with ids and
+  the count of recipients), `failed` with the code, or `unknown` with the code (it may
+  have gone: nobody sends it again on their own; `resend` is an explicit act with the
+  same `Message-ID`).
 Counted after the commit: `herd_mail_sends_total{outcome}`. Nothing of the mail goes
 into a log, the audit or a metric (I1)."""
 
@@ -41,7 +46,8 @@ from app.core.ratelimit import LONG, RateLimiter
 from app.modules.audit.recorder import record, record_system
 from app.modules.mail import backoff, draft_reach, metrics
 from app.modules.mail.access import USABLE, connector_of, of_mailbox, ref_of
-from app.modules.mail.draft_models import EDITABLE, DraftState, MailDraft
+from app.modules.mail.attempt_repository import AttemptRepository
+from app.modules.mail.draft_models import EDITABLE, RESENDABLE, DraftState, MailDraft, stale
 from app.modules.mail.draft_repository import DraftRepository
 from app.modules.mail.draft_texts import outgoing, people_of
 from app.modules.mail.drafts import require_version, wrong_state
@@ -90,11 +96,11 @@ async def begin(
     box, draft = await _locked(session, org_id, draft_id, by)
     if route_version is not None and route_version != box.route_version:
         raise Stale()
-    if draft.state not in ({DraftState.SENDING} if again else EDITABLE):
-        raise wrong_state(draft)
+    now = draft_reach.CLOCK.now()
+    if not _may_begin(draft, now, again=again):
+        raise wrong_state(draft, now)
     require_version(draft, version)
     given = await _access(session, box)
-    now = draft_reach.CLOCK.now()
     await backoff.before_call(session, box.id, now)
     raw, recipients = _composed(draft, box, now)
     await _limits(session, org_id, box.id, now)
@@ -102,7 +108,7 @@ async def begin(
     draft.sending_at = now
     draft.last_code = None
     draft.version += 1
-    await session.flush()
+    await AttemptRepository(session, org_id).add(box.id, now)
     person = by.principal.id if by is not None else None
     return Sendable(
         draft.id,
@@ -116,6 +122,14 @@ async def begin(
         now,
         person,
     )
+
+
+def _may_begin(draft: MailDraft, now: datetime, *, again: bool) -> bool:
+    """A send from `draft` or `failed`; a resend from `unknown` or `failed`, or from a
+    `sending` one no send can still be running for (R13-1)."""
+    if not again:
+        return draft.state in EDITABLE
+    return draft.state in RESENDABLE or stale(draft, now)
 
 
 async def _locked(
@@ -166,7 +180,7 @@ async def _limits(
     session: AsyncSession, org_id: uuid.UUID, mailbox_id: uuid.UUID, now: datetime
 ) -> None:
     """Judged under the mailbox's lock: two sends never both pass the day's count."""
-    count, oldest = await DraftRepository(session, org_id).sends_since(mailbox_id, now - DAY)
+    count, oldest = await AttemptRepository(session, org_id).since(mailbox_id, now - DAY)
     if count >= get_settings().mail_send_per_day:
         wait = (oldest + DAY - now).total_seconds() if oldest is not None else 60
         _refuse(max(1, math.ceil(wait)))
@@ -211,11 +225,17 @@ async def finish(
             began=sendable.began,
         )
     draft = await DraftRepository(session, org_id).get(sendable.draft_id, lock=True)
-    if draft is None or draft.state != DraftState.SENDING or draft.version != sendable.version:
-        return draft  # discarded or gone meanwhile: nothing more is written
+    now = draft_reach.CLOCK.now()
+    if (
+        draft is None
+        or draft.state != DraftState.SENDING
+        or draft.version != sendable.version
+        or stale(draft, now)
+    ):
+        return draft  # resent, discarded or gone meanwhile, or stale: nothing is written
     if isinstance(outcome, Sent):
         draft.state = DraftState.SENT.value
-        draft.ended_at = draft_reach.CLOCK.now()
+        draft.ended_at = now
         draft.last_code = outcome.copy_code
         details = {"mailbox_id": str(draft.mailbox_id), "recipients": len(sendable.recipients)}
         if by is not None:
@@ -226,7 +246,8 @@ async def finish(
         draft.state = DraftState.FAILED.value
         draft.last_code = outcome.code
     else:
-        draft.last_code = outcome.code  # stays `sending`: the outcome is unknown
+        draft.state = DraftState.UNKNOWN.value  # it may have gone
+        draft.last_code = outcome.code
     draft.version += 1
     await session.flush()
     return draft
@@ -242,7 +263,7 @@ async def send(
     again: bool = False,
 ) -> MailDraft:
     """`begin`, commit, `transmit`, `finish`, commit: a person's "Senden" (or, with
-    `again`, "Erneut senden" of a draft whose outcome is unknown)."""
+    `again`, "Erneut senden" of an `unknown` or `failed` draft)."""
     commit = between or session.commit
     sendable = await begin(session, actor.org_id, draft_id, version, by=actor, again=again)
     await commit()

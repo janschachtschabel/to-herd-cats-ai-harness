@@ -7,7 +7,7 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.modules.mail.draft_models import SUBJECT_MAX, TEXT_MAX, MailDraft
+from app.modules.mail.draft_models import SUBJECT_MAX, TEXT_MAX, MailDraft, state_at
 from app.modules.mail.outgoing import MAX_RECIPIENTS
 
 ADDRESS_MAX = 254
@@ -62,10 +62,12 @@ class DraftPersonOut(BaseModel):
 
 
 class DraftOut(BaseModel):
-    """`state`: `draft`, `sending` (the send began; if it stays so, its outcome is
-    unknown: only "Erneut senden" sends it again), `sent`, `failed` (surely nothing
-    went out; `last_code` says why) or `discarded`. A sent draft's `last_code` is
-    `mail.sent_copy_failed` when its copy could not be filed."""
+    """`state`: `draft`, `sending` (a send is running: nothing more may be done with it
+    until it ends), `sent`, `failed` (surely nothing went out; `last_code` says why),
+    `unknown` (it may have gone out: only "Erneut senden" sends it again, or it is
+    discarded; also a send whose worker was lost, `draft_models.SEND_STALE`) or
+    `discarded`. "Erneut senden" is offered for `unknown` and `failed`. A sent draft's
+    `last_code` is `mail.sent_copy_failed` when its copy could not be filed."""
 
     id: uuid.UUID
     mailbox_id: uuid.UUID
@@ -85,7 +87,7 @@ class DraftOut(BaseModel):
     updated_at: datetime
 
     @classmethod
-    def of(cls, draft: MailDraft) -> "DraftOut":
+    def of(cls, draft: MailDraft, now: datetime) -> "DraftOut":
         return cls(
             id=draft.id,
             mailbox_id=draft.mailbox_id,
@@ -96,7 +98,7 @@ class DraftOut(BaseModel):
             subject=draft.subject,
             text=draft.text,
             reply=draft.in_reply_to is not None,
-            state=draft.state,
+            state=state_at(draft, now).value,
             sending_at=draft.sending_at,
             ended_at=draft.ended_at,
             last_code=draft.last_code,

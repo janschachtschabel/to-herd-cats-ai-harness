@@ -7,8 +7,8 @@
   it was given for); then, the switch held, the row locked at `version` again, the new
   values written, a new password into a new connector (the old one deleted after the
   row, M11's lock order), `route_version` raised (a release of a send binds it, task
-  13; while a draft is `sending` the change, "Neu verbinden" too, is refused with 409
-  `mailbox.sending`: its outcome is unknown and a resend goes the route it began on),
+  13; while a send is running, a draft `sending` and not stale, the change, "Neu
+  verbinden" too, is refused with 409 `mailbox.sending`, review R13-1),
   a pause by failures and a refusal of the credentials cleared.
   `address` is no field: another address is another mailbox. Audited `mail.changed`
   (field names).
@@ -40,7 +40,8 @@ from app.modules.connectors import reach
 from app.modules.connectors.credentials import password_ref
 from app.modules.connectors.models import Purpose
 from app.modules.connectors.repository import delete_connectors
-from app.modules.mail import access, checking, endpoints
+from app.modules.mail import access, checking, draft_reach, endpoints
+from app.modules.mail.draft_models import SEND_STALE
 from app.modules.mail.draft_repository import DraftRepository
 from app.modules.mail.mailbox_rules import (
     Between,
@@ -78,9 +79,10 @@ _RESTING = frozenset({PauseCode.SWITCH_OFF, PauseCode.USER_DEACTIVATED})
 
 
 async def _not_sending(session: AsyncSession, box: Mailbox) -> None:
-    """A new route only while no draft is `sending` (its row is locked: a send begins
-    under the same lock, M11's lock order 3)."""
-    if await DraftRepository(session, box.org_id).any_sending(box.id):
+    """A new route only while no send is running (a `sending` draft not yet stale; its
+    row is locked: a send begins under the same lock, M11's lock order 3)."""
+    since = draft_reach.CLOCK.now() - SEND_STALE
+    if await DraftRepository(session, box.org_id).any_sending(box.id, since):
         raise Conflict(code="mailbox.sending")
 
 

@@ -1,6 +1,7 @@
 """Sending on the committed database (plan M11 decision 15, I7, task 13): the draft is
 `sending`, committed, before the provider is asked; a send whose answer is lost is
-never repeated on its own; two sends of one draft send once; two sessions never both
+never repeated on its own, and resent only once no send can still be running for it
+(`SEND_STALE`, review R13-1); two sends of one draft send once; two sessions never both
 pass the day's limit (judged under the mailbox's row lock, M11's lock order 3)."""
 
 import asyncio
@@ -15,12 +16,12 @@ from sqlalchemy import select
 from app.core.config import get_settings
 from app.modules.integrations.models import IntegrationSetting
 from app.modules.mail import providers, sending
-from app.modules.mail.draft_models import MailDraft
+from app.modules.mail.draft_models import SEND_STALE, MailDraft
 from app.modules.mail.models import Mailbox
 from app.modules.mail.provider import Access
 from app.modules.mail.wire.imap_provider import ImapProvider
 from tests.factories import login
-from tests.factories_drafts import BERTA, draft_url, drafts_of
+from tests.factories_drafts import BERTA, draft_clock, draft_url, drafts_of
 from tests.factories_mail import MailStubs
 from tests.factories_mailboxes import (
     MAILBOXES,
@@ -31,8 +32,9 @@ from tests.factories_mailboxes import (
     secret_key,
 )
 from tests.real_db import MakeRealClient, RealDb, waiting_for_locks
+from tests.support.clock import SettableClock
 
-__all__ = ["_mail_stubs", "mail_egress", "mail_stubs", "secret_key"]
+__all__ = ["_mail_stubs", "draft_clock", "mail_egress", "mail_stubs", "secret_key"]
 
 
 async def _ready(
@@ -98,6 +100,7 @@ async def test_a_lost_send_is_never_repeated_on_its_own(
     mail_egress: MailStubs,
     secret_key: None,
     monkeypatch: pytest.MonkeyPatch,
+    draft_clock: SettableClock,
 ) -> None:
     client, box = await _ready(real_db, make_real_client, mail_egress)
     draft = await _draft(client, box)
@@ -115,6 +118,12 @@ async def test_a_lost_send_is_never_repeated_on_its_own(
     r = await _send(client, {"id": draft["id"], "version": 2})
     assert r.status_code == 409 and r.json()["error"]["code"] == "mail.draft_state"
     assert len(mail_egress.smtp["tls"].state.messages) == 1  # not sent again on its own
+    r = await _send(client, {"id": draft["id"], "version": 2}, "resend")
+    assert r.status_code == 409  # as far as anyone knows, the send still runs
+    assert r.json()["error"]["details"] == {"state": "sending"}
+    draft_clock.advance(SEND_STALE)
+    r = await client.get(draft_url(draft["id"]))
+    assert (r.json()["state"], r.json()["version"]) == ("unknown", 2)  # no send runs now
     r = await _send(client, {"id": draft["id"], "version": 2}, "resend")
     assert r.status_code == 200 and r.json()["state"] == "sent"
     texts = [text for (_, _, text) in mail_egress.smtp["tls"].state.messages]

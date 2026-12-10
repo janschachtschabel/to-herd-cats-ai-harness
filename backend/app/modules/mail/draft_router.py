@@ -10,7 +10,7 @@ from fastapi import APIRouter, Query, Response
 
 from app.core.pagination import Page, PageParams
 from app.modules.auth.deps import ActorDep, SessionDep
-from app.modules.mail import remote_ids, sending
+from app.modules.mail import draft_reach, remote_ids, sending
 from app.modules.mail.draft_models import MailDraft
 from app.modules.mail.draft_schemas import DraftChangeIn, DraftIn, DraftOut, DraftVersionIn, ReplyIn
 from app.modules.mail.drafts import DraftService
@@ -23,7 +23,7 @@ NO_STORE = "no-store"
 
 def _out(draft: MailDraft, response: Response) -> DraftOut:
     response.headers["Cache-Control"] = NO_STORE
-    return DraftOut.of(draft)
+    return DraftOut.of(draft, draft_reach.CLOCK.now())
 
 
 @mailbox_drafts.post("/messages/{remote_id}/reply", response_model=DraftOut, status_code=201)
@@ -60,7 +60,9 @@ async def list_drafts(
     """The mailbox's drafts but the discarded, newest first."""
     page = await DraftService(session).list(actor, mailbox_id, params)
     response.headers["Cache-Control"] = NO_STORE
-    return Page[DraftOut](items=[DraftOut.of(d) for d in page.items], next_cursor=page.next_cursor)
+    now = draft_reach.CLOCK.now()
+    items = [DraftOut.of(d, now) for d in page.items]
+    return Page[DraftOut](items=items, next_cursor=page.next_cursor)
 
 
 @drafts.get("/{draft_id}", response_model=DraftOut)
@@ -98,7 +100,7 @@ async def send_draft(
     session: SessionDep,
 ) -> DraftOut:
     """Sends this version to everyone it names or to nobody: `sent`, `failed` (nothing
-    went out; `last_code`), or `sending` (the outcome is unknown)."""
+    went out; `last_code`), or `unknown` (it may have gone)."""
     return _out(await sending.send(session, actor, draft_id, body.version), response)
 
 
@@ -110,6 +112,7 @@ async def resend_draft(
     actor: ActorDep,
     session: SessionDep,
 ) -> DraftOut:
-    """Sends a draft whose outcome is unknown once more, with the same `Message-ID`: it
-    may then arrive twice."""
+    """Sends an `unknown` or `failed` draft once more, with the same `Message-ID` (an
+    unknown one may then arrive twice); never while a send is running (409
+    `mail.draft_state`)."""
     return _out(await sending.resend(session, actor, draft_id, body.version), response)

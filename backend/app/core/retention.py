@@ -190,8 +190,10 @@ RETENTION: Mapping[str, Retention] = {
         " or space (revoked at Google first, `mail/ending.py`)"
     ),
     # A sent or discarded draft goes 30 days after it ended; open, failed and unknown
-    # ones (`sending`) stay until their person ends them, or with their mailbox.
+    # ones stay until their person ends them, or with their mailbox.
     "mail_draft": Upkeep("ended_at", timedelta(days=30), EXPIRY),
+    # Each send's attempt (review R13-3): the day's limit counts them; gone after two days.
+    "mail_send_attempt": Upkeep("at", timedelta(days=2), EXPIRY),
     # A deleted event stays a tombstone for sync and feeds, then goes; a series takes
     # its overrides along (foreign key, ON DELETE CASCADE). A tombstone whose event link
     # (its own or its series') is not `synced` stays until its deletion is sent or its

@@ -7,11 +7,14 @@ never at the provider, and goes with its mailbox (`ON DELETE CASCADE`).
   `in_reply_to` and `references` (at most 20); `thread`, Gmail's thread of the mail
   replied to (None for IMAP and new mails).
 - `message_id`: made when the draft is made; a send and a resend carry it.
-- `state`: `draft` → `sending` (committed before anything is sent) → `sent`, `failed`
-  (surely nothing went out) or it stays `sending` (the outcome unknown); `discarded`.
-  `sending_at` is when the last send began (the limits count from it, unknown
-  outcomes included); `ended_at` when it was sent or discarded (both go 30 days
-  after, `core/retention.py`); `last_code` the failure's or the sent copy's code.
+- `state`: `draft` → `sending` (committed before anything is sent; it means only "a
+  send is running") → `sent`, `failed` (surely nothing went out) or `unknown` (it may
+  have gone, review R13-1); `discarded`. A `sending` row whose `sending_at` lies
+  `SEND_STALE` back (longer than any send can take: its worker was lost) counts as
+  `unknown` wherever it is read (`state_at`). `sending_at` is when the last send
+  began; each send's attempt is a row of `mail_send_attempt` (the limits count them,
+  R13-3); `ended_at` when it was sent or discarded (both go 30 days after,
+  `core/retention.py`); `last_code` the failure's or the sent copy's code.
 - `version`: every change raises it, a send's states too (decision 15: the version is
   what a release binds, task 19).
 
@@ -19,7 +22,7 @@ Nothing of a draft (addresses, subject, text) goes into a log, an audit, an outb
 a metric (I1)."""
 
 import uuid
-from datetime import datetime
+from datetime import datetime, timedelta
 from enum import StrEnum
 from typing import Any
 
@@ -38,6 +41,9 @@ MAX_REFERENCES = 20
 ID_MAX = 250  # `mime/headers.MAX_ID`
 THREAD_MAX = 32  # Gmail's id form
 CODE_MAX = 64
+# Longer than any send can take: the gate's wait (10 s), the send's call (30 s) and the
+# sent copy's call (30 s), with a margin (`tests/test_mail_send_states.py`).
+SEND_STALE = timedelta(minutes=2)
 
 
 class DraftState(StrEnum):
@@ -45,12 +51,15 @@ class DraftState(StrEnum):
     SENDING = "sending"
     SENT = "sent"
     FAILED = "failed"
+    UNKNOWN = "unknown"
     DISCARDED = "discarded"
 
 
 EDITABLE = frozenset({DraftState.DRAFT, DraftState.FAILED})
-OPEN = frozenset({DraftState.DRAFT, DraftState.FAILED, DraftState.SENDING})
+RESENDABLE = frozenset({DraftState.UNKNOWN, DraftState.FAILED})
+OPEN = frozenset({DraftState.DRAFT, DraftState.FAILED, DraftState.SENDING, DraftState.UNKNOWN})
 ENDED = frozenset({DraftState.SENT, DraftState.DISCARDED})
+STATES = "state IN ('draft', 'sending', 'sent', 'failed', 'unknown', 'discarded')"
 
 RECIPIENTS = (
     "jsonb_typeof(\"to\") = 'array' AND jsonb_typeof(cc) = 'array'"
@@ -65,9 +74,7 @@ REFERENCES = (
 class MailDraft(UuidPk, OrgScoped, Timestamps, Base):
     __tablename__ = "mail_draft"
     __table_args__ = (
-        CheckConstraint(
-            "state IN ('draft', 'sending', 'sent', 'failed', 'discarded')", name="state"
-        ),
+        CheckConstraint(STATES, name="state"),
         CheckConstraint("author_type IN ('user', 'agent')", name="author_type"),
         CheckConstraint(f"char_length(subject) <= {SUBJECT_MAX}", name="subject"),
         CheckConstraint(f"char_length(text) <= {TEXT_MAX}", name="text"),
@@ -102,3 +109,17 @@ class MailDraft(UuidPk, OrgScoped, Timestamps, Base):
     version: Mapped[int] = mapped_column(
         Integer, nullable=False, default=1, server_default=sql_text("1")
     )
+
+
+def stale(draft: MailDraft, now: datetime) -> bool:
+    """A `sending` row no send can still be running for (its worker was lost)."""
+    return (
+        draft.state == DraftState.SENDING
+        and draft.sending_at is not None
+        and draft.sending_at <= now - SEND_STALE
+    )
+
+
+def state_at(draft: MailDraft, now: datetime) -> DraftState:
+    """The draft's state as read at `now`: a stale `sending` one is `unknown`."""
+    return DraftState.UNKNOWN if stale(draft, now) else DraftState(draft.state)

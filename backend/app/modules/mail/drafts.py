@@ -3,23 +3,26 @@
 - `create` (a new mail) and `reply` (prefilled from the mail answered,
   `draft_texts.reply_of`; the mail read as the inbox reads it, with `mail.read`,
   counted and with no transaction held while the provider answers) make a draft under
-  the mailbox's lock: at most `MAX_OPEN` (200) open ones (draft, failed, sending) a
-  mailbox, else 409 `mail.draft_limit`. Its `Message-ID` is made now, on the
+  the mailbox's lock: at most `MAX_OPEN` (200) open ones (draft, failed, sending,
+  unknown) a mailbox, else 409 `mail.draft_limit`. Its `Message-ID` is made now, on the
   mailbox's domain; a send and a resend carry it. A mailbox without its address yet
   (a Gmail one before its consent) takes none (409 `mailbox.unavailable`).
 - `update` changes the fields named at `version` (409 `mail.draft_version_conflict`
   with `details.current_version`), only of a `draft` or `failed` one (else 409
   `mail.draft_state` with `details.state`); any change raises `version` and makes a
   failed draft a draft again.
-- `discard` ends one at `version` that is neither sent nor discarded; a `sending` one
-  too (its outcome unknown: she gives it up; a send still under way then writes
-  nothing more, `sending.finish`). An ended draft goes 30 days after it ended
+- `discard` ends one at `version` that is neither sent nor discarded, never while its
+  send is running (`sending`, not stale: 409 `mail.draft_sending`, review R13-2); an
+  `unknown` one too (it may have gone out: she gives it up, audited
+  `mail.unknown_discarded` with ids only). An ended draft goes 30 days after it ended
   (`core/retention.py`).
 - `list`: the mailbox's drafts but the discarded, newest first, paged by id.
-Rights: `draft_reach.py`. Nothing of a draft is audited, logged or put in an event."""
+Rights: `draft_reach.py`. Nothing of a draft's content is audited, logged or put in an
+event."""
 
 import uuid
 from collections.abc import Awaitable, Callable
+from datetime import datetime
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -27,8 +30,9 @@ from app.core.access import Actor
 from app.core.errors import Conflict, ValidationFailed
 from app.core.pagination import Page, PageParams, decode_id_cursor, id_page
 from app.core.principal import PrincipalType
+from app.modules.audit.recorder import record
 from app.modules.mail import draft_reach
-from app.modules.mail.draft_models import EDITABLE, ENDED, DraftState, MailDraft
+from app.modules.mail.draft_models import EDITABLE, ENDED, DraftState, MailDraft, state_at
 from app.modules.mail.draft_reach import draft_for, mailbox_for
 from app.modules.mail.draft_repository import DraftRepository
 from app.modules.mail.draft_schemas import DraftChangeIn, DraftIn, DraftPerson
@@ -40,6 +44,7 @@ from app.modules.mail.mime.writing import InvalidOutgoing, Outgoing, new_message
 MAX_OPEN = 200
 VERSION_CONFLICT = "mail.draft_version_conflict"
 STATE = "mail.draft_state"
+SENDING = "mail.draft_sending"
 
 
 def require_version(draft: MailDraft, version: int) -> None:
@@ -47,8 +52,8 @@ def require_version(draft: MailDraft, version: int) -> None:
         raise Conflict(code=VERSION_CONFLICT, details={"current_version": draft.version})
 
 
-def wrong_state(draft: MailDraft) -> Conflict:
-    return Conflict(code=STATE, details={"state": draft.state})
+def wrong_state(draft: MailDraft, now: datetime) -> Conflict:
+    return Conflict(code=STATE, details={"state": state_at(draft, now).value})
 
 
 def _addresses(people: list[DraftPerson]) -> list[Address]:
@@ -127,7 +132,7 @@ class DraftService:
         _, draft = await draft_for(self.session, actor, draft_id, lock=True)
         require_version(draft, data.version)
         if draft.state not in EDITABLE:
-            raise wrong_state(draft)
+            raise wrong_state(draft, draft_reach.CLOCK.now())
         to = people_of(draft.to) if data.to is None else tuple(_addresses(data.to))
         cc = people_of(draft.cc) if data.cc is None else tuple(_addresses(data.cc))
         subject = draft.subject if data.subject is None else data.subject
@@ -154,10 +159,19 @@ class DraftService:
     async def discard(self, actor: Actor, draft_id: uuid.UUID, version: int) -> MailDraft:
         _, draft = await draft_for(self.session, actor, draft_id, lock=True)
         require_version(draft, version)
-        if draft.state in ENDED:
-            raise wrong_state(draft)
+        now = draft_reach.CLOCK.now()
+        shown = state_at(draft, now)
+        if shown == DraftState.SENDING:
+            raise Conflict(code=SENDING)  # its send is running (R13-2)
+        if shown in ENDED:
+            raise wrong_state(draft, now)
         draft.state = DraftState.DISCARDED.value
-        draft.ended_at = draft_reach.CLOCK.now()
+        draft.ended_at = now
         draft.version += 1
         await self.session.flush()
+        if shown == DraftState.UNKNOWN:  # it may have gone out: she gives it up (R13-2)
+            details = {"mailbox_id": str(draft.mailbox_id), "state": shown.value}
+            await record(
+                self.session, actor, "mail.unknown_discarded", "mail_draft", draft.id, details
+            )
         return draft

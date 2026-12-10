@@ -161,9 +161,9 @@ async def test_r13_3_sends_of_one_draft_count_once_toward_the_day(
     monkeypatch.setattr(get_settings(), "mail_send_per_day", 2)
     drafting.stubs.smtp["tls"].state.modes.add("drop_after_data")
     unknown = await send(people.alice, await make_draft(people.alice, drafting.id))
-    assert unknown["state"] == "sending"
+    assert unknown["state"] == "unknown"  # R13-1: its own state since the fix
     again = await send(people.alice, unknown, again=True)
-    assert again["state"] == "sending"  # two sends began, the outcome of both unknown
+    assert again["state"] == "unknown"  # two sends began, the outcome of both unknown
     drafting.stubs.smtp["tls"].state.modes.clear()
     draft = await make_draft(people.alice, drafting.id)
     r = await people.alice.post(f"{draft_url(draft['id'])}/send", json={"version": 1})

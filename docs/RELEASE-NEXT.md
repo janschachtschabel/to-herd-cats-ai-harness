@@ -373,6 +373,16 @@ dahin gilt:
   mit Postfach und Zahl der Empfänger. Gesendete und verworfene Entwürfe gehen nach
   30 Tagen ([`MAIL.md`](MAIL.md)). **Neben 1.0.0:** nichts zu beachten (1.0.0 kennt
   `mail_draft` nicht).
+- Die Prüfung von M11 Task 13 (Migration `c4f8a2d6e1b9`, keine Einstellung): ein
+  Entwurf, dessen Ausgang unbekannt ist, steht jetzt auf `unknown`; `sending` heißt nur
+  noch „ein Senden läuft“ und gilt nach zwei Minuten als `unknown`. „Erneut senden“
+  geht nur aus `unknown` oder `failed`, nie während ein Senden läuft; Verwerfen
+  während des Sendens ist 409 `mail.draft_sending`, das Verwerfen eines unbekannten
+  steht im Protokoll (`mail.unknown_discarded`). Jeder Sendeversuch zählt zur
+  Tagesgrenze (neue Tabelle `mail_send_attempt`, zwei Tage aufbewahrt), auch ein
+  erneuter. Ein neuer Server hält nur ein laufendes Senden auf. „Allen antworten“ an
+  mehr als 50 Empfänger ist 422 `mail.recipients_too_many`, statt still zu kürzen
+  ([`MAIL.md`](MAIL.md)). **Neben 1.0.0:** nichts zu beachten.
 - Die Modulprüfung M10a des Kalenderkerns (ohne Migration und ohne Einstellung): ein Abo
   im persönlichen Bereich macht niemanden belegt; eine private oder abgesagte Ausnahme
   bleibt es, wenn ihre Serie wieder öffentlich wird oder wieder stattfindet; Inhalt

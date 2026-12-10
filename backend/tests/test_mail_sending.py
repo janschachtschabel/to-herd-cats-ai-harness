@@ -1,6 +1,7 @@
 """Sending a draft (plan M11 decision 15, I7, task 13): from the mailbox's address alone,
 to everyone named or to nobody, this version only; a refusal is `failed` and can be
-edited and sent again, an outcome unknown stays `sending`; the copy filed where the
+edited and sent again, an outcome unknown is `unknown` (resent only by "Erneut
+senden", never while a send runs, review R13-1); the copy filed where the
 switch says so; the limits per ten minutes and per day; a release bound to an older
 route sends nothing. Two sessions: `test_mail_sending_races.py`."""
 
@@ -13,7 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
 from app.modules.mail import sending
-from app.modules.mail.draft_models import DraftState
+from app.modules.mail.draft_models import SEND_STALE, DraftState
 from tests.factories_calendar import actor_of
 from tests.factories_dms import People
 from tests.factories_drafts import (
@@ -157,13 +158,13 @@ async def test_a_failed_draft_may_be_sent_again_as_it_is(people: People, draftin
     assert (await send(people.alice, failed))["state"] == "sent"
 
 
-async def test_a_lost_answer_stays_sending_and_is_sent_again_only_by_resend(
+async def test_a_lost_answer_is_unknown_and_is_sent_again_only_by_resend(
     people: People, drafting: Inboxed, session: AsyncSession
 ) -> None:
     drafting.stubs.smtp["tls"].state.modes.add("drop_after_data")
     draft = await make_draft(people.alice, drafting.id)
     unknown = await send(people.alice, draft)
-    assert unknown["state"] == "sending" and unknown["last_code"] in (
+    assert unknown["state"] == "unknown" and unknown["last_code"] in (
         "mail.unreachable",
         "mail.protocol",
         "mail.timeout",
@@ -239,7 +240,7 @@ async def test_unknown_sends_count_toward_the_daily_limit(
     monkeypatch.setattr(get_settings(), "mail_send_per_day", 1)
     drafting.stubs.smtp["tls"].state.modes.add("drop_after_data")
     unknown = await send(people.alice, await make_draft(people.alice, drafting.id))
-    assert unknown["state"] == "sending"
+    assert unknown["state"] == "unknown"
     drafting.stubs.smtp["tls"].state.modes.clear()
     draft = await make_draft(people.alice, drafting.id)
     r = await people.alice.post(f"{draft_url(draft['id'])}/send", json={"version": 1})
@@ -258,13 +259,18 @@ async def test_a_refused_sign_in_leaves_the_draft_failed_and_the_mailbox_to_reco
     assert found["error"]["code"] == "mailbox.unavailable"
 
 
-async def test_a_route_change_waits_while_a_draft_is_sending(
-    people: People, drafting: Inboxed
+async def test_a_route_change_waits_while_a_send_runs(
+    people: People, drafting: Inboxed, session: AsyncSession, draft_clock: SettableClock
 ) -> None:
+    """Only a send that may still be running holds a new route back (review R13-1): a
+    draft `sending` and not stale; an `unknown` one does not."""
     drafting.stubs.smtp["tls"].state.modes.add("drop_after_data")
     unknown = await send(people.alice, await make_draft(people.alice, drafting.id))
-    assert unknown["state"] == "sending"
+    assert unknown["state"] == "unknown"
     drafting.stubs.smtp["tls"].state.modes.clear()
+    running = await make_draft(people.alice, drafting.id)
+    actor = await actor_of(session, people.users["alice"])
+    await sending.begin(session, actor.org_id, uuid.UUID(running["id"]), 1, by=actor)
     for stub in drafting.stubs.all():
         stub.state.users[USER] = "neu"
     r = await people.alice.patch(
@@ -276,9 +282,12 @@ async def test_a_route_change_waits_while_a_draft_is_sending(
         json={"version": drafting.box["version"], "password": "neu"},
     )
     assert r.status_code == 409 and r.json()["error"]["code"] == "mailbox.sending"
-    r = await people.alice.delete(draft_url(unknown["id"]), params={"version": unknown["version"]})
-    assert r.status_code == 204  # she gives the unknown one up
     r = await people.alice.patch(
         of(drafting.id), json={"version": drafting.box["version"], "label": "Arbeit"}
     )
     assert r.status_code == 200, r.text  # a label is no route
+    draft_clock.advance(SEND_STALE)  # no send can still run for it: it counts as unknown
+    r = await people.alice.patch(
+        of(drafting.id), json={"version": r.json()["version"], "password": "neu"}
+    )
+    assert r.status_code == 200, r.text

@@ -7,7 +7,9 @@ mail it answers (`reply_of`).
   `mail.recipients_too_many`), nobody twice (422 `mail.recipient_twice`), each field
   as `compose` writes it (422 `mail.header_invalid`, `mail.address_unsupported`); the
   text without NUL (422 `mail.text_invalid`).
-- A reply goes to `Reply-To` before `From` (`writing.reply_recipients`), its subject
+- A reply goes to `Reply-To` before `From` (`writing.reply_recipients`; more than
+  `MAX_RECIPIENTS` people, a reply-all to a large list, is 422
+  `mail.recipients_too_many`, never cut to the first 50), its subject
   `Re: ` once, `In-Reply-To` the mail's id and `References` its references and id (the
   last 20; ids `compose` would refuse left out), its text two empty lines and the mail
   quoted line by line under a fixed line naming its sender (with the address) and its
@@ -90,8 +92,8 @@ def reply_of(mail: ReadMail, own: str, *, all: bool) -> Prefilled:
     to, cc = reply_recipients(mail, own, all=all)
     to = [Address(_line(p.name), p.address) for p in to]
     cc = [Address(_line(p.name), p.address) for p in cc]
-    people = (to + cc)[:MAX_RECIPIENTS]
-    to, cc = people[: len(to)], people[len(to) :]
+    if len(to) + len(cc) > MAX_RECIPIENTS:
+        raise ValidationFailed(code=TOO_MANY)  # never cut silently (review M11 task 13)
     replied = mail.message_id if mail.message_id and valid_id(mail.message_id) else None
     chain = [ref for ref in mail.references if valid_id(ref)]
     if replied is not None:

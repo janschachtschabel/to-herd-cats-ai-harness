@@ -1,6 +1,7 @@
 """SQL of drafts (`mail_draft`, plan M11 task 13): one organisation's rows, read and
 locked (always after their mailbox's row: M11's lock order 3), the open ones counted,
-the sends of a mailbox counted from a moment, the lists newest first."""
+whether a send is running, the lists newest first. Sends are counted by
+`attempt_repository.py` (review R13-3)."""
 
 import uuid
 from datetime import datetime
@@ -28,28 +29,20 @@ class DraftRepository:
         return await self.session.scalar(stmt.execution_options(populate_existing=True))
 
     async def open_count(self, mailbox_id: uuid.UUID) -> int:
-        """Open drafts (draft, failed, sending) of the mailbox; its row is held."""
+        """Open drafts (draft, failed, sending, unknown) of the mailbox; its row is held."""
         stmt = select(func.count()).where(
             MailDraft.mailbox_id == mailbox_id, MailDraft.state.in_([s.value for s in OPEN])
         )
         return int(await self.session.scalar(stmt) or 0)
 
-    async def sends_since(
-        self, mailbox_id: uuid.UUID, since: datetime
-    ) -> tuple[int, datetime | None]:
-        """Sends that began at or after `since`, whatever came of them (an unknown
-        outcome counts, decision 15), and when the first of them began; the mailbox's
-        row is held."""
-        stmt = select(func.count(), func.min(MailDraft.sending_at)).where(
-            MailDraft.mailbox_id == mailbox_id, MailDraft.sending_at >= since
-        )
-        count, oldest = (await self.session.execute(stmt)).one()
-        return int(count), oldest
-
-    async def any_sending(self, mailbox_id: uuid.UUID) -> bool:
+    async def any_sending(self, mailbox_id: uuid.UUID, since: datetime) -> bool:
+        """Whether a send of the mailbox may still be running: a `sending` draft whose
+        send began after `since` (an older one is stale, `draft_models.SEND_STALE`)."""
         stmt = select(
             exists().where(
-                MailDraft.mailbox_id == mailbox_id, MailDraft.state == DraftState.SENDING.value
+                MailDraft.mailbox_id == mailbox_id,
+                MailDraft.state == DraftState.SENDING.value,
+                MailDraft.sending_at > since,
             )
         )
         return bool(await self.session.scalar(stmt))
