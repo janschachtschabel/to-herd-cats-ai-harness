@@ -6,6 +6,7 @@ their fixed forms here, before anything else (404 `mail.not_found`); every answe
 asked (I5). `COUNTED` (`web/public.py`)."""
 
 import uuid
+from collections.abc import AsyncIterator
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Query, Response
@@ -15,6 +16,7 @@ from app.core.downloads import content_disposition, file_chunks
 from app.core.pagination import PageParams
 from app.modules.auth.deps import ActorDep, SessionDep
 from app.modules.mail import remote_ids
+from app.modules.mail.attachments import Download
 from app.modules.mail.inbox import InboxService, MailPage
 from app.modules.mail.inbox_schemas import ListedMailOut, MailOut, MailPageOut
 
@@ -88,5 +90,15 @@ async def download_attachment(
         "Cache-Control": NO_STORE,
     }
     return StreamingResponse(
-        file_chunks(found.file), media_type="application/octet-stream", headers=headers
+        _streamed(found), media_type="application/octet-stream", headers=headers
     )
+
+
+async def _streamed(found: Download) -> AsyncIterator[bytes]:
+    """The file's chunks; the person's open download is given back when the stream ends
+    or the client leaves (review M11 R12-2)."""
+    try:
+        async for chunk in file_chunks(found.file):
+            yield chunk
+    finally:
+        found.release()

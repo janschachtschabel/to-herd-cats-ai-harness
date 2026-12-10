@@ -4,8 +4,9 @@ recursion) that finds the text part, the HTML part and the attachments, within
 
 A part is an attachment when it says so, names a file, is not text, or is text other
 than plain or HTML; `message/*` counts as one attachment and is not walked into
-(archives are never opened either). Attachments are numbered in walk order, so the
-index `attachment_bounded` takes finds the same part. An attached message is
+(archives are never opened either); a `multipart/*` part without parts is nothing
+(review M11 R12-3: a head alone lists no attachment). Attachments are numbered in
+walk order, so the index `attachment_bounded` takes finds the same part. An attached message is
 measured and written from the parts the parser kept, as they were sent (`pieces`:
 header lines as stored, never folded again; review R8-4).
 """
@@ -67,6 +68,10 @@ def walk(root: Message) -> Walked:
             pending.extend(
                 (child, depth + 1) for child in reversed(children) if isinstance(child, Message)
             )
+            continue
+        if main == "multipart":
+            # A container that holds no parts (a mail read by its head alone or cut
+            # before its first part, or a broken one) is never an attachment (R12-3).
             continue
         kind = part.get_content_type()
         if not is_attachment(part, kind):

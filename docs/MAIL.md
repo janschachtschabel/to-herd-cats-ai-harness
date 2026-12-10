@@ -54,10 +54,13 @@ die API). Entwürfe, Senden und die Oberfläche folgen.
 - **Eine Mail** erscheint immer als Text: Absender immer mit Adresse, Bilder und
   Formatierungen nie, eine Mail nur aus HTML als daraus gewonnener Text. Von einer
   großen Mail wird nur der Anfang geholt (2 MiB, einstellbar); die Seite sagt dann,
-  dass sie gekürzt ist und vielleicht nicht alle Anhänge nennt. Eine Mail über der
+  dass sie gekürzt ist und vielleicht nicht alle Anhänge nennt. Bei Gmail zeigt eine
+  solche Mail nur ihre Kopfzeilen und nennt keinen Anhang. Eine Mail über der
   Höchstgröße (25 MiB) zeigt nur ihre Kopfzeilen.
-- **Anhänge** gibt es nur zum Herunterladen, nie als Vorschau; ist ein Virenscanner
-  eingerichtet, prüft er jeden Anhang vorher (ein Fund wird nicht ausgeliefert).
+- **Anhänge** gibt es nur zum Herunterladen, nie als Vorschau, und nur die, die die
+  Ansicht der Mail nennt; ist ein Virenscanner eingerichtet, prüft er jeden Anhang
+  vorher (ein Fund wird nicht ausgeliefert). Eine Person lädt höchstens zwei Anhänge
+  zugleich.
 - **Grenzen**: höchstens 120 Anfragen an Posteingänge je Person in zehn Minuten;
   antwortet ein Mailserver dreimal in Folge nicht, fragt das System ihn eine Minute
   lang nicht, und bittet ein Anbieter zu warten, wartet es so lange.
@@ -100,7 +103,13 @@ Für Entwickler: `backend/app/modules/mail/` (`mailboxes.py`, `mailbox_changes.p
   im Chart (M11 Task 21); bis dahin gelten die Standards.
 - Ein Anhang wird als ganze Mail in eine Datei unter `HERD_DATA_DIR/tmp` geschrieben
   (0600; gelöscht, sobald der Anhang daraus herausgeschnitten ist; was ein Absturz
-  liegen lässt, entfernt der nächste Start), nie im Speicher gehalten. Mit
+  liegen lässt, entfernt der nächste Start), nie im Speicher gehalten. **Platz unter
+  `HERD_DATA_DIR/tmp` je API-Prozess** (`HERD_MAIL_MAX_BYTES` = M, Standard 25 MiB):
+  bis zu 12 Mails im Holen (8 Aufrufe und 4 wartende des Tors), bis zu 10 im
+  Schneiden (2 Kindprozesse und 8 wartende), deren 2 laufende je eine zweite Datei
+  bis M schreiben, und je offenem Download ein Anhang bis M, je Person höchstens 2:
+  grob (24 + 2 × Personen, die gerade laden) × M, bei 25 MiB und zehn ladenden
+  Personen gut 1 GiB. Mit
   `HERD_CLAMAV_ADDRESS` wird jeder Anhang vorher geprüft (ein Fund 422
   `attachment.rejected_by_scan`, Scanner nicht erreichbar 503
   `attachment.scan_unavailable`).
@@ -249,7 +258,11 @@ Für Entwickler: `backend/app/modules/mail/` (`mailboxes.py`, `mailbox_changes.p
     `mail.read` erreicht (`access.for_use`), die Pause gefragt, dann die Transaktion
     beendet: Während der Anbieter antwortet, hält die Anfrage keine Transaktion und
     keine Verbindung aus dem Pool. Das Tor (`gate.calling`) lässt 8 Aufrufe je
-    Prozess, 2 je Postfach und 2 je Person zu (429 `mail.busy`, `Retry-After: 5`).
+    Prozess, 2 je Postfach und 2 je Person zu (429 `mail.busy`, `Retry-After: 5`);
+    der Anteil der Person (`gate.person`) gilt auch für den Kindprozess, der die
+    Mail liest, und für das Schneiden und Prüfen eines Anhangs, und eine Person hält
+    höchstens 2 offene Downloads (`gate.download`, frei, wenn der Strom endet; Review
+    M11 R12-2).
   - Cursor (`mail/cursors.py`): der Cursor des Anbieters, versiegelt mit HMAC-SHA-256
     unter einem aus `HERD_SECRET_KEY` abgeleiteten Schlüssel über Postfach, Liste und
     Suchtext; jeder andere 422 `validation_failed`. Ein Listen-Cursor einer anderen
@@ -260,10 +273,14 @@ Für Entwickler: `backend/app/modules/mail/` (`mailboxes.py`, `mailbox_changes.p
     aufgegeben: nur der Kopf (`problems` `mail.too_large` bzw. `mail.too_costly`).
     `inbox.read_for(ref, access, remote_id)` liest ohne Sitzung (für Tasks 14, 15b,
     18).
-  - Anhang: die ganze Mail (über `HERD_MAIL_MAX_BYTES` 422 `mail.too_large`, bevor sie
-    geholt wird) schreibt der Anbieter in eine Datei, der Kindprozess schneidet den
-    Anhang in eine zweite (ein fehlender Index 404 `mail.attachment_not_found`), dann
-    Virenprüfung, dann Strom.
+  - Anhang: zuerst wird die Mail geholt wie zum Lesen. Kam sie ganz (innerhalb von
+    `HERD_MAIL_TEXT_FETCH_BYTES`), wird der Anhang aus diesen Bytes geschnitten. Sonst
+    gibt es nur einen Anhang, den die Ansicht nennt (sonst 404
+    `mail.attachment_not_found`, bevor die ganze Mail geholt wird; ein Kopf allein
+    nennt keinen, Review M11 R12-3); dann schreibt der Anbieter die ganze Mail (über
+    `HERD_MAIL_MAX_BYTES` 422 `mail.too_large`, bevor sie geholt wird) in eine Datei,
+    der Kindprozess schneidet den Anhang in eine zweite (ein fehlender Index 404),
+    dann Virenprüfung, dann Strom.
   - Fehler als Codes: eine Mail, die es nicht mehr gibt, 404 `mail.not_found`; zu
     groß oder Suche zu breit 422; ein Anbieter, der warten lässt, 503 `mail.throttled`
     mit `Retry-After`; alles andere 502 mit seinem Code (`details.part`). Ein
@@ -273,6 +290,7 @@ Für Entwickler: `backend/app/modules/mail/` (`mailboxes.py`, `mailbox_changes.p
     `mailbox.not_before`): nach drei Fristabläufen in Folge eine Minute lang, nach
     `Throttled` so lange wie verlangt (höchstens eine Stunde) antwortet ein Postfach
     sofort 503 `mail.backing_off` mit `Retry-After`; jede andere Antwort des
-    Anbieters setzt zurück. Diese Schreibzugriffe laufen in eigenen kurzen
+    Anbieters setzt zurück, aber nur auf einen Aufruf, der nach dem Setzen der Pause
+    begann (ein früher begonnener lässt Pause und Zählung stehen, Review M11 R12-1). Diese Schreibzugriffe laufen in eigenen kurzen
     Transaktionen und heben `mailbox.version` nie.
 - Sperrreihenfolge: Schalter → Advisory-Sperre → `mailbox` → Zugang.

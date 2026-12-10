@@ -27,19 +27,21 @@ from tests.factories_inbox import (
     mailing,
     message,
     messages,
-    mime,
     secret_key,
 )
-from tests.factories_mail import MailStubs
+from tests.factories_mail import MailStubs, PrivateMail, private_mail
 from tests.factories_mailboxes import audits, connect_imap
 from tests.factories_spaces import MakeSpace
-from tests.support.imap_stub_box import Mail
 
-__all__ = ["_mail_stubs", "inboxed", "mail_egress", "mail_stubs", "mailing", "secret_key"]
-
-SECRET_SUBJECT = "Kündigung Zeugnis Schmidt"
-SECRET_SENDER = "geheim.absender@example.test"
-SECRET_TEXT = "Gehaltsangabe 87654 Euro"
+__all__ = [
+    "_mail_stubs",
+    "inboxed",
+    "mail_egress",
+    "mail_stubs",
+    "mailing",
+    "private_mail",
+    "secret_key",
+]
 
 
 def _routes(box_id: str, remote_id: str) -> list[str]:
@@ -51,8 +53,10 @@ def _routes(box_id: str, remote_id: str) -> list[str]:
     ]
 
 
-async def test_nobody_else_reads_a_personal_mailbox(people: People, inboxed: Inboxed) -> None:
-    remote_id = inboxed.put(mime(SECRET_SUBJECT, SECRET_TEXT, sender=SECRET_SENDER))
+async def test_nobody_else_reads_a_personal_mailbox(
+    people: People, inboxed: Inboxed, private_mail: PrivateMail
+) -> None:
+    remote_id = private_mail.put(inboxed.imap.state.box)
     before = inboxed.contacts()
     for name in ("admin", "bob", "gast"):
         for url in _routes(inboxed.id, remote_id):
@@ -66,17 +70,21 @@ async def test_nobody_else_reads_a_personal_mailbox(people: People, inboxed: Inb
 
 
 async def test_a_team_mailbox_is_read_by_the_spaces_authors_now(
-    people: People, mailing: MailStubs, make_space: MakeSpace, session: AsyncSession
+    people: People,
+    mailing: MailStubs,
+    make_space: MakeSpace,
+    session: AsyncSession,
+    private_mail: PrivateMail,
 ) -> None:
     alice, bob = people.users["alice"], people.users["bob"]
     team = await make_space(
         SpaceKind.TEAM, members=[(alice, SpaceRole.MODERATOR), (bob, SpaceRole.EDITOR)]
     )
     box = await connect_imap(people.alice, mailing, space_id=team.id)
-    mailing.imap["tls"].state.box.put(Mail(mime(SECRET_SUBJECT, SECRET_TEXT)))
+    private_mail.put(mailing.imap["tls"].state.box)
     r = await people.bob.get(messages(box["id"]))
     assert r.status_code == 200, r.text
-    assert [m["subject"] for m in r.json()["items"]] == [SECRET_SUBJECT]
+    assert [m["subject"] for m in r.json()["items"]] == [private_mail.subject]
     await SpaceRepository(session).set_member(team.id, Principal.user(bob.id), SpaceRole.VIEWER)
     r = await people.bob.get(messages(box["id"]))
     assert (r.status_code, r.json()["error"]["code"]) == (404, "mailbox.not_found")
@@ -90,10 +98,13 @@ async def test_a_team_mailbox_is_read_by_the_spaces_authors_now(
 
 
 async def test_no_subject_or_address_in_logs_metrics_or_errors(
-    people: People, inboxed: Inboxed, caplog: pytest.LogCaptureFixture
+    people: People,
+    inboxed: Inboxed,
+    caplog: pytest.LogCaptureFixture,
+    private_mail: PrivateMail,
 ) -> None:
     caplog.set_level(logging.DEBUG)
-    remote_id = inboxed.put(mime(SECRET_SUBJECT, SECRET_TEXT, sender=SECRET_SENDER))
+    remote_id = private_mail.put(inboxed.imap.state.box)
     bodies: list[str] = []
     for url in (
         messages(inboxed.id),
@@ -105,7 +116,7 @@ async def test_no_subject_or_address_in_logs_metrics_or_errors(
         if r.status_code >= 400:
             bodies.append(r.text)
     r = await people.alice.get(message(inboxed.id, remote_id))
-    assert r.json()["subject"] == SECRET_SUBJECT  # shown to her, and only there
+    assert r.json()["subject"] == private_mail.subject  # shown to her, and only there
     inboxed.imap.state.users[next(iter(inboxed.imap.state.users))] = "anders"
     r = await people.alice.get(message(inboxed.id, remote_id))
     assert r.status_code == 502
@@ -115,7 +126,7 @@ async def test_no_subject_or_address_in_logs_metrics_or_errors(
     assert "herd_mail_provider_calls_total" in exposed and "herd_mail_parse_total" in exposed
     logged = "\n".join(f"{record.getMessage()} {record.__dict__}" for record in caplog.records)
     assert any(record.name == "app.request" for record in caplog.records)
-    for secret in (SECRET_SUBJECT, SECRET_SENDER, SECRET_TEXT, "Kündigung", "87654"):
+    for secret in private_mail.words:
         assert secret not in logged
         assert secret not in exposed
         for body in bodies:

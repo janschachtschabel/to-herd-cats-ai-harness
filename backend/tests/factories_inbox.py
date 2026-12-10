@@ -3,6 +3,7 @@ reachable, mail on, Alice's IMAP mailbox connected to them), helpers that put a 
 into the IMAP stub's inbox and name the routes, and `quick_imap` (the IMAP provider
 with deadlines of tenths of a second). Test modules import the fixtures (`__all__`)."""
 
+import base64
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
@@ -97,4 +98,17 @@ def mime(subject: str, body: str, *, sender: str = "Berta Beispiel <berta@exampl
         f"From: {sender}\r\nTo: anna@example.test\r\nSubject: {subject}\r\n"
         "Message-ID: <m1@example.test>\r\nDate: Sun, 1 Mar 2026 09:00:00 +0000\r\n"
         f"Content-Type: text/plain; charset=utf-8\r\n\r\n{body}\r\n"
+    ).encode()
+
+
+def with_attachment(data: bytes, name: str = "bericht.pdf") -> bytes:
+    """A mail of a text and one attachment `name` holding `data` (base64)."""
+    encoded = base64.encodebytes(data).decode()
+    return (
+        "From: b@example.test\r\nSubject: Anhang\r\nMIME-Version: 1.0\r\n"
+        'Content-Type: multipart/mixed; boundary="g"\r\n\r\n--g\r\n'
+        "Content-Type: text/plain\r\n\r\nSiehe Anhang\r\n--g\r\n"
+        f'Content-Type: text/html; name="{name}"\r\n'
+        f'Content-Disposition: attachment; filename="{name}"\r\n'
+        f"Content-Transfer-Encoding: base64\r\n\r\n{encoded}--g--\r\n"
     ).encode()

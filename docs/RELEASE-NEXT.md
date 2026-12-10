@@ -334,6 +334,14 @@ dahin gilt:
   solcher Dateien zugleich lassen. Neue Metriken `herd_mail_provider_calls_total` und
   `herd_mail_parse_total` ([`MAIL.md`](MAIL.md)). **Neben 1.0.0:** nichts zu beachten
   (die neuen Spalten haben einen Standard oder sind leer; 1.0.0 kennt `mailbox` nicht).
+- Die Prüfung von M11 Task 12 (ohne Migration, ohne Einstellung): eine Gmail-Mail über
+  `HERD_MAIL_TEXT_FETCH_BYTES` nennt keinen Scheinanhang mehr; geladen wird nur ein
+  Anhang, den die Ansicht der Mail nennt (sonst 404 `mail.attachment_not_found`); eine
+  Pause des Anbieters hebt nur ein Aufruf auf, der danach begann; eine Person hält
+  höchstens zwei offene Downloads und ihren Anteil am Tor auch, während ihre Mail
+  gelesen oder ihr Anhang geschnitten wird. **Für den Betrieb:** Platz unter
+  `HERD_DATA_DIR/tmp` je API-Prozess grob (24 + 2 × gerade ladende Personen) ×
+  `HERD_MAIL_MAX_BYTES` ([`MAIL.md`](MAIL.md)).
 - Die Modulprüfung M10a des Kalenderkerns (ohne Migration und ohne Einstellung): ein Abo
   im persönlichen Bereich macht niemanden belegt; eine private oder abgesagte Ausnahme
   bleibt es, wenn ihre Serie wieder öffentlich wird oder wieder stattfindet; Inhalt

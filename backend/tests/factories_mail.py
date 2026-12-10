@@ -18,9 +18,19 @@ from app.core.config import get_settings
 from app.core.egress import Network
 from app.modules.mail.provider import Access, Endpoint, Security
 from tests.support.imap_stub import ImapStub
+from tests.support.imap_stub_box import Box, Mail
 from tests.support.smtp_stub import SmtpStub
 
-__all__ = ["MailStubs", "_mail_stubs", "mail_access", "mail_egress", "mail_stubs"]
+__all__ = [
+    "PRIVATE_MAIL",
+    "MailStubs",
+    "PrivateMail",
+    "_mail_stubs",
+    "mail_access",
+    "mail_egress",
+    "mail_stubs",
+    "private_mail",
+]
 
 ADDRESSES = {
     "imap.test": "127.0.0.1",
@@ -106,3 +116,40 @@ def mail_access(
         imap=Endpoint(imap_host, imap_port or stubs.imap[imap].port, imap),
         smtp=Endpoint(smtp_host, smtp_port or stubs.smtp[smtp].port, smtp),
     )
+
+
+@dataclass(frozen=True, slots=True)
+class PrivateMail:
+    """The one private mail every `test_private_path_<area>.py` of mail proves against
+    (plan M11 Global Constraints; review M11 R12-4): its subject, sender and text, and
+    `words`, every piece that must never reach a log, a metric, an error, an outbox or
+    anyone it is not for."""
+
+    subject: str = "Kündigung Zeugnis Schmidt"
+    sender: str = "geheim.absender@example.test"
+    text: str = "Gehaltsangabe 87654 Euro"
+
+    @property
+    def raw(self) -> bytes:
+        return (
+            f"From: Geheim <{self.sender}>\r\nTo: anna@example.test\r\n"
+            f"Subject: {self.subject}\r\nMessage-ID: <geheim@example.test>\r\n"
+            "Date: Sun, 1 Mar 2026 09:00:00 +0000\r\n"
+            f"Content-Type: text/plain; charset=utf-8\r\n\r\n{self.text}\r\n"
+        ).encode()
+
+    @property
+    def words(self) -> tuple[str, ...]:
+        return (self.subject, self.sender, self.text, "Kündigung", "87654")
+
+    def put(self, box: Box) -> str:
+        """Into an IMAP stub's inbox; its remote id."""
+        return f"{box.validity}-{box.put(Mail(self.raw))}"
+
+
+PRIVATE_MAIL = PrivateMail()
+
+
+@pytest.fixture
+def private_mail() -> PrivateMail:
+    return PRIVATE_MAIL

@@ -3,11 +3,12 @@ circuit in the row.
 
 - `before_call(session, mailbox_id, now)`: before `mailbox.not_before`, nothing is
   asked: 503 `mail.backing_off` with `Retry-After` (the seconds left, at least one).
-- `after_call(session, mailbox_id, outcome, now, route_version=)`: what the provider's
-  answer leaves.
+- `after_call(session, mailbox_id, outcome, now, route_version=, began=)`: what the
+  provider's answer leaves (`began`: when the call passed `before_call`, else `now`).
   - Answered (`None`, or a failure about the request, not the mailbox: a mail not
     there, too large, a search too broad, a stale cursor): the timeouts in a row
-    reset, nothing to wait for, an active mailbox's `last_code` cleared.
+    reset, nothing to wait for, an active mailbox's `last_code` cleared; but a wait
+    or rest set after the call began stays, timeouts included (review M11 R12-1).
   - `mail.timeout`: one more in a row; the third (`IN_A_ROW`) and every one after it
     sets `not_before = now + REST` (a minute).
   - `Throttled`: `not_before = now + retry_after` (at most `LONGEST_WAIT`, an hour).
@@ -69,10 +70,11 @@ async def after_call(
     now: datetime,
     *,
     route_version: int,
+    began: datetime | None = None,
 ) -> None:
     repo = BackoffRepository(session)
     if outcome is None or outcome.code in ANSWERED:
-        await repo.reached(mailbox_id)
+        await repo.reached(mailbox_id, now if began is None else began)
     elif outcome.code == TIMEOUT:
         await repo.timed_out(mailbox_id, outcome.code, in_a_row=IN_A_ROW, until=now + REST)
     elif isinstance(outcome, Throttled):
