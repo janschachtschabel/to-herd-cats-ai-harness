@@ -19,7 +19,8 @@ with the selection option `(SPECIAL-USE)`, answered from `ImapState.folders`, ea
 the bytes after `* LIST `) and `APPEND` with its folder name and its message as
 literals (kept in `ImapState.appended`: folder, flags, message); modes
 `no_special_use` (neither SPECIAL-USE nor LIST-EXTENDED offered), `no_list_extended`,
-`append_no` (APPEND answered NO). Every byte sent is counted (`StubState.sent`), a
+`append_no` (APPEND answered NO); review R9c-1: `special_use_signed_in` (SPECIAL-USE
+and LIST-EXTENDED named only once a client signed in, as Dovecot and Gmail do). Every byte sent is counted (`StubState.sent`), a
 literal read is logged as `LITERAL <bytes>`."""
 
 import base64
@@ -74,7 +75,9 @@ class ImapStub(LineStub):
     def _capabilities(self, secured: bool) -> bytes:
         modes = self.state.modes
         words = [b"IMAP4rev1"] if "no_plain" in modes else [b"IMAP4rev1", b"AUTH=PLAIN"]
-        if "no_special_use" not in modes:
+        signed_in = any(b" AUTHENTICATE " in line for line in self.state.lines())
+        hidden = "special_use_signed_in" in modes and not signed_in
+        if "no_special_use" not in modes and not hidden:
             words += [b"SPECIAL-USE"] + ([] if "no_list_extended" in modes else [b"LIST-EXTENDED"])
         if self.security == "starttls" and not secured and "no_starttls" not in self.state.modes:
             words.append(b"STARTTLS")

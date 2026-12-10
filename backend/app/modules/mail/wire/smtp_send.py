@@ -13,9 +13,10 @@
   ended by CRLF and a leading dot doubled (RFC 5321 4.5.2), then `.`.
 - `Progress` notes how far it came, and `outcome` (on the event loop, after the call
   ended or was cut) says what that means: the server took the mail (`accepted`: done,
-  whatever the goodbye did); it refused (`refused`, a reply to MAIL, RCPT, DATA or the
-  end of the text): `SendRefused`; the call broke off after the text began to go out
-  (`text`): `SendUnknown`, the mail may have gone; before that: `SendRefused`, nothing
+  whatever the goodbye did); it refused (`refused`, a reply to MAIL, RCPT, DATA, or a
+  4xx/5xx to the end of the text): `SendRefused`; any other answer to the text (no
+  reply, 1xx, 3xx, 6xx) leaves both, `SendUnknown(mail.protocol)` (review R9c-2); the
+  call broke off after the text began to go out (`text`): `SendUnknown`, the mail may have gone; before that: `SendRefused`, nothing
   went out (the text is the only thing a server could deliver). A call cut by its
   deadline is judged so too: its sockets are cut before `outcome` reads the progress,
   so nothing goes out afterwards.
@@ -129,8 +130,10 @@ def transmit(
     code, _ = client.getreply()
     if 200 <= code < 300:
         progress.accepted = True
-    else:
+    elif 400 <= code < 600:
         progress.refused = SEND_REFUSED
+    # anything else (no reply, 1xx, 3xx, 6xx) leaves both: the text was with the
+    # server, what it did is unknown (review R9c-2)
 
 
 def outcome(progress: Progress, failure: MailFailed | None) -> MailFailed | None:
@@ -140,7 +143,7 @@ def outcome(progress: Progress, failure: MailFailed | None) -> MailFailed | None
         return None
     if progress.refused is not None:
         return SendRefused(progress.refused, part="smtp")
-    if failure is None:  # never: `transmit` either accepts or refuses
+    if failure is None:  # the text went out and the answer was no reply (review R9c-2)
         return SendUnknown(PROTOCOL, part="smtp")
     if progress.text:
         return SendUnknown(failure.code, part="smtp")

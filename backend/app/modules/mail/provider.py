@@ -51,12 +51,15 @@ CURSOR_STALE = "mail.cursor_stale"
 RECIPIENT_REFUSED = "mail.recipient_refused"
 SEND_REFUSED = "mail.send_refused"
 SENT_COPY_FAILED = "mail.sent_copy_failed"
+# A send the wire's threads could not take (`mime_bounded.MailBusy` before anything was
+# dialled): `SendRefused`, surely nothing went out (review R9c-3).
+BUSY = "mail.busy"
 
 CODES = frozenset(
     {UNREACHABLE, BLOCKED, TLS, TLS_REQUIRED, AUTH_FAILED, TIMEOUT, PROTOCOL, BACKING_OFF}
     | {THROTTLED, AUTH_UNSUPPORTED}
     | {NOT_FOUND, TOO_LARGE, SEARCH_TOO_BROAD, CURSOR_STALE}
-    | {RECIPIENT_REFUSED, SEND_REFUSED, SENT_COPY_FAILED}
+    | {RECIPIENT_REFUSED, SEND_REFUSED, SENT_COPY_FAILED, BUSY}
 )
 
 Security = Literal["tls", "starttls"]
@@ -99,7 +102,8 @@ class Missing(MailFailed):
 class SendRefused(MailFailed):
     """Sending failed and surely nothing went out: a refusal before the server
     confirmed the end of the text (`code` says what: `mail.recipient_refused`,
-    `mail.send_refused`, or the connection's own code, `mail.auth_failed` among them)."""
+    `mail.send_refused`, or the connection's own code, `mail.auth_failed` among them,
+    `mail.busy` when the wire's threads were all taken)."""
 
 
 class SendUnknown(MailFailed):

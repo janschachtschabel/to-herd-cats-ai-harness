@@ -21,7 +21,9 @@ from typing import IO
 from app.core.clock import SYSTEM_CLOCK, Clock
 from app.core.egress import Network
 from app.modules.mail import remote_ids
+from app.modules.mail.mime_bounded import MailBusy
 from app.modules.mail.provider import (
+    BUSY,
     TIMEOUT,
     Access,
     Cursor,
@@ -144,7 +146,8 @@ class ImapProvider:
         """`raw` to every one of `recipients` or to nobody, from the mailbox's own
         address (`smtp_send`); `thread` is Gmail's, unused here. A refusal before the
         server took the text is `SendRefused`; a loss after the text began to go out
-        `SendUnknown`."""
+        `SendUnknown`; the wire's threads all taken (`MailBusy`, nothing dialled)
+        `SendRefused(mail.busy)` (review R9c-3)."""
         sender, checked = smtp_send.envelope(access, raw, recipients)
         text = smtp_send.text_of(raw)
         end = time.monotonic() + self.call_seconds
@@ -152,6 +155,8 @@ class ImapProvider:
             smtp_at = await self._reach(access, "smtp", end)
         except MailFailed as exc:
             failure: MailFailed | None = SendRefused(exc.code, part="smtp")
+        except MailBusy:
+            failure = SendRefused(BUSY, part="smtp")
         else:
             failure = await self._sending(smtp_at, sender, checked, text, end)
         if failure is not None:
@@ -173,6 +178,8 @@ class ImapProvider:
             await pool.run(work, deadline=end - time.monotonic())
         except MailFailed as exc:
             return smtp_send.outcome(progress, exc)
+        except MailBusy:  # never admitted: nothing was dialled
+            return SendRefused(BUSY, part="smtp")
         return smtp_send.outcome(progress, None)
 
     async def file_sent(self, access: Access, raw: bytes) -> bool:
