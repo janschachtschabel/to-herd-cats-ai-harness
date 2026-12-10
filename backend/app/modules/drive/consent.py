@@ -6,7 +6,7 @@ from the OAuth flow's end (`oauth/flow.py`):
    nothing stored.
 2. `admit` (the connection locked before its connector, M11's lock order): the hash to
    keep (`identity.judged`); another account than the one kept is `OtherAccount`, so
-   "Neu verbinden" changes nothing (the flow answers `other_account` and drops the new
+   "Neu verbinden" changes nothing (the flow answers `other_account` and forgets the new
    tokens).
 3. `connected` (after the tokens are stored on the connector): the connection keeps
    the hash, turns `active` unless paused (a pause stays: the switch or the person's

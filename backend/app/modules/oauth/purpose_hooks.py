@@ -6,8 +6,12 @@ flow itself stays the same for every purpose:
 - `drive` (plan M11 decision 3, task 3): after the code exchange, with no transaction
   open, the fresh token says which Google account it reaches (`drive/consent.py`); the
   Drive connection is locked before its connector and must be the same account it was
-  (`Refused(OTHER_ACCOUNT)`: nothing is stored and the new tokens are revoked at once,
-  best effort); once the tokens are stored, the connection turns active.
+  (`Refused(OTHER_ACCOUNT)`: nothing is stored). A refused consent (`FAILED`,
+  `OTHER_ACCOUNT`, `INVALID`) only forgets the new tokens and never revokes them: Google
+  revokes the whole grant of an account and app, so a revocation would also kill the
+  tokens a working connection on that account keeps (review M11 R3-2); an unused
+  refresh token stays at Google until the person removes the app. Once the tokens are
+  stored, the connection turns active.
 
 The modules are imported where they are used: they build on `oauth`."""
 
@@ -20,9 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.access import Actor
 from app.modules.connectors.models import Connector, Purpose
-from app.modules.oauth import protocol
-from app.modules.oauth.protocol import ClientCredentials, TokenFailure, Tokens
-from app.modules.oauth.tokens import timed
+from app.modules.oauth.protocol import Tokens
 
 
 class Refusal(StrEnum):
@@ -82,19 +84,3 @@ async def after_store(
 
         assert isinstance(consent.held, drive_consent.Admitted)
         await drive_consent.connected(session, actor, consent.held)
-
-
-async def drop(connector_id: uuid.UUID, credentials: ClientCredentials, tokens: Tokens) -> None:
-    """Revokes tokens that are not kept (another account's), best effort, after the
-    transaction ended."""
-    if credentials.revocation_endpoint is None:
-        return
-    for token, hint in (
-        (tokens.refresh_token, "refresh_token"),
-        (tokens.access_token, "access_token"),
-    ):
-        if token:
-            try:
-                await timed(connector_id, "revocation", protocol.revoke(credentials, token, hint))
-            except TokenFailure:
-                pass  # logged by `timed`

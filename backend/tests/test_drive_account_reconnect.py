@@ -76,7 +76,9 @@ async def test_reconnecting_keeps_the_row_and_its_links_and_refuses_another_goog
     assert stored.shown_state == "active"  # nothing changed
     connector = await session.get(Connector, stored.connector_id, populate_existing=True)
     assert connector is not None and connector.secret_ref == secret
-    assert oauth_stub.state.issued[-1] in oauth_stub.state.revoked  # the new token dropped
+    # The new token is forgotten, never revoked: at Google a revocation takes the whole
+    # grant of the account and app (review M11 R3-2; it asserted the opposite before).
+    assert oauth_stub.state.revoked == []
     drive_google.state.subject = "permission-1"
     r = await people.alice.post(url, json={"version": stored.version})
     assert await consent(people.alice, oauth_stub, r.json()["authorization_url"]) == "connected"
