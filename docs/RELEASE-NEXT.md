@@ -279,7 +279,21 @@ dahin gilt:
   Einzelheiten unter 60 je Person in 10 Minuten. Ein Verweis zeigt `walked_at` und
   `walk_truncated` ([`DRIVE.md`](DRIVE.md)). **Neben 1.0.0:** nichts zu beachten (die
   neuen Spalten sind leer oder haben einen Standard; ein Prozess von 1.0.0 liest sie
+  nicht). Nach dem Review: Die Suche zählt einen Treffer über die Verbindung eines
+  Bereichs nur, wenn sein Ordner bei Google noch unter dem verwiesenen liegt (je
+  Antwortseite höchstens 40 Anfragen mehr); ein abgelehntes Anhängen liest keinen
+  Ordner ein; das ganze eigene Konto durchblättern braucht `drive.connect` (Gäste
   nicht).
+- M11 Task 6 übernimmt eine Drive-Datei als Seite (ohne Migration; neue Einstellung
+  `HERD_DRIVE_READ_MAX_BYTES`, Standard 5 MiB; noch ohne Oberfläche):
+  `POST /api/drive/links/{id}/page` legt aus der verwiesenen Datei, oder einer Datei
+  unter einem verwiesenen Ordner, einen Seitenentwurf mit einem Verweis auf die Quelle
+  an. Jetzt gehen Google Docs (als Markdown), Google Sheets (das erste Blatt, höchstens
+  500 Zeilen als Tabelle), Google Slides (als Text) sowie Text-, Markdown- und
+  HTML-Dateien; PDF und Office-Formate antworten 422 `drive.conversion_unavailable`,
+  bis M5 Task 11 (Docling) sie umwandelt. Eine für KI gesperrte Datei wird eine
+  gesperrte Seite. Gezählt mit den Einzelheiten (60 je Person in 10 Minuten)
+  ([`DRIVE.md`](DRIVE.md)). **Neben 1.0.0:** nichts zu beachten.
 - M11 Task 11 verbindet Postfächer (Migration `e8b4d2f6a9c1`, ohne Einstellung; noch
   ohne Oberfläche, ohne Posteingang und ohne Senden): eine Person verbindet bis zu drei
   eigene Postfächer, die Moderation eines Team- oder offenen Bereichs bis zu drei für den
@@ -503,6 +517,7 @@ anders gesagt):
 | `HERD_CALENDAR_ALLOWED_HOSTS` | leer | API **und Worker**: private Hosts (Namen oder CIDR, kommagetrennt), die ein Abo oder ein CalDAV-Konto nennen darf; ein CalDAV-Server darunter auch über `http://` | `calendar.allowedHosts` |
 | `HERD_CALENDAR_SUBSCRIPTION_MINUTES` | `60` | nur Worker: Minuten zwischen zwei Abrufen eines Abos (15 bis 1.440) | `calendar.subscriptionMinutes` |
 | `HERD_CALENDAR_SYNC_MINUTES` | `5` | nur Worker: Minuten zwischen zwei Abgleichen eines verbundenen Kontos (1 bis 1.440) | `calendar.syncMinutes` |
+| `HERD_DRIVE_READ_MAX_BYTES` | `5242880` (5 MiB) | API: das meiste einer Drive-Datei, das für eine Übernahme als Seite gelesen wird (Googles Export oder die Datei, entpackt gezählt; 64 KiB bis 25 MiB, darüber 413 `drive.file_too_large`) | noch nicht (M11 Task 21) |
 | `HERD_MAIL_MAX_BYTES` | `26214400` (25 MiB) | größter Anhang, den der Kindprozess aus einer Mail herausschreibt, und künftig größte Mail (1 MiB bis 30 MiB: bis dahin liest der Kindprozess jede Mail, die er annimmt, auch eine aus lauter kurzen Zeilen, in seinen CPU-Sekunden und seinem Speicher; gemessen höchstens gut 3 CPU-Sekunden und 180 MiB bei 30 MiB); vorbereitet für Mail (M11), noch ohne Route | noch nicht (M11 Task 21) |
 | `HERD_MAIL_PARSE_CPU_SECONDS` | `10` | CPU-Sekunden des Kindprozesses, der eine Mail liest oder einen Anhang herausschreibt (1 bis 300, darüber 422 `mail.too_costly`); vorbereitet für Mail (M11) | noch nicht (M11 Task 21) |
 | `HERD_MAIL_ALLOWED_HOSTS` | leer | API und Worker: Mailserver im eigenen Netz oder auf einem anderen Port als 993, 143, 465 und 587 (Namen oder private Netze in CIDR, kommagetrennt), die ein IMAP- oder SMTP-Host sein oder auflösen darf; leer: nur öffentliche Adressen auf diesen vier Ports. Metadaten- und Link-local-Adressen nie. IMAP und SMTP gehen nicht über `HERD_AI_EGRESS_PROXY`; die API liest sie seit M11 Task 11 beim Verbinden, Ändern und Prüfen eines Postfachs | noch nicht (M11 Task 21) |
@@ -514,8 +529,9 @@ Wer eigene Compose-Dateien oder Manifeste pflegt: Die Kalender-Einstellungen bra
 auch der Worker (Abos und verbundene Kalender laufen dort), nicht nur die API; Collab
 liest keine davon ([`KALENDER.md`](KALENDER.md), „Betrieb“).
 
-Die drei `HERD_MAIL_*`-Einstellungen stehen noch in keiner Compose-Datei und nicht
-im Chart; das holt M11 Task 21 nach, zusammen mit den Routen, die Mails lesen. Bis
+Die drei `HERD_MAIL_*`-Einstellungen und `HERD_DRIVE_READ_MAX_BYTES` stehen noch in
+keiner Compose-Datei und nicht im Chart; das holt M11 Task 21 nach, zusammen mit den
+Routen, die Mails lesen. Bis
 dahin gelten ihre Standards; nur wer ein Postfach auf einem Mailserver im eigenen Netz
 oder auf einem anderen Port verbinden will, setzt `HERD_MAIL_ALLOWED_HOSTS` für die
 API von Hand (M11 Task 11).

@@ -5,8 +5,8 @@ später Dateien an Seiten, Aufgaben und Bereichen verwiesen und gelesen werden k
 Diese Datei wächst mit M11 mit; bisher gebaut sind die Grundlagen (Task 1: Zugänge,
 Rechte, Schalter), der nur lesende Drive-Client (Task 2), die **Verbindungen**
 (Task 3), die **Verweise** an Seiten, Aufgaben und Bereichen (Task 4) und das
-**Blättern in Ordnern und die Suche** (Task 5), bisher nur über die Schnittstelle.
-Übernahme als Seite und die Oberfläche folgen.
+**Blättern in Ordnern und die Suche** (Task 5) und die **Übernahme als Seite**
+(Task 6), bisher nur über die Schnittstelle. Die Oberfläche folgt.
 
 ## Für Personen
 
@@ -84,6 +84,19 @@ Rechte, Schalter), der nur lesende Drive-Client (Task 2), die **Verbindungen**
   Antwort etwas an den Ordnern geändert, muss man neu suchen. Einzeln verwiesene
   Dateien durchsucht die Drive-Suche nicht (Google kann eine Suche nicht auf einzelne
   Dateien beschränken), nur Ordner.
+- **Als Seite übernehmen**: Wer in einem Bereich Seiten anlegen darf und eine Datei
+  öffnen kann, macht aus ihr einen Seitenentwurf, eine Kopie zu diesem Zeitpunkt; die
+  neue Seite trägt einen Verweis auf ihre Quelle. Das geht mit der verwiesenen Datei
+  selbst oder mit einer Datei in einem verwiesenen Ordner (ob sie dort noch liegt, wird
+  bei Google nachgesehen). Google Docs kommen als formatierter Text, Google Sheets als
+  Tabelle (das erste Blatt, höchstens 500 Zeilen), Google Slides als Text, dazu Text-,
+  Markdown- und HTML-Dateien (HTML nur als Text: Skripte, Formulare und Bilder fallen
+  weg). PDF und Office-Dateien lassen sich noch nicht übernehmen; das kommt mit der
+  Umwandlung von Dateien (M5). Höchstens 5 MiB je Datei. Ist die Datei für KI gesperrt
+  (ihr Verweis, dessen Seite, dieselbe Datei anderswo oder ein gesperrter Ordner über
+  ihr), wird auch die Seite gesperrt angelegt. Über die Verbindung eines Bereichs
+  entsteht eine Seite nur in diesem Bereich; in einen anderen Bereich übernimmt man nur
+  über die eigene Verbindung.
 - **Trennen** einer Verbindung lässt ihre Verweise mit ihrem Titel stehen. Verbindet
   die Moderation den Bereich neu, übernimmt die neue Verbindung die Verweise, die über
   die alte Bereichsverbindung entstanden waren; wer eine solche Datei erneut anhängt,
@@ -115,11 +128,16 @@ Rechte, Schalter), der nur lesende Drive-Client (Task 2), die **Verbindungen**
 Für Entwickler: `backend/app/modules/drive/` (`accounts.py`, `ending.py`,
 `notifications.py`, `consent.py`; Verweise: `links.py`, `details.py`, `link_store.py`,
 `attaching.py`, `sight.py`; Ordner und Suche: `walk.py`, `browse.py`, `search.py`,
-`search_plan.py`, `search_check.py`, `search_cursor.py`), `oauth/purpose_hooks.py`; Abschnitt „Nachschlagen“.
+`search_plan.py`, `search_check.py`, `search_cursor.py`; Übernahme: `takeover.py`,
+`taking_over.py`, `texts.py`, `tables.py`), `oauth/purpose_hooks.py`; Abschnitt „Nachschlagen“.
 
 ## Betrieb
 
-- Keine neue Einstellung. Die Identität eines Google-Kontos wird nur als HMAC unter
+- Eine Einstellung: `HERD_DRIVE_READ_MAX_BYTES` (API, Standard 5 MiB, 64 KiB bis
+  25 MiB), das meiste einer Datei, das eine Übernahme als Seite liest (Googles Export
+  oder die Datei, entpackt gezählt; eine Größe, die Google nennt, wird vorher
+  verglichen). Noch in keiner Compose-Datei und nicht im Chart (M11 Task 21).
+- Die Identität eines Google-Kontos wird nur als HMAC unter
   `HERD_SECRET_KEY` gespeichert (mit dem Fingerabdruck des Schlüssels; nach einem
   Schlüsselwechsel gilt auch `HERD_SECRET_KEY_PREVIOUS`, ein unbekannter Schlüssel lernt
   das Konto beim nächsten Verbinden neu). Ohne Schlüssel scheitert das Verbinden
@@ -280,8 +298,8 @@ Für Entwickler: `backend/app/modules/drive/` (`accounts.py`, `ending.py`,
   nach der Suche aufwärts geprüft (`search_check.still_below`: höchstens 5 Schritte,
   höchstens 40 `files.get` je Antwortseite, jeder Ordner einmal; der Rest fehlt,
   `truncated`; Review M11 R5-4). Ohne diese Prüfung arbeitet die Suche auf dem letzten
-  Einlesen (`folder_ids`); die Übernahme als Seite und Agenten prüfen die Kette
-  ebenfalls bei Google, nie über `folder_ids`. Der Zeiger trägt Nummer der
+  Einlesen (`folder_ids`); die Übernahme als Seite (Task 6) prüft die Kette ebenfalls
+  bei Google, nie über `folder_ids`, und so müssen es die Agenten (Task 17). Der Zeiger trägt Nummer der
   Anfrage, Googles Seitenzeichen, die als verschwunden gemeldeten Ordner und eine
   Prüfsumme der Anfragen; sind die Anfragen inzwischen anders: 409
   `drive.search_changed`.
@@ -290,3 +308,27 @@ Für Entwickler: `backend/app/modules/drive/` (`accounts.py`, `ending.py`,
   Text passt oder verändert wurde, ist 422 `validation_failed`, bevor gezählt oder
   gefragt wird. Lehnt Google eine Verbindung ab, steht sie auf *neu verbinden* (wie
   beim Öffnen, nach `id` gesperrt).
+- Übernahme als Seite (Task 6): `POST /api/drive/links/{id}/page` mit `space_id`,
+  optional `parent_id` und `file_id` (eine Datei unter dem verwiesenen Ordner; sonst
+  die verwiesene Datei), Antwort 201 `page` (ein `PageOut`, Entwurf, Version mit Quelle
+  `import`, ohne Ereignisse der Seite), `link` (der Verweis der neuen Seite auf die
+  Quelle, über die Verbindung, die die Datei öffnete) und `truncated` (die Seite hält
+  weniger als die Datei: mehr als 500 Zeilen einer Tabelle, mehr als 200.000 Zeichen).
+  Reihenfolge: gezählt unter `long:drive:<principal>` (429 `drive.limited`), der
+  Verweis wie jede Route (404 `drive.link_not_found`), `page.create` im Bereich (403
+  oder 404 des Bereichs), eine `file_id` an einem Verweis auf eine Datei 422
+  `drive.not_a_folder`, ein Ordner oder ein beim Anhängen nicht umwandelbarer Typ 422
+  `drive.conversion_unavailable` (alles, bevor Google gefragt wird); dann geöffnet wie
+  die Einzelheiten, in einen anderen Bereich als den des Verweises nur über eigene
+  Verbindungen; eine genannte Datei per `files.get` und ihre `parents` bis zu 5 Schritte
+  hinauf bis zum verwiesenen Ordner (sonst 404 `drive.file_not_found`); dann Googles
+  Export (Docs `text/markdown`, Sheets `text/csv`, Slides `text/plain`) oder die Datei
+  (`alt=media`), höchstens `HERD_DRIVE_READ_MAX_BYTES` (413 `drive.file_too_large`).
+  Umgewandelt in einem Thread (`takeover.CONVERTERS`, `takeover.register` für M5 Task
+  11; `takeover.text_of` nutzt auch Task 17); Text und Zellen maskiert, HTML nur über
+  `core/html_text.to_markdown`, nie rohes HTML. Gesperrt (`page.no_ai`, der neue
+  Verweis `no_ai`), wenn ein Verweis der verwiesenen oder der übernommenen Datei
+  irgendwo in der Organisation gesperrt ist (selbst oder über seine Seite). Audit
+  `drive.taken_over` (am Verweis: `page_id`, `space_id`, `link_id`, `no_ai`; nie Name
+  oder Text). Der Name der Datei wird der Titel der Seite; deren eigenes
+  `page.created` nennt wie bei jeder Seite ihren Pfad.
