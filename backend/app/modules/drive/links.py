@@ -13,7 +13,9 @@
   the write (`link_store.LinkStore`).
 - By id (`_link`): a link whose target the person cannot read answers like an unknown
   id, 404 `drive.link_not_found`, on every route. Detaching needs the target's edit
-  right; the lock for AI (`lock`) `drive.moderate` in the link's space and the version
+  right, and for a link locked for AI also `drive.moderate` in its space (403 like the
+  lock's own change: review M11 R4-1, else an editor lifted the lock by detaching and
+  attaching again); the lock for AI (`lock`) `drive.moderate` in the link's space and the version
   read (409 `drive.link_version_conflict`), audited `drive.link_locked` (ids and the
   lock, never the title).
 - `adopt_orphans`: a new space connection's consent takes the space's links whose
@@ -165,6 +167,8 @@ class LinkService:
 
     async def detach(self, actor: Actor, link_id: uuid.UUID) -> None:
         found, resolved = await self.held(actor, link_id)
+        if found.no_ai:
+            await require(self.session, actor, Action.DRIVE_MODERATE, found.space_id)
         await live.announce(self.session, actor, live.DELETED, found, resolved.ticket)
         await self._repo(actor).delete(found)
 

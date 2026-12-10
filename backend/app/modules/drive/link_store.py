@@ -1,7 +1,10 @@
 """Writing a Drive link (plan M11 decision 7, task 4), in one transaction after Google
 was asked: the target held first (`targets.editable(lock=True)`, M11's lock order:
-target before `drive_link`), the connection judged again with the file
-(`attaching.may_attach`), then:
+target before `drive_link`), the connection read afresh `FOR SHARE` (as the database
+holds it now, not as the session read it before Google was asked: paused, to be
+connected again or gone is 404 `drive.file_not_found`, review M11 R4-2; target →
+`drive_account` → `drive_link`, as no path holding a connection takes a target) and
+judged again with the file (`attaching.may_attach`), then:
 
 - the target's link to the same file with no connection (its connection went) is
   bound anew to this one: the file's title, type and kind as Google says them now,
@@ -53,7 +56,7 @@ class LinkStore:
     ) -> DriveLink:
         session = self.session
         resolved = await editable(session, actor, target, lock=True)
-        account = await DriveAccountRepository(session, actor.org_id).get(account_id)
+        account = await DriveAccountRepository(session, actor.org_id).get(account_id, share=True)
         await may_attach(session, actor, resolved, account, file, found_below=below)
         assert account is not None
         via_space = account.space_id is not None

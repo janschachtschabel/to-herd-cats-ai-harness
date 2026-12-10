@@ -265,7 +265,9 @@ dahin gilt:
   `ticket.drive_linked`/`ticket.drive_unlinked` ([`DRIVE.md`](DRIVE.md)). **Neben
   1.0.0:** Ein Prozess von 1.0.0 zeigt diese Zeitleisten-Einträge als „hat das Ticket
   geändert“ und kennt das Live-Ereignis nicht (es kommt nur, solange Drive an ist);
-  nichts scheitert.
+  nichts scheitert. Nach dem Review: Einen für KI gesperrten Verweis löst nur die
+  Moderation (403 sonst); Anhängen und Titel-Auffrischen zählen nur gegen die
+  Schreibgrenze.
 - M11 Task 11 verbindet Postfächer (Migration `e8b4d2f6a9c1`, ohne Einstellung; noch
   ohne Oberfläche, ohne Posteingang und ohne Senden): eine Person verbindet bis zu drei
   eigene Postfächer, die Moderation eines Team- oder offenen Bereichs bis zu drei für den

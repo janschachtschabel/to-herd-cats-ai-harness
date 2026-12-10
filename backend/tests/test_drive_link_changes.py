@@ -9,7 +9,8 @@ import pytest
 from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.modules.drive import limit
+from app.core.google_api import NotAuthorized
+from app.modules.drive import limit, notifications, reaching
 from app.modules.spaces.models import SpaceKind, SpaceRole
 from app.modules.wiki.models import Page
 from tests.factories_dms import People
@@ -99,6 +100,22 @@ async def test_the_lock_needs_drive_moderate_and_a_fresh_version(
     assert entry.details == {"no_ai": True, "space_id": str(linked_file.space.id)}
 
 
+async def test_detaching_a_link_locked_for_ai_needs_drive_moderate(
+    people: People, linked_file: LinkedFile
+) -> None:
+    """Review M11 R4-1: an editor who may not lift the lock cannot drop it by detaching."""
+    url = f"{LINKS}/{linked_file.link['id']}"
+    locked = await people.bob.patch(
+        url, json={"no_ai": True, "version": linked_file.link["version"]}
+    )
+    assert locked.status_code == 200, locked.text
+    r = await people.alice.delete(url)  # edits the ticket, holds no `drive.moderate`
+    assert (r.status_code, r.json()["error"]["code"]) == (403, "auth.permission_denied")
+    listed = (await people.alice.get(_ticket_links(linked_file))).json()["items"]
+    assert [i["id"] for i in listed] == [linked_file.link["id"]]
+    assert (await people.bob.delete(url)).status_code == 204  # the moderator may
+
+
 async def test_a_link_to_a_file_locked_elsewhere_says_so_without_saying_where(
     people: People,
     linked_file: LinkedFile,
@@ -157,3 +174,48 @@ async def test_opening_details_is_counted_and_a_refusal_asks_nothing(
     assert (await people.carol.get(path)).status_code == 200  # her own count
     clock.advance(timedelta(minutes=10, seconds=1))
     assert (await people.alice.get(path)).status_code == 200
+
+
+@pytest.mark.parametrize("when", ["before_the_commit", "after_the_commit"])
+async def test_connections_google_refuses_are_locked_in_id_order(
+    people: People,
+    linked_file: LinkedFile,
+    drive_google: DriveStub,
+    monkeypatch: pytest.MonkeyPatch,
+    when: str,
+) -> None:
+    """Review M11 R4-3: the space's connection is asked first, but the connections
+    Google refused turn `needs_reconnect` in id order, as every bulk path locks them,
+    whether the access itself was refused (before the commit) or a request with it."""
+    drive_google.state.add("f-plan", "Plan.txt", content=b"plan")
+    drive_google.state.only["f-plan"] = {linked_file.space_token}
+    made = await people.bob.post(
+        _ticket_links(linked_file),
+        json={"account_id": linked_file.space_account, "file_id": "f-plan"},
+    )
+    assert made.status_code == 201, made.text
+    mine, theirs = uuid.UUID(linked_file.alice_account), uuid.UUID(linked_file.space_account)
+    assert mine < theirs  # hers was made first; the space's is asked first
+    order: list[uuid.UUID] = []
+    refusing = notifications.access_refused
+
+    async def noted(
+        session: AsyncSession, org_id: uuid.UUID, account_id: uuid.UUID, code: str
+    ) -> None:
+        order.append(account_id)
+        await refusing(session, org_id, account_id, code)
+
+    async def refused(*_: object) -> None:
+        raise NotAuthorized()
+
+    monkeypatch.setattr(notifications, "access_refused", noted)
+    if when == "before_the_commit":
+        monkeypatch.setattr(reaching, "access_of", refused)
+    else:  # Google refuses the grant at each request (no renewal helps)
+        drive_google.state.fail(403, "insufficientPermissions")
+        drive_google.state.fail(403, "insufficientPermissions")
+    r = await people.alice.get(f"{LINKS}/{made.json()['id']}")
+    assert r.status_code == 200, r.text
+    found = r.json()
+    assert found["access"] is False  # alice: `drive.read` there and her own
+    assert order == [mine, theirs]

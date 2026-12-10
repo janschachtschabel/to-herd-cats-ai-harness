@@ -7,15 +7,18 @@ link binds it anew. `below` walks up at most five parents, before the write."""
 import uuid
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.errors import NotFound
 from app.modules.drive import below, links
 from app.modules.drive.client import DriveClient
-from app.modules.drive.link_models import DriveLink
+from app.modules.drive.link_models import DriveLink, Target, TargetKind
 from app.modules.drive.link_repository import LinkRepository
+from app.modules.drive.links import LinkService
 from app.modules.drive.remote import FOLDER_MIME, RemoteFile
 from app.modules.spaces.models import SpaceKind, SpaceRole
+from tests.factories_calendar import actor_of
 from tests.factories_dms import People
 from tests.factories_drive import LINKS, REPORT, LinkedFile, fixed_access, linked_file, target_links
 from tests.factories_drive_accounts import (
@@ -239,3 +242,38 @@ async def test_below_asks_at_most_five_times_and_before_the_write(
     r = await _attach(people.alice, linked_file, linked_file.space_account, "f-deep")
     assert r.status_code == 201  # type: ignore[attr-defined]
     assert order == ["below", "write"]
+
+
+@pytest.mark.parametrize("change", ["paused", "needs_reconnect", "gone"])
+async def test_a_connection_that_stops_while_google_answers_attaches_nothing(
+    people: People,
+    linked_file: LinkedFile,
+    drive_google: DriveStub,
+    session: AsyncSession,
+    change: str,
+) -> None:
+    """Review M11 R4-2: the write judges the connection as the database holds it then,
+    not as the session read it before Google was asked."""
+    _space_file(drive_google, linked_file, "f-late")
+    account = uuid.UUID(linked_file.space_account)
+    statements = {
+        "paused": "UPDATE drive_account SET state = 'paused', pause_code = 'switch_off'"
+        " WHERE id = :id",
+        "needs_reconnect": "UPDATE drive_account SET state = 'needs_reconnect' WHERE id = :id",
+        "gone": "DELETE FROM drive_account WHERE id = :id",
+    }
+
+    async def stop_it() -> None:  # beside the service, as another session would
+        await session.execute(text(statements[change]), {"id": account})
+
+    actor = await actor_of(session, people.users["bob"])  # moderates the space
+    target = Target(TargetKind.TICKET, linked_file.ticket["number"])
+    with pytest.raises(NotFound) as refused:
+        await LinkService(session, stop_it).attach(actor, target, account, "f-late")
+    assert refused.value.code == "drive.file_not_found"
+    assert (
+        await LinkRepository(session, actor.org_id).count(
+            TargetKind.TICKET, uuid.UUID(linked_file.ticket["id"])
+        )
+        == 1
+    )  # the report alone

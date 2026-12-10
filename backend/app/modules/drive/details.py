@@ -8,8 +8,8 @@
   open (I5), until one opens the file. None that can, a file gone and no connection at
   all answer alike: `access: false`, no file (the same body; a connection asks once
   either way). It never writes the link: the title stays what was attached. A
-  connection Google refuses turns `needs_reconnect` (`notifications.access_refused`),
-  the next one is asked.
+  connection Google refuses turns `needs_reconnect` (`notifications.access_refused`,
+  the refused ones in id order, review M11 R4-3), the next one is asked.
 - `refresh_title(actor, link_id, version)`: the target's edit right, then a connection
   of hers that opens the file (as above; none: 404 `drive.file_not_found`), then the
   title written under the target's and the link's lock at the version read (409
@@ -98,21 +98,21 @@ class LinkDetails:
     async def _open(self, actor: Actor, link: DriveLink) -> RemoteFile | None:
         """The file as the first of her connections that opens it gives it."""
         accesses: list[tuple[uuid.UUID, GoogleAccess]] = []
+        refused: list[tuple[uuid.UUID, str]] = []
         for account in await candidates(self.session, actor, link):
             try:
                 access = await reaching.access_of(self.session, account)
             except NotAuthorized as denied:
-                await notifications.access_refused(
-                    self.session, actor.org_id, account.id, denied.code
-                )
+                refused.append((account.id, denied.code))
                 continue
             except GoogleError as failed:
                 raise ProviderFailed(code=failed.code) from None
             if access is not None:
                 accesses.append((account.id, access))
+        await self._refused(actor, refused)
         file_id = link.file_id
         await self.between()
-        refused: list[tuple[uuid.UUID, str]] = []
+        refused = []
         found = None
         for account_id, access in accesses:
             try:
@@ -124,6 +124,11 @@ class LinkDetails:
                 raise ProviderFailed(code=failed.code) from None
             if found is not None:
                 break
-        for account_id, code in refused:
-            await notifications.access_refused(self.session, actor.org_id, account_id, code)
+        await self._refused(actor, refused)
         return found
+
+    async def _refused(self, actor: Actor, refused: list[tuple[uuid.UUID, str]]) -> None:
+        """The connections Google refused turn `needs_reconnect`, locked in id order as
+        every bulk path locks them (review M11 R4-3)."""
+        for account_id, code in sorted(refused):
+            await notifications.access_refused(self.session, actor.org_id, account_id, code)

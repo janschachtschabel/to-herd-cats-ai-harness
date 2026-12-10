@@ -60,10 +60,15 @@ class DriveAccountRepository:
         await self.session.flush()
         return account
 
-    async def get(self, account_id: uuid.UUID, *, lock: bool = False) -> DriveAccount | None:
+    async def get(
+        self, account_id: uuid.UUID, *, lock: bool = False, share: bool = False
+    ) -> DriveAccount | None:
+        """The row; `lock` `FOR UPDATE`, `share` `FOR SHARE` (a link's write: the row as
+        the database holds it now, and no disconnect until the link is written, review
+        M11 R4-2), each read afresh over what the session held."""
         stmt = self._rows().where(DriveAccount.id == account_id)
-        if lock:
-            stmt = stmt.with_for_update().execution_options(populate_existing=True)
+        if lock or share:
+            stmt = stmt.with_for_update(read=not lock).execution_options(populate_existing=True)
         return await self.session.scalar(stmt)
 
     async def of_space(self, space_id: uuid.UUID) -> DriveAccount | None:

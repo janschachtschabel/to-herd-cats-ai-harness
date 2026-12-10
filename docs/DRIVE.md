@@ -57,8 +57,9 @@ Schnittstelle). Durchsuchen, Vorschau und die Oberfläche folgen.
   Verbindung des Bereichs hängt die Moderation jede Datei an; alle anderen nur, was in
   einem Ordner liegt, der im Bereich schon über diese Verbindung verwiesen ist. Den
   Titel frischt auf, wer das Ziel bearbeiten darf und die Datei öffnen kann.
-- **Für KI sperren** kann die Moderation einen Verweis; ein Verweis zeigt an, wenn
-  dieselbe Datei anderswo gesperrt ist, aber nicht wo. Gesperrtes sieht kein Agent,
+- **Für KI sperren** kann die Moderation einen Verweis; einen gesperrten Verweis
+  lösen kann auch nur sie (sonst höbe Lösen und neu Anhängen die Sperre auf). Ein
+  Verweis zeigt an, wenn dieselbe Datei anderswo gesperrt ist, aber nicht wo. Gesperrtes sieht kein Agent,
   ebenso nichts aus einem Bereich, der KI nicht zulässt.
 - **Trennen** einer Verbindung lässt ihre Verweise mit ihrem Titel stehen. Verbindet
   die Moderation den Bereich neu, übernimmt die neue Verbindung die Verweise, die über
@@ -108,7 +109,10 @@ Für Entwickler: `backend/app/modules/drive/` (`accounts.py`, `ending.py`,
   Bereichs für Nicht-Moderierende dazu höchstens 5 Schritte die Ordner hinauf), beim
   Öffnen der Einzelheiten und beim Auffrischen des Titels, jeweils ohne offene
   Transaktion; eine Liste fragt Google nie. Einzelheiten zählen 60 je Person in 10
-  Minuten (429 `drive.limited` mit `Retry-After`).
+  Minuten (429 `drive.limited` mit `Retry-After`). Anhängen und Auffrischen des Titels
+  zählen nur gegen die allgemeine Schreibgrenze (120 je Minute), nicht gegen diese 60
+  (Review M11 R4-4: so entschieden); über die Verbindung eines Bereichs kann eine
+  Autorin also mehr Anfragen an dessen Google-Kontingent stellen als beim Öffnen.
 
 ## Nachschlagen: die Regeln im Einzelnen
 
@@ -178,14 +182,19 @@ Für Entwickler: `backend/app/modules/drive/` (`accounts.py`, `ending.py`,
   (Einzelheiten: `link`, `access`, `file` mit Name, Art, Größe, Änderung; `access:
   false` und `file: null` gleich für fehlenden Zugang und verschwundene Datei; gezählt
   unter `long:drive:<principal>`), `PATCH …/{id}` (`no_ai`, `version`;
-  `drive.moderate`), `DELETE …/{id}` (das Ziel bearbeiten), `POST …/{id}/title`
+  `drive.moderate`), `DELETE …/{id}` (das Ziel bearbeiten; ein für KI gesperrter
+  Verweis dazu `drive.moderate`, sonst 403, Review M11 R4-1), `POST …/{id}/title`
   (`version`). Ein Verweis, dessen Ziel man nicht liest: 404 `drive.link_not_found`.
   Codes: 404 `drive.file_not_found` (jede Ablehnung einer Verbindung oder Datei
   gleich), 409 `drive.link_exists`, `drive.link_limit` (`details.limit`),
   `drive.link_version_conflict` (`details.current_version`), 502 mit Googles Code.
 - Sperrreihenfolge der Verweise: Ziel (Seite, Aufgabe; der Bereich unter der
-  Advisory-Sperre `drive-links:<id>`) → `drive_link`; gezählt wird unter der Sperre des
-  Ziels (`test_two_sessions_cannot_both_add_the_fifty_first_link`).
+  Advisory-Sperre `drive-links:<id>`) → `drive_account` (`FOR SHARE`, beim Schreiben
+  frisch gelesen: eine inzwischen pausierte, neu zu verbindende oder getrennte
+  Verbindung ist 404 `drive.file_not_found`, Review M11 R4-2) → `drive_link`; gezählt
+  wird unter der Sperre des Ziels
+  (`test_two_sessions_cannot_both_add_the_fifty_first_link`). Verbindungen, die Google
+  beim Öffnen ablehnt, werden nach `id` gesperrt (R4-3).
 - Outbox `drive_link.created|updated|deleted` (nur `link_id`), live `drive.changed`
   (nur `space_id`, an die Mitglieder mit `drive.read`, nie per Verwaltungsmacht); die
   Zeitleiste einer Aufgabe `ticket.drive_linked`/`ticket.drive_unlinked` (nur die
