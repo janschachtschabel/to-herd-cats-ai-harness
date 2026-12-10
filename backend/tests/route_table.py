@@ -70,6 +70,10 @@ ship without a decision on who may call it. Guards:
   `drive.account_not_found`, an admin's too, and a space's to whoever cannot read the
   space (`test_drive_accounts.py`); a space's own route is `space`; the
   administration's overview `admin` (`drive.manage`).
+- Mailboxes (plan M11 task 11) likewise: one's own and the team mailboxes one reads
+  (`/api/mailboxes…`) are `session` (another person's id answers 404
+  `mailbox.not_found`, an admin's too, `test_mailbox_access.py`); connecting a space's
+  is `space`; the administration's overview `admin` (`mail.manage`).
 - `backup`: `backup.manage` (owners only); everyone else, admins included, gets 404
   `backup.not_found`, as for an unknown archive (plan M9 task 13).
 Every unsafe method also needs the CSRF header (→ 403 `auth.csrf`).
@@ -219,6 +223,15 @@ ROUTES: list[tuple[str, str, str]] = [
     ("POST", "/api/drive/accounts/{account_id}/reconnect", "session"),
     ("GET", "/api/spaces/{space_id}/drive-account", "space"),
     ("POST", "/api/spaces/{space_id}/drive-account", "space"),
+    ("GET", "/api/admin/mailboxes", "admin"),
+    ("POST", "/api/admin/mailboxes/{mailbox_id}/disconnect", "admin"),
+    ("GET", "/api/mailboxes", "session"),
+    ("POST", "/api/mailboxes", "session"),
+    ("PATCH", "/api/mailboxes/{mailbox_id}", "session"),
+    ("DELETE", "/api/mailboxes/{mailbox_id}", "session"),
+    ("POST", "/api/mailboxes/{mailbox_id}/check", "session"),
+    ("POST", "/api/mailboxes/{mailbox_id}/reconnect", "session"),
+    ("POST", "/api/spaces/{space_id}/mailboxes", "space"),
     ("GET", "/api/admin/calendar/accounts", "admin"),
     ("GET", "/api/admin/calendar/oauth-clients", "admin"),
     ("POST", "/api/admin/calendar/oauth-clients", "admin"),
@@ -570,6 +583,10 @@ BODIES: dict[tuple[str, str], dict[str, object]] = {
     ("PATCH", "/api/sprints/{sprint_id}"): {"name": "X", "version": 1},
     ("POST", "/api/spaces/{space_id}/calendars"): {"name": "X"},
     ("POST", "/api/spaces/{space_id}/drive-account"): {"oauth_client_id": str(uuid7())},
+    ("POST", "/api/spaces/{space_id}/mailboxes"): {
+        "kind": "gmail",
+        "oauth_client_id": str(uuid7()),
+    },
     ("PATCH", "/api/calendars/{calendar_id}"): {"name": "X", "version": 1},
     ("PUT", "/api/admin/calendar-settings"): {"sync_enabled": True, "version": 1},
     ("PUT", "/api/admin/integration-settings"): {"drive_enabled": True, "version": 1},

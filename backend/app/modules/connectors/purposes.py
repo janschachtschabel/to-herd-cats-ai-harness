@@ -44,6 +44,7 @@ from app.core import secrets
 from app.core.access import Actor
 from app.core.errors import ValidationFailed
 from app.modules.audit.recorder import record
+from app.modules.connectors.credentials import password_ref
 from app.modules.connectors.models import (
     SPACE_PURPOSES,
     AuthKind,
@@ -206,6 +207,14 @@ async def create_for_space(
     )
 
 
+def _sealed(kind: AuthKind, secret: SecretStr | None) -> str | None:
+    if secret is None:
+        return None
+    if kind == AuthKind.PASSWORD:
+        return password_ref(secret)  # any character a mail password may hold
+    return secrets.encrypt(secret.get_secret_value())
+
+
 async def _store(
     session: AsyncSession,
     actor: Actor,
@@ -226,7 +235,7 @@ async def _store(
         name=f"{purpose.value}:{connector_id}",
         auth_kind=kind,
         header_name=header_name,
-        secret_ref=secrets.encrypt(secret.get_secret_value()) if secret is not None else None,
+        secret_ref=_sealed(kind, secret),
         oauth_client_id=oauth_client_id,
     )
     details: dict[str, object] = {
