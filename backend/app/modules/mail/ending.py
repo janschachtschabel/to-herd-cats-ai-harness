@@ -21,8 +21,8 @@ and a reason, never an address:
   (paused by the switch instead while it is off). The switch is held FOR SHARE first
   on a person's paths (review M11 R3-1; the switch's own paths hold it FOR UPDATE), and
   the rows are locked in id order before they are written (R3-4). `mail.paused` /
-  `mail.resumed`. Telling the people a resumed mailbox waits for them (R3-3) comes with
-  the notification `mail_paused` (task 15a).
+  `mail.resumed`. A resumed mailbox that waits for a new password or consent tells its
+  people then (`notifications.resumed`, `mail_paused`, R3-3, task 15a).
 - `access_lost(boxes)`: the connector of each went with a moved mail app
   (`connectors/moving.py`, the rows locked before their connectors; the foreign key
   sets `connector_id` NULL): those that were usable turn `needs_reconnect` with
@@ -39,7 +39,7 @@ from app.modules.audit.recorder import record
 from app.modules.connectors.models import Connector, Purpose
 from app.modules.connectors.repository import delete_connectors
 from app.modules.integrations.repository import IntegrationSettingRepository
-from app.modules.mail import access
+from app.modules.mail import access, notifications
 from app.modules.mail.models import Mailbox, MailboxState, PauseCode
 from app.modules.mail.repository import MailboxRepository
 from app.modules.oauth.repository import ClientRepository
@@ -107,6 +107,7 @@ async def resume_switch(session: AsyncSession, actor: Actor) -> None:
     repo = MailboxRepository(session, actor.org_id)
     resumed = await repo.resume(PauseCode.SWITCH_OFF, still=None)
     await _audit(session, actor, RESUMED, PauseCode.SWITCH_OFF, resumed, None)
+    await notifications.resumed(session, actor.org_id, resumed)
 
 
 async def resume_person(session: AsyncSession, actor: Actor, user_id: uuid.UUID) -> None:
@@ -116,6 +117,7 @@ async def resume_person(session: AsyncSession, actor: Actor, user_id: uuid.UUID)
     moved = await repo.resume(PauseCode.USER_DEACTIVATED, owner_id=user_id, still=still)
     if switch_on:
         await _audit(session, actor, RESUMED, PauseCode.USER_DEACTIVATED, moved, user_id)
+        await notifications.resumed(session, actor.org_id, moved)
 
 
 async def _audit(
@@ -140,6 +142,6 @@ async def access_lost(session: AsyncSession, boxes: Sequence[Mailbox]) -> None:
     for box in boxes:
         if box.state in _USABLE:
             box.state = MailboxState.NEEDS_RECONNECT.value
-            box.last_code = ACCESS_LOST
             box.version += 1
+            await notifications.paused(session, box, ACCESS_LOST)
     await session.flush()

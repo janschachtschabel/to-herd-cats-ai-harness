@@ -40,7 +40,7 @@ from app.modules.connectors import reach
 from app.modules.connectors.credentials import password_ref
 from app.modules.connectors.models import Purpose
 from app.modules.connectors.repository import delete_connectors
-from app.modules.mail import access, checking, draft_reach, endpoints
+from app.modules.mail import access, checking, draft_reach, endpoints, notifications
 from app.modules.mail.draft_models import SEND_STALE
 from app.modules.mail.draft_repository import DraftRepository
 from app.modules.mail.mailbox_rules import (
@@ -285,7 +285,10 @@ class MailboxChanges:
         box = await reach_locked(self.session, actor, mailbox_id, Action.MAIL_MODERATE)
         if box.pause_code in _RESTING or (box.route_version, box.connector_id) != seen:
             return box  # another route meanwhile: this answer is not its
+        usable = box.state in access.USABLE
         if _settle(box, failed):
             box.version += 1
         await self.session.flush()
+        if usable and isinstance(failed, NotAuthorized):  # refused now: told (task 15a)
+            await notifications.paused(self.session, box, failed.code)
         return box

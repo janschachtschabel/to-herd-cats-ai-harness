@@ -13,7 +13,8 @@ circuit in the row.
     sets `not_before = now + REST` (a minute).
   - `Throttled`: `not_before = now + retry_after` (at most `LONGEST_WAIT`, an hour).
   - A refusal of the credentials (`NotAuthorized`): a usable mailbox turns
-    `needs_reconnect`, unless its route changed since the call began.
+    `needs_reconnect`, unless its route changed since the call began; on the turn
+    its people are told (`notifications.refused`, `mail_paused`, task 15a).
   - Any other failure: its code in `last_code`.
 - Each runs in a short transaction of the caller's (`InboxService` ends it right
   after) and never raises `mailbox.version`: a person's change at the version she read
@@ -26,6 +27,7 @@ from datetime import datetime, timedelta
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import AppError
+from app.modules.mail import notifications
 from app.modules.mail.backoff_repository import BackoffRepository
 from app.modules.mail.provider import (
     BACKING_OFF,
@@ -82,4 +84,8 @@ async def after_call(
         await repo.throttled(mailbox_id, outcome.code, now + wait)
     else:
         refused = isinstance(outcome, NotAuthorized)
-        await repo.failed(mailbox_id, outcome.code, refused=refused, route_version=route_version)
+        turned = await repo.failed(
+            mailbox_id, outcome.code, refused=refused, route_version=route_version
+        )
+        if turned is not None:
+            await notifications.refused(session, turned, mailbox_id)
