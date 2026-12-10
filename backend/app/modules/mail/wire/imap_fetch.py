@@ -10,7 +10,8 @@ a literal larger than asked is refused before it is read.
   header fields, each head cut at `HEAD_BYTES` (`<0.16384>`), the whole answer at most
   `LISTING_BYTES`; the heads are read by `headers.read_head` (no `ENVELOPE`, no
   `BODYSTRUCTURE`).
-- `text`: the first `max_bytes` of one mail (`BODY.PEEK[]<0.N>`).
+- `text`: the first `max_bytes` of one mail (`BODY.PEEK[]<0.N>`); complete when the
+  server gave fewer bytes than asked, or as many as RFC822.SIZE says.
 - `spool`: one whole mail into a file, never held in memory.
 """
 
@@ -161,7 +162,9 @@ def text(client: BoundedIMAP4, remote: tuple[int, int], max_bytes: int) -> Fetch
         )
     entry = _one(data, uid, body=True)
     raw, size = entry.body or b"", entry.prefix.size or 0
-    return Fetched(raw=raw, complete=len(raw) == size, size=size)
+    # Fewer bytes than asked for is all there is, whatever RFC822.SIZE (an estimate on
+    # some servers) says (review R9b-4).
+    return Fetched(raw=raw, complete=len(raw) < max_bytes or size <= len(raw), size=size)
 
 
 def internal_date(client: BoundedIMAP4, uid: int) -> datetime | None:

@@ -16,6 +16,7 @@ import ssl
 import threading
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
+from typing import Any
 
 from app.modules.mail.provider import PROTOCOL, TIMEOUT, MailFailed
 
@@ -27,12 +28,19 @@ class CountingSocket:
         self.inner: socket.socket = sock
         self.limit = max_bytes
         self.received = 0
+        self.consumed = 0  # what the current reader handed on (`makefile`)
         self.failure: str | None = None
         self._over = PROTOCOL
         self._cut = threading.Event()
 
     def left(self) -> int:
         return max(self.limit - self.received, 0)
+
+    def unread(self) -> int:
+        """What the bound still allows the reader to hand on: the bytes left to
+        receive and those already received into the reader's buffer (review R9b-1:
+        a literal's first bytes come in with its line)."""
+        return max(self.limit - self.consumed, 0)
 
     @contextmanager
     def phase(self, max_bytes: int, code: str = PROTOCOL) -> Iterator[None]:
@@ -95,7 +103,8 @@ class CountingSocket:
     def makefile(self, mode: str = "rb") -> io.BufferedReader:
         if mode != "rb":
             raise ValueError("the counting socket is read as bytes only")
-        return io.BufferedReader(_Counted(self))
+        self.consumed = self.received  # a new reader holds nothing yet
+        return _Reader(self)
 
     def secure(self, wrap: Callable[[socket.socket], ssl.SSLSocket]) -> None:
         """TLS beneath the count (implicit TLS or STARTTLS). `wrap` gives the socket
@@ -136,6 +145,38 @@ class CountingSocket:
 
     def close(self) -> None:
         self.inner.close()
+
+
+class _Reader(io.BufferedReader):
+    """The buffered reader the libraries get: it notes what it hands on (the ways
+    `imaplib`, `smtplib` and the spool read)."""
+
+    def __init__(self, counting: CountingSocket) -> None:
+        super().__init__(_Counted(counting))
+        self._counting = counting
+
+    def _handed(self, data: bytes) -> bytes:
+        self._counting.consumed += len(data)
+        return data
+
+    def read(self, size: int | None = -1) -> bytes:
+        return self._handed(super().read(size))
+
+    def read1(self, size: int = -1) -> bytes:
+        return self._handed(super().read1(size))
+
+    def readline(self, size: int | None = -1) -> bytes:
+        return self._handed(super().readline(size))
+
+    def readinto(self, buffer: Any) -> int:
+        count = super().readinto(buffer)
+        self._counting.consumed += count
+        return count
+
+    def readinto1(self, buffer: Any) -> int:
+        count = super().readinto1(buffer)
+        self._counting.consumed += count
+        return count
 
 
 class _Counted(io.RawIOBase):

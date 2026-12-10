@@ -5,7 +5,8 @@ overrides are pinned in `tests/test_mail_library.py`:
   connected to a checked address and, for `tls`, already in TLS: `imaplib` resolves and
   dials nothing itself.
 - `read(size)`, which `imaplib` calls for every literal a server announces, refuses a
-  literal larger than the call asked for (`literal_limit`) or than the bytes left, with
+  literal larger than the call asked for (`literal_limit`) or than the bytes the bound
+  still allows (those received into the reader's buffer included, review R9b-1), with
   `mail.protocol`, before it reads a byte of it.
 - `starttls` is ours: STARTTLS must be offered and accepted, else `mail.tls_required`
   before anything else is sent; a PREAUTH greeting before TLS is refused the same way.
@@ -59,7 +60,7 @@ class BoundedIMAP4(imaplib.IMAP4):
         return self._counting
 
     def read(self, size: int) -> bytes:
-        if size > self.literal_limit or size > self._counting.left():
+        if size > self.literal_limit or size > self._counting.unread():
             raise MailFailed(PROTOCOL)
         if self._sink is not None:
             return self._spool(size)
