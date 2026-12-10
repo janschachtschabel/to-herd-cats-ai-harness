@@ -65,6 +65,13 @@ def clean(value: str) -> str:
     return value.translate(_CONTROLS)
 
 
+def markdown_text(value: str) -> str:
+    """`value` as Markdown text that marks nothing up: cleaned, and every character
+    Markdown or HTML would act on escaped as `Writer` escapes text (a Drive file's
+    plain text or a table's cell, plan M11 task 6)."""
+    return clean(value).translate(_MARKDOWN)
+
+
 def link_target(href: str | None) -> str | None:
     """The address a link may name: `https`, `http` or `mailto` only (anything else,
     `javascript:` in any spelling included, is None), without whitespace, control,

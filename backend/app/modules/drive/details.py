@@ -64,11 +64,13 @@ class Details:
     file: RemoteFile | None
 
 
-async def candidates(session: AsyncSession, actor: Actor, link: DriveLink) -> list[DriveAccount]:
-    """See the module's docstring."""
+async def candidates(
+    session: AsyncSession, actor: Actor, link: DriveLink, *, own_only: bool = False
+) -> list[DriveAccount]:
+    """See the module's docstring; `own_only`: her own connections alone."""
     repo = DriveAccountRepository(session, actor.org_id)
     found: list[DriveAccount] = []
-    if link.via_space and link.account_id is not None:
+    if link.via_space and link.account_id is not None and not own_only:
         account = await repo.of_space(link.space_id)
         if (
             account is not None
@@ -141,13 +143,19 @@ class LinkDetails:
         return opened.file if opened is not None else None
 
     async def opening(
-        self, actor: Actor, link: DriveLink, *, only: uuid.UUID | None = None
+        self,
+        actor: Actor,
+        link: DriveLink,
+        *,
+        only: uuid.UUID | None = None,
+        own_only: bool = False,
     ) -> Opened | None:
         """The file as the first of her connections that opens it gives it (`only`:
-        that connection alone, while it is one of hers)."""
+        that connection alone, while it is one of hers; `own_only`: never the space's,
+        task 6's take-over into another space)."""
         accesses: list[tuple[uuid.UUID, GoogleAccess]] = []
         refused: list[tuple[uuid.UUID, str]] = []
-        for account in await candidates(self.session, actor, link):
+        for account in await candidates(self.session, actor, link, own_only=own_only):
             if only is not None and account.id != only:
                 continue
             try:

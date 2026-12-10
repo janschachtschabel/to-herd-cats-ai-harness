@@ -3,12 +3,12 @@
 import uuid
 from collections.abc import Sequence
 
-from sqlalchemy import ColumnElement, and_, func, select, update
+from sqlalchemy import ColumnElement, and_, exists, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.access import Actor
 from app.modules.drive.link_models import DriveLink, TargetKind
-from app.modules.drive.sight import locked_elsewhere_sql, readable_links_sql
+from app.modules.drive.sight import locked_elsewhere_sql, locked_sql, readable_links_sql
 from app.modules.tickets.models import WorkItem
 
 
@@ -82,6 +82,17 @@ class LinkRepository:
         stmt = select(locked_elsewhere_sql()).where(
             DriveLink.org_id == self.org_id, DriveLink.id == link_id
         )
+        return bool(await self.session.scalar(stmt))
+
+    async def any_locked(self, file_ids: Sequence[str]) -> bool:
+        """Whether a link of any of the files is locked for AI anywhere in the
+        organisation (its own lock or its page's; task 6's take-over)."""
+        found = select(DriveLink.id).where(
+            DriveLink.org_id == self.org_id,
+            DriveLink.file_id.in_(list(file_ids)),
+            locked_sql(DriveLink),
+        )
+        stmt = select(exists(found))
         return bool(await self.session.scalar(stmt))
 
     async def readable_folders(self, actor: Actor, limit: int) -> list[DriveLink]:

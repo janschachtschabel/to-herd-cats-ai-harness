@@ -75,7 +75,8 @@ ship without a decision on who may call it. Guards:
   answers 404 `drive.link_not_found`, as for an unknown id (`test_drive_links.py`);
   so are its folder's content and its walk (plan M11 task 5), a whole account's
   browsing (another's 404 `drive.account_not_found`) and the search (only links one
-  reads, `test_drive_browse.py`, `test_drive_search.py`).
+  reads, `test_drive_browse.py`, `test_drive_search.py`), and taking a file over as a
+  page (plan M11 task 6, `page.create` in the space named, `test_drive_takeover.py`).
 - Mailboxes (plan M11 task 11) likewise: one's own and the team mailboxes one reads
   (`/api/mailboxes…`) are `session` (another person's id answers 404
   `mailbox.not_found`, an admin's too, `test_mailbox_access.py`); connecting a space's
@@ -246,6 +247,7 @@ ROUTES: list[tuple[str, str, str]] = [
     ("DELETE", "/api/drive/links/{link_id}", "session"),
     ("POST", "/api/drive/links/{link_id}/title", "session"),
     ("POST", "/api/drive/links/{link_id}/walk", "session"),
+    ("POST", "/api/drive/links/{link_id}/page", "session"),
     ("GET", "/api/drive/links/{link_id}/children", "session"),
     ("GET", "/api/drive/accounts/{account_id}/browse", "session"),
     ("GET", "/api/drive/search", "session"),
@@ -622,6 +624,7 @@ BODIES: dict[tuple[str, str], dict[str, object]] = {
     ("PATCH", "/api/drive/links/{link_id}"): {"no_ai": True, "version": 1},
     ("POST", "/api/drive/links/{link_id}/title"): {"version": 1},
     ("POST", "/api/drive/links/{link_id}/walk"): {"version": 1},
+    ("POST", "/api/drive/links/{link_id}/page"): {"space_id": str(uuid7())},
     ("POST", "/api/spaces/{space_id}/mailboxes"): {
         "kind": "gmail",
         "oauth_client_id": str(uuid7()),

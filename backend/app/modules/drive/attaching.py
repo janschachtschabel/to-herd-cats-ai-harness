@@ -8,7 +8,11 @@ refusal is the same 404 `drive.file_not_found`, as for a file Google does not gi
   a direct parent is judged here again).
 
 `usable` judges the connection alone (before Google is asked: no other person's
-connection is ever used to ask); `may_attach` the file too, under the target's lock."""
+connection is ever used to ask); `may_attach` the file too, under the target's lock.
+`linked`: the file is one already linked in the space through the connection, or lies
+below a folder so linked (checked at Google just before): a page taken over from it
+carries its source through the same connection (task 6; the connection is judged as
+ever, a space's only for targets of its space)."""
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -52,8 +56,9 @@ async def may_attach(
     file: RemoteFile,
     *,
     found_below: bool = False,
+    linked: bool = False,
 ) -> None:
-    if await usable(session, actor, target, account):
+    if await usable(session, actor, target, account) or linked:
         return
     assert account is not None
     folders = await LinkRepository(session, actor.org_id).folders_via(target.space_id, account.id)

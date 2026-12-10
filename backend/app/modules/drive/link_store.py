@@ -83,11 +83,12 @@ class LinkStore:
         below: bool,
         no_ai: bool = False,
         walked: Walked | None = None,
+        linked: bool = False,
     ) -> DriveLink:
         session = self.session
         resolved = await editable(session, actor, target, lock=True)
         account = await DriveAccountRepository(session, actor.org_id).get(account_id, share=True)
-        await may_attach(session, actor, resolved, account, file, found_below=below)
+        await may_attach(session, actor, resolved, account, file, found_below=below, linked=linked)
         assert account is not None
         via_space = account.space_id is not None
         links = LinkRepository(session, actor.org_id)
