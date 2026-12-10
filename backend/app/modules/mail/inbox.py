@@ -175,6 +175,12 @@ class InboxService:
         return self._page(mailbox_id, cursors.SEARCH, text, listing.items, listing.next)
 
     async def read(self, actor: Actor, mailbox_id: uuid.UUID, remote_id: str) -> ReadMail:
+        return (await self.read_threaded(actor, mailbox_id, remote_id))[0]
+
+    async def read_threaded(
+        self, actor: Actor, mailbox_id: uuid.UUID, remote_id: str
+    ) -> tuple[ReadMail, str | None]:
+        """`read`, with the mail's Gmail thread (a reply goes into it, task 13)."""
         opened = await self.open(actor, mailbox_id)
         remote_id = remote_ids.of_kind(opened.ref.kind, remote_id)
         provider = provider_for(opened.ref.kind)
@@ -184,7 +190,7 @@ class InboxService:
             fetched = await self.call(
                 opened, "fetch_text", lambda: provider.fetch_text(opened.access, remote_id, budget)
             )
-            return await shown(fetched, settings)
+            return await shown(fetched, settings), fetched.thread
 
     async def attachment(
         self, actor: Actor, mailbox_id: uuid.UUID, remote_id: str, index: int

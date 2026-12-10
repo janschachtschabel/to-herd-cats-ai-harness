@@ -7,8 +7,9 @@
   it was given for); then, the switch held, the row locked at `version` again, the new
   values written, a new password into a new connector (the old one deleted after the
   row, M11's lock order), `route_version` raised (a release of a send binds it, task
-  13; while a draft is `sending` task 13 refuses the change with 409
-  `mailbox.sending`), a pause by failures and a refusal of the credentials cleared.
+  13; while a draft is `sending` the change, "Neu verbinden" too, is refused with 409
+  `mailbox.sending`: its outcome is unknown and a resend goes the route it began on),
+  a pause by failures and a refusal of the credentials cleared.
   `address` is no field: another address is another mailbox. Audited `mail.changed`
   (field names).
 - `reconnect` keeps the row (decision 3): an IMAP mailbox with its password (checked
@@ -40,6 +41,7 @@ from app.modules.connectors.credentials import password_ref
 from app.modules.connectors.models import Purpose
 from app.modules.connectors.repository import delete_connectors
 from app.modules.mail import access, checking, endpoints
+from app.modules.mail.draft_repository import DraftRepository
 from app.modules.mail.mailbox_rules import (
     Between,
     hold_switch,
@@ -73,6 +75,13 @@ _ROUTE = (
     "smtp_security",
 )
 _RESTING = frozenset({PauseCode.SWITCH_OFF, PauseCode.USER_DEACTIVATED})
+
+
+async def _not_sending(session: AsyncSession, box: Mailbox) -> None:
+    """A new route only while no draft is `sending` (its row is locked: a send begins
+    under the same lock, M11's lock order 3)."""
+    if await DraftRepository(session, box.org_id).any_sending(box.id):
+        raise Conflict(code="mailbox.sending")
 
 
 def _settle(box: Mailbox, failed: MailFailed | None) -> bool:
@@ -186,7 +195,7 @@ class MailboxChanges:
         version: int,
     ) -> Mailbox:
         """The new route asked at the servers; the row again, locked at `version`
-        (task 13 adds: no draft `sending`); a new password stored."""
+        and no draft of it `sending` (409 `mailbox.sending`); a new password stored."""
         await reach.require_use(self.session, actor, Purpose.MAIL)
         imap = Endpoint(values["imap_host"], values["imap_port"], values["imap_security"])
         smtp = Endpoint(values["smtp_host"], values["smtp_port"], values["smtp_security"])
@@ -204,6 +213,7 @@ class MailboxChanges:
         await self._route_checked(actor, given, box.id)
         await hold_switch(self.session, actor)
         box = await reach_locked(self.session, actor, box.id, Action.MAIL_MODERATE, version=version)
+        await _not_sending(self.session, box)
         if password is not None:
             await self._new_password(actor, box, imap, password)
         return box
@@ -240,6 +250,7 @@ class MailboxChanges:
         oauth_client_id: uuid.UUID | None,
     ) -> Started:
         """A new consent; the switch is held already (`reconnect`)."""
+        await _not_sending(self.session, box)
         if box.connector_id is None:
             if oauth_client_id is None:
                 raise ValidationFailed(code="mailbox.app_required")

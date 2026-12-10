@@ -171,6 +171,28 @@ def compose(draft: Outgoing, *, sender: Address, message_id: str, now: datetime)
     return message.as_bytes()
 
 
+def check(draft: Outgoing) -> None:
+    """Every field of `draft` as `compose` would write it (`InvalidOutgoing` else), the
+    recipients allowed to be none yet: a draft is checked when it is saved (task 13)."""
+    for person in (*draft.to, *draft.cc):
+        _address(person)
+    _header_text(draft.subject)
+    _encodable(draft.text)
+    _replied((draft.in_reply_to,) if draft.in_reply_to else ())
+    _replied(draft.references)
+
+
+def envelope(people: tuple[Address, ...]) -> list[str]:
+    """The plain ASCII addresses SMTP's envelope and Gmail's check take: a Unicode
+    domain as IDNA writes it (as `compose` writes the field)."""
+    return [_address(person).addr_spec for person in people]
+
+
+def valid_id(value: str) -> bool:
+    """Whether `value` is an id a reply may name (`<…>`, at most `MAX_ID`)."""
+    return len(value) <= MAX_ID and _MESSAGE_ID.fullmatch(value) is not None
+
+
 def new_message_id(domain: str) -> str:
     """A fresh `<…@domain>` (128 random bits); beyond `MAX_ID` characters (a domain of
     more than 216) `mail.header_invalid`."""
