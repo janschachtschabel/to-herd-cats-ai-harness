@@ -18,7 +18,7 @@ from email.policy import SMTP, Compat32
 
 import pytest
 
-from app.modules.mail.mime import parser, prepass
+from app.modules.mail.mime import parser, prepass, prepass_reader
 
 
 def test_the_python_is_3_13() -> None:
@@ -40,9 +40,9 @@ def test_the_prepass_ends_a_boundary_line_as_the_parser_does() -> None:
     """A boundary followed by `--`, blanks and a line end only (`_parsegen`'s check)."""
     pattern = r"(?P<end>--)?(?P<ws>[ \t]*)(?P<linesep>\r\n|\r|\n)?$"
     assert email.feedparser.boundaryendRE.pattern == pattern
-    assert prepass._BOUNDARY_END.pattern == rb"(--)?[ \t]*(\r\n|\r|\n)?$"
+    assert prepass_reader.BOUNDARY_END.pattern == rb"(--)?[ \t]*(\r\n|\r|\n)?$"
     for rest in (b"", b"--", b"  \t\r\n", b"--\n", b"\r", b"x", b"-- x", b"\n\n"):
-        assert bool(prepass._BOUNDARY_END.match(rest)) == bool(
+        assert bool(prepass_reader.BOUNDARY_END.match(rest)) == bool(
             email.feedparser.boundaryendRE.match(rest.decode())
         ), rest
 
@@ -193,6 +193,27 @@ def test_where_the_bounded_socket_comes_in() -> None:
     assert "self.file = self.sock.makefile('rb')" in replies
     assert "self.sock.sendall(s)" in inspect.getsource(smtplib.SMTP.send)
     assert "local_hostname" in inspect.signature(smtplib.SMTP.__init__).parameters
+
+
+def test_what_sending_and_the_sent_copy_rely_on() -> None:
+    """Task 9c: SMTP step by step (`wire/smtp_send`) and APPEND with two literals
+    (`wire/imap_append`)."""
+    putting = inspect.getsource(smtplib.SMTP.putcmd)
+    assert "s = f'{cmd} {args}'" in putting and "raise ValueError(" in putting
+    assert "self.send(f'{s}{CRLF}')" in putting
+    docmd = inspect.getsource(smtplib.SMTP.docmd)
+    assert "self.putcmd(cmd, args)" in docmd and "return self.getreply()" in docmd
+    command = inspect.getsource(imaplib.IMAP4._command)
+    assert "if type(literal) is type(self._command):" in command  # a bound method
+    assert "literal = literator(self.continuation_response)" in command
+    assert "self.send(literal)" in command and "self.send(CRLF)" in command
+    assert "if not literator:" in command  # asked again for each `+`
+    assert imaplib.Commands["APPEND"] == ("AUTH", "SELECTED")
+    assert imaplib.Commands["LIST"] == ("AUTH", "SELECTED")
+    untagged = inspect.signature(imaplib.IMAP4._untagged_response)
+    assert list(untagged.parameters) == ["self", "typ", "dat", "name"]
+    completing = inspect.getsource(imaplib.IMAP4._command_complete)
+    assert "if typ == 'BAD':" in completing  # NO comes back as its type
 
 
 def test_what_reading_the_inbox_relies_on() -> None:

@@ -96,10 +96,12 @@ def mail_access(
     password: str = PASSWORD,
     imap_port: int | None = None,
     smtp_port: int | None = None,
+    address: str | None = USER,
 ) -> Access:
     return Access(
         kind="imap",
         username=USER,
+        address=address,
         secret=SecretStr(password),
         imap=Endpoint(imap_host, imap_port or stubs.imap[imap].port, imap),
         smtp=Endpoint(smtp_host, smtp_port or stubs.smtp[smtp].port, smtp),

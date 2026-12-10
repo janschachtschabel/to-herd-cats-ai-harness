@@ -5,18 +5,22 @@ these forms; anything else is `InvalidRemoteId`, a 404 before any command is mad
 - IMAP: `<uidvalidity>-<uid>`, both decimal without leading zeros, 1 to 2^32 − 1.
 - Gmail: `[0-9a-f]{1,32}`.
 - An attachment: its index, 0 to 99.
-- An IMAP cursor (Task 9b): the form of an IMAP id, `InvalidCursor` otherwise.
+- An IMAP cursor (Task 9b): the form of an IMAP id, `InvalidCursor` otherwise. A
+  cursor of news (`imap_news_cursor`) may carry a third number while a reset is under
+  way: `<uidvalidity>-<next>-<below>`, 2 ≤ below ≤ next.
 - A search text (Task 9b): 1 to 200 characters, no control character, not only
   blanks; `InvalidSearch` otherwise. It reaches a server only as a literal.
 
 Only ASCII, the whole value, no line break at its end (`fullmatch`)."""
 
 import re
+from typing import NamedTuple
 
 from app.core.errors import NotFound, ValidationFailed
 
 _NUMBER = r"[1-9][0-9]{0,9}"
 _IMAP = re.compile(rf"({_NUMBER})-({_NUMBER})", re.ASCII)
+_IMAP_NEWS = re.compile(rf"({_NUMBER})-({_NUMBER})-({_NUMBER})", re.ASCII)
 _GMAIL = re.compile(r"[0-9a-f]{1,32}", re.ASCII)
 _ATTACHMENT = re.compile(r"0|[1-9][0-9]?", re.ASCII)
 _LARGEST = 2**32 - 1
@@ -82,6 +86,36 @@ def imap_cursor(value: object) -> tuple[int, int]:
         return imap(value)
     except InvalidRemoteId:
         raise InvalidCursor() from None
+
+
+class NewsCursor(NamedTuple):
+    """Where IMAP news goes on: from `next` upward; while `below` is set, a reset is
+    under way and the UIDs below it are still to be looked at since the floor."""
+
+    validity: int
+    next: int
+    below: int | None = None
+
+
+def imap_news_cursor(value: object) -> NewsCursor:
+    """A cursor of `news`: an IMAP cursor, or one of three numbers."""
+    found = _IMAP_NEWS.fullmatch(value) if isinstance(value, str) else None
+    if found is None:
+        return NewsCursor(*imap_cursor(value))
+    validity, following, below = (int(group) for group in found.groups())
+    if validity > _LARGEST or following > _LARGEST or not 2 <= below <= following:
+        raise InvalidCursor()
+    return NewsCursor(validity, following, below)
+
+
+def news_cursor(at: NewsCursor) -> str:
+    """The text of a news cursor, as `imap_news_cursor` reads it back."""
+    plain = imap_id(at.validity, at.next)
+    if at.below is None:
+        return plain
+    if not 2 <= at.below <= at.next:
+        raise ValueError("a reset goes on below 2 to next")
+    return f"{plain}-{at.below}"
 
 
 def search_text(value: object) -> str:

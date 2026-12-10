@@ -4,17 +4,21 @@ IMAP/SMTP (`wire/imap_provider.ImapProvider`) and the Gmail API (Task 10) fulfil
 - Every method is `async` and is called with no transaction open and no pooled
   connection held (I5); what it is given are plain values (`Access`, `Endpoint`),
   never rows.
-- The state of a mailbox is never changed: IMAP only `EXAMINE` and `BODY.PEEK`; the one
-  effect outside is sending (Task 9c).
+- The state of a mailbox is never changed: IMAP only `EXAMINE` and `BODY.PEEK`; the
+  effects outside are sending and the copy of a sent mail in the folder marked `\\Sent`
+  (Task 9c, decision 15).
 - Failures are `MailFailed` with a fixed code from `CODES` (I9): never anything a
   server said, never a host, never a secret. `NotAuthorized` and `Throttled` are its
   own kinds, so a caller can say "connect again" or "wait"; only a refusal of the
   credentials is `NotAuthorized` (`mail.auth_failed`).
 - Task 9a brought `check`; Task 9b listing, search, reading and news (`Listing`,
   `Fetched`, `News`; a `Cursor` is the provider's own fixed form, for IMAP
-  `<uidvalidity>-<uid>` like a remote id); sending and the sent copy come in Task 9c.
+  `<uidvalidity>-<uid>` like a remote id); Task 9c sending (`send`: everyone or nobody,
+  `SendRefused` when surely nothing went out, `SendUnknown` when it may have) and the
+  sent copy (`file_sent`).
 """
 
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import IO, Literal, NamedTuple, Protocol
@@ -42,11 +46,17 @@ NOT_FOUND = "mail.not_found"
 TOO_LARGE = "mail.too_large"
 SEARCH_TOO_BROAD = "mail.search_too_broad"
 CURSOR_STALE = "mail.cursor_stale"
+# Task 9c: a recipient the server refused (nobody got the mail), the server refusing the
+# sender, the text or the mail, and the copy of a sent mail refused by the IMAP server.
+RECIPIENT_REFUSED = "mail.recipient_refused"
+SEND_REFUSED = "mail.send_refused"
+SENT_COPY_FAILED = "mail.sent_copy_failed"
 
 CODES = frozenset(
     {UNREACHABLE, BLOCKED, TLS, TLS_REQUIRED, AUTH_FAILED, TIMEOUT, PROTOCOL, BACKING_OFF}
     | {THROTTLED, AUTH_UNSUPPORTED}
     | {NOT_FOUND, TOO_LARGE, SEARCH_TOO_BROAD, CURSOR_STALE}
+    | {RECIPIENT_REFUSED, SEND_REFUSED, SENT_COPY_FAILED}
 )
 
 Security = Literal["tls", "starttls"]
@@ -86,6 +96,18 @@ class Missing(MailFailed):
         super().__init__(NOT_FOUND, part=part)
 
 
+class SendRefused(MailFailed):
+    """Sending failed and surely nothing went out: a refusal before the server
+    confirmed the end of the text (`code` says what: `mail.recipient_refused`,
+    `mail.send_refused`, or the connection's own code, `mail.auth_failed` among them)."""
+
+
+class SendUnknown(MailFailed):
+    """Sending broke off after the text began: the mail may have gone out (`code` the
+    cause, `mail.timeout`, `mail.unreachable`, `mail.protocol`). Never sent again on
+    its own."""
+
+
 class Throttled(MailFailed):
     """The provider asks to wait `retry_after` seconds."""
 
@@ -120,6 +142,7 @@ class Access:
     secret: SecretStr | None = field(default=None, repr=False)
     imap: Endpoint | None = None
     smtp: Endpoint | None = None
+    address: str | None = None  # the mailbox's address: the sender (decision 15)
 
 
 type Cursor = str  # the provider's own fixed form (IMAP: `<uidvalidity>-<uid>`)
@@ -127,13 +150,14 @@ type Cursor = str  # the provider's own fixed form (IMAP: `<uidvalidity>-<uid>`)
 
 class Listed(NamedTuple):
     """One mail of a list: its head from the five fields (`headers.read_head`), its
-    size, whether it was seen, and when it arrived (IMAP `INTERNALDATE`)."""
+    size, whether it was seen, and when it arrived (IMAP `INTERNALDATE`, in UTC; None
+    when the server's date lies outside 1970–2399)."""
 
     remote_id: str
     head: Head
     size: int
     seen: bool
-    date: datetime
+    date: datetime | None
 
 
 class Listing(NamedTuple):
@@ -181,4 +205,18 @@ class MailProvider(Protocol):
     async def news(self, access: Access, since: Cursor | None, floor: datetime) -> News:
         """What arrived after `since`; without one, or when it no longer holds, what
         arrived at or after `floor`."""
+        ...
+
+    async def send(
+        self, access: Access, raw: bytes, recipients: Sequence[str], *, thread: str | None
+    ) -> None:
+        """`raw` from the mailbox's address to exactly `recipients`, all or none:
+        returns once the server took it, else `SendRefused` (surely nothing went out)
+        or `SendUnknown` (it may have). Never tried again on its own. `thread` is
+        Gmail's thread of a reply (IMAP: unused)."""
+        ...
+
+    async def file_sent(self, access: Access, raw: bytes) -> bool:
+        """A copy of a sent mail in the folder the server marks `\\Sent`; False when it
+        names none (no copy), `MailFailed` when it refuses the copy."""
         ...

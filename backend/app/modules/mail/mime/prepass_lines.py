@@ -5,17 +5,21 @@ prepass passes over by searches in C, so neither spends a call on such a line. P
 """
 
 import re
-from functools import cache
 
 _LINE = re.compile(rb"[^\r\n]*(?:\r\n|\r|\n)|[^\r\n]+")
 _BREAKS = (b"\r", b"\n")
 
 
-@cache
-def _next_start(starts: tuple[bytes, ...]) -> re.Pattern[bytes]:
+def next_start(starts: tuple[bytes, ...]) -> re.Pattern[bytes]:
     """A line break after which a line starts with one of `starts`."""
     either = b"|".join(re.escape(start) for start in starts)
     return re.compile(rb"(?:\r\n|\r(?!\n)|\n)(?=" + either + rb")")
+
+
+def pattern_chars(starts: tuple[bytes, ...]) -> int:
+    """About the length of `next_start`'s pattern (its compiling is Python, about five
+    calls a character: re-check RC2-8-2)."""
+    return 20 + sum(2 * len(start) + 1 for start in starts)
 
 
 class Lines:
@@ -25,6 +29,10 @@ class Lines:
         self.raw = raw
         self.pos = 0
         self.back: list[bytes] = []
+        # Patterns compiled within this read, one per set of starts (re-check RC2-8-2),
+        # and the characters compiled so far.
+        self._patterns: dict[tuple[bytes, ...], re.Pattern[bytes]] = {}
+        self.compiled = 0
 
     def next(self) -> bytes | None:
         """The next line, or None at the end of the mail."""
@@ -45,10 +53,17 @@ class Lines:
         raw, begin = self.raw, self.pos
         if starts and raw.startswith(starts, begin):
             return 0
-        found = _next_start(starts).search(raw, begin) if starts else None
+        found = self._next_start(starts).search(raw, begin) if starts else None
         end = found.end() if found is not None else len(raw)
         self.pos = end
         return _count(raw, begin, end)
+
+    def _next_start(self, starts: tuple[bytes, ...]) -> re.Pattern[bytes]:
+        pattern = self._patterns.get(starts)
+        if pattern is None:
+            pattern = self._patterns[starts] = next_start(starts)
+            self.compiled += pattern_chars(starts)
+        return pattern
 
 
 def _count(raw: bytes, begin: int, end: int) -> int:

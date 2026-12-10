@@ -30,6 +30,30 @@ def test_the_items_come_in_any_order_and_the_body_may_be_inline() -> None:
     assert fetch_prefix(b'1 (UID 3 INTERNALDATE " 1-Jan-2026 00:00:00 +0000")').uid == 3
 
 
+@pytest.mark.parametrize(
+    "written",
+    [
+        b"01-Jan-0001 00:00:00 +2359",
+        b"31-Dec-9999 23:59:59 -2359",
+        b"31-Dec-1969 23:59:59 +0000",
+        b"01-Jan-2400 00:00:00 +0000",
+    ],
+)
+def test_an_arrival_outside_1970_to_2399_is_unknown(written: bytes) -> None:
+    """Review R9b-3: never an instant that cannot be told in UTC later."""
+    found = fetch_prefix(b'1 (UID 3 INTERNALDATE "' + written + b'")')
+    assert found.uid == 3 and found.internal_date is None
+
+
+def test_an_arrival_is_read_in_utc_up_to_the_edges() -> None:
+    for written, instant in (
+        (b"01-Jan-1970 00:00:00 +0000", datetime(1970, 1, 1, tzinfo=UTC)),
+        (b"31-Dec-2399 23:59:59 +0000", datetime(2399, 12, 31, 23, 59, 59, tzinfo=UTC)),
+    ):
+        found = fetch_prefix(b'1 (UID 3 INTERNALDATE "' + written + b'")')
+        assert found.internal_date == instant and found.internal_date.tzinfo is UTC
+
+
 HOSTILE_PREFIXES = {
     "too_long": b"1 (UID 3 FLAGS (" + b" ".join([b"\\a"] * 400) + b"))",
     "nested_parens": b"1 (UID 3 FLAGS ((\\Seen)))",
@@ -107,8 +131,6 @@ HOSTILE_LISTS: dict[str, imap_lines.Answer] = {
     "hundred_thousand_folders": [b'(\\HasNoChildren) "/" "F%d"' % n for n in range(100_000)],
     "line_too_long": [b'(\\Sent) "/" "' + b"a" * 2_000 + b'"'],
     "name_a_mebibyte": [(b'(\\Sent) "/" {1048576}', b"a" * 1_048_576), b""],
-    "not_a_list_line": [b"garbage"],
-    "control_in_line": [b'(\\Sent) "/" "a\x01b"'],
 }
 
 
@@ -117,6 +139,24 @@ def test_a_hostile_special_use_listing_is_bounded(form: str) -> None:
     with pytest.raises(MailFailed) as caught:
         special_use(HOSTILE_LISTS[form])
     assert caught.value.code == "mail.protocol"
+
+
+@pytest.mark.parametrize(
+    "unreadable",
+    [
+        b"garbage",
+        b'(\\Sent) "/" "a\x01b"',
+        b'(\\HasNoChildren) "/" "Entw\xc3\xbcrfe"',  # 8-bit in a quoted name
+        b'(\\Sent) "/" "Gesendete Objekte \xe4"',
+        b'(\\Sent \\Junk "/" x',
+    ],
+)
+def test_a_line_it_cannot_read_is_skipped_and_sent_found_among_the_rest(
+    unreadable: bytes,
+) -> None:
+    """Review R9b-8: one unreadable line does not refuse the whole listing."""
+    assert special_use([unreadable, b'(\\Sent) "/" "Sent"']).sent == "Sent"
+    assert special_use([unreadable]).sent is None
 
 
 @pytest.mark.parametrize(

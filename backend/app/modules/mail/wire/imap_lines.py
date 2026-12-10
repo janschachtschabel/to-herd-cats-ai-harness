@@ -8,12 +8,14 @@ and no `BODYSTRUCTURE` is ever asked for, so nothing parses one.
   `FLAGS`, `RFC822.SIZE`, `INTERNALDATE` and one `BODY[...]` (a literal's size, `NIL`
   or a quoted string), each at most once, in any order; numbers at most
   `MAX_DIGITS` digits, at most `MAX_FLAGS` flags of at most `MAX_FLAG` characters, the
-  date in its one fixed form. Anything else is `mail.protocol`.
+  date in its one fixed form (read in UTC; outside 1970–2399 unknown, None). Anything
+  else is `mail.protocol`.
 - `entries(data)`: what `imaplib` collected for FETCH, as (prefix, body) pairs.
 - `special_use(lines)`: the folder marked `\\Sent` in a `LIST (SPECIAL-USE)` answer
   (Task 9c files the sent copy there): at most `MAX_FOLDER_LINES` lines of at most
-  `MAX_LINE` characters; a name of at most `MAX_FOLDER_NAME` characters without
-  control characters, else that folder is not used; none: no copy.
+  `MAX_LINE` characters; a line it cannot read is skipped; a name of at most
+  `MAX_FOLDER_NAME` characters without control characters, else that folder is not
+  used; none: no copy.
 - `number`, `search_uids`: the numbers of `EXAMINE` and `SEARCH` answers.
 - `imap_date`: a day as IMAP's `SEARCH` writes it (English month names, never the
   locale's).
@@ -21,7 +23,7 @@ and no `BODYSTRUCTURE` is ever asked for, so nothing parses one.
 
 import re
 from collections.abc import Sequence
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta, timezone
 from typing import NamedTuple
 
 from app.modules.mail.provider import PROTOCOL, MailFailed
@@ -33,6 +35,7 @@ MAX_FLAG = 64
 MAX_FOLDER_LINES = 500
 MAX_FOLDER_NAME = 255
 LARGEST_UID = 2**32 - 1
+FIRST_YEAR, LAST_YEAR = 1970, 2399  # an arrival outside them is unknown
 
 MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 _MONTH = {name.lower(): number for number, name in enumerate(MONTHS, start=1)}
@@ -91,7 +94,9 @@ def _matched(pattern: re.Pattern[bytes], line: bytes, at: int) -> re.Match[bytes
     return found
 
 
-def _date(found: re.Match[bytes]) -> datetime:
+def _date(found: re.Match[bytes]) -> datetime | None:
+    """The instant in UTC; one outside `FIRST_YEAR`..`LAST_YEAR` (or at the calendar's
+    edge, where it cannot be told in UTC) is unknown, None (review R9b-3)."""
     day, month, year, hour, minute, second, sign, zone_h, zone_m = found.groups()
     number = _MONTH.get(month.decode().lower())
     if number is None:
@@ -99,11 +104,16 @@ def _date(found: re.Match[bytes]) -> datetime:
     offset = timedelta(hours=int(zone_h), minutes=int(zone_m))
     try:
         zone = timezone(-offset if sign == b"-" else offset)
-        return datetime(
+        written = datetime(
             int(year), number, int(day), int(hour), int(minute), int(second), tzinfo=zone
         )
     except ValueError:
         raise _refused() from None
+    try:
+        instant = written.astimezone(UTC)
+    except OverflowError:
+        return None
+    return instant if FIRST_YEAR <= instant.year <= LAST_YEAR else None
 
 
 def _flags(found: re.Match[bytes]) -> tuple[str, ...]:
@@ -213,7 +223,11 @@ def _folder_name(raw: bytes) -> str | None:
 
 
 def special_use(lines: Answer) -> Folders:
-    """The first selectable folder a `LIST` answer marks `\\Sent`, or none."""
+    """The first selectable folder a `LIST` answer marks `\\Sent`, or none. A line it
+    cannot read (8-bit or control characters, another form) is skipped (review
+    R9b-8): no copy is better than none found among the rest. Beyond the bounds (more
+    than `MAX_FOLDER_LINES` lines, a line or name beyond `MAX_LINE`) the whole answer
+    is `mail.protocol`."""
     usable: str | None = None
     count = 0
     at = 0
@@ -229,33 +243,46 @@ def special_use(lines: Answer) -> Folders:
             head, literal = item
             if at < len(lines) and isinstance(lines[at], bytes):
                 at += 1  # the rest of the line after the name
-            line = _line(head)
-            if len(literal) > MAX_LINE or not line.endswith(b"{%d}" % len(literal)):
+            if len(head) > MAX_LINE or len(literal) > MAX_LINE:
                 raise _refused()
-            line, raw = line[: line.rindex(b"{")], literal
+            found = _sent_name(head, literal)
         else:
-            line = _line(item)
-            raw = b""
-        found = _LIST.match(line)
-        if found is None:
-            raise _refused()
-        rest = line[found.end() :]
-        if not raw:
-            raw = _list_name(rest)
-        elif rest:
-            raise _refused()
-        flags = {flag.lower() for flag in found.group(1).split(b" ")}
-        if usable is None and b"\\sent" in flags and not flags & {b"\\noselect", b"\\nonexistent"}:
-            usable = _folder_name(raw)
+            if len(item) > MAX_LINE:
+                raise _refused()
+            found = _sent_name(item, None)
+        if usable is None and found is not None:
+            usable = _folder_name(found)
     return Folders(sent=usable)
 
 
-def _list_name(rest: bytes) -> bytes:
+def _sent_name(line: bytes, literal: bytes | None) -> bytes | None:
+    """The name of a selectable `\\Sent` folder on one line, else None (also for a
+    line it cannot read)."""
+    if _PRINTABLE.fullmatch(line) is None:
+        return None
+    if literal is not None:
+        if not line.endswith(b"{%d}" % len(literal)):
+            return None
+        line = line[: line.rindex(b"{")]
+    found = _LIST.match(line)
+    if found is None:
+        return None
+    rest = line[found.end() :]
+    if literal is not None and rest:
+        return None
+    raw = literal if literal is not None else _list_name(rest)
+    flags = {flag.lower() for flag in found.group(1).split(b" ")}
+    if b"\\sent" not in flags or flags & {b"\\noselect", b"\\nonexistent"}:
+        return None
+    return raw
+
+
+def _list_name(rest: bytes) -> bytes | None:
     if (quoted := _QUOTED.fullmatch(rest)) is not None:
         return re.sub(rb"\\([\"\\])", rb"\1", quoted.group(1))
     if _ATOM_NAME.fullmatch(rest) is not None:
         return rest
-    raise _refused()
+    return None
 
 
 def number(values: Sequence[bytes | tuple[bytes, bytes] | None] | None, *, largest: int) -> int:

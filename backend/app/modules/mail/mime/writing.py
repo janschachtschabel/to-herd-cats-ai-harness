@@ -4,8 +4,10 @@ subject and its recipients.
 
 - The sender is always the mailbox's address (the caller's `sender`); To and Cc
   together at least one, no Bcc, no attachments, no signature.
-- A line break or control character in a subject, a name, an address or a message id
-  is `InvalidOutgoing(mail.header_invalid)`; a local part that is not ASCII is
+- A line break or control character in a subject, a name, an address or a message id,
+  and a lone surrogate there or in the text (nothing UTF-8 can write), is
+  `InvalidOutgoing(mail.header_invalid)`; a local part that is not ASCII, and an
+  address holding `=?` (it would be read as an encoded word, re-check RC2-8-3), is
   `mail.address_unsupported` (SMTPUTF8 is not spoken); a domain in Unicode goes out
   as punycode (IDNA).
 - An id is at most `headers.MAX_ID` characters: a longer `In-Reply-To` or reference
@@ -60,12 +62,22 @@ class InvalidOutgoing(ValueError):
         self.code = code
 
 
+def _encodable(value: str) -> str:
+    """`value` if it can be written as UTF-8 (a lone surrogate cannot: re-check
+    RC2-8-4), else `mail.header_invalid`."""
+    try:
+        value.encode("utf-8")
+    except UnicodeEncodeError:
+        raise InvalidOutgoing(problems.HEADER_INVALID) from None
+    return value
+
+
 def _header_text(value: str) -> str:
     if len(value) > MAX_HEADER_TEXT or any(
         ord(c) < 0x20 or 0x7F <= ord(c) < 0xA0 or c in "  " for c in value
     ):
         raise InvalidOutgoing(problems.HEADER_INVALID)
-    return value
+    return _encodable(value)
 
 
 def domain_ascii(domain: str) -> str:
@@ -96,6 +108,8 @@ def _address(person: Address) -> HeaderAddress:
     local, at, domain = _header_text(person.address).rpartition("@")
     if not at or not local or not domain:
         raise InvalidOutgoing(problems.HEADER_INVALID)
+    if "=?" in person.address:  # would be read as an encoded word (re-check RC2-8-3)
+        raise InvalidOutgoing(problems.ADDRESS_UNSUPPORTED)
     if not local.isascii():
         raise InvalidOutgoing(problems.ADDRESS_UNSUPPORTED)
     if not _LOCAL.fullmatch(local) or len(local) > 64:
@@ -152,7 +166,7 @@ def compose(draft: Outgoing, *, sender: Address, message_id: str, now: datetime)
     references = _replied(draft.references)[-MAX_REFERENCES:]
     if references:
         message["References"] = " ".join(references)
-    body = draft.text.replace("\r\n", "\n").replace("\r", "\n")
+    body = _encodable(draft.text).replace("\r\n", "\n").replace("\r", "\n")
     message.set_content(body, subtype="plain", charset="utf-8", cte="quoted-printable")
     return message.as_bytes()
 

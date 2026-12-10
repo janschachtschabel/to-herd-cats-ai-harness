@@ -10,11 +10,11 @@ a literal larger than asked is refused before it is read.
   header fields, each head cut at `HEAD_BYTES` (`<0.16384>`), the whole answer at most
   `LISTING_BYTES`; the heads are read by `headers.read_head` (no `ENVELOPE`, no
   `BODYSTRUCTURE`).
-- `text`: the first `max_bytes` of one mail (`BODY.PEEK[]<0.N>`).
+- `text`: the first `max_bytes` of one mail (`BODY.PEEK[]<0.N>`); complete when the
+  server gave fewer bytes than asked, or as many as RFC822.SIZE says.
 - `spool`: one whole mail into a file, never held in memory.
 """
 
-from datetime import datetime
 from typing import IO, Any, NamedTuple
 
 from app.modules.mail import remote_ids
@@ -121,7 +121,7 @@ def heads(client: BoundedIMAP4, validity: int, uids: list[int]) -> list[Listed]:
 
 def _listed(validity: int, uid: int, entry: Entry) -> Listed:
     prefix = entry.prefix
-    if prefix.size is None or prefix.internal_date is None or prefix.flags is None:
+    if prefix.size is None or prefix.flags is None:
         raise MailFailed(PROTOCOL)
     assert entry.body is not None
     return Listed(
@@ -133,11 +133,25 @@ def _listed(validity: int, uid: int, entry: Entry) -> Listed:
     )
 
 
+def _flags_only(entry: Entry) -> bool:
+    """An unsolicited FETCH of a flag change (another session's `STORE`)."""
+    prefix = entry.prefix
+    return prefix.flags is not None and (prefix.size, prefix.internal_date, entry.body) == (
+        None,
+        None,
+        None,
+    )
+
+
 def _one(data: list[Any], uid: int, *, body: bool) -> Entry:
+    """The one entry of `uid`; an unsolicited flag change of it is no second one
+    (review R9b-8), any other is `mail.protocol`."""
     found = [
         entry
         for entry in entries(data)
-        if entry.prefix.uid == uid and (entry.body is not None or not body)
+        if entry.prefix.uid == uid
+        and not _flags_only(entry)
+        and (entry.body is not None or not body)
     ]
     if not found:
         raise Missing()
@@ -161,17 +175,9 @@ def text(client: BoundedIMAP4, remote: tuple[int, int], max_bytes: int) -> Fetch
         )
     entry = _one(data, uid, body=True)
     raw, size = entry.body or b"", entry.prefix.size or 0
-    return Fetched(raw=raw, complete=len(raw) == size, size=size)
-
-
-def internal_date(client: BoundedIMAP4, uid: int) -> datetime | None:
-    """When one mail arrived; None if it is gone."""
-    with client.bounded(LINE_BYTES, literal=0):
-        data = answer(client, "FETCH", str(uid), "(UID INTERNALDATE)")
-    found = [entry for entry in entries(data) if entry.prefix.uid == uid]
-    if len(found) > 1 or (found and found[0].prefix.internal_date is None):
-        raise MailFailed(PROTOCOL)
-    return found[0].prefix.internal_date if found else None
+    # Fewer bytes than asked for is all there is, whatever RFC822.SIZE (an estimate on
+    # some servers) says (review R9b-4).
+    return Fetched(raw=raw, complete=len(raw) < max_bytes or size <= len(raw), size=size)
 
 
 def spool(client: BoundedIMAP4, remote: tuple[int, int], file: IO[bytes], max_bytes: int) -> int:

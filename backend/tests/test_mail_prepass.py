@@ -192,3 +192,40 @@ def test_the_prepass_counts_what_the_parser_builds(raw: bytes) -> None:
     parts, deepest, kinds, fields = _built(reading.parse(raw))
     assert (measured.parts, measured.depth, list(measured.kinds)) == (parts, deepest, kinds)
     assert list(measured.fields) == fields
+
+
+@pytest.mark.parametrize(("length", "refused"), [(70, False), (200, False), (201, True)])
+def test_a_boundary_beyond_200_characters_is_too_costly(length: int, refused: bool) -> None:
+    """Re-check RC2-8-2 (RFC 2046 allows 70): a longer boundary would make compiling
+    the search for it cost more than its bytes; the mail is read by its head alone."""
+    boundary = b"b" * length
+    raw = (
+        b"From: a@example.org\r\nContent-Type: multipart/mixed; boundary="
+        + boundary
+        + b"\r\n\r\n--"
+        + boundary
+        + b"\r\n\r\nx\r\n--"
+        + boundary
+        + b"--\r\n"
+    )
+    if refused:
+        with pytest.raises(prepass.TooCostly):
+            prepass.measure(raw)
+        assert reading.read(raw).problems == (problems.TOO_COSTLY,)
+    else:
+        assert prepass.measure(raw).kinds == ("multipart/mixed", "text/plain")
+
+
+def test_compiling_is_counted_once_per_set_of_ends_in_a_read() -> None:
+    """Re-check RC2-8-2: one pattern per set of open boundaries within a read (no
+    cache across reads), each counted by its length."""
+    from app.modules.mail.mime.prepass_lines import Lines, pattern_chars
+
+    lines = Lines(b"a\r\n--x\r\nb\r\n--y\r\n")
+    lines.pass_over((b"--x",))
+    lines.next()
+    lines.pass_over((b"--x",))
+    assert lines.compiled == pattern_chars((b"--x",))
+    lines.pass_over((b"--y",))
+    assert lines.compiled == pattern_chars((b"--x",)) + pattern_chars((b"--y",))
+    assert Lines(b"").compiled == 0

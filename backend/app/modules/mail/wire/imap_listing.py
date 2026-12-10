@@ -63,14 +63,14 @@ def _page(client: BoundedIMAP4, box: Inbox, found: list[int], limit: int) -> Lis
     return Listing(items=heads(client, box.validity, shown), next=following)
 
 
-def _limit(limit: int) -> int:
+def page_limit(limit: int) -> int:
     if not 0 < limit <= PAGE:
         raise ValueError("a page holds 1 to 50 mails")
     return limit
 
 
 def listing(client: BoundedIMAP4, before: tuple[int, int] | None, limit: int) -> Listing:
-    _limit(limit)
+    page_limit(limit)
     box = inbox(client)
     high = _below(box, before)
     found: list[int] = []
@@ -92,7 +92,7 @@ def listing(client: BoundedIMAP4, before: tuple[int, int] | None, limit: int) ->
 def searching(
     client: BoundedIMAP4, text: str, before: tuple[int, int] | None, limit: int, today: date
 ) -> Listing:
-    _limit(limit)
+    page_limit(limit)
     box = inbox(client)
     high = _below(box, before) if before is not None else LARGEST_UID
     if high < 1:

@@ -30,7 +30,6 @@ from email.feedparser import (  # type: ignore[attr-defined]  # the parser's ins
     NeedMoreData,
 )
 from email.message import Message
-from functools import cache
 
 from app.modules.mail.mime.raw import RAW
 
@@ -50,7 +49,6 @@ def parse(raw: bytes) -> Message:
     return parser.close()
 
 
-@cache
 def _next_start(starts: tuple[str, ...]) -> re.Pattern[str]:
     """A line break followed by a line that starts as one of `starts`."""
     either = "|".join(re.escape(start) for start in starts)
@@ -65,9 +63,13 @@ class _Text(BufferedSubFile):  # type: ignore[misc]  # untyped in typeshed
         self.headers = True  # a header block is being read: one line at a time
         self._text = ""
         self._at = 0  # where the next line begins
+        self._end = 0  # where the complete lines of `_text` end (`_complete`)
         self._waiting: list[str] = []  # pieces fed without a line break
         self._back: list[str] = []  # lines to read again (`unreadline`, ends held)
         self._starts: tuple[str, ...] = ()  # what a line an end may match starts with
+        # One pattern per set of starts within this read (re-check RC2-8-2: never a
+        # cache across reads; the prepass counts each set's compiling).
+        self._patterns: dict[tuple[str, ...], re.Pattern[str]] = {}
 
     def push(self, data: str) -> None:
         if "\n" not in data and "\r" not in data:
@@ -76,12 +78,14 @@ class _Text(BufferedSubFile):  # type: ignore[misc]  # untyped in typeshed
         self._text = "".join([self._text[self._at :], *self._waiting, data])
         self._waiting.clear()
         self._at = 0
+        self._end = self._complete()
 
     def close(self) -> None:
         self._text = "".join([self._text[self._at :], *self._waiting])
         self._waiting.clear()
         self._at = 0
         self._closed = True
+        self._end = self._complete()
 
     def unreadline(self, line: str) -> None:
         self._back.append(line)
@@ -113,17 +117,23 @@ class _Text(BufferedSubFile):  # type: ignore[misc]  # untyped in typeshed
             return self._one()
         text: str = self._text
         at = self._at
-        end = self._complete()
+        end = self._end
         if end <= at:
             if self._closed:
                 raise StopIteration
             return MORE
         if self._starts and text.startswith(self._starts, at):
             return self._one()
-        found = _next_start(self._starts).search(text, at, end) if self._starts else None
+        found = self._next_start().search(text, at, end) if self._starts else None
         stop = found.end() if found is not None else end
         self._at = stop
         return text[at:stop]
+
+    def _next_start(self) -> re.Pattern[str]:
+        pattern = self._patterns.get(self._starts)
+        if pattern is None:
+            pattern = self._patterns[self._starts] = _next_start(self._starts)
+        return pattern
 
     def _one(self) -> str | object:
         line = self.readline()
@@ -135,7 +145,9 @@ class _Text(BufferedSubFile):  # type: ignore[misc]  # untyped in typeshed
         return any([ateof(line) for ateof in reversed(self._eofstack)])
 
     def _complete(self) -> int:
-        """Where the complete lines end: a CR at the end may yet be a CRLF's."""
+        """Where the complete lines end: a CR at the end may yet be a CRLF's. Reckoned
+        once per piece fed (re-check RC2-8-1: never per line read, which would search
+        all the text kept for each)."""
         text = self._text
         if self._closed:
             return len(text)
@@ -143,7 +155,7 @@ class _Text(BufferedSubFile):  # type: ignore[misc]  # untyped in typeshed
 
     def _line(self) -> str | None:
         found = _LINE.match(self._text, self._at)
-        if found is None or found.end() > self._complete():
+        if found is None or found.end() > self._end:
             return None
         self._at = found.end()
         return found.group()
