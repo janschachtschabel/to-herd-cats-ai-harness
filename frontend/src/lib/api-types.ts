@@ -3587,6 +3587,27 @@ export interface paths {
         patch: operations["rename_drive_account_api_drive_accounts__account_id__patch"];
         trace?: never;
     };
+    "/api/drive/accounts/{account_id}/browse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Browse Drive Account
+         * @description The whole account (its root, `folder`, or files named like `q`): only for who
+         *     manages the connection (her own; a space's with `drive.moderate`).
+         */
+        get: operations["browse_drive_account_api_drive_accounts__account_id__browse_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/drive/accounts/{account_id}/reconnect": {
         parameters: {
             query?: never;
@@ -3646,6 +3667,27 @@ export interface paths {
         patch: operations["lock_drive_link_api_drive_links__link_id__patch"];
         trace?: never;
     };
+    "/api/drive/links/{link_id}/children": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Drive Link Children
+         * @description The content of the linked folder, or of the folder `path` leads to below it (at
+         *     most five folders, each checked downward at Google).
+         */
+        get: operations["drive_link_children_api_drive_links__link_id__children_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/drive/links/{link_id}/title": {
         parameters: {
             query?: never;
@@ -3661,6 +3703,47 @@ export interface paths {
          *     that opens it).
          */
         post: operations["refresh_drive_link_title_api_drive_links__link_id__title_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/drive/links/{link_id}/walk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Walk Drive Link
+         * @description "Ordner neu einlesen": a linked folder walked anew (counted like the details; the
+         *     target's edit right, a connection that opens it).
+         */
+        post: operations["walk_drive_link_api_drive_links__link_id__walk_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/drive/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search Drive
+         * @description Files whose text holds `q` below the linked folders she reads, live at Google.
+         */
+        get: operations["search_drive_api_drive_search_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -8201,6 +8284,38 @@ export interface components {
             name: string;
         };
         /**
+         * DriveHitOut
+         * @description A file found below `link`'s folder.
+         */
+        DriveHitOut: {
+            file: components["schemas"]["DriveItemOut"];
+            link: components["schemas"]["DriveLinkOut"];
+        };
+        /**
+         * DriveItemOut
+         * @description A file or folder as Google gives it now (task 5: browsing and the search);
+         *     `web_link` built from its checked id.
+         */
+        DriveItemOut: {
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "file" | "folder";
+            /** Mime */
+            mime: string;
+            /** Modified */
+            modified: string | null;
+            /** Name */
+            name: string;
+            /** Size */
+            size: number | null;
+            /** Web Link */
+            web_link: string;
+        };
+        /**
          * DriveLinkDetailsOut
          * @description `access` false (no connection of hers opens it, or it is gone): `file` null.
          */
@@ -8243,7 +8358,8 @@ export interface components {
          *     built from `file_id`; `no_ai`: this link is locked for AI; `locked_elsewhere`:
          *     another link of the same file in the organisation is (or its page), never which;
          *     `via_space`: attached through the space's connection, which then serves its
-         *     details to the space's readers.
+         *     details to the space's readers; `walked_at`, `walk_truncated`: a folder's last walk
+         *     (task 5: when, and whether it stopped with more to find), null for a file.
          */
         DriveLinkOut: {
             /**
@@ -8299,6 +8415,10 @@ export interface components {
             version: number;
             /** Via Space */
             via_space: boolean;
+            /** Walk Truncated */
+            walk_truncated: boolean;
+            /** Walked At */
+            walked_at: string | null;
             /** Web Link */
             web_link: string;
         };
@@ -8306,6 +8426,18 @@ export interface components {
         DriveLinkVersionIn: {
             /** Version */
             version: number;
+        };
+        /**
+         * DriveListingOut
+         * @description A page of a folder or an account; `truncated`: Google said it may miss some.
+         */
+        DriveListingOut: {
+            /** Items */
+            items: components["schemas"]["DriveItemOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Truncated */
+            truncated: boolean;
         };
         /**
          * DriveReconnectIn
@@ -8324,6 +8456,19 @@ export interface components {
             label: string;
             /** Version */
             version: number;
+        };
+        /**
+         * DriveSearchOut
+         * @description `truncated`: not every linked folder was searched (more than eight requests
+         *     hold, a connection was refused, or Google said its search may miss some).
+         */
+        DriveSearchOut: {
+            /** Items */
+            items: components["schemas"]["DriveHitOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Truncated */
+            truncated: boolean;
         };
         /**
          * DriveStartedOut
@@ -21597,6 +21742,42 @@ export interface operations {
             };
         };
     };
+    browse_drive_account_api_drive_accounts__account_id__browse_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+                folder?: string | null;
+                q?: string | null;
+            };
+            header?: never;
+            path: {
+                account_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DriveListingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     reconnect_drive_account_api_drive_accounts__account_id__reconnect_post: {
         parameters: {
             query?: never;
@@ -21759,6 +21940,41 @@ export interface operations {
             };
         };
     };
+    drive_link_children_api_drive_links__link_id__children_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+                path?: string[] | null;
+            };
+            header?: never;
+            path: {
+                link_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DriveListingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     refresh_drive_link_title_api_drive_links__link_id__title_post: {
         parameters: {
             query?: never;
@@ -21781,6 +21997,74 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DriveLinkOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    walk_drive_link_api_drive_links__link_id__walk_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                link_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DriveLinkVersionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DriveLinkOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_drive_api_drive_search_get: {
+        parameters: {
+            query: {
+                q: string;
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DriveSearchOut"];
                 };
             };
             /** @description Validation Error */

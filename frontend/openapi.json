@@ -6606,6 +6606,86 @@
         "title": "DriveGoogleAppIn",
         "type": "object"
       },
+      "DriveHitOut": {
+        "description": "A file found below `link`'s folder.",
+        "properties": {
+          "file": {
+            "$ref": "#/components/schemas/DriveItemOut"
+          },
+          "link": {
+            "$ref": "#/components/schemas/DriveLinkOut"
+          }
+        },
+        "required": [
+          "link",
+          "file"
+        ],
+        "title": "DriveHitOut",
+        "type": "object"
+      },
+      "DriveItemOut": {
+        "description": "A file or folder as Google gives it now (task 5: browsing and the search);\n`web_link` built from its checked id.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "file",
+              "folder"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "mime": {
+            "title": "Mime",
+            "type": "string"
+          },
+          "modified": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Modified"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "size": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Size"
+          },
+          "web_link": {
+            "title": "Web Link",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "mime",
+          "kind",
+          "size",
+          "modified",
+          "web_link"
+        ],
+        "title": "DriveItemOut",
+        "type": "object"
+      },
       "DriveLinkDetailsOut": {
         "description": "`access` false (no connection of hers opens it, or it is gone): `file` null.",
         "properties": {
@@ -6682,7 +6762,7 @@
         "type": "object"
       },
       "DriveLinkOut": {
-        "description": "`target`: `page` (`page_id`), `ticket` (`ticket_id`) or `space` (the space\nitself); `kind`: `file` or `folder`; `web_link`: Google's address of the file,\nbuilt from `file_id`; `no_ai`: this link is locked for AI; `locked_elsewhere`:\nanother link of the same file in the organisation is (or its page), never which;\n`via_space`: attached through the space's connection, which then serves its\ndetails to the space's readers.",
+        "description": "`target`: `page` (`page_id`), `ticket` (`ticket_id`) or `space` (the space\nitself); `kind`: `file` or `folder`; `web_link`: Google's address of the file,\nbuilt from `file_id`; `no_ai`: this link is locked for AI; `locked_elsewhere`:\nanother link of the same file in the organisation is (or its page), never which;\n`via_space`: attached through the space's connection, which then serves its\ndetails to the space's readers; `walked_at`, `walk_truncated`: a folder's last walk\n(task 5: when, and whether it stopped with more to find), null for a file.",
         "properties": {
           "added_by_id": {
             "format": "uuid",
@@ -6781,6 +6861,22 @@
             "title": "Via Space",
             "type": "boolean"
           },
+          "walk_truncated": {
+            "title": "Walk Truncated",
+            "type": "boolean"
+          },
+          "walked_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Walked At"
+          },
           "web_link": {
             "title": "Web Link",
             "type": "string"
@@ -6803,6 +6899,8 @@
           "added_by_type",
           "added_by_id",
           "created_at",
+          "walked_at",
+          "walk_truncated",
           "version"
         ],
         "title": "DriveLinkOut",
@@ -6820,6 +6918,40 @@
           "version"
         ],
         "title": "DriveLinkVersionIn",
+        "type": "object"
+      },
+      "DriveListingOut": {
+        "description": "A page of a folder or an account; `truncated`: Google said it may miss some.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DriveItemOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          },
+          "truncated": {
+            "title": "Truncated",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor",
+          "truncated"
+        ],
+        "title": "DriveListingOut",
         "type": "object"
       },
       "DriveReconnectIn": {
@@ -6868,6 +7000,40 @@
           "version"
         ],
         "title": "DriveRenameIn",
+        "type": "object"
+      },
+      "DriveSearchOut": {
+        "description": "`truncated`: not every linked folder was searched (more than eight requests\nhold, a connection was refused, or Google said its search may miss some).",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DriveHitOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          },
+          "truncated": {
+            "title": "Truncated",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor",
+          "truncated"
+        ],
+        "title": "DriveSearchOut",
         "type": "object"
       },
       "DriveStartedOut": {
@@ -34020,6 +34186,113 @@
         ]
       }
     },
+    "/api/drive/accounts/{account_id}/browse": {
+      "get": {
+        "description": "The whole account (its root, `folder`, or files named like `q`): only for who\nmanages the connection (her own; a space's with `drive.moderate`).",
+        "operationId": "browse_drive_account_api_drive_accounts__account_id__browse_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "account_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Account Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "folder",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^[A-Za-z0-9_-]{1,128}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Folder"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DriveListingOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Browse Drive Account",
+        "tags": [
+          "drive"
+        ]
+      }
+    },
     "/api/drive/accounts/{account_id}/reconnect": {
       "post": {
         "operationId": "reconnect_drive_account_api_drive_accounts__account_id__reconnect_post",
@@ -34264,6 +34537,99 @@
         ]
       }
     },
+    "/api/drive/links/{link_id}/children": {
+      "get": {
+        "description": "The content of the linked folder, or of the folder `path` leads to below it (at\nmost five folders, each checked downward at Google).",
+        "operationId": "drive_link_children_api_drive_links__link_id__children_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "link_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Link Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "path",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "pattern": "^[A-Za-z0-9_-]{1,128}$",
+                    "type": "string"
+                  },
+                  "maxItems": 5,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Path"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DriveListingOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Drive Link Children",
+        "tags": [
+          "drive"
+        ]
+      }
+    },
     "/api/drive/links/{link_id}/title": {
       "post": {
         "description": "The title as Google names the file now (the target's edit right, a connection\nthat opens it).",
@@ -34313,6 +34679,133 @@
           }
         },
         "summary": "Refresh Drive Link Title",
+        "tags": [
+          "drive"
+        ]
+      }
+    },
+    "/api/drive/links/{link_id}/walk": {
+      "post": {
+        "description": "\"Ordner neu einlesen\": a linked folder walked anew (counted like the details; the\ntarget's edit right, a connection that opens it).",
+        "operationId": "walk_drive_link_api_drive_links__link_id__walk_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "link_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Link Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DriveLinkVersionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DriveLinkOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Walk Drive Link",
+        "tags": [
+          "drive"
+        ]
+      }
+    },
+    "/api/drive/search": {
+      "get": {
+        "description": "Files whose text holds `q` below the linked folders she reads, live at Google.",
+        "operationId": "search_drive_api_drive_search_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "minLength": 1,
+              "title": "Q",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DriveSearchOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Search Drive",
         "tags": [
           "drive"
         ]
