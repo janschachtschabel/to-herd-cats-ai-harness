@@ -239,3 +239,33 @@ def test_read_keeps_no_id_beyond_max_id() -> None:
     assert mail.message_id is None and mail.in_reply_to == longest
     assert mail.references == (longest,)
     assert headers.read_head(raw).message_id is None
+
+
+@pytest.mark.parametrize(
+    "typed",
+    ["=?utf-8?q?x?=", "Grüße =?iso-8859-1?q?=E4?= " + "ä" * 150, 'a "quoted" =?x?= name'],
+)
+def test_text_that_reads_as_an_encoded_word_goes_out_as_typed(typed: str) -> None:
+    """Review RC8-7: subject, recipients' and the sender's names are written as encoded
+    words of their own; what is read back is what was typed, lines stay short."""
+    draft = _draft(subject=typed, to=(Address(typed, "ben@example.net"),), cc=())
+    raw = writing.compose(
+        draft, sender=Address(typed, "anna@example.org"), message_id="<m@x.example>", now=NOW
+    )
+    head = raw.split(b"\r\n\r\n", 1)[0]
+    assert raw.isascii() and all(len(line) <= 78 for line in head.split(b"\r\n"))
+    mail = reading.read(raw)
+    assert (mail.subject, mail.to[0].name, mail.sender.name) == (typed, typed, typed)
+    assert mail.to[0].address == "ben@example.net"
+
+
+def test_plain_names_beside_an_encoded_one_stay_readable() -> None:
+    people = (Address("=?x?=", "ben@example.net"), Address('Carla "C" Smith', "c@example.com"))
+    raw = writing.compose(
+        _draft(to=people, cc=()), sender=ANNA, message_id="<m@x.example>", now=NOW
+    )
+    mail = reading.read(raw)
+    assert [(p.name, p.address) for p in mail.to] == [
+        ("=?x?=", "ben@example.net"),
+        ('Carla "C" Smith', "c@example.com"),
+    ]

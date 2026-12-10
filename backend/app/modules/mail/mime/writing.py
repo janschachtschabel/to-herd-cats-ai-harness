@@ -12,6 +12,9 @@ subject and its recipients.
   is left out, a longer `Message-ID` refused. `References` keeps the last
   `MAX_REFERENCES`; the text is UTF-8, quoted-printable. No line passes SMTP's 998
   octets (the policy folds every header field).
+- A subject or name holding what reads as an encoded word is written as encoded
+  words of its own (`header_words`, review RC8-7): what goes out decodes to what was
+  typed, never to the text such a word stands for.
 """
 
 import re
@@ -25,12 +28,15 @@ from typing import NamedTuple
 
 import idna
 
-from app.modules.mail.mime import problems
+from app.modules.mail.mime import header_words, problems
 from app.modules.mail.mime.headers import MAX_ID, Address
 from app.modules.mail.mime.reading import ReadMail
 
 MAX_REFERENCES = 20
 MAX_HEADER_TEXT = 998
+# A field stored as written (`header_words`) is never folded again: refolding would
+# read its words back into text.
+_POLICY = policy.SMTP.clone(refold_source="none")
 _LOCAL = re.compile(r"[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+(\.[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+)*")
 _LABEL = re.compile(r"[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?")
 _MESSAGE_ID = re.compile(r"<[!-;=?-~]+>")  # printable ASCII without < > or space
@@ -102,17 +108,35 @@ def _replied(values: tuple[str, ...]) -> list[str]:
     return [_message_id(value) for value in values if len(value) <= MAX_ID]
 
 
+def _people(message: EmailMessage, field: str, people: tuple[Address, ...]) -> None:
+    """An address field; one whose names hold what reads as an encoded word written
+    by `header_words` (RC8-7), never given to `email`'s parser."""
+    found = [_address(person) for person in people]
+    if not any(header_words.needs_words(person.display_name) for person in found):
+        message[field] = found
+        return
+    pairs = [(person.display_name, person.addr_spec) for person in found]
+    message.set_raw(field, header_words.address_list(pairs))
+
+
+def _subject(message: EmailMessage, subject: str) -> None:
+    if header_words.needs_words(subject):
+        message.set_raw("Subject", header_words.folded(header_words.encoded_words(subject)))
+    else:
+        message["Subject"] = subject
+
+
 def compose(draft: Outgoing, *, sender: Address, message_id: str, now: datetime) -> bytes:
     """The bytes of `draft` as one `text/plain` mail from `sender`."""
     if not draft.to and not draft.cc:
         raise InvalidOutgoing(problems.HEADER_INVALID)
-    message = EmailMessage(policy=policy.SMTP)
-    message["From"] = _address(sender)
+    message = EmailMessage(policy=_POLICY)
+    _people(message, "From", (sender,))
     if draft.to:
-        message["To"] = [_address(person) for person in draft.to]
+        _people(message, "To", draft.to)
     if draft.cc:
-        message["Cc"] = [_address(person) for person in draft.cc]
-    message["Subject"] = _header_text(draft.subject)
+        _people(message, "Cc", draft.cc)
+    _subject(message, _header_text(draft.subject))
     message["Date"] = format_datetime(now)
     message["Message-ID"] = _message_id(message_id)
     replied = _replied((draft.in_reply_to,) if draft.in_reply_to else ())
