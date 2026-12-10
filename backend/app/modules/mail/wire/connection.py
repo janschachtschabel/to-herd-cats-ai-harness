@@ -4,13 +4,18 @@
   (`core/egress_tcp.resolve_checked`: mail ports only, no private address unless
   `HERD_MAIL_ALLOWED_HOSTS` lists the host) into a `Reached`, plain values the thread
   takes (the password in `repr=False`).
-- `imap`/`smtp` in a pool thread (`wire/pool.run`): dial exactly the checked address,
+  Names are resolved in the wire's own threads (`pool.lookup`), within the seconds
+  given, which the provider takes from its call's one deadline (review R9a-4).
+- `imap`/`smtp` in a pool thread (`wire/pool.run`): dial exactly the checked address
+  (each socket held by the call's `Line` before it connects, all within the call's
+  end, review R9a-1),
   TLS as the endpoint says (`tls` at once, `starttls` after the greeting, never derived
   from the port), the counting socket around it (`max_bytes` plus `bounded.OVERHEAD`,
   each command's socket timeout `COMMAND_SECONDS`), signed in; every failure leaves as a
   `MailFailed` with a fixed code and the server's part (`wire/codes.py`).
 """
 
+import socket
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
@@ -24,7 +29,7 @@ from app.core.egress import EgressBlocked, Network
 from app.core.egress_allowance import parse_allowance
 from app.core.egress_tcp import Checked, TcpRules, TcpTimeout, TcpUnreachable
 from app.modules.mail.provider import Access, MailFailed, Part
-from app.modules.mail.wire import imap_session, smtp_session
+from app.modules.mail.wire import imap_session, pool, smtp_session
 from app.modules.mail.wire.bounded import OVERHEAD, CountingSocket
 from app.modules.mail.wire.codes import translated
 from app.modules.mail.wire.imap_session import BoundedIMAP4
@@ -63,7 +68,7 @@ async def reach(
     endpoint = access.imap if part == "imap" else access.smtp
     if endpoint is None or access.secret is None:
         raise ValueError(f"an {part} access needs its endpoint and password")
-    used = network or egress_tcp.network()
+    used = network or egress_tcp.network(resolver=pool.lookup)
     failure: MailFailed
     try:
         checked = await egress_tcp.resolve_checked(
@@ -76,6 +81,24 @@ async def reach(
     raise failure
 
 
+class _Dialling:
+    """A socket being dialled, held by the call's `Line`: the cut shuts it down, which
+    ends a connect still under way."""
+
+    def __init__(self, sock: socket.socket) -> None:
+        self.sock = sock
+
+    def cut(self) -> None:
+        if isinstance(self.sock, socket.socket):
+            try:
+                socket.socket.shutdown(self.sock, socket.SHUT_RDWR)
+            except OSError:
+                pass
+
+    def close(self) -> None:
+        self.sock.close()
+
+
 @contextmanager
 def _opened(
     reached: Reached, line: Line, max_bytes: int, command_seconds: float
@@ -83,9 +106,13 @@ def _opened(
     counting: CountingSocket | None = None
     failure: MailFailed | None = None
     try:
-        counting = CountingSocket(
-            egress_tcp.dial(reached.checked, command_seconds), max_bytes + OVERHEAD
+        dialled = egress_tcp.dial(
+            reached.checked,
+            command_seconds,
+            until=line.until,
+            hold=lambda sock: line.hold(_Dialling(sock)),
         )
+        counting = CountingSocket(dialled, max_bytes + OVERHEAD)
         line.hold(counting)
         if reached.security == "tls":
             host, network = reached.checked.host, reached.network

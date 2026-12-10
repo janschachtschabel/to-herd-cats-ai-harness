@@ -18,6 +18,7 @@ from app.core import egress
 from app.core.config import Settings
 from app.core.egress import Network
 from app.modules.mail import remote_ids
+from app.modules.mail.mime_bounded import MailBusy
 from app.modules.mail.provider import Access, Endpoint, MailFailed, MailProvider, NotAuthorized
 from app.modules.mail.remote_ids import InvalidRemoteId
 from app.modules.mail.wire import pool
@@ -321,6 +322,63 @@ async def test_a_cut_call_answers_timeout_and_its_thread_ends() -> None:
     finally:
         left.close()
         right.close()
+
+
+async def test_beyond_the_threads_and_their_queue_a_call_is_busy() -> None:
+    """Review R9a-3: at most `QUEUE` calls wait behind the `SIZE` threads."""
+    held = threading.Event()
+
+    def hang(line: pool.Line) -> None:
+        held.wait(20)
+
+    calls = [
+        asyncio.create_task(pool.run(hang, deadline=30.0)) for _ in range(pool.SIZE + pool.QUEUE)
+    ]
+    try:
+        for _ in range(100):
+            if pool.running() == pool.SIZE:
+                break
+            await asyncio.sleep(0.01)
+        with pytest.raises(MailBusy):
+            await pool.run(hang, deadline=30.0)
+        with pytest.raises(MailBusy):
+            await pool.lookup("imap.test", 993)
+    finally:
+        held.set()
+        await asyncio.gather(*calls)
+    assert pool.running() == 0
+    await pool.run(lambda line: None, deadline=5.0)  # every place is free again
+
+
+async def test_names_are_looked_up_in_the_wire_s_threads_within_the_call(
+    mail_stubs: MailStubs, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Review R9a-4: the system's resolver runs in the wire's own threads (never the
+    event loop's default pool), and a lookup that hangs ends with the call."""
+    threads: list[str] = []
+    release = threading.Event()
+
+    def hanging(host: str, port: int, *args: object, **kwargs: object) -> object:
+        threads.append(threading.current_thread().name)
+        release.wait(20)
+        raise socket.gaierror("no answer")
+
+    monkeypatch.setattr(egress, "_network", Network())  # the system's resolver
+    monkeypatch.setattr(socket, "getaddrinfo", hanging)
+    try:
+        failed = await _failed(
+            mail_access(mail_stubs, imap_port=993, smtp_port=465),
+            ImapProvider(call_seconds=0.2, command_seconds=30.0),
+        )
+        assert (failed.code, failed.part) == ("mail.timeout", "imap")
+        assert threads and all(name.startswith(pool.THREAD_PREFIX) for name in threads)
+    finally:
+        release.set()
+    for _ in range(50):
+        if pool.idle():
+            break
+        await asyncio.sleep(0.1)
+    assert pool.idle()
 
 
 def test_the_allowance_setting_is_checked() -> None:

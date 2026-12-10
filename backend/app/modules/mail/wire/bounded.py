@@ -83,12 +83,18 @@ class CountingSocket:
         return io.BufferedReader(_Counted(self))
 
     def secure(self, wrap: Callable[[socket.socket], ssl.SSLSocket]) -> None:
-        """TLS beneath the count (implicit TLS or STARTTLS)."""
+        """TLS beneath the count (implicit TLS or STARTTLS). `wrap` gives the socket
+        before its handshake (`egress_tcp.tls`): it is ours before the handshake begins,
+        so a cut reaches the handshake (review R9a-2)."""
         try:
-            self.inner = wrap(self.inner)
+            wrapped = wrap(self.inner)
+            self.inner = wrapped
+            if self._cut.is_set():  # cut while the plain socket was being detached
+                raise self._fail(TIMEOUT)
+            wrapped.do_handshake()
         except TimeoutError:
             raise self._fail(TIMEOUT) from None
-        except ssl.SSLError:
+        except OSError:  # `ssl.SSLError` too
             if self._cut.is_set():
                 raise self._fail(TIMEOUT) from None
             raise

@@ -167,3 +167,35 @@ def test_tls_refuses_a_context_that_does_not_check_names() -> None:
     finally:
         left.close()
         right.close()
+
+
+async def test_every_answer_is_judged_but_four_are_kept() -> None:
+    """Review R9a-1: the resolver's answers are all checked, only the first
+    `MAX_ADDRESSES` are dialled."""
+    public = [f"93.184.216.{n}" for n in range(1, 11)]
+    network = _names({"many.test": public, "late.test": [*public, "10.0.0.1"]})
+    checked = await egress_tcp.resolve_checked("many.test", 993, MAIL, network, 5.0)
+    assert checked.addresses == tuple(egress_tcp.ip(a) for a in public[: egress_tcp.MAX_ADDRESSES])
+    with pytest.raises(EgressBlocked):  # the eleventh answer still blocks the name
+        await egress_tcp.resolve_checked("late.test", 993, MAIL, network, 5.0)
+
+
+async def test_a_dial_past_its_end_or_refused_by_its_holder_tries_nothing(
+    listener: socket.socket,
+) -> None:
+    """Review R9a-1: the connects share one end, and the holder sees each socket first."""
+    checked = Checked((egress_tcp.ip("127.0.0.1"),), "imap.test", listener.getsockname()[1])
+    with pytest.raises(TcpTimeout):
+        await asyncio.to_thread(egress_tcp.dial, checked, 5.0, until=0.0)
+    held: list[socket.socket] = []
+
+    def refuse(sock: socket.socket) -> None:
+        held.append(sock)
+        raise RuntimeError("the call is over")
+
+    with pytest.raises(RuntimeError):
+        await asyncio.to_thread(egress_tcp.dial, checked, 5.0, hold=refuse)
+    assert len(held) == 1
+    with pytest.raises(OSError):
+        held[0].getpeername()  # never connected
+    held[0].close()

@@ -2,13 +2,15 @@
 wire's guarded connections. Task 9a brings `check`; Task 9b adds listing, search,
 reading and news, Task 9c sending and the sent copy.
 
-A call resolves and checks its hosts on the event loop (`connection.reach`), then does
-its work in one of the wire's threads (`pool.run`) within `call_seconds`; each socket
-command within `command_seconds`. Both are injected for tests (tenths of a second),
-never measured."""
+A call resolves and checks its hosts (`connection.reach`, the lookups in the wire's
+threads), then does its work in one of them (`pool.run`): all of it within one
+deadline, `call_seconds` (review R9a-4); each socket command within `command_seconds`.
+Both are injected for tests (tenths of a second), never measured."""
+
+import time
 
 from app.core.egress import Network
-from app.modules.mail.provider import Access, Part
+from app.modules.mail.provider import TIMEOUT, Access, MailFailed, Part
 from app.modules.mail.wire import connection, pool
 from app.modules.mail.wire.connection import CALL_SECONDS, COMMAND_SECONDS, Reached
 from app.modules.mail.wire.imap_session import CHECK_BYTES, examine_inbox
@@ -27,15 +29,19 @@ class ImapProvider:
         self.call_seconds = call_seconds
         self.command_seconds = command_seconds
 
-    async def _reach(self, access: Access, part: Part) -> Reached:
-        seconds = min(self.command_seconds, self.call_seconds)
+    async def _reach(self, access: Access, part: Part, end: float) -> Reached:
+        left = end - time.monotonic()
+        if left <= 0:
+            raise MailFailed(TIMEOUT, part=part)
+        seconds = min(self.command_seconds, left)
         return await connection.reach(access, part, network=self.network, seconds=seconds)
 
     async def check(self, access: Access) -> None:
         """Sign in to IMAP and look at the inbox (`EXAMINE INBOX`), then sign in to
         SMTP and say goodbye: one call, one deadline."""
-        imap_at = await self._reach(access, "imap")
-        smtp_at = await self._reach(access, "smtp")
+        end = time.monotonic() + self.call_seconds
+        imap_at = await self._reach(access, "imap", end)
+        smtp_at = await self._reach(access, "smtp", end)
         seconds = self.command_seconds
 
         def work(line: Line) -> None:
@@ -46,4 +52,4 @@ class ImapProvider:
             with connection.smtp(smtp_at, line, max_bytes=CHECK_BYTES, command_seconds=seconds):
                 pass
 
-        await pool.run(work, deadline=self.call_seconds)
+        await pool.run(work, deadline=end - time.monotonic())
