@@ -136,7 +136,12 @@ function AttachForm({
       {source.kind === 'folder' ? (
         <FolderBrowser key={source.key} link={source.link} actions={offer} />
       ) : (
-        <AccountBrowser key={source.key} accountId={source.accountId} actions={offer} />
+        <AccountBrowser
+          key={source.key}
+          accountId={source.accountId}
+          ownership={source.kind === 'own' ? 'person' : 'space'}
+          actions={offer}
+        />
       )}
       <PasteForm pending={attach.isPending} onTake={take} />
     </div>

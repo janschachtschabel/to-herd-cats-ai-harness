@@ -15,7 +15,8 @@ Rechte, Schalter), der nur lesende Drive-Client (Task 2), die **Verbindungen**
   und die Dateien am Bereich selbst stehen auf der **Seite des Bereichs**; dort steht
   auch, wer über die Bereichsverbindung was sieht. Unter einer **Seite** und in einer
   **Aufgabe** stehen „Drive-Dateien“ mit „Drive-Datei anhängen“. Die **Drive-Suche**
-  ist eine eigene Seite, erreichbar über die Befehlspalette („In Drive nach … suchen“);
+  ist eine eigene Seite, erreichbar über die Befehlspalette („In Drive nach … suchen“,
+  angeboten, wer Drive verbinden darf oder schon einen verwiesenen Ordner gesehen hat);
   sie fragt Google erst, wenn man „Suchen“ drückt. Nach der Zustimmung bei Google
   kommt man auf eine Seite, die sagt, wie es ausging, und zurück zu der Seite führt, von
   der man aufgebrochen ist.
@@ -23,7 +24,9 @@ Rechte, Schalter), der nur lesende Drive-Client (Task 2), die **Verbindungen**
   Erst „Details“, „Inhalt“ eines Ordners, das Durchblättern beim Anhängen, die Suche
   und „Als Seite übernehmen“ fragen Google, jeweils auf ausdrücklichen Druck; jede
   dieser Anfragen zählt gegen die 60 je Person in 10 Minuten, und keine wird von selbst
-  wiederholt.
+  wiederholt: weder nach einer Ablehnung oder einem Fehler (auch nicht nach einem
+  Fehler bei Google), noch wenn sich Rechte ändern oder das Netz zurückkommt. Nur eine
+  Anfrage, die das Netz gar nicht erreicht hat, wird einmal wiederholt.
 - **Eine eigene Verbindung**: Wer im Unternehmen Drive nutzen darf (alle aktiven
   Personen außer Gästen, solange die Verwaltung Drive eingeschaltet hat), verbindet bis
   zu **drei** eigene Google-Konten. Beim Verbinden fragt Google nach der Zustimmung;
@@ -77,7 +80,9 @@ Rechte, Schalter), der nur lesende Drive-Client (Task 2), die **Verbindungen**
   Verweis zeigt an, wenn dieselbe Datei anderswo gesperrt ist, aber nicht wo. Gesperrtes sieht kein Agent,
   ebenso nichts aus einem Bereich, der KI nicht zulässt.
 - **Ordner**: Ein verwiesener Ordner lässt sich öffnen und in ihm abwärts blättern, über
-  dieselbe Verbindung wie seine Einzelheiten, höchstens fünf Ordner tief. Über die
+  dieselbe Verbindung wie seine Einzelheiten, höchstens fünf Ordner tief; Ordner der
+  tiefsten Ebene sind keine Knöpfe mehr, sondern führen nur „Bei Google öffnen“, und die
+  Liste sagt es. Über die
   Verbindung eines Bereichs erreicht man so nur, was wirklich in dem Ordner liegt;
   alles andere desselben Google-Kontos bleibt verborgen. Beim Anhängen eines Ordners
   liest das System einmal, welche Unterordner er hat (bis 200 Ordner, fünf Ebenen);
@@ -85,6 +90,10 @@ Rechte, Schalter), der nur lesende Drive-Client (Task 2), die **Verbindungen**
 - **Das ganze Konto durchblättern** (um eine Datei zum Anhängen zu wählen) kann nur, wer
   die Verbindung verwaltet: die eigene ihre Person, solange sie Drive verbinden darf
   (als Gast oder bei ausgeschaltetem Drive nicht), die eines Bereichs die Moderation.
+  Der Anfang heißt bei der eigenen „Meine Ablage“, bei der eines Bereichs „Ablage der
+  Bereichsverbindung“. Im Profil steht „Drive ist ausgeschaltet“ nur, wenn eine eigene
+  Verbindung wirklich deshalb ruht; sonst (etwa als Gast) steht dort, dass man keine
+  neue anlegen, die bestehenden aber lösen kann.
 - **Suche**: Die Drive-Suche findet Dateien nach ihrem Text in allen verwiesenen
   Ordnern (und deren eingelesenen Unterordnern), deren Verweise man lesen kann, jeweils
   über die Verbindung, über die man auch die Einzelheiten öffnen würde. Sie fragt
@@ -105,13 +114,20 @@ Rechte, Schalter), der nur lesende Drive-Client (Task 2), die **Verbindungen**
   bei Google nachgesehen). Google Docs kommen als formatierter Text, Google Sheets als
   Tabelle (das erste Blatt, höchstens 500 Zeilen), Google Slides als Text, dazu Text-,
   Markdown- und HTML-Dateien (HTML nur als Text: Skripte, Formulare und Bilder fallen
-  weg). PDF und Office-Dateien lassen sich noch nicht übernehmen; das kommt mit der
+  weg). Ob eine Datei sich übernehmen lässt, sagt der Server bei jedem Verweis und jedem
+  Eintrag einer Liste; nur dann bietet die Oberfläche „Als Seite übernehmen“ an. PDF und
+  Office-Dateien lassen sich noch nicht übernehmen; das kommt mit der
   Umwandlung von Dateien (M5). Höchstens 5 MiB je Datei (auch Googles eigene Grenze für den
   Export gilt als „zu groß“). Ist die Datei für KI gesperrt (ihr Verweis, dessen Seite,
   dieselbe Datei anderswo oder ein gesperrter Ordner über ihr, gleich über welchen
   Verweis man übernimmt), wird auch die Seite gesperrt angelegt; eine spätere Sperre
-  erreicht die Kopie nicht mehr. Reiner Text wird nicht als Formatierung gelesen: aus
-  `- Punkt` oder `---` wird keine Liste und keine Überschrift. Über die Verbindung eines Bereichs
+  erreicht die Kopie nicht mehr. Welche Ordner über der Datei liegen, sieht dabei die
+  Verbindung, über die man übernimmt: Eine Datei, die einer Person direkt freigegeben
+  wurde und bei Google in einem gesperrten Ordner liegt, den diese Verbindung nicht
+  sieht, wird über die eigene Verbindung als ungesperrte Seite übernommen. Reiner Text
+  wird nicht als Formatierung gelesen: aus `- Punkt` oder `---` wird keine Liste und
+  keine Überschrift; bloße Adressen (`https://…`, `mailto:`) werden aber wie überall im
+  Wiki zu Links (nur diese drei Arten). Über die Verbindung eines Bereichs
   entsteht eine Seite nur in diesem Bereich; in einen anderen Bereich übernimmt man nur
   über die eigene Verbindung.
 - **Trennen** einer Verbindung lässt ihre Verweise mit ihrem Titel stehen. Verbindet
@@ -309,7 +325,10 @@ Oberfläche `frontend/src/features/drive/` und `features/admin/integrations/`; A
   `drive.account_unavailable` mit `details.state`.
 - `GET /api/drive/search?q=&limit=&cursor=`: Antwort `items` (je `link`, ein
   `DriveLinkOut`, und `file`: `id`, `name`, `mime`, `kind`, `size`, `modified`,
-  `web_link`), `next_cursor`, `truncated`. Die Ordnerverweise, die man liest
+  `web_link`, `convertible`), `next_cursor`, `truncated`. `convertible` (an
+  `DriveLinkOut` und jedem Eintrag der Listen, Review M11 R7-4) sagt nach
+  `takeover.convertible_type`, ob „Als Seite übernehmen“ den Typ umwandeln kann; die
+  Oberfläche führt keine eigene Liste der Typen. Die Ordnerverweise, die man liest
   (`readable_links_sql`, höchstens 500, älteste zuerst), je über eine Verbindung: die
   des Bereichs, wenn der Verweis über sie entstand und man dort `drive.read` hat;
   sonst die eigene, über die angehängt wurde, sonst die eigene älteste aktive; nie die
@@ -358,7 +377,8 @@ Oberfläche `frontend/src/features/drive/` und `features/admin/integrations/`; A
   verwiesene Ordner eingeschlossen) ist irgendwo in der Organisation gesperrt (selbst
   oder über seine Seite), oder der letzte Durchlauf eines gesperrten Ordner-Verweises
   (`folder_ids`) hält einen Ordner der Kette. Eine Sperre weiter oben, als beide
-  reichen, sieht die Übernahme nicht. Reiner Text: auch Zeichen, die nur am
+  reichen, sieht die Übernahme nicht; ebenso nichts, was die öffnende Verbindung nicht
+  sieht (Kette über eine eigene Verbindung, Prüfung M11 Task 7). Reiner Text: auch Zeichen, die nur am
   Zeilenanfang wirken (`-`, `+`, `=`, `1.`), sind maskiert (R6-2). Audit
   `drive.taken_over` (am Verweis: `page_id`, `space_id`, `link_id`, `no_ai`; nie Name
   oder Text). Der Name der Datei wird der Titel der Seite; deren eigenes

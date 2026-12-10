@@ -17,12 +17,15 @@ function api(extra: Record<string, unknown> = {}) {
   })
 }
 
-function show(link: DriveLink, { fileId = null as string | null, mime = link.mime } = {}) {
+function show(
+  link: DriveLink,
+  { fileId = null as string | null, convertible = link.convertible } = {},
+) {
   return renderWithRouter(
     <TakeOverDialog
       link={link}
       fileId={fileId}
-      mime={mime}
+      convertible={convertible}
       spaces={[home, other]}
       open
       onOpenChange={() => {}}
@@ -33,7 +36,7 @@ function show(link: DriveLink, { fileId = null as string | null, mime = link.mim
 describe('taking a Drive file over as a page', () => {
   test('a type that does not convert is said in words, and nothing is offered', async () => {
     const mocked = api()
-    await show(makeDriveLink(), { fileId: 'file-9', mime: 'application/pdf' })
+    await show(makeDriveLink(), { fileId: 'file-9', convertible: false })
     const dialog = await screen.findByRole('dialog', { name: 'Als Seite übernehmen' })
     expect(
       within(dialog).getByText('Diese Art von Datei lässt sich nicht als Seite übernehmen.'),

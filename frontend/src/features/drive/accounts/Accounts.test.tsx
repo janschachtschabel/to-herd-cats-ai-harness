@@ -54,6 +54,18 @@ describe('my Drive connections', () => {
     expect(within(row).getByRole('button', { name: 'Trennen' })).toBeInTheDocument()
   })
 
+  test('a guest whose connection is not paused by the switch is not told Drive is off (R7-5)', async () => {
+    api({ 'GET /api/drive/accounts': page([makeDriveAccount({ state: 'active' })]) }, [])
+    await renderWithRouter(<DriveAccounts />)
+    await screen.findByRole('listitem', { name: 'Arbeit' })
+    expect(
+      screen.getByText(
+        'Eine neue Drive-Verbindung kannst du nicht anlegen; deine bestehenden kannst du lösen.',
+      ),
+    ).toBeInTheDocument()
+    expect(screen.queryByText(/in dieser Installation ausgeschaltet/)).toBeNull()
+  })
+
   test('connecting goes to Google’s consent and remembers where she came from', async () => {
     const assign = vi.fn()
     vi.stubGlobal('location', { ...window.location, assign, pathname: '/profile' })

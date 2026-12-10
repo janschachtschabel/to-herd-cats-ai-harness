@@ -20,12 +20,17 @@ export const driveKeys = {
   targetLinks: (target: DriveTarget) => ['drive', 'links', target.kind, target.key] as const,
 }
 
-/** Asking Google: never refreshed on its own (see above). */
+/** The first part of every key that asks Google: `access.changed` leaves them alone
+ *  (`features/messaging/live.ts`), review R7-1. */
+export const GOOGLE_ROOT = 'drive-google'
+
+/** Asking Google: never refreshed on its own (see above): no live event, no `resync`,
+ *  no `access.changed`, no reconnect, no retry of an answer (a 502 is Google's). */
 export const googleKeys = {
-  details: (linkId: string) => ['drive-google', 'details', linkId] as const,
+  details: (linkId: string) => [GOOGLE_ROOT, 'details', linkId] as const,
   children: (linkId: string, path: readonly string[]) =>
-    ['drive-google', 'children', linkId, ...path] as const,
+    [GOOGLE_ROOT, 'children', linkId, ...path] as const,
   browse: (accountId: string, folder: string | null, q: string | null) =>
-    ['drive-google', 'browse', accountId, folder, q] as const,
-  search: (q: string) => ['drive-google', 'search', q] as const,
+    [GOOGLE_ROOT, 'browse', accountId, folder, q] as const,
+  search: (q: string) => [GOOGLE_ROOT, 'search', q] as const,
 }

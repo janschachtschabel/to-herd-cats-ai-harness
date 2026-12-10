@@ -276,3 +276,28 @@ async def test_google_is_asked_with_no_transaction_open(
     open_at.clear()
     assert (await take(people, link, linked_file.space.id)).status_code == 201
     assert open_at == [False, False]
+
+
+async def test_links_and_listings_say_whether_a_file_can_be_taken_over(
+    people: People, linked_file: LinkedFile, drive_google: DriveStub
+) -> None:
+    """The interface keeps no copy of the register (review M11 R7-4): `convertible`
+    comes with every link and every listed item."""
+    from tests.support.google_drive_stub import FOLDER  # noqa: PLC0415
+
+    assert linked_file.link["convertible"] is False  # a PDF, until M5 task 11
+    doc = await attached(people, linked_file, drive_google, "f-doc", DOC)
+    assert doc["convertible"] is True
+    folder = await attached(people, linked_file, drive_google, "d-box", FOLDER)
+    assert folder["convertible"] is False
+    drive_google.state.add("f-in", "Notiz", mime="text/plain", parents=["d-box"])
+    drive_google.state.add("f-pdf", "Scan", mime="application/pdf", parents=["d-box"])
+    for file_id in ("f-in", "f-pdf"):
+        drive_google.state.only[file_id] = {linked_file.alice_token}
+    r = await people.alice.get(f"{LINKS}/{folder['id']}/children")
+    assert r.status_code == 200, r.text
+    found = {item["name"]: item["convertible"] for item in r.json()["items"]}
+    assert found == {"Notiz": True, "Scan": False}
+    r = await people.alice.get(target_links("ticket", linked_file.ticket["number"]))
+    listed = {link["file_id"]: link["convertible"] for link in r.json()["items"]}
+    assert listed[doc["file_id"]] is True and listed[linked_file.link["file_id"]] is False

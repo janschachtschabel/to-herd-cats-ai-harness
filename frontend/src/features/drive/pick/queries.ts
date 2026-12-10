@@ -21,6 +21,7 @@ function useListing(
     retry: retryDrive,
     staleTime: Infinity,
     refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   })
   const pages = query.data?.pages ?? []
   return {

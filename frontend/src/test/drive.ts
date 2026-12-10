@@ -1,8 +1,23 @@
 import type { DriveAccount, DriveItem, DriveLink } from '@/features/drive/queries'
 
 /** A Drive link as the API lists it (stored fields only; Google is never asked). */
+/** The types the server's register takes over that tests use (`convertible` comes
+ *  from the server, `drive/takeover.CONVERTERS`; review M11 R7-4). */
+const TAKES_OVER: ReadonlySet<string> = new Set([
+  'application/vnd.google-apps.document',
+  'text/plain',
+  'text/markdown',
+  'text/html',
+])
+
+function takesOver(mime: string, kind: string): boolean {
+  return kind !== 'folder' && TAKES_OVER.has(mime)
+}
+
 export function makeDriveLink(overrides: Partial<DriveLink> = {}): DriveLink {
+  const mime = overrides.mime ?? 'application/vnd.google-apps.document'
   return {
+    convertible: takesOver(mime, overrides.kind ?? 'file'),
     id: 'link-1',
     added_by_id: 'u-1',
     added_by_type: 'user',
@@ -41,7 +56,9 @@ export function makeDriveAccount(overrides: Partial<DriveAccount> = {}): DriveAc
 }
 
 export function makeDriveItem(overrides: Partial<DriveItem> = {}): DriveItem {
+  const mime = overrides.mime ?? 'application/pdf'
   return {
+    convertible: takesOver(mime, overrides.kind ?? 'file'),
     id: 'file-2',
     kind: 'file',
     mime: 'application/pdf',

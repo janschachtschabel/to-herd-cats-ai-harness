@@ -75,7 +75,14 @@ def register(mime: str, converter: Converter) -> None:
 
 
 def convertible(file: RemoteFile) -> bool:
-    return not file.is_folder and file.mime in CONVERTERS
+    return convertible_type(file.mime, is_folder=file.is_folder)
+
+
+def convertible_type(mime: str, *, is_folder: bool) -> bool:
+    """Whether a file of this type can be taken over now: the answers of links and
+    listings say it (`convertible`), so the interface never keeps a copy of the
+    register (review M11 R7-4)."""
+    return not is_folder and mime in CONVERTERS
 
 
 async def text_of(client: DriveClient, file: RemoteFile, max_bytes: int) -> Markdown:

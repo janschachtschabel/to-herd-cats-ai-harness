@@ -3,9 +3,15 @@ import { useTranslation } from 'react-i18next'
 import { useMe } from '@/features/auth/queries'
 import { ErrorState, LoadingState } from '@/features/shared/states'
 import { driveAbilities } from '../abilities'
-import { useDriveAccounts } from '../queries'
+import { useDriveAccounts, type DriveAccount } from '../queries'
 import { AccountRow } from './AccountRow'
 import { ConnectDrive } from './ConnectDrive'
+
+/** „Switched off“ is said only where it is true for her: a connection of hers rests by
+ *  the switch (a guest's do not, review M11 R7-5). */
+function restsBySwitch(mine: readonly DriveAccount[]): boolean {
+  return mine.some((account) => account.state === 'paused' && account.pause_code === 'switch_off')
+}
 
 /** At most three connections a person (the server counts them again). */
 export const MAX_OWN = 3
@@ -27,7 +33,11 @@ export function DriveAccounts() {
           {t('drive.accounts.title')}
         </h2>
         <p className="text-sm text-muted-foreground">
-          {abilities.connect ? t('drive.accounts.hint') : t('drive.accounts.off')}
+          {abilities.connect
+            ? t('drive.accounts.hint')
+            : restsBySwitch(mine)
+              ? t('drive.accounts.off')
+              : t('drive.accounts.noConnect')}
         </p>
       </div>
       {accounts.isPending ? (

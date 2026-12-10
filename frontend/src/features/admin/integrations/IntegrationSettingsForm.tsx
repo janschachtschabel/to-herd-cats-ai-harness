@@ -30,16 +30,14 @@ export function IntegrationSettingsForm({
   const id = useId()
   const queryClient = useQueryClient()
   const save = useSaveIntegrationSettings()
-  const [opened, setOpened] = useState<Switches>(settings)
   const [touched, setTouched] = useState<Partial<Switches>>({})
   const shown = shownSwitches(settings, touched)
-  const body = settingsBody(opened, touched, settings.version)
+  const body = settingsBody(settings, touched, settings.version)
   const changed = Object.keys(body).length > 1
   const submit = (event: FormEvent) => {
     event.preventDefault()
     save.mutate(body, {
-      onSuccess: (saved) => {
-        setOpened(saved)
+      onSuccess: () => {
         setTouched({})
       },
     })
@@ -51,7 +49,7 @@ export function IntegrationSettingsForm({
   const toggle = (name: keyof Switches) => (on: boolean) =>
     setTouched((was) => {
       const { [name]: _dropped, ...rest } = was
-      return on === opened[name] ? rest : { ...rest, [name]: on }
+      return on === settings[name] ? rest : { ...rest, [name]: on }
     })
   return (
     <form

@@ -89,11 +89,12 @@
         "needs_reconnect": "Needs to be connected again",
         "paused": "Paused",
         "paused_switch": "Paused while Google Drive is switched off"
-      }
+      },
+      "noConnect": "You cannot make a new Drive connection; you can let go of the ones you have."
     },
     "space": {
       "title": "The space's Google Drive",
-      "who": "One connection for the whole space: whoever may read the space sees files attached through it. Moderators connect and disconnect it.",
+      "who": "One connection for the whole space: whoever may read the space sees files attached through it. A linked folder opens everything below it to everyone who may read the space (in an open space: to everyone), and whoever may write there can attach anything below it. Moderators connect and disconnect it.",
       "none": "This space has no Drive connection."
     },
     "connected": {
@@ -165,7 +166,10 @@
       "search": "Search in Drive",
       "searchPlaceholder": "Name contains …",
       "searchGo": "Search",
-      "root": "My Drive"
+      "root": "My Drive",
+      "deepest": "This is as deep as it goes here: open folders on this level at Google.",
+      "openFolderAtGoogle": "Open at Google: {{name}}",
+      "spaceRoot": "The space connection's Drive"
     },
     "search": {
       "title": "Search in Drive",

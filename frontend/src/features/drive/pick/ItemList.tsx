@@ -19,14 +19,15 @@ export interface Listed {
 
 /** A listing at Google: folders open with a button (keyboard as any button), each item
  *  carries what its caller offers (`actions`), and a listing Google left incomplete
- *  says so. */
+ *  says so. Without `onOpenFolder` (the deepest level one may walk, review M11 R7-3)
+ *  folders are plain rows with their link to Google, and the list says why. */
 export function ItemList({
   listed,
   onOpenFolder,
   actions,
 }: {
   listed: Listed
-  onOpenFolder: (folder: DriveItem) => void
+  onOpenFolder?: (folder: DriveItem) => void
   actions?: (item: DriveItem) => ReactNode
 }) {
   const { t } = useTranslation()
@@ -44,7 +45,7 @@ export function ItemList({
         <ul className="flex flex-col divide-y rounded-md border">
           {listed.items.map((item) => (
             <li key={item.id} className="flex flex-wrap items-center gap-2 px-3 py-1.5 text-sm">
-              {item.kind === 'folder' ? (
+              {item.kind === 'folder' && onOpenFolder ? (
                 <Button
                   variant="ghost"
                   size="sm"
@@ -56,14 +57,32 @@ export function ItemList({
                 </Button>
               ) : (
                 <span className="flex min-w-0 flex-1 items-center gap-2 px-1">
-                  <FileText aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+                  {item.kind === 'folder' ? (
+                    <Folder aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+                  ) : (
+                    <FileText aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+                  )}
                   <span className="truncate">{item.name}</span>
                 </span>
+              )}
+              {item.kind === 'folder' && !onOpenFolder && (
+                <a
+                  href={item.web_link}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-xs underline underline-offset-2"
+                  aria-label={t('drive.pick.openFolderAtGoogle', { name: item.name })}
+                >
+                  {t('drive.links.openAtGoogle')}
+                </a>
               )}
               {actions?.(item)}
             </li>
           ))}
         </ul>
+      )}
+      {!onOpenFolder && listed.items.some((item) => item.kind === 'folder') && (
+        <p className="text-xs text-muted-foreground">{t('drive.pick.deepest')}</p>
       )}
       {listed.truncated && (
         <p className="text-xs text-muted-foreground">{t('drive.pick.truncated')}</p>

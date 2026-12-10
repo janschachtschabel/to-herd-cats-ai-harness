@@ -312,6 +312,16 @@ dahin gilt:
   des Task-6-Reviews: Ein gesperrter Ordner über der Datei sperrt die Seite auch dann,
   wenn er weiter oben liegt, als die Übernahme bei Google nachsieht, sofern sein
   eingelesener Unterordner-Baum die Datei erreicht.
+- Die Prüfung von M11 Task 7 (ohne Migration, ohne Einstellung): Die Oberfläche fragt
+  Google nicht mehr von selbst, wenn sich Rechte ändern oder das Netz zurückkommt, und
+  wiederholt keine abgelehnte oder bei Google fehlgeschlagene Anfrage; ein Schalter der
+  Verwaltung (Integrationen, Kalender), den eine andere Person umgestellt hat, lässt
+  sich nach „Aktuelle Fassung laden“ zurückstellen; Ordner der tiefsten Ebene führen
+  nur noch zu Google; ob eine Datei sich als Seite übernehmen lässt, sagt der Server
+  (`convertible` an Verweisen und Listeneinträgen); „In Drive suchen“ in der
+  Befehlspalette nur für wer Drive verbinden darf oder einen Ordnerverweis gesehen hat;
+  „Drive ist ausgeschaltet“ nur, wo es stimmt; „Meine Ablage“ nur für die eigene
+  Verbindung. **Neben 1.0.0:** nichts zu beachten.
 - M11 Task 11 verbindet Postfächer (Migration `e8b4d2f6a9c1`, ohne Einstellung; noch
   ohne Oberfläche, ohne Posteingang und ohne Senden): eine Person verbindet bis zu drei
   eigene Postfächer, die Moderation eines Team- oder offenen Bereichs bis zu drei für den

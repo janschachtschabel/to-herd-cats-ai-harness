@@ -47,18 +47,18 @@ export interface Switches {
 
 const NAMES = ['drive_enabled', 'mail_enabled'] as const
 
-/** The switches the person touched that differ from the row as she opened it, at
- *  `version`: a switch she left alone is never sent (nor one she may not set, which
- *  she cannot touch). */
+/** The switches the person touched that differ from the row as it stands now (after a
+ *  409's reload, the fresh one), at `version`: a switch she left alone is never sent
+ *  (nor one she may not set, which she cannot touch), review M11 R7-2. */
 export function settingsBody(
-  opened: Switches,
+  stored: Switches,
   touched: Partial<Switches>,
   version: number,
 ): Schemas['IntegrationSettingsIn'] {
   const body: Schemas['IntegrationSettingsIn'] = { version }
   for (const name of NAMES) {
     const value = touched[name]
-    if (value !== undefined && value !== opened[name]) body[name] = value
+    if (value !== undefined && value !== stored[name]) body[name] = value
   }
   return body
 }

@@ -78,6 +78,37 @@ describe('attaching a Drive file', () => {
     ])
   })
 
+  test('her own connection starts at „Meine Ablage“, the space’s never does (R7-5)', async () => {
+    const projects = makeDriveItem({
+      id: 'folder-9',
+      name: 'Projekte',
+      kind: 'folder',
+      mime: 'application/vnd.google-apps.folder',
+    })
+    api({
+      'GET /api/drive/accounts/:id/browse': {
+        items: [projects],
+        next_cursor: null,
+        truncated: false,
+      },
+    })
+    const { user, dialog } = await open('moderator')
+    const trail = async () => {
+      await user.click(await within(dialog).findByRole('button', { name: 'Projekte' }))
+      return within(dialog).findByRole('navigation', { name: 'Ordnerpfad' })
+    }
+    expect(within(await trail()).getByRole('button', { name: 'Meine Ablage' })).toBeInTheDocument()
+    await user.selectOptions(
+      within(dialog).getByLabelText('Über'),
+      'Verbindung des Bereichs „Team-Ablage“',
+    )
+    const space = await trail()
+    expect(
+      within(space).getByRole('button', { name: 'Ablage der Bereichsverbindung' }),
+    ).toBeInTheDocument()
+    expect(within(dialog).queryByText('Meine Ablage')).toBeNull()
+  })
+
   test('from a linked folder only what lies in it is offered, the AI lock chosen with it', async () => {
     const mocked = api({}, [])
     const { user, dialog } = await open('editor')

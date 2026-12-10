@@ -7,7 +7,6 @@ import { Input } from '@/components/ui/input'
 import { useSpaces } from '@/features/spaces/queries'
 import { ErrorState, LoadingState, LoadMore, PageHeader } from '@/features/shared/states'
 import { makesPages } from '../abilities'
-import { convertible } from '../takeover/convertible'
 import { TakeOverDialog } from '../takeover/TakeOverDialog'
 import { useDriveSearch, type DriveHit } from './queries'
 
@@ -88,7 +87,7 @@ function HitRow({ hit }: { hit: DriveHit }) {
           <ExternalLink aria-hidden className="size-3" />
           {t('drive.links.openAtGoogle')}
         </a>
-        {hit.file.kind !== 'folder' && pageSpaces.length > 0 && convertible(hit.file.mime) && (
+        {hit.file.kind !== 'folder' && pageSpaces.length > 0 && (
           <Button size="sm" variant="ghost" onClick={() => setTaking(true)}>
             {t('drive.takeover.open')}
           </Button>
@@ -101,7 +100,7 @@ function HitRow({ hit }: { hit: DriveHit }) {
         <TakeOverDialog
           link={hit.link}
           fileId={hit.file.id}
-          mime={hit.file.mime}
+          convertible={hit.file.convertible}
           spaces={pageSpaces}
           open
           onOpenChange={(on) => !on && setTaking(false)}

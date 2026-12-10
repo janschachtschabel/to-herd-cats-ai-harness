@@ -89,11 +89,12 @@
         "needs_reconnect": "Muss neu verbunden werden",
         "paused": "Pausiert",
         "paused_switch": "Pausiert, solange Google Drive ausgeschaltet ist"
-      }
+      },
+      "noConnect": "Eine neue Drive-Verbindung kannst du nicht anlegen; deine bestehenden kannst du lösen."
     },
     "space": {
       "title": "Google Drive des Bereichs",
-      "who": "Eine Verbindung für den ganzen Bereich: wer den Bereich lesen darf, sieht Dateien, die über sie angehängt wurden. Verbinden und trennen dürfen Moderierende.",
+      "who": "Eine Verbindung für den ganzen Bereich: wer den Bereich lesen darf, sieht Dateien, die über sie angehängt wurden. Ein angehängter Ordner öffnet alles darunter für jede Person, die den Bereich lesen darf (in einem offenen Bereich: für alle), und wer dort schreiben darf, kann alles darunter anhängen. Verbinden und trennen dürfen Moderierende.",
       "none": "Dieser Bereich hat keine Drive-Verbindung."
     },
     "connected": {
@@ -165,7 +166,10 @@
       "search": "In Drive suchen",
       "searchPlaceholder": "Name enthält …",
       "searchGo": "Suchen",
-      "root": "Meine Ablage"
+      "root": "Meine Ablage",
+      "deepest": "Tiefer geht es hier nicht: Ordner dieser Ebene öffnest du bei Google.",
+      "openFolderAtGoogle": "Bei Google öffnen: {{name}}",
+      "spaceRoot": "Ablage der Bereichsverbindung"
     },
     "search": {
       "title": "In Drive suchen",

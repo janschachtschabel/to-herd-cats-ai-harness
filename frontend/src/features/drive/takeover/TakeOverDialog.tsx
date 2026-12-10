@@ -13,27 +13,27 @@ import { NativeSelect } from '@/components/ui/native-select'
 import { Field, FormActions, SaveError } from '@/features/shared/forms'
 import type { Schemas, Space } from '@/lib/api'
 import type { DriveLink } from '../queries'
-import { convertible } from './convertible'
 import { useTakeOver } from './queries'
 
 type TakenOver = Schemas['DriveTakeOverOut']
 
 /** „Als Seite übernehmen“: the linked file (or `fileId`, one below a linked folder)
  *  copied now as a draft page in a space where she makes pages (`spaces`), carrying a
- *  link to its source. A type that does not convert says so before anything is asked;
+ *  link to its source. A type that does not convert (`convertible`, the server's word
+ *  of the link or the listed item, review M11 R7-4) says so before anything is asked;
  *  a locked file makes a locked page (said before and after); another space than the
  *  link's is reached only through her own connection (said too). */
 export function TakeOverDialog({
   link,
   fileId,
-  mime,
+  convertible,
   spaces,
   open,
   onOpenChange,
 }: {
   link: DriveLink
   fileId: string | null
-  mime: string
+  convertible: boolean
   spaces: Space[]
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -43,7 +43,6 @@ export function TakeOverDialog({
   const ownSpace = spaces.find((space) => space.id === link.space_id)
   const [spaceId, setSpaceId] = useState(ownSpace?.id ?? spaces[0]?.id ?? '')
   const [made, setMade] = useState<TakenOver | null>(null)
-  const converts = convertible(mime)
   const send = () =>
     takeOver.mutate(
       { space_id: spaceId, ...(fileId ? { file_id: fileId } : {}) },
@@ -58,7 +57,7 @@ export function TakeOverDialog({
         </DialogHeader>
         {made ? (
           <Made made={made} onClose={() => onOpenChange(false)} />
-        ) : !converts ? (
+        ) : !convertible ? (
           <p role="status" className="text-sm">
             {t('drive.takeover.notConvertible')}
           </p>

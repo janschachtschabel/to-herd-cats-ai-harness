@@ -10,10 +10,12 @@ export type DriveApp = Schemas['DriveAppOut']
 export type DriveItem = Schemas['DriveItemOut']
 export type LinkDetails = Schemas['DriveLinkDetailsOut']
 
-/** A refusal (4xx) is an answer, never asked again on its own: what asks Google counts
- *  against the person's 60 asks in 10 minutes (429 `drive.limited`). */
+/** Every answer of the API is an answer, never asked again on its own: a refusal, and a
+ *  5xx too (a 502 is Google's answer; what asks Google counts against the person's 60
+ *  asks in 10 minutes, 429 `drive.limited`). Only a request that got no answer is
+ *  tried once more. */
 export function retryDrive(failures: number, error: Error): boolean {
-  if (error instanceof ApiError && error.status >= 400 && error.status < 500) return false
+  if (error instanceof ApiError) return false
   return failures < 1
 }
 
@@ -117,5 +119,6 @@ export function useLinkDetails(linkId: string, { enabled }: { enabled: boolean }
     enabled,
     retry: retryDrive,
     staleTime: 60_000,
+    refetchOnReconnect: false,
   })
 }

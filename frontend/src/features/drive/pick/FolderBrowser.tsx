@@ -7,7 +7,8 @@ import { useFolderChildren } from './queries'
 export const MAX_DEPTH = 5
 
 /** What lies in a linked folder, walked into folder by folder (at most five down),
- *  each step checked at Google; `actions` per item (attach it, take it over). */
+ *  each step checked at Google; `actions` per item (attach it, take it over). At the
+ *  deepest level folders are no buttons: they open at Google (review M11 R7-3). */
 export function FolderBrowser({
   link,
   actions,
@@ -25,9 +26,11 @@ export function FolderBrowser({
       <Trail start={link.title} steps={steps} onBack={(depth) => setSteps(steps.slice(0, depth))} />
       <ItemList
         listed={listed}
-        onOpenFolder={(folder) => {
-          if (steps.length < MAX_DEPTH) setSteps([...steps, { id: folder.id, name: folder.name }])
-        }}
+        onOpenFolder={
+          steps.length < MAX_DEPTH
+            ? (folder) => setSteps([...steps, { id: folder.id, name: folder.name }])
+            : undefined
+        }
         actions={actions}
       />
     </div>

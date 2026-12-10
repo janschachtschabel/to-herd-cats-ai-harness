@@ -49,3 +49,26 @@ describe('R12b-1: a switch one never touched is not written back after a 409', (
     })
   })
 })
+
+describe('M11 R7-2: after a reload, a switch someone else set can be set back', () => {
+  test('feeds switched on by someone else can be switched off again', async () => {
+    let stored = { sync_enabled: false, feeds_enabled: false, version: 1 }
+    mockApi({
+      ...shellRoutes(admin),
+      [GET]: () => stored,
+      [PUT]: (call: Call) =>
+        (call.body as { version: number }).version === stored.version
+          ? { ...stored, ...(call.body as object), version: stored.version + 1 }
+          : apiError(409, 'calendar.settings_version_conflict'),
+    })
+    const { form, user } = await openSettings()
+    await user.click(within(form).getByRole('checkbox', { name: /Eigene Kalender verbinden/ }))
+    stored = { sync_enabled: false, feeds_enabled: true, version: 2 }
+    await user.click(within(form).getByRole('button', { name: 'Speichern' }))
+    await user.click(await within(form).findByRole('button', { name: 'Aktuelle Fassung laden' }))
+    const feeds = within(form).getByRole('checkbox', { name: /Feeds/ })
+    await waitFor(() => expect(feeds).toBeChecked())
+    await user.click(feeds)
+    expect(feeds).not.toBeChecked()
+  })
+})

@@ -36,18 +36,18 @@ export interface Switches {
   feeds_enabled: boolean
 }
 
-/** The switches the person touched that differ from the row as she opened it, at
- *  `version` (the current one after a reload): a switch she left alone is never sent,
- *  whatever someone else made of it meanwhile. */
+/** The switches the person touched that differ from the row as it stands now, at
+ *  `version` (both the current ones after a reload): a switch she left alone is never
+ *  sent, whatever someone else made of it meanwhile (review M11 R7-2). */
 export function settingsBody(
-  opened: Switches,
+  stored: Switches,
   touched: Partial<Switches>,
   version: number,
 ): Schemas['CalendarSettingsIn'] {
   const body: Schemas['CalendarSettingsIn'] = { version }
   for (const name of ['sync_enabled', 'feeds_enabled'] as const) {
     const value = touched[name]
-    if (value !== undefined && value !== opened[name]) body[name] = value
+    if (value !== undefined && value !== stored[name]) body[name] = value
   }
   return body
 }

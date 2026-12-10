@@ -16,7 +16,7 @@ import {
 /** The two switches, both off by default because data leaves the house: people
  *  connecting their own external calendars (`calendar.sync`) and feeds for other
  *  calendar apps (`calendar.feed`). Only the switches the person touched are sent (a
- *  difference from the row as she opened it), at the version read; after a 409 the
+ *  difference from the row as it stands now), at the version read; after a 409 the
  *  current version is loaded, her switches kept and the others shown as stored now.
  *  Switching feeds off ends every feed (no token comes back with the switch), so it is
  *  asked first, and only when she switched them off herself. */
@@ -25,17 +25,15 @@ export function CalendarSettingsForm({ settings }: { settings: CalendarSettings 
   const id = useId()
   const queryClient = useQueryClient()
   const save = useSaveCalendarSettings()
-  const [opened, setOpened] = useState<Switches>(settings)
   const [touched, setTouched] = useState<Partial<Switches>>({})
   const [confirming, setConfirming] = useState(false)
   const shown = shownSwitches(settings, touched)
-  const body = settingsBody(opened, touched, settings.version)
+  const body = settingsBody(settings, touched, settings.version)
   const changed = Object.keys(body).length > 1
   const send = () =>
     save.mutate(body, {
-      onSuccess: (saved) => {
+      onSuccess: () => {
         setConfirming(false)
-        setOpened(saved)
         setTouched({})
       },
     })
@@ -51,11 +49,12 @@ export function CalendarSettingsForm({ settings }: { settings: CalendarSettings 
     await queryClient.fetchQuery({ ...calendarSettingsQuery, staleTime: 0 })
     save.reset()
   }
-  // A switch set back to how it was opened is untouched again: it follows the row.
+  // A switch set to how the row stands now is untouched again: it follows the row (so
+  // after a reload every switch can be set either way, review M11 R7-2).
   const toggle = (name: keyof Switches) => (on: boolean) =>
     setTouched((was) => {
       const { [name]: _dropped, ...rest } = was
-      return on === opened[name] ? rest : { ...rest, [name]: on }
+      return on === settings[name] ? rest : { ...rest, [name]: on }
     })
 
   return (

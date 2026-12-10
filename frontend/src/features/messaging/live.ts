@@ -8,7 +8,7 @@ import { automationEventKeys, automationKeys } from '@/features/automations/quer
 import { backupKeys } from '@/features/backup/queries'
 import { calendarKeys } from '@/features/calendars/keys'
 import { calendarEventKeys } from '@/features/calendars/live'
-import { driveKeys } from '@/features/drive/keys'
+import { driveKeys, GOOGLE_ROOT } from '@/features/drive/keys'
 import { noteRunProgress } from '@/features/agents/live'
 import { proposalEventKeys } from '@/features/proposals/live'
 import { proposalKeys } from '@/features/proposals/queries'
@@ -25,8 +25,11 @@ type Key = readonly unknown[]
  *  messages refreshes each query once, not once per message. */
 export const COALESCE_MS = 250
 
-/** Every query (`access.changed`: what one may see has changed). */
+/** Every query (`access.changed`: what one may see has changed) but those that ask a
+ *  provider and count against the person's limit (`ASKS_A_PROVIDER`): the server judges
+ *  them again when she asks again (review M11 R7-1). */
 const EVERYTHING: Key = []
+const ASKS_A_PROVIDER: ReadonlySet<unknown> = new Set([GOOGLE_ROOT])
 
 function isKnownChannel(queryClient: QueryClient, conversationId: string): boolean {
   const data = queryClient.getQueryData<InfiniteData<Page<Conversation>>>(messagingKeys.channels)
@@ -143,7 +146,13 @@ export function keysFor(queryClient: QueryClient, event: LiveEvent): Key[] {
 }
 
 function refresh(queryClient: QueryClient, keys: Iterable<Key>): void {
-  for (const key of keys) void queryClient.invalidateQueries({ queryKey: [...key] })
+  for (const key of keys) {
+    if (key.length === 0) {
+      void queryClient.invalidateQueries({
+        predicate: (query) => !ASKS_A_PROVIDER.has(query.queryKey[0]),
+      })
+    } else void queryClient.invalidateQueries({ queryKey: [...key] })
+  }
 }
 
 /** Marks an event's queries stale at once. */

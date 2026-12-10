@@ -8,12 +8,15 @@ import { ItemList, Trail } from './ItemList'
 import { useAccountBrowse } from './queries'
 
 /** A whole connection, for who manages it: its root, folder by folder, or a name
- *  searched (sent on Enter or the button, never while typing: each ask counts). */
+ *  searched (sent on Enter or the button, never while typing: each ask counts). The
+ *  root is „Meine Ablage“ only for her own connection (review M11 R7-5). */
 export function AccountBrowser({
   accountId,
+  ownership,
   actions,
 }: {
   accountId: string
+  ownership: 'person' | 'space'
   actions?: (item: DriveItem) => ReactNode
 }) {
   const { t } = useTranslation()
@@ -42,7 +45,7 @@ export function AccountBrowser({
         </Button>
       </form>
       <Trail
-        start={t('drive.pick.root')}
+        start={ownership === 'person' ? t('drive.pick.root') : t('drive.pick.spaceRoot')}
         steps={steps}
         onBack={(depth) => setSteps(steps.slice(0, depth))}
       />

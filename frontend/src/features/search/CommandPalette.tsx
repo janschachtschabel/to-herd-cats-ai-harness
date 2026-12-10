@@ -5,6 +5,7 @@ import { useId, useState, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { useOffersDriveSearch } from '@/features/drive/search/offer'
 import { messageTarget, useOpenMessage } from '@/features/messaging/targets'
 import { ErrorState } from '@/features/shared/states'
 import { useDebouncedValue } from '@/lib/useDebouncedValue'
@@ -33,6 +34,7 @@ export function CommandPalette({
   const q = useDebouncedValue(text.trim(), 250)
   const spaceId = onlyHere ? currentSpace : null
   const results = useSearch(q, spaceId)
+  const offersDrive = useOffersDriveSearch()
   const listId = useId()
   const optionId = (i: number) => `${listId}-${i}`
 
@@ -134,7 +136,7 @@ export function CommandPalette({
               ))}
             </ul>
           )}
-          {q !== '' && (
+          {q !== '' && offersDrive && (
             <div className="border-t p-2">
               <Button
                 variant="ghost"

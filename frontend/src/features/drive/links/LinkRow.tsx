@@ -11,7 +11,6 @@ import { makesPages, type DriveAbilities } from '../abilities'
 import { useLinkMutations } from '../mutations'
 import type { DriveLink } from '../queries'
 import { FolderBrowser } from '../pick/FolderBrowser'
-import { convertible } from '../takeover/convertible'
 import { TakeOverDialog } from '../takeover/TakeOverDialog'
 import { Details } from './Details'
 
@@ -34,7 +33,8 @@ export function LinkRow({
 }) {
   const { t, i18n } = useTranslation()
   const [open, setOpen] = useState<Open>(null)
-  const [taking, setTaking] = useState<{ fileId: string | null; mime: string } | null>(null)
+  // Offered for every file: the dialog says when its type cannot be taken over (R7-4).
+  const [taking, setTaking] = useState<{ fileId: string | null; convertible: boolean } | null>(null)
   const [detaching, setDetaching] = useState(false)
   const { refreshTitle, rewalk, lock, detach } = useLinkMutations()
   const pageSpaces = useSpaces().items.filter((space) => makesPages(space.my_role))
@@ -80,11 +80,11 @@ export function LinkRow({
             {t('drive.links.content')}
           </Button>
         )}
-        {!folder && pageSpaces.length > 0 && convertible(link.mime) && (
+        {!folder && pageSpaces.length > 0 && (
           <Button
             size="sm"
             variant="ghost"
-            onClick={() => setTaking({ fileId: null, mime: link.mime })}
+            onClick={() => setTaking({ fileId: null, convertible: link.convertible })}
           >
             {t('drive.takeover.open')}
           </Button>
@@ -145,11 +145,11 @@ export function LinkRow({
         <FolderBrowser
           link={link}
           actions={(item) =>
-            item.kind !== 'folder' && pageSpaces.length > 0 && convertible(item.mime) ? (
+            item.kind !== 'folder' && pageSpaces.length > 0 ? (
               <Button
                 size="sm"
                 variant="outline"
-                onClick={() => setTaking({ fileId: item.id, mime: item.mime })}
+                onClick={() => setTaking({ fileId: item.id, convertible: item.convertible })}
               >
                 {t('drive.takeover.open')}
               </Button>
@@ -161,7 +161,7 @@ export function LinkRow({
         <TakeOverDialog
           link={link}
           fileId={taking.fileId}
-          mime={taking.mime}
+          convertible={taking.convertible}
           spaces={pageSpaces}
           open
           onOpenChange={(on) => !on && setTaking(null)}

@@ -6429,7 +6429,7 @@
         "type": "object"
       },
       "DraftOut": {
-        "description": "`state`: `draft`, `sending` (the send began; if it stays so, its outcome is\nunknown: only \"Erneut senden\" sends it again), `sent`, `failed` (surely nothing\nwent out; `last_code` says why) or `discarded`. A sent draft's `last_code` is\n`mail.sent_copy_failed` when its copy could not be filed.",
+        "description": "`state`: `draft`, `sending` (a send is running: nothing more may be done with it\nuntil it ends), `sent`, `failed` (surely nothing went out; `last_code` says why),\n`unknown` (it may have gone out: only \"Erneut senden\" sends it again, or it is\ndiscarded; also a send whose worker was lost, `draft_models.SEND_STALE`) or\n`discarded`. \"Erneut senden\" is offered for `unknown` and `failed`. A sent draft's\n`last_code` is `mail.sent_copy_failed` when its copy could not be filed.",
         "properties": {
           "author_id": {
             "format": "uuid",
@@ -6906,8 +6906,12 @@
         "type": "object"
       },
       "DriveItemOut": {
-        "description": "A file or folder as Google gives it now (task 5: browsing and the search);\n`web_link` built from its checked id.",
+        "description": "A file or folder as Google gives it now (task 5: browsing and the search);\n`web_link` built from its checked id; `convertible` as for a link.",
         "properties": {
+          "convertible": {
+            "title": "Convertible",
+            "type": "boolean"
+          },
           "id": {
             "title": "Id",
             "type": "string"
@@ -6963,7 +6967,8 @@
           "kind",
           "size",
           "modified",
-          "web_link"
+          "web_link",
+          "convertible"
         ],
         "title": "DriveItemOut",
         "type": "object"
@@ -7044,7 +7049,7 @@
         "type": "object"
       },
       "DriveLinkOut": {
-        "description": "`target`: `page` (`page_id`), `ticket` (`ticket_id`) or `space` (the space\nitself); `kind`: `file` or `folder`; `web_link`: Google's address of the file,\nbuilt from `file_id`; `no_ai`: this link is locked for AI; `locked_elsewhere`:\nanother link of the same file in the organisation is (or its page), never which;\n`via_space`: attached through the space's connection, which then serves its\ndetails to the space's readers; `walked_at`, `walk_truncated`: a folder's last walk\n(task 5: when, and whether it stopped with more to find), null for a file.",
+        "description": "`target`: `page` (`page_id`), `ticket` (`ticket_id`) or `space` (the space\nitself); `kind`: `file` or `folder`; `web_link`: Google's address of the file,\nbuilt from `file_id`; `no_ai`: this link is locked for AI; `locked_elsewhere`:\nanother link of the same file in the organisation is (or its page), never which;\n`via_space`: attached through the space's connection, which then serves its\ndetails to the space's readers; `walked_at`, `walk_truncated`: a folder's last walk\n(task 5: when, and whether it stopped with more to find), null for a file;\n`convertible`: a file of a type that can be taken over as a page now\n(`takeover.CONVERTERS`, review M11 R7-4).",
         "properties": {
           "added_by_id": {
             "format": "uuid",
@@ -7058,6 +7063,10 @@
             ],
             "title": "Added By Type",
             "type": "string"
+          },
+          "convertible": {
+            "title": "Convertible",
+            "type": "boolean"
           },
           "created_at": {
             "format": "date-time",
@@ -7183,6 +7192,7 @@
           "created_at",
           "walked_at",
           "walk_truncated",
+          "convertible",
           "version"
         ],
         "title": "DriveLinkOut",
@@ -36549,7 +36559,7 @@
     },
     "/api/mail/drafts/{draft_id}/resend": {
       "post": {
-        "description": "Sends a draft whose outcome is unknown once more, with the same `Message-ID`: it\nmay then arrive twice.",
+        "description": "Sends an `unknown` or `failed` draft once more, with the same `Message-ID` (an\nunknown one may then arrive twice); never while a send is running (409\n`mail.draft_state`).",
         "operationId": "resend_draft_api_mail_drafts__draft_id__resend_post",
         "parameters": [
           {
@@ -36603,7 +36613,7 @@
     },
     "/api/mail/drafts/{draft_id}/send": {
       "post": {
-        "description": "Sends this version to everyone it names or to nobody: `sent`, `failed` (nothing\nwent out; `last_code`), or `sending` (the outcome is unknown).",
+        "description": "Sends this version to everyone it names or to nobody: `sent`, `failed` (nothing\nwent out; `last_code`), or `unknown` (it may have gone).",
         "operationId": "send_draft_api_mail_drafts__draft_id__send_post",
         "parameters": [
           {

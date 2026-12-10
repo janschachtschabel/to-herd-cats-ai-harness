@@ -3997,8 +3997,9 @@ export interface paths {
         put?: never;
         /**
          * Resend Draft
-         * @description Sends a draft whose outcome is unknown once more, with the same `Message-ID`: it
-         *     may then arrive twice.
+         * @description Sends an `unknown` or `failed` draft once more, with the same `Message-ID` (an
+         *     unknown one may then arrive twice); never while a send is running (409
+         *     `mail.draft_state`).
          */
         post: operations["resend_draft_api_mail_drafts__draft_id__resend_post"];
         delete?: never;
@@ -4019,7 +4020,7 @@ export interface paths {
         /**
          * Send Draft
          * @description Sends this version to everyone it names or to nobody: `sent`, `failed` (nothing
-         *     went out; `last_code`), or `sending` (the outcome is unknown).
+         *     went out; `last_code`), or `unknown` (it may have gone).
          */
         post: operations["send_draft_api_mail_drafts__draft_id__send_post"];
         delete?: never;
@@ -8489,10 +8490,12 @@ export interface components {
         };
         /**
          * DraftOut
-         * @description `state`: `draft`, `sending` (the send began; if it stays so, its outcome is
-         *     unknown: only "Erneut senden" sends it again), `sent`, `failed` (surely nothing
-         *     went out; `last_code` says why) or `discarded`. A sent draft's `last_code` is
-         *     `mail.sent_copy_failed` when its copy could not be filed.
+         * @description `state`: `draft`, `sending` (a send is running: nothing more may be done with it
+         *     until it ends), `sent`, `failed` (surely nothing went out; `last_code` says why),
+         *     `unknown` (it may have gone out: only "Erneut senden" sends it again, or it is
+         *     discarded; also a send whose worker was lost, `draft_models.SEND_STALE`) or
+         *     `discarded`. "Erneut senden" is offered for `unknown` and `failed`. A sent draft's
+         *     `last_code` is `mail.sent_copy_failed` when its copy could not be filed.
          */
         DraftOut: {
             /**
@@ -8681,9 +8684,11 @@ export interface components {
         /**
          * DriveItemOut
          * @description A file or folder as Google gives it now (task 5: browsing and the search);
-         *     `web_link` built from its checked id.
+         *     `web_link` built from its checked id; `convertible` as for a link.
          */
         DriveItemOut: {
+            /** Convertible */
+            convertible: boolean;
             /** Id */
             id: string;
             /**
@@ -8746,7 +8751,9 @@ export interface components {
          *     another link of the same file in the organisation is (or its page), never which;
          *     `via_space`: attached through the space's connection, which then serves its
          *     details to the space's readers; `walked_at`, `walk_truncated`: a folder's last walk
-         *     (task 5: when, and whether it stopped with more to find), null for a file.
+         *     (task 5: when, and whether it stopped with more to find), null for a file;
+         *     `convertible`: a file of a type that can be taken over as a page now
+         *     (`takeover.CONVERTERS`, review M11 R7-4).
          */
         DriveLinkOut: {
             /**
@@ -8759,6 +8766,8 @@ export interface components {
              * @enum {string}
              */
             added_by_type: "user" | "agent";
+            /** Convertible */
+            convertible: boolean;
             /**
              * Created At
              * Format: date-time
