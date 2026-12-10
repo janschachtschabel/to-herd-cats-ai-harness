@@ -27,8 +27,8 @@ from app.core.access import Actor
 from app.core.errors import Conflict, ValidationFailed
 from app.core.pagination import Page, PageParams, decode_id_cursor, id_page
 from app.core.principal import PrincipalType
-from app.modules.mail.draft_models import EDITABLE, ENDED, DraftState, MailDraft
 from app.modules.mail import draft_reach
+from app.modules.mail.draft_models import EDITABLE, ENDED, DraftState, MailDraft
 from app.modules.mail.draft_reach import draft_for, mailbox_for
 from app.modules.mail.draft_repository import DraftRepository
 from app.modules.mail.draft_schemas import DraftChangeIn, DraftIn, DraftPerson
