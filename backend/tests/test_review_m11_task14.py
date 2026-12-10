@@ -46,3 +46,37 @@ async def test_r14_1_a_reply_to_such_a_mail_is_drafted(people: People, taking: T
     url = f"/api/mailboxes/{taking.box.id}/messages/{remote}/reply"
     r = await people.bob.post(url, json={})
     assert r.status_code == 201, r.text
+
+
+def test_r14_3_an_attachment_without_a_visible_name_makes_no_heading() -> None:
+    """R14-3: `quoting._attachments` falls back to `NO_NAME` only for an empty name; a
+    name of blanks gives an empty code span, the line `- ` (an empty list item cannot
+    interrupt a paragraph), and CommonMark reads „Anhänge:“ above it as a setext
+    heading. `mime/parts.filename` strips today, so no mail reaches it yet."""
+    from datetime import UTC, datetime
+
+    from app.modules.mail import quoting
+    from app.modules.mail.mime.headers import Address
+    from app.modules.mail.mime.parts import AttachmentInfo
+    from app.modules.mail.mime.reading import ReadMail
+
+    mail = ReadMail(
+        subject="s",
+        sender=Address("", "a@example.test"),
+        reply_to=(),
+        to=(),
+        cc=(),
+        date=datetime(2026, 3, 1, tzinfo=UTC),
+        message_id=None,
+        in_reply_to=None,
+        references=(),
+        text="hi",
+        truncated=False,
+        from_html=False,
+        attachments=(AttachmentInfo(0, "  ", "application/pdf", 1),),
+        attachments_complete=True,
+        problems=(),
+    )
+    _, description = quoting.as_ticket(mail)
+    after = description.split("Anhänge:\n", 1)[1].split("\n")
+    assert all(line.strip() != "-" for line in after), after
