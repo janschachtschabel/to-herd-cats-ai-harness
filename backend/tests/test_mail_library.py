@@ -18,7 +18,7 @@ from email.policy import SMTP, Compat32
 
 import pytest
 
-from app.modules.mail.mime import parser, prepass
+from app.modules.mail.mime import parser, prepass, prepass_reader
 
 
 def test_the_python_is_3_13() -> None:
@@ -40,9 +40,9 @@ def test_the_prepass_ends_a_boundary_line_as_the_parser_does() -> None:
     """A boundary followed by `--`, blanks and a line end only (`_parsegen`'s check)."""
     pattern = r"(?P<end>--)?(?P<ws>[ \t]*)(?P<linesep>\r\n|\r|\n)?$"
     assert email.feedparser.boundaryendRE.pattern == pattern
-    assert prepass._BOUNDARY_END.pattern == rb"(--)?[ \t]*(\r\n|\r|\n)?$"
+    assert prepass_reader.BOUNDARY_END.pattern == rb"(--)?[ \t]*(\r\n|\r|\n)?$"
     for rest in (b"", b"--", b"  \t\r\n", b"--\n", b"\r", b"x", b"-- x", b"\n\n"):
-        assert bool(prepass._BOUNDARY_END.match(rest)) == bool(
+        assert bool(prepass_reader.BOUNDARY_END.match(rest)) == bool(
             email.feedparser.boundaryendRE.match(rest.decode())
         ), rest
 
