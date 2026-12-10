@@ -71,3 +71,11 @@ def gmail_access(gmail_egress: GmailStub) -> Access:
         address=ADDRESS,
         google=fixed_access(uuid.uuid4(), TOKEN),
     )
+
+
+def reply(to: str = "Anna <anna@example.com>", **extra: str) -> bytes:
+    """A reply from the mailbox's address to Anna, Bob in Cc."""
+    fields = {"From": ADDRESS, "To": to, "Cc": "bob@example.com", "Subject": "Re: Frage"}
+    fields.update(extra)
+    head = "".join(f"{name}: {value}\r\n" for name, value in fields.items())
+    return f"{head}\r\nHallo zurueck\n".encode()
