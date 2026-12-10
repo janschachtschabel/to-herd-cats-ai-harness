@@ -33,6 +33,8 @@ from app.modules.calendars.feed_ending import ROLE_GUEST, end_feeds_of_person
 from app.modules.calendars.sync import standing
 from app.modules.drive import ending as drive_ending
 from app.modules.drive.models import PauseCode
+from app.modules.mail import ending as mail_ending
+from app.modules.mail.models import PauseCode as MailPause
 from app.modules.orgs.repository import OrganizationRepository
 from app.modules.spaces.service import SpaceService
 from app.modules.totp.repository import ChallengeRepository, TotpRepository
@@ -164,6 +166,7 @@ class UserService:
         await end_feeds_of_person(self.session, actor, user.id, self.clock.now())
         await standing.pause_of(self.session, actor, user.id)  # kept, not synced
         await drive_ending.pause(self.session, actor, PauseCode.USER_DEACTIVATED, owner_id=user.id)
+        await mail_ending.pause(self.session, actor, MailPause.USER_DEACTIVATED, owner_id=user.id)
 
     async def reset_totp(self, actor: Actor, user_id: uuid.UUID) -> None:
         """The person's TOTP and recovery codes are gone (a lost device, ASVS 5.0
@@ -187,6 +190,7 @@ class UserService:
             await self._audit(actor, "user.reactivated", user)
             await standing.resume_of(self.session, actor, user.id, self.clock.now())
             await drive_ending.resume_person(self.session, actor, user.id)
+            await mail_ending.resume_person(self.session, actor, user.id)
 
     async def approve_signup(self, actor: Actor, user_id: uuid.UUID, version: int) -> User:
         """A self-registered account is active from now on, as the role it has
@@ -205,6 +209,7 @@ class UserService:
         user = await self._waiting(actor, user_id, version)
         await self._audit(actor, "user.signup_rejected", user)
         await drive_ending.end_person(self.session, actor, user.id)  # revoked first
+        await mail_ending.end_person(self.session, actor, user.id)
         await AccountRemoval(self.session).delete_never_active(actor.org_id, user.id)
         self.session.expunge(user)
 

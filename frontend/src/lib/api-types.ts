@@ -430,6 +430,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/mailboxes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List All Mailboxes */
+        get: operations["list_all_mailboxes_api_admin_mailboxes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/mailboxes/{mailbox_id}/disconnect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Admin Disconnect Mailbox */
+        post: operations["admin_disconnect_mailbox_api_admin_mailboxes__mailbox_id__disconnect_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/oidc-providers": {
         parameters: {
             query?: never;
@@ -3760,6 +3794,85 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/mailboxes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Mailboxes
+         * @description Mine and the team mailboxes of the spaces I belong to and read mail in.
+         */
+        get: operations["list_mailboxes_api_mailboxes_get"];
+        put?: never;
+        /** Connect My Mailbox */
+        post: operations["connect_my_mailbox_api_mailboxes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mailboxes/{mailbox_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Disconnect Mailbox
+         * @description Gone (a Gmail one revoked at Google first); nothing of its mail was stored.
+         */
+        delete: operations["disconnect_mailbox_api_mailboxes__mailbox_id__delete"];
+        options?: never;
+        head?: never;
+        /** Change Mailbox */
+        patch: operations["change_mailbox_api_mailboxes__mailbox_id__patch"];
+        trace?: never;
+    };
+    "/api/mailboxes/{mailbox_id}/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check Mailbox
+         * @description "Prüfen": the servers asked with the stored access; the outcome is the state.
+         */
+        post: operations["check_mailbox_api_mailboxes__mailbox_id__check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mailboxes/{mailbox_id}/reconnect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reconnect Mailbox */
+        post: operations["reconnect_mailbox_api_mailboxes__mailbox_id__reconnect_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/maintenance": {
         parameters: {
             query?: never;
@@ -4861,6 +4974,23 @@ export interface paths {
          *     entries or 200 MB unpacked, 422 `import.invalid_zip` for anything else.
          */
         post: operations["import_space_api_spaces__space_id__import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/spaces/{space_id}/mailboxes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Connect Space Mailbox */
+        post: operations["connect_space_mailbox_api_spaces__space_id__mailboxes_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -9345,6 +9475,203 @@ export interface components {
             /** Password */
             password: string;
         };
+        /**
+         * MailboxAdminOut
+         * @description The administration's view (decision 3): whose it is, the IMAP host (Gmail: none),
+         *     the state; a space's address, never a person's, and never a label (it may name
+         *     anything).
+         */
+        MailboxAdminOut: {
+            /** Address */
+            address: string | null;
+            /** Host */
+            host: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Last Code */
+            last_code: string | null;
+            /** Owner Id */
+            owner_id: string | null;
+            /** Ownership */
+            ownership: string;
+            /** Pause Code */
+            pause_code: string | null;
+            /** Space Id */
+            space_id: string | null;
+            /** State */
+            state: string;
+        };
+        /**
+         * MailboxChangeIn
+         * @description What changes, at `version`. A new host, port or security of either server needs
+         *     `password` again (422 `mailbox.secret_required`); a new route (those, the user name,
+         *     the password) is checked at the servers first and raises `route_version`. IMAP
+         *     mailboxes only, but for `label` and `file_sent`.
+         */
+        MailboxChangeIn: {
+            /** File Sent */
+            file_sent?: boolean | null;
+            /** Imap Host */
+            imap_host?: string | null;
+            /** Imap Port */
+            imap_port?: number | null;
+            /** Imap Security */
+            imap_security?: ("tls" | "starttls") | null;
+            /** Label */
+            label?: string | null;
+            /** Password */
+            password?: string | null;
+            /** Smtp Host */
+            smtp_host?: string | null;
+            /** Smtp Port */
+            smtp_port?: number | null;
+            /** Smtp Security */
+            smtp_security?: ("tls" | "starttls") | null;
+            /** Username */
+            username?: string | null;
+            /** Version */
+            version: number;
+        };
+        /**
+         * MailboxConnectedOut
+         * @description The mailbox; a Gmail one waits for the consent at `authorization_url`.
+         */
+        MailboxConnectedOut: {
+            /** Authorization Url */
+            authorization_url: string | null;
+            mailbox: components["schemas"]["MailboxOut"];
+        };
+        /**
+         * MailboxGmailIn
+         * @description A Gmail mailbox through one of the organisation's mail apps; its address comes
+         *     with the consent.
+         */
+        MailboxGmailIn: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "gmail";
+            /** Label */
+            label?: string | null;
+            /**
+             * Oauth Client Id
+             * Format: uuid
+             */
+            oauth_client_id: string;
+        };
+        /**
+         * MailboxImapIn
+         * @description An IMAP mailbox: the servers are asked with the password before anything is
+         *     stored. `username` defaults to the address; `file_sent` to on (off for Google's
+         *     servers, which file a sent mail themselves).
+         */
+        MailboxImapIn: {
+            /** Address */
+            address: string;
+            /** File Sent */
+            file_sent?: boolean | null;
+            /** Imap Host */
+            imap_host: string;
+            /** Imap Port */
+            imap_port: number;
+            /**
+             * Imap Security
+             * @enum {string}
+             */
+            imap_security: "tls" | "starttls";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "imap";
+            /** Label */
+            label?: string | null;
+            /**
+             * Password
+             * Format: password
+             */
+            password: string;
+            /** Smtp Host */
+            smtp_host: string;
+            /** Smtp Port */
+            smtp_port: number;
+            /**
+             * Smtp Security
+             * @enum {string}
+             */
+            smtp_security: "tls" | "starttls";
+            /** Username */
+            username?: string | null;
+        };
+        /**
+         * MailboxOut
+         * @description `ownership`: `person` (`space_id` null) or `space`. `state`: `active`, `failing`,
+         *     `needs_reconnect` (waiting for a consent or a new password: `last_code`, a code) or
+         *     `paused` (`pause_code`: `switch_off`, `user_deactivated`, `failures`).
+         *     `route_version` rises with every new route (a release of a send binds it).
+         */
+        MailboxOut: {
+            /** Address */
+            address: string | null;
+            /** File Sent */
+            file_sent: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Imap Host */
+            imap_host: string | null;
+            /** Imap Port */
+            imap_port: number | null;
+            /** Imap Security */
+            imap_security: string | null;
+            /** Kind */
+            kind: string;
+            /** Label */
+            label: string;
+            /** Last Code */
+            last_code: string | null;
+            /** Ownership */
+            ownership: string;
+            /** Pause Code */
+            pause_code: string | null;
+            /** Route Version */
+            route_version: number;
+            /** Smtp Host */
+            smtp_host: string | null;
+            /** Smtp Port */
+            smtp_port: number | null;
+            /** Smtp Security */
+            smtp_security: string | null;
+            /** Space Id */
+            space_id: string | null;
+            /** State */
+            state: string;
+            /** Username */
+            username: string | null;
+            /** Version */
+            version: number;
+        };
+        /**
+         * MailboxReconnectIn
+         * @description "Neu verbinden": an IMAP mailbox with its `password` (checked first); a Gmail
+         *     one asks a new consent (`oauth_client_id` only when its access went entirely).
+         */
+        MailboxReconnectIn: {
+            /** Oauth Client Id */
+            oauth_client_id?: string | null;
+            /** Password */
+            password?: string | null;
+            /** Version */
+            version: number;
+        };
         /** MaintenanceOut */
         MaintenanceOut: {
             /** Active */
@@ -10391,6 +10718,20 @@ export interface components {
         Page_LinkedPageOut_: {
             /** Items */
             items: components["schemas"]["LinkedPageOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
+        /** Page[MailboxAdminOut] */
+        Page_MailboxAdminOut_: {
+            /** Items */
+            items: components["schemas"]["MailboxAdminOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
+        /** Page[MailboxOut] */
+        Page_MailboxOut_: {
+            /** Items */
+            items: components["schemas"]["MailboxOut"][];
             /** Next Cursor */
             next_cursor?: string | null;
         };
@@ -14472,6 +14813,67 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["IntegrationSettingsOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_all_mailboxes_api_admin_mailboxes_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_MailboxAdminOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_disconnect_mailbox_api_admin_mailboxes__mailbox_id__disconnect_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mailbox_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -21699,6 +22101,203 @@ export interface operations {
             };
         };
     };
+    list_mailboxes_api_mailboxes_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_MailboxOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    connect_my_mailbox_api_mailboxes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MailboxImapIn"] | components["schemas"]["MailboxGmailIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailboxConnectedOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    disconnect_mailbox_api_mailboxes__mailbox_id__delete: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header?: never;
+            path: {
+                mailbox_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_mailbox_api_mailboxes__mailbox_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mailbox_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MailboxChangeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailboxOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    check_mailbox_api_mailboxes__mailbox_id__check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mailbox_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailboxOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reconnect_mailbox_api_mailboxes__mailbox_id__reconnect_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mailbox_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MailboxReconnectIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailboxConnectedOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     maintenance_state_api_maintenance_get: {
         parameters: {
             query?: never;
@@ -24196,6 +24795,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ImportResultOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    connect_space_mailbox_api_spaces__space_id__mailboxes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MailboxImapIn"] | components["schemas"]["MailboxGmailIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailboxConnectedOut"];
                 };
             };
             /** @description Validation Error */

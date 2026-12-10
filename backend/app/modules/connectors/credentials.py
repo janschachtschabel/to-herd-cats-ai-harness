@@ -10,11 +10,18 @@ one a calendar.
 
 A `password` connector (a mailbox's IMAP/SMTP account, plan M11 decision 6) never
 becomes a header (`WrongKind`): its plaintext comes from `password_for` alone, the one
-place it is formed, for the mail module's sign-in command."""
+place it is formed, for the mail module's sign-in command. A mail password may hold
+any character but NUL (a space, quotes, letters beyond ASCII: AUTHENTICATE PLAIN sends
+it in base64), which `core/secrets` keeps not as such: `password_ref` stores its UTF-8
+in base64 under `enc:`, and `password_for` reads it back (M11 task 11)."""
+
+import base64
+import binascii
 
 from pydantic import SecretStr
 
 from app.core import secrets
+from app.core.errors import ValidationFailed
 from app.modules.connectors.models import AuthKind, Connector, Purpose
 
 
@@ -91,4 +98,17 @@ def password_for(connector: Connector, purpose: Purpose) -> SecretStr:
         raise WrongKind()
     if connector.secret_ref is None:  # never stored so (the checks), but never formed
         raise NotAuthorized()
-    return _resolved(connector)
+    stored = _resolved(connector).get_secret_value()
+    try:
+        return SecretStr(base64.b64decode(stored, validate=True).decode("utf-8"))
+    except (binascii.Error, UnicodeDecodeError):
+        raise CredentialUnreadable() from None
+
+
+def password_ref(password: SecretStr) -> str:
+    """A mail password as `enc:` (422 `connector.secret_invalid` for an empty one or one
+    holding NUL; without a key `secrets.key_missing`)."""
+    plain = password.get_secret_value()
+    if not plain or "\x00" in plain:
+        raise ValidationFailed(code="connector.secret_invalid")
+    return secrets.encrypt(base64.b64encode(plain.encode("utf-8")).decode("ascii"))

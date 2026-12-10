@@ -11,7 +11,6 @@ from pydantic import SecretStr
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core import secrets
 from app.core.config import get_settings
 from app.core.errors import ValidationFailed
 from app.modules.ai.secret_rotation import rotate_secrets
@@ -125,7 +124,7 @@ async def test_rotating_the_key_rotates_password_connectors(
     assert len(rows) == 2
     for row in rows:
         assert row.secret_ref is not None and row.secret_ref != before[row.id]
-        assert secrets.resolve(row.secret_ref).get_secret_value() == PASSWORD
+        assert credentials.password_for(row, Purpose.MAIL).get_secret_value() == PASSWORD
 
 
 async def test_a_connector_is_used_only_for_its_purpose(

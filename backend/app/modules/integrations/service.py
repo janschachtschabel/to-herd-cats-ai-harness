@@ -4,9 +4,9 @@ turns the mail switch; a change naming a switch she may not set changes nothing)
 audited when they change, at the row's `version` (409
 `integrations.settings_version_conflict`). A switch left out stays. Turning a switch
 tells every active person (`access.changed`), so their clients reload their rights
-(`drive.connect`, `mail.connect`). Off means no new connection, and existing Drive connections
-rest (`paused` with `switch_off`, `drive/ending.py`); on again resumes only those the
-switch paused. Mailboxes follow in task 11."""
+(`drive.connect`, `mail.connect`). Off means no new connection, and existing Drive
+connections and mailboxes rest (`paused` with `switch_off`, `drive/ending.py`,
+`mail/ending.py`); on again resumes only those the switch paused."""
 
 from dataclasses import dataclass
 
@@ -19,6 +19,8 @@ from app.modules.audit.recorder import changes, record, snapshot
 from app.modules.drive import ending as drive_ending
 from app.modules.drive.models import PauseCode
 from app.modules.integrations.repository import IntegrationSettingRepository
+from app.modules.mail import ending as mail_ending
+from app.modules.mail.models import PauseCode as MailPause
 from app.modules.users.repository import UserRepository
 
 # Each switch and the right that sets it.
@@ -80,6 +82,11 @@ class IntegrationSettingsService:
                     await drive_ending.resume_switch(self.session, actor)
                 else:
                     await drive_ending.pause(self.session, actor, PauseCode.SWITCH_OFF)
+            if "mail_enabled" in changed:  # mailboxes rest while it is off
+                if row.mail_enabled:
+                    await mail_ending.resume_switch(self.session, actor)
+                else:
+                    await mail_ending.pause(self.session, actor, MailPause.SWITCH_OFF)
             everyone = await UserRepository(self.session).active_ids(actor.org_id)
             await access_changed(self.session, actor, everyone, space_id=None)
         return IntegrationSettings(row.drive_enabled, row.mail_enabled, row.version)

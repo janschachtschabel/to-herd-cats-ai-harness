@@ -266,6 +266,21 @@ dahin gilt:
   1.0.0:** Ein Prozess von 1.0.0 zeigt diese Zeitleisten-Einträge als „hat das Ticket
   geändert“ und kennt das Live-Ereignis nicht (es kommt nur, solange Drive an ist);
   nichts scheitert.
+- M11 Task 11 verbindet Postfächer (Migration `e8b4d2f6a9c1`, ohne Einstellung; noch
+  ohne Oberfläche, ohne Posteingang und ohne Senden): eine Person verbindet bis zu drei
+  eigene Postfächer, die Moderation eines Team- oder offenen Bereichs bis zu drei für den
+  Bereich, über IMAP/SMTP (die Server werden vor dem Speichern gefragt, das Passwort nur
+  verschlüsselt gespeichert) oder Gmail über eine Mail-App (die Adresse kommt mit der
+  Zustimmung; neu verbinden nimmt nur dieselbe an). Die Adresse eines Postfachs ändert
+  sich nie. Neue Routen `GET|POST /api/mailboxes`, `PATCH|DELETE /api/mailboxes/{id}`,
+  `POST …/{id}/check`, `POST …/{id}/reconnect`, `POST /api/spaces/{id}/mailboxes`,
+  `GET /api/admin/mailboxes` und `POST …/{id}/disconnect`. Der Mail-Schalter pausiert
+  jetzt die Postfächer und setzt beim Wiedereinschalten fort, was er pausiert hat;
+  Deaktivieren einer Person pausiert ihre ([`MAIL.md`](MAIL.md)). Mailserver im eigenen
+  Netz oder auf anderen Ports brauchen `HERD_MAIL_ALLOWED_HOSTS`, das bis M11 Task 21
+  in eigenen Compose-Dateien oder Manifesten von Hand gesetzt wird. **Neben 1.0.0:**
+  den Mail-Schalter erst einschalten, wenn alle API-Prozesse den neuen Code ausführen
+  (wie für Task 1).
 - Die Modulprüfung M10a des Kalenderkerns (ohne Migration und ohne Einstellung): ein Abo
   im persönlichen Bereich macht niemanden belegt; eine private oder abgesagte Ausnahme
   bleibt es, wenn ihre Serie wieder öffentlich wird oder wieder stattfindet; Inhalt
@@ -467,7 +482,7 @@ anders gesagt):
 | `HERD_CALENDAR_SYNC_MINUTES` | `5` | nur Worker: Minuten zwischen zwei Abgleichen eines verbundenen Kontos (1 bis 1.440) | `calendar.syncMinutes` |
 | `HERD_MAIL_MAX_BYTES` | `26214400` (25 MiB) | größter Anhang, den der Kindprozess aus einer Mail herausschreibt, und künftig größte Mail (1 MiB bis 30 MiB: bis dahin liest der Kindprozess jede Mail, die er annimmt, auch eine aus lauter kurzen Zeilen, in seinen CPU-Sekunden und seinem Speicher; gemessen höchstens gut 3 CPU-Sekunden und 180 MiB bei 30 MiB); vorbereitet für Mail (M11), noch ohne Route | noch nicht (M11 Task 21) |
 | `HERD_MAIL_PARSE_CPU_SECONDS` | `10` | CPU-Sekunden des Kindprozesses, der eine Mail liest oder einen Anhang herausschreibt (1 bis 300, darüber 422 `mail.too_costly`); vorbereitet für Mail (M11) | noch nicht (M11 Task 21) |
-| `HERD_MAIL_ALLOWED_HOSTS` | leer | API und Worker: Mailserver im eigenen Netz oder auf einem anderen Port als 993, 143, 465 und 587 (Namen oder private Netze in CIDR, kommagetrennt), die ein IMAP- oder SMTP-Host sein oder auflösen darf; leer: nur öffentliche Adressen auf diesen vier Ports. Metadaten- und Link-local-Adressen nie. IMAP und SMTP gehen nicht über `HERD_AI_EGRESS_PROXY`; vorbereitet für Mail (M11), noch ohne Route | noch nicht (M11 Task 21) |
+| `HERD_MAIL_ALLOWED_HOSTS` | leer | API und Worker: Mailserver im eigenen Netz oder auf einem anderen Port als 993, 143, 465 und 587 (Namen oder private Netze in CIDR, kommagetrennt), die ein IMAP- oder SMTP-Host sein oder auflösen darf; leer: nur öffentliche Adressen auf diesen vier Ports. Metadaten- und Link-local-Adressen nie. IMAP und SMTP gehen nicht über `HERD_AI_EGRESS_PROXY`; die API liest sie seit M11 Task 11 beim Verbinden, Ändern und Prüfen eines Postfachs | noch nicht (M11 Task 21) |
 
 Ein leerer Wert von `HERD_DATABASE_PASSWORD_FILE` gilt jetzt als nicht gesetzt (so hebt
 `compose.roles.yml` die Datei aus `compose.yml` für die Laufzeitrolle auf).
@@ -478,7 +493,9 @@ liest keine davon ([`KALENDER.md`](KALENDER.md), „Betrieb“).
 
 Die drei `HERD_MAIL_*`-Einstellungen stehen noch in keiner Compose-Datei und nicht
 im Chart; das holt M11 Task 21 nach, zusammen mit den Routen, die Mails lesen. Bis
-dahin gelten ihre Standards, und niemand muss etwas setzen.
+dahin gelten ihre Standards; nur wer ein Postfach auf einem Mailserver im eigenen Netz
+oder auf einem anderen Port verbinden will, setzt `HERD_MAIL_ALLOWED_HOSTS` für die
+API von Hand (M11 Task 11).
 
 Der Hostinger-Stack reicht von diesen nur `HERD_BACKUP_UPLOAD_MAX_BYTES` durch; dort
 gelten für die übrigen die Standards ([`HOSTINGER.md`](HOSTINGER.md#grenzen)).
@@ -493,7 +510,7 @@ sich keine Instanz an, schließt das Relay mit 4502 `collab.unavailable`.
 
 Vorher sichern (README, „Update einer Installation“), dann:
 
-- **Migrationen:** dreißig neue Revisionen nach `9e4b6d2f8a17`, alle erweiternd (neue
+- **Migrationen:** einunddreißig neue Revisionen nach `9e4b6d2f8a17`, alle erweiternd (neue
   Tabellen, neue Spalten mit Standard, ein Index): `a3c5e7f9b2d4` Wartung, `c4d8e1f7a2b9` TOTP,
   `daa60bc7c565` Collab-Instanzen, `e1f4a7c2b9d3`, `f2a5b8c3d6e9`, `a6c9d2e5f8b1`
   Sitzungen (letzte Nutzung, Gerät und Anmeldezeit, erneute Anmeldung), `b7d0e3f6a9c2`
@@ -535,7 +552,10 @@ Vorher sichern (README, „Update einer Installation“), dann:
   aus) sowie `c7e2a4f9d1b3` die Drive-Verbindungen (M11 Task 3: die Tabelle
   `drive_account`; die Spalte `notification.drive_account_id`, ohne Standard, geht mit
   ihrer Verbindung) sowie `d8f3b1a6c4e9` die Drive-Verweise (M11 Task 4: die Tabelle
-  `drive_link`, geht mit ihrem Ziel).
+  `drive_link`, geht mit ihrem Ziel),
+  sowie `e8b4d2f6a9c1` die Postfächer (M11 Task 11: die Tabelle `mailbox`; ein Postfach
+  geht mit seiner Person oder seinem Bereich, sein Zugang setzt `connector_id` beim
+  Löschen auf `NULL`).
   Neun ersetzen Bedingungen: `e4b6c8d0f2a3` erweitert die
   erlaubten Gründe einer Benachrichtigung um `totp_locked` (`contract_of`
   `7c2e9a4f1b86`), `e2c7a9f4b6d1` um die fünf Kalendergründe und ihr Ziel, den Termin

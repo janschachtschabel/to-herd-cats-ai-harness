@@ -9679,6 +9679,659 @@
         "title": "LoginRequest",
         "type": "object"
       },
+      "MailboxAdminOut": {
+        "description": "The administration's view (decision 3): whose it is, the IMAP host (Gmail: none),\nthe state; a space's address, never a person's, and never a label (it may name\nanything).",
+        "properties": {
+          "address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Address"
+          },
+          "host": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Host"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "last_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Code"
+          },
+          "owner_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner Id"
+          },
+          "ownership": {
+            "title": "Ownership",
+            "type": "string"
+          },
+          "pause_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pause Code"
+          },
+          "space_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Space Id"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "ownership",
+          "owner_id",
+          "space_id",
+          "address",
+          "host",
+          "state",
+          "pause_code",
+          "last_code"
+        ],
+        "title": "MailboxAdminOut",
+        "type": "object"
+      },
+      "MailboxChangeIn": {
+        "additionalProperties": false,
+        "description": "What changes, at `version`. A new host, port or security of either server needs\n`password` again (422 `mailbox.secret_required`); a new route (those, the user name,\nthe password) is checked at the servers first and raises `route_version`. IMAP\nmailboxes only, but for `label` and `file_sent`.",
+        "properties": {
+          "file_sent": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File Sent"
+          },
+          "imap_host": {
+            "anyOf": [
+              {
+                "maxLength": 253,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Imap Host"
+          },
+          "imap_port": {
+            "anyOf": [
+              {
+                "maximum": 65535.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Imap Port"
+          },
+          "imap_security": {
+            "anyOf": [
+              {
+                "enum": [
+                  "tls",
+                  "starttls"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Imap Security"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "password": {
+            "anyOf": [
+              {
+                "format": "password",
+                "maxLength": 1024,
+                "minLength": 1,
+                "type": "string",
+                "writeOnly": true
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Password"
+          },
+          "smtp_host": {
+            "anyOf": [
+              {
+                "maxLength": 253,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Smtp Host"
+          },
+          "smtp_port": {
+            "anyOf": [
+              {
+                "maximum": 65535.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Smtp Port"
+          },
+          "smtp_security": {
+            "anyOf": [
+              {
+                "enum": [
+                  "tls",
+                  "starttls"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Smtp Security"
+          },
+          "username": {
+            "anyOf": [
+              {
+                "maxLength": 254,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Username"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version"
+        ],
+        "title": "MailboxChangeIn",
+        "type": "object"
+      },
+      "MailboxConnectedOut": {
+        "description": "The mailbox; a Gmail one waits for the consent at `authorization_url`.",
+        "properties": {
+          "authorization_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Authorization Url"
+          },
+          "mailbox": {
+            "$ref": "#/components/schemas/MailboxOut"
+          }
+        },
+        "required": [
+          "mailbox",
+          "authorization_url"
+        ],
+        "title": "MailboxConnectedOut",
+        "type": "object"
+      },
+      "MailboxGmailIn": {
+        "additionalProperties": false,
+        "description": "A Gmail mailbox through one of the organisation's mail apps; its address comes\nwith the consent.",
+        "properties": {
+          "kind": {
+            "const": "gmail",
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "oauth_client_id": {
+            "format": "uuid",
+            "title": "Oauth Client Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "oauth_client_id"
+        ],
+        "title": "MailboxGmailIn",
+        "type": "object"
+      },
+      "MailboxImapIn": {
+        "additionalProperties": false,
+        "description": "An IMAP mailbox: the servers are asked with the password before anything is\nstored. `username` defaults to the address; `file_sent` to on (off for Google's\nservers, which file a sent mail themselves).",
+        "properties": {
+          "address": {
+            "maxLength": 254,
+            "minLength": 3,
+            "title": "Address",
+            "type": "string"
+          },
+          "file_sent": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File Sent"
+          },
+          "imap_host": {
+            "maxLength": 253,
+            "minLength": 1,
+            "title": "Imap Host",
+            "type": "string"
+          },
+          "imap_port": {
+            "maximum": 65535.0,
+            "minimum": 1.0,
+            "title": "Imap Port",
+            "type": "integer"
+          },
+          "imap_security": {
+            "enum": [
+              "tls",
+              "starttls"
+            ],
+            "title": "Imap Security",
+            "type": "string"
+          },
+          "kind": {
+            "const": "imap",
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "password": {
+            "format": "password",
+            "maxLength": 1024,
+            "minLength": 1,
+            "title": "Password",
+            "type": "string",
+            "writeOnly": true
+          },
+          "smtp_host": {
+            "maxLength": 253,
+            "minLength": 1,
+            "title": "Smtp Host",
+            "type": "string"
+          },
+          "smtp_port": {
+            "maximum": 65535.0,
+            "minimum": 1.0,
+            "title": "Smtp Port",
+            "type": "integer"
+          },
+          "smtp_security": {
+            "enum": [
+              "tls",
+              "starttls"
+            ],
+            "title": "Smtp Security",
+            "type": "string"
+          },
+          "username": {
+            "anyOf": [
+              {
+                "maxLength": 254,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Username"
+          }
+        },
+        "required": [
+          "kind",
+          "address",
+          "password",
+          "imap_host",
+          "imap_port",
+          "imap_security",
+          "smtp_host",
+          "smtp_port",
+          "smtp_security"
+        ],
+        "title": "MailboxImapIn",
+        "type": "object"
+      },
+      "MailboxOut": {
+        "description": "`ownership`: `person` (`space_id` null) or `space`. `state`: `active`, `failing`,\n`needs_reconnect` (waiting for a consent or a new password: `last_code`, a code) or\n`paused` (`pause_code`: `switch_off`, `user_deactivated`, `failures`).\n`route_version` rises with every new route (a release of a send binds it).",
+        "properties": {
+          "address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Address"
+          },
+          "file_sent": {
+            "title": "File Sent",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "imap_host": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Imap Host"
+          },
+          "imap_port": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Imap Port"
+          },
+          "imap_security": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Imap Security"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "last_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Code"
+          },
+          "ownership": {
+            "title": "Ownership",
+            "type": "string"
+          },
+          "pause_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pause Code"
+          },
+          "route_version": {
+            "title": "Route Version",
+            "type": "integer"
+          },
+          "smtp_host": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Smtp Host"
+          },
+          "smtp_port": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Smtp Port"
+          },
+          "smtp_security": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Smtp Security"
+          },
+          "space_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Space Id"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "username": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Username"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "address",
+          "label",
+          "ownership",
+          "space_id",
+          "username",
+          "imap_host",
+          "imap_port",
+          "imap_security",
+          "smtp_host",
+          "smtp_port",
+          "smtp_security",
+          "file_sent",
+          "state",
+          "pause_code",
+          "last_code",
+          "route_version",
+          "version"
+        ],
+        "title": "MailboxOut",
+        "type": "object"
+      },
+      "MailboxReconnectIn": {
+        "additionalProperties": false,
+        "description": "\"Neu verbinden\": an IMAP mailbox with its `password` (checked first); a Gmail\none asks a new consent (`oauth_client_id` only when its access went entirely).",
+        "properties": {
+          "oauth_client_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oauth Client Id"
+          },
+          "password": {
+            "anyOf": [
+              {
+                "format": "password",
+                "maxLength": 1024,
+                "minLength": 1,
+                "type": "string",
+                "writeOnly": true
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Password"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version"
+        ],
+        "title": "MailboxReconnectIn",
+        "type": "object"
+      },
       "MaintenanceOut": {
         "properties": {
           "active": {
@@ -12656,6 +13309,60 @@
           "items"
         ],
         "title": "Page[LinkedPageOut]",
+        "type": "object"
+      },
+      "Page_MailboxAdminOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MailboxAdminOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "Page[MailboxAdminOut]",
+        "type": "object"
+      },
+      "Page_MailboxOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MailboxOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "Page[MailboxOut]",
         "type": "object"
       },
       "Page_McpCallOut_": {
@@ -22405,6 +23112,103 @@
         "summary": "Set Integration Settings",
         "tags": [
           "integrations"
+        ]
+      }
+    },
+    "/api/admin/mailboxes": {
+      "get": {
+        "operationId": "list_all_mailboxes_api_admin_mailboxes_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_MailboxAdminOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List All Mailboxes",
+        "tags": [
+          "mail"
+        ]
+      }
+    },
+    "/api/admin/mailboxes/{mailbox_id}/disconnect": {
+      "post": {
+        "operationId": "admin_disconnect_mailbox_api_admin_mailboxes__mailbox_id__disconnect_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "mailbox_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Mailbox Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Disconnect Mailbox",
+        "tags": [
+          "mail"
         ]
       }
     },
@@ -34035,6 +34839,316 @@
         ]
       }
     },
+    "/api/mailboxes": {
+      "get": {
+        "description": "Mine and the team mailboxes of the spaces I belong to and read mail in.",
+        "operationId": "list_mailboxes_api_mailboxes_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_MailboxOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Mailboxes",
+        "tags": [
+          "mail"
+        ]
+      },
+      "post": {
+        "operationId": "connect_my_mailbox_api_mailboxes_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "discriminator": {
+                  "mapping": {
+                    "gmail": "#/components/schemas/MailboxGmailIn",
+                    "imap": "#/components/schemas/MailboxImapIn"
+                  },
+                  "propertyName": "kind"
+                },
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/MailboxImapIn"
+                  },
+                  {
+                    "$ref": "#/components/schemas/MailboxGmailIn"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailboxConnectedOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Connect My Mailbox",
+        "tags": [
+          "mail"
+        ]
+      }
+    },
+    "/api/mailboxes/{mailbox_id}": {
+      "delete": {
+        "description": "Gone (a Gmail one revoked at Google first); nothing of its mail was stored.",
+        "operationId": "disconnect_mailbox_api_mailboxes__mailbox_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "mailbox_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Mailbox Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "title": "Version",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Disconnect Mailbox",
+        "tags": [
+          "mail"
+        ]
+      },
+      "patch": {
+        "operationId": "change_mailbox_api_mailboxes__mailbox_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "mailbox_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Mailbox Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MailboxChangeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailboxOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Change Mailbox",
+        "tags": [
+          "mail"
+        ]
+      }
+    },
+    "/api/mailboxes/{mailbox_id}/check": {
+      "post": {
+        "description": "\"Pr\u00fcfen\": the servers asked with the stored access; the outcome is the state.",
+        "operationId": "check_mailbox_api_mailboxes__mailbox_id__check_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "mailbox_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Mailbox Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailboxOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Check Mailbox",
+        "tags": [
+          "mail"
+        ]
+      }
+    },
+    "/api/mailboxes/{mailbox_id}/reconnect": {
+      "post": {
+        "operationId": "reconnect_mailbox_api_mailboxes__mailbox_id__reconnect_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "mailbox_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Mailbox Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MailboxReconnectIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailboxConnectedOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Reconnect Mailbox",
+        "tags": [
+          "mail"
+        ]
+      }
+    },
     "/api/maintenance": {
       "get": {
         "operationId": "maintenance_state_api_maintenance_get",
@@ -38586,6 +39700,74 @@
         "summary": "Import Space",
         "tags": [
           "wiki"
+        ]
+      }
+    },
+    "/api/spaces/{space_id}/mailboxes": {
+      "post": {
+        "operationId": "connect_space_mailbox_api_spaces__space_id__mailboxes_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "space_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Space Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "discriminator": {
+                  "mapping": {
+                    "gmail": "#/components/schemas/MailboxGmailIn",
+                    "imap": "#/components/schemas/MailboxImapIn"
+                  },
+                  "propertyName": "kind"
+                },
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/MailboxImapIn"
+                  },
+                  {
+                    "$ref": "#/components/schemas/MailboxGmailIn"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailboxConnectedOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Connect Space Mailbox",
+        "tags": [
+          "mail"
         ]
       }
     },

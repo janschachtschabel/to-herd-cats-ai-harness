@@ -27,8 +27,8 @@ space's, is revoked and deleted like a personal MCP one: its connection keeps it
 and reads as `needs_reconnect` (`connector_id` set NULL by the foreign key), and
 "Neu verbinden" hangs a new access on it; the connections are locked before their
 connectors and those that were usable turn `needs_reconnect` and are told
-(`drive/notifications.access_lost`). A space's connector is never kept for the
-`keep_shared` of shared ones.
+(`drive/notifications.access_lost`; a mailbox `mail/ending.access_lost`, task 11). A
+space's connector is never kept for the `keep_shared` of shared ones.
 """
 
 import uuid
@@ -47,6 +47,7 @@ from app.modules.oauth.tokens import forget
 
 if TYPE_CHECKING:
     from app.modules.drive.models import DriveAccount
+    from app.modules.mail.models import Mailbox
 
 MOVING_ENDPOINTS = ("authorization_endpoint", "token_endpoint", "revocation_endpoint")
 
@@ -93,6 +94,11 @@ async def disconnect_client(
         from app.modules.drive.repository import DriveAccountRepository  # noqa: PLC0415
 
         drive_held = await DriveAccountRepository(session, client.org_id).held_for_client(client.id)
+    mail_held: list[Mailbox] = []
+    if client.purpose == Purpose.MAIL:  # the mailboxes before their connectors
+        from app.modules.mail.repository import MailboxRepository  # noqa: PLC0415
+
+        mail_held = await MailboxRepository(session, client.org_id).held_for_client(client.id)
     bound = await bound_connectors(session, client.org_id, client_id=client.id)
     personal: list[Connector] = []
     spaces: list[Connector] = []
@@ -120,6 +126,10 @@ async def disconnect_client(
         from app.modules.drive.notifications import access_lost  # noqa: PLC0415
 
         await access_lost(session, drive_held)
+    if mail_held:
+        from app.modules.mail import ending  # noqa: PLC0415 -- mail uses connectors
+
+        await ending.access_lost(session, mail_held)
     if calendar:
         from app.modules.calendars.sync import standing  # noqa: PLC0415 -- calendars uses us
 
