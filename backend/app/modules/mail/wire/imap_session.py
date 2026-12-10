@@ -119,8 +119,21 @@ class BoundedIMAP4(imaplib.IMAP4):
         self._counting.secure(lambda raw: egress_tcp.tls(raw, self.host, self._network))
         self.file = self._counting.makefile("rb")
         self._tls_established = True
-        self._refresh_capabilities()
+        _reread_capabilities(self)
         return typ, data
+
+
+def _reread_capabilities(client: imaplib.IMAP4) -> None:
+    """Ask the server's capabilities again after STARTTLS (RFC 3501 6.2.1).
+
+    Python 3.13.18 names this `_refresh_capabilities`; earlier 3.13 releases, which
+    CI's and the image's interpreter may be, only have `_get_capabilities`
+    (`tests/test_mail_library.py` pins both forms)."""
+    refresh = getattr(client, "_refresh_capabilities", None)
+    if refresh is not None:
+        refresh()
+    else:
+        client._get_capabilities()
 
 
 def plain(username: str, secret: SecretStr) -> bytes:

@@ -167,7 +167,12 @@ def test_where_the_bounded_socket_comes_in() -> None:
         "name",
         "args",
     ]
-    assert callable(imaplib.IMAP4._refresh_capabilities)
+    # STARTTLS asks the capabilities again: `_refresh_capabilities` since 3.13.18,
+    # `_get_capabilities` before (`imap_session._reread_capabilities` takes either).
+    assert callable(
+        getattr(imaplib.IMAP4, "_refresh_capabilities", None)
+        or getattr(imaplib.IMAP4, "_get_capabilities", None)
+    )
     # A refused AUTHENTICATE is judged by its type and response code (review R9a-5): the
     # tagged answer comes through `_get_tagged_response`, its code is filed untagged.
     assert list(inspect.signature(imaplib.IMAP4._get_tagged_response).parameters) == [
@@ -195,14 +200,24 @@ def test_what_reading_the_inbox_relies_on() -> None:
     (`wire/imap_fetch.answer`, `inbox`, `wire/imap_listing`)."""
     client = imaplib.IMAP4.__new__(imaplib.IMAP4)
     parts = "(UID BODY.PEEK[HEADER.FIELDS (FROM)]<0.16384>)"
-    assert client._fetch_parts(parts) == parts  # sent as written, not quoted
-    assert client._sequence_set("1,2,3") == "1,2,3"
+    # Python 3.13.18 checks a FETCH's parts and sequence set (`_fetch_parts`,
+    # `_sequence_set`); earlier 3.13 releases send both as given. Either way they go
+    # as written, never quoted.
+    if hasattr(imaplib.IMAP4, "_fetch_parts"):
+        assert client._fetch_parts(parts) == parts
+        assert client._sequence_set("1,2,3") == "1,2,3"
     uid = inspect.getsource(imaplib.IMAP4.uid)
-    assert "elif command == 'FETCH':" in uid and "self._untagged_response(typ, dat, name)" in uid
+    # 3.13.18 checks a FETCH's arguments in its own branch (`elif command == 'FETCH':`);
+    # in every 3.13 a UID FETCH's answers are kept as untagged FETCH responses.
+    assert "self._untagged_response(typ, dat, name)" in uid and "name = 'FETCH'" in uid
     assert "if command in ('SEARCH', 'SORT', 'THREAD'):" in uid  # SEARCH's words go as given
     command = inspect.getsource(imaplib.IMAP4._command)
     assert "data = data + bytes(' {%s}' % len(literal), self._encoding)" in command
-    assert 'raise ValueError("NUL, CR and LF not allowed in commands")' in command
+    # 3.13.18 also refuses NUL, CR and LF in a command's words; earlier 3.13 releases do
+    # not, and nothing here relies on it: every word we send has a fixed form
+    # (`remote_ids`, `imap_lines`) and free text goes as a literal.
+    if "_fetch_parts" in vars(imaplib.IMAP4):
+        assert 'raise ValueError("NUL, CR and LF not allowed in commands")' in command
     assert imaplib._MAXLINE == 1_000_000  # a SEARCH answer's line: `imap_listing.SEARCH_BYTES`
     select = inspect.getsource(imaplib.IMAP4.select)
     assert "name = 'EXAMINE'" in select and "self.untagged_responses = {}" in select
