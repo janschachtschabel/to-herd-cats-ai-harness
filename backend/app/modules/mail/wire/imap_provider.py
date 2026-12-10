@@ -7,8 +7,9 @@ A call resolves and checks its hosts (`connection.reach`, the lookups in the wir
 threads), then does its work in one of them (`pool.run`): all of it within one
 deadline, `call_seconds` (review R9a-4); each socket command within `command_seconds`.
 Both are injected for tests (tenths of a second), never measured. Every id and cursor
-is read in its fixed form (`remote_ids`) and the search text checked before anything
-is dialled (I11): a malformed one reaches no server. The connection's own bytes cover
+is read in its fixed form (`remote_ids`), the search text, a page's `limit` and the
+`max_bytes` asked for checked before anything is dialled (I11, review R9b-8): a
+malformed one reaches no server. The connection's own bytes cover
 the greeting and the sign-in (`SETUP_BYTES`); each command's answer then has its own
 bound (`imap_fetch`)."""
 
@@ -98,11 +99,13 @@ class ImapProvider:
 
     async def list_inbox(self, access: Access, before: Cursor | None, limit: int) -> Listing:
         at = remote_ids.imap_cursor(before) if before is not None else None
+        imap_listing.page_limit(limit)
         return await self._reading(access, lambda c: imap_listing.listing(c, at, limit))
 
     async def search(self, access: Access, text: str, before: Cursor | None, limit: int) -> Listing:
         words = remote_ids.search_text(text)
         at = remote_ids.imap_cursor(before) if before is not None else None
+        imap_listing.page_limit(limit)
         today = self.clock.now().date()
         return await self._reading(
             access, lambda c: imap_listing.searching(c, words, at, limit, today)
@@ -118,6 +121,8 @@ class ImapProvider:
         self, access: Access, remote_id: str, file: IO[bytes], max_bytes: int
     ) -> int:
         remote = remote_ids.imap(remote_id)
+        if max_bytes < 1:
+            raise ValueError("allow at least one byte")
         return await self._reading(access, lambda c: imap_fetch.spool(c, remote, file, max_bytes))
 
     async def news(self, access: Access, since: Cursor | None, floor: datetime) -> News:

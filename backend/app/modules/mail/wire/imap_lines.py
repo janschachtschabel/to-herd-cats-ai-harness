@@ -13,8 +13,9 @@ and no `BODYSTRUCTURE` is ever asked for, so nothing parses one.
 - `entries(data)`: what `imaplib` collected for FETCH, as (prefix, body) pairs.
 - `special_use(lines)`: the folder marked `\\Sent` in a `LIST (SPECIAL-USE)` answer
   (Task 9c files the sent copy there): at most `MAX_FOLDER_LINES` lines of at most
-  `MAX_LINE` characters; a name of at most `MAX_FOLDER_NAME` characters without
-  control characters, else that folder is not used; none: no copy.
+  `MAX_LINE` characters; a line it cannot read is skipped; a name of at most
+  `MAX_FOLDER_NAME` characters without control characters, else that folder is not
+  used; none: no copy.
 - `number`, `search_uids`: the numbers of `EXAMINE` and `SEARCH` answers.
 - `imap_date`: a day as IMAP's `SEARCH` writes it (English month names, never the
   locale's).
@@ -222,7 +223,11 @@ def _folder_name(raw: bytes) -> str | None:
 
 
 def special_use(lines: Answer) -> Folders:
-    """The first selectable folder a `LIST` answer marks `\\Sent`, or none."""
+    """The first selectable folder a `LIST` answer marks `\\Sent`, or none. A line it
+    cannot read (8-bit or control characters, another form) is skipped (review
+    R9b-8): no copy is better than none found among the rest. Beyond the bounds (more
+    than `MAX_FOLDER_LINES` lines, a line or name beyond `MAX_LINE`) the whole answer
+    is `mail.protocol`."""
     usable: str | None = None
     count = 0
     at = 0
@@ -238,33 +243,46 @@ def special_use(lines: Answer) -> Folders:
             head, literal = item
             if at < len(lines) and isinstance(lines[at], bytes):
                 at += 1  # the rest of the line after the name
-            line = _line(head)
-            if len(literal) > MAX_LINE or not line.endswith(b"{%d}" % len(literal)):
+            if len(head) > MAX_LINE or len(literal) > MAX_LINE:
                 raise _refused()
-            line, raw = line[: line.rindex(b"{")], literal
+            found = _sent_name(head, literal)
         else:
-            line = _line(item)
-            raw = b""
-        found = _LIST.match(line)
-        if found is None:
-            raise _refused()
-        rest = line[found.end() :]
-        if not raw:
-            raw = _list_name(rest)
-        elif rest:
-            raise _refused()
-        flags = {flag.lower() for flag in found.group(1).split(b" ")}
-        if usable is None and b"\\sent" in flags and not flags & {b"\\noselect", b"\\nonexistent"}:
-            usable = _folder_name(raw)
+            if len(item) > MAX_LINE:
+                raise _refused()
+            found = _sent_name(item, None)
+        if usable is None and found is not None:
+            usable = _folder_name(found)
     return Folders(sent=usable)
 
 
-def _list_name(rest: bytes) -> bytes:
+def _sent_name(line: bytes, literal: bytes | None) -> bytes | None:
+    """The name of a selectable `\\Sent` folder on one line, else None (also for a
+    line it cannot read)."""
+    if _PRINTABLE.fullmatch(line) is None:
+        return None
+    if literal is not None:
+        if not line.endswith(b"{%d}" % len(literal)):
+            return None
+        line = line[: line.rindex(b"{")]
+    found = _LIST.match(line)
+    if found is None:
+        return None
+    rest = line[found.end() :]
+    if literal is not None and rest:
+        return None
+    raw = literal if literal is not None else _list_name(rest)
+    flags = {flag.lower() for flag in found.group(1).split(b" ")}
+    if b"\\sent" not in flags or flags & {b"\\noselect", b"\\nonexistent"}:
+        return None
+    return raw
+
+
+def _list_name(rest: bytes) -> bytes | None:
     if (quoted := _QUOTED.fullmatch(rest)) is not None:
         return re.sub(rb"\\([\"\\])", rb"\1", quoted.group(1))
     if _ATOM_NAME.fullmatch(rest) is not None:
         return rest
-    raise _refused()
+    return None
 
 
 def number(values: Sequence[bytes | tuple[bytes, bytes] | None] | None, *, largest: int) -> int:

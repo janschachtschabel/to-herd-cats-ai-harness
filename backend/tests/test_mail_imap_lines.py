@@ -131,8 +131,6 @@ HOSTILE_LISTS: dict[str, imap_lines.Answer] = {
     "hundred_thousand_folders": [b'(\\HasNoChildren) "/" "F%d"' % n for n in range(100_000)],
     "line_too_long": [b'(\\Sent) "/" "' + b"a" * 2_000 + b'"'],
     "name_a_mebibyte": [(b'(\\Sent) "/" {1048576}', b"a" * 1_048_576), b""],
-    "not_a_list_line": [b"garbage"],
-    "control_in_line": [b'(\\Sent) "/" "a\x01b"'],
 }
 
 
@@ -141,6 +139,24 @@ def test_a_hostile_special_use_listing_is_bounded(form: str) -> None:
     with pytest.raises(MailFailed) as caught:
         special_use(HOSTILE_LISTS[form])
     assert caught.value.code == "mail.protocol"
+
+
+@pytest.mark.parametrize(
+    "unreadable",
+    [
+        b"garbage",
+        b'(\\Sent) "/" "a\x01b"',
+        b'(\\HasNoChildren) "/" "Entw\xc3\xbcrfe"',  # 8-bit in a quoted name
+        b'(\\Sent) "/" "Gesendete Objekte \xe4"',
+        b'(\\Sent \\Junk "/" x',
+    ],
+)
+def test_a_line_it_cannot_read_is_skipped_and_sent_found_among_the_rest(
+    unreadable: bytes,
+) -> None:
+    """Review R9b-8: one unreadable line does not refuse the whole listing."""
+    assert special_use([unreadable, b'(\\Sent) "/" "Sent"']).sent == "Sent"
+    assert special_use([unreadable]).sent is None
 
 
 @pytest.mark.parametrize(

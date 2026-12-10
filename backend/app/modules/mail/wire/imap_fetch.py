@@ -133,11 +133,25 @@ def _listed(validity: int, uid: int, entry: Entry) -> Listed:
     )
 
 
+def _flags_only(entry: Entry) -> bool:
+    """An unsolicited FETCH of a flag change (another session's `STORE`)."""
+    prefix = entry.prefix
+    return prefix.flags is not None and (prefix.size, prefix.internal_date, entry.body) == (
+        None,
+        None,
+        None,
+    )
+
+
 def _one(data: list[Any], uid: int, *, body: bool) -> Entry:
+    """The one entry of `uid`; an unsolicited flag change of it is no second one
+    (review R9b-8), any other is `mail.protocol`."""
     found = [
         entry
         for entry in entries(data)
-        if entry.prefix.uid == uid and (entry.body is not None or not body)
+        if entry.prefix.uid == uid
+        and not _flags_only(entry)
+        and (entry.body is not None or not body)
     ]
     if not found:
         raise Missing()
