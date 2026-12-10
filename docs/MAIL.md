@@ -4,9 +4,10 @@ Mit einem Postfach lesen Personen und Agenten später Mails eines Kontos im Syst
 schreiben Entwürfe, die erst nach einer Freigabe gesendet werden. Diese Datei wächst mit
 M11 mit; bisher gebaut sind die Grundlagen (Task 1: Zugänge, Rechte, Schalter), das
 Lesen von Mails in einem eigenen Prozess (Tasks 6 bis 9), der Weg zu IMAP/SMTP (Task 9)
-und zur Gmail-API (Task 10), die Mail-Apps der Verwaltung (Task 10) und die
-**Postfächer selbst** (Task 11: verbinden, prüfen, ändern, trennen). Posteingang,
-Entwürfe, Senden und die Oberfläche folgen.
+und zur Gmail-API (Task 10), die Mail-Apps der Verwaltung (Task 10), die
+**Postfächer selbst** (Task 11: verbinden, prüfen, ändern, trennen) und der
+**Posteingang** (Task 12: auflisten, suchen, eine Mail lesen, einen Anhang laden, über
+die API). Entwürfe, Senden und die Oberfläche folgen.
 
 ## Für Personen
 
@@ -45,6 +46,21 @@ Entwürfe, Senden und die Oberfläche folgen.
   kann es noch trennen), wie bei Google Drive.
 - **Trennen** entfernt das Postfach und seinen Zugang (Gmail: vorher bei Google
   widerrufen). Trennen geht auch, wenn Mail ausgeschaltet ist.
+- **Der Posteingang**: Wer ein Postfach nutzen darf (das eigene; das eines Bereichs
+  mit Autorenrechten dort), sieht dessen Posteingang, die neuesten Mails zuerst, je
+  Seite höchstens 50, und sucht in den Mails des letzten Jahres nach einem Text. Nichts
+  davon liegt im System: Jede Liste, jede Suche und jede Mail fragt den Mailserver
+  neu, und das System ändert dort nichts (keine Mail wird dadurch „gelesen“).
+- **Eine Mail** erscheint immer als Text: Absender immer mit Adresse, Bilder und
+  Formatierungen nie, eine Mail nur aus HTML als daraus gewonnener Text. Von einer
+  großen Mail wird nur der Anfang geholt (2 MiB, einstellbar); die Seite sagt dann,
+  dass sie gekürzt ist und vielleicht nicht alle Anhänge nennt. Eine Mail über der
+  Höchstgröße (25 MiB) zeigt nur ihre Kopfzeilen.
+- **Anhänge** gibt es nur zum Herunterladen, nie als Vorschau; ist ein Virenscanner
+  eingerichtet, prüft er jeden Anhang vorher (ein Fund wird nicht ausgeliefert).
+- **Grenzen**: höchstens 120 Anfragen an Posteingänge je Person in zehn Minuten;
+  antwortet ein Mailserver dreimal in Folge nicht, fragt das System ihn eine Minute
+  lang nicht, und bittet ein Anbieter zu warten, wartet es so lange.
 
 ## Für die Verwaltung
 
@@ -69,14 +85,30 @@ Entwürfe, Senden und die Oberfläche folgen.
   eine Mail-App.
 
 Für Entwickler: `backend/app/modules/mail/` (`mailboxes.py`, `mailbox_changes.py`,
-`access.py`, `ending.py`, `gmail_consent.py`, `apps.py`, `gmail/`),
+`access.py`, `ending.py`, `gmail_consent.py`, `apps.py`, `gmail/`, `inbox.py`,
+`attachments.py`, `backoff.py`, `cursors.py`),
 `oauth/purpose_hooks.py`; Abschnitt „Nachschlagen“.
 
 ## Betrieb
 
-- Keine neue Einstellung. `HERD_MAIL_ALLOWED_HOSTS` (API und Worker) lässt Mailserver
-  im eigenen Netz oder auf anderen Ports als 993, 143 (IMAP) und 465, 587 (SMTP) zu;
-  sie steht noch in keiner Compose-Datei und nicht im Chart (M11 Task 21).
+- `HERD_MAIL_ALLOWED_HOSTS` (API und Worker) lässt Mailserver im eigenen Netz oder auf
+  anderen Ports als 993, 143 (IMAP) und 465, 587 (SMTP) zu. Neu mit dem Posteingang
+  (Task 12, nur API): `HERD_MAIL_TEXT_FETCH_BYTES` (Standard 2 MiB, 64 KiB bis 8 MiB),
+  so viel einer Mail wird geholt, um sie zu zeigen; dazu lesen die Routen
+  `HERD_MAIL_MAX_BYTES` (die größte Mail, deren Anhang geladen wird) und
+  `HERD_MAIL_PARSE_CPU_SECONDS`. Keine davon steht schon in einer Compose-Datei oder
+  im Chart (M11 Task 21); bis dahin gelten die Standards.
+- Ein Anhang wird als ganze Mail in eine Datei unter `HERD_DATA_DIR/tmp` geschrieben
+  (0600; gelöscht, sobald der Anhang daraus herausgeschnitten ist; was ein Absturz
+  liegen lässt, entfernt der nächste Start), nie im Speicher gehalten. Mit
+  `HERD_CLAMAV_ADDRESS` wird jeder Anhang vorher geprüft (ein Fund 422
+  `attachment.rejected_by_scan`, Scanner nicht erreichbar 503
+  `attachment.scan_unavailable`).
+- Metriken (API): `herd_mail_provider_calls_total{provider,op,outcome}` (`provider`
+  `imap`/`gmail`, `op` `list`, `search`, `fetch_text`, `fetch_to`; `outcome` `ok`,
+  `busy` oder der Code ohne `mail.`) und `herd_mail_parse_total{outcome}` (`read`,
+  `partial`, `head`, `attachment`, `attachment_missing`, `too_costly`, `busy`). Nie ein
+  Host, eine Adresse, ein Betreff oder eine Kennung in einem Label.
 - Passwörter liegen nur als `enc:` unter `HERD_SECRET_KEY`; ohne Schlüssel scheitert
   das Verbinden (422 `secrets.key_missing`), bevor ein Server gefragt wird.
 - Beim Verbinden, Ändern und Prüfen fragt die API die Server ohne offene Transaktion;
@@ -188,4 +220,49 @@ Für Entwickler: `backend/app/modules/mail/` (`mailboxes.py`, `mailbox_changes.p
 - Ändert die Verwaltung die Endpunkte einer Mail-App, werden deren Zugänge widerrufen
   und gelöscht; nutzbare Postfächer stehen auf `needs_reconnect` mit `last_code`
   `mail.access_lost` und neuer `version`.
+- Posteingang (`mail/inbox.py`, `inbox_router.py`, Task 12; alle `COUNTED`, Guard
+  `session`, Antworten `Cache-Control: no-store`):
+  - `GET /api/mailboxes/{id}/messages` (`limit` ≤ 50 wirksam, `cursor`), `GET
+    …/messages/search?q=` (1–200 Zeichen, sonst 422; ein Steuerzeichen
+    darin 422 `mail.search_invalid`; IMAP als Literal mit `SINCE` ein Jahr zurück, Gmail als
+    Phrase mit `after:`), `GET …/messages/{remote_id}` (`MailOut`: Kopf, ein Text,
+    `truncated`, `from_html`, Anhänge mit `index`, `attachments_complete`, `problems`
+    als `mail.*`-Codes) und `GET …/messages/{remote_id}/attachments/{index}`
+    (`application/octet-stream`, `Content-Disposition: attachment`,
+    `X-Content-Type-Options: nosniff`).
+  - Eine Kennung, die keine der festen Formen hat (IMAP `<uidvalidity>-<uid>`, Gmail
+    `[0-9a-f]{1,32}`, Anhang 0–99), ist an der Route 404 `mail.not_found`, bevor
+    etwas gezählt oder gefragt wird; die Form der Art des Postfachs prüft der Dienst
+    noch einmal.
+  - Reihenfolge: gezählt (120 je Person in 10 Minuten, Schlüssel
+    `long:mail:<principal>`, 429 `mail.limited` mit `Retry-After`), das Postfach mit
+    `mail.read` erreicht (`access.for_use`), die Pause gefragt, dann die Transaktion
+    beendet: Während der Anbieter antwortet, hält die Anfrage keine Transaktion und
+    keine Verbindung aus dem Pool. Das Tor (`gate.calling`) lässt 8 Aufrufe je
+    Prozess, 2 je Postfach und 2 je Person zu (429 `mail.busy`, `Retry-After: 5`).
+  - Cursor (`mail/cursors.py`): der Cursor des Anbieters, versiegelt mit HMAC-SHA-256
+    unter einem aus `HERD_SECRET_KEY` abgeleiteten Schlüssel über Postfach, Liste und
+    Suchtext; jeder andere 422 `validation_failed`. Ein Listen-Cursor einer anderen
+    UIDVALIDITY 409 `mail.cursor_stale`.
+  - Lesen: höchstens `HERD_MAIL_TEXT_FETCH_BYTES` der Mail (IMAP `BODY.PEEK[]<0.N>`,
+    Gmail `format=raw` nur innerhalb des Budgets), gelesen im Kindprozess
+    (`mime_bounded.read_bounded`); über `HERD_MAIL_MAX_BYTES` oder vom Kindprozess
+    aufgegeben: nur der Kopf (`problems` `mail.too_large` bzw. `mail.too_costly`).
+    `inbox.read_for(ref, access, remote_id)` liest ohne Sitzung (für Tasks 14, 15b,
+    18).
+  - Anhang: die ganze Mail (über `HERD_MAIL_MAX_BYTES` 422 `mail.too_large`, bevor sie
+    geholt wird) schreibt der Anbieter in eine Datei, der Kindprozess schneidet den
+    Anhang in eine zweite (ein fehlender Index 404 `mail.attachment_not_found`), dann
+    Virenprüfung, dann Strom.
+  - Fehler als Codes: eine Mail, die es nicht mehr gibt, 404 `mail.not_found`; zu
+    groß oder Suche zu breit 422; ein Anbieter, der warten lässt, 503 `mail.throttled`
+    mit `Retry-After`; alles andere 502 mit seinem Code (`details.part`). Ein
+    abgewiesener Zugang setzt ein nutzbares Postfach auf `needs_reconnect`, außer
+    sein Weg (`route_version`) änderte sich seit Beginn des Aufrufs.
+  - Pause (`mail/backoff.py`, Migration `a3d7f1c9e5b2`: `mailbox.timeouts`,
+    `mailbox.not_before`): nach drei Fristabläufen in Folge eine Minute lang, nach
+    `Throttled` so lange wie verlangt (höchstens eine Stunde) antwortet ein Postfach
+    sofort 503 `mail.backing_off` mit `Retry-After`; jede andere Antwort des
+    Anbieters setzt zurück. Diese Schreibzugriffe laufen in eigenen kurzen
+    Transaktionen und heben `mailbox.version` nie.
 - Sperrreihenfolge: Schalter → Advisory-Sperre → `mailbox` → Zugang.
