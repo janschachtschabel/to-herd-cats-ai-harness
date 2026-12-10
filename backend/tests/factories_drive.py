@@ -140,6 +140,28 @@ async def connector_of(real_db: RealDb, connector_id: uuid.UUID) -> Connector:
 LINKS = "/api/drive/links"
 REPORT = "f-report"  # the file `linked_file` attaches
 REPORT_NAME = "Quartalsbericht Nord.pdf"
+# Every field a listed link shows (`DriveLinkOut`): nothing of the file beyond its title.
+LINK_KEYS = frozenset(
+    {
+        "id",
+        "target",
+        "page_id",
+        "ticket_id",
+        "space_id",
+        "file_id",
+        "title",
+        "mime",
+        "kind",
+        "web_link",
+        "no_ai",
+        "locked_elsewhere",
+        "via_space",
+        "added_by_type",
+        "added_by_id",
+        "created_at",
+        "version",
+    }
+)
 
 
 def target_links(kind: str, ref: object) -> str:
