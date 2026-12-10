@@ -10,7 +10,7 @@ answers with a literal of a gibibyte, announced and never sent), `no_starttls` (
 capability is withheld), `preauth` (the greeting says PREAUTH), `marker` (server text
 `MARKER` in the greeting and every refusal); Task 9b: `head_oversize` (a head's
 literal larger than the partial asked for), `search_huge` (a SEARCH answer of more
-than a mebibyte), `no_uidnext`; `ImapState.fetch_reply` (raw FETCH lines sent in place
+than a mebibyte), `no_uidnext`, `fetch_no` (with `fetch_reply`: the FETCH answered NO); `ImapState.fetch_reply` (raw FETCH lines sent in place
 of the answer), `auth_reply` (the tagged answer to AUTHENTICATE), `box` (the inbox).
 Every byte sent is counted (`StubState.sent`), a literal read is logged as
 `LITERAL <bytes>`."""
@@ -147,7 +147,8 @@ class ImapStub(LineStub):
 
     def _fetch(self, wire: Wire, tag: bytes, argument: bytes) -> None:
         if self.state.fetch_reply is not None:
-            wire.send(self.state.fetch_reply + tag + b" OK done\r\n")
+            done = b" NO no such message" if "fetch_no" in self.state.modes else b" OK done"
+            wire.send(self.state.fetch_reply + tag + done + b"\r\n")
             return
         box = self.state.box
         which, _, items = argument.partition(b" ")

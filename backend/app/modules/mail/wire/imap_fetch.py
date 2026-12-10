@@ -55,11 +55,16 @@ class Inbox(NamedTuple):
     exists: int
 
 
-def answer(client: BoundedIMAP4, *args: str, literal: bytes | None = None) -> list[Any]:
+def answer(
+    client: BoundedIMAP4, *args: str, literal: bytes | None = None, gone: bool = False
+) -> list[Any]:
     """One `UID` command's data; anything but OK is `mail.protocol` (`imaplib`
-    raises for BAD itself)."""
+    raises for BAD itself), or with `gone` a NO is the one mail not being there (some
+    servers answer a FETCH of an expunged UID so)."""
     client.literal = literal  # type: ignore[assignment]  # imaplib sends bytes as they are
     typ, data = client.uid(*args)
+    if typ == "NO" and gone:
+        raise Missing()
     if typ != "OK":
         raise MailFailed(PROTOCOL)
     return list(data)
@@ -151,7 +156,9 @@ def _held(box: Inbox, remote: tuple[int, int]) -> int:
 def text(client: BoundedIMAP4, remote: tuple[int, int], max_bytes: int) -> Fetched:
     uid = _held(inbox(client), remote)
     with client.bounded(max_bytes + LINE_BYTES, literal=max_bytes):
-        data = answer(client, "FETCH", str(uid), f"(UID RFC822.SIZE BODY.PEEK[]<0.{max_bytes}>)")
+        data = answer(
+            client, "FETCH", str(uid), f"(UID RFC822.SIZE BODY.PEEK[]<0.{max_bytes}>)", gone=True
+        )
     entry = _one(data, uid, body=True)
     raw, size = entry.body or b"", entry.prefix.size or 0
     return Fetched(raw=raw, complete=len(raw) == size, size=size)
@@ -172,12 +179,12 @@ def spool(client: BoundedIMAP4, remote: tuple[int, int], file: IO[bytes], max_by
     of it is asked for. On any failure the file holds nothing usable."""
     uid = _held(inbox(client), remote)
     with client.bounded(LINE_BYTES, literal=0):
-        data = answer(client, "FETCH", str(uid), "(UID RFC822.SIZE)")
+        data = answer(client, "FETCH", str(uid), "(UID RFC822.SIZE)", gone=True)
     size = _one(data, uid, body=False).prefix.size or 0
     if size > max_bytes:
         raise MailFailed(TOO_LARGE)
     with client.bounded(max_bytes + LINE_BYTES, literal=max_bytes), client.spooling(file):
-        data = answer(client, "FETCH", str(uid), "(UID BODY.PEEK[])")
+        data = answer(client, "FETCH", str(uid), "(UID BODY.PEEK[])", gone=True)
     return _spooled(data, uid, client.spooled)
 
 

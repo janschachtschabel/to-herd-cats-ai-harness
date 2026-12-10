@@ -19,7 +19,7 @@ from tests.factories_mail import PASSWORD, USER, MailStubs, mail_access
 from tests.mail_provider_contract import CONTRACTS, START, mail
 from tests.support.clock import SettableClock
 from tests.support.imap_stub import ImapStub
-from tests.support.imap_stub_box import Mail
+from tests.support.imap_stub_box import BASE, Mail
 
 CHANGING = (b"STORE", b"EXPUNGE", b"SELECT", b"COPY", b"MOVE", b"CLOSE", b"APPEND", b"DELETE")
 
@@ -273,6 +273,29 @@ async def test_a_changed_uidvalidity_reads_only_since_the_floor(mail_egress: Mai
     assert reset.cursor.startswith("9-")
     again = await provider.news(access, reset.cursor, floor)
     assert again.items == [] and not again.reset
+
+
+async def test_news_after_a_reset_finds_the_floor_by_halving(mail_egress: MailStubs) -> None:
+    stub = _stub(mail_egress)
+    stub.state.box.counted = range(1, 30_001)  # arriving a second apart from BASE
+    floor = BASE + timedelta(seconds=20_000)
+    news = await ImapProvider().news(mail_access(mail_egress), None, floor)
+    assert [item.head.subject for item in news.items[:2]] == ["Mail 20000", "Mail 20001"]
+    assert len(news.items) == 50 and news.cursor == "7-20050" and not news.reset
+    halvings = [c for c in _uid_commands(stub, b"FETCH") if c.endswith(b"(UID INTERNALDATE)")]
+    assert 0 < len(halvings) <= 16  # log2(30,000) rounded up, never one per candidate
+    assert _uid_commands(stub, b"SEARCH") == [b"SEARCH SINCE 31-Dec-2025"]
+
+
+async def test_a_mail_the_server_says_no_to_is_missing(mail_egress: MailStubs) -> None:
+    stub = _stub(mail_egress)
+    remote = StubInbox(stub).put(mail(1), arrived=START)
+    stub.state.fetch_reply = b""
+    stub.state.modes.add("fetch_no")
+    with pytest.raises(Missing):
+        await ImapProvider().fetch_text(mail_access(mail_egress), remote, 100)
+    with pytest.raises(Missing):
+        await ImapProvider().fetch_to(mail_access(mail_egress), remote, io.BytesIO(), 100)
 
 
 async def test_a_list_cursor_of_another_uidvalidity_is_stale(mail_egress: MailStubs) -> None:
