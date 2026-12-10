@@ -112,4 +112,3 @@ async def _mail_before(
     if admitted is None:
         raise Refused(Refusal.INVALID)
     return Consent(Purpose.MAIL, admitted)
-
