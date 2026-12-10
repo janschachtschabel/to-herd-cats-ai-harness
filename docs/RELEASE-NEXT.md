@@ -236,6 +236,20 @@ dahin gilt:
   verpackte Antwort zählt als Fehler `calendar_sync.encoding`. Eine Antwort ohne Inhalt
   bleibt leer, gleich welche Verpackung sie nennt, und `deflate` wird mit und ohne
   zlib-Kopf gelesen (wie vor dem Umbau).
+- M11 Task 3 verbindet Google Drive (Migration `c7e2a4f9d1b3`, ohne Einstellung; noch
+  ohne Oberfläche außer der Meldung in der Aktivität): eine Person verbindet bis zu drei
+  eigene Google-Konten, die Moderation eines Team- oder offenen Bereichs eines für den
+  Bereich; neu verbinden behält die Verbindung und nimmt nur dasselbe Google-Konto an,
+  trennen widerruft bei Google. Neue Routen `GET|POST /api/drive/accounts`, `PATCH|DELETE
+  /api/drive/accounts/{id}`, `POST …/{id}/reconnect`, `GET|POST
+  /api/spaces/{id}/drive-account`, `GET /api/admin/drive-accounts` und `POST
+  …/{id}/disconnect`. Der Drive-Schalter pausiert jetzt die Verbindungen und setzt beim
+  Wiedereinschalten fort, was er pausiert hat; Deaktivieren einer Person pausiert ihre.
+  Neuer Benachrichtigungsgrund `drive_reconnect` ([`DRIVE.md`](DRIVE.md)).
+  **Neben 1.0.0:** Ein Prozess von 1.0.0 kennt den Grund nicht und beantwortet die
+  Aktivität einer Person mit einer solchen Meldung mit 500, wie bei den Kalendergründen;
+  den Drive-Schalter erst einschalten, wenn alle API-Prozesse den neuen Code ausführen
+  (wie für Task 1).
 - Die Modulprüfung M10a des Kalenderkerns (ohne Migration und ohne Einstellung): ein Abo
   im persönlichen Bereich macht niemanden belegt; eine private oder abgesagte Ausnahme
   bleibt es, wenn ihre Serie wieder öffentlich wird oder wieder stattfindet; Inhalt
@@ -495,8 +509,10 @@ Vorher sichern (README, „Update einer Installation“), dann:
   `notification.event_proposal_id`) sowie `b5d9e3a7c1f4` die Zugänge für Drive und
   Postfächer (M11 Task 1: die Spalte `connector.space_id`, ohne Standard, beim Löschen
   des Bereichs mit gelöscht; die Tabelle `integration_setting` mit beiden Schaltern
-  aus).
-  Acht ersetzen Bedingungen: `e4b6c8d0f2a3` erweitert die
+  aus) sowie `c7e2a4f9d1b3` die Drive-Verbindungen (M11 Task 3: die Tabelle
+  `drive_account`; die Spalte `notification.drive_account_id`, ohne Standard, geht mit
+  ihrer Verbindung).
+  Neun ersetzen Bedingungen: `e4b6c8d0f2a3` erweitert die
   erlaubten Gründe einer Benachrichtigung um `totp_locked` (`contract_of`
   `7c2e9a4f1b86`), `e2c7a9f4b6d1` um die fünf Kalendergründe und ihr Ziel, den Termin
   (`contract_of` `9e4b6d2f8a17`), `f3a9c6e1d8b4` den eindeutigen Index der
@@ -512,7 +528,9 @@ Vorher sichern (README, „Update einer Installation“), dann:
   `d6e1a3f7b9c2` das Ziel einer Benachrichtigung um den Vorschlag (Grund
   `event_proposal`, M10 Task 19; `contract_of` `9e4b6d2f8a17`), `b5d9e3a7c1f4` die
   Arten, Zwecke und Eigentümer der Zugänge und die Zwecke der OAuth-Apps um `drive`,
-  `mail`, `space` und `password` (M11 Task 1; `contract_of` `9e4b6d2f8a17`); jede Zeile, die vorher galt, gilt weiter, und der
+  `mail`, `space` und `password` (M11 Task 1; `contract_of` `9e4b6d2f8a17`),
+  `c7e2a4f9d1b3` die Gründe einer Benachrichtigung um `drive_reconnect` und ihr Ziel,
+  die Drive-Verbindung (M11 Task 3; `contract_of` `9e4b6d2f8a17`); jede Zeile, die vorher galt, gilt weiter, und der
   alte Code schreibt weiter nur erlaubte Werte. Ein Prozess von 1.0.0 liefe also gegen
   die neue Datenbank weiter, bis er ersetzt ist (`check_migrations.py` mit
   `RELEASED=9e4b6d2f8a17`), mit einer Lücke: Die Aktivität einer Person mit einer
