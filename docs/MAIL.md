@@ -193,14 +193,24 @@ Für Entwickler: `backend/app/modules/mail/` (`mailboxes.py`, `mailbox_changes.p
   `labelIds=INBOX`, Köpfe über `messages.get?format=metadata` (fünf Felder); die
   Suche schickt den Text als Phrase in Anführungszeichen (Gmails Operatoren gelten
   nicht) und `after:` ein Jahr zurück. Text: `format=raw` nur, wenn Googles
-  Größenschätzung ins Budget passt, sonst die Kopfzeilen allein (`complete` falsch).
-  Neues: `history.list` ab der gemerkten `historyId` (Cursor `h.<id>`), bei 404 der
-  Gang über die Liste ab dem Stichtag (`r.<id>.<seite>`); `remote_ids.news_under_way`
-  sagt, ob ein Cursor noch weiterzulesen ist. Senden: `messages.send` mit der fertigen
-  Mail und bei einer Antwort der `threadId`; Absender nur die Adresse des Postfachs,
-  Empfänger genau To und Cc, kein Bcc; 2xx gesendet, 5xx, 408, 429 und ein
-  abgebrochener Transport „vielleicht gesendet“ (`SendUnknown`), alles andere sicher
-  nicht (`SendRefused`). Die Ablage gesendeter Mails übernimmt Gmail selbst. Codes:
+  Größenschätzung ins Budget passt, sonst die Kopfzeilen allein (`complete` falsch);
+  sind schon die Kopfzeilen größer als 1 MiB, gilt die Schätzung aus
+  `format=minimal`, und ohne Rohmail bleibt der Kopf leer (Review R10-6). Die Rohmail
+  steckt in Googles JSON-Antwort: Sie wird in deren Bytes gefunden und stückweise in
+  einem Thread dekodiert und gespoolt, nie auf der Ereignisschleife, und die Antwort
+  ist die eine Kopie im Speicher (bei 25 MiB rund 33 MiB; Review R10-2).
+  Neues: `history.list` ab der gemerkten `historyId` (Cursor `h.<id>`); bleiben nach
+  vier Seiten noch Seiten (Gmail filtert nach dem Blättern, eine Seite kann leer sein
+  und doch weiterführen), trägt der Cursor Googles nächste Seite (`h.<id>.<seite>`,
+  gleich weiterlesen; eine Seite, die Google nicht mehr annimmt, liest ab `<id>` neu,
+  Review R10-3); bei 404 der Gang über die Liste ab dem Stichtag (`r.<id>.<seite>`);
+  `remote_ids.news_under_way` sagt, ob ein Cursor gleich weiterzulesen ist. Senden:
+  `messages.send` mit der fertigen Mail und bei einer Antwort der `threadId`; Absender
+  nur die Adresse des Postfachs, Empfänger genau To und Cc, kein Bcc; dafür wird der
+  ganze Kopf gelesen: jede Zeile ein Feld, From, To, Cc und Bcc je höchstens einmal,
+  To und Cc ganz (Review R10-1, R10-4); 2xx gesendet, 4xx außer 408 und 429 sicher
+  nicht (`SendRefused`), alles andere (5xx, 408, 429, auch 1xx und 3xx, Review R10-5)
+  und ein abgebrochener Transport „vielleicht gesendet“ (`SendUnknown`). Die Ablage gesendeter Mails übernimmt Gmail selbst. Codes:
   Googles Fehler werden zu `mail.*` (neu `mail.account_refused`: Google hat das Konto
   gesperrt oder Gmail ist dafür aus), nie Googles Text.
 - Rückkehr von Google: `/mail/connected?status=connected|denied|failed|invalid|issuer_mismatch|other_account`.

@@ -164,18 +164,20 @@ def build_app(state: GmailState) -> Starlette:
         if start < state.history_floor:
             return _error(404, "notFound")
         wanted = params.get("labelId")
-        records = [
-            (record, message_id)
-            for record, message_id in state.history
-            if record > start
-            and message_id in state.messages
-            and (wanted is None or wanted in state.messages[message_id].labels)
-        ]
+        records = [(record, message_id) for record, message_id in state.history if record > start]
         token = params.get("pageToken")
         if token is not None:
             records = [r for r in records if r[0] > int(token)]
         size = int(params.get("maxResults", "100"))
-        page, rest = records[:size], records[size:]
+        # As Gmail is reported to: page first, then filter by label (review R10-3), so
+        # a page may hold no record and still name a next one.
+        paged, rest = records[:size], records[size:]
+        page = [
+            (record, message_id)
+            for record, message_id in paged
+            if message_id in state.messages
+            and (wanted is None or wanted in state.messages[message_id].labels)
+        ]
         out: dict[str, Any] = {"historyId": str(state.history_id)}
         if page:
             out["history"] = [
@@ -195,7 +197,7 @@ def build_app(state: GmailState) -> Starlette:
                 for record, mid in page
             ]
         if rest:
-            out["nextPageToken"] = str(page[-1][0])
+            out["nextPageToken"] = str(paged[-1][0])
         return JSONResponse(out)
 
     async def send(request: Request) -> Response:
