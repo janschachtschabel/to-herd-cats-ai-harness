@@ -14,7 +14,9 @@ overrides are pinned in `tests/test_mail_library.py`:
 """
 
 import imaplib
-from typing import Any
+from collections.abc import Iterator
+from contextlib import contextmanager
+from typing import IO, Any
 
 from pydantic import SecretStr
 
@@ -24,6 +26,7 @@ from app.modules.mail.provider import PROTOCOL, TLS_REQUIRED, MailFailed, NotAut
 from app.modules.mail.wire.bounded import CountingSocket
 
 CHECK_BYTES = 4096  # a check reads no literal larger than this
+SPOOL_SLICE = 64 * 1024
 
 
 class BoundedIMAP4(imaplib.IMAP4):
@@ -33,6 +36,8 @@ class BoundedIMAP4(imaplib.IMAP4):
         self._counting = counting
         self._network = network
         self.literal_limit = literal_limit
+        self._sink: IO[bytes] | None = None
+        self.spooled = 0
         super().__init__(host)
 
     def _create_socket(self, timeout: float | None) -> Any:
@@ -41,7 +46,46 @@ class BoundedIMAP4(imaplib.IMAP4):
     def read(self, size: int) -> bytes:
         if size > self.literal_limit or size > self._counting.left():
             raise MailFailed(PROTOCOL)
+        if self._sink is not None:
+            return self._spool(size)
         return super().read(size)
+
+    def _spool(self, size: int) -> bytes:
+        """The first literal into the sink, in slices, never whole in memory; any
+        further literal of the same command is refused."""
+        sink, self._sink = self._sink, None
+        assert sink is not None
+        left = size
+        while left:
+            data = self.file.read(min(left, SPOOL_SLICE))
+            if not data or not isinstance(data, bytes):
+                raise MailFailed(PROTOCOL)
+            sink.write(data)
+            left -= len(data)
+        self.spooled = size
+        self.literal_limit = 0
+        return b""
+
+    @contextmanager
+    def bounded(self, max_bytes: int, *, literal: int, code: str = PROTOCOL) -> Iterator[None]:
+        """One command's answer: at most `max_bytes` read (beyond, `code`), no literal
+        larger than `literal`."""
+        saved = self.literal_limit
+        self.literal_limit = literal
+        try:
+            with self._counting.phase(max_bytes, code):
+                yield
+        finally:
+            self.literal_limit = saved
+
+    @contextmanager
+    def spooling(self, sink: IO[bytes]) -> Iterator[None]:
+        """The next literal goes into `sink` (`spooled` says how many bytes)."""
+        self._sink, self.spooled = sink, 0
+        try:
+            yield
+        finally:
+            self._sink = None
 
     def starttls(self, ssl_context: Any = None) -> Any:
         if self.state != "NONAUTH" or "STARTTLS" not in self.capabilities:

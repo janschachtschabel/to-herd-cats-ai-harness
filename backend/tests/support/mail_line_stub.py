@@ -33,6 +33,7 @@ class StubState:
     users: dict[str, str] = field(default_factory=dict)
     log: list[bytes] = field(default_factory=list)
     connections: int = 0
+    sent: int = 0  # bytes the stub sent (Task 9b: what a call read at most)
     ended: int = 0
     ended_event: threading.Event = field(default_factory=threading.Event)
     lock: threading.Lock = field(default_factory=threading.Lock)
@@ -43,6 +44,7 @@ class StubState:
             self.users.clear()
             self.log.clear()
             self.connections = 0
+            self.sent = 0
             self.ended = 0
             self.ended_event = threading.Event()
 
@@ -64,7 +66,21 @@ class Wire:
         self.file = sock.makefile("rb")
 
     def send(self, data: bytes) -> None:
+        with self.stub.state.lock:
+            self.stub.state.sent += len(data)
         self.sock.sendall(data)
+
+    def read_exact(self, size: int) -> bytes | None:
+        """A literal of `size` bytes, logged as `LITERAL <bytes>`; None at the end."""
+        try:
+            data = self.file.read(size)
+        except OSError:
+            return None
+        if len(data) != size:
+            return None
+        with self.stub.state.lock:
+            self.stub.state.log.append(b"LITERAL " + data)
+        return data
 
     def line(self) -> bytes | None:
         """The next line, logged without its line break; None at the end."""

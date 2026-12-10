@@ -14,7 +14,8 @@ import io
 import socket
 import ssl
 import threading
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 
 from app.modules.mail.provider import PROTOCOL, TIMEOUT, MailFailed
 
@@ -27,10 +28,24 @@ class CountingSocket:
         self.limit = max_bytes
         self.received = 0
         self.failure: str | None = None
+        self._over = PROTOCOL
         self._cut = threading.Event()
 
     def left(self) -> int:
         return max(self.limit - self.received, 0)
+
+    @contextmanager
+    def phase(self, max_bytes: int, code: str = PROTOCOL) -> Iterator[None]:
+        """One step of a call (Task 9b: a SEARCH answer, a page of heads): within it at
+        most `max_bytes` more are read, beyond them the call ends with `code`; after
+        it, the bytes that were left before it are left again (the call's own reserve
+        for its goodbye)."""
+        left, over = self.left(), self._over
+        self.limit, self._over = self.received + max_bytes, code
+        try:
+            yield
+        finally:
+            self.limit, self._over = self.received + left, over
 
     def _fail(self, code: str) -> MailFailed:
         if self.failure is None:
@@ -57,7 +72,7 @@ class CountingSocket:
             raise self._fail(TIMEOUT)
         self.received += count
         if self.received > self.limit:
-            raise self._fail(PROTOCOL)
+            raise self._fail(self._over)
         return count
 
     def recv(self, size: int) -> bytes:

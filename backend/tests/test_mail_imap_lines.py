@@ -9,9 +9,9 @@ from app.modules.mail.provider import MailFailed
 from app.modules.mail.wire import imap_lines
 from app.modules.mail.wire.imap_lines import entries, fetch_prefix, special_use
 
-HEAD = b'BODY[HEADER.FIELDS (FROM SUBJECT DATE MESSAGE-ID CONTENT-TYPE)]<0> {12}'
+HEAD = b"BODY[HEADER.FIELDS (FROM SUBJECT DATE MESSAGE-ID CONTENT-TYPE)]<0> {12}"
 LINE = (
-    b'7 (UID 42 FLAGS (\\Seen $Forwarded) RFC822.SIZE 2048 '
+    b"7 (UID 42 FLAGS (\\Seen $Forwarded) RFC822.SIZE 2048 "
     b'INTERNALDATE "17-Jul-2026 02:44:25 -0700" ' + HEAD + b")"
 )
 

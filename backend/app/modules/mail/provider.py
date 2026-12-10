@@ -159,9 +159,7 @@ class MailProvider(Protocol):
         """The inbox newest first, at most `limit` (≤ 50) mails before `before`."""
         ...
 
-    async def search(
-        self, access: Access, text: str, before: Cursor | None, limit: int
-    ) -> Listing:
+    async def search(self, access: Access, text: str, before: Cursor | None, limit: int) -> Listing:
         """Mails of the last 365 days holding `text`, newest first."""
         ...
 
@@ -169,7 +167,9 @@ class MailProvider(Protocol):
         """At most the first `max_bytes` of a mail."""
         ...
 
-    async def fetch_to(self, access: Access, remote_id: str, file: IO[bytes], max_bytes: int) -> int:
+    async def fetch_to(
+        self, access: Access, remote_id: str, file: IO[bytes], max_bytes: int
+    ) -> int:
         """The whole mail into `file` (never held in memory); beyond `max_bytes`
         `mail.too_large`. Returns the bytes written."""
         ...

@@ -144,3 +144,25 @@ def test_where_the_bounded_socket_comes_in() -> None:
     assert "self.file = self.sock.makefile('rb')" in replies
     assert "self.sock.sendall(s)" in inspect.getsource(smtplib.SMTP.send)
     assert "local_hostname" in inspect.signature(smtplib.SMTP.__init__).parameters
+
+
+def test_what_reading_the_inbox_relies_on() -> None:
+    """Task 9b: how `imaplib` sends a `UID` command and keeps its answers
+    (`wire/imap_fetch.answer`, `inbox`, `wire/imap_listing`)."""
+    client = imaplib.IMAP4.__new__(imaplib.IMAP4)
+    parts = "(UID BODY.PEEK[HEADER.FIELDS (FROM)]<0.16384>)"
+    assert client._fetch_parts(parts) == parts  # sent as written, not quoted
+    assert client._sequence_set("1,2,3") == "1,2,3"
+    uid = inspect.getsource(imaplib.IMAP4.uid)
+    assert "elif command == 'FETCH':" in uid and "self._untagged_response(typ, dat, name)" in uid
+    assert "if command in ('SEARCH', 'SORT', 'THREAD'):" in uid  # SEARCH's words go as given
+    command = inspect.getsource(imaplib.IMAP4._command)
+    assert "data = data + bytes(' {%s}' % len(literal), self._encoding)" in command
+    assert 'raise ValueError("NUL, CR and LF not allowed in commands")' in command
+    assert imaplib._MAXLINE == 1_000_000  # a SEARCH answer's line: `imap_listing.SEARCH_BYTES`
+    select = inspect.getsource(imaplib.IMAP4.select)
+    assert "name = 'EXAMINE'" in select and "self.untagged_responses = {}" in select
+    responses = inspect.getsource(imaplib.IMAP4._get_response)
+    assert "self._append_untagged(typ, (dat, data))" in responses  # a literal as a tuple
+    assert "dat = self._get_line()" in responses  # then the rest of its line
+    assert "self._append_untagged(typ, self.mo.group('data'))" in responses  # [UIDNEXT n]

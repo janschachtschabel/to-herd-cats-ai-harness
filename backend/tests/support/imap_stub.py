@@ -1,4 +1,5 @@
-"""An IMAP server for tests (plan M11 Task 9a; Task 9b adds mailboxes and messages):
+"""An IMAP server for tests (plan M11 Task 9a; Task 9b adds the inbox,
+`imap_stub_box.py`, with `UID SEARCH` and `UID FETCH`):
 TLS for `imap.test`, `smtp.test` and `other.test` with the stub's own CA, from the first byte or
 after STARTTLS (`mail_line_stub.py`). It knows CAPABILITY, STARTTLS, AUTHENTICATE
 PLAIN, LOGIN (always refused, but logged), EXAMINE INBOX and LOGOUT; every line read is
@@ -7,16 +8,53 @@ logged, the AUTHENTICATE response line too.
 Modes besides the shared ones (`silent`, `endless_line`, `flood`): `literal` (EXAMINE
 answers with a literal of a gibibyte, announced and never sent), `no_starttls` (the
 capability is withheld), `preauth` (the greeting says PREAUTH), `marker` (server text
-`MARKER` in the greeting and every refusal)."""
+`MARKER` in the greeting and every refusal); Task 9b: `head_oversize` (a head's
+literal larger than the partial asked for), `search_huge` (a SEARCH answer of more
+than a mebibyte), `no_uidnext`; `ImapState.fetch_reply` (raw FETCH lines sent in place
+of the answer), `auth_reply` (the tagged answer to AUTHENTICATE), `box` (the inbox).
+Every byte sent is counted (`StubState.sent`), a literal read is logged as
+`LITERAL <bytes>`."""
 
 import base64
 import binascii
+import re
+from dataclasses import dataclass, field
 
-from tests.support.mail_line_stub import MARKER, LineStub, Wire
+from tests.support.imap_stub_box import Box, fetch_items, search, uid_set
+from tests.support.mail_line_stub import MARKER, LineStub, StubState, Wire
+
+_LITERAL_AT_END = re.compile(rb"\{([0-9]+)\}$")
+
+
+@dataclass
+class ImapState(StubState):
+    box: Box = field(default_factory=Box)
+    fetch_reply: bytes | None = None
+    auth_reply: bytes | None = None
+
+    def reset(self) -> None:
+        super().reset()
+        with self.lock:
+            self.box = Box()
+            self.fetch_reply = None
+            self.auth_reply = None
+
+    def commands(self) -> list[bytes]:
+        """The commands read, without tags and literals."""
+        return [
+            line.split(b" ", 1)[1]
+            for line in self.lines()
+            if b" " in line and not line.startswith(b"LITERAL ")
+        ]
 
 
 class ImapStub(LineStub):
     names = ("imap.test", "smtp.test", "other.test")
+    state: ImapState
+
+    def __init__(self, security: str) -> None:
+        super().__init__(security)
+        self.state = ImapState()
 
     def _capabilities(self, secured: bool) -> bytes:
         words = [b"IMAP4rev1", b"AUTH=PLAIN"]
@@ -56,7 +94,9 @@ class ImapStub(LineStub):
                 answer = wire.line()
                 if answer is None:
                     return
-                if self._accepts(answer):
+                if self.state.auth_reply is not None:
+                    wire.send(tag + b" " + self.state.auth_reply + b"\r\n")
+                elif self._accepts(answer):
                     wire.send(tag + b" OK signed in\r\n")
                 else:
                     wire.send(tag + b" NO [AUTHENTICATIONFAILED] no" + said + b"\r\n")
@@ -67,16 +107,70 @@ class ImapStub(LineStub):
                     wire.send(b"* 1 FETCH (BODY[] {1073741824}\r\n")
                     wire.hold()
                     return
+                box = self.state.box
+                uidnext = box.uidnext or box.next_uid()
+                next_line = (
+                    b"" if "no_uidnext" in modes else b"* OK [UIDNEXT %d] next\r\n" % uidnext
+                )
                 wire.send(
-                    b"* 3 EXISTS\r\n* OK [UIDVALIDITY 7] ok\r\n"
+                    b"* %d EXISTS\r\n* OK [UIDVALIDITY %d] ok\r\n" % (box.exists(), box.validity)
+                    + next_line
                     + tag
                     + b" OK [READ-ONLY] EXAMINE done\r\n"
                 )
+            elif word == b"UID" and argument[:7].upper() == b"SEARCH ":
+                if not self._search(wire, tag, argument[7:]):
+                    return
+            elif word == b"UID" and argument[:6].upper() == b"FETCH ":
+                self._fetch(wire, tag, argument[6:])
             elif word == b"LOGOUT":
                 wire.send(b"* BYE bye\r\n" + tag + b" OK done\r\n")
                 return
             else:
                 wire.send(tag + b" BAD unknown" + said + b"\r\n")
+
+    def _search(self, wire: Wire, tag: bytes, argument: bytes) -> bool:
+        text = None
+        literal = _LITERAL_AT_END.search(argument)
+        if literal is not None:
+            wire.send(b"+ go\r\n")
+            text = wire.read_exact(int(literal.group(1)))
+            if text is None or wire.line() is None:
+                return False
+            argument = argument[: literal.start()].rstrip()
+        if "search_huge" in self.state.modes:
+            found = b" ".join(b"%d" % uid for uid in range(1, 200_001))
+        else:
+            found = b" ".join(b"%d" % uid for uid in search(self.state.box, argument.split(), text))
+        wire.send(b"* SEARCH" + (b" " + found if found else b"") + b"\r\n" + tag + b" OK done\r\n")
+        return True
+
+    def _fetch(self, wire: Wire, tag: bytes, argument: bytes) -> None:
+        if self.state.fetch_reply is not None:
+            wire.send(self.state.fetch_reply + tag + b" OK done\r\n")
+            return
+        box = self.state.box
+        which, _, items = argument.partition(b" ")
+        uids: list[int] = []
+        for low, high in uid_set(which, box.next_uid() - 1):
+            uids += box.uids_within(low, high)
+        for uid in sorted(set(uids)):
+            mail = box.get(uid)
+            assert mail is not None
+            parts = fetch_items(uid, mail, items)
+            line = b"* %d FETCH (" % uid
+            texts = [part for part in parts if isinstance(part, bytes)]
+            line += b" ".join(texts)
+            bodies = [part for part in parts if isinstance(part, tuple)]
+            if not bodies:
+                wire.send(line + b")\r\n")
+                continue
+            name, data = bodies[0]
+            if "head_oversize" in self.state.modes and b"HEADER" in name:
+                data = data.ljust(20_000, b"x")
+            line += (b" " if texts else b"") + name + b" {%d}\r\n" % len(data)
+            wire.send(line + data + b")\r\n")
+        wire.send(tag + b" OK done\r\n")
 
     def _accepts(self, answer: bytes) -> bool:
         try:
