@@ -135,7 +135,9 @@ async def test_a_persons_pause_holds_a_switch_row_made_for_it(
     org_id = people.users["alice"].org_id
     await session.execute(delete(IntegrationSetting).where(IntegrationSetting.org_id == org_id))
     actor = await actor_of(session, people.users["admin"])
-    await ending.pause(session, actor, PauseCode.USER_DEACTIVATED, owner_id=people.users["alice"].id)
+    await ending.pause(
+        session, actor, PauseCode.USER_DEACTIVATED, owner_id=people.users["alice"].id
+    )
     made = await session.scalar(
         select(IntegrationSetting).where(IntegrationSetting.org_id == org_id)
     )
