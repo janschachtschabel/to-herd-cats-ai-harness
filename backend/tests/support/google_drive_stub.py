@@ -9,9 +9,15 @@ token (`tokens`, `refused`), then, while `all_drives` is on (the default), a req
 without `supportsAllDrives=true` (and a list without `includeItemsFromAllDrives=true`)
 is refused with 400 (`files.export`, which takes `mimeType` alone, refuses any other
 parameter), and a query (`q`) over `max_query` characters too; then the route:
-`files.list` (`q` read by `google_drive_query.py`, pages of `pageSize`),
-`files.get` (404 for an unknown id, 403 `forbidden` for one in `forbidden`),
-`alt=media` and `files.export`. Answers can be made large (`huge`, bytes of padding),
+`files.list` (`q` read by `google_drive_query.py`, pages of `pageSize`; `corpora`
+`user` (the default) holds no shared drive's file, `allDrives` all, `drive` needs a
+`driveId`, any other 400; with `allDrives` the answer says `incompleteSearch` as
+`incomplete` sets it; a folder named by `in parents` that is unknown, forbidden or
+`unreadable` is 404 "File not found" while `strict_parents` is on, the default, as
+real Drive answers it, to be confirmed at J1, review R2-3), `files.get` (404 for an
+unknown id, 403 `forbidden` for one in `forbidden`, 500 for one in `unreadable`),
+`alt=media` and `files.export` (403 `fileNotExportable` for a file that is no Google
+document, 400 for a type it lacks). Answers can be made large (`huge`, bytes of padding),
 packed (`packed`, gzip) and slow (`drip`, seconds between chunks of `chunk` bytes)."""
 
 import asyncio
@@ -20,8 +26,6 @@ import json
 import socket
 import tempfile
 import threading
-from collections import deque
-from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -32,90 +36,29 @@ from starlette.responses import Response, StreamingResponse
 from starlette.routing import Route
 
 from tests.support.google_drive_query import Item, parse
+from tests.support.google_drive_state import (
+    BASE,
+    CORPORA,
+    FOLDER,
+    NAMES,
+    DriveStubState,
+    Logged,
+    Scripted,
+    StubFile,
+)
 from tests.support.openai_stub import self_signed
 
-NAMES = ["drive.test", "elsewhere.test"]
-BASE = "/drive/v3"
-FOLDER = "application/vnd.google-apps.folder"
-
-
-@dataclass
-class StubFile:
-    id: str
-    name: str
-    mime: str = "text/plain"
-    parents: list[str] = field(default_factory=list)
-    content: bytes = b""
-    exports: dict[str, bytes] = field(default_factory=dict)
-    modified: str = "2026-12-01T09:30:00.000Z"
-    shared_drive: bool = False
-    trashed: bool = False
-
-    def resource(self) -> dict[str, Any]:
-        body: dict[str, Any] = {
-            "id": self.id,
-            "name": self.name,
-            "mimeType": self.mime,
-            "modifiedTime": self.modified,
-            "parents": list(self.parents),
-        }
-        if not self.mime.startswith("application/vnd.google-apps."):
-            body["size"] = str(len(self.content))
-        if self.shared_drive:
-            body["driveId"] = "0AShared"
-        return body
-
-
-@dataclass(frozen=True)
-class Logged:
-    method: str
-    host: str
-    path: str
-    query: dict[str, str]
-    headers: dict[str, str]
-
-
-@dataclass(frozen=True)
-class Scripted:
-    status: int
-    reason: str | None = None
-    retry_after: str | None = None
-    location: str | None = None
-
-
-@dataclass
-class DriveStubState:
-    files: dict[str, StubFile] = field(default_factory=dict)
-    tokens: set[str] | None = None
-    refused: set[str] = field(default_factory=set)
-    forbidden: set[str] = field(default_factory=set)
-    all_drives: bool = True
-    max_query: int = 4000
-    huge: int = 0
-    packed: bool = False
-    drip: float = 0.0
-    chunk: int = 1024
-    scripted: deque[Scripted] = field(default_factory=deque)
-    searched: list[str] = field(default_factory=list)
-    log: list[Logged] = field(default_factory=list)
-    lock: threading.Lock = field(default_factory=threading.Lock)
-
-    def reset(self) -> None:
-        fresh = DriveStubState()
-        for name in fresh.__dataclass_fields__:
-            if name != "lock":
-                setattr(self, name, getattr(fresh, name))
-
-    def add(self, file_id: str, name: str, **kwargs: Any) -> StubFile:
-        made = StubFile(file_id, name, **kwargs)
-        self.files[file_id] = made
-        return made
-
-    def fail(self, status: int, reason: str | None = None, **kwargs: Any) -> None:
-        self.scripted.append(Scripted(status, reason, **kwargs))
-
-    def requests(self) -> list[Logged]:
-        return [r for r in self.log if r.path.startswith(BASE)]
+__all__ = [
+    "BASE",
+    "FOLDER",
+    "NAMES",
+    "DriveStub",
+    "DriveStubState",
+    "Logged",
+    "Scripted",
+    "StubFile",
+    "build_app",
+]
 
 
 def error(status: int, reason: str) -> tuple[int, dict[str, Any]]:
@@ -126,17 +69,32 @@ def _flag(query: dict[str, str], name: str) -> bool:
     return query.get(name) == "true"
 
 
+def _readable(state: DriveStubState, file_id: str) -> bool:
+    known = file_id in state.files
+    return known and file_id not in state.forbidden and file_id not in state.unreadable
+
+
 def _listing(state: DriveStubState, query: dict[str, str]) -> tuple[int, dict[str, Any]]:
     if state.all_drives and not _flag(query, "includeItemsFromAllDrives"):
         return error(400, "badRequest")
     q = query.get("q", "")
     if len(q) > state.max_query:
         return error(400, "invalid")
+    corpora = query.get("corpora", "user")
+    if corpora not in CORPORA or (corpora == "drive" and "driveId" not in query):
+        return error(400, "invalid")
+    named: list[str] = []
     try:
-        test = parse(q, state.searched) if q else (lambda item: True)
+        test = parse(q, state.searched, named) if q else (lambda item: True)
     except ValueError:
         return error(400, "invalid")
-    every_drive = _flag(query, "includeItemsFromAllDrives") and _flag(query, "supportsAllDrives")
+    if state.strict_parents and any(not _readable(state, p) for p in named):
+        return error(404, "notFound")
+    every_drive = (
+        _flag(query, "includeItemsFromAllDrives")
+        and _flag(query, "supportsAllDrives")
+        and corpora in ("allDrives", "drive")
+    )
     found = [
         f
         for f in sorted(state.files.values(), key=lambda f: f.id)
@@ -147,7 +105,10 @@ def _listing(state: DriveStubState, query: dict[str, str]) -> tuple[int, dict[st
     ]
     size = int(query.get("pageSize", "100"))
     start = int(query.get("pageToken", "p0").removeprefix("p"))
-    body: dict[str, Any] = {"files": [f.resource() for f in found[start : start + size]]}
+    body: dict[str, Any] = {
+        "files": [f.resource() for f in found[start : start + size]],
+        "incompleteSearch": state.incomplete and corpora == "allDrives",
+    }
     if start + size < len(found):
         body["nextPageToken"] = f"p{start + size}"
     return 200, body
@@ -156,6 +117,8 @@ def _listing(state: DriveStubState, query: dict[str, str]) -> tuple[int, dict[st
 def _one(
     state: DriveStubState, file_id: str, query: dict[str, str], export: bool
 ) -> tuple[int, dict[str, Any] | bytes]:
+    if file_id in state.unreadable:
+        return error(500, "backendError")
     found = state.files.get(file_id)
     hidden = found is not None and found.shared_drive and not export
     if found is None or (hidden and not _flag(query, "supportsAllDrives")):
@@ -163,6 +126,8 @@ def _one(
     if file_id in state.forbidden:
         return error(403, "forbidden")
     if export:
+        if not found.mime.startswith("application/vnd.google-apps."):
+            return error(403, "fileNotExportable")
         content = found.exports.get(query.get("mimeType", ""))
         return (200, content) if content is not None else error(400, "badRequest")
     if query.get("alt") == "media":

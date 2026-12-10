@@ -11,16 +11,37 @@ on `core/google_api.call`, one access per client.
 - `get`: a file Google refuses (403 without a reason to wait) and one it does not know
   (404) are the same, None; waiting is `Throttled`, never "no such file". `download`
   and `export` say both with `FileUnavailable`.
+- A listing naming a folder Google does not find or lets her not read answers 404
+  (to be confirmed against real Google at J1, review R2-3): `children` says
+  `FileUnavailable`; `search` finds such folders by `get` (at most `MAX_FOLDERS`
+  requests, `CHECKS_AT_ONCE` at a time), drops them and asks once more; a folder it
+  could not judge is dropped too and makes the answer `truncated` (never a failure;
+  waiting and a refused access still raise). `Listing.dropped` names the folders
+  left out: later pages are asked without them. A later page that meets a 404 is
+  empty and `truncated`. `incompleteSearch` from Google makes it `truncated` too
+  (R2-4).
 - Every answer is bounded: metadata and listings by `META_BYTES`, contents by the
   caller's `max_bytes` (counted after unpacking; a size Google states beyond it is
   `TooLarge` before anything is asked).
 - Errors carry `google.*` codes only; a file's name never reaches an error or a log.
 """
 
+import asyncio
 import re
 from collections.abc import Sequence
+from dataclasses import replace
 
-from app.core.google_api import Answer, GoogleAccess, GoogleError, TooLarge, Unavailable, call
+from app.core.google_api import (
+    ACCOUNT_REFUSED,
+    Answer,
+    GoogleAccess,
+    GoogleError,
+    NotAuthorized,
+    Throttled,
+    TooLarge,
+    Unavailable,
+    call,
+)
 from app.core.google_api import json_of as _json_of
 from app.modules.drive import ids
 from app.modules.drive.ids import MAX_FOLDERS, InvalidId, InvalidQuery
@@ -44,6 +65,7 @@ FIELDS = "id,name,mimeType,size,modifiedTime,parents"
 ALL_DRIVES = {"supportsAllDrives": "true"}
 LISTING = {**ALL_DRIVES, "includeItemsFromAllDrives": "true", "corpora": "allDrives"}
 INVALID = "google.invalid_answer"
+CHECKS_AT_ONCE = 8
 _MIME = re.compile(r"[a-z]+/[a-z0-9][a-z0-9.+-]{0,126}")
 
 
@@ -78,12 +100,48 @@ class DriveClient:
         return found
 
     async def children(self, folder_id: str, page: str | None) -> Listing:
-        return await self._list(ids.children_query(folder_id), page)
+        found = await self._list(ids.children_query(folder_id), page)
+        if found is None:
+            raise FileUnavailable()
+        return found
 
     async def search(self, text: str, folder_ids: Sequence[str], page: str | None) -> Listing:
         """Files within the folders (directly; task 5 names the walked ones) whose text
-        holds `text`; at most `MAX_FOLDERS` folders a request (`InvalidQuery`)."""
-        return await self._list(ids.search_query(text, folder_ids), page)
+        holds `text`; at most `MAX_FOLDERS` folders a request (`InvalidQuery`). Gone
+        folders are dropped (see the module's docstring)."""
+        found = await self._list(ids.search_query(text, folder_ids), page)
+        if found is not None:
+            return found
+        if page is not None:
+            return Listing((), None, truncated=True)
+        alive, unsettled = await self._settle(folder_ids)
+        dropped = tuple(f for f in folder_ids if f not in alive)
+        if not alive:
+            return Listing((), None, truncated=unsettled, dropped=dropped)
+        again = await self._list(ids.search_query(text, alive), None)
+        if again is None:
+            return Listing((), None, truncated=True, dropped=tuple(folder_ids))
+        return replace(again, truncated=again.truncated or unsettled, dropped=dropped)
+
+    async def _settle(self, folder_ids: Sequence[str]) -> tuple[list[str], bool]:
+        """The folders `get` still finds, and whether any could not be judged."""
+        alive: list[str] = []
+        unsettled = False
+        for at in range(0, len(folder_ids), CHECKS_AT_ONCE):
+            batch = list(folder_ids[at : at + CHECKS_AT_ONCE])
+            answers = await asyncio.gather(*map(self.get, batch), return_exceptions=True)
+            for folder, answer in zip(batch, answers, strict=True):
+                if isinstance(answer, Throttled | NotAuthorized) or (
+                    isinstance(answer, GoogleError) and answer.code == ACCOUNT_REFUSED
+                ):
+                    raise answer
+                if isinstance(answer, GoogleError):
+                    unsettled = True
+                elif isinstance(answer, BaseException):
+                    raise answer
+                elif answer is not None:
+                    alive.append(folder)
+        return alive, unsettled
 
     async def export(self, file: RemoteFile, as_mime: str, max_bytes: int) -> bytes:
         """A Google Docs, Sheets or Slides file as `as_mime` (Google's export)."""
@@ -101,16 +159,19 @@ class DriveClient:
         answer = await self._call(url, {**ALL_DRIVES, "alt": "media"}, max_bytes, (403, 404))
         return self._content(answer)
 
-    async def _list(self, query: str, page: str | None) -> Listing:
+    async def _list(self, query: str, page: str | None) -> Listing | None:
+        """A page of the listing; None when Google says a folder it names is gone."""
         params = {
             **LISTING,
             "q": query,
             "pageSize": str(self.page_size),
-            "fields": f"nextPageToken,files({FIELDS})",
+            "fields": f"nextPageToken,incompleteSearch,files({FIELDS})",
         }
         if page is not None:
             params["pageToken"] = ids.page_token(page)
-        answer = await self._call(f"{self.base}/files", params, META_BYTES)
+        answer = await self._call(f"{self.base}/files", params, META_BYTES, (404,))
+        if answer.status == 404:
+            return None
         found = listing_from(_json_of(answer.body))
         if found is None:
             raise Unavailable(INVALID)

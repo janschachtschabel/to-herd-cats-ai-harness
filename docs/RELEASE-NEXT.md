@@ -233,7 +233,9 @@ dahin gilt:
   noch ohne Verbindungen und Oberfläche. Der Google-Kalender nutzt seither denselben
   Transport: Antworten werden jetzt selbst entpackt und nach dem Entpacken gezählt (wie
   bisher höchstens 8 MiB, verlangt wie bisher `gzip` oder `deflate`); eine kaputt
-  verpackte Antwort zählt als Fehler `calendar_sync.encoding`.
+  verpackte Antwort zählt als Fehler `calendar_sync.encoding`. Eine Antwort ohne Inhalt
+  bleibt leer, gleich welche Verpackung sie nennt, und `deflate` wird mit und ohne
+  zlib-Kopf gelesen (wie vor dem Umbau).
 - Die Modulprüfung M10a des Kalenderkerns (ohne Migration und ohne Einstellung): ein Abo
   im persönlichen Bereich macht niemanden belegt; eine private oder abgesagte Ausnahme
   bleibt es, wenn ihre Serie wieder öffentlich wird oder wieder stattfindet; Inhalt

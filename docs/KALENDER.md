@@ -2681,7 +2681,8 @@ mit einem eigenen kleinen Client; kein Google-SDK.
   `https://www.googleapis.com` und nur, weil das Konto diesen Ursprung trägt (sonst
   `calendar_sync.origin_refused`). `User-Agent: to-herd-cats-ai/<Version>`, eine
   Antwort höchstens 8 MiB, gezählt nach dem Entpacken (`calendar_sync.too_large`;
-  verlangt wird nur `gzip` oder `deflate`, eine kaputte Verpackung ist
+  verlangt wird nur `gzip` oder `deflate`, mit oder ohne zlib-Kopf; eine Antwort ohne
+  Inhalt ist leer, gleich welche Verpackung sie nennt; eine kaputte Verpackung ist
   `calendar_sync.encoding`), nur JSON (`calendar_sync.invalid_answer`). Den Transport
   teilt sich der Kalender seit M11 mit Google Drive (`core/google_transport.py`).
 - **Token:** Läuft das Zugangstoken in der nächsten Minute ab, wird es vorher erneuert;

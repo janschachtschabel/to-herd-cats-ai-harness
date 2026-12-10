@@ -1,7 +1,10 @@
 """The Drive stub's reading of a `files.list` query (`q`), as Google documents it for
 the terms the client sends: `'<id>' in parents`, `fullText contains '<text>'`,
 `name contains '<text>'`, `trashed = true|false`, `mimeType = '<type>'` (or `!=`),
-joined by `and`, `or`, `not` and parentheses. Strings are in single quotes with `\\'`
+joined by `and`, `or`, `not` and parentheses. `fullText contains` matches as Drive
+does (review M11 task 2, R2-6): the text's words, in order, as whole words of the
+file's name or text, the last one also as a word's prefix; never inside a word.
+Strings are in single quotes with `\\'`
 and `\\\\` as their only escapes; anything else is `ValueError` (the stub answers 400),
 so a query the client spelled wrong never matches by accident."""
 
@@ -9,6 +12,7 @@ import re
 from collections.abc import Callable
 from dataclasses import dataclass
 
+_WORD = re.compile(r"\w+")
 _TOKEN = re.compile(r"\s*(?:(?P<str>'(?:[^'\\]|\\.)*')|(?P<op>!=|=|\(|\))|(?P<word>[A-Za-z]+))")
 
 
@@ -56,11 +60,28 @@ def tokens(q: str) -> list[tuple[str, str]]:
     return found
 
 
+def _words(text: str) -> list[str]:
+    return [w.casefold() for w in _WORD.findall(text)]
+
+
+def full_text(needle: str, haystack: str) -> bool:
+    """Whether Drive's `fullText contains` finds `needle` in `haystack`."""
+    wanted, words = _words(needle), _words(haystack)
+    if not wanted:
+        return False
+    *whole, last = wanted
+    for at in range(len(words) - len(wanted) + 1):
+        if words[at : at + len(whole)] == whole and words[at + len(whole)].startswith(last):
+            return True
+    return False
+
+
 class _Parser:
-    def __init__(self, q: str, searched: list[str]) -> None:
+    def __init__(self, q: str, searched: list[str], parents: list[str] | None) -> None:
         self.items = tokens(q)
         self.at = 0
         self.searched = searched
+        self.parents = parents if parents is not None else []
 
     def peek(self) -> tuple[str, str] | None:
         return self.items[self.at] if self.at < len(self.items) else None
@@ -104,6 +125,7 @@ class _Parser:
             value = self.take("str")
             self.take("word", "in")
             self.take("word", "parents")
+            self.parents.append(value)
             return lambda item: value in item.parents
         term = self.take("word")
         if term in ("fullText", "name"):
@@ -112,7 +134,7 @@ class _Parser:
             self.searched.append(text)
             if term == "name":
                 return lambda item: text.lower() in item.name.lower()
-            return lambda item: text.lower() in f"{item.name}\n{item.text}".lower()
+            return lambda item: full_text(text, f"{item.name}\n{item.text}")
         if term == "trashed":
             self.take("op", "=")
             flag = self.take("word")
@@ -128,9 +150,10 @@ class _Parser:
         raise ValueError("unknown term")
 
 
-def parse(q: str, searched: list[str]) -> Test:
-    """The query's test; texts searched for are appended to `searched` as decoded."""
-    parser = _Parser(q, searched)
+def parse(q: str, searched: list[str], parents: list[str] | None = None) -> Test:
+    """The query's test; texts searched for are appended to `searched` as decoded, the
+    folders named by `in parents` to `parents`."""
+    parser = _Parser(q, searched, parents)
     test = parser.either()
     if parser.peek() is not None:
         raise ValueError("trailing tokens")

@@ -25,8 +25,14 @@ class RemoteFile:
 
 @dataclass(frozen=True, slots=True)
 class Listing:
+    """A page of files; `truncated` when Google said its search may miss some
+    (`incompleteSearch`, R2-4) or a search left out a folder it could not settle;
+    `dropped` the folders a search left out (gone, or not to be judged)."""
+
     files: tuple[RemoteFile, ...]
     next_page: str | None
+    truncated: bool = False
+    dropped: tuple[str, ...] = ()
 
 
 def _id(value: object) -> str | None:
@@ -80,7 +86,8 @@ def from_json(data: object) -> RemoteFile | None:
 
 def listing_from(data: object) -> Listing | None:
     """A page of `files.list`; None for an answer of another shape. Items that are no
-    item are left out; a next page token of another form ends the listing."""
+    item are left out; a next page token of another form ends the listing;
+    `incompleteSearch` true makes it `truncated`."""
     if not isinstance(data, dict) or not isinstance(data.get("files", []), list):
         return None
     files = tuple(f for f in map(from_json, data.get("files", [])) if f is not None)
@@ -89,4 +96,4 @@ def listing_from(data: object) -> Listing | None:
         next_page = page_token(token) if isinstance(token, str) else None
     except InvalidId:
         next_page = None
-    return Listing(files, next_page)
+    return Listing(files, next_page, data.get("incompleteSearch") is True)
