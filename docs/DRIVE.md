@@ -31,13 +31,25 @@ Rechte, Schalter), der nur lesende Drive-Client (Task 2) und die **Verbindungen*
   anderen, ändert sich nichts und die Seite sagt es.
 - **Trennen** widerruft den Zugang bei Google und entfernt die Verbindung; Verweise, die
   sie nutzten, bleiben mit ihrem Titel stehen. Trennen geht auch, wenn Drive
-  ausgeschaltet ist.
+  ausgeschaltet ist. Google widerruft dabei die ganze Zustimmung dieses Google-Kontos
+  für diese App: Hängt eine zweite Verbindung (eine eigene oder die eines Bereichs) am
+  selben Google-Konto und an derselben App, muss sie danach neu verbunden werden.
+- **Eine misslungene Zustimmung** (Google antwortet nicht, ein anderes Konto) ändert
+  nichts und widerruft nichts: Die neuen Tokens werden nur vergessen, damit eine
+  laufende Verbindung desselben Kontos weiterarbeitet. (Gegen das echte Google ist das
+  noch zu bestätigen, Frage J1.)
 - **Benachrichtigung**: Muss eine Verbindung neu verbunden werden, erfährt es ihre
-  Person, bei einem Bereich alle, die ihn gerade moderieren, einmal in der Aktivität.
+  Person, bei einem Bereich alle, die ihn gerade moderieren, einmal in der Aktivität;
+  ging der Zugang verloren, während die Verbindung pausiert war, kommt die Meldung, wenn
+  sie fortgesetzt wird.
   Die Meldung nennt den Namen der Verbindung und ihren Zustand jetzt.
 
 ## Für die Verwaltung
 
+- **Drive-Apps**: Die Verwaltung trägt eine Google-App für Drive ein (Name, Client-ID,
+  Geheimnis; Endpunkte und der Umfang „Drive lesen“ kommen aus der Vorlage) und meldet
+  die angezeigte Rückruf-Adresse bei Google an. Personen wählen beim Verbinden unter
+  diesen Apps; sie sehen nur deren Namen.
 - Den Schalter für Drive gibt es unter den Integrationen; er ist anfangs **aus**.
   Ausschalten pausiert jede Verbindung, Einschalten setzt genau die fort, die der
   Schalter pausiert hat (die einer deaktivierten Person bleibt pausiert, bis sie wieder
@@ -90,17 +102,32 @@ Für Entwickler: `backend/app/modules/drive/` (`accounts.py`, `ending.py`,
     `connector.space_invalid`.
   - `GET /api/admin/drive-accounts`, `POST /api/admin/drive-accounts/{id}/disconnect`
     (`drive.manage`).
+  - Drive-Apps (OAuth-Clients mit Zweck `drive`, `drive.manage`, auditiert
+    `oauth_client.*`, nie ein Geheimnis in der Antwort): `GET
+    /api/admin/drive/oauth-clients`, `POST …/google` (`name`, `client_id`,
+    `client_secret`; Googles Endpunkte, Aussteller und der Umfang
+    `https://www.googleapis.com/auth/drive.readonly`, dazu `access_type=offline` und
+    `prompt=consent`), `GET|PATCH|DELETE …/{id}` (`version`; neue Endpunkte trennen die
+    Zugänge, eine App in Gebrauch löschen 409 `oauth_client.in_use`). Für Personen `GET
+    /api/drive/apps` (`drive.connect`, nur `id` und `name`).
 - Rückkehr von Google: `/drive/connected?status=connected|denied|failed|invalid|issuer_mismatch|other_account`.
   `other_account`: die Zustimmung kam von einem anderen Google-Konto; nichts wird
-  gespeichert, die neuen Tokens werden sofort widerrufen.
+  gespeichert. Bei `failed`, `other_account` und `invalid` werden die neuen Tokens nur
+  vergessen, nie widerrufen (ein Widerruf nähme bei Google die ganze Zustimmung von
+  Konto und App, auch die Tokens einer laufenden Verbindung; Review M11 R3-2; gegen das
+  echte Google bei J1 zu bestätigen).
 - Audit (nur IDs, Gründe, Zahlen): `drive.connected` (`ownership`, `first`,
-  `space_id`), `drive.renamed`, `drive.disconnected` (`reason`: `disconnected`,
+  `space_id`), `drive.account_identity_relearned` (`ownership`, `space_id`: ein Konto,
+  dessen Kennung unter einem unbekannten Schlüssel lag, neu gelernt), `drive.renamed`, `drive.disconnected` (`reason`: `disconnected`,
   `by_admin`, `user_deleted`, `space_deleted`), `drive.paused`/`drive.resumed`
   (`reason`, `count`, `ids`).
 - Benachrichtigung `drive_reconnect` (Ziel `notification.drive_account_id`, eine je
   Person und Verbindung, erneuert): bei einer verweigerten Zustimmung von Google
   (`last_code` ein `google.*`-Code) und bei verlorenem Zugang (`drive.access_lost`),
-  nur beim Wechsel aus *aktiv*. Die Aktivität zeigt sie der Person der Verbindung bzw.
+  nur beim Wechsel aus *aktiv*, und beim Fortsetzen einer pausierten Verbindung, die
+  einmal verbunden war und dabei ihren Zugang verloren hat (Schalter, Reaktivierung). Die Aktivität zeigt sie der Person der Verbindung bzw.
   denen, die den Bereich jetzt moderieren (`drive_account`: `id`, `label`,
   `space_id`, `state`).
-- Sperrreihenfolge: Schalter → `drive_account` → Zugang.
+- Sperrreihenfolge: Schalter → `drive_account` → Zugang. Auch Deaktivieren und
+  Reaktivieren halten den Schalter `FOR SHARE`, bevor sie Verbindungen pausieren oder
+  fortsetzen; gesammelte Änderungen sperren die Zeilen nach `id`.

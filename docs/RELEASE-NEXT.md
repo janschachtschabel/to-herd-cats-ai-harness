@@ -246,10 +246,14 @@ dahin gilt:
   …/{id}/disconnect`. Der Drive-Schalter pausiert jetzt die Verbindungen und setzt beim
   Wiedereinschalten fort, was er pausiert hat; Deaktivieren einer Person pausiert ihre.
   Neuer Benachrichtigungsgrund `drive_reconnect` ([`DRIVE.md`](DRIVE.md)).
-  **Neben 1.0.0:** Ein Prozess von 1.0.0 kennt den Grund nicht und beantwortet die
-  Aktivität einer Person mit einer solchen Meldung mit 500, wie bei den Kalendergründen;
-  den Drive-Schalter erst einschalten, wenn alle API-Prozesse den neuen Code ausführen
-  (wie für Task 1).
+  **Neben 1.0.0:** Ein Prozess von 1.0.0 wählt eine solche Meldung nie aus (seine
+  Aktivität kennt nur die Ziele, die er selbst schreibt): Liste, Zähler und „gelesen“
+  lassen sie aus, nichts scheitert. Den Drive-Schalter trotzdem erst einschalten, wenn
+  alle API-Prozesse den neuen Code ausführen (die Regel für Task 1 gilt weiter). Neu für
+  Drive: Google-Apps unter `/api/admin/drive/oauth-clients` (Vorlage `…/google`, Umfang
+  `drive.readonly`; je Zweck eine Rückruf-Adresse bei Google), die Auswahl für Personen
+  `GET /api/drive/apps`. Eine misslungene Zustimmung widerruft nichts mehr bei Google
+  (die neuen Tokens werden nur vergessen; gegen echtes Google bei J1 zu bestätigen).
 - Die Modulprüfung M10a des Kalenderkerns (ohne Migration und ohne Einstellung): ein Abo
   im persönlichen Bereich macht niemanden belegt; eine private oder abgesagte Ausnahme
   bleibt es, wenn ihre Serie wieder öffentlich wird oder wieder stattfindet; Inhalt
