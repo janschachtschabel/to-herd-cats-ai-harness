@@ -3,9 +3,10 @@
 Mit einem Postfach lesen Personen und Agenten später Mails eines Kontos im System und
 schreiben Entwürfe, die erst nach einer Freigabe gesendet werden. Diese Datei wächst mit
 M11 mit; bisher gebaut sind die Grundlagen (Task 1: Zugänge, Rechte, Schalter), das
-Lesen von Mails in einem eigenen Prozess (Tasks 6 bis 9) und die **Postfächer selbst**
-(Task 11: verbinden, prüfen, ändern, trennen). Posteingang, Entwürfe, Senden und die
-Oberfläche folgen.
+Lesen von Mails in einem eigenen Prozess (Tasks 6 bis 9), der Weg zu IMAP/SMTP (Task 9)
+und zur Gmail-API (Task 10), die Mail-Apps der Verwaltung (Task 10) und die
+**Postfächer selbst** (Task 11: verbinden, prüfen, ändern, trennen). Posteingang,
+Entwürfe, Senden und die Oberfläche folgen.
 
 ## Für Personen
 
@@ -58,13 +59,18 @@ Oberfläche folgen.
   und kann jedes trennen (protokolliert als durch die Verwaltung getrennt). Nutzen kann
   die Verwaltung ein fremdes Postfach nicht; nutzt eine Administratorin das Postfach
   eines Bereichs, in dem sie nicht Mitglied ist, wird das protokolliert.
+- **Mail-Apps**: Für Gmail legt die Verwaltung eine Google-App aus der Vorlage an
+  (nur Name, Client-ID und Geheimnis; Googles Adressen und die Berechtigungen „Mails
+  lesen“ und „Mails senden“ setzt das System). Die Seite zeigt die Rückruf-Adresse,
+  die bei Google einzutragen ist; das Geheimnis zeigt sie nie wieder. Wer Mail nutzen
+  darf, sieht die Apps nur mit ihrem Namen.
 - Ändert die Verwaltung die Endpunkte einer Mail-App, gehen deren Zugänge verloren:
   Die Postfächer bleiben und stehen auf *neu verbinden*. Neu verbinden geht dann über
   eine Mail-App.
 
 Für Entwickler: `backend/app/modules/mail/` (`mailboxes.py`, `mailbox_changes.py`,
-`access.py`, `ending.py`, `gmail_consent.py`), `oauth/purpose_hooks.py`; Abschnitt
-„Nachschlagen“.
+`access.py`, `ending.py`, `gmail_consent.py`, `apps.py`, `gmail/`),
+`oauth/purpose_hooks.py`; Abschnitt „Nachschlagen“.
 
 ## Betrieb
 
@@ -76,7 +82,12 @@ Für Entwickler: `backend/app/modules/mail/` (`mailboxes.py`, `mailbox_changes.p
 - Beim Verbinden, Ändern und Prüfen fragt die API die Server ohne offene Transaktion;
   bei Gmail fragt sie nach der Zustimmung einmal `GET
   https://gmail.googleapis.com/gmail/v1/users/me/profile` (`emailAddress`) über den
-  Egress-Schutz.
+  Egress-Schutz. Jede Anfrage an Gmail geht über `HTTPS` an
+  `gmail.googleapis.com` durch den Egress-Schutz und, wenn gesetzt,
+  `HERD_AI_EGRESS_PROXY` (wie Drive und Google Kalender); IMAP und SMTP nie über den
+  Proxy.
+- Bei Google braucht eine Mail-App die Gmail-API und die Berechtigungen
+  `gmail.readonly` und `gmail.send`; IMAP über OAuth (XOAUTH2) nutzt das System nicht.
 - Aufbewahrung: Ein Postfach bleibt, bis es getrennt wird oder seine Person bzw. sein
   Bereich geht (Gmail dann vorher bei Google widerrufen).
 
@@ -131,8 +142,35 @@ Für Entwickler: `backend/app/modules/mail/` (`mailboxes.py`, `mailbox_changes.p
   `mailbox.not_found`, wie Drives eigene Verbindungen, R11-5); das eines Bereichs mit
   dem Recht jetzt (eine
   Administratorin ohne Mitgliedschaft protokolliert); pausiert oder ohne Zugang 409
-  `mailbox.unavailable` mit `details.state`; Gmail bis Task 10 409
-  `mailbox.provider_unavailable`.
+  `mailbox.unavailable` mit `details.state`; ein Gmail-Zugang, der sich nicht lesen
+  lässt (Schlüssel fehlt oder passt nicht, falscher Zweck), 409
+  `mailbox.needs_reconnect`. „Prüfen“ eines Gmail-Postfachs fragt `labels/INBOX`;
+  ein von Google abgewiesener Zugang setzt *neu verbinden*.
+- Mail-Apps (`mail/apps.py`, `app_router.py`, `gmail/preset.py`): `GET|POST(/google)|
+  GET|PATCH|DELETE /api/admin/mail/oauth-clients…` über `ClientService(session,
+  Purpose.MAIL)` (`mail.manage`, protokolliert als `oauth_client.*`, nie das
+  Geheimnis; die Vorlage: Googles Endpunkte und Aussteller aus
+  `core/google_oauth.py`, Scopes `gmail.readonly gmail.send`, der Zweck fügt
+  `access_type=offline` und `prompt=consent` an); `GET /api/mail/apps`
+  (`mail.connect`, nur `id` und `name`, seitenweise).
+- Gmail (`mail/gmail/`, ohne SDK; `GmailProvider` hinter demselben `MailProvider` wie
+  IMAP, `mail/providers.PROVIDERS`): jede Anfrage über `core/google_api.call` an
+  `https://gmail.googleapis.com/gmail/v1` (nur die Ursprünge des Zugangs, ein 401
+  einmal erneuert); höchstens 8 Anfragen gleichzeitig und `call_seconds` (30) für
+  einen Aufruf, danach `mail.timeout`. Liste und Suche: `messages.list` nur mit
+  `labelIds=INBOX`, Köpfe über `messages.get?format=metadata` (fünf Felder); die
+  Suche schickt den Text als Phrase in Anführungszeichen (Gmails Operatoren gelten
+  nicht) und `after:` ein Jahr zurück. Text: `format=raw` nur, wenn Googles
+  Größenschätzung ins Budget passt, sonst die Kopfzeilen allein (`complete` falsch).
+  Neues: `history.list` ab der gemerkten `historyId` (Cursor `h.<id>`), bei 404 der
+  Gang über die Liste ab dem Stichtag (`r.<id>.<seite>`); `remote_ids.news_under_way`
+  sagt, ob ein Cursor noch weiterzulesen ist. Senden: `messages.send` mit der fertigen
+  Mail und bei einer Antwort der `threadId`; Absender nur die Adresse des Postfachs,
+  Empfänger genau To und Cc, kein Bcc; 2xx gesendet, 5xx, 408, 429 und ein
+  abgebrochener Transport „vielleicht gesendet“ (`SendUnknown`), alles andere sicher
+  nicht (`SendRefused`). Die Ablage gesendeter Mails übernimmt Gmail selbst. Codes:
+  Googles Fehler werden zu `mail.*` (neu `mail.account_refused`: Google hat das Konto
+  gesperrt oder Gmail ist dafür aus), nie Googles Text.
 - Rückkehr von Google: `/mail/connected?status=connected|denied|failed|invalid|issuer_mismatch|other_account`.
   `other_account`: die Zustimmung kam von einer anderen Adresse; nichts wird
   gespeichert, die neuen Tokens werden nur vergessen, nie widerrufen: Google nimmt mit
