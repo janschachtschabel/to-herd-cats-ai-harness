@@ -19,7 +19,12 @@ and a reason, never an address:
   on a person's paths (review M11 R3-1; the switch's own paths hold it FOR UPDATE), and
   the rows are locked in id order before they are written (R3-4). `mail.paused` /
   `mail.resumed`. Telling the people a resumed mailbox waits for them (R3-3) comes with
-  the notification `mail_paused` (task 15a)."""
+  the notification `mail_paused` (task 15a).
+- `access_lost(boxes)`: the connector of each went with a moved mail app
+  (`connectors/moving.py`, the rows locked before their connectors; the foreign key
+  sets `connector_id` NULL): those that were usable turn `needs_reconnect` with
+  `ACCESS_LOST` and a new `version`, so a read or send begun before writes nothing
+  (telling them is task 15a's)."""
 
 import uuid
 from collections.abc import Sequence
@@ -33,7 +38,7 @@ from app.modules.connectors.repository import delete_connectors
 from app.modules.integrations.repository import IntegrationSettingRepository
 from app.modules.integrations.standing import Switch
 from app.modules.mail import access
-from app.modules.mail.models import Mailbox, PauseCode
+from app.modules.mail.models import Mailbox, MailboxState, PauseCode
 from app.modules.mail.repository import MailboxRepository
 from app.modules.oauth.repository import ClientRepository
 from app.modules.oauth.revocation import schedule_revocation
@@ -41,6 +46,8 @@ from app.modules.oauth.revocation import schedule_revocation
 DISCONNECTED = "mail.disconnected"
 PAUSED = "mail.paused"
 RESUMED = "mail.resumed"
+ACCESS_LOST = "mail.access_lost"
+_USABLE = (MailboxState.ACTIVE, MailboxState.FAILING)
 
 
 async def release(
@@ -125,3 +132,13 @@ async def _audit(
         await record(session, actor, action, "user", owner_id, details)
     else:
         await record(session, actor, action, "organization", actor.org_id, details)
+
+
+async def access_lost(session: AsyncSession, boxes: Sequence[Mailbox]) -> None:
+    """See the module's docstring."""
+    for box in boxes:
+        if box.state in _USABLE:
+            box.state = MailboxState.NEEDS_RECONNECT.value
+            box.last_code = ACCESS_LOST
+            box.version += 1
+    await session.flush()

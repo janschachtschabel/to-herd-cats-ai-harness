@@ -42,7 +42,7 @@ class Consent:
     """What a purpose learned between the exchange and storing the tokens."""
 
     purpose: Purpose
-    held: object = None  # the drive module's `Admitted`
+    held: object = None  # the drive or mail module's `Admitted`
 
 
 async def before_store(
@@ -54,6 +54,8 @@ async def before_store(
 ) -> Consent:
     """Called right after the exchange, before anything is read in a new transaction:
     the network first, then the purpose's rows locked before the connector."""
+    if purpose == Purpose.MAIL:
+        return await _mail_before(session, org_id, connector_id, tokens)
     if purpose != Purpose.DRIVE:
         return Consent(purpose)
     from app.modules.drive import consent, identity  # noqa: PLC0415 -- drive uses oauth
@@ -82,6 +84,28 @@ async def after_store(
 
         assert isinstance(consent.held, drive_consent.Admitted)
         await drive_consent.connected(session, actor, consent.held)
+    elif consent.purpose == Purpose.MAIL:
+        from app.modules.mail import gmail_consent  # noqa: PLC0415
+
+        assert isinstance(consent.held, gmail_consent.Admitted)
+        await gmail_consent.connected(session, actor, consent.held)
+
+
+async def _mail_before(
+    session: AsyncSession, org_id: uuid.UUID, connector_id: uuid.UUID, tokens: Tokens
+) -> Consent:
+    from app.modules.mail import gmail_consent  # noqa: PLC0415 -- mail uses oauth
+
+    try:
+        address = await gmail_consent.identify(connector_id, tokens)
+        admitted = await gmail_consent.admit(session, org_id, connector_id, address)
+    except gmail_consent.ConsentFailed:
+        raise Refused(Refusal.FAILED) from None
+    except gmail_consent.OtherAccount:
+        raise Refused(Refusal.OTHER_ACCOUNT) from None
+    if admitted is None:
+        raise Refused(Refusal.INVALID)
+    return Consent(Purpose.MAIL, admitted)
 
 
 async def drop(connector_id: uuid.UUID, credentials: ClientCredentials, tokens: Tokens) -> None:
