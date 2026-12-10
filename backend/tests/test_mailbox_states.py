@@ -1,6 +1,7 @@
 """A mailbox's state (plan M11 decisions 3 and 5, task 11): a pause has its reason; the
-switch on again resumes only what the switch paused, a person's reactivation only
-what her deactivation paused, "Prüfen" or a new connection what failures paused; a
+switch off takes over a pause by failures (review R11-2) and on again resumes only
+what the switch paused, a person's reactivation only what her deactivation paused,
+"Prüfen" or a new connection what failures paused; a
 mailbox whose connector went reads `needs_reconnect` until it is connected again."""
 
 from sqlalchemy import delete
@@ -49,27 +50,56 @@ async def test_switching_mail_on_again_resumes_only_what_the_switch_paused(
     await switch_on(people.admin, drive=None, mail=False)
     assert await _states(session, plain["id"], failed["id"], bobs["id"]) == [
         ("paused", "switch_off"),
-        ("paused", "failures"),  # its own reason stays
+        ("paused", "switch_off"),  # off, mail rests whatever its reason (review R11-2)
         ("paused", "switch_off"),
     ]
     r = await people.alice.post(f"{of(plain['id'])}/check")
-    assert r.status_code == 409 and r.json()["error"]["code"] == "mailbox.paused"
+    assert r.status_code == 403, r.text  # mail off: "Prüfen" asks nothing (R11-2)
     r = await people.admin.post(f"/api/admin/users/{people.id('bob')}/deactivate")
     assert r.status_code == 204, r.text
     await switch_on(people.admin, drive=None, mail=True)
     assert await _states(session, plain["id"], failed["id"], bobs["id"]) == [
         ("active", None),
-        ("paused", "failures"),
+        ("active", None),  # resumed like the rest: the intake judges it anew
         ("paused", "user_deactivated"),  # her deactivation took the switch's pause over
     ]
     paused = (await audits(session, "mail.paused"))[0].details or {}
-    assert (paused["reason"], paused["count"]) == ("switch_off", 2)
+    assert (paused["reason"], paused["count"]) == ("switch_off", 3)
     r = await people.admin.post(f"/api/admin/users/{people.id('bob')}/reactivate")
     assert r.status_code == 204, r.text
     assert await _states(session, bobs["id"]) == [("active", None)]
-    r = await people.alice.post(f"{of(failed['id'])}/check")  # "Prüfen" resumes failures
+
+
+async def test_checking_resumes_what_failures_paused(
+    people: People, mailing: MailStubs, session: AsyncSession
+) -> None:
+    failed = await connect_imap(people.alice, mailing)
+    stored = await row(session, failed["id"])
+    assert stored is not None
+    stored.state, stored.pause_code = MailboxState.PAUSED, PauseCode.FAILURES
+    await session.flush()
+    r = await people.alice.post(f"{of(failed['id'])}/check")
     assert r.status_code == 200, r.text
     assert (r.json()["state"], r.json()["pause_code"]) == ("active", None)
+
+
+async def test_an_inactive_persons_pause_by_failures_stays_when_the_switch_turns(
+    people: People, mailing: MailStubs, session: AsyncSession
+) -> None:
+    """The switch takes over only an active person's pause by failures: an inactive
+    person's switch pause would outlast her reactivation (the switch on skips her)."""
+    bobs = await connect_imap(people.bob, mailing)
+    stored = await row(session, bobs["id"])
+    assert stored is not None
+    stored.state, stored.pause_code = MailboxState.PAUSED, PauseCode.FAILURES
+    await session.flush()
+    r = await people.admin.post(f"/api/admin/users/{people.id('bob')}/deactivate")
+    assert r.status_code == 204, r.text
+    await switch_on(people.admin, drive=None, mail=False)
+    assert await _states(session, bobs["id"]) == [("paused", "failures")]
+    await switch_on(people.admin, drive=None, mail=True)
+    await people.admin.post(f"/api/admin/users/{people.id('bob')}/reactivate")
+    assert await _states(session, bobs["id"]) == [("paused", "failures")]
 
 
 async def test_a_person_reactivated_while_the_switch_is_off_rests_by_the_switch(

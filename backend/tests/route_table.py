@@ -79,7 +79,8 @@ ship without a decision on who may call it. Guards:
 - Mailboxes (plan M11 task 11) likewise: one's own and the team mailboxes one reads
   (`/api/mailboxes…`) are `session` (another person's id answers 404
   `mailbox.not_found`, an admin's too, `test_mailbox_access.py`); connecting a space's
-  is `space`; the administration's overview `admin` (`mail.manage`).
+  is `space`; the administration's overview and the mail apps `admin` (`mail.manage`,
+  task 10), the pick list of apps `session` (`mail.connect`).
 - `backup`: `backup.manage` (owners only); everyone else, admins included, gets 404
   `backup.not_found`, as for an unknown archive (plan M9 task 13).
 Every unsafe method also needs the CSRF header (→ 403 `auth.csrf`).
@@ -249,7 +250,13 @@ ROUTES: list[tuple[str, str, str]] = [
     ("GET", "/api/drive/accounts/{account_id}/browse", "session"),
     ("GET", "/api/drive/search", "session"),
     ("GET", "/api/admin/mailboxes", "admin"),
+    ("GET", "/api/admin/mail/oauth-clients", "admin"),
+    ("POST", "/api/admin/mail/oauth-clients/google", "admin"),
+    ("GET", "/api/admin/mail/oauth-clients/{client_id}", "admin"),
+    ("PATCH", "/api/admin/mail/oauth-clients/{client_id}", "admin"),
+    ("DELETE", "/api/admin/mail/oauth-clients/{client_id}", "admin"),
     ("POST", "/api/admin/mailboxes/{mailbox_id}/disconnect", "admin"),
+    ("GET", "/api/mail/apps", "session"),
     ("GET", "/api/mailboxes", "session"),
     ("POST", "/api/mailboxes", "session"),
     ("PATCH", "/api/mailboxes/{mailbox_id}", "session"),
@@ -641,6 +648,12 @@ BODIES: dict[tuple[str, str], dict[str, object]] = {
         "client_secret": {"value": "s"},
     },
     ("PATCH", "/api/admin/drive/oauth-clients/{client_id}"): {"name": "X", "version": 1},
+    ("POST", "/api/admin/mail/oauth-clients/google"): {
+        "name": "X",
+        "client_id": "x",
+        "client_secret": {"value": "s"},
+    },
+    ("PATCH", "/api/admin/mail/oauth-clients/{client_id}"): {"name": "X", "version": 1},
     ("PUT", "/api/calendar/accounts/{account_id}"): {"paused": True, "version": 1},
     ("PUT", "/api/calendar/accounts/{account_id}/copy-target"): {"link_id": None, "version": 1},
     ("PUT", "/api/calendar/accounts/{account_id}/access"): {

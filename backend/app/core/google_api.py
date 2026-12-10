@@ -12,7 +12,10 @@
   "no such file" (R2-6). An answer that is no success is read under `ERROR_BYTES`
   whatever the caller's cap (R2-2), so it is judged by its status and reason. A
   status the caller names (`allow`) comes back; any other is `Unavailable`
-  `google.http_<status>`; a redirect is never followed.
+  `google.http_<status>`; a redirect is never followed. A request may carry a JSON
+  body (`content`, M11 Task 10: Gmail's `messages.send`); `judge=False` hands back the
+  answer as it came after the one renewal, for a caller that tells its outcomes by
+  status itself (a send: refused or unknown).
 - `GoogleAccess` holds plain values and two functions, never an ORM row (`repr=False`
   for what reaches a token). `access_for(session, connector, purpose)` builds it in the
   caller's short transaction from the stored token; `headers()` renews a token about
@@ -27,7 +30,7 @@
 import asyncio
 import json
 import uuid
-from collections.abc import Awaitable, Callable, Collection, Mapping
+from collections.abc import Awaitable, Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 from urllib.parse import urlsplit
@@ -102,43 +105,51 @@ async def call(
     method: str,
     url: str,
     *,
-    params: Mapping[str, str] | None = None,
+    params: Mapping[str, str | Sequence[str]] | None = None,
     max_bytes: int,
     seconds: float = 20.0,
     allow: Collection[int] = (),
+    content: bytes | None = None,
+    judge: bool = True,
 ) -> Answer:
     """One request with `access`; see the module's docstring."""
     if origin_of(url) not in {origin_of(o) for o in access.origins}:
         raise Unavailable("google.origin_refused")
+    request = _Request(method, url, params, content, max_bytes, seconds)
     try:
         async with asyncio.timeout(seconds), http_client(seconds) as http:
-            answer = await _once(http, access, method, url, params, max_bytes, seconds)
+            answer = await _once(http, access, request)
             if answer.status == 401:
                 await access.renew()
-                answer = await _once(http, access, method, url, params, max_bytes, seconds)
+                answer = await _once(http, access, request)
     except TimeoutError:
         raise Unavailable("google.timeout") from None
-    return judged(answer, allow)
+    return judged(answer, allow) if judge else answer
 
 
-async def _once(
-    http: httpx.AsyncClient,
-    access: GoogleAccess,
-    method: str,
-    url: str,
-    params: Mapping[str, str] | None,
-    max_bytes: int,
-    seconds: float,
-) -> Answer:
+@dataclass(frozen=True, slots=True)
+class _Request:
+    method: str
+    url: str
+    params: Mapping[str, str | Sequence[str]] | None
+    content: bytes | None = field(repr=False)
+    max_bytes: int
+    seconds: float
+
+
+async def _once(http: httpx.AsyncClient, access: GoogleAccess, request: _Request) -> Answer:
     headers = {**await access.headers(), "Accept": "application/json"}
+    if request.content is not None:
+        headers["Content-Type"] = "application/json"
     return await send(
         http,
-        method,
-        url,
-        params=params,
+        request.method,
+        request.url,
+        params=request.params,
         headers=headers,
-        request_seconds=seconds,
-        max_bytes=max_bytes,
+        content=request.content,
+        request_seconds=request.seconds,
+        max_bytes=request.max_bytes,
         error_bytes=ERROR_BYTES,
     )
 

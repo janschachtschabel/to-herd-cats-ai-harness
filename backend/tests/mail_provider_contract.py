@@ -1,5 +1,5 @@
 """What every `MailProvider` does when reading (plan M11 Task 9b; Task 10 runs the same
-for Gmail): each contract is a coroutine over a provider, an access and an inbox the
+for Gmail, `test_mail_gmail.py`): each contract is a coroutine over a provider, an access and an inbox the
 test fills (`ContractInbox`), parametrized in each provider's test file
 (`test_mail_imap.py::test_imap_fulfils_the_provider_contract`)."""
 
@@ -10,6 +10,7 @@ from typing import Protocol
 
 import pytest
 
+from app.modules.mail.mime.headers import read_head
 from app.modules.mail.provider import Access, MailFailed, MailProvider
 from app.modules.mail.remote_ids import InvalidCursor, InvalidRemoteId, InvalidSearch
 
@@ -74,7 +75,11 @@ async def fetches_text_within_its_budget(
     whole = mail(1, body="x" * 5000)
     remote = inbox.put(whole, arrived=START)
     small = await provider.fetch_text(access, remote, 1000)
-    assert small.raw == whole[:1000] and not small.complete and small.size == len(whole)
+    # At most the budget, from the mail's start: IMAP its first 1,000 bytes, Gmail its
+    # head alone (Task 10: the raw mail only when it fits the budget).
+    assert 0 < len(small.raw) <= 1000 and small.raw == whole[: len(small.raw)]
+    assert not small.complete and small.size == len(whole)
+    assert read_head(small.raw).subject == "Mail 1"
     full = await provider.fetch_text(access, remote, 100_000)
     assert full.raw == whole and full.complete
 

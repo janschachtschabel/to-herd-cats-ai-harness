@@ -295,6 +295,15 @@ dahin gilt:
   in eigenen Compose-Dateien oder Manifesten von Hand gesetzt wird. **Neben 1.0.0:**
   den Mail-Schalter erst einschalten, wenn alle API-Prozesse den neuen Code ausführen
   (wie für Task 1).
+- M11 Task 10 liest und sendet Gmail über die Gmail-API (ohne Migration, ohne
+  Einstellung; noch ohne Oberfläche): Gmail-Postfächer werden jetzt geprüft und
+  genutzt wie IMAP-Postfächer (zuvor 409 `mailbox.provider_unavailable`). Neue Routen
+  `GET|POST(/google)|GET|PATCH|DELETE /api/admin/mail/oauth-clients…` (eine Gmail-App
+  aus der Vorlage mit den Berechtigungen `gmail.readonly` und `gmail.send`) und
+  `GET /api/mail/apps` ([`MAIL.md`](MAIL.md)). Bei Google die Gmail-API für das
+  Projekt der App einschalten. Anfragen an `gmail.googleapis.com` gehen über
+  `HERD_AI_EGRESS_PROXY`, wenn gesetzt. Dazu die Nacharbeiten der Prüfungen von Task 9c
+  und Task 11 (Senden über SMTP, Postfächer).
 - Die Modulprüfung M10a des Kalenderkerns (ohne Migration und ohne Einstellung): ein Abo
   im persönlichen Bereich macht niemanden belegt; eine private oder abgesagte Ausnahme
   bleibt es, wenn ihre Serie wieder öffentlich wird oder wieder stattfindet; Inhalt

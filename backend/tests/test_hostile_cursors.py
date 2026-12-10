@@ -153,7 +153,7 @@ async def test_hostile_cursors_answer_422_everywhere(
     mcp = {"enabled": True, "data_location": "external", "version": 1}
     assert (await owner.put("/api/ai/mcp", json=mcp)).status_code == 200  # `/api/tokens`
     await sync_on(owner)  # `/api/calendar/apps` needs `calendar.sync`
-    await switch_on(owner, mail=False)  # `/api/drive/apps` needs `drive.connect`
+    await switch_on(owner)  # `/api/drive/apps`, `/api/mail/apps` need the switches
     page = await owner.post(f"/api/spaces/{space_id}/pages", json={"title": "Seite"})
     channel = await owner.post(f"/api/spaces/{space_id}/channels", json={"name": "k"})
     message = await owner.post(

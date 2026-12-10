@@ -18,6 +18,8 @@ overrides are pinned in `tests/test_mail_library.py`:
   `AUTH=PLAIN` among the capabilities the mechanism (`mail.auth_unsupported`, the
   password not sent). `_get_tagged_response` notes the tagged answer's type; `imaplib`
   files a tagged answer's response code under `untagged_responses`.
+- After the sign-in the capabilities are read again (review R9c-1), by `imaplib` itself
+  from 3.13.18 on, by `_capabilities_after_sign_in` before.
 """
 
 import imaplib
@@ -159,8 +161,30 @@ def sign_in(client: BoundedIMAP4, username: str, secret: SecretStr) -> None:
     except imaplib.IMAP4.error:
         failure = _refusal(client)
     else:
+        if not LIBRARY_REREADS_AFTER_SIGN_IN:
+            _capabilities_after_sign_in(client)
         return
     raise failure
+
+
+# Python 3.13.18's `authenticate` reads the capabilities again itself (it has
+# `_refresh_capabilities`); earlier 3.13 releases keep the greeting's
+# (`tests/test_mail_library.py` pins which does which).
+LIBRARY_REREADS_AFTER_SIGN_IN = hasattr(imaplib.IMAP4, "_refresh_capabilities")
+
+
+def _capabilities_after_sign_in(client: BoundedIMAP4) -> None:
+    """The capabilities as a signed-in client sees them (RFC 3501 6.2: servers name
+    `SPECIAL-USE`, `LIST-EXTENDED` only now; review R9c-1): the sign-in answer's own
+    `[CAPABILITY …]` where it carried one, else `CAPABILITY` asked, within the
+    connection's bytes."""
+    told = client.untagged_responses.pop("CAPABILITY", None)
+    if told:
+        words = told[-1]
+        if isinstance(words, bytes):
+            client.capabilities = tuple(words.decode("ascii", "replace").upper().split())
+            return
+    client._get_capabilities()
 
 
 def _refusal(client: BoundedIMAP4) -> MailFailed:

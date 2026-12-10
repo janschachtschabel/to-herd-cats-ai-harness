@@ -42,6 +42,7 @@ from app.modules.mail.mailbox_rules import Between, address_of, hold_switch, rea
 from app.modules.mail.mailbox_rules import user_name as checked_user_name
 from app.modules.mail.models import (
     GMAIL_LABEL,
+    LABEL_MAX,
     MAX_PERSONAL,
     MAX_SPACE,
     Mailbox,
@@ -164,7 +165,7 @@ class MailboxService:
             space_id=space_id,
             kind=MailboxKind.IMAP.value,
             address=address,
-            label=data.label or address,
+            label=data.label or address[:LABEL_MAX],  # an address may be longer, R11-3
             username=username,
             imap_host=imap.host,
             imap_port=imap.port,

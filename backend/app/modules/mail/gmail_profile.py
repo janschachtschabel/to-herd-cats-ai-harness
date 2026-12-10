@@ -1,17 +1,16 @@
 """Which address a Gmail access reaches (plan M11 decision 3, task 11): Gmail's
-`users.getProfile` (`emailAddress`), asked through `core/google_api.call` with no
-transaction open (I5). The address is spelled as a mailbox's (`mailbox_rules.
-address_of`); an answer without one in that form is `google.invalid_answer`."""
+`users.getProfile` (`emailAddress`), asked through `core/google_api.call` at
+`gmail/reaching.BASE` with no transaction open (I5). The address is spelled as a
+mailbox's (`mailbox_rules.address_of`); an answer without one in that form is
+`google.invalid_answer`."""
 
 import uuid
 
 from app.core.errors import ValidationFailed
 from app.core.google_api import GoogleAccess, Unavailable, call, json_of
+from app.modules.mail.gmail import reaching
 from app.modules.mail.mailbox_rules import address_of as spelled
 
-# Where `address_of` asks (tests point both at the Gmail profile stub).
-BASE = "https://gmail.googleapis.com/gmail/v1"
-ORIGINS: tuple[str, ...] = ("https://gmail.googleapis.com",)
 PROFILE_BYTES = 16_000
 INVALID = "google.invalid_answer"
 
@@ -21,7 +20,7 @@ async def address_of(access: GoogleAccess) -> str:
     answer = await call(
         access,
         "GET",
-        f"{BASE}/users/me/profile",
+        f"{reaching.BASE}/users/me/profile",
         params={"fields": "emailAddress"},
         max_bytes=PROFILE_BYTES,
     )
@@ -44,4 +43,4 @@ def fixed_access(connector_id: uuid.UUID, token: str) -> GoogleAccess:
     async def renew() -> None:
         return None
 
-    return GoogleAccess(connector_id, "mail", headers, renew, ORIGINS)
+    return GoogleAccess(connector_id, "mail", headers, renew, reaching.ORIGINS)

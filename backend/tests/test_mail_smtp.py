@@ -217,3 +217,31 @@ async def test_a_folder_listed_as_a_literal_is_named_back_as_it_came(
     assert await ImapProvider().file_sent(access, RAW.replace(b"\r\n", b"\n")) is True
     assert stub.appended == [(b'Sent "&AOQ-"', b"(\\Seen)", RAW)]
     assert b"APPEND {12}" in stub.commands()
+
+
+@pytest.mark.parametrize("starttls", [False, True])
+async def test_capabilities_named_only_after_sign_in_count(
+    mail_egress: MailStubs, starttls: bool
+) -> None:
+    """Dovecot and Gmail name SPECIAL-USE only to a signed-in client (review R9c-1):
+    the capabilities are read again after the sign-in, on every 3.13 release."""
+    security = "starttls" if starttls else "tls"
+    stub = mail_egress.imap[security].state
+    stub.modes.add("special_use_signed_in")
+    access = mail_access(mail_egress, imap=security)
+    assert await ImapProvider().file_sent(access, RAW) is True
+    assert stub.appended[0][0] == b"Sent"
+    signed_in = [c.split(b" ")[0] for c in stub.commands()].index(b"AUTHENTICATE")
+    assert b"CAPABILITY" in stub.commands()[signed_in + 1 :]
+
+
+async def test_capabilities_in_the_sign_in_answer_are_taken_as_told(
+    mail_egress: MailStubs,
+) -> None:
+    stub = mail_egress.imap["tls"].state
+    stub.modes.add("special_use_signed_in")
+    stub.auth_reply = b"OK [CAPABILITY IMAP4rev1 SPECIAL-USE] signed in"
+    assert await ImapProvider().file_sent(mail_access(mail_egress), RAW) is True
+    commands = [c.split(b" ")[0] for c in stub.commands()]
+    assert b"CAPABILITY" not in commands[commands.index(b"AUTHENTICATE") :]
+    assert b'LIST "" "*"' in stub.commands()  # no LIST-EXTENDED in what it told

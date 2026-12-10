@@ -4,7 +4,9 @@
   order) and `mail.connect` judged on them; agents never connect (403).
 - `reach_locked`: the mailbox she may act on with the action (`access.reached`: a
   person's her own alone, a space's by its rights now; else 404), locked, at `version`
-  when named (409 `mailbox.version_conflict` with the current one).
+  when named (409 `mailbox.version_conflict` with the current one); `lock_reached` the
+  second half alone, for a path that holds the switch after the 404 and before the
+  row's lock.
 - `address_of`: a mailbox's own address, `local@domain`, the domain in its one spelling
   (IDNA, lower case); a local part of printable ASCII without space, quotes, brackets
   or separators (422 `mailbox.address_invalid`).
@@ -51,7 +53,15 @@ async def reach_locked(
 ) -> Mailbox:
     repo = MailboxRepository(session, actor.org_id)
     await access.reached(session, actor, await repo.get(mailbox_id), action)
-    locked = await repo.get(mailbox_id, lock=True)
+    return await lock_reached(session, actor, mailbox_id, version=version)
+
+
+async def lock_reached(
+    session: AsyncSession, actor: Actor, mailbox_id: uuid.UUID, *, version: int | None = None
+) -> Mailbox:
+    """The row `access.reached` gave in this transaction, locked (a path that holds the
+    switch between the two, M11's lock order), at `version` when named."""
+    locked = await MailboxRepository(session, actor.org_id).get(mailbox_id, lock=True)
     if locked is None:  # gone meanwhile
         raise NotFound(code=access.NOT_FOUND)
     if version is not None and locked.version != version:

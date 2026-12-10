@@ -6,12 +6,15 @@ they are now; a mailbox that rests gives none."""
 import uuid
 
 import pytest
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.access import Action
 from app.core.errors import Conflict, NotFound
 from app.core.principal import Principal
-from app.modules.mail import access
+from app.modules.integrations.models import IntegrationSetting
+from app.modules.mail import access, ending
+from app.modules.mail.models import PauseCode
 from app.modules.spaces.models import SpaceKind, SpaceRole
 from app.modules.spaces.repository import SpaceRepository
 from tests.factories_calendar import actor_of
@@ -105,3 +108,37 @@ async def test_a_resting_mailbox_gives_no_access(
     with pytest.raises(Conflict) as caught:
         await access.for_use(session, actor, stored.id, Action.MAIL_READ)
     assert caught.value.details == {"state": "needs_reconnect"}
+
+
+async def test_a_guest_gets_no_access_to_her_own_mailbox(
+    people: People, mailing: MailStubs, session: AsyncSession
+) -> None:
+    """`mail.connect` (active non-guests while mail is on) is needed to use one's own
+    mailbox, as Drive's `usable_for` asks `drive.connect` (review R11-5); disconnecting
+    it stays hers."""
+    box = await connect_imap(people.alice, mailing)
+    url = f"/api/admin/users/{people.id('alice')}"
+    version = people.users["alice"].version
+    r = await people.admin.patch(url, json={"system_role": "guest", "version": version})
+    assert r.status_code == 200, r.text
+    await _refused(session, people, "alice", box["id"])
+    r = await people.alice.delete(of(box["id"]), params={"version": 1})
+    assert r.status_code == 204, r.text
+
+
+async def test_a_persons_pause_holds_a_switch_row_made_for_it(
+    people: People, mailing: MailStubs, session: AsyncSession
+) -> None:
+    """Without an `integration_setting` row the person's pause makes it and holds it
+    (as Drive's, review R3-1, R11-6): a switch turned meanwhile waits for it."""
+    await connect_imap(people.alice, mailing)
+    org_id = people.users["alice"].org_id
+    await session.execute(delete(IntegrationSetting).where(IntegrationSetting.org_id == org_id))
+    actor = await actor_of(session, people.users["admin"])
+    await ending.pause(
+        session, actor, PauseCode.USER_DEACTIVATED, owner_id=people.users["alice"].id
+    )
+    made = await session.scalar(
+        select(IntegrationSetting).where(IntegrationSetting.org_id == org_id)
+    )
+    assert made is not None and made.version == 1 and made.mail_enabled is False

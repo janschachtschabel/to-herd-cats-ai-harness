@@ -19,6 +19,7 @@ from email.policy import SMTP, Compat32
 import pytest
 
 from app.modules.mail.mime import parser, prepass, prepass_reader
+from app.modules.mail.wire import imap_session
 
 
 def test_the_python_is_3_13() -> None:
@@ -173,6 +174,11 @@ def test_where_the_bounded_socket_comes_in() -> None:
         getattr(imaplib.IMAP4, "_refresh_capabilities", None)
         or getattr(imaplib.IMAP4, "_get_capabilities", None)
     )
+    # After the sign-in (review R9c-1): 3.13.18's `authenticate` reads them again itself,
+    # exactly where it has `_refresh_capabilities`; before, `imap_session` asks.
+    rereads = "self._refresh_capabilities()" in inspect.getsource(imaplib.IMAP4.authenticate)
+    assert rereads == imap_session.LIBRARY_REREADS_AFTER_SIGN_IN
+    assert "capabilities" in inspect.getsource(imaplib.IMAP4._get_capabilities)
     # A refused AUTHENTICATE is judged by its type and response code (review R9a-5): the
     # tagged answer comes through `_get_tagged_response`, its code is filed untagged.
     assert list(inspect.signature(imaplib.IMAP4._get_tagged_response).parameters) == [

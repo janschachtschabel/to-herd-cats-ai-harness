@@ -111,9 +111,21 @@ class MailboxRepository:
     async def pause(self, code: PauseCode, *, owner_id: uuid.UUID | None = None) -> list[uuid.UUID]:
         """Every row not paused (of the person, when named) paused with `code`; a
         person's deactivation also takes over the switch's pause of her rows, so the
-        switch alone never resumes them. The ids changed, locked in id order first."""
+        switch alone never resumes them. The switch takes over a pause by failures of
+        a space's or an active person's row (review R11-2: off, mail rests; on again,
+        such a row is resumed like the rest and the intake judges it anew). The ids
+        changed, locked in id order first."""
         if owner_id is None:
-            ids = await self._locked_ids(Mailbox.state != MailboxState.PAUSED)
+            active = select(User.id).where(User.id == Mailbox.owner_id, User.is_active)
+            ids = await self._locked_ids(
+                or_(
+                    Mailbox.state != MailboxState.PAUSED,
+                    and_(
+                        Mailbox.pause_code == PauseCode.FAILURES,
+                        or_(Mailbox.owner_id.is_(None), active.exists()),
+                    ),
+                )
+            )
         else:
             ids = await self._locked_ids(
                 Mailbox.owner_id == owner_id,

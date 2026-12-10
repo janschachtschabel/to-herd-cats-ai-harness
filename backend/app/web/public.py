@@ -54,6 +54,7 @@ from app.modules.drive import link_router as drive_links
 from app.modules.groups.router import router as groups_router
 from app.modules.integrations import router as integrations
 from app.modules.mail import admin_router as mail_admin
+from app.modules.mail import app_router as mail_apps
 from app.modules.mail import mailbox_router as mailboxes
 from app.modules.maintenance.cache import maintenance_cache
 from app.modules.maintenance.middleware import MaintenanceMiddleware
@@ -163,6 +164,8 @@ def api_router() -> APIRouter:
     api.include_router(mailboxes.mailboxes, dependencies=COUNTED)
     api.include_router(mailboxes.space_mailboxes, dependencies=COUNTED)
     api.include_router(mail_admin.admin, dependencies=COUNTED)
+    api.include_router(mail_apps.apps, dependencies=COUNTED)
+    api.include_router(mail_apps.admin_apps, dependencies=COUNTED)
     api.include_router(calendar_ical.calendar_transfer, dependencies=COUNTED)
     api.include_router(calendar_events.calendar_events, dependencies=COUNTED)
     api.include_router(calendar_events.window)

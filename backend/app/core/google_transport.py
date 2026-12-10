@@ -22,7 +22,7 @@ calls with an access on it; `calendars/sync/google/client.py` maps the codes to 
 
 import ssl
 import zlib
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import timedelta
 
@@ -125,7 +125,7 @@ async def send(
     method: str,
     url: str,
     *,
-    params: Mapping[str, str] | None = None,
+    params: Mapping[str, str | Sequence[str]] | None = None,
     headers: Mapping[str, str],
     content: bytes | None = None,
     request_seconds: float,

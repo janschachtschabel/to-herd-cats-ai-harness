@@ -430,6 +430,62 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/mail/oauth-clients": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Mail Oauth Clients */
+        get: operations["list_mail_oauth_clients_api_admin_mail_oauth_clients_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/mail/oauth-clients/google": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Mail Google App
+         * @description A Gmail app from the template: register the callback it names at Google.
+         */
+        post: operations["create_mail_google_app_api_admin_mail_oauth_clients_google_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/mail/oauth-clients/{client_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Mail Oauth Client */
+        get: operations["get_mail_oauth_client_api_admin_mail_oauth_clients__client_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete Mail Oauth Client */
+        delete: operations["delete_mail_oauth_client_api_admin_mail_oauth_clients__client_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Mail Oauth Client */
+        patch: operations["update_mail_oauth_client_api_admin_mail_oauth_clients__client_id__patch"];
+        trace?: never;
+    };
     "/api/admin/mailboxes": {
         parameters: {
             query?: never;
@@ -3871,6 +3927,23 @@ export interface paths {
          *     the event's version read (409 after a change).
          */
         post: operations["respond_api_events__event_id__response_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mail/apps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Mail Apps */
+        get: operations["list_mail_apps_api_mail_apps_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -9621,6 +9694,27 @@ export interface components {
             password: string;
         };
         /**
+         * MailAppOut
+         * @description A mail app to connect through (`oauth_client_id` of a connection): id and name.
+         */
+        MailAppOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /** MailGoogleAppIn */
+        MailGoogleAppIn: {
+            /** Client Id */
+            client_id: string;
+            client_secret: components["schemas"]["SecretIn"];
+            /** Name */
+            name: string;
+        };
+        /**
          * MailboxAdminOut
          * @description The administration's view (decision 3): whose it is, the IMAP host (Gmail: none),
          *     the state; a space's address, never a person's, and never a label (it may name
@@ -10863,6 +10957,13 @@ export interface components {
         Page_LinkedPageOut_: {
             /** Items */
             items: components["schemas"]["LinkedPageOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
+        /** Page[MailAppOut] */
+        Page_MailAppOut_: {
+            /** Items */
+            items: components["schemas"]["MailAppOut"][];
             /** Next Cursor */
             next_cursor?: string | null;
         };
@@ -14957,6 +15058,168 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["IntegrationSettingsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_mail_oauth_clients_api_admin_mail_oauth_clients_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ClientOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_mail_google_app_api_admin_mail_oauth_clients_google_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MailGoogleAppIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_mail_oauth_client_api_admin_mail_oauth_clients__client_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                client_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_mail_oauth_client_api_admin_mail_oauth_clients__client_id__delete: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header?: never;
+            path: {
+                client_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_mail_oauth_client_api_admin_mail_oauth_clients__client_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                client_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClientUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientOut"];
                 };
             };
             /** @description Validation Error */
@@ -22372,6 +22635,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AttendeeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_mail_apps_api_mail_apps_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_MailAppOut_"];
                 };
             };
             /** @description Validation Error */

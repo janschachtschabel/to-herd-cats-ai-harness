@@ -17,9 +17,14 @@
 - `check` ("Prüfen", `mail.moderate` for a space's): asks the servers with the stored
   access. Success resumes a mailbox paused by failures or refused before; a refusal
   of the credentials turns it `needs_reconnect`; any other failure is only noted
-  (`last_code`). `version` rises only when the state changes. A mailbox the switch or
-  a deactivation paused is not asked (409 `mailbox.paused`), nor one without its
-  access (409 `mailbox.needs_reconnect`). A route changed meanwhile writes nothing."""
+  (`last_code`). `version` rises only when the state changes. Like connecting, it
+  needs `mail.connect` (the switch on, the person held FOR SHARE before the row, at
+  the start and again before the write; review R11-2): while mail is off nothing is
+  asked or resumed (403). A mailbox the switch or a deactivation paused is not asked
+  (409 `mailbox.paused`), nor one without its access (409 `mailbox.needs_reconnect`).
+  A route changed meanwhile writes nothing.
+- `reconnect` holds the switch before it locks the row, for both kinds (M11's lock
+  order: switch → mailbox → connector; review R11-4)."""
 
 import uuid
 from typing import Any
@@ -35,7 +40,13 @@ from app.modules.connectors.credentials import password_ref
 from app.modules.connectors.models import Purpose
 from app.modules.connectors.repository import delete_connectors
 from app.modules.mail import access, checking, endpoints
-from app.modules.mail.mailbox_rules import Between, hold_switch, reach_locked, user_name
+from app.modules.mail.mailbox_rules import (
+    Between,
+    hold_switch,
+    lock_reached,
+    reach_locked,
+    user_name,
+)
 from app.modules.mail.mailboxes import (
     CONNECTED,
     Started,
@@ -47,6 +58,7 @@ from app.modules.mail.mailboxes import (
 from app.modules.mail.models import Mailbox, MailboxKind, MailboxState, PauseCode
 from app.modules.mail.provider import Access, Endpoint, MailFailed, NotAuthorized
 from app.modules.mail.providers import provider_for
+from app.modules.mail.repository import MailboxRepository
 from app.modules.mail.schemas import MailboxChangeIn, MailboxReconnectIn
 from app.modules.oauth.flow import FlowService
 
@@ -101,6 +113,11 @@ class MailboxChanges:
     def __init__(self, session: AsyncSession, *, between: Between | None = None) -> None:
         self.session = session
         self.between: Between = between or session.commit
+
+    async def _reach(self, actor: Actor, mailbox_id: uuid.UUID) -> None:
+        """404 for a mailbox she may not moderate, before anything is held."""
+        repo = MailboxRepository(self.session, actor.org_id)
+        await access.reached(self.session, actor, await repo.get(mailbox_id), Action.MAIL_MODERATE)
 
     async def _route_checked(self, actor: Actor, given: Access, box_id: uuid.UUID) -> None:
         """The check limit, the transaction ended, the servers asked; a failure is
@@ -177,7 +194,7 @@ class MailboxChanges:
             connector = await access.connector_of(self.session, box)
             if connector is None:
                 raise ValidationFailed(code="mailbox.secret_required")
-            secret = access.of_mailbox(box, connector).secret
+            secret = access.password_of(connector)
         else:
             password_ref(password)  # no key: 422 before it goes out
             secret = password
@@ -198,9 +215,9 @@ class MailboxChanges:
         mailbox_id: uuid.UUID,
         data: MailboxReconnectIn,
     ) -> Started:
-        box = await reach_locked(
-            self.session, actor, mailbox_id, Action.MAIL_MODERATE, version=data.version
-        )
+        await self._reach(actor, mailbox_id)
+        await hold_switch(self.session, actor)  # before the row: M11's lock order (R11-4)
+        box = await lock_reached(self.session, actor, mailbox_id, version=data.version)
         if box.kind == MailboxKind.GMAIL:
             return await self._reconsent(actor, session_id, box, data.oauth_client_id)
         if data.password is None:
@@ -222,7 +239,7 @@ class MailboxChanges:
         box: Mailbox,
         oauth_client_id: uuid.UUID | None,
     ) -> Started:
-        await hold_switch(self.session, actor)
+        """A new consent; the switch is held already (`reconnect`)."""
         if box.connector_id is None:
             if oauth_client_id is None:
                 raise ValidationFailed(code="mailbox.app_required")
@@ -237,20 +254,23 @@ class MailboxChanges:
         return Started(box, url)
 
     async def check(self, actor: Actor, mailbox_id: uuid.UUID) -> Mailbox:
-        box = await reach_locked(self.session, actor, mailbox_id, Action.MAIL_MODERATE)
+        await self._reach(actor, mailbox_id)
+        await hold_switch(self.session, actor)  # mail off: nothing is asked (R11-2)
+        box = await lock_reached(self.session, actor, mailbox_id)
         if box.pause_code in _RESTING:
             raise Conflict(code="mailbox.paused", details={"pause_code": box.pause_code})
         provider = provider_for(box.kind)
         connector = await access.connector_of(self.session, box)
         if connector is None:
             raise Conflict(code="mailbox.needs_reconnect")
-        given = access.of_mailbox(box, connector)
+        given = await access.of_mailbox(self.session, box, connector)
         seen = (box.route_version, box.connector_id)
         await checking.count(self.session, actor)
         await self.between()
         failed = await checking.ask(provider, given, box.id, actor)
+        await hold_switch(self.session, actor)  # switched off meanwhile: nothing written
         box = await reach_locked(self.session, actor, mailbox_id, Action.MAIL_MODERATE)
-        if (box.route_version, box.connector_id) != seen:
+        if box.pause_code in _RESTING or (box.route_version, box.connector_id) != seen:
             return box  # another route meanwhile: this answer is not its
         if _settle(box, failed):
             box.version += 1
