@@ -19,12 +19,13 @@ from pydantic import BaseModel, ConfigDict, StringConstraints
 
 from app.core.access import Action, space_ids_with
 from app.core.errors import NotFound
+from app.core.principal import PrincipalType
 from app.modules.agents.toolbox.base import NOT_FOUND, CallContext
 from app.modules.ai.policy_filters import ai_space_ids
 from app.modules.search.service import SearchHit, SearchService
 from app.modules.spaces.models import Space
 from app.modules.tickets.base import readable, view_of
-from app.modules.tickets.models import ticket_key
+from app.modules.tickets.models import WorkItem, ticket_key
 from app.modules.tickets.repository import TicketRepository, TicketScope
 from app.modules.tickets.search import key_number
 from app.modules.wiki.visibility import PageReader
@@ -104,7 +105,7 @@ async def read_ticket(ctx: CallContext, args: ReadTicketArgs) -> ToolResult:
         f"status: {view.status.name} ({view.status.category})",
         f"priority: {ticket.priority}",
         f"assignee: {view.assignee_name or '-'}",
-        f"reporter: {view.reporter_name or '-'}",
+        f"reporter: {_reporter(ticket, view.reporter_name)}",
         f"due: {ticket.due_on.isoformat() if ticket.due_on else '-'}",
         f"parent: {ticket_key(view.parent.number) if view.parent else '-'}",
         f"tags: {', '.join(tag.name for tag in view.tags) or '-'}",
@@ -112,6 +113,14 @@ async def read_ticket(ctx: CallContext, args: ReadTicketArgs) -> ToolResult:
     text = "\n".join(fields) + "\n\n" + ticket.description_md
     attrs = {"key": ticket_key(ticket.number)}
     return ToolResult("ticket", text, attrs, frozenset({ticket.space_id}))
+
+
+def _reporter(ticket: WorkItem, name: str | None) -> str:
+    """The reporter's name; `system` for a ticket made from outside (plan M11 task
+    15a: the mail intake), `-` for someone the organisation no longer knows."""
+    if ticket.reporter_type == PrincipalType.SYSTEM:
+        return "system"
+    return name or "-"
 
 
 def ticket_scope(ctx: CallContext, *, located: bool = False) -> TicketScope:

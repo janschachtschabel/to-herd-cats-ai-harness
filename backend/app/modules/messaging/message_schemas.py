@@ -101,10 +101,11 @@ class SystemValueOut(BaseModel):
 class SystemEntryOut(BaseModel):
     """A system message's timeline entry, for the client to word: `key` is the page or
     ticket event (`page.published`, `ticket.status_changed`, ...), `actor` who caused
-    it (null if unknown; an agent with `type` `agent`), `number` the restored version
-    (only for `page.version_restored`), `old`/`new` what a ticket field changed from
-    and to (null where there was nothing, and always for title and description),
-    `run_id` the agent's run that made a ticket change (plan M6 task 6),
+    it (null if unknown; an agent with `type` `agent`; the installation with `type`
+    `system` and the name `system`, worded by the client, plan M11 task 15a), `number`
+    the restored version (only for `page.version_restored`), `old`/`new` what a ticket
+    field changed from and to (null where there was nothing, and always for title and
+    description), `run_id` the agent's run that made a ticket change (plan M6 task 6),
     `automation_id` the automation whose term `automation.started` opened (plan M7;
     `actor` is its owner), `budget_scope` whose daily limit stopped a run
     (`run.stopped` to `budget`: `user`, `agent` or `organisation`), `stop_detail` why
@@ -124,7 +125,10 @@ class SystemEntryOut(BaseModel):
     @classmethod
     def of(cls, entry: SystemEntry) -> "SystemEntryOut":
         actor = None
-        if entry.actor_id is not None and entry.actor_name is not None:
+        if entry.actor_type == PrincipalType.SYSTEM and entry.actor_id is not None:
+            # The installation (a ticket made from outside): the client words it by type.
+            actor = PersonNameOut(id=entry.actor_id, name="system", type=entry.actor_type)
+        elif entry.actor_id is not None and entry.actor_name is not None:
             actor = PersonNameOut(id=entry.actor_id, name=entry.actor_name, type=entry.actor_type)
         return cls(
             key=entry.key,

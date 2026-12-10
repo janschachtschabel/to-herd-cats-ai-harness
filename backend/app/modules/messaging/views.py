@@ -17,7 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.access import Action, space_ids_with
 from app.core.actor import Actor
-from app.core.principal import PrincipalType
+from app.core.principal import SYSTEM_ID, PrincipalType
 from app.modules.ai.models import BudgetScope
 from app.modules.messaging.agent_hooks import agent_hooks
 from app.modules.messaging.models import Message, MessageKind
@@ -147,17 +147,25 @@ def _system_entry(
     number = body.get("number")
     return SystemEntry(
         key=key,
-        actor_id=actor if actor in names.people else None,
+        actor_id=actor if actor in names.people or actor == SYSTEM_ID else None,
         actor_name=names.people.get(actor) if actor else None,
         number=number if isinstance(number, int) else None,
         old=names.of(key, body.get("from")),
         new=names.of(key, body.get("to")),
-        actor_type=PrincipalType.AGENT if actor in agents else PrincipalType.USER,
+        actor_type=_actor_type(actor, agents),
         run_id=_uuid(body.get("run_id")),
         automation_id=_uuid(body.get("automation_id")),
         budget_scope=_scope(body.get("scope")) if key == "run.stopped" else None,
         stop_detail=_detail(body.get("detail")) if key == "run.stopped" else None,
     )
+
+
+def _actor_type(actor: uuid.UUID | None, agents: set[uuid.UUID]) -> PrincipalType:
+    """Who caused an entry: the system (a ticket made from outside, plan M11 task
+    15a), an agent or a person."""
+    if actor == SYSTEM_ID:
+        return PrincipalType.SYSTEM
+    return PrincipalType.AGENT if actor in agents else PrincipalType.USER
 
 
 def _detail(value: object) -> str | None:
@@ -182,7 +190,7 @@ async def message_views(
         for m in messages
         if m.author_id is not None and m.author_type == PrincipalType.AGENT
     }
-    people |= {a for b in present if (a := _uuid(b.get("actor"))) is not None}
+    people |= {a for b in present if (a := _uuid(b.get("actor"))) not in (None, SYSTEM_ID)}
     people |= _refs(present, PERSON_KEYS)
     people_names = await UserRepository(session).names(actor.org_id, people)
     # Ids on timeline entries that name no person: agents (an agent's change or an
