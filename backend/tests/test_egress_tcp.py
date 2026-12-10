@@ -42,6 +42,8 @@ SYSTEM = Network()  # literals only: getaddrinfo reads them without asking anyon
         "::ffff:127.0.0.1",
         "::ffff:169.254.169.254",
         "64:ff9b::a9fe:a9fe",
+        "::ffff:0:7f00:1",  # IPv4-translated (SIIT), review R9a-6
+        "::ffff:0:a00:5",
         "169.254.169.254",
         "2130706433",
         "0x7f.1",
