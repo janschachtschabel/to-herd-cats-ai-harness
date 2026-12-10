@@ -11,24 +11,26 @@ mail, within one `asking` call each.
   page token as the cursor `p.<token>` (`remote_ids.gmail_page`); a token Gmail no
   longer takes (400) is `mail.cursor_stale`.
 - `fetch_text`: the head with every field first (`format=metadata`, `sizeEstimate`);
-  `format=raw` only when the estimate is within the budget (decision 13), else the
-  head alone, cut to the budget, `complete` False. A raw answer beyond its cap (the
-  estimate was low) is the head too.
+  a head beyond `FULL_HEAD_BYTES` falls back as a list does (`format=minimal`: the
+  estimate, the head left out; review R10-6). `format=raw` only when the estimate is
+  within the budget (decision 13), else the head alone, cut to the budget, `complete`
+  False. A raw answer beyond its cap (the estimate was low) is the head too.
 - `fetch_to`: `format=minimal` first: an estimate beyond `max_bytes` is
-  `mail.too_large` before the mail is asked for; then `format=raw`, decoded in slices
-  into the file, its decoded length judged before a byte is written. Gmail answers the
-  raw mail inside JSON: the answer is held in memory, bounded by `raw_cap(max_bytes)`
-  (≈ 4/3 of the cap); the file never holds more than `max_bytes`.
+  `mail.too_large` before the mail is asked for; then `format=raw`, its decoded length
+  judged before a byte is written. Gmail answers the raw mail inside JSON: the answer
+  is held in memory, bounded by `raw_cap(max_bytes)` (≈ 4/3 of the cap); the raw
+  value is found in its bytes and decoded slice by slice into the file in a worker
+  thread (`raw_answer.py`, review R10-2), so the answer is the one copy and the event
+  loop never waits on it; the file never holds more than `max_bytes`.
 """
 
-import base64
-import binascii
+import asyncio
 from datetime import datetime, timedelta
 from typing import IO
 
 from app.core.google_api import Answer
 from app.modules.mail import provider, remote_ids
-from app.modules.mail.gmail import mapping
+from app.modules.mail.gmail import mapping, raw_answer
 from app.modules.mail.gmail.asking import Asking
 from app.modules.mail.mime.headers import read_head
 from app.modules.mail.provider import Cursor, Fetched, Listed, Listing, MailFailed, Missing
@@ -38,7 +40,6 @@ HEAD_BYTES = 256 * 1024
 FULL_HEAD_BYTES = 1024 * 1024
 MINIMAL_BYTES = 16 * 1024
 JSON_OVERHEAD = 64 * 1024
-SLICE = 4 * 1024 * 1024  # base64 characters decoded at once (a multiple of 4)
 SEARCH_DAYS = 365
 
 
@@ -115,19 +116,33 @@ async def _minimal(asking: Asking, message_id: str) -> Answer | None:
 
 async def fetch_text(asking: Asking, remote_id: str, max_bytes: int) -> Fetched:
     message_id = remote_ids.gmail(remote_id)
-    params = {"format": "metadata"}
-    answer = await asking.get(f"messages/{message_id}", params, FULL_HEAD_BYTES, allow=(404,))
-    if answer.status == 404:
-        raise Missing()
-    data = mapping.json_object(answer.body)
-    estimate = mapping.described(data).size
+    head, estimate = await _head_and_size(asking, message_id)
     if estimate <= max_bytes:
         raw = await _raw(asking, message_id, max_bytes)
         if raw is not None:
             if len(raw) <= max_bytes:
                 return Fetched(raw, True, len(raw))
             return Fetched(raw[:max_bytes], False, len(raw))
-    return Fetched(mapping.head_of(data)[:max_bytes], False, max(estimate, max_bytes + 1))
+    return Fetched(head[:max_bytes], False, max(estimate, max_bytes + 1))
+
+
+async def _head_and_size(asking: Asking, message_id: str) -> tuple[bytes, int]:
+    """The mail's head (as lines) and Google's size estimate; a head beyond
+    `FULL_HEAD_BYTES` is left out (`format=minimal`, as a list does)."""
+    params = {"format": "metadata"}
+    try:
+        answer = await asking.get(f"messages/{message_id}", params, FULL_HEAD_BYTES, allow=(404,))
+    except MailFailed as failed:
+        if failed.code != provider.TOO_LARGE:
+            raise
+        bare = await _minimal(asking, message_id)
+        if bare is None:
+            raise Missing() from None
+        return b"", mapping.described(mapping.json_object(bare.body)).size
+    if answer.status == 404:
+        raise Missing()
+    data = mapping.json_object(answer.body)
+    return mapping.head_of(data), mapping.described(data).size
 
 
 async def fetch_to(asking: Asking, remote_id: str, file: IO[bytes], max_bytes: int) -> int:
@@ -137,26 +152,25 @@ async def fetch_to(asking: Asking, remote_id: str, file: IO[bytes], max_bytes: i
         raise Missing()
     if mapping.described(mapping.json_object(answer.body)).size > max_bytes:
         raise MailFailed(provider.TOO_LARGE)
-    encoded = await _encoded(asking, message_id, max_bytes)
-    if encoded is None:
+    found = await _encoded(asking, message_id, max_bytes)
+    if found is None:
         raise MailFailed(provider.TOO_LARGE)
-    if _decoded_length(encoded) > max_bytes:
+    body, span = found
+    if raw_answer.decoded_length(span) > max_bytes:
         raise MailFailed(provider.TOO_LARGE)
-    written = 0
-    for start in range(0, len(encoded), SLICE):
-        piece = _decode(encoded[start : start + SLICE])
-        file.write(piece)
-        written += len(piece)
-    return written
+    return await asyncio.to_thread(raw_answer.spool, body, span, file)
 
 
 async def _raw(asking: Asking, message_id: str, max_bytes: int) -> bytes | None:
-    encoded = await _encoded(asking, message_id, max_bytes)
-    return None if encoded is None else _decode(encoded)
+    found = await _encoded(asking, message_id, max_bytes)
+    return None if found is None else await asyncio.to_thread(raw_answer.decode, *found)
 
 
-async def _encoded(asking: Asking, message_id: str, max_bytes: int) -> str | None:
-    """The mail's base64url text, padded; None when the answer is beyond its cap."""
+async def _encoded(
+    asking: Asking, message_id: str, max_bytes: int
+) -> tuple[bytes, raw_answer.Span] | None:
+    """The `format=raw` answer and where its mail lies in it (found in a thread); None
+    when the answer is beyond its cap."""
     try:
         answer = await asking.get(
             f"messages/{message_id}", {"format": "raw"}, raw_cap(max_bytes), allow=(404,)
@@ -167,18 +181,5 @@ async def _encoded(asking: Asking, message_id: str, max_bytes: int) -> str | Non
         raise
     if answer.status == 404:
         raise Missing()
-    raw = mapping.json_object(answer.body).get("raw")
-    if not isinstance(raw, str) or not raw.isascii():
-        raise mapping.Unreadable()
-    return raw + "=" * (-len(raw) % 4)
-
-
-def _decoded_length(encoded: str) -> int:
-    return len(encoded) // 4 * 3 - (len(encoded) - len(encoded.rstrip("=")))
-
-
-def _decode(encoded: str) -> bytes:
-    try:
-        return base64.urlsafe_b64decode(encoded)
-    except (binascii.Error, ValueError):
-        raise mapping.Unreadable() from None
+    span = await asyncio.to_thread(raw_answer.span_of, answer.body)
+    return answer.body, span
