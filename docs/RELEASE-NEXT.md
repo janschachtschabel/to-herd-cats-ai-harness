@@ -299,6 +299,19 @@ dahin gilt:
   reiner Text bleibt ohne Listen und Überschriften; Googles Exportgrenze antwortet 413
   `drive.file_too_large`; eine beim Durchblättern abgelehnte Verbindung steht danach auf
   „neu verbinden“.
+- M11 Task 7 bringt Drive in die Oberfläche (ohne Migration, ohne Einstellung, ohne
+  neue Route): eigene Verbindungen im Profil, die des Bereichs auf seiner Seite,
+  „Drive-Dateien“ unter Seiten, in Aufgaben und am Bereich (anhängen über die eigene
+  Verbindung, die des Bereichs oder einen über sie verwiesenen Ordner, auf Wunsch für KI
+  gesperrt; Details, Ordnerinhalt, Titel auffrischen, neu einlesen, sperren, lösen), die
+  Drive-Suche als eigene Seite `/drive/search` (aus der Befehlspalette), „Als Seite
+  übernehmen“, die Rückkehr von Googles Zustimmung `/drive/connected` und
+  **Verwaltung → Integrationen** (`/admin/integrations`: Schalter, Drive-Apps,
+  Übersicht der Drive-Verbindungen). Google wird nur auf ausdrücklichen Druck gefragt
+  ([`DRIVE.md`](DRIVE.md)). **Neben 1.0.0:** nichts zu beachten. Zuvor die Fix-Welle
+  des Task-6-Reviews: Ein gesperrter Ordner über der Datei sperrt die Seite auch dann,
+  wenn er weiter oben liegt, als die Übernahme bei Google nachsieht, sofern sein
+  eingelesener Unterordner-Baum die Datei erreicht.
 - M11 Task 11 verbindet Postfächer (Migration `e8b4d2f6a9c1`, ohne Einstellung; noch
   ohne Oberfläche, ohne Posteingang und ohne Senden): eine Person verbindet bis zu drei
   eigene Postfächer, die Moderation eines Team- oder offenen Bereichs bis zu drei für den

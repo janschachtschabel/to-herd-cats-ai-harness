@@ -5,11 +5,25 @@ später Dateien an Seiten, Aufgaben und Bereichen verwiesen und gelesen werden k
 Diese Datei wächst mit M11 mit; bisher gebaut sind die Grundlagen (Task 1: Zugänge,
 Rechte, Schalter), der nur lesende Drive-Client (Task 2), die **Verbindungen**
 (Task 3), die **Verweise** an Seiten, Aufgaben und Bereichen (Task 4) und das
-**Blättern in Ordnern und die Suche** (Task 5) und die **Übernahme als Seite**
-(Task 6), bisher nur über die Schnittstelle. Die Oberfläche folgt.
+**Blättern in Ordnern und die Suche** (Task 5), die **Übernahme als Seite**
+(Task 6) und die **Oberfläche** dafür (Task 7).
 
 ## Für Personen
 
+- **Wo man was findet**: Die eigenen Verbindungen stehen im **Profil** unter „Google
+  Drive“ (verbinden, neu verbinden, umbenennen, trennen). Die Verbindung eines Bereichs
+  und die Dateien am Bereich selbst stehen auf der **Seite des Bereichs**; dort steht
+  auch, wer über die Bereichsverbindung was sieht. Unter einer **Seite** und in einer
+  **Aufgabe** stehen „Drive-Dateien“ mit „Drive-Datei anhängen“. Die **Drive-Suche**
+  ist eine eigene Seite, erreichbar über die Befehlspalette („In Drive nach … suchen“);
+  sie fragt Google erst, wenn man „Suchen“ drückt. Nach der Zustimmung bei Google
+  kommt man auf eine Seite, die sagt, wie es ausging, und zurück zu der Seite führt, von
+  der man aufgebrochen ist.
+- **Was die Oberfläche Google fragen lässt**: Die Liste der Verweise fragt Google nie.
+  Erst „Details“, „Inhalt“ eines Ordners, das Durchblättern beim Anhängen, die Suche
+  und „Als Seite übernehmen“ fragen Google, jeweils auf ausdrücklichen Druck; jede
+  dieser Anfragen zählt gegen die 60 je Person in 10 Minuten, und keine wird von selbst
+  wiederholt.
 - **Eine eigene Verbindung**: Wer im Unternehmen Drive nutzen darf (alle aktiven
   Personen außer Gästen, solange die Verwaltung Drive eingeschaltet hat), verbindet bis
   zu **drei** eigene Google-Konten. Beim Verbinden fragt Google nach der Zustimmung;
@@ -111,6 +125,11 @@ Rechte, Schalter), der nur lesende Drive-Client (Task 2), die **Verbindungen**
   Geheimnis; Endpunkte und der Umfang „Drive lesen“ kommen aus der Vorlage) und meldet
   die angezeigte Rückruf-Adresse bei Google an. Personen wählen beim Verbinden unter
   diesen Apps; sie sehen nur deren Namen.
+- Die Seite **Verwaltung → Integrationen** (`/admin/integrations`, für wer Drive oder
+  Mail verwaltet) hält die Schalter, die Drive-Apps (anlegen aus der Vorlage, Rückruf
+  kopieren, entfernen; ändern bleibt der Schnittstelle) und die Übersicht der
+  Drive-Verbindungen mit „Trennen“. Gesendet werden nur die Schalter, die man berührt
+  hat; wer nur Mail verwaltet, sieht den Drive-Schalter, ändert ihn aber nicht.
 - Den Schalter für Drive gibt es unter den Integrationen; er ist anfangs **aus**.
   Ausschalten pausiert jede Verbindung, Einschalten setzt genau die fort, die der
   Schalter pausiert hat (die einer deaktivierten Person bleibt pausiert, bis sie wieder
@@ -132,7 +151,9 @@ Für Entwickler: `backend/app/modules/drive/` (`accounts.py`, `ending.py`,
 `notifications.py`, `consent.py`; Verweise: `links.py`, `details.py`, `link_store.py`,
 `attaching.py`, `sight.py`; Ordner und Suche: `walk.py`, `browse.py`, `search.py`,
 `search_plan.py`, `search_check.py`, `search_cursor.py`; Übernahme: `takeover.py`,
-`taking_over.py`, `texts.py`, `tables.py`), `oauth/purpose_hooks.py`; Abschnitt „Nachschlagen“.
+`taking_over.py`, `texts.py`, `tables.py`, `locks.py`), `oauth/purpose_hooks.py`;
+Oberfläche `frontend/src/features/drive/` und `features/admin/integrations/`; Abschnitt
+„Nachschlagen“.
 
 ## Betrieb
 
