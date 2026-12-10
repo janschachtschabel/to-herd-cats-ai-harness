@@ -7,7 +7,8 @@ Lesen von Mails in einem eigenen Prozess (Tasks 6 bis 9), der Weg zu IMAP/SMTP (
 und zur Gmail-API (Task 10), die Mail-Apps der Verwaltung (Task 10), die
 **Postfächer selbst** (Task 11: verbinden, prüfen, ändern, trennen) und der
 **Posteingang** (Task 12: auflisten, suchen, eine Mail lesen, einen Anhang laden, über
-die API). Entwürfe, Senden und die Oberfläche folgen.
+die API) und **Entwürfe und Senden** (Task 13, über die API). Die Oberfläche und
+Agenten folgen.
 
 ## Für Personen
 
@@ -61,6 +62,27 @@ die API). Entwürfe, Senden und die Oberfläche folgen.
   Ansicht der Mail nennt; ist ein Virenscanner eingerichtet, prüft er jeden Anhang
   vorher (ein Fund wird nicht ausgeliefert). Eine Person lädt höchstens zwei Anhänge
   zugleich.
+- **Entwürfe**: Wer aus einem Postfach senden darf (das eigene; das eines Bereichs mit
+  Autorenrechten dort), schreibt dort Entwürfe: eine neue Mail oder eine **Antwort**
+  auf eine Mail des Posteingangs (Empfänger, Betreff „Re: …“ und die zitierte Mail
+  sind dann schon eingetragen; „allen antworten“ nimmt die übrigen Empfänger dazu).
+  Entwürfe liegen nur im System, nie beim Mailanbieter. Die Entwürfe eines Bereichs-
+  Postfachs sehen alle, die dort senden dürfen. Höchstens 50 Empfänger in An und
+  höchstens 50 in Kopie, keiner doppelt, nur reiner Text; ein Postfach hält höchstens
+  200 offene Entwürfe.
+- **Senden**: Absender ist immer die Adresse des Postfachs. Eine Mail geht **einmal**:
+  Ist sie gesendet, steht sie auf *gesendet*; lehnt der Server sie ab, steht sie auf
+  *fehlgeschlagen* mit dem Grund und lässt sich ändern und noch einmal senden. Weiß das
+  System nicht, ob sie ankam (die Verbindung riss nach dem Absenden ab), bleibt sie
+  auf *wird gesendet*: Niemand sendet sie von selbst noch einmal; „Erneut senden“
+  schickt sie bewusst ein zweites Mal mit derselben Kennung, „Verwerfen“ gibt sie auf.
+  Ist beim Postfach die Ablage eingeschaltet, legt das System eine Kopie in den
+  Ordner „Gesendet“; misslingt nur das, ist die Mail trotzdem gesendet und die Seite
+  sagt es. Gmail legt die Kopie selbst ab. Gesendete und verworfene Entwürfe
+  verschwinden nach 30 Tagen.
+- **Grenzen beim Senden**: höchstens 10 Mails je Postfach in zehn Minuten und 200
+  (einstellbar) in 24 Stunden; Mails, deren Ausgang offen ist, zählen mit. Während eine
+  Mail gesendet wird, lassen sich Server und Zugang des Postfachs nicht ändern.
 - **Grenzen**: höchstens 120 Anfragen an Posteingänge je Person in zehn Minuten;
   antwortet ein Mailserver dreimal in Folge nicht, fragt das System ihn eine Minute
   lang nicht, und bittet ein Anbieter zu warten, wartet es so lange.
@@ -89,7 +111,8 @@ die API). Entwürfe, Senden und die Oberfläche folgen.
 
 Für Entwickler: `backend/app/modules/mail/` (`mailboxes.py`, `mailbox_changes.py`,
 `access.py`, `ending.py`, `gmail_consent.py`, `apps.py`, `gmail/`, `inbox.py`,
-`attachments.py`, `backoff.py`, `cursors.py`),
+`attachments.py`, `backoff.py`, `cursors.py`, `drafts.py`, `draft_texts.py`,
+`sending.py`, `transmitting.py`),
 `oauth/purpose_hooks.py`; Abschnitt „Nachschlagen“.
 
 ## Betrieb
@@ -101,6 +124,9 @@ Für Entwickler: `backend/app/modules/mail/` (`mailboxes.py`, `mailbox_changes.p
   `HERD_MAIL_MAX_BYTES` (die größte Mail, deren Anhang geladen wird) und
   `HERD_MAIL_PARSE_CPU_SECONDS`. Keine davon steht schon in einer Compose-Datei oder
   im Chart (M11 Task 21); bis dahin gelten die Standards.
+- `HERD_MAIL_SEND_PER_DAY` (nur API, Standard 200, 1–10.000; Task 13): so viele Mails
+  sendet ein Postfach in 24 Stunden; daneben fest 10 in zehn Minuten. Auch sie steht
+  noch nicht in Compose oder im Chart (Task 21).
 - Ein Anhang wird als ganze Mail in eine Datei unter `HERD_DATA_DIR/tmp` geschrieben
   (0600; gelöscht, sobald der Anhang daraus herausgeschnitten ist; was ein Absturz
   liegen lässt, entfernt der nächste Start), nie im Speicher gehalten. **Platz unter
@@ -116,7 +142,9 @@ Für Entwickler: `backend/app/modules/mail/` (`mailboxes.py`, `mailbox_changes.p
 - Metriken (API): `herd_mail_provider_calls_total{provider,op,outcome}` (`provider`
   `imap`/`gmail`, `op` `list`, `search`, `fetch_text`, `fetch_to`; `outcome` `ok`,
   `busy` oder der Code ohne `mail.`) und `herd_mail_parse_total{outcome}` (`read`,
-  `partial`, `head`, `attachment`, `attachment_missing`, `too_costly`, `busy`). Nie ein
+  `partial`, `head`, `attachment`, `attachment_missing`, `too_costly`, `busy`) und
+  `herd_mail_sends_total{outcome}` (`sent`, `failed`, `unknown`, `limited`; Task 13);
+  `op` kennt dazu `send` und `file_sent`. Nie ein
   Host, eine Adresse, ein Betreff oder eine Kennung in einem Label.
 - Passwörter liegen nur als `enc:` unter `HERD_SECRET_KEY`; ohne Schlüssel scheitert
   das Verbinden (422 `secrets.key_missing`), bevor ein Server gefragt wird.
@@ -130,7 +158,9 @@ Für Entwickler: `backend/app/modules/mail/` (`mailboxes.py`, `mailbox_changes.p
 - Bei Google braucht eine Mail-App die Gmail-API und die Berechtigungen
   `gmail.readonly` und `gmail.send`; IMAP über OAuth (XOAUTH2) nutzt das System nicht.
 - Aufbewahrung: Ein Postfach bleibt, bis es getrennt wird oder seine Person bzw. sein
-  Bereich geht (Gmail dann vorher bei Google widerrufen).
+  Bereich geht (Gmail dann vorher bei Google widerrufen). Seine Entwürfe gehen mit ihm;
+  ein gesendeter oder verworfener Entwurf geht 30 Tage danach (die Aufräumrunde des
+  Workers).
 
 ## Nachschlagen: die Regeln im Einzelnen
 
@@ -293,4 +323,64 @@ Für Entwickler: `backend/app/modules/mail/` (`mailboxes.py`, `mailbox_changes.p
     Anbieters setzt zurück, aber nur auf einen Aufruf, der nach dem Setzen der Pause
     begann (ein früher begonnener lässt Pause und Zählung stehen, Review M11 R12-1). Diese Schreibzugriffe laufen in eigenen kurzen
     Transaktionen und heben `mailbox.version` nie.
-- Sperrreihenfolge: Schalter → Advisory-Sperre → `mailbox` → Zugang.
+- Entwürfe (`mail/drafts.py`, `draft_router.py`, `draft_reach.py`, `draft_texts.py`,
+  Task 13; Migration `b9e4c2a7d5f1`; alle Routen `COUNTED`, Guard `session`, Antworten
+  `Cache-Control: no-store`):
+  - Tabelle `mail_draft`: `mailbox_id` (mit dem Postfach gelöscht), `author_type`/
+    `author_id`, `to`/`cc` (JSON, je ≤ 50 aus `name` und `address`), `subject` (≤ 500),
+    `text`, `in_reply_to`, `references` (≤ 20), `thread` (Gmails Faden einer Antwort),
+    `message_id` (beim Anlegen auf der Domain des Postfachs gemacht), `state` (`draft`,
+    `sending`, `sent`, `failed`, `discarded`), `sending_at`, `ended_at` (gesendet oder
+    verworfen; 30 Tage danach gelöscht, `core/retention.py`), `last_code`, `version`.
+  - `POST /api/mailboxes/{id}/drafts` (201), `POST …/messages/{remote_id}/reply`
+    (`all`; die Mail gelesen wie vom Posteingang, mit `mail.read`, gezählt wie dort),
+    `GET /api/mailboxes/{id}/drafts` (ohne verworfene, neueste zuerst, `limit`,
+    `cursor`), `GET|PATCH /api/mail/drafts/{id}`, `DELETE …/{id}?version=` (204),
+    `POST …/{id}/send` und `POST …/{id}/resend` (je `version`; Antwort der Entwurf).
+  - Rechte (`draft_reach.py`): das Postfach mit `mail.send` (`access.reached`; ein
+    eigenes nur seine Person, solange sie `mail.connect` hält; eine Administratorin
+    ohne Mitgliedschaft protokolliert). Ein Postfach, das man so nicht erreicht, 404
+    `mailbox.not_found`, ein solcher Entwurf wie ein unbekannter 404
+    `mail.draft_not_found`.
+  - Ändern nur `draft` und `failed` (sonst 409 `mail.draft_state` mit
+    `details.state`), bei `version` (409 `mail.draft_version_conflict` mit
+    `details.current_version`); jede Änderung hebt `version` und macht einen
+    fehlgeschlagenen wieder zum Entwurf. Verwerfen geht für alles außer `sent` und
+    `discarded`, auch `sending`. Höchstens 200 offene (`draft`, `failed`, `sending`)
+    je Postfach (409 `mail.draft_limit`). Ein Gmail-Postfach vor der Zustimmung (ohne
+    Adresse) nimmt keinen (409 `mailbox.unavailable`).
+  - Prüfungen beim Speichern: > 50 Empfänger je Feld 422 `mail.recipients_too_many`,
+    eine Adresse doppelt (ohne Groß- und Kleinschreibung) 422 `mail.recipient_twice`,
+    NUL im Text 422 `mail.text_invalid`, sonst die Prüfungen des Schreibens
+    (`mime/writing.check`: `mail.header_invalid`, `mail.address_unsupported`). Eine
+    Antwort wird ungeprüft vorbefüllt (Adressen und Kennungen aus der Mail, nur gültige
+    Kennungen, die letzten 20 Verweise, das Zitat in fester Form) und beim Senden
+    geprüft.
+- Senden (`mail/sending.py`, `transmitting.py`, Entscheidung 15): drei Schritte.
+  - `begin` (eine Transaktion): `mailbox`, dann `mail_draft` gesperrt; eine von einer
+    Freigabe gebundene `route_version`, die nicht mehr gilt, 409 `mail.draft_stale`
+    (Task 19); Zustand (`send` aus `draft`/`failed`, `resend` nur aus `sending`, sonst
+    409 `mail.draft_state`), `version`, ein nutzbares Postfach (409
+    `mailbox.unavailable`), seine Pause (503), die Mail aus der Adresse des Postfachs
+    (`compose`, kein Empfänger 422 `mail.recipients_missing`), dann die Grenzen:
+    `HERD_MAIL_SEND_PER_DAY` in 24 Stunden ab `sending_at` (offene Ausgänge zählen) und
+    10 in 10 Minuten (`RateLimiter` `long:mail-send:<mailbox>`, Wanduhr), sonst 429
+    `mail.send_limited` mit `Retry-After`. Der Entwurf wird `sending` (`sending_at`,
+    `version` + 1) und **vor** dem Senden festgeschrieben.
+  - `transmit` ohne Transaktion durch das Tor: gesendet, sicher abgelehnt
+    (`SendRefused`, auch `mail.busy` des Tors) oder unbekannt (`SendUnknown` und jeder
+    andere Fehler); danach, wenn `file_sent`, die Ablage (ein Fehler dort nur
+    `last_code` `mail.sent_copy_failed`).
+  - `finish` (eine Transaktion): zuerst das Postfach (`backoff.after_call`; eine
+    abgewiesene Anmeldung `needs_reconnect`), dann der Entwurf, nur solange er noch
+    `sending` mit der Version aus `begin` ist: `sent` (`ended_at`, Audit `mail.sent` mit
+    Postfach und Zahl der Empfänger), `failed` mit dem Code oder `sending` mit dem Code
+    (Ausgang unbekannt); `version` + 1. `resend` schickt dieselbe Mail mit derselben
+    `Message-ID`. Ein abgebrochener Aufruf zwischen den Schritten lässt `sending`
+    stehen; nichts sendet sie von selbst noch einmal.
+  - Gmail: eine Antwort trägt den `threadId` der beantworteten Mail (`mail_draft.thread`).
+  - Solange ein Entwurf des Postfachs `sending` ist, sind ein neuer Weg (`PATCH` mit
+    Server, Port, Sicherung, Benutzername oder Passwort) und „Neu verbinden“ 409
+    `mailbox.sending`.
+- Sperrreihenfolge: Schalter → Advisory-Sperre → `mailbox` → Zugang; `mailbox` →
+  `mail_draft`.
