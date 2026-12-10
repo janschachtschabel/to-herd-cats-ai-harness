@@ -18,18 +18,22 @@ under the parser's own policy (`raw.RAW`) from the same field, so both agree.
 What it counts and caps: messages begun (`MAX_SEPARATORS`), nesting (`MAX_DEPTH`),
 fields per header block (`MAX_FIELDS`) and in all (`MAX_ALL_FIELDS`), characters per
 field with its continuations (`MAX_FIELD_CHARS`; the fields of `LIST_FIELDS`
-`MAX_LIST_FIELD_CHARS`, review deviation 8) and the parser's work on lines: per line
-read two calls and one per end it is held against, per boundary check one, and per
-character of an address field what `getaddresses` may spend on it
-(`ADDRESS_WORK`). Lines alone are linear work and are not capped (review R8-6); the
-work is, at `WORK_BASE` or `WORK_PER_BYTE` of the mail's size, whichever is more.
+`MAX_LIST_FIELD_CHARS`, review deviation 8) and the parser's calls as `mime/parser.py`
+makes them (re-check RC8-3/RC8-4): per message begun, per line read one by one (a
+header block, a preamble, a line that starts as an end would) and per end it is held
+against, per block of a body handed on, per character of an address field what
+`getaddresses` may spend on it (`ADDRESS_WORK`). The lines of a body in between cost
+the parser no call and are passed over here by searches in C (`prepass_lines.py`), so
+neither counts them. The work is capped at `WORK_BASE` or `WORK_PER_BYTE` of the
+mail's size, whichever is more (`tests/test_mail_size.py`: the parser spends no more).
 """
 
 import email.message
 import re
-from collections.abc import Iterator
 from typing import NamedTuple
 
+from app.modules.mail.mime.parser import FEED_BYTES
+from app.modules.mail.mime.prepass_lines import Lines
 from app.modules.mail.mime.problems import HEADER_LIMIT, TOO_COSTLY, TooCostly
 from app.modules.mail.mime.raw import RAW
 
@@ -43,12 +47,19 @@ ADDRESS_WORK = 10  # calls `email.utils.getaddresses` may make per character (at
 MAX_SEPARATORS = 400  # messages begun inside the root: parts, inner messages, blocks
 MAX_DEPTH = 12
 WORK_BASE = 3_000_000
-WORK_PER_BYTE = 0.3  # an ordinary mail's lines cost the parser less (`tests/test_mail_size.py`)
+WORK_PER_BYTE = 0.1  # lines handed on in blocks cost no call (`tests/test_mail_size.py`)
+FEED_WORK = 20  # the parser's calls per piece fed: its generators resumed
+# The calls of `parser._Text`: a line read (`readline`, `_line`, `_complete`), read
+# through `__next__` (and `_one`), and text handed on as one block (`__next__`,
+# `_complete`).
+READ_CALLS = 3
+NEXT_CALLS = 2
+BLOCK_CALLS = 2
+MESSAGE_CALLS = 200  # a message begun: its header block parsed, its type read
 
-# `email.feedparser.headerRE` and `boundaryendRE`, on bytes; and its lines.
+# `email.feedparser.headerRE` and `boundaryendRE`, on bytes.
 _HEADER_LINE = re.compile(rb"(From |[\041-\071\073-\176]*:|[\t ])")
 _BOUNDARY_END = re.compile(rb"(--)?[ \t]*(\r\n|\r|\n)?$")
-_LINE = re.compile(rb"[^\r\n]*(?:\r\n|\r|\n)|[^\r\n]+")
 _BLANK = (b"\r", b"\n")
 _NEVER = b"\n\n"  # a separator no line holds: a boundary not in ASCII
 
@@ -80,11 +91,12 @@ def measure(raw: bytes) -> Measure:
 
 class _Pass:
     def __init__(self, raw: bytes) -> None:
-        self.lines: Iterator[bytes] = map(re.Match.group, _LINE.finditer(raw))
-        self.back: list[bytes] = []  # lines pushed back, the last read first
+        self.lines = Lines(raw)
         self.ends: tuple[bytes, ...] = ()  # separators of the enclosing parts being read
         self.blank = 0  # status blocks being read (each ends at a blank line)
-        self.work = 0
+        self.starts: tuple[bytes, ...] = ()  # what a line an end may match starts with
+        # The parser's calls per piece fed (`parser.py`).
+        self.work = FEED_WORK * (len(raw) // FEED_BYTES + 1)
         self.limit = max(WORK_BASE, int(len(raw) * WORK_PER_BYTE))
         self.parts = -1
         self.deepest = 0
@@ -99,21 +111,23 @@ class _Pass:
         if self.work > self.limit:
             raise TooCostly(TOO_COSTLY)
 
+    def _held(self, ends: tuple[bytes, ...], blank: int) -> None:
+        self.ends, self.blank = ends, blank
+        self.starts = ends + (_BLANK if blank else ())
+
     def _read(self) -> bytes | None:
-        """The parser's `readline`: the next line, or None at an end (the real one,
-        or a line an end on the stack holds, which stays to be read again)."""
-        if self.back:
-            line = self.back.pop()
-        else:
-            found = next(self.lines, None)
-            if found is None:
-                return None
-            line = found
-        self._spend(2 + len(self.ends) + self.blank)
+        """The parser's `readline` (two calls with `__next__` in a header block): the
+        next line, or None at an end (the real one, or a line an end on the stack
+        holds, which stays to be read again)."""
+        line = self.lines.next()
+        if line is None:
+            return None
+        held = line.startswith(self.starts)
+        self._spend(READ_CALLS + (1 + len(self.ends) if held else 0))
         if not line:  # an end the parser pushed back as an empty line
             return None
-        if (self.blank or line.startswith(b"--")) and self._ends(line):
-            self.back.append(line)
+        if held and self._ends(line):
+            self.lines.push(line)
             return None
         return line
 
@@ -126,24 +140,31 @@ class _Pass:
         return False
 
     def _drain(self) -> None:
-        """The parser reading lines up to an end (a body, a preamble, an epilogue);
-        one loop without calls, as most of a large mail's lines pass here."""
-        back, lines, cost = self.back, self.lines, 2 + len(self.ends) + self.blank
-        while True:
-            if back:
-                line = back.pop()
-            else:
-                found = next(lines, None)
-                if found is None:
-                    return
-                line = found
-            self.work += cost
-            if self.work > self.limit:
-                raise TooCostly(TOO_COSTLY)
+        """The parser reading a body, a preamble-less part or an epilogue up to an end:
+        handed on in blocks, a line costs a call only when it starts as an end would
+        (`_ends` and every boundary's matcher). The lines between are passed over."""
+        lines = self.lines
+        self._spend(BLOCK_CALLS)  # the `__next__` that ends it
+        while lines.back:
+            line = lines.back.pop()
+            self._spend(NEXT_CALLS + READ_CALLS)
             if not line:
                 return
-            if (self.blank or line.startswith(b"--")) and self._ends(line):
-                back.append(line)
+            if line.startswith(self.starts):
+                self._spend(1 + len(self.ends))
+                if self._ends(line):
+                    lines.push(line)
+                    return
+        while True:
+            lines.pass_over(self.starts)
+            held = lines.next()
+            if held is None:
+                return
+            # The block before it (`__next__`, `_complete`), the line's own `__next__`,
+            # `_complete` and `_one`, its read, `_ends` and a call per end.
+            self._spend(2 * BLOCK_CALLS + 1 + READ_CALLS + 1 + len(self.ends))
+            if self._ends(held):
+                lines.push(held)
                 return
 
     # -- messages ---------------------------------------------------------------------------
@@ -153,6 +174,7 @@ class _Pass:
         self.parts += 1
         if self.parts > MAX_SEPARATORS or depth > MAX_DEPTH:
             raise TooCostly(TOO_COSTLY)
+        self._spend(MESSAGE_CALLS)
         self.deepest = max(self.deepest, depth)
         part = self._head(digest)
         kind = part.get_content_type()
@@ -176,9 +198,10 @@ class _Pass:
         first = True
         unix_from: bytes | None = None  # a "From " line, pushed back when it ends the block
         while (line := self._read()) is not None:
+            self._spend(NEXT_CALLS)  # read through `__next__`
             if not _HEADER_LINE.match(line):
                 if not line.startswith(_BLANK):
-                    self.back.append(line)
+                    self.lines.push(line)
                 break
             was_first, first = first, False
             unix_from = None
@@ -216,7 +239,7 @@ class _Pass:
                 content_type = [line]
                 reading_type = True
         if unix_from is not None:
-            self.back.append(unix_from)
+            self.lines.push(unix_from)
         self.fields.append(fields)
         part = email.message.Message(policy=RAW)
         if digest:
@@ -229,14 +252,14 @@ class _Pass:
     def _status(self, depth: int) -> None:
         """Blocks of headers, each ended by a blank line."""
         while True:
-            self.blank += 1
+            self._held(self.ends, self.blank + 1)
             self.message(depth + 1, digest=False)
-            self.blank -= 1
+            self._held(self.ends, self.blank - 1)
             self._read()  # the blank line, or an end
             line = self._read()
             if line is None:
                 return
-            self.back.append(line)
+            self.lines.push(line)
 
     def _multipart(self, depth: int, boundary: str | None, *, digest: bool) -> None:
         if boundary is None:
@@ -247,7 +270,13 @@ class _Pass:
         except UnicodeEncodeError:
             separator = _NEVER
         preamble = True
-        while (line := self._read()) is not None:
+        while True:
+            if preamble and not self.lines.back:  # `readline` and `boundarymatch` a line
+                passed = self.lines.pass_over((*self.starts, separator))
+                self._spend((READ_CALLS + 1) * passed)
+            line = self._read()
+            if line is None:
+                break
             self._spend(1)
             found = _own(line, separator)
             if found is None:
@@ -257,20 +286,21 @@ class _Pass:
                 return
             if preamble:
                 preamble = False
-                self.back.append(line)
+                self.lines.push(line)
                 continue
             while True:  # boundary lines after a boundary belong to it, its end too
                 after = self._read()
                 self._spend(1)
                 if after is None:
-                    self.back.append(b"")  # the parser pushes its empty end back
+                    self.lines.push(b"")  # the parser pushes its empty end back
                     break
                 if _own(after, separator) is None:
-                    self.back.append(after)
+                    self.lines.push(after)
                     break
-            self.ends = (*self.ends, separator)
+            ends = self.ends
+            self._held((*ends, separator), self.blank)
             self.message(depth + 1, digest=digest)
-            self.ends = self.ends[:-1]
+            self._held(ends, self.blank)
         if preamble:
             self._drain()
 

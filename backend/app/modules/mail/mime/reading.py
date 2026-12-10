@@ -3,7 +3,8 @@ its raw bytes, pure, never raising for the mail's sake.
 
 - `prepass.check` runs first; a refused mail is read by its head alone
   (`headers.read_head`) and names the code.
-- Then `email`'s parser with `policy.compat32` (one feed, one close), the iterative
+- Then `email`'s parser with `policy.compat32` (`mime/parser.py`: fed in pieces, a
+  body handed on in blocks; what it builds is the parser's own), the iterative
   walk of `parts.walk`, header fields through `headers` under their length limits.
 - One text: the first plain text part, else the first HTML part as text
   (`core/html_text.to_text`: nothing of the markup comes out), at most `text_limit`
@@ -14,12 +15,11 @@ its raw bytes, pure, never raising for the mail's sake.
 """
 
 from datetime import datetime
-from email.feedparser import BytesFeedParser
 from email.message import Message
 from typing import NamedTuple
 
 from app.core import html_text
-from app.modules.mail.mime import headers, parts, prepass, problems, text
+from app.modules.mail.mime import headers, parser, parts, prepass, problems, text
 from app.modules.mail.mime.headers import NOBODY, Address
 from app.modules.mail.mime.parts import AttachmentInfo
 from app.modules.mail.mime.raw import RAW
@@ -48,10 +48,8 @@ class ReadMail(NamedTuple):
 
 
 def parse(raw: bytes) -> Message:
-    """`email`'s parser over `raw` in one feed (call only after `prepass.check`)."""
-    parser = BytesFeedParser(policy=RAW)
-    parser.feed(raw)
-    return parser.close()
+    """`email`'s parser over `raw` (`mime/parser.py`; call only after `prepass.check`)."""
+    return parser.parse(raw)
 
 
 def read(raw: bytes, *, text_limit: int = TEXT_LIMIT, complete: bool = True) -> ReadMail:

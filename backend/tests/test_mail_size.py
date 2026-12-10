@@ -1,17 +1,23 @@
-"""How large a mail may be (plan M11 Task 8, review R8-6): lines alone are linear work,
-so the prepass caps the parser's work at `WORK_BASE` or `WORK_PER_BYTE` of the mail's
-size, never its lines. Here: the parser spends what the prepass counts, the largest
-mail the setting admits fits the child's default CPU limit by counted calls, and a
-25 MiB mail of short CSV lines is read and its attachment written by the real child.
+"""How large a mail may be (plan M11 Task 8, review R8-6, re-check RC8-3 and RC8-4):
+lines alone are linear work, so the prepass caps the parser's work at `WORK_BASE` or
+`WORK_PER_BYTE` of the mail's size, never its lines. Here: the parser spends no more
+than the prepass counts; a body costs no Python call and no interpreted line per line
+of it (`mime/parser.py` hands it on in blocks), so the largest mail the setting
+admits fits the child's default CPU limit by counted calls and lines; and mails of
+the largest size, of the shortest lines nested three deep, ASCII and not, are read and
+their attachment written by the real child at its defaults (1 GiB of address space).
 
-Calls become seconds at `CALLS_PER_SECOND`, half of what was measured without a
-profiler for these shapes (3.0 to 4.4 million calls a CPU second on a 2.1 GHz Xeon,
-the prepass's own loop, which makes no calls, included): the child's CPU limit is the
-bound, and a slower machine still fits."""
+Calls and interpreted lines become seconds at `CALLS_PER_SECOND`, half of what was
+measured without a profiler (3.0 to 4.4 million calls a CPU second on a 2.1 GHz Xeon):
+the child's CPU limit is the bound, and a slower machine still fits. The work done in
+C per byte (decoding, searching for the next boundary) is what the real child's runs
+prove (at most 3.2 CPU seconds there for 30 MiB of CRLF-only lines)."""
 
 import asyncio
+import sys
+from collections.abc import Callable
 from pathlib import Path
-from types import SimpleNamespace
+from types import FrameType, SimpleNamespace
 
 import pytest
 
@@ -50,37 +56,54 @@ def csv_mail(size: int, *, depth: int = 3, line: bytes = CSV_LINE) -> bytes:
 def test_the_parser_spends_what_the_prepass_counts(depth: int, line: bytes) -> None:
     raw = csv_mail(MIB, depth=depth, line=line)
     _, calls = _counted(reading.parse, raw)
-    assert calls <= prepass.measure(raw).work + 1_000
+    assert calls <= prepass.measure(raw).work
 
 
-def test_the_largest_mail_fits_the_child_s_cpu_limit_by_count() -> None:
+def _traced(raw: bytes) -> int:
+    """Python calls and interpreted lines `reading.read` spends on `raw`."""
+    count = 0
+
+    def note(frame: FrameType, event: str, arg: object) -> Callable[..., object]:
+        nonlocal count
+        count += 1
+        return note
+
+    sys.settrace(note)
+    try:
+        reading.read(raw)
+    finally:
+        sys.settrace(None)
+    return count
+
+
+@pytest.mark.parametrize("line", [b"x\n", b"\xe4\n", b"\n", b"\r\n", CSV_LINE])
+def test_the_largest_mail_fits_the_child_s_cpu_limit_by_count(line: bytes) -> None:
+    """RC8-3/RC8-4: 2-byte lines, three levels, ASCII and not; also empty lines."""
     budget = DEFAULT_CPU_SECONDS * CALLS_PER_SECOND
-    assert max(prepass.WORK_BASE, prepass.WORK_PER_BYTE * LARGEST) <= budget
-    for depth, line in ((3, CSV_LINE), (0, SHORTEST)):
-        small, large = (
-            _counted(reading.read, csv_mail(n * MIB, depth=depth, line=line))[1] for n in (1, 2)
-        )
-        per_mib = large - small
-        assert abs(small - per_mib) < per_mib // 100  # linear: no cost beyond the lines
-        assert per_mib * LARGEST // MIB <= budget
+    cap = max(prepass.WORK_BASE, prepass.WORK_PER_BYTE * LARGEST)
+    small, large = (_traced(csv_mail(n * MIB, depth=3, line=line)) for n in (1, 2))
+    per_mib = large - small
+    assert per_mib < 1_000  # a MiB of these lines holds up to a million of them
+    at_largest = small + per_mib * (LARGEST // MIB - 1)
+    assert cap + at_largest <= budget // 2
 
 
-def test_the_largest_mail_is_at_most_fifty_mib() -> None:
-    """At 100 MiB the prepass would let through 31 million calls, and a mail of short
-    lines holds about 1 GiB in the child (the address-space limit): R8-6 lowered the
-    bound further."""
-    assert LARGEST == 50 * MIB
+def test_the_largest_mail_is_at_most_thirty_mib() -> None:
+    """RC8-4: 30 MiB of lines that are not ASCII are read in the child within its
+    1 GiB (below); beyond, the margin is not proved."""
+    assert LARGEST == 30 * MIB
 
 
-def test_a_25_mib_csv_attachment_is_read_and_written(tmp_path: Path) -> None:
-    """R8-6: about 1.4 million lines of CSV, nested three deep (more lines than the
-    600,000 of the ruling), read and written out by the real child at its defaults."""
+@pytest.mark.parametrize("line", [CSV_LINE, b"x\n", b"\xe4\n"])
+def test_the_largest_mail_is_read_and_its_attachment_written(tmp_path: Path, line: bytes) -> None:
+    """R8-6, RC8-3, RC8-4: the largest mail, its attachment of short lines nested
+    three deep (up to 15 million lines), read and written out by the real child at its
+    defaults."""
     settings = MailSettings()
-    raw = csv_mail(settings.mail_max_bytes - 1_000)
+    raw = csv_mail(LARGEST - 1_000, line=line)
     (tmp_path / "mail.eml").write_bytes(raw)
     limits = SimpleNamespace(
-        mail_max_bytes=settings.mail_max_bytes,
-        mail_parse_cpu_seconds=settings.mail_parse_cpu_seconds,
+        mail_max_bytes=LARGEST, mail_parse_cpu_seconds=settings.mail_parse_cpu_seconds
     )
 
     async def both() -> tuple[reading.ReadMail, int]:
@@ -93,4 +116,4 @@ def test_a_25_mib_csv_attachment_is_read_and_written(tmp_path: Path) -> None:
     mail, size = asyncio.run(both())
     assert mail.problems == () and mail.text == "Hallo"
     assert [attachment.filename for attachment in mail.attachments] == ["z.csv"]
-    assert size > 25 * MIB - 1_000 - 1_000
+    assert size > LARGEST - 1_000 - 1_000

@@ -184,23 +184,40 @@ HEAD_SHAPES: dict[str, Callable[[int], bytes]] = {
 
 def unclosed_nesting_short_lines(size: int) -> bytes:
     """Levels open up to the prepass's cap, then the most short lines its work lets
-    through (each line is held against every open boundary)."""
-    from app.modules.mail.mime.prepass import MAX_DEPTH, WORK_BASE
+    through that the parser holds against every open boundary (each starts as the
+    outermost one does, and none ends a part)."""
+    from app.modules.mail.mime.prepass import MAX_DEPTH, MESSAGE_CALLS, WORK_BASE
 
     opening = b"".join(
         b"Content-Type: multipart/mixed; boundary=l%d\r\n\r\n--l%d\r\n" % (n, n)
         for n in range(MAX_DEPTH)
     )
-    lines = WORK_BASE // (2 + MAX_DEPTH) - 20 * MAX_DEPTH
-    return _HEAD + opening + b"Content-Type: text/plain\r\n\r\n" + b"x\n" * lines
+    room = WORK_BASE - (MAX_DEPTH + 1) * (MESSAGE_CALLS + 100)
+    lines = room // (10 + MAX_DEPTH)
+    return _HEAD + opening + b"Content-Type: text/plain\r\n\r\n" + b"--l0x\n" * lines
 
 
 def short_lines_at_the_cap(size: int) -> bytes:
-    """One level open and as many one-character lines as the prepass's work allows."""
-    from app.modules.mail.mime.prepass import WORK_BASE
+    """One level open and as many short lines held against its boundary as the
+    prepass's work allows."""
+    from app.modules.mail.mime.prepass import MESSAGE_CALLS, WORK_BASE
 
     head = _HEAD + b"Content-Type: multipart/mixed; boundary=c\r\n\r\n--c\r\n\r\n"
-    return head + b"y\n" * (WORK_BASE // 3 - 100)
+    return head + b"--cy\n" * ((WORK_BASE - 2 * (MESSAGE_CALLS + 100)) // 11)
+
+
+def boundary_never_comes(size: int) -> bytes:
+    """Review note (re-check of Task 8): a multipart whose boundary never comes, its
+    body 2-byte lines the parser reads one by one as a preamble."""
+    return _HEAD + b"Content-Type: multipart/mixed; boundary=n\r\n\r\n" + _fill(b"x\n", size)
+
+
+def boundary_never_comes_at_the_cap(size: int) -> bytes:
+    """The same with as many lines as the prepass's work lets through."""
+    from app.modules.mail.mime.prepass import MESSAGE_CALLS, READ_CALLS, WORK_BASE
+
+    head = _HEAD + b"Content-Type: multipart/mixed; boundary=n\r\n\r\n"
+    return head + b"x\n" * ((WORK_BASE - MESSAGE_CALLS - 1_000) // (READ_CALLS + 1))
 
 
 def boundary_without_blank_line(size: int) -> bytes:
@@ -306,6 +323,8 @@ for _shape in (
     address_marks,
     unclosed_nesting_short_lines,
     short_lines_at_the_cap,
+    boundary_never_comes,
+    boundary_never_comes_at_the_cap,
     boundary_without_blank_line,
     doubled_boundary,
     eight_bit_boundary,

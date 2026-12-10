@@ -14,9 +14,10 @@ class MailSettings(BaseSettings):
     # The largest mail fetched whole (to download an attachment, spooled to a file);
     # a larger one shows its head alone (`mail.too_large`). Also the cap on one
     # attachment the reader writes (`mail/mime_bounded.attachment_bounded`). At most
-    # 50 MiB: the largest mail the prepass lets through then fits the child's default
-    # CPU limit and its 1 GiB address space (review R8-6, `tests/test_mail_size.py`).
-    mail_max_bytes: int = Field(default=25 * MIB, ge=MIB, le=50 * MIB)
+    # 30 MiB: a mail of that size, of the shortest lines nested three deep, ASCII or
+    # not, fits the child's default CPU limit by counted calls and its 1 GiB address
+    # space in a real run (re-check RC8-3/RC8-4, `tests/test_mail_size.py`).
+    mail_max_bytes: int = Field(default=25 * MIB, ge=MIB, le=30 * MIB)
     # CPU seconds the reader of one mail may take in its child process
     # (`mail/mime_bounded.py`, besides the prepass's counted caps); beyond it the
     # mail is `mail.too_costly` (API and worker).
