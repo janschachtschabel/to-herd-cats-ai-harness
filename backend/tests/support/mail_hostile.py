@@ -318,7 +318,36 @@ def address_marks(size: int) -> bytes:
     return _HEAD + b"\r\n".join(fields) + b"\r\n\r\nbody\r\n"
 
 
+def short_lines_after_a_long_one(size: int) -> bytes:
+    """Re-check RC2-8-1: a preamble of one long 8-bit line, then short lines read one
+    by one with the long line still in the text kept."""
+    head = _HEAD + b"Content-Type: multipart/mixed; boundary=x\r\n\r\n"
+    return head + b"\xe4" * size + b"\n" + b"a\n" * 120_000
+
+
+def long_boundaries(size: int) -> bytes:
+    """Re-check RC2-8-2: nine levels and 60 parts side by side, each boundary of the
+    longest length admitted (200 characters) and its own: a pattern compiled per set."""
+    out = [_HEAD]
+    for level in range(9):
+        boundary = b"b" * 198 + b"%02d" % level
+        out.append(
+            b'Content-Type: multipart/mixed; boundary="%s"\r\n\r\n--%s\r\n' % (boundary, boundary)
+        )
+    out.append(b"Content-Type: multipart/mixed; boundary=R\r\n\r\n")
+    for number in range(60):
+        boundary = b"%06d" % number + b"c" * 194
+        out.append(
+            b'--R\r\nContent-Type: multipart/mixed; boundary="%s"\r\n\r\n--%s\r\n'
+            % (boundary, boundary)
+        )
+        out.append(b"Content-Type: text/plain\r\n\r\nbody\r\nmore\r\n")
+    return b"".join(out)
+
+
 for _shape in (
+    short_lines_after_a_long_one,
+    long_boundaries,
     groups_in_address_fields,
     address_marks,
     unclosed_nesting_short_lines,

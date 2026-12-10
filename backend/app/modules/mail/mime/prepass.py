@@ -24,7 +24,10 @@ header block, a preamble, a line that starts as an end would) and per end it is 
 against, per block of a body handed on, per character of an address field what
 `getaddresses` may spend on it (`ADDRESS_WORK`). The lines of a body in between cost
 the parser no call and are passed over here by searches in C (`prepass_lines.py`), so
-neither counts them. The work is capped at `WORK_BASE` or `WORK_PER_BYTE` of the
+neither counts them; compiling the search for a new set of ends is Python, counted by
+its pattern's length (`COMPILE_WORK`, both passes). A boundary longer than
+`MAX_BOUNDARY` characters is refused (re-check RC2-8-2). The reading of lines is
+`prepass_reader.py`. The work is capped at `WORK_BASE` or `WORK_PER_BYTE` of the
 mail's size, whichever is more (`tests/test_mail_size.py`: the parser spends no more).
 """
 
@@ -32,9 +35,16 @@ import email.message
 import re
 from typing import NamedTuple
 
-from app.modules.mail.mime.parser import FEED_BYTES
-from app.modules.mail.mime.prepass_lines import Lines
-from app.modules.mail.mime.problems import HEADER_LIMIT, TOO_COSTLY, TooCostly
+from app.modules.mail.mime.prepass_reader import BLANK, BOUNDARY_END, Reader
+from app.modules.mail.mime.prepass_reader import BLOCK_CALLS as BLOCK_CALLS
+from app.modules.mail.mime.prepass_reader import COMPILE_WORK as COMPILE_WORK
+from app.modules.mail.mime.prepass_reader import FEED_WORK as FEED_WORK
+from app.modules.mail.mime.prepass_reader import NEXT_CALLS as NEXT_CALLS
+from app.modules.mail.mime.prepass_reader import READ_CALLS as READ_CALLS
+from app.modules.mail.mime.prepass_reader import WORK_BASE as WORK_BASE
+from app.modules.mail.mime.prepass_reader import WORK_PER_BYTE as WORK_PER_BYTE
+from app.modules.mail.mime.problems import HEADER_LIMIT, TOO_COSTLY
+from app.modules.mail.mime.problems import TooCostly as TooCostly
 from app.modules.mail.mime.raw import RAW
 
 MAX_FIELDS = 1_000
@@ -46,21 +56,11 @@ ADDRESS_FIELDS = frozenset({b"from", b"to", b"cc", b"reply-to"})
 ADDRESS_WORK = 10  # calls `email.utils.getaddresses` may make per character (at most)
 MAX_SEPARATORS = 400  # messages begun inside the root: parts, inner messages, blocks
 MAX_DEPTH = 12
-WORK_BASE = 3_000_000
-WORK_PER_BYTE = 0.1  # lines handed on in blocks cost no call (`tests/test_mail_size.py`)
-FEED_WORK = 20  # the parser's calls per piece fed: its generators resumed
-# The calls of `parser._Text`: a line read (`readline`, `_line`, `_complete`), read
-# through `__next__` (and `_one`), and text handed on as one block (`__next__`,
-# `_complete`).
-READ_CALLS = 3
-NEXT_CALLS = 2
-BLOCK_CALLS = 2
+MAX_BOUNDARY = 200  # characters (RFC 2046: 70); re-check RC2-8-2
 MESSAGE_CALLS = 200  # a message begun: its header block parsed, its type read
 
-# `email.feedparser.headerRE` and `boundaryendRE`, on bytes.
+# `email.feedparser.headerRE`, on bytes.
 _HEADER_LINE = re.compile(rb"(From |[\041-\071\073-\176]*:|[\t ])")
-_BOUNDARY_END = re.compile(rb"(--)?[ \t]*(\r\n|\r|\n)?$")
-_BLANK = (b"\r", b"\n")
 _NEVER = b"\n\n"  # a separator no line holds: a boundary not in ASCII
 
 
@@ -89,83 +89,14 @@ def measure(raw: bytes) -> Measure:
     )
 
 
-class _Pass:
+class _Pass(Reader):
     def __init__(self, raw: bytes) -> None:
-        self.lines = Lines(raw)
-        self.ends: tuple[bytes, ...] = ()  # separators of the enclosing parts being read
-        self.blank = 0  # status blocks being read (each ends at a blank line)
-        self.starts: tuple[bytes, ...] = ()  # what a line an end may match starts with
-        # The parser's calls per piece fed (`parser.py`).
-        self.work = FEED_WORK * (len(raw) // FEED_BYTES + 1)
-        self.limit = max(WORK_BASE, int(len(raw) * WORK_PER_BYTE))
+        super().__init__(raw)
         self.parts = -1
         self.deepest = 0
         self.all_fields = 0
         self.kinds: list[str] = []
         self.fields: list[int] = []
-
-    # -- lines ----------------------------------------------------------------------------
-
-    def _spend(self, work: int) -> None:
-        self.work += work
-        if self.work > self.limit:
-            raise TooCostly(TOO_COSTLY)
-
-    def _held(self, ends: tuple[bytes, ...], blank: int) -> None:
-        self.ends, self.blank = ends, blank
-        self.starts = ends + (_BLANK if blank else ())
-
-    def _read(self) -> bytes | None:
-        """The parser's `readline` (two calls with `__next__` in a header block): the
-        next line, or None at an end (the real one, or a line an end on the stack
-        holds, which stays to be read again)."""
-        line = self.lines.next()
-        if line is None:
-            return None
-        held = line.startswith(self.starts)
-        self._spend(READ_CALLS + (1 + len(self.ends) if held else 0))
-        if not line:  # an end the parser pushed back as an empty line
-            return None
-        if held and self._ends(line):
-            self.lines.push(line)
-            return None
-        return line
-
-    def _ends(self, line: bytes) -> bool:
-        if self.blank and line.startswith(_BLANK):
-            return True
-        for separator in self.ends:
-            if line.startswith(separator) and _BOUNDARY_END.match(line, len(separator)):
-                return True
-        return False
-
-    def _drain(self) -> None:
-        """The parser reading a body, a preamble-less part or an epilogue up to an end:
-        handed on in blocks, a line costs a call only when it starts as an end would
-        (`_ends` and every boundary's matcher). The lines between are passed over."""
-        lines = self.lines
-        self._spend(BLOCK_CALLS)  # the `__next__` that ends it
-        while lines.back:
-            line = lines.back.pop()
-            self._spend(NEXT_CALLS + READ_CALLS)
-            if not line:
-                return
-            if line.startswith(self.starts):
-                self._spend(1 + len(self.ends))
-                if self._ends(line):
-                    lines.push(line)
-                    return
-        while True:
-            lines.pass_over(self.starts)
-            held = lines.next()
-            if held is None:
-                return
-            # The block before it (`__next__`, `_complete`), the line's own `__next__`,
-            # `_complete` and `_one`, its read, `_ends` and a call per end.
-            self._spend(2 * BLOCK_CALLS + 1 + READ_CALLS + 1 + len(self.ends))
-            if self._ends(held):
-                lines.push(held)
-                return
 
     # -- messages ---------------------------------------------------------------------------
 
@@ -200,7 +131,7 @@ class _Pass:
         while (line := self._read()) is not None:
             self._spend(NEXT_CALLS)  # read through `__next__`
             if not _HEADER_LINE.match(line):
-                if not line.startswith(_BLANK):
+                if not line.startswith(BLANK):
                     self.lines.push(line)
                 break
             was_first, first = first, False
@@ -265,6 +196,8 @@ class _Pass:
         if boundary is None:
             self._drain()
             return
+        if len(boundary) > MAX_BOUNDARY:
+            raise TooCostly(TOO_COSTLY)
         try:
             separator = ("--" + boundary).encode("ascii", "surrogateescape")
         except UnicodeEncodeError:
@@ -272,7 +205,7 @@ class _Pass:
         preamble = True
         while True:
             if preamble and not self.lines.back:  # `readline` and `boundarymatch` a line
-                passed = self.lines.pass_over((*self.starts, separator))
+                passed = self._pass_over((*self.starts, separator))
                 self._spend((READ_CALLS + 1) * passed)
             line = self._read()
             if line is None:
@@ -309,5 +242,5 @@ def _own(line: bytes, separator: bytes) -> bool | None:
     """None: not a boundary line of `separator`; else whether it is the closing one."""
     if not line.startswith(separator):
         return None
-    found = _BOUNDARY_END.match(line, len(separator))
+    found = BOUNDARY_END.match(line, len(separator))
     return None if found is None else bool(found.group(1))
