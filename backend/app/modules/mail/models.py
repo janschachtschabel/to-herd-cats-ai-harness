@@ -23,14 +23,28 @@ client: nothing of its mail is stored here.
   with "Neu verbinden": a release of a send (tasks 13, 19) binds it, so a mail never
   goes out over a route nobody saw.
 - `version`: every change a person makes raises it (409 `mailbox.version_conflict`).
+- `timeouts` and `not_before` (task 12, `backoff.py`): the provider calls that timed out
+  in a row, and the moment before which none is made (three timeouts in a row: a
+  minute; a provider asking to wait: as long as it asks). Written beside a person's
+  changes, never raising `version`.
 
 At most `MAX_PERSONAL` per person and `MAX_SPACE` per space, recounted under an
 advisory lock per owner (`repository.hold_owner`)."""
 
 import uuid
+from datetime import datetime
 from enum import StrEnum
 
-from sqlalchemy import Boolean, CheckConstraint, ForeignKey, Index, Integer, String, text
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    text,
+)
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -109,6 +123,7 @@ class Mailbox(UuidPk, OrgScoped, Base):
             " AND imap_port BETWEEN 1 AND 65535 AND smtp_port BETWEEN 1 AND 65535",
             name="endpoints",
         ),
+        CheckConstraint("timeouts >= 0", name="timeouts"),
         Index("ix_mailbox_owner_id", "owner_id"),
         Index("ix_mailbox_space_id", "space_id"),
         Index("uq_mailbox_connector_id", "connector_id", unique=True),
@@ -147,6 +162,10 @@ class Mailbox(UuidPk, OrgScoped, Base):
     version: Mapped[int] = mapped_column(
         Integer, nullable=False, default=1, server_default=text("1")
     )
+    timeouts: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default=text("0")
+    )
+    not_before: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     @property
     def ownership(self) -> Ownership:

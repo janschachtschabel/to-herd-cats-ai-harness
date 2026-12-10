@@ -1,8 +1,8 @@
 """Mail settings (plan M11 decision 26): `HERD_MAIL_*`, each with a default and none
 required (never `HERD_AI_`). A part of `Settings` (`config.py` inherits it);
 `get_settings()` stays the one source. Task 8 brings the two its reader takes, Task 9a
-the allowance of the TCP egress; the others of decision 26 come with the tasks that
-read them.
+the allowance of the TCP egress, Task 12 the budget a mail is shown from; the others of
+decision 26 come with the tasks that read them.
 """
 
 from typing import Self
@@ -21,6 +21,10 @@ class MailSettings(BaseSettings):
     # not, fits the child's default CPU limit by counted calls and its 1 GiB address
     # space in a real run (re-check RC8-3/RC8-4, `tests/test_mail_size.py`).
     mail_max_bytes: int = Field(default=25 * MIB, ge=MIB, le=30 * MIB)
+    # The most of one mail fetched to show it (task 12): its first bytes up to this; a
+    # larger mail is shown cut (`truncated`, its attachments maybe not all listed).
+    # At most 8 MiB (the child reads a whole mail of 30 MiB within its limits, above).
+    mail_text_fetch_bytes: int = Field(default=2 * MIB, ge=64 * 1024, le=8 * MIB)
     # CPU seconds the reader of one mail may take in its child process
     # (`mail/mime_bounded.py`, besides the prepass's counted caps); beyond it the
     # mail is `mail.too_costly` (API and worker).

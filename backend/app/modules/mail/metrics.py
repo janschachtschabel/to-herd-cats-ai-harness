@@ -1,0 +1,52 @@
+"""Metrics of mail (plan M11 task 12, spec 12.3), in the application's registry. Labels
+are fixed words only: a provider (`imap`, `gmail`), an operation, an outcome (`ok` or
+the word of a fixed code); never a host, an address, a subject or an id (I1)."""
+
+from prometheus_client import Counter
+
+from app.core.metrics import REGISTRY
+from app.modules.mail.provider import CODES, MailFailed
+
+PROVIDER_CALLS = Counter(
+    "herd_mail_provider_calls",
+    "Calls of a mail provider (imap, gmail) by operation (list, search, fetch_text, "
+    "fetch_to) and outcome: ok, busy (the gate or the wire's threads were full: nothing "
+    "asked), or the failure's code without its `mail.` prefix (timeout, unreachable, "
+    "auth_failed, throttled, not_found, too_large, ...).",
+    ["provider", "op", "outcome"],
+    registry=REGISTRY,
+)
+
+PARSES = Counter(
+    "herd_mail_parse",
+    "Mails read in the reader's child process, by outcome: read (whole), partial (read "
+    "with a problem noted: cut, a charset unknown, a limit), head (only the head: too "
+    "large or too costly), attachment (one written out), attachment_missing, too_costly "
+    "(the child gave up), busy (its slots were full).",
+    ["outcome"],
+    registry=REGISTRY,
+)
+
+OPS = frozenset({"list", "search", "fetch_text", "fetch_to"})
+PARSE_OUTCOMES = frozenset(
+    {"read", "partial", "head", "attachment", "attachment_missing", "too_costly", "busy"}
+)
+
+
+def outcome_of(failed: MailFailed | None) -> str:
+    if failed is None:
+        return "ok"
+    code = failed.code if failed.code in CODES else "mail.protocol"
+    return code.removeprefix("mail.")
+
+
+def call(provider: str, op: str, outcome: str) -> None:
+    assert op in OPS
+    PROVIDER_CALLS.labels(
+        provider=provider if provider in ("imap", "gmail") else "other", op=op, outcome=outcome
+    ).inc()
+
+
+def parsed(outcome: str) -> None:
+    assert outcome in PARSE_OUTCOMES
+    PARSES.labels(outcome=outcome).inc()

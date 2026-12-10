@@ -1,0 +1,99 @@
+"""The SQL of a mailbox's backoff (`backoff.py`): one statement each, on the row alone,
+never touching `version` (plan M11 decision 13)."""
+
+import uuid
+from datetime import datetime
+from typing import Any
+
+from sqlalchemy import case, func, or_, select, update
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.modules.mail.models import Mailbox, MailboxState
+
+_USABLE = (MailboxState.ACTIVE.value, MailboxState.FAILING.value)
+
+
+class BackoffRepository:
+    def __init__(self, session: AsyncSession) -> None:
+        self.session = session
+
+    async def not_before(self, mailbox_id: uuid.UUID) -> datetime | None:
+        found: datetime | None = await self.session.scalar(
+            select(Mailbox.not_before).where(Mailbox.id == mailbox_id)
+        )
+        return found
+
+    async def reached(self, mailbox_id: uuid.UUID) -> None:
+        """The provider answered: no timeouts in a row, nothing to wait for, and an
+        active mailbox's last failure forgotten (only when something changes)."""
+        await self.session.execute(
+            update(Mailbox)
+            .execution_options(synchronize_session=False)
+            .where(
+                Mailbox.id == mailbox_id,
+                or_(
+                    Mailbox.timeouts != 0,
+                    Mailbox.not_before.is_not(None),
+                    (Mailbox.state == MailboxState.ACTIVE.value) & Mailbox.last_code.is_not(None),
+                ),
+            )
+            .values(
+                timeouts=0,
+                not_before=None,
+                last_code=case(
+                    (Mailbox.state == MailboxState.ACTIVE.value, None), else_=Mailbox.last_code
+                ),
+            )
+        )
+
+    async def timed_out(
+        self, mailbox_id: uuid.UUID, code: str, *, in_a_row: int, until: datetime
+    ) -> None:
+        """One more timeout in a row; from the `in_a_row`th on, none before `until`."""
+        await self.session.execute(
+            update(Mailbox)
+            .execution_options(synchronize_session=False)
+            .where(Mailbox.id == mailbox_id)
+            .values(
+                timeouts=Mailbox.timeouts + 1,
+                last_code=code,
+                not_before=case(
+                    (Mailbox.timeouts + 1 >= in_a_row, until), else_=Mailbox.not_before
+                ),
+            )
+        )
+
+    async def throttled(self, mailbox_id: uuid.UUID, code: str, until: datetime) -> None:
+        """The provider asked to wait: none before `until` (a later wait already set
+        stays)."""
+        await self.session.execute(
+            update(Mailbox)
+            .execution_options(synchronize_session=False)
+            .where(Mailbox.id == mailbox_id)
+            .values(
+                timeouts=0,
+                last_code=code,
+                not_before=func.greatest(func.coalesce(Mailbox.not_before, until), until),
+            )
+        )
+
+    async def failed(
+        self, mailbox_id: uuid.UUID, code: str, *, refused: bool, route_version: int
+    ) -> None:
+        """Another failure, its code kept; a refusal of the credentials turns a usable
+        mailbox `needs_reconnect`, unless its route changed since the call began."""
+        state: Any = Mailbox.state
+        if refused:
+            state = case(
+                (
+                    Mailbox.state.in_(_USABLE) & (Mailbox.route_version == route_version),
+                    MailboxState.NEEDS_RECONNECT.value,
+                ),
+                else_=Mailbox.state,
+            )
+        await self.session.execute(
+            update(Mailbox)
+            .execution_options(synchronize_session=False)
+            .where(Mailbox.id == mailbox_id)
+            .values(timeouts=0, last_code=code, state=state)
+        )

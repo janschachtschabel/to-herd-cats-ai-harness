@@ -5,6 +5,8 @@ these forms; anything else is `InvalidRemoteId`, a 404 before any command is mad
 - IMAP: `<uidvalidity>-<uid>`, both decimal without leading zeros, 1 to 2^32 − 1.
 - Gmail: `[0-9a-f]{1,32}`.
 - An attachment: its index, 0 to 99.
+- A route takes either provider's form (`any_form`), the service the form of the
+  mailbox's kind (`of_kind`), both before any command is made (Task 12).
 - An IMAP cursor (Task 9b): the form of an IMAP id, `InvalidCursor` otherwise. A
   cursor of news (`imap_news_cursor`) may carry a third number while a reset is under
   way: `<uidvalidity>-<next>-<below>`, 2 ≤ below ≤ next.
@@ -83,6 +85,26 @@ def imap_id(validity: int, uid: int) -> str:
 
 def gmail(value: object) -> str:
     return _matched(_GMAIL, value).group(0)
+
+
+def any_form(value: object) -> str:
+    """An id of either provider's form (a route's check, before the mailbox is known)."""
+    if isinstance(value, str) and _GMAIL.fullmatch(value) is not None:
+        return value
+    imap(value)
+    assert isinstance(value, str)
+    return value
+
+
+def of_kind(kind: str, value: object) -> str:
+    """An id of the form of a mailbox of `kind` (`imap` or `gmail`)."""
+    if kind == "gmail":
+        return gmail(value)
+    if kind == "imap":
+        imap(value)
+        assert isinstance(value, str)
+        return value
+    raise InvalidRemoteId()
 
 
 def attachment(value: object) -> int:

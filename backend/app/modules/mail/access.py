@@ -9,8 +9,9 @@
   anyone else 404. A mailbox that rests (`paused`, `needs_reconnect`) gives none: 409
   `mailbox.unavailable` with `details.state`; a kind this process serves no provider
   for: 409 `mailbox.provider_unavailable`.
-- `MailboxRef` is plain values (id, kind, address, space, personal): what a caller
-  carries past its transaction, never the row.
+- `MailboxRef` is plain values (id, kind, address, space, personal, the route's
+  version the access was read for): what a caller carries past its transaction,
+  never the row.
 - `of_mailbox(session, box, connector)`: the access of a mailbox a service has already
   reached and checks at its servers (`mailbox_changes.py`), and `for_use`'s.
 
@@ -52,10 +53,13 @@ class MailboxRef:
     address: str | None
     space_id: uuid.UUID | None
     personal: bool
+    route_version: int = 1  # the route the access was read for (task 12's backoff)
 
 
 def ref_of(box: Mailbox) -> MailboxRef:
-    return MailboxRef(box.id, box.kind, box.address, box.space_id, box.owner_id is not None)
+    return MailboxRef(
+        box.id, box.kind, box.address, box.space_id, box.owner_id is not None, box.route_version
+    )
 
 
 async def reached(
