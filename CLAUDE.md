@@ -22,9 +22,11 @@ word). Acceptance (a) of M10 stands against the Google stub until Jan's real-Goo
 `mail`, space connectors, the password kind and the integration switches; Task 2, the
 Google REST core and Drive client; Task 3, Drive connections; Task 4, Drive links of
 pages, tickets and spaces; Task 5, Drive folders and the search; Task 6, a Drive file
-taken over as a page; Task 7, the Drive interface; Tasks 8, 9a–9c, 10, 11, 12, 13 and
-14, mail as pure functions, the wire, IMAP, SMTP, Gmail, mailboxes, the inbox, drafts and
-sending, a mail taken over into a ticket or a thread, built) and M5 Tasks 8–12.
+taken over as a page; Task 7, the Drive interface; Tasks 8, 9a–9c, 10, 11, 12, 13,
+14 and 15a, mail as pure functions, the wire, IMAP, SMTP, Gmail, mailboxes, the inbox,
+drafts and sending, a mail taken over into a ticket or a thread, the system as reporter,
+mail messages and `mail_paused`, built; the M11a module review's fixes MA-1..MA-6 done)
+and M5 Tasks 8–12.
 Present: identity, groups, spaces, roles, `can()`, audit (M1); the wiki: pages and tree, Markdown and live editor (`collab/`
 process, generations), versions, trash, tags, attachments (`HERD_DATA_DIR`), full-text
 search, import/export (M2); messaging: event outbox and worker role, channels, direct
@@ -1613,9 +1615,11 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
     needs `drive.moderate` to change; `version` else 409
     `drive.account_version_conflict`. Lists use `member_space_ids` (never admin
     power); `admin_list`/`admin_disconnect` need `drive.manage` and never use one.
-    `accounts.usable_for(session, actor, space_id)`: the space's active row while she
-    `can` `drive.read` there (then `require`, which audits an admin outside the space),
-    then her own active rows while she holds `drive.connect`; never another person's.
+    Which connection serves a call is decided where it is used (`attaching.usable`,
+    `details.candidates`, `search_plan.connections`); the first two take a space's
+    through `require` (an admin outside the space audited); never another person's
+    (review M11a MA-3: `accounts.usable_for` is gone). A search's plan reads the space connections
+    unlocked (`DriveAccountRepository.of_spaces(..., lock=False)`; endings lock, MA-2).
   - The OAuth flow's per-purpose work is `oauth/purpose_hooks.py` (`before_store`
     after the exchange with no transaction open, `after_store` once the tokens are
     stored): a Drive consent asks Google's `about` (`drive/consent.identify`), locks
@@ -1704,7 +1708,9 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
     only=, own_only=)` gives the file and the access that opened it (`Opened`, for
     browsing and the take-over; `own_only`: never the space's) and returns with no
     transaction open: connections refused while asking are told in a short
-    transaction of their own, committed before it returns (review M11 R5-1).
+    transaction of their own, committed before it returns (review M11 R5-1). A passing
+    failure (5xx, timeout, quota) asks the next connection; with none that opened, 502
+    with the last passing code (review M11a MA-4).
     Connections Google refuses are told through `details.tell_refused`, in id order
     (review M11 R4-3). `ProviderFailed` 502 carries Google's code.
   - `sight.py`, the one rule: `readable_links_sql(actor)` (member spaces only, never
@@ -1764,7 +1770,9 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
     active 409 `drive.account_unavailable` with `details.state`.
   - `search.DriveSearch.search(actor, q, params)` (`GET /api/drive/search?q=`):
     folder links she reads (`LinkRepository.readable_folders`, `readable_links_sql`,
-    ≤ `MAX_LINKS` 500, by id), each through one connection (`search_plan.connections`:
+    ≤ `MAX_LINKS` 500, by id; a page's link counts as a way in only while its page is
+    published and not trashed, `sight.way_in_sql`, review M11a MA-1), each through one
+    connection (`search_plan.connections`:
     the space's when made through it and she holds `drive.read`; else hers it was
     attached through; else her oldest active one; never another person's); per
     connection its folders (`folder_ids`, else the folder) packed by `ids.fits` into
@@ -2140,6 +2148,40 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
     `as_ticket`, `take_ticket`, `into_thread`, `refs_url`), `test_mail_quoting.py`,
     `test_mail_takeover.py`, `test_mail_takeover_refs.py`,
     `test_private_path_mail_takeover.py`.
+- Mail in tickets (M11 Task 15a, decision 18; migration `f1c5a9e3d7b4`, `contract_of`
+  `9e4b6d2f8a17`; no setting, no route; the intake that writes is Task 15b):
+  - `tickets/intake.create_from_outside(session, org_id, space_id, *, title,
+    description_md)`: a task reported by `Principal.system()` (`reporter_type`
+    `system`), the space's first open status, `ticket.created` and its audit as ever;
+    a title over 200 or a NUL `ValueError`. Outputs give `{type: system}`;
+    `read_ticket` and `/mcp` say „system“; `SystemEntryOut`/`ActivityAuthor` name the
+    system `system` (type `system`) and the frontend words it
+    (`features/messaging/actor.actorName`, „E-Mail-Eingang“). No notification goes to
+    the system; its events carry no `run_id`, so they are nobody's own effect.
+  - `messaging/mail_messages.post_mail(session, conversation, *, body, client_id)`:
+    `message.kind` `mail` (`author_type` `system`, no author; check: `kind IN
+    ('system','mail')` ⇔ `author_type = 'system'`), a body whose content is wholly
+    in one fence (`fenced_body`, as `mail/quoting.py` writes it, an optional
+    `CUT_NOTE` after), no mention, card or trigger; `client_id` unique among system
+    messages (another conversation `ValueError`: Task 15b derives it per mailbox,
+    mail and conversation). Counted unread, `ticket_comment` to reporter and
+    assignee (ids only), searched through `ix_message_search_text` (`kind IN
+    ('human','mail')`; the old `ix_message_search_tsv` stays until a contract);
+    moderators delete it, nobody edits it. Agents still read only human and agent
+    messages (framing mail is Task 18). Frontend: badge „E-Mail“, the fence as code.
+  - `mail/notifications.py` (+ `notice_repository.py`): reason `mail_paused`, target
+    `notification.mailbox_id` (cascade; unique per user, mailbox, reason), renewed
+    on each turn, announced as the system, to the owner or the space's moderators
+    now: a usable mailbox turned `needs_reconnect` (`backoff.after_call` at the call's
+    `route_version`, `BackoffRepository.failed` returns the org on the turn; "Prüfen"
+    with refused credentials; `ending.access_lost`; `paused(session, box, code)` for
+    15b) and a resumed one still waiting for access (`ending.resume_*`). Activity
+    `messaging/activity_mail.py` → `ActivityOut.mailbox` (`id`, `label`, `space_id`,
+    `state` as now, `last_code`; never the address), listed while hers or while she
+    moderates the space (`Viewer.mail_spaces`). Tests
+    `test_mail_in_tickets_schema.py`, `test_ticket_system_reporter.py`,
+    `test_mail_messages.py`, `test_mail_paused_notices.py`,
+    `test_private_path_mail_activity.py`; the review's fixes `test_drive_fixes_m11a.py`.
 - Gmail (M11 Task 10, decisions 11, 13, 15, I5, I7; no migration, no setting;
   `modules/mail/gmail/{reaching,asking,mapping,reading,news,sending,provider,preset}.py`,
   `mail/{apps,app_router,outgoing}.py`): `GmailProvider` is `PROVIDERS["gmail"]`
