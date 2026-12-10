@@ -14,6 +14,9 @@ itself (`space_target`); `space_id` is always the target's space.
 - `no_ai`: locked for AI (`drive.moderate`, or set when attaching); a lock on any link
   of the same file in the organisation locks every link of it for agents
   (`sight.for_agents_sql`; index `ix_drive_link_locked`).
+- `folder_ids`, `walked_at`, `walk_truncated`: what the last walk of a folder found
+  (task 5, `walk.folders_under`: on attaching and on "Ordner neu einlesen"); the
+  search reads them and never walks.
 - `added_by_type`/`added_by_id`: who attached it (a person or an agent).
 - `version`: raised by every change (409 `drive.link_version_conflict`).
 
@@ -37,6 +40,7 @@ from sqlalchemy import (
     func,
     text,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -73,6 +77,12 @@ class DriveLink(UuidPk, OrgScoped, Base):
         CheckConstraint("file_id ~ '^[A-Za-z0-9_-]{1,128}$'", name="file_id"),
         CheckConstraint("char_length(title) BETWEEN 1 AND 255", name="title"),
         CheckConstraint("added_by_type IN ('user', 'agent')", name="added_by_type"),
+        CheckConstraint(
+            "(folder_ids IS NULL AND walked_at IS NULL) OR (is_folder AND walked_at IS NOT NULL"
+            " AND CASE WHEN jsonb_typeof(folder_ids) = 'array'"
+            " THEN jsonb_array_length(folder_ids) BETWEEN 1 AND 200 ELSE false END)",
+            name="walk",
+        ),
         Index(
             "uq_drive_link_page_file",
             "page_id",
@@ -125,6 +135,13 @@ class DriveLink(UuidPk, OrgScoped, Base):
         Boolean, nullable=False, default=False, server_default=text("false")
     )
     no_ai: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
+    # The last walk of a folder (task 5): the folder and those below it, first the
+    # folder itself; when; whether it stopped at its budget. Read by the search.
+    folder_ids: Mapped[list[str] | None] = mapped_column(JSONB)
+    walked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    walk_truncated: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default=text("false")
     )
     added_by_type: Mapped[str] = mapped_column(String(16), nullable=False)

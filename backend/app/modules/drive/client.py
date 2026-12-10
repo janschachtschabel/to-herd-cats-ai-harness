@@ -24,6 +24,8 @@ on `core/google_api.call`, one access per client.
   caller's `max_bytes` (counted after unpacking; a size Google states beyond it is
   `TooLarge` before anything is asked).
 - `about_user`: the account's `permissionId` (task 3, `identity.py`).
+- `subfolders` (the walk of a linked folder) and `find` (a name in a whole account)
+  serve task 5.
 - Errors carry `google.*` codes only; a file's name never reaches an error or a log.
 """
 
@@ -115,6 +117,19 @@ class DriveClient:
 
     async def children(self, folder_id: str, page: str | None) -> Listing:
         found = await self._list(ids.children_query(folder_id), page)
+        if found is None:
+            raise FileUnavailable()
+        return found
+
+    async def subfolders(self, folder_ids: Sequence[str], page: str | None) -> Listing | None:
+        """The folders directly within the folders (task 5's walk, at most
+        `MAX_FOLDERS` a request); None when Google says one of them is gone."""
+        return await self._list(ids.subfolder_query(folder_ids), page)
+
+    async def find(self, text: str, folder_id: str | None, page: str | None) -> Listing:
+        """Files whose name holds `text`, in the folder if one is named (task 5:
+        picking from a whole account)."""
+        found = await self._list(ids.name_query(text, folder_id), page)
         if found is None:
             raise FileUnavailable()
         return found

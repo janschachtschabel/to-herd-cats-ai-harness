@@ -124,3 +124,12 @@ async def refresh_drive_link_title(
     that opens it)."""
     listed = await LinkDetails(session).refresh_title(actor, link_id, body.version)
     return DriveLinkOut.of(listed)
+
+
+@links.post("/{link_id}/walk", response_model=DriveLinkOut)
+async def walk_drive_link(
+    link_id: uuid.UUID, body: DriveLinkVersionIn, actor: ActorDep, session: SessionDep
+) -> DriveLinkOut:
+    """ "Ordner neu einlesen": a linked folder walked anew (counted like the details; the
+    target's edit right, a connection that opens it)."""
+    return DriveLinkOut.of(await LinkDetails(session).rewalk(actor, link_id, body.version))

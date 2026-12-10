@@ -13,7 +13,12 @@
 - `refresh_title(actor, link_id, version)`: the target's edit right, then a connection
   of hers that opens the file (as above; none: 404 `drive.file_not_found`), then the
   title written under the target's and the link's lock at the version read (409
-  `drive.link_version_conflict`), `drive_link.updated`."""
+  `drive.link_version_conflict`), `drive_link.updated`.
+- `rewalk(actor, link_id, version)` ("Ordner neu einlesen", task 5): counted like the
+  details, the target's edit right, a folder (else 422 `drive.not_a_folder`), the first
+  connection that opens it walks it (`walk.folders_under`, no transaction open), then
+  the walk is written as `refresh_title` writes (version + 1, `drive_link.updated`).
+- `opening(actor, link)`: the file and the access that opened it (task 5's browsing)."""
 
 import uuid
 from collections.abc import Awaitable, Callable
@@ -22,17 +27,31 @@ from dataclasses import dataclass
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.access import Action, Actor, can, require
+from app.core.errors import ValidationFailed
 from app.core.google_api import GoogleAccess, GoogleError, NotAuthorized
 from app.core.principal import PrincipalType
-from app.modules.drive import attaching, limit, live, notifications, reaching
+from app.modules.drive import attaching, limit, live, notifications, reaching, walk
 from app.modules.drive.link_models import DriveLink
 from app.modules.drive.link_repository import LinkRepository
-from app.modules.drive.link_store import title_of
+from app.modules.drive.link_store import note_walk, title_of
 from app.modules.drive.links import LinkService, Listed, ProviderFailed, target_of
 from app.modules.drive.models import AccountState, DriveAccount
 from app.modules.drive.remote import RemoteFile
 from app.modules.drive.repository import DriveAccountRepository
 from app.modules.drive.targets import editable
+
+
+def not_a_folder() -> ValidationFailed:
+    return ValidationFailed("The link is no folder", code="drive.not_a_folder")
+
+
+@dataclass(frozen=True, slots=True)
+class Opened:
+    """The file as a connection of hers gives it, and that connection's access."""
+
+    file: RemoteFile
+    account_id: uuid.UUID
+    access: GoogleAccess
 
 
 @dataclass(frozen=True, slots=True)
@@ -95,7 +114,30 @@ class LinkDetails:
         elsewhere = await LinkRepository(self.session, actor.org_id).locked_elsewhere(locked.id)
         return Listed(locked, elsewhere)
 
+    async def rewalk(self, actor: Actor, link_id: uuid.UUID, version: int) -> Listed:
+        await limit.count(self.session, actor)
+        link, resolved = await self.links.link(actor, link_id)
+        number = resolved.ticket.number if resolved.ticket is not None else None
+        await editable(self.session, actor, target_of(link, number))
+        if not link.is_folder:
+            raise not_a_folder()
+        opened = await self.opening(actor, link)
+        if opened is None or not opened.file.is_folder:
+            raise attaching.file_not_found()
+        walked = await walk.folders_under(reaching.client(opened.access), opened.file.id)
+        locked, _ = await self.links.held(actor, link_id, version)
+        note_walk(locked, walked)
+        locked.version += 1
+        await self.session.flush()
+        await live.announce(self.session, actor, live.UPDATED, locked)
+        elsewhere = await LinkRepository(self.session, actor.org_id).locked_elsewhere(locked.id)
+        return Listed(locked, elsewhere)
+
     async def _open(self, actor: Actor, link: DriveLink) -> RemoteFile | None:
+        opened = await self.opening(actor, link)
+        return opened.file if opened is not None else None
+
+    async def opening(self, actor: Actor, link: DriveLink) -> Opened | None:
         """The file as the first of her connections that opens it gives it."""
         accesses: list[tuple[uuid.UUID, GoogleAccess]] = []
         refused: list[tuple[uuid.UUID, str]] = []
@@ -116,13 +158,14 @@ class LinkDetails:
         found = None
         for account_id, access in accesses:
             try:
-                found = await reaching.client(access).get(file_id)
+                file = await reaching.client(access).get(file_id)
             except NotAuthorized as failed:
                 refused.append((account_id, failed.code))
                 continue
             except GoogleError as failed:
                 raise ProviderFailed(code=failed.code) from None
-            if found is not None:
+            if file is not None:
+                found = Opened(file, account_id, access)
                 break
         await self._refused(actor, refused)
         return found

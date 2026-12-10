@@ -241,6 +241,10 @@ ROUTES: list[tuple[str, str, str]] = [
     ("PATCH", "/api/drive/links/{link_id}", "session"),
     ("DELETE", "/api/drive/links/{link_id}", "session"),
     ("POST", "/api/drive/links/{link_id}/title", "session"),
+    ("POST", "/api/drive/links/{link_id}/walk", "session"),
+    ("GET", "/api/drive/links/{link_id}/children", "session"),
+    ("GET", "/api/drive/accounts/{account_id}/browse", "session"),
+    ("GET", "/api/drive/search", "session"),
     ("GET", "/api/admin/mailboxes", "admin"),
     ("POST", "/api/admin/mailboxes/{mailbox_id}/disconnect", "admin"),
     ("GET", "/api/mailboxes", "session"),
@@ -607,6 +611,7 @@ BODIES: dict[tuple[str, str], dict[str, object]] = {
     ("POST", "/api/spaces/{space_id}/drive-links"): {"account_id": str(uuid7()), "file_id": "f"},
     ("PATCH", "/api/drive/links/{link_id}"): {"no_ai": True, "version": 1},
     ("POST", "/api/drive/links/{link_id}/title"): {"version": 1},
+    ("POST", "/api/drive/links/{link_id}/walk"): {"version": 1},
     ("POST", "/api/spaces/{space_id}/mailboxes"): {
         "kind": "gmail",
         "oauth_client_id": str(uuid7()),

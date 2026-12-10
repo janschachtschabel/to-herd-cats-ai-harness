@@ -9,11 +9,12 @@ token (`tokens`, `refused`), then, while `all_drives` is on (the default), a req
 without `supportsAllDrives=true` (and a list without `includeItemsFromAllDrives=true`)
 is refused with 400 (`files.export`, which takes `mimeType` alone, refuses any other
 parameter), and a query (`q`) over `max_query` characters too; then the route:
-`files.list` (`q` read by `google_drive_query.py`, pages of `pageSize`; `corpora`
+`files.list` (`q` read by `google_drive_query.py`, pages of `pageSize`, never a file
+`only` other tokens open; `corpora`
 `user` (the default) holds no shared drive's file, `allDrives` all, `drive` needs a
 `driveId`, any other 400; with `allDrives` the answer says `incompleteSearch` as
 `incomplete` sets it; a folder named by `in parents` that is unknown, forbidden or
-`unreadable` is 404 "File not found" while `strict_parents` is on, the default, as
+`unreadable` (or `only` other tokens open) is 404 "File not found" while `strict_parents` is on, the default, as
 real Drive answers it, to be confirmed at J1, review R2-3), `files.get` (404 for an
 unknown id and for one `only` other tokens open, 403 `forbidden` for one in
 `forbidden`, 500 for one in `unreadable`),
@@ -70,12 +71,18 @@ def _flag(query: dict[str, str], name: str) -> bool:
     return query.get(name) == "true"
 
 
-def _readable(state: DriveStubState, file_id: str) -> bool:
-    known = file_id in state.files
+def _opens(state: DriveStubState, file_id: str, token: str) -> bool:
+    return file_id not in state.only or token in state.only[file_id]
+
+
+def _readable(state: DriveStubState, file_id: str, token: str) -> bool:
+    known = file_id in state.files and _opens(state, file_id, token)
     return known and file_id not in state.forbidden and file_id not in state.unreadable
 
 
-def _listing(state: DriveStubState, query: dict[str, str]) -> tuple[int, dict[str, Any]]:
+def _listing(
+    state: DriveStubState, query: dict[str, str], token: str
+) -> tuple[int, dict[str, Any]]:
     if state.all_drives and not _flag(query, "includeItemsFromAllDrives"):
         return error(400, "badRequest")
     q = query.get("q", "")
@@ -89,7 +96,7 @@ def _listing(state: DriveStubState, query: dict[str, str]) -> tuple[int, dict[st
         test = parse(q, state.searched, named) if q else (lambda item: True)
     except ValueError:
         return error(400, "invalid")
-    if state.strict_parents and any(not _readable(state, p) for p in named):
+    if state.strict_parents and any(not _readable(state, p, token) for p in named):
         return error(404, "notFound")
     every_drive = (
         _flag(query, "includeItemsFromAllDrives")
@@ -100,6 +107,7 @@ def _listing(state: DriveStubState, query: dict[str, str]) -> tuple[int, dict[st
         f
         for f in sorted(state.files.values(), key=lambda f: f.id)
         if (every_drive or not f.shared_drive)
+        and _opens(state, f.id, token)
         and test(
             Item(f.name, f.content.decode(errors="replace"), tuple(f.parents), f.trashed, f.mime)
         )
@@ -154,7 +162,7 @@ def _route(state: DriveStubState, request: Request) -> tuple[int, dict[str, Any]
         return error(400, "badRequest")
     file_id = request.path_params.get("file_id")
     if file_id is None:
-        return _listing(state, query)
+        return _listing(state, query, token)
     return _one(state, file_id, query, export, token)
 
 

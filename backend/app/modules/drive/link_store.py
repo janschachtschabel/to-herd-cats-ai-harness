@@ -12,7 +12,9 @@ judged again with the file (`attaching.may_attach`), then:
 - any other link of the target to the file: 409 `drive.link_exists`;
 - beyond `MAX_PER_TARGET` (a page or ticket) or `MAX_ON_SPACE` (the space itself),
   counted under the target's lock: 409 `drive.link_limit`;
-- else a new link (`drive_link.created`, and the ticket's timeline)."""
+- else a new link (`drive_link.created`, and the ticket's timeline).
+
+A folder's link keeps what its walk found (`note_walk`, task 5)."""
 
 import uuid
 
@@ -34,10 +36,19 @@ from app.modules.drive.link_repository import LinkRepository
 from app.modules.drive.remote import RemoteFile
 from app.modules.drive.repository import DriveAccountRepository
 from app.modules.drive.targets import editable
+from app.modules.drive.walk import Walked
 
 
 def title_of(file: RemoteFile) -> str:
     return file.name[:TITLE_MAX]
+
+
+def note_walk(link: DriveLink, walked: Walked | None) -> None:
+    """What a walk of the link's folder found (task 5); nothing without one."""
+    if walked is not None and link.is_folder:
+        link.folder_ids = list(walked.ids)
+        link.walked_at = walked.at
+        link.walk_truncated = walked.truncated
 
 
 class LinkStore:
@@ -53,6 +64,7 @@ class LinkStore:
         *,
         below: bool,
         no_ai: bool = False,
+        walked: Walked | None = None,
     ) -> DriveLink:
         session = self.session
         resolved = await editable(session, actor, target, lock=True)
@@ -68,6 +80,7 @@ class LinkStore:
             found.account_id, found.via_space = account.id, via_space
             found.title, found.mime, found.is_folder = title_of(file), file.mime, file.is_folder
             found.no_ai = found.no_ai or no_ai
+            note_walk(found, walked)
             found.version += 1
             await session.flush()
             await live.announce(session, actor, live.UPDATED, found)
@@ -93,5 +106,7 @@ class LinkStore:
                 added_by_id=actor.principal.id,
             )
         )
+        note_walk(made, walked)
+        await session.flush()
         await live.announce(session, actor, live.CREATED, made, resolved.ticket)
         return made

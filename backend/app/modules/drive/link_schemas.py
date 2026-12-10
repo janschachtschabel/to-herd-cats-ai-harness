@@ -23,7 +23,8 @@ class DriveLinkOut(BaseModel):
     built from `file_id`; `no_ai`: this link is locked for AI; `locked_elsewhere`:
     another link of the same file in the organisation is (or its page), never which;
     `via_space`: attached through the space's connection, which then serves its
-    details to the space's readers."""
+    details to the space's readers; `walked_at`, `walk_truncated`: a folder's last walk
+    (task 5: when, and whether it stopped with more to find), null for a file."""
 
     id: uuid.UUID
     target: Literal["page", "ticket", "space"]
@@ -41,6 +42,8 @@ class DriveLinkOut(BaseModel):
     added_by_type: Literal["user", "agent"]
     added_by_id: uuid.UUID
     created_at: datetime
+    walked_at: datetime | None
+    walk_truncated: bool
     version: int
 
     @classmethod
@@ -63,6 +66,8 @@ class DriveLinkOut(BaseModel):
             added_by_type="agent" if link.added_by_type == "agent" else "user",
             added_by_id=link.added_by_id,
             created_at=link.created_at,
+            walked_at=link.walked_at,
+            walk_truncated=link.walk_truncated,
             version=link.version,
         )
 
