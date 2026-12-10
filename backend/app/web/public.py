@@ -49,6 +49,7 @@ from app.modules.directory.router import router as directory_router
 from app.modules.drive import account_router as drive_accounts
 from app.modules.drive import admin_router as drive_admin
 from app.modules.drive import app_router as drive_apps
+from app.modules.drive import browse_router as drive_browse
 from app.modules.drive import link_router as drive_links
 from app.modules.groups.router import router as groups_router
 from app.modules.integrations import router as integrations
@@ -158,6 +159,7 @@ def api_router() -> APIRouter:
     api.include_router(drive_links.ticket_links, dependencies=COUNTED)
     api.include_router(drive_links.space_links, dependencies=COUNTED)
     api.include_router(drive_links.links, dependencies=COUNTED)
+    api.include_router(drive_browse.browse, dependencies=COUNTED)
     api.include_router(mailboxes.mailboxes, dependencies=COUNTED)
     api.include_router(mailboxes.space_mailboxes, dependencies=COUNTED)
     api.include_router(mail_admin.admin, dependencies=COUNTED)

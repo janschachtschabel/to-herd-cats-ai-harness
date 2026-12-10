@@ -124,8 +124,17 @@ ACCOUNT_LISTS = {
     "/api/calendar/accounts/{account_id}/remote-calendars",
 }
 
+# A linked Drive folder's content and a whole Drive account (plan M11 task 5): they need
+# a link or a connection at the Drive stub (`test_drive_browse.py`
+# `test_hostile_cursors_on_drive_lists`).
+DRIVE_LISTS = {
+    "/api/drive/links/{link_id}/children",
+    "/api/drive/accounts/{account_id}/browse",
+}
+
 # Lists that need more than a cursor (besides the DM inspection's person).
 EXTRA: dict[str, dict[str, str]] = {
+    "/api/drive/search": {"q": "x"},
     "/api/calendar/events": {"from": "2026-11-23T00:00:00Z", "to": "2026-11-24T00:00:00Z"},
     "/api/calendar/overlays": {"from": "2026-11-23", "to": "2026-11-24"},
 }
@@ -189,6 +198,8 @@ async def test_hostile_cursors_answer_422_everywhere(
             continue  # test_hostile_cursors_on_an_agents_tokens
         if template in ACCOUNT_LISTS:
             continue  # test_hostile_cursors_on_an_accounts_lists
+        if template in DRIVE_LISTS:
+            continue  # test_drive_browse.test_hostile_cursors_on_drive_lists
         path = template
         for placeholder, value in ids.items():
             path = path.replace(placeholder, value)
@@ -275,7 +286,8 @@ async def test_hostile_cursors_on_an_accounts_lists(syncing: Syncing) -> None:
     """The lists of a linked calendar account (plan M10 task 13c): its links and the
     provider's remote calendars (paged by the remote id, decoded before the provider is
     asked)."""
-    assert {p for p in _list_endpoints() if "{account_id}" in p} == ACCOUNT_LISTS
+    found = {p for p in _list_endpoints() if "{account_id}" in p and "/calendar/" in p}
+    assert found == ACCOUNT_LISTS
     syncing.fake.calendar("cal-a", "Arbeit")
     made = await connect(syncing.client)
     for template in sorted(ACCOUNT_LISTS):

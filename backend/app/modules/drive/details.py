@@ -137,11 +137,16 @@ class LinkDetails:
         opened = await self.opening(actor, link)
         return opened.file if opened is not None else None
 
-    async def opening(self, actor: Actor, link: DriveLink) -> Opened | None:
-        """The file as the first of her connections that opens it gives it."""
+    async def opening(
+        self, actor: Actor, link: DriveLink, *, only: uuid.UUID | None = None
+    ) -> Opened | None:
+        """The file as the first of her connections that opens it gives it (`only`:
+        that connection alone, while it is one of hers)."""
         accesses: list[tuple[uuid.UUID, GoogleAccess]] = []
         refused: list[tuple[uuid.UUID, str]] = []
         for account in await candidates(self.session, actor, link):
+            if only is not None and account.id != only:
+                continue
             try:
                 access = await reaching.access_of(self.session, account)
             except NotAuthorized as denied:
@@ -151,7 +156,7 @@ class LinkDetails:
                 raise ProviderFailed(code=failed.code) from None
             if access is not None:
                 accesses.append((account.id, access))
-        await self._refused(actor, refused)
+        await tell_refused(self.session, actor, refused)
         file_id = link.file_id
         await self.between()
         refused = []
@@ -167,11 +172,14 @@ class LinkDetails:
             if file is not None:
                 found = Opened(file, account_id, access)
                 break
-        await self._refused(actor, refused)
+        await tell_refused(self.session, actor, refused)
         return found
 
-    async def _refused(self, actor: Actor, refused: list[tuple[uuid.UUID, str]]) -> None:
-        """The connections Google refused turn `needs_reconnect`, locked in id order as
-        every bulk path locks them (review M11 R4-3)."""
-        for account_id, code in sorted(refused):
-            await notifications.access_refused(self.session, actor.org_id, account_id, code)
+
+async def tell_refused(
+    session: AsyncSession, actor: Actor, refused: list[tuple[uuid.UUID, str]]
+) -> None:
+    """The connections Google refused turn `needs_reconnect`, locked in id order as
+    every bulk path locks them (review M11 R4-3)."""
+    for account_id, code in sorted(set(refused)):
+        await notifications.access_refused(session, actor.org_id, account_id, code)

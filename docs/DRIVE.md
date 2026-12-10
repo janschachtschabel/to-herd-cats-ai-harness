@@ -4,8 +4,9 @@ Mit Google Drive verbinden Personen ihre eigene Ablage oder die eines Bereichs, 
 später Dateien an Seiten, Aufgaben und Bereichen verwiesen und gelesen werden können.
 Diese Datei wächst mit M11 mit; bisher gebaut sind die Grundlagen (Task 1: Zugänge,
 Rechte, Schalter), der nur lesende Drive-Client (Task 2), die **Verbindungen**
-(Task 3) und die **Verweise** an Seiten, Aufgaben und Bereichen (Task 4, nur über die
-Schnittstelle). Durchsuchen, Vorschau und die Oberfläche folgen.
+(Task 3), die **Verweise** an Seiten, Aufgaben und Bereichen (Task 4) und das
+**Blättern in Ordnern und die Suche** (Task 5), bisher nur über die Schnittstelle.
+Übernahme als Seite und die Oberfläche folgen.
 
 ## Für Personen
 
@@ -61,6 +62,22 @@ Schnittstelle). Durchsuchen, Vorschau und die Oberfläche folgen.
   lösen kann auch nur sie (sonst höbe Lösen und neu Anhängen die Sperre auf). Ein
   Verweis zeigt an, wenn dieselbe Datei anderswo gesperrt ist, aber nicht wo. Gesperrtes sieht kein Agent,
   ebenso nichts aus einem Bereich, der KI nicht zulässt.
+- **Ordner**: Ein verwiesener Ordner lässt sich öffnen und in ihm abwärts blättern, über
+  dieselbe Verbindung wie seine Einzelheiten, höchstens fünf Ordner tief. Über die
+  Verbindung eines Bereichs erreicht man so nur, was wirklich in dem Ordner liegt;
+  alles andere desselben Google-Kontos bleibt verborgen. Beim Anhängen eines Ordners
+  liest das System einmal, welche Unterordner er hat (bis 200 Ordner, fünf Ebenen);
+  „Ordner neu einlesen“ wiederholt das, wenn sich der Ordner verändert hat.
+- **Das ganze Konto durchblättern** (um eine Datei zum Anhängen zu wählen) kann nur, wer
+  die Verbindung verwaltet: die eigene ihre Person, die eines Bereichs die Moderation.
+- **Suche**: Die Drive-Suche findet Dateien nach ihrem Text in allen verwiesenen
+  Ordnern (und deren eingelesenen Unterordnern), deren Verweise man lesen kann, jeweils
+  über die Verbindung, über die man auch die Einzelheiten öffnen würde. Sie fragt
+  Google bei jeder Suche neu, nichts wird gespeichert. Sind es sehr viele Ordner, wird
+  nur ein Teil durchsucht und die Antwort sagt es. Hat sich zwischen zwei Seiten der
+  Antwort etwas an den Ordnern geändert, muss man neu suchen. Einzeln verwiesene
+  Dateien durchsucht die Drive-Suche nicht (Google kann eine Suche nicht auf einzelne
+  Dateien beschränken), nur Ordner.
 - **Trennen** einer Verbindung lässt ihre Verweise mit ihrem Titel stehen. Verbindet
   die Moderation den Bereich neu, übernimmt die neue Verbindung die Verweise, die über
   die alte Bereichsverbindung entstanden waren; wer eine solche Datei erneut anhängt,
@@ -91,7 +108,8 @@ Schnittstelle). Durchsuchen, Vorschau und die Oberfläche folgen.
 
 Für Entwickler: `backend/app/modules/drive/` (`accounts.py`, `ending.py`,
 `notifications.py`, `consent.py`; Verweise: `links.py`, `details.py`, `link_store.py`,
-`attaching.py`, `sight.py`), `oauth/purpose_hooks.py`; Abschnitt „Nachschlagen“.
+`attaching.py`, `sight.py`; Ordner und Suche: `walk.py`, `browse.py`, `search.py`,
+`search_cursor.py`), `oauth/purpose_hooks.py`; Abschnitt „Nachschlagen“.
 
 ## Betrieb
 
@@ -113,6 +131,15 @@ Für Entwickler: `backend/app/modules/drive/` (`accounts.py`, `ending.py`,
   zählen nur gegen die allgemeine Schreibgrenze (120 je Minute), nicht gegen diese 60
   (Review M11 R4-4: so entschieden); über die Verbindung eines Bereichs kann eine
   Autorin also mehr Anfragen an dessen Google-Kontingent stellen als beim Öffnen.
+- Ordner und Suche (Task 5): Das Einlesen eines Ordners (beim Anhängen und auf „Ordner
+  neu einlesen“) fragt Google höchstens 20-mal in höchstens 20 Sekunden (`files.list`
+  nach Unterordnern, je Anfrage bis zu 40 Ordner). Blättern (ein Ordner, ein Konto) ist
+  eine Seite von `files.list` und für jeden Schritt eines Pfades ein `files.get`; die
+  Suche höchstens 8 Anfragen `fullText contains` je Suche, je Antwortseite höchstens 8.
+  Blättern, Suche und „Ordner neu einlesen“ zählen mit den Einzelheiten unter
+  denselben 60 je Person in 10 Minuten. Die Zeiger der Seiten sind mit einem aus
+  `HERD_SECRET_KEY` abgeleiteten Schlüssel versiegelt; nach einem Schlüsselwechsel
+  sind laufende Zeiger ungültig (422, neu beginnen).
 
 ## Nachschlagen: die Regeln im Einzelnen
 
@@ -203,3 +230,41 @@ Für Entwickler: `backend/app/modules/drive/` (`accounts.py`, `ending.py`,
 - Die eine Regel, wer Verweise sieht: `drive/sight.py` (`readable_links_sql`,
   `for_agents_sql`: Bereich in `ai_space_ids`, keine Sperre am Verweis, an seiner Seite
   oder an derselben Datei irgendwo; `locked_elsewhere_sql`).
+- Ordner (Task 5, Migration `f2a6c8e4b1d7`): `drive_link.folder_ids` (JSONB, der
+  Ordner und die Ordner darunter, die das letzte Einlesen fand, 1–200, der Ordner
+  zuerst), `walked_at`, `walk_truncated` (das Einlesen hörte mit mehr zu finden auf:
+  20 Anfragen, 20 s, 200 Ordner, 5 Ebenen, ein Fehler bei Google); nur an Ordnern
+  (Check `ck_drive_link_walk`). `DriveLinkOut` zeigt `walked_at` und `walk_truncated`,
+  nie die Ordner. `POST /api/drive/links/{id}/walk` (`version`; das Ziel bearbeiten,
+  eine Verbindung, die den Ordner öffnet; ein Verweis auf eine Datei 422
+  `drive.not_a_folder`; 409 `drive.link_version_conflict`), `drive_link.updated`.
+- `GET /api/drive/links/{id}/children?path=…&limit=&cursor=`: der Inhalt des Ordners,
+  oder des Ordners, zu dem `path` (höchstens 5 Kennungen) unter ihm führt; jeder
+  Schritt muss ein Ordner sein, dessen `parents` den vorigen nennen, sonst 404
+  `drive.file_not_found` (auch für einen Ordner, den keine Verbindung der Person
+  öffnet). Verbindung wie bei den Einzelheiten (die des Bereichs nur für einen über sie
+  entstandenen Verweis, Admin außerhalb des Bereichs auditiert).
+- `GET /api/drive/accounts/{id}/browse?folder=&q=&limit=&cursor=`: Wurzel, ein Ordner
+  oder Dateien, deren Name `q` enthält, im ganzen Konto; nur die eigene Verbindung oder
+  die eines Bereichs mit `drive.moderate` (eine fremde: 404 `drive.account_not_found`,
+  ein Bereich, den man liest, ohne Moderation: 403); nicht aktiv: 409
+  `drive.account_unavailable` mit `details.state`.
+- `GET /api/drive/search?q=&limit=&cursor=`: Antwort `items` (je `link`, ein
+  `DriveLinkOut`, und `file`: `id`, `name`, `mime`, `kind`, `size`, `modified`,
+  `web_link`), `next_cursor`, `truncated`. Die Ordnerverweise, die man liest
+  (`readable_links_sql`, höchstens 500, älteste zuerst), je über eine Verbindung: die
+  des Bereichs, wenn der Verweis über sie entstand und man dort `drive.read` hat;
+  sonst die eigene, über die angehängt wurde, sonst die eigene älteste aktive; nie die
+  einer anderen Person. Je Verbindung ihre Ordner (`folder_ids`, sonst der Ordner)
+  in Anfragen zu höchstens 40, höchstens 8 Anfragen; mehr, eine abgelehnte Verbindung
+  oder Googles `incompleteSearch`: `truncated`. Eine Antwortseite ist eine Seite von
+  Googles Antwort auf eine Anfrage. Ein Treffer nennt den ältesten Verweis, dessen
+  Ordner ihn enthält, nach Googles Antwort neu gelesen. Der Zeiger trägt Nummer der
+  Anfrage, Googles Seitenzeichen, die als verschwunden gemeldeten Ordner und eine
+  Prüfsumme der Anfragen; sind die Anfragen inzwischen anders: 409
+  `drive.search_changed`.
+- Alle drei Listen und „neu einlesen“ zählen unter `long:drive:<principal>` (429
+  `drive.limited`); ein Zeiger, der nicht zu Liste, Person, Verweis, Pfad, Konto oder
+  Text passt oder verändert wurde, ist 422 `validation_failed`, bevor gezählt oder
+  gefragt wird. Lehnt Google eine Verbindung ab, steht sie auf *neu verbinden* (wie
+  beim Öffnen, nach `id` gesperrt).

@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.google_api import GOOGLE_ORIGINS, GoogleAccess, access_for
 from app.modules.connectors.models import Purpose
 from app.modules.connectors.repository import personal_of, space_of
-from app.modules.drive.client import DRIVE_BASE, DriveClient
+from app.modules.drive.client import DRIVE_BASE, PAGE_SIZE, DriveClient
 from app.modules.drive.models import AccountState, DriveAccount
 
 BASE = DRIVE_BASE
@@ -32,5 +32,5 @@ async def access_of(session: AsyncSession, account: DriveAccount) -> GoogleAcces
     return replace(await access_for(session, connector, Purpose.DRIVE), origins=ORIGINS)
 
 
-def client(access: GoogleAccess) -> DriveClient:
-    return DriveClient(access, base=BASE)
+def client(access: GoogleAccess, *, page_size: int = PAGE_SIZE) -> DriveClient:
+    return DriveClient(access, base=BASE, page_size=page_size)

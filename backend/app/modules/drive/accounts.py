@@ -173,12 +173,10 @@ class AccountService:
             raise _not_found()
         return found
 
-    async def _reach(
-        self, actor: Actor, account_id: uuid.UUID, *, version: int | None = None
-    ) -> DriveAccount:
-        """The connection she may manage, locked; see the module's docstring."""
-        repo = self._repo(actor)
-        found = await repo.get(account_id)
+    async def managed(self, actor: Actor, account_id: uuid.UUID) -> DriveAccount:
+        """The connection she manages (her own; a space's with `drive.moderate` there),
+        unlocked; anyone else's id 404 (task 5: browsing a whole account)."""
+        found = await self._repo(actor).get(account_id)
         if found is None:
             raise _not_found()
         if found.owner_id is not None:
@@ -189,6 +187,14 @@ class AccountService:
             if not await can(self.session, actor, Action.SPACE_READ, found.space_id):
                 raise _not_found()
             await require(self.session, actor, Action.DRIVE_MODERATE, found.space_id)
+        return found
+
+    async def _reach(
+        self, actor: Actor, account_id: uuid.UUID, *, version: int | None = None
+    ) -> DriveAccount:
+        """The connection she may manage, locked; see the module's docstring."""
+        repo = self._repo(actor)
+        await self.managed(actor, account_id)
         locked = await repo.get(account_id, lock=True)
         if locked is None:
             raise _not_found()

@@ -72,7 +72,10 @@ ship without a decision on who may call it. Guards:
   administration's overview `admin` (`drive.manage`). A target's links (plan M11 task
   4) are guarded like the target (`page`, `ticket`, `space`); one link by id
   (`/api/drive/links/{link_id}`) is `session`: a link whose target one cannot read
-  answers 404 `drive.link_not_found`, as for an unknown id (`test_drive_links.py`).
+  answers 404 `drive.link_not_found`, as for an unknown id (`test_drive_links.py`);
+  so are its folder's content and its walk (plan M11 task 5), a whole account's
+  browsing (another's 404 `drive.account_not_found`) and the search (only links one
+  reads, `test_drive_browse.py`, `test_drive_search.py`).
 - Mailboxes (plan M11 task 11) likewise: one's own and the team mailboxes one reads
   (`/api/mailboxes…`) are `session` (another person's id answers 404
   `mailbox.not_found`, an admin's too, `test_mailbox_access.py`); connecting a space's

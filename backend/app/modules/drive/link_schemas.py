@@ -10,9 +10,11 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, StringConstraints
 
 from app.modules.drive import ids
+from app.modules.drive.browse import Browsed
 from app.modules.drive.details import Details
 from app.modules.drive.links import Listed
 from app.modules.drive.remote import RemoteFile
+from app.modules.drive.search import Found
 
 FileId = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_-]{1,128}$")]
 
@@ -127,3 +129,71 @@ class DriveLinkVersionIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     version: int
+
+
+class DriveItemOut(BaseModel):
+    """A file or folder as Google gives it now (task 5: browsing and the search);
+    `web_link` built from its checked id."""
+
+    id: str
+    name: str
+    mime: str
+    kind: Literal["file", "folder"]
+    size: int | None
+    modified: datetime | None
+    web_link: str
+
+    @classmethod
+    def of(cls, file: RemoteFile) -> "DriveItemOut":
+        return cls(
+            id=file.id,
+            name=file.name,
+            mime=file.mime,
+            kind="folder" if file.is_folder else "file",
+            size=file.size,
+            modified=file.modified,
+            web_link=ids.web_link(file.id, file.is_folder),
+        )
+
+
+class DriveListingOut(BaseModel):
+    """A page of a folder or an account; `truncated`: Google said it may miss some."""
+
+    items: list[DriveItemOut]
+    next_cursor: str | None
+    truncated: bool
+
+    @classmethod
+    def of(cls, browsed: Browsed) -> "DriveListingOut":
+        return cls(
+            items=[DriveItemOut.of(f) for f in browsed.files],
+            next_cursor=browsed.next_cursor,
+            truncated=browsed.truncated,
+        )
+
+
+class DriveHitOut(BaseModel):
+    """A file found below `link`'s folder."""
+
+    link: DriveLinkOut
+    file: DriveItemOut
+
+
+class DriveSearchOut(BaseModel):
+    """`truncated`: not every linked folder was searched (more than eight requests
+    hold, a connection was refused, or Google said its search may miss some)."""
+
+    items: list[DriveHitOut]
+    next_cursor: str | None
+    truncated: bool
+
+    @classmethod
+    def of(cls, found: Found) -> "DriveSearchOut":
+        return cls(
+            items=[
+                DriveHitOut(link=DriveLinkOut.of(h.listed), file=DriveItemOut.of(h.file))
+                for h in found.hits
+            ],
+            next_cursor=found.next_cursor,
+            truncated=found.truncated,
+        )

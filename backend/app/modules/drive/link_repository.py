@@ -6,8 +6,9 @@ from collections.abc import Sequence
 from sqlalchemy import ColumnElement, and_, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.access import Actor
 from app.modules.drive.link_models import DriveLink, TargetKind
-from app.modules.drive.sight import locked_elsewhere_sql
+from app.modules.drive.sight import locked_elsewhere_sql, readable_links_sql
 from app.modules.tickets.models import WorkItem
 
 
@@ -80,6 +81,27 @@ class LinkRepository:
             DriveLink.org_id == self.org_id, DriveLink.id == link_id
         )
         return bool(await self.session.scalar(stmt))
+
+    async def readable_folders(self, actor: Actor, limit: int) -> list[DriveLink]:
+        """The folder links she reads (task 5's search), oldest first."""
+        stmt = (
+            select(DriveLink)
+            .where(readable_links_sql(actor), DriveLink.is_folder)
+            .order_by(DriveLink.id)
+            .limit(limit)
+        )
+        return list(await self.session.scalars(stmt))
+
+    async def readable(
+        self, actor: Actor, link_ids: Sequence[uuid.UUID]
+    ) -> dict[uuid.UUID, tuple[DriveLink, bool]]:
+        """Those of the links she still reads, each with `locked_elsewhere`."""
+        if not link_ids:
+            return {}
+        stmt = select(DriveLink, locked_elsewhere_sql()).where(
+            readable_links_sql(actor), DriveLink.id.in_(link_ids)
+        )
+        return {row[0].id: (row[0], bool(row[1])) for row in await self.session.execute(stmt)}
 
     async def folders_via(self, space_id: uuid.UUID, account_id: uuid.UUID) -> set[str]:
         """The folders linked in the space through the space's connection."""

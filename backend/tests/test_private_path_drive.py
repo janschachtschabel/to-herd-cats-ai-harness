@@ -1,12 +1,15 @@
 """The private path of Drive links (plan M11 task 4, I1, I4): a file's name reaches no
 outbox event, live payload, audit entry or ticket timeline, only its link's row and
 the answers to whoever reads the target; a link outlives its connection as its title;
-two requests never both add a target's fiftieth link (real database)."""
+two requests never both add a target's fiftieth link (real database); browsing and the
+search (task 5) leave no name behind."""
 
 import asyncio
 import json
+import logging
 import uuid
 
+import pytest
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -184,3 +187,47 @@ async def test_two_sessions_cannot_both_add_the_fifty_first_link(real_db: RealDb
             select(func.count()).select_from(DriveLink).where(DriveLink.ticket_id == ticket.id)
         )
         assert count == MAX_PER_TARGET
+
+
+SECRET = "Geheimplan Fusion"
+
+
+async def test_browsing_and_searching_leave_no_name_behind_and_reach_no_one_else(
+    people: People,
+    linked_file: LinkedFile,
+    drive_google: DriveStub,
+    session: AsyncSession,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Task 5: names come back to whoever may open the folder and go nowhere else: no
+    log line of ours, outbox payload, audit entry or error carries one; who does not
+    read the link gets the answer of an unknown id or nothing."""
+    caplog.set_level(logging.DEBUG)
+    from tests.test_drive_browse import team_folder  # noqa: PLC0415
+
+    link = await team_folder(people, linked_file, drive_google)
+    for file_id in ("d-sub", "f-deep", "f-in", "d-other", "f-secret"):
+        drive_google.state.files[file_id].name = f"{SECRET} {file_id}"
+        drive_google.state.files[file_id].content = b"Quartal"
+    children = f"{LINKS}/{link['id']}/children"
+    shown = await people.carol.get(children)
+    assert shown.status_code == 200 and SECRET in shown.text
+    found = await people.carol.get("/api/drive/search", params={"q": "Quartal"})
+    assert found.status_code == 200 and SECRET in found.text
+    assert "f-secret" not in found.text  # never what was not linked
+    walked = await people.alice.post(f"{LINKS}/{link['id']}/walk", json={"version": 1})
+    assert walked.status_code == 200, walked.text
+    refused = await people.carol.get(children, params={"path": ["d-other"]})
+    assert refused.status_code == 404 and SECRET not in refused.text
+    # Nobody outside the space: an unknown link, an empty search, and Google not asked.
+    before = len(drive_google.state.requests())
+    for client in (people.gast, people.admin):
+        r = await client.get("/api/drive/search", params={"q": "Quartal"})
+        assert r.json()["items"] == [] and SECRET not in r.text
+    r = await people.gast.get(children)
+    assert (r.status_code, r.json()["error"]["code"]) == (404, "drive.link_not_found")
+    assert len(drive_google.state.requests()) == before
+    texts = [json.dumps(r.payload) for r in await session.scalars(select(EventOutbox))]
+    texts += [json.dumps(a.details) for a in await session.scalars(select(AuditLog))]
+    texts += [str(r.__dict__) for r in caplog.records if r.name.startswith("app")]
+    assert not any(SECRET in t for t in texts)

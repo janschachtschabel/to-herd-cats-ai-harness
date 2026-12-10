@@ -268,6 +268,18 @@ dahin gilt:
   nichts scheitert. Nach dem Review: Einen für KI gesperrten Verweis löst nur die
   Moderation (403 sonst); Anhängen und Titel-Auffrischen zählen nur gegen die
   Schreibgrenze.
+- M11 Task 5 öffnet verwiesene Ordner und durchsucht sie (Migration `f2a6c8e4b1d7`,
+  ohne Einstellung; noch ohne Oberfläche): Beim Anhängen eines Ordners liest das System
+  seine Unterordner ein (höchstens 20 Anfragen, 20 s, 200 Ordner, 5 Ebenen), neu auf
+  `POST /api/drive/links/{id}/walk`. Neue Routen `GET /api/drive/links/{id}/children`
+  (der Inhalt eines verwiesenen Ordners, jeder Schritt abwärts bei Google geprüft),
+  `GET /api/drive/accounts/{id}/browse` (das ganze Konto, nur für die, die die Verbindung
+  verwalten) und `GET /api/drive/search` (Volltext bei Google unter den verwiesenen
+  Ordnern, die man lesen kann, höchstens 8 Anfragen je Suche); alle zählen mit den
+  Einzelheiten unter 60 je Person in 10 Minuten. Ein Verweis zeigt `walked_at` und
+  `walk_truncated` ([`DRIVE.md`](DRIVE.md)). **Neben 1.0.0:** nichts zu beachten (die
+  neuen Spalten sind leer oder haben einen Standard; ein Prozess von 1.0.0 liest sie
+  nicht).
 - M11 Task 11 verbindet Postfächer (Migration `e8b4d2f6a9c1`, ohne Einstellung; noch
   ohne Oberfläche, ohne Posteingang und ohne Senden): eine Person verbindet bis zu drei
   eigene Postfächer, die Moderation eines Team- oder offenen Bereichs bis zu drei für den
@@ -512,7 +524,7 @@ sich keine Instanz an, schließt das Relay mit 4502 `collab.unavailable`.
 
 Vorher sichern (README, „Update einer Installation“), dann:
 
-- **Migrationen:** einunddreißig neue Revisionen nach `9e4b6d2f8a17`, alle erweiternd (neue
+- **Migrationen:** zweiunddreißig neue Revisionen nach `9e4b6d2f8a17`, alle erweiternd (neue
   Tabellen, neue Spalten mit Standard, ein Index): `a3c5e7f9b2d4` Wartung, `c4d8e1f7a2b9` TOTP,
   `daa60bc7c565` Collab-Instanzen, `e1f4a7c2b9d3`, `f2a5b8c3d6e9`, `a6c9d2e5f8b1`
   Sitzungen (letzte Nutzung, Gerät und Anmeldezeit, erneute Anmeldung), `b7d0e3f6a9c2`
@@ -557,7 +569,9 @@ Vorher sichern (README, „Update einer Installation“), dann:
   `drive_link`, geht mit ihrem Ziel),
   sowie `e8b4d2f6a9c1` die Postfächer (M11 Task 11: die Tabelle `mailbox`; ein Postfach
   geht mit seiner Person oder seinem Bereich, sein Zugang setzt `connector_id` beim
-  Löschen auf `NULL`).
+  Löschen auf `NULL`) sowie `f2a6c8e4b1d7` das Einlesen verwiesener Ordner (M11 Task 5:
+  `drive_link.folder_ids` und `walked_at`, ohne Standard, `walk_truncated`, Standard
+  `false`; eine Prüfung, die sie nur an Ordnern zulässt).
   Neun ersetzen Bedingungen: `e4b6c8d0f2a3` erweitert die
   erlaubten Gründe einer Benachrichtigung um `totp_locked` (`contract_of`
   `7c2e9a4f1b86`), `e2c7a9f4b6d1` um die fünf Kalendergründe und ihr Ziel, den Termin
