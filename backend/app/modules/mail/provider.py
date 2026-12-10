@@ -190,6 +190,7 @@ class Fetched(NamedTuple):
     raw: bytes  # at most the `max_bytes` asked for
     complete: bool  # the whole mail
     size: int  # the whole mail's size, as the server says
+    thread: str | None = None  # Gmail's thread of the mail (a reply goes into it)
 
 
 class News(NamedTuple):

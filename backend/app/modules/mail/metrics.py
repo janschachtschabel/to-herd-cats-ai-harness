@@ -10,8 +10,8 @@ from app.modules.mail.provider import CODES, MailFailed
 PROVIDER_CALLS = Counter(
     "herd_mail_provider_calls",
     "Calls of a mail provider (imap, gmail) by operation (list, search, fetch_text, "
-    "fetch_to) and outcome: ok, busy (the gate or the wire's threads were full: nothing "
-    "asked), or the failure's code without its `mail.` prefix (timeout, unreachable, "
+    "fetch_to, send, file_sent) and outcome: ok, busy (the gate or the wire's threads were "
+    "full: nothing asked), or the failure's code without its `mail.` prefix (timeout, unreachable, "
     "auth_failed, throttled, not_found, too_large, ...).",
     ["provider", "op", "outcome"],
     registry=REGISTRY,
@@ -27,7 +27,17 @@ PARSES = Counter(
     registry=REGISTRY,
 )
 
-OPS = frozenset({"list", "search", "fetch_text", "fetch_to"})
+SENDS = Counter(
+    "herd_mail_sends",
+    "Sends of a draft by outcome: sent (the server took it), failed (surely nothing went "
+    "out), unknown (it may have gone; nobody sends it again on their own), limited (the "
+    "mailbox's 10 in 10 minutes or its day's sends were reached: nothing began).",
+    ["outcome"],
+    registry=REGISTRY,
+)
+
+OPS = frozenset({"list", "search", "fetch_text", "fetch_to", "send", "file_sent"})
+SEND_OUTCOMES = frozenset({"sent", "failed", "unknown", "limited"})
 PARSE_OUTCOMES = frozenset(
     {"read", "partial", "head", "attachment", "attachment_missing", "too_costly", "busy"}
 )
@@ -50,3 +60,8 @@ def call(provider: str, op: str, outcome: str) -> None:
 def parsed(outcome: str) -> None:
     assert outcome in PARSE_OUTCOMES
     PARSES.labels(outcome=outcome).inc()
+
+
+def sent(outcome: str) -> None:
+    assert outcome in SEND_OUTCOMES
+    SENDS.labels(outcome=outcome).inc()

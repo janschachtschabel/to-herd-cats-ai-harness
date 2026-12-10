@@ -6,11 +6,12 @@ from typing import IO, Any
 
 import pytest
 
+from app.core.config import get_settings
 from app.modules.mail import providers
 from app.modules.mail.provider import Fetched, Listing
 from app.modules.mail.wire.imap_provider import ImapProvider
 from tests.factories import login
-from tests.factories_inbox import attachment, message, messages, mime
+from tests.factories_inbox import attachment, message, messages, with_attachment
 from tests.factories_integrations import switch_on
 from tests.factories_mail import MailStubs
 from tests.factories_mailboxes import _mail_stubs, connect_imap, mail_egress, mail_stubs, secret_key
@@ -33,7 +34,9 @@ async def test_no_database_connection_is_held_during_a_provider_call(
     await switch_on(owner, drive=False, mail=True)
     box = await connect_imap(member, mail_egress)
     stub = mail_egress.imap["tls"]
-    uid = stub.state.box.put(Mail(mime("Hallo", "Text")))
+    # Beyond the text budget, with an attachment its first part lists: fetched whole.
+    monkeypatch.setattr(get_settings(), "mail_text_fetch_bytes", 4096)
+    uid = stub.state.box.put(Mail(with_attachment(b"x" * 20_000, "daten.bin")))
     remote_id = f"{stub.state.box.validity}-{uid}"
     pool = real_db.database.engine.pool
     held: dict[str, int] = {}
@@ -61,7 +64,7 @@ async def test_no_database_connection_is_held_during_a_provider_call(
         (messages(box["id"]), 200),
         (f"{messages(box['id'])}/search?q=Hallo", 200),
         (message(box["id"], remote_id), 200),
-        (attachment(box["id"], remote_id, 0), 404),  # asked, and it has none
+        (attachment(box["id"], remote_id, 0), 200),
     ):
         r = await member.get(url)
         assert r.status_code == expect, r.text

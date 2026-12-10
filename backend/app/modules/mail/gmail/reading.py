@@ -116,19 +116,19 @@ async def _minimal(asking: Asking, message_id: str) -> Answer | None:
 
 async def fetch_text(asking: Asking, remote_id: str, max_bytes: int) -> Fetched:
     message_id = remote_ids.gmail(remote_id)
-    head, estimate = await _head_and_size(asking, message_id)
+    head, estimate, thread = await _head_and_size(asking, message_id)
     if estimate <= max_bytes:
         raw = await _raw(asking, message_id, max_bytes)
         if raw is not None:
             if len(raw) <= max_bytes:
-                return Fetched(raw, True, len(raw))
-            return Fetched(raw[:max_bytes], False, len(raw))
-    return Fetched(head[:max_bytes], False, max(estimate, max_bytes + 1))
+                return Fetched(raw, True, len(raw), thread)
+            return Fetched(raw[:max_bytes], False, len(raw), thread)
+    return Fetched(head[:max_bytes], False, max(estimate, max_bytes + 1), thread)
 
 
-async def _head_and_size(asking: Asking, message_id: str) -> tuple[bytes, int]:
-    """The mail's head (as lines) and Google's size estimate; a head beyond
-    `FULL_HEAD_BYTES` is left out (`format=minimal`, as a list does)."""
+async def _head_and_size(asking: Asking, message_id: str) -> tuple[bytes, int, str | None]:
+    """The mail's head (as lines), Google's size estimate and the mail's thread; a head
+    beyond `FULL_HEAD_BYTES` is left out (`format=minimal`, as a list does)."""
     params = {"format": "metadata"}
     try:
         answer = await asking.get(f"messages/{message_id}", params, FULL_HEAD_BYTES, allow=(404,))
@@ -138,11 +138,12 @@ async def _head_and_size(asking: Asking, message_id: str) -> tuple[bytes, int]:
         bare = await _minimal(asking, message_id)
         if bare is None:
             raise Missing() from None
-        return b"", mapping.described(mapping.json_object(bare.body)).size
+        data = mapping.json_object(bare.body)
+        return b"", mapping.described(data).size, mapping.thread_of(data)
     if answer.status == 404:
         raise Missing()
     data = mapping.json_object(answer.body)
-    return mapping.head_of(data), mapping.described(data).size
+    return mapping.head_of(data), mapping.described(data).size, mapping.thread_of(data)
 
 
 async def fetch_to(asking: Asking, remote_id: str, file: IO[bytes], max_bytes: int) -> int:

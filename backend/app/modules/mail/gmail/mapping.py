@@ -89,6 +89,15 @@ def _id(value: object) -> str:
         raise Unreadable() from None
 
 
+def thread_of(data: dict[str, Any]) -> str | None:
+    """The mail's `threadId` in Gmail's id form, else None (a reply then starts its own
+    thread at Gmail; task 13)."""
+    try:
+        return gmail(data.get("threadId"))
+    except InvalidRemoteId:
+        return None
+
+
 def _number(value: object) -> int:
     if isinstance(value, int) and not isinstance(value, bool) and value >= 0:
         return value

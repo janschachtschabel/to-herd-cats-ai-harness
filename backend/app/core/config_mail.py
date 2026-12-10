@@ -29,6 +29,10 @@ class MailSettings(BaseSettings):
     # (`mail/mime_bounded.py`, besides the prepass's counted caps); beyond it the
     # mail is `mail.too_costly` (API and worker).
     mail_parse_cpu_seconds: int = Field(default=10, ge=1, le=300)
+    # Mails one mailbox may send in 24 hours (task 13, decision 15), counted from the
+    # moment each send began (`mail_draft.sending_at`: unknown outcomes count too),
+    # beside the fixed 10 in 10 minutes; beyond either 429 `mail.send_limited` (API).
+    mail_send_per_day: int = Field(default=200, ge=1, le=10_000)
     # Mail servers inside the company network, or on a port other than 993, 143, 465
     # and 587: host names or private networks (CIDR), comma separated, that an IMAP or
     # SMTP host may be or resolve to (`core/egress_tcp.py`, `core/egress_allowance.py`);

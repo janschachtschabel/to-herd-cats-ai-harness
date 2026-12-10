@@ -1,8 +1,9 @@
-"""Hostile cursors on a mailbox's lists (plan M11 task 12): every cursor that does not
+"""Hostile cursors on a mailbox's lists (plan M11 tasks 12 and 13): every cursor that does not
 open answers 422 `validation_failed` before the server is contacted; an empty one is the
 first page."""
 
 from tests.factories_dms import People
+from tests.factories_drafts import drafts_of, make_draft
 from tests.factories_inbox import (
     Inboxed,
     _mail_stubs,
@@ -23,7 +24,8 @@ async def test_hostile_cursors_on_mail_lists(people: People, inboxed: Inboxed) -
 
     assert {p for p in _list_endpoints() if "/mailboxes/" in p} == MAIL_LISTS
     inboxed.put(mime("Angebot", "x"))
-    paths = [messages(inboxed.id), f"{messages(inboxed.id)}/search"]
+    await make_draft(people.alice, inboxed.id, subject="Angebot")
+    paths = [messages(inboxed.id), f"{messages(inboxed.id)}/search", drafts_of(inboxed.id)]
     before = inboxed.contacts()
     for path in paths:
         for name, cursor in HOSTILE.items():

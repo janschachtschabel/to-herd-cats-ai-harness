@@ -11,12 +11,14 @@ provider (decision 2).
   connection is held while the provider answers (I5). Its outcome is written in a
   second short transaction (`backoff.after_call`).
 - Each provider call passes the gate (`gate.calling`: 429 `mail.busy`, `Retry-After`)
-  and is counted by provider, operation and outcome (`metrics.PROVIDER_CALLS`).
+  and is counted by provider, operation and outcome (`metrics.PROVIDER_CALLS`); the
+  person's share is held across the reading child and a download's cut and scan too
+  (`gate.person`, review M11 R12-2).
 - Failures are codes (I9): a mail not there 404 `mail.not_found`, a mail too large or a
   search too broad 422, a list position of another UIDVALIDITY 409
   `mail.cursor_stale`, a provider asking to wait 503 `mail.throttled` with
   `Retry-After`, anything else 502 with the failure's code (`checking.MailUnavailable`,
-  `details.part`); a refusal of the credentials also turns the mailbox
+  `details.part`; `inbox_answers.py`); a refusal of the credentials also turns the mailbox
   `needs_reconnect`.
 - `list` and `search` (newest first, at most 50 a page) carry the provider's cursor
   sealed to the mailbox, the list and the search text (`cursors.py`).
@@ -29,7 +31,7 @@ import builtins
 import uuid
 from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import IO
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -37,26 +39,21 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.access import Action, Actor
 from app.core.clock import SYSTEM_CLOCK, Clock, WallClock
 from app.core.config import get_settings
-from app.core.errors import AppError, Conflict, NotFound, RateLimited, ValidationFailed
+from app.core.errors import RateLimited
 from app.core.pagination import PageParams
 from app.core.ratelimit import LONG, RateLimiter
 from app.modules.mail import access, attachments, backoff, cursors, gate, metrics, remote_ids
 from app.modules.mail.access import MailboxRef
 from app.modules.mail.attachments import Download
-from app.modules.mail.checking import MailUnavailable
+from app.modules.mail.inbox_answers import answer
 from app.modules.mail.mime import problems
 from app.modules.mail.mime.reading import ReadMail, head_only
 from app.modules.mail.mime_bounded import MailBusy, MailSettingsLike, MailTooCostly, read_bounded
 from app.modules.mail.provider import (
-    CURSOR_STALE,
-    SEARCH_TOO_BROAD,
-    TOO_LARGE,
     Access,
     Fetched,
     Listed,
     MailFailed,
-    Missing,
-    Throttled,
 )
 from app.modules.mail.providers import provider_for
 
@@ -65,15 +62,6 @@ WINDOW = timedelta(minutes=10)
 LIMITED = "mail.limited"
 LIMIT_CLOCK: Clock = WallClock()  # rate limits go by the wall time
 CLOCK: Clock = SYSTEM_CLOCK  # the backoff's moments (tests set it)
-
-
-class ProviderThrottled(AppError):
-    status_code = 503
-    code = "mail.throttled"
-
-    def __init__(self, retry_after: int) -> None:
-        super().__init__("The mailbox's server asks to wait")
-        self.retry_after = retry_after
 
 
 @dataclass(frozen=True, slots=True)
@@ -89,6 +77,7 @@ class Opened:
     ref: MailboxRef
     access: Access
     person_id: uuid.UUID
+    began: datetime  # when the backoff was asked (`backoff.after_call(began=)`)
 
 
 async def count(session: AsyncSession, actor: Actor) -> None:
@@ -148,24 +137,11 @@ async def read_for(
     remote_id = remote_ids.of_kind(ref.kind, remote_id)
     provider = provider_for(ref.kind)
     budget = settings.mail_text_fetch_bytes
-    fetched = await asking(
-        ref, person_id, "fetch_text", lambda: provider.fetch_text(access, remote_id, budget)
-    )
-    return await shown(fetched, settings)
-
-
-def answer(failed: MailFailed) -> AppError:
-    """A provider's failure as the inbox's answer (a code, never a server's words)."""
-    if isinstance(failed, Missing):
-        return NotFound("No such mail", code=failed.code)
-    if isinstance(failed, Throttled):
-        return ProviderThrottled(max(1, failed.retry_after))
-    if failed.code in (TOO_LARGE, SEARCH_TOO_BROAD):
-        return ValidationFailed(code=failed.code)
-    if failed.code == CURSOR_STALE:
-        return Conflict(code=failed.code)
-    details = {"part": failed.part} if failed.part is not None else None
-    return MailUnavailable(code=failed.code, details=details)
+    async with gate.person(person_id):  # her share covers the child too (R12-2)
+        fetched = await asking(
+            ref, person_id, "fetch_text", lambda: provider.fetch_text(access, remote_id, budget)
+        )
+        return await shown(fetched, settings)
 
 
 class InboxService:
@@ -199,24 +175,54 @@ class InboxService:
         return self._page(mailbox_id, cursors.SEARCH, text, listing.items, listing.next)
 
     async def read(self, actor: Actor, mailbox_id: uuid.UUID, remote_id: str) -> ReadMail:
+        return (await self.read_threaded(actor, mailbox_id, remote_id))[0]
+
+    async def read_threaded(
+        self, actor: Actor, mailbox_id: uuid.UUID, remote_id: str
+    ) -> tuple[ReadMail, str | None]:
+        """`read`, with the mail's Gmail thread (a reply goes into it, task 13)."""
         opened = await self.open(actor, mailbox_id)
         remote_id = remote_ids.of_kind(opened.ref.kind, remote_id)
         provider = provider_for(opened.ref.kind)
         settings = get_settings()
         budget = settings.mail_text_fetch_bytes
-        fetched = await self.call(
-            opened, "fetch_text", lambda: provider.fetch_text(opened.access, remote_id, budget)
-        )
-        return await shown(fetched, settings)
+        async with gate.person(opened.person_id):  # her share covers the child (R12-2)
+            fetched = await self.call(
+                opened, "fetch_text", lambda: provider.fetch_text(opened.access, remote_id, budget)
+            )
+            return await shown(fetched, settings), fetched.thread
 
     async def attachment(
         self, actor: Actor, mailbox_id: uuid.UUID, remote_id: str, index: int
     ) -> Download:
+        """One of the attachments the mail's view lists (`attachments.download`); the
+        person's share is held until it is cut and scanned, one of her two open
+        downloads until its stream ends (`Download.release`, review M11 R12-2)."""
         opened = await self.open(actor, mailbox_id)
         remote_id = remote_ids.of_kind(opened.ref.kind, remote_id)
+        slot = gate.gate().download(opened.person_id)
+        try:
+            async with gate.person(opened.person_id):
+                found = await self._attachment(opened, remote_id, index)
+        except BaseException:
+            slot.release()
+            raise
+        found.release = slot.release
+        return found
+
+    async def _attachment(self, opened: Opened, remote_id: str, index: int) -> Download:
+        """The mail as its view reads it first: one read whole within the text budget
+        is cut from those bytes; of one read only in part, only an attachment the view
+        lists is fetched whole and cut (else 404 `mail.attachment_not_found`, R12-3)."""
         provider = provider_for(opened.ref.kind)
         settings = get_settings()
-        cap = settings.mail_max_bytes
+        cap, budget = settings.mail_max_bytes, settings.mail_text_fetch_bytes
+        fetched = await self.call(
+            opened, "fetch_text", lambda: provider.fetch_text(opened.access, remote_id, budget)
+        )
+        if fetched.complete and fetched.size <= cap:
+            return await attachments.download(attachments.writing(fetched.raw), index, settings)
+        attachments.require_listed(await shown(fetched, settings), index)
 
         async def fetch_into(file: IO[bytes]) -> int:
             return await self.call(
@@ -229,9 +235,10 @@ class InboxService:
         """Counted, reached, not backing off; then the transaction ends (I5)."""
         await count(self.session, actor)
         ref, given = await access.for_use(self.session, actor, mailbox_id, Action.MAIL_READ)
-        await backoff.before_call(self.session, ref.id, CLOCK.now())
+        began = CLOCK.now()
+        await backoff.before_call(self.session, ref.id, began)
         await self.between()
-        return Opened(ref, given, actor.principal.id)
+        return Opened(ref, given, actor.principal.id, began)
 
     async def call[T](self, opened: Opened, op: str, call: Callable[[], Awaitable[T]]) -> T:
         """`asking`, its outcome written (`backoff.after_call`) in a short transaction
@@ -240,14 +247,21 @@ class InboxService:
         try:
             found = await asking(ref, opened.person_id, op, call)
         except MailFailed as failed:
-            await self._settle(ref, failed)
+            await self._settle(opened, failed)
             raise answer(failed) from None
-        await self._settle(ref, None)
+        await self._settle(opened, None)
         return found
 
-    async def _settle(self, ref: MailboxRef, failed: MailFailed | None) -> None:
-        now = CLOCK.now()
-        await backoff.after_call(self.session, ref.id, failed, now, route_version=ref.route_version)
+    async def _settle(self, opened: Opened, failed: MailFailed | None) -> None:
+        ref = opened.ref
+        await backoff.after_call(
+            self.session,
+            ref.id,
+            failed,
+            CLOCK.now(),
+            route_version=ref.route_version,
+            began=opened.began,
+        )
         await self.between()
 
     def _cursor(

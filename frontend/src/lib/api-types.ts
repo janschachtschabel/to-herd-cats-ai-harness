@@ -3967,6 +3967,67 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/mail/drafts/{draft_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Draft */
+        get: operations["read_draft_api_mail_drafts__draft_id__get"];
+        put?: never;
+        post?: never;
+        /** Discard Draft */
+        delete: operations["discard_draft_api_mail_drafts__draft_id__delete"];
+        options?: never;
+        head?: never;
+        /** Change Draft */
+        patch: operations["change_draft_api_mail_drafts__draft_id__patch"];
+        trace?: never;
+    };
+    "/api/mail/drafts/{draft_id}/resend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Resend Draft
+         * @description Sends a draft whose outcome is unknown once more, with the same `Message-ID`: it
+         *     may then arrive twice.
+         */
+        post: operations["resend_draft_api_mail_drafts__draft_id__resend_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mail/drafts/{draft_id}/send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send Draft
+         * @description Sends this version to everyone it names or to nobody: `sent`, `failed` (nothing
+         *     went out; `last_code`), or `sending` (the outcome is unknown).
+         */
+        post: operations["send_draft_api_mail_drafts__draft_id__send_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/mailboxes": {
         parameters: {
             query?: never;
@@ -4023,6 +4084,27 @@ export interface paths {
          * @description "Prüfen": the servers asked with the stored access; the outcome is the state.
          */
         post: operations["check_mailbox_api_mailboxes__mailbox_id__check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mailboxes/{mailbox_id}/drafts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Drafts
+         * @description The mailbox's drafts but the discarded, newest first.
+         */
+        get: operations["list_drafts_api_mailboxes__mailbox_id__drafts_get"];
+        put?: never;
+        /** Create Draft */
+        post: operations["create_draft_api_mailboxes__mailbox_id__drafts_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4103,6 +4185,27 @@ export interface paths {
         get: operations["download_attachment_api_mailboxes__mailbox_id__messages__remote_id__attachments__index__get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mailboxes/{mailbox_id}/messages/{remote_id}/reply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reply To Mail
+         * @description A draft answering the mail: to its `Reply-To` (else its sender), with `all` also
+         *     to the others it went to; its subject and text quoted as plain text.
+         */
+        post: operations["reply_to_mail_api_mailboxes__mailbox_id__messages__remote_id__reply_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8349,6 +8452,120 @@ export interface components {
             type: "dm";
         };
         /**
+         * DraftChangeIn
+         * @description Only the fields named change, at `version`; a failed draft becomes a draft.
+         */
+        DraftChangeIn: {
+            /** Cc */
+            cc?: components["schemas"]["DraftPerson"][] | null;
+            /** Subject */
+            subject?: string | null;
+            /** Text */
+            text?: string | null;
+            /** To */
+            to?: components["schemas"]["DraftPerson"][] | null;
+            /** Version */
+            version: number;
+        };
+        /**
+         * DraftIn
+         * @description A new mail (not a reply): To and Cc together at most 50, plain text only.
+         */
+        DraftIn: {
+            /** Cc */
+            cc?: components["schemas"]["DraftPerson"][];
+            /**
+             * Subject
+             * @default
+             */
+            subject?: string;
+            /**
+             * Text
+             * @default
+             */
+            text?: string;
+            /** To */
+            to?: components["schemas"]["DraftPerson"][];
+        };
+        /**
+         * DraftOut
+         * @description `state`: `draft`, `sending` (the send began; if it stays so, its outcome is
+         *     unknown: only "Erneut senden" sends it again), `sent`, `failed` (surely nothing
+         *     went out; `last_code` says why) or `discarded`. A sent draft's `last_code` is
+         *     `mail.sent_copy_failed` when its copy could not be filed.
+         */
+        DraftOut: {
+            /**
+             * Author Id
+             * Format: uuid
+             */
+            author_id: string;
+            /** Author Type */
+            author_type: string;
+            /** Cc */
+            cc: components["schemas"]["DraftPersonOut"][];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Ended At */
+            ended_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Last Code */
+            last_code: string | null;
+            /**
+             * Mailbox Id
+             * Format: uuid
+             */
+            mailbox_id: string;
+            /** Reply */
+            reply: boolean;
+            /** Sending At */
+            sending_at: string | null;
+            /** State */
+            state: string;
+            /** Subject */
+            subject: string;
+            /** Text */
+            text: string;
+            /** To */
+            to: components["schemas"]["DraftPersonOut"][];
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Version */
+            version: number;
+        };
+        /** DraftPerson */
+        DraftPerson: {
+            /** Address */
+            address: string;
+            /**
+             * Name
+             * @default
+             */
+            name?: string;
+        };
+        /** DraftPersonOut */
+        DraftPersonOut: {
+            /** Address */
+            address: string;
+            /** Name */
+            name: string;
+        };
+        /** DraftVersionIn */
+        DraftVersionIn: {
+            /** Version */
+            version: number;
+        };
+        /**
          * DriveAccountOut
          * @description `ownership`: `person` (her own: `space_id` null) or `space`. `state`: `active`,
          *     `needs_reconnect` (waiting for a consent, or Google refused the access:
@@ -11069,6 +11286,13 @@ export interface components {
             /** Next Cursor */
             next_cursor?: string | null;
         };
+        /** Page[DraftOut] */
+        Page_DraftOut_: {
+            /** Items */
+            items: components["schemas"]["DraftOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
         /** Page[DriveAccountOut] */
         Page_DriveAccountOut_: {
             /** Items */
@@ -12153,6 +12377,14 @@ export interface components {
         ReplaceOut: {
             /** Archive Name */
             archive_name: string;
+        };
+        /** ReplyIn */
+        ReplyIn: {
+            /**
+             * All
+             * @default false
+             */
+            all?: boolean;
         };
         /**
          * Response
@@ -22929,6 +23161,173 @@ export interface operations {
             };
         };
     };
+    read_draft_api_mail_drafts__draft_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                draft_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DraftOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    discard_draft_api_mail_drafts__draft_id__delete: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header?: never;
+            path: {
+                draft_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_draft_api_mail_drafts__draft_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                draft_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DraftChangeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DraftOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resend_draft_api_mail_drafts__draft_id__resend_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                draft_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DraftVersionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DraftOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    send_draft_api_mail_drafts__draft_id__send_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                draft_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DraftVersionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DraftOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_mailboxes_api_mailboxes_get: {
         parameters: {
             query?: {
@@ -23091,6 +23490,75 @@ export interface operations {
             };
         };
     };
+    list_drafts_api_mailboxes__mailbox_id__drafts_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path: {
+                mailbox_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_DraftOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_draft_api_mailboxes__mailbox_id__drafts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mailbox_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DraftIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DraftOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_mails_api_mailboxes__mailbox_id__messages_get: {
         parameters: {
             query?: {
@@ -23212,6 +23680,42 @@ export interface operations {
                 };
                 content: {
                     "application/octet-stream": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reply_to_mail_api_mailboxes__mailbox_id__messages__remote_id__reply_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mailbox_id: string;
+                remote_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReplyIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DraftOut"];
                 };
             };
             /** @description Validation Error */

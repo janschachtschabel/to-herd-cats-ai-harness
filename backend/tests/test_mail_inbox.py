@@ -3,7 +3,6 @@ most its text budget in the reader's child, HTML as text, attachments only as sc
 downloads spooled to a file, ids judged before anything is asked, no connection held
 while a provider answers, the gate and the rate limit, sealed cursors."""
 
-import base64
 import io
 import uuid
 from typing import IO, Any
@@ -27,6 +26,7 @@ from tests.factories_inbox import (
     messages,
     mime,
     secret_key,
+    with_attachment,
 )
 from tests.factories_mail import USER
 from tests.factories_mailboxes import connect_imap
@@ -109,9 +109,9 @@ async def test_a_mail_over_the_cap_shows_its_head_only(
         [],
         False,
     )
-    r = await people.alice.get(attachment(inboxed.id, remote_id, 0))
-    assert r.status_code == 422, r.text
-    assert r.json()["error"]["code"] == "mail.too_large"
+    r = await people.alice.get(attachment(inboxed.id, remote_id, 0))  # none listed (R12-3)
+    assert r.status_code == 404, r.text
+    assert r.json()["error"]["code"] == "mail.attachment_not_found"
     assert not [c for c in _uid_commands(inboxed, b"FETCH") if c.endswith(b"BODY.PEEK[])")]
 
 
@@ -134,27 +134,17 @@ async def test_an_html_only_mail_is_served_as_text_with_no_markup(
         assert markup not in mail["text"]
 
 
-def _with_attachment(data: bytes, name: str = "bericht.pdf") -> bytes:
-    encoded = base64.encodebytes(data).decode()
-    return (
-        "From: b@example.test\r\nSubject: Anhang\r\nMIME-Version: 1.0\r\n"
-        'Content-Type: multipart/mixed; boundary="g"\r\n\r\n--g\r\n'
-        "Content-Type: text/plain\r\n\r\nSiehe Anhang\r\n--g\r\n"
-        f'Content-Type: text/html; name="{name}"\r\n'
-        f'Content-Disposition: attachment; filename="{name}"\r\n'
-        f"Content-Transfer-Encoding: base64\r\n\r\n{encoded}--g--\r\n"
-    ).encode()
-
-
 async def test_an_attachment_is_spooled_cut_by_the_child_scanned_and_always_a_download(
     people: People, inboxed: Inboxed, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     payload = b"<html><script>alert(1)</script></html>" * 40_000  # 1.5 MB, served as bytes
-    remote_id = inboxed.put(_with_attachment(payload, "bericht.html"))
+    remote_id = inboxed.put(with_attachment(payload, "bericht.html"))
     mail = (await people.alice.get(message(inboxed.id, remote_id))).json()
     assert mail["attachments"] == [
         {"index": 0, "filename": "bericht.html", "mime": "text/html", "size": len(payload)}
     ]
+    # Read only in part now: the listed attachment is fetched whole into a file.
+    monkeypatch.setattr(get_settings(), "mail_text_fetch_bytes", 64 * KIB)
     files: list[tuple[IO[bytes], int]] = []
     real = providers.PROVIDERS["imap"]
 
@@ -176,7 +166,7 @@ async def test_an_attachment_is_spooled_cut_by_the_child_scanned_and_always_a_do
     r = await people.alice.get(attachment(inboxed.id, remote_id, 1))
     assert r.status_code == 404 and r.json()["error"]["code"] == "mail.attachment_not_found"
 
-    infected = inboxed.put(_with_attachment(EICAR, "eicar.com"))
+    infected = inboxed.put(with_attachment(EICAR, "eicar.com"))
     stub = await ClamdStub().start()
     monkeypatch.setattr(get_settings(), "clamav_address", stub.address)
     try:

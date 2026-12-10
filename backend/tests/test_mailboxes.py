@@ -190,8 +190,9 @@ async def test_the_address_cannot_be_changed(people: People, mailing: MailStubs)
 async def test_a_route_change_raises_the_route_version_and_is_refused_while_a_draft_is_sending(
     people: People, mailing: MailStubs
 ) -> None:
-    """Drafts come with Task 13 (`mail_draft`); it adds the 409 `mailbox.sending` to this
-    test. Here: every new route raises `route_version`, nothing else does."""
+    """Every new route raises `route_version`, nothing else does. The 409
+    `mailbox.sending` while a draft is sending (Task 13):
+    `test_mail_sending.test_a_route_change_waits_while_a_draft_is_sending`."""
     box = await connect_imap(people.alice, mailing)
     r = await people.alice.patch(
         of(box["id"]), json={"version": box["version"], "password": PASSWORD}

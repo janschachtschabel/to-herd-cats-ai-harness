@@ -132,11 +132,12 @@ DRIVE_LISTS = {
     "/api/drive/accounts/{account_id}/browse",
 }
 
-# A mailbox's inbox and its search (plan M11 task 12): they need a mailbox at the IMAP
-# stub (`test_mail_inbox_cursors.py`).
+# A mailbox's inbox, its search (plan M11 task 12) and its drafts (task 13): they need a
+# mailbox at the IMAP stub (`test_mail_inbox_cursors.py`).
 MAIL_LISTS = {
     "/api/mailboxes/{mailbox_id}/messages",
     "/api/mailboxes/{mailbox_id}/messages/search",
+    "/api/mailboxes/{mailbox_id}/drafts",
 }
 
 # Lists that need more than a cursor (besides the DM inspection's person).

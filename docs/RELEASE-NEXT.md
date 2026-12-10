@@ -352,6 +352,27 @@ dahin gilt:
   solcher Dateien zugleich lassen. Neue Metriken `herd_mail_provider_calls_total` und
   `herd_mail_parse_total` ([`MAIL.md`](MAIL.md)). **Neben 1.0.0:** nichts zu beachten
   (die neuen Spalten haben einen Standard oder sind leer; 1.0.0 kennt `mailbox` nicht).
+- Die Prüfung von M11 Task 12 (ohne Migration, ohne Einstellung): eine Gmail-Mail über
+  `HERD_MAIL_TEXT_FETCH_BYTES` nennt keinen Scheinanhang mehr; geladen wird nur ein
+  Anhang, den die Ansicht der Mail nennt (sonst 404 `mail.attachment_not_found`); eine
+  Pause des Anbieters hebt nur ein Aufruf auf, der danach begann; eine Person hält
+  höchstens zwei offene Downloads und ihren Anteil am Tor auch, während ihre Mail
+  gelesen oder ihr Anhang geschnitten wird. **Für den Betrieb:** Platz unter
+  `HERD_DATA_DIR/tmp` je API-Prozess grob (24 + 2 × gerade ladende Personen) ×
+  `HERD_MAIL_MAX_BYTES` ([`MAIL.md`](MAIL.md)).
+- M11 Task 13 bringt Entwürfe und Senden (Migration `b9e4c2a7d5f1`, neue Einstellung
+  `HERD_MAIL_SEND_PER_DAY`; noch ohne Oberfläche): `POST /api/mailboxes/{id}/drafts`,
+  `…/messages/{remote_id}/reply`, `GET /api/mailboxes/{id}/drafts`, `GET|PATCH|DELETE
+  /api/mail/drafts/{id}` und `POST …/{id}/send` bzw. `…/resend`. Eine Mail geht
+  einmal, immer von der Adresse des Postfachs; ist ihr Ausgang unbekannt, bleibt sie
+  „wird gesendet“, bis jemand sie bewusst erneut sendet (dieselbe `Message-ID`) oder
+  verwirft. Höchstens 10 Mails je Postfach in 10 Minuten und `HERD_MAIL_SEND_PER_DAY`
+  (200) in 24 Stunden (429 `mail.send_limited`), höchstens 200 offene Entwürfe je
+  Postfach. Solange ein Entwurf gesendet wird, sind ein neuer Server oder Zugang 409
+  `mailbox.sending`. Neue Metrik `herd_mail_sends_total{outcome}`; Audit `mail.sent`
+  mit Postfach und Zahl der Empfänger. Gesendete und verworfene Entwürfe gehen nach
+  30 Tagen ([`MAIL.md`](MAIL.md)). **Neben 1.0.0:** nichts zu beachten (1.0.0 kennt
+  `mail_draft` nicht).
 - Die Modulprüfung M10a des Kalenderkerns (ohne Migration und ohne Einstellung): ein Abo
   im persönlichen Bereich macht niemanden belegt; eine private oder abgesagte Ausnahme
   bleibt es, wenn ihre Serie wieder öffentlich wird oder wieder stattfindet; Inhalt
@@ -555,6 +576,7 @@ anders gesagt):
 | `HERD_MAIL_MAX_BYTES` | `26214400` (25 MiB) | größter Anhang, den der Kindprozess aus einer Mail herausschreibt, und größte Mail (1 MiB bis 30 MiB: bis dahin liest der Kindprozess jede Mail, die er annimmt, auch eine aus lauter kurzen Zeilen, in seinen CPU-Sekunden und seinem Speicher; gemessen höchstens gut 3 CPU-Sekunden und 180 MiB bei 30 MiB); seit M11 Task 12 auch die größte Mail, deren Anhang die API lädt (darüber 422 `mail.too_large`) | noch nicht (M11 Task 21) |
 | `HERD_MAIL_PARSE_CPU_SECONDS` | `10` | CPU-Sekunden des Kindprozesses, der eine Mail liest oder einen Anhang herausschreibt (1 bis 300, darüber 422 `mail.too_costly`); die API liest sie seit M11 Task 12 beim Lesen einer Mail | noch nicht (M11 Task 21) |
 | `HERD_MAIL_TEXT_FETCH_BYTES` | `2097152` (2 MiB) | nur API: so viel einer Mail wird geholt, um sie zu zeigen (64 KiB bis 8 MiB); eine größere erscheint gekürzt, ihre Anhänge vielleicht nicht alle (M11 Task 12) | noch nicht (M11 Task 21) |
+| `HERD_MAIL_SEND_PER_DAY` | `200` | nur API: so viele Mails sendet ein Postfach in 24 Stunden (1 bis 10.000; darüber 429 `mail.send_limited`); daneben fest 10 in 10 Minuten (M11 Task 13) | noch nicht (M11 Task 21) |
 | `HERD_MAIL_ALLOWED_HOSTS` | leer | API und Worker: Mailserver im eigenen Netz oder auf einem anderen Port als 993, 143, 465 und 587 (Namen oder private Netze in CIDR, kommagetrennt), die ein IMAP- oder SMTP-Host sein oder auflösen darf; leer: nur öffentliche Adressen auf diesen vier Ports. Metadaten- und Link-local-Adressen nie. IMAP und SMTP gehen nicht über `HERD_AI_EGRESS_PROXY`; die API liest sie seit M11 Task 11 beim Verbinden, Ändern und Prüfen eines Postfachs | noch nicht (M11 Task 21) |
 
 Ein leerer Wert von `HERD_DATABASE_PASSWORD_FILE` gilt jetzt als nicht gesetzt (so hebt
@@ -564,7 +586,7 @@ Wer eigene Compose-Dateien oder Manifeste pflegt: Die Kalender-Einstellungen bra
 auch der Worker (Abos und verbundene Kalender laufen dort), nicht nur die API; Collab
 liest keine davon ([`KALENDER.md`](KALENDER.md), „Betrieb“).
 
-Die vier `HERD_MAIL_*`-Einstellungen und `HERD_DRIVE_READ_MAX_BYTES` stehen noch in
+Die fünf `HERD_MAIL_*`-Einstellungen und `HERD_DRIVE_READ_MAX_BYTES` stehen noch in
 keiner Compose-Datei und nicht im Chart; das holt M11 Task 21 nach (die Routen, die
 Mails lesen, gibt es seit M11 Task 12). Bis dahin gelten ihre Standards; nur wer ein Postfach auf einem Mailserver im eigenen Netz
 oder auf einem anderen Port verbinden will, setzt `HERD_MAIL_ALLOWED_HOSTS` für die
@@ -632,7 +654,9 @@ Vorher sichern (README, „Update einer Installation“), dann:
   `drive_link.folder_ids` und `walked_at`, ohne Standard, `walk_truncated`, Standard
   `false`; eine Prüfung, die sie nur an Ordnern zulässt) sowie `a3d7f1c9e5b2` die Pause
   eines Postfachs (M11 Task 12: `mailbox.timeouts`, Standard `0`, und
-  `mailbox.not_before`, ohne Standard).
+  `mailbox.not_before`, ohne Standard) sowie `b9e4c2a7d5f1` die Entwürfe (M11 Task 13:
+  die Tabelle `mail_draft`, geht mit ihrem Postfach; gesendete und verworfene 30 Tage
+  danach).
   Neun ersetzen Bedingungen: `e4b6c8d0f2a3` erweitert die
   erlaubten Gründe einer Benachrichtigung um `totp_locked` (`contract_of`
   `7c2e9a4f1b86`), `e2c7a9f4b6d1` um die fünf Kalendergründe und ihr Ziel, den Termin
