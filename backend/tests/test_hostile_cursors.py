@@ -132,6 +132,13 @@ DRIVE_LISTS = {
     "/api/drive/accounts/{account_id}/browse",
 }
 
+# A mailbox's inbox and its search (plan M11 task 12): they need a mailbox at the IMAP
+# stub (`test_mail_inbox_cursors.py`).
+MAIL_LISTS = {
+    "/api/mailboxes/{mailbox_id}/messages",
+    "/api/mailboxes/{mailbox_id}/messages/search",
+}
+
 # Lists that need more than a cursor (besides the DM inspection's person).
 EXTRA: dict[str, dict[str, str]] = {
     "/api/drive/search": {"q": "x"},
@@ -200,6 +207,8 @@ async def test_hostile_cursors_answer_422_everywhere(
             continue  # test_hostile_cursors_on_an_accounts_lists
         if template in DRIVE_LISTS:
             continue  # test_drive_browse.test_hostile_cursors_on_drive_lists
+        if template in MAIL_LISTS:
+            continue  # test_mail_inbox_cursors.test_hostile_cursors_on_mail_lists
         path = template
         for placeholder, value in ids.items():
             path = path.replace(placeholder, value)

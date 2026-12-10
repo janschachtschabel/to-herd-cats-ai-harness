@@ -4029,6 +4029,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/mailboxes/{mailbox_id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Mails
+         * @description The inbox, newest first, at most 50 a page (asked at the provider each time).
+         */
+        get: operations["list_mails_api_mailboxes__mailbox_id__messages_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mailboxes/{mailbox_id}/messages/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search Mails
+         * @description Mails of the last 365 days holding `q` (plain text, no operators).
+         */
+        get: operations["search_mails_api_mailboxes__mailbox_id__messages_search_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mailboxes/{mailbox_id}/messages/{remote_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Mail
+         * @description One mail as text (never markup): `truncated` when only its start was read.
+         */
+        get: operations["read_mail_api_mailboxes__mailbox_id__messages__remote_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mailboxes/{mailbox_id}/messages/{remote_id}/attachments/{index}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download Attachment
+         * @description One attachment, always as a download, scanned first when a scanner is set.
+         */
+        get: operations["download_attachment_api_mailboxes__mailbox_id__messages__remote_id__attachments__index__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/mailboxes/{mailbox_id}/reconnect": {
         parameters: {
             query?: never;
@@ -9720,6 +9800,28 @@ export interface components {
             /** Title */
             title: string;
         };
+        /**
+         * ListedMailOut
+         * @description One mail of a list: `date` from its Date field, `received_at` when the server
+         *     took it (null when unknown); `size` in bytes as the server says.
+         */
+        ListedMailOut: {
+            /** Date */
+            date: string | null;
+            /** Has Attachments */
+            has_attachments: boolean;
+            /** Received At */
+            received_at: string | null;
+            /** Remote Id */
+            remote_id: string;
+            /** Seen */
+            seen: boolean;
+            sender: components["schemas"]["MailAddressOut"];
+            /** Size */
+            size: number;
+            /** Subject */
+            subject: string;
+        };
         /** Localized */
         Localized: {
             /** De */
@@ -9737,6 +9839,13 @@ export interface components {
             /** Password */
             password: string;
         };
+        /** MailAddressOut */
+        MailAddressOut: {
+            /** Address */
+            address: string;
+            /** Name */
+            name: string;
+        };
         /**
          * MailAppOut
          * @description A mail app to connect through (`oauth_client_id` of a connection): id and name.
@@ -9750,6 +9859,20 @@ export interface components {
             /** Name */
             name: string;
         };
+        /**
+         * MailAttachmentOut
+         * @description `index` names it for the download (0 to 99); `size` decoded, in bytes.
+         */
+        MailAttachmentOut: {
+            /** Filename */
+            filename: string;
+            /** Index */
+            index: number;
+            /** Mime */
+            mime: string;
+            /** Size */
+            size: number;
+        };
         /** MailGoogleAppIn */
         MailGoogleAppIn: {
             /** Client Id */
@@ -9757,6 +9880,53 @@ export interface components {
             client_secret: components["schemas"]["SecretIn"];
             /** Name */
             name: string;
+        };
+        /**
+         * MailOut
+         * @description A mail as text. `truncated`: the text is not all of it (the mail was larger than
+         *     what is fetched to show it, or its text longer than shown); `attachments_complete`
+         *     false: more attachments may exist than are listed. `problems`: what was left out,
+         *     by code (`mail.too_large`: only the head is shown).
+         */
+        MailOut: {
+            /** Attachments */
+            attachments: components["schemas"]["MailAttachmentOut"][];
+            /** Attachments Complete */
+            attachments_complete: boolean;
+            /** Cc */
+            cc: components["schemas"]["MailAddressOut"][];
+            /** Date */
+            date: string | null;
+            /** From Html */
+            from_html: boolean;
+            /** In Reply To */
+            in_reply_to: string | null;
+            /** Message Id */
+            message_id: string | null;
+            /** Problems */
+            problems: string[];
+            /** References */
+            references: string[];
+            /** Remote Id */
+            remote_id: string;
+            /** Reply To */
+            reply_to: components["schemas"]["MailAddressOut"][];
+            sender: components["schemas"]["MailAddressOut"];
+            /** Subject */
+            subject: string;
+            /** Text */
+            text: string;
+            /** To */
+            to: components["schemas"]["MailAddressOut"][];
+            /** Truncated */
+            truncated: boolean;
+        };
+        /** MailPageOut */
+        MailPageOut: {
+            /** Items */
+            items: components["schemas"]["ListedMailOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
         };
         /**
          * MailboxAdminOut
@@ -22908,6 +23078,140 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MailboxOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_mails_api_mailboxes__mailbox_id__messages_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path: {
+                mailbox_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailPageOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_mails_api_mailboxes__mailbox_id__messages_search_get: {
+        parameters: {
+            query: {
+                q: string;
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path: {
+                mailbox_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailPageOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_mail_api_mailboxes__mailbox_id__messages__remote_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mailbox_id: string;
+                remote_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_attachment_api_mailboxes__mailbox_id__messages__remote_id__attachments__index__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mailbox_id: string;
+                remote_id: string;
+                index: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
                 };
             };
             /** @description Validation Error */

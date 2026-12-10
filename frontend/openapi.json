@@ -9863,6 +9863,70 @@
         "title": "LinkedPageOut",
         "type": "object"
       },
+      "ListedMailOut": {
+        "description": "One mail of a list: `date` from its Date field, `received_at` when the server\ntook it (null when unknown); `size` in bytes as the server says.",
+        "properties": {
+          "date": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date"
+          },
+          "has_attachments": {
+            "title": "Has Attachments",
+            "type": "boolean"
+          },
+          "received_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Received At"
+          },
+          "remote_id": {
+            "title": "Remote Id",
+            "type": "string"
+          },
+          "seen": {
+            "title": "Seen",
+            "type": "boolean"
+          },
+          "sender": {
+            "$ref": "#/components/schemas/MailAddressOut"
+          },
+          "size": {
+            "title": "Size",
+            "type": "integer"
+          },
+          "subject": {
+            "title": "Subject",
+            "type": "string"
+          }
+        },
+        "required": [
+          "remote_id",
+          "subject",
+          "sender",
+          "date",
+          "received_at",
+          "size",
+          "seen",
+          "has_attachments"
+        ],
+        "title": "ListedMailOut",
+        "type": "object"
+      },
       "Localized": {
         "additionalProperties": false,
         "properties": {
@@ -9907,6 +9971,24 @@
         "title": "LoginRequest",
         "type": "object"
       },
+      "MailAddressOut": {
+        "properties": {
+          "address": {
+            "title": "Address",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "address"
+        ],
+        "title": "MailAddressOut",
+        "type": "object"
+      },
       "MailAppOut": {
         "description": "A mail app to connect through (`oauth_client_id` of a connection): id and name.",
         "properties": {
@@ -9925,6 +10007,35 @@
           "name"
         ],
         "title": "MailAppOut",
+        "type": "object"
+      },
+      "MailAttachmentOut": {
+        "description": "`index` names it for the download (0 to 99); `size` decoded, in bytes.",
+        "properties": {
+          "filename": {
+            "title": "Filename",
+            "type": "string"
+          },
+          "index": {
+            "title": "Index",
+            "type": "integer"
+          },
+          "mime": {
+            "title": "Mime",
+            "type": "string"
+          },
+          "size": {
+            "title": "Size",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "index",
+          "filename",
+          "mime",
+          "size"
+        ],
+        "title": "MailAttachmentOut",
         "type": "object"
       },
       "MailGoogleAppIn": {
@@ -9953,6 +10064,161 @@
           "client_secret"
         ],
         "title": "MailGoogleAppIn",
+        "type": "object"
+      },
+      "MailOut": {
+        "description": "A mail as text. `truncated`: the text is not all of it (the mail was larger than\nwhat is fetched to show it, or its text longer than shown); `attachments_complete`\nfalse: more attachments may exist than are listed. `problems`: what was left out,\nby code (`mail.too_large`: only the head is shown).",
+        "properties": {
+          "attachments": {
+            "items": {
+              "$ref": "#/components/schemas/MailAttachmentOut"
+            },
+            "title": "Attachments",
+            "type": "array"
+          },
+          "attachments_complete": {
+            "title": "Attachments Complete",
+            "type": "boolean"
+          },
+          "cc": {
+            "items": {
+              "$ref": "#/components/schemas/MailAddressOut"
+            },
+            "title": "Cc",
+            "type": "array"
+          },
+          "date": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date"
+          },
+          "from_html": {
+            "title": "From Html",
+            "type": "boolean"
+          },
+          "in_reply_to": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "In Reply To"
+          },
+          "message_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message Id"
+          },
+          "problems": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Problems",
+            "type": "array"
+          },
+          "references": {
+            "items": {
+              "type": "string"
+            },
+            "title": "References",
+            "type": "array"
+          },
+          "remote_id": {
+            "title": "Remote Id",
+            "type": "string"
+          },
+          "reply_to": {
+            "items": {
+              "$ref": "#/components/schemas/MailAddressOut"
+            },
+            "title": "Reply To",
+            "type": "array"
+          },
+          "sender": {
+            "$ref": "#/components/schemas/MailAddressOut"
+          },
+          "subject": {
+            "title": "Subject",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "to": {
+            "items": {
+              "$ref": "#/components/schemas/MailAddressOut"
+            },
+            "title": "To",
+            "type": "array"
+          },
+          "truncated": {
+            "title": "Truncated",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "remote_id",
+          "subject",
+          "sender",
+          "reply_to",
+          "to",
+          "cc",
+          "date",
+          "message_id",
+          "in_reply_to",
+          "references",
+          "text",
+          "truncated",
+          "from_html",
+          "attachments",
+          "attachments_complete",
+          "problems"
+        ],
+        "title": "MailOut",
+        "type": "object"
+      },
+      "MailPageOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ListedMailOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "MailPageOut",
         "type": "object"
       },
       "MailboxAdminOut": {
@@ -36075,6 +36341,277 @@
           }
         },
         "summary": "Check Mailbox",
+        "tags": [
+          "mail"
+        ]
+      }
+    },
+    "/api/mailboxes/{mailbox_id}/messages": {
+      "get": {
+        "description": "The inbox, newest first, at most 50 a page (asked at the provider each time).",
+        "operationId": "list_mails_api_mailboxes__mailbox_id__messages_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "mailbox_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Mailbox Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailPageOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Mails",
+        "tags": [
+          "mail"
+        ]
+      }
+    },
+    "/api/mailboxes/{mailbox_id}/messages/search": {
+      "get": {
+        "description": "Mails of the last 365 days holding `q` (plain text, no operators).",
+        "operationId": "search_mails_api_mailboxes__mailbox_id__messages_search_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "mailbox_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Mailbox Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "minLength": 1,
+              "title": "Q",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailPageOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Search Mails",
+        "tags": [
+          "mail"
+        ]
+      }
+    },
+    "/api/mailboxes/{mailbox_id}/messages/{remote_id}": {
+      "get": {
+        "description": "One mail as text (never markup): `truncated` when only its start was read.",
+        "operationId": "read_mail_api_mailboxes__mailbox_id__messages__remote_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "mailbox_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Mailbox Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "remote_id",
+            "required": true,
+            "schema": {
+              "title": "Remote Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read Mail",
+        "tags": [
+          "mail"
+        ]
+      }
+    },
+    "/api/mailboxes/{mailbox_id}/messages/{remote_id}/attachments/{index}": {
+      "get": {
+        "description": "One attachment, always as a download, scanned first when a scanner is set.",
+        "operationId": "download_attachment_api_mailboxes__mailbox_id__messages__remote_id__attachments__index__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "mailbox_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Mailbox Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "remote_id",
+            "required": true,
+            "schema": {
+              "title": "Remote Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "index",
+            "required": true,
+            "schema": {
+              "title": "Index",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Download Attachment",
         "tags": [
           "mail"
         ]

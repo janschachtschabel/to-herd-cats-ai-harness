@@ -81,7 +81,9 @@ ship without a decision on who may call it. Guards:
   (`/api/mailboxes…`) are `session` (another person's id answers 404
   `mailbox.not_found`, an admin's too, `test_mailbox_access.py`); connecting a space's
   is `space`; the administration's overview and the mail apps `admin` (`mail.manage`,
-  task 10), the pick list of apps `session` (`mail.connect`).
+  task 10), the pick list of apps `session` (`mail.connect`). Reading a mailbox's
+  messages, its search, one message and an attachment (task 12) are `session` too:
+  another's mailbox answers 404 `mailbox.not_found` (`test_private_path_mail.py`).
 - `backup`: `backup.manage` (owners only); everyone else, admins included, gets 404
   `backup.not_found`, as for an unknown archive (plan M9 task 13).
 Every unsafe method also needs the CSRF header (→ 403 `auth.csrf`).
@@ -265,6 +267,10 @@ ROUTES: list[tuple[str, str, str]] = [
     ("DELETE", "/api/mailboxes/{mailbox_id}", "session"),
     ("POST", "/api/mailboxes/{mailbox_id}/check", "session"),
     ("POST", "/api/mailboxes/{mailbox_id}/reconnect", "session"),
+    ("GET", "/api/mailboxes/{mailbox_id}/messages", "session"),
+    ("GET", "/api/mailboxes/{mailbox_id}/messages/search", "session"),
+    ("GET", "/api/mailboxes/{mailbox_id}/messages/{remote_id}", "session"),
+    ("GET", "/api/mailboxes/{mailbox_id}/messages/{remote_id}/attachments/{index}", "session"),
     ("POST", "/api/spaces/{space_id}/mailboxes", "space"),
     ("GET", "/api/admin/calendar/accounts", "admin"),
     ("GET", "/api/admin/calendar/oauth-clients", "admin"),

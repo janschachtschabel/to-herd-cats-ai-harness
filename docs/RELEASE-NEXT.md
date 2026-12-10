@@ -317,7 +317,23 @@ dahin gilt:
   `GET /api/mail/apps` ([`MAIL.md`](MAIL.md)). Bei Google die Gmail-API für das
   Projekt der App einschalten. Anfragen an `gmail.googleapis.com` gehen über
   `HERD_AI_EGRESS_PROXY`, wenn gesetzt. Dazu die Nacharbeiten der Prüfungen von Task 9c
-  und Task 11 (Senden über SMTP, Postfächer).
+  und Task 11 (Senden über SMTP, Postfächer) und von Task 10 selbst: eine Mail an viele
+  Empfänger mit langen Namen geht auch über Gmail, eine Rohmail wird außerhalb der
+  Ereignisschleife dekodiert, neue Mails hinter vielen Verlaufsseiten ohne Posteingang
+  kommen an, eine Mail mit riesigem Kopf lässt sich öffnen, und eine Antwort, die
+  keine Ablehnung ist, gilt beim Senden als „vielleicht gesendet“.
+- M11 Task 12 liest den Posteingang (Migration `a3d7f1c9e5b2`, neue Einstellung
+  `HERD_MAIL_TEXT_FETCH_BYTES`; noch ohne Oberfläche): `GET
+  /api/mailboxes/{id}/messages`, `…/messages/search?q=`, `…/messages/{remote_id}` und
+  `…/messages/{remote_id}/attachments/{index}` listen, durchsuchen (das letzte Jahr) und
+  lesen Mails beim Mailserver, als Text, nie gespeichert; Anhänge nur als Download, mit
+  `HERD_CLAMAV_ADDRESS` vorher geprüft. Höchstens 120 Anfragen je Person in 10
+  Minuten; ein Mailserver, der dreimal in Folge nicht antwortet, wird eine Minute lang
+  nicht gefragt (503 `mail.backing_off`). Ein Anhang wird als ganze Mail (bis
+  `HERD_MAIL_MAX_BYTES`) unter `HERD_DATA_DIR/tmp` gespoolt: dort Platz für einige
+  solcher Dateien zugleich lassen. Neue Metriken `herd_mail_provider_calls_total` und
+  `herd_mail_parse_total` ([`MAIL.md`](MAIL.md)). **Neben 1.0.0:** nichts zu beachten
+  (die neuen Spalten haben einen Standard oder sind leer; 1.0.0 kennt `mailbox` nicht).
 - Die Modulprüfung M10a des Kalenderkerns (ohne Migration und ohne Einstellung): ein Abo
   im persönlichen Bereich macht niemanden belegt; eine private oder abgesagte Ausnahme
   bleibt es, wenn ihre Serie wieder öffentlich wird oder wieder stattfindet; Inhalt
@@ -518,8 +534,9 @@ anders gesagt):
 | `HERD_CALENDAR_SUBSCRIPTION_MINUTES` | `60` | nur Worker: Minuten zwischen zwei Abrufen eines Abos (15 bis 1.440) | `calendar.subscriptionMinutes` |
 | `HERD_CALENDAR_SYNC_MINUTES` | `5` | nur Worker: Minuten zwischen zwei Abgleichen eines verbundenen Kontos (1 bis 1.440) | `calendar.syncMinutes` |
 | `HERD_DRIVE_READ_MAX_BYTES` | `5242880` (5 MiB) | API: das meiste einer Drive-Datei, das für eine Übernahme als Seite gelesen wird (Googles Export oder die Datei, entpackt gezählt; 64 KiB bis 25 MiB, darüber 413 `drive.file_too_large`) | noch nicht (M11 Task 21) |
-| `HERD_MAIL_MAX_BYTES` | `26214400` (25 MiB) | größter Anhang, den der Kindprozess aus einer Mail herausschreibt, und künftig größte Mail (1 MiB bis 30 MiB: bis dahin liest der Kindprozess jede Mail, die er annimmt, auch eine aus lauter kurzen Zeilen, in seinen CPU-Sekunden und seinem Speicher; gemessen höchstens gut 3 CPU-Sekunden und 180 MiB bei 30 MiB); vorbereitet für Mail (M11), noch ohne Route | noch nicht (M11 Task 21) |
-| `HERD_MAIL_PARSE_CPU_SECONDS` | `10` | CPU-Sekunden des Kindprozesses, der eine Mail liest oder einen Anhang herausschreibt (1 bis 300, darüber 422 `mail.too_costly`); vorbereitet für Mail (M11) | noch nicht (M11 Task 21) |
+| `HERD_MAIL_MAX_BYTES` | `26214400` (25 MiB) | größter Anhang, den der Kindprozess aus einer Mail herausschreibt, und größte Mail (1 MiB bis 30 MiB: bis dahin liest der Kindprozess jede Mail, die er annimmt, auch eine aus lauter kurzen Zeilen, in seinen CPU-Sekunden und seinem Speicher; gemessen höchstens gut 3 CPU-Sekunden und 180 MiB bei 30 MiB); seit M11 Task 12 auch die größte Mail, deren Anhang die API lädt (darüber 422 `mail.too_large`) | noch nicht (M11 Task 21) |
+| `HERD_MAIL_PARSE_CPU_SECONDS` | `10` | CPU-Sekunden des Kindprozesses, der eine Mail liest oder einen Anhang herausschreibt (1 bis 300, darüber 422 `mail.too_costly`); die API liest sie seit M11 Task 12 beim Lesen einer Mail | noch nicht (M11 Task 21) |
+| `HERD_MAIL_TEXT_FETCH_BYTES` | `2097152` (2 MiB) | nur API: so viel einer Mail wird geholt, um sie zu zeigen (64 KiB bis 8 MiB); eine größere erscheint gekürzt, ihre Anhänge vielleicht nicht alle (M11 Task 12) | noch nicht (M11 Task 21) |
 | `HERD_MAIL_ALLOWED_HOSTS` | leer | API und Worker: Mailserver im eigenen Netz oder auf einem anderen Port als 993, 143, 465 und 587 (Namen oder private Netze in CIDR, kommagetrennt), die ein IMAP- oder SMTP-Host sein oder auflösen darf; leer: nur öffentliche Adressen auf diesen vier Ports. Metadaten- und Link-local-Adressen nie. IMAP und SMTP gehen nicht über `HERD_AI_EGRESS_PROXY`; die API liest sie seit M11 Task 11 beim Verbinden, Ändern und Prüfen eines Postfachs | noch nicht (M11 Task 21) |
 
 Ein leerer Wert von `HERD_DATABASE_PASSWORD_FILE` gilt jetzt als nicht gesetzt (so hebt
@@ -529,10 +546,9 @@ Wer eigene Compose-Dateien oder Manifeste pflegt: Die Kalender-Einstellungen bra
 auch der Worker (Abos und verbundene Kalender laufen dort), nicht nur die API; Collab
 liest keine davon ([`KALENDER.md`](KALENDER.md), „Betrieb“).
 
-Die drei `HERD_MAIL_*`-Einstellungen und `HERD_DRIVE_READ_MAX_BYTES` stehen noch in
-keiner Compose-Datei und nicht im Chart; das holt M11 Task 21 nach, zusammen mit den
-Routen, die Mails lesen. Bis
-dahin gelten ihre Standards; nur wer ein Postfach auf einem Mailserver im eigenen Netz
+Die vier `HERD_MAIL_*`-Einstellungen und `HERD_DRIVE_READ_MAX_BYTES` stehen noch in
+keiner Compose-Datei und nicht im Chart; das holt M11 Task 21 nach (die Routen, die
+Mails lesen, gibt es seit M11 Task 12). Bis dahin gelten ihre Standards; nur wer ein Postfach auf einem Mailserver im eigenen Netz
 oder auf einem anderen Port verbinden will, setzt `HERD_MAIL_ALLOWED_HOSTS` für die
 API von Hand (M11 Task 11).
 
@@ -596,7 +612,9 @@ Vorher sichern (README, „Update einer Installation“), dann:
   geht mit seiner Person oder seinem Bereich, sein Zugang setzt `connector_id` beim
   Löschen auf `NULL`) sowie `f2a6c8e4b1d7` das Einlesen verwiesener Ordner (M11 Task 5:
   `drive_link.folder_ids` und `walked_at`, ohne Standard, `walk_truncated`, Standard
-  `false`; eine Prüfung, die sie nur an Ordnern zulässt).
+  `false`; eine Prüfung, die sie nur an Ordnern zulässt) sowie `a3d7f1c9e5b2` die Pause
+  eines Postfachs (M11 Task 12: `mailbox.timeouts`, Standard `0`, und
+  `mailbox.not_before`, ohne Standard).
   Neun ersetzen Bedingungen: `e4b6c8d0f2a3` erweitert die
   erlaubten Gründe einer Benachrichtigung um `totp_locked` (`contract_of`
   `7c2e9a4f1b86`), `e2c7a9f4b6d1` um die fünf Kalendergründe und ihr Ziel, den Termin
