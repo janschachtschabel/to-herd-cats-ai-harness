@@ -2,6 +2,7 @@ import type { TFunction } from 'i18next'
 import { ticketSystemText } from '@/features/tickets/display'
 import { ticketKey } from '@/features/tickets/refs'
 import type { SystemEntry } from '@/lib/api'
+import { actorName } from './actor'
 
 interface Named {
   kind: 'channel' | 'dm' | 'thread_page' | 'thread_ticket'
@@ -55,7 +56,7 @@ const SYSTEM_KEYS = [
  *  automation opened) in words, from its key and parameters. */
 export function systemText(t: TFunction, entry: SystemEntry, locale = 'de'): string {
   if (entry.key.startsWith('ticket.')) return ticketSystemText(t, entry, locale)
-  const actor = entry.actor?.name ?? t('messaging.system.someone')
+  const actor = actorName(t, entry.actor)
   const key = (SYSTEM_KEYS as readonly string[]).includes(entry.key) ? entry.key : 'unknown'
   return t(`messaging.system.${key.replace('.', '_')}`, { actor, number: entry.number ?? '' })
 }

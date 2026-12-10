@@ -38,9 +38,12 @@ export function messageAbilities(
 ): MessageAbilities {
   const live = message.kind === 'human' && !message.deleted_at
   const own = message.author?.id === meId
+  // A mail posted into a ticket's thread (M11 task 15a) is nobody's: moderators remove it.
+  const mail = message.kind === 'mail' && !message.deleted_at
   return {
     edit: live && own && abilities.post,
-    remove: live && ((own && abilities.post) || abilities.moderate),
+    remove:
+      (live && ((own && abilities.post) || abilities.moderate)) || (mail && abilities.moderate),
     react: live && abilities.post,
   }
 }

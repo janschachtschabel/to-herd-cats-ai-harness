@@ -39,3 +39,21 @@ export function driveText(
   if (space === undefined) return t(`activity.driveReconnect.anySpace.${found}`, { label })
   return t(`activity.driveReconnect.space.${found}`, { label, space })
 }
+
+const MAIL_STATES = ['needs_reconnect', 'paused', 'failing', 'active'] as const
+
+/** A mailbox that rests (plan M11 task 15a, `mail_paused`): the person's own, or a
+ *  space's (to its moderators), by its state now; never its address. */
+export function mailText(
+  t: TFunction,
+  entry: ActivityEntry,
+  spaceNames: ReadonlyMap<string, string>,
+): string {
+  const mailbox = entry.mailbox
+  const label = mailbox?.label ?? ''
+  const found = MAIL_STATES.find((state) => state === mailbox?.state) ?? 'needs_reconnect'
+  if (!mailbox?.space_id) return t(`activity.mailPaused.person.${found}`, { label })
+  const space = spaceNames.get(mailbox.space_id)
+  if (space === undefined) return t(`activity.mailPaused.anySpace.${found}`, { label })
+  return t(`activity.mailPaused.space.${found}`, { label, space })
+}

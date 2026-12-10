@@ -17,9 +17,11 @@ export function dayKey(iso: string): string {
 }
 
 /** Whether a message counts as unread for its reader, as the server counts: someone
- *  else's, written by a person, not deleted. */
+ *  else's, written by a person or a mail taken in (M11 task 15a), not deleted. */
 export function countsAsUnread(message: Message, meId: string | undefined): boolean {
-  return message.kind === 'human' && !message.deleted_at && message.author?.id !== meId
+  if (message.deleted_at) return false
+  if (message.kind === 'mail') return true
+  return message.kind === 'human' && message.author?.id !== meId
 }
 
 /**

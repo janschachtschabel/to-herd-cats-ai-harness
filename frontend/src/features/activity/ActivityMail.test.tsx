@@ -1,0 +1,59 @@
+import { screen, within } from '@testing-library/react'
+import { describe, expect, test } from 'vitest'
+import { makeMe, makeSpace, mockApi, page } from '@/test/api'
+import { makeActivity, shellRoutes } from '@/test/messaging'
+import { renderApp } from '@/test/render'
+import type { ActivityEntry } from '@/lib/api'
+
+type Mailbox = NonNullable<ActivityEntry['mailbox']>
+
+function mailEntry(mailbox: Partial<Mailbox>) {
+  return makeActivity({
+    reason: 'mail_paused',
+    conversation: null,
+    message_id: null,
+    author: null,
+    snippet: '',
+    mailbox: {
+      id: `mail-${mailbox.label ?? 'x'}-${mailbox.state ?? 'needs_reconnect'}`,
+      label: 'Postfach',
+      space_id: null,
+      state: 'needs_reconnect',
+      last_code: 'mail.auth_failed',
+      ...mailbox,
+    },
+  })
+}
+
+describe('activity entries of M11 (a mailbox that rests, task 15a)', () => {
+  test('says whose mailbox rests, by its state now, and offers nothing to open yet', async () => {
+    const team = makeSpace({ id: 'space-team', name: 'Projekt Apfel', my_role: 'moderator' })
+    mockApi({
+      ...shellRoutes(makeMe([]), [team]),
+      'GET /api/activity': page([
+        mailEntry({ label: 'Privat' }),
+        mailEntry({ label: 'Team', space_id: team.id }),
+        mailEntry({ label: 'Fremd', space_id: 'space-gone', state: 'paused' }),
+        mailEntry({ label: 'Wackel', state: 'failing' }),
+        mailEntry({ label: 'Wieder', state: 'active' }),
+      ]),
+    })
+    await renderApp('/activity')
+    const own = await screen.findByText(
+      'Dein Postfach „Privat“ muss neu verbunden werden: Der Server nimmt den Zugang nicht mehr an.',
+    )
+    expect(
+      screen.getByText(
+        'Das Postfach „Team“ im Bereich Projekt Apfel muss neu verbunden werden: Der Server nimmt den Zugang nicht mehr an.',
+      ),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText('Das Postfach „Fremd“ eines deiner Bereiche ist pausiert.'),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText('Dein Postfach „Wackel“ ist gerade nicht erreichbar.'),
+    ).toBeInTheDocument()
+    expect(screen.getByText('Dein Postfach „Wieder“ ist wieder verbunden.')).toBeInTheDocument()
+    expect(within(own.closest('li')!).queryByRole('button', { name: 'Öffnen' })).toBeNull()
+  })
+})
