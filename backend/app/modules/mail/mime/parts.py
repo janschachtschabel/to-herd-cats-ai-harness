@@ -10,6 +10,7 @@ measured and written from the parts the parser kept, as they were sent (`pieces`
 header lines as stored, never folded again; review R8-4).
 """
 
+import re
 from dataclasses import dataclass
 from email.message import Message
 from typing import NamedTuple
@@ -21,6 +22,7 @@ MAX_PARTS = 200
 MAX_ATTACHMENTS = 100
 MAX_FILENAME = 255
 MAX_MIME = 127
+_OTHER = re.compile("[^\x00-\x7f\udc80-\udcff]")  # a character the parser never reads
 
 
 @dataclass(frozen=True, slots=True)
@@ -99,10 +101,10 @@ def content(part: Message) -> bytes:
 
 
 def size_of(part: Message) -> int:
-    """`len(content(part))` without writing an attached message out (about its size,
-    exactly for bytes the parser read)."""
+    """`len(content(part))`, an attached message measured piece by piece (never
+    joined whole)."""
     if _is_message(part):
-        return sum(len(piece) for piece in pieces(part))
+        return sum(_size(piece) for piece in pieces(part))
     return len(content(part))
 
 
@@ -137,9 +139,12 @@ def _inner(part: Message) -> list[Message | str]:
 
 
 def _body(message: Message) -> list[Message | str]:
+    """A message's body as the parser stored it: a text as read (8-bit bytes as
+    surrogates, never `get_payload()`'s text in the part's charset; review RC8-1)."""
+    stored = message._payload  # type: ignore[attr-defined]  # noqa: SLF001
+    if isinstance(stored, str):
+        return [stored]
     payload = message.get_payload()
-    if isinstance(payload, str):
-        return [payload]
     if not isinstance(payload, list):
         return []
     children = [child for child in payload if isinstance(child, Message)]
@@ -155,6 +160,16 @@ def _body(message: Message) -> list[Message | str]:
     if message.epilogue is not None:
         laid.append(message.epilogue)
     return laid
+
+
+def _size(piece: str) -> int:
+    """`len(_bytes(piece))`: a piece in ASCII and surrogates, what the parser read, is
+    a byte a character."""
+    return len(piece) if _as_read(piece) else len(_bytes(piece))
+
+
+def _as_read(piece: str) -> bool:
+    return piece.isascii() or not _OTHER.search(piece)
 
 
 def _bytes(piece: str) -> bytes:

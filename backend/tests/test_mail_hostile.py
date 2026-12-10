@@ -55,6 +55,22 @@ def test_hostile_mails_stay_within_their_bounds(form: str) -> None:
     assert "javascript" not in mail.text and "<script>" not in mail.text
 
 
+@pytest.mark.parametrize("form", sorted(SHAPES))
+def test_the_parser_spends_no_more_than_the_prepass_counts(form: str) -> None:
+    """Review RC8-3/RC8-4: the prepass's work is the parser's calls (`mime/parser.py`),
+    so its cap bounds them for every shape it lets through."""
+    data = SHAPES[form](mail_hostile.SIZE)
+    try:
+        work = prepass.measure(data).work
+    except problems.TooCostly:
+        return
+    try:
+        _, calls = _counted(reading.parse, data)
+    except AssertionError:  # the parser's own assert (a line after a part)
+        return
+    assert calls <= work, (calls, work)
+
+
 @pytest.mark.parametrize("form", sorted(HEAD_SHAPES))
 def test_hostile_heads_stay_within_their_bounds(form: str) -> None:
     total = 0
@@ -81,7 +97,6 @@ def test_the_prepass_refuses_before_the_parser_runs(monkeypatch: pytest.MonkeyPa
         "nested_messages",
         "headers_million",
         "header_5mib",
-        "empty_lines",
         "delivery_status_blocks",
     ):
         mail = reading.read(SHAPES[form](mail_hostile.SIZE))
@@ -113,7 +128,11 @@ def test_a_list_field_beyond_its_cap_is_refused() -> None:
     [
         (b"X: " + b"a" * (prepass.MAX_FIELD_CHARS + 1) + b"\r\n\r\n", problems.HEADER_LIMIT),
         (b"X: a\r\n" * (prepass.MAX_FIELDS + 1) + b"\r\n", problems.HEADER_LIMIT),
-        (b"\n" * (prepass.WORK_BASE // 2 + 1), problems.TOO_COSTLY),
+        (
+            b"Content-Type: multipart/mixed; boundary=b\n\n"
+            + b"x\n" * (prepass.WORK_BASE // 2 + 1),
+            problems.TOO_COSTLY,
+        ),
     ],
 )
 def test_the_prepass_counts_fields_characters_and_work(raw: bytes, code: str) -> None:

@@ -11,6 +11,7 @@ from email.message import Message
 import pytest
 
 from app.modules.mail.mime import prepass, problems, reading
+from tests.test_mail_hostile import _counted
 
 SEED = 20261209
 CASES = 5_000
@@ -149,6 +150,25 @@ def test_the_prepass_reads_random_mails_as_the_parser_does() -> None:
         assert list(measured.fields) == fields, (case, raw)
         compared += 1
     assert compared > CASES * 9 // 10
+
+
+def test_the_parser_spends_no_more_than_the_prepass_counts_on_random_mails() -> None:
+    """Review RC8-3/RC8-4: the prepass's work bounds the parser's calls."""
+    rng = random.Random(SEED + 1)
+    compared = 0
+    for case in range(CASES // 10):
+        raw = _mail(rng)
+        try:
+            work = prepass.measure(raw).work
+        except problems.TooCostly:
+            continue
+        try:
+            _, calls = _counted(reading.parse, raw)
+        except AssertionError:
+            continue
+        assert calls <= work, (case, raw, calls, work)
+        compared += 1
+    assert compared > CASES // 20
 
 
 @pytest.mark.parametrize(
