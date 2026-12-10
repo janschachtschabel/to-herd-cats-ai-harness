@@ -4204,9 +4204,51 @@ export interface paths {
         /**
          * Reply To Mail
          * @description A draft answering the mail: to its `Reply-To` (else its sender), with `all` also
-         *     to the others it went to; its subject and text quoted as plain text.
+         *     to the others it went to; its subject and text quoted as plain text. From a ticket
+         *     made of the mail, `mail_ref_id` names the ticket's ref, which the draft keeps.
          */
         post: operations["reply_to_mail_api_mailboxes__mailbox_id__messages__remote_id__reply_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mailboxes/{mailbox_id}/messages/{remote_id}/thread": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take Into Thread
+         * @description Her message with the mail's text in a conversation of a space she writes in.
+         */
+        post: operations["take_into_thread_api_mailboxes__mailbox_id__messages__remote_id__thread_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mailboxes/{mailbox_id}/messages/{remote_id}/ticket": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take As Ticket
+         * @description A ticket in `space_id` (`ticket.create`) from a mail she reads; 409
+         *     `mail.already_taken` when the mailbox made one of it before.
+         */
+        post: operations["take_as_ticket_api_mailboxes__mailbox_id__messages__remote_id__ticket_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5777,6 +5819,26 @@ export interface paths {
         put?: never;
         /** Attach To Ticket */
         post: operations["attach_to_ticket_api_tickets__number__drive_links_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tickets/{number}/mail-refs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Mail Refs
+         * @description The mails a ticket was made from, oldest first, for whoever reads the ticket.
+         */
+        get: operations["list_mail_refs_api_tickets__number__mail_refs_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -8521,6 +8583,8 @@ export interface components {
             id: string;
             /** Last Code */
             last_code: string | null;
+            /** Mail Ref Id */
+            mail_ref_id: string | null;
             /**
              * Mailbox Id
              * Format: uuid
@@ -10155,6 +10219,39 @@ export interface components {
             next_cursor?: string | null;
         };
         /**
+         * MailRefOut
+         * @description A mail taken over. `can_open`: she reads its mailbox now, and only then are
+         *     `mailbox_id` and `remote_id` named (the inbox's routes open the original).
+         */
+        MailRefOut: {
+            /** Can Open */
+            can_open: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "ticket" | "message";
+            /** Mailbox Id */
+            mailbox_id: string | null;
+            /** Remote Id */
+            remote_id: string | null;
+            /**
+             * Space Id
+             * Format: uuid
+             */
+            space_id: string;
+        };
+        /**
          * MailboxAdminOut
          * @description The administration's view (decision 3): whose it is, the IMAP host (Gmail: none),
          *     the state; a space's address, never a person's, and never a label (it may name
@@ -11414,6 +11511,13 @@ export interface components {
             /** Next Cursor */
             next_cursor?: string | null;
         };
+        /** Page[MailRefOut] */
+        Page_MailRefOut_: {
+            /** Items */
+            items: components["schemas"]["MailRefOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
         /** Page[MailboxAdminOut] */
         Page_MailboxAdminOut_: {
             /** Items */
@@ -12394,6 +12498,8 @@ export interface components {
              * @default false
              */
             all?: boolean;
+            /** Mail Ref Id */
+            mail_ref_id?: string | null;
         };
         /**
          * Response
@@ -13572,6 +13678,40 @@ export interface components {
             tag_ids: string[];
             /** Version */
             version: number;
+        };
+        /** TakeThreadIn */
+        TakeThreadIn: {
+            /**
+             * Conversation Id
+             * Format: uuid
+             */
+            conversation_id: string;
+            /** Thread Root Id */
+            thread_root_id?: string | null;
+        };
+        /** TakeTicketIn */
+        TakeTicketIn: {
+            /**
+             * Space Id
+             * Format: uuid
+             */
+            space_id: string;
+        };
+        /**
+         * TakenOut
+         * @description What was made: a ticket (`ticket_number`, `ticket_key`) or a message
+         *     (`message_id` in `conversation_id`).
+         */
+        TakenOut: {
+            /** Conversation Id */
+            conversation_id?: string | null;
+            /** Message Id */
+            message_id?: string | null;
+            ref: components["schemas"]["MailRefOut"];
+            /** Ticket Key */
+            ticket_key?: string | null;
+            /** Ticket Number */
+            ticket_number?: number | null;
         };
         /**
          * TargetIn
@@ -23738,6 +23878,78 @@ export interface operations {
             };
         };
     };
+    take_into_thread_api_mailboxes__mailbox_id__messages__remote_id__thread_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mailbox_id: string;
+                remote_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TakeThreadIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TakenOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    take_as_ticket_api_mailboxes__mailbox_id__messages__remote_id__ticket_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mailbox_id: string;
+                remote_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TakeTicketIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TakenOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     reconnect_mailbox_api_mailboxes__mailbox_id__reconnect_post: {
         parameters: {
             query?: never;
@@ -27361,6 +27573,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DriveLinkOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_mail_refs_api_tickets__number__mail_refs_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path: {
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_MailRefOut_"];
                 };
             };
             /** @description Validation Error */

@@ -36,9 +36,12 @@ async def reply_to_mail(
     session: SessionDep,
 ) -> DraftOut:
     """A draft answering the mail: to its `Reply-To` (else its sender), with `all` also
-    to the others it went to; its subject and text quoted as plain text."""
+    to the others it went to; its subject and text quoted as plain text. From a ticket
+    made of the mail, `mail_ref_id` names the ticket's ref, which the draft keeps."""
     remote_id = remote_ids.any_form(remote_id)
-    draft = await DraftService(session).reply(actor, mailbox_id, remote_id, all=body.all)
+    draft = await DraftService(session).reply(
+        actor, mailbox_id, remote_id, all=body.all, mail_ref_id=body.mail_ref_id
+    )
     return _out(draft, response)
 
 

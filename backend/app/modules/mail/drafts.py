@@ -7,6 +7,10 @@
   unknown) a mailbox, else 409 `mail.draft_limit`. Its `Message-ID` is made now, on the
   mailbox's domain; a send and a resend carry it. A mailbox without its address yet
   (a Gmail one before its consent) takes none (409 `mailbox.unavailable`).
+- A reply from a ticket made of the mail names the ticket's ref (`mail_ref_id`: a ref
+  of a ticket she reads, of this mail of this mailbox, else 404 `mail.ref_not_found`;
+  the mail read still has the ref's Message-ID, else 409 `mail.ref_moved`); the draft
+  keeps it (`takeover.ticket_ref`, task 14).
 - `update` changes the fields named at `version` (409 `mail.draft_version_conflict`
   with `details.current_version`), only of a `draft` or `failed` one (else 409
   `mail.draft_state` with `details.state`); any change raises `version` and makes a
@@ -40,6 +44,7 @@ from app.modules.mail.draft_texts import checked, outgoing, people_of, reply_of,
 from app.modules.mail.inbox import InboxService
 from app.modules.mail.mime.headers import Address
 from app.modules.mail.mime.writing import InvalidOutgoing, Outgoing, new_message_id
+from app.modules.mail.takeover import same_mail, ticket_ref
 
 MAX_OPEN = 200
 VERSION_CONFLICT = "mail.draft_version_conflict"
@@ -75,18 +80,34 @@ class DraftService:
         return await self._made(actor, mailbox_id, draft, None)
 
     async def reply(
-        self, actor: Actor, mailbox_id: uuid.UUID, remote_id: str, *, all: bool
+        self,
+        actor: Actor,
+        mailbox_id: uuid.UUID,
+        remote_id: str,
+        *,
+        all: bool,
+        mail_ref_id: uuid.UUID | None = None,
     ) -> MailDraft:
         await mailbox_for(self.session, actor, mailbox_id)  # 404 before anything is asked
+        if mail_ref_id is not None:
+            await ticket_ref(self.session, actor, mail_ref_id, mailbox_id, remote_id)
         inbox = InboxService(self.session, self.between)
         mail, thread = await inbox.read_threaded(actor, mailbox_id, remote_id)
         box = await mailbox_for(self.session, actor, mailbox_id)
+        if mail_ref_id is not None:
+            ref = await ticket_ref(self.session, actor, mail_ref_id, mailbox_id, remote_id)
+            same_mail(ref, mail)
         pre = reply_of(mail, box.address or "", all=all)
         draft = outgoing(pre.to, pre.cc, pre.subject, pre.text, pre.in_reply_to, pre.references)
-        return await self._made(actor, mailbox_id, draft, thread)
+        return await self._made(actor, mailbox_id, draft, thread, mail_ref_id)
 
     async def _made(
-        self, actor: Actor, mailbox_id: uuid.UUID, draft: Outgoing, thread: str | None
+        self,
+        actor: Actor,
+        mailbox_id: uuid.UUID,
+        draft: Outgoing,
+        thread: str | None,
+        mail_ref_id: uuid.UUID | None = None,
     ) -> MailDraft:
         box = await mailbox_for(self.session, actor, mailbox_id, lock=True)
         if box.address is None:
@@ -112,6 +133,7 @@ class DraftService:
             thread=thread,
             message_id=message_id,
             state=DraftState.DRAFT.value,
+            mail_ref_id=mail_ref_id,
         )
         return await drafts.add(row)
 

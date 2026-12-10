@@ -87,6 +87,9 @@ ship without a decision on who may call it. Guards:
   Drafts (task 13: a reply, a draft, its list, one draft, sending and sending again)
   are `session` too: a draft of a mailbox one may not send from answers 404
   `mail.draft_not_found`, an admin's too (`test_private_path_mail_drafts.py`).
+  Taking a mail over as a ticket or into a thread (task 14) is `session` too (another's
+  mailbox 404 `mailbox.not_found`); a ticket's mail refs are guarded like the ticket
+  (`test_mail_takeover.py`).
 - `backup`: `backup.manage` (owners only); everyone else, admins included, gets 404
   `backup.not_found`, as for an unknown archive (plan M9 task 13).
 Every unsafe method also needs the CSRF header (→ 403 `auth.csrf`).
@@ -282,6 +285,9 @@ ROUTES: list[tuple[str, str, str]] = [
     ("DELETE", "/api/mail/drafts/{draft_id}", "session"),
     ("POST", "/api/mail/drafts/{draft_id}/send", "session"),
     ("POST", "/api/mail/drafts/{draft_id}/resend", "session"),
+    ("POST", "/api/mailboxes/{mailbox_id}/messages/{remote_id}/ticket", "session"),
+    ("POST", "/api/mailboxes/{mailbox_id}/messages/{remote_id}/thread", "session"),
+    ("GET", "/api/tickets/{number}/mail-refs", "ticket"),
     ("POST", "/api/spaces/{space_id}/mailboxes", "space"),
     ("GET", "/api/admin/calendar/accounts", "admin"),
     ("GET", "/api/admin/calendar/oauth-clients", "admin"),

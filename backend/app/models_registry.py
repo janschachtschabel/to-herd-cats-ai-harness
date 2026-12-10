@@ -40,6 +40,7 @@ from app.modules.integrations.models import IntegrationSetting
 from app.modules.mail.attempt_models import MailSendAttempt
 from app.modules.mail.draft_models import MailDraft
 from app.modules.mail.models import Mailbox
+from app.modules.mail.ref_models import MailRef
 from app.modules.maintenance.models import Maintenance
 from app.modules.mcp_servers.models import McpServer, McpServerTool
 from app.modules.mcp_tools.models import McpCall
@@ -101,6 +102,7 @@ __all__ = [
     "CalendarEventProposal",
     "IntegrationSetting",
     "MailDraft",
+    "MailRef",
     "MailSendAttempt",
     "Mailbox",
     "AgentTool",

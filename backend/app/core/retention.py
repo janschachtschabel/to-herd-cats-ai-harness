@@ -192,6 +192,10 @@ RETENTION: Mapping[str, Retention] = {
     # A sent or discarded draft goes 30 days after it ended; open, failed and unknown
     # ones stay until their person ends them, or with their mailbox.
     "mail_draft": Upkeep("ended_at", timedelta(days=30), EXPIRY),
+    "mail_ref": Keep(
+        "a mail taken over as a ticket or a message (task 14); it goes with its ticket or"
+        " message (foreign keys) and outlives its mailbox as the bond of the copy"
+    ),
     # Each send's attempt (review R13-3): the day's limit counts them; gone after two days.
     "mail_send_attempt": Upkeep("at", timedelta(days=2), EXPIRY),
     # A deleted event stays a tombstone for sync and feeds, then goes; a series takes

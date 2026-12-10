@@ -6480,6 +6480,18 @@
             ],
             "title": "Last Code"
           },
+          "mail_ref_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mail Ref Id"
+          },
           "mailbox_id": {
             "format": "uuid",
             "title": "Mailbox Id",
@@ -6540,6 +6552,7 @@
           "subject",
           "text",
           "reply",
+          "mail_ref_id",
           "state",
           "sending_at",
           "ended_at",
@@ -10513,6 +10526,72 @@
         "title": "MailPageOut",
         "type": "object"
       },
+      "MailRefOut": {
+        "description": "A mail taken over. `can_open`: she reads its mailbox now, and only then are\n`mailbox_id` and `remote_id` named (the inbox's routes open the original).",
+        "properties": {
+          "can_open": {
+            "title": "Can Open",
+            "type": "boolean"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "ticket",
+              "message"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "mailbox_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mailbox Id"
+          },
+          "remote_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remote Id"
+          },
+          "space_id": {
+            "format": "uuid",
+            "title": "Space Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "space_id",
+          "can_open",
+          "mailbox_id",
+          "remote_id",
+          "created_at"
+        ],
+        "title": "MailRefOut",
+        "type": "object"
+      },
       "MailboxAdminOut": {
         "description": "The administration's view (decision 3): whose it is, the IMAP host (Gmail: none),\nthe state; a space's address, never a person's, and never a label (it may name\nanything).",
         "properties": {
@@ -14199,6 +14278,33 @@
         "title": "Page[MailAppOut]",
         "type": "object"
       },
+      "Page_MailRefOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MailRefOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "Page[MailRefOut]",
+        "type": "object"
+      },
       "Page_MailboxAdminOut_": {
         "properties": {
           "items": {
@@ -17078,6 +17184,18 @@
             "default": false,
             "title": "All",
             "type": "boolean"
+          },
+          "mail_ref_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mail Ref Id"
           }
         },
         "title": "ReplyIn",
@@ -20129,6 +20247,107 @@
           "version"
         ],
         "title": "TagsSet",
+        "type": "object"
+      },
+      "TakeThreadIn": {
+        "additionalProperties": false,
+        "properties": {
+          "conversation_id": {
+            "format": "uuid",
+            "title": "Conversation Id",
+            "type": "string"
+          },
+          "thread_root_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thread Root Id"
+          }
+        },
+        "required": [
+          "conversation_id"
+        ],
+        "title": "TakeThreadIn",
+        "type": "object"
+      },
+      "TakeTicketIn": {
+        "additionalProperties": false,
+        "properties": {
+          "space_id": {
+            "format": "uuid",
+            "title": "Space Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "space_id"
+        ],
+        "title": "TakeTicketIn",
+        "type": "object"
+      },
+      "TakenOut": {
+        "description": "What was made: a ticket (`ticket_number`, `ticket_key`) or a message\n(`message_id` in `conversation_id`).",
+        "properties": {
+          "conversation_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conversation Id"
+          },
+          "message_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message Id"
+          },
+          "ref": {
+            "$ref": "#/components/schemas/MailRefOut"
+          },
+          "ticket_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ticket Key"
+          },
+          "ticket_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ticket Number"
+          }
+        },
+        "required": [
+          "ref"
+        ],
+        "title": "TakenOut",
         "type": "object"
       },
       "TargetIn": {
@@ -37318,7 +37537,7 @@
     },
     "/api/mailboxes/{mailbox_id}/messages/{remote_id}/reply": {
       "post": {
-        "description": "A draft answering the mail: to its `Reply-To` (else its sender), with `all` also\nto the others it went to; its subject and text quoted as plain text.",
+        "description": "A draft answering the mail: to its `Reply-To` (else its sender), with `all` also\nto the others it went to; its subject and text quoted as plain text. From a ticket\nmade of the mail, `mail_ref_id` names the ticket's ref, which the draft keeps.",
         "operationId": "reply_to_mail_api_mailboxes__mailbox_id__messages__remote_id__reply_post",
         "parameters": [
           {
@@ -37374,6 +37593,132 @@
           }
         },
         "summary": "Reply To Mail",
+        "tags": [
+          "mail"
+        ]
+      }
+    },
+    "/api/mailboxes/{mailbox_id}/messages/{remote_id}/thread": {
+      "post": {
+        "description": "Her message with the mail's text in a conversation of a space she writes in.",
+        "operationId": "take_into_thread_api_mailboxes__mailbox_id__messages__remote_id__thread_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "mailbox_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Mailbox Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "remote_id",
+            "required": true,
+            "schema": {
+              "title": "Remote Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TakeThreadIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TakenOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Take Into Thread",
+        "tags": [
+          "mail"
+        ]
+      }
+    },
+    "/api/mailboxes/{mailbox_id}/messages/{remote_id}/ticket": {
+      "post": {
+        "description": "A ticket in `space_id` (`ticket.create`) from a mail she reads; 409\n`mail.already_taken` when the mailbox made one of it before.",
+        "operationId": "take_as_ticket_api_mailboxes__mailbox_id__messages__remote_id__ticket_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "mailbox_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Mailbox Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "remote_id",
+            "required": true,
+            "schema": {
+              "title": "Remote Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TakeTicketIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TakenOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Take As Ticket",
         "tags": [
           "mail"
         ]
@@ -44078,6 +44423,77 @@
         "summary": "Attach To Ticket",
         "tags": [
           "drive"
+        ]
+      }
+    },
+    "/api/tickets/{number}/mail-refs": {
+      "get": {
+        "description": "The mails a ticket was made from, oldest first, for whoever reads the ticket.",
+        "operationId": "list_mail_refs_api_tickets__number__mail_refs_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "number",
+            "required": true,
+            "schema": {
+              "title": "Number",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_MailRefOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Mail Refs",
+        "tags": [
+          "mail"
         ]
       }
     },

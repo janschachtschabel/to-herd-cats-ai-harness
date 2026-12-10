@@ -393,6 +393,16 @@ dahin gilt:
   erneuter. Ein neuer Server hält nur ein laufendes Senden auf. „Allen antworten“ an
   mehr als 50 Empfänger ist 422 `mail.recipients_too_many`, statt still zu kürzen
   ([`MAIL.md`](MAIL.md)). **Neben 1.0.0:** nichts zu beachten.
+- M11 Task 14 übernimmt Mails in Aufgaben und Fäden (Migration `d7a3f9c1b5e2`, ohne
+  Einstellung; noch ohne Oberfläche für Postfächer): `POST
+  /api/mailboxes/{id}/messages/{remote_id}/ticket` und `…/thread`, `GET
+  /api/tickets/{number}/mail-refs`, `mail_ref_id` bei einer Antwort. Der Text der Mail
+  steht als Zitat in einem Codeblock und wirkt nie (keine Erwähnung, keine
+  Benachrichtigung, keine Aufgabenkarte, kein Link); eine Mail wird je Postfach nur
+  einmal zur Aufgabe (409 `mail.already_taken`). Erwähnungen in Code zeigt die
+  Oberfläche jetzt als Text und zählt sie nicht mehr. Audit `mail.taken_over` mit IDs
+  ([`MAIL.md`](MAIL.md)). **Neben 1.0.0:** nichts zu beachten (1.0.0 kennt `mail_ref`
+  nicht).
 - Die Modulprüfung M10a des Kalenderkerns (ohne Migration und ohne Einstellung): ein Abo
   im persönlichen Bereich macht niemanden belegt; eine private oder abgesagte Ausnahme
   bleibt es, wenn ihre Serie wieder öffentlich wird oder wieder stattfindet; Inhalt

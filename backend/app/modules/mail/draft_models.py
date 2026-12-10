@@ -15,6 +15,9 @@ never at the provider, and goes with its mailbox (`ON DELETE CASCADE`).
   began; each send's attempt is a row of `mail_send_attempt` (the limits count them,
   R13-3); `ended_at` when it was sent or discarded (both go 30 days after,
   `core/retention.py`); `last_code` the failure's or the sent copy's code.
+- `mail_ref_id`: the mail taken over that a reply from its ticket answers (task 14;
+  `ON DELETE SET NULL`); task 15b finds the ticket of a mail that answers the draft
+  through it.
 - `version`: every change raises it, a send's states too (decision 15: the version is
   what a release binds, task 19).
 
@@ -87,6 +90,11 @@ class MailDraft(UuidPk, OrgScoped, Timestamps, Base):
         Index(
             "ix_mail_draft_ended_at", "ended_at", postgresql_where=sql_text("ended_at IS NOT NULL")
         ),
+        Index(
+            "ix_mail_draft_mail_ref_id",
+            "mail_ref_id",
+            postgresql_where=sql_text("mail_ref_id IS NOT NULL"),
+        ),
     )
 
     mailbox_id: Mapped[uuid.UUID] = mapped_column(
@@ -108,6 +116,9 @@ class MailDraft(UuidPk, OrgScoped, Timestamps, Base):
     last_code: Mapped[str | None] = mapped_column(String(CODE_MAX))
     version: Mapped[int] = mapped_column(
         Integer, nullable=False, default=1, server_default=sql_text("1")
+    )
+    mail_ref_id: Mapped[uuid.UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("mail_ref.id", ondelete="SET NULL")
     )
 
 

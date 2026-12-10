@@ -86,6 +86,20 @@ Agenten folgen.
   Ordner „Gesendet“; misslingt nur das, ist die Mail trotzdem gesendet und die Seite
   sagt es. Gmail legt die Kopie selbst ab. Gesendete und verworfene Entwürfe
   verschwinden nach 30 Tagen.
+- **Mail übernehmen**: Wer eine Mail lesen darf, macht aus ihr eine **Aufgabe** in
+  einem Bereich, in dem sie Aufgaben anlegen darf, oder eine **Nachricht** in einem
+  Kanal oder Faden eines Bereichs, in dem sie schreiben darf (nicht in eine
+  Direktnachricht). Das ist eine Kopie, bewusst gemacht: Titel ist der Betreff (ohne
+  Betreff „(ohne Betreff)“), darunter Absender mit Adresse und Datum, der Text der
+  Mail als Zitat in einem Codeblock und die Namen der Anhänge (die Anhänge selbst
+  bleiben im Postfach). Was in der Mail steht, wirkt nie: keine Erwähnung, keine
+  Benachrichtigung, keine Aufgabenkarte, kein Link, keine Überschrift. Zu lange Texte
+  werden gekürzt und sagen es („gekürzt, Original im Postfach“). Aus einer Mail macht
+  ein Postfach nur **eine** Aufgabe; beim zweiten Mal sagt das System, dass es sie
+  schon gibt, und nennt ihren Schlüssel nur, wer die Aufgabe lesen darf. Die Aufgabe
+  merkt sich, aus welcher Mail sie kam: Wer auch das Postfach lesen darf, öffnet von
+  dort das Original und antwortet; wer nur die Aufgabe lesen darf, sieht die Kopie und
+  erfährt nicht, in welchem Postfach die Mail liegt.
 - **Grenzen beim Senden**: höchstens 10 Mails je Postfach in zehn Minuten und 200
   (einstellbar) in 24 Stunden; Mails, deren Ausgang offen ist, zählen mit. Während eine
   Mail gesendet wird, lassen sich Server und Zugang des Postfachs nicht ändern.
@@ -403,5 +417,49 @@ Für Entwickler: `backend/app/modules/mail/` (`mailboxes.py`, `mailbox_changes.p
   - Solange ein Senden des Postfachs läuft (ein Entwurf `sending`, nicht abgelaufen),
     sind ein neuer Weg (`PATCH` mit Server, Port, Sicherung, Benutzername oder
     Passwort) und „Neu verbinden“ 409 `mailbox.sending`; ein `unknown` hält nichts auf.
+- Übernehmen (`mail/takeover.py`, `takeover_router.py`, `quoting.py`,
+  `ref_repository.py`, Task 14, Entscheidung 16; Migration `d7a3f9c1b5e2`; alle Routen
+  `COUNTED`, Guard `session` bzw. für die Liste der der Aufgabe, Antworten
+  `Cache-Control: no-store`):
+  - Tabelle `mail_ref`: `mailbox_id` (beim Löschen des Postfachs `NULL`: die Kopie
+    bleibt), `remote_id`, `message_id` (≤ 998, die `Message-ID` der Mail; fehlt sie,
+    `NULL`), `message_id_hash` (SHA-256 der `Message-ID`, fehlt sie, von
+    `remote:<remote_id>`), genau eines von `ticket_id` und `message_id_row` (Check
+    `ck_mail_ref_target`, beide mit ihrem Ziel gelöscht), immer `space_id`,
+    `created_at`. Eindeutig `(mailbox_id, message_id_hash)` für Aufgaben. Gelöscht mit
+    der Aufgabe, der Nachricht oder dem Bereich (`core/retention.py`).
+  - `POST /api/mailboxes/{id}/messages/{remote_id}/ticket` (`space_id`; 201
+    `TakenOut` mit `ref`, `ticket_number`, `ticket_key`): zuerst `ticket.create` im
+    Bereich (403/404, bevor der Mailserver gefragt wird), dann die Mail gelesen wie vom
+    Posteingang (`mail.read`, gezählt, keine Transaktion während der Anbieter
+    antwortet), dann das Postfach nach den Rechten von jetzt gesperrt, die Aufgabe und
+    `mail_ref` in einem Savepoint. Ein zweites Mal aus derselben Mail 409
+    `mail.already_taken`, `details.key` und `details.number` nur für eine Person, die
+    die Aufgabe lesen darf; wer am eindeutigen Index verliert, behält keine Aufgabe und bekommt
+    dieselbe Antwort.
+  - `POST …/{remote_id}/thread` (`conversation_id`, `thread_root_id`; 201 `TakenOut`
+    mit `message_id`, `conversation_id`): ein Kanal eines Bereichs, in dem sie
+    schreiben darf, geprüft vor dem Mailserver; eine Direktnachricht 422
+    `mail.thread_invalid`. Die Nachricht ist ihre (`MessageService.post`, ohne
+    Erwähnungen), höchstens 20.000 Zeichen.
+  - Form (`quoting.py`, rein): Titel ≤ 200 (`NO_SUBJECT` „(ohne Betreff)“, länger mit
+    „…“), Beschreibung ≤ 100.000: `Von <Code-Spanne> am <UTC>`, `Hinweise:` mit den
+    Codes des Lesens, der Text im Zaun (länger als jede Backtick-Folge im Text),
+    `Anhänge:` mit den Namen als Code-Spannen; Namen, Adressen und Betreff als
+    Code-Spannen (länger als jede Backtick-Folge, gepolstert); gekürzt mit dem Vermerk
+    „(gekürzt, Original im Postfach)“ hinter dem Zaun. Die Oberfläche liest
+    Erwähnungs-Tokens, Aufgabenschlüssel und Links nicht in Code (`MessageMarkdown`,
+    `mentionsIn`, `ticketRefs`).
+  - `GET /api/tickets/{number}/mail-refs` (wer die Aufgabe liest, sonst 404
+    `ticket.not_found`; älteste zuerst, `limit`, `cursor`): `MailRefOut` mit `kind`,
+    `space_id`, `created_at` und `can_open` (sie liest das Postfach jetzt,
+    `access.may_read`); nur dann `mailbox_id` und `remote_id`.
+  - Antworten aus der Aufgabe: `POST …/messages/{remote_id}/reply` mit `mail_ref_id`
+    (ein Verweis einer Aufgabe, die sie liest, auf genau diese Mail, sonst 404
+    `mail.ref_not_found`; trägt die Mail dort eine andere `Message-ID`, 409
+    `mail.ref_moved`); der Entwurf merkt ihn sich (`mail_draft.mail_ref_id`,
+    `DraftOut.mail_ref_id`, beim Löschen des Verweises `NULL`).
+  - Audit `mail.taken_over` (Ziel `mail_ref`) mit Postfach, Bereich, Aufgabe oder
+    Nachricht, nur IDs; die Ereignisse von Aufgabe und Nachricht tragen IDs wie immer.
 - Sperrreihenfolge: Schalter → Advisory-Sperre → `mailbox` → Zugang; `mailbox` →
-  `mail_draft`.
+  `mail_draft`; `mailbox` → Aufgabe → `mail_ref`.

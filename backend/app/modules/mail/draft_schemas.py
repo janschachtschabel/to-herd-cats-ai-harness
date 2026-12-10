@@ -54,6 +54,7 @@ class ReplyIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     all: bool = False  # to everyone the mail went to besides its sender
+    mail_ref_id: uuid.UUID | None = None  # replying from a ticket made of the mail (task 14)
 
 
 class DraftPersonOut(BaseModel):
@@ -78,6 +79,7 @@ class DraftOut(BaseModel):
     subject: str
     text: str
     reply: bool  # it answers a mail (`In-Reply-To`)
+    mail_ref_id: uuid.UUID | None  # the ticket's ref it was written from (task 14)
     state: str
     sending_at: datetime | None
     ended_at: datetime | None
@@ -98,6 +100,7 @@ class DraftOut(BaseModel):
             subject=draft.subject,
             text=draft.text,
             reply=draft.in_reply_to is not None,
+            mail_ref_id=draft.mail_ref_id,
             state=state_at(draft, now).value,
             sending_at=draft.sending_at,
             ended_at=draft.ended_at,

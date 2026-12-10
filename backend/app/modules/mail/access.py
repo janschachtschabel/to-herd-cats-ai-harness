@@ -12,6 +12,8 @@
 - `MailboxRef` is plain values (id, kind, address, space, personal, the route's
   version the access was read for): what a caller carries past its transaction,
   never the row.
+- `may_read(session, actor, box)`: whether `for_use` with `mail.read` would reach it by
+  its rights now, without an audit (a ticket's refs, task 14).
 - `of_mailbox(session, box, connector)`: the access of a mailbox a service has already
   reached and checks at its servers (`mailbox_changes.py`), and `for_use`'s.
 
@@ -80,6 +82,19 @@ async def reached(
         raise NotFound(code=NOT_FOUND)
     await require(session, actor, action, box.space_id)  # audits admin power
     return box
+
+
+async def may_read(session: AsyncSession, actor: Actor, box: Mailbox | None) -> bool:
+    """Whether `for_use` with `mail.read` would reach `box` now by its rights (its state
+    aside, nothing audited): what a ticket's refs say as `can_open` (task 14)."""
+    if box is None or actor.principal.type != PrincipalType.USER:
+        return False
+    if box.owner_id is not None:
+        return box.owner_id == actor.principal.id and await can(session, actor, Action.MAIL_CONNECT)
+    assert box.space_id is not None
+    return await can(session, actor, Action.SPACE_READ, box.space_id) and await can(
+        session, actor, Action.MAIL_READ, box.space_id
+    )
 
 
 async def for_use(
