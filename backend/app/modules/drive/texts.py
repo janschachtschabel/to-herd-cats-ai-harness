@@ -8,8 +8,11 @@ of at most `MAX_CHARS` characters (a page's `MAX_CONTENT_CHARS`), cut at a line'
   but tab and line feed, U+2028/2029 as line feeds), without reference definitions of
   `data:` addresses (Google's export carries a document's pictures that way; a page
   never loads them).
-- Plain text marks nothing up: every line escaped (`html_writer.markdown_text`), its
-  paragraphs kept, a line break within one a hard break.
+- Plain text marks nothing up: every line escaped (`html_writer.markdown_text`: inline
+  marks, headings, fences, quotes, tables) and the marks that act only at a line's
+  start too (`-`, `+`, `=`: lists, setext underlines, rules; a leading number's `.` or
+  `)`: ordered lists; review M11 R6-2), its paragraphs kept, a line break within one a
+  hard break.
 - HTML only through `core/html_text.to_markdown` (scripts, styles, forms and pictures
   gone; no raw HTML leaves, `<` as an entity), never kept as markup."""
 
@@ -22,6 +25,9 @@ from app.modules.wiki.models import MAX_CONTENT_CHARS
 
 MAX_CHARS = MAX_CONTENT_CHARS
 _DATA_REFERENCE = re.compile(r"^ {0,3}\[[^\]\n]{1,999}\]:[ \t]*<?data:", re.IGNORECASE)
+# What acts only at a line's start once inline marks are escaped: a list's bullet, a
+# setext underline or rule, an ordered list's number and delimiter.
+_LINE_START = re.compile(r"^(?:[-+=]|[0-9]+(?=[.)]))")
 
 
 class Markdown(NamedTuple):
@@ -52,10 +58,18 @@ def from_text(data: bytes) -> Markdown:
     text = clean(decoded(data).replace("\r\n", "\n").replace("\r", "\n"))
     paragraphs = [p for p in re.split(r"\n[ \t]*\n", text) if p.strip()]
     written = "\n\n".join(
-        "\\\n".join(markdown_text(line.strip()) for line in p.strip("\n").split("\n"))
-        for p in paragraphs
+        "\\\n".join(_plain_line(line) for line in p.strip("\n").split("\n")) for p in paragraphs
     )
     return cut(written)
+
+
+def _plain_line(line: str) -> str:
+    written = markdown_text(line.strip())
+    start = _LINE_START.match(written)
+    if start is None:
+        return written
+    at = start.end() if start.group().isdigit() else 0  # before the number's `.`/`)`
+    return written[:at] + "\\" + written[at:]
 
 
 def from_html(data: bytes) -> Markdown:

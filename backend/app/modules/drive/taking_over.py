@@ -6,7 +6,7 @@ where she holds `page.create`, carrying a link to its source.
   every route reads it (unseen target: 404 `drive.link_not_found`, I4); counted with
   the details (`limit.count`, 429 `drive.limited`); `page.create` in the page's space
   judged before Google is asked. A file named below must lie below the linked folder
-  now: its chain of `parents` checked at Google (`below.below`, at most five steps),
+  now: its chain of `parents` read at Google (`locks.chain_of`, at most five steps),
   never by the last walk's `drive_link.folder_ids` (review M11 R5-4); a link to a file
   naming another is 422 `drive.not_a_folder`.
 - Access as for the details (`LinkDetails.opening`: the space's connection only for a
@@ -19,9 +19,11 @@ where she holds `page.create`, carrying a link to its source.
   `drive.file_too_large`). Google is asked with no transaction open (I5).
 - The write, in one transaction after Google: the page (`PageService.create` as a
   draft, version source `import`, `page.create` judged again), titled by the file's
-  name, locked for AI (`no_ai`) when the link counts as locked: its own lock, its
-  page's, or any link of the linked file or the file taken over locked anywhere in the
-  organisation (I8: the lock follows the file into the page); then the source link at
+  name, locked for AI (`no_ai`) when the file counts as locked (`locks.locked_chain`):
+  the file or any folder above it (the linked one included) locked anywhere in the
+  organisation, by a link's own lock or its page's, or below a locked folder by that
+  folder's last walk (I8: the lock follows the file into the page; review M11 R6-1);
+  a lock set later does not reach the page (a copy at that moment); then the source link at
   the new page through the connection that opened the file (`LinkStore.store`,
   `linked`; locked alike), and the audit `drive.taken_over` (ids and the lock only,
   I1). `truncated`: the page holds less than the file (a sheet's 500 rows, a page's
@@ -38,12 +40,10 @@ from app.core.config import get_settings
 from app.core.google_api import GoogleError, NotAuthorized
 from app.core.html_writer import clean
 from app.modules.audit.recorder import record
-from app.modules.drive import attaching, ids, limit, reaching, takeover
-from app.modules.drive.below import below
+from app.modules.drive import attaching, ids, limit, locks, reaching, takeover
 from app.modules.drive.client import FileUnavailable
 from app.modules.drive.details import LinkDetails, Opened, not_a_folder, tell_refused
 from app.modules.drive.link_models import DriveLink, Target, TargetKind
-from app.modules.drive.link_repository import LinkRepository
 from app.modules.drive.link_store import LinkStore
 from app.modules.drive.links import ProviderFailed
 from app.modules.drive.remote import RemoteFile
@@ -95,15 +95,14 @@ class TakeOver:
         opened = await self.details.opening(actor, link, own_only=space_id != link.space_id)
         if opened is None:
             raise attaching.file_not_found()
-        file, text = await self._read(actor, opened, linked_file, named)
-        return await self._write(
-            actor, link_id, linked_file, opened, file, text, space_id, parent_id
-        )
+        file, text, chain = await self._read(actor, opened, linked_file, named)
+        return await self._write(actor, link_id, chain, opened, file, text, space_id, parent_id)
 
     async def _read(
         self, actor: Actor, opened: Opened, linked_file: str, named: str | None
-    ) -> tuple[RemoteFile, Markdown]:
-        """The file and its text, asked with no transaction open."""
+    ) -> tuple[RemoteFile, Markdown, frozenset[str]]:
+        """The file, its text and its chain (`locks.chain_of`), asked with no
+        transaction open."""
         client = reaching.client(opened.access)
         try:
             file: RemoteFile | None = opened.file
@@ -111,12 +110,16 @@ class TakeOver:
                 if not opened.file.is_folder:
                     raise not_a_folder()
                 file = await client.get(named)
-                if file is None or not await below(client, {linked_file}, file):
+                if file is None:
                     raise attaching.file_not_found()
             assert file is not None
+            chain = await locks.chain_of(client, file)
+            if linked_file not in chain:  # a named file not below the linked folder
+                raise attaching.file_not_found()
             if not convertible(file):
                 raise unavailable()
-            return file, await text_of(client, file, get_settings().drive_read_max_bytes)
+            max_bytes = get_settings().drive_read_max_bytes
+            return file, await text_of(client, file, max_bytes), chain
         except FileUnavailable:
             raise attaching.file_not_found() from None
         except NotAuthorized as refused:
@@ -130,15 +133,14 @@ class TakeOver:
         self,
         actor: Actor,
         link_id: uuid.UUID,
-        linked_file: str,
+        chain: frozenset[str],
         opened: Opened,
         file: RemoteFile,
         text: Markdown,
         space_id: uuid.UUID,
         parent_id: uuid.UUID | None,
     ) -> TakenOver:
-        links = LinkRepository(self.session, actor.org_id)
-        locked = await links.any_locked([linked_file, file.id])
+        locked = await locks.locked_chain(self.session, actor.org_id, chain)
         page = await PageService(self.session).create(
             actor,
             space_id,

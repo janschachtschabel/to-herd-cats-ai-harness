@@ -3,7 +3,8 @@
 import uuid
 from collections.abc import Sequence
 
-from sqlalchemy import ColumnElement, and_, exists, func, select, update
+from sqlalchemy import ColumnElement, Text, and_, exists, func, or_, select, update
+from sqlalchemy.dialects import postgresql
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.access import Actor
@@ -85,11 +86,17 @@ class LinkRepository:
         return bool(await self.session.scalar(stmt))
 
     async def any_locked(self, file_ids: Sequence[str]) -> bool:
-        """Whether a link of any of the files is locked for AI anywhere in the
-        organisation (its own lock or its page's; task 6's take-over)."""
+        """Whether a link of any of the files or folders is locked for AI anywhere in
+        the organisation (its own lock or its page's), or a locked folder link's last
+        walk holds one of them (`drive/locks.py`, review M11 R6-1)."""
+        named = list(file_ids)
+        walked = and_(
+            DriveLink.is_folder,
+            DriveLink.folder_ids.has_any(postgresql.array(named, type_=Text)),
+        )
         found = select(DriveLink.id).where(
             DriveLink.org_id == self.org_id,
-            DriveLink.file_id.in_(list(file_ids)),
+            or_(DriveLink.file_id.in_(named), walked),
             locked_sql(DriveLink),
         )
         stmt = select(exists(found))

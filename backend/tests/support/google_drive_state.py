@@ -63,6 +63,9 @@ class DriveStubState:
     refused: set[str] = field(default_factory=set)
     forbidden: set[str] = field(default_factory=set)
     unreadable: set[str] = field(default_factory=set)
+    # Google documents whose export Google refuses as too large (403
+    # `exportSizeLimitExceeded`, its 10 MB limit; review M11 R6-3, to be confirmed at J1).
+    export_too_large: set[str] = field(default_factory=set)
     # Files only some tokens open (file id → those tokens); another token is answered
     # 404, as Google answers a file an account cannot see (task 4).
     only: dict[str, set[str]] = field(default_factory=dict)

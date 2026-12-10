@@ -92,9 +92,12 @@ Rechte, Schalter), der nur lesende Drive-Client (Task 2), die **Verbindungen**
   Tabelle (das erste Blatt, höchstens 500 Zeilen), Google Slides als Text, dazu Text-,
   Markdown- und HTML-Dateien (HTML nur als Text: Skripte, Formulare und Bilder fallen
   weg). PDF und Office-Dateien lassen sich noch nicht übernehmen; das kommt mit der
-  Umwandlung von Dateien (M5). Höchstens 5 MiB je Datei. Ist die Datei für KI gesperrt
-  (ihr Verweis, dessen Seite, dieselbe Datei anderswo oder ein gesperrter Ordner über
-  ihr), wird auch die Seite gesperrt angelegt. Über die Verbindung eines Bereichs
+  Umwandlung von Dateien (M5). Höchstens 5 MiB je Datei (auch Googles eigene Grenze für den
+  Export gilt als „zu groß“). Ist die Datei für KI gesperrt (ihr Verweis, dessen Seite,
+  dieselbe Datei anderswo oder ein gesperrter Ordner über ihr, gleich über welchen
+  Verweis man übernimmt), wird auch die Seite gesperrt angelegt; eine spätere Sperre
+  erreicht die Kopie nicht mehr. Reiner Text wird nicht als Formatierung gelesen: aus
+  `- Punkt` oder `---` wird keine Liste und keine Überschrift. Über die Verbindung eines Bereichs
   entsteht eine Seite nur in diesem Bereich; in einen anderen Bereich übernimmt man nur
   über die eigene Verbindung.
 - **Trennen** einer Verbindung lässt ihre Verweise mit ihrem Titel stehen. Verbindet
@@ -321,14 +324,21 @@ Für Entwickler: `backend/app/modules/drive/` (`accounts.py`, `ending.py`,
   `drive.conversion_unavailable` (alles, bevor Google gefragt wird); dann geöffnet wie
   die Einzelheiten, in einen anderen Bereich als den des Verweises nur über eigene
   Verbindungen; eine genannte Datei per `files.get` und ihre `parents` bis zu 5 Schritte
-  hinauf bis zum verwiesenen Ordner (sonst 404 `drive.file_not_found`); dann Googles
-  Export (Docs `text/markdown`, Sheets `text/csv`, Slides `text/plain`) oder die Datei
-  (`alt=media`), höchstens `HERD_DRIVE_READ_MAX_BYTES` (413 `drive.file_too_large`).
+  hinauf (sonst 404 `drive.file_not_found`; auch eine verwiesene Datei: ihre Ordner
+  zählen für die Sperre); dann Googles Export (Docs `text/markdown`, Sheets
+  `text/csv`, Slides `text/plain`) oder die Datei (`alt=media`), höchstens
+  `HERD_DRIVE_READ_MAX_BYTES` (413 `drive.file_too_large`; Googles 403
+  `exportSizeLimitExceeded` ebenso, R6-3, bei J1 zu bestätigen).
   Umgewandelt in einem Thread (`takeover.CONVERTERS`, `takeover.register` für M5 Task
   11; `takeover.text_of` nutzt auch Task 17); Text und Zellen maskiert, HTML nur über
   `core/html_text.to_markdown`, nie rohes HTML. Gesperrt (`page.no_ai`, der neue
-  Verweis `no_ai`), wenn ein Verweis der verwiesenen oder der übernommenen Datei
-  irgendwo in der Organisation gesperrt ist (selbst oder über seine Seite). Audit
+  Verweis `no_ai`) nach `drive/locks.py` (R6-1; dieselbe Regel nutzt Task 17): ein
+  Verweis der Datei oder eines Ordners der Kette über ihr (die bis zu 5 Schritte, der
+  verwiesene Ordner eingeschlossen) ist irgendwo in der Organisation gesperrt (selbst
+  oder über seine Seite), oder der letzte Durchlauf eines gesperrten Ordner-Verweises
+  (`folder_ids`) hält einen Ordner der Kette. Eine Sperre weiter oben, als beide
+  reichen, sieht die Übernahme nicht. Reiner Text: auch Zeichen, die nur am
+  Zeilenanfang wirken (`-`, `+`, `=`, `1.`), sind maskiert (R6-2). Audit
   `drive.taken_over` (am Verweis: `page_id`, `space_id`, `link_id`, `no_ai`; nie Name
   oder Text). Der Name der Datei wird der Titel der Seite; deren eigenes
   `page.created` nennt wie bei jeder Seite ihren Pfad.

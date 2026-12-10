@@ -132,6 +132,7 @@ class Browse:
             raise attaching.file_not_found() from None
         except NotAuthorized as refused:
             await tell_refused(self.session, actor, [(opened.account_id, refused.code)])
+            await self.between()  # told for good: the error rolls the request back
             raise attaching.file_not_found() from None
         except GoogleError as failed:
             raise ProviderFailed(code=failed.code) from None
@@ -162,6 +163,7 @@ class Browse:
             access = await reaching.access_of(self.session, account)
         except NotAuthorized as refused:
             await tell_refused(self.session, actor, [(account.id, refused.code)])
+            await self.between()
             raise _unavailable(AccountState.NEEDS_RECONNECT) from None
         except GoogleError as failed:
             raise ProviderFailed(code=failed.code) from None
@@ -178,6 +180,7 @@ class Browse:
             raise attaching.file_not_found() from None
         except NotAuthorized as refused:
             await tell_refused(self.session, actor, [(account.id, refused.code)])
+            await self.between()  # told for good: the error rolls the request back
             raise _unavailable(AccountState.NEEDS_RECONNECT) from None
         except GoogleError as failed:
             raise ProviderFailed(code=failed.code) from None

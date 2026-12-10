@@ -1,6 +1,6 @@
 """What a take-over (plan M11 task 6) may reach and what it carries along: a locked
 file makes a locked page (I8, decision 7: its own lock, its page's, the same file
-locked anywhere, a locked folder above it); a file below a linked folder is checked
+locked anywhere, a locked folder above it, `drive/locks.py`); a file below a linked folder is checked
 upward at Google at the moment, never by the folder's last walk (review M11 R5-4); a
 space's connection makes pages only in its space (I3)."""
 

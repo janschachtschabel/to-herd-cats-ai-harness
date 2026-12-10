@@ -19,7 +19,8 @@ real Drive answers it, to be confirmed at J1, review R2-3), `files.get` (404 for
 unknown id and for one `only` other tokens open, 403 `forbidden` for one in
 `forbidden`, 500 for one in `unreadable`),
 `alt=media` and `files.export` (403 `fileNotExportable` for a file that is no Google
-document, 400 for a type it lacks). Answers can be made large (`huge`, bytes of padding),
+document, 403 `exportSizeLimitExceeded` for one in `export_too_large`, 400 for a type
+it lacks). Answers can be made large (`huge`, bytes of padding),
 packed (`packed`, gzip) and slow (`drip`, seconds between chunks of `chunk` bytes)."""
 
 import asyncio
@@ -139,6 +140,8 @@ def _one(
     if export:
         if not found.mime.startswith("application/vnd.google-apps."):
             return error(403, "fileNotExportable")
+        if file_id in state.export_too_large:
+            return error(403, "exportSizeLimitExceeded")
         content = found.exports.get(query.get("mimeType", ""))
         return (200, content) if content is not None else error(400, "badRequest")
     if query.get("alt") == "media":

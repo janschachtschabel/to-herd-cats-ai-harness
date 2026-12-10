@@ -293,7 +293,12 @@ dahin gilt:
   HTML-Dateien; PDF und Office-Formate antworten 422 `drive.conversion_unavailable`,
   bis M5 Task 11 (Docling) sie umwandelt. Eine für KI gesperrte Datei wird eine
   gesperrte Seite. Gezählt mit den Einzelheiten (60 je Person in 10 Minuten)
-  ([`DRIVE.md`](DRIVE.md)). **Neben 1.0.0:** nichts zu beachten.
+  ([`DRIVE.md`](DRIVE.md)). **Neben 1.0.0:** nichts zu beachten. Nach dem Review: Ein
+  gesperrter Ordner irgendwo über der Datei sperrt die Seite, gleich über welchen
+  Verweis man übernimmt (die Übernahme fragt dafür bis zu 5 Ordner bei Google nach);
+  reiner Text bleibt ohne Listen und Überschriften; Googles Exportgrenze antwortet 413
+  `drive.file_too_large`; eine beim Durchblättern abgelehnte Verbindung steht danach auf
+  „neu verbinden“.
 - M11 Task 11 verbindet Postfächer (Migration `e8b4d2f6a9c1`, ohne Einstellung; noch
   ohne Oberfläche, ohne Posteingang und ohne Senden): eine Person verbindet bis zu drei
   eigene Postfächer, die Moderation eines Team- oder offenen Bereichs bis zu drei für den

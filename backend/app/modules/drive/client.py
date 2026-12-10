@@ -22,7 +22,8 @@ on `core/google_api.call`, one access per client.
   (R2-4).
 - Every answer is bounded: metadata and listings by `META_BYTES`, contents by the
   caller's `max_bytes` (counted after unpacking; a size Google states beyond it is
-  `TooLarge` before anything is asked).
+  `TooLarge` before anything is asked; an export Google refuses as beyond its own
+  limit, 403 `exportSizeLimitExceeded`, is `TooLarge` too, review M11 R6-3, J1).
 - `about_user`: the account's `permissionId` (task 3, `identity.py`).
 - `subfolders` (the walk of a linked folder) and `find` (a name in a whole account)
   serve task 5.
@@ -46,6 +47,7 @@ from app.core.google_api import (
     call,
 )
 from app.core.google_api import json_of as _json_of
+from app.core.google_transport import reason_of
 from app.modules.drive import ids
 from app.modules.drive.ids import MAX_FOLDERS, InvalidId, InvalidQuery
 from app.modules.drive.remote import Listing, RemoteFile, from_json, listing_from
@@ -69,6 +71,7 @@ ALL_DRIVES = {"supportsAllDrives": "true"}
 LISTING = {**ALL_DRIVES, "includeItemsFromAllDrives": "true", "corpora": "allDrives"}
 INVALID = "google.invalid_answer"
 CHECKS_AT_ONCE = 8
+EXPORT_LIMIT = "exportSizeLimitExceeded"
 _SUBJECT = re.compile(r"[A-Za-z0-9_-]{1,128}")
 _MIME = re.compile(r"[a-z]+/[a-z0-9][a-z0-9.+-]{0,126}")
 
@@ -178,6 +181,8 @@ class DriveClient:
             raise ValueError("not a MIME type")
         url = f"{self.base}/files/{ids.file_id(file.id)}/export"
         answer = await self._call(url, {"mimeType": as_mime}, max_bytes, (403, 404))
+        if answer.status == 403 and reason_of(_json_of(answer.body)) == EXPORT_LIMIT:
+            raise TooLarge()  # Google's own export limit (review M11 R6-3; J1)
         return self._content(answer)
 
     async def download(self, file: RemoteFile, max_bytes: int) -> bytes:
