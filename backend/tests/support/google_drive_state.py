@@ -71,6 +71,9 @@ class DriveStubState:
     packed: bool = False
     drip: float = 0.0
     chunk: int = 1024
+    # `about.get`: the account a token reaches (`subjects` by token, else `subject`).
+    subject: str = "permission-1"
+    subjects: dict[str, str] = field(default_factory=dict)
     scripted: deque[Scripted] = field(default_factory=deque)
     searched: list[str] = field(default_factory=list)
     log: list[Logged] = field(default_factory=list)

@@ -139,6 +139,11 @@ def _one(
 
 def _route(state: DriveStubState, request: Request) -> tuple[int, dict[str, Any] | bytes]:
     query = dict(request.query_params)
+    if request.url.path == f"{BASE}/about":
+        if query != {"fields": "user(permissionId)"}:
+            return error(400, "invalidParameter")
+        token = request.headers.get("authorization", "").removeprefix("Bearer ")
+        return 200, {"user": {"permissionId": state.subjects.get(token, state.subject)}}
     export = request.url.path.endswith("/export")
     if export and set(query) != {"mimeType"}:
         return error(400, "invalidParameter")  # `files.export` takes `mimeType` alone
@@ -198,7 +203,7 @@ def build_app(state: DriveStubState) -> Starlette:
             status, answer = _route(state, request)
             return _respond(state, status, answer)
 
-    paths = [f"{BASE}/files", f"{BASE}/files/{{file_id}}", f"{BASE}/files/{{file_id}}/export"]
+    paths = [f"{BASE}/about", f"{BASE}/files", f"{BASE}/files/{{file_id}}", f"{BASE}/files/{{file_id}}/export"]
     return Starlette(routes=[Route(p, handle, methods=["GET"]) for p in paths])
 
 

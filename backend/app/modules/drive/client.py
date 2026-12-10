@@ -23,6 +23,7 @@ on `core/google_api.call`, one access per client.
 - Every answer is bounded: metadata and listings by `META_BYTES`, contents by the
   caller's `max_bytes` (counted after unpacking; a size Google states beyond it is
   `TooLarge` before anything is asked).
+- `about_user`: the account's `permissionId` (task 3, `identity.py`).
 - Errors carry `google.*` codes only; a file's name never reaches an error or a log.
 """
 
@@ -66,6 +67,7 @@ ALL_DRIVES = {"supportsAllDrives": "true"}
 LISTING = {**ALL_DRIVES, "includeItemsFromAllDrives": "true", "corpora": "allDrives"}
 INVALID = "google.invalid_answer"
 CHECKS_AT_ONCE = 8
+_SUBJECT = re.compile(r"[A-Za-z0-9_-]{1,128}")
 _MIME = re.compile(r"[a-z]+/[a-z0-9][a-z0-9.+-]{0,126}")
 
 
@@ -88,6 +90,18 @@ class DriveClient:
         self.base = base.rstrip("/")
         self.page_size = page_size
         self.seconds = seconds
+
+    async def about_user(self) -> str:
+        """The `permissionId` of the account the access reaches (task 3: which Google
+        account a consent reached); an answer without one in its fixed form is
+        `google.invalid_answer`."""
+        answer = await self._call(f"{self.base}/about", {"fields": "user(permissionId)"}, 64_000)
+        found = _json_of(answer.body)
+        user = found.get("user") if isinstance(found, dict) else None
+        subject = user.get("permissionId") if isinstance(user, dict) else None
+        if not isinstance(subject, str) or _SUBJECT.fullmatch(subject) is None:
+            raise Unavailable(INVALID)
+        return subject
 
     async def get(self, file_id: str) -> RemoteFile | None:
         url = f"{self.base}/files/{ids.file_id(file_id)}"

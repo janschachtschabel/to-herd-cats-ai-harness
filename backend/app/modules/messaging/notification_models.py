@@ -37,7 +37,10 @@ that space. `calendar_sync` (plan M10 task 13c): my linked calendar's account tu
 `failing` or `needs_reconnect`, kept a conflict or a link of it turned too large; it
 names the account, `calendar_account_id`, for its person alone, one per person and
 account, renewed by each further cause, and is seen while the account exists
-(`messaging/activity_sync.py`).
+(`messaging/activity_sync.py`). `drive_reconnect` (plan M11 task 3, decision 25): a
+Drive connection turned `needs_reconnect`; it names the connection, `drive_account_id`,
+for its owner or the moderators of its space, one per person and connection, and is
+seen while the person owns it or moderates its space (`messaging/activity_drive.py`).
 
 A person gets at most one notification per message and reason: the unique key is
 what makes the outbox handler that writes them idempotent (an event handled twice
@@ -61,6 +64,7 @@ from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.models_base import Base, OrgScoped, UuidPk, utcnow
+from app.modules.messaging.notification_targets import TARGET
 
 
 class NotificationReason(StrEnum):
@@ -83,57 +87,12 @@ class NotificationReason(StrEnum):
     CALENDAR_PAUSED = "calendar_paused"  # a calendar subscription I moderate was paused
     CALENDAR_SYNC = "calendar_sync"  # my linked calendar's account needs my attention
     EVENT_PROPOSAL = "event_proposal"  # an agent's run proposes an event to me
+    DRIVE_RECONNECT = "drive_reconnect"  # a Drive connection I own or moderate lost access
 
 
 # Every reason the database accepts: the members above and those later releases read
 # (plan M10 decision 7: the check is widened once, by the migration of M10 task 4).
 STORED_REASONS = tuple(reason.value for reason in NotificationReason)
-
-
-_TARGET_BEFORE_ACCOUNTS = (
-    "(message_id IS NOT NULL AND conversation_id IS NOT NULL AND proposal_id IS NULL"
-    " AND skill_proposal_id IS NULL AND space_id IS NULL AND automation_id IS NULL)"
-    " OR (message_id IS NULL AND conversation_id IS NULL AND proposal_id IS NOT NULL"
-    " AND skill_proposal_id IS NULL AND space_id IS NOT NULL AND automation_id IS NULL)"
-    " OR (message_id IS NULL AND conversation_id IS NULL AND proposal_id IS NULL"
-    " AND skill_proposal_id IS NOT NULL AND automation_id IS NULL)"
-    " OR (message_id IS NULL AND conversation_id IS NULL AND proposal_id IS NULL"
-    " AND skill_proposal_id IS NULL AND space_id IS NULL AND automation_id IS NOT NULL)"
-)
-_TARGET_BEFORE_EVENTS = (
-    f"(account_id IS NULL AND ({_TARGET_BEFORE_ACCOUNTS}))"
-    " OR (account_id IS NOT NULL AND message_id IS NULL AND conversation_id IS NULL"
-    " AND proposal_id IS NULL AND skill_proposal_id IS NULL AND space_id IS NULL"
-    " AND automation_id IS NULL)"
-)
-_TARGET_BEFORE_SUBSCRIPTIONS = (
-    f"(calendar_event_id IS NULL AND ({_TARGET_BEFORE_EVENTS}))"
-    " OR (calendar_event_id IS NOT NULL AND message_id IS NULL AND conversation_id IS NULL"
-    " AND proposal_id IS NULL AND skill_proposal_id IS NULL AND space_id IS NULL"
-    " AND automation_id IS NULL AND account_id IS NULL)"
-)
-_TARGET_BEFORE_SYNC = (
-    f"(calendar_subscription_id IS NULL AND ({_TARGET_BEFORE_SUBSCRIPTIONS}))"
-    " OR (calendar_subscription_id IS NOT NULL AND message_id IS NULL"
-    " AND conversation_id IS NULL AND proposal_id IS NULL AND skill_proposal_id IS NULL"
-    " AND space_id IS NULL AND automation_id IS NULL AND account_id IS NULL"
-    " AND calendar_event_id IS NULL)"
-)
-_TARGET_BEFORE_PROPOSALS = (
-    f"(calendar_account_id IS NULL AND ({_TARGET_BEFORE_SYNC}))"
-    " OR (calendar_account_id IS NOT NULL AND message_id IS NULL"
-    " AND conversation_id IS NULL AND proposal_id IS NULL AND skill_proposal_id IS NULL"
-    " AND space_id IS NULL AND automation_id IS NULL AND account_id IS NULL"
-    " AND calendar_event_id IS NULL AND calendar_subscription_id IS NULL)"
-)
-TARGET = (
-    f"(event_proposal_id IS NULL AND ({_TARGET_BEFORE_PROPOSALS}))"
-    " OR (event_proposal_id IS NOT NULL AND message_id IS NULL"
-    " AND conversation_id IS NULL AND proposal_id IS NULL AND skill_proposal_id IS NULL"
-    " AND space_id IS NULL AND automation_id IS NULL AND account_id IS NULL"
-    " AND calendar_event_id IS NULL AND calendar_subscription_id IS NULL"
-    " AND calendar_account_id IS NULL)"
-)
 
 
 class Notification(UuidPk, OrgScoped, Base):
@@ -209,6 +168,15 @@ class Notification(UuidPk, OrgScoped, Base):
             postgresql_where=text("event_proposal_id IS NOT NULL"),
         ),
         Index("ix_notification_event_proposal_id", "event_proposal_id"),
+        Index(
+            "uq_notification_drive_account",
+            "user_id",
+            "drive_account_id",
+            "reason",
+            unique=True,
+            postgresql_where=text("drive_account_id IS NOT NULL"),
+        ),
+        Index("ix_notification_drive_account_id", "drive_account_id"),
     )
 
     user_id: Mapped[uuid.UUID] = mapped_column(
@@ -261,6 +229,11 @@ class Notification(UuidPk, OrgScoped, Base):
     # its person while it is open (`messaging/activity_proposals.py`).
     event_proposal_id: Mapped[uuid.UUID | None] = mapped_column(
         PG_UUID(as_uuid=True), ForeignKey("calendar_event_proposal.id", ondelete="CASCADE")
+    )
+    # A Drive connection that needs a new consent (plan M11 task 3); who sees it: its
+    # owner, or whoever moderates its space now (`messaging/activity_drive.py`).
+    drive_account_id: Mapped[uuid.UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("drive_account.id", ondelete="CASCADE")
     )
     # The start of the occurrence a reminder is about (plan M10 task 6; all-day: its
     # day at 00:00 UTC, as all-day days float); NULL otherwise.

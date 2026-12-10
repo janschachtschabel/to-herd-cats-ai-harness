@@ -33,6 +33,7 @@ from app.modules.calendars.sync.conflict_models import CalendarSyncConflict
 from app.modules.calendars.sync.models import CalendarAccount, CalendarEventLink, CalendarLink
 from app.modules.calendars.sync.remote_deletion_models import CalendarRemoteDeletion
 from app.modules.connectors.models import Connector
+from app.modules.drive.models import DriveAccount
 from app.modules.groups.models import Group, GroupMember
 from app.modules.integrations.models import IntegrationSetting
 from app.modules.maintenance.models import Maintenance
@@ -124,6 +125,7 @@ __all__ = [
     "DmInspection",
     "EventDelivery",
     "EventOutbox",
+    "DriveAccount",
     "Group",
     "GroupMember",
     "McpCall",

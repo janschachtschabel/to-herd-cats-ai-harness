@@ -177,6 +177,10 @@ RETENTION: Mapping[str, Retention] = {
     "calendar_setting": Keep(_SETTING),
     # Drive and mail (M11)
     "integration_setting": Keep(_SETTING),
+    "drive_account": Keep(
+        "a Drive connection of a person or a space; it goes when disconnected, and with"
+        " its person or space (revoked at Google first, `drive/ending.py`)"
+    ),
     # A deleted event stays a tombstone for sync and feeds, then goes; a series takes
     # its overrides along (foreign key, ON DELETE CASCADE). A tombstone whose event link
     # (its own or its series') is not `synced` stays until its deletion is sent or its
