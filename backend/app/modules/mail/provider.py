@@ -8,7 +8,8 @@ IMAP/SMTP (`wire/imap_provider.ImapProvider`) and the Gmail API (Task 10) fulfil
   effect outside is sending (Task 9c).
 - Failures are `MailFailed` with a fixed code from `CODES` (I9): never anything a
   server said, never a host, never a secret. `NotAuthorized` and `Throttled` are its
-  own kinds, so a caller can say "connect again" or "wait".
+  own kinds, so a caller can say "connect again" or "wait"; only a refusal of the
+  credentials is `NotAuthorized` (`mail.auth_failed`).
 - This task brings `check`; listing, reading and news come in Task 9b, sending and the
   sent copy in Task 9c.
 """
@@ -27,10 +28,13 @@ TIMEOUT = "mail.timeout"
 PROTOCOL = "mail.protocol"
 BACKING_OFF = "mail.backing_off"
 THROTTLED = "mail.throttled"
+# The server signs in no other way than we do (no AUTH PLAIN; IMAP BAD, SMTP 504):
+# not the password's fault (review R9a-5).
+AUTH_UNSUPPORTED = "mail.auth_unsupported"
 
 CODES = frozenset(
     {UNREACHABLE, BLOCKED, TLS, TLS_REQUIRED, AUTH_FAILED, TIMEOUT, PROTOCOL, BACKING_OFF}
-    | {THROTTLED}
+    | {THROTTLED, AUTH_UNSUPPORTED}
 )
 
 Security = Literal["tls", "starttls"]

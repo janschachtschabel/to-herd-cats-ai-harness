@@ -159,6 +159,34 @@ async def test_a_wrong_password_is_not_authorized(mail_egress: MailStubs) -> Non
         await ImapProvider().check(mail_access(mail_egress, password="a\0b"))
 
 
+@pytest.mark.parametrize(
+    ("part", "mode", "code"),
+    [
+        ("imap", "no_plain", "mail.auth_unsupported"),
+        ("imap", "auth_bad", "mail.auth_unsupported"),
+        ("imap", "auth_unavailable", "mail.unreachable"),
+        ("smtp", "no_plain", "mail.auth_unsupported"),
+        ("smtp", "auth_504", "mail.auth_unsupported"),
+        ("smtp", "auth_454", "mail.unreachable"),
+    ],
+)
+async def test_a_refusal_that_is_no_wrong_password_says_so(
+    mail_egress: MailStubs, part: str, mode: str, code: str
+) -> None:
+    """Review R9a-5: only a refusal of the credentials is `mail.auth_failed`; a server
+    without PLAIN, or answering BAD or 504, is `mail.auth_unsupported`; a temporary
+    one (`NO [UNAVAILABLE]`, 454) is `mail.unreachable`."""
+    stub = mail_egress.imap["tls"] if part == "imap" else mail_egress.smtp["tls"]
+    stub.state.modes.update({mode, "marker"})
+    failed = await _failed(mail_access(mail_egress))
+    assert not isinstance(failed, NotAuthorized)
+    assert (failed.code, failed.part) == (code, part)
+    assert MARKER not in repr(failed) and MARKER not in str(failed)
+    if mode == "no_plain":  # refused before the password goes out
+        assert not any(b"AUTH" in line.upper() for line in stub.state.lines())
+    assert pool.running() == 0
+
+
 @pytest.mark.parametrize("part", ["imap", "smtp"])
 @pytest.mark.parametrize("security", ["tls", "starttls"])
 async def test_a_silent_server_ends_and_its_thread_with_it(

@@ -7,7 +7,9 @@ logged, the AUTHENTICATE response line too.
 Modes besides the shared ones (`silent`, `endless_line`, `flood`): `literal` (EXAMINE
 answers with a literal of a gibibyte, announced and never sent), `no_starttls` (the
 capability is withheld), `preauth` (the greeting says PREAUTH), `marker` (server text
-`MARKER` in the greeting and every refusal)."""
+`MARKER` in the greeting and every refusal), `no_plain` (AUTH=PLAIN is withheld),
+`auth_bad` (AUTHENTICATE answered BAD), `auth_unavailable` (answered
+`NO [UNAVAILABLE]`)."""
 
 import base64
 import binascii
@@ -19,7 +21,7 @@ class ImapStub(LineStub):
     names = ("imap.test", "smtp.test", "other.test")
 
     def _capabilities(self, secured: bool) -> bytes:
-        words = [b"IMAP4rev1", b"AUTH=PLAIN"]
+        words = [b"IMAP4rev1"] if "no_plain" in self.state.modes else [b"IMAP4rev1", b"AUTH=PLAIN"]
         if self.security == "starttls" and not secured and "no_starttls" not in self.state.modes:
             words.append(b"STARTTLS")
         return b"* CAPABILITY " + b" ".join(words) + b"\r\n"
@@ -51,12 +53,16 @@ class ImapStub(LineStub):
                 wire.send(tag + b" OK begin TLS\r\n")
                 wire.upgrade()
                 secured = True
+            elif word == b"AUTHENTICATE" and "auth_bad" in modes:
+                wire.send(tag + b" BAD no such mechanism" + said + b"\r\n")
             elif word == b"AUTHENTICATE" and argument.upper() == b"PLAIN":
                 wire.send(b"+ \r\n")
                 answer = wire.line()
                 if answer is None:
                     return
-                if self._accepts(answer):
+                if "auth_unavailable" in modes:
+                    wire.send(tag + b" NO [UNAVAILABLE] try later" + said + b"\r\n")
+                elif self._accepts(answer):
                     wire.send(tag + b" OK signed in\r\n")
                 else:
                     wire.send(tag + b" NO [AUTHENTICATIONFAILED] no" + said + b"\r\n")

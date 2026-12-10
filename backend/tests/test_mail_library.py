@@ -168,6 +168,18 @@ def test_where_the_bounded_socket_comes_in() -> None:
         "args",
     ]
     assert callable(imaplib.IMAP4._refresh_capabilities)
+    # A refused AUTHENTICATE is judged by its type and response code (review R9a-5): the
+    # tagged answer comes through `_get_tagged_response`, its code is filed untagged.
+    assert list(inspect.signature(imaplib.IMAP4._get_tagged_response).parameters) == [
+        "self",
+        "tag",
+        "expect_bye",
+    ]
+    assert "typ, data = self._get_tagged_response(tag" in inspect.getsource(
+        imaplib.IMAP4._command_complete
+    )
+    assert "if typ in ('OK', 'NO', 'BAD') and self._match(Response_code, dat):" in responses
+    assert "auth" in inspect.getsource(smtplib.SMTP.ehlo)  # AUTH offers: esmtp_features
     sockets = inspect.signature(smtplib.SMTP._get_socket)
     assert list(sockets.parameters) == ["self", "host", "port", "timeout"]
     connecting = inspect.getsource(smtplib.SMTP.connect)

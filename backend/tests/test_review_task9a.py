@@ -34,7 +34,7 @@ async def _thread_ended() -> bool:
 async def test_a_server_silent_in_the_tls_handshake_is_cut_at_the_deadline(
     mail_egress: MailStubs,
 ) -> None:
-    """R9a-1: `ssl` detaches the socket it wraps before the handshake, and
+    """R9a-2: `ssl` detaches the socket it wraps before the handshake, and
     `CountingSocket.inner` is still that detached object until the handshake returns:
     the cut at the deadline meets a bad descriptor and ends nothing."""
     listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
@@ -92,7 +92,7 @@ class _Blackholes:
 async def test_a_dial_tries_no_further_address_once_its_call_has_ended(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """R9a-2: `dial` gives every checked address the whole command time, knows nothing
+    """R9a-1: `dial` gives every checked address the whole command time, knows nothing
     of the call's deadline, and the number of addresses is the resolver's: the thread
     goes on dialling long after its call answered `mail.timeout`."""
     holes = _Blackholes()
