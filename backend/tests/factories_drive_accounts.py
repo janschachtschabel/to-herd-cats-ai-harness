@@ -15,7 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.audit.models import AuditLog
 from app.modules.connectors.models import Purpose
-from app.modules.drive import identity
+from app.modules.drive import identity, reaching
 from app.modules.drive.models import DriveAccount
 from app.modules.oauth.models import OAuthClient
 from tests.factories_dms import People
@@ -50,6 +50,8 @@ def drive_google(
 ) -> DriveStub:
     monkeypatch.setattr(identity, "BASE", drive_egress.base)
     monkeypatch.setattr(identity, "ORIGINS", (drive_egress.origin,))
+    monkeypatch.setattr(reaching, "BASE", drive_egress.base)
+    monkeypatch.setattr(reaching, "ORIGINS", (drive_egress.origin,))
     return drive_egress
 
 

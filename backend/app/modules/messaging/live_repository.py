@@ -78,7 +78,7 @@ def _holds(space_id: SQLColumnExpression[uuid.UUID], action: Action) -> ColumnEl
     """Calendar events go to the space's members alone, never by admin power (plan M10
     decision 3: the calendar lists hold no space an admin is not in, nor do their live
     events)."""
-    if action == Action.CALENDAR_READ:
+    if action in (Action.CALENDAR_READ, Action.DRIVE_READ):  # Drive links: plan M11 task 4
         return person_reads_space(space_id, by_admin_power=False)
     return person_holds_role(space_id, SPACE_ACTION_MIN_ROLE[action])
 

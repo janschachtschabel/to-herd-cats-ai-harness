@@ -181,6 +181,10 @@ RETENTION: Mapping[str, Retention] = {
         "a Drive connection of a person or a space; it goes when disconnected, and with"
         " its person or space (revoked at Google first, `drive/ending.py`)"
     ),
+    "drive_link": Keep(
+        "a file attached to a page, ticket or space; it goes when detached and with its"
+        " target (foreign keys), and outlives its connection as its title"
+    ),
     # A deleted event stays a tombstone for sync and feeds, then goes; a series takes
     # its overrides along (foreign key, ON DELETE CASCADE). A tombstone whose event link
     # (its own or its series') is not `synced` stays until its deletion is sent or its

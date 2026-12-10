@@ -69,7 +69,10 @@ ship without a decision on who may call it. Guards:
   (`/api/drive/accounts…`) are `session`: another person's id answers 404
   `drive.account_not_found`, an admin's too, and a space's to whoever cannot read the
   space (`test_drive_accounts.py`); a space's own route is `space`; the
-  administration's overview `admin` (`drive.manage`).
+  administration's overview `admin` (`drive.manage`). A target's links (plan M11 task
+  4) are guarded like the target (`page`, `ticket`, `space`); one link by id
+  (`/api/drive/links/{link_id}`) is `session`: a link whose target one cannot read
+  answers 404 `drive.link_not_found`, as for an unknown id (`test_drive_links.py`).
 - `backup`: `backup.manage` (owners only); everyone else, admins included, gets 404
   `backup.not_found`, as for an unknown archive (plan M9 task 13).
 Every unsafe method also needs the CSRF header (→ 403 `auth.csrf`).
@@ -224,6 +227,16 @@ ROUTES: list[tuple[str, str, str]] = [
     ("POST", "/api/drive/accounts/{account_id}/reconnect", "session"),
     ("GET", "/api/spaces/{space_id}/drive-account", "space"),
     ("POST", "/api/spaces/{space_id}/drive-account", "space"),
+    ("GET", "/api/pages/{page_id}/drive-links", "page"),
+    ("POST", "/api/pages/{page_id}/drive-links", "page"),
+    ("GET", "/api/tickets/{number}/drive-links", "ticket"),
+    ("POST", "/api/tickets/{number}/drive-links", "ticket"),
+    ("GET", "/api/spaces/{space_id}/drive-links", "space"),
+    ("POST", "/api/spaces/{space_id}/drive-links", "space"),
+    ("GET", "/api/drive/links/{link_id}", "session"),
+    ("PATCH", "/api/drive/links/{link_id}", "session"),
+    ("DELETE", "/api/drive/links/{link_id}", "session"),
+    ("POST", "/api/drive/links/{link_id}/title", "session"),
     ("GET", "/api/admin/calendar/accounts", "admin"),
     ("GET", "/api/admin/calendar/oauth-clients", "admin"),
     ("POST", "/api/admin/calendar/oauth-clients", "admin"),
@@ -576,6 +589,11 @@ BODIES: dict[tuple[str, str], dict[str, object]] = {
     ("PATCH", "/api/sprints/{sprint_id}"): {"name": "X", "version": 1},
     ("POST", "/api/spaces/{space_id}/calendars"): {"name": "X"},
     ("POST", "/api/spaces/{space_id}/drive-account"): {"oauth_client_id": str(uuid7())},
+    ("POST", "/api/pages/{page_id}/drive-links"): {"account_id": str(uuid7()), "file_id": "f"},
+    ("POST", "/api/tickets/{number}/drive-links"): {"account_id": str(uuid7()), "file_id": "f"},
+    ("POST", "/api/spaces/{space_id}/drive-links"): {"account_id": str(uuid7()), "file_id": "f"},
+    ("PATCH", "/api/drive/links/{link_id}"): {"no_ai": True, "version": 1},
+    ("POST", "/api/drive/links/{link_id}/title"): {"version": 1},
     ("PATCH", "/api/calendars/{calendar_id}"): {"name": "X", "version": 1},
     ("PUT", "/api/admin/calendar-settings"): {"sync_enabled": True, "version": 1},
     ("PUT", "/api/admin/integration-settings"): {"drive_enabled": True, "version": 1},

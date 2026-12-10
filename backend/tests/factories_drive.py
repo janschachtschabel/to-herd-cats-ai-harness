@@ -4,7 +4,8 @@ the Drive API, reset per test, `tests/support/google_drive_stub.py`) and `drive_
 Drive and the OAuth stub's certificates, with a secret key for `enc:` tokens), plus
 accesses: `fixed_access` (a token as it is, `renew` counted) and `drive_connected` (a
 member's Drive connector on the committed test database, its token renewable at the
-OAuth stub). Test modules import the fixtures (`__all__`)."""
+OAuth stub); `linked_file` (task 4: a file attached to a ticket, see `LinkedFile`; it
+needs the fixtures of `factories_drive_accounts.py` and `people`). Test modules import the fixtures (`__all__`)."""
 
 import ipaddress
 import ssl
@@ -12,6 +13,7 @@ import uuid
 from collections.abc import Iterator
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from typing import Any
 
 import pytest
 from pydantic import SecretStr
@@ -31,7 +33,14 @@ from tests.real_db import RealDb
 from tests.support.google_drive_stub import DriveStub
 from tests.support.oauth_stub import Grant, OAuthStub
 
-__all__ = ["_drive_stub", "_oauth_stub", "drive_egress", "drive_stub", "oauth_stub"]
+__all__ = [
+    "_drive_stub",
+    "_oauth_stub",
+    "drive_egress",
+    "drive_stub",
+    "linked_file",
+    "oauth_stub",
+]
 
 TOKEN = "ya29.drive-access-token-1"
 REFRESH = "1//drive-refresh-token"
@@ -126,3 +135,75 @@ async def connector_of(real_db: RealDb, connector_id: uuid.UUID) -> Connector:
         assert found is not None
         session.expunge(found)
         return found
+
+
+LINKS = "/api/drive/links"
+REPORT = "f-report"  # the file `linked_file` attaches
+REPORT_NAME = "Quartalsbericht Nord.pdf"
+
+
+def target_links(kind: str, ref: object) -> str:
+    """The links of a target: `ticket` (its number), `page` or `space` (their ids)."""
+    return f"/api/{kind}s/{ref}/drive-links"
+
+
+@dataclass
+class LinkedFile:
+    """Space „Nord“ (alice editor, bob moderator, carol viewer), the switch on, alice's
+    own connection (`alice_token`) and the space's (`space_token`, made by bob), a
+    ticket of alice's and `link`: `REPORT` (only alice's token opens it) attached to the
+    ticket through her connection, as the answer said it."""
+
+    space: Any
+    ticket: dict[str, Any]
+    link: dict[str, Any]
+    alice_account: str
+    space_account: str
+    alice_token: str
+    space_token: str
+
+
+@pytest.fixture
+async def linked_file(
+    people: Any, make_space: Any, drive_app: Any, drive_google: DriveStub, oauth_stub: OAuthStub
+) -> LinkedFile:
+    # Imported here: those modules import this one.
+    from app.modules.spaces.models import SpaceKind, SpaceRole  # noqa: PLC0415
+    from tests.factories_drive_accounts import connect  # noqa: PLC0415
+    from tests.factories_integrations import switch_on  # noqa: PLC0415
+    from tests.factories_tickets import new_ticket  # noqa: PLC0415
+
+    users = people.users
+    space = await make_space(
+        SpaceKind.TEAM,
+        "Nord",
+        members=[
+            (users["alice"], SpaceRole.EDITOR),
+            (users["bob"], SpaceRole.MODERATOR),
+            (users["carol"], SpaceRole.VIEWER),
+        ],
+    )
+    await switch_on(people.admin, mail=False)
+    mine = await connect(people.alice, oauth_stub, drive_app)
+    alice_token = oauth_stub.state.issued[-1]
+    theirs = await connect(people.bob, oauth_stub, drive_app, space_id=space.id)
+    space_token = oauth_stub.state.issued[-1]
+    assert (mine.status, theirs.status) == ("connected", "connected")
+    stub = drive_google
+    stub.state.add(REPORT, REPORT_NAME, mime="application/pdf", content=b"%PDF report")
+    stub.state.only[REPORT] = {alice_token}
+    ticket = await new_ticket(people.alice, space.id, "Bericht prüfen")
+    r = await people.alice.post(
+        target_links("ticket", ticket["number"]),
+        json={"account_id": mine.account["id"], "file_id": REPORT},
+    )
+    assert r.status_code == 201, r.text
+    return LinkedFile(
+        space,
+        ticket,
+        r.json(),
+        mine.account["id"],
+        theirs.account["id"],
+        alice_token,
+        space_token,
+    )

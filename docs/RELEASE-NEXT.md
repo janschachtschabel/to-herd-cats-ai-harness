@@ -254,6 +254,18 @@ dahin gilt:
   `drive.readonly`; je Zweck eine Rückruf-Adresse bei Google), die Auswahl für Personen
   `GET /api/drive/apps`. Eine misslungene Zustimmung widerruft nichts mehr bei Google
   (die neuen Tokens werden nur vergessen; gegen echtes Google bei J1 zu bestätigen).
+- M11 Task 4 hängt Dateien und Ordner aus Drive an Seiten, Aufgaben und Bereiche
+  (Migration `d8f3b1a6c4e9`, ohne Einstellung; noch ohne Oberfläche außer der Zeile in
+  der Zeitleiste einer Aufgabe): wer das Ziel liest, sieht Titel, Art und Link zu Google;
+  Einzelheiten nur, wer die Datei über die eigene Verbindung oder die des Bereichs
+  öffnen kann (60 je Person in 10 Minuten). Neue Routen `GET|POST
+  /api/pages/{id}/drive-links`, `/api/tickets/{number}/drive-links`,
+  `/api/spaces/{id}/drive-links`, `GET|PATCH|DELETE /api/drive/links/{id}` und `POST
+  …/{id}/title`; das Live-Ereignis `drive.changed` und die Zeitleisten-Einträge
+  `ticket.drive_linked`/`ticket.drive_unlinked` ([`DRIVE.md`](DRIVE.md)). **Neben
+  1.0.0:** Ein Prozess von 1.0.0 zeigt diese Zeitleisten-Einträge als „hat das Ticket
+  geändert“ und kennt das Live-Ereignis nicht (es kommt nur, solange Drive an ist);
+  nichts scheitert.
 - Die Modulprüfung M10a des Kalenderkerns (ohne Migration und ohne Einstellung): ein Abo
   im persönlichen Bereich macht niemanden belegt; eine private oder abgesagte Ausnahme
   bleibt es, wenn ihre Serie wieder öffentlich wird oder wieder stattfindet; Inhalt
@@ -481,7 +493,7 @@ sich keine Instanz an, schließt das Relay mit 4502 `collab.unavailable`.
 
 Vorher sichern (README, „Update einer Installation“), dann:
 
-- **Migrationen:** siebenundzwanzig neue Revisionen nach `9e4b6d2f8a17`, alle erweiternd (neue
+- **Migrationen:** dreißig neue Revisionen nach `9e4b6d2f8a17`, alle erweiternd (neue
   Tabellen, neue Spalten mit Standard, ein Index): `a3c5e7f9b2d4` Wartung, `c4d8e1f7a2b9` TOTP,
   `daa60bc7c565` Collab-Instanzen, `e1f4a7c2b9d3`, `f2a5b8c3d6e9`, `a6c9d2e5f8b1`
   Sitzungen (letzte Nutzung, Gerät und Anmeldezeit, erneute Anmeldung), `b7d0e3f6a9c2`
@@ -522,7 +534,8 @@ Vorher sichern (README, „Update einer Installation“), dann:
   des Bereichs mit gelöscht; die Tabelle `integration_setting` mit beiden Schaltern
   aus) sowie `c7e2a4f9d1b3` die Drive-Verbindungen (M11 Task 3: die Tabelle
   `drive_account`; die Spalte `notification.drive_account_id`, ohne Standard, geht mit
-  ihrer Verbindung).
+  ihrer Verbindung) sowie `d8f3b1a6c4e9` die Drive-Verweise (M11 Task 4: die Tabelle
+  `drive_link`, geht mit ihrem Ziel).
   Neun ersetzen Bedingungen: `e4b6c8d0f2a3` erweitert die
   erlaubten Gründe einer Benachrichtigung um `totp_locked` (`contract_of`
   `7c2e9a4f1b86`), `e2c7a9f4b6d1` um die fünf Kalendergründe und ihr Ziel, den Termin

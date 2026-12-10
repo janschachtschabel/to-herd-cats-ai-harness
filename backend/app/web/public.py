@@ -49,6 +49,7 @@ from app.modules.directory.router import router as directory_router
 from app.modules.drive import account_router as drive_accounts
 from app.modules.drive import admin_router as drive_admin
 from app.modules.drive import app_router as drive_apps
+from app.modules.drive import link_router as drive_links
 from app.modules.groups.router import router as groups_router
 from app.modules.integrations import router as integrations
 from app.modules.maintenance.cache import maintenance_cache
@@ -151,6 +152,10 @@ def api_router() -> APIRouter:
     api.include_router(drive_admin.admin, dependencies=COUNTED)
     api.include_router(drive_apps.apps, dependencies=COUNTED)
     api.include_router(drive_apps.admin_apps, dependencies=COUNTED)
+    api.include_router(drive_links.page_links, dependencies=COUNTED)
+    api.include_router(drive_links.ticket_links, dependencies=COUNTED)
+    api.include_router(drive_links.space_links, dependencies=COUNTED)
+    api.include_router(drive_links.links, dependencies=COUNTED)
     api.include_router(calendar_ical.calendar_transfer, dependencies=COUNTED)
     api.include_router(calendar_events.calendar_events, dependencies=COUNTED)
     api.include_router(calendar_events.window)

@@ -11,7 +11,10 @@ from the OAuth flow's end (`oauth/flow.py`):
 3. `connected` (after the tokens are stored on the connector): the connection keeps
    the hash (a hash learned anew under an unknown key also audited `RELEARNED`, ids
    only), turns `active` unless paused (a pause stays: the switch or the person's
-   standing decides), forgets the last refusal, and is audited `drive.connected`.
+   standing decides), forgets the last refusal, and is audited `drive.connected`. A
+   space's connection takes the space's links whose connection went and which came
+   through a space connection (`links.adopt_orphans`, decision 3; never a personal
+   one's).
 """
 
 import uuid
@@ -23,6 +26,7 @@ from app.core.access import Actor
 from app.core.google_api import GoogleError
 from app.modules.audit.recorder import record
 from app.modules.drive import identity
+from app.modules.drive.links import adopt_orphans
 from app.modules.drive.models import AccountState, DriveAccount
 from app.modules.drive.repository import DriveAccountRepository
 from app.modules.oauth.protocol import Tokens
@@ -73,6 +77,7 @@ async def connected(session: AsyncSession, actor: Actor, admitted: Admitted) -> 
     account.last_code = None
     account.version += 1
     await session.flush()
+    await adopt_orphans(session, account)
     details: dict[str, object] = {
         "ownership": account.ownership.value,
         "first": admitted.first,

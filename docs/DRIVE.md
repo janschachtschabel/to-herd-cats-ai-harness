@@ -3,8 +3,9 @@
 Mit Google Drive verbinden Personen ihre eigene Ablage oder die eines Bereichs, damit
 später Dateien an Seiten, Aufgaben und Bereichen verwiesen und gelesen werden können.
 Diese Datei wächst mit M11 mit; bisher gebaut sind die Grundlagen (Task 1: Zugänge,
-Rechte, Schalter), der nur lesende Drive-Client (Task 2) und die **Verbindungen**
-(Task 3). Verweise, Vorschau und die Oberfläche folgen.
+Rechte, Schalter), der nur lesende Drive-Client (Task 2), die **Verbindungen**
+(Task 3) und die **Verweise** an Seiten, Aufgaben und Bereichen (Task 4, nur über die
+Schnittstelle). Durchsuchen, Vorschau und die Oberfläche folgen.
 
 ## Für Personen
 
@@ -43,6 +44,26 @@ Rechte, Schalter), der nur lesende Drive-Client (Task 2) und die **Verbindungen*
   ging der Zugang verloren, während die Verbindung pausiert war, kommt die Meldung, wenn
   sie fortgesetzt wird.
   Die Meldung nennt den Namen der Verbindung und ihren Zustand jetzt.
+- **Verweise**: An eine Seite, eine Aufgabe oder den Bereich selbst lässt sich eine
+  Datei oder ein Ordner aus Drive hängen (höchstens 50 je Seite oder Aufgabe, 200 am
+  Bereich). Wer das Ziel lesen kann, sieht den Verweis mit dem Titel, den die Datei beim
+  Anhängen hatte, ihrer Art und dem Link zu Google, mehr nicht. Größe, Datum und
+  Inhalt zeigt nur das Öffnen der Einzelheiten, und nur wer die Datei bei Google
+  selbst öffnen kann: über die eigene Verbindung, oder über die des Bereichs, wenn der
+  Verweis über sie entstand. Wer das nicht kann, und wer eine Datei öffnet, die es
+  nicht mehr gibt, bekommt dieselbe Antwort.
+- **Anhängen** darf, wer das Ziel bearbeiten darf (beim Bereich selbst: die
+  Moderation), über die eigene Verbindung jede Datei, die sie öffnet. Über die
+  Verbindung des Bereichs hängt die Moderation jede Datei an; alle anderen nur, was in
+  einem Ordner liegt, der im Bereich schon über diese Verbindung verwiesen ist. Den
+  Titel frischt auf, wer das Ziel bearbeiten darf und die Datei öffnen kann.
+- **Für KI sperren** kann die Moderation einen Verweis; ein Verweis zeigt an, wenn
+  dieselbe Datei anderswo gesperrt ist, aber nicht wo. Gesperrtes sieht kein Agent,
+  ebenso nichts aus einem Bereich, der KI nicht zulässt.
+- **Trennen** einer Verbindung lässt ihre Verweise mit ihrem Titel stehen. Verbindet
+  die Moderation den Bereich neu, übernimmt die neue Verbindung die Verweise, die über
+  die alte Bereichsverbindung entstanden waren; wer eine solche Datei erneut anhängt,
+  bindet den alten Verweis neu, statt einen zweiten zu machen.
 
 ## Für die Verwaltung
 
@@ -63,8 +84,13 @@ Rechte, Schalter), der nur lesende Drive-Client (Task 2) und die **Verbindungen*
   Die Verbindungen bleiben, stehen auf *neu verbinden* und ihre Personen bzw.
   Moderationen werden benachrichtigt. Neu verbinden geht dann über eine Drive-App.
 
+- Verwaltungsmacht öffnet keinen Verweis über die Verbindung einer anderen Person;
+  Listen über mehrere Ziele zeigen nur Verweise aus Bereichen, in denen man Mitglied
+  ist. Wer ein Ziel nicht lesen kann, erfährt nichts über seine Verweise.
+
 Für Entwickler: `backend/app/modules/drive/` (`accounts.py`, `ending.py`,
-`notifications.py`, `consent.py`), `oauth/purpose_hooks.py`; Abschnitt „Nachschlagen“.
+`notifications.py`, `consent.py`; Verweise: `links.py`, `details.py`, `link_store.py`,
+`attaching.py`, `sight.py`), `oauth/purpose_hooks.py`; Abschnitt „Nachschlagen“.
 
 ## Betrieb
 
@@ -76,7 +102,13 @@ Für Entwickler: `backend/app/modules/drive/` (`accounts.py`, `ending.py`,
 - Beim Verbinden fragt der Server einmal `GET https://www.googleapis.com/drive/v3/about`
   (`fields=user(permissionId)`) über den Egress-Schutz, ohne offene Transaktion.
 - Aufbewahrung: Eine Verbindung bleibt, bis sie getrennt wird oder ihre Person bzw. ihr
-  Bereich geht (dann vorher bei Google widerrufen).
+  Bereich geht (dann vorher bei Google widerrufen). Ein Verweis bleibt, bis er gelöst
+  wird oder sein Ziel geht (eine Seite erst, wenn sie aus dem Papierkorb gelöscht ist).
+- Verweise fragen Google nur beim Anhängen (`files.get`, über die Verbindung des
+  Bereichs für Nicht-Moderierende dazu höchstens 5 Schritte die Ordner hinauf), beim
+  Öffnen der Einzelheiten und beim Auffrischen des Titels, jeweils ohne offene
+  Transaktion; eine Liste fragt Google nie. Einzelheiten zählen 60 je Person in 10
+  Minuten (429 `drive.limited` mit `Retry-After`).
 
 ## Nachschlagen: die Regeln im Einzelnen
 
@@ -131,3 +163,34 @@ Für Entwickler: `backend/app/modules/drive/` (`accounts.py`, `ending.py`,
 - Sperrreihenfolge: Schalter → `drive_account` → Zugang. Auch Deaktivieren und
   Reaktivieren halten den Schalter `FOR SHARE`, bevor sie Verbindungen pausieren oder
   fortsetzen; gesammelte Änderungen sperren die Zeilen nach `id`.
+- Tabelle `drive_link` (Migration `d8f3b1a6c4e9`): immer `space_id`, genau eines von
+  `page_id`, `ticket_id` (beide `ON DELETE CASCADE`) und `space_target`;
+  `account_id` (`ON DELETE SET NULL`: der Verweis bleibt mit seinem Titel), `via_space`
+  (über eine Bereichsverbindung entstanden), `file_id` (Googles Zeichen, ≤ 128),
+  `title` (≤ 255, beim Anhängen), `mime`, `is_folder`, `no_ai`, `added_by_type`/
+  `added_by_id`, `version`; eindeutig je Ziel und `file_id`; Index `(org_id, file_id)
+  WHERE no_ai`.
+- Routen (alle `COUNTED`): `GET|POST /api/pages/{id}/drive-links`,
+  `/api/tickets/{number}/drive-links`, `/api/spaces/{id}/drive-links` (das Ziel wie
+  seine eigene Route gelesen: ungesehen dessen 404; anhängen mit `account_id`,
+  `file_id`, `no_ai`, 201; Listen seitenweise, nur gespeicherte Felder, `web_link` aus
+  der geprüften Kennung, `locked_elsewhere`). `GET /api/drive/links/{id}`
+  (Einzelheiten: `link`, `access`, `file` mit Name, Art, Größe, Änderung; `access:
+  false` und `file: null` gleich für fehlenden Zugang und verschwundene Datei; gezählt
+  unter `long:drive:<principal>`), `PATCH …/{id}` (`no_ai`, `version`;
+  `drive.moderate`), `DELETE …/{id}` (das Ziel bearbeiten), `POST …/{id}/title`
+  (`version`). Ein Verweis, dessen Ziel man nicht liest: 404 `drive.link_not_found`.
+  Codes: 404 `drive.file_not_found` (jede Ablehnung einer Verbindung oder Datei
+  gleich), 409 `drive.link_exists`, `drive.link_limit` (`details.limit`),
+  `drive.link_version_conflict` (`details.current_version`), 502 mit Googles Code.
+- Sperrreihenfolge der Verweise: Ziel (Seite, Aufgabe; der Bereich unter der
+  Advisory-Sperre `drive-links:<id>`) → `drive_link`; gezählt wird unter der Sperre des
+  Ziels (`test_two_sessions_cannot_both_add_the_fifty_first_link`).
+- Outbox `drive_link.created|updated|deleted` (nur `link_id`), live `drive.changed`
+  (nur `space_id`, an die Mitglieder mit `drive.read`, nie per Verwaltungsmacht); die
+  Zeitleiste einer Aufgabe `ticket.drive_linked`/`ticket.drive_unlinked` (nur die
+  Kennung des Verweises). Audit `drive.link_locked` (`no_ai`, `space_id`). Kein Titel in
+  Outbox, Live, Audit, Log oder Metrik (`tests/test_private_path_drive.py`).
+- Die eine Regel, wer Verweise sieht: `drive/sight.py` (`readable_links_sql`,
+  `for_agents_sql`: Bereich in `ai_space_ids`, keine Sperre am Verweis, an seiner Seite
+  oder an derselben Datei irgendwo; `locked_elsewhere_sql`).

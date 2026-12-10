@@ -49,6 +49,8 @@ const TICKET_KEYS = [
   'ticket.description_changed',
   'ticket.page_linked',
   'ticket.page_unlinked',
+  'ticket.drive_linked',
+  'ticket.drive_unlinked',
   'ticket.sprint_changed',
 ] as const
 

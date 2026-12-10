@@ -6529,6 +6529,55 @@
         "title": "DriveConnectIn",
         "type": "object"
       },
+      "DriveFileOut": {
+        "description": "What Google says of the file now (`name` may differ from the link's title).",
+        "properties": {
+          "is_folder": {
+            "title": "Is Folder",
+            "type": "boolean"
+          },
+          "mime": {
+            "title": "Mime",
+            "type": "string"
+          },
+          "modified": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Modified"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "size": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Size"
+          }
+        },
+        "required": [
+          "name",
+          "mime",
+          "is_folder",
+          "size",
+          "modified"
+        ],
+        "title": "DriveFileOut",
+        "type": "object"
+      },
       "DriveGoogleAppIn": {
         "additionalProperties": false,
         "properties": {
@@ -6555,6 +6604,222 @@
           "client_secret"
         ],
         "title": "DriveGoogleAppIn",
+        "type": "object"
+      },
+      "DriveLinkDetailsOut": {
+        "description": "`access` false (no connection of hers opens it, or it is gone): `file` null.",
+        "properties": {
+          "access": {
+            "title": "Access",
+            "type": "boolean"
+          },
+          "file": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DriveFileOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "link": {
+            "$ref": "#/components/schemas/DriveLinkOut"
+          }
+        },
+        "required": [
+          "link",
+          "access",
+          "file"
+        ],
+        "title": "DriveLinkDetailsOut",
+        "type": "object"
+      },
+      "DriveLinkIn": {
+        "additionalProperties": false,
+        "description": "`account_id`: the connection to attach through (her own, or the space's);\n`no_ai`: lock it for AI at once.",
+        "properties": {
+          "account_id": {
+            "format": "uuid",
+            "title": "Account Id",
+            "type": "string"
+          },
+          "file_id": {
+            "pattern": "^[A-Za-z0-9_-]{1,128}$",
+            "title": "File Id",
+            "type": "string"
+          },
+          "no_ai": {
+            "default": false,
+            "title": "No Ai",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "account_id",
+          "file_id"
+        ],
+        "title": "DriveLinkIn",
+        "type": "object"
+      },
+      "DriveLinkLockIn": {
+        "additionalProperties": false,
+        "properties": {
+          "no_ai": {
+            "title": "No Ai",
+            "type": "boolean"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "no_ai",
+          "version"
+        ],
+        "title": "DriveLinkLockIn",
+        "type": "object"
+      },
+      "DriveLinkOut": {
+        "description": "`target`: `page` (`page_id`), `ticket` (`ticket_id`) or `space` (the space\nitself); `kind`: `file` or `folder`; `web_link`: Google's address of the file,\nbuilt from `file_id`; `no_ai`: this link is locked for AI; `locked_elsewhere`:\nanother link of the same file in the organisation is (or its page), never which;\n`via_space`: attached through the space's connection, which then serves its\ndetails to the space's readers.",
+        "properties": {
+          "added_by_id": {
+            "format": "uuid",
+            "title": "Added By Id",
+            "type": "string"
+          },
+          "added_by_type": {
+            "enum": [
+              "user",
+              "agent"
+            ],
+            "title": "Added By Type",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "file_id": {
+            "title": "File Id",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "file",
+              "folder"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "locked_elsewhere": {
+            "title": "Locked Elsewhere",
+            "type": "boolean"
+          },
+          "mime": {
+            "title": "Mime",
+            "type": "string"
+          },
+          "no_ai": {
+            "title": "No Ai",
+            "type": "boolean"
+          },
+          "page_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Id"
+          },
+          "space_id": {
+            "format": "uuid",
+            "title": "Space Id",
+            "type": "string"
+          },
+          "target": {
+            "enum": [
+              "page",
+              "ticket",
+              "space"
+            ],
+            "title": "Target",
+            "type": "string"
+          },
+          "ticket_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ticket Id"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          },
+          "via_space": {
+            "title": "Via Space",
+            "type": "boolean"
+          },
+          "web_link": {
+            "title": "Web Link",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "target",
+          "page_id",
+          "ticket_id",
+          "space_id",
+          "file_id",
+          "title",
+          "mime",
+          "kind",
+          "web_link",
+          "no_ai",
+          "locked_elsewhere",
+          "via_space",
+          "added_by_type",
+          "added_by_id",
+          "created_at",
+          "version"
+        ],
+        "title": "DriveLinkOut",
+        "type": "object"
+      },
+      "DriveLinkVersionIn": {
+        "additionalProperties": false,
+        "properties": {
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version"
+        ],
+        "title": "DriveLinkVersionIn",
         "type": "object"
       },
       "DriveReconnectIn": {
@@ -12067,6 +12332,33 @@
           "items"
         ],
         "title": "Page[DriveAppOut]",
+        "type": "object"
+      },
+      "Page_DriveLinkOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DriveLinkOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "Page[DriveLinkOut]",
         "type": "object"
       },
       "Page_EpicOut_": {
@@ -33038,6 +33330,190 @@
         ]
       }
     },
+    "/api/drive/links/{link_id}": {
+      "delete": {
+        "operationId": "detach_drive_link_api_drive_links__link_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "link_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Link Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Detach Drive Link",
+        "tags": [
+          "drive"
+        ]
+      },
+      "get": {
+        "description": "Asks Google (counted: 60 per person in 10 minutes); never changes the link.",
+        "operationId": "drive_link_details_api_drive_links__link_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "link_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Link Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DriveLinkDetailsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Drive Link Details",
+        "tags": [
+          "drive"
+        ]
+      },
+      "patch": {
+        "description": "The lock for AI (`drive.moderate` in the link's space).",
+        "operationId": "lock_drive_link_api_drive_links__link_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "link_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Link Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DriveLinkLockIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DriveLinkOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Lock Drive Link",
+        "tags": [
+          "drive"
+        ]
+      }
+    },
+    "/api/drive/links/{link_id}/title": {
+      "post": {
+        "description": "The title as Google names the file now (the target's edit right, a connection\nthat opens it).",
+        "operationId": "refresh_drive_link_title_api_drive_links__link_id__title_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "link_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Link Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DriveLinkVersionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DriveLinkOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Refresh Drive Link Title",
+        "tags": [
+          "drive"
+        ]
+      }
+    },
     "/api/events/{event_id}": {
       "delete": {
         "description": "Deletes the event (a tombstone for 30 days): the series with its overrides, one\noccurrence (`this`), or this and the following (`following`).",
@@ -34277,6 +34753,128 @@
         "summary": "Diff Versions",
         "tags": [
           "wiki"
+        ]
+      }
+    },
+    "/api/pages/{page_id}/drive-links": {
+      "get": {
+        "operationId": "list_page_drive_links_api_pages__page_id__drive_links_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "page_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Page Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_DriveLinkOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Page Drive Links",
+        "tags": [
+          "drive"
+        ]
+      },
+      "post": {
+        "operationId": "attach_to_page_api_pages__page_id__drive_links_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "page_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Page Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DriveLinkIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DriveLinkOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Attach To Page",
+        "tags": [
+          "drive"
         ]
       }
     },
@@ -37701,6 +38299,129 @@
         ]
       }
     },
+    "/api/spaces/{space_id}/drive-links": {
+      "get": {
+        "operationId": "list_space_drive_links_api_spaces__space_id__drive_links_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "space_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Space Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_DriveLinkOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Space Drive Links",
+        "tags": [
+          "drive"
+        ]
+      },
+      "post": {
+        "description": "The space itself: `drive.moderate` there.",
+        "operationId": "attach_to_space_api_spaces__space_id__drive_links_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "space_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Space Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DriveLinkIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DriveLinkOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Attach To Space",
+        "tags": [
+          "drive"
+        ]
+      }
+    },
     "/api/spaces/{space_id}/epics": {
       "get": {
         "description": "The space's epics, newest first, with their progress; an epic's children come\nfrom the list (`parent`).",
@@ -39772,6 +40493,126 @@
         "summary": "Update Ticket",
         "tags": [
           "tickets"
+        ]
+      }
+    },
+    "/api/tickets/{number}/drive-links": {
+      "get": {
+        "operationId": "list_ticket_drive_links_api_tickets__number__drive_links_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "number",
+            "required": true,
+            "schema": {
+              "title": "Number",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_DriveLinkOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Ticket Drive Links",
+        "tags": [
+          "drive"
+        ]
+      },
+      "post": {
+        "operationId": "attach_to_ticket_api_tickets__number__drive_links_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "number",
+            "required": true,
+            "schema": {
+              "title": "Number",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DriveLinkIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DriveLinkOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Attach To Ticket",
+        "tags": [
+          "drive"
         ]
       }
     },

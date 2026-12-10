@@ -1,0 +1,94 @@
+"""Writing a Drive link (plan M11 decision 7, task 4), in one transaction after Google
+was asked: the target held first (`targets.editable(lock=True)`, M11's lock order:
+target before `drive_link`), the connection judged again with the file
+(`attaching.may_attach`), then:
+
+- the target's link to the same file with no connection (its connection went) is
+  bound anew to this one: the file's title, type and kind as Google says them now,
+  `via_space` as this connection is, `version` + 1, no 409 (decision 3);
+- any other link of the target to the file: 409 `drive.link_exists`;
+- beyond `MAX_PER_TARGET` (a page or ticket) or `MAX_ON_SPACE` (the space itself),
+  counted under the target's lock: 409 `drive.link_limit`;
+- else a new link (`drive_link.created`, and the ticket's timeline)."""
+
+import uuid
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.access import Actor
+from app.core.errors import Conflict
+from app.modules.drive import live
+from app.modules.drive.attaching import may_attach
+from app.modules.drive.link_models import (
+    MAX_ON_SPACE,
+    MAX_PER_TARGET,
+    TITLE_MAX,
+    DriveLink,
+    Target,
+    TargetKind,
+)
+from app.modules.drive.link_repository import LinkRepository
+from app.modules.drive.remote import RemoteFile
+from app.modules.drive.repository import DriveAccountRepository
+from app.modules.drive.targets import editable
+
+
+def title_of(file: RemoteFile) -> str:
+    return file.name[:TITLE_MAX]
+
+
+class LinkStore:
+    def __init__(self, session: AsyncSession) -> None:
+        self.session = session
+
+    async def store(
+        self,
+        actor: Actor,
+        target: Target,
+        account_id: uuid.UUID,
+        file: RemoteFile,
+        *,
+        below: bool,
+        no_ai: bool = False,
+    ) -> DriveLink:
+        session = self.session
+        resolved = await editable(session, actor, target, lock=True)
+        account = await DriveAccountRepository(session, actor.org_id).get(account_id)
+        await may_attach(session, actor, resolved, account, file, found_below=below)
+        assert account is not None
+        via_space = account.space_id is not None
+        links = LinkRepository(session, actor.org_id)
+        found = await links.of_file(resolved.kind, resolved.id, file.id)
+        if found is not None:
+            if found.account_id is not None:
+                raise Conflict(code="drive.link_exists")
+            found.account_id, found.via_space = account.id, via_space
+            found.title, found.mime, found.is_folder = title_of(file), file.mime, file.is_folder
+            found.no_ai = found.no_ai or no_ai
+            found.version += 1
+            await session.flush()
+            await live.announce(session, actor, live.UPDATED, found)
+            return found
+        limit = MAX_ON_SPACE if resolved.kind == TargetKind.SPACE else MAX_PER_TARGET
+        if await links.count(resolved.kind, resolved.id) >= limit:
+            raise Conflict(code="drive.link_limit", details={"limit": limit})
+        made = await links.add(
+            DriveLink(
+                org_id=actor.org_id,
+                space_id=resolved.space_id,
+                page_id=resolved.id if resolved.kind == TargetKind.PAGE else None,
+                ticket_id=resolved.id if resolved.kind == TargetKind.TICKET else None,
+                space_target=resolved.kind == TargetKind.SPACE,
+                account_id=account.id,
+                via_space=via_space,
+                file_id=file.id,
+                title=title_of(file),
+                mime=file.mime,
+                is_folder=file.is_folder,
+                no_ai=no_ai,
+                added_by_type=actor.principal.type.value,
+                added_by_id=actor.principal.id,
+            )
+        )
+        await live.announce(session, actor, live.CREATED, made, resolved.ticket)
+        return made

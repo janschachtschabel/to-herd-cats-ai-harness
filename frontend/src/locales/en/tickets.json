@@ -153,6 +153,8 @@
       "page_linked_hidden": "{{actor}} linked a page.",
       "page_unlinked": "{{actor}} unlinked “{{title}}”.",
       "page_unlinked_hidden": "{{actor}} unlinked a page.",
+      "drive_linked": "{{actor}} attached a file from Google Drive.",
+      "drive_unlinked": "{{actor}} detached a file from Google Drive.",
       "unknown": "{{actor}} changed the ticket.",
       "goneStatus": "a deleted status",
       "sprint_set": "{{actor}} put the ticket into {{to}}.",
