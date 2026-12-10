@@ -6323,6 +6323,288 @@
         "title": "DmPlaceIn",
         "type": "object"
       },
+      "DraftChangeIn": {
+        "additionalProperties": false,
+        "description": "Only the fields named change, at `version`; a failed draft becomes a draft.",
+        "properties": {
+          "cc": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/DraftPerson"
+                },
+                "maxItems": 50,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cc"
+          },
+          "subject": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subject"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "maxLength": 100000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          },
+          "to": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/DraftPerson"
+                },
+                "maxItems": 50,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version"
+        ],
+        "title": "DraftChangeIn",
+        "type": "object"
+      },
+      "DraftIn": {
+        "additionalProperties": false,
+        "description": "A new mail (not a reply): To and Cc together at most 50, plain text only.",
+        "properties": {
+          "cc": {
+            "items": {
+              "$ref": "#/components/schemas/DraftPerson"
+            },
+            "maxItems": 50,
+            "title": "Cc",
+            "type": "array"
+          },
+          "subject": {
+            "default": "",
+            "maxLength": 500,
+            "title": "Subject",
+            "type": "string"
+          },
+          "text": {
+            "default": "",
+            "maxLength": 100000,
+            "title": "Text",
+            "type": "string"
+          },
+          "to": {
+            "items": {
+              "$ref": "#/components/schemas/DraftPerson"
+            },
+            "maxItems": 50,
+            "title": "To",
+            "type": "array"
+          }
+        },
+        "title": "DraftIn",
+        "type": "object"
+      },
+      "DraftOut": {
+        "description": "`state`: `draft`, `sending` (the send began; if it stays so, its outcome is\nunknown: only \"Erneut senden\" sends it again), `sent`, `failed` (surely nothing\nwent out; `last_code` says why) or `discarded`. A sent draft's `last_code` is\n`mail.sent_copy_failed` when its copy could not be filed.",
+        "properties": {
+          "author_id": {
+            "format": "uuid",
+            "title": "Author Id",
+            "type": "string"
+          },
+          "author_type": {
+            "title": "Author Type",
+            "type": "string"
+          },
+          "cc": {
+            "items": {
+              "$ref": "#/components/schemas/DraftPersonOut"
+            },
+            "title": "Cc",
+            "type": "array"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "ended_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "last_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Code"
+          },
+          "mailbox_id": {
+            "format": "uuid",
+            "title": "Mailbox Id",
+            "type": "string"
+          },
+          "reply": {
+            "title": "Reply",
+            "type": "boolean"
+          },
+          "sending_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sending At"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "subject": {
+            "title": "Subject",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "to": {
+            "items": {
+              "$ref": "#/components/schemas/DraftPersonOut"
+            },
+            "title": "To",
+            "type": "array"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "mailbox_id",
+          "author_type",
+          "author_id",
+          "to",
+          "cc",
+          "subject",
+          "text",
+          "reply",
+          "state",
+          "sending_at",
+          "ended_at",
+          "last_code",
+          "version",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "DraftOut",
+        "type": "object"
+      },
+      "DraftPerson": {
+        "additionalProperties": false,
+        "properties": {
+          "address": {
+            "maxLength": 254,
+            "minLength": 3,
+            "title": "Address",
+            "type": "string"
+          },
+          "name": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "address"
+        ],
+        "title": "DraftPerson",
+        "type": "object"
+      },
+      "DraftPersonOut": {
+        "properties": {
+          "address": {
+            "title": "Address",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "address"
+        ],
+        "title": "DraftPersonOut",
+        "type": "object"
+      },
+      "DraftVersionIn": {
+        "additionalProperties": false,
+        "properties": {
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version"
+        ],
+        "title": "DraftVersionIn",
+        "type": "object"
+      },
       "DriveAccountOut": {
         "description": "`ownership`: `person` (her own: `space_id` null) or `space`. `state`: `active`,\n`needs_reconnect` (waiting for a consent, or Google refused the access:\n`last_code`, a code) or `paused` (`pause_code`: `switch_off`, the organisation's\nswitch; `user_deactivated`).",
         "properties": {
@@ -13448,6 +13730,33 @@
         "title": "Page[DmOut]",
         "type": "object"
       },
+      "Page_DraftOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DraftOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "Page[DraftOut]",
+        "type": "object"
+      },
       "Page_DriveAccountOut_": {
         "properties": {
           "items": {
@@ -16750,6 +17059,18 @@
           "archive_name"
         ],
         "title": "ReplaceOut",
+        "type": "object"
+      },
+      "ReplyIn": {
+        "additionalProperties": false,
+        "properties": {
+          "all": {
+            "default": false,
+            "title": "All",
+            "type": "boolean"
+          }
+        },
+        "title": "ReplyIn",
         "type": "object"
       },
       "Response": {
@@ -36089,6 +36410,251 @@
         ]
       }
     },
+    "/api/mail/drafts/{draft_id}": {
+      "delete": {
+        "operationId": "discard_draft_api_mail_drafts__draft_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "draft_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Draft Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "title": "Version",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Discard Draft",
+        "tags": [
+          "mail"
+        ]
+      },
+      "get": {
+        "operationId": "read_draft_api_mail_drafts__draft_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "draft_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Draft Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DraftOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read Draft",
+        "tags": [
+          "mail"
+        ]
+      },
+      "patch": {
+        "operationId": "change_draft_api_mail_drafts__draft_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "draft_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Draft Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DraftChangeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DraftOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Change Draft",
+        "tags": [
+          "mail"
+        ]
+      }
+    },
+    "/api/mail/drafts/{draft_id}/resend": {
+      "post": {
+        "description": "Sends a draft whose outcome is unknown once more, with the same `Message-ID`: it\nmay then arrive twice.",
+        "operationId": "resend_draft_api_mail_drafts__draft_id__resend_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "draft_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Draft Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DraftVersionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DraftOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Resend Draft",
+        "tags": [
+          "mail"
+        ]
+      }
+    },
+    "/api/mail/drafts/{draft_id}/send": {
+      "post": {
+        "description": "Sends this version to everyone it names or to nobody: `sent`, `failed` (nothing\nwent out; `last_code`), or `sending` (the outcome is unknown).",
+        "operationId": "send_draft_api_mail_drafts__draft_id__send_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "draft_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Draft Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DraftVersionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DraftOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Send Draft",
+        "tags": [
+          "mail"
+        ]
+      }
+    },
     "/api/mailboxes": {
       "get": {
         "description": "Mine and the team mailboxes of the spaces I belong to and read mail in.",
@@ -36341,6 +36907,129 @@
           }
         },
         "summary": "Check Mailbox",
+        "tags": [
+          "mail"
+        ]
+      }
+    },
+    "/api/mailboxes/{mailbox_id}/drafts": {
+      "get": {
+        "description": "The mailbox's drafts but the discarded, newest first.",
+        "operationId": "list_drafts_api_mailboxes__mailbox_id__drafts_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "mailbox_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Mailbox Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_DraftOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Drafts",
+        "tags": [
+          "mail"
+        ]
+      },
+      "post": {
+        "operationId": "create_draft_api_mailboxes__mailbox_id__drafts_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "mailbox_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Mailbox Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DraftIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DraftOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Draft",
         "tags": [
           "mail"
         ]
@@ -36612,6 +37301,69 @@
           }
         },
         "summary": "Download Attachment",
+        "tags": [
+          "mail"
+        ]
+      }
+    },
+    "/api/mailboxes/{mailbox_id}/messages/{remote_id}/reply": {
+      "post": {
+        "description": "A draft answering the mail: to its `Reply-To` (else its sender), with `all` also\nto the others it went to; its subject and text quoted as plain text.",
+        "operationId": "reply_to_mail_api_mailboxes__mailbox_id__messages__remote_id__reply_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "mailbox_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Mailbox Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "remote_id",
+            "required": true,
+            "schema": {
+              "title": "Remote Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplyIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DraftOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Reply To Mail",
         "tags": [
           "mail"
         ]
