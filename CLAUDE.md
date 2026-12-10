@@ -18,8 +18,12 @@ their fix waves and re-checks done; closed by Task 24: spec, README, Steckbrief)
 after it, collected for operators of 1.0.0 builds in `docs/RELEASE-NEXT.md` and prepared
 as `docs/RELEASE-1.1.0.md` (unreleased; versions and `RELEASED` unchanged until Jan's
 word). Acceptance (a) of M10 stands against the Google stub until Jan's real-Google check
-(J6). Next: M11 (`2026-12-03-m11-drive-und-mail.md`, paused on Jan's word of 3 Dec 2026)
-and M5 Tasks 8–12.
+(J6). Next: M11 (`2026-12-03-m11-drive-und-mail.md`; Task 1, purposes `drive` and
+`mail`, space connectors, the password kind and the integration switches; Task 2, the
+Google REST core and Drive client; Task 3, Drive connections; Task 4, Drive links of
+pages, tickets and spaces, built) and M5 Tasks 8–12.
+
+Block 2 (task-3 patch's docs line: DRIVE.md now covers links).
 Present: identity, groups, spaces, roles, `can()`, audit (M1); the wiki: pages and tree, Markdown and live editor (`collab/`
 process, generations), versions, trash, tags, attachments (`HERD_DATA_DIR`), full-text
 search, import/export (M2); messaging: event outbox and worker role, channels, direct
@@ -109,6 +113,13 @@ heading „Betrieb“),
 `docs/AGENTEN.md` (agents and automations: use, admin, worker runs and the due loop,
 limits, metrics and alerts), `docs/MCP.md` (tokens, `/mcp` with Claude Code and Codex,
 external agents, servers, connectors, catalogue, operation, metrics and alerts),
+`docs/DRIVE.md` (Google Drive: connections per person and per space, states, the
+switch, the administration, Drive apps, links of pages, tickets and spaces; grows
+with M11),
+
+Block 3 (R3-7: Google's endpoints moved to a shared module).
+`docs/MAIL.md` (mailboxes: IMAP and Gmail per person and per space, check, states,
+the switch, the administration; grows with M11),
 `docs/SICHERUNG.md` (backup, restore, retention), `docs/HOSTINGER.md` (install on a
 Hostinger VPS, the simplest path), `docs/ANMELDUNG.md` (password and
 OIDC sign-in, approval), `docs/SICHERHEIT.md` (ASVS rows; `tests/test_security_doc.py`),
@@ -274,7 +285,8 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
   - `calendars/import_gate.py`: per process and event loop 2 parses and 1 write
     phase at a time, 4 waiting each for at most 10 s, else 429
     `calendar.import_busy` with `Retry-After: 5` (nothing written, no connection
-    held while waiting).
+    held while waiting). Its gate is `core/slot_gate.SlotGate` (slots, queue, wait,
+    the error to raise), shared with mail's `mime_bounded` (M11 Task 8).
   - Writing: `importing.import_ics` in one transaction, each event in a savepoint;
     an `IntegrityError` of one event is `ical.event_rejected` (any other database
     error fails the import). A live series with the file's UID
@@ -756,7 +768,8 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
   - One lock order (review R13c-2): connector → account → link → event link →
     calendar. `set_access` and `disconnect` take the connector first, as
     `moving.disconnect_client` → `standing.access_lost` and `flow.finish` →
-    `standing.access_restored` do; `release` deletes events and the link before it
+    `oauth/purpose_hooks.after_store` → `standing.access_restored` do; `release`
+    deletes events and the link before it
     locks the calendar; the outbox handler `marks.on_change` locks the accounts of the
     event's links (`SyncRepository.hold_accounts_of_event`, `FOR NO KEY UPDATE`, id
     order) before the event links. Keep it on every new path
@@ -801,10 +814,13 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
 - Google Calendar (M10 Task 14, decisions 12–15, 18, I12, I13; `calendars/sync/google/`,
   no SDK; migration `a7c3e9f1b5d4`):
   - `client.GoogleClient` (one per provider call, `async with`): every request through
-    `core/egress.py` (`allow_private`/`allow_http` false, `HERD_AI_EGRESS_PROXY`),
+    `core/google_transport.send` (M11 Task 2: `core/egress.py` with `allow_private`/
+    `allow_http` false, `HERD_AI_EGRESS_PROXY`; its `google.<word>` failures come back
+    as `calendar_sync.<word>`),
     only when the base's origin is in `Access.origins` (else `calendar_sync.
     origin_refused`, nothing sent), `User-Agent: to-herd-cats-ai/<version>`, ≤ 8 MiB
-    (`too_large`), JSON (`invalid_answer`). 401: `Access.renew` once, then again; still
+    counted after unpacking (`too_large`; a broken gzip/deflate `encoding`), JSON
+    (`invalid_answer`). 401: `Access.renew` once, then again; still
     401 `NotAuthorized`. 429 and 403 `rateLimitExceeded`/`userRateLimitExceeded`:
     `Throttled(Retry-After)` (default 1 min, 1 s–1 h), quota reasons 1 h; 403
     `insufficientPermissions`/`authError` `NotAuthorized`; 412 `PreconditionFailed`;
@@ -870,9 +886,12 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
     round) compares too (502, writes nothing). The account is locked alone (lock
     order kept).
   - `preset.py`: `POST /api/admin/calendar/oauth-clients/google` (`name`,
-    `client_id`, `client_secret`) makes the calendar app with Google's endpoints,
-    issuer and the two scopes `calendar.events` and `calendar.calendarlist.readonly`
-    (the purpose adds `access_type=offline`, `prompt=consent`). No UI yet.
+    `client_id`, `client_secret`) makes the calendar app with Google's endpoints and
+    issuer (`core/google_oauth.py`, shared with Drive's apps, M11 R3-7) and the two
+    scopes `calendar.events` and `calendar.calendarlist.readonly` (the purpose adds
+    `access_type=offline`, `prompt=consent`).
+
+Block 4 (R3-2, R3-6, Task 4's adoption: the consent's end as built now).
   - Tests against `tests/support/google_calendar_stub.py` (https `google.test`; its
     state `google_calendar_state.py`: own ids with 409, deleted ids stay, instances,
     `If-Match`, `organizer.self`, `sendUpdates` logged, `fail(...)`, `refused`
@@ -1574,6 +1593,195 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
   apply again, a 403 reloads `/auth/me`), and a mode change reloads them too; a mode
   change Task 16 refuses for the target (409 `calendar_sync.copy_target_mode`) keeps
   the mode and is worded by its code, else generically.
+- Drive connections (M11 Task 3, decisions 3–7, 25; migration `c7e2a4f9d1b3`;
+  `modules/drive/{models,repository,accounts,account_router,admin_router,schemas,
+  consent,ending,notifications,notice_repository}.py`):
+  - `drive_account`: `owner_id` XOR `space_id` (a team or open space), `connector_id`
+    (`SET NULL`: `shown_state` reads `needs_reconnect`), `label`, `google_sub_hash`
+    (`drive/identity.py`: `<key print>.<HMAC>` under `HERD_SECRET_KEY`, the previous
+    key counts, an unknown one is learned anew; never the Google id), `state`
+    active|needs_reconnect|paused, `pause_code` switch_off|user_deactivated,
+    `last_code`, `version`. At most 3 a person, 1 a space, counted under the advisory
+    lock `drive-accounts:<owner or space id>` (409 `drive.account_limit`).
+  - `AccountService`: connecting holds the switch `FOR SHARE` (`standing_held`,
+    `may_connect`; a space first through `reach.space_repository(...,
+    connecting=False)`, so an unseen space is 404 before any 403), makes the OAuth
+    connector and the row `needs_reconnect`, and starts the flow. By id (`_reach`): a
+    person's row is hers alone (anyone else, an admin too, 404
+    `drive.account_not_found`), a space's 404 to whoever cannot read the space and
+    needs `drive.moderate` to change; `version` else 409
+    `drive.account_version_conflict`. Lists use `member_space_ids` (never admin
+    power); `admin_list`/`admin_disconnect` need `drive.manage` and never use one.
+    `accounts.usable_for(session, actor, space_id)`: the space's active row while she
+    `can` `drive.read` there (then `require`, which audits an admin outside the space),
+    then her own active rows while she holds `drive.connect`; never another person's.
+  - The OAuth flow's per-purpose work is `oauth/purpose_hooks.py` (`before_store`
+    after the exchange with no transaction open, `after_store` once the tokens are
+    stored): a Drive consent asks Google's `about` (`drive/consent.identify`), locks
+    the row before its connector (`admit`) and refuses another Google account
+    (`other_account`: nothing stored). A refused consent (`failed`, `other_account`,
+    `invalid`) only forgets the new tokens, never revokes them: Google's revocation
+    takes the whole grant of account and app, a running connection's tokens too
+    (review R3-2; `purpose_hooks.drop` is gone; to be confirmed against real Google at
+    J1). Stored, the row turns active (a pause stays), `drive.connected` is audited
+    (an identity learned anew under an unknown key also
+    `drive.account_identity_relearned`, `identity.judged` → `Judged(sub_hash,
+    relearned)`, R3-6), and a space's row takes the space's orphaned links
+    (`links.adopt_orphans`, Task 4).
+
+Block 5 (R3-1, R3-3, R3-4: the endings' locks and the notice on resuming; R3-7: apps).
+  - Endings in `drive/ending.py` (as `calendars/feed_ending.py`): `release` (revoked
+    after the commit, row and connector deleted, `drive.disconnected` with a reason),
+    `end_person` (`UserService.reject_signup`), `end_space` (no path deletes a space
+    yet); `pause`/`resume_switch` from `IntegrationService` when `drive_enabled`
+    changes, `pause`/`resume_person` from `UserService.deactivate`/`reactivate`; only
+    what the switch paused resumes with it. Every path holds the switch first
+    (`IntegrationSettingRepository.held()`: the row made at version 1 if missing, then
+    `FOR SHARE`; the switch's own change `lock()`s it `FOR UPDATE`): person row →
+    switch → drive rows, never the other way (R3-1); `pause`/`resume` take the rows by
+    id, `ORDER BY id FOR UPDATE` (`_held_ids`, R3-4); `resume` returns
+    `Resumed(ids, to_tell)` and a row that consented once and comes back
+    `needs_reconnect` is told then (`ending._tell`, R3-3).
+  - Drive apps (R3-7, `drive/apps.py`, `app_router.py`): `GET|POST(/google)|GET|PATCH|
+    DELETE /api/admin/drive/oauth-clients…` through `ClientService(session,
+    Purpose.DRIVE)` (`drive.manage`, audited `oauth_client.*`, no secret answered; the
+    template: `core/google_oauth.py`'s endpoints and issuer, scope `drive.readonly`);
+    `GET /api/drive/apps` (`drive.connect`, id and name). Tests `test_drive_apps.py`,
+    the review's `test_review_m11_task3.py`.
+
+Block 6 (who calls access_refused now).
+  - Notification `drive_reconnect` (target `notification.drive_account_id`, cascade):
+    `notifications.access_refused` (Google refused the access; a link's details call
+    it, `drive/details._open`, Task 4) and
+
+Block 7 (the Task 4 bullet, after the Task 3 bullet's last lines).
+    `access_lost` (a Drive app's new endpoints, `connectors/moving.disconnect_client`,
+    which locks the rows before the connectors) tell the owner, or the space's
+    moderators now (`spaces/moderators.space_moderators`, shared with page proposals
+    and calendar subscriptions), only on the turn from active; the activity lists it
+    while that holds (`messaging/activity_drive.py`, table stubs). Lock order: switch →
+    `drive_account` → connector. Tests: `tests/factories_drive_accounts.py` (fixtures
+    `drive_google`, `drive_app`; `connect`, `consent`), `test_drive_accounts.py`,
+    `test_drive_account_states.py`, `_reconnect`, `_races`,
+    `test_private_path_drive_activity.py`.
+- Drive links (M11 Task 4, decisions 3, 4, 7, 25, I1–I4, I8; migration
+  `d8f3b1a6c4e9`; `modules/drive/{link_models,link_repository,links,link_store,details,
+  attaching,below,targets,reaching,limit,sight,live,handlers,link_router,link_schemas}.py`):
+  - `drive_link`: always `space_id`; exactly one of `page_id`, `ticket_id` (both
+    cascade with their target) and `space_target`; `account_id` (`SET NULL`: the link
+    stays with its title), `via_space` (made through a space connection), `file_id`,
+    `title` (≤ 255, as attached), `mime`, `is_folder`, `no_ai`, `added_by_type`/
+    `added_by_id`, `version`; unique per target and `file_id`; index `(org_id,
+    file_id) WHERE no_ai`. At most `MAX_PER_TARGET` 50 a page or ticket,
+    `MAX_ON_SPACE` 200 on the space, counted under the target's lock (409
+    `drive.link_limit`).
+  - Targets (`targets.py`): read as their own routes read them (unseen: the target's
+    404, I4); editing a page `page.edit`, a ticket `ticket.edit` (`tickets.base.
+    editable`, the ticket locked), the space itself `drive.moderate` (advisory lock
+    `drive-links:<space id>`). Lock order: target → `drive_link`.
+  - `LinkService` (`links.py`): `list_for` (stored fields only, `web_link` from the
+    checked id, `locked_elsewhere`; Google never asked); `attach`: the target's edit
+    right, the connection judged before Google is asked (`attaching.usable`: her own
+    active one with `drive.connect`, or the target space's; never another person's;
+    every refusal 404 `drive.file_not_found`), its access read, `between()` commits,
+    then `files.get` and, through a space connection without `drive.moderate`,
+    `below.below` (≤ 5 `get`s up the parents, below a folder linked there through it)
+    with no transaction open (I5); the write is `link_store.LinkStore.store` (target
+    locked again, `may_attach`, an orphan of the same file rebound with version + 1,
+    else 409 `drive.link_exists`). By id a link whose target she cannot read is 404
+    `drive.link_not_found`; `detach` the target's edit right; `lock` `drive.moderate`
+    and `version` (409 `drive.link_version_conflict`), audited `drive.link_locked`.
+    `adopt_orphans` from `consent.connected` (a space's links with `account_id IS
+    NULL` and `via_space`).
+  - `LinkDetails` (`details.py`): `details` counts first (`limit.count`, 60 a person
+    in 10 minutes, key `long:drive:<principal>`, `LIMIT_CLOCK` a `WallClock`; 429
+    `drive.limited`), then asks with no transaction open through `candidates`: the
+    space's connection only when the link came through it and she holds `drive.read`
+    (`require` audits an admin outside), then her own (I2, I3); no access, a vanished
+    file and no connection answer alike (`access: false`, `file: null`); it never
+    writes the link. `refresh_title` the target's edit right, a connection that opens
+    the file, `version`. `ProviderFailed` 502 carries Google's code.
+  - `sight.py`, the one rule: `readable_links_sql(actor)` (member spaces only, never
+    admin power; a page she sees, drafts only where she sees drafts, not trashed; a
+    ticket where she reads tickets; the space itself), `for_agents_sql(org_id,
+    location)` (the space in `ai_space_ids`, no lock on the link, its page or the same
+    file anywhere: I8), `locked_elsewhere_sql()`.
+  - Outbox `drive_link.created|updated|deleted` (`link_id` only); live `drive.changed`
+    (`space_id` only, for members with `drive.read`, never admin power:
+    `live_repository._holds`); a ticket's timeline `ticket.drive_linked`/
+    `ticket.drive_unlinked` (`tickets/events.Field.DRIVE_LINK`, the link id only;
+    frontend `features/tickets/display.ts`). No title in outbox, live, audit, log or
+    metric. Routes (all `COUNTED`): `GET|POST /api/pages/{id}/drive-links`,
+    `/api/tickets/{number}/drive-links`, `/api/spaces/{id}/drive-links`, `GET|PATCH|
+    DELETE /api/drive/links/{id}`, `POST …/{id}/title`; guards in `route_table.py`
+    as the target's, the link by id `session`.
+  - Tests: fixture `tests/factories_drive.linked_file` (`LinkedFile`; the stub's
+    `only` map lets one token alone open a file; `LINK_KEYS`), `reaching.BASE`/
+    `ORIGINS` pointed at the stub by `drive_google`; `test_drive_links.py` (acceptance
+    (a), first part: `test_without_drive_access_a_link_shows_only_its_title`),
+    `test_drive_link_changes.py`, `test_drive_attaching.py`,
+    `test_drive_link_sight.py`, `test_private_path_drive.py` (the 50th link's race on
+    `real_db`).
+- Mailboxes (M11 Task 11, decisions 3, 4, 11, 13; migration `e8b4d2f6a9c1`;
+  `modules/mail/{models,repository,endpoints,mailboxes,mailbox_changes,mailbox_rules,
+  access,checking,providers,ending,gmail_profile,gmail_consent,mailbox_router,
+  admin_router,schemas}.py`):
+  - `mailbox`: `owner_id` XOR `space_id` (team or open space), `kind` imap|gmail,
+    `address` (fixed once set: not in `MailboxChangeIn`; Gmail's comes with the
+    consent), `connector_id` (`SET NULL`: `shown_state` reads `needs_reconnect`),
+    IMAP/SMTP host, port, security and `username` (imap only), `file_sent`, `state`
+    active|failing|needs_reconnect|paused, `pause_code` switch_off|user_deactivated|
+    failures, `last_code`, `route_version` (rises with every new server, port,
+    security, user name, secret and with "Neu verbinden"; a send's release binds it,
+    Tasks 13/19), `version`. At most 3 a person and 3 a space, counted under the
+    advisory lock `mailboxes:<owner or space id>` (409 `mailbox.limit`).
+  - `endpoints.normalise(host, port, security, role)`: `connectors/origins.host_spelling`
+    (IDNA, ≤ 253), ports IMAP 993/143, SMTP 465/587, else only a host
+    `HERD_MAIL_ALLOWED_HOSTS` lists (`mailbox.host_invalid`, `mailbox.port_refused`).
+  - Asking the servers (connect, a route change, reconnect, `check`) runs in three
+    steps, never inside a transaction (I5): rights, spelling, key and
+    `checking.count` (10 per person in 10 minutes, `long:mail-check:<principal>`, 429
+    `mail.check_limited`) → `between()` (`session.commit`) → `checking.ask` (through
+    `mail/gate.calling` and the provider's `check`) → the switch held FOR SHARE
+    (`mailbox_rules.hold_switch`), the rights again, the advisory lock and the count
+    again, then stored. A refused password, blocked host, TLS failure or missing
+    login is 422 with its `mail.*` code and `details.part`; anything else 502
+    `mail.unavailable`; nothing is stored on a failure.
+  - Passwords are `enc:` of the base64 of their UTF-8 (`connectors/credentials.
+    password_ref`/`password_for`), as `core/secrets` takes printable ASCII without a
+    space only; empty or NUL 422 `connector.secret_invalid`.
+  - `access.for_use(session, actor, mailbox_id, action) -> (MailboxRef, Access)` is
+    the one place that hands out an access: a person's mailbox to her alone (anyone
+    else, an admin too, 404 `mailbox.not_found`), a space's through `can`/`require`
+    now (an admin outside the space audited), a resting one 409 `mailbox.unavailable`
+    with `details.state`; Gmail 409 `mailbox.provider_unavailable` until Task 10.
+    Lists (`readable`) use `member_space_ids` and `mail.read`, never admin power;
+    `admin_list`/`admin_disconnect` need `mail.manage` and never use one
+    (`MailboxAdminOut`: no address of a person's mailbox).
+  - Gmail: `connect_gmail` makes the row `needs_reconnect` with an OAuth connector
+    (origin `https://gmail.googleapis.com`) and starts the flow; `oauth/purpose_hooks`
+    → `gmail_consent` asks `users.getProfile` (`gmail_profile.address_of`, `BASE`/
+    `ORIGINS` patched by tests) with no transaction open, locks the row before its
+    connector, refuses another address (`other_account`: the new tokens are only
+    forgotten, never revoked, review M11 R3-2) and,
+    once stored, sets the address (first consent), turns active unless paused and
+    audits `mail.connected`.
+  - Endings in `mail/ending.py` (as Drive's): `release` (Gmail revoked after the
+    commit, row and connector deleted, `mail.disconnected` with a reason, ids and the
+    IMAP host, never the address), `end_person` (`UserService.reject_signup`),
+    `end_space` (no path deletes a space yet), `pause`/`resume_switch`
+    (`IntegrationService`, `mail_enabled`), `pause`/`resume_person`
+    (`UserService.deactivate`/`reactivate`, the switch held FOR SHARE first, R3-1;
+    rows locked in id order, R3-4), `access_lost` (a mail app's new endpoints,
+    `connectors/moving.disconnect_client` locks the mailboxes before the connectors:
+    usable ones `needs_reconnect`, `mail.access_lost`, version + 1). Telling people
+    (`mail_paused`) is Task 15a; 409 `mailbox.sending` on a route change is Task 13.
+  - Lock order: switch FOR SHARE → advisory lock → `mailbox` → connector.
+  - Tests: `tests/factories_mailboxes.py` (`mailing`, `imap_body`, `connect_imap`,
+    `row`, `audits`), `tests/factories_mailboxes_gmail.py` (`gmail_mailing`,
+    `mail_app`, `connect_gmail`; the stub `tests/support/gmail_profile_stub.py`,
+    https `gmail.test`), `test_mailboxes.py`, `test_mailbox_{access,admin,states,
+    races,gmail,schema}.py`, `test_mail_endpoints.py`.
 - Heap: `app/core/heap.freeze_startup_heap` (gc.collect + gc.freeze) runs in
   `app.launch.serve` once the servers are built (api, all, worker): full collections no
   longer walk the start-up heap (200–300 ms each before); `scripts/measure_calendar.py`
@@ -1596,9 +1804,274 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
   people}.py`). The load test's calendar scenario: `deploy/compose/loadmix.py
   --scenario calendar` (`loadcalendar.py`, free/busy on every fifth turn to stay below
   its limit; `loadsetup.py --events N`).
+- Google REST (M11 Task 2, decisions 7–9, I5, I11; no migration, setting or route):
+  - `core/google_transport.py` is the one transport to Google (the calendar's
+    client and `core/google_api.py`): `send` through `core/egress.py` (`RULES`:
+    https, no private host; the proxy `HERD_AI_EGRESS_PROXY`), no redirect followed,
+    `Accept-Encoding: gzip, deflate` and the body inflated in bounded slices, counted
+    after unpacking against `max_bytes` (`TooLarge` `google.too_large`), `User-Agent:
+    to-herd-cats-ai/<version>`; failures `google.blocked|timeout|tls|unreachable|
+    encoding`; `reason_of`, `waiting` (429 and 403 `THROTTLED` wait `Retry-After`,
+    default 1 min, 1 s–1 h; `QUOTA` 1 h). Errors `GoogleError` (`code`),
+    `NotAuthorized`, `Unavailable`, `TooLarge`, `Throttled(retry_after)`; codes only,
+    never the answer's text or a header value.
+  - `core/google_api.py`: `GoogleAccess(connector_id, purpose, headers, renew,
+    origins)` holds plain values and two functions (`repr=False`), never an ORM row;
+    `access_for(session, connector, purpose)` builds it in the caller's short
+    transaction without any network call (purpose and OAuth kind checked,
+    `oauth/tokens.plain_token`); `headers()` renews a token about to expire and
+    `renew()` one Google refused (`oauth/tokens.renew`, its own unit), both with no
+    transaction of the caller open. `call(access, method, url, *, params, max_bytes,
+    seconds, allow)`: only to `access.origins` (`GOOGLE_ORIGINS`, else
+    `google.origin_refused`, nothing sent), `seconds` in all (`google.timeout`), 401
+    renewed once and sent again; 403 `insufficientPermissions`/`authError`
+    `NotAuthorized`; `allow=` statuses come back, any other `google.http_<n>`. A
+    credential failure maps to `google.wrong_purpose|credential_unreadable|
+    secret_key_missing|credential_unavailable`.
+  - `modules/drive` (read only, scope `drive.readonly`): `client.DriveClient(access)`
+    `get` (403 without a wait and 404 both None), `children`, `search` (≤
+    `MAX_FOLDERS` 40 folders and `MAX_QUERY_CHARS` 4,000 a request, `ids.fits` packs
+    them), `export` (`mimeType` alone), `download` (a stated size beyond `max_bytes`
+    `TooLarge` before asking; 403/404 `FileUnavailable` `google.file_unavailable`);
+    every call `supportsAllDrives=true`, every listing `includeItemsFromAllDrives=true`
+    and `corpora=allDrives`; metadata and listings ≤ `META_BYTES` (1 MiB).
+    `ids.py`: ids `[A-Za-z0-9_-]{1,128}`, page tokens, search texts (≤ 200) quoted
+    (`\\`, `\'`), links built from the checked id alone (`web_link`); `InvalidId`,
+    `InvalidQuery`. `remote.py`: `RemoteFile` (name `repr=False`), `Listing`; an
+    answer that does not read is `google.invalid_answer`. A file's name never reaches
+    an error or a log.
+  - Tests: the stub `tests/support/google_drive_stub.py` (https `drive.test`,
+    `elsewhere.test`; its q parser `google_drive_query.py`; modes `refused` tokens,
+    `forbidden`, `all_drives`, `max_query`, `huge`, `packed`, `drip`, scripted answers
+    and redirects by `fail(...)`, `log`, `searched`), fixtures `tests/factories_drive.py`
+    (`drive_stub`, `drive_egress`, `fixed_access`, `drive_connected`, `connector_of`;
+    import them), `test_google_api.py`, `test_drive_client.py`.
 - Clocks: `WallClock` lives in `core/clock.py` (wall time for sessions, TOTP and rate
   limits; the e2e clock moves `SystemClock` alone); `auth/timing.py`, `totp/timing.py`
   and `calendars/freebusy.py` import it from there.
+- HTML as text (M11 Task 8, decision 10): `core/html_text.py` is the only code that
+  imports `html.parser` (`tests/test_mail_imports.py`): `to_text(html, limit=)` and
+  `to_markdown(html, limit=)` → `Text(text, truncated)`, never raw HTML out; counted
+  nodes (`MAX_NODES` 200,000) and depth (`MAX_DEPTH` 200), `DROPPED` elements (script,
+  style, head, forms, media, frames, …) with their content, links only `https`,
+  `http`, `mailto` (`html_writer.link_target`, cleaned like text: no C0/C1, bidi,
+  U+2028/2029 or lone surrogate, review R8-11), Markdown escaped and fenced (`<`,
+  `>` and `&` as entities, so no autolink or HTML node arises, RC8-6)
+  (`core/html_writer.py`, the output side: a stack of containers, list items and
+  quotes, whose prefix every line of a fence carries, R8-8, joined once while the
+  containers stay, RC8-5; a table row's cells judged by a count of inked pieces,
+  never by joining the row, R8-5).
+- Mail as pure functions (M11 Task 8, decisions 12, 13, 15; `modules/mail/mime/`, no
+  network, no database): only `mime/` imports `email` (`scripts/check_licenses.py`
+  excepted, with its reason), only `mail/wire/` will import `imaplib`/`smtplib`
+  (`tests/test_mail_imports.py` scans `app` and `scripts`; `tests/test_mail_library.py`
+  pins what we rely on in Python 3.13's `email`). `prepass.check(raw)` runs before any
+  `email` call and reads the mail exactly as `email.feedparser` does (review
+  R8-1..R8-3; `tests/test_mail_prepass.py` compares `prepass.measure` with the
+  parser's tree on 5,000 generated mails of a fixed seed): fields per block and in
+  all, a field's characters (10,000; To, Cc, Reply-To, From, References, In-Reply-To
+  100,000), messages begun (400), nesting 12, and the parser's calls (`READ_CALLS`,
+  `NEXT_CALLS`, `BLOCK_CALLS`, `MESSAGE_CALLS`: per line read one by one and per end
+  it is held against, per block, per message; `ADDRESS_WORK` a character of an
+  address field) at most `WORK_BASE` (3 million) or `WORK_PER_BYTE` (0.1) of the
+  mail's size; lines alone are not capped (R8-6; `TooCostly`); a part's type and
+  boundary are read under the parser's own policy `mime/raw.RAW`. The parser is
+  `mime/parser.parse` (re-check RC8-3/RC8-4): `email`'s own `_parsegen` over
+  `_Text`, a line source read by position, which holds a line against the ends only
+  when it starts as one would (`_starts_of` reads the parser's matchers) and hands a
+  body on in one string up to the next such line, so a body line costs no call and
+  no object; `tests/test_mail_parser.py` compares its tree with `email`'s (also fed
+  byte by byte) and the prepass's work bounds its calls on every hostile shape and
+  random mail; the prepass passes such lines by searches in C (`prepass_lines.py`;
+  its loop and the work it charges in `prepass_reader.py`): `_Text` reckons a piece's
+  complete lines once when it is pushed (re-check RC2-8-1), and each set of open
+  boundaries' pattern is compiled once per read, never cached across mails, and
+  charged `COMPILE_WORK` per pattern character for the prepass and the parser
+  together (`prepass_lines.pattern_chars`); a boundary beyond `MAX_BOUNDARY` (200
+  characters) is `TooCostly` (RC2-8-2);
+  address fields are cut at top-level commas by a linear scanner
+  (`mime/address_chunks.py`, ≤ 500 chunks of ≤ 1,000 characters, each parsed
+  alone, RC8-2);
+  `headers.read_head(raw)` (subject, sender, date, Message-ID, content type,
+  attachments; scans ≤ 256 KiB, its own RFC 2047 word finder, addresses parsed
+  strictly before names are decoded) is cheap enough in-process for lists;
+  `reading.read(raw, text_limit=, complete=)` → `ReadMail` never raises for the mail's
+  sake (an iterative walk, ≤ 200 parts, 100 attachments, nesting 10; a refused or
+  broken mail is its head only, `mail.unreadable`/`mail.too_costly`), every text
+  through `text.clean` (controls out, header bidi marks out, a lone surrogate
+  U+FFFD; a refused or unknown charset, utf-7 too, read with replacement characters
+  and `mail.charset_unknown`), HTML through `html_text.to_text`, the first 500
+  addresses of a field and the last 20 references (more: `mail.header_limit`), ids
+  of at most `headers.MAX_ID` (250) characters, an attached message measured and
+  written as it was sent (`parts.pieces`, never serialised to measure), codes from
+  `problems.CODES` (I1, I9: never a byte of the mail in a code or log). `writing.compose(Outgoing, sender=, message_id=, now=)` writes
+  plain text only (UTF-8 quoted-printable, no Bcc, References the last 20; a line
+  break or control in a header `mail.header_invalid`, a non-ASCII local part
+  `mail.address_unsupported`, IDN domains by UTS-46 non-transitional through `idna`
+  (one it refuses, or an ASCII `xn--` label it cannot decode,
+  `mail.address_unsupported`; an address holding `=?` `mail.address_unsupported`,
+  RC2-8-3; a text UTF-8 cannot write, a lone surrogate too, `mail.header_invalid`,
+  RC2-8-4); a subject or name that holds `=?` goes out as encoded
+  words of its own (`mime/header_words.py`, stored raw under `refold_source="none"`,
+  RC8-7), so the wire decodes to exactly what was typed; a reply's id beyond 250 characters
+  left out, no line beyond 998 octets; `InvalidOutgoing` is a
+  `ValueError`: map it to 422 at the route); `reply_subject`, `reply_recipients`,
+  `new_message_id`. `mime_bounded.read_bounded`/`attachment_bounded` run them in a
+  child (`mime_child.py`, `python -E -s -m`, only `PATH` and `LC_ALL`, RLIMIT_CPU
+  `HERD_MAIL_PARSE_CPU_SECONDS` (10), RLIMIT_AS 1 GiB; JSON through
+  `mime/transport.py`); an attachment is written by the child into a new file
+  (`O_EXCL`, 0600, ≤ `HERD_MAIL_MAX_BYTES`, 25 MiB, at most 30 MiB: 30 MiB of
+  2-byte lines nested three deep, ASCII or not, fit the child's CPU limit by counted
+  calls and its 1 GiB in a real run, `tests/test_mail_size.py`;
+  RLIMIT_FSIZE), never through
+  JSON; 2 children per process and event loop, 8 waiting ≤ 10 s, else 429
+  `mail.busy`; any child failure 422 `mail.too_costly`. Settings in
+  `core/config_mail.py` (not yet in Compose or the chart: Task 21).
+  `tests/test_mail_hostile.py` holds every shape of `tests/support/mail_hostile.py`
+  (2 MiB) within 5 million counted Python calls (`HERD_TEST_MAIL_WALL=1` also times
+  them); samples in `tests/data/mail/*.eml` (made up, no real people).
+- Mail wire (M11 Task 9a, decisions 11, 13, 14; no migration, no route):
+  - `core/egress_tcp.py`: `resolve_checked(host, port, rules, network, seconds)` on the
+    event loop (`egress.checked_addresses`; `EgressBlocked` reasons `host`/`port`/the
+    address's, `TcpTimeout`, `TcpUnreachable`; every answer judged, the first
+    `MAX_ADDRESSES` (4) kept), `dial(checked, seconds, *, until=, hold=)` in a thread
+    to exactly the checked addresses (never resolving again; all connects before one
+    end, each socket handed to `hold` before it connects, so a cut ends a connect, R9a-1),
+    `tls(sock, host, network)` (names always checked; a loose context is a
+    `ValueError`; the handshake is the caller's, `do_handshake()` after holding it,
+    R9a-2), `network(resolver=)` (the system's resolver swapped for mail's own). Ports `MAIL_PORTS`
+    (993, 143, 465, 587) unless `HERD_MAIL_ALLOWED_HOSTS` (`core/config_mail.py`, API
+    and worker) lists the host by name or network; never `HERD_AI_EGRESS_PROXY`.
+  - `modules/mail/wire/` is the only code that imports `imaplib`/`smtplib`:
+    `bounded.CountingSocket` (a call reads `max_bytes` + `OVERHEAD` 64 KiB, beyond
+    `mail.protocol`; notes a timeout or a cut as `mail.timeout`; TLS beneath it,
+    `secure`, the handshake inside the cut's reach), `imap_session.BoundedIMAP4`
+    (`_create_socket`, `read` refusing a literal over `literal_limit` before reading
+    it, our `starttls`; `AUTHENTICATE PLAIN`, never `LOGIN`; a PREAUTH before STARTTLS
+    is `mail.tls_required`), `smtp_session.BoundedSMTP` (`_get_socket`, our
+    `starttls`, `AUTH PLAIN` built here); a refused sign-in by its type and code alone
+    (R9a-5): IMAP `NO`/`[AUTHENTICATIONFAILED]` and SMTP 535 `NotAuthorized`, no PLAIN
+    offered (the password not sent), IMAP `BAD` and SMTP 504 `mail.auth_unsupported`,
+    IMAP `NO [UNAVAILABLE]` and SMTP 454 `mail.unreachable`. `connection.reach` (loop;
+    names looked up in the pool, `pool.lookup`, R9a-4) and `connection.imap`/`smtp`
+    (thread, signed in; `COMMAND_SECONDS` 15 per socket command), `pool.run(fn,
+    deadline=)` (own 8 threads `herd-mail*`, never the default pool; `QUEUE` 8 more
+    waiting, beyond `mail.busy`; a call whose deadline passed while it waited never
+    starts, R9a-3; the call's `Line` carries its end, `until`; at the deadline the
+    loop cuts every socket of the `Line` with `shutdown(SHUT_RDWR)`; what leaves is a
+    fresh `MailFailed`, no library error as cause or context), `codes.py` (library errors to
+    codes; the counting socket's failure wins). The overridden points are pinned in
+    `tests/test_mail_library.py`.
+  - `mail/provider.py`: `MailProvider` (`check` now; 9b/9c add the rest), `Access`
+    (`secret` `repr=False`), `Endpoint(host, port, security)` (`tls`|`starttls`,
+    always given, never from the port), `MailFailed(code, part=)` with `CODES` (any
+    other word is `mail.protocol`; `mail.auth_unsupported` since review 9a), `NotAuthorized`, `Throttled(retry_after)`;
+    `wire/imap_provider.ImapProvider(network=, call_seconds=, command_seconds=)`: one
+    deadline, `call_seconds` (30), for its lookups and its thread's work together.
+    `mail/gate.calling(mailbox_id, person_id)`: 8 per process and loop, 2 per mailbox
+    and 2 per person (refused at once), 4 waiting ≤ 10 s, else 429 `mail.busy`.
+    `mail/remote_ids` (`imap`, `imap_id`, `gmail`, `attachment`): fixed forms, else
+    404 `InvalidRemoteId`.
+  - Tests: `tests/support/{imap_stub,smtp_stub,mail_line_stub}.py` (TLS from the start
+    or STARTTLS, every line logged, modes `silent`, `flood`, `endless_line`,
+    `literal`, `no_starttls`, `preauth`, `marker`, `no_plain`, `auth_bad`,
+    `auth_unavailable`, `auth_504`, `auth_454`), fixtures `mail_stubs`,
+    `mail_egress`, `mail_access` in `tests/factories_mail.py`; deadlines injected in
+    tenths of a second, tests assert `pool.running() == 0` (`pool.idle()` for lookups
+    too) and the stub's ended connection, never the clock.
+- Reading the inbox over IMAP (M11 Task 9b, decisions 11, 13; no migration, no route,
+  no setting): `MailProvider.list_inbox(access, before, limit)`, `search(access, text,
+  before, limit)` (`Listing(items: [Listed], next)`, newest first, ≤ 50), `fetch_text(
+  access, remote_id, max_bytes)` (`Fetched(raw, complete, size)`), `fetch_to(access,
+  remote_id, file, max_bytes)` (spooled in slices through `BoundedIMAP4.spooling`, never
+  whole in memory; beyond the cap `mail.too_large` before the body is asked for),
+  `news(access, since, floor)` (`News(items, cursor, reset)`, ≤ 50, oldest first
+  within a call; a reset gives the newest pages first). A `Cursor` is the provider's
+  own form (IMAP `<uidvalidity>-<uid>`, `remote_ids.imap_cursor`; news also
+  `<validity>-<next>-<below>` while a reset walks down, `imap_news_cursor`,
+  `NewsCursor`, 2 ≤ below ≤ next; 422 `mail.cursor_invalid`); the search text
+  `remote_ids.search_text` (1–200 characters, no control character, 422
+  `mail.search_invalid`); both, every id, a page's `limit`
+  (`imap_listing.page_limit`) and `max_bytes` ≥ 1 are read before anything is dialled
+  (review R9b-8). `Listed.date` is `datetime | None` (INTERNALDATE in UTC; outside
+  1970–2399 or not convertible None, R9b-3). New codes `mail.not_found` (`Missing`),
+  `mail.too_large`, `mail.search_too_broad`, `mail.cursor_stale` (a list cursor of
+  another UIDVALIDITY).
+  - Only `EXAMINE` and `UID SEARCH`/`UID FETCH` with `BODY.PEEK` (`tests/test_mail_imap.py
+    ::test_nothing_changes_the_mailbox`). Lists: UID windows downward from `UIDNEXT`
+    (`imap_listing`: 200 doubled, ≤ 8 a request; `UID SEARCH UID a:b`, never `SEARCH
+    ALL` or a `FETCH` without bounds), then one `UID FETCH` of the page for UID, FLAGS,
+    RFC822.SIZE, INTERNALDATE and `BODY.PEEK[HEADER.FIELDS (FROM SUBJECT DATE
+    MESSAGE-ID CONTENT-TYPE)]<0.16384>`, read by `headers.read_head` (no `ENVELOPE`,
+    no `BODYSTRUCTURE`). Search: `UID SEARCH [CHARSET UTF-8] [UID 1:n] SINCE <a year
+    ago by the provider's Clock> TEXT {n}` with the text as a literal. News
+    (`imap_news`): windows upward from the cursor; without one or after a UIDVALIDITY
+    change (`reset`) `UID SEARCH UID <low>:<high> SINCE <floor's day before>` over
+    windows downward from the reset's first `UIDNEXT − 1` (`reset_widths`: 200
+    doubled to `RESET_WIDTH` 51,200, ≤ `RESET_WINDOWS` 12 a call, each answer bounded
+    by its window, `NEWS_BYTES` the call's sum; never a bound by the mailbox), the
+    highest `NEWS_LIMIT` found kept and filtered by their own INTERNALDATE (unknown:
+    taken); no halving (R9b-2/5/6). What a call leaves goes on from the three-part
+    cursor; once UID 1 is reached the cursor is the plain `<validity>-<next>` of the
+    reset's first `UIDNEXT`, so a mail arriving meanwhile comes once, after it. Task
+    15b calls `news` again at once while the cursor has three parts, and keeps the
+    reset's floor until it ends.
+  - Each command's answer has its own bound (`BoundedIMAP4.bounded(max_bytes,
+    literal=, code=)` over `CountingSocket.phase`; the connection itself only
+    `SETUP_BYTES`): a page of heads `LISTING_BYTES` (1 MiB, each head ≤ 16 KiB), a
+    window 11 bytes per UID, a search `SEARCH_BYTES` (1,000,000, just below `imaplib`'s
+    line cap; beyond `mail.search_too_broad`). A literal is judged against
+    `CountingSocket.unread()` (the bound less what the buffered reader handed on,
+    `consumed`, review R9b-1), so a mail of exactly the budget reads whole;
+    `fetch_text` is `complete` when fewer bytes than asked came or RFC822.SIZE says
+    no more (R9b-4). An entry carrying only FLAGS (a flag change meanwhile) is ignored
+    (`imap_fetch._flags_only`).
+  - The answer's words are read only by `wire/imap_lines.py` (pure, fixed bounds,
+    else `mail.protocol`): `fetch_prefix`/`entries` (a FETCH line around its literal),
+    `special_use` (the `\Sent` folder for Task 9c; a line it cannot read is skipped,
+    beyond 500 lines or 1,000 characters the answer is refused), `number`,
+    `search_uids`,
+    `imap_date`.
+  - Tests: the stub's inbox `tests/support/imap_stub_box.py` (`Box.put`, `counted` for a
+    million made-up mails, `validity`, `uidnext`; `ImapState.fetch_reply`, `auth_reply`,
+    modes `head_oversize`, `search_huge`, `fetch_no`, bytes sent counted,
+    `commands()`); the provider contract `tests/mail_provider_contract.py` (`CONTRACTS`,
+    `ContractInbox`; Task 10 runs it for Gmail), `test_mail_imap.py`,
+    `test_mail_imap_news.py`, `test_mail_imap_lines.py`.
+- Sending over SMTP and the sent copy (M11 Task 9c, decision 15, I7, I9; no
+  migration, no route, no setting): `MailProvider.send(access, raw, recipients, *,
+  thread)` and `file_sent(access, raw) -> bool`; `Access.address` is the mailbox's
+  own address, the one sender. New codes `mail.recipient_refused`,
+  `mail.send_refused`, `mail.sent_copy_failed`; `SendRefused` (surely nothing went
+  out) and `SendUnknown` (it may have) are `MailFailed`s.
+  - `wire/smtp_send.py`: `envelope` checks before anything is dialled (`ValueError`):
+    the sender and 1 to `MAX_RECIPIENTS` (50) recipients plain ASCII addresses
+    (`_ADDRESS`, never `=?`, none twice by casefold), the mail 7-bit text of at most
+    `MAX_SEND_BYTES` (4 MiB) without NUL (`checked_raw`). `transmit` speaks `MAIL`,
+    `RCPT` per recipient (250/251 taken) and `DATA` (354) step by step, never
+    `sendmail`; any refusal before the server confirmed the end of the text is noted
+    in `Progress` (never raised: `RSET`, then the usual `QUIT`), one refused recipient
+    `mail.recipient_refused`, any other `mail.send_refused`. The text goes with CRLF
+    line ends and leading dots doubled (`text_of`). `outcome(progress, failure)`:
+    accepted is sent whatever the goodbye; a refusal `SendRefused`; a failure after
+    the text began to go out (`Progress.text`, set before the first byte)
+    `SendUnknown` with the failure's code (`mail.timeout`, `mail.unreachable`,
+    `mail.protocol`); before that `SendRefused` with it (a refused sign-in
+    `mail.auth_failed`). A send reads at most `SEND_BYTES`. Nothing is sent again on
+    its own (Task 13 keeps `sending`).
+  - `wire/imap_append.py`: only a server offering `SPECIAL-USE` is asked (`LIST
+    (SPECIAL-USE) "" "*"` with `LIST-EXTENDED`, else `LIST "" "*"`, within
+    `FOLDER_BYTES`), the folder by `imap_lines.special_use` alone (a name says
+    nothing; none: `False`); `APPEND {n}` with the name as a literal of the bytes the
+    server listed, ` (\Seen) {m}` and the mail with CRLF line ends as the second
+    literal (a bound method `_Literals.next`, as `imaplib` wants a literator); NO or
+    BAD `mail.sent_copy_failed`. Nothing is selected, stored or expunged.
+  - `tests/test_mail_library.py` pins `putcmd`/`docmd` and `imaplib`'s literator
+    (`test_what_sending_and_the_sent_copy_rely_on`). Stubs: `smtp_stub.SmtpState`
+    (`refuse`, `replies` per verb, `messages`; modes `silent_after_data`,
+    `drop_after_data`, `drop_in_data`, `silent_quit`), `imap_stub` (`folders`,
+    `appended`; modes `no_special_use`, `no_list_extended`, `append_no`); tests
+    `test_mail_smtp.py`.
 - MCP (M8): `app/mcp/` is the only code that imports the MCP SDK (`mcp`, `mcp_types`;
   `tests/test_mcp_imports.py`): the endpoint (`endpoint.py`: Origin, token, POST only;
   `server.py`: one stateless SDK server per request, JSON answers), the client
@@ -2339,6 +2812,49 @@ cd backend && HERD_DEMO_ADMIN_PASSWORD=… HERD_DEMO_PASSWORD=… \
     `Rule.extra_authorization` (Google: `access_type=offline`, `prompt=consent`), each on
     the purpose's allow-list `Rule.extra_keys`. Going below migration `d5f8a1c3e7b9`
     deletes calendar connectors and apps.
+  - Drive and mail (M11 Task 1, decisions 3–6; migration `b5d9e3a7c1f4`,
+    `contract_of` `9e4b6d2f8a17`): purposes `drive` and `mail` (`Rule` and `KINDS`
+    in `connectors/rules.py`: `drive` OAuth only, `mail` OAuth or `password`; another
+    kind 422 `connector.auth_kind_invalid`, judged before the origin; return pages
+    `/drive/connected`, `/mail/connected`). A connector is personal, shared (`mcp`
+    only) or of a space (`scope = 'space'`, `space_id` set, `owner_id` null; drive
+    and mail only, `ck_connector_space_purpose`). Who reaches them is
+    `connectors/reach.py`: `purposes.create_for_space` and connecting need `rule.use`
+    and `Rule.space_use` (`drive.moderate`, `mail.moderate`) in the space as it is now
+    (unseen 404, a personal space 422 `connector.space_invalid`); disconnecting
+    `Rule.space_use` alone, switch off or not (`space_repository(...,
+    connecting=False)`, review R1-4); by id (`reach.space_connector`, used by
+    `oauth/flow._oauth` at start, callback (`invalid`, no code exchanged) and
+    disconnect) a connector of a space she cannot read is 404 `connector.not_found`
+    before any right (R1-2). `ConnectorRepository` lists shared ones by
+    `scope = 'shared'`, never `owner_id IS NULL` (space ones have none; `name_taken`
+    and the name index still span both). A 1.0.0 process lists by `owner_id` and
+    answers 500 meeting a space or password connector (R1-1, documented: switches on
+    only after every API process runs the new code; before going back, switches off
+    and disconnect, or migrate below `b5d9e3a7c1f4`). `password` (mail only,
+    `ck_connector_password_purpose`): `enc:` only, never a header (`headers_for`
+    raises `WrongKind`); the plaintext comes from
+    `credentials.password_for(connector, Purpose.MAIL)` alone; its origin is exactly
+    `imaps|imap|smtps|smtp://host:port` (`origins.mail_origin_of`; a user part, path,
+    query or fragment 422 `connector.origin_invalid`, R1-3). The M8 schemas refuse the
+    kind (`schemas.check_http_kind`). A moved app revokes and deletes its personal and
+    space connectors (`moving.Disconnected.space`). Rights (`core/permissions.py`):
+    space `drive.read` (viewer), `mail.read`, `mail.send` (editor), `drive.moderate`,
+    `mail.moderate` (moderator); system `drive.manage`, `mail.manage` (admins);
+    derived `drive.connect`, `mail.connect` (active non-guests while the switch is
+    on, `integrations/standing.py`, `core/access._CONNECT_SWITCHES`). Switches
+    (`modules/integrations`): `integration_setting` (one row per org,
+    `drive_enabled`, `mail_enabled`, default off, `version`), `GET|PUT
+    /api/admin/integration-settings` (either manage right to read; each named switch
+    its own right, all or nothing; 409 `integrations.settings_version_conflict`;
+    audited `integrations.settings_set`; `access_changed` to every active person;
+    exempt from the write limit, a setting); `IntegrationSettingRepository(session,
+    org_id).standing_held(user_id, switch)` holds the person and the switch FOR
+    SHARE. Tests: `tests/factories_integrations.py` (`switch_on`, `app_of`,
+    `personal_connector`, `space_connector`), `test_integration_settings.py`,
+    `test_connector_purposes_m11.py`, `test_connector_credentials_m11.py`,
+    `test_connector_schema_m11.py`, the review's `test_review_m11_task1.py`. Going below `b5d9e3a7c1f4` deletes drive and
+    mail connectors, then their apps.
   - Settings use the `HERD_MCP_` prefix (never `HERD_AI_`); add each to both Compose
     files, the chart (values, schema, chart rule) and `docs/MCP.md`.
 - Automations:
