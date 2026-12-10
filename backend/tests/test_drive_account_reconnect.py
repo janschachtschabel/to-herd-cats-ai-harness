@@ -131,3 +131,34 @@ async def test_disconnect_with_a_stale_version_answers_409(
         assert r.json()["error"]["details"] == {"current_version": shown["version"] + 1}
     assert await row(session, hers.account["id"]) is not None
     assert oauth_stub.state.revoked == []
+
+
+async def test_relearning_the_account_under_an_unknown_key_is_audited(
+    people: People,
+    drive_app: OAuthClient,
+    oauth_stub: OAuthStub,
+    drive_google: DriveStub,
+    session: AsyncSession,
+) -> None:
+    """Review M11 R3-6: a hash kept under a key neither current nor previous cannot be
+    judged; "Neu verbinden" learns the account anew and says so in the audit (ids only),
+    as the calendar does (`calendar.account_identity_relearned`)."""
+    await switch_on(people.admin, mail=False)
+    hers = await connect(people.alice, oauth_stub, drive_app)
+    stored = await row(session, hers.account["id"])
+    assert stored is not None
+    stored.google_sub_hash = "ab" * 8 + "." + "0" * 64  # made under a key that is gone
+    await session.flush()
+    assert await audits(session, "drive.account_identity_relearned") == []
+    r = await people.alice.post(
+        f"{ACCOUNTS}/{hers.account['id']}/reconnect", json={"version": stored.version}
+    )
+    drive_google.state.subject = "permission-2"  # any account is taken now
+    assert await consent(people.alice, oauth_stub, r.json()["authorization_url"]) == "connected"
+    relearned = await audits(session, "drive.account_identity_relearned")
+    assert [(a.target_type, a.target_id, a.details) for a in relearned] == [
+        ("drive_account", stored.id, {"ownership": "person"})
+    ]
+    stored = await row(session, hers.account["id"])
+    assert stored is not None and stored.google_sub_hash is not None
+    assert not stored.google_sub_hash.startswith("ab" * 8)

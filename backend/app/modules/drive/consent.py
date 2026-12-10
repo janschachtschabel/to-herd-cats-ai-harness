@@ -9,7 +9,8 @@ from the OAuth flow's end (`oauth/flow.py`):
    "Neu verbinden" changes nothing (the flow answers `other_account` and forgets the new
    tokens).
 3. `connected` (after the tokens are stored on the connector): the connection keeps
-   the hash, turns `active` unless paused (a pause stays: the switch or the person's
+   the hash (a hash learned anew under an unknown key also audited `RELEARNED`, ids
+   only), turns `active` unless paused (a pause stays: the switch or the person's
    standing decides), forgets the last refusal, and is audited `drive.connected`.
 """
 
@@ -27,6 +28,7 @@ from app.modules.drive.repository import DriveAccountRepository
 from app.modules.oauth.protocol import Tokens
 
 CONNECTED = "drive.connected"
+RELEARNED = "drive.account_identity_relearned"
 
 
 class ConsentFailed(Exception):
@@ -38,6 +40,7 @@ class Admitted:
     account: DriveAccount
     sub_hash: str
     first: bool  # the first consent of this connection
+    relearned: bool  # the kept hash was under a key that is gone (R3-6)
 
 
 async def identify(connector_id: uuid.UUID, tokens: Tokens) -> str:
@@ -59,7 +62,7 @@ async def admit(
         kept = identity.judged(account.google_sub_hash, subject)
     except identity.KeyMissing:
         raise ConsentFailed() from None
-    return Admitted(account, kept, account.google_sub_hash is None)
+    return Admitted(account, kept.sub_hash, account.google_sub_hash is None, kept.relearned)
 
 
 async def connected(session: AsyncSession, actor: Actor, admitted: Admitted) -> None:
@@ -77,3 +80,6 @@ async def connected(session: AsyncSession, actor: Actor, admitted: Admitted) -> 
     if account.space_id is not None:
         details["space_id"] = str(account.space_id)
     await record(session, actor, CONNECTED, "drive_account", account.id, details)
+    if admitted.relearned:  # the same-account rule could not be judged this once
+        relearned = {k: v for k, v in details.items() if k != "first"}
+        await record(session, actor, RELEARNED, "drive_account", account.id, relearned)
