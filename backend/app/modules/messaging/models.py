@@ -184,8 +184,12 @@ class DmInspection(UuidPk, OrgScoped, Base):
 
 # Full-text search (plan M3 task 9): configured like a page's content (German stems).
 MESSAGE_TSV_SQL = "to_tsvector('german'::regconfig, body_md)"
-# The messages search finds: written by people and not deleted (the index predicate).
+# The messages the previous release's search finds (its index, kept until a later
+# contraction drops it).
 SEARCHABLE_SQL = "kind = 'human' AND deleted_at IS NULL"
+# The messages the search finds: people's and mail (plan M11 decision 18), not deleted
+# (the predicate of `ix_message_search_text`).
+SEARCH_TEXT_SQL = "kind IN ('human', 'mail') AND deleted_at IS NULL"
 
 
 class MessageKind(StrEnum):
@@ -200,6 +204,11 @@ class MessageKind(StrEnum):
     # approval's or the question's id; `body_md`: the card's summary or the question).
     APPROVAL = "approval"
     QUESTION = "question"
+    # A mail the intake posted into a ticket's thread (plan M11 decision 18): no
+    # author (`author_type = 'system'`, like `system`), written only by
+    # `mail_messages.post_mail`; its body is always a quote (a header line and the
+    # mail's text in a fence), so no reader of `body_md` shows it as Markdown.
+    MAIL = "mail"
 
 
 CARD_KINDS = frozenset({MessageKind.APPROVAL, MessageKind.QUESTION})
@@ -214,11 +223,11 @@ class Message(UuidPk, OrgScoped, Base):
         # A resend with the same key returns the first message (idempotent posting).
         UniqueConstraint("author_id", "client_id"),
         CheckConstraint(
-            "kind IN ('human', 'system', 'agent', 'approval', 'question')", name="kind"
+            "kind IN ('human', 'system', 'agent', 'approval', 'question', 'mail')", name="kind"
         ),
         CheckConstraint("author_type IN ('user', 'system', 'agent')", name="author_type"),
         CheckConstraint(
-            "(kind = 'system') = (author_type = 'system')"
+            "(kind IN ('system', 'mail')) = (author_type = 'system')"
             " AND (author_type = 'system') = (author_id IS NULL)"
             " AND (kind IN ('agent', 'approval', 'question')) = (author_type = 'agent')",
             name="author",
@@ -249,6 +258,12 @@ class Message(UuidPk, OrgScoped, Base):
             "search_tsv",
             postgresql_using="gin",
             postgresql_where=text(SEARCHABLE_SQL),
+        ),
+        Index(
+            "ix_message_search_text",
+            "search_tsv",
+            postgresql_using="gin",
+            postgresql_where=text(SEARCH_TEXT_SQL),
         ),
     )
 

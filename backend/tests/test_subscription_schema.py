@@ -71,7 +71,7 @@ async def test_the_widened_checks_accept_every_earlier_row(session: AsyncSession
             )
             row = (
                 f"SELECT CAST(:reason AS text) AS reason, NULL::uuid AS calendar_account_id,"
-                f" NULL::uuid AS event_proposal_id, NULL::uuid AS drive_account_id, {values}"
+                f" NULL::uuid AS event_proposal_id, NULL::uuid AS drive_account_id, NULL::uuid AS mailbox_id, {values}"
             )
             before = bits[-1] is False and await _holds(
                 session, f"({mine.BEFORE_REASONS}) AND ({mine.BEFORE_TARGET})", row, reason=reason
@@ -90,6 +90,7 @@ async def test_the_widened_checks_accept_every_earlier_row(session: AsyncSession
             "NULL::uuid AS calendar_account_id",
             "NULL::uuid AS event_proposal_id",
             "NULL::uuid AS drive_account_id",
+            "NULL::uuid AS mailbox_id",
         ]
     )
     row = f"SELECT CAST(:reason AS text) AS reason, {only_subscription}"
