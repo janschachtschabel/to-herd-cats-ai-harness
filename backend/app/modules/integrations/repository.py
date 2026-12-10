@@ -68,6 +68,25 @@ class IntegrationSettingRepository:
         )
         return IntegrationStanding(bool(person[0]), SystemRole(person[1]), bool(enabled))
 
+    async def held(self) -> IntegrationSetting:
+        """The row, created at version 1 if missing, held FOR SHARE until the transaction
+        ends (M11's first lock, review R3-1): a path that pauses or resumes Drive
+        connections by the switch reads its committed value, and a change of the switch
+        waits for it or went first. Creating it first makes a switch's row made
+        meanwhile wait for, never pass, this read."""
+        await self.session.execute(
+            insert(IntegrationSetting)
+            .values(org_id=self.org_id, version=1)
+            .on_conflict_do_nothing(index_elements=["org_id"])
+        )
+        stmt = (
+            select(IntegrationSetting)
+            .where(IntegrationSetting.org_id == self.org_id)
+            .with_for_update(read=True)
+            .execution_options(populate_existing=True)
+        )
+        return (await self.session.scalars(stmt)).one()
+
     async def lock(self) -> IntegrationSetting:
         """The row, created at version 1 if missing, locked until the transaction ends."""
         await self.session.execute(

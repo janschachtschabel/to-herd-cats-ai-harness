@@ -14,7 +14,11 @@ decisions 3 and 5), in the caller's transaction, audited with ids, counts and a 
   connection not paused (`switch_off`); a person's deactivation pauses hers
   (`user_deactivated`, also over the switch's pause); the switch on again resumes only
   what it paused (a connection of an inactive person stays), her reactivation hers
-  (paused by the switch instead while it is off). `drive.paused`/`drive.resumed`."""
+  (paused by the switch instead while it is off). `drive.paused`/`drive.resumed`.
+  A resumed connection that consented once and lost its access meanwhile comes back
+  `needs_reconnect` and its owner or the space's moderators are told (review R3-3).
+  A person's pause and resumption hold the switch FOR SHARE first (`held`, review
+  R3-1), so they never race its change; the switch's own change holds it FOR UPDATE."""
 
 import uuid
 from collections.abc import Sequence
@@ -25,8 +29,9 @@ from app.core.actor import Actor
 from app.modules.audit.recorder import record
 from app.modules.connectors.models import Connector, Purpose
 from app.modules.connectors.repository import delete_connectors, personal_of, space_of
+from app.modules.drive import notifications
 from app.modules.drive.models import DriveAccount, PauseCode
-from app.modules.drive.repository import DriveAccountRepository
+from app.modules.drive.repository import DriveAccountRepository, Resumed
 from app.modules.integrations.repository import IntegrationSettingRepository
 from app.modules.oauth.repository import ClientRepository
 from app.modules.oauth.revocation import schedule_revocation
@@ -78,6 +83,8 @@ async def end_space(session: AsyncSession, actor: Actor, space_id: uuid.UUID) ->
 async def pause(
     session: AsyncSession, actor: Actor, code: PauseCode, *, owner_id: uuid.UUID | None = None
 ) -> None:
+    if owner_id is not None:  # a person's pause takes over the switch's: hold it first
+        await IntegrationSettingRepository(session, actor.org_id).held()
     paused = await DriveAccountRepository(session, actor.org_id).pause(code, owner_id=owner_id)
     await _audit(session, actor, PAUSED, code, paused, owner_id)
 
@@ -85,17 +92,27 @@ async def pause(
 async def resume_switch(session: AsyncSession, actor: Actor) -> None:
     repo = DriveAccountRepository(session, actor.org_id)
     resumed = await repo.resume(PauseCode.SWITCH_OFF, still=None)
-    await _audit(session, actor, RESUMED, PauseCode.SWITCH_OFF, resumed, None)
+    await _audit(session, actor, RESUMED, PauseCode.SWITCH_OFF, resumed.ids, None)
+    await _tell(session, repo, resumed)
 
 
 async def resume_person(session: AsyncSession, actor: Actor, user_id: uuid.UUID) -> None:
-    setting = await IntegrationSettingRepository(session, actor.org_id).get()
-    switch_on = setting is not None and setting.drive_enabled
+    switch_on = (await IntegrationSettingRepository(session, actor.org_id).held()).drive_enabled
     repo = DriveAccountRepository(session, actor.org_id)
     still = None if switch_on else PauseCode.SWITCH_OFF
     moved = await repo.resume(PauseCode.USER_DEACTIVATED, owner_id=user_id, still=still)
     if switch_on:
-        await _audit(session, actor, RESUMED, PauseCode.USER_DEACTIVATED, moved, user_id)
+        await _audit(session, actor, RESUMED, PauseCode.USER_DEACTIVATED, moved.ids, user_id)
+        await _tell(session, repo, moved)
+
+
+async def _tell(session: AsyncSession, repo: DriveAccountRepository, resumed: Resumed) -> None:
+    """A resumed connection that lost its access while it rested (Google refused it, or
+    its app moved) turns `needs_reconnect` now: told as any turn is (review R3-3)."""
+    for account_id in resumed.to_tell:
+        account = await repo.get(account_id, lock=True)  # held already; read afresh
+        if account is not None:
+            await notifications.tell(session, account)
 
 
 async def _audit(
