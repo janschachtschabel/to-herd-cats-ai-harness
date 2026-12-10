@@ -84,6 +84,9 @@ ship without a decision on who may call it. Guards:
   task 10), the pick list of apps `session` (`mail.connect`). Reading a mailbox's
   messages, its search, one message and an attachment (task 12) are `session` too:
   another's mailbox answers 404 `mailbox.not_found` (`test_private_path_mail.py`).
+  Drafts (task 13: a reply, a draft, its list, one draft, sending and sending again)
+  are `session` too: a draft of a mailbox one may not send from answers 404
+  `mail.draft_not_found`, an admin's too (`test_private_path_mail_drafts.py`).
 - `backup`: `backup.manage` (owners only); everyone else, admins included, gets 404
   `backup.not_found`, as for an unknown archive (plan M9 task 13).
 Every unsafe method also needs the CSRF header (→ 403 `auth.csrf`).
@@ -271,6 +274,14 @@ ROUTES: list[tuple[str, str, str]] = [
     ("GET", "/api/mailboxes/{mailbox_id}/messages/search", "session"),
     ("GET", "/api/mailboxes/{mailbox_id}/messages/{remote_id}", "session"),
     ("GET", "/api/mailboxes/{mailbox_id}/messages/{remote_id}/attachments/{index}", "session"),
+    ("POST", "/api/mailboxes/{mailbox_id}/messages/{remote_id}/reply", "session"),
+    ("GET", "/api/mailboxes/{mailbox_id}/drafts", "session"),
+    ("POST", "/api/mailboxes/{mailbox_id}/drafts", "session"),
+    ("GET", "/api/mail/drafts/{draft_id}", "session"),
+    ("PATCH", "/api/mail/drafts/{draft_id}", "session"),
+    ("DELETE", "/api/mail/drafts/{draft_id}", "session"),
+    ("POST", "/api/mail/drafts/{draft_id}/send", "session"),
+    ("POST", "/api/mail/drafts/{draft_id}/resend", "session"),
     ("POST", "/api/spaces/{space_id}/mailboxes", "space"),
     ("GET", "/api/admin/calendar/accounts", "admin"),
     ("GET", "/api/admin/calendar/oauth-clients", "admin"),
@@ -521,6 +532,7 @@ def concrete(
         "/api/calendars/{calendar_id}",
         "/api/events/{event_id}",  # GET and PATCH ignore the query
         "/api/calendar-subscriptions/{subscription_id}",
+        "/api/mail/drafts/{draft_id}",  # GET and PATCH ignore the query
     )
     ids = {
         "{message_id}": str(message_id or uuid7()),
@@ -559,6 +571,7 @@ def concrete(
         "{skill_id}": str(skill_id or uuid7()),
         "{budget_id}": str(uuid7()),
         "{automation_id}": str(uuid7()),
+        "{draft_id}": str(uuid7()),
         "{key}": "google",
         "{identity_id}": str(uuid7()),
         "{provider_id}": str(uuid7()),
@@ -631,6 +644,11 @@ BODIES: dict[tuple[str, str], dict[str, object]] = {
     ("POST", "/api/drive/links/{link_id}/title"): {"version": 1},
     ("POST", "/api/drive/links/{link_id}/walk"): {"version": 1},
     ("POST", "/api/drive/links/{link_id}/page"): {"space_id": str(uuid7())},
+    ("POST", "/api/mailboxes/{mailbox_id}/messages/{remote_id}/reply"): {},
+    ("POST", "/api/mailboxes/{mailbox_id}/drafts"): {"to": [], "subject": "", "text": ""},
+    ("PATCH", "/api/mail/drafts/{draft_id}"): {"subject": "X", "version": 1},
+    ("POST", "/api/mail/drafts/{draft_id}/send"): {"version": 1},
+    ("POST", "/api/mail/drafts/{draft_id}/resend"): {"version": 1},
     ("POST", "/api/spaces/{space_id}/mailboxes"): {
         "kind": "gmail",
         "oauth_client_id": str(uuid7()),
