@@ -190,6 +190,27 @@ def test_where_the_bounded_socket_comes_in() -> None:
     assert "local_hostname" in inspect.signature(smtplib.SMTP.__init__).parameters
 
 
+def test_what_sending_and_the_sent_copy_rely_on() -> None:
+    """Task 9c: SMTP step by step (`wire/smtp_send`) and APPEND with two literals
+    (`wire/imap_append`)."""
+    putting = inspect.getsource(smtplib.SMTP.putcmd)
+    assert "s = f'{cmd} {args}'" in putting and "raise ValueError(" in putting
+    assert "self.send(f'{s}{CRLF}')" in putting
+    docmd = inspect.getsource(smtplib.SMTP.docmd)
+    assert "self.putcmd(cmd, args)" in docmd and "return self.getreply()" in docmd
+    command = inspect.getsource(imaplib.IMAP4._command)
+    assert "if type(literal) is type(self._command):" in command  # a bound method
+    assert "literal = literator(self.continuation_response)" in command
+    assert "self.send(literal)" in command and "self.send(CRLF)" in command
+    assert "if not literator:" in command  # asked again for each `+`
+    assert imaplib.Commands["APPEND"] == ("AUTH", "SELECTED")
+    assert imaplib.Commands["LIST"] == ("AUTH", "SELECTED")
+    untagged = inspect.signature(imaplib.IMAP4._untagged_response)
+    assert list(untagged.parameters) == ["self", "typ", "dat", "name"]
+    completing = inspect.getsource(imaplib.IMAP4._command_complete)
+    assert "if typ == 'BAD':" in completing  # NO comes back as its type
+
+
 def test_what_reading_the_inbox_relies_on() -> None:
     """Task 9b: how `imaplib` sends a `UID` command and keeps its answers
     (`wire/imap_fetch.answer`, `inbox`, `wire/imap_listing`)."""

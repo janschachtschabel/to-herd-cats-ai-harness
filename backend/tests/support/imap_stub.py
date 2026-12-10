@@ -14,8 +14,13 @@ capability is withheld), `preauth` (the greeting says PREAUTH), `marker` (server
 partial asked for), `search_huge` (a SEARCH answer of more than a mebibyte),
 `no_uidnext`, `fetch_no` (with `fetch_reply`: the FETCH answered NO);
 `ImapState.fetch_reply` (raw FETCH lines sent in place of the answer), `auth_reply`
-(the tagged answer to AUTHENTICATE), `box` (the inbox). Every byte sent is counted
-(`StubState.sent`), a literal read is logged as `LITERAL <bytes>`."""
+(the tagged answer to AUTHENTICATE), `box` (the inbox). Task 9c: `LIST` (plain, or
+with the selection option `(SPECIAL-USE)`, answered from `ImapState.folders`, each
+the bytes after `* LIST `) and `APPEND` with its folder name and its message as
+literals (kept in `ImapState.appended`: folder, flags, message); modes
+`no_special_use` (neither SPECIAL-USE nor LIST-EXTENDED offered), `no_list_extended`,
+`append_no` (APPEND answered NO). Every byte sent is counted (`StubState.sent`), a
+literal read is logged as `LITERAL <bytes>`."""
 
 import base64
 import binascii
@@ -28,11 +33,17 @@ from tests.support.mail_line_stub import MARKER, LineStub, StubState, Wire
 _LITERAL_AT_END = re.compile(rb"\{([0-9]+)\}$")
 
 
+FOLDERS = [b'(\\HasNoChildren) "/" INBOX', b'(\\HasNoChildren \\Sent) "/" "Sent"']
+SPECIAL = (b"\\sent", b"\\drafts", b"\\junk", b"\\trash", b"\\archive", b"\\all", b"\\flagged")
+
+
 @dataclass
 class ImapState(StubState):
     box: Box = field(default_factory=Box)
     fetch_reply: bytes | None = None
     auth_reply: bytes | None = None
+    folders: list[bytes] = field(default_factory=lambda: list(FOLDERS))
+    appended: list[tuple[bytes, bytes, bytes]] = field(default_factory=list)
 
     def reset(self) -> None:
         super().reset()
@@ -40,6 +51,8 @@ class ImapState(StubState):
             self.box = Box()
             self.fetch_reply = None
             self.auth_reply = None
+            self.folders = list(FOLDERS)
+            self.appended = []
 
     def commands(self) -> list[bytes]:
         """The commands read, without tags and literals."""
@@ -59,7 +72,10 @@ class ImapStub(LineStub):
         self.state = ImapState()
 
     def _capabilities(self, secured: bool) -> bytes:
-        words = [b"IMAP4rev1"] if "no_plain" in self.state.modes else [b"IMAP4rev1", b"AUTH=PLAIN"]
+        modes = self.state.modes
+        words = [b"IMAP4rev1"] if "no_plain" in modes else [b"IMAP4rev1", b"AUTH=PLAIN"]
+        if "no_special_use" not in modes:
+            words += [b"SPECIAL-USE"] + ([] if "no_list_extended" in modes else [b"LIST-EXTENDED"])
         if self.security == "starttls" and not secured and "no_starttls" not in self.state.modes:
             words.append(b"STARTTLS")
         return b"* CAPABILITY " + b" ".join(words) + b"\r\n"
@@ -129,6 +145,11 @@ class ImapStub(LineStub):
                     return
             elif word == b"UID" and argument[:6].upper() == b"FETCH ":
                 self._fetch(wire, tag, argument[6:])
+            elif word == b"LIST":
+                self._list(wire, tag, argument)
+            elif word == b"APPEND":
+                if not self._append(wire, tag, argument):
+                    return
             elif word == b"LOGOUT":
                 wire.send(b"* BYE bye\r\n" + tag + b" OK done\r\n")
                 return
@@ -178,6 +199,39 @@ class ImapStub(LineStub):
             line += (b" " if texts else b"") + name + b" {%d}\r\n" % len(data)
             wire.send(line + data + b")\r\n")
         wire.send(tag + b" OK done\r\n")
+
+    def _list(self, wire: Wire, tag: bytes, argument: bytes) -> None:
+        special = argument.upper().startswith(b"(SPECIAL-USE)")
+        lines = [
+            folder
+            for folder in self.state.folders
+            if not special or any(flag in folder.lower() for flag in SPECIAL)
+        ]
+        wire.send(b"".join(b"* LIST " + line + b"\r\n" for line in lines) + tag + b" OK done\r\n")
+
+    def _append(self, wire: Wire, tag: bytes, argument: bytes) -> bool:
+        """`APPEND {n}`, the name, ` (flags) {m}`, the message: two literals."""
+        first = _LITERAL_AT_END.search(argument)
+        if first is None:
+            wire.send(tag + b" BAD literal expected\r\n")
+            return True
+        if "append_no" in self.state.modes:
+            wire.send(tag + b" NO [TRYCREATE] no such folder\r\n")
+            return True
+        wire.send(b"+ go\r\n")
+        name = wire.read_exact(int(first.group(1)))
+        rest = wire.line()
+        second = _LITERAL_AT_END.search(rest or b"")
+        if name is None or rest is None or second is None:
+            return False
+        wire.send(b"+ go\r\n")
+        message = wire.read_exact(int(second.group(1)))
+        if message is None or wire.line() is None:
+            return False
+        with self.state.lock:
+            self.state.appended.append((name, rest[: second.start()].strip(), message))
+        wire.send(tag + b" OK [APPENDUID 7 1] done\r\n")
+        return True
 
     def _accepts(self, answer: bytes) -> bool:
         try:
