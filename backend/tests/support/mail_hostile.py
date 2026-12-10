@@ -267,7 +267,43 @@ def address_fields_worst(size: int) -> bytes:
     return _HEAD + b"".join(name + b": " + field + b"\r\n" for name in names) + b"\r\nbody\r\n"
 
 
+def _address_field() -> int:
+    """Three address fields that the prepass's work lets through whole."""
+    from app.modules.mail.mime.prepass import ADDRESS_WORK, WORK_BASE
+
+    return (WORK_BASE // ADDRESS_WORK - 50_000) // 3
+
+
+_ADDRESS_FIELD = _address_field()
+
+
+def groups_in_address_fields(size: int) -> bytes:
+    """Review RC8-2: three groups as long as the prepass lets through, one of `@`, one
+    of a comma after every character, one of short addresses (`email._parseaddr`
+    copied a group's list once per address)."""
+    cap = _ADDRESS_FIELD
+    fields = (
+        b"To: " + (b"g:" + b"@" * cap)[:cap],
+        b"Cc: " + (b"g:" + b"a," * cap)[:cap],
+        b"Reply-To: " + (b"g:" + b"a@b.c," * cap)[:cap],
+    )
+    return _HEAD + b"\r\n".join(fields) + b"\r\n\r\nbody\r\n"
+
+
+def address_marks(size: int) -> bytes:
+    """Quotes, comments and angle brackets the address pass reads."""
+    cap = _ADDRESS_FIELD
+    fields = (
+        b"To: " + (b"<>" * cap)[:cap],
+        b"Cc: " + (b'"\\",' * cap)[:cap],
+        b"Reply-To: " + (b"(),;:" * cap)[:cap],
+    )
+    return _HEAD + b"\r\n".join(fields) + b"\r\n\r\nbody\r\n"
+
+
 for _shape in (
+    groups_in_address_fields,
+    address_marks,
     unclosed_nesting_short_lines,
     short_lines_at_the_cap,
     boundary_without_blank_line,
