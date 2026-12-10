@@ -81,7 +81,7 @@ def _readable(state: DriveStubState, file_id: str, token: str) -> bool:
 
 
 def _listing(
-    state: DriveStubState, query: dict[str, str], token: str
+    state: DriveStubState, query: dict[str, str], token: str = ""
 ) -> tuple[int, dict[str, Any]]:
     if state.all_drives and not _flag(query, "includeItemsFromAllDrives"):
         return error(400, "badRequest")
