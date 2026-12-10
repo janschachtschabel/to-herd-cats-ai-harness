@@ -22,8 +22,9 @@ word). Acceptance (a) of M10 stands against the Google stub until Jan's real-Goo
 `mail`, space connectors, the password kind and the integration switches; Task 2, the
 Google REST core and Drive client; Task 3, Drive connections; Task 4, Drive links of
 pages, tickets and spaces; Task 5, Drive folders and the search; Task 6, a Drive file
-taken over as a page; Tasks 8, 9a–9c, 10, 11 and 12, mail as pure functions, the
-wire, IMAP, SMTP, Gmail, mailboxes and the inbox, built) and M5 Tasks 8–12.
+taken over as a page; Task 7, the Drive interface; Tasks 8, 9a–9c, 10, 11, 12 and 13,
+mail as pure functions, the wire, IMAP, SMTP, Gmail, mailboxes, the inbox, drafts and
+sending, built) and M5 Tasks 8–12.
 Present: identity, groups, spaces, roles, `can()`, audit (M1); the wiki: pages and tree, Markdown and live editor (`collab/`
 process, generations), versions, trash, tags, attachments (`HERD_DATA_DIR`), full-text
 search, import/export (M2); messaging: event outbox and worker role, channels, direct
@@ -115,10 +116,11 @@ limits, metrics and alerts), `docs/MCP.md` (tokens, `/mcp` with Claude Code and 
 external agents, servers, connectors, catalogue, operation, metrics and alerts),
 `docs/DRIVE.md` (Google Drive: connections per person and per space, states, the
 switch, the administration, Drive apps, links of pages, tickets and spaces, browsing
-folders and accounts, the search, taking a file over as a page; grows
+folders and accounts, the search, taking a file over as a page, where each is found in
+the interface; grows
 with M11),
 `docs/MAIL.md` (mailboxes: IMAP and Gmail per person and per space, check, states,
-the switch, the administration, the inbox; grows with M11),
+the switch, the administration, the inbox, drafts and sending; grows with M11),
 `docs/SICHERUNG.md` (backup, restore, retention), `docs/HOSTINGER.md` (install on a
 Hostinger VPS, the simplest path), `docs/ANMELDUNG.md` (password and
 OIDC sign-in, approval), `docs/SICHERHEIT.md` (ASVS rows; `tests/test_security_doc.py`),
@@ -1749,7 +1751,9 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
     connection only for a link made through it, I3); `path` ≤ `MAX_PATH` 5 ids, each
     `files.get` and taken only when it is a folder whose `parents` hold the one before
     (the plan named `below.below`; stepwise is stricter), else 404
-    `drive.file_not_found`, checked again on every page. `pick(actor, account_id,
+    `drive.file_not_found`, checked again on every page; connections Google refuses
+    while browsing are told and committed before the answer (review M11 RC5-1).
+    `pick(actor, account_id,
     folder, q, params)` (`GET /api/drive/accounts/{id}/browse`): the root (`root`), a
     folder or `name contains` (`client.find`) of a whole account, only for who manages
     it (`AccountService.managed`, the unlocked half of `_reach`: her own while she
@@ -1790,17 +1794,20 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
     `test_private_path_drive.py`; helpers `test_drive_browse.team_folder`,
     `test_drive_walk.tree`/`walk_requests`; the review's fixes `test_drive_fixes_r5.py`.
 - A Drive file as a page (M11 Task 6, decision 10, I1, I3, I5, I8; no migration;
-  `modules/drive/{takeover,taking_over,texts,tables,takeover_router}.py`):
+  `modules/drive/{takeover,taking_over,texts,tables,locks,takeover_router}.py`):
   - `takeover.py`: `CONVERTERS` (MIME → `Converter`, bytes → `texts.Markdown(text,
     truncated)`, pure, run in `asyncio.to_thread`), `EXPORTS` (Google's own types:
     Docs `text/markdown`, Sheets `text/csv`, Slides `text/plain`; every other file
     `alt=media`), `register(mime, converter)` (M5 Task 11's Docling, nothing else in
     `drive` changes), `convertible`, `text_of(client, file, max_bytes)` (Task 17
     shares it): a folder or an unregistered type 422 `drive.conversion_unavailable`
-    before anything is read; beyond `max_bytes` 413 `drive.file_too_large`
-    (`FileTooLarge`). `texts.py`: Markdown kept (cleaned, `data:` reference
-    definitions dropped), plain text escaped (`core/html_writer.markdown_text`) with
-    its paragraphs and hard breaks, HTML only through `html_text.to_markdown`; all
+    before anything is read; beyond `max_bytes`, or beyond Google's own export limit
+    (403 `exportSizeLimitExceeded`: `DriveClient.export` raises `TooLarge`, review M11
+    R6-3), 413 `drive.file_too_large` (`FileTooLarge`). `texts.py`: Markdown kept
+    (cleaned, `data:` reference definitions dropped), plain text escaped
+    (`core/html_writer.markdown_text`) with its paragraphs and hard breaks, a line's
+    leading `-`, `+` or `=` and a leading number's `.`/`)` escaped too (no list,
+    heading or rule, R6-2), HTML only through `html_text.to_markdown`; all
     cut at a page's 200,000 characters (`truncated`). `tables.py`: CSV as one table,
     ≤ 500 rows below its head, ≤ 50 columns, cells escaped (`|` too).
   - `taking_over.TakeOver.as_page(actor, link_id, *, space_id, parent_id, file_id)`
@@ -1809,19 +1816,74 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
     route reads it, `page.create` in `space_id`, a `file_id` only below a folder link
     (else 422 `drive.not_a_folder`), the stored type judged — all before Google; then
     `LinkDetails.opening` (into another space than the link's `own_only`: a space's
-    connection serves its space alone); a named file by `files.get` and `below.below`
-    against the linked folder at that moment, never `folder_ids` (404
+    connection serves its space alone); a named file by `files.get` and its chain
+    (`locks.chain_of`: the file and every folder `below.above` meets walking up, ≤ 5
+    `get`s), taken only when the linked folder is in it, never by `folder_ids` (404
     `drive.file_not_found`); `HERD_DRIVE_READ_MAX_BYTES` (`core/config_drive.py`, 5
     MiB, API; Compose and chart in Task 21). One transaction after Google:
     `PageService.create(..., source=VersionSource.IMPORT, no_ai=)` (a draft, no page
-    events; `no_ai` new on `create`), locked when any link of the linked or the taken
-    file is locked anywhere (`LinkRepository.any_locked`: its own `no_ai` or its
-    page's); the source link at the new page through the opening connection
+    events; `no_ai` new on `create`), locked when the chain is locked anywhere
+    (`locks.locked_chain` → `LinkRepository.any_locked`: a link of any id of the chain
+    by its own `no_ai` or its page's, or a locked folder link whose stored walk
+    `folder_ids` holds one; review M11 R6-1, whichever link the take-over goes
+    through; a lock above both the live walk and the stored one is not seen, documented
+    in `docs/DRIVE.md`; Task 17 reuses `drive/locks.py`); the source link at the new
+    page through the opening connection
     (`LinkStore.store(..., linked=True, no_ai=)`: `attaching.may_attach(linked=)`
     skips the folder rule, the connection is judged as ever); audit `drive.taken_over`
     (ids and the lock). The page's own `page.created` audit names its path, as for
     every page. Tests `test_drive_takeover.py` (helpers `attached`, `take`),
-    `test_drive_takeover_scope.py`, `test_private_path_drive_takeover.py`.
+    `test_drive_takeover_scope.py`, `test_private_path_drive_takeover.py`, the
+    review's `test_review_m11_task6.py` and `test_drive_fixes_r6.py` (the stub's
+    `export_too_large`).
+- Drive UI (M11 Task 7; no route, no migration; `frontend/src/features/drive/{keys,
+  target,abilities,queries,mutations}.ts`, `accounts/`, `links/`, `pick/`, `search/`,
+  `takeover/`, `features/admin/integrations/`):
+  - What to offer comes from `driveAbilities(me, my_role)` (`drive.connect`,
+    `drive.manage`, a viewer's `read`, a moderator's `moderate`) and `makesPages(role)`
+    (editor up, for the take-over); the server judges again.
+  - Where: her connections in the profile (`accounts/DriveAccounts`, ≤ 3; without
+    `drive.connect` only those she has, to let go); a team or open space's connection
+    and its own links on the space page (`accounts/SpaceDriveAccount`, never for a
+    personal space, nothing asked there); `links/DriveLinks` under a page
+    (`PageView`, editable with the page's edit right), in a ticket (`TicketView`) and
+    on the space (editable with `drive.moderate`), hidden for a reader while empty;
+    `/drive/connected?status=` (`accounts/ConnectedPage`, outcomes in
+    `accounts/outcome.ts`, back to the page kept in `sessionStorage`
+    `herd.drive.return` before the consent, else `/profile`); `/drive/search?q=`
+    (`search/DriveSearchPage`, reached from the command palette's „In Drive nach …
+    suchen“); `/admin/integrations` (`drive.manage` or `mail.manage`, else not found;
+    nav „Integrationen“): the switches (`settingsBody(opened, touched, version)`: only
+    switches touched and changed are sent; a 409 reloads and keeps them), with
+    `drive.manage` the Drive apps (create from the template with `gcTime` 0, remove;
+    `oauth_client.in_use` worded; no edit dialog) and the overview of connections
+    (owner as person or space name, „Trennen“). The activity's `drive_reconnect`
+    „Öffnen“ leads to the profile or the space (`activity/syncTarget.driveTarget`).
+  - Counted asks (60 per person in 10 minutes): the list (`useDriveLinks`, pages of
+    50) never asks Google; details (`useLinkDetails`, only once opened, 60 s stale),
+    a folder's content and an account browsed (`pick/queries.ts`), the search and the
+    take-over ask only on a press, keys `googleKeys` (`['drive-google', …]`, outside
+    `driveKeys.all = ['drive']`, so live and resync never refetch them; `staleTime`
+    Infinity), never retried on a 4xx (`retryDrive`). Live `drive.changed`
+    invalidates `driveKeys.links`; resync all of `driveKeys`.
+  - Attaching (`links/AttachDialog`, `links/sources.useSources`): her own active
+    connections (`drive.connect`), the space's with `drive.moderate`, and the folders
+    linked through the space's connection (the target's and the space's own; an
+    editor's only way to the space's files), browsed (`pick/AccountBrowser`,
+    `pick/FolderBrowser`, ≤ 5 deep) or pasted (`links/fileId.fileIdOf`: an id or a
+    Google address); the AI lock is anyone's choice. Connecting (`useConnectDrive`)
+    remembers the row it made per app, so pressing again asks the consent for it
+    (`reconnect`); `drive.app_required` offers the apps. The take-over
+    (`takeover/TakeOverDialog`) offers a type `takeover/convertible.CONVERTIBLE` lists
+    (mirrors `CONVERTERS`), any space where she makes pages, says another space than
+    the link's and whether the page will be locked, and opens the page made.
+  - Every `drive.*`, `google.*` and `integrations.*` literal of `backend/app` is
+    worded or on the commented `NOT_ANSWERS` list (`features/drive/errors.test.ts`);
+    `google.http_<n>` is worded with its status (`lib/errors.ts` `FAMILIES`). Tests:
+    `src/test/drive.ts` (`makeDriveLink`, `makeDriveAccount`, `makeDriveItem`),
+    `src/test/withRouter.tsx` (`renderWithRouter`: one component under a router of
+    its own), `DriveLinks.test.tsx`, `AttachDialog.test.tsx`, `Accounts.test.tsx`,
+    `TakeOver.test.tsx`, `DriveSearch.test.tsx`, `IntegrationSettings.test.tsx`.
 - Mailboxes (M11 Task 11, decisions 3, 4, 11, 13; migration `e8b4d2f6a9c1`;
   `modules/mail/{models,repository,endpoints,mailboxes,mailbox_changes,mailbox_rules,
   access,checking,providers,ending,gmail_profile,gmail_consent,mailbox_router,
@@ -1884,7 +1946,9 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
     rows locked in id order, R3-4), `access_lost` (a mail app's new endpoints,
     `connectors/moving.disconnect_client` locks the mailboxes before the connectors:
     usable ones `needs_reconnect`, `mail.access_lost`, version + 1). Telling people
-    (`mail_paused`) is Task 15a; 409 `mailbox.sending` on a route change is Task 13.
+    (`mail_paused`) is Task 15a. While a draft of the mailbox is `sending`, a new
+    route (`_checked_route`) and "Neu verbinden" (`_reconsent`) are 409
+    `mailbox.sending` (`mailbox_changes._not_sending`, Task 13).
   - Lock order: switch FOR SHARE → advisory lock → `mailbox` → connector.
   - Tests: `tests/factories_mailboxes.py` (`mailing`, `imap_body`, `connect_imap`,
     `row`, `audits`), `tests/factories_mailboxes_gmail.py` (`gmail_mailing`,
@@ -1907,7 +1971,12 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
     transaction or pooled connection while the provider answers
     (`test_mail_inbox_held.py`). Each call through `inbox.asking` (the gate, 429
     `mail.busy`; counted `herd_mail_provider_calls_total{provider,op,outcome}`), its
-    outcome written by `backoff.after_call` in a short transaction of its own.
+    outcome written by `backoff.after_call(..., began=)` in a short transaction of its
+    own. The person's share of the gate (`gate.person`, `PER_PERSON` 2) is held across
+    a call and the reading child or a download's cut and scan (the calls inside count
+    their mailbox only), and `gate.download` holds one of `OPEN_DOWNLOADS` (2) per
+    person from the request until the stream ends (`Download.release`; review M11
+    R12-2).
     Failures by code (`inbox.answer`): `Missing` 404, `mail.too_large`/
     `search_too_broad` 422, `mail.cursor_stale` 409, `Throttled` 503 `mail.throttled`
     with `Retry-After`, else 502 `MailUnavailable` with `details.part`.
@@ -1915,7 +1984,9 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
     leave the mailbox alone `REST` (1 min), `Throttled` until told (≤ 1 h); before
     `not_before` 503 `mail.backing_off` with `Retry-After`; an answer (also a mail
     missing, too large, a stale cursor) resets and clears an active row's
-    `last_code`; `NotAuthorized` turns a usable row `needs_reconnect` only at the
+    `last_code`, but only for a call begun after the wait was set
+    (`BackoffRepository.reached(id, began)`: a `not_before` after `began` stays with its
+    timeouts; review M11 R12-1); `NotAuthorized` turns a usable row `needs_reconnect` only at the
     `route_version` the call began with (`MailboxRef.route_version`). These writes
     never raise `version` (`BackoffRepository`, one UPDATE each).
   - Cursors (`cursors.py`): the provider's cursor sealed `<payload>.<mac>` (HMAC-SHA-256
@@ -1929,6 +2000,11 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
     code); `herd_mail_parse_total{outcome}`. `inbox.read_for(ref, access, remote_id, *,
     person_id=)` reads with no session (tasks 14, 15b, 18). `MailOut`: head, one text,
     `truncated`, `from_html`, attachments by index, `attachments_complete`, `problems`.
+  - A head-only or cut answer lists no attachment that is not really there: the
+    partless multipart root is never an attachment (`mime/parts.py`), and an
+    attachment of a mail read only in part is served only when the view listed it
+    (`attachments.require_listed`, else 404 `mail.attachment_not_found` before the
+    whole mail is fetched; review M11 R12-3; Gmail's `format=full` is not used, J1).
   - Attachments (`attachments.download`): `fetch_to` writes the whole mail into a
     `mkstemp` file in `core/spool.spool_dir()` (beyond `HERD_MAIL_MAX_BYTES` 422 before
     it is asked), `attachment_bounded` cuts the part into a second file (404
@@ -1937,8 +2013,64 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
     attachment`, `nosniff`.
   - Tests: `tests/factories_inbox.py` (`inboxed`, `inbox_clock`, `quick_imap`,
     `messages`, `mime`; import them, `__all__`), `test_mail_inbox.py`,
-    `test_mail_inbox_{cursors,gmail,held}.py`, `test_mail_backoff.py`,
-    `test_private_path_mail.py`.
+    `test_mail_inbox_{cursors,gmail,held,partial}.py`, `test_mail_backoff.py`,
+    `test_private_path_mail.py`. Every mail private path proves against
+    `tests/factories_mail.private_mail` (`PrivateMail.words`; review M11 R12-4).
+- Drafts and sending (M11 Task 13, decision 15, I1, I7; migration `b9e4c2a7d5f1`;
+  setting `HERD_MAIL_SEND_PER_DAY`, 200, 1–10,000, API only; `modules/mail/
+  {draft_models,draft_repository,draft_reach,draft_texts,draft_schemas,drafts,
+  draft_router,sending,transmitting}.py`):
+  - `mail_draft`: `mailbox_id` (cascade), `author_type`/`author_id`, `to`/`cc` (JSONB
+    `{name, address}`, ≤ 50 each), `subject` (≤ 500), `text`, `in_reply_to`,
+    `references` (≤ 20), `thread` (Gmail's thread of a reply), `message_id` (made at
+    creation on the mailbox's domain, `writing.new_message_id`; send and resend carry
+    it), `state` draft|sending|sent|failed|discarded (`EDITABLE` draft, failed; `OPEN`
+    those and sending), `sending_at`, `ended_at` (sent or discarded; rows go 30 days
+    after, `core/retention.py`), `last_code`, `version`. No `run_id` yet (Task 19).
+  - Routes (`draft_router.py`, `COUNTED`, guard `session`, `no-store`): `POST
+    /api/mailboxes/{id}/drafts` (201), `POST …/messages/{remote_id}/reply` (`all`;
+    the mail read through `InboxService.read_threaded`, counted like the inbox), `GET
+    /api/mailboxes/{id}/drafts` (not discarded, id descending, paged;
+    `test_mail_inbox_cursors` with the mail lists), `GET|PATCH /api/mail/drafts/{id}`,
+    `DELETE …?version=` (204), `POST …/send` and `…/resend` (`version`; the draft back).
+  - Reach (`draft_reach.py`): the mailbox through `access.reached(..., MAIL_SEND)` (a
+    personal one only its person while she holds `mail.connect`; an admin outside the
+    space audited), locked `mailbox` → `mail_draft`; an unreachable mailbox 404
+    `mailbox.not_found`, its draft like an unknown one 404 `mail.draft_not_found`.
+    `draft_reach.CLOCK` dates ends (tests patch it, `factories_drafts.draft_clock`).
+  - `DraftService` (`drafts.py`): ≤ `MAX_OPEN` 200 open a mailbox under its lock (409
+    `mail.draft_limit`); a mailbox without an address yet 409 `mailbox.unavailable`;
+    `update` only draft/failed (409 `mail.draft_state`, `details.state`) at `version`
+    (409 `mail.draft_version_conflict`, `details.current_version`), a change raises
+    `version` and makes failed a draft; `discard` all but sent/discarded, `sending`
+    too. Saved fields are checked by `draft_texts.checked` (`mail.recipients_too_many`,
+    `mail.recipient_twice` by casefold, `mail.text_invalid` for NUL, then
+    `mime/writing.check`); a reply is prefilled unchecked (`reply_of`: Reply-To first,
+    valid ids only, the last 20 references, a fixed quote line) and checked at send.
+  - Sending (`sending.py`): `begin` (one transaction: locks, `Stale` 409
+    `mail.draft_stale` for a named `route_version` no longer the mailbox's, state
+    (`send` from draft/failed, `resend` from sending only), version, a usable mailbox,
+    `backoff.before_call`, `compose` from the mailbox's address alone (no recipient 422
+    `mail.recipients_missing`), `HERD_MAIL_SEND_PER_DAY` in 24 h by `sending_at`
+    (unknown outcomes count) and `SEND_LIMIT` 10 in 10 min (`RateLimiter`
+    `long:mail-send:<mailbox>` at `LIMIT_CLOCK`), else 429 `mail.send_limited` with
+    `Retry-After`; then `sending`, `version` + 1, committed before anything goes out);
+    `transmitting.transmit` (no transaction, through the gate: `Sent(copy_code)`,
+    `Refused(code)` only for `SendRefused` and the gate's `mail.busy`, `Unknown` for
+    `SendUnknown` and any other failure; the sent copy when `file_sent`, its failure
+    only `mail.sent_copy_failed`); `finish` (one transaction: `backoff.after_call`, a
+    refused sign-in `needs_reconnect`; the draft only while `sending` at `begin`'s
+    version: sent (audit `mail.sent`, mailbox id and the count), failed, or sending
+    with the code). Nothing is resent on its own, passing causes included (a refused
+    send is `failed` and sent again by hand); `resend` sends the same `Message-ID`.
+    `herd_mail_sends_total{outcome}` (`sent`, `failed`, `unknown`, `limited`).
+  - Gmail: `Fetched.thread` (`gmail/mapping.thread_of`) becomes the reply's `thread`,
+    sent as `threadId`.
+  - Tests: `tests/factories_drafts.py` (`drafting`, `draft_clock`, `make_draft`,
+    `send`, `draft_row`, `sent_messages`), `test_mail_drafts.py`,
+    `test_mail_sending.py`, `test_mail_sending_races.py` (`real_db`: marked before the
+    send, a lost send, two sends, the daily limit), `test_mail_sending_gmail.py`,
+    `test_private_path_mail_drafts.py`.
 - Gmail (M11 Task 10, decisions 11, 13, 15, I5, I7; no migration, no setting;
   `modules/mail/gmail/{reaching,asking,mapping,reading,news,sending,provider,preset}.py`,
   `mail/{apps,app_router,outgoing}.py`): `GmailProvider` is `PROVIDERS["gmail"]`
@@ -2296,9 +2428,9 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
     no reply, 1xx, 3xx or 6xx is `SendUnknown(mail.protocol)` (review R9c-2). The wire
     busy before anything is dialled is `SendRefused(mail.busy)` (R9c-3); `send` raises
     only `SendRefused` or `SendUnknown`. `SendRefused` also carries passing causes
-    (`mail.timeout`, `mail.unreachable`, `mail.throttled`, `mail.busy`): Task 13 may
-    retry those. A send reads at most `SEND_BYTES`. Nothing is sent again on its own
-    (Task 13 keeps `sending`).
+    (`mail.timeout`, `mail.unreachable`, `mail.throttled`, `mail.busy`); Task 13 makes
+    each a `failed` draft, sent again only by hand. A send reads at most `SEND_BYTES`.
+    Nothing is sent again on its own (Task 13 keeps `sending`).
   - `wire/imap_append.py`: only a server offering `SPECIAL-USE` after the sign-in is
     asked (the capabilities read again after AUTHENTICATE: by `imaplib` from 3.13.18,
     by `imap_session._capabilities_after_sign_in` before, review R9c-1; `LIST
