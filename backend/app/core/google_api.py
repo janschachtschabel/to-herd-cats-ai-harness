@@ -7,7 +7,11 @@
   refused again `NotAuthorized`. Google asking to wait is `Throttled` (429 and 403
   `rateLimitExceeded`/`userRateLimitExceeded`, never "no access"); 403
   `insufficientPermissions`/`authError` is `NotAuthorized` (a grant without the
-  scope). A status the caller names (`allow`) comes back; any other is `Unavailable`
+  scope); a 403 for the whole account or project (`ACCOUNT_WIDE`: the API not
+  enabled, a domain's policy, …) is `Unavailable` `google.account_refused`, never
+  "no such file" (R2-6). An answer that is no success is read under `ERROR_BYTES`
+  whatever the caller's cap (R2-2), so it is judged by its status and reason. A
+  status the caller names (`allow`) comes back; any other is `Unavailable`
   `google.http_<status>`; a redirect is never followed.
 - `GoogleAccess` holds plain values and two functions, never an ORM row (`repr=False`
   for what reaches a token). `access_for(session, connector, purpose)` builds it in the
@@ -64,6 +68,19 @@ if TYPE_CHECKING:
     from app.modules.connectors.models import Connector, Purpose
 
 GOOGLE_ORIGINS: tuple[str, ...] = ("https://www.googleapis.com",)
+ERROR_BYTES = 64 * 1024  # an error answer is read under this cap, never the caller's
+ACCOUNT_WIDE = frozenset(
+    {
+        "accessNotConfigured",
+        "dailyLimitExceededUnreg",
+        "domainPolicy",
+        "accountDisabled",
+        "projectDisabled",
+        "keyInvalid",
+        "ipRefererBlocked",
+    }
+)
+ACCOUNT_REFUSED = "google.account_refused"
 
 
 @dataclass(frozen=True, slots=True)
@@ -122,6 +139,7 @@ async def _once(
         headers=headers,
         request_seconds=seconds,
         max_bytes=max_bytes,
+        error_bytes=ERROR_BYTES,
     )
 
 
@@ -137,6 +155,8 @@ def judged(answer: Answer, allow: Collection[int] = ()) -> Answer:
     wait = waiting(status, reason, answer.retry_after)
     if wait is not None:
         raise Throttled(wait)
+    if status == 403 and reason in ACCOUNT_WIDE:
+        raise Unavailable(ACCOUNT_REFUSED)
     if status in allow:
         return answer
     raise Unavailable(f"google.http_{status}")

@@ -7,7 +7,8 @@ calls with an access on it; `calendars/sync/google/client.py` maps the codes to 
   addresses only, https only, the operator's proxy `HERD_AI_EGRESS_PROXY` when set),
   following no redirect (a 3xx comes back as its status), `User-Agent:
   to-herd-cats-ai/<version>`, never the library's. Only `gzip`, `deflate` or no
-  encoding are asked for (what httpx asked for before) and taken; the answer is
+  encoding are asked for (what httpx asked for before) and taken (deflate zlib-wrapped
+  or raw; an answer without a byte is empty whatever it names, R2-1); the answer is
   unpacked here in slices, so at most `max_bytes` are held, counted after unpacking
   (and as sent): beyond is `TooLarge`. A failed connection is `Unavailable` with
   `google.timeout`, `.blocked`, `.tls` or `.unreachable`; a broken packing
@@ -129,8 +130,11 @@ async def send(
     content: bytes | None = None,
     request_seconds: float,
     max_bytes: int,
+    error_bytes: int | None = None,
 ) -> Answer:
-    """One request on a client from `http_client`; see the module's docstring."""
+    """One request on a client from `http_client`; see the module's docstring. With
+    `error_bytes` an answer that is no success is read under that cap instead, cut
+    there, so its status is judged whatever the caller's cap for content (R2-2)."""
     sent = {
         **headers,
         "Accept-Encoding": ACCEPT_ENCODING,
@@ -142,7 +146,10 @@ async def send(
         )
         answer = await http.send(request, stream=True)
         try:
-            body = await _read(answer, max_bytes)
+            if error_bytes is not None and not 200 <= answer.status_code < 300:
+                body = await _read(answer, error_bytes, cut=True)
+            else:
+                body = await _read(answer, max_bytes)
         finally:
             await answer.aclose()
     except EgressBlocked:
@@ -167,38 +174,68 @@ def _by_tls(exc: BaseException) -> bool:
     return False
 
 
-def _decoder(encoding: str) -> "zlib._Decompress | None":
-    match encoding.strip().lower():
-        case "" | "identity":
-            return None
-        case "gzip" | "x-gzip":
-            return zlib.decompressobj(wbits=zlib.MAX_WBITS | 16)
-        case "deflate":
-            return zlib.decompressobj()
-    raise Unavailable("google.encoding")
+class _Unpacker:
+    """A packed body unpacked in bounded slices: gzip, zlib-wrapped deflate or raw
+    deflate (told from the first two bytes, as httpx did; R2-1), never another."""
+
+    def __init__(self, encoding: str) -> None:
+        self.held = b""
+        self.decoder: zlib._Decompress | None = None
+        match encoding:
+            case "gzip" | "x-gzip":
+                self.decoder = zlib.decompressobj(wbits=zlib.MAX_WBITS | 16)
+            case "deflate":
+                pass  # chosen once two bytes are in
+            case _:
+                raise Unavailable("google.encoding")
+
+    def feed(self, raw: bytes, room: int) -> list[bytes]:
+        if self.decoder is None:
+            self.held += raw
+            if len(self.held) < 2:
+                return []
+            first, second = self.held[0], self.held[1]
+            wrapped = first & 0x0F == 8 and ((first << 8) | second) % 31 == 0
+            self.decoder = zlib.decompressobj(wbits=zlib.MAX_WBITS if wrapped else -zlib.MAX_WBITS)
+            raw, self.held = self.held, b""
+        if self.decoder.eof and raw:
+            raise Unavailable("google.encoding")
+        return _inflate(self.decoder, raw, room)
+
+    def end(self) -> bytes:
+        if self.decoder is None or not self.decoder.eof:
+            raise Unavailable("google.encoding")
+        return self.decoder.flush()
 
 
-async def _read(answer: httpx.Response, limit: int) -> bytes:
-    """The body, unpacked, at most `limit` bytes (else `TooLarge`), sent in at most
-    `limit` bytes too; a packed stream ends exactly where the answer does."""
-    decoder = _decoder(answer.headers.get("content-encoding", ""))
+def _unpacker(encoding: str) -> _Unpacker | None:
+    name = encoding.strip().lower()
+    return None if name in ("", "identity") else _Unpacker(name)
+
+
+async def _read(answer: httpx.Response, limit: int, *, cut: bool = False) -> bytes:
+    """The body, unpacked, at most `limit` bytes (else `TooLarge`, or with `cut` the
+    first `limit` bytes), sent in at most `limit` bytes too; a packed stream ends
+    exactly where the answer does, and an answer without a byte is empty whatever its
+    packing says (R2-1)."""
+    unpacker = _unpacker(answer.headers.get("content-encoding", ""))
     parts: list[bytes] = []
     size = sent = 0
     async for raw in answer.aiter_raw():
         sent += len(raw)
-        if sent > limit:
+        if sent > limit and not cut:
             raise TooLarge()
-        if decoder is not None and decoder.eof and raw:
-            raise Unavailable("google.encoding")
-        for chunk in [raw] if decoder is None else _inflate(decoder, raw, limit - size):
+        for chunk in [raw] if unpacker is None else unpacker.feed(raw, limit - size):
             size += len(chunk)
             if size > limit:
+                if cut:
+                    return b"".join(parts) + chunk[: limit - (size - len(chunk))]
                 raise TooLarge()
             parts.append(chunk)
-    if decoder is not None:
-        if not decoder.eof:
-            raise Unavailable("google.encoding")
-        parts.append(decoder.flush())
+        if cut and sent > limit:
+            return b"".join(parts)
+    if unpacker is not None and sent:
+        parts.append(unpacker.end())
     return b"".join(parts)
 
 

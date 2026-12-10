@@ -56,6 +56,15 @@ MAX_BYTES = 8 * 1024 * 1024
 ORIGIN_REFUSED = "calendar_sync.origin_refused"
 TOO_LARGE = "calendar_sync.too_large"
 INVALID = "calendar_sync.invalid_answer"
+# The transport's failures as the calendar's codes, written out so the frontend's
+# scan of `calendar_sync.*` literals sees each (review M11 task 2, R2-5).
+TRANSPORT_CODES = {
+    "google.blocked": "calendar_sync.blocked",
+    "google.timeout": "calendar_sync.timeout",
+    "google.tls": "calendar_sync.tls",
+    "google.unreachable": "calendar_sync.unreachable",
+    "google.encoding": "calendar_sync.encoding",
+}
 _ONE_OBJECT = {400, 403, 404, 409}
 
 
@@ -164,7 +173,7 @@ class GoogleClient:
         except transport.TooLarge:
             raise Unavailable(TOO_LARGE) from None
         except transport.GoogleError as failed:
-            raise Unavailable(f"calendar_sync.{failed.code.removeprefix('google.')}") from None
+            raise Unavailable(TRANSPORT_CODES.get(failed.code, "calendar_sync.failed")) from None
         return Reply(answer.status, _json(answer.body, answer.status), answer.retry_after)
 
 
