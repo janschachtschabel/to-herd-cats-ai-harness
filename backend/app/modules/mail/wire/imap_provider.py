@@ -121,5 +121,5 @@ class ImapProvider:
         return await self._reading(access, lambda c: imap_fetch.spool(c, remote, file, max_bytes))
 
     async def news(self, access: Access, since: Cursor | None, floor: datetime) -> News:
-        at = remote_ids.imap_cursor(since) if since is not None else None
+        at = remote_ids.imap_news_cursor(since) if since is not None else None
         return await self._reading(access, lambda c: imap_news.news(c, at, floor))

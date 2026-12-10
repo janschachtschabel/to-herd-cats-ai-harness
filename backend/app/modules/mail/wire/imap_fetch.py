@@ -15,7 +15,6 @@ a literal larger than asked is refused before it is read.
 - `spool`: one whole mail into a file, never held in memory.
 """
 
-from datetime import datetime
 from typing import IO, Any, NamedTuple
 
 from app.modules.mail import remote_ids
@@ -165,16 +164,6 @@ def text(client: BoundedIMAP4, remote: tuple[int, int], max_bytes: int) -> Fetch
     # Fewer bytes than asked for is all there is, whatever RFC822.SIZE (an estimate on
     # some servers) says (review R9b-4).
     return Fetched(raw=raw, complete=len(raw) < max_bytes or size <= len(raw), size=size)
-
-
-def internal_date(client: BoundedIMAP4, uid: int) -> datetime | None:
-    """When one mail arrived; None if it is gone."""
-    with client.bounded(LINE_BYTES, literal=0):
-        data = answer(client, "FETCH", str(uid), "(UID INTERNALDATE)")
-    found = [entry for entry in entries(data) if entry.prefix.uid == uid]
-    if len(found) > 1 or (found and found[0].prefix.internal_date is None):
-        raise MailFailed(PROTOCOL)
-    return found[0].prefix.internal_date if found else None
 
 
 def spool(client: BoundedIMAP4, remote: tuple[int, int], file: IO[bytes], max_bytes: int) -> int:
