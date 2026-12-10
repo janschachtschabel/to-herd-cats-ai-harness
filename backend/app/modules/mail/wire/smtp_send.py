@@ -17,9 +17,9 @@
   4xx/5xx to the end of the text): `SendRefused`; any other answer to the text (no
   reply, 1xx, 3xx, 6xx) leaves both, `SendUnknown(mail.protocol)` (review R9c-2); the
   call broke off after the text began to go out (`text`): `SendUnknown`, the mail may
-  have gone; before that: `SendRefused`, nothing went out (the text is the only thing a server could deliver). A call cut by its
-  deadline is judged so too: its sockets are cut before `outcome` reads the progress,
-  so nothing goes out afterwards.
+  have gone; before that: `SendRefused`, nothing went out (the text is the only thing
+  a server could deliver). A call cut by its deadline is judged so too: its sockets
+  are cut before `outcome` reads the progress, so nothing goes out afterwards.
 
 The server's words are never read: only reply codes.
 """
