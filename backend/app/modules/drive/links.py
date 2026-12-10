@@ -9,8 +9,10 @@
   connection's access read, the transaction committed (`between`), then Google asked
   with none open (I5): the file (`files.get`; one Google does not give is 404
   `drive.file_not_found`) and, through a space's connection for someone without
-  `drive.moderate`, whether it lies below a folder linked there (`below.below`), and a
-  folder's walk (`walk.folders_under`, task 5); then the write (`link_store.LinkStore`).
+  `drive.moderate`, whether it lies below a folder linked there (`below.below`); a
+  folder is walked (`walk.folders_under`, task 5) only once the attachment is admitted
+  and the target has room for it (looked at, then committed: a refused attachment asks
+  Google for nothing more, review M11 R5-2); then the write (`link_store.LinkStore`).
 - By id (`_link`): a link whose target the person cannot read answers like an unknown
   id, 404 `drive.link_not_found`, on every route. Detaching needs the target's edit
   right, and for a link locked for AI also `drive.moderate` in its space (403 like the
@@ -37,7 +39,7 @@ from app.modules.drive import attaching, ids, live, reaching, walk
 from app.modules.drive.below import below
 from app.modules.drive.link_models import DriveLink, Target, TargetKind
 from app.modules.drive.link_repository import LinkRepository
-from app.modules.drive.link_store import LinkStore
+from app.modules.drive.link_store import LinkStore, room
 from app.modules.drive.models import DriveAccount
 from app.modules.drive.repository import DriveAccountRepository
 from app.modules.drive.targets import Resolved, editable, readable
@@ -126,7 +128,14 @@ class LinkService:
             found_below = not moderates and await below(client, folders, file)
         except GoogleError as failed:
             raise ProviderFailed(code=failed.code) from None
-        walked = await walk.folders_under(client, file.id) if file.is_folder else None
+        if not (moderates or found_below):
+            raise attaching.file_not_found()  # as `may_attach` judges it
+        walked = None
+        if file.is_folder:
+            # A folder is walked only once the attachment is admitted (review M11 R5-2).
+            await room(self._repo(actor), resolved, file.id, lock=False)
+            await self.between()
+            walked = await walk.folders_under(client, file.id)
         store = LinkStore(self.session)
         return await store.store(
             actor, target, account.id, file, below=found_below, no_ai=no_ai, walked=walked

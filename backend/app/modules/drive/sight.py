@@ -11,7 +11,11 @@ rule, for other modules' lists and tools as for the links' own queries.
   locked; it never says which or where.
 - `for_agents_sql(org_id, location)`: what agents may know of at all (I8): the link's
   space admits AI for the run's data location (`ai_space_ids`; `none` never), and
-  neither the link nor any link of the same file anywhere is locked."""
+  neither the link nor any link of the same file anywhere is locked. It is no reader's
+  rule on its own: it says nothing of drafts, the trash or the run's read scope, so
+  every caller (task 17's agent tools) combines it with `readable_links_sql` of the
+  run's actor or the run's read scope, and proves a link on a draft and on a trashed
+  page stays unseen (review M11 R4-5, RC4-1)."""
 
 import uuid
 
@@ -70,6 +74,7 @@ def locked_elsewhere_sql() -> ColumnElement[bool]:
 
 
 def for_agents_sql(org_id: uuid.UUID, location: DataLocation | None = None) -> ColumnElement[bool]:
+    """Never alone: combine with `readable_links_sql` or the run's read scope (R4-5)."""
     return and_(
         DriveLink.org_id == org_id,
         DriveLink.space_id.in_(ai_space_ids(org_id, location)),

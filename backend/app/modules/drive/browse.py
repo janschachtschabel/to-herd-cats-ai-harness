@@ -16,8 +16,10 @@ cursor (`search_cursor`, 422 before anything is counted).
   every page.
 - `pick(actor, account_id, folder_id, q, params)`: the whole account (its root, a
   folder or a search by name, `files.list`), only for who manages the connection
-  (`AccountService.managed`: her own; a space's with `drive.moderate`, an admin
-  outside the space audited; anyone else 404 `drive.account_not_found`). A connection
+  (`AccountService.managed`: her own, while she holds `drive.connect`, so a guest or
+  the switch off reads it as not there (review M11 R5-3); a space's with
+  `drive.moderate`, an admin outside the space audited; anyone else 404
+  `drive.account_not_found`). A connection
   not active answers 409 `drive.account_unavailable` with `details.state`; Google
   refusing its access turns it `needs_reconnect` (told) and answers the same. The
   cursor is bound to the person, the account, the folder and the text.
@@ -30,12 +32,12 @@ from dataclasses import dataclass
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.access import Actor
-from app.core.errors import Conflict, ValidationFailed
+from app.core.access import Action, Actor, can
+from app.core.errors import Conflict, NotFound, ValidationFailed
 from app.core.google_api import GoogleError, NotAuthorized
 from app.core.pagination import PageParams
 from app.modules.drive import attaching, ids, limit, reaching
-from app.modules.drive.accounts import AccountService
+from app.modules.drive.accounts import NOT_FOUND, AccountService
 from app.modules.drive.client import DriveClient, FileUnavailable
 from app.modules.drive.details import LinkDetails, Opened, not_a_folder, tell_refused
 from app.modules.drive.links import ProviderFailed
@@ -148,6 +150,12 @@ class Browse:
         token = text_of(unseal(PICK, binding, params.cursor), "t") if params.cursor else None
         await limit.count(self.session, actor)
         account = await AccountService(self.session).managed(actor, account_id)
+        if account.owner_id is not None and not await can(
+            self.session, actor, Action.DRIVE_CONNECT
+        ):
+            # Her own access serves her only while she holds `drive.connect` (a guest
+            # or the switch off: as if it were not there; review M11 R5-3).
+            raise NotFound(code=NOT_FOUND)
         if account.shown_state != AccountState.ACTIVE:
             raise _unavailable(account.shown_state)
         try:

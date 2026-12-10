@@ -128,7 +128,9 @@ async def test_a_search_never_walks(
         "f-deep"
     ]
     asked = drive_google.state.requests()[before:]
-    assert len(asked) == 1 and "fullText" in asked[0].query["q"]
+    assert len(asked) == 2 and "fullText" in asked[0].query["q"]
+    # The hit's folder is checked upward live (review M11 R5-4): one `files.get`.
+    assert asked[1].path.endswith("/files/d-sub") and "q" not in asked[1].query
     assert walk_requests(drive_google) == walked
 
 
@@ -164,9 +166,12 @@ async def test_more_folders_than_fit_eight_queries_of_forty_are_searched_in_part
         text("UPDATE drive_link SET folder_ids = CAST(:f AS jsonb) WHERE id = :i"),
         {"f": json.dumps(many[200:]), "i": second.json()["id"]},
     )
+    # The hits' folders must lie below the linked ones (checked upward live, R5-4).
+    drive_google.state.add("d-x000", "x000", mime=FOLDER, parents=["d-team"])
+    drive_google.state.add("d-x399", "x399", mime=FOLDER, parents=["d-other"])
     drive_google.state.add("f-first", "erste", parents=["d-x000"], content=b"Quartal")
     drive_google.state.add("f-last", "letzte", parents=["d-x399"], content=b"Quartal")
-    for file_id in ("f-first", "f-last"):
+    for file_id in ("f-first", "f-last", "d-x000", "d-x399"):
         drive_google.state.only[file_id] = {linked_file.space_token}
     found: list[str] = []
     cursor = None

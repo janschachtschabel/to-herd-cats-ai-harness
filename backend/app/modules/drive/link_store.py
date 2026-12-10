@@ -35,7 +35,7 @@ from app.modules.drive.link_models import (
 from app.modules.drive.link_repository import LinkRepository
 from app.modules.drive.remote import RemoteFile
 from app.modules.drive.repository import DriveAccountRepository
-from app.modules.drive.targets import editable
+from app.modules.drive.targets import Resolved, editable
 from app.modules.drive.walk import Walked
 
 
@@ -49,6 +49,24 @@ def note_walk(link: DriveLink, walked: Walked | None) -> None:
         link.folder_ids = list(walked.ids)
         link.walked_at = walked.at
         link.walk_truncated = walked.truncated
+
+
+async def room(
+    links: LinkRepository, resolved: Resolved, file_id: str, *, lock: bool = True
+) -> DriveLink | None:
+    """Whether the target takes a link to the file: its orphaned link to it (to bind
+    anew), else None; 409 `drive.link_exists` or `drive.link_limit` when it takes none.
+    Without `lock` a look only (before a folder's walk, review M11 R5-2: a refused
+    attachment asks Google for nothing more); the store judges again under the lock."""
+    found = await links.of_file(resolved.kind, resolved.id, file_id, lock=lock)
+    if found is not None:
+        if found.account_id is not None:
+            raise Conflict(code="drive.link_exists")
+        return found
+    limit = MAX_ON_SPACE if resolved.kind == TargetKind.SPACE else MAX_PER_TARGET
+    if await links.count(resolved.kind, resolved.id) >= limit:
+        raise Conflict(code="drive.link_limit", details={"limit": limit})
+    return None
 
 
 class LinkStore:
@@ -73,10 +91,8 @@ class LinkStore:
         assert account is not None
         via_space = account.space_id is not None
         links = LinkRepository(session, actor.org_id)
-        found = await links.of_file(resolved.kind, resolved.id, file.id)
+        found = await room(links, resolved, file.id)
         if found is not None:
-            if found.account_id is not None:
-                raise Conflict(code="drive.link_exists")
             found.account_id, found.via_space = account.id, via_space
             found.title, found.mime, found.is_folder = title_of(file), file.mime, file.is_folder
             found.no_ai = found.no_ai or no_ai
@@ -85,9 +101,6 @@ class LinkStore:
             await session.flush()
             await live.announce(session, actor, live.UPDATED, found)
             return found
-        limit = MAX_ON_SPACE if resolved.kind == TargetKind.SPACE else MAX_PER_TARGET
-        if await links.count(resolved.kind, resolved.id) >= limit:
-            raise Conflict(code="drive.link_limit", details={"limit": limit})
         made = await links.add(
             DriveLink(
                 org_id=actor.org_id,

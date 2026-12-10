@@ -39,9 +39,10 @@ class LinkRepository:
         return found
 
     async def of_file(
-        self, kind: TargetKind, target_id: uuid.UUID, file_id: str
+        self, kind: TargetKind, target_id: uuid.UUID, file_id: str, *, lock: bool = True
     ) -> DriveLink | None:
-        """The target's link to the file, locked (the target is held already)."""
+        """The target's link to the file, locked (the target is held already); without
+        `lock` only read (a look before Google is asked further, task 5's walk)."""
         stmt = (
             select(DriveLink)
             .where(
@@ -49,9 +50,10 @@ class LinkRepository:
                 target_sql(kind, target_id),
                 DriveLink.file_id == file_id,
             )
-            .with_for_update()
             .execution_options(populate_existing=True)
         )
+        if lock:
+            stmt = stmt.with_for_update()
         found: DriveLink | None = await self.session.scalar(stmt)
         return found
 

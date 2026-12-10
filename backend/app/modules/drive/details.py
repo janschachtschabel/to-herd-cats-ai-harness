@@ -18,7 +18,10 @@
   details, the target's edit right, a folder (else 422 `drive.not_a_folder`), the first
   connection that opens it walks it (`walk.folders_under`, no transaction open), then
   the walk is written as `refresh_title` writes (version + 1, `drive_link.updated`).
-- `opening(actor, link)`: the file and the access that opened it (task 5's browsing)."""
+- `opening(actor, link)`: the file and the access that opened it (task 5's browsing,
+  task 6's take-over). It returns with no transaction open whenever it asked Google:
+  connections refused during the asking are told and committed before it returns
+  (review M11 R5-1), so a caller may ask Google again at once."""
 
 import uuid
 from collections.abc import Awaitable, Callable
@@ -172,7 +175,11 @@ class LinkDetails:
             if file is not None:
                 found = Opened(file, account_id, access)
                 break
-        await tell_refused(self.session, actor, refused)
+        if refused:
+            # Told in a short transaction of its own, committed at once: a caller that
+            # asks Google next holds no transaction and no row lock (I5, review M11 R5-1).
+            await tell_refused(self.session, actor, refused)
+            await self.between()
         return found
 
 

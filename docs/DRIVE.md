@@ -69,12 +69,18 @@ Rechte, Schalter), der nur lesende Drive-Client (Task 2), die **Verbindungen**
   liest das System einmal, welche Unterordner er hat (bis 200 Ordner, fünf Ebenen);
   „Ordner neu einlesen“ wiederholt das, wenn sich der Ordner verändert hat.
 - **Das ganze Konto durchblättern** (um eine Datei zum Anhängen zu wählen) kann nur, wer
-  die Verbindung verwaltet: die eigene ihre Person, die eines Bereichs die Moderation.
+  die Verbindung verwaltet: die eigene ihre Person, solange sie Drive verbinden darf
+  (als Gast oder bei ausgeschaltetem Drive nicht), die eines Bereichs die Moderation.
 - **Suche**: Die Drive-Suche findet Dateien nach ihrem Text in allen verwiesenen
   Ordnern (und deren eingelesenen Unterordnern), deren Verweise man lesen kann, jeweils
   über die Verbindung, über die man auch die Einzelheiten öffnen würde. Sie fragt
-  Google bei jeder Suche neu, nichts wird gespeichert. Sind es sehr viele Ordner, wird
-  nur ein Teil durchsucht und die Antwort sagt es. Hat sich zwischen zwei Seiten der
+  Google bei jeder Suche neu, nichts wird gespeichert. Welche Unterordner sie
+  durchsucht, weiß sie vom letzten Einlesen; ein Treffer über die Verbindung eines
+  Bereichs zählt aber nur, wenn sein Ordner bei Google noch unter dem verwiesenen
+  Ordner liegt (bei jeder Suche nachgesehen). Ein Ordner, der woandershin verschoben
+  wurde, liefert so nichts mehr; neue Unterordner findet die Suche erst nach „Ordner
+  neu einlesen“. Sind es sehr viele Ordner, wird nur ein Teil durchsucht und die
+  Antwort sagt es. Hat sich zwischen zwei Seiten der
   Antwort etwas an den Ordnern geändert, muss man neu suchen. Einzeln verwiesene
   Dateien durchsucht die Drive-Suche nicht (Google kann eine Suche nicht auf einzelne
   Dateien beschränken), nur Ordner.
@@ -109,7 +115,7 @@ Rechte, Schalter), der nur lesende Drive-Client (Task 2), die **Verbindungen**
 Für Entwickler: `backend/app/modules/drive/` (`accounts.py`, `ending.py`,
 `notifications.py`, `consent.py`; Verweise: `links.py`, `details.py`, `link_store.py`,
 `attaching.py`, `sight.py`; Ordner und Suche: `walk.py`, `browse.py`, `search.py`,
-`search_cursor.py`), `oauth/purpose_hooks.py`; Abschnitt „Nachschlagen“.
+`search_plan.py`, `search_check.py`, `search_cursor.py`), `oauth/purpose_hooks.py`; Abschnitt „Nachschlagen“.
 
 ## Betrieb
 
@@ -130,12 +136,17 @@ Für Entwickler: `backend/app/modules/drive/` (`accounts.py`, `ending.py`,
   Minuten (429 `drive.limited` mit `Retry-After`). Anhängen und Auffrischen des Titels
   zählen nur gegen die allgemeine Schreibgrenze (120 je Minute), nicht gegen diese 60
   (Review M11 R4-4: so entschieden); über die Verbindung eines Bereichs kann eine
-  Autorin also mehr Anfragen an dessen Google-Kontingent stellen als beim Öffnen.
+  Autorin also mehr Anfragen an dessen Google-Kontingent stellen als beim Öffnen: je
+  Anhängen bis zu 6, ein Ordner, den sie anhängen darf, dazu das Einlesen. Ein
+  abgelehntes Anhängen liest keinen Ordner ein (Review M11 R5-2).
 - Ordner und Suche (Task 5): Das Einlesen eines Ordners (beim Anhängen und auf „Ordner
   neu einlesen“) fragt Google höchstens 20-mal in höchstens 20 Sekunden (`files.list`
   nach Unterordnern, je Anfrage bis zu 40 Ordner). Blättern (ein Ordner, ein Konto) ist
   eine Seite von `files.list` und für jeden Schritt eines Pfades ein `files.get`; die
-  Suche höchstens 8 Anfragen `fullText contains` je Suche, je Antwortseite höchstens 8.
+  Suche höchstens 8 Anfragen `fullText contains` je Suche, je Antwortseite höchstens 8,
+  dazu für Treffer über die Verbindung eines Bereichs je Antwortseite höchstens 40
+  `files.get`, um ihre Ordner aufwärts zu prüfen (was danach ungeprüft bleibt, fehlt
+  und die Antwort sagt `truncated`; Review M11 R5-4).
   Blättern, Suche und „Ordner neu einlesen“ zählen mit den Einzelheiten unter
   denselben 60 je Person in 10 Minuten. Die Zeiger der Seiten sind mit einem aus
   `HERD_SECRET_KEY` abgeleiteten Schlüssel versiegelt; nach einem Schlüsselwechsel
@@ -238,6 +249,10 @@ Für Entwickler: `backend/app/modules/drive/` (`accounts.py`, `ending.py`,
   nie die Ordner. `POST /api/drive/links/{id}/walk` (`version`; das Ziel bearbeiten,
   eine Verbindung, die den Ordner öffnet; ein Verweis auf eine Datei 422
   `drive.not_a_folder`; 409 `drive.link_version_conflict`), `drive_link.updated`.
+  Beim Anhängen wird ein Ordner erst eingelesen, wenn das Anhängen zugelassen ist und
+  das Ziel Platz hat (sonst 404 bzw. 409 ohne weitere Anfrage, Review M11 R5-2).
+  Lehnt Google beim Öffnen eine Verbindung ab, wird das in einer eigenen kurzen
+  Transaktion vermerkt, bevor weiter gefragt wird (Review M11 R5-1).
 - `GET /api/drive/links/{id}/children?path=…&limit=&cursor=`: der Inhalt des Ordners,
   oder des Ordners, zu dem `path` (höchstens 5 Kennungen) unter ihm führt; jeder
   Schritt muss ein Ordner sein, dessen `parents` den vorigen nennen, sonst 404
@@ -245,7 +260,8 @@ Für Entwickler: `backend/app/modules/drive/` (`accounts.py`, `ending.py`,
   öffnet). Verbindung wie bei den Einzelheiten (die des Bereichs nur für einen über sie
   entstandenen Verweis, Admin außerhalb des Bereichs auditiert).
 - `GET /api/drive/accounts/{id}/browse?folder=&q=&limit=&cursor=`: Wurzel, ein Ordner
-  oder Dateien, deren Name `q` enthält, im ganzen Konto; nur die eigene Verbindung oder
+  oder Dateien, deren Name `q` enthält, im ganzen Konto; nur die eigene Verbindung
+  (mit `drive.connect`, sonst 404 `drive.account_not_found`, Review M11 R5-3) oder
   die eines Bereichs mit `drive.moderate` (eine fremde: 404 `drive.account_not_found`,
   ein Bereich, den man liest, ohne Moderation: 403); nicht aktiv: 409
   `drive.account_unavailable` mit `details.state`.
@@ -259,7 +275,13 @@ Für Entwickler: `backend/app/modules/drive/` (`accounts.py`, `ending.py`,
   in Anfragen zu höchstens 40, höchstens 8 Anfragen; mehr, eine abgelehnte Verbindung
   oder Googles `incompleteSearch`: `truncated`. Eine Antwortseite ist eine Seite von
   Googles Antwort auf eine Anfrage. Ein Treffer nennt den ältesten Verweis, dessen
-  Ordner ihn enthält, nach Googles Antwort neu gelesen. Der Zeiger trägt Nummer der
+  Ordner ihn enthält, nach Googles Antwort neu gelesen. Über die Verbindung eines
+  Bereichs zählt ein Treffer nur, wenn sein Ordner noch unter dem verwiesenen liegt:
+  nach der Suche aufwärts geprüft (`search_check.still_below`: höchstens 5 Schritte,
+  höchstens 40 `files.get` je Antwortseite, jeder Ordner einmal; der Rest fehlt,
+  `truncated`; Review M11 R5-4). Ohne diese Prüfung arbeitet die Suche auf dem letzten
+  Einlesen (`folder_ids`); die Übernahme als Seite und Agenten prüfen die Kette
+  ebenfalls bei Google, nie über `folder_ids`. Der Zeiger trägt Nummer der
   Anfrage, Googles Seitenzeichen, die als verschwunden gemeldeten Ordner und eine
   Prüfsumme der Anfragen; sind die Anfragen inzwischen anders: 409
   `drive.search_changed`.
