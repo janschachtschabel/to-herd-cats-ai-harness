@@ -1,10 +1,9 @@
 """Sending one mail over SMTP (plan M11 decision 15, I7), to everyone shown or to nobody.
 
-- `envelope` (on the event loop, before anything is dialled): the sender is the
-  mailbox's own address, the recipients 1 to `MAX_RECIPIENTS` plain addresses
-  (`_ADDRESS`: ASCII, no blank, bracket or line break, at most one `@`, never `=?`),
-  none twice; the mail 7-bit text of at most `MAX_SEND_BYTES` (what `writing.compose`
-  writes). Anything else is a `ValueError`: no server is asked.
+- `envelope` (on the event loop, before anything is dialled): the checks of
+  `mail/outgoing.py` (the sender the mailbox's own address, 1 to `MAX_RECIPIENTS`
+  plain recipients, none twice, the mail 7-bit text of at most `MAX_SEND_BYTES`).
+  Anything else is a `ValueError`: no server is asked.
 - `transmit` (in the pool's thread, on a signed-in client): `MAIL FROM:<sender>`,
   `RCPT TO:<…>` for each recipient, then `DATA`, step by step, never `sendmail` (which
   sends to whoever the server took). One recipient refused: `RSET`, nobody gets the
@@ -29,6 +28,12 @@ from collections.abc import Sequence
 from contextlib import suppress
 from dataclasses import dataclass
 
+from app.modules.mail.outgoing import (
+    MAX_RECIPIENTS,
+    checked_raw,
+    crlf,
+    recipients_of,
+)
 from app.modules.mail.provider import (
     PROTOCOL,
     RECIPIENT_REFUSED,
@@ -41,12 +46,8 @@ from app.modules.mail.provider import (
 from app.modules.mail.wire.imap_session import CHECK_BYTES
 from app.modules.mail.wire.smtp_session import BoundedSMTP
 
-MAX_RECIPIENTS = 50  # To and Cc together (decision 15)
-MAX_SEND_BYTES = 4 * 1024 * 1024  # a draft's text of 100,000 characters, encoded
 REPLY_BYTES = 512  # one reply to MAIL, RCPT or DATA, its continuation lines included
 SEND_BYTES = CHECK_BYTES + (MAX_RECIPIENTS + 3) * REPLY_BYTES  # all a send reads
-_ADDRESS = re.compile(r"[A-Za-z0-9!#$%&'*+/=?^_`{|}~.-]{1,64}@[A-Za-z0-9.-]{1,253}", re.ASCII)
-_LINE_END = re.compile(rb"\r\n|\r|\n")
 _DOT_START = re.compile(rb"^\.", re.MULTILINE)
 _TAKEN = (250, 251)  # RCPT: will deliver, or will forward
 
@@ -60,39 +61,13 @@ class Progress:
     refused: str | None = None  # the server refused (a code of `SendRefused`)
 
 
-def _address(value: object) -> str:
-    if not isinstance(value, str) or _ADDRESS.fullmatch(value) is None or "=?" in value:
-        raise ValueError("an envelope address is a plain ASCII address")
-    return value
-
-
 def envelope(access: Access, raw: bytes, recipients: Sequence[str]) -> tuple[str, list[str]]:
     """The sender and recipients, checked (`ValueError` before anything is dialled)."""
     if access.kind != "imap" or access.smtp is None:
         raise ValueError("sending over SMTP needs the SMTP endpoint")
-    sender = _address(access.address)
-    if isinstance(recipients, str) or not 0 < len(recipients) <= MAX_RECIPIENTS:
-        raise ValueError("send to 1 to 50 recipients")
-    checked = [_address(recipient) for recipient in recipients]
-    if len({address.casefold() for address in checked}) != len(checked):
-        raise ValueError("a recipient is named twice")
+    sender, checked = recipients_of(access.address, recipients)
     checked_raw(raw)
     return sender, checked
-
-
-def checked_raw(raw: bytes) -> bytes:
-    """`raw` if it is a mail we send (or file as sent): 7-bit text of at most
-    `MAX_SEND_BYTES`, no NUL; else `ValueError`."""
-    if not isinstance(raw, bytes) or not 0 < len(raw) <= MAX_SEND_BYTES or not raw.isascii():
-        raise ValueError("a mail to send is 7-bit text of at most 4 MiB")
-    if b"\0" in raw:
-        raise ValueError("a mail to send holds no NUL")
-    return raw
-
-
-def crlf(raw: bytes) -> bytes:
-    """`raw` with every line ended by CRLF (RFC 5322 2.3), as SMTP and APPEND want."""
-    return _LINE_END.sub(b"\r\n", raw)
 
 
 def text_of(raw: bytes) -> bytes:

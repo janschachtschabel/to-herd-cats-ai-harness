@@ -15,7 +15,14 @@ A cursor of another UIDVALIDITY is `mail.cursor_stale`: the list starts again.""
 from datetime import date, timedelta
 
 from app.modules.mail import remote_ids
-from app.modules.mail.provider import CURSOR_STALE, SEARCH_TOO_BROAD, Listing, MailFailed
+from app.modules.mail.provider import (
+    CURSOR_STALE,
+    MAX_PAGE,
+    SEARCH_TOO_BROAD,
+    Listing,
+    MailFailed,
+)
+from app.modules.mail.provider import page_limit as checked_limit
 from app.modules.mail.wire.imap_fetch import (
     LISTING_BYTES,
     PAGE,
@@ -64,9 +71,8 @@ def _page(client: BoundedIMAP4, box: Inbox, found: list[int], limit: int) -> Lis
 
 
 def page_limit(limit: int) -> int:
-    if not 0 < limit <= PAGE:
-        raise ValueError("a page holds 1 to 50 mails")
-    return limit
+    assert PAGE == MAX_PAGE
+    return checked_limit(limit)
 
 
 def listing(client: BoundedIMAP4, before: tuple[int, int] | None, limit: int) -> Listing:

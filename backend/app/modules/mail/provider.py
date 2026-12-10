@@ -1,5 +1,6 @@
 """What a mail provider is (plan M11 decision 11): one interface, `MailProvider`, that
-IMAP/SMTP (`wire/imap_provider.ImapProvider`) and the Gmail API (Task 10) fulfil.
+IMAP/SMTP (`wire/imap_provider.ImapProvider`) and the Gmail API
+(`gmail/provider.GmailProvider`, Task 10) fulfil.
 
 - Every method is `async` and is called with no transaction open and no pooled
   connection held (I5); what it is given are plain values (`Access`, `Endpoint`),
@@ -25,6 +26,7 @@ from typing import IO, Literal, NamedTuple, Protocol
 
 from pydantic import SecretStr
 
+from app.core.google_api import GoogleAccess
 from app.modules.mail.mime.headers import Head
 
 UNREACHABLE = "mail.unreachable"
@@ -54,12 +56,16 @@ SENT_COPY_FAILED = "mail.sent_copy_failed"
 # A send the wire's threads could not take (`mime_bounded.MailBusy` before anything was
 # dialled): `SendRefused`, surely nothing went out (review R9c-3).
 BUSY = "mail.busy"
+# Task 10: Google refuses the whole account or project (the Gmail API not enabled, a
+# domain's policy): not the person's credentials, so never "connect again".
+ACCOUNT_REFUSED = "mail.account_refused"
 
 CODES = frozenset(
     {UNREACHABLE, BLOCKED, TLS, TLS_REQUIRED, AUTH_FAILED, TIMEOUT, PROTOCOL, BACKING_OFF}
     | {THROTTLED, AUTH_UNSUPPORTED}
     | {NOT_FOUND, TOO_LARGE, SEARCH_TOO_BROAD, CURSOR_STALE}
     | {RECIPIENT_REFUSED, SEND_REFUSED, SENT_COPY_FAILED, BUSY}
+    | {ACCOUNT_REFUSED}
 )
 
 Security = Literal["tls", "starttls"]
@@ -138,8 +144,8 @@ class Endpoint:
 @dataclass(frozen=True, slots=True)
 class Access:
     """What a provider call needs, as plain values. The password is in `secret` alone
-    (`repr=False`; plaintext only in the sign-in command of the connection, I10).
-    Task 10 adds the Google access for `gmail`."""
+    (`repr=False`; plaintext only in the sign-in command of the connection, I10);
+    Gmail's access is `google` (`repr=False`: its functions reach the token)."""
 
     kind: Literal["imap", "gmail"]
     username: str
@@ -147,6 +153,17 @@ class Access:
     imap: Endpoint | None = None
     smtp: Endpoint | None = None
     address: str | None = None  # the mailbox's address: the sender (decision 15)
+    google: GoogleAccess | None = field(default=None, repr=False)
+
+
+MAX_PAGE = 50  # mails of one list page (decision 13)
+
+
+def page_limit(limit: int) -> int:
+    """`limit` when a page may hold that many (1 to `MAX_PAGE`), else `ValueError`."""
+    if not isinstance(limit, int) or isinstance(limit, bool) or not 0 < limit <= MAX_PAGE:
+        raise ValueError("a page holds 1 to 50 mails")
+    return limit
 
 
 type Cursor = str  # the provider's own fixed form (IMAP: `<uidvalidity>-<uid>`)

@@ -11,24 +11,31 @@
   for: 409 `mailbox.provider_unavailable`.
 - `MailboxRef` is plain values (id, kind, address, space, personal): what a caller
   carries past its transaction, never the row.
-- `of_mailbox(box, connector)`: the access of a mailbox a service has already reached
-  and checks at its servers (`mailbox_changes.py`); no other caller.
+- `of_mailbox(session, box, connector)`: the access of a mailbox a service has already
+  reached and checks at its servers (`mailbox_changes.py`), and `for_use`'s.
 
-The password leaves the connector only here (`credentials.password_for`), into
-`Access.secret` (never in a repr); a stored password the key cannot read is 409
-`mailbox.needs_reconnect`."""
+The password leaves the connector only here (`credentials.password_for`, `password_of`),
+into `Access.secret` (never in a repr); a stored password the key cannot read is 409
+`mailbox.needs_reconnect`. A Gmail mailbox's access is its OAuth connector's
+(`core/google_api.access_for` with purpose `mail`, to `gmail/reaching.ORIGINS` only,
+Task 10), read in the caller's transaction without asking Google; a token the key
+cannot read or a connector that is no OAuth one is 409 `mailbox.needs_reconnect`.
+`Access.address` is the mailbox's address, the one sender (decision 15)."""
 
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
+from pydantic import SecretStr
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.access import Action, Actor, can, require
 from app.core.errors import Conflict, NotFound
+from app.core.google_api import GoogleError, access_for
 from app.core.principal import PrincipalType
 from app.modules.connectors.credentials import CredentialUnavailable, password_for
 from app.modules.connectors.models import Connector, Purpose
 from app.modules.connectors.repository import personal_of, space_of
+from app.modules.mail.gmail import reaching
 from app.modules.mail.models import Mailbox, MailboxKind, MailboxState
 from app.modules.mail.provider import Access, Endpoint, Security
 from app.modules.mail.providers import PROVIDERS
@@ -86,7 +93,7 @@ async def for_use(
     connector = await connector_of(session, box)
     if connector is None:
         raise Conflict(code="mailbox.unavailable", details={"state": "needs_reconnect"})
-    return ref_of(box), of_mailbox(box, connector)
+    return ref_of(box), await of_mailbox(session, box, connector)
 
 
 async def connector_of(
@@ -102,21 +109,40 @@ async def connector_of(
     return await repo.get(box.connector_id, lock=lock)
 
 
-def of_mailbox(box: Mailbox, connector: Connector) -> Access:
-    if box.kind != MailboxKind.IMAP:  # Task 10 brings the Gmail access
+async def of_mailbox(session: AsyncSession, box: Mailbox, connector: Connector) -> Access:
+    if box.kind == MailboxKind.GMAIL:
+        return await _gmail(session, box, connector)
+    if box.kind != MailboxKind.IMAP:
         raise Conflict(code="mailbox.provider_unavailable")
     assert box.username is not None and box.imap_host is not None and box.smtp_host is not None
     assert box.imap_port is not None and box.smtp_port is not None
-    try:
-        secret = password_for(connector, Purpose.MAIL)
-    except CredentialUnavailable:
-        raise Conflict(code="mailbox.needs_reconnect") from None
     return Access(
         kind="imap",
         username=box.username,
-        secret=secret,
+        secret=password_of(connector),
         imap=Endpoint(box.imap_host, box.imap_port, _security(box.imap_security)),
         smtp=Endpoint(box.smtp_host, box.smtp_port, _security(box.smtp_security)),
+        address=box.address,
+    )
+
+
+def password_of(connector: Connector) -> SecretStr:
+    try:
+        return password_for(connector, Purpose.MAIL)
+    except CredentialUnavailable:
+        raise Conflict(code="mailbox.needs_reconnect") from None
+
+
+async def _gmail(session: AsyncSession, box: Mailbox, connector: Connector) -> Access:
+    try:
+        google = await access_for(session, connector, Purpose.MAIL)
+    except GoogleError:
+        raise Conflict(code="mailbox.needs_reconnect") from None
+    return Access(
+        kind="gmail",
+        username=box.address or "",
+        address=box.address,
+        google=replace(google, origins=reaching.ORIGINS),
     )
 
 

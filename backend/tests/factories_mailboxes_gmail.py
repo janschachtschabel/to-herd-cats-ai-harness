@@ -1,13 +1,10 @@
-"""Gmail mailboxes through the API (plan M11 task 11): `gmail_profile_stub` (the local
-https stand-in for Gmail's `users.getProfile`, reset per test), `gmail_mailing` (it and
+"""Gmail mailboxes through the API (plan M11 task 11): `gmail_stub` (the local
+https stand-in for the Gmail API, `tests/factories_gmail.py`), `gmail_mailing` (it and
 the OAuth stub reachable, the profile asked there, a secret key, a public address for
 the callback, the mail switch on), `mail_app` (the organisation's mail app at the OAuth
 stub) and helpers that start a Gmail mailbox and bring the consent back. Test modules
 import the fixtures (`__all__`)."""
 
-import ipaddress
-import ssl
-from collections.abc import Iterator
 from dataclasses import dataclass
 from typing import Any
 
@@ -18,22 +15,20 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import egress
 from app.core.config import get_settings
-from app.core.egress import Network
 from app.modules.connectors.models import Purpose
-from app.modules.mail import gmail_profile
 from app.modules.oauth.models import OAuthClient
 from tests.factories_dms import People
+from tests.factories_gmail import _gmail_stub, gmail_stub, point_at, trusting
 from tests.factories_integrations import app_of, switch_on
-from tests.factories_mcp import resolve_test_names
 from tests.factories_oauth import _oauth_stub, callback_for, oauth_stub, public_url, query_of
-from tests.support.gmail_profile_stub import GmailProfileStub
+from tests.support.gmail_stub import GmailStub
 from tests.support.oauth_stub import OAuthStub
 
 __all__ = [
-    "_gmail_profile_stub",
+    "_gmail_stub",
     "_oauth_stub",
     "gmail_mailing",
-    "gmail_profile_stub",
+    "gmail_stub",
     "mail_app",
     "oauth_stub",
     "public_url",
@@ -42,47 +37,25 @@ __all__ = [
 MAILBOXES = "/api/mailboxes"
 
 
-@pytest.fixture(scope="session")
-def _gmail_profile_stub() -> Iterator[GmailProfileStub]:
-    stub = GmailProfileStub().start()
-    yield stub
-    stub.stop()
-
-
-@pytest.fixture
-def gmail_profile_stub(_gmail_profile_stub: GmailProfileStub) -> Iterator[GmailProfileStub]:
-    _gmail_profile_stub.state.reset()
-    yield _gmail_profile_stub
-    _gmail_profile_stub.state.reset()
-
-
 @pytest.fixture
 async def gmail_mailing(
-    gmail_profile_stub: GmailProfileStub,
+    gmail_stub: GmailStub,
     oauth_stub: OAuthStub,
     public_url: str,
     people: People,
     monkeypatch: pytest.MonkeyPatch,
-) -> GmailProfileStub:
-    context = ssl.create_default_context(cafile=str(gmail_profile_stub.cert_path))
-    context.load_verify_locations(cafile=str(oauth_stub.cert_path))
-    network = Network(
-        resolver=resolve_test_names,
-        ssl_context=context,
-        extra_allowed=(ipaddress.ip_network("127.0.0.1/32"),),
-    )
-    monkeypatch.setattr(egress, "_network", network)
+) -> GmailStub:
+    monkeypatch.setattr(egress, "_network", trusting(gmail_stub, str(oauth_stub.cert_path)))
     monkeypatch.setattr(get_settings(), "secret_key", SecretStr("m" * 48))
     monkeypatch.setattr(get_settings(), "secret_key_previous", None)
-    monkeypatch.setattr(gmail_profile, "BASE", gmail_profile_stub.base)
-    monkeypatch.setattr(gmail_profile, "ORIGINS", (gmail_profile_stub.origin,))
+    point_at(gmail_stub, monkeypatch)
     await switch_on(people.admin, drive=False, mail=True)
-    return gmail_profile_stub
+    return gmail_stub
 
 
 @pytest.fixture
 async def mail_app(
-    gmail_mailing: GmailProfileStub, oauth_stub: OAuthStub, people: People, session: AsyncSession
+    gmail_mailing: GmailStub, oauth_stub: OAuthStub, people: People, session: AsyncSession
 ) -> OAuthClient:
     return await app_of(session, people.users["admin"], oauth_stub, Purpose.MAIL)
 

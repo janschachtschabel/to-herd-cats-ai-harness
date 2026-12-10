@@ -194,7 +194,7 @@ class MailboxChanges:
             connector = await access.connector_of(self.session, box)
             if connector is None:
                 raise ValidationFailed(code="mailbox.secret_required")
-            secret = access.of_mailbox(box, connector).secret
+            secret = access.password_of(connector)
         else:
             password_ref(password)  # no key: 422 before it goes out
             secret = password
@@ -263,7 +263,7 @@ class MailboxChanges:
         connector = await access.connector_of(self.session, box)
         if connector is None:
             raise Conflict(code="mailbox.needs_reconnect")
-        given = access.of_mailbox(box, connector)
+        given = await access.of_mailbox(self.session, box, connector)
         seen = (box.route_version, box.connector_id)
         await checking.count(self.session, actor)
         await self.between()

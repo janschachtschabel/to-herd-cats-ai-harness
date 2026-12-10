@@ -18,26 +18,26 @@ from tests.factories_calendar import actor_of
 from tests.factories_dms import People
 from tests.factories_mailboxes import audits, of, row
 from tests.factories_mailboxes_gmail import (
-    _gmail_profile_stub,
+    _gmail_stub,
     _oauth_stub,
     connect_gmail,
     consent,
     gmail_mailing,
-    gmail_profile_stub,
+    gmail_stub,
     mail_app,
     oauth_stub,
     public_url,
     start,
 )
 from tests.factories_spaces import MakeSpace
-from tests.support.gmail_profile_stub import ADDRESS, GmailProfileStub
+from tests.support.gmail_stub import ADDRESS, GmailStub
 from tests.support.oauth_stub import OAuthStub
 
 __all__ = [
-    "_gmail_profile_stub",
+    "_gmail_stub",
     "_oauth_stub",
     "gmail_mailing",
-    "gmail_profile_stub",
+    "gmail_stub",
     "mail_app",
     "oauth_stub",
     "public_url",
@@ -48,7 +48,7 @@ async def test_a_gmail_mailbox_learns_its_address_at_the_consent(
     people: People,
     mail_app: OAuthClient,
     oauth_stub: OAuthStub,
-    gmail_mailing: GmailProfileStub,
+    gmail_mailing: GmailStub,
     session: AsyncSession,
 ) -> None:
     started = await start(people.alice, mail_app)
@@ -65,8 +65,8 @@ async def test_a_gmail_mailbox_learns_its_address_at_the_consent(
     assert stored is not None
     assert (stored.shown_state, stored.address, stored.last_code) == ("active", ADDRESS, None)
     assert stored.file_sent is False
-    assert [path for path, _ in gmail_mailing.state.log] == ["/gmail/v1/users/me/profile"]
-    assert gmail_mailing.state.log[0][1] == oauth_stub.state.issued[0]
+    assert [r.path for r in gmail_mailing.state.log] == ["/gmail/v1/users/me/profile"]
+    assert gmail_mailing.state.log[0].token == oauth_stub.state.issued[0]
     entry = (await audits(session, "mail.connected"))[-1]
     assert entry.details == {"kind": "gmail", "ownership": "person", "first": True}
     r = await people.alice.get("/api/mailboxes")
@@ -77,7 +77,7 @@ async def test_reconnecting_gmail_must_reach_the_same_address(
     people: People,
     mail_app: OAuthClient,
     oauth_stub: OAuthStub,
-    gmail_mailing: GmailProfileStub,
+    gmail_mailing: GmailStub,
     session: AsyncSession,
 ) -> None:
     box = (await connect_gmail(people.alice, oauth_stub, mail_app)).mailbox
@@ -116,7 +116,7 @@ async def test_a_failed_profile_answer_stores_nothing(
     people: People,
     mail_app: OAuthClient,
     oauth_stub: OAuthStub,
-    gmail_mailing: GmailProfileStub,
+    gmail_mailing: GmailStub,
     session: AsyncSession,
 ) -> None:
     gmail_mailing.state.fail = 500
@@ -134,7 +134,7 @@ async def test_an_address_off_the_form_is_a_failure(
     people: People,
     mail_app: OAuthClient,
     oauth_stub: OAuthStub,
-    gmail_mailing: GmailProfileStub,
+    gmail_mailing: GmailStub,
     session: AsyncSession,
 ) -> None:
     gmail_mailing.state.address = "no address\r\nBcc: x@example.com"

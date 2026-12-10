@@ -20,7 +20,7 @@ from typing import IO
 
 from app.core.clock import SYSTEM_CLOCK, Clock
 from app.core.egress import Network
-from app.modules.mail import remote_ids
+from app.modules.mail import outgoing, remote_ids
 from app.modules.mail.mime_bounded import MailBusy
 from app.modules.mail.provider import (
     BUSY,
@@ -185,5 +185,5 @@ class ImapProvider:
     async def file_sent(self, access: Access, raw: bytes) -> bool:
         """A copy of `raw` in the folder the server marks `\\Sent` (`imap_append`);
         False without one."""
-        message = smtp_send.crlf(smtp_send.checked_raw(raw))
+        message = outgoing.crlf(outgoing.checked_raw(raw))
         return await self._reading(access, lambda c: imap_append.file_sent(c, message))

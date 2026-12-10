@@ -8,6 +8,11 @@ these forms; anything else is `InvalidRemoteId`, a 404 before any command is mad
 - An IMAP cursor (Task 9b): the form of an IMAP id, `InvalidCursor` otherwise. A
   cursor of news (`imap_news_cursor`) may carry a third number while a reset is under
   way: `<uidvalidity>-<next>-<below>`, 2 ≤ below ≤ next.
+- Gmail cursors (Task 10): a list's next page `p.<token>`, news from a history id
+  `h.<id>` and, while a reset walks the inbox since the floor, `r.<id>.<token>` (the
+  history id to go on from once the walk ends and its next page); a token
+  `[0-9A-Za-z_-]{1,256}`, a history id 1 to 20 digits. `news_under_way` says whether
+  a news cursor of either provider is a reset still under way.
 - A search text (Task 9b): 1 to 200 characters, no control character, not only
   blanks; `InvalidSearch` otherwise. It reaches a server only as a literal.
 
@@ -23,6 +28,10 @@ _IMAP = re.compile(rf"({_NUMBER})-({_NUMBER})", re.ASCII)
 _IMAP_NEWS = re.compile(rf"({_NUMBER})-({_NUMBER})-({_NUMBER})", re.ASCII)
 _GMAIL = re.compile(r"[0-9a-f]{1,32}", re.ASCII)
 _ATTACHMENT = re.compile(r"0|[1-9][0-9]?", re.ASCII)
+_PAGE = r"[0-9A-Za-z_-]{1,256}"  # the form of a page token
+_GMAIL_PAGE = re.compile(rf"p\.({_PAGE})", re.ASCII)
+_HISTORY = r"[1-9][0-9]{0,19}"
+_GMAIL_NEWS = re.compile(rf"h\.({_HISTORY})|r\.({_HISTORY})\.({_PAGE})", re.ASCII)
 _LARGEST = 2**32 - 1
 MAX_SEARCH = 200
 _CONTROL = re.compile(r"[\x00-\x1f\x7f-\x9f\u2028\u2029\ud800-\udfff]")
@@ -127,3 +136,49 @@ def search_text(value: object) -> str:
     ):
         raise InvalidSearch()
     return value
+
+
+def gmail_page(value: object) -> str:
+    """The page token of a Gmail list cursor."""
+    found = _GMAIL_PAGE.fullmatch(value) if isinstance(value, str) else None
+    if found is None:
+        raise InvalidCursor()
+    return found.group(1)
+
+
+def gmail_page_cursor(token: str) -> str:
+    """The list cursor of Gmail's next page token (`ValueError` for any other form)."""
+    if _GMAIL_PAGE.fullmatch(f"p.{token}") is None:
+        raise ValueError("a page token is 1 to 256 of [0-9A-Za-z_-]")
+    return f"p.{token}"
+
+
+class GmailNews(NamedTuple):
+    """Where Gmail news goes on: the history after `history`; while `page` is set, a
+    reset still walks the inbox since the floor from that page."""
+
+    history: int
+    page: str | None = None
+
+
+def gmail_news_cursor(value: object) -> GmailNews:
+    found = _GMAIL_NEWS.fullmatch(value) if isinstance(value, str) else None
+    if found is None:
+        raise InvalidCursor()
+    if found.group(1) is not None:
+        return GmailNews(int(found.group(1)))
+    return GmailNews(int(found.group(2)), found.group(3))
+
+
+def gmail_news_text(at: GmailNews) -> str:
+    """The text of a Gmail news cursor, as `gmail_news_cursor` reads it back."""
+    text = f"h.{at.history}" if at.page is None else f"r.{at.history}.{at.page}"
+    if _GMAIL_NEWS.fullmatch(text) is None:
+        raise ValueError("a history id of 1 to 20 digits and a page token")
+    return text
+
+
+def news_under_way(value: str) -> bool:
+    """A reset still walks the inbox (IMAP's three numbers, Gmail's `r.` form): ask
+    `news` again at once, keeping the reset's floor."""
+    return _IMAP_NEWS.fullmatch(value) is not None or value.startswith("r.")
