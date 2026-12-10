@@ -303,7 +303,11 @@ dahin gilt:
   `GET /api/mail/apps` ([`MAIL.md`](MAIL.md)). Bei Google die Gmail-API für das
   Projekt der App einschalten. Anfragen an `gmail.googleapis.com` gehen über
   `HERD_AI_EGRESS_PROXY`, wenn gesetzt. Dazu die Nacharbeiten der Prüfungen von Task 9c
-  und Task 11 (Senden über SMTP, Postfächer).
+  und Task 11 (Senden über SMTP, Postfächer) und von Task 10 selbst: eine Mail an viele
+  Empfänger mit langen Namen geht auch über Gmail, eine Rohmail wird außerhalb der
+  Ereignisschleife dekodiert, neue Mails hinter vielen Verlaufsseiten ohne Posteingang
+  kommen an, eine Mail mit riesigem Kopf lässt sich öffnen, und eine Antwort, die
+  keine Ablehnung ist, gilt beim Senden als „vielleicht gesendet“.
 - M11 Task 12 liest den Posteingang (Migration `a3d7f1c9e5b2`, neue Einstellung
   `HERD_MAIL_TEXT_FETCH_BYTES`; noch ohne Oberfläche): `GET
   /api/mailboxes/{id}/messages`, `…/messages/search?q=`, `…/messages/{remote_id}` und
