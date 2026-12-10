@@ -6,7 +6,7 @@ fixture's clock and gives what it counted. `ready` does the same on the committe
 database (`real_db`). Test modules import the fixtures (`__all__`)."""
 
 import uuid
-from collections.abc import Mapping
+from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
@@ -20,8 +20,9 @@ from app.core.config import Settings, get_settings
 from app.modules.integrations.models import IntegrationSetting
 from app.modules.mail import intake_switch, metrics
 from app.modules.mail.models import Mailbox
-from app.modules.mail.provider import MailProvider
+from app.modules.mail.provider import Access, Fetched, MailProvider, News
 from app.modules.mail.providers import PROVIDERS
+from app.modules.mail.wire.imap_provider import ImapProvider
 from app.modules.tickets.models import WorkItem
 from app.worker.mail_poll import MailPoll
 from tests.factories import login
@@ -177,3 +178,35 @@ async def ready(
         intake_switch.CLOCK = switched
     assert r.status_code == 200, r.text
     return Ready(client, space_id, str(box["id"]))
+
+
+type Hook = Callable[[str], Awaitable[None]]
+
+
+class Hooked:
+    """The real IMAP provider with hooks before `news` and before each `fetch_text`
+    (given the mail's remote id); counts the calls."""
+
+    def __init__(self, *, news: Hook | None = None, fetch: Hook | None = None) -> None:
+        self.real = ImapProvider()
+        self.on_news, self.on_fetch = news, fetch
+        self.calls: list[str] = []
+
+    async def news(self, access: Access, since: str | None, floor: datetime) -> News:
+        self.calls.append("news")
+        if self.on_news is not None:
+            await self.on_news(since or "")
+        return await self.real.news(access, since, floor)
+
+    async def fetch_text(self, access: Access, remote_id: str, max_bytes: int) -> Fetched:
+        self.calls.append(f"fetch {remote_id}")
+        if self.on_fetch is not None:
+            await self.on_fetch(remote_id)
+        return await self.real.fetch_text(access, remote_id, max_bytes)
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self.real, name)
+
+    @property
+    def providers(self) -> Mapping[str, MailProvider]:
+        return {"imap": self}  # type: ignore[dict-item]

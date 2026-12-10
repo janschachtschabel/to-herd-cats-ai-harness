@@ -43,7 +43,8 @@ INTAKE = Counter(
     "id), reply (posted into its ticket's thread), own (the mailbox's own sent mail), "
     "duplicate (taken before), limited (the hour's 60 tickets reached), skipped (its "
     "fetch or write failed three times), failed (a poll failed), paused (the fifth "
-    "failure in a row), busy (the gate or the reader was full).",
+    "failure in a row), throttled (the provider asked to wait), busy (the gate or the "
+    "reader was full).",
     ["outcome"],
     registry=REGISTRY,
 )
@@ -51,7 +52,7 @@ INTAKE = Counter(
 OPS = frozenset({"list", "search", "fetch_text", "fetch_to", "send", "file_sent", "news"})
 INTAKE_OUTCOMES = frozenset(
     {"ticket", "id_reused", "reply", "own", "duplicate", "limited", "skipped"}
-    | {"failed", "paused", "busy"}
+    | {"failed", "paused", "throttled", "busy"}
 )
 SEND_OUTCOMES = frozenset({"sent", "failed", "unknown", "limited"})
 PARSE_OUTCOMES = frozenset(

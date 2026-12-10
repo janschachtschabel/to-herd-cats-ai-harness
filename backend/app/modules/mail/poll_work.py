@@ -75,11 +75,13 @@ class Work:
             raise Stop
         async with self.poll.database.session_factory() as session, session.begin():
             state, row = await held(session, self.mailbox_id, self.until, self.version)
-            if state is not Held.OURS or row is None:
-                raise Stop
-            result = step(session, row)
-            if inspect.isawaitable(result):
-                await result
+            stop = state is not Held.OURS or row is None
+            if not stop and row is not None:
+                result = step(session, row)
+                if inspect.isawaitable(result):
+                    await result
+        if stop:  # after the commit: a changed row's lease is let go for good
+            raise Stop
 
     async def run(self) -> None:
         while True:
@@ -146,7 +148,7 @@ class Work:
         await session.refresh(row)
         if isinstance(failed, Throttled):
             outcome.throttled(row, now)
-            self.polled.outcomes.append("failed")
+            self.polled.outcomes.append("throttled")
             return
         await self.poll.fail(session, row, failed.code, self.polled)
 
