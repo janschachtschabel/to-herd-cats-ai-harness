@@ -179,14 +179,25 @@ def addresses(value: str | None) -> tuple[tuple[Address, ...], bool]:
     return found.addresses, found.readable
 
 
+FIRST_YEAR, LAST_YEAR = 1970, 2399  # a mail's date outside them is unknown (R14-1)
+
+
 def date_of(value: str | None) -> datetime | None:
+    """The `Date` field as an aware instant, or None: unreadable, or an instant whose UTC
+    form overflows or lies outside `FIRST_YEAR`–`LAST_YEAR` (every reader, the quote
+    lines and the intake included, may convert it to UTC)."""
     if not value:
         return None
     try:
         moment = email.utils.parsedate_to_datetime(value[:200])
     except Exception:  # noqa: BLE001 (any date that does not read is none)
         return None
-    return moment if moment.tzinfo else moment.replace(tzinfo=UTC)
+    moment = moment if moment.tzinfo else moment.replace(tzinfo=UTC)
+    try:
+        year = moment.astimezone(UTC).year
+    except (OverflowError, ValueError):
+        return None  # its UTC instant lies beyond what a datetime holds (review R14-1)
+    return moment if FIRST_YEAR <= year <= LAST_YEAR else None
 
 
 def message_ids(value: str | None, *, limit: int = MAX_FIELD) -> tuple[str, ...]:

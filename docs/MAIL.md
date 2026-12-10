@@ -155,6 +155,11 @@ Für Entwickler: `backend/app/modules/mail/` (`mailboxes.py`, `mailbox_changes.p
 - `HERD_MAIL_SEND_PER_DAY` (nur API, Standard 200, 1–10.000; Task 13): so viele Mails
   sendet ein Postfach in 24 Stunden; daneben fest 10 in zehn Minuten. Auch sie steht
   noch nicht in Compose oder im Chart (Task 21).
+- **Uhren der API-Knoten:** Ein Senden, das länger als `SEND_STALE` (2 Minuten) als
+  `sending` steht, gilt als `unknown` und darf erneut gesendet werden. Jeder Knoten
+  urteilt mit seiner eigenen Uhr über einen Zeitpunkt, den ein anderer schrieb: Die
+  Uhren der API-Knoten müssen auf wenige Sekunden übereinstimmen (NTP), sonst könnte
+  ein zweites Senden beginnen, während das erste noch läuft.
 - Ein Anhang wird als ganze Mail in eine Datei unter `HERD_DATA_DIR/tmp` geschrieben
   (0600; gelöscht, sobald der Anhang daraus herausgeschnitten ist; was ein Absturz
   liegen lässt, entfernt der nächste Start), nie im Speicher gehalten. **Platz unter

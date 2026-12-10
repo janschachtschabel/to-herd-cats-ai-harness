@@ -83,7 +83,7 @@ def _attachments(mail: ReadMail) -> list[str]:
         return []
     lines = ["Anhänge:"]
     for found in mail.attachments:
-        lines.append("- " + code_span(found.filename[:NAME_MAX] or NO_NAME))
+        lines.append("- " + (code_span(found.filename[:NAME_MAX]) or code_span(NO_NAME)))
     if not mail.attachments_complete:
         lines.append("- …")
     return lines
