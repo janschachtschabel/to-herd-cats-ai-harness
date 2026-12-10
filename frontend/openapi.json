@@ -6480,6 +6480,26 @@
         "title": "DriveAdminAccountOut",
         "type": "object"
       },
+      "DriveAppOut": {
+        "description": "A Drive app to connect through (`oauth_client_id` of a connection): id and name.",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "DriveAppOut",
+        "type": "object"
+      },
       "DriveConnectIn": {
         "additionalProperties": false,
         "description": "`oauth_client_id`: one of the organisation's Drive apps.",
@@ -6507,6 +6527,34 @@
           "oauth_client_id"
         ],
         "title": "DriveConnectIn",
+        "type": "object"
+      },
+      "DriveGoogleAppIn": {
+        "additionalProperties": false,
+        "properties": {
+          "client_id": {
+            "maxLength": 255,
+            "minLength": 1,
+            "pattern": "^[ -~]+$",
+            "title": "Client Id",
+            "type": "string"
+          },
+          "client_secret": {
+            "$ref": "#/components/schemas/SecretIn"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "client_id",
+          "client_secret"
+        ],
+        "title": "DriveGoogleAppIn",
         "type": "object"
       },
       "DriveReconnectIn": {
@@ -11992,6 +12040,33 @@
           "items"
         ],
         "title": "Page[DriveAdminAccountOut]",
+        "type": "object"
+      },
+      "Page_DriveAppOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DriveAppOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "Page[DriveAppOut]",
         "type": "object"
       },
       "Page_EpicOut_": {
@@ -21337,6 +21412,246 @@
           }
         },
         "summary": "Admin Disconnect Drive Account",
+        "tags": [
+          "drive"
+        ]
+      }
+    },
+    "/api/admin/drive/oauth-clients": {
+      "get": {
+        "operationId": "list_drive_oauth_clients_api_admin_drive_oauth_clients_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_ClientOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Drive Oauth Clients",
+        "tags": [
+          "drive"
+        ]
+      }
+    },
+    "/api/admin/drive/oauth-clients/google": {
+      "post": {
+        "description": "A Google Drive app from the template: register the callback it names at Google.",
+        "operationId": "create_drive_google_app_api_admin_drive_oauth_clients_google_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DriveGoogleAppIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Drive Google App",
+        "tags": [
+          "drive"
+        ]
+      }
+    },
+    "/api/admin/drive/oauth-clients/{client_id}": {
+      "delete": {
+        "operationId": "delete_drive_oauth_client_api_admin_drive_oauth_clients__client_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "client_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Client Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "title": "Version",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Drive Oauth Client",
+        "tags": [
+          "drive"
+        ]
+      },
+      "get": {
+        "operationId": "get_drive_oauth_client_api_admin_drive_oauth_clients__client_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "client_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Client Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Drive Oauth Client",
+        "tags": [
+          "drive"
+        ]
+      },
+      "patch": {
+        "operationId": "update_drive_oauth_client_api_admin_drive_oauth_clients__client_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "client_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Client Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClientUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Drive Oauth Client",
         "tags": [
           "drive"
         ]
@@ -32657,6 +32972,67 @@
           }
         },
         "summary": "Reconnect Drive Account",
+        "tags": [
+          "drive"
+        ]
+      }
+    },
+    "/api/drive/apps": {
+      "get": {
+        "operationId": "list_drive_apps_api_drive_apps_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_DriveAppOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Drive Apps",
         "tags": [
           "drive"
         ]

@@ -18,6 +18,7 @@ from tests.factories_agents import Bench
 from tests.factories_calendar_accounts import ACCOUNTS, Syncing, connect, syncing
 from tests.factories_dms import People
 from tests.factories_external_agents import agent_token, make_external
+from tests.factories_integrations import switch_on
 from tests.factories_mcp import make_server
 from tests.factories_purposes import sync_on
 from tests.factories_tokens import mcp_on
@@ -143,6 +144,7 @@ async def test_hostile_cursors_answer_422_everywhere(
     mcp = {"enabled": True, "data_location": "external", "version": 1}
     assert (await owner.put("/api/ai/mcp", json=mcp)).status_code == 200  # `/api/tokens`
     await sync_on(owner)  # `/api/calendar/apps` needs `calendar.sync`
+    await switch_on(owner, mail=False)  # `/api/drive/apps` needs `drive.connect`
     page = await owner.post(f"/api/spaces/{space_id}/pages", json={"title": "Seite"})
     channel = await owner.post(f"/api/spaces/{space_id}/channels", json={"name": "k"})
     message = await owner.post(

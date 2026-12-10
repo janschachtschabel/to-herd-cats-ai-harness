@@ -31,6 +31,7 @@ def _table(user: User, group: Group) -> list[tuple[str, str, str, dict[str, obje
     drive_accounts = "/api/admin/drive-accounts"
     sync_accounts = "/api/admin/calendar/accounts"
     calendar_apps = "/api/admin/calendar/oauth-clients"
+    drive_apps = "/api/admin/drive/oauth-clients"
     calendar_app = {
         "name": "X",
         "authorization_endpoint": "https://accounts.example.com/o/auth",
@@ -116,6 +117,16 @@ def _table(user: User, group: Group) -> list[tuple[str, str, str, dict[str, obje
             f"{calendar_apps}/{uuid7()}?version=1",
             None,
         ),
+        ("GET", drive_apps, drive_apps, None),
+        ("POST", f"{drive_apps}/google", f"{drive_apps}/google", google_app),
+        ("GET", f"{drive_apps}/{{client_id}}", f"{drive_apps}/{uuid7()}", None),
+        (
+            "PATCH",
+            f"{drive_apps}/{{client_id}}",
+            f"{drive_apps}/{uuid7()}",
+            {"name": "X", "version": 1},
+        ),
+        ("DELETE", f"{drive_apps}/{{client_id}}", f"{drive_apps}/{uuid7()}?version=1", None),
         ("GET", inspect, f"{inspect}?user_id={user.id}", None),
         ("POST", inspect, inspect, grant),
         (
