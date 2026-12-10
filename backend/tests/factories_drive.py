@@ -161,6 +161,7 @@ LINK_KEYS = frozenset(
         "created_at",
         "walked_at",
         "walk_truncated",
+        "convertible",
         "version",
     }
 )
