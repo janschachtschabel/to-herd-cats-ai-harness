@@ -380,6 +380,7 @@ oder `confirm` an und prüft die Freigabe vor jedem Aufruf neu (entzogen:
 | `search_tickets` | 1 | lesen | Tickets nach Text und Filtern |
 | `list_calendars`, `list_events`, `read_event` | 1 | lesen | Kalender, Termine eines Zeitraums (höchstens 62 Tage), ein Termin (seit M10, siehe „Kalender lesen“) |
 | `find_free_time` | 1 | lesen | freie Zeiten und Belegt-Zeiten je Person, nie Titel (seit M10) |
+| `list_drive_links`, `search_drive`, `read_drive_file` | 1 | lesen | Drive-Verweise eines Tickets, einer Seite oder eines Bereichs; Suche in verknüpften Ordnern; Text einer verknüpften Datei (seit M11, siehe „Drive lesen“) |
 | `read_conversation` | 1 | lesen | nur das Gespräch bzw. den Thread des Laufs |
 | `search_past_runs` | 1 | lesen | frühere Läufe dieses Agenten für dieselbe Person |
 | `load_skill` | 1 | lesen | Text eines Skills, in Teilen zu höchstens 7.000 Zeichen |
@@ -532,6 +533,67 @@ angefasst (`event.private`), und was er nicht sieht, ist unbekannt.
   Kalenderschreibung, die ihre Freigabe braucht, fragt in `writing.effect`, bevor sie
   irgendetwas schreibt.
 
+#### Drive lesen (seit M11)
+
+Drei lesende Werkzeuge der Stufe 1 (Plan M11 Task 17, Entscheidungen 21 bis 23;
+`drive/agent_access.py` entscheidet, was ein Lauf von Drive kennt und über welche
+Verbindung er liest, `agents/toolbox/drive_tools.py`, `drive_search_tool.py`,
+`drive_read_tool.py`):
+
+- **`list_drive_links`** (genau eines von `ticket`, `page_id`, `space_id`; Seiten zu 50
+  mit `after`): Titel, Art und Typ der Verweise, wie sie angehängt wurden. Google wird
+  nicht gefragt.
+- **`search_drive`** (`query`, 1 bis 200 Zeichen): Googles Volltextsuche unter den
+  verknüpften Ordnern, die der Lauf kennt, je eine Seite Googles je Anfrage, höchstens
+  20 Treffer, je mit `link_id` und `file_id` für `read_drive_file`. Einzeln verknüpfte
+  Dateien durchsucht Drive nicht (wie die Suche der Personen).
+- **`read_drive_file`** (`link_id`, wahlweise `file_id` einer Datei unter einem
+  verknüpften Ordner, `part`): der Text der Datei nach dem Register der Übernahme
+  (Google-Dokumente, Tabellen, Präsentationen, Text, Markdown, HTML; ein PDF oder eine
+  Office-Datei ist `drive.conversion_unavailable`, bis ein Konverter eingetragen ist),
+  höchstens 200.000 Zeichen in Teilen zu etwa 7.000 (der Lauf schneidet ein
+  Werkzeugergebnis bei 8.000), jeder Teil neu bei Google gelesen. Eine Datei unter
+  einem Ordner zählt nur, wenn der Ordner jetzt bei Google in ihrer Kette liegt (nie
+  nach dem gespeicherten Gang).
+
+Was es für einen Lauf gibt, ist eine Regel: Verweise, die der Akteur des Laufs liest
+(Mitgliedsbereiche im Lesebereich des Laufs, nie Admin-Recht; ein Entwurf nur, wo er
+Entwürfe sieht; nie aus dem Papierkorb), in einem Bereich, dessen KI-Richtlinie den
+Datenort des Laufs zulässt (`none` nie), und die keine Sperre erreicht: weder die des
+Verweises noch die seiner Seite noch die eines Verweises derselben Datei oder eines
+Ordners ihrer Kette irgendwo. Alles andere antwortet wie eine unbekannte ID, auch mit
+der richtigen ID; `read_ticket` und `read_page` nennen Drive-Verweise nie.
+
+Gelesen wird über die Verbindung des Bereichs, wenn der Verweis über sie angehängt
+wurde und der Lauf dort `drive.read` hat; der Bereich gilt dann als gelesen
+(`reads.spaces`, wie nach einer gelesenen Seite). Sonst nur über die **eigene
+Verbindung der fragenden Person**, und nur, wo der Lauf allein für sie arbeitet: in
+ihrer Direktnachricht allein mit dem Agenten oder in einer ihrer eigenen Aufgaben
+(einmalig, wiederkehrend, Heartbeat), nie im Lauf einer Ereignisregel und nie in der
+Aufgabe einer anderen Person. Was darüber kommt, setzt die persönliche Marke
+(`read.personal`) und vermerkt ihren persönlichen Bereich und den Bereich des Verweises
+als ihre (`read.own_spaces`): Die strengste Richtlinie zählt sie, jedes Schreiben
+anderswohin wartet auf ihre Freigabe (in einer Aufgabe in einem Kanal bleibt auch die
+Antwort dort zurück, `policy_blocked`).
+
+`search_drive` schickt Worte des Modells nach außen: nur, wenn die Richtlinie von allem,
+was der Lauf gelesen hat, den Datenort `external` zulässt (sonst `policy_blocked: …`,
+nichts gefragt), und unter der persönlichen Marke wartet eine Suche über die Verbindung
+eines Bereichs auf die Freigabe genau dieser Worte durch die Person. `read_drive_file`
+schickt keine Worte und wartet nie.
+
+Beide fragen Google zwischen zwei Transaktionen (`agents/outside_step.py`, was es mit den
+externen Werkzeugen teilt, in `step_two_phase.py`): Während Google antwortet, ist keine
+Transaktion offen. Lesen lässt sich wiederholen: Stirbt der Worker, bevor die Antwort
+eingetragen ist, fragt der wieder aufgenommene Lauf noch einmal; ein eingetragener
+Aufruf wird nie wiederholt. Ein Lauf fragt Google höchstens
+`HERD_DRIVE_MAX_READS_PER_RUN` Mal (Standard 30, je Werkzeugaufruf, der Google
+gefragt hat); der nächste Aufruf antwortet `drive.reads_exhausted: …`. Fehler kommen als
+Codes (`Refused: <Code>`, etwa `Refused: drive.file_not_found`), nie mit Googles Text;
+eine Verbindung, die Google ablehnt, meldet sich wie bei den Personen
+(`drive_reconnect`). Titel, Namen und Texte kommen gerahmt (`<untrusted source="drive">`).
+Über `/mcp` gibt es keines der drei Werkzeuge.
+
 #### Externe Werkzeuge (seit M8)
 
 Freigegebene Werkzeuge externer MCP-Server ([`MCP.md`](MCP.md#externe-mcp-server))
@@ -643,7 +705,7 @@ das Modell sieht:
 
 | Werkzeug | nach einem Entwurf aus X |
 |---|---|
-| `search`, `read_page`, `read_ticket`, `list_tree`, `list_versions`, `search_tickets`, `list_calendars`, `list_events`, `read_event`, `find_free_time`, `read_conversation`, `search_past_runs`, `load_skill` | lesen, keine Prüfung |
+| `search`, `read_page`, `read_ticket`, `list_tree`, `list_versions`, `search_tickets`, `list_calendars`, `list_events`, `read_event`, `find_free_time`, `list_drive_links`, `search_drive`, `read_drive_file`, `read_conversation`, `search_past_runs`, `load_skill` | lesen, keine Prüfung |
 | `ask_user`, `submit_result`, die Antwort | erlaubt (eigenes Gespräch) |
 | `post_message` | ins eigene Gespräch erlaubt, in einen Kanal abgelehnt |
 | `propose_page_change` | zu einer Seite von X erlaubt, sonst abgelehnt |
@@ -1912,6 +1974,7 @@ erst nach der Freigabe einer Person:
 | Gesprächsverlauf im Prompt | 24.000 Zeichen (die neuesten 200 Nachrichten, dann nach Zeichen gekürzt; die Nachricht, die den Lauf auslöste, bleibt immer, zuerst fallen die ältesten anderen) |
 | Werkzeugergebnis im Prompt | 8.000 Zeichen (im Journal vollständig) |
 | externes Werkzeug | Aufruf 60 s (und die Laufzeit des Laufs), Antwort höchstens 512 KiB, Beschreibung im Prompt 1.000 Zeichen; höchstens `HERD_MCP_MAX_CALLS_PER_RUN` gesendete Aufrufe je Lauf (Standard 20, 1 bis 500) |
+| Drive | höchstens `HERD_DRIVE_MAX_READS_PER_RUN` Aufrufe je Lauf, die Google fragen (Standard 30); je Datei 200.000 Zeichen in Teilen zu 7.000; je Suche 20 Treffer |
 | Skill-Text je `load_skill` | 7.000 Zeichen je Teil, Skill höchstens 50.000 |
 | Skills im Kontext | 25, Beschreibung je 300 Zeichen |
 | Gedächtnis | 8.000 Zeichen je Seite, 4.000 Zeichen zusammen im Kontext |
@@ -1935,6 +1998,8 @@ erst nach der Freigabe einer Person:
 | `HERD_AI_CHECK_TIMEOUT_SECONDS` | 20 | API | Zeitlimit für Verbindungstest und Modellliste |
 | `HERD_MCP_ALLOWED_HOSTS` | leer | API, Worker | private Hosts, auf denen externe MCP-Server laufen dürfen (Hostnamen oder private Netze, kommagetrennt; [`MCP.md`](MCP.md#externe-mcp-server)) |
 | `HERD_MCP_CATALOG_DIR` | leer | API | Verzeichnis mit eigenen Katalog-Vorlagen der Installation (`*.yaml`, zusätzlich zu GitHub und GitLab; Chart `mcp.catalogConfigMap`; [`MCP.md`](MCP.md#katalog)) |
+| `HERD_DRIVE_MAX_READS_PER_RUN` | 30 | Worker | Aufrufe von `search_drive` und `read_drive_file` je Lauf, die Google fragen (1 bis 1.000); der nächste fragt nicht (Compose und Chart: M11 Task 21) |
+| `HERD_DRIVE_READ_MAX_BYTES` | 5 MiB | API, Worker | das meiste einer Drive-Datei, das gelesen wird (Übernahme als Seite, `read_drive_file`; Compose und Chart: M11 Task 21) |
 | `HERD_MCP_MAX_CALLS_PER_RUN` | 20 | Worker | gesendete Aufrufe externer Werkzeuge je Lauf (1 bis 500); der nächste wird nicht gesendet (Chart `mcp.maxCallsPerRun`) |
 | `HERD_MCP_RATE_PER_MINUTE` | 120 | API | Aufrufe je Zugangstoken und Minute an `/mcp` (Chart `mcp.ratePerMinute`; [`MCP.md`](MCP.md#betrieb)) |
 | `HERD_WRITE_RATE_PER_MINUTE` | 120 | API, Worker | Schreibvorgänge je Person und je Agent und Minute; ein Agent hat seinen eigenen Zähler, ein schreibendes Werkzeug darüber meldet `rate.limited` und schreibt nichts (Chart `writeLimit.perMinute`; [`SICHERHEIT.md`](SICHERHEIT.md)) |
