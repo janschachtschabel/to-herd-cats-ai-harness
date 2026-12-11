@@ -5,8 +5,8 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, Field
 
 from app.core.pagination import Page
-from app.core.principal import PrincipalType
-from app.modules.messaging.models import ConversationKind
+from app.core.principal import SYSTEM_ID, PrincipalType
+from app.modules.messaging.models import ConversationKind, MessageKind
 from app.modules.messaging.search import MessageHit
 from app.modules.search.service import AnyHit, SearchHit
 from app.modules.tickets.models import TicketKind, ticket_key
@@ -76,7 +76,9 @@ class MessageHitOut(BaseModel):
     @classmethod
     def of(cls, hit: MessageHit) -> "MessageHitOut":
         author = None
-        if hit.author_id is not None and hit.author_name is not None:
+        if hit.kind == MessageKind.MAIL:  # the mail intake's: worded by the client (R15a-4)
+            author = HitAuthor(type=PrincipalType.SYSTEM, id=SYSTEM_ID, name="system")
+        elif hit.author_id is not None and hit.author_name is not None:
             author = HitAuthor(type=PrincipalType.USER, id=hit.author_id, name=hit.author_name)
         return cls(
             type="message",
