@@ -13,6 +13,7 @@ import { formatDateTime } from '@/lib/format'
 import type { MailboxAbilities } from '../abilities'
 import { useMailboxMutations } from '../mutations'
 import type { Mailbox } from '../queries'
+import { AgentSwitch } from './AgentSwitch'
 import { ConnectImap } from './ConnectImap'
 import { IntakeSwitch } from './IntakeSwitch'
 import { MailError } from './MailError'
@@ -21,7 +22,7 @@ import { mailboxName, stateText, whyText } from './words'
 
 /** One mailbox: its name, address, kind, state and why; for whoever manages it
  *  checking it now, changing it (IMAP), connecting it again and letting it go; a
- *  team mailbox's intake for its moderators. */
+ *  team mailbox's intake for its moderators; her own opened to her agents. */
 export function MailboxRow({
   mailbox,
   abilities,
@@ -96,6 +97,7 @@ export function MailboxRow({
       )}
       {reconnecting && <ReconnectImap mailbox={mailbox} onDone={() => setReconnecting(false)} />}
       <IntakeSwitch mailbox={mailbox} moderates={abilities.intake} />
+      <AgentSwitch mailbox={mailbox} manages={abilities.manage} />
       <Dialog open={editing} onOpenChange={setEditing}>
         <DialogContent className="max-h-[90vh] overflow-y-auto">
           <DialogHeader>

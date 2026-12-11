@@ -276,6 +276,16 @@
         "gmail": "Gmail",
         "imap": "IMAP"
       }
+    },
+    "agents": {
+      "title": "Für meine Agenten",
+      "on": "Deine Agenten dürfen dieses Postfach lesen.",
+      "off": "Deine Agenten lesen dieses Postfach nicht.",
+      "warning": "Eingeschaltet darf ein Agent, den du fragst, in diesem Postfach suchen und Mails lesen, aber nur in deiner Direktnachricht allein mit ihm oder in deiner eigenen Automatisierung. Was er dort liest, bleibt bei dir: Alles, was er danach anderswo schreiben will, wartet auf deine Freigabe. Mails schreiben Fremde; der Agent folgt ihren Anweisungen nicht.",
+      "enable": "Für Agenten öffnen …",
+      "disable": "Für Agenten schließen",
+      "confirmTitle": "Postfach für deine Agenten öffnen?",
+      "confirm": "Öffnen"
     }
   },
   "errors": {
@@ -336,6 +346,7 @@
       "host_invalid": "Dieser Servername geht nicht.",
       "imap_only": "Das geht nur bei einem IMAP-Postfach.",
       "intake_team_only": "Den Eingang als Tickets gibt es nur für Team-Postfächer.",
+      "ai_access_personal_only": "Nur das eigene Postfach einer Person lässt sich für ihre Agenten öffnen; ein Team-Postfach nie.",
       "limit": "Mehr als drei Postfächer gehen nicht.",
       "needs_reconnect": "Das Postfach muss neu verbunden werden.",
       "not_found": "Dieses Postfach gibt es nicht (mehr).",

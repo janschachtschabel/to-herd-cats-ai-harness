@@ -24,6 +24,7 @@ export function makeMailbox(overrides: Partial<Mailbox> = {}): Mailbox {
     intake: false,
     intake_since: null,
     last_polled_at: null,
+    ai_access: false,
     version: 1,
     ...overrides,
   }

@@ -10314,9 +10314,12 @@ export interface components {
          *     `password` again (422 `mailbox.secret_required`); a new route (those, the user name,
          *     the password) is checked at the servers first and raises `route_version`. IMAP
          *     mailboxes only, but for `label`, `file_sent` and `intake` (a space's mailbox only:
-         *     its incoming mail becomes tickets every reader of the space reads, task 15b).
+         *     its incoming mail becomes tickets every reader of the space reads, task 15b) and
+         *     `ai_access` (a person's own mailbox only: her agents may read it, task 18).
          */
         MailboxChangeIn: {
+            /** Ai Access */
+            ai_access?: boolean | null;
             /** File Sent */
             file_sent?: boolean | null;
             /** Imap Host */
@@ -10422,10 +10425,13 @@ export interface components {
          *     `route_version` rises with every new route (a release of a send binds it).
          *     `intake`: a space's mailbox turns its incoming mail into tickets, since
          *     `intake_since`; `last_polled_at`: when the last poll that read everything began.
+         *     `ai_access`: her agents may read her personal mailbox (task 18).
          */
         MailboxOut: {
             /** Address */
             address: string | null;
+            /** Ai Access */
+            ai_access: boolean;
             /** File Sent */
             file_sent: boolean;
             /**
