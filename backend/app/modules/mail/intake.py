@@ -46,6 +46,7 @@ from enum import StrEnum
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.modules.mail import live as mail_live
 from app.modules.mail import quoting, remote_ids
 from app.modules.mail.intake_repository import IntakeRepository
 from app.modules.mail.mime.reading import ReadMail
@@ -142,6 +143,7 @@ async def take(
     if ticket_id is not None and await _reply(
         session, box, mail, remote_id, digest, ticket_id, now
     ):
+        await mail_live.changed(session, box)  # a ref written (R16-5)
         return Taken.REPLY
     title, description = quoting.as_ticket(mail)
     try:
@@ -154,6 +156,7 @@ async def take(
             await RefRepository(session, box.org_id).add(ref)
     except IntegrityError:  # a person took it as a ticket meanwhile
         return Taken.DUPLICATE
+    await mail_live.changed(session, box)
     return Taken.ID_REUSED if reused else Taken.TICKET
 
 

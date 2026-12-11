@@ -26,6 +26,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.outbox import EventActor
 from app.core.principal import Principal
+from app.modules.mail import live as mail_live
 from app.modules.mail import notice_repository
 from app.modules.mail.models import Mailbox, MailboxState
 from app.modules.messaging.notifications import announce_as
@@ -56,7 +57,10 @@ async def paused(session: AsyncSession, mailbox: Mailbox, code: str) -> int:
 async def refused(session: AsyncSession, org_id: uuid.UUID, mailbox_id: uuid.UUID) -> int:
     """The mailbox `mailbox_id` turned `needs_reconnect` now: told."""
     found = await notice_repository.mailboxes(session, org_id, [mailbox_id])
-    return await tell(session, found[0]) if found else 0
+    if not found:
+        return 0
+    await mail_live.changed(session, found[0])  # turned `needs_reconnect` (R16-5)
+    return await tell(session, found[0])
 
 
 async def resumed(session: AsyncSession, org_id: uuid.UUID, ids: Sequence[uuid.UUID]) -> int:

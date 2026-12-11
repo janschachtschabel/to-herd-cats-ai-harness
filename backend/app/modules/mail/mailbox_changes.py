@@ -42,6 +42,7 @@ from app.modules.connectors.credentials import password_ref
 from app.modules.connectors.models import Purpose
 from app.modules.connectors.repository import delete_connectors
 from app.modules.mail import access, checking, draft_reach, endpoints, intake_switch, notifications
+from app.modules.mail import live as mail_live
 from app.modules.mail.draft_models import SEND_STALE
 from app.modules.mail.draft_repository import DraftRepository
 from app.modules.mail.mailbox_rules import (
@@ -191,6 +192,7 @@ class MailboxChanges:
         await self.session.flush()
         details = {"fields": sorted(changed)}
         await record(self.session, actor, CHANGED, "mailbox", box.id, details)
+        await mail_live.changed(self.session, box, actor)
         return box
 
     async def _checked_route(
@@ -248,6 +250,7 @@ class MailboxChanges:
         await self.session.flush()
         details = {**hosts_of(box), "again": True}
         await record(self.session, actor, CONNECTED, "mailbox", box.id, details)
+        await mail_live.changed(self.session, box, actor)
         return Started(box, None)
 
     async def _reconsent(
@@ -268,6 +271,7 @@ class MailboxChanges:
         box.version += 1
         intake_switch.changed(box)
         await self.session.flush()
+        await mail_live.changed(self.session, box, actor)
         url = await FlowService(self.session).start(
             actor, session_id, scope_of(box), box.connector_id, purpose=Purpose.MAIL
         )
@@ -299,4 +303,5 @@ class MailboxChanges:
         await self.session.flush()
         if usable and isinstance(failed, NotAuthorized):  # refused now: told (task 15a)
             await notifications.paused(self.session, box, failed.code)
+        await mail_live.changed(self.session, box, actor)
         return box

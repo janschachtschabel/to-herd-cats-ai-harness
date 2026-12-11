@@ -136,6 +136,14 @@ export function keysFor(queryClient: QueryClient, event: LiveEvent): Key[] {
       // `calendar.changed`: every calendar view refetches; its activity entry comes as
       // `notification.created`.
       return [calendarKeys.all]
+    case 'mail.changed':
+      // A mailbox changed (ids only, review M11 R16-5): the mailboxes, its drafts and
+      // the tickets' „Aus E-Mail“ lists read again; nothing that asks a mail server.
+      return [
+        mailKeys.mailboxes,
+        ...(event.mailboxId ? [mailKeys.mailboxDrafts(event.mailboxId)] : []),
+        mailKeys.refs,
+      ]
     case 'drive.changed':
       // A link made, changed or gone in the space (ids only): the lists of links read
       // again; nothing that asks Google is asked again on its own.
