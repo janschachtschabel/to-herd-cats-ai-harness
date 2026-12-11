@@ -6,7 +6,6 @@ import uuid
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.messaging.activity_mail import LABEL_CUT, shown_label
-
 from tests.factories_dms import People
 from tests.factories_mail import USER, MailStubs
 from tests.factories_mailboxes import (
