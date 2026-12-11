@@ -9,6 +9,7 @@ import { calendarAccountsSearch, messageSearch, profileSearch } from './search'
 import { skillProposalRoute, skillRoute, spaceTree } from './spaceRoutes'
 import { tokenRoutes } from './tokenRoutes'
 import { driveRoutes } from './driveRoutes'
+import { mailRoutes } from './mailRoutes'
 
 export type { RouterContext } from './base'
 
@@ -222,6 +223,7 @@ export const routeTree = rootRoute.addChildren([
     profileRoute,
     ...tokenRoutes,
     ...driveRoutes,
+    ...mailRoutes,
     ...aiWorkRoutes,
     adminTree,
   ]),

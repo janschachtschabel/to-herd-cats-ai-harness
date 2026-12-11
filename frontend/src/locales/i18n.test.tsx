@@ -15,11 +15,12 @@ import {
   page,
 } from '@/test/api'
 import { makeDriveLink } from '@/test/drive'
+import { makeListedMail, makeMailbox } from '@/test/mail'
 import { renderApp } from '@/test/render'
 import { makeTicketSummary, STATUSES, statusRef } from '@/test/tickets'
 
 const KEY_LIKE =
-  /\b(app|common|actions|states|forms|validation|errors|notFound|auth|nav|userMenu|profile|roles|systemRoles|principals|spaces|users|groups|audit|wiki|search|tickets|drive)\.[\w.]+/
+  /\b(app|common|actions|states|forms|validation|errors|notFound|auth|nav|userMenu|profile|roles|systemRoles|principals|spaces|users|groups|audit|wiki|search|tickets|drive|mail)\.[\w.]+/
 
 /** What a person reads, text node by text node, and the accessible labels; scripts
  *  (next-themes injects one) left out. */
@@ -36,7 +37,7 @@ function visibleTexts(): string[] {
   return texts
 }
 
-const me = makeMe(ADMIN_PERMISSIONS)
+const me = makeMe([...ADMIN_PERMISSIONS, 'mail.connect'])
 const team = makeSpace({ name: 'Team Dienste' })
 const group = { id: 'g1', name: 'Redaktion', description: null, version: 1 }
 const tag = makeTag()
@@ -131,6 +132,10 @@ function api(locale: Locale) {
     },
     'GET /api/drive/accounts': page([]),
     'GET /api/drive/apps': page([]),
+    // Mail (M11 task 16): her mailbox, its inbox and no app for Gmail.
+    'GET /api/mailboxes': page([makeMailbox()]),
+    'GET /api/mail/apps': page([]),
+    'GET /api/mailboxes/:id/messages': page([makeListedMail()]),
     'GET /api/admin/users': page([makeUser(), makeUser({ is_active: false, name: 'Jan' })]),
     'GET /api/admin/groups': page([group]),
     'GET /api/admin/groups/:id': group,
@@ -170,6 +175,7 @@ const PAGES = [
   '/admin/groups/g1',
   '/admin/audit',
   '/profile',
+  '/mail',
 ]
 
 describe('translations', () => {

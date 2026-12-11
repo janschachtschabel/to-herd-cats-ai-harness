@@ -126,6 +126,8 @@ async def test_no_reader_of_body_md_renders_mail_text_as_markdown(
         assert r.status_code == 200, r.text
         (hit,) = [h for h in r.json()["items"] if h["type"] == "message"]
         assert hit["id"] == str(message.id)
+        # The intake's mail names the system as its author, never „unknown“ (R15a-4).
+        assert hit["author"] == {"type": "system", "id": str(uuid.UUID(int=0)), "name": "system"}
         # Words of the body with the server's markers; the client shows them as text
         # (`features/search/Highlight.tsx`), never as Markdown or HTML.
         assert "⟦" in hit["snippet"]

@@ -4,11 +4,14 @@ import { ErrorState, LoadingState, PageHeader } from '@/features/shared/states'
 import { DriveAccountsOverview } from './DriveAccountsOverview'
 import { DriveApps } from './DriveApps'
 import { IntegrationSettingsForm } from './IntegrationSettingsForm'
+import { MailApps } from './MailApps'
+import { MailboxesOverview } from './MailboxesOverview'
 import { useIntegrationSettings } from './queries'
 
 /** The administration's integrations (`/admin/integrations`, `drive.manage` or
  *  `mail.manage`): the switches, and with `drive.manage` the Drive apps and the
- *  overview of Drive connections (mailboxes come with M11 task 16). */
+ *  overview of Drive connections, with `mail.manage` the Gmail apps and the overview
+ *  of mailboxes (M11 task 16). */
 export function IntegrationsPage() {
   const { t } = useTranslation()
   const me = useMe()
@@ -27,6 +30,8 @@ export function IntegrationsPage() {
       )}
       {mayDrive && <DriveApps />}
       {mayDrive && <DriveAccountsOverview />}
+      {mayMail && <MailApps />}
+      {mayMail && <MailboxesOverview />}
     </div>
   )
 }

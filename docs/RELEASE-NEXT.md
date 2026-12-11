@@ -411,12 +411,18 @@ dahin gilt:
   Einstellung, ohne Route): das System als Meldender einer Aufgabe, die Nachrichtenart
   `mail` in Aufgabendiskussionen und die Benachrichtigung `mail_paused`
   (`notification.mailbox_id`), wenn ein Postfach neu verbunden werden muss. Die Suche
-  nutzt den neuen Index `ix_message_search_text`; der alte `ix_message_search_tsv`
-  bleibt bis zu einer späteren Version. **Neben 1.0.0:** Solange noch kein Eingang
-  schreibt (Task 15b), entsteht nichts davon außer `mail_paused`; ein 1.0.0-Prozess,
-  der einer solchen Benachrichtigung, einer Mail-Nachricht oder einer vom System
-  gemeldeten Aufgabe begegnet, kennt den Wert nicht: Mail erst einschalten, wenn jeder
-  API-Prozess die neue Version fährt (wie bei Task 1).
+  nutzt den neuen Index `ix_message_search_text`, den die Migration `c2e8a4f6b9d3`
+  `CONCURRENTLY` außerhalb ihrer Transaktion baut (Nachrichten bleiben währenddessen
+  les- und schreibbar; bis er steht, sucht die Suche ohne ihn); der alte
+  `ix_message_search_tsv` bleibt bis zu einer späteren Version. **Neben 1.0.0:** Solange
+  noch kein Eingang schreibt (Task 15b), entsteht nichts davon außer `mail_paused`; ein
+  1.0.0-Prozess, der einer solchen Benachrichtigung, einer Mail-Nachricht oder einer
+  vom System gemeldeten Aufgabe begegnet, kennt den Wert nicht, und ein 1.0.0-Worker
+  benachrichtigt bei einer Mail-Nachricht niemanden, ohne Fehler: Mail erst
+  einschalten, wenn jeder API-Prozess und jeder Worker die neue Version fährt (wie bei
+  Task 1). **Zurück unter `f1c5a9e3d7b4`** löscht jede Mail-Nachricht, jede vom System
+  gemeldete Aufgabe mit ihrer Diskussion, ihren Verweisen und ihren übernommenen Mails
+  (`mail_ref`) und jede Benachrichtigung `mail_paused`.
 - M11 Task 15b macht aus neuer Post eines Team-Postfachs Aufgaben (Migration
   `b6f2d8a4c1e7`, Einstellung `HERD_MAIL_POLL_MINUTES` nur für den Worker, Standard 5):
   `PATCH /api/mailboxes/{id}` nimmt `intake` (nur Moderation eines Bereichs, anfangs
@@ -427,6 +433,12 @@ dahin gilt:
   `herd_mail_poll_lag_seconds` ([`MAIL.md`](MAIL.md)). **Neben 1.0.0:** ein
   1.0.0-Worker kennt den Eingang nicht und fragt nichts; eingeschaltet wird er erst,
   wenn jeder Worker die neue Version fährt.
+- M11 Task 16 bringt Mail in die Oberfläche (ohne Migration, ohne Einstellung, ohne
+  Route): Postfächer im Profil und auf der Seite eines Bereichs (mit dem Schalter für
+  den Eingang), der Menüpunkt „E-Mail“ mit Posteingang, Suche, Mail, Antworten,
+  Entwürfen, Senden und Übernehmen in eine Aufgabe oder einen Kanal, „Aus E-Mail“ bei
+  einer Aufgabe, „E-Mail-Eingang“ als Meldender, und unter Integrationen die
+  Google-Apps für Gmail und die Übersicht aller Postfächer ([`MAIL.md`](MAIL.md)).
 - Die Modulprüfung M10a des Kalenderkerns (ohne Migration und ohne Einstellung): ein Abo
   im persönlichen Bereich macht niemanden belegt; eine private oder abgesagte Ausnahme
   bleibt es, wenn ihre Serie wieder öffentlich wird oder wieder stattfindet; Inhalt

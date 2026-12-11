@@ -78,6 +78,9 @@ for (const locale of LOCALES) {
     if (match) (forms[base(key)] ??= new Set()).add(match[1])
   }
   for (const [key, have] of Object.entries(forms)) {
+    // A backend code that merely ends in a plural word (`mail.recipients_too_many`) is
+    // one key, no plural set: a lone form other than `_one`/`_other`.
+    if (have.size === 1 && !have.has('one') && !have.has('other')) continue
     for (const category of needed) {
       if (!have.has(category)) problems.push(`${locale}: ${key} lacks plural form _${category}`)
     }

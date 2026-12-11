@@ -9,6 +9,7 @@ import { backupKeys } from '@/features/backup/queries'
 import { calendarKeys } from '@/features/calendars/keys'
 import { calendarEventKeys } from '@/features/calendars/live'
 import { driveKeys, GOOGLE_ROOT } from '@/features/drive/keys'
+import { MAIL_PROVIDER_ROOT, mailKeys } from '@/features/mail/keys'
 import { noteRunProgress } from '@/features/agents/live'
 import { proposalEventKeys } from '@/features/proposals/live'
 import { proposalKeys } from '@/features/proposals/queries'
@@ -29,7 +30,7 @@ export const COALESCE_MS = 250
  *  provider and count against the person's limit (`ASKS_A_PROVIDER`): the server judges
  *  them again when she asks again (review M11 R7-1). */
 const EVERYTHING: Key = []
-const ASKS_A_PROVIDER: ReadonlySet<unknown> = new Set([GOOGLE_ROOT])
+const ASKS_A_PROVIDER: ReadonlySet<unknown> = new Set([GOOGLE_ROOT, MAIL_PROVIDER_ROOT])
 
 function isKnownChannel(queryClient: QueryClient, conversationId: string): boolean {
   const data = queryClient.getQueryData<InfiniteData<Page<Conversation>>>(messagingKeys.channels)
@@ -57,6 +58,7 @@ export function keysFor(queryClient: QueryClient, event: LiveEvent): Key[] {
         backupKeys.all,
         calendarKeys.all,
         driveKeys.all,
+        mailKeys.all,
       ]
     case 'access.changed':
       // Reload whatever is shown; what is gone answers 404 and is dropped.
@@ -94,8 +96,15 @@ export function keysFor(queryClient: QueryClient, event: LiveEvent): Key[] {
     case 'notification.created':
       // A new release card comes with an activity entry for the person asked; an
       // account awaiting approval with one for each user administrator; an agent's
-      // event proposal with one for its person (review R19-11).
-      return [activityKeys.all, approvalKeys.mine, userKeys.all, calendarKeys.proposals]
+      // event proposal with one for its person (review R19-11); a mailbox that turned
+      // to be connected again with `mail_paused` for its people (M11 task 16).
+      return [
+        activityKeys.all,
+        approvalKeys.mine,
+        userKeys.all,
+        calendarKeys.proposals,
+        mailKeys.mailboxes,
+      ]
     case 'activity.changed':
       // A proposal decided or gone leaves the calendar's strip with its entry.
       return [activityKeys.all, calendarKeys.proposals]

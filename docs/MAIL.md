@@ -9,7 +9,7 @@ und zur Gmail-API (Task 10), die Mail-Apps der Verwaltung (Task 10), die
 **Posteingang** (Task 12: auflisten, suchen, eine Mail lesen, einen Anhang laden, über
 die API), **Entwürfe und Senden** (Task 13, über die API), das **Übernehmen** einer
 Mail (Task 14) und der **Eingang eines Team-Postfachs** (Task 15b: der Worker macht
-aus neuer Post Aufgaben). Die Oberfläche und Agenten folgen.
+aus neuer Post Aufgaben) und die **Oberfläche** dafür (Task 16). Agenten folgen.
 
 ## Für Personen
 
@@ -44,7 +44,8 @@ aus neuer Post Aufgaben). Die Oberfläche und Agenten folgen.
 - **Wenn ein Postfach ruht**: Nimmt der Server oder Google den Zugang nicht mehr an
   oder hat die Verwaltung die Google-App umgestellt, sagt es die Aktivität (Grund
   „Postfach ruht“, `mail_paused`): der Person ihr eigenes, den Moderierenden eines
-  Bereichs das des Bereichs, einmal je Wechsel, ohne Adresse. Der Eintrag zeigt den
+  Bereichs das des Bereichs, einmal je Wechsel, ohne Adresse (ein Postfach ohne eigene
+  Bezeichnung heißt dort „Dein Postfach“ bzw. „Postfach des Bereichs“). Der Eintrag zeigt den
   Zustand, wie er jetzt ist, und verschwindet mit dem Postfach oder, für eine
   Moderatorin, sobald sie den Bereich nicht mehr moderiert. Wartet ein Postfach nach
   dem Einschalten von Mail oder einer Person auf einen neuen Zugang, kommt der Eintrag
@@ -132,6 +133,26 @@ aus neuer Post Aufgaben). Die Oberfläche und Agenten folgen.
   antwortet ein Mailserver dreimal in Folge nicht, fragt das System ihn eine Minute
   lang nicht, und bittet ein Anbieter zu warten, wartet es so lange.
 
+- **Wo man es findet**: Die eigenen Postfächer verbindet, prüft, ändert und trennt man
+  im **Profil** („E-Mail“), die eines Bereichs auf der **Seite des Bereichs** (nur wer
+  ihn moderiert; dort auch der Schalter für den Eingang, der vor dem Einschalten sagt,
+  wer die Aufgaben dann liest). Gmail kommt nach Googles Zustimmung auf eine eigene
+  Seite zurück, die sagt, wie es ausging, und zur Ausgangsseite zurückführt. Den
+  Menüpunkt **„E-Mail“** unter „Arbeit“ sieht nur, wer ein Postfach lesen kann; dort
+  liegen Posteingang, Suche, eine Mail (mit „Antworten“, „Allen antworten“, „Als
+  Aufgabe übernehmen“ und „In einen Kanal übernehmen“) und die Entwürfe. Die Liste
+  lässt sich mit den Pfeiltasten, Pos1 und Ende bedienen. Vor dem Senden zeigt die
+  Seite die Empfänger, wie sie gespeichert sind, und fragt; hat jemand den Entwurf
+  inzwischen geändert, lädt sie die neue Fassung und behält das Getippte zum
+  Übernehmen. Ein Entwurf mit unbekanntem Ausgang bietet nur „Erneut senden …“ (mit
+  Warnung) und „Verwerfen“. Eine Aufgabe aus einer Mail zeigt den Abschnitt **„Aus
+  E-Mail“** mit „Original öffnen“ und „Antworten“, wo man das Postfach öffnen darf; eine
+  Aufgabe des Eingangs nennt als Meldenden „E-Mail-Eingang“. „Öffnen“ beim Eintrag
+  „Postfach ruht“ führt ins Profil bzw. zum Bereich. Ein Posteingang, eine Suche und
+  eine Mail werden nur auf Knopfdruck oder beim Öffnen gefragt und nie von selbst
+  wiederholt; antwortet der Server gerade nicht oder ist die Grenze erreicht, sagt die
+  Seite es und bietet „Erneut versuchen“.
+
 ## Für die Verwaltung
 
 - Den Schalter für Mail gibt es unter den Integrationen; er ist anfangs **aus**.
@@ -153,13 +174,18 @@ aus neuer Post Aufgaben). Die Oberfläche und Agenten folgen.
 - Ändert die Verwaltung die Endpunkte einer Mail-App, gehen deren Zugänge verloren:
   Die Postfächer bleiben und stehen auf *neu verbinden*. Neu verbinden geht dann über
   eine Mail-App.
+- Unter **Integrationen** zeigt die Seite mit dem Recht, Mail zu verwalten, die
+  Google-Apps für Gmail (anlegen aus der Vorlage, Rückruf-Adresse kopieren, entfernen;
+  eine App, über die noch Postfächer laufen, lässt sich erst entfernen, wenn diese
+  getrennt sind) und die Übersicht aller Postfächer mit „Trennen“.
 
 Für Entwickler: `backend/app/modules/mail/` (`mailboxes.py`, `mailbox_changes.py`,
 `access.py`, `ending.py`, `gmail_consent.py`, `apps.py`, `gmail/`, `inbox.py`,
 `attachments.py`, `backoff.py`, `cursors.py`, `drafts.py`, `draft_texts.py`,
 `sending.py`, `transmitting.py`, `takeover.py`, `intake.py`, `intake_switch.py`,
 `polling.py`, `poll_work.py`, `outcome.py`; der Worker `backend/app/worker/mail_poll.py`),
-`oauth/purpose_hooks.py`; Abschnitt „Nachschlagen“.
+`oauth/purpose_hooks.py`; Oberfläche `frontend/src/features/mail/` und
+`features/admin/integrations/`; Abschnitt „Nachschlagen“.
 
 ## Betrieb
 
@@ -275,7 +301,9 @@ Für Entwickler: `backend/app/modules/mail/` (`mailboxes.py`, `mailbox_changes.p
 - Ausschalten (`ending.pause`, `switch_off`) übernimmt auch eine Pause wegen Fehlern
   (`failures`) eines Bereichs-Postfachs oder einer aktiven Person; Einschalten setzt
   sie wie alle `switch_off` fort (Review R11-2). Ohne Bezeichnung heißt ein Postfach wie
-  seine Adresse, gekürzt auf 120 Zeichen (R11-3).
+  seine Adresse, gekürzt auf 120 Zeichen (R11-3); die Aktivität gibt eine solche
+  Bezeichnung nicht heraus (`ActivityOut.mailbox.label` null, Groß- und Kleinschreibung
+  egal, Review R15a-2).
 - Ein Postfach nutzen (`access.for_use`, die eine Stelle, die einen Zugang herausgibt):
   ein eigenes nur seine Person und nur, solange sie `mail.connect` hält (sonst 404
   `mailbox.not_found`, wie Drives eigene Verbindungen, R11-5); das eines Bereichs mit

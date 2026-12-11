@@ -772,7 +772,7 @@
         "type": "object"
       },
       "ActivityMailbox": {
-        "description": "The mailbox a `mail_paused` notification is about (plan M11 task 15a; its\naddress: `/api/mailboxes/{id}`); shown to its owner, or while the person moderates\nits space (`space_id`; null: her own). `state` as it is now, `last_code` why (a\n`mail.*` code); never the address.",
+        "description": "The mailbox a `mail_paused` notification is about (plan M11 task 15a; its\naddress: `/api/mailboxes/{id}`); shown to its owner, or while the person moderates\nits space (`space_id`; null: her own). `state` as it is now, `last_code` why (a\n`mail.*` code); never the address: `label` is null where it was the address (a\nmailbox connected without a label, review R15a-2).",
         "properties": {
           "id": {
             "format": "uuid",
@@ -780,8 +780,15 @@
             "type": "string"
           },
           "label": {
-            "title": "Label",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
           },
           "last_code": {
             "anyOf": [

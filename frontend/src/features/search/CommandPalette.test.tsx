@@ -156,6 +156,37 @@ test("an agent's message hit carries the AI mark", async () => {
   expect(within(first).getByText('Von einer KI geschrieben')).toBeInTheDocument()
 })
 
+test('a mail message hit names the mail intake, never an unknown author (R15a-4)', async () => {
+  const message: MessageHit = {
+    type: 'message',
+    id: '00000000-0000-7000-b000-000000000004',
+    parent_id: null,
+    conversation: {
+      id: 'thread-1',
+      kind: 'thread_ticket',
+      name: null,
+      space_id: space.id,
+      page_id: null,
+      ticket_number: 7,
+    },
+    author: { type: 'system', id: '00000000-0000-0000-0000-000000000000', name: 'system' },
+    created_at: '2026-11-13T09:00:00Z',
+    snippet: '⟦Rechnung⟧ fehlt',
+    score: 2,
+  }
+  mockApi({
+    'GET /api/auth/me': makeMe([]),
+    'GET /api/spaces': page([space]),
+    'GET /api/search': page([message]),
+  })
+  const { user } = await renderApp('/spaces')
+  await user.keyboard('{Control>}k{/Control}')
+  await user.type(await screen.findByRole('combobox', { name: 'Suchbegriff' }), 'rechnung')
+  const first = (await screen.findAllByRole('option'))[0]!
+  expect(first).toHaveTextContent('von E-Mail-Eingang')
+  expect(first).not.toHaveTextContent('Unbekannt')
+})
+
 describe('ticket hits', () => {
   test('a key finds its ticket first; Enter opens the ticket', async () => {
     const ticket: TicketHit = {

@@ -132,10 +132,11 @@ class ActivityMailbox(BaseModel):
     """The mailbox a `mail_paused` notification is about (plan M11 task 15a; its
     address: `/api/mailboxes/{id}`); shown to its owner, or while the person moderates
     its space (`space_id`; null: her own). `state` as it is now, `last_code` why (a
-    `mail.*` code); never the address."""
+    `mail.*` code); never the address: `label` is null where it was the address (a
+    mailbox connected without a label, review R15a-2)."""
 
     id: uuid.UUID
-    label: str
+    label: str | None
     space_id: uuid.UUID | None
     state: str
     last_code: str | None

@@ -66,9 +66,19 @@ def test_schema_public_and_plpgsql_are_taken_and_left_out(entry: str) -> None:
     assert judge(OURS + entry + "\n") == judge(OURS)
 
 
+def test_a_check_added_not_valid_is_restored() -> None:
+    """A check a migration adds `NOT VALID` and validates later (`f1c5a9e3d7b4`, then
+    `c2e8a4f6b9d3`, review R15a-1) is its own entry until it is validated: an archive
+    made between the two is ours and restores."""
+    entry = "3601; 2606 12678501 CHECK CONSTRAINT public message ck_message_system_author herd"
+    kept = [line.split(";")[0] for line in judge(OURS + entry + "\n").splitlines()]
+    assert kept[-1] == "3601"
+
+
 @pytest.mark.parametrize(
     "entry",
     [
+        "4515; 2606 16512 CHECK CONSTRAINT other secrets ck_x herd",
         "4500; 0 0 COMMENT public TABLE note herd",
         "4510; 2615 16508 SCHEMA - public2 herd",
         "4511; 2615 16509 SCHEMA - public owner with spaces",

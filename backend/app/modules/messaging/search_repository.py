@@ -57,6 +57,7 @@ class MessageHit:
     created_at: datetime
     snippet: str
     score: float
+    kind: MessageKind  # `mail`: posted by the mail intake, no author (review R15a-4)
 
 
 def searchable() -> ColumnElement[bool]:
@@ -124,6 +125,7 @@ class MessageSearchRepository:
                 Message.created_at,
                 snippet,
                 top.c.score,
+                Message.kind,
             )
             .join(top, top.c.id == Message.id)
             .join(Conversation, Conversation.id == Message.conversation_id)

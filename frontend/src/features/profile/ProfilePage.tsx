@@ -13,6 +13,7 @@ import { SessionsSection } from './sessions/SessionsSection'
 import { TimeZoneSection } from './TimeZoneSection'
 import { TotpSection } from './totp/TotpSection'
 import { useChangeLocale } from './queries'
+import { Mailboxes } from '@/features/mail/mailboxes/Mailboxes'
 
 /** The person's own settings; `linked`/`linkError` come back from linking an account. */
 export function ProfilePage({ linked, linkError }: { linked?: string; linkError?: string }) {
@@ -44,6 +45,7 @@ export function ProfilePage({ linked, linkError }: { linked?: string; linkError?
       <SessionsSection />
       <LinkedAccounts linked={linked} linkError={linkError} />
       <DriveAccounts />
+      <Mailboxes />
       <TokensLink />
       <MyUsage />
     </div>

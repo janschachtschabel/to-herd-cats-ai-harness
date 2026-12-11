@@ -22,3 +22,14 @@ export function driveTarget(
   if (!account.space_id) return { to: '/profile' }
   return { to: '/spaces/$spaceId/settings', params: { spaceId: account.space_id } }
 }
+
+/** Where „Öffnen“ leads for a mailbox that rests (M11 task 16): her own mailboxes in the
+ *  profile, a space's on the space's page (where its moderators connect it again). */
+export function mailTarget(
+  entry: ActivityEntry,
+): { to: '/profile' } | { to: '/spaces/$spaceId/settings'; params: { spaceId: string } } | null {
+  const mailbox = entry.mailbox
+  if (entry.reason !== 'mail_paused' || !mailbox) return null
+  if (!mailbox.space_id) return { to: '/profile' }
+  return { to: '/spaces/$spaceId/settings', params: { spaceId: mailbox.space_id } }
+}
