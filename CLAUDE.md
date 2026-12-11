@@ -2216,7 +2216,9 @@ END
     messages (another conversation `ValueError`: Task 15b derives it per mailbox,
     mail and conversation). Counted unread, `ticket_comment` to reporter and
     assignee (ids only), searched through `ix_message_search_text` (built `CONCURRENTLY`
-    outside a transaction by migration `c2e8a4f6b9d3`; `f1c5a9e3d7b4` adds its widened
+    outside a transaction by migration `c2e8a4f6b9d3`, `IF NOT EXISTS`, an invalid one
+    of a failed build dropped first, review R16-4; inside a caller's transaction (a
+    restore, a replace) plainly; `f1c5a9e3d7b4` adds its widened
     checks `NOT VALID` and validates them apart, review R15a-1; `kind IN
     ('human','mail')`; the old `ix_message_search_tsv` stays until a contract);
     moderators delete it, nobody edits it. Agents still read only human and agent
@@ -2296,8 +2298,9 @@ END
   MailboxesOverview,mailQueries}`, routes `app/router/mailRoutes.tsx`):
   - What to offer comes from `mailboxAbilities(me, mailbox, my_role)` (her own while
     `mail.connect`; a space's `read` viewer, `send` editor, `moderate`/intake
-    moderator); a team mailbox counts as readable because `GET /api/mailboxes` lists
-    it. Sidebar „E-Mail“ only while `useReadsMail()`.
+    moderator; `read` editor up, as the server's `mail.read`, review R16-2). Sidebar
+    „E-Mail“ only while `useReadsMail()` (the list asked for everyone). Lists name a
+    sender always with the address (R16-3); the take-over pages spaces and channels.
   - Where: her mailboxes in the profile (`mailboxes/Mailboxes`, ≤ 3), a team or open
     space's on its page (`SpaceMailboxes`, with `IntakeSwitch`: warns who then reads the
     tickets, asks before on, off at once); `/mail` (`inbox/MailPage`, search `mailbox`,
@@ -2310,8 +2313,14 @@ END
   - Provider asks (inbox, search, a mail; key root `mail-provider`, `providerKeys`,
     outside `mailKeys.all = ['mail']`, in `messaging/live.ASKS_A_PROVIDER`) only when
     opened or pressed, `staleTime` Infinity, never retried on an API answer
-    (`retryMail`). No `mail.changed` live event exists: mailbox keys are invalidated by
-    the mutations, `notification.created` and resync. Secret-bearing mutations
+    (`retryMail`). Live `mail.changed` (review R16-5; `mail/live.py`, handler
+    `mail_live`, outbox ids only: `mailbox_id`, `space_id` or `user_id`; payload key
+    `i`): on a mailbox's connect, change, check, reconnect, pause/resume, access lost,
+    release, a shown state's change in a poll, an intake ticket or reply, a take-over
+    and a team mailbox's draft made, saved, discarded or sent; to a personal box's
+    person, or members with `mail.read` (`live_repository._holds`, never admin power);
+    invalidates `mailKeys.mailboxes`, that box's drafts and `mailKeys.refs`, never
+    provider keys (`test_mail_live.py`, `test_private_path_mail_live.py`). Secret-bearing mutations
     (connect IMAP, change, reconnect, a Gmail app) have `gcTime` 0; password fields
     start empty (`new-password`); `useConnectGmail` remembers the row it made per app.
   - Drafts (`drafts/DraftEditor`): saved at `version` (409 reloads the draft, keeps what
@@ -2754,7 +2763,9 @@ END
   Replacing a running installation (M9b, `replace.py`): safety archive (`pre_restore`),
   maintenance on, the archive's files into the configured storage, one `psql`
   transaction (`swap.py`: explicit `BEGIN`/`COMMIT`, COMMIT only after `pg_restore`
-  ended well), migrate, `finish_restore`, maintenance off. A dump runs only the entries
+  ended well), migrate (in one transaction, `conn.begin()` before `upgrade_head`, so
+  maintenance stays on if it fails; `restore apply` too, review R16-1),
+  `finish_restore`, maintenance off. A dump runs only the entries
   of its table of contents that `ops/dump_toc.py` judges ours (a check still `NOT
   VALID` is its own `CHECK CONSTRAINT` entry and ours, R15a-1; `archive.dump_foreign`
   otherwise; checked in every check and before every restore, restored with
