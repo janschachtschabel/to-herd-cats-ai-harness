@@ -5,11 +5,15 @@ message), `ck_notification_reason` (adds `mail_paused`) and `ck_notification_tar
 (also a notification bound to a mailbox alone), each `contract_of` the released
 revision. Every row valid before stays valid."""
 
+import io
 import itertools
+from contextlib import redirect_stdout
 from pathlib import Path
 
+from alembic import command
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.migrations import alembic_config
 from scripts.check_migrations import ALEMBIC, check, load, released_revision
 from tests.test_sync_notification_schema import TARGETS, VERSIONS, _check, _holds, _module
 
@@ -88,3 +92,19 @@ def test_the_migration_contracts_only_the_checks_it_widens() -> None:
     assert mine.contract_of == released
     assert mine.down == ("d7a3f9c1b5e2",)
     assert "only widens" in Path(mine.path).read_text()
+
+
+def test_the_search_index_is_built_concurrently_after_the_checks_are_validated() -> None:
+    """Review R15a-1: `ix_message_search_text` is built `CONCURRENTLY` outside the
+    migration's transaction (messaging goes on meanwhile), and the checks the mail in
+    tickets adds `NOT VALID` are validated there, not while `message` is held."""
+    out = io.StringIO()
+    with redirect_stdout(out):
+        command.upgrade(alembic_config(), "b6f2d8a4c1e7:c2e8a4f6b9d3", sql=True)
+    sql = out.getvalue()
+    assert "COMMIT" in sql
+    built = sql.index("CREATE INDEX CONCURRENTLY ix_message_search_text")
+    assert sql.index("VALIDATE CONSTRAINT ck_message_kind") < built
+    assert sql.index("COMMIT") < sql.index("VALIDATE CONSTRAINT ck_message_kind")
+    mine = (VERSIONS / "20270327_f1c5a9e3d7b4_m11_mail_in_tickets.py").read_text()
+    assert 'ix_message_search_text",' not in mine and "NOT VALID" in mine

@@ -7,16 +7,17 @@ ticket's reporter, the message kind `mail`, and the notification `mail_paused`.
   `messaging/mail_messages.post_mail`): like a `system` message it has no author
   (`author_type = 'system'`, `author_id` NULL), so the check `author` now reads
   "`kind IN ('system', 'mail')` ⇔ `author_type = 'system'`".
-- `ix_message_search_text`: the search index over people's and mail messages
-  (`kind IN ('human', 'mail')`); the search reads it. `ix_message_search_tsv` (people's
-  alone) stays for the previous release's search and goes in a later contraction.
+- The search index over people's and mail messages (`ix_message_search_text`) is built
+  concurrently by the next but one migration, `c2e8a4f6b9d3` (review R15a-1), which also
+  validates the checks added here `NOT VALID`.
 - `notification.mailbox_id` (nullable, cascading with the mailbox): the reason
   `mail_paused`, one per person and mailbox (`uq_notification_mailbox`).
 
 This migration only widens: each replaced check (`ck_work_item_reporter_type`,
 `ck_message_kind`, `ck_message_author`, `ck_notification_reason`,
 `ck_notification_target`) is dropped and created wider in the same transaction
-(`contract_of`, plan M11 Global Constraints), so every row valid before stays valid
+(`contract_of`, plan M11 Global Constraints), `NOT VALID` so no table is scanned while it
+is held (validated by `c2e8a4f6b9d3`), so every row valid before stays valid
 (`tests/test_mail_in_tickets_schema.py`). The new target check is "mailbox_id IS NULL
 AND <the old condition>" or the new target alone. The previous release (1.0.0) never
 writes the new values; its readers of a ticket's reporter and of messages meet them
@@ -53,8 +54,6 @@ AUTHOR = (
     " AND (author_type = 'system') = (author_id IS NULL)"
     " AND (kind IN ('agent', 'approval', 'question')) = (author_type = 'agent')"
 )
-SEARCH_TEXT = "kind IN ('human', 'mail') AND deleted_at IS NULL"
-
 _REASONS = (
     "'mention', 'reply', 'assignment', 'ticket_comment', 'proposal', 'approval', 'question',"
     " 'run_stopped', 'skill_proposal', 'automation', 'review_due', 'signup', 'totp_locked',"
@@ -126,22 +125,22 @@ TARGET = (
 )
 
 
-def _replace_check(table: str, name: str, condition: str) -> None:
+def _replace_check(table: str, name: str, condition: str, *, validate: bool = False) -> None:
+    """Drop the check and add it `NOT VALID` (no scan while the table is held); the
+    upgrade's are validated by `c2e8a4f6b9d3` outside this transaction, the
+    downgrade's at once."""
     op.drop_constraint(op.f(f"ck_{table}_{name}"), table, type_="check")
-    op.create_check_constraint(op.f(f"ck_{table}_{name}"), table, condition)
+    op.execute(
+        f"ALTER TABLE {table} ADD CONSTRAINT ck_{table}_{name} CHECK ({condition}) NOT VALID"
+    )
+    if validate:
+        op.execute(f"ALTER TABLE {table} VALIDATE CONSTRAINT ck_{table}_{name}")
 
 
 def upgrade() -> None:
     _replace_check("work_item", "reporter_type", REPORTER)
     _replace_check("message", "kind", KIND)
     _replace_check("message", "author", AUTHOR)
-    op.create_index(
-        "ix_message_search_text",
-        "message",
-        ["search_tsv"],
-        postgresql_using="gin",
-        postgresql_where=sa.text(SEARCH_TEXT),
-    )
     op.add_column(
         "notification", sa.Column("mailbox_id", postgresql.UUID(as_uuid=True), nullable=True)
     )
@@ -168,18 +167,17 @@ def upgrade() -> None:
 def downgrade() -> None:
     op.execute("DELETE FROM notification WHERE mailbox_id IS NOT NULL")
     op.execute("DELETE FROM notification WHERE reason = 'mail_paused'")
-    _replace_check("notification", "target", BEFORE_TARGET)
-    _replace_check("notification", "reason", BEFORE_REASONS)
+    _replace_check("notification", "target", BEFORE_TARGET, validate=True)
+    _replace_check("notification", "reason", BEFORE_REASONS, validate=True)
     op.drop_index("ix_notification_mailbox_id", table_name="notification")
     op.drop_index("uq_notification_mailbox", table_name="notification")
     op.drop_constraint(
         op.f("fk_notification_mailbox_id_mailbox"), "notification", type_="foreignkey"
     )
     op.drop_column("notification", "mailbox_id")
-    op.drop_index("ix_message_search_text", table_name="message")
     # Going below: the mail messages and the system's tickets go with what they made.
     op.execute("DELETE FROM message WHERE kind = 'mail'")
     op.execute("DELETE FROM work_item WHERE reporter_type = 'system'")
-    _replace_check("message", "author", BEFORE_AUTHOR)
-    _replace_check("message", "kind", BEFORE_KIND)
-    _replace_check("work_item", "reporter_type", BEFORE_REPORTER)
+    _replace_check("message", "author", BEFORE_AUTHOR, validate=True)
+    _replace_check("message", "kind", BEFORE_KIND, validate=True)
+    _replace_check("work_item", "reporter_type", BEFORE_REPORTER, validate=True)
