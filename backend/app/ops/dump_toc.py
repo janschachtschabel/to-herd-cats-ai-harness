@@ -7,9 +7,10 @@ whoever made the archive. Before a restore (and in every check) the table of con
 is listed (`pg_restore --list`, from the dump's first bytes: it stops reading after the
 table) and each entry judged:
 
-- restored: tables, their data, sequences, defaults, indexes and constraints in
-  schema `public`; functions and triggers only by the names our migrations give them
-  (FUNCTIONS, TRIGGERS; `tests/test_dump_toc.py` holds them to the migrated schema);
+- restored: tables, their data, sequences, defaults, indexes and constraints (a check
+  still `NOT VALID` too) in schema `public`; functions and triggers only by the names
+  our migrations give them (FUNCTIONS, TRIGGERS; `tests/test_dump_toc.py` holds them to
+  the migrated schema);
 - left out: grants (`ACL`, `DEFAULT ACL`; a restore never sets privileges), schema
   `public` and its comment whatever their owner (the swap makes the schema, owned by
   the schema owner, and comments it with its own marker, `swap.py`; review M9b F2-2),
@@ -70,6 +71,8 @@ _IN_PUBLIC = (
     "DEFAULT",
     "INDEX",
     "CONSTRAINT",
+    # A check added `NOT VALID` and not yet validated is listed on its own (R15a-1).
+    "CHECK CONSTRAINT",
 )
 _LEFT_OUT = ("DEFAULT ACL ", "ACL ")
 # Schema `public` itself (the swap makes it; after a replace, or with an owner set by
