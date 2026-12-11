@@ -4,6 +4,7 @@ and whether a ticket or a message came from a mail (`from_outside_*`, task 18's 
 Rows are written after the mailbox's row and the ticket's (M11's lock order 4)."""
 
 import uuid
+from collections.abc import Collection
 
 from sqlalchemy import exists, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -52,3 +53,24 @@ async def ticket_from_outside(session: AsyncSession, ticket_id: uuid.UUID) -> bo
 
 async def message_from_outside(session: AsyncSession, message_id: uuid.UUID) -> bool:
     return bool(await session.scalar(select(exists().where(MailRef.message_id_row == message_id))))
+
+
+async def tickets_from_outside(
+    session: AsyncSession, org_id: uuid.UUID, ticket_ids: Collection[uuid.UUID]
+) -> set[uuid.UUID]:
+    """Those of the tickets with a `mail_ref` (task 18's outside mark)."""
+    stmt = select(MailRef.ticket_id).where(
+        MailRef.org_id == org_id, MailRef.ticket_id.in_(list(ticket_ids))
+    )
+    return {found for found in (await session.scalars(stmt.distinct())).all() if found}
+
+
+async def messages_from_outside(
+    session: AsyncSession, org_id: uuid.UUID, message_ids: Collection[uuid.UUID]
+) -> set[uuid.UUID]:
+    """Those of the messages with a `mail_ref` (a mail taken into a thread by hand, or an
+    intake's reply)."""
+    stmt = select(MailRef.message_id_row).where(
+        MailRef.org_id == org_id, MailRef.message_id_row.in_(list(message_ids))
+    )
+    return {found for found in (await session.scalars(stmt.distinct())).all() if found}

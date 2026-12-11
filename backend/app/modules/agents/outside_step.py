@@ -179,6 +179,7 @@ async def _after(
         reads = host.run.reads
         pages, tickets, drafts = set(reads.pages), set(reads.tickets), set(reads.drafts)
         own_spaces, marked = set(reads.own_spaces), reads.personal
+        was_outside = reads.outside
         with caused_by(run.id):
             result = await outside.record(ctx, prepared, outcome)
         reads.drafts |= await ReadRepository(session, run.org_id).draft_spaces(reads.pages - pages)
@@ -198,6 +199,7 @@ async def _after(
             personal,
             own,
             family=outside.family,
+            stranger=reads.outside and not was_outside,
         )
         return result
 
@@ -216,9 +218,18 @@ async def _write(
     own_spaces: set[Any] | None = None,
     *,
     family: str | None = None,
+    stranger: bool = False,
 ) -> None:
     content = tool_content(
-        step, call, args, result, duration_ms, read, personal=personal, own_spaces=own_spaces
+        step,
+        call,
+        args,
+        result,
+        duration_ms,
+        read,
+        personal=personal,
+        own_spaces=own_spaces,
+        outside=stranger,
     )
     if family is not None:
         content[OUTSIDE] = family

@@ -66,11 +66,12 @@ class ReadRepository:
         return await self.session.scalar(stmt)
 
     async def said(self, conversation_id: uuid.UUID, until: datetime) -> list[Said]:
-        """The conversation as a run answers it: the person's and the agent's top-level
-        messages written up to `until` (the run's start), oldest first, and after the
-        conversation's fresh start if it has one (`fresh_start.py`). An answer counts
-        from the start of the run that wrote it, so a message the person sent while
-        that run worked comes after it. Timeline notices (a run's stop) are left out."""
+        """The conversation as a run answers it: the people's, the agents' and mails'
+        (the kind `mail`, M11 task 18) top-level messages written up to `until` (the
+        run's start), oldest first, and after the conversation's fresh start if it has
+        one (`fresh_start.py`). An answer counts from the start of the run that wrote
+        it, so a message the person sent while that run worked comes after it. Timeline
+        notices (a run's stop) are left out."""
         fresh = (
             select(Conversation.fresh_start_at)
             .where(Conversation.org_id == self.org_id, Conversation.id == conversation_id)
@@ -98,7 +99,7 @@ class ReadRepository:
                 Message.conversation_id == conversation_id,
                 Message.parent_id.is_(None),
                 Message.deleted_at.is_(None),
-                Message.kind.in_((MessageKind.HUMAN, MessageKind.AGENT)),
+                Message.kind.in_((MessageKind.HUMAN, MessageKind.AGENT, MessageKind.MAIL)),
                 Message.created_at <= until,
                 or_(fresh.is_(None), Message.created_at > fresh),
             )
@@ -132,8 +133,8 @@ class ReadRepository:
         return await self.session.scalar(stmt)
 
     async def thread(self, root_id: uuid.UUID, until: datetime) -> list[Said]:
-        """A thread as a mention's run answers it: the people's and the agents' messages
-        in it written up to `until` (the run's start), oldest first."""
+        """A thread as a mention's run answers it: the people's, the agents' and mails'
+        messages in it written up to `until` (the run's start), oldest first."""
         stmt = (
             select(
                 Message.kind,
@@ -148,7 +149,7 @@ class ReadRepository:
                 Message.org_id == self.org_id,
                 or_(Message.id == root_id, Message.parent_id == root_id),
                 Message.deleted_at.is_(None),
-                Message.kind.in_((MessageKind.HUMAN, MessageKind.AGENT)),
+                Message.kind.in_((MessageKind.HUMAN, MessageKind.AGENT, MessageKind.MAIL)),
                 Message.created_at <= until,
             )
             .order_by(Message.created_at.desc(), Message.id.desc())

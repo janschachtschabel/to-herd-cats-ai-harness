@@ -70,6 +70,7 @@ class Turn:
     keep: bool = False  # the message that asked the run: never dropped
     flagged: bool = False  # a message marked personal (`agents/personal_mark.py`)
     run: uuid.UUID | None = None  # an agent's message: the run that wrote it
+    outside: bool = False  # from a mail (`agents/outside_mark.py`): always `other`
 
 
 def instructions(

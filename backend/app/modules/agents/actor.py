@@ -44,7 +44,10 @@ class Reads:
     alone with the agent: `calendars/agent_sight.py`, plan M10 decision 20), as they
     were then (journaled `read.own_spaces`). They count for the AI policy wherever
     `spaces` do (`step_checks.policy_allows`: model calls, external servers), never for
-    who may read (`still_visible`, the leak rule): the personal mark governs that."""
+    who may read (`still_visible`, the leak rule): the personal mark governs that.
+    `outside`: it holds something a stranger may have written (a mail, a ticket or a
+    message from one: `outside_mark.py`, journaled `read.outside`); from then on its
+    direct writes and outward calls wait for a release (`toolbox/policy.watched`)."""
 
     spaces: set[uuid.UUID] = field(default_factory=set)
     pages: set[uuid.UUID] = field(default_factory=set)
@@ -52,6 +55,7 @@ class Reads:
     drafts: set[uuid.UUID] = field(default_factory=set)
     personal: bool = False
     own_spaces: set[uuid.UUID] = field(default_factory=set)
+    outside: bool = False
 
 
 async def run_actor(

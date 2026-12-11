@@ -54,7 +54,7 @@ from collections.abc import Callable
 from dataclasses import replace
 
 from app.core import secrets
-from app.modules.agents import briefing, personal_mark, place, take_up
+from app.modules.agents import briefing, outside_mark, personal_mark, place, take_up
 from app.modules.agents.actor import Reads, allowed_actor
 from app.modules.agents.closing import PERSONAL_DETAIL, close
 from app.modules.agents.control_repository import ControlRepository
@@ -162,6 +162,9 @@ class Executor:
             present = personal_mark.in_window(found.turns)  # the history it is given
             journal.reads.personal |= present
             journal.reads.own_spaces |= given.carried  # earlier answers' policy (RC18-1)
+            journal.reads.outside |= given.outside or await outside_mark.judge_tickets(
+                session, org, [t for t in (where.work_item_id, claimed.work_item_id) if t]
+            )  # a stranger's words in its window, or a ticket from outside (M11 d. 20)
             seq = journal.seq
             noted = take_up.fact(
                 journal.reads, taken, left_out=given.left_out, noted=journal.left_out

@@ -16,6 +16,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_vali
 
 from app.core.errors import Forbidden, NotFound, ValidationFailed
 from app.core.pagination import PageParams
+from app.modules.agents import outside_mark
 from app.modules.agents.toolbox.base import NOT_FOUND, CallContext
 from app.modules.agents.toolbox.reading import ticket_scope
 from app.modules.ai.policy_filters import ai_page_ids, ai_space_ids
@@ -157,13 +158,16 @@ async def search_tickets(ctx: CallContext, args: SearchTicketsArgs) -> ToolResul
     )
     repo = TicketRepository(ctx.session, ticket_scope(ctx, located=True))
     views = await repo.page(filters, Sort.UPDATED, None, TICKET_HITS)
+    listed = [view.ticket.id for view in views]  # a title from outside marks too (M11 d. 20)
+    outside = await outside_mark.mark_tickets(ctx.session, ctx.actor.org_id, ctx.reads, listed)
     lines = []
     for view in views:
         ticket = view.ticket
         ctx.reads.spaces.add(ticket.space_id)
         ctx.reads.tickets.add(ticket.id)
+        origin = " origin=outside" if ticket.id in outside else ""
         lines.append(
-            f"- ticket key={ticket_key(ticket.number)} title={ticket.title!r} "
+            f"- ticket key={ticket_key(ticket.number)}{origin} title={ticket.title!r} "
             f"kind={ticket.kind} status={view.status.name!r} ({view.status.category}) "
             f"priority={ticket.priority} assignee={view.assignee_name or '-'}"
         )
