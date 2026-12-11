@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
 import WebSocket from "ws";
+import { inlineChecks } from "../checks.mjs";
 import { createCollabServer, originAllowed } from "../server.mjs";
 import { ORIGIN, PAGE, client, fakeApi, synced, type, until } from "./helpers.mjs";
 
@@ -172,6 +173,55 @@ test("maintenance closes every connection with 4503 and saves nothing", async ()
   const after = api.saves.length;
   await new Promise((resolve) => setTimeout(resolve, 600));
   assert.deepEqual(api.saves.slice(after), [], "the dropped document is never saved");
+});
+
+test("a save whose check is still running when maintenance drops the document is not sent", async () => {
+  // Its own server: the check of the save waits until maintenance has closed everyone.
+  await server.close();
+  const inline = inlineChecks();
+  let release;
+  const gate = new Promise((resolve) => (release = resolve));
+  let held = false;
+  server = createCollabServer({
+    apiUrl: api.url,
+    token: TOKEN,
+    publicUrl: ORIGIN,
+    checkIntervalMs: 100,
+    debounceMs: 50,
+    maxDebounceMs: 200,
+    retryMs: 50,
+    log: () => {},
+    checks: {
+      ...inline,
+      async readBack(json, chars) {
+        if (JSON.stringify(json).includes("Wartung")) {
+          held = true;
+          await gate;
+        }
+        return inline.readBack(json, chars);
+      },
+    },
+  });
+  base = `ws://127.0.0.1:${(await server.listen(0, "127.0.0.1")).port}`;
+  const a = open({ grant: "herd_cg_a" });
+  await synced(a);
+  await until(() => api.saves.length === 1);
+  type(a.doc, "kurz vor der Wartung");
+  await until(() => held); // this save is being checked
+  api.checkAnswer = () => [
+    200,
+    {
+      generation_ok: false,
+      generation: 0,
+      revoked_grants: [],
+      ended_grants: [],
+      maintenance: true,
+    },
+  ];
+  await until(() => a.closes.includes(4503));
+  release();
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  assert.equal(api.saves.length, 1, "the dropped document is never saved");
 });
 
 test("closes a revoked grant's connection with 4403", async () => {

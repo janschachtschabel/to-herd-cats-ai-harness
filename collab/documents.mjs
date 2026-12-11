@@ -148,6 +148,9 @@ export function documentRules({ api, log, retryMs, ending, checks }) {
       const kind = error instanceof CheckTimedOut ? "timeout" : "unknown";
       written = { ok: false, problem: error.message, kind, block: null };
     }
+    // Dropped while the check ran (maintenance, a new generation, another owner): its
+    // connections are closed and nothing of it may be stored any more.
+    if (state.discarded) return;
     if (!written.ok) {
       for (const grant of editors) state.dirty.set(grant, true);
       return unrepresentable(document, state, written);
