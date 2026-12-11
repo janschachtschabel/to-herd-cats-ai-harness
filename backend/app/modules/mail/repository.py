@@ -166,7 +166,10 @@ class MailboxRepository:
         if still is not None:
             stmt = stmt.values(pause_code=still.value, version=Mailbox.version + 1)
         else:
-            stmt = stmt.values(state=_RESUMED, pause_code=None, version=Mailbox.version + 1)
+            # a pause by failures the switch took over comes back with none (note 2)
+            stmt = stmt.values(
+                state=_RESUMED, pause_code=None, failures=0, version=Mailbox.version + 1
+            )
         await self.session.execute(stmt.execution_options(synchronize_session=False))
         return ids
 

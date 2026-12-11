@@ -46,6 +46,7 @@ async def test_switching_mail_on_again_resumes_only_what_the_switch_paused(
     stored = await row(session, failed["id"])
     assert stored is not None
     stored.state, stored.pause_code = MailboxState.PAUSED, PauseCode.FAILURES
+    stored.failures = 5
     await session.flush()
     await switch_on(people.admin, drive=None, mail=False)
     assert await _states(session, plain["id"], failed["id"], bobs["id"]) == [
@@ -63,6 +64,8 @@ async def test_switching_mail_on_again_resumes_only_what_the_switch_paused(
         ("active", None),  # resumed like the rest: the intake judges it anew
         ("paused", "user_deactivated"),  # her deactivation took the switch's pause over
     ]
+    resumed = await row(session, failed["id"])
+    assert resumed is not None and resumed.failures == 0  # not paused again at once (note 2)
     paused = (await audits(session, "mail.paused"))[0].details or {}
     assert (paused["reason"], paused["count"]) == ("switch_off", 3)
     r = await people.admin.post(f"/api/admin/users/{people.id('bob')}/reactivate")
