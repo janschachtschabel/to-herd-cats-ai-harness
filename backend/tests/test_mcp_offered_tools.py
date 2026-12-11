@@ -102,11 +102,12 @@ def test_the_calendar_is_read_only_over_mcp() -> None:
             assert not names & CALENDAR_NEVER, mode
 
 
-DRIVE_TOOLS = {"list_drive_links", "search_drive", "read_drive_file"}
+DRIVE_TOOLS = {"list_drive_links", "search_drive", "read_drive_file", "search_mail", "read_mail"}
 
 
 def test_nothing_of_drive_goes_over_mcp() -> None:
-    """Plan M11 decision 24: a provider's content never goes on to a third client."""
+    """Plan M11 decision 24: a provider's content (Drive, mail) never goes on to a third
+    client."""
     agent = TokenAgent(uuid.uuid4(), 4)
     for mode in TokenMode:
         for token in (_token(mode), _token(mode, agent)):

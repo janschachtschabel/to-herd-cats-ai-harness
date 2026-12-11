@@ -47,6 +47,8 @@ UNCHECKED = {
     "list_drive_links",
     "search_drive",
     "read_drive_file",
+    "search_mail",
+    "read_mail",
     "read_conversation",
     "search_past_runs",
     "load_skill",
