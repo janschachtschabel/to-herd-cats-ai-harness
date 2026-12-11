@@ -5,6 +5,8 @@ import uuid
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.modules.messaging.activity_mail import LABEL_CUT, shown_label
+
 from tests.factories_dms import People
 from tests.factories_mail import USER, MailStubs
 from tests.factories_mailboxes import (
@@ -31,3 +33,12 @@ async def test_r15a_2_the_activity_names_no_address_of_a_mailbox_without_a_label
     await refuse(session, made["id"])
     (entry,) = await entries(people.alice)
     assert USER not in json.dumps(entry), entry["mailbox"]
+
+
+def test_r15a_2_a_label_that_is_the_address_is_left_out_whatever_its_case_or_cut() -> None:
+    assert shown_label("Team@Example.org", "team@example.org") is None
+    long = "a" * 130 + "@example.org"
+    assert shown_label(long[:LABEL_CUT].upper(), long) is None
+    assert shown_label("Support", "team@example.org") == "Support"
+    assert shown_label("team", "team@example.org") == "team"
+    assert shown_label("Support", None) == "Support"

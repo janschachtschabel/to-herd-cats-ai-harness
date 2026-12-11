@@ -44,7 +44,8 @@ aus neuer Post Aufgaben). Die Oberfläche und Agenten folgen.
 - **Wenn ein Postfach ruht**: Nimmt der Server oder Google den Zugang nicht mehr an
   oder hat die Verwaltung die Google-App umgestellt, sagt es die Aktivität (Grund
   „Postfach ruht“, `mail_paused`): der Person ihr eigenes, den Moderierenden eines
-  Bereichs das des Bereichs, einmal je Wechsel, ohne Adresse. Der Eintrag zeigt den
+  Bereichs das des Bereichs, einmal je Wechsel, ohne Adresse (ein Postfach ohne eigene
+  Bezeichnung heißt dort „Dein Postfach“ bzw. „Postfach des Bereichs“). Der Eintrag zeigt den
   Zustand, wie er jetzt ist, und verschwindet mit dem Postfach oder, für eine
   Moderatorin, sobald sie den Bereich nicht mehr moderiert. Wartet ein Postfach nach
   dem Einschalten von Mail oder einer Person auf einen neuen Zugang, kommt der Eintrag
@@ -275,7 +276,9 @@ Für Entwickler: `backend/app/modules/mail/` (`mailboxes.py`, `mailbox_changes.p
 - Ausschalten (`ending.pause`, `switch_off`) übernimmt auch eine Pause wegen Fehlern
   (`failures`) eines Bereichs-Postfachs oder einer aktiven Person; Einschalten setzt
   sie wie alle `switch_off` fort (Review R11-2). Ohne Bezeichnung heißt ein Postfach wie
-  seine Adresse, gekürzt auf 120 Zeichen (R11-3).
+  seine Adresse, gekürzt auf 120 Zeichen (R11-3); die Aktivität gibt eine solche
+  Bezeichnung nicht heraus (`ActivityOut.mailbox.label` null, Groß- und Kleinschreibung
+  egal, Review R15a-2).
 - Ein Postfach nutzen (`access.for_use`, die eine Stelle, die einen Zugang herausgibt):
   ein eigenes nur seine Person und nur, solange sie `mail.connect` hält (sonst 404
   `mailbox.not_found`, wie Drives eigene Verbindungen, R11-5); das eines Bereichs mit
