@@ -23,9 +23,11 @@ word). Acceptance (a) of M10 stands against the Google stub until Jan's real-Goo
 Google REST core and Drive client; Task 3, Drive connections; Task 4, Drive links of
 pages, tickets and spaces; Task 5, Drive folders and the search; Task 6, a Drive file
 taken over as a page; Task 7, the Drive interface; Tasks 8, 9a–9c, 10, 11, 12, 13,
-14 and 15a, mail as pure functions, the wire, IMAP, SMTP, Gmail, mailboxes, the inbox,
-drafts and sending, a mail taken over into a ticket or a thread, the system as reporter,
-mail messages and `mail_paused`, built; the M11a module review's fixes MA-1..MA-6 done)
+14, 15a and 15b, mail as pure functions, the wire, IMAP, SMTP, Gmail, mailboxes, the
+inbox, drafts and sending, a mail taken over into a ticket or a thread, the system as
+reporter, mail messages and `mail_paused`, the intake of team mailboxes, built; the M11a
+module review's fixes MA-1..MA-6 done)
+END
 and M5 Tasks 8–12.
 Present: identity, groups, spaces, roles, `can()`, audit (M1); the wiki: pages and tree, Markdown and live editor (`collab/`
 process, generations), versions, trash, tags, attachments (`HERD_DATA_DIR`), full-text
@@ -123,7 +125,8 @@ the interface; grows
 with M11),
 `docs/MAIL.md` (mailboxes: IMAP and Gmail per person and per space, check, states,
 the switch, the administration, the inbox, drafts and sending, taking mail over into
-tickets and threads; grows with M11),
+tickets and threads, the intake of team mailboxes; grows with M11),
+END
 `docs/SICHERUNG.md` (backup, restore, retention), `docs/HOSTINGER.md` (install on a
 Hostinger VPS, the simplest path), `docs/ANMELDUNG.md` (password and
 OIDC sign-in, approval), `docs/SICHERHEIT.md` (ASVS rows; `tests/test_security_doc.py`),
@@ -2116,6 +2119,9 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
     backtick run (`fenced`), names, addresses, the subject and attachment names as
     padded code spans longer than any run in them (`code_span`), `title_of` (≤ 200,
     `NO_SUBJECT` „(ohne Betreff)“), `as_ticket` (≤ 100,000: head „Von … am … UTC“,
+    a mail without a known date „Von …“ alone (`headers.date_of` reads a Date whose UTC
+    instant overflows or lies outside 1970–2399 as None, review R14-1),
+END
     `Hinweise:` with the reader's codes, the fence, `Anhänge:`), `as_message` (≤
     20,000, `Betreff:`); cut by bisection on the text with `CUT_NOTE` after the fence.
   - `TakeoverService` (`takeover.py`, `between=session.commit`): `as_ticket` judges
@@ -2182,7 +2188,46 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
     `test_mail_in_tickets_schema.py`, `test_ticket_system_reporter.py`,
     `test_mail_messages.py`, `test_mail_paused_notices.py`,
     `test_private_path_mail_activity.py`; the review's fixes `test_drive_fixes_m11a.py`.
+- Mail intake (M11 Task 15b, decision 17, J8; migration `b6f2d8a4c1e7`; setting
+  `HERD_MAIL_POLL_MINUTES`, 5, 1–1,440, worker only, Compose/chart in Task 21;
+  `modules/mail/{intake,intake_repository,intake_switch,outcome,poll_reading,polling,
+  poll_work,gauges,gauge_repository}.py`, `worker/mail_poll.py`):
+  - `mailbox.intake` (a space's only, check `ck_mailbox_intake_team`), `intake_since`,
+    `poll_cursor` (≤ 512), `last_polled_at`, `next_poll_at`, `leased_until`,
+    `failures`, `stuck_remote_id`, `stuck_tries`. `PATCH /api/mailboxes/{id}` takes
+    `intake` (`mail.moderate`; personal 422 `mailbox.intake_team_only`; on: `intake_since`
+    now at `intake_switch.CLOCK`, cursor, failures and stuck mail forgotten); a change
+    and "Prüfen" make it due never before `not_before` (`intake_switch.due_again`).
+  - Loop `MailPoll(db, clock=, paused=, settings=, providers=)` (`RoundLoop`): claim by
+    `Mailbox.due`/`due_order` (`MAIL_AT_ONCE` 8, `LEASE` 10 min, kinds served);
+    `polling.Poll.one` copies in a short transaction (`poll_reading.to_poll`), asks
+    `news` (floor IMAP `intake_since`, Gmail the later of it and `last_polled_at`) and
+    each `fetch_text` + `inbox.shown` with no transaction (I5); each mail written by
+    `poll_work.Work.write` in one transaction at the claimed lease and version
+    (`outcome.held`: a change meanwhile lets the lease go, committed; lost writes
+    nothing); the cursor moves only after a whole batch, taken mails are passed before
+    fetching (head Message-ID and remote id); `SHARE` 60 s, `PER_ROUND` 50, `MARGIN`
+    2 min. A mail failing three times is skipped (`stuck_*`). `outcome`: succeeded,
+    failed (backoff 5 min doubling to the interval; the fifth `paused`/`failures`,
+    version + 1, `notifications.paused`), throttled (`not_before`), limited.
+  - `intake.take(session, box, mail, listed, *, now)` → `Taken` own|duplicate|reply|
+    ticket|id_reused|limited (lock order 4; reply through `mail_ref.message_id_hash` or
+    `mail_draft.message_id` → `mail_ref_id` of this mailbox, `post_mail` with
+    `client_id = uuid5(mailbox, identity:conversation)`, a ref on the message; a
+    Message-ID another mail of the mailbox already has: a ticket keyed
+    `remote:<remote_id>`, ruling R14; an IMAP id renumbered by UIDVALIDITY is the same
+    mail; `HOURLY` 60 tickets, else nothing written, cursor kept, `last_code`
+    `mail.intake_limited`, moderators told once, worded by the activity). The system
+    never answers a mail. `mime/reading.head_only` reads In-Reply-To and References.
+  - Metrics `herd_mail_intake_total{outcome}` (`metrics.took`), `op` `news`; gauges
+    `herd_mailboxes{state}`, `herd_mail_poll_lag_seconds` (`mail_gauges()`, read by
+    `DueLoop.update_metrics`, 0 in maintenance). Tests `tests/factories_mail_loop.py`
+    (`intake` on savepoints, `ready` on `real_db`, `Hooked` provider),
+    `test_mail_intake.py`, `test_mail_poll_loop.py`, `test_mail_poll_real.py`,
+    `test_mail_intake_switch.py`, `test_mail_intake_metrics.py`,
+    `test_private_path_mail_intake.py`.
 - Gmail (M11 Task 10, decisions 11, 13, 15, I5, I7; no migration, no setting;
+END
   `modules/mail/gmail/{reaching,asking,mapping,reading,news,sending,provider,preset}.py`,
   `mail/{apps,app_router,outgoing}.py`): `GmailProvider` is `PROVIDERS["gmail"]`
   behind the same `MailProvider` as IMAP and passes `tests/mail_provider_contract.py`.
