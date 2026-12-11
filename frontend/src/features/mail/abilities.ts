@@ -9,7 +9,8 @@ export interface MailAbilities {
   connect: boolean
   /** `mail.manage`: the switch, the mail apps and the overview (admins). */
   manage: boolean
-  /** `mail.read` (viewer): the team mailbox's inbox, taking mail over. */
+  /** `mail.read` (editor, as the server: a team mailbox holds outside mail; open
+   *  spaces make everyone a viewer): the team mailbox's inbox, taking mail over. */
   read: boolean
   /** `mail.send` (editor): drafts and sending from the team mailbox. */
   send: boolean
@@ -29,7 +30,7 @@ export function mailAbilities(
   return {
     connect: holds('mail.connect'),
     manage: holds('mail.manage'),
-    read: rank >= RANK.viewer,
+    read: rank >= RANK.editor,
     send: rank >= RANK.editor,
     moderate: rank >= RANK.moderator,
   }

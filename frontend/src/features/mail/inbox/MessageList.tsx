@@ -95,8 +95,21 @@ function MailRow({
       )}
     >
       <span className="flex items-baseline justify-between gap-2">
-        <span className={cn('truncate text-sm', !mail.seen && 'font-semibold')}>
-          {sender ? sender.name || sender.address : t('mail.list.noSender')}
+        <span className={cn('flex min-w-0 gap-1 text-sm', !mail.seen && 'font-semibold')}>
+          {sender ? (
+            <>
+              {/* Always with the address (decision 12, review M11 R16-3); the name may
+                  be cut, the address is kept whole as far as the row allows. */}
+              {sender.name?.trim() && sender.name.trim() !== sender.address && (
+                <span className="truncate">{sender.name.trim()}</span>
+              )}
+              <span className="max-w-full shrink-0 truncate text-muted-foreground">
+                {`<${sender.address}>`}
+              </span>
+            </>
+          ) : (
+            t('mail.list.noSender')
+          )}
         </span>
         {when && (
           <span className="shrink-0 text-xs text-muted-foreground">
