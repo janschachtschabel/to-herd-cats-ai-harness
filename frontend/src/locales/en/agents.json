@@ -63,6 +63,8 @@
         "list_drive_links": "List Drive links",
         "search_drive": "Search Drive",
         "read_drive_file": "Read a Drive file",
+        "search_mail": "Search her own mailbox",
+        "read_mail": "Read a mail from her own mailbox",
         "read_conversation": "Read the conversation",
         "search_past_runs": "Search earlier runs",
         "submit_result": "Hand in a result",

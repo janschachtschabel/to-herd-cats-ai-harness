@@ -26,7 +26,8 @@ taken over as a page; Task 7, the Drive interface; Tasks 8, 9a–9c, 10, 11, 12,
 14, 15a and 15b, mail as pure functions, the wire, IMAP, SMTP, Gmail, mailboxes, the
 inbox, drafts and sending, a mail taken over into a ticket or a thread, the system as
 reporter, mail messages and `mail_paused`, the intake of team mailboxes, built; Task 16,
-the mail interface, built; Task 17, agents reading Drive, built; the M11a
+the mail interface, built; Task 17, agents reading Drive, built; Task 18, agents
+reading the asker's own mailbox and the outside mark, built; the M11a
 module review's fixes MA-1..MA-6 done)
 END
 and M5 Tasks 8–12.
@@ -47,7 +48,7 @@ Monday to Friday) (M4b); AI connections (OpenAI protocol, `env:`/`enc:` secrets,
 guard, optional egress proxy), model assignment and the derived `ai.use`, usage per
 call, AI policy per space and the `no_ai` lock, agents as principals with a run loop in
 the worker (M5 Tasks 1–7); agents as colleagues: levels 1–3 and a 22-tool catalog (26 since M10
-Task 18, 30 since Task 19, 33 since M11 Task 17) with
+Task 18, 30 since Task 19, 33 since M11 Task 17, 35 since M11 Task 18) with
 per-agent grants, the read and write scope per place, mention/ticket/handover triggers,
 one open run per thread, approvals and questions, the run journal with replay after a
 lost worker, run view and cancel, page and skill proposals, skills (SKILL.md only),
@@ -103,7 +104,8 @@ through the API, without a UI (Task 13c); Google Calendar (Task 14) and CalDAV (
 propose and write events (Task 19): `propose_event` (level 2), `create_event`,
 `update_event` (level 3), `invite_external` (level 4, always released). Agents read
 Drive (M11 Task 17): `list_drive_links`, `search_drive`, `read_drive_file` (level 1);
-the catalog has 33 tools.
+agents read the asker's own mailbox (M11 Task 18): `search_mail`, `read_mail`
+(level 1); the catalog has 35 tools.
 Planned, not present: embeddings, hybrid search, Docling conversion (M5 Tasks 8–11).
 Operations: `README.md` (Betriebshinweise),
 `docs/STECKBRIEF.md` (update its measurements each milestone), `docs/WIKI.md` (wiki use
@@ -1949,6 +1951,50 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
     through Alice's; `use`, `call`, `tool_events`; the egress resolver also takes
     addresses for the model's stub), `test_agent_drive_tools.py`,
     `test_outside_step.py`, `test_private_path_drive_agents.py`.
+- Agents read mail (M11 Task 18, decisions 19 reading part and 20, J6, J7; migration
+  `a9d4e2f6c8b1` on `e5b1c7d3f9a2`; setting `HERD_MAIL_MAX_READS_PER_RUN`, 50,
+  1–1,000, worker only, Compose/chart in Task 21; `mail/{ai_switch,agent_access,
+  agent_repository,outside_hooks}.py`, `agents/outside_mark.py`,
+  `agents/toolbox/mail_reading.py`):
+  - `mailbox.ai_access` (default false, check `ck_mailbox_ai_access_personal`: only
+    with `owner_id`): `PATCH /api/mailboxes/{id}` `ai_access` (her own only, as every
+    change of it; a space's 422 `mailbox.ai_access_personal_only`, `ai_switch.py`);
+    frontend `features/mail/mailboxes/AgentSwitch.tsx` (asks before opening).
+  - What exists for a run is `mail/agent_access.AgentMail` (`for_call(session, actor,
+    location, own_person=await own_things.person_of(ctx))`; plain values, `mail` never
+    imports `agents`): her own personal mailboxes with `ai_access`, only when the
+    run's actor is her (`own_person`: alone with her or her own automation, never an
+    event rule), while she holds `mail.connect`, the row usable (state, provider,
+    connector, address) and her personal space's policy admits the run's location.
+    **Never a team mailbox** (J6). Anything else `NOT_FOUND` like an unknown id.
+  - Tools (level 1, READ, `OutsideTool` family `mail`, `limit` the setting, through
+    `outside_step.py`): `search_mail(mailbox_id?, query)` (`sends_words`: refused
+    `POLICY_REFUSED` unless the run's reads admit `external`; no id: the one open
+    mailbox, several listed, nothing asked; `HITS` 20) and `read_mail(mailbox_id,
+    remote_id, part)` (≤ `MAX_CHARS` 50,000 in parts, attachments by name only,
+    `message_id`/`reply_to` for Task 19). Prepare: `inbox.count` (her inbox limit,
+    120/10 min), `backoff.before_call`, the access; call with no transaction
+    (`inbox.asking`, `inbox.read_for`); record: `backoff.after_call`, the mailbox
+    found again, `Reads.personal`, her personal space in `own_spaces`,
+    `outside_mark.note`. Framed `<untrusted source="mail">`; codes only.
+  - The outside mark (`agents/outside_mark.py`, decision 20): `Reads.outside`,
+    journaled `read.outside` on tool events and the take-up's `mark`, replayed; set
+    by the mail tools, `read_ticket` (ticket and parent; `origin: an e-mail from
+    outside`), `search`/`search_tickets` hits, `read_conversation` (`(from outside)`,
+    mail messages shown), the history window (a mail message or a taken-over one as
+    an `other` turn „an e-mail from outside“), the take-up in an outside ticket's
+    thread, `search_past_runs` and carried answers (`PastRunRepository` reads it).
+    `tickets`/`messaging` answer through hooks `mail` registers
+    (`outside_tickets`, `outside_messages`; `mail_ref`). `toolbox/policy.watched(...,
+    outside=)` turns `allow` into `confirm` for level ≥ 3 and remote tools, as an
+    event rule's run; level 2 stays free; it never passes. Every reading tool that
+    names tickets or messages is in `tests/test_outside_mark_guard.py`.
+  - Tests: `tests/factories_agent_mail.py` (fixture `mail_bench`: Alice's IMAP mailbox
+    opened, a stranger's mail; `MailBench.put`, `searches`, `ctx`, `own_automation`),
+    `tests/factories_outside.py` (`outside_ticket`, `taken_into_thread`,
+    `mail_message`), `test_agent_mail_tools.py`, `test_agent_mail_runs.py`,
+    `test_private_path_mail_agents.py`, `test_mailbox_ai_access.py`,
+    `test_outside_mark.py`, `test_outside_mark_runs.py`, `test_outside_mark_guard.py`.
 - Mailboxes (M11 Task 11, decisions 3, 4, 11, 13; migration `e8b4d2f6a9c1`;
   `modules/mail/{models,repository,endpoints,mailboxes,mailbox_changes,mailbox_rules,
   access,checking,providers,ending,gmail_profile,gmail_consent,mailbox_router,

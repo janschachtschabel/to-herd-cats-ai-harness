@@ -12,7 +12,9 @@
   result); an agent's message brings the spaces its run read into the run's
   `own_spaces` (the policy only, re-check RC18-1), or is left out when the run's
   policy refuses them for its connection (`carried.py`, a count in `left_out`); a
-  deleted one carries nothing. Nothing from before the
+  deleted one carries nothing. A mail (the kind `mail`) or a message a person took
+  over from one is shown "(from outside)" and marks the run, as an answer of a run
+  under that mark does (`outside_mark.py`, plan M11 decision 20). Nothing from before the
   conversation's fresh start (`fresh_start.py`), nor the thread of a message from
   before it (module review M8 4, K3).
 - `submit_result`: the run's result. It ends the run (`completed`) with its text as
@@ -29,7 +31,8 @@ from pydantic import BaseModel, ConfigDict, StringConstraints, field_validator, 
 from app.core.errors import NotFound
 from app.core.pagination import PageParams
 from app.core.principal import PrincipalType
-from app.modules.agents import carried
+from app.modules.agents import carried, outside_mark
+from app.modules.agents.outside_mark import OUTSIDE_LINE
 from app.modules.agents.personal_mark import PERSONAL_LINE
 from app.modules.agents.toolbox.base import NOT_FOUND, ToolContext
 from app.modules.messaging.models import MAX_BODY_CHARS, Message, MessageKind
@@ -38,6 +41,7 @@ from app.modules.messaging.views import MessageView, message_views
 from app.runtime.loop import ToolResult
 
 MESSAGES = 30
+SHOWN_KINDS = (MessageKind.HUMAN, MessageKind.AGENT, MessageKind.MAIL)  # not the timeline
 LEFT_OUT = (
     "- ({count} earlier agent answers left out: what their runs read may not go to this connection)"
 )
@@ -91,17 +95,17 @@ async def read_conversation(ctx: ToolContext, args: ReadConversationArgs) -> Too
     except NotFound:
         return ToolResult("conversation", NOT_FOUND)
     fresh = conversation.fresh_start_at  # nothing from before a fresh start (H2)
-    shown = [
-        m
-        for m in rows
-        if m.kind in (MessageKind.HUMAN, MessageKind.AGENT) and not _before(m, fresh)
-    ]
+    shown = [m for m in rows if m.kind in SHOWN_KINDS and not _before(m, fresh)]
     found = await message_views(ctx.session, ctx.actor, shown)
     runs = _runs(found) - {ctx.run.id}
     judged = await carried.judge(ctx.session, ctx.run.org_id, runs, ctx.location)
     views = [v for v in found if _run_of(v.message) not in judged.refused]  # RC2-18-3
     left_out = len(found) - len(views)
-    lines = [_line(v.message, v.author_name) for v in views]
+    said = [v.message.id for v in views if v.message.deleted_at is None]
+    outside = await outside_mark.mark_messages(ctx.session, ctx.run.org_id, ctx.reads, said)
+    if _runs(views) & judged.outside:  # an answer of a run under the outside mark
+        outside_mark.note(ctx.reads)
+    lines = [_line(v.message, v.author_name, v.message.id in outside) for v in views]
     if left_out:
         lines.append(LEFT_OUT.format(count=left_out))
     if any(v.message.personal for v in views):
@@ -130,13 +134,13 @@ def _before(message: Message, fresh: datetime | None) -> bool:
     return fresh is not None and message.created_at <= fresh
 
 
-def _line(message: Message, author: str | None) -> str:
-    who = author or "someone"
+def _line(message: Message, author: str | None, outside: bool = False) -> str:
+    who = author or ("e-mail" if message.kind == MessageKind.MAIL else "someone")
     if message.author_type == PrincipalType.AGENT:
         who += " (agent)"
     body = message.body_md if message.deleted_at is None else "(deleted)"
     replies = f" [{message.reply_count} replies]" if message.reply_count else ""
-    mark = PERSONAL_LINE if message.personal else ""
+    mark = (PERSONAL_LINE if message.personal else "") + (OUTSIDE_LINE if outside else "")
     return f"- {mark}id={message.id} at {message.created_at:%Y-%m-%d %H:%M} {who}{replies}: {body}"
 
 

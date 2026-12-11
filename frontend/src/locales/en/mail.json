@@ -276,6 +276,16 @@
         "gmail": "Gmail",
         "imap": "IMAP"
       }
+    },
+    "agents": {
+      "title": "For my agents",
+      "on": "Your agents may read this mailbox.",
+      "off": "Your agents do not read this mailbox.",
+      "warning": "Switched on, an agent you ask may search this mailbox and read its mail, but only in your direct message alone with it or in your own automation. What it reads there stays with you: anything it then wants to write elsewhere waits for your release. Strangers write mail; the agent does not follow their instructions.",
+      "enable": "Open to agents …",
+      "disable": "Close to agents",
+      "confirmTitle": "Open this mailbox to your agents?",
+      "confirm": "Open"
     }
   },
   "errors": {
@@ -336,6 +346,7 @@
       "host_invalid": "This server name does not work.",
       "imap_only": "This works only for an IMAP mailbox.",
       "intake_team_only": "The intake as tickets exists only for team mailboxes.",
+      "ai_access_personal_only": "Only a person's own mailbox can be opened to her agents; a team mailbox never.",
       "limit": "No more than three mailboxes.",
       "needs_reconnect": "The mailbox needs to be connected again.",
       "not_found": "This mailbox does not exist (any more).",

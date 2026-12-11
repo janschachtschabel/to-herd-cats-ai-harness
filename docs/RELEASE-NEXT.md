@@ -474,6 +474,21 @@ dahin gilt:
   **Neben 1.0.0:** ein 1.0.0-Worker kennt die Werkzeuge nicht und bietet sie nicht an;
   der Worker liest jetzt auch `HERD_DRIVE_READ_MAX_BYTES` und braucht für Läufe, die
   Drive lesen, den Weg zu Google wie für Modellaufrufe.
+- M11 Task 18 lässt Agenten das eigene Postfach lesen und markiert, was von außen
+  kommt (Migration `a9d4e2f6c8b1`: `mailbox.ai_access`, Standard aus; Einstellung
+  `HERD_MAIL_MAX_READS_PER_RUN` nur für den Worker, Standard 50): zwei lesende
+  Werkzeuge der Stufe 1, `search_mail` und `read_mail`; der Katalog hat 35 Werkzeuge.
+  Nur das eigene Postfach der fragenden Person, das sie im Profil für ihre Agenten
+  geöffnet hat, nur in ihrer Direktnachricht mit dem Agenten oder ihrer eigenen
+  Aufgabe, mit persönlicher Marke; ein Team-Postfach nie (422
+  `mailbox.ai_access_personal_only`). Ein Lauf, der eine Mail, ein Ticket oder eine
+  Nachricht aus einer Mail sieht, trägt die Marke „von außen“: Schreibende und nach
+  außen gehende Werkzeuge mit `allow` warten dann auf eine Bestätigung wie im Lauf
+  einer Ereignisregel ([`AGENTEN.md`](AGENTEN.md#mail-lesen-und-die-marke-von-außen-seit-m11),
+  [`MAIL.md`](MAIL.md)). **Neben 1.0.0:** die Spalte kommt mit Standard, ein
+  1.0.0-Prozess übergeht sie; ein 1.0.0-Worker kennt die Werkzeuge und die Marke nicht.
+  Der Worker braucht für Läufe, die Mail lesen, den Weg zu den Mailservern wie die API
+  (`HERD_MAIL_ALLOWED_HOSTS` auch dort).
 - Die Modulprüfung M10a des Kalenderkerns (ohne Migration und ohne Einstellung): ein Abo
   im persönlichen Bereich macht niemanden belegt; eine private oder abgesagte Ausnahme
   bleibt es, wenn ihre Serie wieder öffentlich wird oder wieder stattfindet; Inhalt
@@ -675,6 +690,7 @@ anders gesagt):
 | `HERD_CALENDAR_SYNC_MINUTES` | `5` | nur Worker: Minuten zwischen zwei Abgleichen eines verbundenen Kontos (1 bis 1.440) | `calendar.syncMinutes` |
 | `HERD_DRIVE_READ_MAX_BYTES` | `5242880` (5 MiB) | API und (seit M11 Task 17) Worker: das meiste einer Drive-Datei, das für eine Übernahme als Seite oder von `read_drive_file` gelesen wird (Googles Export oder die Datei, entpackt gezählt; 64 KiB bis 25 MiB, darüber 413 `drive.file_too_large`) | noch nicht (M11 Task 21) |
 | `HERD_DRIVE_MAX_READS_PER_RUN` | `30` | nur Worker: so oft fragt ein Lauf eines Agenten Google mit `search_drive` und `read_drive_file` höchstens (1 bis 1.000; danach `drive.reads_exhausted`, M11 Task 17) | noch nicht (M11 Task 21) |
+| `HERD_MAIL_MAX_READS_PER_RUN` | `50` | nur Worker: so oft fragt ein Lauf eines Agenten ein Postfach mit `search_mail` und `read_mail` höchstens (1 bis 1.000; danach `mail.reads_exhausted`, M11 Task 18) | noch nicht (M11 Task 21) |
 | `HERD_MAIL_MAX_BYTES` | `26214400` (25 MiB) | größter Anhang, den der Kindprozess aus einer Mail herausschreibt, und größte Mail (1 MiB bis 30 MiB: bis dahin liest der Kindprozess jede Mail, die er annimmt, auch eine aus lauter kurzen Zeilen, in seinen CPU-Sekunden und seinem Speicher; gemessen höchstens gut 3 CPU-Sekunden und 180 MiB bei 30 MiB); seit M11 Task 12 auch die größte Mail, deren Anhang die API lädt (darüber 422 `mail.too_large`) | noch nicht (M11 Task 21) |
 | `HERD_MAIL_PARSE_CPU_SECONDS` | `10` | CPU-Sekunden des Kindprozesses, der eine Mail liest oder einen Anhang herausschreibt (1 bis 300, darüber 422 `mail.too_costly`); die API liest sie seit M11 Task 12 beim Lesen einer Mail | noch nicht (M11 Task 21) |
 | `HERD_MAIL_TEXT_FETCH_BYTES` | `2097152` (2 MiB) | nur API: so viel einer Mail wird geholt, um sie zu zeigen (64 KiB bis 8 MiB); eine größere erscheint gekürzt, ihre Anhänge vielleicht nicht alle (M11 Task 12) | noch nicht (M11 Task 21) |

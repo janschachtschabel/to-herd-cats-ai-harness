@@ -166,6 +166,19 @@ aus neuer Post Aufgaben) und die **Oberfläche** dafür (Task 16). Agenten folge
   Posteingang, Suche und Mails fragen den Server dadurch nie von selbst. Listen zeigen
   einen Absender immer mit Adresse.
 
+- **Das eigene Postfach für die eigenen Agenten**: Im Profil lässt sich ein eigenes
+  Postfach mit „Für Agenten öffnen …“ für die eigenen Agenten öffnen (nach einer
+  Rückfrage; Standard: geschlossen, „Für Agenten schließen“ wirkt sofort). Ein Agent
+  sucht und liest dann darin, aber nur, wenn man ihn in der Direktnachricht allein mit
+  ihm fragt oder in einer eigenen Automatisierung, nie für jemand anderen und nie im
+  Lauf einer Ereignisregel. Was er dort liest, bleibt bei der Person: Alles, was er
+  danach anderswo schreiben will, wartet auf ihre Freigabe genau dieses Textes. Ein
+  **Team-Postfach lässt sich nie öffnen**; seine Post erreicht Agenten nur als Tickets
+  und Nachrichten, die jemand oder der Eingang übernommen hat. Was ein Agent von außen
+  liest (eine Mail, ein Ticket aus einer Mail, eine Mail-Nachricht), markiert seinen
+  Lauf „von außen“: Werkzeuge, die schreiben oder nach außen gehen, warten danach auf
+  eine Bestätigung ([`AGENTEN.md`](AGENTEN.md#mail-lesen-und-die-marke-von-außen-seit-m11)).
+
 ## Für die Verwaltung
 
 - Den Schalter für Mail gibt es unter den Integrationen; er ist anfangs **aus**.
@@ -212,6 +225,12 @@ Für Entwickler: `backend/app/modules/mail/` (`mailboxes.py`, `mailbox_changes.p
 - `HERD_MAIL_SEND_PER_DAY` (nur API, Standard 200, 1–10.000; Task 13): so viele Mails
   sendet ein Postfach in 24 Stunden; daneben fest 10 in zehn Minuten. Auch sie steht
   noch nicht in Compose oder im Chart (Task 21).
+- `HERD_MAIL_MAX_READS_PER_RUN` (nur Worker, Standard 50, 1–1.000; Task 18): so oft
+  fragt ein Lauf eines Agenten ein Postfach mit `search_mail` und `read_mail`
+  höchstens; danach `mail.reads_exhausted`. Jeder Aufruf zählt außerdem gegen die
+  Grenze der Person für ihren Posteingang (120 in zehn Minuten) und wartet den Rückzug
+  des Postfachs ab wie ihr eigenes Lesen. Der Worker braucht für solche Läufe den Weg
+  zu den Mailservern wie die API. Noch nicht in Compose oder im Chart (Task 21).
 - **Uhren der API-Knoten:** Ein Senden, das länger als `SEND_STALE` (2 Minuten) als
   `sending` steht, gilt als `unknown` und darf erneut gesendet werden. Jeder Knoten
   urteilt mit seiner eigenen Uhr über einen Zeitpunkt, den ein anderer schrieb: Die
@@ -298,6 +317,16 @@ Für Entwickler: `backend/app/modules/mail/` (`mailboxes.py`, `mailbox_changes.p
   und mit „Neu verbinden“; eine Freigabe zum Senden bindet sie), `version`. Höchstens
   3 je Person und 3 je Bereich, gezählt unter der Advisory-Sperre `mailboxes:<id>`
   (409 `mailbox.limit`).
+- `mailbox.ai_access` (Migration `a9d4e2f6c8b1`, Standard aus, Check
+  `ck_mailbox_ai_access_personal`: nur mit `owner_id`): `PATCH /api/mailboxes/{id}`
+  mit `ai_access` setzt es, für ein eigenes Postfach nur die Person selbst (wie jede
+  Änderung daran); bei einem Team-Postfach 422 `mailbox.ai_access_personal_only`. Was
+  ein Lauf davon kennt, ist eine Regel (`mail/agent_access.py`): eigene Postfächer der
+  fragenden Person mit `ai_access`, nur wo der Lauf allein für sie arbeitet
+  (`agents/own_things.person_of`) und als sie handelt, solange sie `mail.connect`
+  hält, das Postfach nutzbar ist und die KI-Richtlinie ihres persönlichen Bereichs den
+  Datenort des Laufs zulässt; nie ein Team-Postfach (J6). Alles andere antwortet wie
+  eine unbekannte ID. Die Werkzeuge beschreibt [`AGENTEN.md`](AGENTEN.md#mail-lesen-und-die-marke-von-außen-seit-m11).
 - Server (`mail/endpoints.py`): Host in IDNA, ≤ 253 Zeichen (422
   `mailbox.host_invalid`); Port IMAP 993/143, SMTP 465/587, sonst nur für einen Host
   aus `HERD_MAIL_ALLOWED_HOSTS` (422 `mailbox.port_refused`). Adresse 422

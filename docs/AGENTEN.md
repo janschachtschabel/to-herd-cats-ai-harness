@@ -381,6 +381,7 @@ oder `confirm` an und prüft die Freigabe vor jedem Aufruf neu (entzogen:
 | `list_calendars`, `list_events`, `read_event` | 1 | lesen | Kalender, Termine eines Zeitraums (höchstens 62 Tage), ein Termin (seit M10, siehe „Kalender lesen“) |
 | `find_free_time` | 1 | lesen | freie Zeiten und Belegt-Zeiten je Person, nie Titel (seit M10) |
 | `list_drive_links`, `search_drive`, `read_drive_file` | 1 | lesen | Drive-Verweise eines Tickets, einer Seite oder eines Bereichs; Suche in verknüpften Ordnern; Text einer verknüpften Datei (seit M11, siehe „Drive lesen“) |
+| `search_mail`, `read_mail` | 1 | lesen | Suche und eine Mail im eigenen Postfach der fragenden Person, das sie geöffnet hat (seit M11, siehe „Mail lesen und die Marke ‚von außen‘“) |
 | `read_conversation` | 1 | lesen | nur das Gespräch bzw. den Thread des Laufs |
 | `search_past_runs` | 1 | lesen | frühere Läufe dieses Agenten für dieselbe Person |
 | `load_skill` | 1 | lesen | Text eines Skills, in Teilen zu höchstens 7.000 Zeichen |
@@ -594,6 +595,53 @@ eine Verbindung, die Google ablehnt, meldet sich wie bei den Personen
 (`drive_reconnect`). Titel, Namen und Texte kommen gerahmt (`<untrusted source="drive">`).
 Über `/mcp` gibt es keines der drei Werkzeuge.
 
+#### Mail lesen und die Marke „von außen“ (seit M11)
+
+Zwei lesende Werkzeuge der Stufe 1 (Plan M11 Task 18, Entscheidungen 19 und 20;
+`mail/agent_access.py` entscheidet, welche Postfächer es für einen Lauf gibt,
+`agents/toolbox/mail_reading.py`):
+
+- **`search_mail`** (`query`, 1 bis 200 Zeichen, wahlweise `mailbox_id`; ohne sie das
+  eine geöffnete Postfach, bei mehreren nennt die Antwort sie und fragt nichts): die
+  Suche des Postfachs (IMAP `TEXT` im letzten Jahr, Gmail als eine Phrase), höchstens
+  20 Treffer mit `remote_id`, `message_id`, Absender, Datum, Betreff.
+- **`read_mail`** (`mailbox_id`, `remote_id`, `part`): Kopf (auch `message_id` und
+  `reply_to`, für die Antwort eines Entwurfs), höchstens 50.000 Zeichen Text in Teilen
+  zu etwa 7.000, Anhänge nur mit Namen, Typ und Größe, Hinweise des Lesers als Codes.
+
+Es gibt sie nur für das **eigene Postfach der fragenden Person**, das sie für ihre
+Agenten geöffnet hat (`mailbox.ai_access`, im Profil, Standard aus), nur in ihrer
+Direktnachricht allein mit dem Agenten oder in ihrer eigenen Aufgabe (nie im Lauf einer
+Ereignisregel, nie in der Aufgabe einer anderen Person), solange die KI-Richtlinie
+ihres persönlichen Bereichs den Datenort des Laufs zulässt. **Ein Team-Postfach gibt
+es für Agenten nie**; seine Post erreicht sie nur als Tickets und Nachrichten, die
+übernommen wurden. Alles andere antwortet wie eine unbekannte ID. Was gelesen wurde,
+setzt die persönliche Marke (`read.personal`), vermerkt ihren persönlichen Bereich
+(`read.own_spaces`) und setzt die Marke „von außen“. `search_mail` schickt Worte des
+Modells nach außen: nur, wenn die Richtlinie von allem Gelesenen den Datenort
+`external` zulässt (sonst `policy_blocked: …`, nichts gefragt); `read_mail` schickt
+keine. Beide fragen den Mailserver zwischen zwei Transaktionen wie die Drive-Werkzeuge,
+höchstens `HERD_MAIL_MAX_READS_PER_RUN` Mal je Lauf (Standard 50, danach
+`mail.reads_exhausted: …`), jeder Aufruf gegen die Grenze der Person für ihren
+Posteingang (120 in zehn Minuten) und nach dem Rückzug des Postfachs; Fehler als Codes
+(`Refused: mail.…`). Text kommt gerahmt (`<untrusted source="mail">`), nie in ein
+Protokoll, einen Ausgang oder eine Metrik. Über `/mcp` gibt es beide nicht.
+
+**Die Marke „von außen“** (`agents/outside_mark.py`, `Reads.outside`, im Protokoll
+`read.outside`, beim Wiederaufnehmen wiederhergestellt): Mail kann ein Fremder
+ungefragt schreiben. Ein Lauf ist markiert, sobald ein Ticket oder eine Nachricht mit
+Mail-Herkunft (`mail_ref`), eine Nachricht der Art `mail` oder ein Ergebnis von
+`search_mail`/`read_mail` in seinen Kontext kommt: über `read_ticket` (Ticket und
+Elternticket; ein Ticket aus einer Mail nennt `origin: an e-mail from outside`),
+`search` und `search_tickets`, `read_conversation` (Zeilen mit `(from outside)`), das
+Gesprächsfenster (eine solche Nachricht als „an e-mail from outside“), die Aufnahme im
+Thread eines solchen Tickets, `search_past_runs` und die Antworten markierter Läufe.
+Von da an behandelt der Lauf seine Werkzeuge wie der Lauf einer Ereignisregel: was
+direkt schreibt (Stufe 3) oder nach außen geht und `allow` ist, wird `confirm` (die
+fragende Person, in einer Aufgabe ihr Eigentümer, gibt jeden Aufruf frei); Vorschläge
+(Stufe 2) bleiben frei. Die Marke vergeht im Lauf nie. Der Preis: In einem Bereich,
+dessen Team-Postfach Tickets anlegt, ist fast jeder Lauf markiert, der Tickets ansieht.
+
 #### Externe Werkzeuge (seit M8)
 
 Freigegebene Werkzeuge externer MCP-Server ([`MCP.md`](MCP.md#externe-mcp-server))
@@ -705,7 +753,7 @@ das Modell sieht:
 
 | Werkzeug | nach einem Entwurf aus X |
 |---|---|
-| `search`, `read_page`, `read_ticket`, `list_tree`, `list_versions`, `search_tickets`, `list_calendars`, `list_events`, `read_event`, `find_free_time`, `list_drive_links`, `search_drive`, `read_drive_file`, `read_conversation`, `search_past_runs`, `load_skill` | lesen, keine Prüfung |
+| `search`, `read_page`, `read_ticket`, `list_tree`, `list_versions`, `search_tickets`, `list_calendars`, `list_events`, `read_event`, `find_free_time`, `list_drive_links`, `search_drive`, `read_drive_file`, `search_mail`, `read_mail`, `read_conversation`, `search_past_runs`, `load_skill` | lesen, keine Prüfung |
 | `ask_user`, `submit_result`, die Antwort | erlaubt (eigenes Gespräch) |
 | `post_message` | ins eigene Gespräch erlaubt, in einen Kanal abgelehnt |
 | `propose_page_change` | zu einer Seite von X erlaubt, sonst abgelehnt |
@@ -1975,6 +2023,7 @@ erst nach der Freigabe einer Person:
 | Werkzeugergebnis im Prompt | 8.000 Zeichen (im Journal vollständig) |
 | externes Werkzeug | Aufruf 60 s (und die Laufzeit des Laufs), Antwort höchstens 512 KiB, Beschreibung im Prompt 1.000 Zeichen; höchstens `HERD_MCP_MAX_CALLS_PER_RUN` gesendete Aufrufe je Lauf (Standard 20, 1 bis 500) |
 | Drive | höchstens `HERD_DRIVE_MAX_READS_PER_RUN` Aufrufe je Lauf, die Google fragen (Standard 30); je Datei 200.000 Zeichen in Teilen zu 7.000; je Suche 20 Treffer |
+| Mail | höchstens `HERD_MAIL_MAX_READS_PER_RUN` Aufrufe je Lauf, die ein Postfach fragen (Standard 50); je Mail 50.000 Zeichen in Teilen zu 7.000; je Suche 20 Treffer |
 | Skill-Text je `load_skill` | 7.000 Zeichen je Teil, Skill höchstens 50.000 |
 | Skills im Kontext | 25, Beschreibung je 300 Zeichen |
 | Gedächtnis | 8.000 Zeichen je Seite, 4.000 Zeichen zusammen im Kontext |

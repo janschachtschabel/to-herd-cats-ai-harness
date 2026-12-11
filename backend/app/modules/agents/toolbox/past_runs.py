@@ -31,8 +31,10 @@ result, a tool or its history: `personal_mark.py`), its words and its results al
 is found only alone with the agent, and marks the run that finds it, journaled with
 this call's result (module review M8 1 and 2: a later run in the same channel found
 it before and could post it there; a run that found it kept the mark only in memory).
-In a DM started afresh ("Neu beginnen", `fresh_start.py`), nothing of a run created
-before the cut, whatever its conversation (module review M8 4, K3).
+Anything of a run under the outside mark marks the run that finds it
+(`outside_mark.py`, plan M11 decision 20), shown "(from outside)". In a DM started
+afresh ("Neu beginnen", `fresh_start.py`), nothing of a run created before the cut,
+whatever its conversation (module review M8 4, K3).
 """
 
 import uuid
@@ -43,6 +45,7 @@ from pydantic import BaseModel, ConfigDict, StringConstraints
 from app.core.access import visible_space_ids
 from app.core.errors import NotFound
 from app.modules.agents.actor import Reads
+from app.modules.agents.outside_mark import OUTSIDE_LINE
 from app.modules.agents.past_runs_repository import (
     PastHit,
     PastRunRepository,
@@ -106,6 +109,7 @@ async def search_past_runs(ctx: ToolContext, args: SearchPastRunsArgs) -> ToolRe
         if now is None:
             continue
         ctx.reads.personal |= personal  # the host journals it with this result
+        ctx.reads.outside |= whole.outside  # a stranger's words carry on (outside_mark.py)
         spaces |= now
         private |= (
             personal
@@ -118,7 +122,8 @@ async def search_past_runs(ctx: ToolContext, args: SearchPastRunsArgs) -> ToolRe
         ctx.reads.tickets |= noted.tickets
         ctx.reads.drafts |= noted.drafts
         ctx.reads.own_spaces |= whole.spaces | whole.own_spaces  # its run's, the policy
-        lines.append((PERSONAL_LINE if personal else "") + _line(hit, args.query))
+        mark = (PERSONAL_LINE if personal else "") + (OUTSIDE_LINE if whole.outside else "")
+        lines.append(mark + _line(hit, args.query))
         if len(lines) == HITS:
             break
     attrs = {ASKER_ONLY: "true"} if private else {}

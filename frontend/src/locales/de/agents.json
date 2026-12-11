@@ -63,6 +63,8 @@
         "list_drive_links": "Drive-Verweise auflisten",
         "search_drive": "In Drive suchen",
         "read_drive_file": "Drive-Datei lesen",
+        "search_mail": "Im eigenen Postfach suchen",
+        "read_mail": "Mail aus dem eigenen Postfach lesen",
         "read_conversation": "Gespräch lesen",
         "search_past_runs": "Frühere Läufe durchsuchen",
         "submit_result": "Ergebnis abgeben",

@@ -20,6 +20,7 @@ from pydantic import BaseModel, ConfigDict, StringConstraints
 from app.core.access import Action, space_ids_with
 from app.core.errors import NotFound
 from app.core.principal import PrincipalType
+from app.modules.agents import outside_mark
 from app.modules.agents.toolbox.base import NOT_FOUND, CallContext
 from app.modules.ai.policy_filters import ai_space_ids
 from app.modules.search.service import SearchHit, SearchService
@@ -71,6 +72,8 @@ async def search(ctx: CallContext, args: SearchArgs) -> ToolResult:
                 f"kind={hit.kind} status={hit.status.name!r} space={hit.space_name!r}\n"
                 f"  {hit.snippet}"
             )
+    tickets = [hit.id for hit in hits if not isinstance(hit, SearchHit)]
+    await outside_mark.mark_tickets(ctx.session, ctx.actor.org_id, ctx.reads, tickets)
     found = frozenset(hit.space_id for hit in hits)
     return ToolResult("search", "\n".join(lines) or NOT_FOUND, {"query": args.query}, found)
 
@@ -98,8 +101,11 @@ async def read_ticket(ctx: CallContext, args: ReadTicketArgs) -> ToolResult:
         return ToolResult("ticket", NOT_FOUND, {"key": args.key})
     ctx.reads.spaces.add(ticket.space_id)
     ctx.reads.tickets.add(ticket.id)
+    named = {ticket.id} | ({ticket.parent_id} if ticket.parent_id else set())
+    outside = await outside_mark.mark_tickets(ctx.session, ctx.actor.org_id, ctx.reads, named)
     fields = [
         f"key: {ticket_key(ticket.number)}",
+        *([f"origin: {outside_mark.FROM_OUTSIDE}"] if ticket.id in outside else []),
         f"title: {ticket.title}",
         f"kind: {ticket.kind}",
         f"status: {view.status.name} ({view.status.category})",

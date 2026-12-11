@@ -8,14 +8,15 @@ messaging asks through `agent_hooks()`.
 """
 
 import uuid
-from collections.abc import Iterable
+from collections.abc import Awaitable, Callable, Collection, Iterable
 from dataclasses import dataclass
 from typing import Protocol
 
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.actor import Actor
-from app.modules.messaging.models import Conversation, Message
+from app.modules.messaging.models import Conversation, Message, MessageKind
 
 
 @dataclass(frozen=True, slots=True)
@@ -74,3 +75,34 @@ def agent_hooks() -> AgentHooks:
     if not _registered:
         raise RuntimeError("no agent hooks: import app.modules.agents.hooks first")
     return _registered[0]
+
+
+# Whether messages came from outside the system (plan M11 decision 20): a message of
+# the kind `mail` (messaging knows), or one a person took over from a mail by hand
+# (`mail` answers, registering when `app.modules.mail.outside_hooks` is imported).
+OutsideMessages = Callable[
+    [AsyncSession, uuid.UUID, Collection[uuid.UUID]], Awaitable[set[uuid.UUID]]
+]
+_outside: list[OutsideMessages] = []
+
+
+def register_outside_messages(hook: OutsideMessages) -> None:
+    _outside[:] = [hook]
+
+
+async def outside_messages(
+    session: AsyncSession, org_id: uuid.UUID, message_ids: Collection[uuid.UUID]
+) -> set[uuid.UUID]:
+    """Those of the messages that came from outside: of the kind `mail`, or with a
+    `mail_ref`."""
+    if not message_ids:
+        return set()
+    if not _outside:
+        raise RuntimeError("no outside hook: import app.modules.mail.outside_hooks first")
+    stmt = select(Message.id).where(
+        Message.org_id == org_id,
+        Message.id.in_(list(message_ids)),
+        Message.kind == MessageKind.MAIL,
+    )
+    found = set((await session.scalars(stmt)).all())
+    return found | await _outside[0](session, org_id, set(message_ids) - found)

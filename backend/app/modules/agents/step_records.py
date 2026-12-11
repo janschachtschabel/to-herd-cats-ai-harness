@@ -64,10 +64,12 @@ def tool_content(
     *,
     personal: bool = False,
     own_spaces: set[uuid.UUID] | None = None,
+    outside: bool = False,
 ) -> dict[str, object]:
     """`read`: the pages, tickets and drafts' spaces the call read (new to the run);
     `personal`: its result came through the asking person's own connector (or holds
-    her own rows); `own_spaces`: the spaces of her own rows it read (new to the run)."""
+    her own rows); `own_spaces`: the spaces of her own rows it read (new to the run);
+    `outside`: it brought the run something from outside (`outside_mark.py`)."""
     noted: dict[str, object] = {
         "pages": sorted(str(p) for p in read[0]),
         "tickets": sorted(str(t) for t in read[1]),
@@ -77,6 +79,8 @@ def tool_content(
         noted["personal"] = True
     if own_spaces:
         noted["own_spaces"] = sorted(str(s) for s in own_spaces)
+    if outside:
+        noted["outside"] = True
     content: dict[str, object] = {
         "step": step,
         "call_id": call.id,
@@ -94,12 +98,12 @@ def tool_content(
     return content
 
 
-Snapshot = tuple[tuple[set[uuid.UUID], ...], bool]
+Snapshot = tuple[tuple[set[uuid.UUID], ...], bool, bool]
 
 
 def snapshot(reads: Reads) -> Snapshot:
     sets = (reads.spaces, reads.pages, reads.tickets, reads.drafts, reads.own_spaces)
-    return tuple(set(s) for s in sets), reads.personal
+    return tuple(set(s) for s in sets), reads.personal, reads.outside
 
 
 def restore(reads: Reads, saved: Snapshot) -> None:
@@ -110,3 +114,4 @@ def restore(reads: Reads, saved: Snapshot) -> None:
         now.clear()
         now.update(then)
     reads.personal = saved[1]
+    reads.outside = saved[2]

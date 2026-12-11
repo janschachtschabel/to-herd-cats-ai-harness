@@ -193,7 +193,7 @@ class RunHost:
             reads = self.run.reads
             pages, tickets, drafts = set(reads.pages), set(reads.tickets), set(reads.drafts)
             own_spaces = set(reads.own_spaces)
-            marked = reads.personal
+            marked, was_outside = reads.personal, reads.outside
             ctx = ToolContext(session, actor, location, reads, self.ref(), CallRef(step, call.id))
             started = time.perf_counter()
             with caused_by(run.id):  # what the tool emits names the run (plan M7)
@@ -215,7 +215,15 @@ class RunHost:
             personal = reads.personal and not marked
             own = reads.own_spaces - own_spaces
             content = tool_content(
-                step, call, args, result, duration_ms, read, personal=personal, own_spaces=own
+                step,
+                call,
+                args,
+                result,
+                duration_ms,
+                read,
+                personal=personal,
+                own_spaces=own,
+                outside=reads.outside and not was_outside,  # outside_mark.py
             )
             await steps.event(self.next_seq(), EventKind.TOOL_CALL, content)
             steps.keep(run)

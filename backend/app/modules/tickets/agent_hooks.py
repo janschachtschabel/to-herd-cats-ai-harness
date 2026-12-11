@@ -6,6 +6,7 @@ worker do). Without them no agent can be assigned (plan M6 decision 7).
 """
 
 import uuid
+from collections.abc import Awaitable, Callable, Collection
 from typing import Protocol
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -62,3 +63,27 @@ def register_assignee_hooks(hooks: AssigneeHooks) -> None:
 
 def assignee_hooks() -> AssigneeHooks | None:
     return _registered[0] if _registered else None
+
+
+# Whether tickets came from outside the system (plan M11 decision 20): asked by the
+# agents' outside mark (`agents/outside_mark.py`), answered by `mail`, which registers
+# when `app.modules.mail.outside_hooks` is imported (tickets never import mail).
+OutsideTickets = Callable[
+    [AsyncSession, uuid.UUID, Collection[uuid.UUID]], Awaitable[set[uuid.UUID]]
+]
+_outside: list[OutsideTickets] = []
+
+
+def register_outside_tickets(hook: OutsideTickets) -> None:
+    _outside[:] = [hook]
+
+
+async def outside_tickets(
+    session: AsyncSession, org_id: uuid.UUID, ticket_ids: Collection[uuid.UUID]
+) -> set[uuid.UUID]:
+    """Those of the tickets that came from outside (a ticket with a `mail_ref`)."""
+    if not ticket_ids:
+        return set()
+    if not _outside:
+        raise RuntimeError("no outside hook: import app.modules.mail.outside_hooks first")
+    return await _outside[0](session, org_id, ticket_ids)
