@@ -103,7 +103,7 @@ def test_the_search_index_is_built_concurrently_after_the_checks_are_validated()
         command.upgrade(alembic_config(), "b6f2d8a4c1e7:c2e8a4f6b9d3", sql=True)
     sql = out.getvalue()
     assert "COMMIT" in sql
-    built = sql.index("CREATE INDEX CONCURRENTLY ix_message_search_text")
+    built = sql.index("CREATE INDEX CONCURRENTLY IF NOT EXISTS ix_message_search_text")
     assert sql.index("VALIDATE CONSTRAINT ck_message_kind") < built
     assert sql.index("COMMIT") < sql.index("VALIDATE CONSTRAINT ck_message_kind")
     mine = (VERSIONS / "20270327_f1c5a9e3d7b4_m11_mail_in_tickets.py").read_text()

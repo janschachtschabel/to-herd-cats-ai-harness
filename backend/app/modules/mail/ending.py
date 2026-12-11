@@ -40,6 +40,7 @@ from app.modules.connectors.models import Connector, Purpose
 from app.modules.connectors.repository import delete_connectors
 from app.modules.integrations.repository import IntegrationSettingRepository
 from app.modules.mail import access, notifications
+from app.modules.mail import live as mail_live
 from app.modules.mail.models import Mailbox, MailboxState, PauseCode
 from app.modules.mail.repository import MailboxRepository
 from app.modules.oauth.repository import ClientRepository
@@ -73,6 +74,7 @@ async def release(
         if box.imap_host is not None:
             details["imap_host"] = box.imap_host
         await record(session, actor, DISCONNECTED, "mailbox", box.id, details)
+        await mail_live.changed(session, box, actor)
         await rows.delete(box)
     await delete_connectors(session, connectors)
 
@@ -100,12 +102,14 @@ async def pause(
     if owner_id is not None:
         await _switch_on(session, actor)
     paused = await MailboxRepository(session, actor.org_id).pause(code, owner_id=owner_id)
+    await mail_live.changed_ids(session, actor.org_id, paused, actor)
     await _audit(session, actor, PAUSED, code, paused, owner_id)
 
 
 async def resume_switch(session: AsyncSession, actor: Actor) -> None:
     repo = MailboxRepository(session, actor.org_id)
     resumed = await repo.resume(PauseCode.SWITCH_OFF, still=None)
+    await mail_live.changed_ids(session, actor.org_id, resumed, actor)
     await _audit(session, actor, RESUMED, PauseCode.SWITCH_OFF, resumed, None)
     await notifications.resumed(session, actor.org_id, resumed)
 
@@ -115,6 +119,7 @@ async def resume_person(session: AsyncSession, actor: Actor, user_id: uuid.UUID)
     repo = MailboxRepository(session, actor.org_id)
     still = None if switch_on else PauseCode.SWITCH_OFF
     moved = await repo.resume(PauseCode.USER_DEACTIVATED, owner_id=user_id, still=still)
+    await mail_live.changed_ids(session, actor.org_id, moved, actor)
     if switch_on:
         await _audit(session, actor, RESUMED, PauseCode.USER_DEACTIVATED, moved, user_id)
         await notifications.resumed(session, actor.org_id, moved)
@@ -144,4 +149,5 @@ async def access_lost(session: AsyncSession, boxes: Sequence[Mailbox]) -> None:
             box.state = MailboxState.NEEDS_RECONNECT.value
             box.version += 1
             await notifications.paused(session, box, ACCESS_LOST)
+            await mail_live.changed(session, box)
     await session.flush()

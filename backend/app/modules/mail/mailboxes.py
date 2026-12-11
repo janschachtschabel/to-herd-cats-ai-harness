@@ -37,6 +37,7 @@ from app.modules.connectors import purposes, reach
 from app.modules.connectors.credentials import password_ref
 from app.modules.connectors.models import AuthKind, Connector, ConnectorScope, Purpose
 from app.modules.mail import checking, ending, endpoints
+from app.modules.mail import live as mail_live
 from app.modules.mail.access import NOT_FOUND
 from app.modules.mail.mailbox_rules import Between, address_of, hold_switch, reach_locked
 from app.modules.mail.mailbox_rules import user_name as checked_user_name
@@ -184,6 +185,7 @@ class MailboxService:
         box.connector_id = connector.id
         await self._repo(actor).add(box)
         await record(self.session, actor, CONNECTED, "mailbox", box.id, hosts_of(box))
+        await mail_live.changed(self.session, box, actor)
         return box
 
     async def connect_gmail(
@@ -212,6 +214,7 @@ class MailboxService:
         connector = await oauth_connector(self.session, actor, box, oauth_client_id)
         box.connector_id = connector.id
         await repo.add(box)
+        await mail_live.changed(self.session, box, actor)
         url = await FlowService(self.session).start(
             actor, session_id, scope_of(box), connector.id, purpose=Purpose.MAIL
         )

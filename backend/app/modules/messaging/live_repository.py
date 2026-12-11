@@ -80,6 +80,11 @@ def _holds(space_id: SQLColumnExpression[uuid.UUID], action: Action) -> ColumnEl
     events)."""
     if action in (Action.CALENDAR_READ, Action.DRIVE_READ):  # Drive links: plan M11 task 4
         return person_reads_space(space_id, by_admin_power=False)
+    if action == Action.MAIL_READ:  # as the mailbox list: a member who reads mail (R16-5)
+        return and_(
+            person_reads_space(space_id, by_admin_power=False),
+            person_holds_role(space_id, SPACE_ACTION_MIN_ROLE[action]),
+        )
     return person_holds_role(space_id, SPACE_ACTION_MIN_ROLE[action])
 
 

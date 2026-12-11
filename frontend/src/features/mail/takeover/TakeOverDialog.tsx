@@ -48,7 +48,21 @@ export function TakeOverDialog({
       : channels.items
           .filter((channel) => channel.can_post && !channel.archived_at)
           .map((channel) => ({ id: channel.id, name: channel.name ?? '' }))
-  const loading = kind === 'ticket' ? spaces.isPending : channels.isPending
+  const list = kind === 'ticket' ? spaces : channels
+  const loading = list.isPending
+  // Both lists come in pages: the rest is one press away (review M11 R16-6).
+  const more = list.hasMore ? (
+    <Button
+      type="button"
+      variant="outline"
+      size="sm"
+      className="self-start"
+      onClick={list.loadMore}
+      disabled={list.loadingMore}
+    >
+      {list.loadingMore ? t('states.loadingMore') : t('actions.loadMore')}
+    </Button>
+  ) : null
   const target = chosen ?? options[0]?.id ?? null
   const submit = (event: FormEvent) => {
     event.preventDefault()
@@ -98,9 +112,11 @@ export function TakeOverDialog({
         ) : loading ? (
           <LoadingState rows={1} />
         ) : !target ? (
-          <p className="text-sm text-muted-foreground">
-            {kind === 'ticket' ? t('mail.takeOver.noSpace') : t('mail.takeOver.noConversation')}
-          </p>
+          (more ?? (
+            <p className="text-sm text-muted-foreground">
+              {kind === 'ticket' ? t('mail.takeOver.noSpace') : t('mail.takeOver.noConversation')}
+            </p>
+          ))
         ) : (
           <form className="flex flex-col gap-3" onSubmit={submit}>
             <Field
@@ -116,6 +132,7 @@ export function TakeOverDialog({
                 </NativeSelect>
               )}
             </Field>
+            {more}
             {taken ? (
               <div role="status" className="flex flex-col gap-1 text-sm">
                 <p>{t('mail.takeOver.taken', { key: taken.key })}</p>

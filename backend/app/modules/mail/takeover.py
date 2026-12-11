@@ -37,6 +37,7 @@ from app.core.errors import Conflict, NotFound, ValidationFailed
 from app.core.pagination import Page, PageParams, decode_id_cursor, id_page
 from app.modules.audit.recorder import record
 from app.modules.mail import access, quoting, remote_ids
+from app.modules.mail import live as mail_live
 from app.modules.mail.inbox import InboxService
 from app.modules.mail.mailbox_rules import lock_reached
 from app.modules.mail.mime.reading import ReadMail
@@ -131,6 +132,7 @@ class TakeoverService:
             await self._not_taken(actor, refs, box.id, digest)  # the winner, named
             raise
         await self._audit(actor, ref)
+        await mail_live.changed(self.session, box, actor)  # a ref written (R16-5)
         return view, ref
 
     async def into_thread(
@@ -155,6 +157,7 @@ class TakeoverService:
             self._ref(actor, box, remote_id, mail, digest, space_id, message=posted.message.id)
         )
         await self._audit(actor, ref)
+        await mail_live.changed(self.session, box, actor)
         return posted.message, ref
 
     async def refs_of(self, actor: Actor, number: int, params: PageParams) -> Page[Ref]:

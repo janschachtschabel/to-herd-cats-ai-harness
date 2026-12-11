@@ -14,6 +14,8 @@ only, never content:
      "y": <automation_id> (`automation.changed`, with "u" and "s"),
      "b": <backup_run_id|null> (`backup.changed`, with "u"),
      "l": <calendar_id> (`calendar.changed`, with "s"; `drive.changed` has "s" alone),
+     "i": <mailbox_id> (`mail.changed`, with "s" for a team mailbox or "u" for a
+          person's),
      "e": <event_id> (`event.invited`, with "u")}
 
 `u` names the one person an event is for (`notification.created`,
@@ -41,7 +43,10 @@ through the outbox (`modules/backups/live.py`). `calendar.changed` (plan M10, fr
 `modules/calendars/live.py`) is for the space `s`, for its members alone (never by
 admin power), with the space's and the calendar's id `l`; `event.invited` (plan M10
 task 4: invited, the time changed, called off) is for the one person `u` invited to
-the event `e`, who may not be a member of its space. Every
+the event `e`, who may not be a member of its space. `mail.changed` (plan M11
+decision 25, review R16-5, from `modules/mail/live.py`) names a mailbox `i`: a team
+mailbox's for the space `s`, for its members who read mail there (`mail.read`, never
+by admin power, as the mailbox list), a person's for her alone (`u`). Every
 API process's hub (`live.py`) decodes it again (`live_decode.py`); anything it cannot use
 is dropped.
 Payloads stay far below Postgres' 8000-byte limit (about 330 bytes).
@@ -98,8 +103,9 @@ LIVE_TYPES: dict[str, str] = {
 BACKUP = "backup.changed"  # sent directly (`modules/backups/live.py`), not from the outbox
 CALENDAR = "calendar.changed"  # published by `modules/calendars/live.py`
 DRIVE = "drive.changed"  # published by `modules/drive/live.py` (the space's id alone)
+MAIL = "mail.changed"  # published by `modules/mail/live.py` (the mailbox's id)
 INVITED = "event.invited"
-LIVE_NAMES = frozenset(LIVE_TYPES.values()) | {BACKUP, CALENDAR, DRIVE}
+LIVE_NAMES = frozenset(LIVE_TYPES.values()) | {BACKUP, CALENDAR, DRIVE, MAIL}
 TICKET_TYPES = frozenset({"ticket.created", "ticket.updated"})
 # Events for a space (no conversation, no person): sprints for whoever may read tickets
 # there, proposals for whoever may edit pages there (`LiveEvent.space_action`).
@@ -142,6 +148,7 @@ class LiveEvent:
     backup_id: uuid.UUID | None = None  # backup.changed only
     calendar_id: uuid.UUID | None = None  # calendar.changed only (with `space_id`)
     event_id: uuid.UUID | None = None  # event.invited only (with `user_id`)
+    mailbox_id: uuid.UUID | None = None  # mail.changed only (`space_id` or `user_id`)
 
     @property
     def for_space(self) -> bool:
@@ -156,6 +163,8 @@ class LiveEvent:
             return Action.CALENDAR_READ
         if self.name == DRIVE:
             return Action.DRIVE_READ
+        if self.name == MAIL:
+            return Action.MAIL_READ
         return Action.PAGE_EDIT if self.name == "proposal.changed" else Action.TICKET_READ
 
     def payload(self) -> str:
@@ -188,12 +197,18 @@ class LiveEvent:
             data["l"] = str(self.calendar_id)
         if self.event_id is not None:
             data["e"] = str(self.event_id)
+        if self.mailbox_id is not None:
+            data["i"] = str(self.mailbox_id)
         return json.dumps(data, separators=(",", ":"))
 
     def frame(self) -> bytes:
         """The server-sent event: its name and the ids a client reloads by (a ticket
         event also `ticket_id` and `space_id`; a sprint event only `space_id` and
         `sprint_id`; a proposal event only `space_id` and `proposal_id`)."""
+        if self.name == MAIL:
+            return sse_frame(
+                self.name, {"mailbox_id": _text(self.mailbox_id), "space_id": _text(self.space_id)}
+            )
         if self.for_space and self.name == DRIVE:
             return sse_frame(self.name, {"space_id": str(self.space_id)})
         if self.for_space and self.name == CALENDAR:

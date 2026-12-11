@@ -157,6 +157,14 @@ aus neuer Post Aufgaben) und die **Oberfläche** dafür (Task 16). Agenten folge
   eine Mail werden nur auf Knopfdruck oder beim Öffnen gefragt und nie von selbst
   wiederholt; antwortet der Server gerade nicht oder ist die Grenze erreicht, sagt die
   Seite es und bietet „Erneut versuchen“.
+- **Was sich von selbst aktualisiert**: Ändert sich ein Postfach (Zustand, Name,
+  Server, Eingang, Prüfen, Trennen), kommt eine Mail über den Eingang oder eine
+  Übernahme in eine Aufgabe, oder ändert sich ein Entwurf eines Bereichspostfachs,
+  laden die Listen der Postfächer, die Entwürfe dieses Postfachs und „Aus E-Mail“ neu,
+  bei allen, die das Postfach lesen dürfen (das eigene nur bei seiner Person; ein
+  Bereich nur bei seinen Mitgliedern mit Autorenrechten, nie über Verwaltungsrechte).
+  Posteingang, Suche und Mails fragen den Server dadurch nie von selbst. Listen zeigen
+  einen Absender immer mit Adresse.
 
 ## Für die Verwaltung
 
@@ -267,6 +275,18 @@ Für Entwickler: `backend/app/modules/mail/` (`mailboxes.py`, `mailbox_changes.p
 
 ## Nachschlagen: die Regeln im Einzelnen
 
+- Live (`mail/live.py`, Handler `mail_live`): das Outbox-Ereignis `mail.changed` trägt
+  nur `mailbox_id` und bei einem eigenen Postfach `user_id`, bei einem Bereich dessen
+  `space_id`; es geht nach Verbinden, Ändern, Prüfen, Neu verbinden, Trennen, Pause und
+  Fortsetzen (Schalter, Person), Verlust des Zugangs, einem Wechsel des gezeigten
+  Zustands beim Abholen, jeder Aufgabe oder Antwort des Eingangs, jeder Übernahme und
+  jedem Anlegen, Speichern, Verwerfen und Senden eines Entwurfs eines
+  Bereichspostfachs (eigene Entwürfe nicht). Zugestellt als `mail.changed` (Schlüssel
+  `i`): einem eigenen Postfach an seine Person, einem Bereich an Mitglieder mit
+  `mail.read` dort (`live_repository._holds`, ohne Verwaltungsmacht, wie die Liste);
+  die Oberfläche lädt dann nur die Postfachlisten, die Entwürfe dieses Postfachs und
+  „Aus E-Mail“ neu, nie eine Anbieterfrage. Beweis: `tests/test_mail_live.py`,
+  `tests/test_private_path_mail_live.py`.
 - Tabelle `mailbox` (Migration `e8b4d2f6a9c1`): `owner_id` oder `space_id`, `kind`
   (`imap`, `gmail`), `address` (≤ 254, bei Gmail bis zur Zustimmung leer), `label`
   (1–120), `connector_id` (beim Löschen des Zugangs `NULL`, angezeigt als

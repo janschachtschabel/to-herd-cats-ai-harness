@@ -25,6 +25,7 @@ export const LIVE_EVENTS = [
   'calendar.changed',
   'event.invited',
   'drive.changed',
+  'mail.changed',
   'resync',
 ] as const
 
@@ -53,6 +54,9 @@ export interface LiveEvent {
   /** An event one was invited to, or whose time or state changed for one
    *  (`event.invited`, for that person alone). */
   eventId?: string | null
+  /** A mailbox whose state, settings, refs or (a team mailbox's) drafts changed
+   *  (`mail.changed`, with its space or for its person alone). */
+  mailboxId?: string | null
 }
 
 /** `limited`: the server refused another stream for this session (429, too many tabs). */
@@ -99,7 +103,7 @@ function idOrNull(value: unknown): string | null {
  *  `step`; a proposal's is `{"space_id", "proposal_id"}`, a skill proposal's adds
  *  `proposal_id`; an automation's is `{"automation_id", "space_id"}`; a calendar's
  *  `{"space_id", "calendar_id"}`, an invitation's `{"event_id"}`, a Drive link's
- *  `{"space_id"}`); null if unreadable. */
+ *  `{"space_id"}`, a mailbox's `{"mailbox_id", "space_id"}`); null if unreadable. */
 export function parseLiveEvent(type: LiveEventType, data: string): LiveEvent | null {
   try {
     const value: unknown = JSON.parse(data || '{}')
@@ -124,6 +128,9 @@ export function parseLiveEvent(type: LiveEventType, data: string): LiveEvent | n
     }
     if (type === 'event.invited') {
       return { ...event, eventId: idOrNull(fields.event_id) }
+    }
+    if (type === 'mail.changed') {
+      return { ...event, mailboxId: idOrNull(fields.mailbox_id) }
     }
     if (type !== 'run.progress') return event
     const step = Number.isInteger(fields.step) ? (fields.step as number) : null

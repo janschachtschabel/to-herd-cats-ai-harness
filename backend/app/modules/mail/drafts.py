@@ -36,6 +36,7 @@ from app.core.pagination import Page, PageParams, decode_id_cursor, id_page
 from app.core.principal import PrincipalType
 from app.modules.audit.recorder import record
 from app.modules.mail import draft_reach
+from app.modules.mail import live as mail_live
 from app.modules.mail.draft_models import EDITABLE, ENDED, DraftState, MailDraft, state_at
 from app.modules.mail.draft_reach import draft_for, mailbox_for
 from app.modules.mail.draft_repository import DraftRepository
@@ -135,7 +136,9 @@ class DraftService:
             state=DraftState.DRAFT.value,
             mail_ref_id=mail_ref_id,
         )
-        return await drafts.add(row)
+        made = await drafts.add(row)
+        await mail_live.draft_changed(self.session, actor.org_id, box.id, box.space_id, actor)
+        return made
 
     async def get(self, actor: Actor, draft_id: uuid.UUID) -> MailDraft:
         return (await draft_for(self.session, actor, draft_id))[1]
@@ -151,7 +154,7 @@ class DraftService:
         return id_page(rows, params.limit, lambda row: row.id)
 
     async def update(self, actor: Actor, draft_id: uuid.UUID, data: DraftChangeIn) -> MailDraft:
-        _, draft = await draft_for(self.session, actor, draft_id, lock=True)
+        box, draft = await draft_for(self.session, actor, draft_id, lock=True)
         require_version(draft, data.version)
         if draft.state not in EDITABLE:
             raise wrong_state(draft, draft_reach.CLOCK.now())
@@ -176,10 +179,11 @@ class DraftService:
         draft.last_code = None
         draft.version += 1
         await self.session.flush()
+        await mail_live.draft_changed(self.session, actor.org_id, box.id, box.space_id, actor)
         return draft
 
     async def discard(self, actor: Actor, draft_id: uuid.UUID, version: int) -> MailDraft:
-        _, draft = await draft_for(self.session, actor, draft_id, lock=True)
+        box, draft = await draft_for(self.session, actor, draft_id, lock=True)
         require_version(draft, version)
         now = draft_reach.CLOCK.now()
         shown = state_at(draft, now)
@@ -191,6 +195,7 @@ class DraftService:
         draft.ended_at = now
         draft.version += 1
         await self.session.flush()
+        await mail_live.draft_changed(self.session, actor.org_id, box.id, box.space_id, actor)
         if shown == DraftState.UNKNOWN:  # it may have gone out: she gives it up (R13-2)
             details = {"mailbox_id": str(draft.mailbox_id), "state": shown.value}
             await record(

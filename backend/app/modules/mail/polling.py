@@ -33,6 +33,7 @@ from app.core.clock import Clock
 from app.core.config import Settings
 from app.core.db import Database
 from app.core.errors import AppError
+from app.modules.mail import live as mail_live
 from app.modules.mail import outcome
 from app.modules.mail.models import Mailbox
 from app.modules.mail.outcome import Held, held
@@ -110,4 +111,6 @@ class Poll:
     ) -> None:
         state, row = await held(session, mailbox_id, until, version)
         if state is Held.OURS and row is not None:
+            before = mail_live.shown(row)
             await self.fail(session, row, code, polled)
+            await mail_live.if_shown_changed(session, row, before)

@@ -45,6 +45,7 @@ from app.core.errors import Conflict, NotFound, RateLimited, ValidationFailed
 from app.core.ratelimit import LONG, RateLimiter
 from app.modules.audit.recorder import record, record_system
 from app.modules.mail import backoff, draft_reach, metrics
+from app.modules.mail import live as mail_live
 from app.modules.mail.access import USABLE, connector_of, of_mailbox, ref_of
 from app.modules.mail.attempt_repository import AttemptRepository
 from app.modules.mail.draft_models import EDITABLE, RESENDABLE, DraftState, MailDraft, stale
@@ -109,6 +110,7 @@ async def begin(
     draft.last_code = None
     draft.version += 1
     await AttemptRepository(session, org_id).add(box.id, now)
+    await mail_live.draft_changed(session, org_id, box.id, box.space_id, by)
     person = by.principal.id if by is not None else None
     return Sendable(
         draft.id,
@@ -250,6 +252,8 @@ async def finish(
         draft.last_code = outcome.code
     draft.version += 1
     await session.flush()
+    ref = sendable.ref
+    await mail_live.draft_changed(session, org_id, ref.id, ref.space_id, by)
     return draft
 
 

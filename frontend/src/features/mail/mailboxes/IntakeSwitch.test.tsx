@@ -52,16 +52,21 @@ describe('the intake switch', () => {
     )
   })
 
-  test.each<SpaceRole>(['viewer', 'editor'])(
-    'a %s sees the mailbox but no switch',
-    async (role) => {
-      await render(role)
-      const row = await screen.findByRole('listitem', { name: 'Support' })
-      expect(within(row).queryByText('Eingang als Tickets')).toBeNull()
-      expect(within(row).queryByRole('button', { name: /Eingang/ })).toBeNull()
-      expect(within(row).queryByRole('button', { name: 'Trennen' })).toBeNull()
-    },
-  )
+  test('an editor sees the mailbox but no switch', async () => {
+    await render('editor')
+    const row = await screen.findByRole('listitem', { name: 'Support' })
+    expect(within(row).queryByText('Eingang als Tickets')).toBeNull()
+    expect(within(row).queryByRole('button', { name: /Eingang/ })).toBeNull()
+    expect(within(row).queryByRole('button', { name: 'Trennen' })).toBeNull()
+  })
+
+  test('a viewer reads no team mail (as the server): no section, nothing asked', async () => {
+    const { mocked } = await render('viewer')
+    await waitFor(() => expect(mocked.find('GET', '/api/auth/me')).not.toHaveLength(0))
+    expect(screen.queryByRole('heading', { name: 'Team-Postfächer' })).toBeNull()
+    expect(screen.queryByText('Dieser Bereich hat noch kein Team-Postfach.')).toBeNull()
+    expect(mocked.find('GET', '/api/mailboxes')).toHaveLength(0)
+  })
 
   test('switched on, it says since when and is switched off at once', async () => {
     const { mocked, user } = await render(

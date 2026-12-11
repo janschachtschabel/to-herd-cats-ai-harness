@@ -14,6 +14,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.mail import backoff, intake, outcome, remote_ids
+from app.modules.mail import live as mail_live
 from app.modules.mail.inbox import asking, shown
 from app.modules.mail.intake_repository import IntakeRepository
 from app.modules.mail.mime.reading import ReadMail
@@ -81,9 +82,11 @@ class Work:
             state, row = await held(session, self.mailbox_id, self.until, self.version)
             stop = state is not Held.OURS or row is None
             if not stop and row is not None:
+                before = mail_live.shown(row)
                 result = step(session, row)
                 if inspect.isawaitable(result):
                     await result
+                await mail_live.if_shown_changed(session, row, before)  # R16-5
         if stop:  # after the commit: a changed row's lease is let go for good
             raise Stop
 

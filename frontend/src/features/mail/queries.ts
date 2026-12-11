@@ -168,7 +168,8 @@ export function useMailRefs(ticketNumber: number) {
 
 /** Whether she reads any mailbox (the menu's „E-Mail“): a team mailbox listed (only
  *  where she reads mail), or her own while she holds `mail.connect`. The list is asked
- *  only while mail can be hers at all: `mail.connect`, or a space where she reads. */
+ *  once for every signed-in person (one page, never a provider): only the server knows
+ *  whether a team mailbox is hers to read (review M11 R16-6). */
 export function useReadsMail(): boolean {
   const me = useMe()
   const mailboxes = useMailboxes({ enabled: me !== undefined && me !== null })

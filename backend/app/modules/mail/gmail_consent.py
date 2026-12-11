@@ -24,6 +24,7 @@ from app.core.access import Actor
 from app.core.google_api import GoogleError
 from app.modules.audit.recorder import record
 from app.modules.mail import gmail_profile
+from app.modules.mail import live as mail_live
 from app.modules.mail.models import Mailbox, MailboxState
 from app.modules.mail.repository import MailboxRepository
 from app.modules.oauth.protocol import Tokens
@@ -83,3 +84,4 @@ async def connected(session: AsyncSession, actor: Actor, admitted: Admitted) -> 
     if box.space_id is not None:
         details["space_id"] = str(box.space_id)
     await record(session, actor, CONNECTED, "mailbox", box.id, details)
+    await mail_live.changed(session, box, actor)
