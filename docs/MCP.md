@@ -225,6 +225,9 @@ Mit jedem Token (lesend):
 | `list_tree` | ohne `space_id` die lesbaren Bereiche, mit `space_id` dessen Seitenbaum |
 | `list_versions` | die Versionen einer Seite (ohne Inhalt; braucht wie für Personen `page.edit`, also ein `write`-Token) |
 | `search_tickets` | Tickets nach Text und Filtern |
+| `list_calendars` | die Kalender der Bereiche des Tokens (seit M10, [Kalender](#kalender-nur-lesend)) |
+| `list_events` | die Termine eines Zeitraums (höchstens 62 Tage, Seiten zu 50), optional eines Kalenders, in einer Zeitzone (ohne Angabe die der Person, sonst UTC) |
+| `read_event` | einen Termin nach ID: Version, Zeit, Regel, Ort, Status, Eingeladene (nie eine Adresse), Text |
 
 Zusätzlich mit einem `write`-Token:
 
@@ -239,9 +242,42 @@ Zusätzlich mit einem `write`-Token:
 | `post_message` | eine Nachricht in einen Kanal eines Bereichs des Tokens |
 
 Nicht über `/mcp`: Werkzeuge, die einen Lauf brauchen (Rückfrage, Ergebnis, Gedächtnis,
-Skills, frühere Läufe, das Gespräch des Laufs), Werkzeuge mit Freigabe und
-`assign_ticket` (eine Übergabe startet Läufe von Agenten). Ein unbekannter
-Werkzeugname ist ein Protokollfehler (`-32602`).
+Skills, frühere Läufe, das Gespräch des Laufs), Werkzeuge mit Freigabe,
+`assign_ticket` (eine Übergabe startet Läufe von Agenten), `find_free_time` und jedes
+Schreiben in Kalender (siehe unten). Ein unbekannter Werkzeugname ist ein
+Protokollfehler (`-32602`).
+
+### Kalender, nur lesend
+
+Seit M10 (Plan `docs/superpowers/plans/2026-11-18-m10-kalender.md`, Entscheidung 21)
+liest jedes Token, auch ein `read`-Token und ein Agenten-Token, Kalender mit
+`list_calendars`, `list_events` und `read_event`: dieselben Werkzeuge wie die der
+eigenen Agenten ([`AGENTEN.md`](AGENTEN.md), „Kalender lesen“), aber ein Client von
+außen ist kein Lauf und kein Ort, also gilt für ihn eine eigene, engere Regel
+(`calendars/agent_sight.for_client`):
+
+- **Welche Termine:** nur die der Bereiche des Tokens, denen die Person angehört (die
+  Listenregel des Kalenders, [`KALENDER.md`](KALENDER.md); nie über das Admin-Recht:
+  auch das Token einer Admin sieht keinen Kalender eines fremden Team- oder
+  persönlichen Bereichs, selbst wenn der Umfang ihn nennt), ohne Bereiche, deren
+  KI-Richtlinie den [Datenort des Endpunkts](#datenort-des-endpunkts) ausschließt. Der
+  eigene persönliche Bereich ist dabei ein Bereich wie jeder andere.
+- **Private Termine sind immer „belegt“**: Zeit und „busy … (no details)“, ohne Titel,
+  Ort, Text und Eingeladene, auch für das Token ihrer Organisatorin und ihrer
+  Eingeladenen.
+- **Termine, die die Person nur als Eingeladene oder Organisatorin sieht** (in einem
+  Bereich, den sie über das Token nicht liest), kommen **gar nicht**; `read_event`
+  antwortet auf sie wie auf eine unbekannte ID.
+- **Gespiegelte Kalender** (Art `external`, ein verbundener Kalender eines Anbieters)
+  kommen in M10 nie über `/mcp`, weder in Listen noch nach ID: ihr Inhalt ginge sonst
+  an einen dritten Client weiter. Abonnierte Kalender (`.ics`-Adressen) kommen wie
+  eigene.
+- **Nicht über `/mcp`:** `find_free_time` (Belegt-Zeiten stammen aus Bereichen außerhalb
+  des Umfangs des Tokens), `propose_event` (braucht einen Lauf), `create_event`,
+  `update_event` und `invite_external` (schreiben; das letzte braucht eine Freigabe),
+  auch nicht für ein `write`-Token.
+- Titel, Orte und Texte kommen oft von außen (Import, Abo): Der Client sollte sie als
+  Daten behandeln, nicht als Anweisungen.
 
 ### Was ein Token liest und schreibt
 
@@ -372,7 +408,9 @@ Bei jedem Aufruf neu aufgelöst, wie bei persönlichen Token:
   `claim_ticket`, `create_ticket`, `comment_ticket`, `set_ticket_status`,
   `link_ticket_page`, `propose_page_change` und `propose_new_page`; nie `update_page`
   oder `post_message` (Stufe 3). Auf Stufe 1 oder mit einem `read`-Token nur die
-  lesenden Werkzeuge und `list_my_tickets`. Werkzeugfreigaben des Agenten
+  lesenden Werkzeuge (seit M10 auch die drei des Kalenders, in den Bereichen des
+  Agenten, denen auch die verantwortliche Person angehört (nie über ihr Admin-Recht))
+  und `list_my_tickets`. Werkzeugfreigaben des Agenten
   (`agent_tool`) schränken weiter ein: Angeboten wird nur, was `allow` bleibt.
 - Der Agent **ruht** (das Token antwortet 401 `token.invalid`, wie ein unbekanntes),
   solange er nicht aktiv ist (pausiert oder Entwurf), seine verantwortliche Person
@@ -519,7 +557,8 @@ mit `ai.manage` (sonst 404 `ai.not_found`): `GET`/`POST`, `GET`/`PATCH`/`DELETE
   `HERD_MCP_ALLOWED_HOSTS` sie nennt (ein GitLab im Firmennetz ist sein eigener
   Autorisierungsserver). Aufgerufen wird der Anbieter nur über den geschützten Ausgang.
 - Schreiben nennt die `version` (409 `oauth_client.version_conflict`). Ein Client, den
-  ein Konnektor oder ein Server nennt, wird nicht gelöscht (409 `oauth_client.in_use`).
+  ein Konnektor oder ein Server nennt, wird nicht gelöscht (409 `oauth_client.in_use`;
+  `details.accounts` zählt seit der Modulprüfung M10b die Konnektoren und Server).
 - **Neue Endpunkte trennen** (Review M8 1, Befund 4): Ändert sich
   `authorization_endpoint`, `token_endpoint` oder `revocation_endpoint` (jede Änderung
   der Adresse; an Token- und Widerrufsadresse gehen Token), wird jeder Konnektor über
@@ -529,8 +568,21 @@ mit `ai.manage` (sonst 404 `ai.not_found`): `GET`/`POST`, `GET`/`PATCH`/`DELETE
 - Audit `oauth_client.created`, `.updated` (Feldnamen, beim Geheimnis nur seine Art,
   bei neuen Endpunkten `moved` mit den Zahlen getrennter Konnektoren), `.deleted`; nie
   Werte.
-- **Beim Anbieter registrieren**: Als Rückleitungsadresse (Callback-URL) trägt man
-  `<HERD_PUBLIC_URL>/api/ai/oauth/callback` ein, genau so.
+- **Beim Anbieter registrieren**: Jede OAuth-App hat eine eigene Rückleitungsadresse
+  (Callback-URL), `<HERD_PUBLIC_URL>/api/ai/oauth/<id>/callback` (seit M9b; `id` ist
+  die der App hier, nicht die Client-ID beim Anbieter). Die Antwort nennt sie als
+  `callback_url`, die Karte der App zeigt sie; sie wird beim Anbieter genau so
+  eingetragen (bei GitHub und GitLab geht das auch nach dem Anlegen). **Nach dem Update
+  auf M9b**: Für jede bestehende OAuth-App die neue Adresse beim Anbieter eintragen;
+  bestehende Verbindungen laufen weiter (das Erneuern braucht keine Rückleitung), nur
+  neues Verbinden braucht sie.
+- **Aussteller** (`issuer`, optional) und `issuer_in_response`: Der Aussteller des
+  Autorisierungsservers (RFC 8414); schickt der Server in seiner Antwort `iss` mit
+  (RFC 9207), muss es genau dieser sein. `issuer_in_response: true` (aus den
+  Metadaten, `authorization_response_iss_parameter_supported`) heißt, der Server
+  schickt `iss` immer; eine Antwort ohne gilt dann als fremd. Ohne Aussteller (422
+  `oauth_client.issuer_required` mit `issuer_in_response`) wird ein gesendetes `iss`
+  nicht verglichen; dann schützt allein die eigene Rückleitungsadresse.
 - **Ermitteln** (`POST /api/ai/oauth-clients/discover` mit `{"url": "<MCP-Server>"}`):
   schlägt die Felder vor, wie die MCP-Autorisierung (Stand 2025-11-25) es vorsieht:
   Zuerst wird der Server ohne Token gefragt; nennt seine 401-Antwort in
@@ -556,15 +608,20 @@ mit `ai.manage` (sonst 404 `ai.not_found`): `GET`/`POST`, `GET`/`PATCH`/`DELETE
   `{"authorization_url"}`; die Oberfläche schickt den Browser dorthin. Die Adresse
   trägt `response_type=code`, `client_id`, `redirect_uri`, `state`, die
   S256-`code_challenge`, `scope` und `resource`, nie das Client-Geheimnis.
-- **Rückkehr**: Der Anbieter schickt den Browser an `GET /api/ai/oauth/callback`. Der
-  Code wird eingelöst (mit Prüfwert, derselben Rückleitungsadresse und `resource`),
+- **Rückkehr**: Der Anbieter schickt den Browser an
+  `GET /api/ai/oauth/<id>/callback`, die Rückleitungsadresse seiner App. Ein Ablauf
+  wird nur an der Adresse beendet, mit der er begann (sonst `invalid`, der Ablauf ist
+  verbraucht, nichts wird eingelöst), und `iss` muss passen (sonst `issuer_mismatch`,
+  ebenso). Der Code wird eingelöst (mit Prüfwert, derselben Rückleitungsadresse und `resource`),
   die Token als `enc:` gespeichert, die Version des Konnektors erhöht, Audit
   `connector.connected` (Geltung, ob ein Erneuerungstoken kam). Danach geht der
   Browser auf die Seite `/ai/oauth/done?status=…` (mit `connector` und `scope`, wenn
   bekannt); `status` ist `connected`, `denied` (abgelehnt beim Anbieter), `failed`
-  (Fehler des Anbieters oder beim Einlösen) oder `invalid` (unbekannter, benutzter,
-  abgelaufener oder fremder `state`, Konnektor weg, Rechte weg). Was der Anbieter
-  sagt, steht nie in dieser Adresse.
+  (Fehler des Anbieters oder beim Einlösen), `invalid` (unbekannter, benutzter,
+  abgelaufener oder fremder `state`, falsche Rückleitungsadresse, Konnektor weg,
+  Rechte weg) oder `issuer_mismatch` (`iss` nicht der Aussteller der App, oder es
+  fehlt, obwohl der Server es zugesagt hat). Was der Anbieter sagt, steht nie in
+  dieser Adresse.
 - **Trennen**: `POST …/{id}/disconnect` mit `{"version"}` löscht die Token (Audit
   `connector.disconnected`) und widerruft sie nach dem Commit beim Anbieter (RFC 7009,
   erst das Erneuerungstoken, dann das Zugangstoken), sofern der Client einen
@@ -581,12 +638,69 @@ mit `ai.manage` (sonst 404 `ai.not_found`): `GET`/`POST`, `GET`/`PATCH`/`DELETE
   der Anweisung gelöscht, die sie findet, also genau **einmal** eingelöst. Eine
   Rückkehr aus einer anderen Sitzung verbraucht sie nicht. Abgemeldete Sitzungen
   nehmen ihre offenen Abläufe mit.
-- Die **Rückleitungsadresse** ist `HERD_PUBLIC_URL` plus `/api/ai/oauth/callback`, nie
-  aus Kopfzeilen der Anfrage (`Host`, `X-Forwarded-Host`). Ohne `HERD_PUBLIC_URL` oder
+- Die **Rückleitungsadresse** ist `HERD_PUBLIC_URL` plus `/api/ai/oauth/<id>/callback`
+  (je App eine eigene, Schutz gegen Mix-up-Angriffe: die Antwort eines Servers kann
+  keinen Ablauf beenden, der mit einem anderen begann), nie aus Kopfzeilen der Anfrage
+  (`Host`, `X-Forwarded-Host`). Die gemeinsame Adresse früherer Versionen,
+  `/api/ai/oauth/callback`, beendet nur noch Abläufe, die mit ihr begannen (also
+  höchstens 10 Minuten nach dem Update). Ohne `HERD_PUBLIC_URL` oder
   mit `http` außer für `localhost`/`127.0.0.1` gibt es kein OAuth (422
   `connector.oauth_unconfigured`).
 - Das Sitzungs-Cookie ist `SameSite=Lax`; die Rückkehr ist eine Navigation, es kommt
   also mit. Ohne gültige Sitzung endet sie mit `invalid`.
+- **Zweck (M10):** Konnektoren und OAuth-Apps haben einen Zweck, `mcp` (alles hier)
+  oder `calendar` (der Zugang einer Person zu ihrem externen Kalender, die Google-App
+  des Kalenders). Diese Seiten zeigen und ändern nur `mcp`; ein Kalender-Zugang oder
+  eine Kalender-App ist hier in keiner Liste und antwortet wie eine unbekannte ID, und
+  ein Kalender-Zugang geht nie an einen MCP-Server (umgekehrt ebenso). Die
+  Rückleitungsadresse bleibt die der App; nach der Rückkehr entscheidet der Zweck des
+  Konnektors, welches Recht noch einmal geprüft wird (`ai.use` bzw. `calendar.sync`) und
+  wohin der Browser geht (`/ai/oauth/done` bzw. `/calendar/accounts`); ohne Sitzung
+  oder ohne passenden Ablauf entscheidet der Zweck der App, deren Rückleitungsadresse
+  getroffen wurde. Die Datenbank hält das auch: ein Kalender-Zugang ist persönlich und
+  an keinem Server, er verbindet sich nur über eine App seines Zwecks, und ein
+  MCP-Server nennt nur Zugänge und Apps des Zwecks `mcp` (zusammengesetzte
+  Fremdschlüssel über `purpose`).
+- **Zwei bewusste Ausnahmen von „wie eine unbekannte ID“:**
+  - **Rückleitungsadresse:** `GET /api/ai/oauth/<ID einer Kalender-App>/callback` mit
+    einem unbekannten oder fehlenden `state` schickt jeden, auch ohne Sitzung, auf
+    `/calendar/accounts?status=invalid`, eine unbekannte ID dagegen auf
+    `/ai/oauth/done?status=invalid`. Verraten wird nur, dass eine nicht zu erratende ID
+    eine Kalender-App ist; jede Autorisierungsanfrage der App zeigt diese ID ihrer
+    Nutzerin ohnehin. Eine eigene Rückleitungsadresse je Zweck würde dagegen den Schutz
+    gegen Verwechslung der Anbieter (M9b, J13) aufheben.
+  - **Namen:** Namen sind über beide Zwecke eindeutig (je Person bzw. Organisation), wie
+    in M8 (der eindeutige Index umfasst beide; ihn aufzuteilen wäre ein Contract). Eine
+    MCP-App mit dem Namen der Kalender-App antwortet daher 409
+    `oauth_client.name_taken`, obwohl keine Liste hier die andere zeigt. Heute liegen
+    `ai.manage` und `calendar.manage` in denselben Rollen, niemand erfährt also etwas
+    Neues. Weil die Installation aus dem Katalog den Namen des Eintrags nimmt, blockiert
+    eine Kalender-App namens „GitHub“ die Installation von GitHub mit diesem 409: dann
+    die Kalender-App umbenennen. Kalender-Zugänge tragen einen erzeugten Namen
+    (`calendar:<id>`), der nie mit einem getippten zusammenstößt.
+- **Zwecke `drive` und `mail` (M11):** Zugänge zu Google Drive und zu Postfächern
+  gehören einer Person (mit `drive.connect` bzw. `mail.connect`, die nur gelten, solange
+  der Schalter unter `PUT /api/admin/integration-settings` an ist, Standard aus) oder
+  einem Team- oder offenen Bereich (Art `space`, angelegt und verbunden mit
+  `drive.moderate` bzw. `mail.moderate` im Bereich, nie in einem persönlichen). Ihre
+  Apps verwaltet `drive.manage` bzw. `mail.manage` (sonst 403). Ein Postfach-Zugang kann
+  statt OAuth ein Passwort tragen (Art `password`, nur `enc:`, nie als Kopfzeile;
+  `credentials.password_for` ist die einzige Stelle, die es entschlüsselt); die Routen
+  hier nehmen diese Art nicht an (422). Für diese Seiten gilt dasselbe wie für
+  Kalender-Zugänge: keine Liste zeigt sie, jede ID antwortet wie eine unbekannte, und
+  ein Zugang eines Bereichs steht auch in keiner Abfrage geteilter Zugänge dieses Codes
+  (`scope = 'shared'`; Prozesse von 1.0.0 fragen anders, siehe
+  [Rolling Update](#rolling-update)). Die ID eines Zugangs eines Bereichs, den die
+  Person nicht lesen darf, antwortet wie eine unbekannte, bevor irgendein Recht geprüft
+  wird. Trennen braucht nur `drive.moderate` bzw. `mail.moderate` im Bereich, auch bei
+  ausgeschaltetem Schalter. Der Ursprung eines Passwort-Zugangs ist genau
+  `imaps|imap|smtps|smtp://host:port` (ohne Benutzerteil, Pfad, Query oder Fragment,
+  sonst 422 `connector.origin_invalid`). Bei der Rückkehr vom Anbieter wird das Recht
+  im Bereich noch einmal geprüft; fehlt es inzwischen, endet sie mit `invalid` auf `/drive/connected`
+  bzw. `/mail/connected`, ohne dass ein Code eingelöst wird. Bekommt eine Drive- oder
+  Postfach-App neue Endpunkte, werden persönliche und Bereichs-Zugänge über sie
+  widerrufen und gelöscht. Die Datenbank hält auch das (`ck_connector_space_purpose`,
+  `ck_connector_password_purpose`).
 
 ### Erneuerung
 
@@ -756,22 +870,37 @@ Recht 404 `ai.not_found`.
   geteilte Konnektor oder bei `personal` der eigene der fragenden Person. Ein Ergebnis
   über den **eigenen Konnektor** der fragenden Person markiert den Lauf wie ein
   gelesener Entwurf (`Reads.personal`, im Journal als `read.personal`, sodass auch ein
-  fortgesetzter Lauf es weiß): Was er danach schreiben will, wo außer dieser Person
-  jemand lesen könnte (ein Kanal, ein Ticket, eine Seite, ein Vorschlag, ein
-  Gedächtnis), wartet auf ihre Freigabe genau dieses Inhalts (Freigabekarte mit
+  fortgesetzter Lauf es weiß): Was er danach anderswo als allein mit ihr
+  schreiben will (ein Kanal, ein Ticket, eine Seite, ein Vorschlag, ein Gedächtnis,
+  jeder Bereich), wartet auf ihre Freigabe genau dieses Inhalts (Freigabekarte mit
   `personal: true`; im Lauf einer Automation oder Ereignisregel: der Eigentümerin);
-  freigegeben ist es nicht mehr markiert (Review M8 2, Befund G2). Allein mit ihr in
-  der Direktnachricht geht alles ohne Freigabe weiter. In einem Kanal, Thread oder
+  freigegeben ist es nicht mehr markiert (Review M8 2, Befund G2). Die Karte sagt, dass
+  er jetzt oder später von anderen gelesen werden kann, und zeigt den Inhalt
+  vollständig (Review M8 4, Befund K5), auch beim Schreibwerkzeug eines Servers, den
+  sie mit ihrem eigenen Konnektor nutzt: Was es schreibt, verlässt das System
+  (Review M8 5, Befund L3); was sich nicht vollständig zeigen lässt (ein Vergleich über
+  `HERD_DIFF_MAX_LINES`), wird abgelehnt (`personal_release.too_large`), statt zur
+  Freigabe zu stehen (Review M8 3, Befund H5). Ohne Freigabe schreibt er nur in sein
+  eigenes Gespräch allein mit ihr (ihre Direktnachricht mit dem Agenten; markiert).
+  Jeder andere Ort wartet, auch ihr persönlicher Bereich, ein Bereich, in dem sie heute
+  allein ist, und das Gedächtnis des Agenten: Was dort steht, trägt keine Marke
+  (Review M8 4, Befunde K1 und K2). In einem Kanal, Thread oder
   einer Direktnachricht mit mehreren bleiben seine Antwort und seine Rückfrage
   zurückgehalten: Er endet statt mit seiner Antwort mit `policy_blocked`
   (`personal_connector`, auch im Hinweis des Gesprächs: `system.stop_detail`). Die
   Marke beginnt also mit dem ersten persönlichen Inhalt im Kontext und endet, wenn
-  keiner mehr darin ist. Sie folgt dem Inhalt: Jede Nachricht eines markierten Laufs ist selbst markiert
+  keiner mehr darin ist. Jedes Ereignis eines markierten Laufs zeigt die Laufansicht
+  nur ihr; alle anderen sehen es geschwärzt, den ganzen Lauf (Review M8 3, Befund H1). Sie folgt dem Inhalt: Jede Nachricht eines markierten Laufs ist selbst markiert
   (`personal`), und ein späterer Lauf ist markiert, sobald eine markierte Nachricht in
   sein Verlaufsfenster, ein Treffer eines markierten Laufs aus `search_past_runs` oder
   eine markierte Nachricht aus `read_conversation` in seinen Kontext kommt; das steht
   sofort in seinem Journal. Ohne markierten Inhalt im Kontext beginnt ein Lauf ohne
-  Marke (siehe [`AGENTEN.md`](AGENTEN.md)). Ergebnisse über einen geteilten
+  Marke (siehe [`AGENTEN.md`](AGENTEN.md)). Von selbst nimmt nichts die Marke ab; mit
+  „Neu beginnen“ in ihrer Direktnachricht allein mit dem Agenten setzt die Person einen
+  Schnitt, nach dem Läufe dort nichts von davor bekommen: keinen Verlauf, nichts über
+  `read_conversation` und keinen Treffer von `search_past_runs` aus früheren Läufen;
+  was sie zum Merken freigegeben hat, bleibt (`POST /api/conversations/{id}/fresh-start`;
+  Review M8 3, Befund H2; Review M8 4, Befund K3). Ergebnisse über einen geteilten
   Konnektor, Fehler und `external_outcome_unknown` markieren nicht. Trägt der Lauf die Marke, wartet jeder
   Aufruf eines externen Servers, den er nicht mit dem eigenen Konnektor der fragenden
   Person nutzt (geteilter Konnektor oder keiner), auch eines **lesenden** Werkzeugs, auf
@@ -851,7 +980,8 @@ Werkzeug einzeln: Eine Vorlage schlägt nur vor.
 
 - **GitHub** bietet keine dynamische Client-Registrierung: Für OAuth legt die
   Organisation eine eigene GitHub-App (empfohlen: Token laufen ab und werden erneuert)
-  oder OAuth-App an, Callback-URL `<HERD_PUBLIC_URL>/api/ai/oauth/callback`. GitHub
+  oder OAuth-App an, Callback-URL die der OAuth-App hier
+  (`<HERD_PUBLIC_URL>/api/ai/oauth/<id>/callback`, auf ihrer Karte). GitHub
   hat keinen Widerrufs-Endpunkt nach RFC 7009; Zugänge widerruft man bei GitHub in den
   Einstellungen des Kontos. GitHub Enterprise Server hat keinen entfernten MCP-Server.
   Nicht geprüft werden konnte, ob GitHubs Autorisierungsserver den Parameter
@@ -1004,8 +1134,8 @@ im Prozess (keine Sitzungen, keine Streams). Für den Weg dorthin gilt:
   Proxy); private Hosts zusätzlich in `HERD_MCP_ALLOWED_HOSTS`.
 - **OAuth:** `HERD_PUBLIC_URL` (Chart `publicUrl`, sonst aus dem ersten Ingress-Host)
   muss die Adresse sein, unter der Browser die App öffnen; die Rückleitungsadresse
-  `<HERD_PUBLIC_URL>/api/ai/oauth/callback` muss beim Anbieter genau so eingetragen
-  sein. Ihr Query enthält den Code: Er steht im Zugriffsprotokoll des Proxys, ist aber
+  jeder OAuth-App, `<HERD_PUBLIC_URL>/api/ai/oauth/<id>/callback`, muss beim Anbieter
+  genau so eingetragen sein (nach dem Update auf M9b neu eintragen). Ihr Query enthält den Code: Er steht im Zugriffsprotokoll des Proxys, ist aber
   nur einmal und nur mit Prüfwert einlösbar.
 
 ### Einstellungen
@@ -1101,6 +1231,19 @@ abbricht, wiederholt sie; lesende Werkzeuge sind gefahrlos, ein schreibendes Wer
 kann dann zweimal wirken (wie jeder abgebrochene `POST`). Die Migrationen von M8
 erweitern nur; ein Pod des vorigen Releases bedient `/mcp` nicht, bis er ersetzt ist.
 
+Zugänge für Drive und Postfächer (M11, Migration `b5d9e3a7c1f4`) sieht ein Prozess von
+1.0.0 mit: Er fragt geteilte Zugänge mit `owner_id IS NULL` ab, persönliche nur nach
+`owner_id`, und sein Schema kennt weder die Art `space` noch `password`. Solange
+irgendein Bereich einen Zugang hat, antwortet dort `GET /api/ai/connectors` (die
+geteilten) mit 500; solange eine Person einen Postfach-Zugang mit Passwort hat, ihre
+Liste persönlicher Zugänge ebenso. Über die ID kann dort jemand mit `ai.manage` den
+Zugang eines Bereichs löschen oder seinen OAuth-Ablauf starten; einem MCP-Server
+zuordnen kann er keinen (Fremdschlüssel über den Zweck), Inhalte gelangen nicht
+hinaus. Darum: `drive_enabled` und `mail_enabled` erst einschalten, wenn alle
+API-Prozesse den neuen Code ausführen, und vor dem Zurückgehen auf Code von 1.0.0 beide
+Schalter ausschalten und alle Bereichs- und Passwort-Zugänge trennen, oder unter
+`b5d9e3a7c1f4` zurückmigrieren (deren Downgrade löscht diese Zeilen).
+
 ## Sicherheit: was ein externer Client sieht
 
 Ein externer Client (Claude Code, Codex, ein Skript mit Token) **sieht**:
@@ -1112,6 +1255,8 @@ Ein externer Client (Claude Code, Codex, ein Skript mit Token) **sieht**:
   inaktive Person, „keine KI“ oder der Schalter aus wirken sofort;
 - nur veröffentlichte Seiten, Tickets, Bereiche und den Seitenbaum, die Versionsliste
   (ohne Inhalt) nur mit `write`-Token;
+- Kalender und Termine der Bereiche des Tokens, denen die Person angehört; private
+  Termine nur als Zeit und „belegt“ ([Kalender](#kalender-nur-lesend));
 - die eingebauten Werkzeuge seines Modus mit ihren Beschreibungen.
 
 Er **sieht nicht**:
@@ -1123,6 +1268,8 @@ Er **sieht nicht**:
   dafür), Läufe der Agenten, ihr Journal, Gedächtnis und Skills, Freigaben,
   Rückfragen, Audit, Personen- und Gruppenverwaltung, Konnektoren, Geheimnisse und
   externe MCP-Server: `/mcp` bietet nur die Werkzeuge oben;
+- Termine, die die Person nur als Eingeladene sieht, gespiegelte Kalender (`external`),
+  Belegt-Zeiten (`find_free_time`); Kalender schreibt er nie;
 - Werkzeuge, die im System eine Freigabe verlangen, und `assign_ticket`;
 - interne Einzelheiten: Fehler kommen als feste Codes und Wörter, nie mit Stack,
   SQL oder den Werten ungültiger Argumente.

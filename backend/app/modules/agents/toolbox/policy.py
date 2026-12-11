@@ -2,7 +2,8 @@
 
 - The agent's autonomy level (1 to 4) sets the default per tool: `allow` from the
   tool's level up, `block` below it. Level 4 (acting outside, plan M8 decision 8) adds
-  the external write tools, which are never looser than `confirm` (`ToolSpec.floor`).
+  the external write tools and `invite_external` (plan M10 decision 20: addresses
+  outside the system), which are never looser than `confirm` (`ToolSpec.floor`).
 - External tools (`ToolSpec.explicit`) are offered only to an agent with an entry for
   each: without one they are `block`; with one, the stricter of the entry and what
   the level allows (an external read tool is level 2, a write tool level 4).
@@ -62,11 +63,12 @@ def effective(level: int, spec: ToolSpec, entry: Grant | None) -> Grant:
     return entry if entry.strictness > grant.strictness else grant
 
 
-def watched(grant: Grant, spec: ToolSpec, *, event_rule: bool) -> Grant:
-    """The grant in a run: in an event rule's run a direct write or an external tool
-    that is `allow` asks its owner (`confirm`)."""
+def watched(grant: Grant, spec: ToolSpec, *, event_rule: bool, outside: bool = False) -> Grant:
+    """The grant in a run: in an event rule's run, and in a run under the outside mark
+    (`agents/outside_mark.py`, plan M11 decision 20), a direct write or an external tool
+    that is `allow` asks the asking person or the owner (`confirm`)."""
     outward = spec.level >= UNWATCHED_LEVEL or spec.remote is not None
-    if event_rule and outward and grant == Grant.ALLOW:
+    if (event_rule or outside) and outward and grant == Grant.ALLOW:
         return Grant.CONFIRM
     return grant
 

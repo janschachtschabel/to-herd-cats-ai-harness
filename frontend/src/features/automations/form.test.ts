@@ -184,3 +184,39 @@ describe('the automation form', () => {
     })
   })
 })
+
+// Re-check of M10a (the automations nit): a one-off term in the second pass of a
+// doubled hour keeps its instant while its fields stay as they were loaded (the
+// loaded-instant pattern of M10a-C-5); typed anew, a doubled wall time is the first.
+describe('a one-off term in a doubled hour', () => {
+  // 31 October 2027, Berlin: 02:30 comes twice, 00:30Z (CEST) and 01:30Z (CET).
+  const second = makeAutomation({
+    kind: 'once',
+    cron: null,
+    time_zone: null,
+    next_due_at: '2027-10-31T01:30:00Z',
+  })
+
+  test('untouched, it keeps the second pass', () => {
+    const values = valuesOf(second, 'Europe/Berlin')
+    expect(values).toMatchObject({ onceDate: '2027-10-31', onceTime: '02:30' })
+    expect(scheduleOf(values)).toEqual({ kind: 'once', at: '2027-10-31T01:30:00.000Z' })
+    expect(updateBody(values, second)).not.toHaveProperty('schedule')
+  })
+
+  test('typed anew, the wall time means the first pass', () => {
+    const typed = {
+      ...newValues({ zone: 'Europe/Berlin', agent: null }),
+      kind: 'once' as const,
+      onceDate: '2027-10-31',
+      onceTime: '02:30',
+    }
+    expect(scheduleOf(typed)).toEqual({ kind: 'once', at: '2027-10-31T00:30:00.000Z' })
+    // Another time than the loaded one is read as typed.
+    const values = valuesOf(second, 'Europe/Berlin')
+    expect(scheduleOf({ ...values, onceTime: '03:30' })).toEqual({
+      kind: 'once',
+      at: '2027-10-31T02:30:00.000Z',
+    })
+  })
+})

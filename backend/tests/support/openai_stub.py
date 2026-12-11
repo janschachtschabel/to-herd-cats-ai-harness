@@ -53,7 +53,9 @@ class StubState:
     # Chat replies, in order: {"content": "..."} or {"tool_calls": [{"name", "arguments"}]};
     # without one, the reply is "stub reply". A reply's "delay" (seconds) is waited
     # after it was taken from the queue: a request cut off meanwhile used up its reply.
-    replies: deque[dict[str, Any]] = field(default_factory=deque)
+    # In process, a reply may be a function of the request's body (a reply that reads
+    # what a tool answered before).
+    replies: deque[Any] = field(default_factory=deque)
     # Status codes for the next requests (any route but /_stub).
     failures: deque[int] = field(default_factory=deque)
     delay: float = 0.0
@@ -147,6 +149,8 @@ def build_app(state: StubState, prefix: str = "/v1") -> Starlette:
             return JSONResponse({"object": "list", "data": data})
         if path == "/chat/completions" and isinstance(body, dict):
             reply = state.replies.popleft() if state.replies else {"content": "stub reply"}
+            if callable(reply):
+                reply = reply(body)
             if reply.get("delay"):
                 await asyncio.sleep(float(reply["delay"]))
             return JSONResponse(_chat(reply, body))

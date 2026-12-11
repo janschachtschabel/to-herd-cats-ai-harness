@@ -25,7 +25,21 @@ Agent runs (`runs.py`) have a loop of their own beside these, outside `ready`; t
 outbox's NOTIFY wakes it too (a new message to an agent commits with an event). It
 adds up to `HERD_RUN_CONCURRENCY` + 3 database connections. Automations that come
 due fire in the due loop (`due.py`), also outside `ready`, with up to two connections
-(firing, gauges).
+(firing, gauges). An owner's "Jetzt sichern" is taken up by a loop of its own
+(`modules/backups/jobs.py`), also outside `ready`, with up to two connections while a
+backup runs. Calendar subscriptions are fetched by a loop of their own
+(`calendar_fetch.py`, plan M10 I8), also outside `ready`, never in the due loop: up to
+`calendar_fetch.FETCH_AT_ONCE` + 1 connections, none while a host answers. Linked
+calendars are synced by another (`calendar_sync.py`, task 13b): up to
+`calendar_sync.SYNC_AT_ONCE` + 1 connections, none while a provider answers; it serves
+the providers of `PROVIDERS` (Google since task 14, CalDAV since task 15). Team
+mailboxes whose intake is on are polled by a loop of their own (`mail_poll.py`, plan
+M11 task 15b): up to `mail_poll.MAIL_AT_ONCE` + 1 connections, none while a server
+answers.
+
+In maintenance (plan M9 decision 9) the loops pause: the process's maintenance cache
+(`modules/maintenance/cache.py`), which the worker runs, tells them; a paused pass
+counts as progress, so the worker stays ready.
 """
 
 import asyncio
@@ -39,8 +53,14 @@ from app.core.config import get_settings
 from app.core.db import Database
 from app.core.listen import Listener
 from app.core.outbox import OUTBOX_CHANNEL
+from app.modules.backups.jobs import BackupJobLoop
+from app.modules.backups.metrics import update_backup_metrics
+from app.modules.maintenance.cache import maintenance_cache
+from app.worker.calendar_fetch import CalendarFetch
+from app.worker.calendar_sync import PROVIDERS, CalendarSync
 from app.worker.dispatcher import Dispatcher
 from app.worker.due import DueLoop
+from app.worker.mail_poll import MailPoll
 from app.worker.metrics import worker_metrics
 from app.worker.registry import Handler
 from app.worker.runs import RunLoop
@@ -66,11 +86,22 @@ class _Loop:
 
 class Worker:
     def __init__(
-        self, dispatcher: Dispatcher, runs: RunLoop | None = None, due: DueLoop | None = None
+        self,
+        dispatcher: Dispatcher,
+        runs: RunLoop | None = None,
+        due: DueLoop | None = None,
+        backups: BackupJobLoop | None = None,
+        fetching: CalendarFetch | None = None,
+        syncing: CalendarSync | None = None,
+        mailing: MailPoll | None = None,
     ) -> None:
         self.dispatcher = dispatcher
         self.runs = runs
         self.due = due
+        self.backups = backups
+        self.fetching = fetching
+        self.syncing = syncing
+        self.mailing = mailing
         self.metrics = worker_metrics()  # only processes with a worker export these
         self._running = False
         self._stop = asyncio.Event()
@@ -102,6 +133,14 @@ class Worker:
                 loop.wake.set()
 
     async def serve(self) -> None:
+        cache = maintenance_cache()  # the loops pause while it says maintenance
+        await cache.start(self.dispatcher.database)
+        try:
+            await self._serve()
+        finally:
+            await cache.stop()
+
+    async def _serve(self) -> None:
         listener = Listener(
             self.dispatcher.database.engine.url,
             OUTBOX_CHANNEL,
@@ -112,6 +151,10 @@ class Worker:
         metering = asyncio.create_task(self._metrics_loop())
         running = asyncio.create_task(self.runs.serve(self._stop)) if self.runs else None
         firing = asyncio.create_task(self.due.serve(self._stop)) if self.due else None
+        backing = asyncio.create_task(self.backups.serve(self._stop)) if self.backups else None
+        fetching = asyncio.create_task(self.fetching.serve(self._stop)) if self.fetching else None
+        syncing = asyncio.create_task(self.syncing.serve(self._stop)) if self.syncing else None
+        mailing = asyncio.create_task(self.mailing.serve(self._stop)) if self.mailing else None
         loops = [asyncio.create_task(self._loop(ROUTER, self._route_pass))]
         for handler in self.dispatcher.handlers:
             loops.append(asyncio.create_task(self._loop(handler.name, self._lane_pass(handler))))
@@ -124,7 +167,11 @@ class Worker:
             metering.cancel()
             for task in loops:
                 task.cancel()
-            extra = [task for task in (running, firing) if task is not None]
+            extra = [
+                task
+                for task in (running, firing, backing, fetching, syncing, mailing)
+                if task is not None
+            ]
             for task in (listening, metering, *loops, *extra):
                 with suppress(asyncio.CancelledError):
                     await task
@@ -191,6 +238,11 @@ class Worker:
                     await self.dispatcher.update_metrics()
             except Exception as exc:  # the next round tries again
                 logger.warning("outbox.metrics_failed", extra={"error": type(exc).__name__})
+            try:  # the backups' gauges (plan M9 decision 11), from backup_run
+                async with asyncio.timeout(METRICS_SECONDS):
+                    await update_backup_metrics(self.dispatcher.database, get_settings())
+            except Exception as exc:
+                logger.warning("backup.metrics_failed", extra={"error": type(exc).__name__})
             await asyncio.sleep(METRICS_SECONDS)
 
 
@@ -199,4 +251,13 @@ def create_worker(database: Database) -> Worker:
     settings = get_settings()
     timeout = settings.worker_handler_timeout_seconds
     runs = RunLoop(database, concurrency=settings.run_concurrency, lease=settings.run_lease_seconds)
-    return Worker(Dispatcher(database, handler_timeout=timeout), runs, DueLoop(database))
+    dispatcher = Dispatcher(database, handler_timeout=timeout)
+    return Worker(
+        dispatcher,
+        runs,
+        DueLoop(database),
+        BackupJobLoop(database),
+        CalendarFetch(database),
+        CalendarSync(database, providers=PROVIDERS),
+        MailPoll(database),
+    )

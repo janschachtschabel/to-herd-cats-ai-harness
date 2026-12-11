@@ -126,6 +126,13 @@ export function TicketFields({
           )
         }
       </FieldRow>
+      {ticket.reporter.type === 'system' && (
+        // A ticket the intake of a team mailbox made (plan M11 task 15): no person
+        // reported it. People who report are not shown here.
+        <FieldRow label={t('mail.reporter.label')} editable={false}>
+          {() => <span className="text-sm">{t('mail.reporter.intake')}</span>}
+        </FieldRow>
+      )}
       <SprintField ticket={ticket} editable={edit} save={save} />
       <ParentField ticket={ticket} editable={edit} save={save} />
       <TicketTagsField ticket={ticket} editable={edit} />

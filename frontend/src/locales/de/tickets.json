@@ -153,6 +153,8 @@
       "page_linked_hidden": "{{actor}} hat eine Seite verknüpft.",
       "page_unlinked": "{{actor}} hat die Verknüpfung mit „{{title}}“ gelöst.",
       "page_unlinked_hidden": "{{actor}} hat die Verknüpfung mit einer Seite gelöst.",
+      "drive_linked": "{{actor}} hat eine Datei aus Google Drive verknüpft.",
+      "drive_unlinked": "{{actor}} hat die Verknüpfung mit einer Datei aus Google Drive gelöst.",
       "unknown": "{{actor}} hat das Ticket geändert.",
       "goneStatus": "einem gelöschten Status",
       "sprint_set": "{{actor}} hat das Ticket in {{to}} gelegt.",

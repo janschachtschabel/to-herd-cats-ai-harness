@@ -7,7 +7,7 @@ a URL someone configured goes through it).
   never dialled; other non-global addresses (private, loopback, CGNAT, ULA) only where
   the rules allow private targets, or the operator listed the name or the network
   for MCP servers (`HERD_MCP_ALLOWED_HOSTS`, `egress_allowance.py`). IPv6 forms that
-  embed an IPv4 address (mapped, compatible, 6to4, NAT64) are judged by that address.
+  embed an IPv4 address (mapped, compatible, translated, 6to4, NAT64) are judged by that address.
 - The name is resolved when the connection is made, inside the HTTP client
   (`GuardedBackend`), and the connection goes to exactly the address checked: a DNS
   answer that changes between a check and the call (rebinding) cannot slip through,
@@ -61,6 +61,7 @@ _NEVER: tuple[IPNetwork, ...] = tuple(
 )
 _NAT64 = (ipaddress.ip_network("64:ff9b::/96"), ipaddress.ip_network("64:ff9b:1::/48"))
 _COMPATIBLE = ipaddress.ip_network("::/96")
+_TRANSLATED = ipaddress.ip_network("::ffff:0:0:0/96")  # SIIT (RFC 2765), review R9a-6
 
 
 class EgressBlocked(Exception):  # noqa: N818 (a verdict, not an error class name)
@@ -107,7 +108,7 @@ def embedded_ipv4(address: IPAddress) -> ipaddress.IPv4Address | None:
         return address.ipv4_mapped
     if address.sixtofour is not None:
         return address.sixtofour
-    if any(address in net for net in _NAT64):
+    if address in _TRANSLATED or any(address in net for net in _NAT64):
         return ipaddress.IPv4Address(int(address) & 0xFFFFFFFF)
     if address in _COMPATIBLE and int(address) > 1:
         return ipaddress.IPv4Address(int(address))
@@ -168,6 +169,11 @@ def _literal(host: str) -> IPAddress | None:
         return ipaddress.IPv4Address(socket.inet_aton(host))
     except OSError:
         return None
+
+
+def literal_address(host: str) -> IPAddress | None:
+    """`host` as an address if it is written as one (the old forms included)."""
+    return _literal(host)
 
 
 async def checked_addresses(

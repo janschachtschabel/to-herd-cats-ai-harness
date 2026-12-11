@@ -40,7 +40,9 @@ class Whereabouts:
 @dataclass(frozen=True, slots=True)
 class Said:
     """A message as a run reads it: whether an agent wrote it, its author (id and name
-    as they are now; None once gone), its text, and whether it is marked personal."""
+    as they are now; None once gone), its text, whether it is marked personal, and the
+    run that wrote it (an agent's: what that run read counts for the policy of a run
+    it reaches, re-check RC18-1)."""
 
     by_agent: bool
     text: str
@@ -48,6 +50,7 @@ class Said:
     author_name: str | None = None
     message_id: uuid.UUID | None = None
     personal: bool = False
+    run_id: uuid.UUID | None = None
 
 
 class ReadRepository:
@@ -55,11 +58,25 @@ class ReadRepository:
         self.session = session
         self.org_id = org_id
 
+    async def fresh_start(self, conversation_id: uuid.UUID) -> datetime | None:
+        """Where the conversation was started afresh (`fresh_start.py`; None: never)."""
+        stmt = select(Conversation.fresh_start_at).where(
+            Conversation.org_id == self.org_id, Conversation.id == conversation_id
+        )
+        return await self.session.scalar(stmt)
+
     async def said(self, conversation_id: uuid.UUID, until: datetime) -> list[Said]:
-        """The conversation as a run answers it: the person's and the agent's top-level
-        messages written up to `until` (the run's start), oldest first. An answer counts
-        from the start of the run that wrote it, so a message the person sent while
-        that run worked comes after it. Timeline notices (a run's stop) are left out."""
+        """The conversation as a run answers it: the people's, the agents' and mails'
+        (the kind `mail`, M11 task 18) top-level messages written up to `until` (the
+        run's start), oldest first, and after the conversation's fresh start if it has
+        one (`fresh_start.py`). An answer counts from the start of the run that wrote
+        it, so a message the person sent while that run worked comes after it. Timeline
+        notices (a run's stop) are left out."""
+        fresh = (
+            select(Conversation.fresh_start_at)
+            .where(Conversation.org_id == self.org_id, Conversation.id == conversation_id)
+            .scalar_subquery()
+        )
         answered = (
             select(Run.started_at)
             .where(Run.org_id == self.org_id, Run.id == Message.client_id)
@@ -75,14 +92,16 @@ class ReadRepository:
                 Message.id,
                 Message.personal,
                 at,
+                Message.run_id,
             )
             .where(
                 Message.org_id == self.org_id,
                 Message.conversation_id == conversation_id,
                 Message.parent_id.is_(None),
                 Message.deleted_at.is_(None),
-                Message.kind.in_((MessageKind.HUMAN, MessageKind.AGENT)),
+                Message.kind.in_((MessageKind.HUMAN, MessageKind.AGENT, MessageKind.MAIL)),
                 Message.created_at <= until,
+                or_(fresh.is_(None), Message.created_at > fresh),
             )
             .order_by(Message.created_at.desc(), Message.id.desc())
             .limit(HISTORY_MESSAGES)
@@ -90,8 +109,8 @@ class ReadRepository:
         rows = list(reversed((await self.session.execute(stmt)).all()))
         rows.sort(key=lambda row: row[6] or until)  # stable: one moment keeps its order
         return [
-            Said(k == MessageKind.AGENT, body, by, name, mid, marked)
-            for k, body, by, name, mid, marked, _ in rows
+            Said(k == MessageKind.AGENT, body, by, name, mid, marked, run)
+            for k, body, by, name, mid, marked, _, run in rows
         ]
 
     async def thread_root(self, trigger_id: uuid.UUID, *, lock: bool = False) -> Message | None:
@@ -114,8 +133,8 @@ class ReadRepository:
         return await self.session.scalar(stmt)
 
     async def thread(self, root_id: uuid.UUID, until: datetime) -> list[Said]:
-        """A thread as a mention's run answers it: the people's and the agents' messages
-        in it written up to `until` (the run's start), oldest first."""
+        """A thread as a mention's run answers it: the people's, the agents' and mails'
+        messages in it written up to `until` (the run's start), oldest first."""
         stmt = (
             select(
                 Message.kind,
@@ -124,12 +143,13 @@ class ReadRepository:
                 self._author_name(),
                 Message.id,
                 Message.personal,
+                Message.run_id,
             )
             .where(
                 Message.org_id == self.org_id,
                 or_(Message.id == root_id, Message.parent_id == root_id),
                 Message.deleted_at.is_(None),
-                Message.kind.in_((MessageKind.HUMAN, MessageKind.AGENT)),
+                Message.kind.in_((MessageKind.HUMAN, MessageKind.AGENT, MessageKind.MAIL)),
                 Message.created_at <= until,
             )
             .order_by(Message.created_at.desc(), Message.id.desc())
@@ -137,8 +157,8 @@ class ReadRepository:
         )
         rows = reversed((await self.session.execute(stmt)).all())
         return [
-            Said(k == MessageKind.AGENT, body, by, name, mid, marked)
-            for k, body, by, name, mid, marked in rows
+            Said(k == MessageKind.AGENT, body, by, name, mid, marked, run)
+            for k, body, by, name, mid, marked, run in rows
         ]
 
     async def person_name(self, user_id: uuid.UUID) -> str | None:
@@ -174,12 +194,18 @@ class ReadRepository:
 
     async def policies(self, space_ids: set[uuid.UUID]) -> list[Policy]:
         """The spaces' policies as they are now."""
+        return list((await self.policies_by_space(space_ids)).values())
+
+    async def policies_by_space(self, space_ids: set[uuid.UUID]) -> dict[uuid.UUID, Policy]:
+        """Each space's policy as it is now (a space gone is left out), in one
+        statement."""
         if not space_ids:
-            return []
-        stmt = select(Space.ai_policy, Space.allowed_locations).where(
+            return {}
+        stmt = select(Space.id, Space.ai_policy, Space.allowed_locations).where(
             Space.org_id == self.org_id, Space.id.in_(sorted(space_ids))
         )
-        return [Policy.of(kind, allowed) for kind, allowed in await self.session.execute(stmt)]
+        rows = await self.session.execute(stmt)
+        return {space: Policy.of(kind, allowed) for space, kind, allowed in rows}
 
     async def now(self, reads: ReadIds) -> Whereabouts:
         """Where the pages and tickets a run read are now. A page trashed, deleted or

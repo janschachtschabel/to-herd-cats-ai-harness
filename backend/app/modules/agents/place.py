@@ -22,7 +22,9 @@ The message that asked the run is always kept when the conversation is cut to fi
 agent's own earlier answers its turns; whatever else is in the thread or the DM
 (other people, other agents) is context, framed as untrusted with its authors
 (`runtime/context.py`). Where more than the asker read (anything but a DM alone with
-the agent), `asker` names them for the instructions (review M6 finding 2).
+the agent), `asker` names them for the instructions (review M6 finding 2). A message
+from a mail (the kind `mail`, or one a person took over: `outside_mark.py`) is always
+context, named as an e-mail from outside, even the asker's own (plan M11 decision 20).
 """
 
 import uuid
@@ -31,6 +33,7 @@ from dataclasses import dataclass
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.agents.executor_repository import Claimed
+from app.modules.agents.outside_mark import FROM_OUTSIDE, messages_from_outside
 from app.modules.agents.read_repository import ReadRepository, Said
 from app.modules.agents.scope import PlaceKind, place_of
 from app.modules.automations import runs as automation_runs
@@ -120,16 +123,29 @@ async def _asked(reads: ReadRepository, claimed: Claimed) -> Asked | None:
         said = await reads.said(claimed.conversation_id, claimed.started_at)
         if not said or said[-1].by_agent:
             return None
-    turns = [_turn(s, claimed) for s in said]
+    ids = [s.message_id for s in said if s.message_id is not None]
+    outside = await messages_from_outside(reads.session, claimed.org_id, ids)
+    turns = [_turn(s, claimed, s.message_id in outside) for s in said]
     return Asked(turns, root.id if root is not None else None)
 
 
-def _turn(said: Said, claimed: Claimed) -> Turn:
+def _turn(said: Said, claimed: Claimed, outside: bool = False) -> Turn:
+    if outside:  # a mail, or one a person took over: a stranger's words (M11 d. 20)
+        name = f"{said.author_name}, quoting " if said.author_name and not said.by_agent else ""
+        return Turn(
+            "other",
+            said.text,
+            f"{name}{FROM_OUTSIDE}",
+            flagged=said.personal,
+            run=said.run_id,
+            outside=True,
+        )
     if said.by_agent and said.author_id == claimed.agent_id:
-        return Turn("agent", said.text, flagged=said.personal)
+        return Turn("agent", said.text, flagged=said.personal, run=said.run_id)
     if not said.by_agent and said.author_id == claimed.user_id:
         asked = said.message_id is not None and said.message_id == claimed.trigger_message_id
         return Turn("person", said.text, keep=asked)  # its question stays in the window
     name = said.author_name or "someone"
     who = f"{name} (agent)" if said.by_agent else name
-    return Turn("other", said.text, who, flagged=said.personal)
+    run = said.run_id if said.by_agent else None
+    return Turn("other", said.text, who, flagged=said.personal, run=run)

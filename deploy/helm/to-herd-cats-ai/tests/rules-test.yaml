@@ -663,3 +663,551 @@ tests:
       - eval_time: 40m
         alertname: HerdMcpCatalogProblems
         exp_alerts: []
+
+  # Backups (plan M9): the workers export backup_run's last runs as timestamps; both
+  # worker pods export the same values. promtool's time() starts at 0.
+  # HerdBackupTooOld: the last good backup (at 1 h) gets older than 26 h, for 10 minutes.
+
+  - name: HerdBackupTooOld fires once the last good backup is older than the limit
+    interval: 1m
+    input_series:
+      - series: 'herd_backup_last_success_timestamp_seconds{namespace="herd", job="herd-worker", pod="herd-worker-a"}'
+        values: "3600x1700"
+      - series: 'herd_backup_last_success_timestamp_seconds{namespace="herd", job="herd-worker", pod="herd-worker-b"}'
+        values: "3600x1700"
+      - series: 'herd_backup_alert_after_seconds{namespace="herd", job="herd-worker", pod="herd-worker-a"}'
+        values: "93600x1700"
+      - series: 'herd_backup_alert_after_seconds{namespace="herd", job="herd-worker", pod="herd-worker-b"}'
+        values: "93600x1700"
+    alert_rule_test:
+      - eval_time: 26h
+        alertname: HerdBackupTooOld
+        exp_alerts: []
+      - eval_time: 27h5m
+        alertname: HerdBackupTooOld
+        exp_alerts: []
+      - eval_time: 28h
+        alertname: HerdBackupTooOld
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              namespace: herd
+              job: herd-worker
+            exp_annotations:
+              summary: "The last good backup of herd/herd-worker is older than its limit"
+              description: "No backup has succeeded within backup.alertAfterHours. Look at the backup job (CronJob herd-backup, or the compose service backup) and at python -m app.ops backup list: the state and error code of the last runs (backup.dump_failed, backup.tools_too_old, backup.io, ...). Without a backup, a restore can only go back to the last good archive."
+
+  - name: HerdBackupTooOld stays quiet after a newer backup, and without any (HerdBackupNeverRan)
+    interval: 1m
+    input_series:
+      - series: 'herd_backup_last_success_timestamp_seconds{namespace="herd", job="herd-worker", pod="herd-worker-a"}'
+        values: "3600x1200 72000x500"
+      - series: 'herd_backup_alert_after_seconds{namespace="herd", job="herd-worker", pod="herd-worker-a"}'
+        values: "93600x1700"
+      - series: 'herd_backup_last_success_timestamp_seconds{namespace="fresh", job="herd-worker", pod="herd-worker-a"}'
+        values: "0x1700"
+      - series: 'herd_backup_alert_after_seconds{namespace="fresh", job="herd-worker", pod="herd-worker-a"}'
+        values: "93600x1700"
+    alert_rule_test:
+      - eval_time: 28h
+        alertname: HerdBackupTooOld
+        exp_alerts: []
+
+  # HerdBackupFailing: the last backup failed (at 10 min), until a good one (at 30 min).
+
+  - name: HerdBackupFailing fires after a failed backup and clears with the next good one
+    interval: 1m
+    input_series:
+      - series: 'herd_backup_last_success_timestamp_seconds{namespace="herd", job="herd-worker", pod="herd-worker-a"}'
+        values: "0x30 1800x10"
+      - series: 'herd_backup_last_failure_timestamp_seconds{namespace="herd", job="herd-worker", pod="herd-worker-a"}'
+        values: "0x10 600x30"
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: HerdBackupFailing
+        exp_alerts: []
+      - eval_time: 15m
+        alertname: HerdBackupFailing
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              namespace: herd
+              job: herd-worker
+            exp_annotations:
+              summary: "The last backup of herd/herd-worker failed"
+              description: "python -m app.ops backup list names its error code; the job's exit status is 1. A failed archive is removed at once and never counts for retention; older archives stay."
+      - eval_time: 35m
+        alertname: HerdBackupFailing
+        exp_alerts: []
+
+  - name: HerdBackupFailing stays quiet when a good backup followed the failed one
+    interval: 1m
+    input_series:
+      - series: 'herd_backup_last_success_timestamp_seconds{namespace="herd", job="herd-worker", pod="herd-worker-a"}'
+        values: "600x20"
+      - series: 'herd_backup_last_failure_timestamp_seconds{namespace="herd", job="herd-worker", pod="herd-worker-a"}'
+        values: "300x20"
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: HerdBackupFailing
+        exp_alerts: []
+
+  # HerdOffsiteBackupFailing: restic failed for the last good backup (at 10 min).
+
+  - name: HerdOffsiteBackupFailing fires when the last push failed and clears with a good one
+    interval: 1m
+    input_series:
+      - series: 'herd_backup_offsite_last_success_timestamp_seconds{namespace="herd", job="herd-worker", pod="herd-worker-a"}'
+        values: "0x30 1800x10"
+      - series: 'herd_backup_offsite_last_failure_timestamp_seconds{namespace="herd", job="herd-worker", pod="herd-worker-a"}'
+        values: "0x10 600x30"
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: HerdOffsiteBackupFailing
+        exp_alerts: []
+      - eval_time: 15m
+        alertname: HerdOffsiteBackupFailing
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              namespace: herd
+              job: herd-worker
+            exp_annotations:
+              summary: "The last backup of herd/herd-worker did not reach the offsite repository"
+              description: "The archive on the backups volume is good (backup list: offsite=failed). restic could not reach or open the repository, or init, backup, forget or check failed: check the repository, its password and the storage's credentials in the backup's own Secret (backup.offsite.existingSecret) or backup.env, and run restic snapshots by hand with them."
+      - eval_time: 35m
+        alertname: HerdOffsiteBackupFailing
+        exp_alerts: []
+
+  - name: HerdOffsiteBackupFailing stays quiet with offsite off (both 0)
+    interval: 1m
+    input_series:
+      - series: 'herd_backup_offsite_last_success_timestamp_seconds{namespace="herd", job="herd-worker", pod="herd-worker-a"}'
+        values: "0x20"
+      - series: 'herd_backup_offsite_last_failure_timestamp_seconds{namespace="herd", job="herd-worker", pod="herd-worker-a"}'
+        values: "0x20"
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: HerdOffsiteBackupFailing
+        exp_alerts: []
+
+  # HerdBackupNeverRan: no good backup for 26 hours of a worker exporting the gauge.
+
+  - name: HerdBackupNeverRan fires after 26 hours without a good backup
+    interval: 1m
+    input_series:
+      - series: 'herd_backup_last_success_timestamp_seconds{namespace="herd", job="herd-worker", pod="herd-worker-a"}'
+        values: "0x1700"
+      - series: 'herd_backup_last_failure_timestamp_seconds{namespace="herd", job="herd-worker", pod="herd-worker-a"}'
+        values: "0x1700"
+    alert_rule_test:
+      - eval_time: 25h
+        alertname: HerdBackupNeverRan
+        exp_alerts: []
+      - eval_time: 27h
+        alertname: HerdBackupNeverRan
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              namespace: herd
+              job: herd-worker
+            exp_annotations:
+              summary: "herd/herd-worker has no good backup after 26 hours"
+              description: "Is the backup job there (backup.enabled; compose service backup) and does its schedule fire? python -m app.ops backup list shows the runs; python -m app.ops backup run makes one by hand."
+
+  - name: HerdBackupNeverRan stays quiet once a backup succeeded
+    interval: 1m
+    input_series:
+      - series: 'herd_backup_last_success_timestamp_seconds{namespace="herd", job="herd-worker", pod="herd-worker-a"}'
+        values: "0x60 3600x1640"
+    alert_rule_test:
+      - eval_time: 27h
+        alertname: HerdBackupNeverRan
+        exp_alerts: []
+
+  # HerdOidcFailing: over half of the OIDC callbacks in 15 minutes failed at the provider,
+  # at least 3, for 5 minutes.
+  - name: HerdOidcFailing fires when the provider keeps failing, then clears
+    interval: 1m
+    input_series:
+      - series: 'herd_oidc_logins_total{namespace="herd", job="herd-api", pod="herd-api-a", outcome="provider_unreachable"}'
+        values: "0+1x20 20x60"
+      - series: 'herd_oidc_logins_total{namespace="herd", job="herd-api", pod="herd-api-a", outcome="login"}'
+        values: "0x80"
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: HerdOidcFailing
+        exp_alerts: []
+      - eval_time: 15m
+        alertname: HerdOidcFailing
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              namespace: herd
+              job: herd-api
+            exp_annotations:
+              summary: "OIDC sign-ins of herd/herd-api fail at the provider"
+              description: "Sign-ins through an OIDC provider fail because of the provider (outcome provider_unreachable, provider_error, issuer_mismatch or id_token_invalid of herd_oidc_logins_total; log entries oidc id token refused name the provider's key and the reason). Run Check for the provider in the administration (Anmeldung); a private provider must be named in oidc.allowedHosts, and with networkPolicy.enabled the way out must be allowed (oidc.egress). Password sign-in keeps working."
+      - eval_time: 50m
+        alertname: HerdOidcFailing
+        exp_alerts: []
+
+  - name: HerdOidcFailing stays quiet for refused people and a few failures among many sign-ins
+    interval: 1m
+    input_series:
+      - series: 'herd_oidc_logins_total{namespace="herd", job="herd-api", pod="herd-api-a", outcome="domain_not_allowed"}'
+        values: "0+5x30"
+      - series: 'herd_oidc_logins_total{namespace="herd", job="herd-api", pod="herd-api-a", outcome="provider_error"}'
+        values: "0+1x30"
+      - series: 'herd_oidc_logins_total{namespace="herd", job="herd-api", pod="herd-api-a", outcome="login"}'
+        values: "0+10x30"
+    alert_rule_test:
+      - eval_time: 25m
+        alertname: HerdOidcFailing
+        exp_alerts: []
+
+  # HerdAutoscalerAtMax: an autoscaler of ours (its name holds the chart's) has run at its
+  # maximum for 30 minutes. Needs kube-state-metrics.
+  - name: HerdAutoscalerAtMax fires after 30 minutes at the maximum, only for ours
+    interval: 1m
+    input_series:
+      - series: 'kube_horizontalpodautoscaler_status_current_replicas{namespace="herd", horizontalpodautoscaler="herd-to-herd-cats-ai-api"}'
+        values: "6x45"
+      - series: 'kube_horizontalpodautoscaler_spec_max_replicas{namespace="herd", horizontalpodautoscaler="herd-to-herd-cats-ai-api"}'
+        values: "6x45"
+      # Below its maximum: never.
+      - series: 'kube_horizontalpodautoscaler_status_current_replicas{namespace="herd", horizontalpodautoscaler="herd-to-herd-cats-ai-worker"}'
+        values: "2x45"
+      - series: 'kube_horizontalpodautoscaler_spec_max_replicas{namespace="herd", horizontalpodautoscaler="herd-to-herd-cats-ai-worker"}'
+        values: "3x45"
+      # At its maximum, but not ours.
+      - series: 'kube_horizontalpodautoscaler_status_current_replicas{namespace="herd", horizontalpodautoscaler="shop-api"}'
+        values: "4x45"
+      - series: 'kube_horizontalpodautoscaler_spec_max_replicas{namespace="herd", horizontalpodautoscaler="shop-api"}'
+        values: "4x45"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: HerdAutoscalerAtMax
+        exp_alerts: []
+      - eval_time: 40m
+        alertname: HerdAutoscalerAtMax
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              namespace: herd
+              horizontalpodautoscaler: herd-to-herd-cats-ai-api
+            exp_annotations:
+              summary: "Autoscaler herd/herd-to-herd-cats-ai-api has run at its maximum for 30 minutes"
+              description: "Its pods stay busy at autoscaling.maxReplicas (api or worker). Raise maxReplicas only while the database has room for 16 more connections per pod (docs/STECKBRIEF.md, Clusterfähigkeit); otherwise look at what keeps the CPU busy or give the pods a larger CPU request."
+
+  - name: HerdAutoscalerAtMax stays quiet when the autoscaler steps back within 30 minutes
+    interval: 1m
+    input_series:
+      - series: 'kube_horizontalpodautoscaler_status_current_replicas{namespace="herd", horizontalpodautoscaler="herd-to-herd-cats-ai-api"}'
+        values: "6x20 5x25"
+      - series: 'kube_horizontalpodautoscaler_spec_max_replicas{namespace="herd", horizontalpodautoscaler="herd-to-herd-cats-ai-api"}'
+        values: "6x45"
+    alert_rule_test:
+      - eval_time: 40m
+        alertname: HerdAutoscalerAtMax
+        exp_alerts: []
+
+  # HerdCalendarSyncFailing: most sync rounds of one provider in 30 minutes failed (at
+  # least 5), for 15 minutes. Two workers count their own rounds; the alert sums them
+  # per job and provider.
+  - name: HerdCalendarSyncFailing fires when most rounds of one provider fail, then clears
+    interval: 1m
+    input_series:
+      # Google: every round fails from minute 0 to 40 (both workers); CalDAV syncs well.
+      - series: 'herd_calendar_sync_rounds_total{namespace="herd", job="herd-worker", pod="herd-worker-a", provider="google", outcome="failed"}'
+        values: "0+1x40 40x40"
+      - series: 'herd_calendar_sync_rounds_total{namespace="herd", job="herd-worker", pod="herd-worker-b", provider="google", outcome="failing"}'
+        values: "0+1x40 40x40"
+      - series: 'herd_calendar_sync_rounds_total{namespace="herd", job="herd-worker", pod="herd-worker-a", provider="caldav", outcome="synced"}'
+        values: "0+4x80"
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: HerdCalendarSyncFailing
+        exp_alerts: []
+      - eval_time: 25m
+        alertname: HerdCalendarSyncFailing
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              namespace: herd
+              job: herd-worker
+              provider: google
+            exp_annotations:
+              summary: "Most google calendar syncs of herd/herd-worker fail (100% of the rounds in 30 minutes or of the accounts)"
+              description: "Linked calendar accounts fail their rounds; changes go neither way. Each failed round logs calendar.sync_round_failed with the account id and its code (calendar.sync_failed besides, with the error class, for an unexpected error); the administration's overview (Verwaltung, Kalender-Einstellungen, Verbundene Konten) shows each account's state and last code. calendar_sync.timeout, unreachable, blocked or tls point at the way out (HERD_AI_EGRESS_PROXY; with networkPolicy.enabled networkPolicy.aiEgress; a private CalDAV server must be named in calendar.allowedHosts), calendar_sync.secret_key_missing at HERD_SECRET_KEY, calendar_sync.http_<n> at the provider."
+      - eval_time: 75m
+        alertname: HerdCalendarSyncFailing
+        exp_alerts: []
+
+  - name: HerdCalendarSyncFailing stays quiet for one broken account among many and for refusals that are no failures
+    interval: 1m
+    input_series:
+      # one account failing (backed off) while the others sync every few minutes
+      - series: 'herd_calendar_sync_rounds_total{namespace="herd", job="herd-worker", pod="herd-worker-a", provider="google", outcome="failing"}'
+        values: "0+0.2x60"
+      - series: 'herd_calendar_sync_rounds_total{namespace="herd", job="herd-worker", pod="herd-worker-a", provider="google", outcome="synced"}'
+        values: "0+5x60"
+      # refused accesses, waits asked for, full slots and lost leases are no failures
+      - series: 'herd_calendar_sync_rounds_total{namespace="herd", job="herd-worker", pod="herd-worker-a", provider="caldav", outcome="needs_reconnect"}'
+        values: "0+1x60"
+      - series: 'herd_calendar_sync_rounds_total{namespace="herd", job="herd-worker", pod="herd-worker-a", provider="caldav", outcome="throttled"}'
+        values: "0+1x60"
+      - series: 'herd_calendar_sync_rounds_total{namespace="herd", job="herd-worker", pod="herd-worker-a", provider="caldav", outcome="busy"}'
+        values: "0+1x60"
+      - series: 'herd_calendar_sync_rounds_total{namespace="herd", job="herd-worker", pod="herd-worker-a", provider="caldav", outcome="lost"}'
+        values: "0+1x60"
+      - series: 'herd_calendar_sync_rounds_total{namespace="herd", job="herd-worker", pod="herd-worker-a", provider="caldav", outcome="synced"}'
+        values: "0+0.1x60"
+    alert_rule_test:
+      - eval_time: 50m
+        alertname: HerdCalendarSyncFailing
+        exp_alerts: []
+
+  - name: HerdCalendarSyncFailing stays quiet for fewer than 5 failed rounds
+    interval: 1m
+    input_series:
+      - series: 'herd_calendar_sync_rounds_total{namespace="herd", job="herd-worker", pod="herd-worker-a", provider="caldav", outcome="failed"}'
+        values: "0 1 2 3 4 4x40"
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: HerdCalendarSyncFailing
+        exp_alerts: []
+
+  # HerdCalendarSyncLag: an account has waited more than 15 minutes for its sync, for 15
+  # minutes. Two workers report the same value from the database; the alert takes the
+  # maximum.
+  - name: HerdCalendarSyncLag fires when an account waits too long, then clears
+    interval: 1m
+    input_series:
+      # the account waits from minute 0 on (60 s more each minute) until minute 40
+      - series: 'herd_calendar_sync_lag_seconds{namespace="herd", job="herd-worker", pod="herd-worker-a"}'
+        values: "0+60x40 0x10"
+      - series: 'herd_calendar_sync_lag_seconds{namespace="herd", job="herd-worker", pod="herd-worker-b"}'
+        values: "0+60x40 0x10"
+    alert_rule_test:
+      - eval_time: 25m
+        alertname: HerdCalendarSyncLag
+        exp_alerts: []
+      - eval_time: 35m
+        alertname: HerdCalendarSyncLag
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              namespace: herd
+              job: herd-worker
+            exp_annotations:
+              summary: "A linked calendar account of herd/herd-worker has waited more than 15 minutes for its sync"
+              description: "The workers' sync loop does not keep up (4 accounts at once per worker; slow providers hold a round up to 60 seconds a call) or its claim fails (calendar.sync_pass_failed in the workers' logs). Changes made here reach Google or the CalDAV server late, and theirs arrive late. More worker replicas share the accounts; a longer HERD_CALENDAR_SYNC_MINUTES lowers the load."
+      - eval_time: 45m
+        alertname: HerdCalendarSyncLag
+        exp_alerts: []
+
+  - name: HerdCalendarSyncLag stays quiet for a backlog the workers work off
+    interval: 1m
+    input_series:
+      - series: 'herd_calendar_sync_lag_seconds{namespace="herd", job="herd-worker", pod="herd-worker-a"}'
+        values: "0 300 600 900 1200 0x20"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: HerdCalendarSyncLag
+        exp_alerts: []
+
+  # HerdCalendarRemindersLate: a reminder has waited more than 5 minutes, for 5 minutes.
+  - name: HerdCalendarRemindersLate fires when a reminder waits too long, then clears
+    interval: 1m
+    input_series:
+      # the reminder waits from minute 0 on until minute 15, then fired
+      - series: 'herd_calendar_reminder_lag_seconds{namespace="herd", job="herd-worker", pod="herd-worker-a"}'
+        values: "0+60x15 0x10"
+      - series: 'herd_calendar_reminder_lag_seconds{namespace="herd", job="herd-worker", pod="herd-worker-b"}'
+        values: "0+60x15 0x10"
+    alert_rule_test:
+      - eval_time: 8m
+        alertname: HerdCalendarRemindersLate
+        exp_alerts: []
+      - eval_time: 13m
+        alertname: HerdCalendarRemindersLate
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              namespace: herd
+              job: herd-worker
+            exp_annotations:
+              summary: "An event reminder of herd/herd-worker has waited more than 5 minutes to be fired"
+              description: "The workers' due loop does not keep up or keeps failing (automations.pass_failed and calendar.reminder_failed in the workers' logs; also HerdAutomationsLagging). People get their reminders late. More worker replicas share the reminders."
+      - eval_time: 20m
+        alertname: HerdCalendarRemindersLate
+        exp_alerts: []
+
+  - name: HerdCalendarRemindersLate stays quiet for a burst the due loop works off in minutes
+    interval: 1m
+    input_series:
+      - series: 'herd_calendar_reminder_lag_seconds{namespace="herd", job="herd-worker", pod="herd-worker-a"}'
+        values: "0 60 120 180 240 360 0x15"
+    alert_rule_test:
+      - eval_time: 12m
+        alertname: HerdCalendarRemindersLate
+        exp_alerts: []
+
+  # HerdCalendarSubscriptionsFailing: most fetches of an hour failed (at least 10), for 15
+  # minutes.
+  - name: HerdCalendarSubscriptionsFailing fires when most fetches fail, then clears
+    interval: 5m
+    input_series:
+      # several sources fail: a failure every 5 minutes until minute 120, nothing fetched
+      - series: 'herd_calendar_subscription_fetches_total{namespace="herd", job="herd-worker", pod="herd-worker-a", outcome="failed"}'
+        values: "0+1x24 24x30"
+      - series: 'herd_calendar_subscription_fetches_total{namespace="herd", job="herd-worker", pod="herd-worker-a", outcome="fetched"}'
+        values: "0x54"
+    alert_rule_test:
+      - eval_time: 40m
+        alertname: HerdCalendarSubscriptionsFailing
+        exp_alerts: []
+      - eval_time: 75m
+        alertname: HerdCalendarSubscriptionsFailing
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              namespace: herd
+              job: herd-worker
+            exp_annotations:
+              summary: "Most calendar subscription fetches of herd/herd-worker fail (100% in an hour)"
+              description: "Fetches of .ics addresses fail; after five failures in a row a subscription pauses and its moderators are told. Each subscription keeps its code (Abo verwalten shows the host and the reason): subscription.timeout, unreachable, blocked or tls point at the way out (HERD_AI_EGRESS_PROXY; with networkPolicy.enabled networkPolicy.aiEgress; a private host must be named in calendar.allowedHosts), subscription.http_<n> at the sources. Each failed fetch logs calendar.fetch_round_failed with the subscription id and its code (calendar.fetch_failed besides, with the error class, for an unexpected error). Once the sources have paused the alert resolves; they stay paused until a moderator resumes each."
+      - eval_time: 190m
+        alertname: HerdCalendarSubscriptionsFailing
+        exp_alerts: []
+
+  - name: HerdCalendarSubscriptionsFailing stays quiet for one broken source that pauses
+    interval: 5m
+    input_series:
+      # four failures, then the fifth pauses it: 5 in all
+      - series: 'herd_calendar_subscription_fetches_total{namespace="herd", job="herd-worker", pod="herd-worker-a", outcome="failed"}'
+        values: "0 1 1 2 2 2 3 3 3 3 4x20"
+      - series: 'herd_calendar_subscription_fetches_total{namespace="herd", job="herd-worker", pod="herd-worker-a", outcome="paused"}'
+        values: "0x14 1x16"
+    alert_rule_test:
+      - eval_time: 90m
+        alertname: HerdCalendarSubscriptionsFailing
+        exp_alerts: []
+
+  - name: HerdCalendarSubscriptionsFailing stays quiet for a few failures among many fetches
+    interval: 5m
+    input_series:
+      - series: 'herd_calendar_subscription_fetches_total{namespace="herd", job="herd-worker", pod="herd-worker-a", outcome="failed"}'
+        values: "0+1x30"
+      - series: 'herd_calendar_subscription_fetches_total{namespace="herd", job="herd-worker", pod="herd-worker-a", outcome="not_modified"}'
+        values: "0+3x30"
+      - series: 'herd_calendar_subscription_fetches_total{namespace="herd", job="herd-worker", pod="herd-worker-a", outcome="busy"}'
+        values: "0+5x30"
+    alert_rule_test:
+      - eval_time: 120m
+        alertname: HerdCalendarSubscriptionsFailing
+        exp_alerts: []
+
+  # Review R21-1: a provider is down for good. Three
+  # accounts (a small installation), all failing from minute 1 on with the engine's
+  # backoff (1, 2, 4, 8, 16, 32 minutes, then hourly; the fifth failure counts as
+  # `failing`). The onset fires at minute 17; from minute 46 on the three accounts
+  # fail 3 times an hour, below "at least 5 in 30 minutes", and the lasting state
+  # (3 of 3 accounts failing since minute 16) holds the alert. The gauge carries the
+  # provider since the fix.
+  - name: HerdCalendarSyncFailing keeps firing while every account of a small installation still fails (R21-1)
+    interval: 1m
+    input_series:
+      - series: 'herd_calendar_sync_rounds_total{namespace="herd", job="herd-worker", pod="herd-worker-a", provider="google", outcome="failed"}'
+        values: "0 3 6 6 9 9 9 9 12x22 15x31 18x59 21x59 24x30"
+      - series: 'herd_calendar_sync_rounds_total{namespace="herd", job="herd-worker", pod="herd-worker-a", provider="google", outcome="failing"}'
+        values: "0x15 3x220"
+      - series: 'herd_calendar_accounts{namespace="herd", job="herd-worker", pod="herd-worker-a", provider="google", state="failing"}'
+        values: "0x15 3x220"
+      - series: 'herd_calendar_accounts{namespace="herd", job="herd-worker", pod="herd-worker-a", provider="google", state="active"}'
+        values: "3x15 0x220"
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: HerdCalendarSyncFailing
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              namespace: herd
+              job: herd-worker
+              provider: google
+            exp_annotations:
+              summary: "Most google calendar syncs of herd/herd-worker fail (100% of the rounds in 30 minutes or of the accounts)"
+              description: "Linked calendar accounts fail their rounds; changes go neither way. Each failed round logs calendar.sync_round_failed with the account id and its code (calendar.sync_failed besides, with the error class, for an unexpected error); the administration's overview (Verwaltung, Kalender-Einstellungen, Verbundene Konten) shows each account's state and last code. calendar_sync.timeout, unreachable, blocked or tls point at the way out (HERD_AI_EGRESS_PROXY; with networkPolicy.enabled networkPolicy.aiEgress; a private CalDAV server must be named in calendar.allowedHosts), calendar_sync.secret_key_missing at HERD_SECRET_KEY, calendar_sync.http_<n> at the provider."
+      - eval_time: 150m
+        alertname: HerdCalendarSyncFailing
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              namespace: herd
+              job: herd-worker
+              provider: google
+            exp_annotations:
+              summary: "Most google calendar syncs of herd/herd-worker fail (100% of the rounds in 30 minutes or of the accounts)"
+              description: "Linked calendar accounts fail their rounds; changes go neither way. Each failed round logs calendar.sync_round_failed with the account id and its code (calendar.sync_failed besides, with the error class, for an unexpected error); the administration's overview (Verwaltung, Kalender-Einstellungen, Verbundene Konten) shows each account's state and last code. calendar_sync.timeout, unreachable, blocked or tls point at the way out (HERD_AI_EGRESS_PROXY; with networkPolicy.enabled networkPolicy.aiEgress; a private CalDAV server must be named in calendar.allowedHosts), calendar_sync.secret_key_missing at HERD_SECRET_KEY, calendar_sync.http_<n> at the provider."
+
+  # Review R21-1 (fix): one person's single account fails for good while the series of
+  # failed rounds already existed (an earlier failure), so increase() sees every new
+  # failure: rounds at 0, 1, 3, 7, 15, 31, 63, 123 and 183 minutes (the backoff). At most
+  # 5 in 30 minutes for 14 minutes, then 4 or fewer; one failing account is below 3.
+  # Never fires: she is told in her activity.
+  - name: HerdCalendarSyncFailing stays quiet for one person's broken account
+    interval: 1m
+    input_series:
+      - series: 'herd_calendar_sync_rounds_total{namespace="herd", job="herd-worker", pod="herd-worker-a", provider="caldav", outcome="failed"}'
+        values: "2 3 3 4 4 4 4 5 5 5 5 5 5 5 5 6x15 7x31 8x59 9x59 10x16"
+      - series: 'herd_calendar_accounts{namespace="herd", job="herd-worker", pod="herd-worker-a", provider="caldav", state="failing"}'
+        values: "0x15 1x183"
+      - series: 'herd_calendar_accounts{namespace="herd", job="herd-worker", pod="herd-worker-a", provider="caldav", state="active"}'
+        values: "1x15 0x183"
+    alert_rule_test:
+      - eval_time: 25m
+        alertname: HerdCalendarSyncFailing
+        exp_alerts: []
+      - eval_time: 60m
+        alertname: HerdCalendarSyncFailing
+        exp_alerts: []
+      - eval_time: 150m
+        alertname: HerdCalendarSyncFailing
+        exp_alerts: []
+
+  # Review R21-1 (fix): the lasting state alone. Four of six Google accounts have been
+  # failing for an hour, reported by two workers (each the same value: max, not sum);
+  # no rounds counted in the window (a fresh worker). Over half and at least 3 from
+  # minute 0; the subquery has no earlier samples, so it holds at once and the alert
+  # fires after its 15 minutes. CalDAV's two of six are not half.
+  - name: HerdCalendarSyncFailing fires on most accounts failing, counted once across workers
+    interval: 1m
+    input_series:
+      - series: 'herd_calendar_accounts{namespace="herd", job="herd-worker", pod="herd-worker-a", provider="google", state="failing"}'
+        values: "4x60"
+      - series: 'herd_calendar_accounts{namespace="herd", job="herd-worker", pod="herd-worker-b", provider="google", state="failing"}'
+        values: "4x60"
+      - series: 'herd_calendar_accounts{namespace="herd", job="herd-worker", pod="herd-worker-a", provider="google", state="active"}'
+        values: "2x60"
+      - series: 'herd_calendar_accounts{namespace="herd", job="herd-worker", pod="herd-worker-b", provider="google", state="active"}'
+        values: "2x60"
+      - series: 'herd_calendar_accounts{namespace="herd", job="herd-worker", pod="herd-worker-a", provider="caldav", state="failing"}'
+        values: "2x60"
+      - series: 'herd_calendar_accounts{namespace="herd", job="herd-worker", pod="herd-worker-a", provider="caldav", state="active"}'
+        values: "4x60"
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: HerdCalendarSyncFailing
+        exp_alerts: []
+      - eval_time: 20m
+        alertname: HerdCalendarSyncFailing
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              namespace: herd
+              job: herd-worker
+              provider: google
+            exp_annotations:
+              summary: "Most google calendar syncs of herd/herd-worker fail (66.67% of the rounds in 30 minutes or of the accounts)"
+              description: "Linked calendar accounts fail their rounds; changes go neither way. Each failed round logs calendar.sync_round_failed with the account id and its code (calendar.sync_failed besides, with the error class, for an unexpected error); the administration's overview (Verwaltung, Kalender-Einstellungen, Verbundene Konten) shows each account's state and last code. calendar_sync.timeout, unreachable, blocked or tls point at the way out (HERD_AI_EGRESS_PROXY; with networkPolicy.enabled networkPolicy.aiEgress; a private CalDAV server must be named in calendar.allowedHosts), calendar_sync.secret_key_missing at HERD_SECRET_KEY, calendar_sync.http_<n> at the provider."

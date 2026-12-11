@@ -1,10 +1,10 @@
 import ReactMarkdown, { type Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { safeUrl } from '@/features/wiki/markdown'
+import { asChips } from './mentions'
 
 const MENTION = 'user:'
 const AGENT = 'agent:'
-const TOKEN = /@\[([^\]\n]*)\]\(((?:user|agent):[0-9a-fA-F-]{36})\)/g
 
 /** A mention keeps its `user:` or `agent:` target (rendered as a name, never as a
  *  link); every other target passes the wiki's check (http, https, mailto, relative). */
@@ -44,8 +44,7 @@ export function MessageMarkdown({ markdown, meId }: { markdown: string; meId?: s
         <span>{alt}</span>
       ),
   }
-  // The "@" goes into the mention's text, so the name reads as one chip.
-  const source = markdown.replace(TOKEN, '[@$1]($2)')
+  const source = asChips(markdown)
   return (
     <div className="wiki-prose message-prose">
       <ReactMarkdown

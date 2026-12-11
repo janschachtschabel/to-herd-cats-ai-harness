@@ -45,6 +45,15 @@ describe('ticket timeline wording', () => {
     )
   })
 
+  test('a Drive file attached or detached is never named (its title is no timeline value)', () => {
+    expect(systemText(t, entry('ticket.drive_linked', null, { value: 'l', name: null }))).toBe(
+      'Jan Jansen hat eine Datei aus Google Drive verknüpft.',
+    )
+    expect(systemText(t, entry('ticket.drive_unlinked', { value: 'l', name: null }))).toBe(
+      'Jan Jansen hat die Verknüpfung mit einer Datei aus Google Drive gelöst.',
+    )
+  })
+
   test('a change of sprint names both sprints, or the backlog', () => {
     const s11 = { value: 's11', name: 'Sprint 11' }
     const s12 = { value: 's12', name: 'Sprint 12' }

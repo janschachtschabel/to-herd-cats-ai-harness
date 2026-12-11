@@ -1,5 +1,12 @@
 import { describe, expect, test } from 'vitest'
-import { insertMention, mentionsIn, mentionToken, plainMentions, typedMention } from './mentions'
+import {
+  asChips,
+  insertMention,
+  mentionsIn,
+  mentionToken,
+  plainMentions,
+  typedMention,
+} from './mentions'
 
 const LEA = { id: '0190a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b', name: 'Lea [Team] Löwe' }
 
@@ -37,5 +44,15 @@ describe('mentions', () => {
 
   test('tokens read as @Name in short texts', () => {
     expect(plainMentions(`Frage an ${mentionToken(LEA)}`)).toBe('Frage an @Lea Team Löwe')
+  })
+
+  test('a token in code mentions nobody and stays as written (plan M11 task 14)', () => {
+    const token = mentionToken(LEA)
+    const text = `\`\`\`\n${token}\n\`\`\`\n\`${token}\` und ${token}`
+    expect(mentionsIn(text)).toHaveLength(1)
+    expect(mentionsIn(`\`\`\`\n${token}\n\`\`\``)).toEqual([])
+    expect(asChips(text)).toBe(
+      `\`\`\`\n${token}\n\`\`\`\n\`${token}\` und [@Lea Team Löwe](user:${LEA.id})`,
+    )
   })
 })

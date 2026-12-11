@@ -16,9 +16,9 @@
       },
       "explain": {
         "1": "Liest Seiten, Tickets und das Gespräch und antwortet. Ändert nichts.",
-        "2": "Liest wie Stufe 1, schlägt Änderungen an Seiten vor, kommentiert und legt Tickets an. Vorschläge nimmt ein Mensch an.",
-        "3": "Wie Stufe 2, schreibt Seiten direkt (nur in Bereichen, die das erlauben), übergibt Tickets und schreibt Nachrichten in Gespräche, in denen er Mitglied ist.",
-        "4": "Wie Stufe 3, darf zusätzlich schreibende Werkzeuge externer Server nutzen. Jeder solche Aufruf wartet auf die Freigabe der fragenden Person über genau diese Argumente."
+        "2": "Liest wie Stufe 1, schlägt Änderungen an Seiten vor, schlägt Termine vor, kommentiert und legt Tickets an. Vorschläge nimmt ein Mensch an.",
+        "3": "Wie Stufe 2, schreibt Seiten und Termine direkt (nur in Bereichen, die das erlauben), übergibt Tickets und schreibt Nachrichten in Gespräche, in denen er Mitglied ist.",
+        "4": "Wie Stufe 3, darf zusätzlich schreibende Werkzeuge externer Server nutzen und Adressen außerhalb zu Terminen in einem mit Google verbundenen Kalender einladen. Jeder solche Aufruf wartet auf die Freigabe der fragenden Person über genau diese Argumente."
       },
       "withheld": "Höhere Stufen vergibt nur ein Admin.",
       "save": "Stufe speichern"
@@ -56,6 +56,15 @@
         "list_tree": "Seitenbaum ansehen",
         "list_versions": "Versionen ansehen",
         "search_tickets": "Tickets suchen",
+        "list_calendars": "Kalender auflisten",
+        "list_events": "Termine auflisten",
+        "read_event": "Termin lesen",
+        "find_free_time": "Freie Zeit finden",
+        "list_drive_links": "Drive-Verweise auflisten",
+        "search_drive": "In Drive suchen",
+        "read_drive_file": "Drive-Datei lesen",
+        "search_mail": "Im eigenen Postfach suchen",
+        "read_mail": "Mail aus dem eigenen Postfach lesen",
         "read_conversation": "Gespräch lesen",
         "search_past_runs": "Frühere Läufe durchsuchen",
         "submit_result": "Ergebnis abgeben",
@@ -71,7 +80,11 @@
         "propose_skill": "Skill vorschlagen",
         "update_page": "Seite direkt ändern",
         "assign_ticket": "Ticket übergeben",
-        "post_message": "Nachricht schreiben"
+        "post_message": "Nachricht schreiben",
+        "propose_event": "Termin vorschlagen",
+        "create_event": "Termin anlegen",
+        "update_event": "Termin ändern",
+        "invite_external": "Externe Adressen einladen"
       },
       "external": {
         "group": "Externe Werkzeuge · {{server}}",

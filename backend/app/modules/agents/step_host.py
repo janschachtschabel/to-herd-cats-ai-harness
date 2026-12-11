@@ -13,7 +13,8 @@ agent may use only with a person's release (`confirm`) passes `approvals/gate.py
 first, in the same transaction; under the personal mark a write others could read
 asks that release too (`_run`, `personal_mark.py`), whatever the grant. An external
 MCP server's tool (`ToolSpec.remote`) runs in two transactions around the remote call
-instead (`external_step.py`).
+instead (`external_step.py`), and so does a tool that asks a provider
+(`ToolSpec.outside`: `outside_step.py`).
 
 Bounds (module review M6, findings 3 and 14; review 2, finding 8):
 - Every step (the checks before a model call, the record after it, a tool's step,
@@ -38,7 +39,6 @@ Bounds (module review M6, findings 3 and 14; review 2, finding 8):
 import asyncio
 import time
 from collections.abc import Callable
-from dataclasses import replace
 from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -48,7 +48,8 @@ from app.core.outbox import caused_by
 from app.modules.agents.approvals.gate import gate, settle_timed_out
 from app.modules.agents.executor_repository import RunSteps
 from app.modules.agents.external_step import call_external
-from app.modules.agents.personal_mark import ReleaseFirst
+from app.modules.agents.outside_step import call_outside
+from app.modules.agents.personal_step import owes_release, run_tool
 from app.modules.agents.read_repository import ReadRepository
 from app.modules.agents.run_models import (
     STEP_LOCK_TIMEOUT_SECONDS,
@@ -158,11 +159,14 @@ class RunHost:
             raise Halt("deadline")
         try:
             async with asyncio.timeout(left + CUT_GRACE_SECONDS):
-                result = await (
-                    call_external(self, step, call, args, spec)
-                    if spec.remote is not None
-                    else once_more(self.run, lambda: self._tool_step(step, call, args, spec))
-                )
+                if spec.remote is not None:
+                    result = await call_external(self, step, call, args, spec)
+                elif spec.outside is not None:
+                    result = await call_outside(self, step, call, args, spec)
+                else:
+                    result = await once_more(
+                        self.run, lambda: self._tool_step(step, call, args, spec)
+                    )
         except (Lost, Halt):
             raise
         except TimeoutError as exc:  # anything but the database, past the deadline
@@ -188,15 +192,18 @@ class RunHost:
             location = await location_of(steps, self.run)
             reads = self.run.reads
             pages, tickets, drafts = set(reads.pages), set(reads.tickets), set(reads.drafts)
-            marked = reads.personal
+            own_spaces = set(reads.own_spaces)
+            marked, was_outside = reads.personal, reads.outside
             ctx = ToolContext(session, actor, location, reads, self.ref(), CallRef(step, call.id))
             started = time.perf_counter()
             with caused_by(run.id):  # what the tool emits names the run (plan M7)
                 held = None
-                if grant == Grant.CONFIRM:
-                    held = await gate(ctx, spec, args, personal=marked)
-                released = grant == Grant.CONFIRM  # a release covers the mark too
-                result = held if held is not None else await _run(ctx, spec, args, released)
+                if grant == Grant.CONFIRM:  # under the mark: personal (L2)
+                    held = await gate(ctx, spec, args, personal=await owes_release(ctx, args))
+                if isinstance(held, ToolResult | Wait):
+                    result: ToolResult | Wait = held
+                else:  # a release covers the mark too
+                    result = await run_tool(ctx, spec, args, held)
             duration_ms = round((time.perf_counter() - started) * 1000)
             if isinstance(result, Wait):
                 await steps.wait(run, result.until)
@@ -206,7 +213,18 @@ class RunHost:
             read = (reads.pages - pages, reads.tickets - tickets, reads.drafts - drafts)
             # a tool that handed the run personal content marks it, journaled with it
             personal = reads.personal and not marked
-            content = tool_content(step, call, args, result, duration_ms, read, personal=personal)
+            own = reads.own_spaces - own_spaces
+            content = tool_content(
+                step,
+                call,
+                args,
+                result,
+                duration_ms,
+                read,
+                personal=personal,
+                own_spaces=own,
+                outside=reads.outside and not was_outside,  # outside_mark.py
+            )
             await steps.event(self.next_seq(), EventKind.TOOL_CALL, content)
             steps.keep(run)
             return result
@@ -252,24 +270,9 @@ class RunHost:
             c.conversation_id,
             self.run.reply_to,
             c.chain_depth,
+            own_automation=c.automation_id is not None and not self.run.event_rule,
         )
 
     def next_seq(self) -> int:
         self.run.seq += 1
         return self.run.seq
-
-
-async def _run(ctx: ToolContext, spec: ToolSpec, args: Any, released: bool) -> ToolResult | Wait:
-    """The tool; under the personal mark a write others could read stops before its
-    effect (`ReleaseFirst`, its savepoint undone) and asks the person's release of the
-    call first (`personal_mark.py`); released, it runs again and writes."""
-    if released or not ctx.reads.personal:
-        return await spec.run(replace(ctx, released=released), args)
-    try:
-        async with ctx.session.begin_nested():
-            return await spec.run(ctx, args)
-    except ReleaseFirst:
-        held = await gate(ctx, spec, args, personal=True)
-        if held is not None:
-            return held
-    return await spec.run(replace(ctx, released=True), args)

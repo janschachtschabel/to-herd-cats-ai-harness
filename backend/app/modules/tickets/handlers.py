@@ -44,6 +44,7 @@ ORDER = (
     Field.TITLE,
     Field.DESCRIPTION,
     Field.PAGE,
+    Field.DRIVE_LINK,
 )
 KEYS = {
     Field.STATUS: "ticket.status_changed",
@@ -59,6 +60,8 @@ KEYS = {
 TOGGLED = {
     Field.ASSIGNEE: ("ticket.assigned", "ticket.unassigned"),
     Field.PAGE: ("ticket.page_linked", "ticket.page_unlinked"),
+    # The link's id only: the timeline never names the file (plan M11 I1).
+    Field.DRIVE_LINK: ("ticket.drive_linked", "ticket.drive_unlinked"),
 }
 CREATED = "created"  # the name of a creation's own entry
 

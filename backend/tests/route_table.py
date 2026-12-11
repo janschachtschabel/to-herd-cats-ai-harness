@@ -3,8 +3,8 @@ complete and the session and CSRF guards, `test_route_hiding.py` the hiding ones
 
 A new route that is not listed fails `test_every_api_route_is_listed`, so it cannot
 ship without a decision on who may call it. Guards:
-- `public`: no session needed (login; logout, which only ends the session it is sent
-  with and answers 204 without one).
+- `public`: no session needed (login and its second step; logout, which only ends the session it is sent
+  with and answers 204 without one; whether the installation is in maintenance).
 - `session`: any logged-in person; anonymous → 401.
 - `admin`: an administration right; members and guests → 403
   (`test_route_guards.py` checks every one of these).
@@ -22,6 +22,16 @@ ship without a decision on who may call it. Guards:
   `ticket_status.not_found`.
 - `sprint`: a role in the sprint's space; otherwise 404 `sprint.not_found`, as for an
   id nobody has (plan M4b).
+- `calendar`: a role in the calendar's space; otherwise 404 `calendar.not_found`, as for
+  an id nobody has (plan M10). An admin outside the space reaches it by naming the
+  space (`/api/spaces/{space_id}/calendars`, audited); the calendar lists are `session`.
+  Making an event is `calendar` too; the event window is `session` (another space's
+  events only by naming it with `space_id`, which is `require`d and audited); the
+  overlays are `session` (member spaces only, plan M10 task 9); free/busy and the
+  free-slot search are `session` (`directory.read`: a guest gets 403, plan M10 task 5).
+- `event`: whoever sees the event (a role in its calendar's space, or its organiser);
+  otherwise 404 `event.not_found`, as for an id nobody has (plan M10 task 3a); an
+  attendee sees it too (task 4).
 - `ai`: an AI right (`ai.manage`); everyone else gets 404 `ai.not_found`, so people
   without it learn nothing about the AI set-up (plan M5).
 - `agent`: `agent.manage` (managing) or `ai.use` (an agent's profile); everyone else
@@ -43,6 +53,45 @@ ship without a decision on who may call it. Guards:
 - `token`: `mcp.use` (the organisation's MCP switch on; no guest); everyone else gets
   404 `token.not_found`, as for an unknown id (plan M8 task 1). The admins' list of
   every token and the MCP settings are `ai`.
+- `feed`: a calendar feed's fetch (plan M10 task 8a): no session, HTTP Basic with the
+  feed's token; anything else answers 401 with `WWW-Authenticate: Basic` and no body.
+  One's own feeds (`/api/calendar/feeds`) are `session` (making one: `calendar.feed`).
+  One's linked calendars (`/api/calendar/accounts`, `/links`, `/conflicts`, plan M10
+  task 13c) are `session`: another's id answers 404 `calendar_sync.*_not_found`, an
+  admin's too (`test_calendar_accounts.py`, `test_calendar_conflicts.py`). One's event
+  proposals (`/api/calendar/proposals`, plan M10 task 19) are `session`: another's id
+  answers 404 `event_proposal.not_found`, an admin's too (`test_event_proposals.py`).
+- `subscription`: `calendar.moderate` in the subscription's space; whoever does not
+  see the space (or the subscription's calendar is archived) gets 404
+  `subscription.not_found`, as for an id nobody has; a reader of the space 403 (plan
+  M10 task 8b). The space's list and making one are `space`.
+- Drive connections (plan M11 task 3): one's own and those of one's spaces
+  (`/api/drive/accounts…`) are `session`: another person's id answers 404
+  `drive.account_not_found`, an admin's too, and a space's to whoever cannot read the
+  space (`test_drive_accounts.py`); a space's own route is `space`; the
+  administration's overview `admin` (`drive.manage`). A target's links (plan M11 task
+  4) are guarded like the target (`page`, `ticket`, `space`); one link by id
+  (`/api/drive/links/{link_id}`) is `session`: a link whose target one cannot read
+  answers 404 `drive.link_not_found`, as for an unknown id (`test_drive_links.py`);
+  so are its folder's content and its walk (plan M11 task 5), a whole account's
+  browsing (another's 404 `drive.account_not_found`) and the search (only links one
+  reads, `test_drive_browse.py`, `test_drive_search.py`), and taking a file over as a
+  page (plan M11 task 6, `page.create` in the space named, `test_drive_takeover.py`).
+- Mailboxes (plan M11 task 11) likewise: one's own and the team mailboxes one reads
+  (`/api/mailboxes…`) are `session` (another person's id answers 404
+  `mailbox.not_found`, an admin's too, `test_mailbox_access.py`); connecting a space's
+  is `space`; the administration's overview and the mail apps `admin` (`mail.manage`,
+  task 10), the pick list of apps `session` (`mail.connect`). Reading a mailbox's
+  messages, its search, one message and an attachment (task 12) are `session` too:
+  another's mailbox answers 404 `mailbox.not_found` (`test_private_path_mail.py`).
+  Drafts (task 13: a reply, a draft, its list, one draft, sending and sending again)
+  are `session` too: a draft of a mailbox one may not send from answers 404
+  `mail.draft_not_found`, an admin's too (`test_private_path_mail_drafts.py`).
+  Taking a mail over as a ticket or into a thread (task 14) is `session` too (another's
+  mailbox 404 `mailbox.not_found`); a ticket's mail refs are guarded like the ticket
+  (`test_mail_takeover.py`).
+- `backup`: `backup.manage` (owners only); everyone else, admins included, gets 404
+  `backup.not_found`, as for an unknown archive (plan M9 task 13).
 Every unsafe method also needs the CSRF header (→ 403 `auth.csrf`).
 """
 
@@ -57,6 +106,23 @@ ROUTES: list[tuple[str, str, str]] = [
     ("GET", "/api/auth/me", "session"),
     ("PATCH", "/api/auth/me", "session"),
     ("POST", "/api/auth/me/password", "session"),
+    ("POST", "/api/auth/me/touch", "session"),
+    ("POST", "/api/auth/login/second-factor", "public"),
+    ("GET", "/api/auth/me/totp", "session"),
+    ("POST", "/api/auth/me/totp/setup", "session"),
+    ("POST", "/api/auth/me/totp/confirm", "session"),
+    ("POST", "/api/auth/me/totp/disable", "session"),
+    ("POST", "/api/auth/me/totp/recovery-codes", "session"),
+    ("GET", "/api/auth/providers", "public"),
+    ("GET", "/api/maintenance", "public"),  # also in maintenance (plan M9 decision 9)
+    ("GET", "/api/auth/oidc/{key}/start", "public"),
+    ("GET", "/api/auth/oidc/{key}/callback", "public"),
+    ("GET", "/api/auth/me/identities", "session"),
+    ("DELETE", "/api/auth/me/identities/{identity_id}", "session"),
+    ("POST", "/api/auth/me/identities/{key}/link", "session"),
+    ("GET", "/api/auth/me/sessions", "session"),
+    ("POST", "/api/auth/me/sessions/sign-out-others", "session"),
+    ("DELETE", "/api/auth/me/sessions/{session_id}", "session"),
     ("GET", "/api/directory", "session"),
     ("GET", "/api/spaces", "session"),
     ("POST", "/api/spaces", "session"),
@@ -116,7 +182,9 @@ ROUTES: list[tuple[str, str, str]] = [
     ("PATCH", "/api/messages/{message_id}", "message"),
     ("DELETE", "/api/messages/{message_id}", "message"),
     ("GET", "/api/conversations/unread", "session"),
+    ("GET", "/api/conversations/{conversation_id}/read", "conversation"),
     ("POST", "/api/conversations/{conversation_id}/read", "conversation"),
+    ("POST", "/api/conversations/{conversation_id}/fresh-start", "conversation"),
     ("PUT", "/api/messages/{message_id}/reactions/{emoji}", "message"),
     ("DELETE", "/api/messages/{message_id}/reactions/{emoji}", "message"),
     ("GET", "/api/activity", "session"),
@@ -153,6 +221,131 @@ ROUTES: list[tuple[str, str, str]] = [
     ("GET", "/api/spaces/{space_id}/sprints", "space"),
     ("POST", "/api/spaces/{space_id}/sprints", "space"),
     ("PATCH", "/api/sprints/{sprint_id}", "sprint"),
+    ("GET", "/api/calendars", "session"),
+    ("GET", "/api/spaces/{space_id}/calendars", "space"),
+    ("POST", "/api/spaces/{space_id}/calendars", "space"),
+    ("PATCH", "/api/calendars/{calendar_id}", "calendar"),
+    ("DELETE", "/api/calendars/{calendar_id}", "calendar"),
+    ("GET", "/api/admin/calendar-settings", "admin"),
+    ("PUT", "/api/admin/calendar-settings", "admin"),
+    ("GET", "/api/admin/integration-settings", "admin"),
+    ("PUT", "/api/admin/integration-settings", "admin"),
+    ("GET", "/api/admin/drive-accounts", "admin"),
+    ("POST", "/api/admin/drive-accounts/{account_id}/disconnect", "admin"),
+    ("GET", "/api/admin/drive/oauth-clients", "admin"),
+    ("POST", "/api/admin/drive/oauth-clients/google", "admin"),
+    ("GET", "/api/admin/drive/oauth-clients/{client_id}", "admin"),
+    ("PATCH", "/api/admin/drive/oauth-clients/{client_id}", "admin"),
+    ("DELETE", "/api/admin/drive/oauth-clients/{client_id}", "admin"),
+    ("GET", "/api/drive/accounts", "session"),
+    ("POST", "/api/drive/accounts", "session"),
+    ("PATCH", "/api/drive/accounts/{account_id}", "session"),
+    ("DELETE", "/api/drive/accounts/{account_id}", "session"),
+    ("POST", "/api/drive/accounts/{account_id}/reconnect", "session"),
+    ("GET", "/api/spaces/{space_id}/drive-account", "space"),
+    ("POST", "/api/spaces/{space_id}/drive-account", "space"),
+    ("GET", "/api/pages/{page_id}/drive-links", "page"),
+    ("POST", "/api/pages/{page_id}/drive-links", "page"),
+    ("GET", "/api/tickets/{number}/drive-links", "ticket"),
+    ("POST", "/api/tickets/{number}/drive-links", "ticket"),
+    ("GET", "/api/spaces/{space_id}/drive-links", "space"),
+    ("POST", "/api/spaces/{space_id}/drive-links", "space"),
+    ("GET", "/api/drive/links/{link_id}", "session"),
+    ("PATCH", "/api/drive/links/{link_id}", "session"),
+    ("DELETE", "/api/drive/links/{link_id}", "session"),
+    ("POST", "/api/drive/links/{link_id}/title", "session"),
+    ("POST", "/api/drive/links/{link_id}/walk", "session"),
+    ("POST", "/api/drive/links/{link_id}/page", "session"),
+    ("GET", "/api/drive/links/{link_id}/children", "session"),
+    ("GET", "/api/drive/accounts/{account_id}/browse", "session"),
+    ("GET", "/api/drive/search", "session"),
+    ("GET", "/api/admin/mailboxes", "admin"),
+    ("GET", "/api/admin/mail/oauth-clients", "admin"),
+    ("POST", "/api/admin/mail/oauth-clients/google", "admin"),
+    ("GET", "/api/admin/mail/oauth-clients/{client_id}", "admin"),
+    ("PATCH", "/api/admin/mail/oauth-clients/{client_id}", "admin"),
+    ("DELETE", "/api/admin/mail/oauth-clients/{client_id}", "admin"),
+    ("POST", "/api/admin/mailboxes/{mailbox_id}/disconnect", "admin"),
+    ("GET", "/api/mail/apps", "session"),
+    ("GET", "/api/mailboxes", "session"),
+    ("POST", "/api/mailboxes", "session"),
+    ("PATCH", "/api/mailboxes/{mailbox_id}", "session"),
+    ("DELETE", "/api/mailboxes/{mailbox_id}", "session"),
+    ("POST", "/api/mailboxes/{mailbox_id}/check", "session"),
+    ("POST", "/api/mailboxes/{mailbox_id}/reconnect", "session"),
+    ("GET", "/api/mailboxes/{mailbox_id}/messages", "session"),
+    ("GET", "/api/mailboxes/{mailbox_id}/messages/search", "session"),
+    ("GET", "/api/mailboxes/{mailbox_id}/messages/{remote_id}", "session"),
+    ("GET", "/api/mailboxes/{mailbox_id}/messages/{remote_id}/attachments/{index}", "session"),
+    ("POST", "/api/mailboxes/{mailbox_id}/messages/{remote_id}/reply", "session"),
+    ("GET", "/api/mailboxes/{mailbox_id}/drafts", "session"),
+    ("POST", "/api/mailboxes/{mailbox_id}/drafts", "session"),
+    ("GET", "/api/mail/drafts/{draft_id}", "session"),
+    ("PATCH", "/api/mail/drafts/{draft_id}", "session"),
+    ("DELETE", "/api/mail/drafts/{draft_id}", "session"),
+    ("POST", "/api/mail/drafts/{draft_id}/send", "session"),
+    ("POST", "/api/mail/drafts/{draft_id}/resend", "session"),
+    ("POST", "/api/mailboxes/{mailbox_id}/messages/{remote_id}/ticket", "session"),
+    ("POST", "/api/mailboxes/{mailbox_id}/messages/{remote_id}/thread", "session"),
+    ("GET", "/api/tickets/{number}/mail-refs", "ticket"),
+    ("POST", "/api/spaces/{space_id}/mailboxes", "space"),
+    ("GET", "/api/admin/calendar/accounts", "admin"),
+    ("GET", "/api/admin/calendar/oauth-clients", "admin"),
+    ("POST", "/api/admin/calendar/oauth-clients", "admin"),
+    ("POST", "/api/admin/calendar/oauth-clients/google", "admin"),
+    ("GET", "/api/admin/calendar/oauth-clients/{client_id}", "admin"),
+    ("PATCH", "/api/admin/calendar/oauth-clients/{client_id}", "admin"),
+    ("DELETE", "/api/admin/calendar/oauth-clients/{client_id}", "admin"),
+    ("POST", "/api/calendars/{calendar_id}/events", "calendar"),
+    ("POST", "/api/calendars/{calendar_id}/import", "calendar"),
+    ("GET", "/api/calendars/{calendar_id}/export.ics", "calendar"),
+    ("GET", "/api/spaces/{space_id}/calendar-subscriptions", "space"),
+    ("POST", "/api/spaces/{space_id}/calendar-subscriptions", "space"),
+    ("GET", "/api/calendar-subscriptions/{subscription_id}", "subscription"),
+    ("PATCH", "/api/calendar-subscriptions/{subscription_id}", "subscription"),
+    ("DELETE", "/api/calendar-subscriptions/{subscription_id}", "subscription"),
+    ("POST", "/api/calendar-subscriptions/{subscription_id}/fetch", "subscription"),
+    ("GET", "/api/calendar/events", "session"),
+    ("GET", "/api/calendar/overlays", "session"),
+    ("POST", "/api/calendar/freebusy", "session"),
+    ("POST", "/api/calendar/free-slots", "session"),
+    ("GET", "/api/calendar/feeds", "session"),
+    ("POST", "/api/calendar/feeds", "session"),
+    ("DELETE", "/api/calendar/feeds/{feed_id}", "session"),
+    ("GET", "/api/calendar/feeds/{feed_id}.ics", "feed"),
+    ("GET", "/api/calendar/proposals", "session"),
+    ("GET", "/api/calendar/proposals/{proposal_id}", "session"),
+    ("POST", "/api/calendar/proposals/{proposal_id}/accept", "session"),
+    ("POST", "/api/calendar/proposals/{proposal_id}/reject", "session"),
+    ("GET", "/api/calendar/accounts", "session"),
+    ("POST", "/api/calendar/accounts", "session"),
+    ("POST", "/api/calendar/accounts/caldav/discovery", "session"),
+    ("GET", "/api/calendar/accounts/{account_id}", "session"),
+    ("PUT", "/api/calendar/accounts/{account_id}", "session"),
+    ("DELETE", "/api/calendar/accounts/{account_id}", "session"),
+    ("POST", "/api/calendar/accounts/{account_id}/authorize", "session"),
+    ("PUT", "/api/calendar/accounts/{account_id}/access", "session"),
+    ("PUT", "/api/calendar/accounts/{account_id}/copy-target", "session"),
+    ("POST", "/api/calendar/accounts/{account_id}/sync", "session"),
+    ("GET", "/api/calendar/accounts/{account_id}/remote-calendars", "session"),
+    ("GET", "/api/calendar/accounts/{account_id}/links", "session"),
+    ("POST", "/api/calendar/accounts/{account_id}/links", "session"),
+    ("PATCH", "/api/calendar/links/{link_id}", "session"),
+    ("DELETE", "/api/calendar/links/{link_id}", "session"),
+    ("GET", "/api/calendar/conflicts", "session"),
+    ("GET", "/api/calendar/apps", "session"),
+    ("GET", "/api/drive/apps", "session"),
+    ("GET", "/api/calendar/conflicts/{conflict_id}", "session"),
+    ("DELETE", "/api/calendar/conflicts/{conflict_id}", "session"),
+    ("GET", "/api/events/{event_id}", "event"),
+    ("PATCH", "/api/events/{event_id}", "event"),
+    ("DELETE", "/api/events/{event_id}", "event"),
+    ("GET", "/api/events/{event_id}/attendees", "event"),
+    ("PUT", "/api/events/{event_id}/attendees", "event"),
+    ("POST", "/api/events/{event_id}/response", "event"),
+    ("GET", "/api/events/{event_id}/reminders", "event"),
+    ("GET", "/api/events/{event_id}.ics", "event"),
+    ("PUT", "/api/events/{event_id}/reminders", "event"),
     ("POST", "/api/sprints/{sprint_id}/start", "sprint"),
     ("POST", "/api/sprints/{sprint_id}/close", "sprint"),
     ("GET", "/api/stream", "session"),  # live delivery (server-sent events)
@@ -161,7 +354,20 @@ ROUTES: list[tuple[str, str, str]] = [
     ("POST", "/api/admin/users", "admin"),
     ("PATCH", "/api/admin/users/{user_id}", "admin"),
     ("POST", "/api/admin/users/{user_id}/deactivate", "admin"),
+    ("POST", "/api/admin/users/{user_id}/sign-out", "admin"),
     ("POST", "/api/admin/users/{user_id}/reactivate", "admin"),
+    ("POST", "/api/admin/users/{user_id}/totp/reset", "admin"),
+    ("GET", "/api/admin/users/pending/count", "admin"),
+    ("POST", "/api/admin/users/{user_id}/approve", "admin"),
+    ("POST", "/api/admin/users/{user_id}/reject", "admin"),
+    ("GET", "/api/admin/users/{user_id}/identities", "admin"),
+    ("DELETE", "/api/admin/users/{user_id}/identities/{identity_id}", "admin"),
+    ("GET", "/api/admin/oidc-providers", "admin"),
+    ("POST", "/api/admin/oidc-providers", "admin"),
+    ("GET", "/api/admin/oidc-providers/{provider_id}", "admin"),
+    ("PATCH", "/api/admin/oidc-providers/{provider_id}", "admin"),
+    ("DELETE", "/api/admin/oidc-providers/{provider_id}", "admin"),
+    ("POST", "/api/admin/oidc-providers/{provider_id}/check", "admin"),
     ("GET", "/api/admin/groups", "admin"),
     ("POST", "/api/admin/groups", "admin"),
     ("GET", "/api/admin/groups/{group_id}", "admin"),
@@ -198,6 +404,7 @@ ROUTES: list[tuple[str, str, str]] = [
     ("PATCH", "/api/ai/oauth-clients/{client_id}", "ai"),
     ("DELETE", "/api/ai/oauth-clients/{client_id}", "ai"),
     ("GET", "/api/ai/oauth/callback", "public"),
+    ("GET", "/api/ai/oauth/{client_id}/callback", "public"),
     ("GET", "/api/ai/my-mcp-servers", "ai"),
     ("GET", "/api/ai/mcp-servers", "ai"),
     ("POST", "/api/ai/mcp-servers", "ai"),
@@ -293,6 +500,14 @@ ROUTES: list[tuple[str, str, str]] = [
     ("DELETE", "/api/automations/{automation_id}", "automation"),
     ("POST", "/api/automations/{automation_id}/run", "automation"),
     ("POST", "/api/automations/{automation_id}/take-over", "automation"),
+    ("GET", "/api/backups", "backup"),
+    ("POST", "/api/backups", "backup"),
+    ("GET", "/api/backups/restore", "backup"),
+    ("GET", "/api/backups/archives", "backup"),
+    ("POST", "/api/backups/archives", "backup"),
+    ("GET", "/api/backups/archives/{name}", "backup"),
+    ("POST", "/api/backups/archives/{name}/check", "backup"),
+    ("POST", "/api/backups/archives/{name}/replace", "backup"),
 ]
 
 
@@ -306,6 +521,9 @@ def concrete(
     sprint_id: object | None = None,
     proposal_id: object | None = None,
     skill_id: object | None = None,
+    calendar_id: object | None = None,
+    event_id: object | None = None,
+    subscription_id: object | None = None,
 ) -> str:
     versioned_delete = template in (
         "/api/ai/connections/{connection_id}",
@@ -317,6 +535,10 @@ def concrete(
         "/api/ai/budgets/{budget_id}",
         "/api/agents/{agent_id}",
         "/api/automations/{automation_id}",
+        "/api/calendars/{calendar_id}",
+        "/api/events/{event_id}",  # GET and PATCH ignore the query
+        "/api/calendar-subscriptions/{subscription_id}",
+        "/api/mail/drafts/{draft_id}",  # GET and PATCH ignore the query
     )
     ids = {
         "{message_id}": str(message_id or uuid7()),
@@ -343,6 +565,10 @@ def concrete(
         "{server_id}": str(uuid7()),
         "{tool_id}": str(uuid7()),
         "{sprint_id}": str(sprint_id or uuid7()),
+        "{calendar_id}": str(calendar_id or uuid7()),
+        "{event_id}": str(event_id or uuid7()),
+        "{feed_id}": str(uuid7()),
+        "{subscription_id}": str(subscription_id or uuid7()),
         "{agent_id}": str(uuid7()),
         "{run_id}": str(uuid7()),
         "{approval_id}": str(uuid7()),
@@ -351,6 +577,11 @@ def concrete(
         "{skill_id}": str(skill_id or uuid7()),
         "{budget_id}": str(uuid7()),
         "{automation_id}": str(uuid7()),
+        "{draft_id}": str(uuid7()),
+        "{key}": "google",
+        "{identity_id}": str(uuid7()),
+        "{provider_id}": str(uuid7()),
+        "{name}": "herd-20261116T080000Z-1.0.0.tar",
     }
     for name, value in ids.items():
         template = template.replace(name, value)
@@ -359,6 +590,8 @@ def concrete(
         "/diff": "?from=1&to=1",
         "/attachments": "?filename=x.txt",
         "/dm-inspect": f"?user_id={uuid7()}",
+        "/calendar/events": "?from=2026-11-23T00:00:00Z&to=2026-11-24T00:00:00Z",
+        "/calendar/overlays": "?from=2026-11-23&to=2026-11-24",
     }
     if "/ticket-statuses/" in template or versioned_delete:
         return template + "?version=1"
@@ -368,6 +601,7 @@ def concrete(
 # A valid body for every route that takes one, so the guard is what answers.
 BODIES: dict[tuple[str, str], dict[str, object]] = {
     ("PATCH", "/api/spaces/{space_id}"): {"name": "X", "version": 1},
+    ("POST", "/api/backups/archives/{name}/replace"): {"confirm": "X"},
     ("PUT", "/api/spaces/{space_id}/members"): {
         "member_type": "user",
         "member_id": str(uuid7()),
@@ -394,6 +628,7 @@ BODIES: dict[tuple[str, str], dict[str, object]] = {
     ("POST", "/api/conversations/{conversation_id}/messages"): {"body_md": "x"},
     ("PATCH", "/api/messages/{message_id}"): {"body_md": "x"},
     ("POST", "/api/conversations/{conversation_id}/read"): {"message_id": str(uuid7())},
+    ("POST", "/api/conversations/{conversation_id}/fresh-start"): {"version": 1},
     ("POST", "/api/spaces/{space_id}/tickets"): {"title": "X"},
     ("PATCH", "/api/tickets/{number}"): {"title": "X", "version": 1},
     ("PUT", "/api/tickets/{number}/tags"): {"tag_ids": [], "version": 1},
@@ -406,6 +641,92 @@ BODIES: dict[tuple[str, str], dict[str, object]] = {
         "ends_on": "2026-11-27",
     },
     ("PATCH", "/api/sprints/{sprint_id}"): {"name": "X", "version": 1},
+    ("POST", "/api/spaces/{space_id}/calendars"): {"name": "X"},
+    ("POST", "/api/spaces/{space_id}/drive-account"): {"oauth_client_id": str(uuid7())},
+    ("POST", "/api/pages/{page_id}/drive-links"): {"account_id": str(uuid7()), "file_id": "f"},
+    ("POST", "/api/tickets/{number}/drive-links"): {"account_id": str(uuid7()), "file_id": "f"},
+    ("POST", "/api/spaces/{space_id}/drive-links"): {"account_id": str(uuid7()), "file_id": "f"},
+    ("PATCH", "/api/drive/links/{link_id}"): {"no_ai": True, "version": 1},
+    ("POST", "/api/drive/links/{link_id}/title"): {"version": 1},
+    ("POST", "/api/drive/links/{link_id}/walk"): {"version": 1},
+    ("POST", "/api/drive/links/{link_id}/page"): {"space_id": str(uuid7())},
+    ("POST", "/api/mailboxes/{mailbox_id}/messages/{remote_id}/reply"): {},
+    ("POST", "/api/mailboxes/{mailbox_id}/drafts"): {"to": [], "subject": "", "text": ""},
+    ("PATCH", "/api/mail/drafts/{draft_id}"): {"subject": "X", "version": 1},
+    ("POST", "/api/mail/drafts/{draft_id}/send"): {"version": 1},
+    ("POST", "/api/mail/drafts/{draft_id}/resend"): {"version": 1},
+    ("POST", "/api/spaces/{space_id}/mailboxes"): {
+        "kind": "gmail",
+        "oauth_client_id": str(uuid7()),
+    },
+    ("PATCH", "/api/calendars/{calendar_id}"): {"name": "X", "version": 1},
+    ("PUT", "/api/admin/calendar-settings"): {"sync_enabled": True, "version": 1},
+    ("PUT", "/api/admin/integration-settings"): {"drive_enabled": True, "version": 1},
+    ("POST", "/api/admin/calendar/oauth-clients"): {
+        "name": "X",
+        "authorization_endpoint": "https://accounts.example.com/o/auth",
+        "token_endpoint": "https://oauth.example.com/token",
+        "client_id": "x",
+        "scopes": "calendar",
+    },
+    ("POST", "/api/admin/calendar/oauth-clients/google"): {
+        "name": "X",
+        "client_id": "x",
+        "client_secret": {"value": "s"},
+    },
+    ("PATCH", "/api/admin/calendar/oauth-clients/{client_id}"): {"name": "X", "version": 1},
+    ("POST", "/api/admin/drive/oauth-clients/google"): {
+        "name": "X",
+        "client_id": "x",
+        "client_secret": {"value": "s"},
+    },
+    ("PATCH", "/api/admin/drive/oauth-clients/{client_id}"): {"name": "X", "version": 1},
+    ("POST", "/api/admin/mail/oauth-clients/google"): {
+        "name": "X",
+        "client_id": "x",
+        "client_secret": {"value": "s"},
+    },
+    ("PATCH", "/api/admin/mail/oauth-clients/{client_id}"): {"name": "X", "version": 1},
+    ("PUT", "/api/calendar/accounts/{account_id}"): {"paused": True, "version": 1},
+    ("PUT", "/api/calendar/accounts/{account_id}/copy-target"): {"link_id": None, "version": 1},
+    ("PUT", "/api/calendar/accounts/{account_id}/access"): {
+        "username": "a",
+        "password": "b",
+        "version": 1,
+    },
+    ("POST", "/api/calendar/accounts"): {
+        "provider": "caldav",
+        "origins": ["https://dav.example.com"],
+        "username": "a",
+        "password": "b",
+    },
+    ("POST", "/api/calendar/accounts/{account_id}/links"): {"remote_id": "x"},
+    ("PATCH", "/api/calendar/links/{link_id}"): {"mode": "read_only", "version": 1},
+    ("POST", "/api/calendars/{calendar_id}/events"): {
+        "title": "X",
+        "starts_at": "2026-11-23T10:00:00Z",
+        "ends_at": "2026-11-23T11:00:00Z",
+    },
+    ("PATCH", "/api/events/{event_id}"): {"title": "X", "version": 1},
+    ("POST", "/api/spaces/{space_id}/calendar-subscriptions"): {
+        "url": "https://cal.example.org/a.ics",
+        "name": "X",
+    },
+    ("PATCH", "/api/calendar-subscriptions/{subscription_id}"): {"paused": True, "version": 1},
+    ("PUT", "/api/events/{event_id}/attendees"): {"version": 1, "attendees": []},
+    ("POST", "/api/events/{event_id}/response"): {"response": "accepted", "version": 1},
+    ("PUT", "/api/events/{event_id}/reminders"): {"minutes": [10], "version": 1},
+    ("POST", "/api/calendar/freebusy"): {
+        "people": [str(uuid7())],
+        "start": "2026-11-23T00:00:00Z",
+        "end": "2026-11-24T00:00:00Z",
+    },
+    ("POST", "/api/calendar/free-slots"): {
+        "people": [str(uuid7())],
+        "start": "2026-11-23T00:00:00Z",
+        "end": "2026-11-24T00:00:00Z",
+        "duration_minutes": 30,
+    },
     ("POST", "/api/sprints/{sprint_id}/start"): {"version": 1},
     ("POST", "/api/sprints/{sprint_id}/close"): {"version": 1, "move_open_to": "backlog"},
     ("POST", "/api/ai/connections"): {"name": "X"},

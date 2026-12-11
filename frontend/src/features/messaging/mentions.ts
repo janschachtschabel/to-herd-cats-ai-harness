@@ -2,6 +2,8 @@
  *  decision 4), an agent's `@[Name](agent:<id>)` (plan M6). The ids are sent along as
  *  `mentions`; the server decides who is told and which agent is asked. */
 
+import { codeRanges, inCode } from './codeRanges'
+
 const TOKEN = /@\[([^\]\n]*)\]\((?:user|agent):([0-9a-fA-F-]{36})\)/g
 
 /** What `@` starts while one is typing: up to 40 characters, no spaces or brackets. */
@@ -20,10 +22,14 @@ export function mentionToken(person: Mentioned): string {
   return `@[${person.name.replace(/[[\]\n]/g, '')}](${kind}:${person.id})`
 }
 
-/** The people a text mentions, each once, in order of appearance. */
+/** The people a text mentions, each once, in order of appearance; a token in code
+ *  (a mail's text taken over stands in a fence) mentions nobody. */
 export function mentionsIn(text: string): Mentioned[] {
   const seen = new Map<string, Mentioned>()
-  for (const match of text.matchAll(TOKEN)) {
+  const matches = [...text.matchAll(TOKEN)]
+  const code = matches.length > 0 ? codeRanges(text) : []
+  for (const match of matches) {
+    if (inCode(code, match.index)) continue
     const id = match[2]!.toLowerCase()
     if (!seen.has(id)) seen.set(id, { id, name: match[1]! })
   }
@@ -50,6 +56,16 @@ export function insertMention(
     text: text.slice(0, start) + token + text.slice(caret),
     caret: start + token.length,
   }
+}
+
+/** The Markdown `MessageMarkdown` renders: the "@" goes into a token's link text, so
+ *  the name reads as one chip; a token in code stays as written (plan M11 task 14). */
+export function asChips(markdown: string): string {
+  if (markdown.search(TOKEN) < 0) return markdown
+  const code = codeRanges(markdown)
+  return markdown.replace(TOKEN, (token: string, name: string, _id: string, at: number) =>
+    inCode(code, at) ? token : `[@${name}](${token.slice(token.lastIndexOf('(') + 1, -1)})`,
+  )
 }
 
 /** A short text for lists and notices: mention tokens read as `@Name`. */

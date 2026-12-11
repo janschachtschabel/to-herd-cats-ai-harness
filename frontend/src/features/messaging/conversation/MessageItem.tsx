@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router'
 import { MessageSquare, Pencil, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { AgentBadge } from '@/features/agents/AgentBadge'
 import { AnswerSources } from '@/features/agents/AnswerSources'
@@ -94,7 +95,10 @@ function HumanMessage({ message }: { message: Message }) {
   const [editing, setEditing] = useState(false)
   const [confirming, setConfirming] = useState(false)
   const [explained, setExplained] = useState(false)
-  const author = message.author?.name ?? t('messaging.message.unknownAuthor')
+  const mail = message.kind === 'mail'
+  const author = mail
+    ? t('messaging.mail.intake')
+    : (message.author?.name ?? t('messaging.message.unknownAuthor'))
   const replies = !message.parent_id && openThread ? openThread : null
 
   return (
@@ -109,6 +113,7 @@ function HumanMessage({ message }: { message: Message }) {
       <header className="flex items-baseline gap-2">
         <span className="text-sm font-semibold">{author}</span>
         {(byAgent(message) || message.via_token) && <AgentBadge />}
+        {mail && <Badge variant="secondary">{t('messaging.mail.badge')}</Badge>}
         {message.via_token && <ViaToken name={message.via_token} />}
         {message.personal && (
           <PersonalBadge

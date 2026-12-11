@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, test } from 'vitest'
 import type { MessageHit, SearchHit, TicketHit } from '@/lib/api'
 import { makeMe, makePage, makeSpace, mockApi, nodeOf, page } from '@/test/api'
@@ -156,6 +156,37 @@ test("an agent's message hit carries the AI mark", async () => {
   expect(within(first).getByText('Von einer KI geschrieben')).toBeInTheDocument()
 })
 
+test('a mail message hit names the mail intake, never an unknown author (R15a-4)', async () => {
+  const message: MessageHit = {
+    type: 'message',
+    id: '00000000-0000-7000-b000-000000000004',
+    parent_id: null,
+    conversation: {
+      id: 'thread-1',
+      kind: 'thread_ticket',
+      name: null,
+      space_id: space.id,
+      page_id: null,
+      ticket_number: 7,
+    },
+    author: { type: 'system', id: '00000000-0000-0000-0000-000000000000', name: 'system' },
+    created_at: '2026-11-13T09:00:00Z',
+    snippet: '⟦Rechnung⟧ fehlt',
+    score: 2,
+  }
+  mockApi({
+    'GET /api/auth/me': makeMe([]),
+    'GET /api/spaces': page([space]),
+    'GET /api/search': page([message]),
+  })
+  const { user } = await renderApp('/spaces')
+  await user.keyboard('{Control>}k{/Control}')
+  await user.type(await screen.findByRole('combobox', { name: 'Suchbegriff' }), 'rechnung')
+  const first = (await screen.findAllByRole('option'))[0]!
+  expect(first).toHaveTextContent('von E-Mail-Eingang')
+  expect(first).not.toHaveTextContent('Unbekannt')
+})
+
 describe('ticket hits', () => {
   test('a key finds its ticket first; Enter opens the ticket', async () => {
     const ticket: TicketHit = {
@@ -186,5 +217,24 @@ describe('ticket hits', () => {
     expect(first).toHaveTextContent('In Arbeit')
     await user.keyboard('{Enter}')
     await waitFor(() => expect(router.state.location.pathname).toBe('/tickets/42'))
+  })
+
+  test('the Drive entry shows only with drive.connect (review M11 R7-5)', async () => {
+    for (const [permissions, shown] of [
+      [[], false],
+      [['drive.connect'], true],
+    ] as const) {
+      mockApi({
+        'GET /api/auth/me': makeMe([...permissions]),
+        'GET /api/spaces': page([space]),
+        'GET /api/search': page([]),
+      })
+      const { user } = await renderApp('/spaces')
+      await user.keyboard('{Control>}k{/Control}')
+      await user.type(await screen.findByRole('combobox', { name: 'Suchbegriff' }), 'plan')
+      await screen.findByText('Keine Treffer.')
+      expect(screen.queryByText('In Drive nach „plan“ suchen') !== null).toBe(shown)
+      cleanup()
+    }
   })
 })

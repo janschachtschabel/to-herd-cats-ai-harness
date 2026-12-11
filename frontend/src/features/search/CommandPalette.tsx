@@ -1,10 +1,11 @@
 // Ported-from: to-herd-cats-ai@46352bb:frontend/src/features/search/CommandPalette.tsx
 import { useNavigate, useParams } from '@tanstack/react-router'
-import { Search } from 'lucide-react'
+import { HardDrive, Search } from 'lucide-react'
 import { useId, useState, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { useOffersDriveSearch } from '@/features/drive/search/offer'
 import { messageTarget, useOpenMessage } from '@/features/messaging/targets'
 import { ErrorState } from '@/features/shared/states'
 import { useDebouncedValue } from '@/lib/useDebouncedValue'
@@ -33,6 +34,7 @@ export function CommandPalette({
   const q = useDebouncedValue(text.trim(), 250)
   const spaceId = onlyHere ? currentSpace : null
   const results = useSearch(q, spaceId)
+  const offersDrive = useOffersDriveSearch()
   const listId = useId()
   const optionId = (i: number) => `${listId}-${i}`
 
@@ -133,6 +135,22 @@ export function CommandPalette({
                 </li>
               ))}
             </ul>
+          )}
+          {q !== '' && offersDrive && (
+            <div className="border-t p-2">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="w-full justify-start"
+                onClick={() => {
+                  onOpenChange(false)
+                  void navigate({ to: '/drive/search', search: { q } })
+                }}
+              >
+                <HardDrive aria-hidden />
+                {t('drive.search.inPalette', { q })}
+              </Button>
+            </div>
           )}
           {results.hasMore && (
             <div className="flex justify-center p-2">

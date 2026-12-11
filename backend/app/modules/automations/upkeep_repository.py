@@ -1,6 +1,13 @@
 """The worker's SQL about automations as a whole, across organisations: the gauges
 (`DueLoop.update_metrics`, counts only) and the log's retention (`DueLoop.cleanup`).
-Nothing of it is shown to anyone."""
+Nothing of it is shown to anyone.
+
+The log's retention (`DueLoop.cleanup`): the events a term took go EVENT_RETENTION after
+that term, terms older than FIRING_RETENTION go with their events; never a term whose
+run is still open, never an event still waiting for an active rule's quiet time to end.
+Events waiting with a deleted rule go, and those a paused rule took in more than
+EVENT_RETENTION ago. The periods are the retention catalogue's (`core/retention.py`).
+"""
 
 from datetime import datetime
 from typing import Any, cast

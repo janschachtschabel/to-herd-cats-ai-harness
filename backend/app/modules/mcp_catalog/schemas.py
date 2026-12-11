@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, model_validator
 from app.modules.ai.models import DataLocation
 from app.modules.ai.schemas import SecretIn
 from app.modules.connectors.models import AuthKind
+from app.modules.connectors.schemas import check_http_kind
 from app.modules.mcp_catalog.entry import CatalogEntry
 from app.modules.mcp_catalog.loader import Problem, Source
 from app.modules.mcp_servers.models import ConnectorUse
@@ -56,6 +57,7 @@ class InstallIn(BaseModel):
     def _shape(self) -> Self:
         if (self.connector_scope == ConnectorUse.NONE) != (self.auth_kind is None):
             raise ValueError("auth_kind is needed for a connector scope, and only for one")
+        check_http_kind(self.auth_kind)
         oauth = self.auth_kind == AuthKind.OAUTH
         if not oauth and (self.client_id is not None or self.client_secret is not None):
             raise ValueError("client_id and client_secret go only with auth_kind oauth")

@@ -21,7 +21,7 @@ async def test_the_activity_of_a_reader_without_ai_has_no_cartesian_product(
 ) -> None:
     viewer = await actor_of(session, wiki.users["viewer"])
     repo = await ActivityService(session)._repo(viewer)
-    assert not repo.automations.sees
+    assert not repo.viewer.automations.sees
     stmt = select(Notification.id).where(repo._mine())
     dialect = postgresql.dialect()
     with warnings.catch_warnings():

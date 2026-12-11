@@ -51,9 +51,14 @@ describe('activity entries of M7', () => {
     }
     await user.click(within(items[0]!).getByRole('button', { name: 'Öffnen' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/automations/au-owner'))
-    // Gone or no longer visible: the page says so.
+    // Gone or no longer visible: the page says so (the automation page loads lazily:
+    // its first load in a test run may take longer than findBy's second).
     expect(
-      await screen.findByText('Diese Aufgabe gibt es nicht, oder du darfst sie nicht sehen.'),
+      await screen.findByText(
+        'Diese Aufgabe gibt es nicht, oder du darfst sie nicht sehen.',
+        {},
+        { timeout: 5000 },
+      ),
     ).toBeInTheDocument()
   })
 

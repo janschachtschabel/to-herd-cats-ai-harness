@@ -17,12 +17,16 @@ from app.modules.agents.run_models import StopReason
 from app.modules.agents.toolbox import wiki_tools
 from app.modules.agents.toolbox.catalog import CATALOG, offered
 from app.modules.agents.toolbox.policy import Grant, allowed
+from app.modules.calendars.event_models import CalendarEvent
+from app.modules.calendars.proposal_models import CalendarEventProposal
 from app.modules.messaging.models import Message, MessageKind
 from app.modules.proposals.models import PageProposal
 from app.modules.skills.proposal_models import SkillProposal
 from app.modules.spaces.models import AgentWritePolicy
 from app.modules.tickets.models import TicketPageLink, WorkItem
 from app.modules.wiki.models import Page, PageVersion
+from tests.factories_calendar import new_calendar, new_event
+from tests.factories_calendar_writing import WHEN
 from tests.factories_tickets import status_of
 from tests.factories_tools import call
 from tests.factories_writing import Work, alone_in, set_level
@@ -40,6 +44,9 @@ WRITING = {
     "update_page": 3,
     "assign_ticket": 3,
     "post_message": 3,
+    "propose_event": 2,
+    "create_event": 3,
+    "update_event": 3,
 }
 
 
@@ -141,7 +148,22 @@ async def _memory(work: Work) -> tuple[dict[str, Any], Callable[[], Awaitable[in
     )
 
 
+async def _propose_event(work: Work) -> tuple[dict[str, Any], Callable[[], Awaitable[int]]]:
+    calendar = await new_calendar(work.admin, work.space.id)
+    args = {"calendar_id": calendar["id"], "title": "Vorschlag", **WHEN}
+    return args, lambda: _count(work.bench.session, CalendarEventProposal)
+
+
+async def _update_event(work: Work) -> tuple[dict[str, Any], Callable[[], Awaitable[int]]]:
+    work.space.agent_write_policy = AgentWritePolicy.DIRECT
+    made = await new_event(work.admin, (await new_calendar(work.admin, work.space.id))["id"])
+    args = {"event_id": made["id"], "version": made["version"], "title": "Neu"}
+    return args, lambda: _count(work.bench.session, CalendarEvent, CalendarEvent.title == "Neu")
+
+
 PREPARED: dict[str, Prepare] = {
+    "propose_event": _propose_event,
+    "update_event": _update_event,
     "propose_page_change": _proposal,
     "propose_new_page": _new_page,
     "comment_ticket": _comment,

@@ -1,10 +1,11 @@
 """Module review M8 2, probe: `/mcp` and the token API with the ids of another
 organisation. A token of organisation A, held by A's owner with a write token over
-every space, names B's space, page, conversation and message in every tool that takes
-an id: each answers exactly like an unknown id, and nothing is written in B. A token
-cannot be scoped to B's space."""
+every space, names B's space, page, conversation, message, calendar and event in every
+tool that takes an id: each answers exactly like an unknown id, and nothing is written
+in B. A token cannot be scoped to B's space."""
 
 import uuid
+from datetime import UTC, datetime
 from typing import Any
 
 from httpx import AsyncClient
@@ -13,6 +14,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.access import Actor
 from app.core.principal import Principal, SystemRole
+from app.modules.calendars.event_times import Times
+from app.modules.calendars.events import EventService, NewEvent
+from app.modules.calendars.service import CalendarService, NewCalendar
 from app.modules.messaging.channels import ChannelService
 from app.modules.messaging.models import Message
 from app.modules.messaging.service import MessageService
@@ -53,6 +57,13 @@ async def test_another_organisations_ids_answer_like_unknown_ones(
     channel = str(conversation.id)
     posted = await MessageService(session).post(actor, conversation.id, "Zebra hallo")
     message = str(getattr(posted, "id", None) or posted.message.id)
+    calendar = await CalendarService(session).create(actor, space.id, NewCalendar("Zebrakalender"))
+    times = Times(
+        starts_at=datetime(2026, 11, 23, 10, tzinfo=UTC),
+        ends_at=datetime(2026, 11, 23, 11, tzinfo=UTC),
+    )
+    event = await EventService(session).create(actor, calendar.id, NewEvent("Zebratermin", times))
+    window = {"start": "2026-11-16T00:00:00Z", "end": "2026-12-21T00:00:00Z"}
 
     r = await owner.post("/api/spaces", json={"name": "Eigen", "kind": "open"})
     assert r.status_code == 201, r.text
@@ -92,6 +103,7 @@ async def test_another_organisations_ids_answer_like_unknown_ones(
         ("link_ticket_page", {"key": key, "page_id": page["id"]}),
         ("post_message", {"conversation_id": channel, "text": "eingeschleust"}),
         ("post_message", {"conversation_id": channel, "text": "e", "reply_to": message}),
+        ("read_event", {"event_id": str(event.id)}),
     ]
     async with connect(token["secret"]) as client:
         offered = {t.name for t in (await client.list_tools()).tools}
@@ -102,6 +114,11 @@ async def test_another_organisations_ids_answer_like_unknown_ones(
         found = text_of(await client.call_tool("search", {"query": "Zebra"}))
         listed = text_of(await client.call_tool("search_tickets", {"query": "Zebra"}))
         tree = text_of(await client.call_tool("list_tree", {}))
+        calendars = text_of(await client.call_tool("list_calendars", {}))
+        listed_events = text_of(await client.call_tool("list_events", window))
+        named = text_of(
+            await client.call_tool("list_events", {**window, "calendar_id": str(calendar.id)})
+        )
         own_link = text_of(
             await client.call_tool("link_ticket_page", {"key": key, "page_id": our_page["id"]})
         )
@@ -109,6 +126,8 @@ async def test_another_organisations_ids_answer_like_unknown_ones(
         assert "Zebra" not in text and "fremd" not in text.lower(), (name, text)
         assert "found" in text.lower() or "not allowed" in text.lower(), (name, text)
     assert "Zebra" not in found and "Zebra" not in listed and "Fremd" not in tree
+    for text in (calendars, listed_events, named):
+        assert "Zebra" not in text and str(event.id) not in text and str(calendar.id) not in text
     assert "found" not in own_link.lower(), own_link  # the probe's calls are well-formed
     assert [await _count(session, m, other.id) for m in (Page, WorkItem, Message)] == before
     links = (await owner.get(f"/api/tickets/{our_ticket['number']}/pages")).json()

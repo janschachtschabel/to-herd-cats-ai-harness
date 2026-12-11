@@ -8,6 +8,8 @@ import { LoadingState } from '@/features/shared/states'
 import { formatDateTime } from '@/lib/format'
 import type { WikiPage } from '@/lib/api'
 import { PageTickets } from '@/features/tickets/links/PageTickets'
+import { DriveLinks } from '@/features/drive/links/DriveLinks'
+import { pageTarget } from '@/features/drive/target'
 import { AiLockBadge } from '@/features/ai/policy/AiLockBadge'
 import { PageProposalsHint } from '@/features/proposals/PageProposalsHint'
 import { AgentWritten, MemoryNote } from './AgentWritten'
@@ -104,6 +106,11 @@ export function PageView({ page }: { page: WikiPage }) {
         )}
       </div>
       <PageTickets page={page} editable={abilities.edit} />
+      <DriveLinks
+        target={pageTarget(page.id, space.id)}
+        role={space.my_role}
+        editable={abilities.edit}
+      />
       <Attachments page={page} />
     </article>
   )

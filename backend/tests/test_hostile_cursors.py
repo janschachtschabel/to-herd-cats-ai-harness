@@ -15,12 +15,17 @@ from app.modules.groups.models import Group
 from app.modules.users.models import User
 from app.web.public import create_public_app
 from tests.factories_agents import Bench
+from tests.factories_calendar_accounts import ACCOUNTS, Syncing, connect, syncing
 from tests.factories_dms import People
 from tests.factories_external_agents import agent_token, make_external
+from tests.factories_integrations import switch_on
 from tests.factories_mcp import make_server
+from tests.factories_purposes import sync_on
 from tests.factories_tokens import mcp_on
 from tests.factories_writing import Work
 from tests.support.mcp_stub import McpStub
+
+__all__ = ["syncing"]
 
 UUID = "0190f0f0-0000-7000-8000-000000000000"
 
@@ -51,6 +56,14 @@ HOSTILE: dict[str, str] = {
     "non_ascii": "äöü",
     "invalid_utf8": _b64(b"\xff\xfe\xfd|x"),
     "short_id": _b64(b"\x01\x02\x03"),
+    # The overlays' five parts (day, kind, id, zone, term), a term past `datetime`'s
+    # range once read in UTC (review M10 task 9, R9-1).
+    "parts_term_overflow_high": _b64(
+        json.dumps(["2026-11-23", "automations", UUID, "UTC", "9999-12-31T23:59:59-01:00"])
+    ),
+    "parts_term_overflow_low": _b64(
+        json.dumps(["2026-11-23", "tickets", UUID, "UTC", "0001-01-01T00:00:00+01:00"])
+    ),
     "empty": "",
 }
 
@@ -87,6 +100,8 @@ def test_the_list_endpoints_are_found() -> None:
         "/api/ai/mcp/tokens",
         "/api/tokens/{token_id}/calls",
         "/api/ai/mcp/tokens/{token_id}/calls",
+        "/api/calendar/events",
+        "/api/calendar/overlays",
     } <= set(endpoints)
 
 
@@ -102,6 +117,36 @@ NEED_A_RUN = {
 
 SERVER_TOOLS = "/api/ai/mcp-servers/{server_id}/tools"
 
+# A person's linked calendar account's lists (plan M10 task 13c): they need an account,
+# the sync switch and a provider (the one in memory).
+ACCOUNT_LISTS = {
+    "/api/calendar/accounts/{account_id}/links",
+    "/api/calendar/accounts/{account_id}/remote-calendars",
+}
+
+# A linked Drive folder's content and a whole Drive account (plan M11 task 5): they need
+# a link or a connection at the Drive stub (`test_drive_browse.py`
+# `test_hostile_cursors_on_drive_lists`).
+DRIVE_LISTS = {
+    "/api/drive/links/{link_id}/children",
+    "/api/drive/accounts/{account_id}/browse",
+}
+
+# A mailbox's inbox, its search (plan M11 task 12) and its drafts (task 13): they need a
+# mailbox at the IMAP stub (`test_mail_inbox_cursors.py`).
+MAIL_LISTS = {
+    "/api/mailboxes/{mailbox_id}/messages",
+    "/api/mailboxes/{mailbox_id}/messages/search",
+    "/api/mailboxes/{mailbox_id}/drafts",
+}
+
+# Lists that need more than a cursor (besides the DM inspection's person).
+EXTRA: dict[str, dict[str, str]] = {
+    "/api/drive/search": {"q": "x"},
+    "/api/calendar/events": {"from": "2026-11-23T00:00:00Z", "to": "2026-11-24T00:00:00Z"},
+    "/api/calendar/overlays": {"from": "2026-11-23", "to": "2026-11-24"},
+}
+
 AGENT_TOKENS = {
     "/api/agents/{agent_id}/tokens",
     "/api/agents/{agent_id}/tokens/{token_id}/calls",
@@ -115,6 +160,8 @@ async def test_hostile_cursors_answer_422_everywhere(
     space_id = (await owner.post("/api/spaces", json={"kind": "team", "name": "T"})).json()["id"]
     mcp = {"enabled": True, "data_location": "external", "version": 1}
     assert (await owner.put("/api/ai/mcp", json=mcp)).status_code == 200  # `/api/tokens`
+    await sync_on(owner)  # `/api/calendar/apps` needs `calendar.sync`
+    await switch_on(owner)  # `/api/drive/apps`, `/api/mail/apps` need the switches
     page = await owner.post(f"/api/spaces/{space_id}/pages", json={"title": "Seite"})
     channel = await owner.post(f"/api/spaces/{space_id}/channels", json={"name": "k"})
     message = await owner.post(
@@ -130,7 +177,13 @@ async def test_hostile_cursors_answer_422_everywhere(
     token = await owner.post(
         "/api/tokens", json={"name": "t", "mode": "read", "expires_in_days": 1}
     )
+    calendar = await owner.post(f"/api/spaces/{space_id}/calendars", json={"name": "K"})
+    event = await owner.post(
+        f"/api/calendars/{calendar.json()['id']}/events",
+        json={"title": "T", "starts_at": "2026-11-23T10:00:00Z", "ends_at": "2026-11-23T11:00:00Z"},
+    )
     ids = {
+        "{event_id}": event.json()["id"],
         "{number}": str(ticket.json()["number"]),
         "{category}": "open",
         "{status_id}": ticket.json()["status"]["id"],
@@ -142,6 +195,7 @@ async def test_hostile_cursors_answer_422_everywhere(
         "{message_id}": message.json()["id"],
         "{skill_id}": skill.json()["id"],
         "{token_id}": token.json()["id"],
+        "{user_id}": str(member.id),
     }
     for template in _list_endpoints():
         if template in NEED_A_RUN:
@@ -150,12 +204,20 @@ async def test_hostile_cursors_answer_422_everywhere(
             continue  # test_hostile_cursors_on_a_servers_tools
         if template in AGENT_TOKENS:
             continue  # test_hostile_cursors_on_an_agents_tokens
+        if template in ACCOUNT_LISTS:
+            continue  # test_hostile_cursors_on_an_accounts_lists
+        if template in DRIVE_LISTS:
+            continue  # test_drive_browse.test_hostile_cursors_on_drive_lists
+        if template in MAIL_LISTS:
+            continue  # test_mail_inbox_cursors.test_hostile_cursors_on_mail_lists
         path = template
         for placeholder, value in ids.items():
             path = path.replace(placeholder, value)
         assert "{" not in path, f"no id for {path}: add one above"
         # Lists that need more than a cursor.
-        extra = {"user_id": str(member.id)} if template == "/api/admin/dm-inspect" else {}
+        extra = EXTRA.get(template, {})
+        if template == "/api/admin/dm-inspect":
+            extra = {"user_id": str(member.id)}
         response = await owner.get(path, params={"cursor": HOSTILE[name], **extra})
         if name == "empty":
             # An empty cursor means "first page".
@@ -228,3 +290,22 @@ async def test_hostile_cursors_on_a_servers_tools(ai_people: People, mcp_egress:
             continue
         assert response.status_code == 422, (name, response.text)
         assert response.json()["error"]["code"] == "validation_failed"
+
+
+async def test_hostile_cursors_on_an_accounts_lists(syncing: Syncing) -> None:
+    """The lists of a linked calendar account (plan M10 task 13c): its links and the
+    provider's remote calendars (paged by the remote id, decoded before the provider is
+    asked)."""
+    found = {p for p in _list_endpoints() if "{account_id}" in p and "/calendar/" in p}
+    assert found == ACCOUNT_LISTS
+    syncing.fake.calendar("cal-a", "Arbeit")
+    made = await connect(syncing.client)
+    for template in sorted(ACCOUNT_LISTS):
+        path = template.replace("{account_id}", made["id"]).removeprefix(ACCOUNTS)
+        for name, cursor in HOSTILE.items():
+            response = await syncing.client.get(ACCOUNTS + path, params={"cursor": cursor})
+            if name == "empty":
+                assert response.status_code == 200, (path, response.text)
+                continue
+            assert response.status_code == 422, (path, name, response.text)
+            assert response.json()["error"]["code"] == "validation_failed"

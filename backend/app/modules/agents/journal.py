@@ -7,8 +7,9 @@ for its calls (by call id). The steps run from 1 without a gap; should one be mi
 the journal ends before it and the loop calls the model again from there.
 
 `renamed` gives recorded calls a tool's name as it is now (an external tool's journal
-of an earlier release: `toolbox/external.legacy_names`). A `mark` event restores the
-personal mark the run's history gave it (`personal_mark.py`).
+of an earlier release: `toolbox/external.legacy_names`). A `mark` event restores what
+the run's take-up gave it (`take_up.py`: spaces, pages, drafts, earlier answers'
+spaces, the personal mark, the outside mark, the count of answers left out).
 """
 
 import uuid
@@ -26,6 +27,7 @@ class Replay:
     steps: list[Recorded]
     reads: Reads
     seq: int  # the last `seq` recorded (0 without any)
+    left_out: int = 0  # the answers its last take-up noted as left out (`take_up.py`)
 
 
 def replay(events: Iterable[RunEvent]) -> Replay:
@@ -33,6 +35,7 @@ def replay(events: Iterable[RunEvent]) -> Replay:
     results: dict[int, dict[str, ToolResult]] = {}
     reads = Reads()
     seq = 0
+    left_out = 0
     for event in events:
         seq = max(seq, event.seq)
         content = event.content
@@ -47,8 +50,17 @@ def replay(events: Iterable[RunEvent]) -> Replay:
             reads.tickets |= _ids(read.get("tickets"))
             reads.drafts |= _ids(read.get("drafts"))
             reads.personal |= read.get("personal") is True
-        elif event.kind == EventKind.MARK:  # the history gave it personal content
-            reads.personal |= (content.get("read") or {}).get("personal") is True
+            reads.own_spaces |= _ids(read.get("own_spaces"))
+            reads.outside |= read.get("outside") is True
+        elif event.kind == EventKind.MARK:  # what its take-up gave it (take_up.py)
+            read = content.get("read") or {}
+            reads.spaces |= _ids(content.get("spaces"))
+            reads.pages |= _ids(read.get("pages"))
+            reads.drafts |= _ids(read.get("drafts"))
+            reads.personal |= read.get("personal") is True
+            reads.own_spaces |= _ids(read.get("own_spaces"))  # earlier answers' (RC18-1)
+            reads.outside |= read.get("outside") is True  # its take-up's (outside_mark.py)
+            left_out = int(content.get("left_out") or left_out)
     steps: list[Recorded] = []
     while (answer := answers.get(len(steps) + 1)) is not None:
         calls = tuple(
@@ -58,7 +70,7 @@ def replay(events: Iterable[RunEvent]) -> Replay:
         steps.append(
             Recorded(str(answer.get("text") or ""), calls, results.get(len(steps) + 1, {}))
         )
-    return Replay(steps, reads, seq)
+    return Replay(steps, reads, seq, left_out)
 
 
 def renamed(steps: list[Recorded], names: Mapping[str, str]) -> list[Recorded]:

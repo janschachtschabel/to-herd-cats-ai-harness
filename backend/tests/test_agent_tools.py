@@ -73,7 +73,9 @@ def test_the_grant_is_the_stricter_of_level_and_entry(
 def test_every_tool_has_a_level_and_an_effect() -> None:
     assert CATALOG, "the catalog lists tools"
     for spec in CATALOG.values():
-        assert spec.level in (1, 2, 3), spec.name
+        assert spec.level in (1, 2, 3, 4), spec.name
+        # Level 4 acts outside (plan M10 task 19: `invite_external`): always a release.
+        assert spec.level < 4 or spec.floor == Grant.CONFIRM, spec.name
         assert spec.effect in set(Effect), spec.name
         assert spec.effect != Effect.READ or spec.level == 1, spec.name
     for name in ("search", "read_page", "read_ticket"):

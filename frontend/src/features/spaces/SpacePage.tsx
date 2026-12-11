@@ -2,6 +2,7 @@ import { Settings } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
+import { SpaceDriveAccount } from '@/features/drive/accounts/SpaceDriveAccount'
 import { ErrorState, LoadingState } from '@/features/shared/states'
 import { SpaceTags } from '@/features/tags/SpaceTags'
 import { ticketAbilities } from '@/features/tickets/abilities'
@@ -11,6 +12,7 @@ import { canEditMembers, canEditSettings } from './display'
 import { useSpace } from './queries'
 import { SpaceMembers } from './SpaceMembers'
 import { SpaceSettingsDialog } from './SpaceSettingsDialog'
+import { SpaceMailboxes } from '@/features/mail/mailboxes/SpaceMailboxes'
 
 /** Members, settings, tags and ticket statuses of a space (inside the space's layout, which shows its
  *  name and decides from `my_role` what one may do). */
@@ -51,6 +53,8 @@ export function SpacePage({ spaceId }: { spaceId: string }) {
       </section>
       {abilities.moderate && <SpaceTags spaceId={spaceId} />}
       {ticketAbilities(data.my_role).manageStatuses && <StatusSettings spaceId={spaceId} />}
+      <SpaceDriveAccount space={data} />
+      <SpaceMailboxes space={data} />
       {canEditSettings(data) && (
         <SpaceSettingsDialog space={data} open={editing} onOpenChange={setEditing} />
       )}

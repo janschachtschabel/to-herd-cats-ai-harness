@@ -12,7 +12,17 @@ from app.core.config import get_settings
 from tests.factories_mcp_endpoint import INITIALIZE, URL, Connect, rpc, text_of
 from tests.factories_tokens import mcp_on, new_token
 
-READ_TOOLS = {"search", "read_page", "read_ticket", "list_tree", "list_versions", "search_tickets"}
+READ_TOOLS = {
+    "search",
+    "read_page",
+    "read_ticket",
+    "list_tree",
+    "list_versions",
+    "search_tickets",
+    "list_calendars",
+    "list_events",
+    "read_event",
+}
 
 
 async def test_a_real_client_lists_the_read_tools_of_the_catalog(

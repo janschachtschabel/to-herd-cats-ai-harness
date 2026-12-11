@@ -14,11 +14,13 @@ import {
   nodeOf,
   page,
 } from '@/test/api'
+import { makeDriveLink } from '@/test/drive'
+import { makeListedMail, makeMailbox } from '@/test/mail'
 import { renderApp } from '@/test/render'
 import { makeTicketSummary, STATUSES, statusRef } from '@/test/tickets'
 
 const KEY_LIKE =
-  /\b(app|common|actions|states|forms|validation|errors|notFound|auth|nav|userMenu|profile|roles|systemRoles|principals|spaces|users|groups|audit|wiki|search|tickets)\.[\w.]+/
+  /\b(app|common|actions|states|forms|validation|errors|notFound|auth|nav|userMenu|profile|roles|systemRoles|principals|spaces|users|groups|audit|wiki|search|tickets|drive|mail)\.[\w.]+/
 
 /** What a person reads, text node by text node, and the accessible labels; scripts
  *  (next-themes injects one) left out. */
@@ -35,7 +37,7 @@ function visibleTexts(): string[] {
   return texts
 }
 
-const me = makeMe(ADMIN_PERMISSIONS)
+const me = makeMe([...ADMIN_PERMISSIONS, 'mail.connect'])
 const team = makeSpace({ name: 'Team Dienste' })
 const group = { id: 'g1', name: 'Redaktion', description: null, version: 1 }
 const tag = makeTag()
@@ -51,6 +53,27 @@ function api(locale: Locale) {
   mockApi({
     // The interface speaks the person's stored language.
     'GET /api/auth/me': { ...me, user: { ...me.user, locale } },
+    'GET /api/auth/me/totp': {
+      enabled_at: '2026-11-16T12:00:00Z',
+      recovery_codes_left: 3,
+      unavailable: null,
+    },
+    'GET /api/auth/me/sessions': page([
+      {
+        id: '0193a1b2-0000-7000-8000-000000000001',
+        device: 'Firefox · Linux',
+        signed_in_at: '2026-11-18T08:00:00Z',
+        last_used_at: '2026-11-18T09:30:00Z',
+        current: true,
+      },
+      {
+        id: '0193a1b2-0000-7000-8000-000000000002',
+        device: null,
+        signed_in_at: '2026-11-17T08:00:00Z',
+        last_used_at: '2026-11-17T09:30:00Z',
+        current: false,
+      },
+    ]),
     'GET /api/spaces': page([
       makeSpace({ kind: 'open', name: 'Handbuch', my_role: 'viewer' }),
       team,
@@ -100,6 +123,19 @@ function api(locale: Locale) {
         next_cursor: null,
       })),
     },
+    // Drive (M11 task 7): a page's link and a space without a connection.
+    'GET /api/pages/:id/drive-links': page([makeDriveLink({ no_ai: true, walked_at: null })]),
+    'GET /api/spaces/:id/drive-links': page([]),
+    'GET /api/spaces/:id/drive-account': {
+      status: 404,
+      body: { error: { code: 'drive.account_not_found', message: '', trace_id: '0' } },
+    },
+    'GET /api/drive/accounts': page([]),
+    'GET /api/drive/apps': page([]),
+    // Mail (M11 task 16): her mailbox, its inbox and no app for Gmail.
+    'GET /api/mailboxes': page([makeMailbox()]),
+    'GET /api/mail/apps': page([]),
+    'GET /api/mailboxes/:id/messages': page([makeListedMail()]),
     'GET /api/admin/users': page([makeUser(), makeUser({ is_active: false, name: 'Jan' })]),
     'GET /api/admin/groups': page([group]),
     'GET /api/admin/groups/:id': group,
@@ -139,6 +175,7 @@ const PAGES = [
   '/admin/groups/g1',
   '/admin/audit',
   '/profile',
+  '/mail',
 ]
 
 describe('translations', () => {

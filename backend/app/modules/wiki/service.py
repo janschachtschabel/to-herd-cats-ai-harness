@@ -126,6 +126,7 @@ class PageService:
         siblings: Siblings | None = None,
         publish: bool = False,
         by: Authorship | None = None,
+        no_ai: bool = False,
     ) -> Page:
         """A new draft at the end of its siblings. Its slug comes from `slug` if given
         (an imported file's name), else from the title; a sibling's slug gets a suffix.
@@ -135,7 +136,8 @@ class PageService:
         `siblings` remembers slugs and order per parent across many creations. With
         `publish`, it is published at once if its parent is (or it has none): its
         creator may publish an own draft, as `publish` allows. `by`: written for an
-        agent (`authorship.py`), which becomes the page's creator."""
+        agent (`authorship.py`), which becomes the page's creator. `no_ai`: locked for AI
+        from its first moment (a Drive file taken over that is locked, plan M11 task 6)."""
         await require(self.session, actor, Action.PAGE_CREATE, space_id)
         pages = self.repo(actor)
         siblings = siblings or Siblings()
@@ -167,6 +169,7 @@ class PageService:
                 path=child_path(parent_path, slug),
                 sort_order=sort_order,
                 content_md=content_md,
+                no_ai=no_ai,
                 status=PageStatus.PUBLISHED if publish else PageStatus.DRAFT,
                 published_at=published_at,
                 reviewed_at=published_at,  # publishing counts as a review (`review.py`)

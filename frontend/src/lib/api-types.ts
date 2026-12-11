@@ -104,6 +104,106 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/calendar-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Calendar Settings */
+        get: operations["get_calendar_settings_api_admin_calendar_settings_get"];
+        /** Set Calendar Settings */
+        put: operations["set_calendar_settings_api_admin_calendar_settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/calendar/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Account Overview */
+        get: operations["account_overview_api_admin_calendar_accounts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/calendar/oauth-clients": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Calendar Apps */
+        get: operations["list_calendar_apps_api_admin_calendar_oauth_clients_get"];
+        put?: never;
+        /**
+         * Create Calendar App
+         * @description Register the callback it names (`callback_url`) at the provider.
+         */
+        post: operations["create_calendar_app_api_admin_calendar_oauth_clients_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/calendar/oauth-clients/google": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Google App
+         * @description A Google calendar app from the template (`google/preset.py`): only its id and
+         *     secret; register the callback it names at Google.
+         */
+        post: operations["create_google_app_api_admin_calendar_oauth_clients_google_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/calendar/oauth-clients/{client_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Calendar App */
+        get: operations["get_calendar_app_api_admin_calendar_oauth_clients__client_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete Calendar App */
+        delete: operations["delete_calendar_app_api_admin_calendar_oauth_clients__client_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Update Calendar App
+         * @description New endpoints drop every access through it (its accounts wait for their people:
+         *     `connectors/moving.py`).
+         */
+        patch: operations["update_calendar_app_api_admin_calendar_oauth_clients__client_id__patch"];
+        trace?: never;
+    };
     "/api/admin/dm-inspect": {
         parameters: {
             query?: never;
@@ -148,6 +248,96 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/admin/drive-accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List All Drive Accounts */
+        get: operations["list_all_drive_accounts_api_admin_drive_accounts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/drive-accounts/{account_id}/disconnect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Admin Disconnect Drive Account */
+        post: operations["admin_disconnect_drive_account_api_admin_drive_accounts__account_id__disconnect_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/drive/oauth-clients": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Drive Oauth Clients */
+        get: operations["list_drive_oauth_clients_api_admin_drive_oauth_clients_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/drive/oauth-clients/google": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Drive Google App
+         * @description A Google Drive app from the template: register the callback it names at Google.
+         */
+        post: operations["create_drive_google_app_api_admin_drive_oauth_clients_google_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/drive/oauth-clients/{client_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Drive Oauth Client */
+        get: operations["get_drive_oauth_client_api_admin_drive_oauth_clients__client_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete Drive Oauth Client */
+        delete: operations["delete_drive_oauth_client_api_admin_drive_oauth_clients__client_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Drive Oauth Client */
+        patch: operations["update_drive_oauth_client_api_admin_drive_oauth_clients__client_id__patch"];
         trace?: never;
     };
     "/api/admin/groups": {
@@ -222,6 +412,174 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/integration-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Integration Settings */
+        get: operations["get_integration_settings_api_admin_integration_settings_get"];
+        /** Set Integration Settings */
+        put: operations["set_integration_settings_api_admin_integration_settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/mail/oauth-clients": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Mail Oauth Clients */
+        get: operations["list_mail_oauth_clients_api_admin_mail_oauth_clients_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/mail/oauth-clients/google": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Mail Google App
+         * @description A Gmail app from the template: register the callback it names at Google.
+         */
+        post: operations["create_mail_google_app_api_admin_mail_oauth_clients_google_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/mail/oauth-clients/{client_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Mail Oauth Client */
+        get: operations["get_mail_oauth_client_api_admin_mail_oauth_clients__client_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete Mail Oauth Client */
+        delete: operations["delete_mail_oauth_client_api_admin_mail_oauth_clients__client_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Mail Oauth Client */
+        patch: operations["update_mail_oauth_client_api_admin_mail_oauth_clients__client_id__patch"];
+        trace?: never;
+    };
+    "/api/admin/mailboxes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List All Mailboxes */
+        get: operations["list_all_mailboxes_api_admin_mailboxes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/mailboxes/{mailbox_id}/disconnect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Admin Disconnect Mailbox */
+        post: operations["admin_disconnect_mailbox_api_admin_mailboxes__mailbox_id__disconnect_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/oidc-providers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Providers */
+        get: operations["list_providers_api_admin_oidc_providers_get"];
+        put?: never;
+        /** Create Provider */
+        post: operations["create_provider_api_admin_oidc_providers_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/oidc-providers/{provider_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Provider */
+        get: operations["get_provider_api_admin_oidc_providers__provider_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete Provider
+         * @description Also ends the sessions of the people linked through it, but the caller's own.
+         */
+        delete: operations["delete_provider_api_admin_oidc_providers__provider_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Provider */
+        patch: operations["update_provider_api_admin_oidc_providers__provider_id__patch"];
+        trace?: never;
+    };
+    "/api/admin/oidc-providers/{provider_id}/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check Provider
+         * @description Discovery and the JWKS, fetched now through the egress guard; a fixed code.
+         */
+        post: operations["check_provider_api_admin_oidc_providers__provider_id__check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/users": {
         parameters: {
             query?: never;
@@ -234,6 +592,26 @@ export interface paths {
         put?: never;
         /** Create User */
         post: operations["create_user_api_admin_users_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/users/pending/count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Count Pending
+         * @description How many self-registered accounts wait for approval (the admin navigation's badge).
+         */
+        get: operations["count_pending_api_admin_users_pending_count_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -257,6 +635,26 @@ export interface paths {
         patch: operations["update_user_api_admin_users__user_id__patch"];
         trace?: never;
     };
+    "/api/admin/users/{user_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve Signup
+         * @description Let a self-registered account in (409 `users.not_pending` once decided).
+         */
+        post: operations["approve_signup_api_admin_users__user_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/users/{user_id}/deactivate": {
         parameters: {
             query?: never;
@@ -274,6 +672,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/users/{user_id}/identities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List User Identities */
+        get: operations["list_user_identities_api_admin_users__user_id__identities_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/users/{user_id}/identities/{identity_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Unlink User Identity */
+        delete: operations["unlink_user_identity_api_admin_users__user_id__identities__identity_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/users/{user_id}/reactivate": {
         parameters: {
             query?: never;
@@ -285,6 +717,68 @@ export interface paths {
         put?: never;
         /** Reactivate User */
         post: operations["reactivate_user_api_admin_users__user_id__reactivate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/users/{user_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reject Signup
+         * @description Refuse a self-registered account: it is deleted (it never was active), with
+         *     what signing up created; its address is free again.
+         */
+        post: operations["reject_signup_api_admin_users__user_id__reject_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/users/{user_id}/sign-out": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign Out User
+         * @description Ends every session of the person; they stay active and may sign in again.
+         */
+        post: operations["sign_out_user_api_admin_users__user_id__sign_out_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/users/{user_id}/totp/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reset Totp
+         * @description Turns the person's TOTP off (a lost device); they sign in with the password
+         *     alone until they set it up again. Idempotent.
+         */
+        post: operations["reset_totp_api_admin_users__user_id__totp_reset_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1363,11 +1857,31 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Oauth Callback
-         * @description The authorization server's redirect: finish the flow, then send the browser to
-         *     the result page (`/ai/oauth/done?status=...`).
+         * Oauth Legacy Callback
+         * @description The shared callback of earlier releases: only for flows started with it.
          */
-        get: operations["oauth_callback_api_ai_oauth_callback_get"];
+        get: operations["oauth_legacy_callback_api_ai_oauth_callback_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ai/oauth/{client_id}/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Oauth Callback
+         * @description An app's authorization server's redirect: finish the flow started with this
+         *     callback, then send the browser to its purpose's result page (`?status=...`).
+         */
+        get: operations["oauth_callback_api_ai_oauth__client_id__callback_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1538,8 +2052,34 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Login */
+        /**
+         * Login
+         * @description Signed in (200, the session cookie), or, for a person with TOTP, 202: the
+         *     password was right and the sign-in waits for the second factor
+         *     (`/auth/login/second-factor`, with the cookie set here); no session yet.
+         */
         post: operations["login_api_auth_login_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/login/second-factor": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Second Factor
+         * @description The second step of a sign-in: the browser's waiting sign-in (cookie) and a code
+         *     or a recovery code; the login session opens only now.
+         */
+        post: operations["second_factor_api_auth_login_second_factor_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1584,6 +2124,63 @@ export interface paths {
         patch: operations["update_me_api_auth_me_patch"];
         trace?: never;
     };
+    "/api/auth/me/identities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Identities */
+        get: operations["my_identities_api_auth_me_identities_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/me/identities/{identity_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Unlink Mine */
+        delete: operations["unlink_mine_api_auth_me_identities__identity_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/me/identities/{key}/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Link
+         * @description Start linking the caller's account at the provider (from the profile): the
+         *     browser goes to the returned address; the binding cookie comes with this answer.
+         *     Needs the current password, or a sign-in through a provider of this session at
+         *     most 10 minutes old (403 `auth.reauth_required`).
+         */
+        post: operations["link_api_auth_me_identities__key__link_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/me/password": {
         parameters: {
             query?: never;
@@ -1598,6 +2195,247 @@ export interface paths {
          * @description The caller's own password; this session stays, every other one ends.
          */
         post: operations["change_my_password_api_auth_me_password_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/me/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Own Sessions
+         * @description The caller's running sessions, newest first.
+         */
+        get: operations["list_own_sessions_api_auth_me_sessions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/me/sessions/sign-out-others": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign Out Others
+         * @description Every session of the caller ends but this one.
+         */
+        post: operations["sign_out_others_api_auth_me_sessions_sign_out_others_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/me/sessions/{session_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * End Own Session
+         * @description One of the caller's sessions ends (this one too: then the cookie goes).
+         */
+        delete: operations["end_own_session_api_auth_me_sessions__session_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/me/totp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Totp */
+        get: operations["my_totp_api_auth_me_totp_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/me/totp/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm Totp
+         * @description The first code turns TOTP on; every other session of the person ends.
+         */
+        post: operations["confirm_totp_api_auth_me_totp_confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/me/totp/disable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Disable Totp */
+        post: operations["disable_totp_api_auth_me_totp_disable_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/me/totp/recovery-codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Renew Recovery Codes
+         * @description A new set in place of the old one (a current code proves the device).
+         */
+        post: operations["renew_recovery_codes_api_auth_me_totp_recovery_codes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/me/totp/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set Up Totp
+         * @description A new secret (the current password proves it is the person); it protects
+         *     nothing until `/me/totp/confirm`. Shown this once.
+         */
+        post: operations["set_up_totp_api_auth_me_totp_setup_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/me/touch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Touch Me
+         * @description The person works in this tab (typing in the live editor, say) though it asked
+         *     the API nothing for a while: a use of the session (J7, R18-4), nothing else. No
+         *     write for the write limit.
+         */
+        post: operations["touch_me_api_auth_me_touch_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/oidc/{key}/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Callback
+         * @description The provider's redirect: finish the flow, then the app's start page signed in,
+         *     or the sign-in (profile) page with `?error=` (`?link_error=`) and a fixed code.
+         */
+        get: operations["callback_api_auth_oidc__key__callback_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/oidc/{key}/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Start
+         * @description To the provider's sign-in page, with the browser binding as a cookie; a provider
+         *     that is unknown, off or unreachable sends the browser back to the sign-in page.
+         *     `reauth`: the sign-in is the proof before linking (`fresh.py`): the provider is
+         *     asked for a fresh login, and the browser comes back to the profile.
+         */
+        get: operations["start_api_auth_oidc__key__start_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/providers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Providers
+         * @description The enabled providers (key, name, kind) for the sign-in page; no session needed.
+         */
+        get: operations["list_providers_api_auth_providers_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1769,6 +2607,799 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/backups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Backups
+         * @description The backups, newest first.
+         */
+        get: operations["list_backups_api_backups_get"];
+        put?: never;
+        /**
+         * Start Backup
+         * @description Back up now: a worker makes the backup; `backup.changed` tells its progress.
+         *     409 `backup.already_running` while one runs or waits, `backup.busy` while another
+         *     request is being handled.
+         */
+        post: operations["start_backup_api_backups_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/backups/archives": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Archives
+         * @description The archives in the backups directory, newest first.
+         */
+        get: operations["list_archives_api_backups_archives_get"];
+        put?: never;
+        /**
+         * Upload Archive
+         * @description An archive from elsewhere, checked: 413 `backup.upload_too_large`, 422
+         *     `backup.archive_invalid` with the problems.
+         */
+        post: operations["upload_archive_api_backups_archives_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/backups/archives/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download Archive */
+        get: operations["download_archive_api_backups_archives__name__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/backups/archives/{name}/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check Archive
+         * @description The archive against this installation; `can_replace` when nothing blocks.
+         */
+        post: operations["check_archive_api_backups_archives__name__check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/backups/archives/{name}/replace": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Replace Installation
+         * @description Replace the whole installation with the archive (a safety archive first, then
+         *     maintenance, then everyone signed out). 422 `backup.confirm_mismatch`, 409
+         *     `restore.superuser_refused` (the app's database role is a superuser),
+         *     `backup.already_running`, `backup.busy`, `backup.restore_running`,
+         *     `backup.replace_refused`.
+         */
+        post: operations["replace_installation_api_backups_archives__name__replace_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/backups/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Restore Status
+         * @description The last attempt to replace the installation from the administration.
+         */
+        get: operations["restore_status_api_backups_restore_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/calendar-subscriptions/{subscription_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Subscription */
+        get: operations["get_subscription_api_calendar_subscriptions__subscription_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Remove Subscription
+         * @description Ends the subscription and archives its calendar.
+         */
+        delete: operations["remove_subscription_api_calendar_subscriptions__subscription_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Subscription */
+        patch: operations["update_subscription_api_calendar_subscriptions__subscription_id__patch"];
+        trace?: never;
+    };
+    "/api/calendar-subscriptions/{subscription_id}/fetch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Fetch Subscription
+         * @description Due at once (a paused one resumes): the worker fetches it in its next round.
+         */
+        post: operations["fetch_subscription_api_calendar_subscriptions__subscription_id__fetch_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/calendar/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Accounts
+         * @description My accounts at calendar providers.
+         */
+        get: operations["list_accounts_api_calendar_accounts_get"];
+        put?: never;
+        /** Connect Account */
+        post: operations["connect_account_api_calendar_accounts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/calendar/accounts/caldav/discovery": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Discover Caldav
+         * @description Where a CalDAV address leads (`/.well-known/caldav`, asked without credentials):
+         *     the origin to show and confirm before connecting. Nothing is stored.
+         */
+        post: operations["discover_caldav_api_calendar_accounts_caldav_discovery_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/calendar/accounts/{account_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Account */
+        get: operations["get_account_api_calendar_accounts__account_id__get"];
+        /**
+         * Pause Account
+         * @description My own pause: `paused` true until I resume it, false resumes it.
+         */
+        put: operations["pause_account_api_calendar_accounts__account_id__put"];
+        post?: never;
+        /**
+         * Disconnect Account
+         * @description Its links let go (`keep_events`: their calendars stay as local calendars of my
+         *     personal space; false: their events go and the calendars are archived), its
+         *     access deleted (revoked at the provider), its conflicts with it.
+         */
+        delete: operations["disconnect_account_api_calendar_accounts__account_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/calendar/accounts/{account_id}/access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Account Access */
+        put: operations["set_account_access_api_calendar_accounts__account_id__access_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/calendar/accounts/{account_id}/authorize": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Authorize Account
+         * @description Google: where the browser goes for my consent (also to connect again); it comes
+         *     back to `/calendar/accounts`.
+         */
+        post: operations["authorize_account_api_calendar_accounts__account_id__authorize_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/calendar/accounts/{account_id}/copy-target": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Account Copy Target
+         * @description Where copies of the events I organise or am invited to go (a `two_way` link of
+         *     this account), or null for none.
+         */
+        put: operations["set_account_copy_target_api_calendar_accounts__account_id__copy_target_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/calendar/accounts/{account_id}/links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Links */
+        get: operations["list_links_api_calendar_accounts__account_id__links_get"];
+        put?: never;
+        /** Link Calendar */
+        post: operations["link_calendar_api_calendar_accounts__account_id__links_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/calendar/accounts/{account_id}/remote-calendars": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Remote Calendars
+         * @description The account's calendars at its provider, asked now.
+         */
+        get: operations["list_remote_calendars_api_calendar_accounts__account_id__remote_calendars_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/calendar/accounts/{account_id}/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sync Account Now
+         * @description Due at once: the worker syncs it in its next round.
+         */
+        post: operations["sync_account_now_api_calendar_accounts__account_id__sync_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/calendar/apps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Calendar Apps
+         * @description The organisation's calendar apps to connect a Google account through
+         *     (`calendar.sync`): id and name only.
+         */
+        get: operations["list_calendar_apps_api_calendar_apps_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/calendar/conflicts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Conflicts
+         * @description The local versions kept for me, newest first (30 days), read-only.
+         */
+        get: operations["list_conflicts_api_calendar_conflicts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/calendar/conflicts/{conflict_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Conflict */
+        get: operations["get_conflict_api_calendar_conflicts__conflict_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Dismiss Conflict
+         * @description Done with it: the kept version goes.
+         */
+        delete: operations["dismiss_conflict_api_calendar_conflicts__conflict_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/calendar/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Events
+         * @description Every occurrence overlapping `[from, to)` of the events one may list (member
+         *     spaces and the events one organises or is invited to; another space's only by
+         *     naming it with `space_id`; `mine`: only one's own and those one is invited to), by
+         *     start. Private events of others come `redacted`; `q` searches titles one sees. A
+         *     cursor holds `time_zone` and is valid with it only (422 `calendar.cursor_time_zone`).
+         */
+        get: operations["list_events_api_calendar_events_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/calendar/feeds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List My Feeds
+         * @description My feeds, newest first (revoked ones too, for a month).
+         */
+        get: operations["list_my_feeds_api_calendar_feeds_get"];
+        put?: never;
+        /**
+         * Create Feed
+         * @description A new feed (`calendar.feed`; at most 10 not revoked, 409 `calendar.feed_limit`).
+         */
+        post: operations["create_feed_api_calendar_feeds_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/calendar/feeds/{feed_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Revoke Feed
+         * @description Ends one of my feeds for good (idempotent).
+         */
+        delete: operations["revoke_feed_api_calendar_feeds__feed_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/calendar/feeds/{feed_id}.ics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Fetch Feed
+         * @description The feed as an `.ics` file, streamed, for a calendar client: HTTP Basic, the
+         *     feed's token as the password. It shows what its person may list now.
+         */
+        get: operations["fetch_feed_api_calendar_feeds__feed_id__ics_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/calendar/free-slots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Find Free Slots
+         * @description Slots of `duration_minutes` where every person asked is free, within the working
+         *     hours (standard Monday to Friday, 9 to 17, in `time_zone`, else the asker's own,
+         *     else UTC), the earliest first; the same checks and count as free/busy. People
+         *     whose calendar is too dense to compute are left out and named in
+         *     `not_considered`.
+         */
+        post: operations["find_free_slots_api_calendar_free_slots_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/calendar/freebusy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask Free Busy
+         * @description Each person's busy times in `[start, end)`: instants only, merged and rounded
+         *     outward to 5 minutes; agents always free, ids the asker may not find left out,
+         *     people whose calendar is too dense to compute named in `not_computable`;
+         *     `except_event` (with `except_occurrence`, one occurrence of a series), the event
+         *     being changed, left out when the asker sees it in full.
+         *     `directory.read` (403), at most 50 people and 62 days (422), 60 queries in 10
+         *     minutes (429 `calendar.freebusy_limited`).
+         */
+        post: operations["ask_free_busy_api_calendar_freebusy_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/calendar/links/{link_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Unlink Calendar
+         * @description The link goes; its calendar stays a local one (`keep_events`) or goes with its
+         *     events.
+         */
+        delete: operations["unlink_calendar_api_calendar_links__link_id__delete"];
+        options?: never;
+        head?: never;
+        /** Set Link Mode */
+        patch: operations["set_link_mode_api_calendar_links__link_id__patch"];
+        trace?: never;
+    };
+    "/api/calendar/overlays": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Calendar Overlays
+         * @description Ticket due dates, sprints and automations' next terms in the days `[from, to)`,
+         *     stored nowhere: of the spaces one belongs to (never by admin power), automations
+         *     as their sight rule shows them. By (starts_on, kind, id); a cursor holds
+         *     `time_zone` and is valid with it only (422 `calendar.cursor_time_zone`).
+         */
+        get: operations["list_calendar_overlays_api_calendar_overlays_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/calendar/proposals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Proposals
+         * @description My open proposals (oldest first); with `from`/`to` those whose event reaches
+         *     into that range.
+         */
+        get: operations["list_proposals_api_calendar_proposals_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/calendar/proposals/{proposal_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Proposal
+         * @description My proposal: an open one not expired, or one I decided (its `state` and, once
+         *     accepted, the `event_id` it made) until it goes.
+         */
+        get: operations["get_proposal_api_calendar_proposals__proposal_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/calendar/proposals/{proposal_id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept Proposal
+         * @description The event is made as mine, with my rights now and the AI mark.
+         */
+        post: operations["accept_proposal_api_calendar_proposals__proposal_id__accept_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/calendar/proposals/{proposal_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reject Proposal */
+        post: operations["reject_proposal_api_calendar_proposals__proposal_id__reject_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/calendars": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Calendars
+         * @description The calendars of the spaces one belongs to (or open spaces one reads), the same
+         *     for admins; another space's calendars only by naming it.
+         */
+        get: operations["list_calendars_api_calendars_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/calendars/{calendar_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Archive Calendar
+         * @description Archives the calendar: out of every list, 404 by id.
+         */
+        delete: operations["archive_calendar_api_calendars__calendar_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Calendar */
+        patch: operations["update_calendar_api_calendars__calendar_id__patch"];
+        trace?: never;
+    };
+    "/api/calendars/{calendar_id}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Event
+         * @description A new event in the calendar (`calendar.write` in its space); the caller is its
+         *     organiser and sees it in full.
+         */
+        post: operations["create_event_api_calendars__calendar_id__events_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/calendars/{calendar_id}/export.ics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Calendar
+         * @description The calendar as an `.ics` file (`calendar.read`), streamed: private events of
+         *     others as "busy" only (under a UID made for the reader); without HERD_SECRET_KEY
+         *     those are left out and `X-Herd-Calendar-Omitted` says how many.
+         */
+        get: operations["export_calendar_api_calendars__calendar_id__export_ics_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/calendars/{calendar_id}/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import Calendar
+         * @description Events from an `.ics` file (`calendar.moderate`): matched by UID, at most 5,000;
+         *     422 `calendar.import_too_costly` for a file that takes more to read than an import
+         *     may spend (nothing is written); 429 `calendar.import_busy` with `Retry-After` while
+         *     other imports fill the process's slots and queue.
+         */
+        post: operations["import_calendar_api_calendars__calendar_id__import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/channels": {
         parameters: {
             query?: never;
@@ -1844,6 +3475,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/conversations/{conversation_id}/fresh-start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Conversation Afresh
+         * @description Start her DM alone with an agent afresh: its runs read nothing from before now
+         *     (the personal mark of what came before ends for them); open runs are cancelled.
+         *     403 `conversation.not_alone_with_agent` anywhere else.
+         */
+        post: operations["start_conversation_afresh_api_conversations__conversation_id__fresh_start_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/conversations/{conversation_id}/messages": {
         parameters: {
             query?: never;
@@ -1872,7 +3525,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * Read Position
+         * @description The caller's read position in the conversation (nulls before she read any).
+         */
+        get: operations["read_position_api_conversations__conversation_id__read_get"];
         put?: never;
         /**
          * Mark Read
@@ -1938,6 +3595,694 @@ export interface paths {
          *     (201) or the one they have.
          */
         post: operations["open_dm_api_dms_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/drive/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Drive Accounts
+         * @description Mine and those of the spaces I belong to (never by admin power).
+         */
+        get: operations["list_drive_accounts_api_drive_accounts_get"];
+        put?: never;
+        /** Connect My Drive */
+        post: operations["connect_my_drive_api_drive_accounts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/drive/accounts/{account_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Disconnect Drive Account
+         * @description Revoked at Google and gone; links keep their titles.
+         */
+        delete: operations["disconnect_drive_account_api_drive_accounts__account_id__delete"];
+        options?: never;
+        head?: never;
+        /** Rename Drive Account */
+        patch: operations["rename_drive_account_api_drive_accounts__account_id__patch"];
+        trace?: never;
+    };
+    "/api/drive/accounts/{account_id}/browse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Browse Drive Account
+         * @description The whole account (its root, `folder`, or files named like `q`): only for who
+         *     manages the connection (her own; a space's with `drive.moderate`).
+         */
+        get: operations["browse_drive_account_api_drive_accounts__account_id__browse_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/drive/accounts/{account_id}/reconnect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reconnect Drive Account */
+        post: operations["reconnect_drive_account_api_drive_accounts__account_id__reconnect_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/drive/apps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Drive Apps */
+        get: operations["list_drive_apps_api_drive_apps_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/drive/links/{link_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Drive Link Details
+         * @description Asks Google (counted: 60 per person in 10 minutes); never changes the link.
+         */
+        get: operations["drive_link_details_api_drive_links__link_id__get"];
+        put?: never;
+        post?: never;
+        /** Detach Drive Link */
+        delete: operations["detach_drive_link_api_drive_links__link_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Lock Drive Link
+         * @description The lock for AI (`drive.moderate` in the link's space).
+         */
+        patch: operations["lock_drive_link_api_drive_links__link_id__patch"];
+        trace?: never;
+    };
+    "/api/drive/links/{link_id}/children": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Drive Link Children
+         * @description The content of the linked folder, or of the folder `path` leads to below it (at
+         *     most five folders, each checked downward at Google).
+         */
+        get: operations["drive_link_children_api_drive_links__link_id__children_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/drive/links/{link_id}/page": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Take Drive File Over */
+        post: operations["take_drive_file_over_api_drive_links__link_id__page_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/drive/links/{link_id}/title": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Refresh Drive Link Title
+         * @description The title as Google names the file now (the target's edit right, a connection
+         *     that opens it).
+         */
+        post: operations["refresh_drive_link_title_api_drive_links__link_id__title_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/drive/links/{link_id}/walk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Walk Drive Link
+         * @description "Ordner neu einlesen": a linked folder walked anew (counted like the details; the
+         *     target's edit right, a connection that opens it).
+         */
+        post: operations["walk_drive_link_api_drive_links__link_id__walk_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/drive/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search Drive
+         * @description Files whose text holds `q` below the linked folders she reads, live at Google.
+         */
+        get: operations["search_drive_api_drive_search_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/events/{event_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Event */
+        get: operations["get_event_api_events__event_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete Event
+         * @description Deletes the event (a tombstone for 30 days): the series with its overrides, one
+         *     occurrence (`this`), or this and the following (`following`).
+         */
+        delete: operations["delete_event_api_events__event_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Update Event
+         * @description Changes the event (`calendar.write` and full sight; 403 `event.private` with
+         *     "busy" sight), at the version read (409 `event.version_conflict`): the whole series
+         *     (`scope=all`), one occurrence (`this`: an override) or this and the following
+         *     (`following`: the series is split).
+         */
+        patch: operations["update_event_api_events__event_id__patch"];
+        trace?: never;
+    };
+    "/api/events/{event_id}.ics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Event
+         * @description The event as an `.ics` file (a series with its overrides; an override always
+         *     alone, as one occurrence of its series: the series' UID and its RECURRENCE-ID):
+         *     to pass on to an address outside the system. 503
+         *     `calendar.secret_key_missing` for one seen only as "busy" without HERD_SECRET_KEY.
+         */
+        get: operations["export_event_api_events__event_id__ics_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/events/{event_id}/attendees": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Attendees
+         * @description The event's attendees (full sight of the event; 403 `event.private` with "busy"
+         *     sight).
+         */
+        get: operations["list_attendees_api_events__event_id__attendees_get"];
+        /**
+         * Set Attendees
+         * @description Sets the event's attendees (`calendar.write` and full sight, at the version
+         *     read: 409 `event.version_conflict`); on a series, who comes and who goes reaches
+         *     its overrides too. New people are told in their activity view.
+         */
+        put: operations["set_attendees_api_events__event_id__attendees_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/events/{event_id}/reminders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Reminders
+         * @description One's reminders of the event (one of one's lists' events: organised, invited
+         *     to, or in a space one belongs to; 404 `event.not_found` otherwise).
+         */
+        get: operations["my_reminders_api_events__event_id__reminders_get"];
+        /**
+         * Set Reminders
+         * @description Sets one's reminders of the event at the event's version read (409
+         *     `event.version_conflict`), which stays as it is; on a series they reach the
+         *     overrides where one's reminders were the series'.
+         */
+        put: operations["set_reminders_api_events__event_id__reminders_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/events/{event_id}/response": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Respond
+         * @description One's answer to the event (403 `event.not_invited` without an invitation), at
+         *     the event's version read (409 after a change).
+         */
+        post: operations["respond_api_events__event_id__response_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mail/apps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Mail Apps */
+        get: operations["list_mail_apps_api_mail_apps_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mail/drafts/{draft_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Draft */
+        get: operations["read_draft_api_mail_drafts__draft_id__get"];
+        put?: never;
+        post?: never;
+        /** Discard Draft */
+        delete: operations["discard_draft_api_mail_drafts__draft_id__delete"];
+        options?: never;
+        head?: never;
+        /** Change Draft */
+        patch: operations["change_draft_api_mail_drafts__draft_id__patch"];
+        trace?: never;
+    };
+    "/api/mail/drafts/{draft_id}/resend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Resend Draft
+         * @description Sends an `unknown` or `failed` draft once more, with the same `Message-ID` (an
+         *     unknown one may then arrive twice); never while a send is running (409
+         *     `mail.draft_state`).
+         */
+        post: operations["resend_draft_api_mail_drafts__draft_id__resend_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mail/drafts/{draft_id}/send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send Draft
+         * @description Sends this version to everyone it names or to nobody: `sent`, `failed` (nothing
+         *     went out; `last_code`), or `unknown` (it may have gone).
+         */
+        post: operations["send_draft_api_mail_drafts__draft_id__send_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mailboxes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Mailboxes
+         * @description Mine and the team mailboxes of the spaces I belong to and read mail in.
+         */
+        get: operations["list_mailboxes_api_mailboxes_get"];
+        put?: never;
+        /** Connect My Mailbox */
+        post: operations["connect_my_mailbox_api_mailboxes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mailboxes/{mailbox_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Disconnect Mailbox
+         * @description Gone (a Gmail one revoked at Google first); nothing of its mail was stored.
+         */
+        delete: operations["disconnect_mailbox_api_mailboxes__mailbox_id__delete"];
+        options?: never;
+        head?: never;
+        /** Change Mailbox */
+        patch: operations["change_mailbox_api_mailboxes__mailbox_id__patch"];
+        trace?: never;
+    };
+    "/api/mailboxes/{mailbox_id}/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check Mailbox
+         * @description "Prüfen": the servers asked with the stored access; the outcome is the state.
+         */
+        post: operations["check_mailbox_api_mailboxes__mailbox_id__check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mailboxes/{mailbox_id}/drafts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Drafts
+         * @description The mailbox's drafts but the discarded, newest first.
+         */
+        get: operations["list_drafts_api_mailboxes__mailbox_id__drafts_get"];
+        put?: never;
+        /** Create Draft */
+        post: operations["create_draft_api_mailboxes__mailbox_id__drafts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mailboxes/{mailbox_id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Mails
+         * @description The inbox, newest first, at most 50 a page (asked at the provider each time).
+         */
+        get: operations["list_mails_api_mailboxes__mailbox_id__messages_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mailboxes/{mailbox_id}/messages/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search Mails
+         * @description Mails of the last 365 days holding `q` (plain text, no operators).
+         */
+        get: operations["search_mails_api_mailboxes__mailbox_id__messages_search_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mailboxes/{mailbox_id}/messages/{remote_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Mail
+         * @description One mail as text (never markup): `truncated` when only its start was read.
+         */
+        get: operations["read_mail_api_mailboxes__mailbox_id__messages__remote_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mailboxes/{mailbox_id}/messages/{remote_id}/attachments/{index}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download Attachment
+         * @description One attachment, always as a download, scanned first when a scanner is set.
+         */
+        get: operations["download_attachment_api_mailboxes__mailbox_id__messages__remote_id__attachments__index__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mailboxes/{mailbox_id}/messages/{remote_id}/reply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reply To Mail
+         * @description A draft answering the mail: to its `Reply-To` (else its sender), with `all` also
+         *     to the others it went to; its subject and text quoted as plain text. From a ticket
+         *     made of the mail, `mail_ref_id` names the ticket's ref, which the draft keeps.
+         */
+        post: operations["reply_to_mail_api_mailboxes__mailbox_id__messages__remote_id__reply_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mailboxes/{mailbox_id}/messages/{remote_id}/thread": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take Into Thread
+         * @description Her message with the mail's text in a conversation of a space she writes in.
+         */
+        post: operations["take_into_thread_api_mailboxes__mailbox_id__messages__remote_id__thread_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mailboxes/{mailbox_id}/messages/{remote_id}/ticket": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take As Ticket
+         * @description A ticket in `space_id` (`ticket.create`) from a mail she reads; 409
+         *     `mail.already_taken` when the mailbox made one of it before.
+         */
+        post: operations["take_as_ticket_api_mailboxes__mailbox_id__messages__remote_id__ticket_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mailboxes/{mailbox_id}/reconnect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reconnect Mailbox */
+        post: operations["reconnect_mailbox_api_mailboxes__mailbox_id__reconnect_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/maintenance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Maintenance State */
+        get: operations["maintenance_state_api_maintenance_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2087,6 +4432,24 @@ export interface paths {
         get: operations["diff_versions_api_pages__page_id__diff_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pages/{page_id}/drive-links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Page Drive Links */
+        get: operations["list_page_drive_links_api_pages__page_id__drive_links_get"];
+        put?: never;
+        /** Attach To Page */
+        post: operations["attach_to_page_api_pages__page_id__drive_links_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2854,6 +5217,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/spaces/{space_id}/calendar-subscriptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Subscriptions
+         * @description The space's subscriptions (`calendar.moderate`).
+         */
+        get: operations["list_subscriptions_api_spaces__space_id__calendar_subscriptions_get"];
+        put?: never;
+        /**
+         * Create Subscription
+         * @description A new read-only calendar of the space, filled from the address by the worker
+         *     (first fetch at once, then every `HERD_CALENDAR_SUBSCRIPTION_MINUTES`).
+         */
+        post: operations["create_subscription_api_spaces__space_id__calendar_subscriptions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/spaces/{space_id}/calendars": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Space Calendars */
+        get: operations["list_space_calendars_api_spaces__space_id__calendars_get"];
+        put?: never;
+        /** Create Calendar */
+        post: operations["create_calendar_api_spaces__space_id__calendars_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/spaces/{space_id}/channels": {
         parameters: {
             query?: never;
@@ -2866,6 +5272,45 @@ export interface paths {
         put?: never;
         /** Create Channel */
         post: operations["create_channel_api_spaces__space_id__channels_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/spaces/{space_id}/drive-account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Space Drive Account */
+        get: operations["get_space_drive_account_api_spaces__space_id__drive_account_get"];
+        put?: never;
+        /** Connect Space Drive */
+        post: operations["connect_space_drive_api_spaces__space_id__drive_account_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/spaces/{space_id}/drive-links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Space Drive Links */
+        get: operations["list_space_drive_links_api_spaces__space_id__drive_links_get"];
+        put?: never;
+        /**
+         * Attach To Space
+         * @description The space itself: `drive.moderate` there.
+         */
+        post: operations["attach_to_space_api_spaces__space_id__drive_links_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2928,6 +5373,23 @@ export interface paths {
          *     entries or 200 MB unpacked, 422 `import.invalid_zip` for anything else.
          */
         post: operations["import_space_api_spaces__space_id__import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/spaces/{space_id}/mailboxes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Connect Space Mailbox */
+        post: operations["connect_space_mailbox_api_spaces__space_id__mailboxes_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3345,6 +5807,44 @@ export interface paths {
         patch: operations["update_ticket_api_tickets__number__patch"];
         trace?: never;
     };
+    "/api/tickets/{number}/drive-links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Ticket Drive Links */
+        get: operations["list_ticket_drive_links_api_tickets__number__drive_links_get"];
+        put?: never;
+        /** Attach To Ticket */
+        post: operations["attach_to_ticket_api_tickets__number__drive_links_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tickets/{number}/mail-refs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Mail Refs
+         * @description The mails a ticket was made from, oldest first, for whoever reads the ticket.
+         */
+        get: operations["list_mail_refs_api_tickets__number__mail_refs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/tickets/{number}/move-category": {
         parameters: {
             query?: never;
@@ -3538,10 +6038,172 @@ export interface components {
             take_over: boolean;
         };
         /**
+         * AccessIn
+         * @description A CalDAV account's new app password (`calendar.sync`): a refused account
+         *     (`needs_reconnect`) is synced again at once. `version`: the account's.
+         */
+        AccessIn: {
+            /**
+             * Password
+             * Format: password
+             */
+            password: string;
+            /** Username */
+            username: string;
+            /** Version */
+            version: number;
+        };
+        /**
+         * AccountCreate
+         * @description A new access to an external calendar (`calendar.sync`).
+         *
+         *     - `caldav`: `origins` the person confirmed (1 to 3 bare `https://` origins, the
+         *       first the server's, as `POST /api/calendar/accounts/caldav/discovery` found it;
+         *       422 `connector.origin_invalid`, `calendar_sync.origin_private` for a private
+         *       address and `calendar_sync.origin_not_https` for plain `http://` unless
+         *       `HERD_CALENDAR_ALLOWED_HOSTS` names the host), `username` (no `:`, 422
+         *       `calendar_sync.username_invalid`) and `password` (an app password, stored `enc:`,
+         *       never shown again). The server is asked first, with these alone: calendars on an
+         *       origin not among `origins` 409 `calendar_sync.caldav_other_host` with
+         *       `details.hosts` (confirm them and send again), no `sync-collection` 422
+         *       `calendar_sync.caldav_no_sync_collection`, a refused password 422
+         *       `calendar_sync.not_authorized`, a server that fails 502. The account is synced at
+         *       once.
+         *     - `google`: `oauth_client_id`, a calendar app of the organisation (422
+         *       `connector.oauth_client_invalid`). The account waits (`needs_reconnect`) until
+         *       the person's consent: `POST /api/calendar/accounts/{id}/authorize`.
+         */
+        AccountCreate: {
+            /** Oauth Client Id */
+            oauth_client_id?: string | null;
+            /**
+             * Origins
+             * @default []
+             */
+            origins?: string[];
+            /** Password */
+            password?: string | null;
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "caldav" | "google";
+            /** Username */
+            username?: string | null;
+        };
+        /**
+         * AccountOut
+         * @description `state`: `active`, `failing` (five failures in a row, still tried, at the longest
+         *     backoff), `needs_reconnect` (the provider refused the access, or its app moved:
+         *     connect again; a new Google account waits so for its consent), `paused` (the
+         *     organisation's switch is off, or its person cannot sync now, or she paused it:
+         *     `last_code` `calendar_sync.paused_by_person`). `origins`: where the
+         *     access is sent. `last_code`: why the last round failed (`calendar_sync.*`, never
+         *     text of an answer), or her pause. `next_sync_at`: when it is due. `copy_link_id`:
+         *     the link the copies of her events go to (null: none; `PUT …/copy-target`).
+         *     `app_name`: the calendar app a Google account connects through (null for CalDAV;
+         *     review R17-10).
+         */
+        AccountOut: {
+            /** App Name */
+            app_name: string | null;
+            /** Copy Link Id */
+            copy_link_id: string | null;
+            /** Failures */
+            failures: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Last Code */
+            last_code: string | null;
+            /**
+             * Next Sync At
+             * Format: date-time
+             */
+            next_sync_at: string;
+            /** Origins */
+            origins: string[];
+            /** Provider */
+            provider: string;
+            /** State */
+            state: string;
+            /** Version */
+            version: number;
+        };
+        /**
+         * AccountOverviewOut
+         * @description An account as the administration sees it: whose (`user_name`, the person's
+         *     name), never its origin, provider login, calendar names or content. `links`,
+         *     `conflicts`: how many it holds.
+         */
+        AccountOverviewOut: {
+            /** Conflicts */
+            conflicts: number;
+            /** Failures */
+            failures: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Last Code */
+            last_code: string | null;
+            /** Links */
+            links: number;
+            /**
+             * Next Sync At
+             * Format: date-time
+             */
+            next_sync_at: string;
+            /** Provider */
+            provider: string;
+            /** State */
+            state: string;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /** User Name */
+            user_name: string;
+            /** Version */
+            version: number;
+        };
+        /**
+         * AccountUpdate
+         * @description Her own pause at the account's `version`: `paused` true pauses it until she
+         *     resumes it (the switch and her standing never do; works while the switch is off),
+         *     false resumes it (`calendar.sync`). A refused account is not paused (409
+         *     `calendar_sync.not_syncing`).
+         */
+        AccountUpdate: {
+            /** Paused */
+            paused: boolean;
+            /** Version */
+            version: number;
+        };
+        /**
          * Action
          * @enum {string}
          */
-        Action: "space.read" | "space.manage" | "page.create" | "page.edit" | "page.publish" | "page.trash" | "page.moderate" | "channel.post" | "channel.manage" | "ticket.read" | "ticket.create" | "ticket.edit" | "ticket.assign" | "space.create" | "directory.read" | "user.manage" | "group.manage" | "audit.read" | "page.purge" | "tag.manage" | "dm.inspect" | "ai.manage" | "agent.manage" | "skill.manage" | "ai.use" | "agent.create_personal" | "mcp.use";
+        Action: "space.read" | "space.manage" | "page.create" | "page.edit" | "page.publish" | "page.trash" | "page.moderate" | "channel.post" | "channel.manage" | "ticket.read" | "ticket.create" | "ticket.edit" | "ticket.assign" | "calendar.read" | "calendar.write" | "calendar.moderate" | "drive.read" | "drive.moderate" | "mail.read" | "mail.send" | "mail.moderate" | "space.create" | "directory.read" | "user.manage" | "group.manage" | "audit.read" | "page.purge" | "tag.manage" | "dm.inspect" | "ai.manage" | "agent.manage" | "skill.manage" | "backup.manage" | "calendar.manage" | "drive.manage" | "mail.manage" | "ai.use" | "agent.create_personal" | "mcp.use" | "calendar.sync" | "calendar.feed" | "drive.connect" | "mail.connect";
+        /**
+         * ActivityAccount
+         * @description The self-registered account a `signup` notification is about (plan M9 task 5b;
+         *     its address: the user administration's waiting accounts); the account is also the
+         *     entry's `author`. `awaiting`: whether it still waits for approval.
+         */
+        ActivityAccount: {
+            /** Awaiting */
+            awaiting: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+        };
         /** ActivityAuthor */
         ActivityAuthor: {
             /**
@@ -3567,6 +6229,103 @@ export interface components {
             id: string;
             /** Paused Reason */
             paused_reason: string | null;
+        };
+        /**
+         * ActivityCalendarAccount
+         * @description The linked calendar's account a `calendar_sync` notification is about (plan M10
+         *     task 13c; its address: `/api/calendar/accounts/{id}`); shown to its person while it
+         *     exists. What holds now: `state` (`active`, `failing`, `needs_reconnect`,
+         *     `paused`), `last_code` (the last failure's code, never text of an answer),
+         *     `conflicts` (kept conflicts, `/api/calendar/conflicts`), `too_large` (links no
+         *     longer read) and `gone` (links whose remote calendar the provider no longer has,
+         *     task 14 review R14-10).
+         */
+        ActivityCalendarAccount: {
+            /** Conflicts */
+            conflicts: number;
+            /** Gone */
+            gone: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Last Code */
+            last_code: string | null;
+            /** Provider */
+            provider: string;
+            /** State */
+            state: string;
+            /** Too Large */
+            too_large: number;
+        };
+        /**
+         * ActivityCalendarEvent
+         * @description The calendar event an `invitation`, `invite_reply` or `event_reminder` is about
+         *     (plan M10 tasks 4 and 6; its address: `/api/events/{id}`); shown only while the
+         *     person attends it (in full) or, for a reminder, belongs to its space.
+         *     `cancelled`: called off or deleted; `response`: the person's own answer (null when
+         *     she organises it or is not invited); `occurs_at`: the start of the occurrence a
+         *     reminder is about (all-day: its day at 00:00 UTC, the same day everywhere, like
+         *     `starts_at`; null otherwise); `redacted`: a private event she does not
+         *     attend, shown by its times only (`title` null).
+         */
+        ActivityCalendarEvent: {
+            /** All Day */
+            all_day: boolean;
+            /** Cancelled */
+            cancelled: boolean;
+            /**
+             * Ends At
+             * Format: date-time
+             */
+            ends_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Occurs At */
+            occurs_at: string | null;
+            /** Redacted */
+            redacted: boolean;
+            /** Response */
+            response: string | null;
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+            /** Title */
+            title: string | null;
+        };
+        /**
+         * ActivityCalendarSubscription
+         * @description The calendar subscription a `calendar_paused` notification is about (plan M10
+         *     task 8b: it failed five times in a row and was paused; its address:
+         *     `/api/calendar-subscriptions/{id}`); shown while the person moderates its space.
+         *     `host`: the address's host; `paused`: whether it is still paused now.
+         */
+        ActivityCalendarSubscription: {
+            /**
+             * Calendar Id
+             * Format: uuid
+             */
+            calendar_id: string;
+            /** Host */
+            host: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Paused */
+            paused: boolean;
+            /**
+             * Space Id
+             * Format: uuid
+             */
+            space_id: string;
         };
         /**
          * ActivityConversation
@@ -3601,6 +6360,76 @@ export interface components {
             unread: number;
         };
         /**
+         * ActivityDriveAccount
+         * @description The Drive connection a `drive_reconnect` notification is about (plan M11 task 3;
+         *     its address: `/api/drive/accounts/{id}`); shown to its owner, or while the person
+         *     moderates its space (`space_id`; null: her own). `state` as it is now.
+         */
+        ActivityDriveAccount: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Label */
+            label: string;
+            /** Space Id */
+            space_id: string | null;
+            /** State */
+            state: string;
+        };
+        /**
+         * ActivityEventProposal
+         * @description The event proposal an `event_proposal` notification is about (plan M10 task 19:
+         *     an agent's run proposed an event to her; its address:
+         *     `/api/calendar/proposals/{id}`); shown to its person while it is open and has not
+         *     expired. Its agent is the entry's `author`.
+         */
+        ActivityEventProposal: {
+            /** All Day */
+            all_day: boolean;
+            /**
+             * Ends At
+             * Format: date-time
+             */
+            ends_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+            /** Title */
+            title: string;
+        };
+        /**
+         * ActivityMailbox
+         * @description The mailbox a `mail_paused` notification is about (plan M11 task 15a; its
+         *     address: `/api/mailboxes/{id}`); shown to its owner, or while the person moderates
+         *     its space (`space_id`; null: her own). `state` as it is now, `last_code` why (a
+         *     `mail.*` code); never the address: `label` is null where it was the address (a
+         *     mailbox connected without a label, review R15a-2).
+         */
+        ActivityMailbox: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Label */
+            label: string | null;
+            /** Last Code */
+            last_code: string | null;
+            /** Space Id */
+            space_id: string | null;
+            /** State */
+            state: string;
+        };
+        /**
          * ActivityOut
          * @description A notification: why, where, from whom, and the first 140 characters of the
          *     message's Markdown. `parent_id`: the thread the message is in (null: top level).
@@ -3608,11 +6437,21 @@ export interface components {
          *     `author` is who assigned, `snippet` is empty. A `proposal` for a new page at the top
          *     level has no conversation and no message, but `proposal` (plan M6); a
          *     `skill_proposal` has `skill_proposal` instead (plan M6 task 9), an `automation`
-         *     the automation (plan M7); `author` may be an agent (`type`).
+         *     the automation (plan M7), a `signup` the waiting account (plan M9), an
+         *     `invitation`, `invite_reply` or `event_reminder` the calendar event (plan M10), a
+         *     `calendar_paused` the calendar subscription, a `calendar_sync` the linked
+         *     calendar's account, an `event_proposal` the proposal, a `drive_reconnect` the Drive
+         *     connection, a `mail_paused` the mailbox; `author` may be an agent (`type`) or, for a
+         *     mail posted into a ticket's thread (plan M11 task 15a), the installation
+         *     (`type` `system`, its name `system`, worded by the client).
          */
         ActivityOut: {
+            account?: components["schemas"]["ActivityAccount"] | null;
             author: components["schemas"]["ActivityAuthor"] | null;
             automation?: components["schemas"]["ActivityAutomation"] | null;
+            calendar_account?: components["schemas"]["ActivityCalendarAccount"] | null;
+            calendar_event?: components["schemas"]["ActivityCalendarEvent"] | null;
+            calendar_subscription?: components["schemas"]["ActivityCalendarSubscription"] | null;
             conversation: components["schemas"]["ActivityConversation"] | null;
             /**
              * Created At
@@ -3621,11 +6460,14 @@ export interface components {
             created_at: string;
             /** Done At */
             done_at: string | null;
+            drive_account?: components["schemas"]["ActivityDriveAccount"] | null;
+            event_proposal?: components["schemas"]["ActivityEventProposal"] | null;
             /**
              * Id
              * Format: uuid
              */
             id: string;
+            mailbox?: components["schemas"]["ActivityMailbox"] | null;
             /** Message Id */
             message_id: string | null;
             /** Parent Id */
@@ -3704,6 +6546,36 @@ export interface components {
             /** Space Ids */
             space_ids: string[] | null;
             user: components["schemas"]["TokenUserOut"];
+        };
+        /**
+         * AdminUserOut
+         * @description A person as the people administration lists them: with whether TOTP is on.
+         */
+        AdminUserOut: {
+            /** Awaiting Approval Since */
+            awaiting_approval_since: string | null;
+            /** Email */
+            email: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Is Active */
+            is_active: boolean;
+            /** Last Login At */
+            last_login_at: string | null;
+            /** Locale */
+            locale: string;
+            /** Name */
+            name: string;
+            system_role: components["schemas"]["SystemRole"];
+            /** Time Zone */
+            time_zone: string | null;
+            /** Totp Enabled */
+            totp_enabled: boolean;
+            /** Version */
+            version: number;
         };
         /**
          * AgentCreate
@@ -4127,7 +6999,10 @@ export interface components {
         /**
          * ApprovalOut
          * @description A tool call waiting for (or given) a person's release. `summary`: the tool and
-         *     the ids the call names. `args`: the call's arguments, only for the person asked
+         *     what the system resolved of the call's arguments (a ticket's key, a status's name,
+         *     the ids of what it changes; never a text the model chose), or for an external
+         *     tool its server and tool; only for the person asked (null for others, module
+         *     review M8 5, L1). `args`: the call's arguments, only for the person asked
          *     (null for others). `diff_url`: for a page's new content, where that person reads
          *     the diff against the page as it is now (`GET`), instead of the text. `step` and
          *     `call_id`: the call it waits for, as the run's journal names it (the step a run
@@ -4137,8 +7012,11 @@ export interface components {
          *     asked; for everyone else both are null and `redacted` is true (as in the run
          *     view, review M6 finding 6). `external`: for a call of an external tool (it sends
          *     `args` to that server once released), else null. `personal`: asked because the
-         *     run carries the asker's personal mark: what is released is written (or sent)
-         *     where others read it (module review M8 2).
+         *     run carries the asker's personal mark (every release then but a message into its
+         *     DM alone with her): what is released is written (or sent) where others can read
+         *     it now or later (module review M8 2; M8 5, L2). `reads`: the call only reads (a
+         *     catalog tool that writes nothing); under the mark its card says so instead of
+         *     that others can read what is released.
          */
         ApprovalOut: {
             /**
@@ -4187,6 +7065,11 @@ export interface components {
              * @default false
              */
             personal?: boolean;
+            /**
+             * Reads
+             * @default false
+             */
+            reads?: boolean;
             /** Reason */
             reason: string | null;
             /** Redacted */
@@ -4200,7 +7083,7 @@ export interface components {
             /** Step */
             step: number;
             /** Summary */
-            summary: string;
+            summary: string | null;
             /** Tool */
             tool: string;
             /** Version */
@@ -4216,6 +7099,44 @@ export interface components {
          * @enum {string}
          */
         ApprovalState: "pending" | "approved" | "rejected" | "expired";
+        /**
+         * ArchiveCheckOut
+         * @description `problems`: codes, any one blocks replacing (`can_replace` false); `key`:
+         *     whether HERD_SECRET_KEY fits the archive's `enc:` values.
+         */
+        ArchiveCheckOut: {
+            archive: components["schemas"]["FiguresOut"] | null;
+            /** Archive Name */
+            archive_name: string;
+            /** Can Replace */
+            can_replace: boolean;
+            /** Created At */
+            created_at: string | null;
+            installation: components["schemas"]["FiguresOut"] | null;
+            /** Key */
+            key: ("match" | "mismatch" | "missing" | "not_needed") | null;
+            /** Problems */
+            problems: string[];
+            /** Warnings */
+            warnings: string[];
+        };
+        /**
+         * ArchiveOut
+         * @description An archive in the backups directory; `uploaded`: an owner uploaded it.
+         */
+        ArchiveOut: {
+            /** Bytes */
+            bytes: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Name */
+            name: string;
+            /** Uploaded */
+            uploaded: boolean;
+        };
         /**
          * AssigneeIn
          * @description A person, or (plan M6 decision 7) an agent: assigning an agent needs `ai.use`
@@ -4284,6 +7205,74 @@ export interface components {
             version: number;
         };
         /**
+         * AttendeeIn
+         * @description A person (`type` `user`) or agent (`agent`) of the system by `id`, or an address
+         *     (`email`, with an optional display `name`).
+         */
+        AttendeeIn: {
+            /** Email */
+            email?: string | null;
+            /** Id */
+            id?: string | null;
+            /**
+             * Name
+             * @default
+             */
+            name?: string;
+            /** @default required */
+            role?: components["schemas"]["AttendeeRole"];
+            type: components["schemas"]["Kind"];
+        };
+        /**
+         * AttendeeOut
+         * @description `principal_id` for a person or agent, `email` for an address (a person's
+         *     address is never shown); `name` the person's, agent's or the address's display
+         *     name. `delivery`: `internal` (the activity view), `provider` (an address the
+         *     event's two-way linked Google calendar told), `pending` (one it tells with its next
+         *     round: the event is not yet sent there), `not_sent` (an address: pass the
+         *     event's `.ics` on).
+         */
+        AttendeeOut: {
+            delivery: components["schemas"]["Delivery"];
+            /** Email */
+            email: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Principal Id */
+            principal_id: string | null;
+            response: components["schemas"]["Response"];
+            role: components["schemas"]["AttendeeRole"];
+            type: components["schemas"]["Kind"];
+        };
+        /**
+         * AttendeeRole
+         * @enum {string}
+         */
+        AttendeeRole: "required" | "optional";
+        /**
+         * AttendeesIn
+         * @description The whole list of attendees (at most 100) at the event's `version` read.
+         */
+        AttendeesIn: {
+            /** Attendees */
+            attendees: components["schemas"]["AttendeeIn"][];
+            /** Version */
+            version: number;
+        };
+        /**
+         * AttendeesSetOut
+         * @description The event's version after the change.
+         */
+        AttendeesSetOut: {
+            /** Version */
+            version: number;
+        };
+        /**
          * AuditOut
          * @description `actor_name`: the acting person's display name (None for other principals).
          */
@@ -4327,7 +7316,7 @@ export interface components {
          * AuthKind
          * @enum {string}
          */
-        AuthKind: "bearer" | "header" | "oauth";
+        AuthKind: "bearer" | "header" | "oauth" | "password";
         /** AuthOption */
         AuthOption: {
             /** Header Name */
@@ -4434,6 +7423,46 @@ export interface components {
             /** Version */
             version: number;
         };
+        /**
+         * BackupRunOut
+         * @description One backup. A run with trigger `admin` in state `running` and no archive yet may
+         *     still wait for a worker.
+         */
+        BackupRunOut: {
+            /** Archive */
+            archive: string | null;
+            /** Archive Sha256 */
+            archive_sha256: string | null;
+            /** Bytes */
+            bytes: number | null;
+            /** Error Code */
+            error_code: string | null;
+            /** Finished At */
+            finished_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            offsite_state: components["schemas"]["OffsiteState"];
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            state: components["schemas"]["BackupState"];
+            trigger: components["schemas"]["BackupTrigger"];
+        };
+        /**
+         * BackupState
+         * @enum {string}
+         */
+        BackupState: "running" | "ok" | "failed" | "interrupted";
+        /**
+         * BackupTrigger
+         * @enum {string}
+         */
+        BackupTrigger: "schedule" | "cli" | "admin" | "pre_restore";
         /**
          * BaseUrlSpec
          * @description The instance's address, which the admin may change (a self-managed GitLab).
@@ -4548,6 +7577,175 @@ export interface components {
          * @enum {string}
          */
         BudgetScope: "organisation" | "user" | "agent";
+        /**
+         * BusyOut
+         * @description A busy time (or a free slot): two instants, nothing else.
+         */
+        BusyOut: {
+            /**
+             * End
+             * Format: date-time
+             */
+            end: string;
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
+        };
+        /**
+         * CalDavDiscoveryIn
+         * @description A CalDAV server's address as the person gives it (`https://`, or plain `http://`
+         *     for a host the operator lists).
+         */
+        CalDavDiscoveryIn: {
+            /** Url */
+            url: string;
+        };
+        /**
+         * CalDavDiscoveryOut
+         * @description The origin the address leads to (found without any credentials, following at
+         *     most three redirects): shown to the person, who confirms it as the first of the
+         *     account's `origins` before her password is sent. `redirects`: how many led there.
+         */
+        CalDavDiscoveryOut: {
+            /** Origin */
+            origin: string;
+            /** Redirects */
+            redirects: number;
+        };
+        /**
+         * CalendarAppOut
+         * @description A calendar app of the organisation to connect a Google account through
+         *     (`AccountCreate.oauth_client_id`): its id and name, nothing else.
+         */
+        CalendarAppOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /**
+         * CalendarColor
+         * @description The eight fixed tones a calendar is drawn in (plan M10 decision 17).
+         * @enum {string}
+         */
+        CalendarColor: "blue" | "green" | "amber" | "red" | "violet" | "teal" | "pink" | "slate";
+        /**
+         * CalendarCreate
+         * @description A new calendar of the space (`calendar.moderate`); at most 20 per space (409
+         *     `calendar.limit`).
+         */
+        CalendarCreate: {
+            /** @default blue */
+            color?: components["schemas"]["CalendarColor"];
+            /** Name */
+            name: string;
+            /**
+             * Time Zone
+             * @default Europe/Berlin
+             */
+            time_zone?: string;
+        };
+        /**
+         * CalendarImportResultOut
+         * @description `created`: events made; `updated`: events the file wrote over (matched by UID);
+         *     `unchanged`: events the file names as they are. `skipped`: what was left out, by
+         *     code (`ical.*`), each counted once per event (or override, or value) it concerns.
+         */
+        CalendarImportResultOut: {
+            /** Created */
+            created: number;
+            /** Skipped */
+            skipped: {
+                [key: string]: number;
+            };
+            /** Unchanged */
+            unchanged: number;
+            /** Updated */
+            updated: number;
+        };
+        /**
+         * CalendarKind
+         * @description `local`: its events are written here; `subscription`: filled from an `.ics`
+         *     address by the worker alone, read-only for everyone (plan M10 decision 11, task
+         *     8b); `external`: a linked calendar (Task 13b), read-only here like every kind
+         *     but `local` until that task writes through it.
+         * @enum {string}
+         */
+        CalendarKind: "local" | "subscription" | "external";
+        /**
+         * CalendarOut
+         * @description `is_default`: made by the system for a personal space („Mein Kalender“) or the
+         *     general space; there is at most one per space, and it cannot be archived. `name`
+         *     is null for a default nobody renamed: the interface words it. `time_zone`: the
+         *     zone of a new event that names none. `kind`: `local` (its events are written
+         *     here), `subscription` (filled from an `.ics` address) or `external` (a linked
+         *     calendar, Task 13b); every kind but `local` is read-only: every write of its
+         *     events is 409 `calendar.read_only`.
+         */
+        CalendarOut: {
+            color: components["schemas"]["CalendarColor"];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Is Default */
+            is_default: boolean;
+            kind: components["schemas"]["CalendarKind"];
+            /** Name */
+            name: string | null;
+            /**
+             * Space Id
+             * Format: uuid
+             */
+            space_id: string;
+            /** Time Zone */
+            time_zone: string;
+            /** Version */
+            version: number;
+        };
+        /**
+         * CalendarSettingsIn
+         * @description `sync_enabled`: whether people may connect their own external calendars
+         *     (`calendar.sync`); `feeds_enabled`: whether they may make feeds of their calendars
+         *     for other calendar clients (`calendar.feed`). Data leaves the house either way.
+         *     A switch left out stays as it is (neither can be null).
+         */
+        CalendarSettingsIn: {
+            /** Feeds Enabled */
+            feeds_enabled?: boolean | null;
+            /** Sync Enabled */
+            sync_enabled?: boolean | null;
+            /** Version */
+            version: number;
+        };
+        /** CalendarSettingsOut */
+        CalendarSettingsOut: {
+            /** Feeds Enabled */
+            feeds_enabled: boolean;
+            /** Sync Enabled */
+            sync_enabled: boolean;
+            /** Version */
+            version: number;
+        };
+        /**
+         * CalendarUpdate
+         * @description Fields left out stay as they are (none can be null).
+         */
+        CalendarUpdate: {
+            color?: components["schemas"]["CalendarColor"] | null;
+            /** Name */
+            name?: string | null;
+            /** Time Zone */
+            time_zone?: string | null;
+            /** Version */
+            version: number;
+        };
         /**
          * CardOut
          * @description A run's card (plan M6 task 7): what it waits for, `approval` or `question`, by
@@ -4669,6 +7867,13 @@ export interface components {
             /** Client Id */
             client_id: string;
             client_secret?: components["schemas"]["SecretIn"] | null;
+            /** Issuer */
+            issuer?: string | null;
+            /**
+             * Issuer In Response
+             * @default false
+             */
+            issuer_in_response?: boolean;
             /** Name */
             name: string;
             /** Resource */
@@ -4689,6 +7894,8 @@ export interface components {
         ClientOut: {
             /** Authorization Endpoint */
             authorization_endpoint: string;
+            /** Callback Url */
+            callback_url: string | null;
             /** Client Id */
             client_id: string;
             client_secret_kind: components["schemas"]["SecretKind"] | null;
@@ -4704,6 +7911,10 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /** Issuer */
+            issuer: string | null;
+            /** Issuer In Response */
+            issuer_in_response: boolean;
             /** Name */
             name: string;
             /** Resource */
@@ -4734,6 +7945,10 @@ export interface components {
             /** Client Id */
             client_id?: string | null;
             client_secret?: components["schemas"]["SecretIn"] | null;
+            /** Issuer */
+            issuer?: string | null;
+            /** Issuer In Response */
+            issuer_in_response?: boolean | null;
             /**
              * Keep Shared Connectors
              * @default false
@@ -4752,6 +7967,39 @@ export interface components {
             token_endpoint?: string | null;
             /** Version */
             version: number;
+        };
+        /**
+         * ConflictOut
+         * @description A local version that lost against the provider's (decision 14), kept read-only
+         *     for 30 days: `kept` is the event as it stood here (its times, rule, title, place,
+         *     text, status, visibility, busy and outside addresses, and those of its overrides
+         *     by their recurrence ids). `event_id`: the event that took the remote state (null
+         *     once the provider deleted it: `remote_deleted`).
+         */
+        ConflictOut: {
+            /**
+             * Account Id
+             * Format: uuid
+             */
+            account_id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Event Id */
+            event_id: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kept */
+            kept: {
+                [key: string]: unknown;
+            };
+            /** Remote Deleted */
+            remote_deleted: boolean;
         };
         /**
          * ConnectionCreate
@@ -4948,7 +8196,7 @@ export interface components {
          * ConnectorScope
          * @enum {string}
          */
-        ConnectorScope: "shared" | "personal";
+        ConnectorScope: "shared" | "personal" | "space";
         /**
          * ConnectorUpdate
          * @description Only the fields sent change; `secret` replaces the stored one. An `oauth`
@@ -4982,7 +8230,8 @@ export interface components {
          *     `version` guards writes (send it back; stale → 409). A direct message lists its
          *     `participants` and, on its own (`GET /conversations/{id}`), every admin
          *     `inspections` of it; both are empty for other kinds. `page_id`: a page thread's
-         *     page (null for other kinds).
+         *     page (null for other kinds). `fresh_start_at`: where the person started her DM
+         *     alone with an agent afresh (its agent sees nothing from before; null: never).
          */
         ConversationOut: {
             /** Archived At */
@@ -4995,6 +8244,8 @@ export interface components {
              */
             created_at: string;
             created_by: components["schemas"]["PrincipalRef"] | null;
+            /** Fresh Start At */
+            fresh_start_at?: string | null;
             /**
              * Id
              * Format: uuid
@@ -5013,6 +8264,21 @@ export interface components {
             space_id: string | null;
             /** Topic */
             topic: string | null;
+            /** Version */
+            version: number;
+        };
+        /**
+         * CopyTargetIn
+         * @description Where the copies of her events go (decision 15): a `two_way` link of this
+         *     account (`calendar.sync`), or null for none (works while the switch is off), at the
+         *     account's `version` (409 `calendar_sync.account_version_conflict`). Another link is
+         *     422 `calendar_sync.copy_target_invalid`, one not `two_way` 409
+         *     `calendar_sync.copy_target_not_two_way`. The account is synced at once: copies go
+         *     to the new target and leave the old one.
+         */
+        CopyTargetIn: {
+            /** Link Id */
+            link_id: string | null;
             /** Version */
             version: number;
         };
@@ -5127,6 +8393,17 @@ export interface components {
             version: number;
         };
         /**
+         * Delivery
+         * @description How an invitation reaches its attendee: `internal` (a person or agent of the
+         *     system: the activity view), `provider` (an address of an event in a `two_way`
+         *     linked Google calendar: Google told it, task 16, decision 7), `pending` (such an
+         *     event not yet sent there: Google tells it with the next round, review M10b-C-2),
+         *     `not_sent` (any other address: nothing sends it; the `.ics` file is for passing
+         *     on).
+         * @enum {string}
+         */
+        Delivery: "internal" | "provider" | "pending" | "not_sent";
+        /**
          * DiffOut
          * @description Line by line from `from_number` to `to_number`; a changed line is a `delete`
          *     followed by an `insert`.
@@ -5182,6 +8459,8 @@ export interface components {
             authorization_endpoint: string | null;
             /** Issuer */
             issuer: string | null;
+            /** Issuer In Response */
+            issuer_in_response: boolean;
             /** Pkce */
             pkce: boolean;
             /** Registration */
@@ -5228,6 +8507,8 @@ export interface components {
              */
             created_at: string;
             created_by: components["schemas"]["PrincipalRef"] | null;
+            /** Fresh Start At */
+            fresh_start_at?: string | null;
             /**
              * Id
              * Format: uuid
@@ -5258,6 +8539,458 @@ export interface components {
              * @enum {string}
              */
             type: "dm";
+        };
+        /**
+         * DraftChangeIn
+         * @description Only the fields named change, at `version`; a failed draft becomes a draft.
+         */
+        DraftChangeIn: {
+            /** Cc */
+            cc?: components["schemas"]["DraftPerson"][] | null;
+            /** Subject */
+            subject?: string | null;
+            /** Text */
+            text?: string | null;
+            /** To */
+            to?: components["schemas"]["DraftPerson"][] | null;
+            /** Version */
+            version: number;
+        };
+        /**
+         * DraftIn
+         * @description A new mail (not a reply): To and Cc together at most 50, plain text only.
+         */
+        DraftIn: {
+            /** Cc */
+            cc?: components["schemas"]["DraftPerson"][];
+            /**
+             * Subject
+             * @default
+             */
+            subject?: string;
+            /**
+             * Text
+             * @default
+             */
+            text?: string;
+            /** To */
+            to?: components["schemas"]["DraftPerson"][];
+        };
+        /**
+         * DraftOut
+         * @description `state`: `draft`, `sending` (a send is running: nothing more may be done with it
+         *     until it ends), `sent`, `failed` (surely nothing went out; `last_code` says why),
+         *     `unknown` (it may have gone out: only "Erneut senden" sends it again, or it is
+         *     discarded; also a send whose worker was lost, `draft_models.SEND_STALE`) or
+         *     `discarded`. "Erneut senden" is offered for `unknown` and `failed`. A sent draft's
+         *     `last_code` is `mail.sent_copy_failed` when its copy could not be filed.
+         */
+        DraftOut: {
+            /**
+             * Author Id
+             * Format: uuid
+             */
+            author_id: string;
+            /** Author Type */
+            author_type: string;
+            /** Cc */
+            cc: components["schemas"]["DraftPersonOut"][];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Ended At */
+            ended_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Last Code */
+            last_code: string | null;
+            /** Mail Ref Id */
+            mail_ref_id: string | null;
+            /**
+             * Mailbox Id
+             * Format: uuid
+             */
+            mailbox_id: string;
+            /** Reply */
+            reply: boolean;
+            /** Sending At */
+            sending_at: string | null;
+            /** State */
+            state: string;
+            /** Subject */
+            subject: string;
+            /** Text */
+            text: string;
+            /** To */
+            to: components["schemas"]["DraftPersonOut"][];
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Version */
+            version: number;
+        };
+        /** DraftPerson */
+        DraftPerson: {
+            /** Address */
+            address: string;
+            /**
+             * Name
+             * @default
+             */
+            name?: string;
+        };
+        /** DraftPersonOut */
+        DraftPersonOut: {
+            /** Address */
+            address: string;
+            /** Name */
+            name: string;
+        };
+        /** DraftVersionIn */
+        DraftVersionIn: {
+            /** Version */
+            version: number;
+        };
+        /**
+         * DriveAccountOut
+         * @description `ownership`: `person` (her own: `space_id` null) or `space`. `state`: `active`,
+         *     `needs_reconnect` (waiting for a consent, or Google refused the access:
+         *     `last_code`, a code) or `paused` (`pause_code`: `switch_off`, the organisation's
+         *     switch; `user_deactivated`).
+         */
+        DriveAccountOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Label */
+            label: string;
+            /** Last Code */
+            last_code: string | null;
+            /** Ownership */
+            ownership: string;
+            /** Pause Code */
+            pause_code: string | null;
+            /** Space Id */
+            space_id: string | null;
+            /** State */
+            state: string;
+            /** Version */
+            version: number;
+        };
+        /**
+         * DriveAdminAccountOut
+         * @description The administration's view: also whose person it is (`owner_id`).
+         */
+        DriveAdminAccountOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Label */
+            label: string;
+            /** Last Code */
+            last_code: string | null;
+            /** Owner Id */
+            owner_id: string | null;
+            /** Ownership */
+            ownership: string;
+            /** Pause Code */
+            pause_code: string | null;
+            /** Space Id */
+            space_id: string | null;
+            /** State */
+            state: string;
+            /** Version */
+            version: number;
+        };
+        /**
+         * DriveAppOut
+         * @description A Drive app to connect through (`oauth_client_id` of a connection): id and name.
+         */
+        DriveAppOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /**
+         * DriveConnectIn
+         * @description `oauth_client_id`: one of the organisation's Drive apps.
+         */
+        DriveConnectIn: {
+            /** Label */
+            label?: string | null;
+            /**
+             * Oauth Client Id
+             * Format: uuid
+             */
+            oauth_client_id: string;
+        };
+        /**
+         * DriveFileOut
+         * @description What Google says of the file now (`name` may differ from the link's title).
+         */
+        DriveFileOut: {
+            /** Is Folder */
+            is_folder: boolean;
+            /** Mime */
+            mime: string;
+            /** Modified */
+            modified: string | null;
+            /** Name */
+            name: string;
+            /** Size */
+            size: number | null;
+        };
+        /** DriveGoogleAppIn */
+        DriveGoogleAppIn: {
+            /** Client Id */
+            client_id: string;
+            client_secret: components["schemas"]["SecretIn"];
+            /** Name */
+            name: string;
+        };
+        /**
+         * DriveHitOut
+         * @description A file found below `link`'s folder.
+         */
+        DriveHitOut: {
+            file: components["schemas"]["DriveItemOut"];
+            link: components["schemas"]["DriveLinkOut"];
+        };
+        /**
+         * DriveItemOut
+         * @description A file or folder as Google gives it now (task 5: browsing and the search);
+         *     `web_link` built from its checked id; `convertible` as for a link.
+         */
+        DriveItemOut: {
+            /** Convertible */
+            convertible: boolean;
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "file" | "folder";
+            /** Mime */
+            mime: string;
+            /** Modified */
+            modified: string | null;
+            /** Name */
+            name: string;
+            /** Size */
+            size: number | null;
+            /** Web Link */
+            web_link: string;
+        };
+        /**
+         * DriveLinkDetailsOut
+         * @description `access` false (no connection of hers opens it, or it is gone): `file` null.
+         */
+        DriveLinkDetailsOut: {
+            /** Access */
+            access: boolean;
+            file: components["schemas"]["DriveFileOut"] | null;
+            link: components["schemas"]["DriveLinkOut"];
+        };
+        /**
+         * DriveLinkIn
+         * @description `account_id`: the connection to attach through (her own, or the space's);
+         *     `no_ai`: lock it for AI at once.
+         */
+        DriveLinkIn: {
+            /**
+             * Account Id
+             * Format: uuid
+             */
+            account_id: string;
+            /** File Id */
+            file_id: string;
+            /**
+             * No Ai
+             * @default false
+             */
+            no_ai?: boolean;
+        };
+        /** DriveLinkLockIn */
+        DriveLinkLockIn: {
+            /** No Ai */
+            no_ai: boolean;
+            /** Version */
+            version: number;
+        };
+        /**
+         * DriveLinkOut
+         * @description `target`: `page` (`page_id`), `ticket` (`ticket_id`) or `space` (the space
+         *     itself); `kind`: `file` or `folder`; `web_link`: Google's address of the file,
+         *     built from `file_id`; `no_ai`: this link is locked for AI; `locked_elsewhere`:
+         *     another link of the same file in the organisation is (or its page), never which;
+         *     `via_space`: attached through the space's connection, which then serves its
+         *     details to the space's readers; `walked_at`, `walk_truncated`: a folder's last walk
+         *     (task 5: when, and whether it stopped with more to find), null for a file;
+         *     `convertible`: a file of a type that can be taken over as a page now
+         *     (`takeover.CONVERTERS`, review M11 R7-4).
+         */
+        DriveLinkOut: {
+            /**
+             * Added By Id
+             * Format: uuid
+             */
+            added_by_id: string;
+            /**
+             * Added By Type
+             * @enum {string}
+             */
+            added_by_type: "user" | "agent";
+            /** Convertible */
+            convertible: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** File Id */
+            file_id: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "file" | "folder";
+            /** Locked Elsewhere */
+            locked_elsewhere: boolean;
+            /** Mime */
+            mime: string;
+            /** No Ai */
+            no_ai: boolean;
+            /** Page Id */
+            page_id: string | null;
+            /**
+             * Space Id
+             * Format: uuid
+             */
+            space_id: string;
+            /**
+             * Target
+             * @enum {string}
+             */
+            target: "page" | "ticket" | "space";
+            /** Ticket Id */
+            ticket_id: string | null;
+            /** Title */
+            title: string;
+            /** Version */
+            version: number;
+            /** Via Space */
+            via_space: boolean;
+            /** Walk Truncated */
+            walk_truncated: boolean;
+            /** Walked At */
+            walked_at: string | null;
+            /** Web Link */
+            web_link: string;
+        };
+        /** DriveLinkVersionIn */
+        DriveLinkVersionIn: {
+            /** Version */
+            version: number;
+        };
+        /**
+         * DriveListingOut
+         * @description A page of a folder or an account; `truncated`: Google said it may miss some.
+         */
+        DriveListingOut: {
+            /** Items */
+            items: components["schemas"]["DriveItemOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Truncated */
+            truncated: boolean;
+        };
+        /**
+         * DriveReconnectIn
+         * @description `oauth_client_id`: needed only when the connection lost its access entirely (a
+         *     moved or deleted app); otherwise the access it has asks again.
+         */
+        DriveReconnectIn: {
+            /** Oauth Client Id */
+            oauth_client_id?: string | null;
+            /** Version */
+            version: number;
+        };
+        /** DriveRenameIn */
+        DriveRenameIn: {
+            /** Label */
+            label: string;
+            /** Version */
+            version: number;
+        };
+        /**
+         * DriveSearchOut
+         * @description `truncated`: not every linked folder was searched (more than eight requests
+         *     hold, a connection was refused, or Google said its search may miss some).
+         */
+        DriveSearchOut: {
+            /** Items */
+            items: components["schemas"]["DriveHitOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Truncated */
+            truncated: boolean;
+        };
+        /**
+         * DriveStartedOut
+         * @description The connection, waiting for the consent at `authorization_url`.
+         */
+        DriveStartedOut: {
+            account: components["schemas"]["DriveAccountOut"];
+            /** Authorization Url */
+            authorization_url: string;
+        };
+        /**
+         * DriveTakeOverIn
+         * @description `space_id`: where the page is made (`page.create` there), below `parent_id`;
+         *     `file_id`: a file below the linked folder (else the linked file itself).
+         */
+        DriveTakeOverIn: {
+            /** File Id */
+            file_id?: string | null;
+            /** Parent Id */
+            parent_id?: string | null;
+            /**
+             * Space Id
+             * Format: uuid
+             */
+            space_id: string;
+        };
+        /**
+         * DriveTakeOverOut
+         * @description `page`: the new draft; `link`: its link to the source; `truncated`: the page
+         *     holds less than the file (a sheet beyond 500 rows, text beyond a page's length).
+         */
+        DriveTakeOverOut: {
+            link: components["schemas"]["DriveLinkOut"];
+            page: components["schemas"]["PageOut"];
+            /** Truncated */
+            truncated: boolean;
         };
         /**
          * Effect
@@ -5324,6 +9057,71 @@ export interface components {
             /** Via Token */
             via_token?: string | null;
         };
+        /**
+         * EventChangeOut
+         * @description The answer to a change: the event it shows (the series; with `scope=this` the
+         *     new override; with `scope=following` the new series; with `dry_run` the event as
+         *     it is) and what the change drops: overrides and deleted occurrences (EXDATEs) that
+         *     no longer name an occurrence of the series (with `dry_run`: would drop).
+         */
+        EventChangeOut: {
+            /** Dropped Exdates */
+            dropped_exdates: number;
+            /** Dropped Overrides */
+            dropped_overrides: number;
+            event: components["schemas"]["EventOut"];
+        };
+        /**
+         * EventCreate
+         * @description An event with a time of day names `starts_at`, `ends_at` (instants) and its
+         *     `time_zone` (IANA; default: the calendar's); an all-day one `all_day`, `first_day` and
+         *     `last_day`. `rrule` (RFC 5545, `DAILY` or slower), `rdates` and `exdates` (wall
+         *     times in the event's zone, without offset) make it a series. `busy` defaults to
+         *     true, for all-day events to false.
+         */
+        EventCreate: {
+            /**
+             * All Day
+             * @default false
+             */
+            all_day?: boolean;
+            /** Busy */
+            busy?: boolean | null;
+            /**
+             * Description
+             * @default
+             */
+            description?: string;
+            /** Ends At */
+            ends_at?: string | null;
+            /** Exdates */
+            exdates?: string[];
+            /** First Day */
+            first_day?: string | null;
+            /** Last Day */
+            last_day?: string | null;
+            /**
+             * Location
+             * @default
+             */
+            location?: string;
+            /** Rdates */
+            rdates?: string[];
+            /** Rrule */
+            rrule?: string | null;
+            /** Starts At */
+            starts_at?: string | null;
+            /** @default confirmed */
+            status?: components["schemas"]["EventStatus"];
+            /** Time Zone */
+            time_zone?: string | null;
+            /** Title */
+            title: string;
+            /** Uid */
+            uid?: string | null;
+            /** @default default */
+            visibility?: components["schemas"]["EventVisibility"];
+        };
         /** EventIn */
         EventIn: {
             event_type: components["schemas"]["EventType"];
@@ -5347,11 +9145,353 @@ export interface components {
          */
         EventKind: "model_call" | "tool_call" | "stop" | "mark";
         /**
+         * EventOut
+         * @description `starts_at`/`ends_at`: the first occurrence (all-day: 00:00 UTC of `first_day`
+         *     and of the day after `last_day`). `recurs_until`: when the last occurrence ends
+         *     (null: endless). `series_id`: for an override (one occurrence changed on its own),
+         *     the series it belongs to, and `recurrence_id` the occurrence it takes the place of
+         *     (its wall time in the series, ISO 8601 without offset); null otherwise.
+         *     `time_zone`: the zone its series runs in (null for all-day). `organizer_email`: an
+         *     organiser from outside, as an imported file names her (the `organizer` is who
+         *     imported it). `by_agent`: the AI mark, an agent's run made it (a tool, or a
+         *     proposal its person accepted; task 19); only in full sight, never which run.
+         *     `redacted`: the caller sees only times and "busy"; content fields are null. `held`
+         *     (the single event's read and change, review M10b-C-1): why the event takes only
+         *     `busy` here (her answer and reminders aside), as the code a refused write answers:
+         *     `event.organised_elsewhere` (mirrored from a provider where she does not organise
+         *     it) or `calendar_sync.lossy_read` (its read left something out); null otherwise,
+         *     and always null without full sight.
+         */
+        EventOut: {
+            /** All Day */
+            all_day: boolean;
+            /** Busy */
+            busy: boolean;
+            /** By Agent */
+            by_agent: boolean;
+            /**
+             * Calendar Id
+             * Format: uuid
+             */
+            calendar_id: string;
+            /** Description */
+            description: string | null;
+            /**
+             * Ends At
+             * Format: date-time
+             */
+            ends_at: string;
+            /** Exdates */
+            exdates: string[];
+            /** First Day */
+            first_day: string | null;
+            /** Held */
+            held?: ("event.organised_elsewhere" | "calendar_sync.lossy_read") | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Last Day */
+            last_day: string | null;
+            /** Location */
+            location: string | null;
+            organizer: components["schemas"]["OrganizerOut"] | null;
+            /** Organizer Email */
+            organizer_email: string | null;
+            /** Rdates */
+            rdates: string[];
+            /** Recurrence Id */
+            recurrence_id: string | null;
+            /** Recurs Until */
+            recurs_until: string | null;
+            /** Redacted */
+            redacted: boolean;
+            /** Rrule */
+            rrule: string | null;
+            /** Series Id */
+            series_id: string | null;
+            /**
+             * Space Id
+             * Format: uuid
+             */
+            space_id: string;
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+            status: components["schemas"]["EventStatus"];
+            /** Time Zone */
+            time_zone: string | null;
+            /** Title */
+            title: string | null;
+            /** Uid */
+            uid: string | null;
+            /** Version */
+            version: number;
+            visibility: components["schemas"]["EventVisibility"];
+        };
+        /**
+         * EventProposalAttendeeOut
+         * @description `name`: the name the person or agent goes by (null: no longer one of the
+         *     organisation), as the accepted event's attendee list would show it.
+         */
+        EventProposalAttendeeOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string | null;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "user" | "agent";
+        };
+        /**
+         * EventProposalDecisionIn
+         * @description The proposal's `version` read.
+         */
+        EventProposalDecisionIn: {
+            /** Version */
+            version: number;
+        };
+        /**
+         * EventProposalOut
+         * @description An event an agent's run proposes to me: the event as it would be made
+         *     (`starts_at`/`ends_at`, all-day: 00:00 UTC of `first_day` and of the day after
+         *     `last_day`; `time_zone` null for all-day), who would be invited, the agent and its
+         *     run, when it was proposed (`created_at`) and until when it can be accepted
+         *     (`expires_at`).
+         */
+        EventProposalOut: {
+            /**
+             * Agent Id
+             * Format: uuid
+             */
+            agent_id: string;
+            /** All Day */
+            all_day: boolean;
+            /** Attendees */
+            attendees: components["schemas"]["EventProposalAttendeeOut"][];
+            /** Busy */
+            busy: boolean;
+            /**
+             * Calendar Id
+             * Format: uuid
+             */
+            calendar_id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Description */
+            description: string;
+            /**
+             * Ends At
+             * Format: date-time
+             */
+            ends_at: string;
+            /** Event Id */
+            event_id: string | null;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** First Day */
+            first_day: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Last Day */
+            last_day: string | null;
+            /** Location */
+            location: string;
+            /** Rrule */
+            rrule: string | null;
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+            state: components["schemas"]["EventProposalState"];
+            /** Time Zone */
+            time_zone: string | null;
+            /** Title */
+            title: string;
+            /** Version */
+            version: number;
+            visibility: components["schemas"]["EventVisibility"];
+        };
+        /**
+         * EventProposalState
+         * @enum {string}
+         */
+        EventProposalState: "open" | "accepted" | "rejected";
+        /**
+         * EventStatus
+         * @enum {string}
+         */
+        EventStatus: "confirmed" | "tentative" | "cancelled";
+        /**
          * EventType
          * @description What an event rule listens to (decision 8).
          * @enum {string}
          */
         EventType: "page.published" | "ticket.created" | "attachment.uploaded" | "page.review_due";
+        /**
+         * EventUpdate
+         * @description A change: `version` (the one read) and only the fields that change, named as
+         *     when making an event. Times start from the stored ones: an event moves by its
+         *     `starts_at`/`ends_at` (all-day: `first_day`/`last_day`); `all_day` switches the kind
+         *     and then needs the other kind's bounds. With `scope=all` the times are the series'
+         *     (its first occurrence); with `scope=this` the occurrence's; with `scope=following`
+         *     those of the part from the occurrence on. `rrule: null` ends the rule.
+         */
+        EventUpdate: {
+            /** All Day */
+            all_day?: boolean | null;
+            /** Busy */
+            busy?: boolean | null;
+            /** Description */
+            description?: string | null;
+            /** Ends At */
+            ends_at?: string | null;
+            /** Exdates */
+            exdates?: string[] | null;
+            /** First Day */
+            first_day?: string | null;
+            /** Last Day */
+            last_day?: string | null;
+            /** Location */
+            location?: string | null;
+            /** Rdates */
+            rdates?: string[] | null;
+            /** Rrule */
+            rrule?: string | null;
+            /** Starts At */
+            starts_at?: string | null;
+            status?: components["schemas"]["EventStatus"] | null;
+            /** Time Zone */
+            time_zone?: string | null;
+            /** Title */
+            title?: string | null;
+            /** Version */
+            version: number;
+            visibility?: components["schemas"]["EventVisibility"] | null;
+        };
+        /**
+         * EventVisibility
+         * @description `private`: only the organiser (and, on the named way, admins) sees its content;
+         *     every other reader of the calendar sees times and "busy" (`sight.py`).
+         * @enum {string}
+         */
+        EventVisibility: "default" | "private";
+        /**
+         * FeedCreatedOut
+         * @description `secret`: the feed's token, shown this once and stored nowhere: the password of
+         *     `GET /api/calendar/feeds/{id}.ics` (any user name).
+         */
+        FeedCreatedOut: {
+            /** Busy Only */
+            busy_only: boolean;
+            /** Calendar Id */
+            calendar_id: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Last Used At */
+            last_used_at: string | null;
+            /** Revoked At */
+            revoked_at: string | null;
+            /** Secret */
+            secret: string;
+        };
+        /**
+         * FeedIn
+         * @description A feed of one calendar one lists (`calendar_id`) or of "Meine Termine" (null);
+         *     `busy_only` writes every event as busy time alone. `second_factor_code`: the
+         *     current TOTP code, needed when one has TOTP on.
+         */
+        FeedIn: {
+            /**
+             * Busy Only
+             * @default false
+             */
+            busy_only?: boolean;
+            /** Calendar Id */
+            calendar_id?: string | null;
+            /** Second Factor Code */
+            second_factor_code?: string | null;
+        };
+        /**
+         * FeedOut
+         * @description `calendar_id` null: "Meine Termine" (the events one organises or is invited
+         *     to). `last_used_at`: the minute of the last fetch.
+         */
+        FeedOut: {
+            /** Busy Only */
+            busy_only: boolean;
+            /** Calendar Id */
+            calendar_id: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Last Used At */
+            last_used_at: string | null;
+            /** Revoked At */
+            revoked_at: string | null;
+        };
+        /**
+         * FiguresOut
+         * @description `tools_major`: the archive's pg_dump, this installation's pg_restore.
+         */
+        FiguresOut: {
+            /** Alembic Revision */
+            alembic_revision: string;
+            /** App Version */
+            app_version: string;
+            /** File Bytes */
+            file_bytes: number;
+            /** Files */
+            files: number;
+            /** Rows */
+            rows: number;
+            /** Server Major */
+            server_major: number;
+            /** Storage */
+            storage: string;
+            /** Tables */
+            tables: number;
+            /** Tools Major */
+            tools_major: number | null;
+        };
         /**
          * FiringOut
          * @description One term of the log: how it went, the run it started, whether a heartbeat's
@@ -5384,6 +9524,112 @@ export interface components {
          * @enum {string}
          */
         FiringOutcome: "started" | "skipped_busy" | "skipped_paused_agent" | "skipped_budget" | "skipped_policy" | "skipped_off_hours" | "skipped_depth";
+        /**
+         * FreeBusyIn
+         * @description Whose busy times in `[start, end)`: people (user ids; an agent's id answers an
+         *     empty list), at most 50, at most 62 days. `except_event`: the event being changed;
+         *     its rows (a series with its overrides) are left out when the asker sees it in full,
+         *     otherwise the id is ignored without a word; `except_occurrence` narrows a series to
+         *     one occurrence.
+         */
+        FreeBusyIn: {
+            /**
+             * End
+             * Format: date-time
+             */
+            end: string;
+            /** Except Event */
+            except_event?: string | null;
+            /**
+             * Except Occurrence
+             * @description With `except_event` naming a series: only this occurrence (its wall time in the series' zone, ISO without offset) is left out.
+             */
+            except_occurrence?: string | null;
+            /** People */
+            people: string[];
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
+        };
+        /**
+         * FreeBusyOut
+         * @description One entry per person or agent asked for that the asker may find (the directory's
+         *     rule), in the order asked; any other id is left out. `not_computable`: the people
+         *     whose own calendar holds too many occurrences in the window (more than 2,000) to
+         *     answer, in the order asked, ids only; they have no entry in `people`.
+         */
+        FreeBusyOut: {
+            /** Not Computable */
+            not_computable: string[];
+            /** People */
+            people: components["schemas"]["PersonBusyOut"][];
+        };
+        /**
+         * FreeSlotsIn
+         * @description Slots of `duration_minutes` in `[start, end)` where every person is free, within
+         *     `hours` (standard Monday to Friday, 9 to 17) in `time_zone` (standard the asker's
+         *     own, else UTC). `cursor`: from an earlier answer, the slots after it.
+         */
+        FreeSlotsIn: {
+            /** Cursor */
+            cursor?: string | null;
+            /**
+             * Duration Minutes
+             * @description A multiple of 5 (else 422 `calendar.invalid_duration`).
+             */
+            duration_minutes: number;
+            /**
+             * End
+             * Format: date-time
+             */
+            end: string;
+            /** Except Event */
+            except_event?: string | null;
+            /**
+             * Except Occurrence
+             * @description With `except_event` naming a series: only this occurrence (its wall time in the series' zone, ISO without offset) is left out.
+             */
+            except_occurrence?: string | null;
+            hours?: components["schemas"]["WorkingHoursIn"] | null;
+            /**
+             * Limit
+             * @default 10
+             */
+            limit?: number;
+            /** People */
+            people: string[];
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
+            /** Time Zone */
+            time_zone?: string | null;
+        };
+        /**
+         * FreeSlotsOut
+         * @description A page of free slots; `not_considered`: the people whose calendar is too dense to
+         *     compute (as free/busy's `not_computable`), left out of the search, the same on
+         *     every page.
+         */
+        FreeSlotsOut: {
+            /** Items */
+            items: components["schemas"]["BusyOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+            /** Not Considered */
+            not_considered: string[];
+        };
+        /** GooglePresetIn */
+        GooglePresetIn: {
+            /** Client Id */
+            client_id: string;
+            client_secret: components["schemas"]["SecretIn"];
+            /** Name */
+            name: string;
+        };
         /**
          * Grant
          * @description How an agent may use a tool (spec 8.1), from loose to strict.
@@ -5565,6 +9811,26 @@ export interface components {
             /** Lines */
             lines: string[];
         };
+        /** IdentityOut */
+        IdentityOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Last Login At */
+            last_login_at: string | null;
+            /** Provider Key */
+            provider_key: string;
+            provider_kind: components["schemas"]["ProviderKind"];
+            /** Provider Name */
+            provider_name: string;
+        };
         /**
          * ImportResultOut
          * @description `created`: pages, folders without a file of their own included.
@@ -5687,6 +9953,35 @@ export interface components {
             server: components["schemas"]["CreatedServerOut"];
         };
         /**
+         * IntegrationSettingsIn
+         * @description `drive_enabled`: whether people may connect Google Drive (`drive.connect`; set
+         *     with `drive.manage`); `mail_enabled`: whether they may connect mailboxes
+         *     (`mail.connect`; set with `mail.manage`). Files and post of others reach the system
+         *     either way. A switch left out stays as it is (neither can be null).
+         */
+        IntegrationSettingsIn: {
+            /** Drive Enabled */
+            drive_enabled?: boolean | null;
+            /** Mail Enabled */
+            mail_enabled?: boolean | null;
+            /** Version */
+            version: number;
+        };
+        /** IntegrationSettingsOut */
+        IntegrationSettingsOut: {
+            /** Drive Enabled */
+            drive_enabled: boolean;
+            /** Mail Enabled */
+            mail_enabled: boolean;
+            /** Version */
+            version: number;
+        };
+        /**
+         * Kind
+         * @enum {string}
+         */
+        Kind: "user" | "agent" | "email";
+        /**
          * LastRunOut
          * @description The latest term: how it went (`outcome`), its run and how that ended.
          */
@@ -5715,6 +10010,86 @@ export interface components {
             stop_reason: components["schemas"]["StopReason"] | null;
         };
         /**
+         * LinkCreate
+         * @description Mirror a remote calendar into a new `external` calendar of one's personal space
+         *     (counts toward its 20 calendars). A remote calendar the provider lets be read only
+         *     is linked `read_only` when `two_way` is asked.
+         */
+        LinkCreate: {
+            /** @default two_way */
+            mode?: components["schemas"]["LinkMode"];
+            /** Remote Id */
+            remote_id: string;
+        };
+        /**
+         * LinkMode
+         * @enum {string}
+         */
+        LinkMode: "two_way" | "read_only" | "busy_only";
+        /**
+         * LinkModeIn
+         * @description A new mode at the link's `version` (409 `calendar_sync.link_version_conflict`).
+         *     A change to or from `busy_only` empties the calendar and reads it anew.
+         */
+        LinkModeIn: {
+            mode: components["schemas"]["LinkMode"];
+            /** Version */
+            version: number;
+        };
+        /**
+         * LinkOut
+         * @description `state`: `ok`, or `too_large` (over 20,000 events: kept as it is, no longer
+         *     read). `held_back`: changes made here that are not sent because the provider holds
+         *     a state of them this system did not take (sent again once a read takes it).
+         */
+        LinkOut: {
+            /**
+             * Account Id
+             * Format: uuid
+             */
+            account_id: string;
+            /**
+             * Calendar Id
+             * Format: uuid
+             */
+            calendar_id: string;
+            /** Held Back */
+            held_back: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            mode: components["schemas"]["LinkMode"];
+            /** Remote Id */
+            remote_id: string;
+            state: components["schemas"]["LinkStatus"];
+            /** Version */
+            version: number;
+        };
+        /**
+         * LinkStartIn
+         * @description Linking a new account proves the person again (J9): her current password, or
+         *     none right after a sign-in through a provider (at most 10 minutes ago).
+         */
+        LinkStartIn: {
+            /** Password */
+            password?: string | null;
+        };
+        /**
+         * LinkStartOut
+         * @description Where the browser goes to link an account (the provider's sign-in page).
+         */
+        LinkStartOut: {
+            /** Url */
+            url: string;
+        };
+        /**
+         * LinkStatus
+         * @enum {string}
+         */
+        LinkStatus: "ok" | "too_large" | "gone";
+        /**
          * LinkedPageOut
          * @description A page the ticket links (one the caller sees).
          */
@@ -5741,6 +10116,28 @@ export interface components {
             /** Title */
             title: string;
         };
+        /**
+         * ListedMailOut
+         * @description One mail of a list: `date` from its Date field, `received_at` when the server
+         *     took it (null when unknown); `size` in bytes as the server says.
+         */
+        ListedMailOut: {
+            /** Date */
+            date: string | null;
+            /** Has Attachments */
+            has_attachments: boolean;
+            /** Received At */
+            received_at: string | null;
+            /** Remote Id */
+            remote_id: string;
+            /** Seen */
+            seen: boolean;
+            sender: components["schemas"]["MailAddressOut"];
+            /** Size */
+            size: number;
+            /** Subject */
+            subject: string;
+        };
         /** Localized */
         Localized: {
             /** De */
@@ -5758,6 +10155,355 @@ export interface components {
             /** Password */
             password: string;
         };
+        /** MailAddressOut */
+        MailAddressOut: {
+            /** Address */
+            address: string;
+            /** Name */
+            name: string;
+        };
+        /**
+         * MailAppOut
+         * @description A mail app to connect through (`oauth_client_id` of a connection): id and name.
+         */
+        MailAppOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /**
+         * MailAttachmentOut
+         * @description `index` names it for the download (0 to 99); `size` decoded, in bytes.
+         */
+        MailAttachmentOut: {
+            /** Filename */
+            filename: string;
+            /** Index */
+            index: number;
+            /** Mime */
+            mime: string;
+            /** Size */
+            size: number;
+        };
+        /** MailGoogleAppIn */
+        MailGoogleAppIn: {
+            /** Client Id */
+            client_id: string;
+            client_secret: components["schemas"]["SecretIn"];
+            /** Name */
+            name: string;
+        };
+        /**
+         * MailOut
+         * @description A mail as text. `truncated`: the text is not all of it (the mail was larger than
+         *     what is fetched to show it, or its text longer than shown); `attachments_complete`
+         *     false: more attachments may exist than are listed. `problems`: what was left out,
+         *     by code (`mail.too_large`: only the head is shown).
+         */
+        MailOut: {
+            /** Attachments */
+            attachments: components["schemas"]["MailAttachmentOut"][];
+            /** Attachments Complete */
+            attachments_complete: boolean;
+            /** Cc */
+            cc: components["schemas"]["MailAddressOut"][];
+            /** Date */
+            date: string | null;
+            /** From Html */
+            from_html: boolean;
+            /** In Reply To */
+            in_reply_to: string | null;
+            /** Message Id */
+            message_id: string | null;
+            /** Problems */
+            problems: string[];
+            /** References */
+            references: string[];
+            /** Remote Id */
+            remote_id: string;
+            /** Reply To */
+            reply_to: components["schemas"]["MailAddressOut"][];
+            sender: components["schemas"]["MailAddressOut"];
+            /** Subject */
+            subject: string;
+            /** Text */
+            text: string;
+            /** To */
+            to: components["schemas"]["MailAddressOut"][];
+            /** Truncated */
+            truncated: boolean;
+        };
+        /** MailPageOut */
+        MailPageOut: {
+            /** Items */
+            items: components["schemas"]["ListedMailOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
+        /**
+         * MailRefOut
+         * @description A mail taken over. `can_open`: she reads its mailbox now, and only then are
+         *     `mailbox_id` and `remote_id` named (the inbox's routes open the original).
+         */
+        MailRefOut: {
+            /** Can Open */
+            can_open: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "ticket" | "message";
+            /** Mailbox Id */
+            mailbox_id: string | null;
+            /** Remote Id */
+            remote_id: string | null;
+            /**
+             * Space Id
+             * Format: uuid
+             */
+            space_id: string;
+        };
+        /**
+         * MailboxAdminOut
+         * @description The administration's view (decision 3): whose it is, the IMAP host (Gmail: none),
+         *     the state; a space's address, never a person's, and never a label (it may name
+         *     anything).
+         */
+        MailboxAdminOut: {
+            /** Address */
+            address: string | null;
+            /** Host */
+            host: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Last Code */
+            last_code: string | null;
+            /** Owner Id */
+            owner_id: string | null;
+            /** Ownership */
+            ownership: string;
+            /** Pause Code */
+            pause_code: string | null;
+            /** Space Id */
+            space_id: string | null;
+            /** State */
+            state: string;
+        };
+        /**
+         * MailboxChangeIn
+         * @description What changes, at `version`. A new host, port or security of either server needs
+         *     `password` again (422 `mailbox.secret_required`); a new route (those, the user name,
+         *     the password) is checked at the servers first and raises `route_version`. IMAP
+         *     mailboxes only, but for `label`, `file_sent` and `intake` (a space's mailbox only:
+         *     its incoming mail becomes tickets every reader of the space reads, task 15b) and
+         *     `ai_access` (a person's own mailbox only: her agents may read it, task 18).
+         */
+        MailboxChangeIn: {
+            /** Ai Access */
+            ai_access?: boolean | null;
+            /** File Sent */
+            file_sent?: boolean | null;
+            /** Imap Host */
+            imap_host?: string | null;
+            /** Imap Port */
+            imap_port?: number | null;
+            /** Imap Security */
+            imap_security?: ("tls" | "starttls") | null;
+            /** Intake */
+            intake?: boolean | null;
+            /** Label */
+            label?: string | null;
+            /** Password */
+            password?: string | null;
+            /** Smtp Host */
+            smtp_host?: string | null;
+            /** Smtp Port */
+            smtp_port?: number | null;
+            /** Smtp Security */
+            smtp_security?: ("tls" | "starttls") | null;
+            /** Username */
+            username?: string | null;
+            /** Version */
+            version: number;
+        };
+        /**
+         * MailboxConnectedOut
+         * @description The mailbox; a Gmail one waits for the consent at `authorization_url`.
+         */
+        MailboxConnectedOut: {
+            /** Authorization Url */
+            authorization_url: string | null;
+            mailbox: components["schemas"]["MailboxOut"];
+        };
+        /**
+         * MailboxGmailIn
+         * @description A Gmail mailbox through one of the organisation's mail apps; its address comes
+         *     with the consent.
+         */
+        MailboxGmailIn: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "gmail";
+            /** Label */
+            label?: string | null;
+            /**
+             * Oauth Client Id
+             * Format: uuid
+             */
+            oauth_client_id: string;
+        };
+        /**
+         * MailboxImapIn
+         * @description An IMAP mailbox: the servers are asked with the password before anything is
+         *     stored. `username` defaults to the address; `file_sent` to on (off for Google's
+         *     servers, which file a sent mail themselves).
+         */
+        MailboxImapIn: {
+            /** Address */
+            address: string;
+            /** File Sent */
+            file_sent?: boolean | null;
+            /** Imap Host */
+            imap_host: string;
+            /** Imap Port */
+            imap_port: number;
+            /**
+             * Imap Security
+             * @enum {string}
+             */
+            imap_security: "tls" | "starttls";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "imap";
+            /** Label */
+            label?: string | null;
+            /**
+             * Password
+             * Format: password
+             */
+            password: string;
+            /** Smtp Host */
+            smtp_host: string;
+            /** Smtp Port */
+            smtp_port: number;
+            /**
+             * Smtp Security
+             * @enum {string}
+             */
+            smtp_security: "tls" | "starttls";
+            /** Username */
+            username?: string | null;
+        };
+        /**
+         * MailboxOut
+         * @description `ownership`: `person` (`space_id` null) or `space`. `state`: `active`, `failing`,
+         *     `needs_reconnect` (waiting for a consent or a new password: `last_code`, a code) or
+         *     `paused` (`pause_code`: `switch_off`, `user_deactivated`, `failures`).
+         *     `route_version` rises with every new route (a release of a send binds it).
+         *     `intake`: a space's mailbox turns its incoming mail into tickets, since
+         *     `intake_since`; `last_polled_at`: when the last poll that read everything began.
+         *     `ai_access`: her agents may read her personal mailbox (task 18).
+         */
+        MailboxOut: {
+            /** Address */
+            address: string | null;
+            /** Ai Access */
+            ai_access: boolean;
+            /** File Sent */
+            file_sent: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Imap Host */
+            imap_host: string | null;
+            /** Imap Port */
+            imap_port: number | null;
+            /** Imap Security */
+            imap_security: string | null;
+            /** Intake */
+            intake: boolean;
+            /** Intake Since */
+            intake_since: string | null;
+            /** Kind */
+            kind: string;
+            /** Label */
+            label: string;
+            /** Last Code */
+            last_code: string | null;
+            /** Last Polled At */
+            last_polled_at: string | null;
+            /** Ownership */
+            ownership: string;
+            /** Pause Code */
+            pause_code: string | null;
+            /** Route Version */
+            route_version: number;
+            /** Smtp Host */
+            smtp_host: string | null;
+            /** Smtp Port */
+            smtp_port: number | null;
+            /** Smtp Security */
+            smtp_security: string | null;
+            /** Space Id */
+            space_id: string | null;
+            /** State */
+            state: string;
+            /** Username */
+            username: string | null;
+            /** Version */
+            version: number;
+        };
+        /**
+         * MailboxReconnectIn
+         * @description "Neu verbinden": an IMAP mailbox with its `password` (checked first); a Gmail
+         *     one asks a new consent (`oauth_client_id` only when its access went entirely).
+         */
+        MailboxReconnectIn: {
+            /** Oauth Client Id */
+            oauth_client_id?: string | null;
+            /** Password */
+            password?: string | null;
+            /** Version */
+            version: number;
+        };
+        /** MaintenanceOut */
+        MaintenanceOut: {
+            /** Active */
+            active: boolean;
+            reason: components["schemas"]["MaintenanceReason"] | null;
+            /** Started At */
+            started_at: string | null;
+        };
+        /**
+         * MaintenanceReason
+         * @enum {string}
+         */
+        MaintenanceReason: "restore";
         /** McpCallOut */
         McpCallOut: {
             /**
@@ -5801,7 +10547,8 @@ export interface components {
          * @description `permissions`: the system-wide actions the caller holds; clients decide what to
          *     show from these (and from a space's `my_role`), never from the role's name.
          *     `ai_model`: with `ai.use`, the name of the model the caller's AI assignment gives
-         *     them (nothing else about the connection); null without.
+         *     them (nothing else about the connection); null without. `session_limits`: what the
+         *     sessions list tells the person (R18-11).
          */
         MeOut: {
             /** Ai Model */
@@ -5809,6 +10556,7 @@ export interface components {
             org: components["schemas"]["OrgOut"];
             /** Permissions */
             permissions: components["schemas"]["Action"][];
+            session_limits: components["schemas"]["SessionLimitsOut"];
             user: components["schemas"]["UserOut"];
         };
         /**
@@ -5882,7 +10630,7 @@ export interface components {
          * MessageKind
          * @enum {string}
          */
-        MessageKind: "human" | "system" | "agent" | "approval" | "question";
+        MessageKind: "human" | "system" | "agent" | "approval" | "question" | "mail";
         /**
          * MessageOut
          * @description `author` is null for system messages; those carry `system` instead (null for
@@ -6169,7 +10917,7 @@ export interface components {
          * NotificationReason
          * @enum {string}
          */
-        NotificationReason: "mention" | "reply" | "assignment" | "ticket_comment" | "proposal" | "approval" | "question" | "run_stopped" | "skill_proposal" | "automation" | "review_due";
+        NotificationReason: "mention" | "reply" | "assignment" | "ticket_comment" | "proposal" | "approval" | "question" | "run_stopped" | "skill_proposal" | "automation" | "review_due" | "signup" | "totp_locked" | "invitation" | "invite_reply" | "event_reminder" | "calendar_paused" | "calendar_sync" | "event_proposal" | "drive_reconnect" | "mail_paused";
         /** OAuthSpec */
         OAuthSpec: {
             /** Authorization Endpoint */
@@ -6190,6 +10938,76 @@ export interface components {
             token_auth?: components["schemas"]["TokenAuth"];
             /** Token Endpoint */
             token_endpoint: string;
+        };
+        /**
+         * OccurrenceOut
+         * @description One occurrence in the window. `recurrence_id`: for an occurrence of a series,
+         *     the wall time it is named by (ISO 8601 without offset), which changing or deleting
+         *     just this one takes back (task 3b); null for an event that is no series.
+         *     `series_id`: for an override, which is listed as an event of its own, the series
+         *     it belongs to (to change the whole series from it); null otherwise. `redacted`:
+         *     the caller sees only times and "busy" (`title`, `location` null).
+         */
+        OccurrenceOut: {
+            /** All Day */
+            all_day: boolean;
+            /** Busy */
+            busy: boolean;
+            /**
+             * Calendar Id
+             * Format: uuid
+             */
+            calendar_id: string;
+            /**
+             * End
+             * Format: date-time
+             */
+            end: string;
+            /**
+             * Event Id
+             * Format: uuid
+             */
+            event_id: string;
+            /** Location */
+            location: string | null;
+            /** Recurrence Id */
+            recurrence_id: string | null;
+            /** Recurring */
+            recurring: boolean;
+            /** Redacted */
+            redacted: boolean;
+            /** Series Id */
+            series_id: string | null;
+            /**
+             * Space Id
+             * Format: uuid
+             */
+            space_id: string;
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
+            status: components["schemas"]["EventStatus"];
+            /** Title */
+            title: string | null;
+            visibility: components["schemas"]["EventVisibility"];
+        };
+        /**
+         * OffsiteState
+         * @enum {string}
+         */
+        OffsiteState: "off" | "ok" | "failed";
+        /**
+         * OidcSecretIn
+         * @description Either the secret itself (`value`, stored encrypted; needs `HERD_SECRET_KEY`) or
+         *     the name of an environment variable `HERD_OIDC_*` (`env`).
+         */
+        OidcSecretIn: {
+            /** Env */
+            env?: string | null;
+            /** Value */
+            value?: string | null;
         };
         /** OnceIn */
         OnceIn: {
@@ -6214,11 +11032,92 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** OrganizerOut */
+        OrganizerOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            type: components["schemas"]["PrincipalType"];
+        };
         /**
          * Outcome
          * @enum {string}
          */
         Outcome: "ok" | "refused" | "invalid" | "failed";
+        /**
+         * OverlayKind
+         * @enum {string}
+         */
+        OverlayKind: "automations" | "sprints" | "tickets";
+        /**
+         * OverlayOut
+         * @description Something the calendar shows beside events, stored nowhere: a ticket's due day
+         *     (`ref` its key), a sprint from its first to its last day, or an automation's next
+         *     term (`at`, on its day in the viewer's zone; `space_id` null in a DM). `ref` is
+         *     what the interface links with: a ticket's key, else the id. `title`: the ticket's
+         *     title, the sprint's name, the automation's agent.
+         */
+        OverlayOut: {
+            /** At */
+            at: string | null;
+            /**
+             * Ends On
+             * Format: date
+             */
+            ends_on: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            kind: components["schemas"]["OverlayKind"];
+            /** Ref */
+            ref: string;
+            /** Space Id */
+            space_id: string | null;
+            /**
+             * Starts On
+             * Format: date
+             */
+            starts_on: string;
+            /** Title */
+            title: string;
+        };
+        /**
+         * OwnSessionOut
+         * @description One of the caller's running login sessions. `device`: browser and system, no
+         *     version (null for an unknown client); `current`: the session of this request.
+         */
+        OwnSessionOut: {
+            /** Current */
+            current: boolean;
+            /** Device */
+            device: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Last Used At
+             * Format: date-time
+             */
+            last_used_at: string;
+            /**
+             * Signed In At
+             * Format: date-time
+             */
+            signed_in_at: string;
+        };
+        /** OwnSessionPage */
+        OwnSessionPage: {
+            /** Items */
+            items: components["schemas"]["OwnSessionOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
         /** PageCreate */
         PageCreate: {
             /**
@@ -6354,6 +11253,20 @@ export interface components {
             /** Version */
             version: number;
         };
+        /** Page[AccountOut] */
+        Page_AccountOut_: {
+            /** Items */
+            items: components["schemas"]["AccountOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
+        /** Page[AccountOverviewOut] */
+        Page_AccountOverviewOut_: {
+            /** Items */
+            items: components["schemas"]["AccountOverviewOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
         /** Page[ActivityOut] */
         Page_ActivityOut_: {
             /** Items */
@@ -6365,6 +11278,13 @@ export interface components {
         Page_AdminTokenOut_: {
             /** Items */
             items: components["schemas"]["AdminTokenOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
+        /** Page[AdminUserOut] */
+        Page_AdminUserOut_: {
+            /** Items */
+            items: components["schemas"]["AdminUserOut"][];
             /** Next Cursor */
             next_cursor?: string | null;
         };
@@ -6396,10 +11316,24 @@ export interface components {
             /** Next Cursor */
             next_cursor?: string | null;
         };
+        /** Page[ArchiveOut] */
+        Page_ArchiveOut_: {
+            /** Items */
+            items: components["schemas"]["ArchiveOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
         /** Page[AttachmentOut] */
         Page_AttachmentOut_: {
             /** Items */
             items: components["schemas"]["AttachmentOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
+        /** Page[AttendeeOut] */
+        Page_AttendeeOut_: {
+            /** Items */
+            items: components["schemas"]["AttendeeOut"][];
             /** Next Cursor */
             next_cursor?: string | null;
         };
@@ -6417,10 +11351,31 @@ export interface components {
             /** Next Cursor */
             next_cursor?: string | null;
         };
+        /** Page[BackupRunOut] */
+        Page_BackupRunOut_: {
+            /** Items */
+            items: components["schemas"]["BackupRunOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
         /** Page[BudgetOut] */
         Page_BudgetOut_: {
             /** Items */
             items: components["schemas"]["BudgetOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
+        /** Page[CalendarAppOut] */
+        Page_CalendarAppOut_: {
+            /** Items */
+            items: components["schemas"]["CalendarAppOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
+        /** Page[CalendarOut] */
+        Page_CalendarOut_: {
+            /** Items */
+            items: components["schemas"]["CalendarOut"][];
             /** Next Cursor */
             next_cursor?: string | null;
         };
@@ -6435,6 +11390,13 @@ export interface components {
         Page_ClientOut_: {
             /** Items */
             items: components["schemas"]["ClientOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
+        /** Page[ConflictOut] */
+        Page_ConflictOut_: {
+            /** Items */
+            items: components["schemas"]["ConflictOut"][];
             /** Next Cursor */
             next_cursor?: string | null;
         };
@@ -6473,10 +11435,59 @@ export interface components {
             /** Next Cursor */
             next_cursor?: string | null;
         };
+        /** Page[DraftOut] */
+        Page_DraftOut_: {
+            /** Items */
+            items: components["schemas"]["DraftOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
+        /** Page[DriveAccountOut] */
+        Page_DriveAccountOut_: {
+            /** Items */
+            items: components["schemas"]["DriveAccountOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
+        /** Page[DriveAdminAccountOut] */
+        Page_DriveAdminAccountOut_: {
+            /** Items */
+            items: components["schemas"]["DriveAdminAccountOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
+        /** Page[DriveAppOut] */
+        Page_DriveAppOut_: {
+            /** Items */
+            items: components["schemas"]["DriveAppOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
+        /** Page[DriveLinkOut] */
+        Page_DriveLinkOut_: {
+            /** Items */
+            items: components["schemas"]["DriveLinkOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
         /** Page[EpicOut] */
         Page_EpicOut_: {
             /** Items */
             items: components["schemas"]["EpicOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
+        /** Page[EventProposalOut] */
+        Page_EventProposalOut_: {
+            /** Items */
+            items: components["schemas"]["EventProposalOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
+        /** Page[FeedOut] */
+        Page_FeedOut_: {
+            /** Items */
+            items: components["schemas"]["FeedOut"][];
             /** Next Cursor */
             next_cursor?: string | null;
         };
@@ -6508,6 +11519,13 @@ export interface components {
             /** Next Cursor */
             next_cursor?: string | null;
         };
+        /** Page[IdentityOut] */
+        Page_IdentityOut_: {
+            /** Items */
+            items: components["schemas"]["IdentityOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
         /** Page[InspectableDmOut] */
         Page_InspectableDmOut_: {
             /** Items */
@@ -6515,10 +11533,45 @@ export interface components {
             /** Next Cursor */
             next_cursor?: string | null;
         };
+        /** Page[LinkOut] */
+        Page_LinkOut_: {
+            /** Items */
+            items: components["schemas"]["LinkOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
         /** Page[LinkedPageOut] */
         Page_LinkedPageOut_: {
             /** Items */
             items: components["schemas"]["LinkedPageOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
+        /** Page[MailAppOut] */
+        Page_MailAppOut_: {
+            /** Items */
+            items: components["schemas"]["MailAppOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
+        /** Page[MailRefOut] */
+        Page_MailRefOut_: {
+            /** Items */
+            items: components["schemas"]["MailRefOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
+        /** Page[MailboxAdminOut] */
+        Page_MailboxAdminOut_: {
+            /** Items */
+            items: components["schemas"]["MailboxAdminOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
+        /** Page[MailboxOut] */
+        Page_MailboxOut_: {
+            /** Items */
+            items: components["schemas"]["MailboxOut"][];
             /** Next Cursor */
             next_cursor?: string | null;
         };
@@ -6533,6 +11586,20 @@ export interface components {
         Page_MessageOut_: {
             /** Items */
             items: components["schemas"]["MessageOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
+        /** Page[OccurrenceOut] */
+        Page_OccurrenceOut_: {
+            /** Items */
+            items: components["schemas"]["OccurrenceOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
+        /** Page[OverlayOut] */
+        Page_OverlayOut_: {
+            /** Items */
+            items: components["schemas"]["OverlayOut"][];
             /** Next Cursor */
             next_cursor?: string | null;
         };
@@ -6554,6 +11621,27 @@ export interface components {
         Page_ProposalOut_: {
             /** Items */
             items: components["schemas"]["ProposalOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
+        /** Page[ProviderOut] */
+        Page_ProviderOut_: {
+            /** Items */
+            items: components["schemas"]["ProviderOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
+        /** Page[PublicProviderOut] */
+        Page_PublicProviderOut_: {
+            /** Items */
+            items: components["schemas"]["PublicProviderOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
+        /** Page[RemoteCalendarOut] */
+        Page_RemoteCalendarOut_: {
+            /** Items */
+            items: components["schemas"]["RemoteCalendarOut"][];
             /** Next Cursor */
             next_cursor?: string | null;
         };
@@ -6627,6 +11715,13 @@ export interface components {
             /** Next Cursor */
             next_cursor?: string | null;
         };
+        /** Page[SubscriptionOut] */
+        Page_SubscriptionOut_: {
+            /** Items */
+            items: components["schemas"]["SubscriptionOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
         /** Page[TagOut] */
         Page_TagOut_: {
             /** Items */
@@ -6690,13 +11785,6 @@ export interface components {
             /** Next Cursor */
             next_cursor?: string | null;
         };
-        /** Page[UserOut] */
-        Page_UserOut_: {
-            /** Items */
-            items: components["schemas"]["UserOut"][];
-            /** Next Cursor */
-            next_cursor?: string | null;
-        };
         /** Page[VersionSummaryOut] */
         Page_VersionSummaryOut_: {
             /** Items */
@@ -6757,6 +11845,24 @@ export interface components {
          * @enum {string}
          */
         PausedReason: "manual" | "owner" | "failing";
+        /**
+         * PendingCountOut
+         * @description How many self-registered accounts wait for approval.
+         */
+        PendingCountOut: {
+            /** Count */
+            count: number;
+        };
+        /** PersonBusyOut */
+        PersonBusyOut: {
+            /** Busy */
+            busy: components["schemas"]["BusyOut"][];
+            /**
+             * Person Id
+             * Format: uuid
+             */
+            person_id: string;
+        };
         /**
          * PersonNameOut
          * @description Who caused a timeline entry: a person, or (plan M6) an agent (`type`).
@@ -6879,7 +11985,7 @@ export interface components {
          * PrincipalType
          * @enum {string}
          */
-        PrincipalType: "user" | "agent" | "group";
+        PrincipalType: "user" | "agent" | "group" | "system";
         /**
          * Priority
          * @enum {string}
@@ -6896,7 +12002,9 @@ export interface components {
         /** ProfileUpdateIn */
         ProfileUpdateIn: {
             /** Locale */
-            locale: string;
+            locale?: string | null;
+            /** Time Zone */
+            time_zone?: string | null;
             /** Version */
             version: number;
         };
@@ -7110,6 +12218,127 @@ export interface components {
          */
         ProposalState: "open" | "accepted" | "rejected" | "withdrawn";
         /**
+         * ProviderCheckOut
+         * @description `code` is None when discovery and the JWKS answered as OIDC promises.
+         */
+        ProviderCheckOut: {
+            /** Code */
+            code: string | null;
+            /** Ok */
+            ok: boolean;
+        };
+        /**
+         * ProviderCreate
+         * @description `google`: issuer and scopes are the preset's (`issuer`, `scopes`, `trust_email`
+         *     are refused); `generic`: `issuer` is required, `scopes` must hold `openid`.
+         */
+        ProviderCreate: {
+            /**
+             * Allow Signup
+             * @default false
+             */
+            allow_signup?: boolean;
+            /**
+             * Allowed Domains
+             * @default []
+             */
+            allowed_domains?: string[];
+            /** Client Id */
+            client_id: string;
+            client_secret?: components["schemas"]["OidcSecretIn"] | null;
+            /**
+             * Enabled
+             * @default false
+             */
+            enabled?: boolean;
+            /** Issuer */
+            issuer?: string | null;
+            /** Key */
+            key?: string | null;
+            kind: components["schemas"]["ProviderKind"];
+            /** Name */
+            name?: string | null;
+            /** Scopes */
+            scopes?: string | null;
+            /**
+             * Trust Email
+             * @default false
+             */
+            trust_email?: boolean;
+        };
+        /**
+         * ProviderKind
+         * @enum {string}
+         */
+        ProviderKind: "google" | "generic";
+        /** ProviderOut */
+        ProviderOut: {
+            /** Allow Signup */
+            allow_signup: boolean;
+            /** Allowed Domains */
+            allowed_domains: string[];
+            /** Callback Url */
+            callback_url: string | null;
+            /** Client Id */
+            client_id: string;
+            client_secret: components["schemas"]["SecretState"];
+            /** Discovered */
+            discovered: boolean;
+            /** Enabled */
+            enabled: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Issuer */
+            issuer: string;
+            /** Key */
+            key: string;
+            kind: components["schemas"]["ProviderKind"];
+            /** Name */
+            name: string;
+            /** Scopes */
+            scopes: string;
+            /** Trust Email */
+            trust_email: boolean;
+            /** Version */
+            version: number;
+        };
+        /**
+         * ProviderUpdate
+         * @description Only the fields sent change; `client_secret` replaces the stored one.
+         */
+        ProviderUpdate: {
+            /** Allow Signup */
+            allow_signup?: boolean | null;
+            /** Allowed Domains */
+            allowed_domains?: string[] | null;
+            /** Client Id */
+            client_id?: string | null;
+            client_secret?: components["schemas"]["OidcSecretIn"] | null;
+            /** Enabled */
+            enabled?: boolean | null;
+            /** Issuer */
+            issuer?: string | null;
+            /** Name */
+            name?: string | null;
+            /** Scopes */
+            scopes?: string | null;
+            /** Trust Email */
+            trust_email?: boolean | null;
+            /** Version */
+            version: number;
+        };
+        /** PublicProviderOut */
+        PublicProviderOut: {
+            /** Key */
+            key: string;
+            kind: components["schemas"]["ProviderKind"];
+            /** Name */
+            name: string;
+        };
+        /**
          * Purpose
          * @enum {string}
          */
@@ -7196,6 +12425,25 @@ export interface components {
              */
             message_id: string;
         };
+        /**
+         * ReadPositionOut
+         * @description The caller's read position: the message she read up to and when it was written;
+         *     both null before she read anything there.
+         */
+        ReadPositionOut: {
+            /** Last Read Message At */
+            last_read_message_at: string | null;
+            /** Last Read Message Id */
+            last_read_message_id: string | null;
+        };
+        /**
+         * RecoveryCodesOut
+         * @description Ten recovery codes, shown this once; each signs in once instead of a code.
+         */
+        RecoveryCodesOut: {
+            /** Recovery Codes */
+            recovery_codes: string[];
+        };
         /** RecurringIn */
         RecurringIn: {
             /** Cron */
@@ -7232,10 +12480,110 @@ export interface components {
             status: components["schemas"]["RemoteStatus"];
         };
         /**
+         * RemindersIn
+         * @description `minutes`: how long before each occurrence (0 to 40,320, each once, at most
+         *     three; empty: none); `version`: the event's version read (it stays as it is).
+         */
+        RemindersIn: {
+            /** Minutes */
+            minutes: number[];
+            /** Version */
+            version: number;
+        };
+        /**
+         * RemindersOut
+         * @description One's reminders of the event row, by minutes before each occurrence.
+         */
+        RemindersOut: {
+            /** Minutes */
+            minutes: number[];
+        };
+        /**
+         * RemoteCalendarOut
+         * @description A calendar of the account at its provider. `writable`: whether the provider
+         *     lets it be written (else it is linked `read_only` or `busy_only`); `link_id`: its
+         *     link, if linked.
+         */
+        RemoteCalendarOut: {
+            /** Link Id */
+            link_id: string | null;
+            /** Name */
+            name: string;
+            /** Remote Id */
+            remote_id: string;
+            /** Time Zone */
+            time_zone: string | null;
+            /** Writable */
+            writable: boolean;
+        };
+        /**
          * RemoteStatus
          * @enum {string}
          */
         RemoteStatus: "ok" | "blocked" | "timeout" | "unreachable" | "unauthorized" | "forbidden" | "not_found" | "rate_limited" | "redirect" | "server_error" | "too_large" | "protocol_error" | "secret_unavailable";
+        /**
+         * ReplaceIn
+         * @description The organisation's name, exactly, as the confirmation.
+         */
+        ReplaceIn: {
+            /** Confirm */
+            confirm: string;
+        };
+        /** ReplaceOut */
+        ReplaceOut: {
+            /** Archive Name */
+            archive_name: string;
+        };
+        /** ReplyIn */
+        ReplyIn: {
+            /**
+             * All
+             * @default false
+             */
+            all?: boolean;
+            /** Mail Ref Id */
+            mail_ref_id?: string | null;
+        };
+        /**
+         * Response
+         * @enum {string}
+         */
+        Response: "needs_action" | "accepted" | "tentative" | "declined";
+        /**
+         * ResponseIn
+         * @description An answer (`accepted`, `tentative` or `declined`) at the event's `version`
+         *     read.
+         */
+        ResponseIn: {
+            response: components["schemas"]["Response"];
+            /** Version */
+            version: number;
+        };
+        /**
+         * RestoreAttemptOut
+         * @description The last attempt to replace the installation from here: `requested` (under way,
+         *     or its process ended), `failed` with a code.
+         */
+        RestoreAttemptOut: {
+            /** Archive Name */
+            archive_name: string | null;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Code */
+            code: string | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "requested" | "failed";
+        };
+        /** RestoreStatusOut */
+        RestoreStatusOut: {
+            attempt: components["schemas"]["RestoreAttemptOut"] | null;
+        };
         /**
          * RunEventOut
          * @description One step of a run (model call: usage and the answer's parts; tool call: name,
@@ -7387,6 +12735,14 @@ export interface components {
          */
         SchemaProblem: "schema_too_large" | "schema_unsupported" | "schema_property_names";
         /**
+         * Scope
+         * @description Which occurrences of a series a write touches (decision 6): `this` one (an
+         *     override, or an EXDATE when deleting), this and the `following` (a split), or
+         *     `all` (the series row; the only scope of an event that is no series).
+         * @enum {string}
+         */
+        Scope: "this" | "following" | "all";
+        /**
          * SearchResults
          * @description A page of hits of every kind, told apart by `type`.
          */
@@ -7395,6 +12751,34 @@ export interface components {
             items: (components["schemas"]["PageHitOut"] | components["schemas"]["MessageHitOut"] | components["schemas"]["TicketHitOut"])[];
             /** Next Cursor */
             next_cursor?: string | null;
+        };
+        /**
+         * SecondFactorIn
+         * @description Exactly one of `code` (six digits from the authenticator) and `recovery_code`.
+         */
+        SecondFactorIn: {
+            /** Code */
+            code?: string | null;
+            /** Recovery Code */
+            recovery_code?: string | null;
+        };
+        /**
+         * SecondFactorNeededOut
+         * @description The password (or the provider) was right; the sign-in waits for the second
+         *     factor until `expires_at` (`POST /api/auth/login/second-factor`).
+         */
+        SecondFactorNeededOut: {
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Second Factor
+             * @default totp
+             * @constant
+             */
+            second_factor?: "totp";
         };
         /**
          * SecretIn
@@ -7414,6 +12798,12 @@ export interface components {
         SecretKind: "env" | "enc";
         /** SecretOut */
         SecretOut: {
+            kind: components["schemas"]["SecretKind"] | null;
+            /** Set */
+            set: boolean;
+        };
+        /** SecretState */
+        SecretState: {
             kind: components["schemas"]["SecretKind"] | null;
             /** Set */
             set: boolean;
@@ -7497,6 +12887,26 @@ export interface components {
             oauth_client_id?: string | null;
             /** Url */
             url?: string | null;
+            /** Version */
+            version: number;
+        };
+        /**
+         * SessionLimitsOut
+         * @description The installation's limits of a login session: it ends after `idle_hours` without
+         *     use (null: no idle limit, HERD_SESSION_IDLE_HOURS=0) and at the latest after
+         *     `ttl_hours` (HERD_SESSION_TTL_HOURS).
+         */
+        SessionLimitsOut: {
+            /** Idle Hours */
+            idle_hours: number | null;
+            /** Ttl Hours */
+            ttl_hours: number;
+        };
+        /**
+         * SignupDecisionIn
+         * @description Approve or reject a waiting account: the version the client read (409).
+         */
+        SignupDecisionIn: {
             /** Version */
             version: number;
         };
@@ -8131,13 +13541,90 @@ export interface components {
          */
         StopReason: "completed" | "max_steps" | "deadline" | "no_progress" | "rights_revoked" | "policy_blocked" | "provider_refused" | "error" | "cancelled" | "waiting_timeout" | "approval_expired" | "budget";
         /**
+         * SubscriptionCreate
+         * @description A new calendar of the space filled from an `.ics` address (`calendar.moderate`;
+         *     counts toward the space's 20 calendars). `url`: `https://` or `webcal://`, no user
+         *     part (422 `subscription.url_not_https`, `.url_credentials`, `.url_private`,
+         *     `.url_invalid`).
+         */
+        SubscriptionCreate: {
+            /** @default blue */
+            color?: components["schemas"]["CalendarColor"];
+            /** Name */
+            name: string;
+            /**
+             * Time Zone
+             * @default Europe/Berlin
+             */
+            time_zone?: string;
+            /** Url */
+            url: string;
+        };
+        /**
+         * SubscriptionOut
+         * @description `host`: the address's host (the address itself is never shown: it may hold a
+         *     secret). `fetched_at`: the last fetch that worked (null: none yet);
+         *     `next_fetch_at`: when it is due; `failures`: failed fetches in a row (at 5 it is
+         *     paused and the space's moderators are told); `last_code`: why the last fetch
+         *     failed (`subscription.*`, `calendar.import_too_costly`; null after one that worked);
+         *     `paused_at`: since when it is paused (null: running).
+         */
+        SubscriptionOut: {
+            /**
+             * Calendar Id
+             * Format: uuid
+             */
+            calendar_id: string;
+            /** Failures */
+            failures: number;
+            /** Fetched At */
+            fetched_at: string | null;
+            /** Host */
+            host: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Last Code */
+            last_code: string | null;
+            /**
+             * Next Fetch At
+             * Format: date-time
+             */
+            next_fetch_at: string;
+            /** Paused At */
+            paused_at: string | null;
+            /**
+             * Space Id
+             * Format: uuid
+             */
+            space_id: string;
+            /** Version */
+            version: number;
+        };
+        /**
+         * SubscriptionUpdate
+         * @description A new address and/or `paused` (false: resume; its failures are forgotten and it
+         *     is fetched at once). Fields left out stay; neither can be null.
+         */
+        SubscriptionUpdate: {
+            /** Paused */
+            paused?: boolean | null;
+            /** Url */
+            url?: string | null;
+            /** Version */
+            version: number;
+        };
+        /**
          * SystemEntryOut
          * @description A system message's timeline entry, for the client to word: `key` is the page or
          *     ticket event (`page.published`, `ticket.status_changed`, ...), `actor` who caused
-         *     it (null if unknown; an agent with `type` `agent`), `number` the restored version
-         *     (only for `page.version_restored`), `old`/`new` what a ticket field changed from
-         *     and to (null where there was nothing, and always for title and description),
-         *     `run_id` the agent's run that made a ticket change (plan M6 task 6),
+         *     it (null if unknown; an agent with `type` `agent`; the installation with `type`
+         *     `system` and the name `system`, worded by the client, plan M11 task 15a), `number`
+         *     the restored version (only for `page.version_restored`), `old`/`new` what a ticket
+         *     field changed from and to (null where there was nothing, and always for title and
+         *     description), `run_id` the agent's run that made a ticket change (plan M6 task 6),
          *     `automation_id` the automation whose term `automation.started` opened (plan M7;
          *     `actor` is its owner), `budget_scope` whose daily limit stopped a run
          *     (`run.stopped` to `budget`: `user`, `agent` or `organisation`), `stop_detail` why
@@ -8235,6 +13722,40 @@ export interface components {
             tag_ids: string[];
             /** Version */
             version: number;
+        };
+        /** TakeThreadIn */
+        TakeThreadIn: {
+            /**
+             * Conversation Id
+             * Format: uuid
+             */
+            conversation_id: string;
+            /** Thread Root Id */
+            thread_root_id?: string | null;
+        };
+        /** TakeTicketIn */
+        TakeTicketIn: {
+            /**
+             * Space Id
+             * Format: uuid
+             */
+            space_id: string;
+        };
+        /**
+         * TakenOut
+         * @description What was made: a ticket (`ticket_number`, `ticket_key`) or a message
+         *     (`message_id` in `conversation_id`).
+         */
+        TakenOut: {
+            /** Conversation Id */
+            conversation_id?: string | null;
+            /** Message Id */
+            message_id?: string | null;
+            ref: components["schemas"]["MailRefOut"];
+            /** Ticket Key */
+            ticket_key?: string | null;
+            /** Ticket Number */
+            ticket_number?: number | null;
         };
         /**
          * TargetIn
@@ -8618,6 +14139,8 @@ export interface components {
             mode: components["schemas"]["TokenMode"];
             /** Name */
             name: string;
+            /** Second Factor Code */
+            second_factor_code?: string | null;
             /** Space Ids */
             space_ids?: string[] | null;
         };
@@ -8744,6 +14267,41 @@ export interface components {
         ToolVersionIn: {
             /** Version */
             version: number;
+        };
+        /** TotpCodeIn */
+        TotpCodeIn: {
+            /** Code */
+            code: string;
+        };
+        /** TotpSetupIn */
+        TotpSetupIn: {
+            /** Password */
+            password: string;
+        };
+        /**
+         * TotpSetupOut
+         * @description The secret in base32 and as an `otpauth://` URI (for a QR code), shown this once.
+         */
+        TotpSetupOut: {
+            /** Secret */
+            secret: string;
+            /** Uri */
+            uri: string;
+        };
+        /**
+         * TotpStatusOut
+         * @description `enabled_at`: when TOTP was turned on (null: off). `unavailable`: why it cannot
+         *     be set up (`no_password`: an account without a password signs in through its
+         *     provider, whose MFA applies; `no_secret_key`: the operator set no
+         *     `HERD_SECRET_KEY`); null when it can.
+         */
+        TotpStatusOut: {
+            /** Enabled At */
+            enabled_at: string | null;
+            /** Recovery Codes Left */
+            recovery_codes_left: number;
+            /** Unavailable */
+            unavailable: ("no_password" | "no_secret_key") | null;
         };
         /**
          * TrashedPageOut
@@ -8894,6 +14452,8 @@ export interface components {
         };
         /** UserOut */
         UserOut: {
+            /** Awaiting Approval Since */
+            awaiting_approval_since: string | null;
             /** Email */
             email: string;
             /**
@@ -8910,6 +14470,8 @@ export interface components {
             /** Name */
             name: string;
             system_role: components["schemas"]["SystemRole"];
+            /** Time Zone */
+            time_zone: string | null;
             /** Version */
             version: number;
         };
@@ -9028,6 +14590,24 @@ export interface components {
             title: string;
             /** Via Token */
             via_token?: string | null;
+        };
+        /**
+         * WorkingHoursIn
+         * @description Wall times of the zone, on ISO weekdays (Monday 1).
+         */
+        WorkingHoursIn: {
+            /** Days */
+            days: number[];
+            /**
+             * End
+             * Format: time
+             */
+            end: string;
+            /**
+             * Start
+             * Format: time
+             */
+            start: string;
         };
         /** ExpectedVersion */
         app__modules__messaging__schemas__ExpectedVersion: {
@@ -9215,6 +14795,286 @@ export interface operations {
             };
         };
     };
+    get_calendar_settings_api_admin_calendar_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarSettingsOut"];
+                };
+            };
+        };
+    };
+    set_calendar_settings_api_admin_calendar_settings_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CalendarSettingsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarSettingsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    account_overview_api_admin_calendar_accounts_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_AccountOverviewOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_calendar_apps_api_admin_calendar_oauth_clients_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ClientOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_calendar_app_api_admin_calendar_oauth_clients_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClientCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_google_app_api_admin_calendar_oauth_clients_google_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GooglePresetIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_calendar_app_api_admin_calendar_oauth_clients__client_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                client_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_calendar_app_api_admin_calendar_oauth_clients__client_id__delete: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header?: never;
+            path: {
+                client_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_calendar_app_api_admin_calendar_oauth_clients__client_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                client_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClientUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     find_dms_api_admin_dm_inspect_get: {
         parameters: {
             query: {
@@ -9303,6 +15163,229 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Page_MessageOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_all_drive_accounts_api_admin_drive_accounts_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_DriveAdminAccountOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_disconnect_drive_account_api_admin_drive_accounts__account_id__disconnect_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_drive_oauth_clients_api_admin_drive_oauth_clients_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ClientOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_drive_google_app_api_admin_drive_oauth_clients_google_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DriveGoogleAppIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_drive_oauth_client_api_admin_drive_oauth_clients__client_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                client_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_drive_oauth_client_api_admin_drive_oauth_clients__client_id__delete: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header?: never;
+            path: {
+                client_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_drive_oauth_client_api_admin_drive_oauth_clients__client_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                client_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClientUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientOut"];
                 };
             };
             /** @description Validation Error */
@@ -9574,7 +15657,60 @@ export interface operations {
             };
         };
     };
-    list_users_api_admin_users_get: {
+    get_integration_settings_api_admin_integration_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntegrationSettingsOut"];
+                };
+            };
+        };
+    };
+    set_integration_settings_api_admin_integration_settings_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IntegrationSettingsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntegrationSettingsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_mail_oauth_clients_api_admin_mail_oauth_clients_get: {
         parameters: {
             query?: {
                 limit?: number;
@@ -9592,7 +15728,425 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Page_UserOut_"];
+                    "application/json": components["schemas"]["Page_ClientOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_mail_google_app_api_admin_mail_oauth_clients_google_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MailGoogleAppIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_mail_oauth_client_api_admin_mail_oauth_clients__client_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                client_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_mail_oauth_client_api_admin_mail_oauth_clients__client_id__delete: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header?: never;
+            path: {
+                client_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_mail_oauth_client_api_admin_mail_oauth_clients__client_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                client_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClientUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_all_mailboxes_api_admin_mailboxes_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_MailboxAdminOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_disconnect_mailbox_api_admin_mailboxes__mailbox_id__disconnect_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mailbox_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_providers_api_admin_oidc_providers_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ProviderOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_provider_api_admin_oidc_providers_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProviderCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_provider_api_admin_oidc_providers__provider_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_provider_api_admin_oidc_providers__provider_id__delete: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header?: never;
+            path: {
+                provider_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_provider_api_admin_oidc_providers__provider_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProviderUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    check_provider_api_admin_oidc_providers__provider_id__check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderCheckOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_users_api_admin_users_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+                /** @description true: only accounts awaiting approval */
+                pending?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_AdminUserOut_"];
                 };
             };
             /** @description Validation Error */
@@ -9639,6 +16193,26 @@ export interface operations {
             };
         };
     };
+    count_pending_api_admin_users_pending_count_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PendingCountOut"];
+                };
+            };
+        };
+    };
     update_user_api_admin_users__user_id__patch: {
         parameters: {
             query?: never;
@@ -9651,6 +16225,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["UserUpdateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approve_signup_api_admin_users__user_id__approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignupDecisionIn"];
             };
         };
         responses: {
@@ -9703,7 +16312,162 @@ export interface operations {
             };
         };
     };
+    list_user_identities_api_admin_users__user_id__identities_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_IdentityOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unlink_user_identity_api_admin_users__user_id__identities__identity_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+                identity_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     reactivate_user_api_admin_users__user_id__reactivate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reject_signup_api_admin_users__user_id__reject_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignupDecisionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sign_out_user_api_admin_users__user_id__sign_out_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reset_totp_api_admin_users__user_id__totp_reset_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -12303,15 +19067,50 @@ export interface operations {
             };
         };
     };
-    oauth_callback_api_ai_oauth_callback_get: {
+    oauth_legacy_callback_api_ai_oauth_callback_get: {
         parameters: {
             query?: {
                 state?: string | null;
                 code?: string | null;
                 error?: string | null;
+                iss?: string | null;
             };
             header?: never;
             path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            303: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    oauth_callback_api_ai_oauth__client_id__callback_get: {
+        parameters: {
+            query?: {
+                state?: string | null;
+                code?: string | null;
+                error?: string | null;
+                iss?: string | null;
+            };
+            header?: never;
+            path: {
+                client_id: string;
+            };
             cookie?: never;
         };
         requestBody?: never;
@@ -12659,6 +19458,48 @@ export interface operations {
                     "application/json": components["schemas"]["MeOut"];
                 };
             };
+            /** @description Second factor needed */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecondFactorNeededOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    second_factor_api_auth_login_second_factor_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SecondFactorIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeOut"];
+                };
+            };
             /** @description Validation Error */
             422: {
                 headers: {
@@ -12741,6 +19582,102 @@ export interface operations {
             };
         };
     };
+    my_identities_api_auth_me_identities_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_IdentityOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unlink_mine_api_auth_me_identities__identity_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    link_api_auth_me_identities__key__link_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["LinkStartIn"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LinkStartOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     change_my_password_api_auth_me_password_post: {
         parameters: {
             query?: never;
@@ -12760,6 +19697,350 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_own_sessions_api_auth_me_sessions_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnSessionPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sign_out_others_api_auth_me_sessions_sign_out_others_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    end_own_session_api_auth_me_sessions__session_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_totp_api_auth_me_totp_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TotpStatusOut"];
+                };
+            };
+        };
+    };
+    confirm_totp_api_auth_me_totp_confirm_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TotpCodeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecoveryCodesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    disable_totp_api_auth_me_totp_disable_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SecondFactorIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    renew_recovery_codes_api_auth_me_totp_recovery_codes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TotpCodeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecoveryCodesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_up_totp_api_auth_me_totp_setup_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TotpSetupIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TotpSetupOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    touch_me_api_auth_me_touch_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    callback_api_auth_oidc__key__callback_get: {
+        parameters: {
+            query?: {
+                state?: string | null;
+                code?: string | null;
+                error?: string | null;
+            };
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            302: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_api_auth_oidc__key__start_get: {
+        parameters: {
+            query?: {
+                /** @description a fresh login as the proof before linking */
+                reauth?: boolean;
+            };
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            302: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_providers_api_auth_providers_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_PublicProviderOut_"];
+                };
             };
             /** @description Validation Error */
             422: {
@@ -13137,6 +20418,1606 @@ export interface operations {
             };
         };
     };
+    list_backups_api_backups_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_BackupRunOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_backup_api_backups_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackupRunOut"];
+                };
+            };
+        };
+    };
+    list_archives_api_backups_archives_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ArchiveOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_archive_api_backups_archives_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/x-tar": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArchiveOut"];
+                };
+            };
+        };
+    };
+    download_archive_api_backups_archives__name__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/x-tar": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    check_archive_api_backups_archives__name__check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArchiveCheckOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    replace_installation_api_backups_archives__name__replace_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReplaceIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReplaceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    restore_status_api_backups_restore_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RestoreStatusOut"];
+                };
+            };
+        };
+    };
+    get_subscription_api_calendar_subscriptions__subscription_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                subscription_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubscriptionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_subscription_api_calendar_subscriptions__subscription_id__delete: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header?: never;
+            path: {
+                subscription_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_subscription_api_calendar_subscriptions__subscription_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                subscription_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubscriptionUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubscriptionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    fetch_subscription_api_calendar_subscriptions__subscription_id__fetch_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                subscription_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubscriptionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_accounts_api_calendar_accounts_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_AccountOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    connect_account_api_calendar_accounts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccountCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    discover_caldav_api_calendar_accounts_caldav_discovery_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CalDavDiscoveryIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalDavDiscoveryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_account_api_calendar_accounts__account_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pause_account_api_calendar_accounts__account_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccountUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    disconnect_account_api_calendar_accounts__account_id__delete: {
+        parameters: {
+            query?: {
+                keep_events?: boolean;
+            };
+            header?: never;
+            path: {
+                account_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_account_access_api_calendar_accounts__account_id__access_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccessIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    authorize_account_api_calendar_accounts__account_id__authorize_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthorizeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_account_copy_target_api_calendar_accounts__account_id__copy_target_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CopyTargetIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_links_api_calendar_accounts__account_id__links_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path: {
+                account_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_LinkOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    link_calendar_api_calendar_accounts__account_id__links_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LinkCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LinkOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_remote_calendars_api_calendar_accounts__account_id__remote_calendars_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path: {
+                account_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_RemoteCalendarOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sync_account_now_api_calendar_accounts__account_id__sync_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_calendar_apps_api_calendar_apps_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_CalendarAppOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_conflicts_api_calendar_conflicts_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ConflictOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_conflict_api_calendar_conflicts__conflict_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conflict_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConflictOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    dismiss_conflict_api_calendar_conflicts__conflict_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conflict_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_events_api_calendar_events_get: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+                limit?: number;
+                cursor?: string | null;
+                calendar_ids?: string[] | null;
+                /** @description the named way: this space's events only */
+                space_id?: string | null;
+                q?: string | null;
+                /** @description the viewer's zone (all-day days), default UTC */
+                time_zone?: string | null;
+                /** @description my events: only those I organise or am invited to */
+                mine?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_OccurrenceOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_my_feeds_api_calendar_feeds_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_FeedOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_feed_api_calendar_feeds_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeedIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedCreatedOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    revoke_feed_api_calendar_feeds__feed_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                feed_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    fetch_feed_api_calendar_feeds__feed_id__ics_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                feed_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/calendar": unknown;
+                };
+            };
+            /** @description Any refusal: `WWW-Authenticate: Basic`, no body. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description More than 30 fetches in 10 minutes: `Retry-After`, no body. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A busy-only feed without `HERD_SECRET_KEY`. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    find_free_slots_api_calendar_free_slots_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FreeSlotsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FreeSlotsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ask_free_busy_api_calendar_freebusy_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FreeBusyIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FreeBusyOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unlink_calendar_api_calendar_links__link_id__delete: {
+        parameters: {
+            query?: {
+                keep_events?: boolean;
+            };
+            header?: never;
+            path: {
+                link_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_link_mode_api_calendar_links__link_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                link_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LinkModeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LinkOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_calendar_overlays_api_calendar_overlays_get: {
+        parameters: {
+            query: {
+                from: string;
+                /** @description the first day after the range */
+                to: string;
+                limit?: number;
+                cursor?: string | null;
+                /** @description comma-separated: tickets, sprints, automations (default: all) */
+                kinds?: string | null;
+                /** @description the viewer's zone (an automation's day), default UTC */
+                time_zone?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_OverlayOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_proposals_api_calendar_proposals_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+                from?: string | null;
+                to?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_EventProposalOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_proposal_api_calendar_proposals__proposal_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                proposal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventProposalOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    accept_proposal_api_calendar_proposals__proposal_id__accept_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                proposal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EventProposalDecisionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reject_proposal_api_calendar_proposals__proposal_id__reject_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                proposal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EventProposalDecisionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventProposalOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_calendars_api_calendars_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_CalendarOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    archive_calendar_api_calendars__calendar_id__delete: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header?: never;
+            path: {
+                calendar_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_calendar_api_calendars__calendar_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                calendar_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CalendarUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_event_api_calendars__calendar_id__events_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                calendar_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EventCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_calendar_api_calendars__calendar_id__export_ics_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                calendar_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/calendar": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_calendar_api_calendars__calendar_id__import_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                calendar_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "text/calendar": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarImportResultOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_channels_api_channels_get: {
         parameters: {
             query?: {
@@ -13304,6 +22185,41 @@ export interface operations {
             };
         };
     };
+    start_conversation_afresh_api_conversations__conversation_id__fresh_start_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["app__modules__messaging__schemas__ExpectedVersion"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_messages_api_conversations__conversation_id__messages_get: {
         parameters: {
             query?: {
@@ -13375,6 +22291,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MessageWriteOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_position_api_conversations__conversation_id__read_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReadPositionOut"];
                 };
             };
             /** @description Validation Error */
@@ -13562,6 +22509,1542 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_drive_accounts_api_drive_accounts_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_DriveAccountOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    connect_my_drive_api_drive_accounts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DriveConnectIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DriveStartedOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    disconnect_drive_account_api_drive_accounts__account_id__delete: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header?: never;
+            path: {
+                account_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rename_drive_account_api_drive_accounts__account_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DriveRenameIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DriveAccountOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    browse_drive_account_api_drive_accounts__account_id__browse_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+                folder?: string | null;
+                q?: string | null;
+            };
+            header?: never;
+            path: {
+                account_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DriveListingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reconnect_drive_account_api_drive_accounts__account_id__reconnect_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DriveReconnectIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DriveStartedOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_drive_apps_api_drive_apps_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_DriveAppOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    drive_link_details_api_drive_links__link_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                link_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DriveLinkDetailsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    detach_drive_link_api_drive_links__link_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                link_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lock_drive_link_api_drive_links__link_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                link_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DriveLinkLockIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DriveLinkOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    drive_link_children_api_drive_links__link_id__children_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+                path?: string[] | null;
+            };
+            header?: never;
+            path: {
+                link_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DriveListingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    take_drive_file_over_api_drive_links__link_id__page_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                link_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DriveTakeOverIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DriveTakeOverOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    refresh_drive_link_title_api_drive_links__link_id__title_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                link_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DriveLinkVersionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DriveLinkOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    walk_drive_link_api_drive_links__link_id__walk_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                link_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DriveLinkVersionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DriveLinkOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_drive_api_drive_search_get: {
+        parameters: {
+            query: {
+                q: string;
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DriveSearchOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_event_api_events__event_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                event_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_event_api_events__event_id__delete: {
+        parameters: {
+            query: {
+                version: number;
+                scope?: components["schemas"]["Scope"];
+                /** @description with scope this or following: the occurrence's recurrence_id (its wall time, as the window names it) */
+                occurrence?: string | null;
+            };
+            header?: never;
+            path: {
+                event_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_event_api_events__event_id__patch: {
+        parameters: {
+            query?: {
+                scope?: components["schemas"]["Scope"];
+                /** @description with scope this or following: the occurrence's recurrence_id (its wall time, as the window names it) */
+                occurrence?: string | null;
+                /** @description only count what the change drops */
+                dry_run?: boolean;
+            };
+            header?: never;
+            path: {
+                event_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EventUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventChangeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_event_api_events__event_id__ics_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                event_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/calendar": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_attendees_api_events__event_id__attendees_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path: {
+                event_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_AttendeeOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_attendees_api_events__event_id__attendees_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                event_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AttendeesIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttendeesSetOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_reminders_api_events__event_id__reminders_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                event_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RemindersOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_reminders_api_events__event_id__reminders_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                event_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RemindersIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RemindersOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    respond_api_events__event_id__response_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                event_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResponseIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttendeeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_mail_apps_api_mail_apps_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_MailAppOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_draft_api_mail_drafts__draft_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                draft_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DraftOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    discard_draft_api_mail_drafts__draft_id__delete: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header?: never;
+            path: {
+                draft_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_draft_api_mail_drafts__draft_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                draft_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DraftChangeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DraftOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resend_draft_api_mail_drafts__draft_id__resend_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                draft_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DraftVersionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DraftOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    send_draft_api_mail_drafts__draft_id__send_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                draft_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DraftVersionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DraftOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_mailboxes_api_mailboxes_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_MailboxOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    connect_my_mailbox_api_mailboxes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MailboxImapIn"] | components["schemas"]["MailboxGmailIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailboxConnectedOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    disconnect_mailbox_api_mailboxes__mailbox_id__delete: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header?: never;
+            path: {
+                mailbox_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_mailbox_api_mailboxes__mailbox_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mailbox_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MailboxChangeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailboxOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    check_mailbox_api_mailboxes__mailbox_id__check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mailbox_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailboxOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_drafts_api_mailboxes__mailbox_id__drafts_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path: {
+                mailbox_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_DraftOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_draft_api_mailboxes__mailbox_id__drafts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mailbox_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DraftIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DraftOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_mails_api_mailboxes__mailbox_id__messages_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path: {
+                mailbox_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailPageOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_mails_api_mailboxes__mailbox_id__messages_search_get: {
+        parameters: {
+            query: {
+                q: string;
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path: {
+                mailbox_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailPageOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_mail_api_mailboxes__mailbox_id__messages__remote_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mailbox_id: string;
+                remote_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_attachment_api_mailboxes__mailbox_id__messages__remote_id__attachments__index__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mailbox_id: string;
+                remote_id: string;
+                index: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reply_to_mail_api_mailboxes__mailbox_id__messages__remote_id__reply_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mailbox_id: string;
+                remote_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReplyIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DraftOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    take_into_thread_api_mailboxes__mailbox_id__messages__remote_id__thread_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mailbox_id: string;
+                remote_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TakeThreadIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TakenOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    take_as_ticket_api_mailboxes__mailbox_id__messages__remote_id__ticket_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mailbox_id: string;
+                remote_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TakeTicketIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TakenOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reconnect_mailbox_api_mailboxes__mailbox_id__reconnect_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mailbox_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MailboxReconnectIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailboxConnectedOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    maintenance_state_api_maintenance_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaintenanceOut"];
                 };
             };
         };
@@ -13983,6 +24466,75 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DiffOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_page_drive_links_api_pages__page_id__drive_links_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path: {
+                page_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_DriveLinkOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    attach_to_page_api_pages__page_id__drive_links_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                page_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DriveLinkIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DriveLinkOut"];
                 };
             };
             /** @description Validation Error */
@@ -15543,6 +26095,144 @@ export interface operations {
             };
         };
     };
+    list_subscriptions_api_spaces__space_id__calendar_subscriptions_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path: {
+                space_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_SubscriptionOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_subscription_api_spaces__space_id__calendar_subscriptions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubscriptionCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubscriptionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_space_calendars_api_spaces__space_id__calendars_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path: {
+                space_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_CalendarOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_calendar_api_spaces__space_id__calendars_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CalendarCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_space_channels_api_spaces__space_id__channels_get: {
         parameters: {
             query?: {
@@ -15601,6 +26291,141 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConversationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_space_drive_account_api_spaces__space_id__drive_account_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DriveAccountOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    connect_space_drive_api_spaces__space_id__drive_account_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DriveConnectIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DriveStartedOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_space_drive_links_api_spaces__space_id__drive_links_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path: {
+                space_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_DriveLinkOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    attach_to_space_api_spaces__space_id__drive_links_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DriveLinkIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DriveLinkOut"];
                 };
             };
             /** @description Validation Error */
@@ -15701,6 +26526,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ImportResultOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    connect_space_mailbox_api_spaces__space_id__mailboxes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MailboxImapIn"] | components["schemas"]["MailboxGmailIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailboxConnectedOut"];
                 };
             };
             /** @description Validation Error */
@@ -16688,6 +27548,109 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TicketOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_ticket_drive_links_api_tickets__number__drive_links_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path: {
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_DriveLinkOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    attach_to_ticket_api_tickets__number__drive_links_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DriveLinkIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DriveLinkOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_mail_refs_api_tickets__number__mail_refs_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path: {
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_MailRefOut_"];
                 };
             };
             /** @description Validation Error */

@@ -39,13 +39,23 @@ class Reads:
     holds one (`toolbox/writing.carries_draft`, review M6 2 finding 1).
     `personal`: it holds a result read through the asking person's own connector
     (journaled with that call): it writes nothing anyone but that person may read, the
-    same check as for a draft (`carries_draft`, follow-up to plan M8 task 7)."""
+    same check as for a draft (`carries_draft`, follow-up to plan M8 task 7).
+    `own_spaces`: the spaces of rows read as the asking person's own (her calendars,
+    alone with the agent: `calendars/agent_sight.py`, plan M10 decision 20), as they
+    were then (journaled `read.own_spaces`). They count for the AI policy wherever
+    `spaces` do (`step_checks.policy_allows`: model calls, external servers), never for
+    who may read (`still_visible`, the leak rule): the personal mark governs that.
+    `outside`: it holds something a stranger may have written (a mail, a ticket or a
+    message from one: `outside_mark.py`, journaled `read.outside`); from then on its
+    direct writes and outward calls wait for a release (`toolbox/policy.watched`)."""
 
     spaces: set[uuid.UUID] = field(default_factory=set)
     pages: set[uuid.UUID] = field(default_factory=set)
     tickets: set[uuid.UUID] = field(default_factory=set)
     drafts: set[uuid.UUID] = field(default_factory=set)
     personal: bool = False
+    own_spaces: set[uuid.UUID] = field(default_factory=set)
+    outside: bool = False
 
 
 async def run_actor(

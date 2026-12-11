@@ -29,7 +29,7 @@ depends on the call: `assign_ticket` asks the ticket service's rule); see
 
 import uuid
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from enum import StrEnum
 from typing import Any
@@ -43,6 +43,7 @@ from app.core.permissions import Action
 from app.core.principal import Principal
 from app.modules.agents.actor import Reads
 from app.modules.agents.repository import AgentRepository
+from app.modules.agents.scope import PlaceKind, place_of
 from app.modules.ai.models import DataLocation
 from app.modules.wiki.models import VersionSource
 from app.runtime.loop import ToolResult
@@ -81,6 +82,9 @@ class RunRef:
     conversation_id: uuid.UUID
     reply_to: uuid.UUID | None = None  # the thread its messages go to (None: top level)
     chain_depth: int = 0  # handovers from agent to agent that led to the run
+    # A run of the person's own automation (one-off, recurring, heartbeat; never an
+    # event rule's): it may use what is hers (`agents/own_things.py`, plan M11 J7).
+    own_automation: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -109,6 +113,20 @@ class CallContext:
         """The agent a caller acts as, where "me" means an agent rather than the
         actor (an agent token at `/mcp`); a run's "me" is its asker."""
         return None
+
+    async def alone_with(self) -> uuid.UUID | None:
+        """The person the caller answers alone, if it does: a run in her DM alone with
+        its agent (the place `ALONE`). Only there does a tool hand over what is hers
+        alone (her calendars: `calendars/agent_sight.py`); None outside a run."""
+        return None
+
+    @property
+    def from_outside(self) -> bool:
+        """Whether the caller is a client outside the system (a token at `/mcp`), which
+        the calendar's reading tools serve by plan M10 decision 21: within the token's
+        spaces by the lists' rule alone, private events busy, no event one only attends
+        and no mirrored calendar (`calendars/agent_sight.for_client`)."""
+        return False
 
 
 @dataclass(frozen=True, slots=True)
@@ -146,13 +164,27 @@ class WriteContext(CallContext):
         raise NotImplementedError
 
 
+@dataclass(slots=True)
+class Owed:
+    """What one call owes before it writes: under the personal mark, the person's
+    release, noted by the checks (`writing.leaks_into`) and asked by `writing.effect`
+    once nothing else refused the call (module review M8 3, H3)."""
+
+    release: bool = False
+
+
 @dataclass(frozen=True, slots=True)
 class ToolContext(WriteContext):
     run: RunRef
     call: CallRef | None = None  # None only outside a run (a tool called directly)
     # The asking person released this call (`approvals/gate.py`): under the personal
-    # mark it may write where others read (`writing.release_first`).
+    # mark it may write outside its own DM alone with her (`writing.release_first`).
     released: bool = False
+    # Under the personal mark, a call the gate found to change nothing (`update_page`'s
+    # preview): it runs without a release, yet never writes (`writing.effect`), and
+    # its result is the asker's alone like every event of a marked run (`runs.py`).
+    previewing: bool = False
+    owed: Owed = field(default_factory=Owed)  # this call's, fresh for each call
 
     @property
     def by(self) -> Authorship:
@@ -172,6 +204,11 @@ class ToolContext(WriteContext):
 
     def answers_in(self, conversation_id: uuid.UUID) -> bool:
         return conversation_id == self.run.conversation_id
+
+    async def alone_with(self) -> uuid.UUID | None:
+        run = self.run
+        place = await place_of(self.session, run.org_id, run.conversation_id, run.user_id)
+        return run.user_id if place is not None and place.kind == PlaceKind.ALONE else None
 
     async def posts_in(self, space_id: uuid.UUID) -> bool:
         """In a channel of a space the agent is a member of."""
@@ -216,11 +253,41 @@ class RemoteTool:
 
 
 @dataclass(frozen=True, slots=True)
+class Prepared:
+    """What an outside tool's first transaction hands its call (plain values: ids, an
+    access, never a row or the session). `through_space_account`: the call goes
+    through a space's connection; under the personal mark one that sends words then
+    waits for the person's release of its arguments (plan M11 decision 22)."""
+
+    through_space_account: bool
+
+
+@dataclass(frozen=True, slots=True)
+class OutsideTool:
+    """A tool that asks a provider (plan M11 decision 23; `agents/outside_step.py` runs
+    it): `prepare(ctx, args)` in the step's first transaction (a `Prepared`, or a
+    `ToolResult`/`Wait` instead of asking), `call(prepared)` with no transaction open
+    (its outcome, never raising for the provider's sake), `record(ctx, prepared,
+    outcome)` in a second transaction (the result; it notes what was read in
+    `ctx.reads`). Reading calls only: a lost worker's step asks again. `sends_words`:
+    the call carries words the model wrote (a search text), so what the run read must
+    be allowed to `external` first. `family`: what the per-run cap `limit()` counts."""
+
+    prepare: Callable[[ToolContext, Any], Awaitable[Prepared | ToolResult | Wait]]
+    call: Callable[[Any], Awaitable[Any]]
+    record: Callable[[ToolContext, Any, Any], Awaitable[ToolResult]]
+    sends_words: bool
+    family: str
+    limit: Callable[[], int]
+
+
+@dataclass(frozen=True, slots=True)
 class ToolSpec:
     """`level`: the lowest autonomy level (1 to 4) whose default allows the tool.
     `floor`: the loosest grant it can ever have (an external write tool: `confirm`).
     `explicit`: offered only to an agent with an entry for it (external tools).
-    `remote`: an external tool (`run` is never called for it)."""
+    `remote`: an external tool, `outside`: one that asks a provider (`run` is never
+    called for either)."""
 
     name: str
     description: str
@@ -234,6 +301,7 @@ class ToolSpec:
     floor: Grant = Grant.ALLOW
     explicit: bool = False
     remote: RemoteTool | None = None
+    outside: OutsideTool | None = None
 
     async def needs(
         self, session: AsyncSession, actor: Actor, args: dict[str, Any]

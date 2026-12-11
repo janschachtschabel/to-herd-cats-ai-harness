@@ -4,7 +4,7 @@ import i18n from '@/lib/i18n'
 import { bodySchema } from '@/lib/schemas'
 import type { Automation, ScheduleIn } from './queries'
 import { cronOf, DEFAULT_PRESET, presetOf, type Preset } from './schedule'
-import { isoToZoned, zonedToIso } from './zoned'
+import { isoToZoned, isZone, zonedToIso } from './zoned'
 
 /** The automation form as typed, and what it becomes for the API. Bounds come from
  *  openapi.json (lengths, the quiet time) or are the API's term rules, which the live
@@ -24,6 +24,9 @@ export interface AutomationValues {
   kind: Kind
   onceDate: string
   onceTime: string
+  /** A stored one-off term's instant: while date, time and zone still show it, it is
+   *  kept (the second pass of a doubled hour; review M10a, as M10a-C-5's forms). */
+  loadedAt?: string | undefined
   preset: Preset
   zone: string
   interval: string
@@ -97,6 +100,7 @@ export function valuesOf(automation: Automation, readerZone: string): Automation
     kind: automation.kind,
     onceDate: once.date,
     onceTime: once.time,
+    loadedAt: automation.kind === 'once' && at ? at : undefined,
     preset: automation.cron ? presetOf(automation.cron) : values.preset,
     interval: String(automation.interval_minutes ?? values.interval),
     days: automation.active_days ?? values.days,
@@ -119,7 +123,7 @@ const wholeNumber = (text: string) => (/^\d+$/.test(text.trim()) ? Number(text.t
 export function scheduleOf(values: AutomationValues): ScheduleIn | null {
   switch (values.kind) {
     case 'once': {
-      const at = zonedToIso(values.onceDate, values.onceTime, values.zone)
+      const at = loadedInstant(values) ?? zonedToIso(values.onceDate, values.onceTime, values.zone)
       return at ? { kind: 'once', at } : null
     }
     case 'recurring': {
@@ -151,6 +155,14 @@ export function scheduleOf(values: AutomationValues): ScheduleIn | null {
       }
     }
   }
+}
+
+/** The loaded term while the fields still show it in their zone, else null. */
+function loadedInstant(values: AutomationValues): string | null {
+  if (!values.loadedAt || !isZone(values.zone)) return null
+  const shown = isoToZoned(values.loadedAt, values.zone)
+  if (shown.date !== values.onceDate || shown.time !== values.onceTime) return null
+  return new Date(values.loadedAt).toISOString()
 }
 
 const TICKET = /^(?:[A-Za-z]+-)?(\d{1,9})$/

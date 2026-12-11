@@ -31,9 +31,34 @@
 // operator catalogue file whose entry points at the MCP stub (and one broken file).
 // The browser accepts the stubs' certificate per context (`ignoreHTTPSErrors`), as do
 // the tests' requests to their control routes (tests/mcp-helpers.mjs).
+//
+// Sign-in (plan M9 task 5): the OIDC stub of the backend tests (public port + 7) runs
+// the same way over https for `localhost`; HERD_OIDC_ALLOWED_HOSTS=localhost lets the
+// app reach it, and HERD_OIDC_STUB_SECRET is the client secret a provider may name as
+// `env:` (tests/oidc-helpers.mjs).
+//
+// Calendar subscriptions (plan M10 task 12b): a small https server (public port + 8,
+// the same certificate) serves the `.ics` files of `fixtures/ics/` by name, so the
+// worker's fetch loop subscribes to a real address; HERD_CALENDAR_ALLOWED_HOSTS=localhost
+// lets the app reach it (tests/calendar-helpers.mjs).
+//
+// Connected calendars (plan M10 task 17): the CalDAV stub of the backend tests runs as
+// a process (public port + 9, the same certificate, `tests.support.caldav_stub_process`)
+// with one calendar „Arbeit“ holding one event, user „user“, app password
+// „app-password“; `POST /_stub/retitle` changes the event as another client would
+// (tests/calendar-sync.spec.mjs).
+//
+// Google Calendar (plan M10 task 22): the Google stub of the backend tests runs as a
+// process (public port + 10, the same certificate,
+// `tests.support.google_calendar_stub_process`) with one Google account per person:
+// `POST /_stub/expect` names whose consent comes next, `/_stub/events` and
+// `/_stub/edit` read and change an account's events as Google would. The launcher
+// points the app's Google provider at it (HERD_E2E_GOOGLE_BASE,
+// `tests/support/e2e_google.py`); the consent itself goes through the OAuth stub
+// (public port + 6) with a calendar app of the spec's (tests/calendar-google.spec.mjs).
 import { execFileSync, spawn } from "node:child_process";
 import { createServer } from "node:http";
-import { get as httpsGet } from "node:https";
+import { createServer as createTlsServer, get as httpsGet } from "node:https";
 import {
   existsSync,
   mkdirSync,
@@ -120,6 +145,43 @@ function operatorCatalogue(directory, mcpUrl) {
   writeFileSync(join(directory, "broken.yaml"), "id: broken\nname: Kaputt\nunknown_field: 1\n");
 }
 
+/** Resolves once `server` listens on 127.0.0.1:`port`; rejects (with what to do) if it
+ *  cannot, e.g. when the port is taken. */
+function listenOn(server, port) {
+  return new Promise((resolve, reject) => {
+    const failed = (error) =>
+      reject(
+        new Error(
+          `cannot listen on 127.0.0.1:${port} (${error.code ?? error.message}); ` +
+            "HERD_E2E_PORT moves the ports",
+        ),
+      );
+    server.once("error", failed);
+    server.listen(port, "127.0.0.1", () => {
+      server.off("error", failed);
+      resolve();
+    });
+  });
+}
+
+/** Serves `fixtures/ics/<name>.ics` over https (`text/calendar`), anything else 404. */
+function icsServer(tls) {
+  const directory = join(ROOT, "e2e", "fixtures", "ics");
+  return createTlsServer(
+    { cert: readFileSync(tls.cert), key: readFileSync(tls.key) },
+    (request, response) => {
+      const name = /^\/([a-z0-9-]+\.ics)$/.exec(request.url ?? "")?.[1];
+      const file = name && join(directory, name);
+      if (request.method !== "GET" || !file || !existsSync(file)) {
+        response.writeHead(404).end();
+        return;
+      }
+      response.writeHead(200, { "Content-Type": "text/calendar; charset=utf-8" });
+      response.end(readFileSync(file));
+    },
+  );
+}
+
 export default async function globalSetup() {
   if (!existsSync(join(DIST, "index.html"))) {
     throw new Error("frontend/dist is missing: run `npm run build` in frontend/ first");
@@ -134,6 +196,15 @@ export default async function globalSetup() {
   const dataDir = mkdtempSync(join(tmpdir(), "herd-e2e-"));
   const clockFile = join(dataDir, "clock-offset");
   const tls = stubCertificate(dataDir);
+  // Listening before anything else starts: a taken port fails here with a message,
+  // leaving no app or stub behind (only the database, dropped again).
+  const icsStub = icsServer(tls);
+  try {
+    await listenOn(icsStub, port + 8);
+  } catch (error) {
+    psql(adminUrl, `DROP DATABASE IF EXISTS ${database}`);
+    throw error;
+  }
   const mcpUrl = `https://localhost:${port + 5}/mcp`;
   const catalogDir = join(dataDir, "mcp-catalog");
   operatorCatalogue(catalogDir, mcpUrl);
@@ -141,6 +212,10 @@ export default async function globalSetup() {
   // For what the tests make through the backend itself (`seedProposal`): the workers
   // inherit this process's environment.
   process.env.HERD_E2E_DATABASE_URL = databaseUrl;
+  // The backups (Verwaltung → Sicherung): the spec `backup` reads and changes the
+  // archives the app's worker writes there.
+  const backupDir = mkdtempSync(join(tmpdir(), "herd-e2e-backups-"));
+  process.env.HERD_E2E_BACKUP_DIR = backupDir;
   const appEnv = {
     ...process.env,
     HERD_ROLE: "all",
@@ -149,12 +224,12 @@ export default async function globalSetup() {
     HERD_PUBLIC_PORT: String(port),
     HERD_INTERNAL_PORT: String(port + 1),
     HERD_COLLAB_PORT: String(port + 2),
-    HERD_COLLAB_URL: `ws://127.0.0.1:${port + 2}`,
     HERD_INTERNAL_TOKEN: "e2e-".padEnd(48, "x"),
     HERD_BOOTSTRAP_ADMIN_EMAIL: OWNER.email,
     HERD_BOOTSTRAP_ADMIN_PASSWORD: OWNER.password,
     HERD_STATIC_DIR: DIST,
     HERD_DATA_DIR: dataDir,
+    HERD_BACKUP_DIR: backupDir,
     HERD_LOG_FORMAT: "text",
     HERD_SECRET_KEY: SECRET_KEY,
     HERD_RUN_LEASE_SECONDS: "5",
@@ -162,6 +237,22 @@ export default async function globalSetup() {
     HERD_PUBLIC_URL: `http://127.0.0.1:${port}`,
     HERD_MCP_ALLOWED_HOSTS: "localhost",
     HERD_MCP_CATALOG_DIR: catalogDir,
+    HERD_OIDC_ALLOWED_HOSTS: "localhost",
+    HERD_CALENDAR_ALLOWED_HOSTS: "localhost",
+    HERD_E2E_GOOGLE_BASE: `https://localhost:${port + 10}/calendar/v3`,
+    HERD_OIDC_STUB_SECRET: "oidc-SECRET-value-7",
+    // Every person of every spec signs in from the one address 127.0.0.1, and the
+    // limit per client address (30 attempts a minute, the second step of a TOTP
+    // sign-in included) counts them all: the whole suite is one client to it. How
+    // many fall into a minute depends on the runner's speed (25 locally, over 30 on
+    // CI before totp.spec), so it is raised here, as in deploy/compose/load.sh. The
+    // limit on failures per address and email stays as in production.
+    HERD_LOGIN_IP_RATE_LIMIT_PER_MINUTE: "1000",
+    // live-opening.spec creates and publishes a few hundred pages as one person in a
+    // few minutes, far beyond the per-person write limit a team member meets (120 a
+    // minute). The limit itself is proven by the backend's tests.
+    HERD_WRITE_RATE_PER_MINUTE: "100000",
+    HERD_UPLOAD_RATE_PER_MINUTE: "100000",
     SSL_CERT_FILE: tls.cert,
   };
   const startApp = () => {
@@ -260,22 +351,31 @@ export default async function globalSetup() {
   };
   const mcpStub = tlsStub("tests.support.mcp_stub", port + 5);
   const oauthStub = tlsStub("tests.support.oauth_stub", port + 6);
+  const oidcStub = tlsStub("tests.support.oidc_stub", port + 7);
+  const caldavStub = tlsStub("tests.support.caldav_stub_process", port + 9);
+  const googleStub = tlsStub("tests.support.google_calendar_stub_process", port + 10);
   const teardown = async () => {
     control.closeAllConnections();
     await new Promise((resolve) => control.close(resolve));
+    icsStub.closeAllConnections();
+    await new Promise((resolve) => icsStub.close(resolve));
     await restarting;
     if (app.child.exitCode === null) killGroup(app.child, "SIGTERM");
     if (stub.exitCode === null) stub.kill("SIGTERM");
-    for (const { child } of [mcpStub, oauthStub]) {
+    for (const { child } of [mcpStub, oauthStub, oidcStub, caldavStub, googleStub]) {
       if (child.exitCode === null) child.kill("SIGTERM");
     }
     await app.exited;
     await stubExited;
     await mcpStub.exited;
     await oauthStub.exited;
+    await oidcStub.exited;
+    await caldavStub.exited;
+    await googleStub.exited;
     process.removeListener("exit", orphanGuard);
     psql(adminUrl, `DROP DATABASE IF EXISTS ${database} WITH (FORCE)`);
     rmSync(dataDir, { recursive: true, force: true });
+    rmSync(backupDir, { recursive: true, force: true });
   };
   try {
     await appReady();
@@ -283,6 +383,9 @@ export default async function globalSetup() {
     const ca = readFileSync(tls.cert);
     await readyTls(`https://localhost:${port + 5}/_stub/log`, ca, Date.now() + 90_000);
     await readyTls(`https://localhost:${port + 6}/_stub/log`, ca, Date.now() + 90_000);
+    await readyTls(`https://localhost:${port + 7}/_stub/log`, ca, Date.now() + 90_000);
+    await readyTls(`https://localhost:${port + 9}/_stub/log`, ca, Date.now() + 90_000);
+    await readyTls(`https://localhost:${port + 10}/_stub/log`, ca, Date.now() + 90_000);
   } catch (error) {
     await teardown();
     throw error;

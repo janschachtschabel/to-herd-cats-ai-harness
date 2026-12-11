@@ -13,6 +13,7 @@ untrusted frame with their authors (`untrusted.frame_conversation`), and the
 instructions say whose words count: the one person's in a DM alone with the agent,
 otherwise only the asker's (review M6 finding 2)."""
 
+import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Literal
@@ -68,6 +69,8 @@ class Turn:
     name: str = ""  # `other`: who wrote it
     keep: bool = False  # the message that asked the run: never dropped
     flagged: bool = False  # a message marked personal (`agents/personal_mark.py`)
+    run: uuid.UUID | None = None  # an agent's message: the run that wrote it
+    outside: bool = False  # from a mail (`agents/outside_mark.py`): always `other`
 
 
 def instructions(

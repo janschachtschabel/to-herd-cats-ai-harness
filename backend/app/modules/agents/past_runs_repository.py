@@ -30,13 +30,17 @@ class PastHit:
 class RunReads:
     """What a run's tool calls read: their spaces, pages and tickets, the spaces of
     the drafts among them, and whether one read through the asking person's own
-    connector (the personal mark)."""
+    connector (the personal mark), and the spaces of the person's own rows it read
+    (`Reads.own_spaces`: for the policy only), and whether it held something from
+    outside (`Reads.outside`, `outside_mark.py`)."""
 
     spaces: set[uuid.UUID] = field(default_factory=set)
     pages: set[uuid.UUID] = field(default_factory=set)
     tickets: set[uuid.UUID] = field(default_factory=set)
     drafts: set[uuid.UUID] = field(default_factory=set)
     personal: bool = False
+    own_spaces: set[uuid.UUID] = field(default_factory=set)
+    outside: bool = False
 
 
 def _escaped(text: str) -> str:
@@ -58,24 +62,29 @@ class PastRunRepository:
         readable: Select[uuid.UUID],
         conversation_id: uuid.UUID | None,
         limit: int,
+        after: datetime | None = None,
     ) -> list[PastHit]:
         """Events of the agent's runs for the person (but `exclude`; with
-        `conversation_id`, only runs there) whose text holds `text`, newest first: a
+        `conversation_id`, only runs there; with `after`, only runs created after it)
+        whose text holds `text`, newest first: a
         tool result whose noted spaces are all `readable` (none noted: none), and the
-        model's own words (and a final result) whose run read only `readable` spaces."""
+        model's own words (and a final result) whose run read only `readable` spaces
+        (its tool calls' and its take-up's `mark`, M10c-A-3; `[]` is a JSON array,
+        never the string `"[]"`, so a run that read no space is found without any
+        readable one)."""
         space = aliased(Space)  # `readable` is over `space` too: never correlated with it
         allowed = (
-            select(func.coalesce(func.jsonb_agg(cast(space.id, Text)), cast("[]", JSONB)))
+            select(func.coalesce(func.jsonb_agg(cast(space.id, Text)), cast([], JSONB)))
             .where(space.id.in_(readable))
             .scalar_subquery()
         )
-        spaces = func.coalesce(RunEvent.content["spaces"], cast("[]", JSONB))
+        spaces = func.coalesce(RunEvent.content["spaces"], cast([], JSONB))
         other = aliased(RunEvent)
-        other_spaces = func.coalesce(other.content["spaces"], cast("[]", JSONB))
+        other_spaces = func.coalesce(other.content["spaces"], cast([], JSONB))
         read_elsewhere = exists(
             select(literal(1)).where(
                 other.run_id == RunEvent.run_id,
-                other.kind == EventKind.TOOL_CALL,
+                other.kind.in_((EventKind.TOOL_CALL, EventKind.MARK)),
                 ~other_spaces.op("<@", is_comparison=True)(allowed),
             )
         )
@@ -107,29 +116,34 @@ class PastRunRepository:
         )
         if conversation_id is not None:
             stmt = stmt.where(Run.conversation_id == conversation_id)
+        if after is not None:
+            stmt = stmt.where(Run.created_at > after)
         rows = await self.session.execute(stmt)
         return [PastHit(r[0], r[1], r[2], EventKind(r[3]), r[4]) for r in rows]
 
     async def reads(self, run_ids: Iterable[uuid.UUID]) -> dict[uuid.UUID, RunReads]:
-        """What each of the runs read, from its tool calls' events, and whether it
-        carried the personal mark (also from a `mark` event)."""
+        """What each of the runs read, from its tool calls' events and its take-up's
+        `mark` events (what it was given, the personal mark). Only the events' `spaces`
+        and `read` are loaded, never a result's text (re-check RC2-18-4)."""
         ids = sorted(set(run_ids))
         found: dict[uuid.UUID, RunReads] = {run_id: RunReads() for run_id in ids}
         if not ids:
             return found
-        stmt = select(RunEvent.run_id, RunEvent.content).where(
+        stmt = select(RunEvent.run_id, RunEvent.content["spaces"], RunEvent.content["read"]).where(
             RunEvent.org_id == self.org_id,
             RunEvent.run_id.in_(ids),
             RunEvent.kind.in_((EventKind.TOOL_CALL, EventKind.MARK)),
         )
-        for run_id, content in await self.session.execute(stmt):
+        for run_id, spaces, read in await self.session.execute(stmt):
             into = found[run_id]
-            noted = event_reads(content)
+            noted = event_reads({"spaces": spaces, "read": read})
             into.spaces |= noted.spaces
             into.pages |= noted.pages
             into.tickets |= noted.tickets
             into.drafts |= noted.drafts
             into.personal |= noted.personal
+            into.own_spaces |= noted.own_spaces
+            into.outside |= noted.outside
         return found
 
 
@@ -142,6 +156,8 @@ def event_reads(content: dict[str, Any]) -> RunReads:
         _ids(read.get("tickets")),
         _ids(read.get("drafts")),
         read.get("personal") is True,
+        _ids(read.get("own_spaces")),
+        read.get("outside") is True,
     )
 
 

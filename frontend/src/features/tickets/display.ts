@@ -1,5 +1,6 @@
 import type { TFunction } from 'i18next'
 import type { Schemas, SystemEntry } from '@/lib/api'
+import { actorName } from '@/features/messaging/actor'
 import { formatDay } from '@/lib/format'
 
 export type TicketKind = Schemas['TicketKind']
@@ -49,13 +50,15 @@ const TICKET_KEYS = [
   'ticket.description_changed',
   'ticket.page_linked',
   'ticket.page_unlinked',
+  'ticket.drive_linked',
+  'ticket.drive_unlinked',
   'ticket.sprint_changed',
 ] as const
 
 /** A ticket thread's timeline entry in words, from its key and its old and new values
  *  (ids come named by the server; enumeration values and days are worded here). */
 export function ticketSystemText(t: TFunction, entry: SystemEntry, locale: string): string {
-  const actor = entry.actor?.name ?? t('messaging.system.someone')
+  const actor = actorName(t, entry.actor)
   const key = (TICKET_KEYS as readonly string[]).includes(entry.key) ? entry.key : 'unknown'
   const name = (value: Value, fallback: string) => value?.name ?? fallback
   const someone = t('messaging.system.someone')

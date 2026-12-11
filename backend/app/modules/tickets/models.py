@@ -173,7 +173,8 @@ class WorkItem(UuidPk, OrgScoped, Timestamps, Base):
             " AND (assignee_type IS NULL OR assignee_type IN ('user', 'agent'))",
             name="assignee",
         ),
-        CheckConstraint("reporter_type IN ('user', 'agent')", name="reporter_type"),
+        # `system`: the mail intake (plan M11 decision 18, `tickets/intake.py`).
+        CheckConstraint("reporter_type IN ('user', 'agent', 'system')", name="reporter_type"),
         CheckConstraint("parent_id <> id", name="parent_not_self"),
         Index("ix_work_item_space_id_status_id", "space_id", "status_id"),
         Index("ix_work_item_assignee", "assignee_type", "assignee_id"),

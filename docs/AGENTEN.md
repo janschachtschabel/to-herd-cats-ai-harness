@@ -31,8 +31,9 @@ Ein Agent hat einen Namen, eine Kurzvorstellung, Anweisungen (darin auch seine
 | Stufe | kann von sich aus |
 |---|---|
 | 1: nur lesen | Seiten, Tickets, Versionslisten, das eigene Gespräch und frühere eigene Läufe lesen, Skills laden, zurückfragen, antworten |
-| 2: vorschlagen | dazu Änderungen an Seiten und neue Seiten **vorschlagen**, Skills vorschlagen, Tickets kommentieren, anlegen, mit Seiten verknüpfen und bis „Zur Prüfung“ setzen, sein Gedächtnis pflegen |
-| 3: intern schreiben | dazu Seiten direkt schreiben (nur in Bereichen, die das erlauben), Tickets übergeben, in Gespräche schreiben, in denen er Mitglied ist |
+| 2: vorschlagen | dazu Änderungen an Seiten und neue Seiten **vorschlagen**, Skills vorschlagen, Tickets kommentieren, anlegen, mit Seiten verknüpfen und bis „Zur Prüfung“ setzen, sein Gedächtnis pflegen, Termine **vorschlagen** |
+| 3: intern schreiben | dazu Seiten und Termine direkt schreiben (nur in Bereichen, die das erlauben; in den eigenen Kalender der Person nur nach ihrer Freigabe), Tickets übergeben, in Gespräche schreiben, in denen er Mitglied ist |
+| 4: extern handeln | dazu schreibende Werkzeuge externer MCP-Server und Adressen zu einem Termin einladen, immer nach Freigabe |
 
 Ein Agent liest nie mehr, als die Person darf, die ihn gerade fragt, und nie mehr, als
 er selbst als Mitglied darf, und davon nur, was alle sehen dürfen, die die Antwort
@@ -84,12 +85,21 @@ Ein Werkzeug kann für einen Agenten auf **„Nach Freigabe“** stehen. Will de
 nutzen, erscheint im Gespräch (oder Thread) eine **Freigabekarte**: was er tun will (mit
 Diff bei Seiten), wer entscheidet, bis wann. Entscheiden darf nur die Person, die den
 Lauf ausgelöst hat, und nur, wenn sie die Änderung auch selbst vornehmen dürfte. Andere
-sehen die Karte ohne Knöpfe. **Freigeben** setzt den Lauf fort; **Ablehnen** (mit
+sehen die Karte ohne Knöpfe und nur mit dem Namen des Werkzeugs: Die Zusammenfassung
+(`summary`) und die Angaben des Aufrufs sieht nur die gefragte Person. Die
+Zusammenfassung nennt nur, was das System selbst aufgelöst hat: den Schlüssel eines
+Tickets, das der Lauf an seinem Ort findet, den Namen eines Status, wie der Bereich ihn
+führt, und die IDs der Objekte, an die die Freigabe gebunden ist; nie einen Text, den
+das Modell gewählt hat (was sich nicht auflösen lässt, fehlt dort; Review M8 5,
+Befund L1). In einem markierten Lauf ist die Karte in ihrer Direktnachricht allein mit
+dem Agenten selbst als persönlich markiert (auch bei einer Einsicht durch Admins
+zurückgehalten). **Freigeben** setzt den Lauf fort; **Ablehnen** (mit
 optionalem Grund) teilt das dem Agenten mit, er arbeitet ohne diese Änderung weiter.
 Hat sich das Objekt zwischen Anfrage und Ausführung geändert (z. B. hat jemand die Seite
 bearbeitet), wird nichts ausgeführt; die Karte zeigt „Veraltet“, und der Agent kann neu
-fragen. Schreibende **externe Werkzeuge** (Stufe 4) fragen immer: Die Karte nennt Server
-und Werkzeug („Tracker · create_issue“), die entscheidende Person sieht die Argumente,
+fragen. Schreibende **externe Werkzeuge** (Stufe 4) fragen immer: Die Karte nennt das
+Werkzeug, die entscheidende Person sieht dazu Server und Werkzeug („Tracker ·
+create_issue“) und die Argumente,
 die nach der Freigabe an den Server gehen. Hat sich der Server oder das Werkzeug seit
 der Anfrage geändert, ist die Freigabe veraltet, und es wird nichts gesendet. Ohne Entscheidung endet der Lauf nach `HERD_AI_APPROVAL_HOURS` (Standard 72
 Stunden). Eine **Rückfrage** (`ask_user`) erscheint ebenso als Karte mit Antwortfeld
@@ -131,7 +141,9 @@ Beschreibung seiner Skills und holt den Text, wenn er ihn braucht. **Nichts in e
 Skill wird ausgeführt**: Ein Skill ist Text, auch wenn er Code enthält. Skills stehen
 unter **Skills** im Bereich (für alle mit KI, die den Bereich lesen) und in der
 Verwaltung; Moderatoren eines Bereichs pflegen dessen Skills, organisationsweite die
-Admins. Versionen, Wiederherstellen, Import (SKILL.md oder ZIP) und Export gibt es dort.
+Admins. Versionen, Wiederherstellen, Import (SKILL.md oder ZIP) und Export gibt es dort. Mit
+einem Virenscanner (`HERD_CLAMAV_ADDRESS`, [`WIKI.md`](WIKI.md)) wird ein Import vor dem
+Speichern geprüft (Fund 422 `attachment.rejected_by_scan`).
 
 ### Gedächtnis
 
@@ -347,7 +359,8 @@ Neue Agenten haben Stufe 2; Agenten aus M5 wurden bei der Migration Stufe 1. Ein
 ändert ohnehin nur, wer `agent.manage` hat, und persönliche Agenten bleiben bei 2;
 `max_level` in `GET /api/agents/{id}/tools` nennt die höchste Stufe, die man selbst
 geben darf. Stufe 4 (extern handeln, seit M8) öffnet die schreibenden Werkzeuge externer
-MCP-Server, immer nur mit Freigabe (siehe „Externe Werkzeuge“).
+MCP-Server (siehe „Externe Werkzeuge“) und seit M10 `invite_external` (siehe „Kalender
+schreiben“), immer nur mit Freigabe.
 
 Die Stufe ist eine **Voreinstellung**: Jedes Werkzeug ab seiner Mindeststufe steht auf
 `allow`, darunter auf `block`. Je Werkzeug kann ein Eintrag (`allow`, `confirm`,
@@ -365,6 +378,10 @@ oder `confirm` an und prüft die Freigabe vor jedem Aufruf neu (entzogen:
 | `list_tree` | 1 | lesen | lesbare Bereiche; Seiten eines Bereichs nach Pfad (ohne Inhalt) |
 | `list_versions` | 1 | lesen | Versionen einer Seite (ohne Inhalt; nur mit `page.edit`) |
 | `search_tickets` | 1 | lesen | Tickets nach Text und Filtern |
+| `list_calendars`, `list_events`, `read_event` | 1 | lesen | Kalender, Termine eines Zeitraums (höchstens 62 Tage), ein Termin (seit M10, siehe „Kalender lesen“) |
+| `find_free_time` | 1 | lesen | freie Zeiten und Belegt-Zeiten je Person, nie Titel (seit M10) |
+| `list_drive_links`, `search_drive`, `read_drive_file` | 1 | lesen | Drive-Verweise eines Tickets, einer Seite oder eines Bereichs; Suche in verknüpften Ordnern; Text einer verknüpften Datei (seit M11, siehe „Drive lesen“) |
+| `search_mail`, `read_mail` | 1 | lesen | Suche und eine Mail im eigenen Postfach der fragenden Person, das sie geöffnet hat (seit M11, siehe „Mail lesen und die Marke ‚von außen‘“) |
 | `read_conversation` | 1 | lesen | nur das Gespräch bzw. den Thread des Laufs |
 | `search_past_runs` | 1 | lesen | frühere Läufe dieses Agenten für dieselbe Person |
 | `load_skill` | 1 | lesen | Text eines Skills, in Teilen zu höchstens 7.000 Zeichen |
@@ -380,8 +397,250 @@ oder `confirm` an und prüft die Freigabe vor jedem Aufruf neu (entzogen:
 | `update_page` | 3 | schreiben | Seite schreiben, in zwei Schritten (Diff, dann Schreiben); nur bei `agent_write_policy = direct` |
 | `assign_ticket` | 3 | schreiben | Ticket übergeben, mit Begründung als Kommentar |
 | `post_message` | 3 | schreiben | Nachricht in das Gespräch des Laufs oder einen Kanal eines Bereichs, in dem der Agent Mitglied ist |
+| `propose_event` | 2 | vorschlagen | Termin der fragenden Person vorschlagen (seit M10, siehe „Kalender schreiben“) |
+| `create_event`, `update_event` | 3 | schreiben | Termin anlegen, ändern; nur bei `agent_write_policy = direct`, im eigenen Kalender der Person nur allein mit ihr und nach Freigabe (seit M10) |
+| `invite_external` | 4 | schreiben | Adressen zu ihrem Termin in einem in beide Richtungen mit Google abgeglichenen Kalender einladen; immer mit Freigabe (seit M10) |
 | `ext_…` (externes Werkzeug, `read`) | 2 | lesen | Aufruf eines externen MCP-Werkzeugs; nur mit Eintrag |
 | `ext_…` (externes Werkzeug, `write`) | 4 | schreiben | Aufruf eines externen MCP-Werkzeugs; nur mit Eintrag, immer mit Freigabe |
+
+#### Kalender lesen (seit M10)
+
+Vier lesende Werkzeuge der Stufe 1 (Plan M10, Entscheidung 20; `calendars/agent_sight.py`
+entscheidet, was ein Werkzeug sieht, `agents/toolbox/calendar_reading.py` und
+`calendar_free_time.py`):
+
+- **`list_calendars`**, **`list_events`** (Zeitraum mit Offset, höchstens 62 Tage, Seiten
+  zu 50 Vorkommen, Zeiten in `time_zone` oder der Zone der Person, sonst UTC; bei einem
+  ganz gesehenen Vorkommen einer Serie `occurrence=` mit seiner Recurrence-ID, der
+  Wandzeit in der Zone der Serie, bei einem Einzeltermin `series id=`),
+  **`read_event`** (Version, bei einem Einzeltermin seine Serie und sein Vorkommen,
+  Zeit, Regel, Ort, Status, Eingeladene mit Art, Rolle und Antwort,
+  eine Adresse nie selbst: ohne Namen, oder mit einem Namen, der ein `@` enthält,
+  „external attendee 1“, „… 2“; Text). Version und Recurrence-ID sind, was
+  `update_event` und `invite_external` brauchen; „busy“-Zeilen nennen sie nicht
+  (Modulprüfung M10c, A-2). Sie lesen
+  wie jedes Werkzeug: Listenregel der Kalender (nie Admin-Recht), Lesebereich des Laufs,
+  nur Bereiche, deren KI-Richtlinie die Verbindung des Laufs zulässt (in der Abfrage).
+  Private Termine anderer sind nur „busy“, ohne Titel, Ort, Text. Jeder zurückgegebene
+  Termin vermerkt seinen Bereich: einer, der nach der Regel seines Bereichs gelesen
+  wurde, als gelesen (`reads.spaces`: die Publikumsregel `LEAKS`, die Rechteprüfung des
+  Laufs und die strengste Richtlinie greifen wie nach einer gelesenen Seite); einer
+  der fragenden Person (nächster Punkt) nur als ihrer (`reads.own_spaces`, im Journal
+  `read.own_spaces`): Er zählt für die strengste Richtlinie (vor jedem Modellaufruf und
+  vor jedem externen Aufruf, auch über ihren eigenen Konnektor), nicht für die
+  Publikumsregel und die Rechteprüfung (sie muss den Bereich nicht lesen können; wer
+  das Ergebnis lesen darf, sagt die persönliche Marke). Eine Einladung in einen
+  Bereich, den nur der Agent liest, beendet ihren Lauf also nicht.
+- **Eigenes der fragenden Person** (Kalender ihres persönlichen Bereichs, Termine, die
+  sie nur als Organisatorin oder Eingeladene voll sieht, auch ein privater Termin eines
+  Bereichs, zu dem sie eingeladen ist) ist persönlicher Inhalt, für jeden Agenten, auch
+  ihren persönlichen: voll nur in der Direktnachricht allein mit dem Agenten, dort mit
+  „(yours)“ markiert, und das Ergebnis setzt die persönliche Marke (`read.personal` im
+  Journal, siehe „Was über den eigenen Konnektor kam“): jedes Schreiben anderswohin wartet auf ihre
+  Freigabe. Überall sonst sind es nur Belegt-Zeiten (und nur, was der Lauf ohnehin
+  erreicht). Was sie in einem Bereich organisiert oder besucht, den sie liest und der
+  Agent nicht, ist nicht ihr Eigenes (sie sieht es nach der Regel des Bereichs) und
+  fehlt deshalb; allein mit ihr sagt die erste Seite von `list_events`, wie viele
+  solcher Termine fehlen (nur die Zahl; sie setzt die persönliche Marke wie ihr
+  Eigenes). Damit ein anderer Agent ihren persönlichen Kalender in der Direktnachricht
+  lesen kann, liest `agent_sight` dort mit ihrem Akteur **ohne** Lesebereich des Laufs
+  und wendet den Lesebereich selbst auf alles an, was nicht ihres ist: die eine
+  Ausnahme neben `core/access.py`, nur dort.
+- **`find_free_time`**: freie Zeiträume (Arbeitszeit Montag bis Freitag, 9 bis 17 Uhr in
+  `time_zone` oder der Zone der Person) und je Person die Belegt-Zeiten, nie Titel, auch
+  nicht in Fehlern (nur Codes); Personen als IDs (wie in Erwähnungen), die fragende
+  Person mit `with_me` (Standard). Belegt-Zeiten sind kein Inhalt: Auch Termine in einem
+  Bereich mit Richtlinie `none` machen belegt. Verweigert, wo ein Gast mitliest. Es zählt
+  in der Transaktion des Schritts unter einem eigenen Schlüssel der Läufe der Person
+  (`long:freebusy-agent:<Principal>`, 30 Abfragen in 10 Minuten, `freebusy.RUN_LIMIT`):
+  alle Agenten, die sie fragt, zusammen, getrennt von ihren eigenen 60 Abfragen, die
+  ihre Läufe weder aufbrauchen noch aufhalten. Nicht über `/mcp`.
+
+Alles, was die Werkzeuge aus Terminen zeigen, kommt gerahmt
+(`<untrusted source="calendar">`): Titel und Texte stammen oft von außen.
+
+Über `/mcp` (M10 Task 20) bekommen Token die drei lesenden Werkzeuge ohne
+`find_free_time`, mit einer engeren Regel: kein Ort, nichts als Eigenes der Person,
+private Termine immer nur „busy“, Termine, die sie nur als Eingeladene sieht, und
+gespiegelte Kalender gar nicht ([`MCP.md`](MCP.md#kalender-nur-lesend)).
+
+#### Kalender schreiben (seit M10)
+
+Vier Werkzeuge (Plan M10 Task 19, Entscheidung 20, I18; `agents/toolbox/
+calendar_writing.py`, die Prüfungen in `calendar_write_checks.py`, die Vorschläge in
+`calendars/proposals.py`). Was ein Aufruf findet, ist, was die lesenden Werkzeuge
+zeigen: ein Kalender, den `list_calendars` nennt, ein Termin, den `read_event` ganz
+zeigt; ein privater Termin anderer, den der Agent nur als „belegt“ sieht, wird nie
+angefasst (`event.private`), und was er nicht sieht, ist unbekannt.
+
+- **`propose_event`** (Stufe 2): ein Terminvorschlag an die fragende Person, ohne
+  Rechte des Laufs am Kalender. Nur sie sieht ihn: auf der Kalenderseite über der
+  Ansicht und in ihrer Aktivität (Grund `event_proposal`, Autor der Agent). Sie nimmt
+  ihn an (der Termin entsteht als ihrer, sie organisiert ihn, mit ihren Rechten in dem
+  Moment: hat sie den Bereich verlassen, 404 und der Vorschlag bleibt offen) oder
+  lehnt ihn ab, jeweils mit der gelesenen `version`; offene verfallen nach 14 Tagen.
+  Eingeladen werden nur Personen und Agenten des Systems (höchstens 50).
+- **`create_event`**, **`update_event`** (Stufe 3): in den Kalender eines Bereichs nur,
+  wenn der Bereich Agenten direkt schreiben lässt (`agent_write_policy = direct`, sonst
+  der Hinweis auf `propose_event`) und der Lauf dort `calendar.write` hat; er schreibt
+  dann mit den Rechten des Laufs, auch nach einer Freigabe. In den **eigenen** Kalender
+  der Person, beim Schreiben nur ein Kalender ihres persönlichen Bereichs, nur in
+  ihrer Direktnachricht allein mit dem Agenten und immer erst nach ihrer Freigabe genau
+  dieses Aufrufs; erst dann schreibt er als sie, mit ihren Rechten auf genau diesen
+  Bereich beschränkt (`AgentSight.writer`). Ein Termin, zu dem sie in einem
+  Teamkalender nur eingeladen ist oder den sie dort organisiert, ist dafür nicht ihrer:
+  Er wird nach der Regel seines Bereichs geschrieben oder gar nicht. Einen verknüpften
+  Kalender (`external`) schreibt ein Werkzeug nur, wenn `linked_writes.write_refusal`
+  nichts einwendet (ihre Verknüpfung in beide Richtungen, `ok`), sonst
+  `calendar.read_only`; das gilt auch für `propose_event`. Eingeladen werden auch hier
+  nur Personen und Agenten;
+  `update_event` ersetzt mit `attendees` die eingeladenen Personen und Agenten und
+  lässt Adressen stehen, und zwar an der Zeile, die der Umfang nennt: mit
+  `scope=this` an einem neuen Einzeltermin des Vorkommens, mit `following` am
+  abgetrennten Teil, wie eine Änderung durch eine Person sie anlegt; hat das Vorkommen
+  schon einen Einzeltermin, nennt der Aufruf ihn mit dessen eigener ID (sonst 409
+  `event.occurrence_overridden`; Modulprüfung M10c, A-5).
+- **`invite_external`** (Stufe 4, nie lockerer als „Nur nach Freigabe“, auch mit
+  `allow`): Adressen nur zu ihrem eigenen Termin in einem Kalender, der in beide
+  Richtungen mit Google abgeglichen ist (`DeliveryRepository.delivery`: `provider`,
+  oder `pending`, dann lädt Google sie mit dem nächsten Abgleich ein; `not_sent` wird
+  abgelehnt); die Freigabe gilt für Termin, Version und Adressen. Auch hier senkt der
+  Lauf `copy_out` nur.
+- **Publikum**: Titel und Text erreichen alle Eingeladenen und die Lesenden des
+  Kalenders. Jede eingeladene Person muss jeden Bereich lesen dürfen, den der Lauf
+  gelesen hat, bei einer Änderung auch die schon Eingeladenen, der Organisator und,
+  wenn sie die ganze Serie oder die folgenden Termine betrifft, die Eingeladenen ihrer
+  Einzeltermine; in einen Bereich gilt die Publikumsregel wie für Seiten, in den eigenen
+  Kalender nichts aus einem Entwurf.
+- **Verknüpfte Kalender** (`external`) sind der Datenstandort `external`: Hat der Lauf
+  einen Bereich gelesen, dessen Richtlinie ihn nicht zulässt, schreibt er nichts
+  hinein, und was er anderswo schreibt, geht nicht als Spiegelkopie hinaus
+  (`calendar_event.copy_out`), bis eine Person den Termin ändert. Ein Lauf senkt
+  `copy_out` nur, nie hebt er es; bei einer Serie reicht das in alle Einzeltermine und
+  abgetrennten Teile, auch in später entstehende: Ein neuer Einzeltermin (auch einer,
+  den ein Import anlegt) und der Teil, den „diesen und folgende“ abtrennt, übernehmen
+  `copy_out` der Zeile, aus der sie kommen (Modulprüfung M10c, A-1). Die Änderung einer
+  Person gibt die Zeilen, die sie schreibt, wieder frei.
+- Jeder Termin, den ein Lauf anlegt (auch ein angenommener Vorschlag), trägt das
+  **KI-Kennzeichen** (`EventOut.by_agent`, „Von einem Agenten angelegt“ im
+  Termin-Dialog; der Lauf steht nur in `calendar_event.created_by_run_id`); bei einem
+  privaten Termin sieht es nur, wer ihn ganz sieht. Einzeltermine und abgetrennte Teile
+  eines solchen Termins tragen es mit, wer auch immer sie anlegt (sie halten den Inhalt
+  des Laufs; Modulprüfung M10c, A-4). Eine Änderung durch `update_event`
+  hinterlässt am Termin keines: Der Lauf ändert als die Person bzw. mit den Rechten
+  des Laufs, im Ausgang steht nur `event_outbox.run_id`; Nachweis sind die Freigabe
+  (wo nötig) und das Protokoll des Laufs (Entscheidung R19-7).
+- Ohne persönliche Markierung läuft ein Werkzeugaufruf ohne eigenen Savepoint; eine
+  Kalenderschreibung, die ihre Freigabe braucht, fragt in `writing.effect`, bevor sie
+  irgendetwas schreibt.
+
+#### Drive lesen (seit M11)
+
+Drei lesende Werkzeuge der Stufe 1 (Plan M11 Task 17, Entscheidungen 21 bis 23;
+`drive/agent_access.py` entscheidet, was ein Lauf von Drive kennt und über welche
+Verbindung er liest, `agents/toolbox/drive_tools.py`, `drive_search_tool.py`,
+`drive_read_tool.py`):
+
+- **`list_drive_links`** (genau eines von `ticket`, `page_id`, `space_id`; Seiten zu 50
+  mit `after`): Titel, Art und Typ der Verweise, wie sie angehängt wurden. Google wird
+  nicht gefragt.
+- **`search_drive`** (`query`, 1 bis 200 Zeichen): Googles Volltextsuche unter den
+  verknüpften Ordnern, die der Lauf kennt, je eine Seite Googles je Anfrage, höchstens
+  20 Treffer, je mit `link_id` und `file_id` für `read_drive_file`. Einzeln verknüpfte
+  Dateien durchsucht Drive nicht (wie die Suche der Personen).
+- **`read_drive_file`** (`link_id`, wahlweise `file_id` einer Datei unter einem
+  verknüpften Ordner, `part`): der Text der Datei nach dem Register der Übernahme
+  (Google-Dokumente, Tabellen, Präsentationen, Text, Markdown, HTML; ein PDF oder eine
+  Office-Datei ist `drive.conversion_unavailable`, bis ein Konverter eingetragen ist),
+  höchstens 200.000 Zeichen in Teilen zu etwa 7.000 (der Lauf schneidet ein
+  Werkzeugergebnis bei 8.000), jeder Teil neu bei Google gelesen. Eine Datei unter
+  einem Ordner zählt nur, wenn der Ordner jetzt bei Google in ihrer Kette liegt (nie
+  nach dem gespeicherten Gang).
+
+Was es für einen Lauf gibt, ist eine Regel: Verweise, die der Akteur des Laufs liest
+(Mitgliedsbereiche im Lesebereich des Laufs, nie Admin-Recht; ein Entwurf nur, wo er
+Entwürfe sieht; nie aus dem Papierkorb), in einem Bereich, dessen KI-Richtlinie den
+Datenort des Laufs zulässt (`none` nie), und die keine Sperre erreicht: weder die des
+Verweises noch die seiner Seite noch die eines Verweises derselben Datei oder eines
+Ordners ihrer Kette irgendwo. Alles andere antwortet wie eine unbekannte ID, auch mit
+der richtigen ID; `read_ticket` und `read_page` nennen Drive-Verweise nie.
+
+Gelesen wird über die Verbindung des Bereichs, wenn der Verweis über sie angehängt
+wurde und der Lauf dort `drive.read` hat; der Bereich gilt dann als gelesen
+(`reads.spaces`, wie nach einer gelesenen Seite). Sonst nur über die **eigene
+Verbindung der fragenden Person**, und nur, wo der Lauf allein für sie arbeitet: in
+ihrer Direktnachricht allein mit dem Agenten oder in einer ihrer eigenen Aufgaben
+(einmalig, wiederkehrend, Heartbeat), nie im Lauf einer Ereignisregel und nie in der
+Aufgabe einer anderen Person. Was darüber kommt, setzt die persönliche Marke
+(`read.personal`) und vermerkt ihren persönlichen Bereich und den Bereich des Verweises
+als ihre (`read.own_spaces`): Die strengste Richtlinie zählt sie, jedes Schreiben
+anderswohin wartet auf ihre Freigabe (in einer Aufgabe in einem Kanal bleibt auch die
+Antwort dort zurück, `policy_blocked`).
+
+`search_drive` schickt Worte des Modells nach außen: nur, wenn die Richtlinie von allem,
+was der Lauf gelesen hat, den Datenort `external` zulässt (sonst `policy_blocked: …`,
+nichts gefragt), und unter der persönlichen Marke wartet eine Suche über die Verbindung
+eines Bereichs auf die Freigabe genau dieser Worte durch die Person. `read_drive_file`
+schickt keine Worte und wartet nie.
+
+Beide fragen Google zwischen zwei Transaktionen (`agents/outside_step.py`, was es mit den
+externen Werkzeugen teilt, in `step_two_phase.py`): Während Google antwortet, ist keine
+Transaktion offen. Lesen lässt sich wiederholen: Stirbt der Worker, bevor die Antwort
+eingetragen ist, fragt der wieder aufgenommene Lauf noch einmal; ein eingetragener
+Aufruf wird nie wiederholt. Ein Lauf fragt Google höchstens
+`HERD_DRIVE_MAX_READS_PER_RUN` Mal (Standard 30, je Werkzeugaufruf, der Google
+gefragt hat); der nächste Aufruf antwortet `drive.reads_exhausted: …`. Fehler kommen als
+Codes (`Refused: <Code>`, etwa `Refused: drive.file_not_found`), nie mit Googles Text;
+eine Verbindung, die Google ablehnt, meldet sich wie bei den Personen
+(`drive_reconnect`). Titel, Namen und Texte kommen gerahmt (`<untrusted source="drive">`).
+Über `/mcp` gibt es keines der drei Werkzeuge.
+
+#### Mail lesen und die Marke „von außen“ (seit M11)
+
+Zwei lesende Werkzeuge der Stufe 1 (Plan M11 Task 18, Entscheidungen 19 und 20;
+`mail/agent_access.py` entscheidet, welche Postfächer es für einen Lauf gibt,
+`agents/toolbox/mail_reading.py`):
+
+- **`search_mail`** (`query`, 1 bis 200 Zeichen, wahlweise `mailbox_id`; ohne sie das
+  eine geöffnete Postfach, bei mehreren nennt die Antwort sie und fragt nichts): die
+  Suche des Postfachs (IMAP `TEXT` im letzten Jahr, Gmail als eine Phrase), höchstens
+  20 Treffer mit `remote_id`, `message_id`, Absender, Datum, Betreff.
+- **`read_mail`** (`mailbox_id`, `remote_id`, `part`): Kopf (auch `message_id` und
+  `reply_to`, für die Antwort eines Entwurfs), höchstens 50.000 Zeichen Text in Teilen
+  zu etwa 7.000, Anhänge nur mit Namen, Typ und Größe, Hinweise des Lesers als Codes.
+
+Es gibt sie nur für das **eigene Postfach der fragenden Person**, das sie für ihre
+Agenten geöffnet hat (`mailbox.ai_access`, im Profil, Standard aus), nur in ihrer
+Direktnachricht allein mit dem Agenten oder in ihrer eigenen Aufgabe (nie im Lauf einer
+Ereignisregel, nie in der Aufgabe einer anderen Person), solange die KI-Richtlinie
+ihres persönlichen Bereichs den Datenort des Laufs zulässt. **Ein Team-Postfach gibt
+es für Agenten nie**; seine Post erreicht sie nur als Tickets und Nachrichten, die
+übernommen wurden. Alles andere antwortet wie eine unbekannte ID. Was gelesen wurde,
+setzt die persönliche Marke (`read.personal`), vermerkt ihren persönlichen Bereich
+(`read.own_spaces`) und setzt die Marke „von außen“. `search_mail` schickt Worte des
+Modells nach außen: nur, wenn die Richtlinie von allem Gelesenen den Datenort
+`external` zulässt (sonst `policy_blocked: …`, nichts gefragt); `read_mail` schickt
+keine. Beide fragen den Mailserver zwischen zwei Transaktionen wie die Drive-Werkzeuge,
+höchstens `HERD_MAIL_MAX_READS_PER_RUN` Mal je Lauf (Standard 50, danach
+`mail.reads_exhausted: …`), jeder Aufruf gegen die Grenze der Person für ihren
+Posteingang (120 in zehn Minuten) und nach dem Rückzug des Postfachs; Fehler als Codes
+(`Refused: mail.…`). Text kommt gerahmt (`<untrusted source="mail">`), nie in ein
+Protokoll, einen Ausgang oder eine Metrik. Über `/mcp` gibt es beide nicht.
+
+**Die Marke „von außen“** (`agents/outside_mark.py`, `Reads.outside`, im Protokoll
+`read.outside`, beim Wiederaufnehmen wiederhergestellt): Mail kann ein Fremder
+ungefragt schreiben. Ein Lauf ist markiert, sobald ein Ticket oder eine Nachricht mit
+Mail-Herkunft (`mail_ref`), eine Nachricht der Art `mail` oder ein Ergebnis von
+`search_mail`/`read_mail` in seinen Kontext kommt: über `read_ticket` (Ticket und
+Elternticket; ein Ticket aus einer Mail nennt `origin: an e-mail from outside`),
+`search` und `search_tickets`, `read_conversation` (Zeilen mit `(from outside)`), das
+Gesprächsfenster (eine solche Nachricht als „an e-mail from outside“), die Aufnahme im
+Thread eines solchen Tickets, `search_past_runs` und die Antworten markierter Läufe.
+Von da an behandelt der Lauf seine Werkzeuge wie der Lauf einer Ereignisregel: was
+direkt schreibt (Stufe 3) oder nach außen geht und `allow` ist, wird `confirm` (die
+fragende Person, in einer Aufgabe ihr Eigentümer, gibt jeden Aufruf frei); Vorschläge
+(Stufe 2) bleiben frei. Die Marke vergeht im Lauf nie. Der Preis: In einem Bereich,
+dessen Team-Postfach Tickets anlegt, ist fast jeder Lauf markiert, der Tickets ansieht.
 
 #### Externe Werkzeuge (seit M8)
 
@@ -389,7 +648,7 @@ Freigegebene Werkzeuge externer MCP-Server ([`MCP.md`](MCP.md#externe-mcp-server
 erscheinen in derselben Liste, nach dem Katalog, mit `external` (Server-ID und -Name,
 Werkzeug-ID und -Name, `usable`, `left_out`). Die Liste hat keine Seiten, sondern eine feste
 Obergrenze: sie ist ein Dokument mit der Version des Agenten, das `PUT` als Ganzes
-ersetzt, und Seiten würden das teilen. Gezeigt werden die 22 Werkzeuge des Katalogs, die
+ersetzt, und Seiten würden das teilen. Gezeigt werden die 30 Werkzeuge des Katalogs, die
 freigegebenen externen Werkzeuge (höchstens 200 je Organisation, siehe
 [`MCP.md`](MCP.md#externe-mcp-server)) und Werkzeuge mit Eintrag (höchstens 100 je
 `PUT`); gelesen werden in SQL nur diese. Ihr Name im Lauf und in den Einträgen ist
@@ -494,13 +753,15 @@ das Modell sieht:
 
 | Werkzeug | nach einem Entwurf aus X |
 |---|---|
-| `search`, `read_page`, `read_ticket`, `list_tree`, `list_versions`, `search_tickets`, `read_conversation`, `search_past_runs`, `load_skill` | lesen, keine Prüfung |
+| `search`, `read_page`, `read_ticket`, `list_tree`, `list_versions`, `search_tickets`, `list_calendars`, `list_events`, `read_event`, `find_free_time`, `list_drive_links`, `search_drive`, `read_drive_file`, `search_mail`, `read_mail`, `read_conversation`, `search_past_runs`, `load_skill` | lesen, keine Prüfung |
 | `ask_user`, `submit_result`, die Antwort | erlaubt (eigenes Gespräch) |
 | `post_message` | ins eigene Gespräch erlaubt, in einen Kanal abgelehnt |
 | `propose_page_change` | zu einer Seite von X erlaubt, sonst abgelehnt |
+| `propose_new_page` | eine neue Seite in X erlaubt (seit M9; einen Vorschlag lesen nur die Bearbeitenden von X), sonst abgelehnt |
 | `update_page` | an einem Entwurf von X erlaubt, sonst abgelehnt |
 | `comment_ticket`, `set_ticket_status`, `create_ticket`, `link_ticket_page`, `assign_ticket` | abgelehnt |
-| `propose_new_page`, `propose_skill`, `update_memory` | abgelehnt |
+| `propose_skill`, `update_memory` | abgelehnt |
+| `propose_event`, `create_event`, `update_event`, `invite_external` | abgelehnt |
 
 Das eigene Gespräch des Laufs ist ausgenommen, weil dessen Publikum die Antwort
 ohnehin liest: die Person allein (sie durfte den Entwurf lesen) oder der Thread eines
@@ -512,16 +773,24 @@ wer in dessen Bereich Seiten bearbeiten darf.
 externes Werkzeug ein Ergebnis über den persönlichen Konnektor der fragenden Person
 (Server mit `connector_scope` `personal`), trägt der Lauf die persönliche Marke
 (`Reads.personal`, im Journal unter `read.personal`). Seit Review M8 2 (Befund G2) wird
-ein Schreiben, das andere als die Person lesen könnten, nicht mehr abgelehnt: Jedes
-schreibende Werkzeug der Tabelle (ein Kanal, ein Ticket, eine Seite, ein Vorschlag,
-eine Gedächtnisseite, ein Skill, auch `post_message` ins eigene Gespräch, wo andere
-mitlesen) wartet auf die **Freigabe der fragenden Person**, die genau den Inhalt zeigt,
+ein Schreiben unter der Marke nicht mehr abgelehnt: Jedes schreibende Werkzeug der
+Tabelle (ein Kanal, ein Ticket und seine Felder, eine Seite, ein Vorschlag, eine
+Gedächtnisseite, ein Skill oder Skill-Vorschlag, eine Übergabe, auch `post_message`
+ins eigene Gespräch, wo andere mitlesen) wartet auf die **Freigabe der fragenden
+Person**, die genau den Inhalt zeigt,
 der geschrieben würde (die Freigabekarte trägt `personal: true`, ihre Angaben stehen
 offen; im Lauf einer Automatisierung oder Ereignisregel gibt die Eigentümerin frei).
 Gibt sie frei, läuft genau dieser Aufruf, und was so geschrieben wird, ist nicht
 markiert: Sie hat entschieden, es zu veröffentlichen. Lehnt sie ab, sieht das Modell
-die Ablehnung. Ins eigene Gespräch allein mit dem Agenten braucht es keine Freigabe;
-was dort steht, ist markiert. Zurückgehalten bleiben die eigene Antwort des Laufs und
+die Ablehnung. Der **einzige** Ort, an den ein markierter Lauf ohne Freigabe schreibt,
+ist sein eigenes Gespräch allein mit ihr (ihre Direktnachricht mit dem Agenten); was
+dort steht, ist markiert (`personal`). Jeder andere Ort wartet auf ihre Freigabe, auch
+ihr persönlicher Bereich und ein Teambereich, in dem sie heute allein Mitglied ist,
+und auch das Gedächtnis des Agenten (Review M8 4, Befunde K1 und K2; die Ausnahme aus
+Review M8 3, Befund H7, ist zurückgenommen): Was dort steht, trägt keine Marke, ein
+Teambereich kann später Mitglieder bekommen, und ein Gedächtnis liest jeder spätere
+Lauf des Agenten (auch der einer Automation oder einer nach „Neu beginnen“) ohne
+Marke. So steht nirgends ohne Marke, was sie nicht freigegeben hat. Zurückgehalten bleiben die eigene Antwort des Laufs und
 `ask_user`, wo andere mitlesen (Kanal, Thread einer Seite oder eines Tickets,
 Direktnachricht mit mehreren): Der Lauf endet dann statt mit seiner Antwort mit
 `policy_blocked` (`personal_connector`, im Halt-Ereignis und im Hinweis des Gesprächs,
@@ -529,11 +798,19 @@ Direktnachricht mit mehreren): Der Lauf endet dann statt mit seiner Antwort mit
 mit dem Agenten antwortet und ihr vorlegt, was er von dort anderswo schreiben will).
 Externe Aufrufe folgen der Regel unten (Freigabe je Aufruf, an einen anderen Server
 ebenso). Die Entwurfsmarke lehnt weiter ab, auch unter der persönlichen Marke.
+Gefragt wird erst, wenn nichts anderes den Aufruf ablehnt (Review M8 3, Befund H3):
+Entwurfsmarke, Leck in einen anderen Bereich, ein für KI geschlossener Bereich und die
+eigenen Ablehnungen des Werkzeugs (etwa ein unbekanntes Eltern-Ticket oder Gedächtnis
+aus der Direktnachricht in einen geteilten Bereich) kommen zuerst; die Freigabe wird
+unmittelbar vor dem Schreiben verlangt (`writing.effect`). So wird sie nie um etwas
+gebeten, das ohnehin abgelehnt würde.
 
 Die Marke folgt dem Inhalt und ist gespeichert, nie nur im Gedächtnis eines Workers
 (Review M8 2, Befund G1; `agents/personal_mark.py`):
 
-- **Persönliche Inhalte** sind ein Ergebnis des eigenen Konnektors und jede Nachricht,
+- **Persönliche Inhalte** sind ein Ergebnis des eigenen Konnektors, ihre eigenen
+  Termine aus einem Kalender-Werkzeug (seit M10, siehe „Kalender lesen“; das ganze
+  Ergebnis, nicht zeilenweise) und jede Nachricht,
   die ein markierter Lauf schreibt (Antwort, `post_message` ins eigene Gespräch,
   Rückfrage): Sie trägt `message.personal` (in der API `personal: true`). Solche
   Nachrichten gibt es nur in der Direktnachricht allein mit dem Agenten.
@@ -551,18 +828,89 @@ Die Marke folgt dem Inhalt und ist gespeichert, nie nur im Gedächtnis eines Wor
 - **Was das Modell erfährt**: Ein Lauf, den sein Verlauf markiert, bekommt in seinen
   Anweisungen, dass frühere Nachrichten persönlich sind und dass er selbst in diesem
   Lauf nichts dergleichen gelesen hat, außer ein Werkzeugergebnis sagt es; was er
-  anderswo schreiben will, wartet auf ihre Freigabe genau dieses Textes. Ein
+  anderswo schreiben will, wartet auf ihre Freigabe genau dieses Textes. Wer
+  `read_conversation` oder `search_past_runs` aufrufen darf, erfährt in seinen
+  Anweisungen außerdem, was eine Zeile mit `(personal)` am Anfang bedeutet: Gelesenes
+  über den eigenen Zugang der Person, nur für sie, und was er danach anderswo schreibt,
+  wartet auf ihre Freigabe (Review M8 3, Befund H4). Ein
   abgelehnter Rückfrage- oder Antwortversuch nennt den Grund („others read along
   here“).
 - **Was die Person sieht**: In ihrer Direktnachricht trägt eine markierte Nachricht das
   Abzeichen „Persönlich“; ein Klick erklärt, was es heißt und wann der Agent vorher
   fragt. Die Freigabekarte unter der Marke sagt, dass genau der gezeigte Inhalt
-  geschrieben wird und danach nicht mehr markiert ist.
+  geschrieben wird, jetzt oder später von anderen gelesen werden kann und danach nicht
+  mehr markiert ist, und zeigt ihn vollständig und
+  aufgeklappt: alle Angaben des Aufrufs und bei einer Seitenänderung den ganzen
+  Vergleich, ohne Knopf zum Öffnen (Review M8 3, Befund H5). Was sich so nicht
+  vollständig zeigen lässt (ein Vergleich über `HERD_DIFF_MAX_LINES`), kann sie nicht
+  freigeben: Der Aufruf wird abgelehnt, bevor eine Karte entsteht (das Modell liest
+  `Refused (personal_release.too_large)`, die Laufansicht sagt es ihr in Worten), und
+  eine schon gestellte Freigabe, die inzwischen zu groß ist (die Grenze wurde
+  gesenkt), lässt sich nur noch ablehnen (409 `approval.not_shown_in_full`). Fragt
+  ein Werkzeug auf `confirm` in einem markierten Lauf, ist seine Karte immer
+  persönlich, auch wenn der Aufruf gerade abgelehnt würde (ein fehlendes Ticket, ein
+  fehlendes Recht): bis sie entscheidet, kann sich das ändern. Nur eine Nachricht in
+  ihre Direktnachricht allein mit dem Agenten bekommt die gewöhnliche Karte (Review
+  M8 5, Befund L2; ersetzt Review M8 4, Befund K5). Ist das Werkzeug ein lesendes
+  (etwa `read_ticket`), sagt die persönliche Karte stattdessen, dass der Agent unter
+  ihrer persönlichen Markierung lesen möchte, dabei nichts geschrieben wird und das
+  Gelesene unter der Markierung bleibt (`reads` an der Freigabe; nicht für `ask_user`
+  und `submit_result`, die freigegeben eine Nachricht schreiben, Review M8 6, Befund M1). Eine Freigabe, die die Marke
+  verlangt, aber nicht als persönliche gestellt wurde, gilt als veraltet
+  (`approval_stale`): Das Modell muss neu fragen.
 - **Sie endet**, wenn kein persönlicher Inhalt im Kontext ist: Ein Lauf, dessen
   Verlaufsfenster und Werkzeugergebnisse nichts Markiertes enthalten, beginnt und
   bleibt ohne Marke. Weil jede Antwort eines markierten Laufs selbst markiert ist,
   hält sich die Marke in einer laufenden Direktnachricht, solange markierte Antworten
   im Verlaufsfenster stehen (24.000 Zeichen, die neuesten zuerst).
+  Das ist so gewollt: Nichts nimmt die Marke von selbst wieder ab (keine Heuristik).
+  Der Ausweg ist ihre ausdrückliche Entscheidung (Review M8 3, Befund H2).
+- **„Neu beginnen“**: In ihrer Direktnachricht allein mit dem Agenten (eine Person, ein
+  Agent) steht oben im Gespräch „Neu beginnen“. Nach einer Rückfrage, die sagt, was es
+  bewirkt, setzt es einen Schnitt (`conversation.fresh_start_at`): Läufe danach bekommen
+  nichts von vor dem Schnitt, weder im Verlaufsfenster noch über `read_conversation`
+  (auch keinen Thread unter einer Nachricht von davor), und `search_past_runs` findet
+  dort nichts aus Läufen, die vor dem Schnitt entstanden, gleich in welchem Gespräch
+  (Review M8 4, Befund K3). Was bleibt, ist das Gedächtnis des Agenten: Es steht in
+  jedem Lauf, und unter der Marke wird nur Gedächtnis, was sie freigegeben hat (siehe
+  oben). Ohne Markiertes im Kontext beginnen die Läufe ohne Marke. Offene Läufe
+  des Gesprächs (wartend, laufend, auf Freigabe oder Antwort wartend; nicht die einer
+  Automation) werden abgebrochen, jeder mit seinem Hinweis im Gespräch, damit keiner,
+  der vor dem Schnitt begonnen hat oder gefragt wurde, nach ihm antwortet. Der Schnitt
+  kommt von der Uhr der Datenbank und liegt nie vor einer Nachricht oder einem Lauf,
+  die das Gespräch schon hat; „Neu beginnen“ und eine gleichzeitig gesendete Nachricht
+  der Person warten aufeinander an der Zeile des Gesprächs (`FOR NO KEY UPDATE` gegen
+  `FOR SHARE`). Kam die Nachricht zuerst, wird ihr Lauf mit Hinweis abgebrochen; kommt
+  sie danach, liegt sie hinter dem Schnitt (auch wenn die Uhr des API-Knotens
+  nachgeht), und ihr Lauf liest sie. Ebenso der Lauf, den ein endender Lauf für ihre
+  Nachricht aus seiner Wartezeit einreiht: Er hält die Zeile wie ihre Nachricht und
+  wird abgebrochen; kam „Neu beginnen“ zuerst, wartet es auf den endenden Lauf und
+  antwortet 409 `conflict.retry`; die Oberfläche sendet es dann von selbst noch einmal
+  (wie jede Anfrage mit diesem Code), und das bricht ihn ab (Review M8 5, Befund L4). Keiner endet stumm (Review M8 4, Befund K4).
+  Die Nachrichten davor bleiben, wie sie sind, markierte auch, und sie sieht sie
+  weiter; im Gespräch zeigt eine Linie „Neu begonnen am …“, wo der Schnitt liegt.
+  Das Abzeichen „Persönlich“ und die Freigabekarte unter der Marke nennen diesen
+  Weg; die Rückfrage sagt genau, was der Schnitt abschneidet und
+  dass freigegebenes Gedächtnis bleibt. Frühere markierte Läufe bleiben markiert
+  (anderswo, etwa in einem Kanal, findet `search_past_runs` sie ohnehin nie).
+  API: `POST /api/conversations/{id}/fresh-start` mit `{"version": n}` (die gelesene
+  Version des Gesprächs) → das Gespräch mit `fresh_start_at` und neuer Version. Wer das
+  Gespräch nicht sieht, bekommt 404 `conversation.not_found`; in jedem anderen Gespräch
+  (Kanal, Thread, Direktnachricht mit mehreren oder mit einer Person) 403
+  `conversation.not_alone_with_agent`; eine veraltete Version 409
+  `conversation.version_conflict`. Audit `conversation.fresh_start` mit der Zahl der
+  abgebrochenen Läufe (`cancelled_runs`), nie Inhalt. Ein Live-Ereignis gibt es dafür
+  nicht: Andere Tabs derselben Person zeigen die Linie nach dem nächsten Laden.
+- **Ein markierter Lauf gehört der fragenden Person** (Review M8 3, Befund H1): In der
+  Laufansicht (`/api/runs/{id}/events`) sieht jede andere Person (die verantwortliche,
+  wer `agent.manage` hat, ein Admin) **jedes** Ereignis eines Laufs, der die Marke trägt,
+  geschwärzt, vom ersten an, nicht erst ab der Marke, gleich aus welchen Bereichen es
+  kam: Werkzeugname, Quelle und Dauer bleiben, Text und Angaben nicht. Ebenso ist ein
+  Ergebnis von `search_past_runs` mit einem Treffer aus einem markierten Lauf nur ihres
+  (`asker_only`), und der suchende Lauf ist dadurch selbst markiert. Eine Vorschau, die
+  nichts ändert (`update_page` ohne Token), läuft unter der Marke ohne Freigabe, aber nie
+  als freigegebener Aufruf: Sie schreibt nichts (ein Schreiben ohne Freigabe lehnt
+  `effect` mit „Not without the person's release“ ab), und ihre Ausgabe sieht nur sie.
 - **Wer markierte Nachrichten liest**: wer die Direktnachricht liest, also die Person.
   Die Nachrichtensuche findet ohnehin nur Nachrichten von Personen, die Laufansicht
   zeigt anderen weder die Worte des Modells noch Ergebnisse ohne Bereich, `/mcp` hat
@@ -999,6 +1347,12 @@ DBOS aus: [Aufgaben im Worker](#aufgaben-im-worker-m7).
   der dritten solchen endet der Lauf mit `error` (Detail `attempts`).
 - Ohne laufenden Worker gehen keine Läufe verloren; sie warten (`HerdRunsQueued`,
   `HerdWorkerAbsent`).
+- **Wartungsmodus** (M9b, Einspielen eines Archivs im laufenden Betrieb,
+  [`SICHERUNG.md`](SICHERUNG.md#einspielen-in-eine-laufende-installation-wartungsmodus)):
+  Der Worker nimmt keine Läufe auf, feuert keine Aufgaben und liefert keine Ereignisse
+  aus; Läufe in Arbeit gibt er ab wie bei SIGTERM. Nach der Wartung nimmt ein Worker
+  sie wieder auf, sofern das eingespielte Archiv sie enthält (ein Lauf, dessen
+  Sperrfrist im Archiv noch galt, wartet bis zu deren Ende).
 
 ### Aufgaben im Worker (M7)
 
@@ -1008,6 +1362,18 @@ Stapel (50) findet. Je Termin **eine** Transaktion: die Aufgabe mit
 `FOR UPDATE SKIP LOCKED` gesperrt (die fälligste zuerst), der Lauf (`queued`, auslösende
 Person = die Eigentümerin, Bahn `lane_id` = die Aufgabe) oder der Vermerk
 „übersprungen“, die Zeile im Protokoll `automation_firing` und der nächste Termin.
+In jeder Runde feuert sie außerdem fällige Erinnerungen an Termine (M10, ebenso je
+eine Transaktion, [`KALENDER.md`](KALENDER.md#erinnerungen)).
+
+**Die Schleifen des Kalenders (M10).** Neben der Fälligkeits-Schleife laufen in jedem
+Worker zwei weitere, ebenfalls nicht Teil von `/ready` und im Wartungsmodus
+angehalten: der Abruf der Kalender-Abos (alle 15 s nachsehen, 2 Abos zugleich, bis 3
+Datenbankverbindungen) und der Abgleich verbundener Kalender bei Google und über
+CalDAV (alle 15 s, 4 Konten zugleich, bis 5 Verbindungen). Sie nehmen ihre Arbeit wie
+die Läufe mit `FOR UPDATE SKIP LOCKED` und einer Sperrfrist (10 Minuten) und halten
+keine Verbindung, während sie auf einen Server draußen warten. Die
+Fälligkeits-Schleife ruft nie das Netz. Einzelheiten:
+[`KALENDER.md`](KALENDER.md#die-schleifen-im-worker).
 
 - **Genau einmal, ohne DBOS:** Ein Termin, den ein anderer Worker gerade hält, wird
   übergangen (`SKIP LOCKED`); einer, den er inzwischen gefeuert und festgeschrieben hat,
@@ -1023,6 +1389,9 @@ Person = die Eigentümerin, Bahn `lane_id` = die Aufgabe) oder der Vermerk
   nach. Zeitumstellung: Eine Ortszeit, die es nicht gibt, fällt auf den nächsten gültigen
   Zeitpunkt (02:30 → 03:00), eine doppelte läuft einmal (beim ersten Mal); stündliche
   Termine laufen in beiden doppelten Stunden, sie liegen eine echte Stunde auseinander.
+  Im Formular ist eine getippte doppelte Uhrzeit einer einmaligen Aufgabe die erste;
+  ein gespeicherter Zeitpunkt in der zweiten bleibt, solange Datum, Uhrzeit und Zone
+  ihn zeigen.
   Zwei der nächsten fünf Termine näher als 15 Minuten lehnt das Speichern ab. Die Zeit
   kommt von einer Uhr (`core/clock.py`), die Tests stellen.
 - **Prüfungen eines Termins**, in dieser Reihenfolge: Agent nicht aktiv →
@@ -1281,7 +1650,10 @@ Ein Lauf arbeitet im Worker (`backend/app/worker/runs.py`,
     (nie der laufende): ein Werkzeugergebnis nur, solange jeder Bereich, aus dem es
     stammt, jetzt lesbar ist und seine Richtlinie die Verbindung zulässt (dieselbe
     Regel wie bei der Schwärzung in `GET /api/runs/{id}/events`); die eigenen Worte des
-    Modells nur, solange jeder Bereich lesbar ist, den ihr Lauf gelesen hat. Außerhalb
+    Modells nur, solange jeder Bereich lesbar ist, den ihr Lauf gelesen hat (seine
+    Werkzeuge und seine Übernahme); ein Lauf, der keinen Bereich gelesen hat (etwa nur
+    ihren eigenen Kalender), wird auch gefunden, wenn der laufende keinen Bereich lesen
+    kann (Modulprüfung M10c, A-3). Außerhalb
     einer Direktnachricht allein mit dem Agenten nur Läufe desselben Gesprächs. Enthält
     ein Ergebnis Worte des Modells oder einen Treffer aus einem Lauf, der keinen Bereich
     gelesen hat, liest es in der Laufansicht nur die fragende Person (Attribut
@@ -1337,11 +1709,46 @@ Ein Lauf arbeitet im Worker (`backend/app/worker/runs.py`,
   Papierkorb gelegte Seite und ein gelöschtes Ticket beenden den Lauf ebenfalls mit
   `policy_blocked`. Das gilt auch für Treffer der Suche.
 - Der Verlauf: Gesendet werden die eigenen Nachrichten des Gesprächs (Person und
-  Agent, ohne Threads). Hat eine frühere Antwort des Agenten Inhalt aus einem Bereich
-  zitiert, gehört dieser Text nun zum Gespräch und geht mit dem Verlauf an das Modell,
-  auch wenn der Bereich seither strenger eingestellt ist oder der Agent eine andere
-  Verbindung nutzt (bewusst so entschieden: das Gespräch ist der Inhalt der Person
-  und zählt als `any`). Wer das nicht will, löscht die betreffende Antwort.
+  Agent, ohne Threads). Eine frühere Antwort eines Agenten nimmt mit, was ihr Lauf
+  gelesen hat (seit M10, Re-checks RC18-1 und RC2-18-1 bis -4; abgeleitet aus
+  `message.run_id` und dem Journal dieses Laufs, ohne neue Spalte): die Bereiche
+  seiner Werkzeugaufrufe (`spaces`, `own_spaces`) und alles, was seine Übernahme ihm
+  gab (Bereich des Orts, Seite eines Seiten-Threads, Gedächtnisseiten; journalisiert
+  am Ereignis `mark`, `agents/take_up.py`, damit sein Journal seinen gelesenen Stand
+  wiedergibt). Zu Beginn eines Laufs wird jede solche Antwort im Verlauf nach der
+  Prüfung des Laufs beurteilt (`agents/carried.py`: die strengste Richtlinie ihrer
+  Bereiche, wie sie jetzt sind, gegen den Datenstandort seiner Verbindung; alle
+  Antworten in zwei Abfragen): Lässt die Richtlinie sie nicht zu (der Bereich ist
+  seither strenger eingestellt, der Agent nutzt eine andere Verbindung), wird die
+  Antwort **weggelassen**: Sie erreicht das Modell nicht und beendet den Lauf nicht;
+  das Journal hält nur die Anzahl derer, die das Verlaufsfenster gehalten hätte
+  (`left_out` am Ereignis `mark`, nie eine ID). Das gilt für die erste Übernahme:
+  Wird ein Lauf nach einer Rückfrage, einer Freigabe oder einem verlorenen Worker
+  fortgesetzt und lässt die Richtlinie nun etwas nicht mehr zu, das er schon bekommen
+  hatte, endet er mit `policy_blocked` (das Modell hat es bereits gesehen, wie nach
+  einer gelesenen Seite).
+  Die Bereiche der Antworten, die bleiben, kommen in `own_spaces` des neuen Laufs
+  (`read.own_spaces` am Ereignis `mark`): Sie zählen für die strengste Richtlinie und
+  den Datenstandort (vor jedem Modellaufruf und jedem externen Aufruf), nicht für die
+  Publikumsregel und die Rechteprüfung. Was aus einem Bereich mit `local` stammt, geht
+  also auch eine Nachricht später nicht an einen externen Server. Ein Ereignis `mark`
+  ohne `read.personal` markiert nichts; die Laufansicht zeigt es dann nicht, und
+  anderen nie seine Bereiche. Der Ausweg ist selbsttätig: Niemand muss eine Antwort
+  löschen (die Löschrechte bleiben, wie sie sind). Dasselbe gilt für die Antworten,
+  die `read_conversation` zurückgibt (weggelassene mit einer Zeile und `left_out` am
+  Aufruf, die Bereiche der übrigen als `read.own_spaces`), und für Treffer von
+  `search_past_runs`: Jeder Treffer, Worte des Modells wie Werkzeugergebnis, wird für
+  die Richtlinie nach seinem ganzen Lauf beurteilt (dessen `spaces` und `own_spaces`,
+  Übernahme eingeschlossen) und für Seiten und Tickets nach allem, was dieser Lauf
+  las (ein Ereignis vermerkt nur, was für seinen Lauf neu war); abgelehnte zählt
+  `left_out`, ein gefundener bringt die Bereiche seines Laufs in `own_spaces`. Nachrichten von Personen bleiben, wie sie sind; eine gelöschte
+  Antwort trägt nichts. Bekannte Grenze: Mitgetragen werden nur Bereiche, nicht der
+  Zustand einer Seite. Wird eine gelesene Seite später für KI gesperrt (`no_ai`), in
+  den Papierkorb gelegt oder in einen strengeren Bereich verschoben, endet der Lauf,
+  der sie las, aber eine spätere Antwort mit ihrem Inhalt bleibt im Verlauf, solange
+  der Bereich von damals die Verbindung zulässt. Antworten, die vor diesem Stand von
+  Läufen geschrieben wurden, denen Gedächtnis gegeben war, tragen dessen Bereiche
+  nicht: Ihr Journal hält keine Übernahme (nur, was ihre Werkzeuge lasen).
 - Ist die Nachricht, die einen Lauf ausgelöst hat, gelöscht, bevor er beginnt (keine
   Nachricht der Person nach der letzten Antwort), endet er mit `completed` ohne
   Aufruf, Antwort oder Hinweis.
@@ -1615,6 +2022,8 @@ erst nach der Freigabe einer Person:
 | Gesprächsverlauf im Prompt | 24.000 Zeichen (die neuesten 200 Nachrichten, dann nach Zeichen gekürzt; die Nachricht, die den Lauf auslöste, bleibt immer, zuerst fallen die ältesten anderen) |
 | Werkzeugergebnis im Prompt | 8.000 Zeichen (im Journal vollständig) |
 | externes Werkzeug | Aufruf 60 s (und die Laufzeit des Laufs), Antwort höchstens 512 KiB, Beschreibung im Prompt 1.000 Zeichen; höchstens `HERD_MCP_MAX_CALLS_PER_RUN` gesendete Aufrufe je Lauf (Standard 20, 1 bis 500) |
+| Drive | höchstens `HERD_DRIVE_MAX_READS_PER_RUN` Aufrufe je Lauf, die Google fragen (Standard 30); je Datei 200.000 Zeichen in Teilen zu 7.000; je Suche 20 Treffer |
+| Mail | höchstens `HERD_MAIL_MAX_READS_PER_RUN` Aufrufe je Lauf, die ein Postfach fragen (Standard 50); je Mail 50.000 Zeichen in Teilen zu 7.000; je Suche 20 Treffer |
 | Skill-Text je `load_skill` | 7.000 Zeichen je Teil, Skill höchstens 50.000 |
 | Skills im Kontext | 25, Beschreibung je 300 Zeichen |
 | Gedächtnis | 8.000 Zeichen je Seite, 4.000 Zeichen zusammen im Kontext |
@@ -1638,8 +2047,11 @@ erst nach der Freigabe einer Person:
 | `HERD_AI_CHECK_TIMEOUT_SECONDS` | 20 | API | Zeitlimit für Verbindungstest und Modellliste |
 | `HERD_MCP_ALLOWED_HOSTS` | leer | API, Worker | private Hosts, auf denen externe MCP-Server laufen dürfen (Hostnamen oder private Netze, kommagetrennt; [`MCP.md`](MCP.md#externe-mcp-server)) |
 | `HERD_MCP_CATALOG_DIR` | leer | API | Verzeichnis mit eigenen Katalog-Vorlagen der Installation (`*.yaml`, zusätzlich zu GitHub und GitLab; Chart `mcp.catalogConfigMap`; [`MCP.md`](MCP.md#katalog)) |
+| `HERD_DRIVE_MAX_READS_PER_RUN` | 30 | Worker | Aufrufe von `search_drive` und `read_drive_file` je Lauf, die Google fragen (1 bis 1.000); der nächste fragt nicht (Compose und Chart: M11 Task 21) |
+| `HERD_DRIVE_READ_MAX_BYTES` | 5 MiB | API, Worker | das meiste einer Drive-Datei, das gelesen wird (Übernahme als Seite, `read_drive_file`; Compose und Chart: M11 Task 21) |
 | `HERD_MCP_MAX_CALLS_PER_RUN` | 20 | Worker | gesendete Aufrufe externer Werkzeuge je Lauf (1 bis 500); der nächste wird nicht gesendet (Chart `mcp.maxCallsPerRun`) |
 | `HERD_MCP_RATE_PER_MINUTE` | 120 | API | Aufrufe je Zugangstoken und Minute an `/mcp` (Chart `mcp.ratePerMinute`; [`MCP.md`](MCP.md#betrieb)) |
+| `HERD_WRITE_RATE_PER_MINUTE` | 120 | API, Worker | Schreibvorgänge je Person und je Agent und Minute; ein Agent hat seinen eigenen Zähler, ein schreibendes Werkzeug darüber meldet `rate.limited` und schreibt nichts (Chart `writeLimit.perMinute`; [`SICHERHEIT.md`](SICHERHEIT.md)) |
 | `HERD_AI_<NAME>` | – | API, Worker | Anbieterschlüssel, auf die Verbindungen mit `env:` verweisen |
 
 **Compose:** die Schlüssel in der optionalen Datei `deploy/compose/ai.env` (Vorlage
@@ -1673,13 +2085,22 @@ liest jeder Worker alle 10 s, Labels sind nur Aufzählungswerte, nie Inhalte.
 | `herd_automations_oldest_due_seconds` | Gauge | Wartezeit des ältesten fälligen Termins (0 ohne einen) |
 | `herd_automations_paused{reason}` | Gauge | angehaltene Aufgaben je Grund (`manual`, `owner`, `failing`) |
 | `herd_budget_stops_total{scope}` | Zähler | Läufe, die dieser Worker an einem erreichten Tagesbudget beendet hat, je Geltung (`user`, `agent`, `organisation`); übersprungene Termine zählen als `skipped_budget` oben |
+| `herd_calendar_reminders_total{outcome}` | Zähler | Erinnerungen an Termine, die die Fälligkeits-Schleife dieses Workers gefeuert hat (gezählt nach dem Commit), je Ergebnis: `sent`, `past` (Vorkommen vorbei, übersprungen), `gone` (die Person sieht den Termin nicht mehr; gelöscht), `set_aside` (Feuern gescheitert, nach einer Wartezeit wieder fällig) ([`KALENDER.md`](KALENDER.md#erinnerungen)) |
+| `herd_calendar_subscription_fetches_total{outcome}` | Zähler | Abrufe von Kalender-Abos durch die Abo-Schleife dieses Workers (gezählt nach dem Commit), je Ergebnis: `fetched`, `not_modified` (304), `unchanged` (die erste leere Antwort: nichts geschrieben), `failed` (als Code am Abo), `paused` (der fünfte Fehlschlag in Folge), `busy` (Schreibschranke voll, eine Minute später wieder fällig) ([`KALENDER.md`](KALENDER.md#der-abruf-im-worker)) |
+| `herd_calendar_sync_rounds_total{provider,outcome}` | Zähler | Abgleichsrunden verbundener Kalender durch die Abgleich-Schleife dieses Workers (gezählt nach dem Commit), je Anbieter (`google`, `caldav`, seit M10 Task 21) und Ergebnis: `synced`, `failed`, `failing` (der fünfte Fehler in Folge), `needs_reconnect`, `throttled` (der Anbieter bat zu warten), `busy` (Schreibschranke voll), `lost` (Lease verloren) ([`KALENDER.md`](KALENDER.md#abgleich-verbundener-kalender-kern)) |
+| `herd_calendar_sync_events_total{kind}` | Zähler | Entscheidungen des Abgleichs je Termin beim Lesen und Senden, je Art: `pulled`, `pushed`, `too_old`, `too_large`, `full_read`, `skipped` (mit `skipped_*` je Grund), `link_refused`, die Spiegelkopien (`copy`, `copy_withdrawn`, `copy_no_longer_due`, `copy_declined`, `copy_decline_later`, `copy_decline_refused`, `remote_deletion_refused`, `remote_deletion_waiting`), seit der Modulprüfung M10b `skipped_foreign_copy` und die Codes eines vom Anbieter abgelehnten Objekts (etwa `calendar_sync.copy_id_taken`, `calendar_sync.resource_unmergeable`) u. a.; nie Inhalte ([`KALENDER.md`](KALENDER.md#abgleich-verbundener-kalender-kern), [Spiegelkopien](KALENDER.md#spiegelkopien-und-einladungen-über-den-abgleich)) |
+| `herd_calendar_reminder_lag_seconds`, `herd_calendar_sync_lag_seconds` | Gauge | wie lange die am längsten wartende Erinnerung bzw. das am längsten wartende Konto, das ein Worker nehmen könnte, schon fällig ist (0 ohne); aus der Datenbank (seit M10 Task 21) |
+| `herd_calendar_accounts{provider,state}`, `herd_calendar_links_too_large` | Gauge | verbundene Konten je Anbieter und Zustand (`active`, `needs_reconnect`, `failing`, `paused`) und zu große verknüpfte Kalender; aus der Datenbank (seit M10 Task 21) |
 | `herd_wiki_review_reminders_total` | Zähler | Seiten, deren Prüffrist der tägliche Durchlauf dieses Workers gemeldet hat ([`WIKI.md`](WIKI.md#prüffrist-veraltete-seiten-seit-m7)) |
 | `herd_wiki_review_spaces_unchecked` | Gauge | Bereiche mit Prüffrist, die der Durchlauf heute (UTC) noch nicht gesehen hat; tagsüber 0 |
 | `herd_external_tool_calls_total{outcome,effect}` | Zähler | Aufrufe externer MCP-Werkzeuge in Läufen dieses Workers (seit M8), gezählt nach dem Commit ihres Schritts, je Ergebnis (`ok`, `error`: das Werkzeug meldet selbst einen Fehler, `refused`: nicht gesendet wegen einer Regel, `limited`: Grenze des Laufs, `failed`, `timeout`, `unknown`: gesendet, Ergebnis nicht festgehalten, auch wenn die Laufzeit den Aufruf abschnitt) und Wirkung (`read`, `write`); nie Server, Werkzeug oder Argumente |
 | `herd_external_tool_definitions_left_out_total` | Zähler | Externe Werkzeuge, die die Grenze von 100.000 Zeichen für alle externen Werkzeugbeschreibungen eines Modellaufrufs aus den Läufen dieses Workers weglässt, gezählt bei jedem Start und jeder Fortsetzung eines Laufs (Review M8 2, Befund G5); nie ein Name |
 
 Die Metriken von `/mcp`, der OAuth-Erneuerung und des Katalogs (auch von API-Pods)
-stehen in [`MCP.md`](MCP.md#metriken-und-alarme).
+stehen in [`MCP.md`](MCP.md#metriken-und-alarme), die des Kalenders aus der API
+(Feeds, Import, Fenster, Verfügbarkeit) und seine Alarme `HerdCalendarSyncFailing`,
+`HerdCalendarSyncLag`, `HerdCalendarRemindersLate` und
+`HerdCalendarSubscriptionsFailing` in [`KALENDER.md`](KALENDER.md#betrieb).
 
 Alarme in der PrometheusRule des Charts (mit promtool-Tests):
 
@@ -1760,9 +2181,17 @@ Zeilen eines anderen Workers übersprungen):
   jede Wiederaufnahme liest diese Kopie, nie die Regel;
 - die Aufrufzeilen von `/mcp` (`mcp_call`, siehe [`MCP.md`](MCP.md#nutzung-je-token))
   nach 90 Tagen (`MCP_CALL_RETENTION`; Index auf `mcp_call.created_at`, Migration
-  `729e9c8f5547`).
+  `729e9c8f5547`);
+- Zeilen, deren Zeit abgelaufen ist (`app/worker/upkeep.py`, seit M9): beendete
+  Anmeldesitzungen eine Stunde nach ihrem Ende, OAuth- und OIDC-Abläufe bei Ablauf,
+  Collab-Berechtigungen eine Stunde nach Ablauf, Treffer der Ratenbegrenzung nach ihrem
+  Fenster (60 s), Ratenfenster der KI-Verbindungen eine Stunde nach Beginn. Die Module
+  räumen unterwegs weiter selbst auf (beim Anmelden, beim nächsten Ablauf, bei der
+  nächsten Berechtigung); die Fälligkeits-Schleife erfasst, wozu niemand zurückkommt.
 
-Die Fristen sind Konstanten in `app/worker/due.py`, keine Einstellungen. Folge: Eine
+Die Fristen stehen im Aufbewahrungskatalog `app/core/retention.py` (eine Regel je
+Tabelle, siehe [`SICHERUNG.md`](SICHERUNG.md#aufbewahrung-je-tabelle)), keine
+Einstellungen. Folge: Eine
 Aufgabe, die 90 Tage nicht gefeuert hat, zeigt keinen letzten Lauf mehr (ihre Läufe
 bleiben in der Laufliste).
 
@@ -1788,7 +2217,8 @@ bleiben in der Laufliste).
 
 ### Bekannte Grenzen
 
-- **Ein Schritt über seine Sperrfrist hinaus zählt nicht für `max_concurrency`:**
+- **Ein Schritt über seine Sperrfrist hinaus zählt nicht für `max_concurrency`** (M6,
+  mit M9 als Grenze belassen):
   Hält ein Schritt die Zeile seines Laufs länger als die Sperrfrist
   (`HERD_RUN_LEASE_SECONDS`, 30 s; ein Schritt darf bis zu 5 s auf Sperren warten und
   je Anweisung 20 s rechnen), steht `lease_until` bis zum Festschreiben in der
@@ -1798,6 +2228,14 @@ bleiben in der Laufliste).
   Zeilen erkennen; als laufend zählen auch abgelaufene Läufe ohne Sperre würde einen
   abgestürzten Lauf seine eigene Wiederaufnahme blockieren lassen. Werkzeugschritte
   dauern Millisekunden bis Sekunden, daher bleibt es dabei.
+- **Abbrechen während eines Schritts** (M6, seit M7 mit kurzer Sperrgrenze; mit M9 als
+  Grenze belassen): Der Abbruch wartet höchstens 0,5 s auf die Zeile des Laufs
+  (`REASSIGN_LOCK_TIMEOUT_SECONDS`). Hält ein Schritt sie länger (Abschluss eines
+  Schritts unter Last, ein langer Werkzeugschritt), antwortet er 409 `conflict.retry`
+  mit `Retry-After: 1` und schreibt nichts; die Weboberfläche fragt einmal von selbst
+  erneut, ein API-Aufrufer muss es selbst tun. Einen Abbruch, der in den laufenden
+  Schritt hineingreift, gibt es nicht: Er wirkt vor dem nächsten Schritt oder im
+  Abschluss.
 - **Verbrauch wird in zwei seltenen Fällen zu wenig gezählt**, nie doppelt: Ein
   Anbieteraufruf eines Workers, der danach abstürzt oder seine Sperrfrist verliert, ist
   bezahlt, aber nicht gebucht; und scheitern beim Abschluss eines Schritts sowohl das
@@ -1907,6 +2345,21 @@ ein älteres folgt. Alle Migrationen sind nur erweiternd, aber:
   durchziehen (oder alte API-Pods vor dem Start der neuen beenden).
 - Ein Worker des vorigen Releases arbeitet keine Läufe ab, die er nicht kennt (wartende,
   Ticket-Läufe); er sollte nicht neben neuen Workern weiterlaufen.
+- M8, persönliche Marke (Migration `5b7d9f1a3c6e`): die Ereignisart `mark` (nur die
+  Prüfung erweitert). Die Wiedergabe des Journals eines Workers des vorigen Releases
+  übergeht sie; die Laufansicht eines API-Pods des vorigen Releases scheitert an einem
+  Lauf mit `mark` (500), bis er ersetzt ist. Ab diesem Release übergeht die Laufansicht
+  (API und Oberfläche) jede Ereignisart, die sie nicht kennt (Review M8 3, Befund H6).
+- M8, „Neu beginnen“ (Migration `f3a7c9e1b5d8`): die Spalte `conversation.fresh_start_at`
+  (nullbar, ohne Umschreiben). Ein Worker des vorigen Releases liest sie nicht und gibt
+  Läufen weiter den ganzen Verlauf (die Marke hält dann wie zuvor), bis er ersetzt ist;
+  den Schnitt setzt nur ein API-Pod dieses Releases.
+- M8, Text der Freigabekarten (Migration `9e4b6d2f8a17`, nur Daten): Jede schon
+  geschriebene Freigabekarte im Gespräch trägt danach nur noch den Namen ihres
+  Werkzeugs, wie neue Karten (Review M8 5, Befund L1); die alten Texte werden nicht
+  aufbewahrt, ein Downgrade stellt sie nicht wieder her. Wiederholbar. Ein Worker des
+  vorigen Releases schreibt neue Karten noch mit der alten Zusammenfassung, bis er
+  ersetzt ist.
 
 ### Woran man Probleme erkennt
 

@@ -7,6 +7,7 @@ import uuid
 from collections import defaultdict
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
+from datetime import datetime
 
 from sqlalchemy import ColumnElement, and_, delete, func, or_, select
 from sqlalchemy.dialects.postgresql import insert
@@ -140,6 +141,21 @@ class ReadRepository:
         ).returning(ConversationRead.conversation_id)
         return (await self.session.execute(stmt)).first() is not None
 
+    async def position(self, conversation_id: uuid.UUID) -> tuple[uuid.UUID, datetime] | None:
+        """The person's position in the conversation and when that message was
+        written; None before she read anything there."""
+        stmt = (
+            select(ConversationRead.last_read_message_id, Message.created_at)
+            .join(Message, Message.id == ConversationRead.last_read_message_id)
+            .where(
+                ConversationRead.org_id == self.scope.org_id,
+                ConversationRead.conversation_id == conversation_id,
+                ConversationRead.user_id == self.scope.principal.id,
+            )
+        )
+        row = (await self.session.execute(stmt)).first()
+        return None if row is None else (row[0], row[1])
+
     async def unread_page(self, after: uuid.UUID | None, limit: int) -> list[Unread]:
         """The person's visible conversations with something unread, by id."""
         me = self.scope.principal.id
@@ -154,7 +170,8 @@ class ReadRepository:
         unseen: ColumnElement[bool] = and_(
             Message.conversation_id == Conversation.id,
             Message.deleted_at.is_(None),
-            Message.kind == MessageKind.HUMAN,  # a page's timeline is nothing to read
+            # A page's timeline is nothing to read; a mail is (plan M11 task 15a).
+            Message.kind.in_((MessageKind.HUMAN, MessageKind.MAIL)),
             Message.author_id.is_distinct_from(me),
             or_(position.is_(None), Message.id > position),
         )

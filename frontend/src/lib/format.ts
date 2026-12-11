@@ -1,8 +1,11 @@
-/** A timestamp from the API in the reader's language, e.g. "12.11.2026, 21:30". */
-export function formatDateTime(value: string, locale: string): string {
-  return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(
-    new Date(value),
-  )
+/** A timestamp from the API in the reader's language, e.g. "12.11.2026, 21:30"; in the
+ *  browser's zone unless one is named. */
+export function formatDateTime(value: string, locale: string, timeZone?: string): string {
+  return new Intl.DateTimeFormat(locale, {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+    timeZone,
+  }).format(new Date(value))
 }
 
 /** A file size in the reader's language, e.g. "1,5 MB". */

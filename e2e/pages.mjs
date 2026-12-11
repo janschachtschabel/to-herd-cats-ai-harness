@@ -24,11 +24,68 @@ import { HOSTILE } from "./fixtures/hostile.mjs";
 const ROOT = new URL("..", import.meta.url).pathname;
 const CORPUS = join(ROOT, "collab", "test", "corpus");
 
+// The longest page the API stores (`backend/app/modules/wiki/models.MAX_CONTENT_CHARS`,
+// code points; a JS length counts UTF-16 units, never fewer).
+export const MAX_PAGE_CHARS = 200_000;
+
 function repo() {
   const files = execFileSync("git", ["ls-files", "*.md"], { cwd: ROOT }).toString().split("\n");
-  return files
-    .filter(Boolean)
-    .map((file) => ({ name: file, md: readFileSync(join(ROOT, file), "utf8") }));
+  return files.filter(Boolean).flatMap((file) => {
+    const md = readFileSync(join(ROOT, file), "utf8");
+    if (md.length <= MAX_PAGE_CHARS) return [{ name: file, md }];
+    const parts = fitted(md);
+    return parts.map((part, i) => ({ name: `${file} (${i + 1}/${parts.length})`, md: part }));
+  });
+}
+
+/** A file longer than a page as pages: split before level 1–2 headings outside code
+ * fences, a section still longer than a page also after its blank lines and before
+ * its top-level list items outside code fences, each part as long as fits (a file the API could not store as one page is
+ * still opened whole, part by part). The parts joined by line breaks are the file. */
+export function fitted(markdown) {
+  const blocks = cut(
+    markdown.split("\n"),
+    (line, current) => /^#{1,2} /.test(line) && current.length,
+  ).flatMap((block) =>
+    block.length <= MAX_PAGE_CHARS
+      ? [block]
+      : cut(
+          block.split("\n"),
+          (line, current) =>
+            current.length && (current[current.length - 1] === "" || /^[-*+] /.test(line)),
+        ),
+  );
+  const parts = [];
+  let part = null;
+  for (const block of blocks) {
+    if (block.length > MAX_PAGE_CHARS) throw new Error("a section is longer than a page");
+    if (part !== null && part.length + 1 + block.length <= MAX_PAGE_CHARS) {
+      part += `\n${block}`;
+    } else {
+      if (part !== null) parts.push(part);
+      part = block;
+    }
+  }
+  parts.push(part);
+  return parts;
+}
+
+/** Lines as blocks, a new block before each line `starts` says begins one outside a
+ * code fence. */
+function cut(lines, starts) {
+  const blocks = [];
+  let current = [];
+  let fence = false;
+  for (const line of lines) {
+    if (!fence && starts(line, current)) {
+      blocks.push(current.join("\n"));
+      current = [];
+    }
+    if (/^\s*(```|~~~)/.test(line)) fence = !fence;
+    current.push(line);
+  }
+  blocks.push(current.join("\n"));
+  return blocks;
 }
 
 function constructs() {

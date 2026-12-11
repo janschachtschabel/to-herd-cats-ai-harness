@@ -11,7 +11,7 @@ from app.modules.agents.actor import allowed_actor
 from app.modules.agents.control_repository import ControlRepository
 from app.modules.agents.executor_repository import RunSteps
 from app.modules.agents.models import Agent
-from app.modules.agents.read_repository import ReadRepository
+from app.modules.agents.read_policy import reads_allowed_at
 from app.modules.agents.repository import AgentRepository
 from app.modules.agents.run_models import (
     STEP_LOCK_TIMEOUT_SECONDS,
@@ -23,7 +23,6 @@ from app.modules.agents.toolbox.policy import Grant, effective, watched
 from app.modules.agents.working import Lost, Working
 from app.modules.ai.budgets import budget_exhausted, has_price
 from app.modules.ai.models import AiConnection, BudgetScope, DataLocation
-from app.modules.ai.policy import ANY, connection_allowed, strictest
 from app.runtime.loop import Halt
 
 
@@ -49,10 +48,16 @@ async def owned(
 async def granted(session: AsyncSession, run: Working, agent: Agent, spec: ToolSpec) -> Grant:
     """The tool is still allowed to the agent as it is now (level and entries):
     `allow`, or `confirm` (a person releases each call, `approvals/gate.py`; in an
-    event rule's run every direct write, `policy.watched`)."""
+    event rule's run and one under the outside mark every direct write,
+    `policy.watched`)."""
     entries = await AgentRepository(session, agent.org_id).tool_entries(agent.id)
     entry = Grant(entries[spec.name]) if spec.name in entries else None
-    grant = watched(effective(agent.level, spec, entry), spec, event_rule=run.event_rule)
+    grant = watched(
+        effective(agent.level, spec, entry),
+        spec,
+        event_rule=run.event_rule,
+        outside=run.reads.outside,
+    )
     if grant == Grant.BLOCK:
         raise Halt("rights_revoked")
     return grant
@@ -82,14 +87,14 @@ async def check_policy(session: AsyncSession, run: Working, location: DataLocati
 
 async def policy_allows(session: AsyncSession, run: Working, location: DataLocation) -> bool:
     """Whether what the run read may go to `location` now (an external tool's server,
-    plan M8 decision 8); a page read since locked for AI, trashed or deleted, or a
-    ticket deleted, ends the run (`policy_blocked`) as before a model call."""
-    repo = ReadRepository(session, run.claimed.org_id)
-    now = await repo.now(run.reads)
-    if now.blocked:
+    plan M8 decision 8), the spaces of the person's own rows it read included (plan
+    M10 decision 20: the mark says who may read them, not where they may go); a page
+    read since locked for AI, trashed or deleted, or a ticket deleted, ends the run
+    (`policy_blocked`) as before a model call."""
+    allowed = await reads_allowed_at(session, run.claimed.org_id, run.reads, location)
+    if allowed is None:
         raise Halt("policy_blocked")
-    policy = strictest([ANY, *await repo.policies(run.reads.spaces | now.spaces)])
-    return connection_allowed(location, policy)
+    return allowed
 
 
 async def exhausted(

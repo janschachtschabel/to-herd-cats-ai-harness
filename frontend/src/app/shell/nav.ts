@@ -36,6 +36,10 @@ export const NAV_SECTIONS: readonly NavSection[] = [
       'ai.manage',
       'agent.manage',
       'skill.manage',
+      'calendar.manage',
+      'drive.manage',
+      'mail.manage',
+      'backup.manage',
     ],
   },
 ]
@@ -43,6 +47,7 @@ export const NAV_SECTIONS: readonly NavSection[] = [
 export interface AdminLink {
   to:
     | '/admin/users'
+    | '/admin/sign-in'
     | '/admin/groups'
     | '/admin/tags'
     | '/admin/audit'
@@ -50,8 +55,12 @@ export interface AdminLink {
     | '/admin/ai'
     | '/admin/agents'
     | '/admin/skills'
+    | '/admin/calendar'
+    | '/admin/integrations'
+    | '/admin/backup'
   labelKey:
     | 'nav.users'
+    | 'nav.signIn'
     | 'nav.groups'
     | 'nav.tags'
     | 'nav.audit'
@@ -59,11 +68,15 @@ export interface AdminLink {
     | 'nav.ai'
     | 'nav.agents'
     | 'nav.skills'
+    | 'nav.calendarSettings'
+    | 'nav.integrations'
+    | 'nav.backup'
   permission: Permission
 }
 
 export const ADMIN_LINKS: readonly AdminLink[] = [
   { to: '/admin/users', labelKey: 'nav.users', permission: 'user.manage' },
+  { to: '/admin/sign-in', labelKey: 'nav.signIn', permission: 'user.manage' },
   { to: '/admin/groups', labelKey: 'nav.groups', permission: 'group.manage' },
   { to: '/admin/tags', labelKey: 'nav.tags', permission: 'tag.manage' },
   { to: '/admin/audit', labelKey: 'nav.audit', permission: 'audit.read' },
@@ -71,6 +84,11 @@ export const ADMIN_LINKS: readonly AdminLink[] = [
   { to: '/admin/ai', labelKey: 'nav.ai', permission: 'ai.manage' },
   { to: '/admin/agents', labelKey: 'nav.agents', permission: 'agent.manage' },
   { to: '/admin/skills', labelKey: 'nav.skills', permission: 'skill.manage' },
+  { to: '/admin/calendar', labelKey: 'nav.calendarSettings', permission: 'calendar.manage' },
+  { to: '/admin/integrations', labelKey: 'nav.integrations', permission: 'drive.manage' },
+  { to: '/admin/integrations', labelKey: 'nav.integrations', permission: 'mail.manage' },
+  // Owners only (plan M9 decision 10): an archive holds every direct message.
+  { to: '/admin/backup', labelKey: 'nav.backup', permission: 'backup.manage' },
 ]
 
 function holds(me: Me | null, permission: Permission): boolean {
@@ -91,5 +109,7 @@ export function visibleSections(
 
 /** The administration pages `me` may open. */
 export function adminLinks(me: Me | null): AdminLink[] {
-  return ADMIN_LINKS.filter((link) => holds(me, link.permission))
+  // A page that either of two rights opens is listed once per right: shown once.
+  const held = ADMIN_LINKS.filter((link) => holds(me, link.permission))
+  return held.filter((link, i) => held.findIndex((other) => other.to === link.to) === i)
 }

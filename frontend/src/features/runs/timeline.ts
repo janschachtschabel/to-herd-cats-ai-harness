@@ -105,7 +105,9 @@ function calls(value: unknown): AskedCall[] {
  * the run's last entry while it still runs is "being sent". While the run waits, the
  * calls of its last step that have no result yet are shown as waiting (for a release
  * or an answer). A redacted event keeps only its step and name; its rows say so. A
- * `mark` event (the run's history held personal messages) is a row of its own.
+ * `mark` event that notes personal content (the run's history held personal messages)
+ * is a row of its own; one that notes only earlier answers' spaces is no row. A kind
+ * this version does not know (a newer release's) is passed over.
  */
 export function buildTimeline(events: readonly RunEvent[], run: Run): TimelineItem[] {
   const items: TimelineItem[] = []
@@ -152,8 +154,8 @@ export function buildTimeline(events: readonly RunEvent[], run: Run): TimelineIt
         items[at] = { ...item, key: items[at]!.key }
       }
     } else if (event.kind === 'mark') {
-      items.push({ kind: 'mark', key: event.id, event })
-    } else {
+      if (isPersonal(content.read)) items.push({ kind: 'mark', key: event.id, event })
+    } else if (event.kind === 'stop') {
       items.push({
         kind: 'stop',
         key: event.id,
@@ -182,9 +184,11 @@ export function buildTimeline(events: readonly RunEvent[], run: Run): TimelineIt
 }
 
 /** What a release step answered the model: rejected or stale (the object changed). */
-export function approvalOutcome(result: string | null): 'rejected' | 'stale' | null {
+export function approvalOutcome(result: string | null): 'rejected' | 'stale' | 'tooLarge' | null {
   if (result?.startsWith('approval_rejected')) return 'rejected'
   if (result?.startsWith('approval_stale')) return 'stale'
+  // A personal release whose content could not be shown in full: never asked (H5).
+  if (result?.startsWith('Refused (personal_release.too_large)')) return 'tooLarge'
   return null
 }
 
@@ -193,4 +197,11 @@ export function readable(value: unknown): string {
   if (value === undefined || value === null) return ''
   if (typeof value === 'string') return value
   return JSON.stringify(value, null, 2)
+}
+
+/** Whether a journal entry's `read` notes personal content. */
+function isPersonal(read: unknown): boolean {
+  return (
+    typeof read === 'object' && read !== null && (read as { personal?: unknown }).personal === true
+  )
 }
