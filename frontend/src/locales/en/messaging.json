@@ -170,19 +170,22 @@
         "needs_reconnect": "Your mailbox “{{label}}” must be connected again: the server no longer accepts its access.",
         "paused": "Your mailbox “{{label}}” is paused.",
         "failing": "Your mailbox “{{label}}” cannot be reached right now.",
-        "active": "Your mailbox “{{label}}” is connected again."
+        "active": "Your mailbox “{{label}}” is connected again.",
+        "limited": "The intake of your mailbox “{{label}}” reached 60 tickets in an hour; further mails follow in the next hour."
       },
       "space": {
         "needs_reconnect": "The mailbox “{{label}}” in the space {{space}} must be connected again: the server no longer accepts its access.",
         "paused": "The mailbox “{{label}}” in the space {{space}} is paused.",
         "failing": "The mailbox “{{label}}” in the space {{space}} cannot be reached right now.",
-        "active": "The mailbox “{{label}}” in the space {{space}} is connected again."
+        "active": "The mailbox “{{label}}” in the space {{space}} is connected again.",
+        "limited": "The intake of the mailbox “{{label}}” in the space {{space}} reached 60 tickets in an hour; further mails follow in the next hour."
       },
       "anySpace": {
         "needs_reconnect": "The mailbox “{{label}}” of one of your spaces must be connected again: the server no longer accepts its access.",
         "paused": "The mailbox “{{label}}” of one of your spaces is paused.",
         "failing": "The mailbox “{{label}}” of one of your spaces cannot be reached right now.",
-        "active": "The mailbox “{{label}}” of one of your spaces is connected again."
+        "active": "The mailbox “{{label}}” of one of your spaces is connected again.",
+        "limited": "The intake of the mailbox “{{label}}” of one of your spaces reached 60 tickets in an hour; further mails follow in the next hour."
       }
     }
   },

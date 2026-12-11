@@ -36,6 +36,12 @@ describe('activity entries of M11 (a mailbox that rests, task 15a)', () => {
         mailEntry({ label: 'Fremd', space_id: 'space-gone', state: 'paused' }),
         mailEntry({ label: 'Wackel', state: 'failing' }),
         mailEntry({ label: 'Wieder', state: 'active' }),
+        mailEntry({
+          label: 'Eingang',
+          space_id: team.id,
+          state: 'active',
+          last_code: 'mail.intake_limited',
+        }),
       ]),
     })
     await renderApp('/activity')
@@ -54,6 +60,11 @@ describe('activity entries of M11 (a mailbox that rests, task 15a)', () => {
       screen.getByText('Dein Postfach „Wackel“ ist gerade nicht erreichbar.'),
     ).toBeInTheDocument()
     expect(screen.getByText('Dein Postfach „Wieder“ ist wieder verbunden.')).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        'Der Eingang des Postfachs „Eingang“ im Bereich Projekt Apfel hat 60 Tickets in einer Stunde erreicht; weitere Mails folgen in der nächsten Stunde.',
+      ),
+    ).toBeInTheDocument()
     expect(within(own.closest('li')!).queryByRole('button', { name: 'Öffnen' })).toBeNull()
   })
 })

@@ -10,8 +10,9 @@
   13; while a send is running, a draft `sending` and not stale, the change, "Neu
   verbinden" too, is refused with 409 `mailbox.sending`, review R13-1),
   a pause by failures and a refusal of the credentials cleared.
-  `address` is no field: another address is another mailbox. Audited `mail.changed`
-  (field names).
+  `address` is no field: another address is another mailbox. `intake` (a space's
+  mailbox, task 15b) is switched by `intake_switch.py`. Audited `mail.changed` (field
+  names).
 - `reconnect` keeps the row (decision 3): an IMAP mailbox with its password (checked
   first), a Gmail one by a new consent (`oauth_client_id` only when its access went,
   else 422 `mailbox.app_required`); `route_version` rises.
@@ -40,7 +41,7 @@ from app.modules.connectors import reach
 from app.modules.connectors.credentials import password_ref
 from app.modules.connectors.models import Purpose
 from app.modules.connectors.repository import delete_connectors
-from app.modules.mail import access, checking, draft_reach, endpoints, notifications
+from app.modules.mail import access, checking, draft_reach, endpoints, intake_switch, notifications
 from app.modules.mail.draft_models import SEND_STALE
 from app.modules.mail.draft_repository import DraftRepository
 from app.modules.mail.mailbox_rules import (
@@ -93,6 +94,7 @@ def _settle(box: Mailbox, failed: MailFailed | None) -> bool:
     before = (box.state, box.pause_code)
     if failed is None:
         box.state, box.pause_code, box.last_code = MailboxState.ACTIVE.value, None, None
+        intake_switch.checked(box)  # the intake's failures forgotten, due again
     elif isinstance(failed, NotAuthorized):
         box.state, box.pause_code = MailboxState.NEEDS_RECONNECT.value, None
         box.last_code = failed.code
@@ -175,6 +177,8 @@ class MailboxChanges:
             box = await self._checked_route(actor, box, values, data.password, data.version)
         for name in changed:
             setattr(box, name, values[name])
+        if data.intake is not None and intake_switch.switch(box, data.intake):
+            changed.append("intake")
         if data.password is not None:
             changed.append("password")
         if not changed:
@@ -288,6 +292,7 @@ class MailboxChanges:
         usable = box.state in access.USABLE
         if _settle(box, failed):
             box.version += 1
+
         await self.session.flush()
         if usable and isinstance(failed, NotAuthorized):  # refused now: told (task 15a)
             await notifications.paused(self.session, box, failed.code)

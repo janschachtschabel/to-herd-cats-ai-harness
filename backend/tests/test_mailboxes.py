@@ -55,6 +55,9 @@ SHOWN = {
     "last_code",
     "route_version",
     "version",
+    "intake",
+    "intake_since",
+    "last_polled_at",
 }
 
 

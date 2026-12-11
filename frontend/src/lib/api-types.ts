@@ -10312,7 +10312,8 @@ export interface components {
          * @description What changes, at `version`. A new host, port or security of either server needs
          *     `password` again (422 `mailbox.secret_required`); a new route (those, the user name,
          *     the password) is checked at the servers first and raises `route_version`. IMAP
-         *     mailboxes only, but for `label` and `file_sent`.
+         *     mailboxes only, but for `label`, `file_sent` and `intake` (a space's mailbox only:
+         *     its incoming mail becomes tickets every reader of the space reads, task 15b).
          */
         MailboxChangeIn: {
             /** File Sent */
@@ -10323,6 +10324,8 @@ export interface components {
             imap_port?: number | null;
             /** Imap Security */
             imap_security?: ("tls" | "starttls") | null;
+            /** Intake */
+            intake?: boolean | null;
             /** Label */
             label?: string | null;
             /** Password */
@@ -10416,6 +10419,8 @@ export interface components {
          *     `needs_reconnect` (waiting for a consent or a new password: `last_code`, a code) or
          *     `paused` (`pause_code`: `switch_off`, `user_deactivated`, `failures`).
          *     `route_version` rises with every new route (a release of a send binds it).
+         *     `intake`: a space's mailbox turns its incoming mail into tickets, since
+         *     `intake_since`; `last_polled_at`: when the last poll that read everything began.
          */
         MailboxOut: {
             /** Address */
@@ -10433,12 +10438,18 @@ export interface components {
             imap_port: number | null;
             /** Imap Security */
             imap_security: string | null;
+            /** Intake */
+            intake: boolean;
+            /** Intake Since */
+            intake_since: string | null;
             /** Kind */
             kind: string;
             /** Label */
             label: string;
             /** Last Code */
             last_code: string | null;
+            /** Last Polled At */
+            last_polled_at: string | null;
             /** Ownership */
             ownership: string;
             /** Pause Code */

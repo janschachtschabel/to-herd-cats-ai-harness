@@ -417,6 +417,16 @@ dahin gilt:
   der einer solchen Benachrichtigung, einer Mail-Nachricht oder einer vom System
   gemeldeten Aufgabe begegnet, kennt den Wert nicht: Mail erst einschalten, wenn jeder
   API-Prozess die neue Version fährt (wie bei Task 1).
+- M11 Task 15b macht aus neuer Post eines Team-Postfachs Aufgaben (Migration
+  `b6f2d8a4c1e7`, Einstellung `HERD_MAIL_POLL_MINUTES` nur für den Worker, Standard 5):
+  `PATCH /api/mailboxes/{id}` nimmt `intake` (nur Moderation eines Bereichs, anfangs
+  aus); eine eigene Schleife im Worker fragt die Postfächer ohne offene Transaktion,
+  macht jede neue Mail genau einmal zur Aufgabe oder legt eine Antwort in den Faden
+  ihrer Aufgabe, antwortet nie und hält bei 60 Aufgaben in der Stunde an. Neue
+  Metriken `herd_mail_intake_total{outcome}`, `herd_mailboxes{state}`,
+  `herd_mail_poll_lag_seconds` ([`MAIL.md`](MAIL.md)). **Neben 1.0.0:** ein
+  1.0.0-Worker kennt den Eingang nicht und fragt nichts; eingeschaltet wird er erst,
+  wenn jeder Worker die neue Version fährt.
 - Die Modulprüfung M10a des Kalenderkerns (ohne Migration und ohne Einstellung): ein Abo
   im persönlichen Bereich macht niemanden belegt; eine private oder abgesagte Ausnahme
   bleibt es, wenn ihre Serie wieder öffentlich wird oder wieder stattfindet; Inhalt

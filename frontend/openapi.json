@@ -10758,7 +10758,7 @@
       },
       "MailboxChangeIn": {
         "additionalProperties": false,
-        "description": "What changes, at `version`. A new host, port or security of either server needs\n`password` again (422 `mailbox.secret_required`); a new route (those, the user name,\nthe password) is checked at the servers first and raises `route_version`. IMAP\nmailboxes only, but for `label` and `file_sent`.",
+        "description": "What changes, at `version`. A new host, port or security of either server needs\n`password` again (422 `mailbox.secret_required`); a new route (those, the user name,\nthe password) is checked at the servers first and raises `route_version`. IMAP\nmailboxes only, but for `label`, `file_sent` and `intake` (a space's mailbox only:\nits incoming mail becomes tickets every reader of the space reads, task 15b).",
         "properties": {
           "file_sent": {
             "anyOf": [
@@ -10811,6 +10811,17 @@
               }
             ],
             "title": "Imap Security"
+          },
+          "intake": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Intake"
           },
           "label": {
             "anyOf": [
@@ -11081,7 +11092,7 @@
         "type": "object"
       },
       "MailboxOut": {
-        "description": "`ownership`: `person` (`space_id` null) or `space`. `state`: `active`, `failing`,\n`needs_reconnect` (waiting for a consent or a new password: `last_code`, a code) or\n`paused` (`pause_code`: `switch_off`, `user_deactivated`, `failures`).\n`route_version` rises with every new route (a release of a send binds it).",
+        "description": "`ownership`: `person` (`space_id` null) or `space`. `state`: `active`, `failing`,\n`needs_reconnect` (waiting for a consent or a new password: `last_code`, a code) or\n`paused` (`pause_code`: `switch_off`, `user_deactivated`, `failures`).\n`route_version` rises with every new route (a release of a send binds it).\n`intake`: a space's mailbox turns its incoming mail into tickets, since\n`intake_since`; `last_polled_at`: when the last poll that read everything began.",
         "properties": {
           "address": {
             "anyOf": [
@@ -11136,6 +11147,22 @@
             ],
             "title": "Imap Security"
           },
+          "intake": {
+            "title": "Intake",
+            "type": "boolean"
+          },
+          "intake_since": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Intake Since"
+          },
           "kind": {
             "title": "Kind",
             "type": "string"
@@ -11154,6 +11181,18 @@
               }
             ],
             "title": "Last Code"
+          },
+          "last_polled_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Polled At"
           },
           "ownership": {
             "title": "Ownership",
@@ -11258,6 +11297,9 @@
           "pause_code",
           "last_code",
           "route_version",
+          "intake",
+          "intake_since",
+          "last_polled_at",
           "version"
         ],
         "title": "MailboxOut",

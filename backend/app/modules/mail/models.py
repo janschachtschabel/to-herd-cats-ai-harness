@@ -27,6 +27,15 @@ client: nothing of its mail is stored here.
   in a row, and the moment before which none is made (three timeouts in a row: a
   minute; a provider asking to wait: as long as it asks). Written beside a person's
   changes, never raising `version`.
+- The intake (task 15b, decision 17; `intake.py`, `worker/mail_poll.py`): `intake`, a
+  space's mailbox only, switched by its moderators; `intake_since` (nothing that
+  arrived before it is taken); `poll_cursor` (the provider's news cursor),
+  `last_polled_at` (when the last poll that read everything began), `next_poll_at`,
+  `leased_until` (the poll loop's lease), `failures` (polls failed in a row: from the
+  first `failing`, the fifth pauses with `failures`), `stuck_remote_id` and
+  `stuck_tries` (a mail whose fetch or write failed; the third time it is skipped).
+  Written by the loop without raising `version` (but for its pause), so a moderator's
+  change always wins over a poll begun before it.
 
 At most `MAX_PERSONAL` per person and `MAX_SPACE` per space, recounted under an
 advisory lock per owner (`repository.hold_owner`)."""
@@ -38,17 +47,23 @@ from enum import StrEnum
 from sqlalchemy import (
     Boolean,
     CheckConstraint,
+    ColumnElement,
     DateTime,
     ForeignKey,
     Index,
     Integer,
     String,
+    UnaryExpression,
+    and_,
+    or_,
+    select,
     text,
 )
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.models_base import Base, OrgScoped, UuidPk
+from app.modules.integrations.models import IntegrationSetting
 
 MAX_PERSONAL = 3
 MAX_SPACE = 3
@@ -56,6 +71,8 @@ LABEL_MAX = 120
 ADDRESS_MAX = 254
 HOST_MAX = 253
 CODE_MAX = 64
+CURSOR_MAX = 512  # the longest news cursor (Gmail's `r.<id>.<token>`) and room
+MAX_FAILURES = 5  # polls failed in a row that pause the intake
 GMAIL_LABEL = "Gmail"
 
 
@@ -124,6 +141,12 @@ class Mailbox(UuidPk, OrgScoped, Base):
             name="endpoints",
         ),
         CheckConstraint("timeouts >= 0", name="timeouts"),
+        CheckConstraint(
+            "NOT intake OR (space_id IS NOT NULL AND intake_since IS NOT NULL)",
+            name="intake_team",
+        ),
+        CheckConstraint("failures >= 0 AND stuck_tries >= 0", name="poll_counts"),
+        Index("ix_mailbox_next_poll_at", "next_poll_at", postgresql_where=text("intake")),
         Index("ix_mailbox_owner_id", "owner_id"),
         Index("ix_mailbox_space_id", "space_id"),
         Index("uq_mailbox_connector_id", "connector_id", unique=True),
@@ -166,6 +189,45 @@ class Mailbox(UuidPk, OrgScoped, Base):
         Integer, nullable=False, default=0, server_default=text("0")
     )
     not_before: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    intake: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
+    intake_since: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    poll_cursor: Mapped[str | None] = mapped_column(String(CURSOR_MAX))
+    last_polled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    next_poll_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    leased_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    failures: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default=text("0")
+    )
+    stuck_remote_id: Mapped[str | None] = mapped_column(String(64))
+    stuck_tries: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default=text("0")
+    )
+
+    @classmethod
+    def due(cls, now: datetime) -> ColumnElement[bool]:
+        """Due to be polled (the claim's rule, `lease_repository.claim`): the intake on, a
+        space's, usable, its access there, the organisation's mail switch on, its time
+        come and no provider's wait running."""
+        switched_on = (
+            select(IntegrationSetting.org_id)
+            .where(IntegrationSetting.org_id == cls.org_id, IntegrationSetting.mail_enabled)
+            .exists()
+        )
+        return and_(
+            cls.intake,
+            cls.space_id.is_not(None),
+            cls.state.in_((MailboxState.ACTIVE.value, MailboxState.FAILING.value)),
+            cls.connector_id.is_not(None),
+            cls.next_poll_at <= now,
+            or_(cls.not_before.is_(None), cls.not_before <= now),
+            switched_on,
+        )
+
+    @classmethod
+    def due_order(cls) -> UnaryExpression[datetime | None]:
+        return cls.next_poll_at.asc()
 
     @property
     def ownership(self) -> Ownership:

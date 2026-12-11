@@ -128,6 +128,7 @@ class PrivateMail:
     subject: str = "Kündigung Zeugnis Schmidt"
     sender: str = "geheim.absender@example.test"
     text: str = "Gehaltsangabe 87654 Euro"
+    attachment: str = "Abfindungsvertrag-Schmidt.pdf"
 
     @property
     def raw(self) -> bytes:
@@ -139,8 +140,23 @@ class PrivateMail:
         ).encode()
 
     @property
+    def attached(self) -> bytes:
+        """The same mail as text and one attachment named `attachment`."""
+        head, text = self.raw.split(b"Content-Type:", 1)[0], self.text
+        return (
+            head
+            + (
+                'MIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary="g"\r\n\r\n'
+                f"--g\r\nContent-Type: text/plain; charset=utf-8\r\n\r\n{text}\r\n--g\r\n"
+                f"Content-Type: application/pdf\r\nContent-Disposition: attachment; "
+                f'filename="{self.attachment}"\r\nContent-Transfer-Encoding: base64\r\n\r\n'
+                "JVBERi0xLjQK\r\n--g--\r\n"
+            ).encode()
+        )
+
+    @property
     def words(self) -> tuple[str, ...]:
-        return (self.subject, self.sender, self.text, "Kündigung", "87654")
+        return (self.subject, self.sender, self.text, "Kündigung", "87654", self.attachment)
 
     def put(self, box: Box) -> str:
         """Into an IMAP stub's inbox; its remote id."""

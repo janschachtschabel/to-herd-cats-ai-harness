@@ -49,6 +49,18 @@ class MailRef(UuidPk, OrgScoped, Base):
             unique=True,
             postgresql_where=sql_text("ticket_id IS NOT NULL"),
         ),
+        Index(
+            "ix_mail_ref_mailbox_id_message_id_hash",
+            "mailbox_id",
+            "message_id_hash",
+            postgresql_where=sql_text("message_id_row IS NOT NULL"),
+        ),
+        Index(
+            "ix_mail_ref_mailbox_id_created_at",
+            "mailbox_id",
+            "created_at",
+            postgresql_where=sql_text("ticket_id IS NOT NULL"),
+        ),
         Index("ix_mail_ref_ticket_id_id", "ticket_id", "id"),
         Index("ix_mail_ref_message_id_row", "message_id_row"),
         Index("ix_mail_ref_space_id", "space_id"),

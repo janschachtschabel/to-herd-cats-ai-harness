@@ -33,6 +33,8 @@ class MailSettings(BaseSettings):
     # moment each send began (`mail_draft.sending_at`: unknown outcomes count too),
     # beside the fixed 10 in 10 minutes; beyond either 429 `mail.send_limited` (API).
     mail_send_per_day: int = Field(default=200, ge=1, le=10_000)
+    # Task 15b (worker): how often a team mailbox with the intake on is asked for news.
+    mail_poll_minutes: int = Field(default=5, ge=1, le=1_440)
     # Mail servers inside the company network, or on a port other than 993, 143, 465
     # and 587: host names or private networks (CIDR), comma separated, that an IMAP or
     # SMTP host may be or resolve to (`core/egress_tcp.py`, `core/egress_allowance.py`);

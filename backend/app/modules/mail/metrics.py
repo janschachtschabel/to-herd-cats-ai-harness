@@ -36,7 +36,24 @@ SENDS = Counter(
     registry=REGISTRY,
 )
 
-OPS = frozenset({"list", "search", "fetch_text", "fetch_to", "send", "file_sent"})
+INTAKE = Counter(
+    "herd_mail_intake",
+    "What the intake of team mailboxes made of a mail or a poll, by outcome: ticket, "
+    "id_reused (a ticket of a mail whose Message-ID another mail had: keyed by its remote "
+    "id), reply (posted into its ticket's thread), own (the mailbox's own sent mail), "
+    "duplicate (taken before), limited (the hour's 60 tickets reached), skipped (its "
+    "fetch or write failed three times), failed (a poll failed), paused (the fifth "
+    "failure in a row), throttled (the provider asked to wait), busy (the gate or the "
+    "reader was full).",
+    ["outcome"],
+    registry=REGISTRY,
+)
+
+OPS = frozenset({"list", "search", "fetch_text", "fetch_to", "send", "file_sent", "news"})
+INTAKE_OUTCOMES = frozenset(
+    {"ticket", "id_reused", "reply", "own", "duplicate", "limited", "skipped"}
+    | {"failed", "paused", "throttled", "busy"}
+)
 SEND_OUTCOMES = frozenset({"sent", "failed", "unknown", "limited"})
 PARSE_OUTCOMES = frozenset(
     {"read", "partial", "head", "attachment", "attachment_missing", "too_costly", "busy"}
@@ -65,3 +82,8 @@ def parsed(outcome: str) -> None:
 def sent(outcome: str) -> None:
     assert outcome in SEND_OUTCOMES
     SENDS.labels(outcome=outcome).inc()
+
+
+def took(outcome: str) -> None:
+    assert outcome in INTAKE_OUTCOMES
+    INTAKE.labels(outcome=outcome).inc()

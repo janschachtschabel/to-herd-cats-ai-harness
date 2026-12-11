@@ -269,3 +269,18 @@ def test_references_keep_the_last_twenty_and_more_are_named() -> None:
     assert mail.references == tuple(ids[-20:])
     assert mail.problems == (problems.HEADER_LIMIT,)
     assert reading.read(_with(b"References: " + " ".join(ids[:20]).encode())).problems == ()
+
+
+def test_a_date_beyond_what_utc_holds_or_outside_the_years_is_unknown() -> None:
+    """Review M11 R14-1: a stranger's `Date` whose UTC instant overflows, or lies
+    outside 1970–2399, reads as no date, so no reader's UTC conversion meets it."""
+    from datetime import UTC, datetime, timedelta, timezone
+
+    from app.modules.mail.mime.headers import date_of
+
+    assert date_of("Fri, 31 Dec 9999 23:59:59 -1200") is None
+    assert date_of("Sat, 1 Jan 2400 00:00:00 +0000") is None
+    assert date_of("Wed, 31 Dec 1969 23:59:59 +0000") is None
+    kept = date_of("Sun, 1 Mar 2026 09:00:00 +0100")
+    assert kept == datetime(2026, 3, 1, 8, tzinfo=UTC)
+    assert kept is not None and kept.utcoffset() == timezone(timedelta(hours=1)).utcoffset(None)

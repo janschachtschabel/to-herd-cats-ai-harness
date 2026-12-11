@@ -41,6 +41,7 @@ export function driveText(
 }
 
 const MAIL_STATES = ['needs_reconnect', 'paused', 'failing', 'active'] as const
+const INTAKE_LIMITED = 'mail.intake_limited'
 
 /** A mailbox that rests (plan M11 task 15a, `mail_paused`): the person's own, or a
  *  space's (to its moderators), by its state now; never its address. */
@@ -51,7 +52,9 @@ export function mailText(
 ): string {
   const mailbox = entry.mailbox
   const label = mailbox?.label ?? ''
-  const found = MAIL_STATES.find((state) => state === mailbox?.state) ?? 'needs_reconnect'
+  const state = MAIL_STATES.find((known) => known === mailbox?.state) ?? 'needs_reconnect'
+  // An intake that reached its hour's tickets (task 15b) stays active: say so.
+  const found = state === 'active' && mailbox?.last_code === INTAKE_LIMITED ? 'limited' : state
   if (!mailbox?.space_id) return t(`activity.mailPaused.person.${found}`, { label })
   const space = spaceNames.get(mailbox.space_id)
   if (space === undefined) return t(`activity.mailPaused.anySpace.${found}`, { label })
