@@ -448,6 +448,12 @@ dahin gilt:
   Entwürfen, Senden und Übernehmen in eine Aufgabe oder einen Kanal, „Aus E-Mail“ bei
   einer Aufgabe, „E-Mail-Eingang“ als Meldender, und unter Integrationen die
   Google-Apps für Gmail und die Übersicht aller Postfächer ([`MAIL.md`](MAIL.md)).
+  Nach der Prüfung (ohne Migration): ein Bereichspostfach sehen in der Oberfläche nur
+  Mitglieder mit Autorenrechten (wie der Server); Listen zeigen einen Absender immer
+  mit Adresse; die Übernahme blättert durch Bereiche und Kanäle; neues Live-Ereignis
+  `mail.changed` (nur Ids) lädt Postfachlisten, Entwürfe und „Aus E-Mail“ neu, nie
+  den Posteingang. **Neben 1.0.0:** ein 1.0.0-Worker stellt `mail.changed` nicht zu;
+  die Seiten laden dann erst beim nächsten Öffnen neu.
 - Die Prüfung von M11 Task 15b ändert den Eingang (Migration `e5b1c7d3f9a2`: eine
   Spalte und ein Index, nur erweiternd; keine Einstellung): die 60 in der Stunde
   zählen Antworten in Fäden mit; eine Mail ohne Message-ID erkennt der Eingang an
