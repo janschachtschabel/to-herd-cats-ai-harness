@@ -414,7 +414,16 @@ dahin gilt:
   nutzt den neuen Index `ix_message_search_text`, den die Migration `c2e8a4f6b9d3`
   `CONCURRENTLY` außerhalb ihrer Transaktion baut (Nachrichten bleiben währenddessen
   les- und schreibbar; bis er steht, sucht die Suche ohne ihn); der alte
-  `ix_message_search_tsv` bleibt bis zu einer späteren Version. **Neben 1.0.0:** Solange
+  `ix_message_search_tsv` bleibt bis zu einer späteren Version. Vor dem Bau schreibt
+  die Migration fest, was davor lief (die Datenbank steht währenddessen auf
+  `b6f2d8a4c1e7`, die Sperre `herd.schema` bleibt bis zum Ende gehalten). **Scheitert
+  der Bau** (abgebrochen, zu wenig Platz), bleibt ein ungültiger Index zurück und die
+  Datenbank auf `b6f2d8a4c1e7`: die Migration einfach erneut laufen lassen (`HERD_ROLE=migrate`
+  bzw. der Neustart in Rolle `all`); sie löscht den ungültigen Rest selbst und baut ihn
+  neu (von Hand ginge auch `DROP INDEX CONCURRENTLY ix_message_search_text`). Ein schon
+  gültiger Index bleibt stehen. Das Einspielen eines Archivs (`restore apply`, auch mit
+  `--replace`) migriert in einer Transaktion: dort entsteht der Index ohne
+  `CONCURRENTLY`, unter dem Wartungsmodus. **Neben 1.0.0:** Solange
   noch kein Eingang schreibt (Task 15b), entsteht nichts davon außer `mail_paused`; ein
   1.0.0-Prozess, der einer solchen Benachrichtigung, einer Mail-Nachricht oder einer
   vom System gemeldeten Aufgabe begegnet, kennt den Wert nicht, und ein 1.0.0-Worker

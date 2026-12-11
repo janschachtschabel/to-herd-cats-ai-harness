@@ -521,7 +521,10 @@ keine zweite Wiederherstellung dazwischen):
    dieser Software gehört (siehe [Was ein Archiv ausführen darf](#was-ein-archiv-ausführen-darf));
    unmittelbar vor dem `COMMIT` prüft der Tausch, dass seine Transaktion noch dieselbe
    ist;
-5. `alembic upgrade head` (ein älteres Archiv wird angehoben), dann wie bei der
+5. `alembic upgrade head` (ein älteres Archiv wird angehoben) in einer Transaktion
+   mit dem Wartungsmodus (keine Migration schreibt dazwischen fest, auch ein Archiv
+   von 1.0.0 ohne die Wartungstabelle verlässt den Wartungsmodus nicht; scheitert
+   sie, bleibt der eingespielte Stand mit Wartungsmodus an), dann wie bei der
    leeren Installation: alle Sitzungen, offenen Anmeldeabläufe und
    Live-Berechtigungen gelöscht, Audit `backup.restored` (mit `replaced`,
    `safety_archive` und `via: cli`); das Sicherheitsarchiv steht danach auch in der
@@ -829,7 +832,8 @@ nichts):
    (`--use-list`, [Was ein Archiv ausführen darf](#was-ein-archiv-ausführen-darf)); der
    Dump geht aus dem Archiv direkt in `pg_restore` (Standardeingabe), ohne
    Zwischendatei;
-4. `alembic upgrade head`, wenn das Archiv eine ältere bekannte Revision hat;
+4. `alembic upgrade head` in einer Transaktion, wenn das Archiv eine ältere bekannte
+   Revision hat;
 5. in einer Transaktion: alle Sitzungen und offenen OAuth-Abläufe gelöscht (nach einer
    Wiederherstellung ist jede Anmeldung ungültig), Sicherungsläufe im Zustand `running`
    werden `interrupted` (`backup.in_restored_archive`, kein Fehler für den Alarm), ein Audit-Eintrag `backup.restored` (`system`, Archivname,
