@@ -64,7 +64,7 @@ ADD --checksum=sha256:eae1d3aa50c48fb23b8cbdf4e369d0910dfc538566bfd09df89a774aa8
 # built with go1.26.4; Trivy fails the image on them), so restic is built here: the
 # release's source archive (checksum from its SHA256SUMS) with deploy/restic/go.mod and
 # go.sum, which are the release's own with the modules Trivy flagged raised to fixed
-# versions (`go get github.com/klauspost/compress@v1.18.7 golang.org/x/net@v0.62.0
+# versions (`go get github.com/klauspost/compress@v1.20.2 golang.org/x/net@v0.62.0
 # google.golang.org/grpc@v1.83.2 && go mod tidy` in the unpacked source; go.sum checks
 # every module), the official build's tags and flags, without self-update.
 # Cross-compiled on the build platform (CGO_ENABLED=0), -trimpath for a reproducible
