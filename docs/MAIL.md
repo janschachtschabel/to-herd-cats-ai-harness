@@ -9,7 +9,7 @@ und zur Gmail-API (Task 10), die Mail-Apps der Verwaltung (Task 10), die
 **Posteingang** (Task 12: auflisten, suchen, eine Mail lesen, einen Anhang laden, über
 die API), **Entwürfe und Senden** (Task 13, über die API), das **Übernehmen** einer
 Mail (Task 14) und der **Eingang eines Team-Postfachs** (Task 15b: der Worker macht
-aus neuer Post Aufgaben). Die Oberfläche und Agenten folgen.
+aus neuer Post Aufgaben) und die **Oberfläche** dafür (Task 16). Agenten folgen.
 
 ## Für Personen
 
@@ -133,6 +133,26 @@ aus neuer Post Aufgaben). Die Oberfläche und Agenten folgen.
   antwortet ein Mailserver dreimal in Folge nicht, fragt das System ihn eine Minute
   lang nicht, und bittet ein Anbieter zu warten, wartet es so lange.
 
+- **Wo man es findet**: Die eigenen Postfächer verbindet, prüft, ändert und trennt man
+  im **Profil** („E-Mail“), die eines Bereichs auf der **Seite des Bereichs** (nur wer
+  ihn moderiert; dort auch der Schalter für den Eingang, der vor dem Einschalten sagt,
+  wer die Aufgaben dann liest). Gmail kommt nach Googles Zustimmung auf eine eigene
+  Seite zurück, die sagt, wie es ausging, und zur Ausgangsseite zurückführt. Den
+  Menüpunkt **„E-Mail“** unter „Arbeit“ sieht nur, wer ein Postfach lesen kann; dort
+  liegen Posteingang, Suche, eine Mail (mit „Antworten“, „Allen antworten“, „Als
+  Aufgabe übernehmen“ und „In einen Kanal übernehmen“) und die Entwürfe. Die Liste
+  lässt sich mit den Pfeiltasten, Pos1 und Ende bedienen. Vor dem Senden zeigt die
+  Seite die Empfänger, wie sie gespeichert sind, und fragt; hat jemand den Entwurf
+  inzwischen geändert, lädt sie die neue Fassung und behält das Getippte zum
+  Übernehmen. Ein Entwurf mit unbekanntem Ausgang bietet nur „Erneut senden …“ (mit
+  Warnung) und „Verwerfen“. Eine Aufgabe aus einer Mail zeigt den Abschnitt **„Aus
+  E-Mail“** mit „Original öffnen“ und „Antworten“, wo man das Postfach öffnen darf; eine
+  Aufgabe des Eingangs nennt als Meldenden „E-Mail-Eingang“. „Öffnen“ beim Eintrag
+  „Postfach ruht“ führt ins Profil bzw. zum Bereich. Ein Posteingang, eine Suche und
+  eine Mail werden nur auf Knopfdruck oder beim Öffnen gefragt und nie von selbst
+  wiederholt; antwortet der Server gerade nicht oder ist die Grenze erreicht, sagt die
+  Seite es und bietet „Erneut versuchen“.
+
 ## Für die Verwaltung
 
 - Den Schalter für Mail gibt es unter den Integrationen; er ist anfangs **aus**.
@@ -154,13 +174,18 @@ aus neuer Post Aufgaben). Die Oberfläche und Agenten folgen.
 - Ändert die Verwaltung die Endpunkte einer Mail-App, gehen deren Zugänge verloren:
   Die Postfächer bleiben und stehen auf *neu verbinden*. Neu verbinden geht dann über
   eine Mail-App.
+- Unter **Integrationen** zeigt die Seite mit dem Recht, Mail zu verwalten, die
+  Google-Apps für Gmail (anlegen aus der Vorlage, Rückruf-Adresse kopieren, entfernen;
+  eine App, über die noch Postfächer laufen, lässt sich erst entfernen, wenn diese
+  getrennt sind) und die Übersicht aller Postfächer mit „Trennen“.
 
 Für Entwickler: `backend/app/modules/mail/` (`mailboxes.py`, `mailbox_changes.py`,
 `access.py`, `ending.py`, `gmail_consent.py`, `apps.py`, `gmail/`, `inbox.py`,
 `attachments.py`, `backoff.py`, `cursors.py`, `drafts.py`, `draft_texts.py`,
 `sending.py`, `transmitting.py`, `takeover.py`, `intake.py`, `intake_switch.py`,
 `polling.py`, `poll_work.py`, `outcome.py`; der Worker `backend/app/worker/mail_poll.py`),
-`oauth/purpose_hooks.py`; Abschnitt „Nachschlagen“.
+`oauth/purpose_hooks.py`; Oberfläche `frontend/src/features/mail/` und
+`features/admin/integrations/`; Abschnitt „Nachschlagen“.
 
 ## Betrieb
 

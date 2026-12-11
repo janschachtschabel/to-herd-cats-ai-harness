@@ -433,6 +433,12 @@ dahin gilt:
   `herd_mail_poll_lag_seconds` ([`MAIL.md`](MAIL.md)). **Neben 1.0.0:** ein
   1.0.0-Worker kennt den Eingang nicht und fragt nichts; eingeschaltet wird er erst,
   wenn jeder Worker die neue Version fährt.
+- M11 Task 16 bringt Mail in die Oberfläche (ohne Migration, ohne Einstellung, ohne
+  Route): Postfächer im Profil und auf der Seite eines Bereichs (mit dem Schalter für
+  den Eingang), der Menüpunkt „E-Mail“ mit Posteingang, Suche, Mail, Antworten,
+  Entwürfen, Senden und Übernehmen in eine Aufgabe oder einen Kanal, „Aus E-Mail“ bei
+  einer Aufgabe, „E-Mail-Eingang“ als Meldender, und unter Integrationen die
+  Google-Apps für Gmail und die Übersicht aller Postfächer ([`MAIL.md`](MAIL.md)).
 - Die Modulprüfung M10a des Kalenderkerns (ohne Migration und ohne Einstellung): ein Abo
   im persönlichen Bereich macht niemanden belegt; eine private oder abgesagte Ausnahme
   bleibt es, wenn ihre Serie wieder öffentlich wird oder wieder stattfindet; Inhalt
