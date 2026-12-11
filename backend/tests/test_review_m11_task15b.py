@@ -190,3 +190,22 @@ async def test_r15b_8_reading_the_inbox_never_tells_the_moderators_of_the_cap_ag
     assert (await intake.round(session))[-1] == "limited"
     assert (await mailbox(session, intake.box_id)).last_code == "mail.intake_limited"
     assert told == ["mail.intake_limited"]
+
+
+async def test_r15b_9_a_moderators_change_is_polled_at_once_despite_a_dead_workers_lease(
+    people: People, intake: Intake, session: AsyncSession
+) -> None:
+    """A change makes the mailbox due now (`intake_switch.due_again`); the lease of a
+    worker that died keeps it from every claim for up to ten minutes all the same (the
+    calendar's presses let such a lease go: review M10c-B-1)."""
+    intake.put(incoming(1))
+    box = await mailbox(session, intake.box_id)
+    box.leased_until = intake.clock.now() + timedelta(minutes=9)  # its worker is gone
+    await session.flush()
+    for on in (False, True):
+        box = await mailbox(session, intake.box_id)
+        r = await people.alice.patch(of(intake.box_id), json={"version": box.version, "intake": on})
+        assert r.status_code == 200, r.text
+    intake.clock.advance(timedelta(seconds=30))
+    intake.put(incoming(2), at=intake.clock.now())
+    assert await intake.round(session) == ["ticket"]
