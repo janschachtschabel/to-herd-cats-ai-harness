@@ -25,7 +25,8 @@ pages, tickets and spaces; Task 5, Drive folders and the search; Task 6, a Drive
 taken over as a page; Task 7, the Drive interface; Tasks 8, 9a–9c, 10, 11, 12, 13,
 14, 15a and 15b, mail as pure functions, the wire, IMAP, SMTP, Gmail, mailboxes, the
 inbox, drafts and sending, a mail taken over into a ticket or a thread, the system as
-reporter, mail messages and `mail_paused`, the intake of team mailboxes, built; the M11a
+reporter, mail messages and `mail_paused`, the intake of team mailboxes, built; Task 16,
+the mail interface, built; the M11a
 module review's fixes MA-1..MA-6 done)
 END
 and M5 Tasks 8–12.
@@ -125,7 +126,8 @@ the interface; grows
 with M11),
 `docs/MAIL.md` (mailboxes: IMAP and Gmail per person and per space, check, states,
 the switch, the administration, the inbox, drafts and sending, taking mail over into
-tickets and threads, the intake of team mailboxes; grows with M11),
+tickets and threads, the intake of team mailboxes, where each is found in the
+interface; grows with M11),
 END
 `docs/SICHERUNG.md` (backup, restore, retention), `docs/HOSTINGER.md` (install on a
 Hostinger VPS, the simplest path), `docs/ANMELDUNG.md` (password and
@@ -2148,7 +2150,7 @@ END
   - The frontend reads mention tokens only outside code (`messaging/codeRanges.ts`:
     `mentionsIn` sends none from code, `asChips` leaves them as written there for
     `MessageMarkdown`, which ticket descriptions use too); ticket cards already skip
-    code (`tickets/refs.ticketRefs`). No mail UI yet.
+    code (`tickets/refs.ticketRefs`). The UI is Task 16.
   - Tests: `tests/factories_takeover.py` (fixture `taking`: a team space with Alice
     moderator, Bob editor, Carol viewer, a channel and a team mailbox on the stubs;
     `as_ticket`, `take_ticket`, `into_thread`, `refs_url`), `test_mail_quoting.py`,
@@ -2160,7 +2162,8 @@ END
     description_md)`: a task reported by `Principal.system()` (`reporter_type`
     `system`), the space's first open status, `ticket.created` and its audit as ever;
     a title over 200 or a NUL `ValueError`. Outputs give `{type: system}`;
-    `read_ticket` and `/mcp` say „system“; `SystemEntryOut`/`ActivityAuthor` name the
+    `read_ticket` and `/mcp` say „system“; a mail message's search hit names `system` as
+    its author (`search/schemas.py`, review R15a-4); `SystemEntryOut`/`ActivityAuthor` name the
     system `system` (type `system`) and the frontend words it
     (`features/messaging/actor.actorName`, „E-Mail-Eingang“). No notification goes to
     the system; its events carry no `run_id`, so they are nobody's own effect.
@@ -2171,7 +2174,9 @@ END
     `CUT_NOTE` after), no mention, card or trigger; `client_id` unique among system
     messages (another conversation `ValueError`: Task 15b derives it per mailbox,
     mail and conversation). Counted unread, `ticket_comment` to reporter and
-    assignee (ids only), searched through `ix_message_search_text` (`kind IN
+    assignee (ids only), searched through `ix_message_search_text` (built `CONCURRENTLY`
+    outside a transaction by migration `c2e8a4f6b9d3`; `f1c5a9e3d7b4` adds its widened
+    checks `NOT VALID` and validates them apart, review R15a-1; `kind IN
     ('human','mail')`; the old `ix_message_search_tsv` stays until a contract);
     moderators delete it, nobody edits it. Agents still read only human and agent
     messages (framing mail is Task 18). Frontend: badge „E-Mail“, the fence as code.
@@ -2183,7 +2188,8 @@ END
     with refused credentials; `ending.access_lost`; `paused(session, box, code)` for
     15b) and a resumed one still waiting for access (`ending.resume_*`). Activity
     `messaging/activity_mail.py` → `ActivityOut.mailbox` (`id`, `label`, `space_id`,
-    `state` as now, `last_code`; never the address), listed while hers or while she
+    `state` as now, `last_code`; never the address, and no `label` that is the address,
+    whole or cut, `activity_mail.shown_label`, review R15a-2), listed while hers or while she
     moderates the space (`Viewer.mail_spaces`). Tests
     `test_mail_in_tickets_schema.py`, `test_ticket_system_reporter.py`,
     `test_mail_messages.py`, `test_mail_paused_notices.py`,
@@ -2226,6 +2232,40 @@ END
     `test_mail_intake.py`, `test_mail_poll_loop.py`, `test_mail_poll_real.py`,
     `test_mail_intake_switch.py`, `test_mail_intake_metrics.py`,
     `test_private_path_mail_intake.py`.
+- Mail UI (M11 Task 16; no route, no migration; `frontend/src/features/mail/{keys,
+  abilities,queries,mutations,format}.ts`, `mailboxes/`, `inbox/`, `drafts/`,
+  `takeover/`, `refs/`, `features/admin/integrations/{MailApps,MailAppDialog,
+  MailboxesOverview,mailQueries}`, routes `app/router/mailRoutes.tsx`):
+  - What to offer comes from `mailboxAbilities(me, mailbox, my_role)` (her own while
+    `mail.connect`; a space's `read` viewer, `send` editor, `moderate`/intake
+    moderator); a team mailbox counts as readable because `GET /api/mailboxes` lists
+    it. Sidebar „E-Mail“ only while `useReadsMail()`.
+  - Where: her mailboxes in the profile (`mailboxes/Mailboxes`, ≤ 3), a team or open
+    space's on its page (`SpaceMailboxes`, with `IntakeSwitch`: warns who then reads the
+    tickets, asks before on, off at once); `/mail` (`inbox/MailPage`, search `mailbox`,
+    `mail`, `draft`, `q`, `view`), `/mail/connected?status=` (Gmail's consent, back to
+    `sessionStorage` `herd.mail.return`); „Aus E-Mail“ under a ticket (`refs/MailRefs`,
+    „Original öffnen“/„Antworten“ only where `can_open`) and „E-Mail-Eingang“ as the
+    reporter in `TicketFields`; `/admin/integrations` with `mail.manage`: Gmail apps
+    and the mailbox overview (never a person's address). The activity's `mail_paused`
+    „Öffnen“ is `activity/syncTarget.mailTarget`.
+  - Provider asks (inbox, search, a mail; key root `mail-provider`, `providerKeys`,
+    outside `mailKeys.all = ['mail']`, in `messaging/live.ASKS_A_PROVIDER`) only when
+    opened or pressed, `staleTime` Infinity, never retried on an API answer
+    (`retryMail`). No `mail.changed` live event exists: mailbox keys are invalidated by
+    the mutations, `notification.created` and resync. Secret-bearing mutations
+    (connect IMAP, change, reconnect, a Gmail app) have `gcTime` 0; password fields
+    start empty (`new-password`); `useConnectGmail` remembers the row it made per app.
+  - Drafts (`drafts/DraftEditor`): saved at `version` (409 reloads the draft, keeps what
+    she typed), send saves first and confirms with the saved recipients
+    (`SendDialog`); `unknown` offers only „Erneut senden …“ with a warning and
+    „Verwerfen“; `useDraft` polls every 2 s while `sending`.
+  - Every `mail.*`/`mailbox.*` literal of `backend/app` is worded or on the commented
+    `NOT_ANSWERS` list (`features/mail/errors.test.ts`). `scripts/check-i18n.mjs`
+    takes a lone `_<word>` key other than a plural form as no plural group
+    (`errors.mail.recipients_too_many`). Tests: `src/test/mail.ts`, `ConnectImap`,
+    `IntakeSwitch`, `MessageView`, `MessageList`, `MailPage`, `DraftEditor`,
+    `MailRefs`, `MailAdmin`, `format`; `locales/i18n.test.tsx` renders `/mail`.
 - Gmail (M11 Task 10, decisions 11, 13, 15, I5, I7; no migration, no setting;
 END
   `modules/mail/gmail/{reaching,asking,mapping,reading,news,sending,provider,preset}.py`,
@@ -2657,7 +2697,8 @@ END
   maintenance on, the archive's files into the configured storage, one `psql`
   transaction (`swap.py`: explicit `BEGIN`/`COMMIT`, COMMIT only after `pg_restore`
   ended well), migrate, `finish_restore`, maintenance off. A dump runs only the entries
-  of its table of contents that `ops/dump_toc.py` judges ours (`archive.dump_foreign`
+  of its table of contents that `ops/dump_toc.py` judges ours (a check still `NOT
+  VALID` is its own `CHECK CONSTRAINT` entry and ours, R15a-1; `archive.dump_foreign`
   otherwise; checked in every check and before every restore, restored with
   `--use-list` from a memfd; SCHEMA public and its COMMENT, whatever their owner, and
   EXTENSION plpgsql are taken and left out: the swap makes `public` owned by
