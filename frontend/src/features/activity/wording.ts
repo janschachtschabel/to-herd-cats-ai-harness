@@ -51,12 +51,15 @@ export function mailText(
   spaceNames: ReadonlyMap<string, string>,
 ): string {
   const mailbox = entry.mailbox
-  const label = mailbox?.label ?? ''
+  const label = mailbox?.label ?? null
+  // A mailbox without a label of its own is named by whose it is, never by its
+  // address (the API leaves such a label out, review R15a-2).
+  const base = label === null ? 'activity.mailPaused.unnamed' : 'activity.mailPaused'
   const state = MAIL_STATES.find((known) => known === mailbox?.state) ?? 'needs_reconnect'
   // An intake that reached its hour's tickets (task 15b) stays active: say so.
   const found = state === 'active' && mailbox?.last_code === INTAKE_LIMITED ? 'limited' : state
-  if (!mailbox?.space_id) return t(`activity.mailPaused.person.${found}`, { label })
+  if (!mailbox?.space_id) return t(`${base}.person.${found}`, { label })
   const space = spaceNames.get(mailbox.space_id)
-  if (space === undefined) return t(`activity.mailPaused.anySpace.${found}`, { label })
-  return t(`activity.mailPaused.space.${found}`, { label, space })
+  if (space === undefined) return t(`${base}.anySpace.${found}`, { label })
+  return t(`${base}.space.${found}`, { label, space })
 }

@@ -186,6 +186,29 @@
         "failing": "Das Postfach „{{label}}“ eines deiner Bereiche ist gerade nicht erreichbar.",
         "active": "Das Postfach „{{label}}“ eines deiner Bereiche ist wieder verbunden.",
         "limited": "Der Eingang des Postfachs „{{label}}“ eines deiner Bereiche hat 60 Tickets in einer Stunde erreicht; weitere Mails folgen in der nächsten Stunde."
+      },
+      "unnamed": {
+        "person": {
+          "needs_reconnect": "Dein Postfach muss neu verbunden werden: Der Server nimmt den Zugang nicht mehr an.",
+          "paused": "Dein Postfach ist pausiert.",
+          "failing": "Dein Postfach ist gerade nicht erreichbar.",
+          "active": "Dein Postfach ist wieder verbunden.",
+          "limited": "Der Eingang deines Postfachs hat 60 Tickets in einer Stunde erreicht; weitere Mails folgen in der nächsten Stunde."
+        },
+        "space": {
+          "needs_reconnect": "Das Postfach im Bereich {{space}} muss neu verbunden werden: Der Server nimmt den Zugang nicht mehr an.",
+          "paused": "Das Postfach im Bereich {{space}} ist pausiert.",
+          "failing": "Das Postfach im Bereich {{space}} ist gerade nicht erreichbar.",
+          "active": "Das Postfach im Bereich {{space}} ist wieder verbunden.",
+          "limited": "Der Eingang des Postfachs im Bereich {{space}} hat 60 Tickets in einer Stunde erreicht; weitere Mails folgen in der nächsten Stunde."
+        },
+        "anySpace": {
+          "needs_reconnect": "Das Postfach eines deiner Bereiche muss neu verbunden werden: Der Server nimmt den Zugang nicht mehr an.",
+          "paused": "Das Postfach eines deiner Bereiche ist pausiert.",
+          "failing": "Das Postfach eines deiner Bereiche ist gerade nicht erreichbar.",
+          "active": "Das Postfach eines deiner Bereiche ist wieder verbunden.",
+          "limited": "Der Eingang des Postfachs eines deiner Bereiche hat 60 Tickets in einer Stunde erreicht; weitere Mails folgen in der nächsten Stunde."
+        }
       }
     }
   },

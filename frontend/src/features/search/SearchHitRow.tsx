@@ -70,7 +70,11 @@ export function SearchHitRow({ hit }: { hit: AnyHit }) {
           <span className="truncate">{where}</span>
           <span className="truncate font-normal text-muted-foreground">
             {t('search.messageBy', {
-              author: hit.author?.name ?? t('messaging.message.unknownAuthor'),
+              // The mail intake's message names the system (review R15a-4).
+              author:
+                hit.author?.type === 'system'
+                  ? t('messaging.mail.intake')
+                  : (hit.author?.name ?? t('messaging.message.unknownAuthor')),
             })}
           </span>
           {hit.author?.type === 'agent' && <AgentBadge />}

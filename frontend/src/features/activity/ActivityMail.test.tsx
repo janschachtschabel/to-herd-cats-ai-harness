@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, test } from 'vitest'
 import { makeMe, makeSpace, mockApi, page } from '@/test/api'
 import { makeActivity, shellRoutes } from '@/test/messaging'
@@ -26,7 +26,7 @@ function mailEntry(mailbox: Partial<Mailbox>) {
 }
 
 describe('activity entries of M11 (a mailbox that rests, task 15a)', () => {
-  test('says whose mailbox rests, by its state now, and offers nothing to open yet', async () => {
+  test('says whose mailbox rests, by its state now, and opens where it is connected again', async () => {
     const team = makeSpace({ id: 'space-team', name: 'Projekt Apfel', my_role: 'moderator' })
     mockApi({
       ...shellRoutes(makeMe([]), [team]),
@@ -44,7 +44,7 @@ describe('activity entries of M11 (a mailbox that rests, task 15a)', () => {
         }),
       ]),
     })
-    await renderApp('/activity')
+    const rendered = await renderApp('/activity')
     const own = await screen.findByText(
       'Dein Postfach „Privat“ muss neu verbunden werden: Der Server nimmt den Zugang nicht mehr an.',
     )
@@ -65,6 +65,28 @@ describe('activity entries of M11 (a mailbox that rests, task 15a)', () => {
         'Der Eingang des Postfachs „Eingang“ im Bereich Projekt Apfel hat 60 Tickets in einer Stunde erreicht; weitere Mails folgen in der nächsten Stunde.',
       ),
     ).toBeInTheDocument()
-    expect(within(own.closest('li')!).queryByRole('button', { name: 'Öffnen' })).toBeNull()
+    const { user, router } = rendered
+    await user.click(within(own.closest('li')!).getByRole('button', { name: 'Öffnen' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/profile'))
+  })
+
+  test('names a mailbox without a label of its own by whose it is (review R15a-2)', async () => {
+    const team = makeSpace({ id: 'space-team', name: 'Projekt Apfel', my_role: 'moderator' })
+    mockApi({
+      ...shellRoutes(makeMe([]), [team]),
+      'GET /api/activity': page([
+        mailEntry({ label: null }),
+        mailEntry({ label: null, space_id: team.id, state: 'paused' }),
+      ]),
+    })
+    await renderApp('/activity')
+    expect(
+      await screen.findByText(
+        'Dein Postfach muss neu verbunden werden: Der Server nimmt den Zugang nicht mehr an.',
+      ),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText('Das Postfach im Bereich Projekt Apfel ist pausiert.'),
+    ).toBeInTheDocument()
   })
 })
