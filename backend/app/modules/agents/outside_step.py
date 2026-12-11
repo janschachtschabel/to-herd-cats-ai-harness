@@ -1,0 +1,225 @@
+"""A tool that asks a provider in a run (plan M11 decision 23; `ToolSpec.outside`,
+`step_host.py` hands it here): no transaction is open while the provider answers (I5).
+
+1. The step's first transaction, the run's row locked as in every step: the run is
+   still this take-up's and not asked to stop, the tool still granted, the person and
+   the agent still allowed together (`step_checks.py`). A run that has asked the
+   provider `OutsideTool.limit()` times (`family`, counted in the journal) asks no more
+   (`READS_EXHAUSTED` as the result). A tool that sends words the model wrote (a
+   search text, `sends_words`) asks only where everything the run read may go to
+   `external` (`step_checks.policy_allows`, decision 22; else `POLICY_REFUSED`). Then
+   the tool's `prepare` (rights, sight, the access as plain values; a refusal is its
+   result). A tool on `confirm`, and under the personal mark a call that sends words
+   through a space's connection, waits for the person's release of exactly these
+   arguments (`approvals/gate.py`; under the mark the release is personal). A result
+   recorded here (a refusal, a cap) is the call's entry; asking writes nothing yet.
+2. The call (`OutsideTool.call`) with no transaction open.
+3. A second transaction (the run's row locked again, `Lost` if the run is no longer
+   this take-up's) records the result `OutsideTool.record` makes, with the actor as it
+   is now: what it read, as `tool_content` notes it, and `outside` (the family) on an
+   entry whose call asked the provider, which the cap counts.
+
+Reading calls only: they are repeatable, so nothing is written before the call; a
+lost worker's take-up finds no entry for the call and asks again (a committed entry
+is replayed and never asked again, `journal.py`). A call that sends (task 19) keeps
+the external tools' rule instead (`external_step.py`)."""
+
+import time
+from dataclasses import dataclass
+from typing import Any
+
+from pydantic import BaseModel
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.outbox import caused_by
+from app.modules.agents.approvals.gate import Passed, gate
+from app.modules.agents.executor_repository import RunSteps
+from app.modules.agents.models import Agent
+from app.modules.agents.read_repository import ReadRepository
+from app.modules.agents.run_models import STEP_STATEMENT_TIMEOUT_SECONDS, EventKind, Run, RunEvent
+from app.modules.agents.step_checks import (
+    granted,
+    location_of,
+    owned,
+    policy_allows,
+    run_actor_now,
+)
+from app.modules.agents.step_records import tool_content
+from app.modules.agents.step_two_phase import Host, write_entry
+from app.modules.agents.toolbox.base import (
+    CallRef,
+    OutsideTool,
+    Prepared,
+    ToolContext,
+    ToolSpec,
+    Wait,
+)
+from app.modules.agents.toolbox.policy import Grant
+from app.modules.agents.working import once_more
+from app.modules.ai.models import DataLocation
+from app.runtime.loop import ToolCall, ToolResult
+
+OUTSIDE = "outside"  # an entry's key: the family of a call that asked its provider
+SOURCE = "host"
+READS_EXHAUSTED = (
+    "{family}.reads_exhausted: this run has asked {family} {limit} times, the most one "
+    "run may; it was not asked again. Go on with what you have."
+)
+POLICY_REFUSED = (
+    "policy_blocked: what this run has read may not go outside (the AI policy of a space "
+    "read does not allow the data location external), so these words were not sent. "
+    "Nothing was asked."
+)
+
+
+@dataclass(frozen=True, slots=True)
+class _Asking:
+    prepared: Prepared
+
+
+async def call_outside(
+    host: Host, step: int, call: ToolCall, args: BaseModel, spec: ToolSpec
+) -> ToolResult | Wait:
+    outside = spec.outside
+    assert outside is not None
+    first = await once_more(host.run, lambda: _before(host, step, call, args, spec, outside))
+    if not isinstance(first, _Asking):
+        return first
+    started = time.perf_counter()
+    outcome = await outside.call(first.prepared)
+    duration_ms = round((time.perf_counter() - started) * 1000)
+    return await once_more(
+        host.run,
+        lambda: _after(host, step, call, args, spec, outside, first.prepared, outcome, duration_ms),
+    )
+
+
+async def asked(session: AsyncSession, run: Run, family: str) -> int:
+    """How often the run has asked the family's provider (its entries marked so)."""
+    stmt = (
+        select(func.count())
+        .select_from(RunEvent)
+        .where(
+            RunEvent.org_id == run.org_id,
+            RunEvent.run_id == run.id,
+            RunEvent.kind == EventKind.TOOL_CALL,
+            RunEvent.content[OUTSIDE].astext == family,
+        )
+    )
+    return int(await session.scalar(stmt) or 0)
+
+
+async def _context(
+    host: Host, session: AsyncSession, step: int, call: ToolCall, statement: float
+) -> tuple[RunSteps, Run, ToolContext, Agent]:
+    steps, run, agent = await owned(session, host.run, statement)
+    actor = await run_actor_now(session, host.run, agent)
+    location = await location_of(steps, host.run)
+    ctx = ToolContext(session, actor, location, host.run.reads, host.ref(), CallRef(step, call.id))
+    return steps, run, ctx, agent
+
+
+async def _before(
+    host: Host,
+    step: int,
+    call: ToolCall,
+    args: BaseModel,
+    spec: ToolSpec,
+    outside: OutsideTool,
+) -> _Asking | ToolResult | Wait:
+    async with host.unit() as session:
+        statement = min(STEP_STATEMENT_TIMEOUT_SECONDS, host.seconds_left())
+        steps, run, ctx, agent = await _context(host, session, step, call, statement)
+        grant = await granted(session, host.run, agent, spec)
+        reads = host.run.reads
+        limit = outside.limit()
+        refusal: ToolResult | None = None
+        if await asked(session, run, outside.family) >= limit:
+            text = READS_EXHAUSTED.format(family=outside.family, limit=limit)
+            refusal = ToolResult(SOURCE, text, failed=True)
+        elif outside.sends_words and not await policy_allows(
+            session, host.run, DataLocation.EXTERNAL
+        ):
+            refusal = ToolResult(SOURCE, POLICY_REFUSED, failed=True)
+        if refusal is not None:
+            await _write(host, steps, run, step, call, args, refusal, 0)
+            return refusal
+        with caused_by(run.id):
+            prepared = await outside.prepare(ctx, args)
+            if isinstance(prepared, Prepared):
+                marked = reads.personal and outside.sends_words and prepared.through_space_account
+                if grant == Grant.CONFIRM or marked:
+                    held = await gate(ctx, spec, args, personal=reads.personal)
+                    if not isinstance(held, Passed):
+                        prepared = held
+        if isinstance(prepared, Wait):
+            await steps.wait(run, prepared.until)
+            return prepared
+        if isinstance(prepared, ToolResult):  # refused, rejected or stale: not asked
+            await _write(host, steps, run, step, call, args, prepared, 0)
+            return prepared
+        return _Asking(prepared)
+
+
+async def _after(
+    host: Host,
+    step: int,
+    call: ToolCall,
+    args: BaseModel,
+    spec: ToolSpec,
+    outside: OutsideTool,
+    prepared: Prepared,
+    outcome: Any,
+    duration_ms: int,
+) -> ToolResult:
+    async with host.unit() as session:
+        statement = min(STEP_STATEMENT_TIMEOUT_SECONDS, max(host.seconds_left(), 0.1))
+        steps, run, ctx, _ = await _context(host, session, step, call, statement)
+        reads = host.run.reads
+        pages, tickets, drafts = set(reads.pages), set(reads.tickets), set(reads.drafts)
+        own_spaces, marked = set(reads.own_spaces), reads.personal
+        with caused_by(run.id):
+            result = await outside.record(ctx, prepared, outcome)
+        reads.drafts |= await ReadRepository(session, run.org_id).draft_spaces(reads.pages - pages)
+        read = (reads.pages - pages, reads.tickets - tickets, reads.drafts - drafts)
+        personal = reads.personal and not marked
+        own = reads.own_spaces - own_spaces
+        await _write(
+            host,
+            steps,
+            run,
+            step,
+            call,
+            args,
+            result,
+            duration_ms,
+            read,
+            personal,
+            own,
+            family=outside.family,
+        )
+        return result
+
+
+async def _write(
+    host: Host,
+    steps: RunSteps,
+    run: Run,
+    step: int,
+    call: ToolCall,
+    args: BaseModel,
+    result: ToolResult,
+    duration_ms: int,
+    read: tuple[set[Any], set[Any], set[Any]] = (set(), set(), set()),
+    personal: bool = False,
+    own_spaces: set[Any] | None = None,
+    *,
+    family: str | None = None,
+) -> None:
+    content = tool_content(
+        step, call, args, result, duration_ms, read, personal=personal, own_spaces=own_spaces
+    )
+    if family is not None:
+        content[OUTSIDE] = family
+    await write_entry(host, steps, run, content)

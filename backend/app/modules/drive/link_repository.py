@@ -8,8 +8,10 @@ from sqlalchemy.dialects import postgresql
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.access import Actor
+from app.modules.ai.models import DataLocation
 from app.modules.drive.link_models import DriveLink, TargetKind
 from app.modules.drive.sight import (
+    for_agents_sql,
     locked_elsewhere_sql,
     locked_sql,
     readable_links_sql,
@@ -112,6 +114,28 @@ class LinkRepository:
         stmt = (
             select(DriveLink)
             .where(readable_links_sql(actor), DriveLink.is_folder)
+            .order_by(DriveLink.id)
+            .limit(limit)
+        )
+        return list(await self.session.scalars(stmt))
+
+    async def agents_see(
+        self,
+        actor: Actor,
+        location: DataLocation,
+        *where: ColumnElement[bool],
+        limit: int,
+    ) -> list[DriveLink]:
+        """The links a run's actor reads that agents may know of at all (`sight`:
+        `readable_links_sql` of the run's actor, its read scope included, and
+        `for_agents_sql`: policy and every lock, I8), in the order they were made."""
+        stmt = (
+            select(DriveLink)
+            .where(
+                readable_links_sql(actor),
+                for_agents_sql(actor.org_id, location),
+                *where,
+            )
             .order_by(DriveLink.id)
             .limit(limit)
         )

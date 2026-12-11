@@ -82,6 +82,9 @@ class RunRef:
     conversation_id: uuid.UUID
     reply_to: uuid.UUID | None = None  # the thread its messages go to (None: top level)
     chain_depth: int = 0  # handovers from agent to agent that led to the run
+    # A run of the person's own automation (one-off, recurring, heartbeat; never an
+    # event rule's): it may use what is hers (`agents/own_things.py`, plan M11 J7).
+    own_automation: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -250,11 +253,41 @@ class RemoteTool:
 
 
 @dataclass(frozen=True, slots=True)
+class Prepared:
+    """What an outside tool's first transaction hands its call (plain values: ids, an
+    access, never a row or the session). `through_space_account`: the call goes
+    through a space's connection; under the personal mark one that sends words then
+    waits for the person's release of its arguments (plan M11 decision 22)."""
+
+    through_space_account: bool
+
+
+@dataclass(frozen=True, slots=True)
+class OutsideTool:
+    """A tool that asks a provider (plan M11 decision 23; `agents/outside_step.py` runs
+    it): `prepare(ctx, args)` in the step's first transaction (a `Prepared`, or a
+    `ToolResult`/`Wait` instead of asking), `call(prepared)` with no transaction open
+    (its outcome, never raising for the provider's sake), `record(ctx, prepared,
+    outcome)` in a second transaction (the result; it notes what was read in
+    `ctx.reads`). Reading calls only: a lost worker's step asks again. `sends_words`:
+    the call carries words the model wrote (a search text), so what the run read must
+    be allowed to `external` first. `family`: what the per-run cap `limit()` counts."""
+
+    prepare: Callable[[ToolContext, Any], Awaitable[Prepared | ToolResult | Wait]]
+    call: Callable[[Any], Awaitable[Any]]
+    record: Callable[[ToolContext, Any, Any], Awaitable[ToolResult]]
+    sends_words: bool
+    family: str
+    limit: Callable[[], int]
+
+
+@dataclass(frozen=True, slots=True)
 class ToolSpec:
     """`level`: the lowest autonomy level (1 to 4) whose default allows the tool.
     `floor`: the loosest grant it can ever have (an external write tool: `confirm`).
     `explicit`: offered only to an agent with an entry for it (external tools).
-    `remote`: an external tool (`run` is never called for it)."""
+    `remote`: an external tool, `outside`: one that asks a provider (`run` is never
+    called for either)."""
 
     name: str
     description: str
@@ -268,6 +301,7 @@ class ToolSpec:
     floor: Grant = Grant.ALLOW
     explicit: bool = False
     remote: RemoteTool | None = None
+    outside: OutsideTool | None = None
 
     async def needs(
         self, session: AsyncSession, actor: Actor, args: dict[str, Any]

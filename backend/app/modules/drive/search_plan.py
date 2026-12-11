@@ -15,6 +15,7 @@ import hashlib
 import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass
+from typing import Protocol
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -59,6 +60,30 @@ async def plan(session: AsyncSession, actor: Actor, text: str) -> Plan:
     rows = await LinkRepository(session, actor.org_id).readable_folders(actor, MAX_LINKS + 1)
     links = rows[:MAX_LINKS]
     chosen, spaces = await connections(session, actor, links)
+    return lay_out(links, chosen, spaces, text, over=len(rows) > MAX_LINKS)
+
+
+class Laid(Protocol):
+    """What the plan reads of a link (a row, or task 17's `agent_access.AgentLink`)."""
+
+    @property
+    def id(self) -> uuid.UUID: ...
+    @property
+    def file_id(self) -> str: ...
+    @property
+    def folder_ids(self) -> Sequence[str] | None: ...
+
+
+def lay_out(
+    links: Sequence[Laid],
+    chosen: dict[uuid.UUID, uuid.UUID],
+    spaces: frozenset[uuid.UUID],
+    text: str,
+    *,
+    over: bool,
+) -> Plan:
+    """The requests for `links`, each through its `chosen` connection (task 17's agents
+    choose theirs by their own rule, `agent_access.py`); `over`: links were left out."""
     folders: dict[uuid.UUID, list[str]] = {}
     owners: dict[tuple[uuid.UUID, str], uuid.UUID] = {}
     for link in links:
@@ -74,7 +99,7 @@ async def plan(session: AsyncSession, actor: Actor, text: str) -> Plan:
         for account_id, mine in folders.items()
         for pack in ids.pack(mine, lambda f: ids.fits(text, f))
     ]
-    over = len(rows) > MAX_LINKS or len(requests) > MAX_REQUESTS
+    over = over or len(requests) > MAX_REQUESTS
     roots = {link.id: link.file_id for link in links}
     return Plan(requests[:MAX_REQUESTS], owners, roots, spaces, over)
 
