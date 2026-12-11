@@ -4,6 +4,7 @@ import deAgents from '@/locales/de/agents.json'
 import deBackup from '@/locales/de/backup.json'
 import deCalendars from '@/locales/de/calendars.json'
 import deDrive from '@/locales/de/drive.json'
+import deMail from '@/locales/de/mail.json'
 import deAutomations from '@/locales/de/automations.json'
 import deApprovals from '@/locales/de/approvals.json'
 import deMcp from '@/locales/de/mcp.json'
@@ -24,6 +25,7 @@ import enAgents from '@/locales/en/agents.json'
 import enBackup from '@/locales/en/backup.json'
 import enCalendars from '@/locales/en/calendars.json'
 import enDrive from '@/locales/en/drive.json'
+import enMail from '@/locales/en/mail.json'
 import enAutomations from '@/locales/en/automations.json'
 import enApprovals from '@/locales/en/approvals.json'
 import enMcp from '@/locales/en/mcp.json'
@@ -62,7 +64,7 @@ type Tree = { [key: string]: string | Tree }
  *  `tickets.json`, `ai.json`, `agents.json`, `skills.json`, `proposals.json`,
  *  `runs.json`, `approvals.json`, `automations.json`, `mcp.json`, `tokens.json`, `external.json`,
  *  `signin.json`, `backup.json`, `totp.json`, `security.json`, `calendars.json`,
- *  `drive.json`): groups
+ *  `drive.json`, `mail.json`): groups
  *  such as `errors` are merged key by key. */
 export function mergeResources(...trees: Tree[]): Tree {
   const out: Tree = {}
@@ -100,6 +102,7 @@ void i18n.use(initReactI18next).init({
         deSecurity,
         deCalendars,
         deDrive,
+        deMail,
       ),
     },
     en: {
@@ -124,6 +127,7 @@ void i18n.use(initReactI18next).init({
         enSecurity,
         enCalendars,
         enDrive,
+        enMail,
       ),
     },
   },
