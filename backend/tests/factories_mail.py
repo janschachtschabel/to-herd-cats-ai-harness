@@ -123,11 +123,12 @@ class PrivateMail:
     """The one private mail every `test_private_path_<area>.py` of mail proves against
     (plan M11 Global Constraints; review M11 R12-4): its subject, sender and text, and
     `words`, every piece that must never reach a log, a metric, an error, an outbox or
-    anyone it is not for."""
+    anyone it is not for. Each word holds letters, so no timestamp, id or hash can
+    contain it by chance (a digit run could: the Task 16 wave's flaky checks)."""
 
     subject: str = "Kündigung Zeugnis Schmidt"
     sender: str = "geheim.absender@example.test"
-    text: str = "Gehaltsangabe 87654 Euro"
+    text: str = "Gehaltsangabe Quarzfalke Euro"
     attachment: str = "Abfindungsvertrag-Schmidt.pdf"
 
     @property
@@ -156,7 +157,7 @@ class PrivateMail:
 
     @property
     def words(self) -> tuple[str, ...]:
-        return (self.subject, self.sender, self.text, "Kündigung", "87654", self.attachment)
+        return (self.subject, self.sender, self.text, "Kündigung", "Quarzfalke", self.attachment)
 
     def put(self, box: Box) -> str:
         """Into an IMAP stub's inbox; its remote id."""
