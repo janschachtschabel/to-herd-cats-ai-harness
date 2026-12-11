@@ -61,7 +61,10 @@ async def drive_bench(
     linked_file: LinkedFile,
     drive_google: DriveStub,
     monkeypatch: pytest.MonkeyPatch,
+    oauth_units: None,
 ) -> DriveBench:
+    # A refused token is renewed in a unit of its own (`oauth/tokens.open_unit`), which
+    # would open the configured database: here it is a savepoint of the test's.
     # Drive's network resolves `*.test` only; the model's stub is an address.
     monkeypatch.setattr(egress, "_network", replace(egress._network, resolver=_resolve))
     await bench.join(linked_file.space, SpaceRole.VIEWER)

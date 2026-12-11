@@ -40,6 +40,7 @@ from tests.factories_drive_accounts import (
     public_url,
 )
 from tests.factories_wiki import new_page, publish
+from tests.support.oauth_stub import OAuthStub
 from tests.test_run_scope_places import channel_in
 
 __all__ = [
@@ -240,7 +241,9 @@ async def test_a_pdf_is_conversion_unavailable_for_agents_too(drive_bench: Drive
     assert below.text == "Refused: drive.conversion_unavailable"
 
 
-async def test_errors_reach_the_model_as_codes(drive_bench: DriveBench) -> None:
+async def test_errors_reach_the_model_as_codes(
+    drive_bench: DriveBench, oauth_stub: OAuthStub
+) -> None:
     d = drive_bench
     ctx = await ctx_in(d.bench)
     d.stub.state.fail(503, "backendError")
@@ -250,6 +253,7 @@ async def test_errors_reach_the_model_as_codes(drive_bench: DriveBench) -> None:
     outside = await use(ctx, "read_drive_file", link_id=d.folder["id"], file_id="f-mine")
     assert outside.text == "Refused: drive.file_not_found"  # not below the linked folder
     d.stub.state.refused.add(d.files.space_token)
+    oauth_stub.state.refresh.clear()  # the grant revoked: no renewal helps either
     refused = await use(ctx, "read_drive_file", link_id=d.folder["id"], file_id="f-in")
     assert refused.text == drive_read_tool.NO_ACCESS
     found = await use(ctx, "search_drive", query="Protokoll")
