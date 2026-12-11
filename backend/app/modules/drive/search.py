@@ -51,7 +51,7 @@ from app.modules.drive.repository import DriveAccountRepository
 from app.modules.drive.search_cursor import number_of, seal, text_of, unseal
 from app.modules.drive.search_plan import MAX_LINKS, MAX_REQUESTS, Plan, Request, digest, plan
 
-__all__ = ["MAX_LINKS", "MAX_REQUESTS", "DriveSearch", "Found", "Hit"]
+__all__ = ["MAX_LINKS", "MAX_REQUESTS", "DriveSearch", "Found", "Hit", "still_below"]
 
 SEARCH = "drive-search"
 ASKS_PER_PAGE = 8
@@ -111,7 +111,7 @@ class DriveSearch:
         accesses, refused = await self._accesses(actor, laid.requests[at.n :])
         await self.between()
         found, truncated = await self._ask(laid.requests, accesses, refused, text, at, params)
-        below, unjudged = await _still_below(laid, accesses, refused, found)
+        below, unjudged = await still_below(laid, accesses, refused, found)
         await tell_refused(self.session, actor, refused)
         hits = await self._hits(actor, laid, found, below)
         following = None
@@ -218,7 +218,7 @@ class DriveSearch:
         ]
 
 
-async def _still_below(
+async def still_below(
     laid: Plan,
     accesses: dict[uuid.UUID, GoogleAccess],
     refused: list[tuple[uuid.UUID, str]],

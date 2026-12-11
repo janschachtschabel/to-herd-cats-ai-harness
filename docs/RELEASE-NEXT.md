@@ -447,6 +447,18 @@ dahin gilt:
   Rückzug wächst bis zu einer Stunde, sodass ein Postfach beim Standard erst nach gut
   einer Stunde Fehlern anhält; eine Änderung oder „Prüfen“ wirkt sofort, auch wenn ein
   Worker mit seiner Lease starb ([`MAIL.md`](MAIL.md)).
+- M11 Task 17 lässt Agenten Drive lesen (ohne Migration und ohne Route; Einstellung
+  `HERD_DRIVE_MAX_READS_PER_RUN` nur für den Worker, Standard 30): drei lesende
+  Werkzeuge der Stufe 1, `list_drive_links`, `search_drive` und `read_drive_file`; der
+  Katalog hat 33 Werkzeuge. Ein Verweis in einem Bereich, dessen KI-Richtlinie den
+  Datenort des Laufs ausschließt, oder ein für KI gesperrter ist für Agenten nicht da.
+  Gelesen wird über die Verbindung des Bereichs, über die eigene Verbindung der
+  fragenden Person nur in ihrer Direktnachricht mit dem Agenten oder ihrer eigenen
+  Aufgabe (mit persönlicher Marke); Google wird ohne offene Transaktion gefragt
+  ([`AGENTEN.md`](AGENTEN.md#drive-lesen-seit-m11), [`DRIVE.md`](DRIVE.md)).
+  **Neben 1.0.0:** ein 1.0.0-Worker kennt die Werkzeuge nicht und bietet sie nicht an;
+  der Worker liest jetzt auch `HERD_DRIVE_READ_MAX_BYTES` und braucht für Läufe, die
+  Drive lesen, den Weg zu Google wie für Modellaufrufe.
 - Die Modulprüfung M10a des Kalenderkerns (ohne Migration und ohne Einstellung): ein Abo
   im persönlichen Bereich macht niemanden belegt; eine private oder abgesagte Ausnahme
   bleibt es, wenn ihre Serie wieder öffentlich wird oder wieder stattfindet; Inhalt
@@ -646,7 +658,8 @@ anders gesagt):
 | `HERD_CALENDAR_ALLOWED_HOSTS` | leer | API **und Worker**: private Hosts (Namen oder CIDR, kommagetrennt), die ein Abo oder ein CalDAV-Konto nennen darf; ein CalDAV-Server darunter auch über `http://` | `calendar.allowedHosts` |
 | `HERD_CALENDAR_SUBSCRIPTION_MINUTES` | `60` | nur Worker: Minuten zwischen zwei Abrufen eines Abos (15 bis 1.440) | `calendar.subscriptionMinutes` |
 | `HERD_CALENDAR_SYNC_MINUTES` | `5` | nur Worker: Minuten zwischen zwei Abgleichen eines verbundenen Kontos (1 bis 1.440) | `calendar.syncMinutes` |
-| `HERD_DRIVE_READ_MAX_BYTES` | `5242880` (5 MiB) | API: das meiste einer Drive-Datei, das für eine Übernahme als Seite gelesen wird (Googles Export oder die Datei, entpackt gezählt; 64 KiB bis 25 MiB, darüber 413 `drive.file_too_large`) | noch nicht (M11 Task 21) |
+| `HERD_DRIVE_READ_MAX_BYTES` | `5242880` (5 MiB) | API und (seit M11 Task 17) Worker: das meiste einer Drive-Datei, das für eine Übernahme als Seite oder von `read_drive_file` gelesen wird (Googles Export oder die Datei, entpackt gezählt; 64 KiB bis 25 MiB, darüber 413 `drive.file_too_large`) | noch nicht (M11 Task 21) |
+| `HERD_DRIVE_MAX_READS_PER_RUN` | `30` | nur Worker: so oft fragt ein Lauf eines Agenten Google mit `search_drive` und `read_drive_file` höchstens (1 bis 1.000; danach `drive.reads_exhausted`, M11 Task 17) | noch nicht (M11 Task 21) |
 | `HERD_MAIL_MAX_BYTES` | `26214400` (25 MiB) | größter Anhang, den der Kindprozess aus einer Mail herausschreibt, und größte Mail (1 MiB bis 30 MiB: bis dahin liest der Kindprozess jede Mail, die er annimmt, auch eine aus lauter kurzen Zeilen, in seinen CPU-Sekunden und seinem Speicher; gemessen höchstens gut 3 CPU-Sekunden und 180 MiB bei 30 MiB); seit M11 Task 12 auch die größte Mail, deren Anhang die API lädt (darüber 422 `mail.too_large`) | noch nicht (M11 Task 21) |
 | `HERD_MAIL_PARSE_CPU_SECONDS` | `10` | CPU-Sekunden des Kindprozesses, der eine Mail liest oder einen Anhang herausschreibt (1 bis 300, darüber 422 `mail.too_costly`); die API liest sie seit M11 Task 12 beim Lesen einer Mail | noch nicht (M11 Task 21) |
 | `HERD_MAIL_TEXT_FETCH_BYTES` | `2097152` (2 MiB) | nur API: so viel einer Mail wird geholt, um sie zu zeigen (64 KiB bis 8 MiB); eine größere erscheint gekürzt, ihre Anhänge vielleicht nicht alle (M11 Task 12) | noch nicht (M11 Task 21) |
@@ -660,7 +673,8 @@ Wer eigene Compose-Dateien oder Manifeste pflegt: Die Kalender-Einstellungen bra
 auch der Worker (Abos und verbundene Kalender laufen dort), nicht nur die API; Collab
 liest keine davon ([`KALENDER.md`](KALENDER.md), „Betrieb“).
 
-Die fünf `HERD_MAIL_*`-Einstellungen und `HERD_DRIVE_READ_MAX_BYTES` stehen noch in
+Die fünf `HERD_MAIL_*`-Einstellungen, `HERD_DRIVE_READ_MAX_BYTES` und
+`HERD_DRIVE_MAX_READS_PER_RUN` stehen noch in
 keiner Compose-Datei und nicht im Chart; das holt M11 Task 21 nach (die Routen, die
 Mails lesen, gibt es seit M11 Task 12). Bis dahin gelten ihre Standards; nur wer ein Postfach auf einem Mailserver im eigenen Netz
 oder auf einem anderen Port verbinden will, setzt `HERD_MAIL_ALLOWED_HOSTS` für die

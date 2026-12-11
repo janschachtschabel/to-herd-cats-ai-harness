@@ -5,12 +5,15 @@ from app.modules.agents.toolbox import (
     calendar_free_time,
     calendar_reading,
     conversation,
+    drive_read_tool,
+    drive_search_tool,
+    drive_tools,
     listing,
     past_runs,
     reading,
     skill_tools,
 )
-from app.modules.agents.toolbox.base import Effect, ToolSpec
+from app.modules.agents.toolbox.base import Effect, OutsideTool, ToolSpec
 
 READ = Effect.READ
 
@@ -110,6 +113,51 @@ READING: tuple[ToolSpec, ...] = (
         calendar_free_time.find_free_time,
         1,
         READ,
+    ),
+    ToolSpec(
+        "list_drive_links",
+        "The Google Drive files and folders linked to one ticket (its key), wiki page or "
+        "space (its id): link id, title, type. Google is not asked.",
+        drive_tools.ListDriveLinksArgs,
+        drive_tools.list_drive_links,
+        1,
+        READ,
+    ),
+    ToolSpec(
+        "search_drive",
+        "Search the text of the files in the linked Google Drive folders you may read: "
+        "file id, name and type, and the link to read it through. Your query goes to "
+        "Google.",
+        drive_search_tool.SearchDriveArgs,
+        drive_tools.outside_only,
+        1,
+        READ,
+        outside=OutsideTool(
+            drive_search_tool.prepare,
+            drive_search_tool.call,
+            drive_search_tool.record,
+            sends_words=True,
+            family=drive_tools.FAMILY,
+            limit=drive_tools.reads_limit,
+        ),
+    ),
+    ToolSpec(
+        "read_drive_file",
+        "Read the text of a linked Google Drive file by its link id, or of a file below a "
+        "linked folder (file_id, as search_drive names it). Google documents, sheets, "
+        "slides, text, Markdown and HTML; long texts in parts (part=2 and on).",
+        drive_read_tool.ReadDriveFileArgs,
+        drive_tools.outside_only,
+        1,
+        READ,
+        outside=OutsideTool(
+            drive_read_tool.prepare,
+            drive_read_tool.call,
+            drive_read_tool.record,
+            sends_words=False,
+            family=drive_tools.FAMILY,
+            limit=drive_tools.reads_limit,
+        ),
     ),
     ToolSpec(
         "read_conversation",

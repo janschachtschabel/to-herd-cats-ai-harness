@@ -26,7 +26,7 @@ taken over as a page; Task 7, the Drive interface; Tasks 8, 9a–9c, 10, 11, 12,
 14, 15a and 15b, mail as pure functions, the wire, IMAP, SMTP, Gmail, mailboxes, the
 inbox, drafts and sending, a mail taken over into a ticket or a thread, the system as
 reporter, mail messages and `mail_paused`, the intake of team mailboxes, built; Task 16,
-the mail interface, built; the M11a
+the mail interface, built; Task 17, agents reading Drive, built; the M11a
 module review's fixes MA-1..MA-6 done)
 END
 and M5 Tasks 8–12.
@@ -47,7 +47,7 @@ Monday to Friday) (M4b); AI connections (OpenAI protocol, `env:`/`enc:` secrets,
 guard, optional egress proxy), model assignment and the derived `ai.use`, usage per
 call, AI policy per space and the `no_ai` lock, agents as principals with a run loop in
 the worker (M5 Tasks 1–7); agents as colleagues: levels 1–3 and a 22-tool catalog (26 since M10
-Task 18, 30 since Task 19) with
+Task 18, 30 since Task 19, 33 since M11 Task 17) with
 per-agent grants, the read and write scope per place, mention/ticket/handover triggers,
 one open run per thread, approvals and questions, the run journal with replay after a
 lost worker, run view and cancel, page and skill proposals, skills (SKILL.md only),
@@ -101,8 +101,9 @@ memory (Task 13b); a person's accounts, links and conflicts and their administra
 through the API, without a UI (Task 13c); Google Calendar (Task 14) and CalDAV (Task 15) as providers; mirror copies of one's events into a linked calendar and invitations sent by Google (Task 16); the calendar UI for accounts, links, conflicts and their administration (Task 17). Agents read calendars (Task 18): `list_calendars`, `list_events`, `read_event`,
 `find_free_time` (level 1); over `/mcp` the first three, read only (Task 20). Agents
 propose and write events (Task 19): `propose_event` (level 2), `create_event`,
-`update_event` (level 3), `invite_external` (level 4, always released); the catalog has
-30 tools.
+`update_event` (level 3), `invite_external` (level 4, always released). Agents read
+Drive (M11 Task 17): `list_drive_links`, `search_drive`, `read_drive_file` (level 1);
+the catalog has 33 tools.
 Planned, not present: embeddings, hybrid search, Docling conversion (M5 Tasks 8–11).
 Operations: `README.md` (Betriebshinweise),
 `docs/STECKBRIEF.md` (update its measurements each milestone), `docs/WIKI.md` (wiki use
@@ -194,7 +195,9 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
   `control.py`), the tool catalog (`toolbox/catalog.py` joins `catalog_reading.py` and
   `catalog_acting.py`, in the order offered) and tools (`toolbox/`, grants `grants.py`), approvals
   and questions (`approvals/`), memory (`memory.py`), run view (`run_view.py`), gauges
-  (`gauge_repository.py`); a step's checks (`step_checks.py`) and an external tool's
+  (`gauge_repository.py`); a step's checks (`step_checks.py`), a provider-reading
+  tool's call in two transactions around the provider (`outside_step.py`, M11 Task 17;
+  what it shares with `external_step.py` in `step_two_phase.py`) and an external tool's
   call in two transactions around the send (`external_step.py`, metric and cap:
   `external_metrics.py`, `external_repository.py`); external agents (`agent.kind`,
   no runs). The worker's run loop is `app/worker/runs.py` (claims with
@@ -1908,6 +1911,44 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
     `src/test/withRouter.tsx` (`renderWithRouter`: one component under a router of
     its own), `DriveLinks.test.tsx`, `AttachDialog.test.tsx`, `Accounts.test.tsx`,
     `TakeOver.test.tsx`, `DriveSearch.test.tsx`, `IntegrationSettings.test.tsx`.
+- Agents read Drive (M11 Task 17, decisions 21–23, I1–I5, I8; no migration, no route;
+  setting `HERD_DRIVE_MAX_READS_PER_RUN`, 30, 1–1,000, worker only, Compose/chart in
+  Task 21; `HERD_DRIVE_READ_MAX_BYTES` is read by the worker too):
+  - Tools (level 1, READ): `list_drive_links` (exactly one of `ticket`, `page_id`,
+    `space_id`; pages of 50 by `after`; Google never asked; `agents/toolbox/
+    drive_tools.py`), `search_drive` (`query` 1–200; one Google page per request of
+    `search_plan.lay_out`, ≤ 20 hits; `drive_search_tool.py`) and `read_drive_file`
+    (`link_id`, optional `file_id` below a linked folder, `part` 1–30; text by
+    `takeover.text_of`, ≤ 200,000 characters in `skill_tools.split` parts that fit the
+    loop's 8,000 cut, each part read anew; `drive_read_tool.py`). Results framed
+    `<untrusted source="drive">`; not over `/mcp` (`test_mcp_offered_tools`).
+  - Sight (`drive/agent_access.py`, plain values, `drive` never imports `agents`):
+    `LinkRepository.agents_see` = `readable_links_sql(run actor)` ∧
+    `for_agents_sql(org, location)`; anything else answers `NOT_FOUND` like an unknown
+    id; `read_ticket`/`read_page` never name links. A file below a folder only when the
+    folder is in its live chain (`locks.chain_of`), refused when `locks.locked_chain`;
+    a search hit dropped when the file or a parent is locked (`any_locked`).
+  - Connection (`AgentDrive.via`): the space's when `via_space`, active and the run
+    actor holds `drive.read` (`Reads.spaces` += the link's space); else the asking
+    person's own, only where `agents/own_things.person_of(ctx)` names her (alone with
+    her, or `RunRef.own_automation`: an automation run that is no event rule's,
+    `step_host.ref`) and she holds `drive.connect` (the attaching one if hers, else her
+    oldest): `Reads.personal` and `own_spaces` += her personal space and the link's
+    space. Never another person's.
+  - `ToolSpec.outside` (`OutsideTool(prepare, call, record, sends_words, family,
+    limit)`, `Prepared.through_space_account`) → `agents/outside_step.call_outside`:
+    first transaction (owned, granted, the cap by entries with `content.outside ==
+    family`, `READS_EXHAUSTED`; `sends_words` needs `policy_allows(EXTERNAL)` else
+    `POLICY_REFUSED`; `prepare`; a `confirm` grant, or under the personal mark a
+    `sends_words` call through a space connection, goes through `approvals/gate`), the
+    call with no transaction, then a second transaction that `record`s and writes the
+    entry (`step_two_phase.write_entry`) marked `outside`. Reading calls only: nothing
+    is written before the call, so a lost worker asks again; a recorded entry replays.
+  - Tests: `tests/factories_agent_drive.py` (fixture `drive_bench`: the bench's agent a
+    viewer of `linked_file`'s space, `d-team` through the space's connection, `MINE`
+    through Alice's; `use`, `call`, `tool_events`; the egress resolver also takes
+    addresses for the model's stub), `test_agent_drive_tools.py`,
+    `test_outside_step.py`, `test_private_path_drive_agents.py`.
 - Mailboxes (M11 Task 11, decisions 3, 4, 11, 13; migration `e8b4d2f6a9c1`;
   `modules/mail/{models,repository,endpoints,mailboxes,mailbox_changes,mailbox_rules,
   access,checking,providers,ending,gmail_profile,gmail_consent,mailbox_router,
@@ -2200,29 +2241,44 @@ END
   poll_work,gauges,gauge_repository}.py`, `worker/mail_poll.py`):
   - `mailbox.intake` (a space's only, check `ck_mailbox_intake_team`), `intake_since`,
     `poll_cursor` (≤ 512), `last_polled_at`, `next_poll_at`, `leased_until`,
-    `failures`, `stuck_remote_id`, `stuck_tries`. `PATCH /api/mailboxes/{id}` takes
+    `failures`, `stuck_remote_id`, `stuck_tries`, `poll_skipped` (migration
+    `e5b1c7d3f9a2`: the open batch's skipped remote ids, ≤ 50, emptied when the cursor
+    moves, `outcome.moved`/`skip`; review R15b-7). `PATCH /api/mailboxes/{id}` takes
     `intake` (`mail.moderate`; personal 422 `mailbox.intake_team_only`; on: `intake_since`
-    now at `intake_switch.CLOCK`, cursor, failures and stuck mail forgotten); a change
-    and "Prüfen" make it due never before `not_before` (`intake_switch.due_again`).
+    now at `intake_switch.CLOCK`, cursor, failures, stuck and skipped mail forgotten); a
+    change and "Prüfen" make it due never before `not_before` (`intake_switch.due_again`),
+    and every version raise of `mailbox_changes` lets the lease go
+    (`intake_switch.changed`, R15b-9). Resuming a mailbox sets `failures` 0.
   - Loop `MailPoll(db, clock=, paused=, settings=, providers=)` (`RoundLoop`): claim by
     `Mailbox.due`/`due_order` (`MAIL_AT_ONCE` 8, `LEASE` 10 min, kinds served);
     `polling.Poll.one` copies in a short transaction (`poll_reading.to_poll`), asks
-    `news` (floor IMAP `intake_since`, Gmail the later of it and `last_polled_at`) and
+    `news` (floor IMAP `intake_since`, Gmail the later of it and `last_polled_at` −
+    `poll_reading.FLOOR_MARGIN` 1 h, R15b-6) and
     each `fetch_text` + `inbox.shown` with no transaction (I5); each mail written by
     `poll_work.Work.write` in one transaction at the claimed lease and version
     (`outcome.held`: a change meanwhile lets the lease go, committed; lost writes
     nothing); the cursor moves only after a whole batch, taken mails are passed before
     fetching (head Message-ID and remote id); `SHARE` 60 s, `PER_ROUND` 50, `MARGIN`
-    2 min. A mail failing three times is skipped (`stuck_*`). `outcome`: succeeded,
-    failed (backoff 5 min doubling to the interval; the fifth `paused`/`failures`,
-    version + 1, `notifications.paused`), throttled (`not_before`), limited.
-  - `intake.take(session, box, mail, listed, *, now)` → `Taken` own|duplicate|reply|
+    2 min. A mail failing three times for its own sake is skipped (`stuck_*`, log
+    `mail.intake_skipped`): `ANSWERED` codes, its write, or `mail.protocol`/`timeout`
+    after another fetch of the poll answered; anything else is the mailbox's failure
+    (`poll_work._fetch_failed`, R15b-3). `outcome`: succeeded, failed (backoff 5 min
+    doubling to `max(interval, LONGEST_BACKOFF 1 h)`; the fifth `paused`/`failures`,
+    version + 1, `notifications.paused`), throttled (`not_before`), limited; only the
+    poll clears `mail.intake_limited` (`outcome.wrote`, never `BackoffRepository.
+    reached`, R15b-8).
+  - `intake.take(session, box, mail, listed, *, raw, now)` → `Taken` own|duplicate|reply|
     ticket|id_reused|limited (lock order 4; reply through `mail_ref.message_id_hash` or
-    `mail_draft.message_id` → `mail_ref_id` of this mailbox, `post_mail` with
-    `client_id = uuid5(mailbox, identity:conversation)`, a ref on the message; a
-    Message-ID another mail of the mailbox already has: a ticket keyed
-    `remote:<remote_id>`, ruling R14; an IMAP id renumbered by UIDVALIDITY is the same
-    mail; `HOURLY` 60 tickets, else nothing written, cursor kept, `last_code`
+    `mail_draft.message_id` → `mail_ref_id` of this mailbox, only to a ticket of the
+    mailbox's space (R15b-4), `post_mail` with
+    `client_id = uuid5(mailbox, identity:conversation)`, a ref on the message; a mail
+    without a Message-ID, or with one another mail of the mailbox already has (ruling
+    R14), keyed by `bytes_hash(raw)`, the SHA-256 of what `fetch_text` returned (R15b-2;
+    a `remote:<remote_id>` ref of a take-over by hand still counts, `identity_of`); an
+    IMAP id of another UIDVALIDITY is the taken mail only while its INTERNALDATE is
+    unknown or ≤ the ref's `created_at` + `RENUMBERED_MARGIN` 1 h (`same_mail`,
+    R15b-5); `HOURLY` 60 tickets and replies together (`written_since`, asked before
+    either, R15b-1), else nothing written, cursor kept, `last_code`
     `mail.intake_limited`, moderators told once, worded by the activity). The system
     never answers a mail. `mime/reading.head_only` reads In-Reply-To and References.
   - Metrics `herd_mail_intake_total{outcome}` (`metrics.took`), `op` `news`; gauges
@@ -2231,7 +2287,9 @@ END
     (`intake` on savepoints, `ready` on `real_db`, `Hooked` provider),
     `test_mail_intake.py`, `test_mail_poll_loop.py`, `test_mail_poll_real.py`,
     `test_mail_intake_switch.py`, `test_mail_intake_metrics.py`,
-    `test_private_path_mail_intake.py`.
+    `test_private_path_mail_intake.py`, `test_mail_intake_fixes.py`; the review's
+    proofs `test_review_m11_task15b.py`, `_gmail.py`. `PrivateMail.words` hold letters
+    only (no id or timestamp can contain one).
 - Mail UI (M11 Task 16; no route, no migration; `frontend/src/features/mail/{keys,
   abilities,queries,mutations,format}.ts`, `mailboxes/`, `inbox/`, `drafts/`,
   `takeover/`, `refs/`, `features/admin/integrations/{MailApps,MailAppDialog,

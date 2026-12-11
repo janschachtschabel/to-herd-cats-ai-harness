@@ -13,7 +13,8 @@ agent may use only with a person's release (`confirm`) passes `approvals/gate.py
 first, in the same transaction; under the personal mark a write others could read
 asks that release too (`_run`, `personal_mark.py`), whatever the grant. An external
 MCP server's tool (`ToolSpec.remote`) runs in two transactions around the remote call
-instead (`external_step.py`).
+instead (`external_step.py`), and so does a tool that asks a provider
+(`ToolSpec.outside`: `outside_step.py`).
 
 Bounds (module review M6, findings 3 and 14; review 2, finding 8):
 - Every step (the checks before a model call, the record after it, a tool's step,
@@ -47,6 +48,7 @@ from app.core.outbox import caused_by
 from app.modules.agents.approvals.gate import gate, settle_timed_out
 from app.modules.agents.executor_repository import RunSteps
 from app.modules.agents.external_step import call_external
+from app.modules.agents.outside_step import call_outside
 from app.modules.agents.personal_step import owes_release, run_tool
 from app.modules.agents.read_repository import ReadRepository
 from app.modules.agents.run_models import (
@@ -157,11 +159,14 @@ class RunHost:
             raise Halt("deadline")
         try:
             async with asyncio.timeout(left + CUT_GRACE_SECONDS):
-                result = await (
-                    call_external(self, step, call, args, spec)
-                    if spec.remote is not None
-                    else once_more(self.run, lambda: self._tool_step(step, call, args, spec))
-                )
+                if spec.remote is not None:
+                    result = await call_external(self, step, call, args, spec)
+                elif spec.outside is not None:
+                    result = await call_outside(self, step, call, args, spec)
+                else:
+                    result = await once_more(
+                        self.run, lambda: self._tool_step(step, call, args, spec)
+                    )
         except (Lost, Halt):
             raise
         except TimeoutError as exc:  # anything but the database, past the deadline
@@ -257,6 +262,7 @@ class RunHost:
             c.conversation_id,
             self.run.reply_to,
             c.chain_depth,
+            own_automation=c.automation_id is not None and not self.run.event_rule,
         )
 
     def next_seq(self) -> int:

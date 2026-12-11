@@ -6,7 +6,8 @@ Diese Datei wächst mit M11 mit; bisher gebaut sind die Grundlagen (Task 1: Zug�
 Rechte, Schalter), der nur lesende Drive-Client (Task 2), die **Verbindungen**
 (Task 3), die **Verweise** an Seiten, Aufgaben und Bereichen (Task 4) und das
 **Blättern in Ordnern und die Suche** (Task 5), die **Übernahme als Seite**
-(Task 6) und die **Oberfläche** dafür (Task 7).
+(Task 6), die **Oberfläche** dafür (Task 7) und **Agenten, die Drive lesen**
+(Task 17).
 
 ## Für Personen
 
@@ -135,6 +136,17 @@ Rechte, Schalter), der nur lesende Drive-Client (Task 2), die **Verbindungen**
   die alte Bereichsverbindung entstanden waren; wer eine solche Datei erneut anhängt,
   bindet den alten Verweis neu, statt einen zweiten zu machen.
 
+- **Agenten** (Task 17) lesen Drive wie man selbst, nur weniger: Sie sehen die
+  Verweise eines Tickets, einer Seite oder eines Bereichs, suchen in verknüpften
+  Ordnern und lesen den Text einer verknüpften Datei, nie mehr. Ein Verweis in einem
+  Bereich, dessen KI-Richtlinie es nicht zulässt, oder ein für KI gesperrter (auch nur
+  dieselbe Datei anderswo, ihre Seite oder ein Ordner über ihr) ist für Agenten nicht
+  da. Über die Verbindung eines Bereichs liest ein Agent, was über sie angehängt wurde;
+  über die eigene Verbindung nur, wenn er allein für einen arbeitet (in der
+  Direktnachricht mit ihm oder in einer eigenen Aufgabe), und was er so liest, gibt er
+  ohne Freigabe nirgendwo anders hin weiter. Was das im Einzelnen heißt:
+  [`AGENTEN.md`](AGENTEN.md#drive-lesen-seit-m11).
+
 ## Für die Verwaltung
 
 - **Drive-Apps**: Die Verwaltung trägt eine Google-App für Drive ein (Name, Client-ID,
@@ -182,7 +194,11 @@ Oberfläche `frontend/src/features/drive/` und `features/admin/integrations/`; A
 - Eine Einstellung: `HERD_DRIVE_READ_MAX_BYTES` (API, Standard 5 MiB, 64 KiB bis
   25 MiB), das meiste einer Datei, das eine Übernahme als Seite liest (Googles Export
   oder die Datei, entpackt gezählt; eine Größe, die Google nennt, wird vorher
-  verglichen). Noch in keiner Compose-Datei und nicht im Chart (M11 Task 21).
+  verglichen); seit Task 17 liest sie auch der Worker für `read_drive_file`. Dazu
+  `HERD_DRIVE_MAX_READS_PER_RUN` (Worker, Standard 30, 1 bis 1.000): so oft fragt ein
+  Lauf eines Agenten Google höchstens. Beide noch in keiner Compose-Datei und nicht im
+  Chart (M11 Task 21); der Worker erreicht Google wie die API über den Egress-Schutz
+  (`HERD_AI_EGRESS_PROXY`, mit `networkPolicy.enabled` über `networkPolicy.aiEgress`).
 - Die Identität eines Google-Kontos wird nur als HMAC unter
   `HERD_SECRET_KEY` gespeichert (mit dem Fingerabdruck des Schlüssels; nach einem
   Schlüsselwechsel gilt auch `HERD_SECRET_KEY_PREVIOUS`, ein unbekannter Schlüssel lernt
@@ -389,3 +405,18 @@ Oberfläche `frontend/src/features/drive/` und `features/admin/integrations/`; A
   `drive.taken_over` (am Verweis: `page_id`, `space_id`, `link_id`, `no_ai`; nie Name
   oder Text). Der Name der Datei wird der Titel der Seite; deren eigenes
   `page.created` nennt wie bei jeder Seite ihren Pfad.
+- Agenten (Task 17, `drive/agent_access.py`, `drive/agent_reading.py`; die Werkzeuge in
+  `agents/toolbox/drive_*.py`): Ein Lauf kennt einen Verweis nach
+  `sight.readable_links_sql` (sein Akteur) und `sight.for_agents_sql` (Richtlinie für
+  seinen Datenort, keine Sperre) zugleich, sonst `No Drive links found (or not
+  readable).`, dieselben Worte wie für eine unbekannte ID. Über die Verbindung eines
+  Bereichs nur bei `via_space`, aktiver Verbindung und `drive.read` des Laufs; sonst
+  die eigene der fragenden Person nur in ihrer Direktnachricht allein mit dem Agenten
+  oder ihrer eigenen Aufgabe (`agents/own_things.py`), mit persönlicher Marke. Eine
+  Datei unter einem Ordner nur, wenn der Ordner in ihrer Kette bei Google liegt
+  (`locks.chain_of`), und nicht, wenn die Kette irgendwo gesperrt ist
+  (`locks.locked_chain`); ein Suchtreffer nicht, wenn die Datei oder ein Elternordner
+  gesperrt ist. Text nach `takeover.text_of` bis `HERD_DRIVE_READ_MAX_BYTES`, dem Modell
+  höchstens 200.000 Zeichen. Google wird zwischen zwei Transaktionen gefragt
+  (`agents/outside_step.py`); höchstens `HERD_DRIVE_MAX_READS_PER_RUN` Aufrufe je Lauf.
+  Nicht über `/mcp`.
