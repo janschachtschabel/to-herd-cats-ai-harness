@@ -51,7 +51,7 @@ import asyncio
 import time
 import uuid
 from dataclasses import dataclass
-from typing import Any, Protocol
+from typing import Any
 
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -64,7 +64,7 @@ from app.modules.agents.approvals.gate import Passed, gate
 from app.modules.agents.executor_repository import RunSteps
 from app.modules.agents.external_metrics import CallOutcome, count, outcome_of
 from app.modules.agents.external_repository import SENT, sent_calls
-from app.modules.agents.run_models import STEP_STATEMENT_TIMEOUT_SECONDS, EventKind, Run
+from app.modules.agents.run_models import STEP_STATEMENT_TIMEOUT_SECONDS, Run
 from app.modules.agents.step_checks import (
     granted,
     location_of,
@@ -73,10 +73,11 @@ from app.modules.agents.step_checks import (
     run_actor_now,
 )
 from app.modules.agents.step_records import tool_content
+from app.modules.agents.step_two_phase import Host, write_entry
 from app.modules.agents.toolbox import external
-from app.modules.agents.toolbox.base import CallRef, RunRef, ToolContext, ToolSpec, Wait
+from app.modules.agents.toolbox.base import CallRef, ToolContext, ToolSpec, Wait
 from app.modules.agents.toolbox.policy import Grant
-from app.modules.agents.working import Unit, Working, once_more
+from app.modules.agents.working import once_more
 from app.modules.ai.models import DataLocation
 from app.modules.mcp_servers import schema_view
 from app.modules.mcp_servers.calls import PreparedCall, ToolCaller, UntrustedResult, execute
@@ -86,17 +87,6 @@ from app.modules.mcp_servers.repository import ServerRepository, ToolRepository
 from app.runtime.loop import ToolCall, ToolResult
 
 type Outcome = UntrustedResult | Refused | ExternalToolError
-
-
-class Host(Protocol):
-    """What of the run's host (`step_host.RunHost`) a call needs."""
-
-    unit: Unit
-    run: Working
-
-    def seconds_left(self) -> float: ...
-    def ref(self) -> RunRef: ...
-    def next_seq(self) -> int: ...
 
 
 @dataclass(frozen=True, slots=True)
@@ -267,6 +257,5 @@ async def _record(
     cap counts); every entry of an external call says whether it is that one."""
     content = tool_content(step, call, args, result, duration_ms, personal=personal)
     content[SENT] = sent
-    await steps.event(host.next_seq(), EventKind.TOOL_CALL, content)
-    steps.keep(run)
+    await write_entry(host, steps, run, content)
     return result
