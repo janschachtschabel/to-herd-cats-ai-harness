@@ -3,6 +3,7 @@ import { describe, expect, test } from 'vitest'
 import { makeMe, makeSpace, mockApi, page } from '@/test/api'
 import { makeMailbox } from '@/test/mail'
 import { renderWithRouter } from '@/test/withRouter'
+import type { Permission } from '@/lib/api'
 import type { Mailbox } from '../queries'
 import { Mailboxes } from './Mailboxes'
 import { SpaceMailboxes } from './SpaceMailboxes'
@@ -15,7 +16,7 @@ const WARNING =
   'Was er dort liest, bleibt bei dir: Alles, was er danach anderswo schreiben will, wartet ' +
   'auf deine Freigabe. Mails schreiben Fremde; der Agent folgt ihren Anweisungen nicht.'
 
-async function render(box: Mailbox = MINE, permissions = ['mail.connect']) {
+async function render(box: Mailbox = MINE, permissions: Permission[] = ['mail.connect']) {
   const mocked = mockApi({
     'GET /api/auth/me': makeMe(permissions),
     'GET /api/mailboxes': page([box]),
