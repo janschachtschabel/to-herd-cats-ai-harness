@@ -150,6 +150,7 @@ class Mailbox(UuidPk, OrgScoped, Base):
             "NOT intake OR (space_id IS NOT NULL AND intake_since IS NOT NULL)",
             name="intake_team",
         ),
+        CheckConstraint("NOT ai_access OR owner_id IS NOT NULL", name="ai_access_personal"),
         CheckConstraint("failures >= 0 AND stuck_tries >= 0", name="poll_counts"),
         CheckConstraint(
             "jsonb_typeof(poll_skipped) = 'array'"
@@ -203,6 +204,10 @@ class Mailbox(UuidPk, OrgScoped, Base):
         Boolean, nullable=False, default=False, server_default=text("false")
     )
     intake_since: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # The owner lets her agents read her personal mailbox (task 18; never a space's).
+    ai_access: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
     poll_cursor: Mapped[str | None] = mapped_column(String(CURSOR_MAX))
     last_polled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     next_poll_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
