@@ -35,6 +35,7 @@ const NOT_ANSWERS = new Set([
   'mail.intake_refused',
   'mail.intake_poll_failed',
   'mail.intake_round_failed',
+  'mail.intake_skipped',
   'mail.metrics_failed',
   'mail.parse_failed',
   'mail.wire_failed',

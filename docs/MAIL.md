@@ -118,14 +118,19 @@ aus neuer Post Aufgaben) und die **Oberfläche** dafür (Task 16). Agenten folge
   Aufgaben** und damit die Post des Postfachs: Nur einschalten, wo das gewollt ist.
   Antwortet jemand auf eine Mail, aus der eine Aufgabe wurde, oder auf eine Antwort,
   die aus der Aufgabe gesendet wurde, landet die Antwort als Mail-Nachricht im Faden
-  dieser Aufgabe, nicht in einer neuen. Die eigene gesendete Post des Postfachs wird
+  dieser Aufgabe, nicht in einer neuen, solange die Aufgabe im Bereich des Postfachs
+  liegt. Hat jemand eine Mail von Hand in eine Aufgabe eines **anderen** Bereichs
+  übernommen, werden Antworten darauf hier zu neuen Aufgaben: Der Eingang schreibt nie
+  in einen anderen Bereich. Die eigene gesendete Post des Postfachs wird
   übergangen; jede Mail wird nur einmal übernommen, auch wenn sie zugleich jemand von
-  Hand übernimmt. Das System **antwortet nie** auf eine Mail. Höchstens 60 Aufgaben je
-  Postfach in der Stunde; was darüber ankommt, folgt in der nächsten Stunde, und die
-  Moderation erfährt es einmal in der Aktivität. Der Eingang fragt etwa alle fünf
-  Minuten; scheitert er fünfmal in Folge, hält er an und sagt es der Moderation;
-  „Prüfen“ setzt ihn fort. Eine Mail, die sich dreimal nicht lesen oder schreiben
-  lässt, wird übersprungen.
+  Hand übernimmt. Das System **antwortet nie** auf eine Mail. Höchstens 60 Einträge je
+  Postfach in der Stunde, neue Aufgaben und Antworten in Fäden zusammen; was darüber
+  ankommt, folgt in der nächsten Stunde, und die Moderation erfährt es einmal in der
+  Aktivität. Der Eingang fragt etwa alle fünf Minuten; scheitert er, wartet er 5, 10,
+  20 und 40 Minuten, und scheitert er fünfmal in Folge (bei den Standardwerten nach
+  gut einer Stunde), hält er an und sagt es der Moderation; „Prüfen“ setzt ihn fort.
+  Eine Mail, die sich dreimal nicht lesen oder schreiben lässt, wird übersprungen;
+  ist der Server gestört, zählt das nicht gegen die Mail.
 - **Grenzen beim Senden**: höchstens 10 Mails je Postfach in zehn Minuten und 200
   (einstellbar) in 24 Stunden; Mails, deren Ausgang offen ist, zählen mit. Während eine
   Mail gesendet wird, lassen sich Server und Zugang des Postfachs nicht ändern.
@@ -230,8 +235,12 @@ Für Entwickler: `backend/app/modules/mail/` (`mailboxes.py`, `mailbox_changes.p
   Worker, Standard 5, 1–1.440): so oft fragt der Eingang ein Postfach; noch nicht in
   Compose oder im Chart (Task 21). In der Wartung ruht er. Ein Mailserver, der nicht
   antwortet, hält keine Erinnerung und keine Automatisierung auf. Rückzug nach einem
-  Fehler: 5 Minuten, verdoppelt bis zum Intervall; der fünfte in Folge hält das
-  Postfach an (`paused`, `failures`). Die Uhren der Worker müssen wie die der API auf
+  Fehler: 5 Minuten, verdoppelt bis zum Intervall oder einer Stunde, was länger ist
+  (5, 10, 20, 40 Minuten beim Standard); der fünfte in Folge hält das Postfach an
+  (`paused`, `failures`), beim Standard also frühestens 75 Minuten nach dem ersten.
+  Setzt der Mail-Schalter ein so angehaltenes Postfach fort, beginnt die Zählung neu.
+  Übersprungene Mails protokolliert der Worker als `mail.intake_skipped` (IDs und
+  Code). Die Uhren der Worker müssen wie die der API auf
   wenige Sekunden stimmen (die Lease von 10 Minuten).
 - Metriken des Eingangs (Worker): `herd_mail_intake_total{outcome}` (`ticket`,
   `id_reused`, `reply`, `own`, `duplicate`, `limited`, `skipped`, `failed`, `paused`,
@@ -569,12 +578,16 @@ Für Entwickler: `backend/app/modules/mail/` (`mailboxes.py`, `mailbox_changes.p
   - `mailbox` dazu: `intake` (nur mit `space_id` und `intake_since`, Check
     `ck_mailbox_intake_team`), `intake_since`, `poll_cursor` (der Zeiger des Anbieters,
     ≤ 512), `last_polled_at` (Beginn des letzten Abrufs, der alles las), `next_poll_at`,
-    `leased_until`, `failures`, `stuck_remote_id`, `stuck_tries`. `PATCH
+    `leased_until`, `failures`, `stuck_remote_id`, `stuck_tries`, `poll_skipped`
+    (Migration `e5b1c7d3f9a2`: die im offenen Stapel übersprungenen Remote-IDs, ≤ 50,
+    vergessen, sobald der Zeiger rückt). `PATCH
     /api/mailboxes/{id}` nimmt `intake` (`mail.moderate`; ein eigenes Postfach 422
     `mailbox.intake_team_only`; Einschalten setzt `intake_since` auf jetzt und vergisst
     Zeiger, Fehler und hängende Mail, Ausschalten nimmt `next_poll_at`; auditiert als
     `mail.changed` mit dem Feld `intake`). Eine Änderung und „Prüfen“ machen das
-    Postfach fällig, nie vor `not_before`; „Prüfen“ setzt die Fehler zurück.
+    Postfach fällig, nie vor `not_before`, und lassen eine laufende Lease los
+    (`intake_switch.changed`, bei jeder Änderung, die `version` hebt: ein Worker, der
+    mit ihr starb, hält nichts auf); „Prüfen“ setzt die Fehler zurück.
     `MailboxOut` zeigt `intake`, `intake_since`, `last_polled_at`.
   - Fällig (`Mailbox.due`): Eingang an, Bereich, `active` oder `failing`, ein Zugang,
     der Mail-Schalter der Organisation an, `next_poll_at` erreicht, kein `not_before`
@@ -582,7 +595,8 @@ Für Entwickler: `backend/app/modules/mail/` (`mailboxes.py`, `mailbox_changes.p
     der Worker bedient). Je Postfach eine kurze Transaktion, die kopiert, was der
     Abruf braucht (`poll_reading.to_poll`: nichts bei anderer Version), dann
     `news(cursor, floor)` (Boden: IMAP `intake_since`, Gmail das spätere von
-    `intake_since` und `last_polled_at`), je Mail `fetch_text` und das Lesen im Kind
+    `intake_since` und `last_polled_at` minus einer Stunde, `FLOOR_MARGIN`: Gmail
+    datiert eine Mail bei der Annahme, die Uhr des Workers kann vorgehen), je Mail `fetch_text` und das Lesen im Kind
     ohne Transaktion; je Mail eine Transaktion mit Savepoint, nur für Lease und Version
     des Beginns (eine Änderung der Moderation dazwischen gewinnt: die Lease geht, nichts
     wird geschrieben; eine verlorene Lease schreibt nichts). Der Zeiger rückt erst nach
@@ -592,24 +606,36 @@ Für Entwickler: `backend/app/modules/mail/` (`mailboxes.py`, `mailbox_changes.p
     `MARGIN` (2 Minuten) vor dem Ende der Lease und ist dann sofort wieder fällig.
   - `intake.take` (Sperrreihenfolge 4: `mailbox` → Aufgabe → `mail_ref`): `own`,
     `duplicate`, `reply` (über `mail_ref.message_id_hash` oder `mail_draft.message_id`
-    → `mail_ref_id`, nur dieses Postfachs; `post_mail` mit einer `client_id` aus
+    → `mail_ref_id`, nur dieses Postfachs und nur auf eine Aufgabe im Bereich des
+    Postfachs, sonst eine neue Aufgabe; `post_mail` mit einer `client_id` aus
     Postfach, Kennung der Mail und Faden; ein `mail_ref` auf die Nachricht), `ticket`
     (`create_from_outside`, `quoting.as_ticket`; zu große oder unlesbare Mails mit dem
     Kopf als Titel und dem Code statt Text), `id_reused` (dieselbe Message-ID von einer
-    anderen Mail: eine Aufgabe unter `remote:<remote_id>`; eine IMAP-Mail, die eine neue
-    UIDVALIDITY nur neu nummeriert, ist dieselbe), `limited` (60 Aufgaben in der Stunde:
-    nichts geschrieben, der Zeiger bleibt, `last_code` `mail.intake_limited`, einmal
-    `mail_paused` an die Moderation; die Aktivität sagt es so). Eine Mail ohne
-    Message-ID gilt unter `remote:<remote_id>` (nach einer neuen UIDVALIDITY kann sie
-    ein zweites Mal kommen).
-  - Fehler: Holen oder Schreiben einer Mail scheitert → `stuck_remote_id`/`stuck_tries`,
-    nach drei Versuchen wird sie übersprungen (`skipped`). Ein Abruf, der scheitert:
-    `failures` + 1, `failing`, Rückzug 5 Minuten verdoppelt bis zum Intervall; der
+    anderen Mail: eine Aufgabe unter dem SHA-256 ihrer Bytes; eine IMAP-Mail einer
+    anderen UIDVALIDITY ist die schon übernommene nur, wenn ihr INTERNALDATE unbekannt
+    ist oder nicht nach `created_at` des Verweises plus einer Stunde liegt,
+    `RENUMBERED_MARGIN`), `limited` (60 Aufgaben und Antworten zusammen in der Stunde,
+    gezählt an den `mail_ref` des Eingangs, `written_since`, vor einer Antwort wie vor
+    einer Aufgabe: nichts geschrieben, der Zeiger bleibt, `last_code`
+    `mail.intake_limited`, einmal `mail_paused` an die Moderation; die Aktivität sagt
+    es so; den Code löscht nur der Abruf, wenn er wieder schreibt oder alles liest,
+    nie ein anderer beantworteter Aufruf). Eine Mail ohne Message-ID gilt unter dem
+    SHA-256 der Bytes, die `fetch_text` lieferte (dieselben nach jeder Neunummerierung);
+    ein Verweis von Hand unter `remote:<remote_id>` zählt weiter.
+  - Fehler: scheitert eine Mail selbst (`mail.not_found`, `mail.too_large`, ihr
+    Schreiben, oder `mail.protocol`/`mail.timeout`, nachdem im selben Abruf eine andere
+    Mail geholt wurde) → `stuck_remote_id`/`stuck_tries`, nach drei Versuchen wird sie
+    übersprungen (`skipped`, in `poll_skipped` bis der Zeiger rückt). Alles andere
+    (`Throttled`, `NotAuthorized`, `mail.unreachable`, `blocked`, `tls`, ein Timeout
+    ohne solchen Erfolg) ist ein Fehler des Postfachs und zählt nie gegen die Mail.
+    Ein Abruf, der scheitert: `failures` + 1, `failing`, Rückzug 5 Minuten verdoppelt
+    bis zu `max(Intervall, 1 Stunde)`; der
     fünfte `paused` mit `pause_code` `failures`, `version` + 1, `mail_paused` an die
     Moderation. `Throttled` setzt `not_before` (ein „Prüfen“ fragt davor nicht);
     verweigerter Zugang `needs_reconnect` (wie beim Lesen). Beweise:
     `tests/test_mail_intake.py`, `test_mail_poll_loop.py`, `test_mail_poll_real.py`,
     `test_mail_intake_switch.py`, `test_mail_intake_metrics.py`,
-    `test_private_path_mail_intake.py`.
+    `test_private_path_mail_intake.py`, `test_mail_intake_fixes.py`, die Beweise des
+    Reviews `test_review_m11_task15b.py`, `test_review_m11_task15b_gmail.py`.
 - Sperrreihenfolge: Schalter → Advisory-Sperre → `mailbox` → Zugang; `mailbox` →
   `mail_draft`; `mailbox` → Aufgabe → `mail_ref`.

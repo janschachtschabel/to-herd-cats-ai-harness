@@ -439,6 +439,14 @@ dahin gilt:
   Entwürfen, Senden und Übernehmen in eine Aufgabe oder einen Kanal, „Aus E-Mail“ bei
   einer Aufgabe, „E-Mail-Eingang“ als Meldender, und unter Integrationen die
   Google-Apps für Gmail und die Übersicht aller Postfächer ([`MAIL.md`](MAIL.md)).
+- Die Prüfung von M11 Task 15b ändert den Eingang (Migration `e5b1c7d3f9a2`: eine
+  Spalte und ein Index, nur erweiternd; keine Einstellung): die 60 in der Stunde
+  zählen Antworten in Fäden mit; eine Mail ohne Message-ID erkennt der Eingang an
+  ihren Bytes, auch nach einer neuen UIDVALIDITY; Antworten folgen keiner Aufgabe in
+  einen anderen Bereich; ein gestörter Server lässt keine Mail mehr überspringen; der
+  Rückzug wächst bis zu einer Stunde, sodass ein Postfach beim Standard erst nach gut
+  einer Stunde Fehlern anhält; eine Änderung oder „Prüfen“ wirkt sofort, auch wenn ein
+  Worker mit seiner Lease starb ([`MAIL.md`](MAIL.md)).
 - Die Modulprüfung M10a des Kalenderkerns (ohne Migration und ohne Einstellung): ein Abo
   im persönlichen Bereich macht niemanden belegt; eine private oder abgesagte Ausnahme
   bleibt es, wenn ihre Serie wieder öffentlich wird oder wieder stattfindet; Inhalt

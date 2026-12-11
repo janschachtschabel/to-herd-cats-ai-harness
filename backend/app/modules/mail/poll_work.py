@@ -21,7 +21,7 @@ from app.modules.mail.mime_bounded import MailBusy
 from app.modules.mail.models import Mailbox
 from app.modules.mail.outcome import Held, held
 from app.modules.mail.poll_reading import ToPoll
-from app.modules.mail.provider import Listed, MailFailed, News, Throttled
+from app.modules.mail.provider import PROTOCOL, TIMEOUT, Listed, MailFailed, News, Throttled
 from app.modules.mail.ref_models import identity_hash
 
 if TYPE_CHECKING:
@@ -34,6 +34,8 @@ MARGIN = timedelta(minutes=2)  # no new mail this close to the lease's end
 PER_ROUND = 50  # mails fetched in one mailbox's round
 NEWS_LIMIT = 50  # a full batch: more may wait
 ERROR = "mail.intake_error"  # a failure of our own (logged with its class)
+WROTE = frozenset({intake.Taken.TICKET, intake.Taken.ID_REUSED, intake.Taken.REPLY})
+SKIPPED = "mail.intake_skipped"  # a mail tried out and passed (logged with ids)
 
 
 @dataclass
@@ -67,6 +69,8 @@ class Work:
         self.provider = poll.providers[found.ref.kind]
         self.cursor = found.cursor
         self.fetched = 0
+        self.fetched_ok = False  # a mail of this poll was fetched: the server answers
+        self.skipped = set(found.skipped)  # of the open batch (R15b-7)
 
     async def write(self, step: Callable[[AsyncSession, Mailbox], object]) -> None:
         """`step` on the held row in one transaction; nothing when it is no longer this
@@ -100,10 +104,11 @@ class Work:
             await self.write(self._moved)
 
     def _moved(self, session: AsyncSession, row: Mailbox) -> None:
-        row.poll_cursor = self.cursor
+        outcome.moved(row, self.cursor)
+        self.skipped.clear()
 
     def _done(self, session: AsyncSession, row: Mailbox) -> None:
-        row.poll_cursor = self.cursor
+        self._moved(session, row)
         row.last_polled_at = self.began
         outcome.succeeded(row, self.poll.clock.now(), self.poll.interval)
 
@@ -163,22 +168,31 @@ class Work:
             if listed.remote_id in known:
                 self.polled.outcomes.append(intake.Taken.DUPLICATE.value)
                 continue
-            if self._skipped(listed):
+            if listed.remote_id in self.skipped:  # skipped already (counted then)
+                continue
+            if self._tried_out(listed):
                 await self._skip(listed.remote_id)
                 continue
             if self.fetched >= PER_ROUND or self.poll.clock.now() >= self.deadline:
                 return False
             self.fetched += 1
-            mail = await self._fetch(listed)
-            if not await self._take(listed, mail):
+            mail, raw = await self._fetch(listed)
+            self.fetched_ok = True
+            if not await self._take(listed, mail, raw):
                 return False
         return True
 
     async def _skip(self, rid: str) -> None:
-        await self.write(lambda s, row: outcome.unstuck(row, rid))
+        """Skipped for good in this batch, a counted code and a log line (ids and the
+        code only; decision 17)."""
+        await self.write(lambda s, row: outcome.skip(row, rid))
+        self.skipped.add(rid)
         self.polled.outcomes.append("skipped")
+        logger.warning(
+            "mail.intake_skipped", extra={"mailbox_id": str(self.mailbox_id), "code": SKIPPED}
+        )
 
-    def _skipped(self, listed: Listed) -> bool:
+    def _tried_out(self, listed: Listed) -> bool:
         return (
             self.found.stuck_remote_id == listed.remote_id
             and self.found.stuck_tries >= outcome.STUCK_TRIES
@@ -195,11 +209,11 @@ class Work:
             for listed in items:
                 digest = identity_hash(listed.head.message_id, listed.remote_id)
                 taken = await repo.taken(ref.id, digest)
-                if any(intake.same_mail(ref.kind, r.remote_id, listed.remote_id) for r in taken):
+                if any(intake.same_mail(ref.kind, r, listed) for r in taken):
                     found.add(listed.remote_id)
         return found
 
-    async def _fetch(self, listed: Listed) -> ReadMail:
+    async def _fetch(self, listed: Listed) -> tuple[ReadMail, bytes]:
         settings = self.poll.settings()
         budget = settings.mail_text_fetch_bytes
         called = self.poll.clock.now()
@@ -211,7 +225,7 @@ class Work:
                 "fetch_text",
                 lambda: self.provider.fetch_text(self.found.access, rid, budget),
             )
-            return await shown(fetched, settings)
+            return await shown(fetched, settings), fetched.raw
         except MailBusy:
             await self._busy()
             raise Stop from None
@@ -223,14 +237,27 @@ class Work:
     async def _fetch_failed(
         self, session: AsyncSession, row: Mailbox, failed: MailFailed, called: datetime, rid: str
     ) -> None:
-        outcome.stuck(row, rid)
-        if failed.code in backoff.ANSWERED:  # about the mail: tried again at once
+        """A try counts against the mail only when the failure is about it (review
+        R15b-3): the provider answered that it is not there or too large, or it failed
+        in passing (`mail.protocol`, `mail.timeout`) where another mail of this poll was
+        fetched. Anything else is the mailbox's failure: never the mail's."""
+        now = self.poll.clock.now()
+        if failed.code in backoff.ANSWERED:  # tried again at once
+            outcome.stuck(row, rid)
             await self._answered(session, called)
-            outcome.more(row, self.poll.clock.now())
+            outcome.more(row, now)
+            return
+        if failed.code in (PROTOCOL, TIMEOUT) and self.fetched_ok:
+            outcome.stuck(row, rid)
+            ref = self.found.ref
+            await backoff.after_call(
+                session, ref.id, failed, now, route_version=ref.route_version, began=called
+            )
+            outcome.more(row, now)
             return
         await self._call_failed(session, row, failed, called)
 
-    async def _take(self, listed: Listed, mail: ReadMail) -> bool:
+    async def _take(self, listed: Listed, mail: ReadMail, raw: bytes) -> bool:
         """Whether the poll goes on after this mail."""
         taken: list[intake.Taken] = []
 
@@ -238,7 +265,7 @@ class Work:
             now = self.poll.clock.now()
             try:
                 async with session.begin_nested():
-                    taken.append(await intake.take(session, row, mail, listed, now=now))
+                    taken.append(await intake.take(session, row, mail, listed, raw=raw, now=now))
             except (SQLAlchemyError, ValueError) as refused:
                 logger.warning(
                     "mail.intake_refused",
@@ -252,6 +279,8 @@ class Work:
                 await outcome.limited(session, row, now, interval, told=self.found.limited)
                 return
             outcome.unstuck(row, listed.remote_id)
+            if taken[0] in WROTE:
+                outcome.wrote(row)
 
         await self.write(step)
         if not taken:

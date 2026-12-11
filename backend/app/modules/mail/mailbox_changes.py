@@ -187,6 +187,7 @@ class MailboxChanges:
             box.route_version += 1
             _settle(box, None)
         box.version += 1
+        intake_switch.changed(box)
         await self.session.flush()
         details = {"fields": sorted(changed)}
         await record(self.session, actor, CHANGED, "mailbox", box.id, details)
@@ -242,6 +243,7 @@ class MailboxChanges:
         box = await self._checked_route(actor, box, values, data.password, data.version)
         box.route_version += 1
         box.version += 1
+        intake_switch.changed(box)
         _settle(box, None)
         await self.session.flush()
         details = {**hosts_of(box), "again": True}
@@ -264,6 +266,7 @@ class MailboxChanges:
             box.connector_id = made.id
         box.route_version += 1
         box.version += 1
+        intake_switch.changed(box)
         await self.session.flush()
         url = await FlowService(self.session).start(
             actor, session_id, scope_of(box), box.connector_id, purpose=Purpose.MAIL
@@ -292,7 +295,7 @@ class MailboxChanges:
         usable = box.state in access.USABLE
         if _settle(box, failed):
             box.version += 1
-
+            intake_switch.changed(box)
         await self.session.flush()
         if usable and isinstance(failed, NotAuthorized):  # refused now: told (task 15a)
             await notifications.paused(self.session, box, failed.code)

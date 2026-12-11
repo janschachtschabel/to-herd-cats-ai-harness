@@ -256,10 +256,17 @@ async def test_five_failures_pause_and_tell_the_moderators_once(
 
     hooked = Hooked(news=down)
     found: list[str] = []
+    waits: list[timedelta] = []
     for _ in range(6):
         found += await intake.round(session, providers=hooked.providers)
-        intake.clock.advance(timedelta(minutes=6))
+        box = await mailbox(session, intake.box_id)
+        if box.state == "failing":
+            assert box.next_poll_at is not None
+            waits.append(box.next_poll_at - intake.clock.now())
+        intake.clock.advance(timedelta(minutes=41))
     assert found == ["failed"] * 4 + ["paused"]
+    # the backoff grows beyond the 5-minute interval: over an hour before the pause
+    assert waits == [timedelta(minutes=m) for m in (5, 10, 20, 40)]
     box = await mailbox(session, intake.box_id)
     assert (box.state, box.pause_code, box.last_code) == ("paused", "failures", "mail.unreachable")
     notes = list(

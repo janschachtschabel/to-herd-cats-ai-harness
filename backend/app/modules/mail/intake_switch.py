@@ -8,8 +8,8 @@
 - Off: no longer polled; what it made stays.
 
 `due_again(box, now)`: what a moderator's change or a successful "Prüfen" leaves for
-the next poll: now, never before `not_before`. The time comes from `CLOCK` (tests set
-it)."""
+the next poll: now, never before `not_before`, and no lease (`changed`: every change
+that raises `version` lets the lease go). The time comes from `CLOCK` (tests set it)."""
 
 from datetime import datetime
 
@@ -24,6 +24,14 @@ TEAM_ONLY = "mailbox.intake_team_only"
 def due_again(box: Mailbox, now: datetime) -> None:
     if box.intake:
         box.next_poll_at = now if box.not_before is None else max(now, box.not_before)
+    changed(box)
+
+
+def changed(box: Mailbox) -> None:
+    """A moderator's change raised the row's `version`: a poll begun before writes
+    nothing more, and its lease goes, so a worker that died holding it keeps nothing
+    from the next claim (review R15b-9, as the calendar's `changing.changed`)."""
+    box.leased_until = None
 
 
 def switch(box: Mailbox, on: bool) -> bool:
@@ -40,6 +48,7 @@ def switch(box: Mailbox, on: bool) -> bool:
         box.last_polled_at = None
         box.failures = 0
         box.stuck_remote_id, box.stuck_tries = None, 0
+        box.poll_skipped = []
         due_again(box, now)
     else:
         box.next_poll_at = None
