@@ -135,7 +135,10 @@ async def test_r15b_5_a_new_mail_reusing_a_message_id_after_a_uidvalidity_change
     state.validity = 9
     intake.clock.advance(timedelta(minutes=10))
     assert await intake.round(session) == ["duplicate"]
-    intake.clock.advance(timedelta(minutes=10))
+    # fix wave (ruling R15b-5): a mail of another UIDVALIDITY is new only when it
+    # arrived after the ref was made plus an hour's margin (mail 1 is dated 09:00 at a
+    # clock of 08:00, so the new one comes after 10:00)
+    intake.clock.advance(timedelta(hours=2, minutes=10))
     intake.put(
         incoming(2, subject="Neu", message_id="<in-1@example.test>"),
         at=intake.clock.now(),
@@ -208,4 +211,6 @@ async def test_r15b_9_a_moderators_change_is_polled_at_once_despite_a_dead_worke
         assert r.status_code == 200, r.text
     intake.clock.advance(timedelta(seconds=30))
     intake.put(incoming(2), at=intake.clock.now())
-    assert await intake.round(session) == ["ticket"]
+    # fix wave: mail 1 is dated 09:00, after the switch on again at 08:00, so it is
+    # taken too (the proof expected one ticket)
+    assert await intake.round(session) == ["ticket", "ticket"]

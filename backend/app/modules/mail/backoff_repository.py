@@ -7,7 +7,7 @@ from datetime import datetime
 from sqlalchemy import case, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.modules.mail.models import Mailbox, MailboxState
+from app.modules.mail.models import INTAKE_LIMITED, Mailbox, MailboxState
 
 _USABLE = (MailboxState.ACTIVE.value, MailboxState.FAILING.value)
 
@@ -25,29 +25,29 @@ class BackoffRepository:
     async def reached(self, mailbox_id: uuid.UUID, began: datetime) -> None:
         """The provider answered a call begun at `began`: no timeouts in a row, nothing
         to wait for, and an active mailbox's last failure forgotten (only when something
-        changes). A wait or rest set while the call ran (`not_before` after `began`: the
+        changes; never the intake's `mail.intake_limited`, which only its poll clears,
+        review R15b-8). A wait or rest set while the call ran (`not_before` after `began`: the
         provider's wait or the third timeout of another call) stays, with the timeouts
         that led to it (review M11 R12-1): nothing new starts before it, so only a call
         begun before can answer meanwhile."""
         lifted = or_(Mailbox.not_before.is_(None), Mailbox.not_before <= began)
+        forgotten = (
+            (Mailbox.state == MailboxState.ACTIVE.value)
+            & Mailbox.last_code.is_not(None)
+            & (Mailbox.last_code != INTAKE_LIMITED)
+        )
         await self.session.execute(
             update(Mailbox)
             .execution_options(synchronize_session=False)
             .where(
                 Mailbox.id == mailbox_id,
                 lifted,
-                or_(
-                    Mailbox.timeouts != 0,
-                    Mailbox.not_before.is_not(None),
-                    (Mailbox.state == MailboxState.ACTIVE.value) & Mailbox.last_code.is_not(None),
-                ),
+                or_(Mailbox.timeouts != 0, Mailbox.not_before.is_not(None), forgotten),
             )
             .values(
                 timeouts=0,
                 not_before=None,
-                last_code=case(
-                    (Mailbox.state == MailboxState.ACTIVE.value, None), else_=Mailbox.last_code
-                ),
+                last_code=case((forgotten, None), else_=Mailbox.last_code),
             )
         )
 

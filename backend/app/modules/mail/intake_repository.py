@@ -1,6 +1,6 @@
 """SQL of the mail intake (plan M11 decision 17, task 15b): what a team mailbox already
-took, which of its tickets a reply answers, its own sent mail, and its tickets of the
-last hour. One organisation's rows; read after the mailbox's row is locked (M11's lock
+took, which of its tickets a reply answers, its own sent mail, and what it wrote in
+the last hour. One organisation's rows; read after the mailbox's row is locked (M11's lock
 order 4: mailbox → ticket → `mail_ref`)."""
 
 import uuid
@@ -43,34 +43,40 @@ class IntakeRepository:
         return list(await self.session.scalars(stmt.order_by(MailRef.id)))
 
     async def tickets_by_hash(
-        self, mailbox_id: uuid.UUID, digests: Sequence[str]
+        self, mailbox_id: uuid.UUID, space_id: uuid.UUID, digests: Sequence[str]
     ) -> dict[str, uuid.UUID]:
-        """The tickets the mailbox made of the mails of `digests` (hash → ticket)."""
+        """The tickets of `space_id` the mailbox made of the mails of `digests` (hash →
+        ticket); a ticket a person made in another space is none of them."""
         if not digests:
             return {}
-        stmt = select(MailRef.message_id_hash, MailRef.ticket_id).where(
-            MailRef.org_id == self.org_id,
-            MailRef.mailbox_id == mailbox_id,
-            MailRef.message_id_hash.in_(list(digests)),
-            MailRef.ticket_id.is_not(None),
+        stmt = (
+            select(MailRef.message_id_hash, MailRef.ticket_id)
+            .join(WorkItem, WorkItem.id == MailRef.ticket_id)
+            .where(
+                MailRef.org_id == self.org_id,
+                MailRef.mailbox_id == mailbox_id,
+                MailRef.message_id_hash.in_(list(digests)),
+                WorkItem.space_id == space_id,
+            )
         )
         return {digest: ticket for digest, ticket in await self.session.execute(stmt) if ticket}
 
     async def tickets_by_draft(
-        self, mailbox_id: uuid.UUID, message_ids: Sequence[str]
+        self, mailbox_id: uuid.UUID, space_id: uuid.UUID, message_ids: Sequence[str]
     ) -> dict[str, uuid.UUID]:
-        """The tickets whose replies (drafts of this mailbox sent from a ticket) carried
-        `message_ids` (Message-ID → ticket)."""
+        """The tickets of `space_id` whose replies (drafts of this mailbox sent from a
+        ticket) carried `message_ids` (Message-ID → ticket)."""
         if not message_ids:
             return {}
         stmt = (
             select(MailDraft.message_id, MailRef.ticket_id)
             .join(MailRef, MailRef.id == MailDraft.mail_ref_id)
+            .join(WorkItem, WorkItem.id == MailRef.ticket_id)
             .where(
                 MailDraft.org_id == self.org_id,
                 MailDraft.mailbox_id == mailbox_id,
                 MailDraft.message_id.in_(list(message_ids)),
-                MailRef.ticket_id.is_not(None),
+                WorkItem.space_id == space_id,
             )
         )
         return {mid: ticket for mid, ticket in await self.session.execute(stmt) if ticket}
@@ -85,17 +91,35 @@ class IntakeRepository:
         )
         return await self.session.scalar(stmt.limit(1)) is not None
 
-    async def tickets_since(self, mailbox_id: uuid.UUID, since: datetime) -> int:
-        """The tickets the intake made of the mailbox's mail since `since`."""
-        stmt = (
+    async def written_since(self, mailbox_id: uuid.UUID, since: datetime) -> int:
+        """What the intake wrote of the mailbox's mail since `since` (review R15b-1): its
+        tickets (reported by the system) and the mail messages it posted as replies,
+        each counted by its ref (`ix_mail_ref_mailbox_id_created_at` and
+        `…_created_at_message`)."""
+        tickets = (
             select(func.count())
             .select_from(MailRef)
             .join(WorkItem, WorkItem.id == MailRef.ticket_id)
             .where(
                 MailRef.org_id == self.org_id,
                 MailRef.mailbox_id == mailbox_id,
+                MailRef.ticket_id.is_not(None),
                 MailRef.created_at >= since,
                 WorkItem.reporter_type == PrincipalType.SYSTEM.value,
             )
+            .scalar_subquery()
         )
-        return int(await self.session.scalar(stmt) or 0)
+        replies = (
+            select(func.count())
+            .select_from(MailRef)
+            .join(Message, Message.id == MailRef.message_id_row)
+            .where(
+                MailRef.org_id == self.org_id,
+                MailRef.mailbox_id == mailbox_id,
+                MailRef.message_id_row.is_not(None),
+                MailRef.created_at >= since,
+                Message.kind == MessageKind.MAIL,
+            )
+            .scalar_subquery()
+        )
+        return int(await self.session.scalar(select(tickets + replies)) or 0)

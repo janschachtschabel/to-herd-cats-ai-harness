@@ -33,7 +33,9 @@ client: nothing of its mail is stored here.
   `last_polled_at` (when the last poll that read everything began), `next_poll_at`,
   `leased_until` (the poll loop's lease), `failures` (polls failed in a row: from the
   first `failing`, the fifth pauses with `failures`), `stuck_remote_id` and
-  `stuck_tries` (a mail whose fetch or write failed; the third time it is skipped).
+  `stuck_tries` (a mail whose fetch or write failed for its own sake; the third time
+  it is skipped), `poll_skipped` (the remote ids of the open batch skipped so far, at
+  most `SKIPPED_MAX`, forgotten when the cursor moves).
   Written by the loop without raising `version` (but for its pause), so a moderator's
   change always wins over a poll begun before it.
 
@@ -59,6 +61,7 @@ from sqlalchemy import (
     select,
     text,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -71,6 +74,8 @@ LABEL_MAX = 120
 ADDRESS_MAX = 254
 HOST_MAX = 253
 CODE_MAX = 64
+SKIPPED_MAX = 50  # the mails of one batch skipped (`poll_work.NEWS_LIMIT`)
+INTAKE_LIMITED = "mail.intake_limited"  # the intake's hourly cap reached (`last_code`)
 CURSOR_MAX = 512  # the longest news cursor (Gmail's `r.<id>.<token>`) and room
 MAX_FAILURES = 5  # polls failed in a row that pause the intake
 GMAIL_LABEL = "Gmail"
@@ -146,6 +151,11 @@ class Mailbox(UuidPk, OrgScoped, Base):
             name="intake_team",
         ),
         CheckConstraint("failures >= 0 AND stuck_tries >= 0", name="poll_counts"),
+        CheckConstraint(
+            "jsonb_typeof(poll_skipped) = 'array'"
+            f" AND jsonb_array_length(poll_skipped) <= {SKIPPED_MAX}",
+            name="poll_skipped",
+        ),
         Index("ix_mailbox_next_poll_at", "next_poll_at", postgresql_where=text("intake")),
         Index("ix_mailbox_owner_id", "owner_id"),
         Index("ix_mailbox_space_id", "space_id"),
@@ -203,6 +213,9 @@ class Mailbox(UuidPk, OrgScoped, Base):
     stuck_remote_id: Mapped[str | None] = mapped_column(String(64))
     stuck_tries: Mapped[int] = mapped_column(
         Integer, nullable=False, default=0, server_default=text("0")
+    )
+    poll_skipped: Mapped[list[str]] = mapped_column(
+        JSONB, nullable=False, default=list, server_default=text("'[]'::jsonb")
     )
 
     @classmethod

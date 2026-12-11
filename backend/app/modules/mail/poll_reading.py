@@ -10,22 +10,28 @@ as a failure by the caller.
 
 The floor (what arrived at or after it may be taken, when the cursor is gone):
 `intake_since` for IMAP (a new UIDVALIDITY: the index takes nothing twice); for Gmail
-the last poll that read everything, never before `intake_since` (an expired history
-reads only since then)."""
+the last poll that read everything less `FLOOR_MARGIN` (an hour), never before
+`intake_since` (an expired history reads only since then). IMAP's line stays
+`intake_since` as the worker's clock set it (a server clock behind it moves the line of
+"from the switch on" a little)."""
 
 import uuid
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.mail import access
 from app.modules.mail.access import MailboxRef, ref_of
-from app.modules.mail.intake import LIMITED
-from app.modules.mail.models import Mailbox, MailboxKind
+from app.modules.mail.models import INTAKE_LIMITED, Mailbox, MailboxKind
 from app.modules.mail.outcome import lock
 from app.modules.mail.provider import Access
+
+# Gmail dates a mail when it accepts it and lists it when delivered; the worker's clock
+# may run ahead: an expired history is walked from an hour before the last whole poll
+# (what was taken is passed by its ref before any fetch; review R15b-6).
+FLOOR_MARGIN = timedelta(hours=1)
 
 
 @dataclass(frozen=True, slots=True)
@@ -37,6 +43,7 @@ class ToPoll:
     floor: datetime
     stuck_remote_id: str | None
     stuck_tries: int
+    skipped: tuple[str, ...]  # of the open batch, passed for good (R15b-7)
     limited: bool  # limited when the poll began: told already
 
 
@@ -44,7 +51,7 @@ def floor_of(box: Mailbox) -> datetime:
     assert box.intake_since is not None
     if box.kind == MailboxKind.IMAP or box.last_polled_at is None:
         return box.intake_since
-    return max(box.intake_since, box.last_polled_at)
+    return max(box.intake_since, box.last_polled_at - FLOOR_MARGIN)
 
 
 async def to_poll(
@@ -65,7 +72,8 @@ async def to_poll(
         floor=floor_of(box),
         stuck_remote_id=box.stuck_remote_id,
         stuck_tries=box.stuck_tries,
-        limited=box.last_code == LIMITED,
+        skipped=tuple(box.poll_skipped),
+        limited=box.last_code == INTAKE_LIMITED,
     )
 
 
