@@ -190,7 +190,7 @@ export function useDraftMutations(mailboxId: string) {
         }),
       ),
     onSuccess: (saved) => queryClient.setQueryData(mailKeys.draft(saved.id), saved),
-    onSettled: () => refresh(),
+    onSettled: (_saved, error, { draft }) => refresh(error ? draft : undefined),
   })
   const discard = useMutation({
     mutationFn: async (draft: Draft) =>

@@ -160,3 +160,34 @@ export function driveSearchSearch(search: Record<string, unknown>): { q?: string
   const q = typeof search.q === 'string' ? search.q.trim() : ''
   return { q: q && q.length <= 200 ? q : undefined }
 }
+
+const MAIL_VIEWS = ['inbox', 'drafts'] as const
+
+/** A bounded id-like word from the address (a mailbox's or draft's UUID, a mail's
+ *  remote id): anything else is left out, the server judges every id again. */
+function word(value: unknown, max: number): string | undefined {
+  return typeof value === 'string' &&
+    value.length > 0 &&
+    value.length <= max &&
+    /^[\w.:-]+$/.test(value)
+    ? value
+    : undefined
+}
+
+/** `/mail`: the mailbox, the mail or draft opened, the search text (≤ 200) and the view. */
+export function mailSearch(search: Record<string, unknown>): {
+  mailbox?: string | undefined
+  mail?: string | undefined
+  draft?: string | undefined
+  q?: string | undefined
+  view?: 'inbox' | 'drafts' | undefined
+} {
+  const q = typeof search.q === 'string' ? search.q.trim() : ''
+  return {
+    mailbox: word(search.mailbox, 64),
+    mail: word(search.mail, 200),
+    draft: word(search.draft, 64),
+    q: q && q.length <= 200 ? q : undefined,
+    view: MAIL_VIEWS.find((view) => view === search.view),
+  }
+}

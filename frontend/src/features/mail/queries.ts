@@ -1,5 +1,6 @@
 import { queryOptions, useQuery } from '@tanstack/react-query'
 import { api, ApiError, unwrap, type Page, type Schemas } from '@/lib/api'
+import { useMe } from '@/features/auth/queries'
 import { pagedQuery, usePaged } from '@/lib/paging'
 import { mailKeys, providerKeys } from './keys'
 
@@ -145,6 +146,8 @@ export function useDraft(draftId: string | null) {
       ),
     enabled: draftId !== null,
     retry: retryMail,
+    // A send under way settles within a minute or two: look again until it has.
+    refetchInterval: (query) => (query.state.data?.state === 'sending' ? 2_000 : false),
   })
 }
 
@@ -161,4 +164,15 @@ export function useMailRefs(ticketNumber: number) {
     ),
     retry: retryMail,
   })
+}
+
+/** Whether she reads any mailbox (the menu's „E-Mail“): a team mailbox listed (only
+ *  where she reads mail), or her own while she holds `mail.connect`. The list is asked
+ *  only while mail can be hers at all: `mail.connect`, or a space where she reads. */
+export function useReadsMail(): boolean {
+  const me = useMe()
+  const mailboxes = useMailboxes({ enabled: me !== undefined && me !== null })
+  return (mailboxes.data ?? []).some(
+    (box) => box.ownership === 'space' || (me?.permissions.includes('mail.connect') ?? false),
+  )
 }
