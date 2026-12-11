@@ -250,7 +250,12 @@
         "submit": "Anlegen",
         "remove": "Entfernen",
         "removeTitle": "App „{{name}}“ entfernen?",
-        "removeText": "Postfächer, die über sie verbunden sind, müssen vorher getrennt werden."
+        "removeText": "Postfächer, die über sie verbunden sind, müssen vorher getrennt werden.",
+        "copy": "Rückruf-Adresse kopieren",
+        "inUse": "Über diese App laufen noch Gmail-Postfächer. Ihre Personen oder Bereiche müssen sie zuerst trennen.",
+        "required": "Bitte fülle alle Felder aus.",
+        "dialogDescription": "Trage die Daten aus der Google Cloud Console ein. Der geheime Schlüssel wird verschlüsselt gespeichert und nie wieder angezeigt.",
+        "clientIdOf": "Client-ID {{id}}"
       },
       "overview": {
         "title": "Postfächer",
@@ -265,7 +270,11 @@
         "space": "Bereich",
         "disconnect": "Trennen",
         "disconnectTitle": "Postfach trennen?",
-        "disconnectText": "Der Zugang wird gelöscht; Entwürfe gehen mit. Die Person oder der Bereich kann neu verbinden."
+        "disconnectText": "Der Zugang wird gelöscht; Entwürfe gehen mit. Die Person oder der Bereich kann neu verbinden.",
+        "aSpace": "einem Bereich",
+        "spaceOf": "Bereich {{name}}",
+        "gmail": "Gmail",
+        "imap": "IMAP"
       }
     }
   },

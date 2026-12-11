@@ -250,7 +250,12 @@
         "submit": "Create",
         "remove": "Remove",
         "removeTitle": "Remove the app “{{name}}”?",
-        "removeText": "Mailboxes connected through it must be disconnected first."
+        "removeText": "Mailboxes connected through it must be disconnected first.",
+        "copy": "Copy callback address",
+        "inUse": "Gmail mailboxes still run through this app. Their people or spaces must disconnect them first.",
+        "required": "Please fill in every field.",
+        "dialogDescription": "Enter the data from the Google Cloud Console. The secret is stored encrypted and never shown again.",
+        "clientIdOf": "Client ID {{id}}"
       },
       "overview": {
         "title": "Mailboxes",
@@ -265,7 +270,11 @@
         "space": "Space",
         "disconnect": "Disconnect",
         "disconnectTitle": "Disconnect the mailbox?",
-        "disconnectText": "The access is deleted; drafts go with it. The person or space can connect again."
+        "disconnectText": "The access is deleted; drafts go with it. The person or space can connect again.",
+        "aSpace": "a space",
+        "spaceOf": "Space {{name}}",
+        "gmail": "Gmail",
+        "imap": "IMAP"
       }
     }
   },

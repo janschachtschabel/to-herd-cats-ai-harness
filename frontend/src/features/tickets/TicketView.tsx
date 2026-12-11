@@ -4,6 +4,7 @@ import { AgentBadge } from '@/features/agents/AgentBadge'
 import { DriveLinks } from '@/features/drive/links/DriveLinks'
 import { ticketTarget } from '@/features/drive/target'
 import { useMe } from '@/features/auth/queries'
+import { MailRefs } from '@/features/mail/refs/MailRefs'
 import { DiscussionPanel } from '@/features/messaging/discussion/DiscussionPanel'
 import { useSpace } from '@/features/spaces/queries'
 import { ViaToken } from '@/features/tokens/ViaToken'
@@ -77,6 +78,7 @@ export function TicketView({
             role={role}
             editable={abilities.edit}
           />
+          <MailRefs ticketNumber={ticket.number} />
         </div>
         <TicketFields ticket={ticket} abilities={abilities} meId={me?.user.id} />
       </div>
