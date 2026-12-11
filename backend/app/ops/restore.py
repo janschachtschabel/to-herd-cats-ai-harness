@@ -88,6 +88,7 @@ async def _apply(
     except BaseException:
         await remove_files(storage, added)
         raise
+    await conn.begin()  # one transaction for the whole run, as a replace (R16-1)
     await conn.run_sync(upgrade_head)
     await conn.commit()
     revision_to = ",".join(sorted(await heads(conn)))

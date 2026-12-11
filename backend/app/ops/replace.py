@@ -197,6 +197,10 @@ async def _replace(
 
 
 async def _finish(conn: AsyncConnection, plan: Plan, safety: BackupRun) -> RestoreReport:
+    # The run gets the connection inside a transaction (review M11 R16-1): no migration
+    # commits on its own (`c2e8a4f6b9d3` builds its index in it), so a 1.0.0 archive's
+    # new `maintenance` table never stands committed without its active row.
+    await conn.begin()
     await conn.run_sync(upgrade_head)
     await stay_on(conn, plan.clock.now())  # the same transaction as the migration
     await conn.commit()

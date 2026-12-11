@@ -19,9 +19,13 @@ from tests.test_restore_apply import _scratch, _upgrade_to
 
 # What every process reads (`maintenance/cache.py`): a table without an active row
 # is "not in maintenance"; no table keeps what the process knew (on).
+# Asked lazily (`query_to_xml`), so a table not yet visible to the other session is
+# "f" rather than a parse error.
 SERVING = (
-    "SELECT to_regclass('public.maintenance') IS NOT NULL"
-    " AND NOT EXISTS (SELECT 1 FROM maintenance WHERE active)"
+    "SELECT CASE WHEN to_regclass('public.maintenance') IS NULL THEN false"
+    " ELSE (xpath('/row/n/text()', query_to_xml("
+    "'SELECT count(*) AS n FROM maintenance WHERE active', false, true, '')))[1]::text = '0'"
+    " END"
 )
 
 
