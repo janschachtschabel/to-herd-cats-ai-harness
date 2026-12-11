@@ -7,8 +7,9 @@ Lesen von Mails in einem eigenen Prozess (Tasks 6 bis 9), der Weg zu IMAP/SMTP (
 und zur Gmail-API (Task 10), die Mail-Apps der Verwaltung (Task 10), die
 **Postfächer selbst** (Task 11: verbinden, prüfen, ändern, trennen) und der
 **Posteingang** (Task 12: auflisten, suchen, eine Mail lesen, einen Anhang laden, über
-die API) und **Entwürfe und Senden** (Task 13, über die API). Die Oberfläche und
-Agenten folgen.
+die API), **Entwürfe und Senden** (Task 13, über die API), das **Übernehmen** einer
+Mail (Task 14) und der **Eingang eines Team-Postfachs** (Task 15b: der Worker macht
+aus neuer Post Aufgaben). Die Oberfläche und Agenten folgen.
 
 ## Für Personen
 
@@ -108,6 +109,22 @@ Agenten folgen.
   merkt sich, aus welcher Mail sie kam: Wer auch das Postfach lesen darf, öffnet von
   dort das Original und antwortet; wer nur die Aufgabe lesen darf, sieht die Kopie und
   erfährt nicht, in welchem Postfach die Mail liegt.
+- **Eingang eines Team-Postfachs**: Wer einen Bereich moderiert, schaltet beim
+  Postfach des Bereichs den **Eingang** ein (anfangs aus; ein eigenes Postfach hat
+  keinen). Ab dann macht das System aus jeder **neuen** Mail eine Aufgabe im Bereich,
+  gemeldet vom „E-Mail-Eingang“, mit derselben Form wie beim Übernehmen von Hand; was
+  vor dem Einschalten ankam, bleibt liegen. **Alle, die den Bereich lesen, lesen diese
+  Aufgaben** und damit die Post des Postfachs: Nur einschalten, wo das gewollt ist.
+  Antwortet jemand auf eine Mail, aus der eine Aufgabe wurde, oder auf eine Antwort,
+  die aus der Aufgabe gesendet wurde, landet die Antwort als Mail-Nachricht im Faden
+  dieser Aufgabe, nicht in einer neuen. Die eigene gesendete Post des Postfachs wird
+  übergangen; jede Mail wird nur einmal übernommen, auch wenn sie zugleich jemand von
+  Hand übernimmt. Das System **antwortet nie** auf eine Mail. Höchstens 60 Aufgaben je
+  Postfach in der Stunde; was darüber ankommt, folgt in der nächsten Stunde, und die
+  Moderation erfährt es einmal in der Aktivität. Der Eingang fragt etwa alle fünf
+  Minuten; scheitert er fünfmal in Folge, hält er an und sagt es der Moderation;
+  „Prüfen“ setzt ihn fort. Eine Mail, die sich dreimal nicht lesen oder schreiben
+  lässt, wird übersprungen.
 - **Grenzen beim Senden**: höchstens 10 Mails je Postfach in zehn Minuten und 200
   (einstellbar) in 24 Stunden; Mails, deren Ausgang offen ist, zählen mit. Während eine
   Mail gesendet wird, lassen sich Server und Zugang des Postfachs nicht ändern.
@@ -140,7 +157,8 @@ Agenten folgen.
 Für Entwickler: `backend/app/modules/mail/` (`mailboxes.py`, `mailbox_changes.py`,
 `access.py`, `ending.py`, `gmail_consent.py`, `apps.py`, `gmail/`, `inbox.py`,
 `attachments.py`, `backoff.py`, `cursors.py`, `drafts.py`, `draft_texts.py`,
-`sending.py`, `transmitting.py`),
+`sending.py`, `transmitting.py`, `takeover.py`, `intake.py`, `intake_switch.py`,
+`polling.py`, `poll_work.py`, `outcome.py`; der Worker `backend/app/worker/mail_poll.py`),
 `oauth/purpose_hooks.py`; Abschnitt „Nachschlagen“.
 
 ## Betrieb
@@ -179,6 +197,23 @@ Für Entwickler: `backend/app/modules/mail/` (`mailboxes.py`, `mailbox_changes.p
   `herd_mail_sends_total{outcome}` (`sent`, `failed`, `unknown`, `limited`; Task 13);
   `op` kennt dazu `send` und `file_sent`. Nie ein
   Host, eine Adresse, ein Betreff oder eine Kennung in einem Label.
+- **Eingang** (Task 15b): eine eigene Schleife im Worker neben der Fälligkeitsschleife
+  (`mail_poll.py`), bis zu 8 Postfächer zugleich, je Postfach höchstens 60 s und
+  50 Mails einer Runde, keine Transaktion und keine Verbindung aus dem Pool, während
+  ein Server antwortet: bis zu 9 Datenbankverbindungen. `HERD_MAIL_POLL_MINUTES` (nur
+  Worker, Standard 5, 1–1.440): so oft fragt der Eingang ein Postfach; noch nicht in
+  Compose oder im Chart (Task 21). In der Wartung ruht er. Ein Mailserver, der nicht
+  antwortet, hält keine Erinnerung und keine Automatisierung auf. Rückzug nach einem
+  Fehler: 5 Minuten, verdoppelt bis zum Intervall; der fünfte in Folge hält das
+  Postfach an (`paused`, `failures`). Die Uhren der Worker müssen wie die der API auf
+  wenige Sekunden stimmen (die Lease von 10 Minuten).
+- Metriken des Eingangs (Worker): `herd_mail_intake_total{outcome}` (`ticket`,
+  `id_reused`, `reply`, `own`, `duplicate`, `limited`, `skipped`, `failed`, `paused`,
+  `throttled`, `busy`), `herd_mail_provider_calls_total` mit `op` `news`, die Messwerte
+  `herd_mailboxes{state}` und `herd_mail_poll_lag_seconds` (wie lange das am längsten
+  wartende Postfach schon fällig ist, ohne dass ein Worker es nimmt; in der Wartung 0).
+  Fehler protokolliert der Worker nur mit IDs und Codes (`mail.intake_poll_failed`,
+  `mail.intake_refused`, `mail.intake_round_failed`). Alarme folgen mit Task 21.
 - Passwörter liegen nur als `enc:` unter `HERD_SECRET_KEY`; ohne Schlüssel scheitert
   das Verbinden (422 `secrets.key_missing`), bevor ein Server gefragt wird.
 - Beim Verbinden, Ändern und Prüfen fragt die API die Server ohne offene Transaktion;
@@ -502,5 +537,51 @@ Für Entwickler: `backend/app/modules/mail/` (`mailboxes.py`, `mailbox_changes.p
     wartet. Die Aktivität zeigt `ActivityOut.mailbox` (`id`, `label`, `space_id`,
     `state` wie jetzt, `last_code`), nie die Adresse (`messaging/activity_mail.py`;
     Beweis `tests/test_private_path_mail_activity.py`).
+- Der Eingang (M11 Task 15b, Entscheidung 17, Migration `b6f2d8a4c1e7`):
+  - `mailbox` dazu: `intake` (nur mit `space_id` und `intake_since`, Check
+    `ck_mailbox_intake_team`), `intake_since`, `poll_cursor` (der Zeiger des Anbieters,
+    ≤ 512), `last_polled_at` (Beginn des letzten Abrufs, der alles las), `next_poll_at`,
+    `leased_until`, `failures`, `stuck_remote_id`, `stuck_tries`. `PATCH
+    /api/mailboxes/{id}` nimmt `intake` (`mail.moderate`; ein eigenes Postfach 422
+    `mailbox.intake_team_only`; Einschalten setzt `intake_since` auf jetzt und vergisst
+    Zeiger, Fehler und hängende Mail, Ausschalten nimmt `next_poll_at`; auditiert als
+    `mail.changed` mit dem Feld `intake`). Eine Änderung und „Prüfen“ machen das
+    Postfach fällig, nie vor `not_before`; „Prüfen“ setzt die Fehler zurück.
+    `MailboxOut` zeigt `intake`, `intake_since`, `last_polled_at`.
+  - Fällig (`Mailbox.due`): Eingang an, Bereich, `active` oder `failing`, ein Zugang,
+    der Mail-Schalter der Organisation an, `next_poll_at` erreicht, kein `not_before`
+    offen. `lease_repository.claim` (`SKIP LOCKED`, Lease 10 Minuten, nur Arten, die
+    der Worker bedient). Je Postfach eine kurze Transaktion, die kopiert, was der
+    Abruf braucht (`poll_reading.to_poll`: nichts bei anderer Version), dann
+    `news(cursor, floor)` (Boden: IMAP `intake_since`, Gmail das spätere von
+    `intake_since` und `last_polled_at`), je Mail `fetch_text` und das Lesen im Kind
+    ohne Transaktion; je Mail eine Transaktion mit Savepoint, nur für Lease und Version
+    des Beginns (eine Änderung der Moderation dazwischen gewinnt: die Lease geht, nichts
+    wird geschrieben; eine verlorene Lease schreibt nichts). Der Zeiger rückt erst nach
+    einem ganz gelesenen Stapel; ein abgebrochener Stapel wird neu gelesen, und was
+    schon übernommen ist, wird vor dem Holen an Message-ID und Remote-ID erkannt
+    (`duplicate`). Ein Abruf endet nach `SHARE` (60 s), `PER_ROUND` (50 Mails) oder
+    `MARGIN` (2 Minuten) vor dem Ende der Lease und ist dann sofort wieder fällig.
+  - `intake.take` (Sperrreihenfolge 4: `mailbox` → Aufgabe → `mail_ref`): `own`,
+    `duplicate`, `reply` (über `mail_ref.message_id_hash` oder `mail_draft.message_id`
+    → `mail_ref_id`, nur dieses Postfachs; `post_mail` mit einer `client_id` aus
+    Postfach, Kennung der Mail und Faden; ein `mail_ref` auf die Nachricht), `ticket`
+    (`create_from_outside`, `quoting.as_ticket`; zu große oder unlesbare Mails mit dem
+    Kopf als Titel und dem Code statt Text), `id_reused` (dieselbe Message-ID von einer
+    anderen Mail: eine Aufgabe unter `remote:<remote_id>`; eine IMAP-Mail, die eine neue
+    UIDVALIDITY nur neu nummeriert, ist dieselbe), `limited` (60 Aufgaben in der Stunde:
+    nichts geschrieben, der Zeiger bleibt, `last_code` `mail.intake_limited`, einmal
+    `mail_paused` an die Moderation; die Aktivität sagt es so). Eine Mail ohne
+    Message-ID gilt unter `remote:<remote_id>` (nach einer neuen UIDVALIDITY kann sie
+    ein zweites Mal kommen).
+  - Fehler: Holen oder Schreiben einer Mail scheitert → `stuck_remote_id`/`stuck_tries`,
+    nach drei Versuchen wird sie übersprungen (`skipped`). Ein Abruf, der scheitert:
+    `failures` + 1, `failing`, Rückzug 5 Minuten verdoppelt bis zum Intervall; der
+    fünfte `paused` mit `pause_code` `failures`, `version` + 1, `mail_paused` an die
+    Moderation. `Throttled` setzt `not_before` (ein „Prüfen“ fragt davor nicht);
+    verweigerter Zugang `needs_reconnect` (wie beim Lesen). Beweise:
+    `tests/test_mail_intake.py`, `test_mail_poll_loop.py`, `test_mail_poll_real.py`,
+    `test_mail_intake_switch.py`, `test_mail_intake_metrics.py`,
+    `test_private_path_mail_intake.py`.
 - Sperrreihenfolge: Schalter → Advisory-Sperre → `mailbox` → Zugang; `mailbox` →
   `mail_draft`; `mailbox` → Aufgabe → `mail_ref`.
