@@ -5,14 +5,18 @@ from datetime import timedelta
 
 import pytest
 from sqlalchemy import select
+from sqlalchemy.exc import DataError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.mail import intake as intake_module
+from app.modules.mail import notifications
+from app.modules.mail.models import Mailbox
 from app.modules.mail.provider import Throttled
 from app.modules.messaging.models import Conversation, Message, MessageKind
 from app.modules.spaces.models import SpaceKind, SpaceRole
 from tests.factories_dms import People
 from tests.factories_mail_loop import Hooked, Intake, incoming, intake, mailbox, tickets
+from tests.factories_mailboxes import of
 from tests.factories_spaces import MakeSpace
 from tests.factories_takeover import (
     _mail_stubs,
@@ -139,3 +143,50 @@ async def test_r15b_5_a_new_mail_reusing_a_message_id_after_a_uidvalidity_change
     assert await intake.round(session) == ["id_reused"]
     assert await _titles(session, intake) == ["Anfrage 1", "Neu"]
     assert (await mailbox(session, intake.box_id)).stuck_tries == 0
+
+
+async def test_r15b_7_two_mails_that_fail_never_hold_the_rest_up(
+    intake: Intake, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """One mail that fails is skipped after three tries; two in one batch must be too."""
+    real = intake_module.create_from_outside
+
+    async def refusing(session: AsyncSession, *args: object, title: str, **kw: object) -> object:
+        if title.startswith("Kaputt"):
+            raise DataError("INSERT", None, Exception("refused"))
+        return await real(session, *args, title=title, **kw)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(intake_module, "create_from_outside", refusing)
+    intake.put(incoming(1, subject="Kaputt 1"))
+    intake.put(incoming(2, subject="Kaputt 2"))
+    intake.put(incoming(3, subject="Gut"))
+    for _ in range(40):
+        await intake.round(session)
+    assert await _titles(session, intake) == ["Gut"]
+
+
+async def test_r15b_8_reading_the_inbox_never_tells_the_moderators_of_the_cap_again(
+    people: People, intake: Intake, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """„Die Moderierenden werden einmal benachrichtigt“: also when somebody reads the
+    flooded inbox between two polls (any answered call clears `last_code`, by which the
+    poll knows it told them; the test's one transaction hides the renewed row, so the
+    calls are counted, as `test_a_flood_stops_at_the_hourly_cap_and_loses_nothing` does)."""
+    monkeypatch.setattr(intake_module, "HOURLY", 2)
+    told: list[str] = []
+    real = notifications.paused
+
+    async def paused(session: AsyncSession, box: Mailbox, code: str) -> int:
+        told.append(code)
+        return await real(session, box, code)
+
+    monkeypatch.setattr(notifications, "paused", paused)
+    for n in range(1, 6):
+        intake.put(incoming(n))
+    assert await intake.round(session) == ["ticket", "ticket", "limited"]
+    r = await people.alice.get(f"{of(intake.box_id)}/messages")
+    assert r.status_code == 200, r.text
+    intake.clock.advance(timedelta(minutes=10))
+    assert (await intake.round(session))[-1] == "limited"
+    assert (await mailbox(session, intake.box_id)).last_code == "mail.intake_limited"
+    assert told == ["mail.intake_limited"]
