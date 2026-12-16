@@ -10,7 +10,7 @@ reads whose space's AI policy admits the run's data location and that no lock re
 come from Google: every result is framed `<untrusted source="drive">` by the loop.
 
 What a tool read it notes (`note`): a link's space read by its rule in `Reads.spaces`
-(and the page or ticket it hangs on); what came through the asking person's own
+and the page or ticket it hangs on as reading that would (review M11 R17-1); what came through the asking person's own
 connection marks the run (`Reads.personal`) and notes her personal space and the
 link's space in `Reads.own_spaces` (a stricter policy there later still counts)."""
 
@@ -21,6 +21,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_vali
 
 from app.core.config import get_settings
 from app.modules.agents.own_things import person_of
+from app.modules.agents.read_repository import ReadRepository
 from app.modules.agents.toolbox.base import ToolContext
 from app.modules.agents.toolbox.ticket_tools import find_ticket
 from app.modules.drive import agent_access
@@ -63,15 +64,28 @@ async def drive_of(ctx: ToolContext) -> AgentDrive:
     return await agent_access.for_call(ctx.session, ctx.actor, ctx.location, own_person=own)
 
 
-def note(ctx: ToolContext, link: AgentLink, *, personal: bool, own_space: uuid.UUID | None) -> None:
-    """What reading `link`'s file (or a hit below it) notes (see the module)."""
+async def note(
+    ctx: ToolContext, link: AgentLink, *, personal: bool, own_space: uuid.UUID | None
+) -> None:
+    """What reading `link`'s file (or a hit below it) notes (see the module). The link's
+    target as reading it would (review M11 R17-1): a page as `read_page` notes it (the
+    host notes a draft as a draft), a ticket as `read_ticket`. Through her own
+    connection the space stays hers (`own_spaces`, plan decision 21), and a draft is
+    noted as a draft all the same: what was linked on it stays among its editors."""
     if personal:
         ctx.reads.personal = True
         ctx.reads.own_spaces.add(link.space_id)
         if own_space is not None:
             ctx.reads.own_spaces.add(own_space)
-    else:
-        ctx.reads.spaces.add(link.space_id)
+        if link.target == TargetKind.PAGE:
+            repo = ReadRepository(ctx.session, ctx.actor.org_id)
+            ctx.reads.drafts |= await repo.draft_spaces({link.target_id})
+        return
+    ctx.reads.spaces.add(link.space_id)
+    if link.target == TargetKind.PAGE:
+        ctx.reads.pages.add(link.target_id)
+    elif link.target == TargetKind.TICKET:
+        ctx.reads.tickets.add(link.target_id)
 
 
 async def list_drive_links(ctx: ToolContext, args: ListDriveLinksArgs) -> ToolResult:

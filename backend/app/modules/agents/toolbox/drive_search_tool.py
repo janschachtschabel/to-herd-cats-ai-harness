@@ -101,7 +101,7 @@ async def record(ctx: ToolContext, prepared: SearchPrepared, outcome: Searched) 
         if link is None or await repo.any_locked([hit.file.id, *hit.file.parents]):
             continue
         personal = hit.account_id in prepared.personal
-        note(ctx, link, personal=personal, own_space=own_space)
+        await note(ctx, link, personal=personal, own_space=own_space)
         marked = marked or personal
         if not personal:
             spaces.add(link.space_id)

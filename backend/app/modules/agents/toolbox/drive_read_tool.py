@@ -113,7 +113,7 @@ async def record(
     parts = split(whole)
     if prepared.part > len(parts):
         return ToolResult(SOURCE, f"The file has {len(parts)} parts.", failed=True)
-    note(ctx, link, personal=prepared.personal, own_space=await drive.personal_space())
+    await note(ctx, link, personal=prepared.personal, own_space=await drive.personal_space())
     file = outcome.file
     head = f"File {file.name!r} ({file.mime}), part {prepared.part} of {len(parts)}"
     if prepared.part < len(parts):
