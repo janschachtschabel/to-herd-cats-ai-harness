@@ -176,8 +176,9 @@ aus neuer Post Aufgaben) und die **Oberfläche** dafür (Task 16). Agenten folge
   **Team-Postfach lässt sich nie öffnen**; seine Post erreicht Agenten nur als Tickets
   und Nachrichten, die jemand oder der Eingang übernommen hat. Was ein Agent von außen
   liest (eine Mail, ein Ticket aus einer Mail, eine Mail-Nachricht), markiert seinen
-  Lauf „von außen“: Werkzeuge, die schreiben oder nach außen gehen, warten danach auf
-  eine Bestätigung ([`AGENTEN.md`](AGENTEN.md#mail-lesen-und-die-marke-von-außen-seit-m11)).
+  Lauf „von außen“: jedes Werkzeug, das schreibt (gleich welcher Stufe), und jedes, das
+  nach außen geht, wartet danach auf eine Bestätigung; nur Vorschläge bleiben frei
+  ([`AGENTEN.md`](AGENTEN.md#mail-lesen-und-die-marke-von-außen-seit-m11)).
 
 ## Für die Verwaltung
 
