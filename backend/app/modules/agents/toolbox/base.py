@@ -274,7 +274,15 @@ class OutsideTool:
     outcome)` in a second transaction (the result; it notes what was read in
     `ctx.reads`). Reading calls only: a lost worker's step asks again. `sends_words`:
     the call carries words the model wrote (a search text), so what the run read must
-    be allowed to `external` first. `family`: what the per-run cap `limit()` counts."""
+    be allowed to `external` first. `family`: what the per-run cap `limit()` counts
+    (`exhausted`: the result once it is reached, `{limit}` filled in).
+
+    A tool that sends (`send_mail`, plan M11 task 19) has `begin(ctx, prepared)`: it
+    always waits for the person's release, and once released `begin` runs in the first
+    transaction (in a savepoint; a `ToolResult` is its refusal) and returns what `call`
+    and `record` take; the entry then written says the outcome is unknown (`unknown`),
+    committed before the call, so a lost worker's take-up replays it and never sends
+    again; only that entry counts for the cap."""
 
     prepare: Callable[[ToolContext, Any], Awaitable[Prepared | ToolResult | Wait]]
     call: Callable[[Any], Awaitable[Any]]
@@ -282,6 +290,9 @@ class OutsideTool:
     sends_words: bool
     family: str
     limit: Callable[[], int]
+    begin: Callable[[ToolContext, Any], Awaitable[Any]] | None = None
+    unknown: str = ""
+    exhausted: str | None = None
 
 
 @dataclass(frozen=True, slots=True)

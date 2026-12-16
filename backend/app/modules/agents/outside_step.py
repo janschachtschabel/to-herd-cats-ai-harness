@@ -21,10 +21,16 @@
    is now: what it read, as `tool_content` notes it, and `outside` (the family) on an
    entry whose call asked the provider, which the cap counts.
 
-Reading calls only: they are repeatable, so nothing is written before the call; a
-lost worker's take-up finds no entry for the call and asks again (a committed entry
-is replayed and never asked again, `journal.py`). A call that sends (task 19) keeps
-the external tools' rule instead (`external_step.py`)."""
+Reading calls are repeatable, so nothing is written before the call; a lost worker's
+take-up finds no entry for the call and asks again (a committed entry is replayed and
+never asked again, `journal.py`). A call that sends (`OutsideTool.begin`, task 19:
+`send_mail`) keeps the external tools' rule instead (`external_step.py`): it always
+waits for the person's release (a call the gate lets pass unreleased is refused),
+`begin` runs after it in the first transaction, and the entry written then, before
+the call and committed with it, says the outcome is unknown (`OutsideTool.unknown`);
+it alone carries the family the cap counts. A lost worker's take-up replays it, so
+nothing is sent twice; a second transaction that runs out of time leaves it as the
+result."""
 
 import time
 from dataclasses import dataclass
@@ -34,6 +40,7 @@ from pydantic import BaseModel
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.db_errors import is_timeout
 from app.core.outbox import caused_by
 from app.modules.agents.approvals.gate import Passed, gate
 from app.modules.agents.executor_repository import RunSteps
@@ -73,11 +80,13 @@ POLICY_REFUSED = (
     "read does not allow the data location external), so these words were not sent. "
     "Nothing was asked."
 )
+UNRELEASED = "Refused: this call sends only after the person's release of exactly it."
 
 
 @dataclass(frozen=True, slots=True)
 class _Asking:
-    prepared: Prepared
+    prepared: Any  # `prepare`'s, or what a sending tool's `begin` made of it
+    placeholder: ToolResult | None = None  # a sending call's entry, written before it
 
 
 async def call_outside(
@@ -91,10 +100,17 @@ async def call_outside(
     started = time.perf_counter()
     outcome = await outside.call(first.prepared)
     duration_ms = round((time.perf_counter() - started) * 1000)
-    return await once_more(
-        host.run,
-        lambda: _after(host, step, call, args, spec, outside, first.prepared, outcome, duration_ms),
-    )
+    try:
+        return await once_more(
+            host.run,
+            lambda: _after(
+                host, step, call, args, spec, outside, first.prepared, outcome, duration_ms
+            ),
+        )
+    except Exception as exc:
+        if first.placeholder is not None and is_timeout(exc):  # sent: its entry stands
+            return first.placeholder
+        raise
 
 
 async def asked(session: AsyncSession, run: Run, family: str) -> int:
@@ -138,7 +154,7 @@ async def _before(
         limit = outside.limit()
         refusal: ToolResult | None = None
         if await asked(session, run, outside.family) >= limit:
-            text = READS_EXHAUSTED.format(family=outside.family, limit=limit)
+            text = (outside.exhausted or READS_EXHAUSTED).format(family=outside.family, limit=limit)
             refusal = ToolResult(SOURCE, text, failed=True)
         elif outside.sends_words and not await policy_allows(
             session, host.run, DataLocation.EXTERNAL
@@ -154,10 +170,13 @@ async def _before(
                 held_back = (
                     reads.personal and outside.sends_words and prepared.through_space_account
                 )
-                if grant == Grant.CONFIRM or held_back:
+                sends = outside.begin is not None
+                if grant == Grant.CONFIRM or held_back or sends:
                     held = await gate(ctx, spec, args, personal=reads.personal)
                     if not isinstance(held, Passed):
                         prepared = held
+                    elif sends:
+                        prepared = await _begun(ctx, outside, prepared, held)
         if isinstance(prepared, Wait):
             await steps.wait(run, prepared.until)
             return prepared
@@ -168,7 +187,26 @@ async def _before(
                 host, steps, run, step, call, args, prepared, 0, personal=personal, own_spaces=own
             )
             return prepared
+        if outside.begin is not None:  # sent from here on: never twice (external_step.py)
+            placeholder = ToolResult(SOURCE, outside.unknown)
+            await _write(host, steps, run, step, call, args, placeholder, 0, family=outside.family)
+            return _Asking(prepared, placeholder)
         return _Asking(prepared)
+
+
+async def _begun(ctx: ToolContext, outside: OutsideTool, prepared: Prepared, held: Passed) -> Any:
+    """A sending tool's `begin`, only for a call the person released (in a savepoint:
+    a refusal undoes what it wrote and is the call's result)."""
+    assert outside.begin is not None
+    if held is not Passed.RELEASED:
+        return ToolResult(SOURCE, UNRELEASED, failed=True)
+    savepoint = await ctx.session.begin_nested()
+    began = await outside.begin(ctx, prepared)
+    if isinstance(began, ToolResult):
+        await savepoint.rollback()
+    else:
+        await savepoint.commit()
+    return began
 
 
 async def _after(
@@ -207,7 +245,7 @@ async def _after(
             read,
             personal,
             own,
-            family=outside.family,
+            family=None if outside.begin is not None else outside.family,  # its placeholder
             stranger=reads.outside and not was_outside,
         )
         return result

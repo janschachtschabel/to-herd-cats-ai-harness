@@ -38,6 +38,9 @@ class MailSettings(BaseSettings):
     # Task 18 (worker): how often one agent's run may ask a mailbox (`search_mail`,
     # `read_mail` together); then the run reads no more mail.
     mail_max_reads_per_run: int = Field(default=50, ge=1, le=1_000)
+    # Task 19 (worker): how many mails one agent's run may send (`send_mail`, each
+    # after the person's release); then it sends no more.
+    mail_max_sends_per_run: int = Field(default=5, ge=1, le=100)
     # Mail servers inside the company network, or on a port other than 993, 143, 465
     # and 587: host names or private networks (CIDR), comma separated, that an IMAP or
     # SMTP host may be or resolve to (`core/egress_tcp.py`, `core/egress_allowance.py`);
