@@ -17,7 +17,15 @@ from pydantic import BaseModel, ConfigDict, StringConstraints
 
 from app.core.google_api import GoogleAccess, GoogleError, NotAuthorized
 from app.modules.agents.toolbox.base import Prepared, ToolContext
-from app.modules.agents.toolbox.drive_tools import OWN, SOURCE, drive_of, note
+from app.modules.agents.toolbox.drive_tools import (
+    OWN,
+    SOURCE,
+    drive_of,
+    mime_of,
+    note,
+    shown,
+    within,
+)
 from app.modules.drive import agent_reading, ids, locks
 from app.modules.drive.agent_access import MAX_LINKS, Via
 from app.modules.drive.agent_reading import Searched
@@ -94,22 +102,27 @@ async def record(ctx: ToolContext, prepared: SearchPrepared, outcome: Searched) 
     own_space = await drive.personal_space()
     lines: list[str] = []
     spaces: set[uuid.UUID] = set()
-    marked = False
+    marked = cut = False
     for hit in outcome.hits:
         link = seen.get(hit.link_id)
         if link is None or await locks.locked_chain(ctx.session, ctx.actor.org_id, hit.chain):
             continue
+        kind = "folder" if hit.file.is_folder else "file"
+        line = (
+            f"- {kind} file_id={hit.file.id} name={shown(hit.file.name)} "
+            f"type={mime_of(hit.file.mime)} "
+            f"(read it with read_drive_file link_id={link.id} file_id={hit.file.id})"
+        )
+        if not within(lines, line):  # what is shown fits the loop's cut whole
+            cut = True
+            break
         personal = hit.account_id in prepared.personal
         await note(ctx, link, personal=personal, own_space=own_space)
         marked = marked or personal
         if not personal:
             spaces.add(link.space_id)
-        kind = "folder" if hit.file.is_folder else "file"
-        lines.append(
-            f"- {kind} file_id={hit.file.id} name={hit.file.name!r} type={hit.file.mime} "
-            f"(read it with read_drive_file link_id={link.id} file_id={hit.file.id})"
-        )
-    if outcome.truncated:
+        lines.append(line)
+    if outcome.truncated or cut:
         lines.append("(not every linked folder could be searched; there may be more)")
     if not lines:
         return ToolResult(SOURCE, NO_HITS)

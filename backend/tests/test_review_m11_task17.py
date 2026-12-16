@@ -6,6 +6,7 @@
 - R17-3: `search_drive` judges a hit's lock on its live chain up to the linked folder,
   never only on the stored walks."""
 
+import re
 import uuid
 
 import pytest
@@ -14,7 +15,9 @@ from app.core.permissions import SpaceRole
 from app.modules.agents.toolbox import drive_search_tool
 from app.modules.agents.toolbox.writing import DRAFTS
 from app.modules.drive import agent_reading, search_check
+from app.modules.drive.link_models import DriveLink
 from app.modules.spaces.repository import SpaceRepository
+from app.runtime.untrusted import MAX_TOOL_CHARS
 from tests.factories_agent_calendar import ctx_in
 from tests.factories_agent_drive import IN_TEXT, DriveBench, attach, drive_bench, use
 from tests.factories_drive import linked_file
@@ -170,3 +173,72 @@ async def test_r17_3_a_hit_whose_chain_the_budget_leaves_unjudged_is_dropped(
     ctx = await ctx_in(d.bench)
     again = await use(ctx, "search_drive", query="Nord")
     assert "file_id=f-deep " in again.text, again.text
+
+
+LONG_NAME = "\\" * 1_024  # the longest name `drive/remote.py` takes, quoted twice as long
+
+
+async def test_r17_2_every_part_with_its_header_fits_the_loops_cut(
+    drive_bench: DriveBench,
+) -> None:
+    """A long name and type, a text of several parts, through the space's connection
+    and through her own (whose header says so): no part is cut by the loop."""
+    d = drive_bench
+    body = "".join(f"Zeile {n} " + "w" * 90 + "\n" for n in range(400))  # ≈ 40,000
+    space_files(d.stub, d.files, ("f-long", "text/plain", ["d-team"]))
+    d.stub.state.files["f-long"].name = LONG_NAME
+    d.stub.state.files["f-long"].content = body.encode()
+    d.stub.state.add("f-long-mine", LONG_NAME, mime="text/plain", content=body.encode())
+    d.stub.state.only["f-long-mine"] = {d.files.alice_token}
+    mine = await attach(d.bench.people.alice, d.files, d.files.alice_account, "f-long-mine")
+    ctx = await ctx_in(d.bench)
+    for args in ({"link_id": d.folder["id"], "file_id": "f-long"}, {"link_id": mine["id"]}):
+        texts = []
+        for part in range(1, 8):
+            read = await use(ctx, "read_drive_file", **args, part=part)
+            if read.failed:
+                break
+            assert len(read.text) <= MAX_TOOL_CHARS, (part, len(read.text))
+            assert len(read.text.split("\n\n", 1)[0]) < 1_000  # the header
+            texts.append(read.text.split("\n\n", 1)[1])
+        whole = "".join(texts)
+        assert len(texts) >= 6 and all(whole.count(f"Zeile {n} ") == 1 for n in range(400))
+
+
+async def test_r17_2_a_list_of_long_titles_pages_before_the_loops_cut(
+    drive_bench: DriveBench,
+) -> None:
+    """50 links of the longest titles and types: the page ends where the cut would,
+    and its last line names where to go on."""
+    d = drive_bench
+    space = d.files.space
+    alice = d.bench.people.users["alice"]
+    for n in range(50):
+        d.bench.session.add(
+            DriveLink(
+                org_id=space.org_id,
+                space_id=space.id,
+                space_target=True,
+                account_id=uuid.UUID(d.files.space_account),
+                via_space=True,
+                file_id=f"f-many-{n:02d}",
+                title=f"{n:02d}" + "T" * 253,
+                mime="text/" + "p" * 250,
+                added_by_type="user",
+                added_by_id=alice.id,
+            )
+        )
+    await d.bench.session.flush()
+    ctx = await ctx_in(d.bench)
+    seen: set[str] = set()
+    after: str | None = None
+    for _ in range(50):
+        args = {"space_id": str(space.id), **({"after": after} if after else {})}
+        listed = await use(ctx, "list_drive_links", **args)
+        assert len(listed.text) <= MAX_TOOL_CHARS
+        seen |= set(re.findall(r"title='(\d\d)T", listed.text))
+        more = re.search(r"after=([0-9a-f-]{36})\)$", listed.text)
+        if more is None:
+            break
+        after = more.group(1)
+    assert seen == {f"{n:02d}" for n in range(50)}
