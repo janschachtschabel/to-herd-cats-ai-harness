@@ -1976,15 +1976,24 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
     location, own_person=await own_things.person_of(ctx))`; plain values, `mail` never
     imports `agents`): her own personal mailboxes with `ai_access`, only when the
     run's actor is her (`own_person`: alone with her or her own automation, never an
-    event rule), while she holds `mail.connect`, the row usable (state, provider,
+    event rule: `RunRef.event_rule`, from `step_host.ref`, makes `person_of` None
+    first, even alone with her, review R18-4), while she holds `mail.connect`, the row
+    usable (state, provider,
     connector, address) and her personal space's policy admits the run's location.
     **Never a team mailbox** (J6). Anything else `NOT_FOUND` like an unknown id.
   - Tools (level 1, READ, `OutsideTool` family `mail`, `limit` the setting, through
     `outside_step.py`): `search_mail(mailbox_id?, query)` (`sends_words`: refused
     `POLICY_REFUSED` unless the run's reads admit `external`; no id: the one open
-    mailbox, several listed, nothing asked; `HITS` 20) and `read_mail(mailbox_id,
-    remote_id, part)` (≤ `MAX_CHARS` 50,000 in parts, attachments by name only,
-    `message_id`/`reply_to` for Task 19). Prepare: `inbox.count` (her inbox limit,
+    mailbox, several listed, nothing asked, but the listing marks the run personal,
+    her personal space in `own_spaces`, journaled by `outside_step` on a prepare's
+    answer so a replay keeps it, review R18-3; `HITS` 20) and `read_mail(mailbox_id,
+    remote_id, part)` (≤ `MAX_CHARS` 50,000 in ≤ `MAX_PARTS` 12 parts, attachments by
+    name only, `message_id`/`reply_to` for Task 19; `toolbox/mail_view.parts_of`,
+    review R18-2: a head of ≤ 10 addresses a field and ≤ 20 attachments, then „+N
+    more“, names cut to 100, ≤ `HEAD_CHARS` 3,000, whole on part 1 only, later parts a
+    short head naming mail and part; parts sized by `skill_tools.split(..., first=)`
+    so head, part and frame fit `runtime/untrusted.MAX_TOOL_CHARS`, never cut by the
+    loop). Prepare: `inbox.count` (her inbox limit,
     120/10 min), `backoff.before_call`, the access; call with no transaction
     (`inbox.asking`, `inbox.read_for`); record: `backoff.after_call`, the mailbox
     found again, `Reads.personal`, her personal space in `own_spaces`,
@@ -1998,15 +2007,21 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
     thread, `search_past_runs` and carried answers (`PastRunRepository` reads it).
     `tickets`/`messaging` answer through hooks `mail` registers
     (`outside_tickets`, `outside_messages`; `mail_ref`). `toolbox/policy.watched(...,
-    outside=)` turns `allow` into `confirm` for level ≥ 3 and remote tools, as an
-    event rule's run; level 2 stays free; it never passes. Every reading tool that
-    names tickets or messages is in `tests/test_outside_mark_guard.py`.
+    outside=)` turns `allow` into `confirm` for every tool of effect `WRITE` whatever
+    its level (`create_ticket`, `comment_ticket`, `set_ticket_status`, `update_memory`,
+    `post_message` too), level ≥ 3 and remote tools; `PROPOSE` tools stay free (review
+    R18-1: stricter than an event rule's run, whose level-2 writes stay free); it
+    never passes. Every reading tool that names tickets or messages is in
+    `tests/test_outside_mark_guard.py`.
   - Tests: `tests/factories_agent_mail.py` (fixture `mail_bench`: Alice's IMAP mailbox
     opened, a stranger's mail; `MailBench.put`, `searches`, `ctx`, `own_automation`),
     `tests/factories_outside.py` (`outside_ticket`, `taken_into_thread`,
     `mail_message`), `test_agent_mail_tools.py`, `test_agent_mail_runs.py`,
     `test_private_path_mail_agents.py`, `test_mailbox_ai_access.py`,
-    `test_outside_mark.py`, `test_outside_mark_runs.py`, `test_outside_mark_guard.py`.
+    `test_outside_mark.py`, `test_outside_mark_runs.py`, `test_outside_mark_guard.py`,
+    `test_mail_view.py`, `test_agent_mail_fixes18.py` (R18-3, R18-4, the run view),
+    `test_agent_mail_gmail.py` (a run on Gmail, a refused token renewed), the review's
+    `test_review_m11_task18.py`, `test_review_m11_task18_mail.py`.
 - Mailboxes (M11 Task 11, decisions 3, 4, 11, 13; migration `e8b4d2f6a9c1`;
   `modules/mail/{models,repository,endpoints,mailboxes,mailbox_changes,mailbox_check,
   mailbox_rules,access,checking,providers,ending,gmail_profile,gmail_consent,mailbox_router,
