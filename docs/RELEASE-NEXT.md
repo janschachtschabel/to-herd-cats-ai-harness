@@ -498,6 +498,17 @@ dahin gilt:
   1.0.0-Prozess übergeht sie; ein 1.0.0-Worker kennt die Werkzeuge und die Marke nicht.
   Der Worker braucht für Läufe, die Mail lesen, den Weg zu den Mailservern wie die API
   (`HERD_MAIL_ALLOWED_HOSTS` auch dort).
+- Die Prüfung des Mail-Moduls (M11b, ohne Migration, ohne Einstellung, ohne Route):
+  Antworten auf eine Mail, die im Faden einer Aufgabe steht, landen über den Eingang
+  in diesem Faden (nur im Bereich des Postfachs); eine neue Gmail-Zustimmung („Neu
+  verbinden“) setzt ein nach Fehlern angehaltenes Postfach fort wie „Prüfen“; ein
+  Postfach lässt sich nicht trennen, solange eine Mail aus ihm gesendet wird (409
+  `mailbox.sending`, auch für die Verwaltung); „Prüfen“ hebt die Stundengrenze des
+  Eingangs nicht mehr auf; ein neuer IMAP-Server, Port oder Benutzername lässt den
+  Eingang dort nur lesen, was ab dann ankommt ([`MAIL.md`](MAIL.md)).
+  `HERD_MAIL_TEXT_FETCH_BYTES`, `HERD_MAIL_MAX_BYTES` und `HERD_MAIL_PARSE_CPU_SECONDS`
+  gelten für API **und** Worker (Eingang, Lesewerkzeuge der Agenten); wer sie ändert,
+  gibt beiden dieselben Werte.
 - Die Modulprüfung M10a des Kalenderkerns (ohne Migration und ohne Einstellung): ein Abo
   im persönlichen Bereich macht niemanden belegt; eine private oder abgesagte Ausnahme
   bleibt es, wenn ihre Serie wieder öffentlich wird oder wieder stattfindet; Inhalt
@@ -700,9 +711,9 @@ anders gesagt):
 | `HERD_DRIVE_READ_MAX_BYTES` | `5242880` (5 MiB) | API und (seit M11 Task 17) Worker: das meiste einer Drive-Datei, das für eine Übernahme als Seite oder von `read_drive_file` gelesen wird (Googles Export oder die Datei, entpackt gezählt; 64 KiB bis 25 MiB, darüber 413 `drive.file_too_large`) | noch nicht (M11 Task 21) |
 | `HERD_DRIVE_MAX_READS_PER_RUN` | `30` | nur Worker: so viele Aufrufe von `search_drive` und `read_drive_file`, die Google gefragt haben, macht ein Lauf eines Agenten höchstens (Werkzeugaufrufe, nicht Anfragen an Google) (1 bis 1.000; danach `drive.reads_exhausted`, M11 Task 17) | noch nicht (M11 Task 21) |
 | `HERD_MAIL_MAX_READS_PER_RUN` | `50` | nur Worker: so oft fragt ein Lauf eines Agenten ein Postfach mit `search_mail` und `read_mail` höchstens (1 bis 1.000; danach `mail.reads_exhausted`, M11 Task 18) | noch nicht (M11 Task 21) |
-| `HERD_MAIL_MAX_BYTES` | `26214400` (25 MiB) | größter Anhang, den der Kindprozess aus einer Mail herausschreibt, und größte Mail (1 MiB bis 30 MiB: bis dahin liest der Kindprozess jede Mail, die er annimmt, auch eine aus lauter kurzen Zeilen, in seinen CPU-Sekunden und seinem Speicher; gemessen höchstens gut 3 CPU-Sekunden und 180 MiB bei 30 MiB); seit M11 Task 12 auch die größte Mail, deren Anhang die API lädt (darüber 422 `mail.too_large`) | noch nicht (M11 Task 21) |
-| `HERD_MAIL_PARSE_CPU_SECONDS` | `10` | CPU-Sekunden des Kindprozesses, der eine Mail liest oder einen Anhang herausschreibt (1 bis 300, darüber 422 `mail.too_costly`); die API liest sie seit M11 Task 12 beim Lesen einer Mail | noch nicht (M11 Task 21) |
-| `HERD_MAIL_TEXT_FETCH_BYTES` | `2097152` (2 MiB) | nur API: so viel einer Mail wird geholt, um sie zu zeigen (64 KiB bis 8 MiB); eine größere erscheint gekürzt, ihre Anhänge vielleicht nicht alle (M11 Task 12) | noch nicht (M11 Task 21) |
+| `HERD_MAIL_MAX_BYTES` | `26214400` (25 MiB) | größter Anhang, den der Kindprozess aus einer Mail herausschreibt, und größte Mail (1 MiB bis 30 MiB: bis dahin liest der Kindprozess jede Mail, die er annimmt, auch eine aus lauter kurzen Zeilen, in seinen CPU-Sekunden und seinem Speicher; gemessen höchstens gut 3 CPU-Sekunden und 180 MiB bei 30 MiB); seit M11 Task 12 auch die größte Mail, die API und Worker lesen und deren Anhang die API lädt (darüber 422 `mail.too_large`) | noch nicht (M11 Task 21) |
+| `HERD_MAIL_PARSE_CPU_SECONDS` | `10` | CPU-Sekunden des Kindprozesses, der eine Mail liest oder einen Anhang herausschreibt (1 bis 300, darüber 422 `mail.too_costly`); API und Worker lesen sie seit M11 Task 12 bzw. 15b beim Lesen einer Mail | noch nicht (M11 Task 21) |
+| `HERD_MAIL_TEXT_FETCH_BYTES` | `2097152` (2 MiB) | API und Worker: so viel einer Mail wird geholt, um sie zu zeigen (64 KiB bis 8 MiB); eine größere erscheint gekürzt, ihre Anhänge vielleicht nicht alle (M11 Task 12) | noch nicht (M11 Task 21) |
 | `HERD_MAIL_SEND_PER_DAY` | `200` | nur API: so viele Mails sendet ein Postfach in 24 Stunden (1 bis 10.000; darüber 429 `mail.send_limited`); daneben fest 10 in 10 Minuten (M11 Task 13) | noch nicht (M11 Task 21) |
 | `HERD_MAIL_ALLOWED_HOSTS` | leer | API und Worker: Mailserver im eigenen Netz oder auf einem anderen Port als 993, 143, 465 und 587 (Namen oder private Netze in CIDR, kommagetrennt), die ein IMAP- oder SMTP-Host sein oder auflösen darf; leer: nur öffentliche Adressen auf diesen vier Ports. Metadaten- und Link-local-Adressen nie. IMAP und SMTP gehen nicht über `HERD_AI_EGRESS_PROXY`; die API liest sie seit M11 Task 11 beim Verbinden, Ändern und Prüfen eines Postfachs | noch nicht (M11 Task 21) |
 
