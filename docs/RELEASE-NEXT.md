@@ -488,9 +488,12 @@ dahin gilt:
   geöffnet hat, nur in ihrer Direktnachricht mit dem Agenten oder ihrer eigenen
   Aufgabe, mit persönlicher Marke; ein Team-Postfach nie (422
   `mailbox.ai_access_personal_only`). Ein Lauf, der eine Mail, ein Ticket oder eine
-  Nachricht aus einer Mail sieht, trägt die Marke „von außen“: Schreibende und nach
-  außen gehende Werkzeuge mit `allow` warten dann auf eine Bestätigung wie im Lauf
-  einer Ereignisregel ([`AGENTEN.md`](AGENTEN.md#mail-lesen-und-die-marke-von-außen-seit-m11),
+  Nachricht aus einer Mail sieht, trägt die Marke „von außen“: jedes schreibende
+  Werkzeug mit `allow`, gleich welcher Stufe, und jedes, das nach außen geht, wartet
+  dann auf eine Bestätigung; Vorschläge bleiben frei (Prüfung R18-1). `read_mail`
+  zeigt einen begrenzten Kopf und Teile, die der Lauf nie kürzt; schon die Aufzählung
+  ihrer Postfächer setzt die persönliche Marke; der Lauf einer Ereignisregel liest nie
+  ein Postfach (Prüfung R18-2 bis R18-4) ([`AGENTEN.md`](AGENTEN.md#mail-lesen-und-die-marke-von-außen-seit-m11),
   [`MAIL.md`](MAIL.md)). **Neben 1.0.0:** die Spalte kommt mit Standard, ein
   1.0.0-Prozess übergeht sie; ein 1.0.0-Worker kennt die Werkzeuge und die Marke nicht.
   Der Worker braucht für Läufe, die Mail lesen, den Weg zu den Mailservern wie die API

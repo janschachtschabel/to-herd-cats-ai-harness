@@ -85,6 +85,9 @@ class RunRef:
     # A run of the person's own automation (one-off, recurring, heartbeat; never an
     # event rule's): it may use what is hers (`agents/own_things.py`, plan M11 J7).
     own_automation: bool = False
+    # An event rule's run: its trigger is someone else's doing, so it never uses what
+    # is the person's own, wherever it sits (`own_things.person_of`, review R18-4).
+    event_rule: bool = False
 
 
 @dataclass(frozen=True, slots=True)

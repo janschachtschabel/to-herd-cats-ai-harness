@@ -610,8 +610,14 @@ Zwei lesende Werkzeuge der Stufe 1 (Plan M11 Task 18, Entscheidungen 19 und 20;
   Suche des Postfachs (IMAP `TEXT` im letzten Jahr, Gmail als eine Phrase), höchstens
   20 Treffer mit `remote_id`, `message_id`, Absender, Datum, Betreff.
 - **`read_mail`** (`mailbox_id`, `remote_id`, `part`): Kopf (auch `message_id` und
-  `reply_to`, für die Antwort eines Entwurfs), höchstens 50.000 Zeichen Text in Teilen
-  zu etwa 7.000, Anhänge nur mit Namen, Typ und Größe, Hinweise des Lesers als Codes.
+  `reply_to`, für die Antwort eines Entwurfs), höchstens 50.000 Zeichen Text in
+  höchstens 12 Teilen, Anhänge nur mit Namen, Typ und Größe, Hinweise des Lesers als
+  Codes (`agents/toolbox/mail_view.py`). Der Kopf ist begrenzt: je Feld höchstens 10
+  Adressen, dann „+N more“, Namen auf 100 Zeichen gekürzt, höchstens 20 Anhänge, dann
+  „+N more“, der ganze Kopf höchstens 3.000 Zeichen. Den vollen Kopf trägt nur Teil 1,
+  jeder weitere Teil einen kurzen Kopf mit Mail und Teil. Die Teile sind so bemessen,
+  dass Kopf, Teil und Rahmen in die 8.000 Zeichen eines Werkzeugergebnisses passen: der
+  Lauf schneidet nie Text ab, den kein Teil zeigt.
 
 Es gibt sie nur für das **eigene Postfach der fragenden Person**, das sie für ihre
 Agenten geöffnet hat (`mailbox.ai_access`, im Profil, Standard aus), nur in ihrer
@@ -619,9 +625,14 @@ Direktnachricht allein mit dem Agenten oder in ihrer eigenen Aufgabe (nie im Lau
 Ereignisregel, nie in der Aufgabe einer anderen Person), solange die KI-Richtlinie
 ihres persönlichen Bereichs den Datenort des Laufs zulässt. **Ein Team-Postfach gibt
 es für Agenten nie**; seine Post erreicht sie nur als Tickets und Nachrichten, die
-übernommen wurden. Alles andere antwortet wie eine unbekannte ID. Was gelesen wurde,
-setzt die persönliche Marke (`read.personal`), vermerkt ihren persönlichen Bereich
-(`read.own_spaces`) und setzt die Marke „von außen“. `search_mail` schickt Worte des
+übernommen wurden. Alles andere antwortet wie eine unbekannte ID; der Lauf einer
+Ereignisregel sieht ihr Postfach nie, auch nicht allein mit ihr (`RunRef.event_rule`,
+`own_things.person_of`). Was gelesen wurde, setzt die persönliche Marke
+(`read.personal`), vermerkt ihren persönlichen Bereich (`read.own_spaces`) und setzt die
+Marke „von außen“. Schon die Antwort von `search_mail`, die ihre Postfächer aufzählt
+(mehr als eines geöffnet, keines genannt), setzt die persönliche Marke und vermerkt
+ihren persönlichen Bereich, im Protokoll, so dass ein wieder aufgenommener Lauf sie
+behält. `search_mail` schickt Worte des
 Modells nach außen: nur, wenn die Richtlinie von allem Gelesenen den Datenort
 `external` zulässt (sonst `policy_blocked: …`, nichts gefragt); `read_mail` schickt
 keine. Beide fragen den Mailserver zwischen zwei Transaktionen wie die Drive-Werkzeuge,
@@ -640,10 +651,15 @@ Elternticket; ein Ticket aus einer Mail nennt `origin: an e-mail from outside`),
 `search` und `search_tickets`, `read_conversation` (Zeilen mit `(from outside)`), das
 Gesprächsfenster (eine solche Nachricht als „an e-mail from outside“), die Aufnahme im
 Thread eines solchen Tickets, `search_past_runs` und die Antworten markierter Läufe.
-Von da an behandelt der Lauf seine Werkzeuge wie der Lauf einer Ereignisregel: was
-direkt schreibt (Stufe 3) oder nach außen geht und `allow` ist, wird `confirm` (die
-fragende Person, in einer Aufgabe ihr Eigentümer, gibt jeden Aufruf frei); Vorschläge
-(Stufe 2) bleiben frei. Die Marke vergeht im Lauf nie. Der Preis: In einem Bereich,
+Von da an wartet **jedes schreibende Werkzeug, gleich welcher Stufe**, auf die Freigabe:
+was schreibt (Wirkung `WRITE`, auch der Stufe 2 wie `create_ticket`,
+`comment_ticket`, `set_ticket_status`, `update_memory`, `post_message`) oder nach
+außen geht (Stufe 4, externe Werkzeuge) und `allow` ist, wird `confirm` (die fragende
+Person, in einer Aufgabe ihr Eigentümer, gibt jeden Aufruf frei;
+`toolbox/policy.watched(..., outside=True)`). Vorschläge (Wirkung `PROPOSE`, etwa
+`propose_new_page`, `propose_page_change`, `propose_event`) bleiben frei, ebenso das
+Lesen. Strenger als der Lauf einer Ereignisregel, der Stufe-2-Schreiben frei lässt: so
+wäscht kein Ticket und kein Kommentar die Worte eines Fremden zu Inhalt ohne Marke. Die Marke vergeht im Lauf nie. Der Preis: In einem Bereich,
 dessen Team-Postfach Tickets anlegt, ist fast jeder Lauf markiert, der Tickets ansieht.
 
 #### Externe Werkzeuge (seit M8)
@@ -1220,7 +1236,8 @@ zusammengeführten Text ausdrücklich. Endpunkte und Codes in
   eine neue an. Zwei Agenten mit gleichem Namen teilen sich den Ordner, die zweite
   Seite heißt dann `gedaechtnis-2`.
 - **`update_memory(space_id, content)`** (Stufe 2, schreibend, direkt erlaubt, auch
-  wenn der Bereich Änderungen von Agenten nur als Vorschlag annimmt): ersetzt den
+  wenn der Bereich Änderungen von Agenten nur als Vorschlag annimmt; unter der Marke
+  „von außen“ wartet es wie jedes schreibende Werkzeug auf die Freigabe): ersetzt den
   ganzen Text. Das erste Mal legt es die fehlenden Ordner und die Seite an,
   veröffentlicht (unter der Baumsperre des Bereichs), danach eine neue Version. Jede
   Version trägt Quelle `agent`, den Agenten als Urheber und die `run_id` (KI-Kennzeichen
@@ -2027,7 +2044,7 @@ erst nach der Freigabe einer Person:
 | Werkzeugergebnis im Prompt | 8.000 Zeichen (im Journal vollständig) |
 | externes Werkzeug | Aufruf 60 s (und die Laufzeit des Laufs), Antwort höchstens 512 KiB, Beschreibung im Prompt 1.000 Zeichen; höchstens `HERD_MCP_MAX_CALLS_PER_RUN` gesendete Aufrufe je Lauf (Standard 20, 1 bis 500) |
 | Drive | höchstens `HERD_DRIVE_MAX_READS_PER_RUN` Aufrufe je Lauf, die Google fragen (Standard 30); je Datei 200.000 Zeichen in Teilen zu 7.000; je Suche 20 Treffer |
-| Mail | höchstens `HERD_MAIL_MAX_READS_PER_RUN` Aufrufe je Lauf, die ein Postfach fragen (Standard 50); je Mail 50.000 Zeichen in Teilen zu 7.000; je Suche 20 Treffer |
+| Mail | höchstens `HERD_MAIL_MAX_READS_PER_RUN` Aufrufe je Lauf, die ein Postfach fragen (Standard 50); je Mail 50.000 Zeichen in höchstens 12 Teilen, jeder mit Kopf in 8.000 Zeichen; je Suche 20 Treffer |
 | Skill-Text je `load_skill` | 7.000 Zeichen je Teil, Skill höchstens 50.000 |
 | Skills im Kontext | 25, Beschreibung je 300 Zeichen |
 | Gedächtnis | 8.000 Zeichen je Seite, 4.000 Zeichen zusammen im Kontext |

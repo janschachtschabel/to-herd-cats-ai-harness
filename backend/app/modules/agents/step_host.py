@@ -271,6 +271,7 @@ class RunHost:
             self.run.reply_to,
             c.chain_depth,
             own_automation=c.automation_id is not None and not self.run.event_rule,
+            event_rule=self.run.event_rule,
         )
 
     def next_seq(self) -> int:
