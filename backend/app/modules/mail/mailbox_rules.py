@@ -10,11 +10,17 @@
 - `address_of`: a mailbox's own address, `local@domain`, the domain in its one spelling
   (IDNA, lower case); a local part of printable ASCII without space, quotes, brackets
   or separators (422 `mailbox.address_invalid`).
+- `not_sending`: 409 `mailbox.sending` while a send of the mailbox may still run (a
+  draft `sending`, not stale at `now`; its row locked: a send begins under the same
+  lock, M11's lock order 3): a new route, "Neu verbinden" (review R13-1) and a
+  disconnect (review M11b MB-3: the draft would go with the mailbox while its mail
+  leaves) wait for it.
 - `Between`: what a service awaits to end its transaction before a server is asked
   (the router's `session.commit`, I5)."""
 
 import uuid
 from collections.abc import Awaitable, Callable
+from datetime import datetime
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -25,6 +31,8 @@ from app.modules.connectors.origins import InvalidOrigin, host_spelling
 from app.modules.integrations.repository import IntegrationSettingRepository
 from app.modules.integrations.standing import Switch, may_connect
 from app.modules.mail import access
+from app.modules.mail.draft_models import SEND_STALE
+from app.modules.mail.draft_repository import DraftRepository
 from app.modules.mail.models import ADDRESS_MAX, Mailbox
 from app.modules.mail.repository import MailboxRepository
 
@@ -67,6 +75,11 @@ async def lock_reached(
     if version is not None and locked.version != version:
         raise Conflict(code="mailbox.version_conflict", details={"current_version": locked.version})
     return locked
+
+
+async def not_sending(session: AsyncSession, box: Mailbox, now: datetime) -> None:
+    if await DraftRepository(session, box.org_id).any_sending(box.id, now - SEND_STALE):
+        raise Conflict(code="mailbox.sending")
 
 
 def address_of(given: str) -> str:

@@ -11,8 +11,11 @@ asked or resumed (403). A mailbox the switch or a deactivation paused is not ask
 (409 `mailbox.paused`), nor one without its access (409 `mailbox.needs_reconnect`).
 A route changed meanwhile writes nothing.
 
-`settle` is what a check's outcome leaves (also a new route's, `mailbox_changes.py`);
-`reach_moderated` the 404 for a mailbox she may not moderate, before anything is held."""
+`settle` is what a check's outcome leaves (also a new route's, `mailbox_changes.py`,
+and a fresh Gmail consent's, `gmail_consent.py`, review M11b MB-2); it never clears
+`mail.intake_limited`, which only the poll clears (R15b-8, review M11b MB-4:
+`forget_code`). `reach_moderated` the 404 for a mailbox she may not moderate, before
+anything is held."""
 
 import uuid
 
@@ -23,7 +26,7 @@ from app.core.errors import Conflict
 from app.modules.mail import access, checking, intake_switch, notifications
 from app.modules.mail import live as mail_live
 from app.modules.mail.mailbox_rules import Between, hold_switch, lock_reached, reach_locked
-from app.modules.mail.models import Mailbox, MailboxState, PauseCode
+from app.modules.mail.models import INTAKE_LIMITED, Mailbox, MailboxState, PauseCode
 from app.modules.mail.provider import MailFailed, NotAuthorized
 from app.modules.mail.providers import provider_for
 from app.modules.mail.repository import MailboxRepository
@@ -37,13 +40,20 @@ async def reach_moderated(session: AsyncSession, actor: Actor, mailbox_id: uuid.
     await access.reached(session, actor, await repo.get(mailbox_id), Action.MAIL_MODERATE)
 
 
+def forget_code(box: Mailbox) -> None:
+    """The last failure's code forgotten, never the intake's cap (only its poll)."""
+    if box.last_code != INTAKE_LIMITED:
+        box.last_code = None
+
+
 def settle(box: Mailbox, failed: MailFailed | None) -> bool:
     """The state a check's outcome leaves; True when it changed (version + 1)."""
     if box.pause_code in RESTING:
         return False
     before = (box.state, box.pause_code)
     if failed is None:
-        box.state, box.pause_code, box.last_code = MailboxState.ACTIVE.value, None, None
+        box.state, box.pause_code = MailboxState.ACTIVE.value, None
+        forget_code(box)
         intake_switch.checked(box)  # the intake's failures forgotten, due again
     elif isinstance(failed, NotAuthorized):
         box.state, box.pause_code = MailboxState.NEEDS_RECONNECT.value, None
