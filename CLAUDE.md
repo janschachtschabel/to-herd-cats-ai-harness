@@ -1922,25 +1922,36 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
     `search_plan.lay_out`, ≤ 20 hits; `drive_search_tool.py`) and `read_drive_file`
     (`link_id`, optional `file_id` below a linked folder, `part` 1–30; text by
     `takeover.text_of`, ≤ 200,000 characters in `skill_tools.split` parts that fit the
-    loop's 8,000 cut, each part read anew; `drive_read_tool.py`). Results framed
+    loop's 8,000 cut with their header, each part read anew; `drive_read_tool.py`).
+    Names and titles shown quoted and cut to `drive_tools.NAME_CHARS` (200, `shown`),
+    types to `MIME_CHARS` (100); a link list or a search stops before `TEXT_CHARS`
+    (7,000, `within`): the list names `after=` the last line shown, the search says it
+    is truncated (review M11 R17-2). Results framed
     `<untrusted source="drive">`; not over `/mcp` (`test_mcp_offered_tools`).
   - Sight (`drive/agent_access.py`, plain values, `drive` never imports `agents`):
     `LinkRepository.agents_see` = `readable_links_sql(run actor)` ∧
     `for_agents_sql(org, location)`; anything else answers `NOT_FOUND` like an unknown
     id; `read_ticket`/`read_page` never name links. A file below a folder only when the
     folder is in its live chain (`locks.chain_of`), refused when `locks.locked_chain`;
-    a search hit dropped when the file or a parent is locked (`any_locked`).
+    a search hit likewise on its live chain up to its link's folder
+    (`agent_reading._chains` → `search_check.chain_to` on an `Up` per connection,
+    `CHAIN_CALLS` 40 `files.get`, `MAX_DEPTH` 5; unjudged: dropped, `truncated`;
+    `Found.chain`; review M11 R17-3: never the stored walks alone).
   - Connection (`AgentDrive.via`): the space's when `via_space`, active and the run
-    actor holds `drive.read` (`Reads.spaces` += the link's space); else the asking
+    actor holds `drive.read` (`Reads.spaces` += the link's space, and its target as
+    reading it would: `Reads.pages` += a page, so the host notes a draft as a draft,
+    `Reads.tickets` += a ticket; `drive_tools.note`, review M11 R17-1); else the asking
     person's own, only where `agents/own_things.person_of(ctx)` names her (alone with
     her, or `RunRef.own_automation`: an automation run that is no event rule's,
     `step_host.ref`) and she holds `drive.connect` (the attaching one if hers, else her
     oldest): `Reads.personal` and `own_spaces` += her personal space and the link's
-    space. Never another person's.
+    space, `Reads.drafts` += the space of a draft page it hangs on (never `pages`, so
+    the space stays hers, decision 21). Never another person's.
   - `ToolSpec.outside` (`OutsideTool(prepare, call, record, sends_words, family,
     limit)`, `Prepared.through_space_account`) → `agents/outside_step.call_outside`:
     first transaction (owned, granted, the cap by entries with `content.outside ==
-    family`, `READS_EXHAUSTED`; `sends_words` needs `policy_allows(EXTERNAL)` else
+    family`, `READS_EXHAUSTED`: tool calls that asked the provider, never its requests,
+    review M11 R17-4; `sends_words` needs `policy_allows(EXTERNAL)` else
     `POLICY_REFUSED`; `prepare`; a `confirm` grant, or under the personal mark a
     `sends_words` call through a space connection, goes through `approvals/gate`), the
     call with no transaction, then a second transaction that `record`s and writes the
@@ -1950,7 +1961,8 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
     viewer of `linked_file`'s space, `d-team` through the space's connection, `MINE`
     through Alice's; `use`, `call`, `tool_events`; the egress resolver also takes
     addresses for the model's stub), `test_agent_drive_tools.py`,
-    `test_outside_step.py`, `test_private_path_drive_agents.py`.
+    `test_outside_step.py`, `test_private_path_drive_agents.py`, the review's
+    `test_review_m11_task17.py`.
 - Agents read mail (M11 Task 18, decisions 19 reading part and 20, J6, J7; migration
   `a9d4e2f6c8b1` on `e5b1c7d3f9a2`; setting `HERD_MAIL_MAX_READS_PER_RUN`, 50,
   1–1,000, worker only, Compose/chart in Task 21; `mail/{ai_switch,agent_access,
@@ -1996,8 +2008,8 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
     `test_private_path_mail_agents.py`, `test_mailbox_ai_access.py`,
     `test_outside_mark.py`, `test_outside_mark_runs.py`, `test_outside_mark_guard.py`.
 - Mailboxes (M11 Task 11, decisions 3, 4, 11, 13; migration `e8b4d2f6a9c1`;
-  `modules/mail/{models,repository,endpoints,mailboxes,mailbox_changes,mailbox_rules,
-  access,checking,providers,ending,gmail_profile,gmail_consent,mailbox_router,
+  `modules/mail/{models,repository,endpoints,mailboxes,mailbox_changes,mailbox_check,
+  mailbox_rules,access,checking,providers,ending,gmail_profile,gmail_consent,mailbox_router,
   admin_router,schemas}.py`):
   - `mailbox`: `owner_id` XOR `space_id` (team or open space), `kind` imap|gmail,
     `address` (fixed once set: not in `MailboxChangeIn`; Gmail's comes with the
