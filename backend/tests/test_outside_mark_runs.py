@@ -45,9 +45,7 @@ def test_the_mark_watches_every_write_and_external_tools() -> None:
         )
         assert watched(Grant.ALLOW, CATALOG[name], event_rule=True) == Grant.ALLOW
     for name in ("propose_new_page", "propose_page_change", "propose_event"):
-        assert watched(Grant.ALLOW, CATALOG[name], event_rule=False, outside=True) == (
-            Grant.ALLOW
-        )
+        assert watched(Grant.ALLOW, CATALOG[name], event_rule=False, outside=True) == Grant.ALLOW
     external = _external(CATALOG["search"])  # an external read: its words leave
     assert watched(Grant.ALLOW, external, event_rule=False, outside=True) == Grant.CONFIRM
     assert watched(Grant.BLOCK, external, event_rule=False, outside=True) == Grant.BLOCK
