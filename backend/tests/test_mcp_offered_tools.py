@@ -102,7 +102,15 @@ def test_the_calendar_is_read_only_over_mcp() -> None:
             assert not names & CALENDAR_NEVER, mode
 
 
-DRIVE_TOOLS = {"list_drive_links", "search_drive", "read_drive_file", "search_mail", "read_mail"}
+DRIVE_TOOLS = {
+    "list_drive_links",
+    "search_drive",
+    "read_drive_file",
+    "search_mail",
+    "read_mail",
+    "draft_mail",
+    "send_mail",
+}
 
 
 def test_nothing_of_drive_goes_over_mcp() -> None:

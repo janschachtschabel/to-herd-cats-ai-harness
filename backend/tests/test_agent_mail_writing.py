@@ -3,12 +3,20 @@ drafts a mail and sends it only after the person's release, exactly the version 
 saw. Limits, scope and replies: `test_agent_mail_drafting.py`; the release's checks:
 `test_agent_mail_release.py`."""
 
+import uuid
+
 import pytest
 
+from app.core.actor import Actor
+from app.core.principal import Principal, SystemRole
 from app.modules.agents.run_models import StopReason
 from app.modules.agents.toolbox.catalog import CATALOG
 from app.modules.agents.toolbox.policy import Grant
+from app.modules.ai.models import DataLocation
 from app.modules.mail.draft_models import DraftState
+from app.modules.mcp_tools.exposed import tools_for
+from app.modules.tokens.models import TokenMode
+from app.modules.tokens.resolve import TokenActor, TokenAgent
 from tests.factories_agent_mail import MailBench
 from tests.factories_agent_mail_writing import (
     TEXT,
@@ -31,8 +39,12 @@ from tests.factories_agent_mail_writing import (
     secret_key,
     send_call,
     sent,
+    team_box,
 )
-from tests.factories_drafts import draft_url
+from tests.factories_automations import fire, placed
+from tests.factories_drafts import draft_url, make_draft
+from tests.factories_spaces import MakeSpace
+from tests.test_run_scope_places import channel_in
 
 __all__ = ["_mail_stubs", "mail_bench", "mail_egress", "mail_stubs", "mailing", "secret_key"]
 
@@ -77,6 +89,25 @@ async def test_send_mail_always_waits_for_a_release(mail_bench: MailBench, polic
     draft_id = await drafted(m)
     assert await ask(m, send_call(draft_id), text="Sende ihn") is None
     assert sent(m) == [] and len(await pending(m.bench.people.alice)) == 1
+
+
+async def test_an_automations_send_waits_for_its_owners_release(
+    mail_bench: MailBench, make_space: MakeSpace
+) -> None:
+    m = mail_bench
+    await level(m, 4)
+    space, box = await team_box(m, make_space)
+    draft = await make_draft(m.bench.people.alice, box["id"])
+    channel = await channel_in(m.bench, space)
+    await placed(m.bench, channel.id, owner="alice")
+    await fire(m.bench)
+    m.bench.stub.state.replies.extend([send_call(draft["id"]), {"content": "Erledigt."}])
+    assert await m.bench.run_next() is None
+    (asked,) = await pending(m.bench.people.alice)
+    assert await pending(m.bench.people.bob) == [] and sent(m) == []
+    await decide(m.bench.people.alice, asked, "approve")
+    assert await m.bench.run_next() == StopReason.COMPLETED
+    assert len(sent(m)) == 1
 
 
 async def test_a_release_for_a_changed_draft_is_refused(mail_bench: MailBench) -> None:
@@ -162,3 +193,14 @@ async def test_an_agent_below_level_four_is_not_offered_send_mail(mail_bench: Ma
     assert await ask(m, text="Noch einmal") == StopReason.COMPLETED
     offered = {t["function"]["name"] for t in m.bench.stub.state.log[-1].body["tools"]}
     assert "send_mail" in offered
+
+
+def test_send_mail_is_never_offered_over_mcp() -> None:
+    """Decision 24: neither drafting nor sending goes to a third client, whatever the
+    token's mode, an external agent's at its highest level too."""
+    person = Actor(uuid.uuid4(), Principal.user(uuid.uuid4()), SystemRole.MEMBER, frozenset())
+    for mode in TokenMode:
+        for agent in (None, TokenAgent(uuid.uuid4(), 4)):
+            token = TokenActor(uuid.uuid4(), "T", mode, DataLocation.EXTERNAL, person, agent)
+            names = {tool.name for tool in tools_for(token)}
+            assert not names & {"draft_mail", "send_mail"}, mode
