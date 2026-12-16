@@ -11,6 +11,7 @@ from fastapi import APIRouter, Query, Response
 from app.core.pagination import Page, PageParams
 from app.modules.auth.deps import ActorDep, AuthDep, SessionDep
 from app.modules.mail.mailbox_changes import MailboxChanges
+from app.modules.mail.mailbox_check import MailboxCheck
 from app.modules.mail.mailboxes import MailboxService, Started
 from app.modules.mail.schemas import (
     MailboxChangeIn,
@@ -83,7 +84,7 @@ async def disconnect_mailbox(
 @mailboxes.post("/{mailbox_id}/check", response_model=MailboxOut)
 async def check_mailbox(mailbox_id: uuid.UUID, actor: ActorDep, session: SessionDep) -> MailboxOut:
     """ "Prüfen": the servers asked with the stored access; the outcome is the state."""
-    return MailboxOut.of(await MailboxChanges(session).check(actor, mailbox_id))
+    return MailboxOut.of(await MailboxCheck(session).check(actor, mailbox_id))
 
 
 @mailboxes.post("/{mailbox_id}/reconnect", response_model=MailboxConnectedOut)
