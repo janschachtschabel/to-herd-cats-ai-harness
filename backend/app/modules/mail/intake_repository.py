@@ -13,7 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.principal import PrincipalType
 from app.modules.mail.draft_models import DraftState, MailDraft
 from app.modules.mail.ref_models import MailRef
-from app.modules.messaging.models import Message, MessageKind
+from app.modules.messaging.models import Conversation, ConversationKind, Message, MessageKind
 from app.modules.tickets.models import WorkItem
 
 # A draft whose mail may have gone out: its copy coming back is the mailbox's own.
@@ -45,21 +45,35 @@ class IntakeRepository:
     async def tickets_by_hash(
         self, mailbox_id: uuid.UUID, space_id: uuid.UUID, digests: Sequence[str]
     ) -> dict[str, uuid.UUID]:
-        """The tickets of `space_id` the mailbox made of the mails of `digests` (hash →
-        ticket); a ticket a person made in another space is none of them."""
+        """The tickets of `space_id` the mailbox took the mails of `digests` into (hash →
+        ticket): a ticket made of the mail, or the ticket whose thread a reply of the
+        intake (or a person's copy) was posted into (review M11b MB-1: a ref with
+        `message_id_row` resolves through its message's conversation). A ticket of
+        another space is none of them (R15b-4)."""
         if not digests:
             return {}
-        stmt = (
-            select(MailRef.message_id_hash, MailRef.ticket_id)
-            .join(WorkItem, WorkItem.id == MailRef.ticket_id)
-            .where(
-                MailRef.org_id == self.org_id,
-                MailRef.mailbox_id == mailbox_id,
-                MailRef.message_id_hash.in_(list(digests)),
-                WorkItem.space_id == space_id,
-            )
+        wanted = (
+            MailRef.org_id == self.org_id,
+            MailRef.mailbox_id == mailbox_id,
+            MailRef.message_id_hash.in_(list(digests)),
+            WorkItem.space_id == space_id,
         )
-        return {digest: ticket for digest, ticket in await self.session.execute(stmt) if ticket}
+        made = (
+            select(MailRef.message_id_hash, WorkItem.id)
+            .join(WorkItem, WorkItem.id == MailRef.ticket_id)
+            .where(*wanted)
+        )
+        posted = (
+            select(MailRef.message_id_hash, WorkItem.id)
+            .join(Message, Message.id == MailRef.message_id_row)
+            .join(Conversation, Conversation.id == Message.conversation_id)
+            .join(WorkItem, WorkItem.id == Conversation.work_item_id)
+            .where(*wanted, Conversation.kind == ConversationKind.THREAD_TICKET.value)
+        )
+        found: dict[str, uuid.UUID] = {}
+        for digest, ticket in await self.session.execute(made.union_all(posted)):
+            found.setdefault(digest, ticket)
+        return found
 
     async def tickets_by_draft(
         self, mailbox_id: uuid.UUID, space_id: uuid.UUID, message_ids: Sequence[str]
