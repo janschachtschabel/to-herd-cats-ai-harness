@@ -12,7 +12,9 @@
    result). A tool on `confirm`, and under the personal mark a call that sends words
    through a space's connection, waits for the person's release of exactly these
    arguments (`approvals/gate.py`; under the mark the release is personal). A result
-   recorded here (a refusal, a cap) is the call's entry; asking writes nothing yet.
+   recorded here (a refusal, a cap, an answer `prepare` gave without asking) is the
+   call's entry, with what `prepare` marked the run (`Reads.personal`, `own_spaces`:
+   a list of her mailboxes, review R18-3); asking writes nothing yet.
 2. The call (`OutsideTool.call`) with no transaction open.
 3. A second transaction (the run's row locked again, `Lost` if the run is no longer
    this take-up's) records the result `OutsideTool.record` makes, with the actor as it
@@ -145,11 +147,14 @@ async def _before(
         if refusal is not None:
             await _write(host, steps, run, step, call, args, refusal, 0)
             return refusal
+        marked, own_before = reads.personal, set(reads.own_spaces)
         with caused_by(run.id):
             prepared = await outside.prepare(ctx, args)
             if isinstance(prepared, Prepared):
-                marked = reads.personal and outside.sends_words and prepared.through_space_account
-                if grant == Grant.CONFIRM or marked:
+                held_back = (
+                    reads.personal and outside.sends_words and prepared.through_space_account
+                )
+                if grant == Grant.CONFIRM or held_back:
                     held = await gate(ctx, spec, args, personal=reads.personal)
                     if not isinstance(held, Passed):
                         prepared = held
@@ -157,7 +162,11 @@ async def _before(
             await steps.wait(run, prepared.until)
             return prepared
         if isinstance(prepared, ToolResult):  # refused, rejected or stale: not asked
-            await _write(host, steps, run, step, call, args, prepared, 0)
+            personal = reads.personal and not marked  # what it answered is hers (R18-3)
+            own = reads.own_spaces - own_before
+            await _write(
+                host, steps, run, step, call, args, prepared, 0, personal=personal, own_spaces=own
+            )
             return prepared
         return _Asking(prepared)
 
