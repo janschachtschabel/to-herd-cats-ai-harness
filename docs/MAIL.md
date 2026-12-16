@@ -206,7 +206,7 @@ aus neuer Post Aufgaben) und die **Oberfläche** dafür (Task 16). Agenten folge
   getrennt sind) und die Übersicht aller Postfächer mit „Trennen“.
 
 Für Entwickler: `backend/app/modules/mail/` (`mailboxes.py`, `mailbox_changes.py`,
-`access.py`, `ending.py`, `gmail_consent.py`, `apps.py`, `gmail/`, `inbox.py`,
+`mailbox_check.py`, `access.py`, `ending.py`, `gmail_consent.py`, `apps.py`, `gmail/`, `inbox.py`,
 `attachments.py`, `backoff.py`, `cursors.py`, `drafts.py`, `draft_texts.py`,
 `sending.py`, `transmitting.py`, `takeover.py`, `intake.py`, `intake_switch.py`,
 `polling.py`, `poll_work.py`, `outcome.py`; der Worker `backend/app/worker/mail_poll.py`),

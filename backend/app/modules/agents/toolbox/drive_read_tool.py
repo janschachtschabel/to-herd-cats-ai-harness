@@ -6,7 +6,9 @@ file is `drive.conversion_unavailable` here too), through the connection
 in its chain of parents at Google now (never by the stored walk); the file counts as
 locked when its chain is locked anywhere (`drive/locks.py`, I8) and then answers like
 an unknown id. At most `MAX_CHARS` (200,000) characters reach the model, in parts that
-fit the loop's cut (`part`), each part read from Google again (counted)."""
+fit the loop's cut with their header (`part`: `skill_tools.PART_CHARS` of text, the
+header's name and type cut, `drive_tools.shown`, review M11 R17-2), each part read
+from Google again (counted)."""
 
 import uuid
 from dataclasses import dataclass
@@ -17,7 +19,15 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from app.core.config import get_settings
 from app.core.google_api import GoogleAccess, GoogleError, NotAuthorized
 from app.modules.agents.toolbox.base import Prepared, ToolContext
-from app.modules.agents.toolbox.drive_tools import NOT_FOUND, OWN, SOURCE, drive_of, note
+from app.modules.agents.toolbox.drive_tools import (
+    NOT_FOUND,
+    OWN,
+    SOURCE,
+    drive_of,
+    mime_of,
+    note,
+    shown,
+)
 from app.modules.agents.toolbox.skill_tools import split
 from app.modules.drive import agent_reading, locks
 from app.modules.drive.agent_reading import FileText, ReadFailed
@@ -113,9 +123,9 @@ async def record(
     parts = split(whole)
     if prepared.part > len(parts):
         return ToolResult(SOURCE, f"The file has {len(parts)} parts.", failed=True)
-    note(ctx, link, personal=prepared.personal, own_space=await drive.personal_space())
+    await note(ctx, link, personal=prepared.personal, own_space=await drive.personal_space())
     file = outcome.file
-    head = f"File {file.name!r} ({file.mime}), part {prepared.part} of {len(parts)}"
+    head = f"File {shown(file.name)} ({mime_of(file.mime)}), part {prepared.part} of {len(parts)}"
     if prepared.part < len(parts):
         head += f": call read_drive_file with part={prepared.part + 1} for the rest"
     if cut:

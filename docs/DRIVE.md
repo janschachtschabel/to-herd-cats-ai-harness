@@ -195,8 +195,10 @@ Oberfläche `frontend/src/features/drive/` und `features/admin/integrations/`; A
   25 MiB), das meiste einer Datei, das eine Übernahme als Seite liest (Googles Export
   oder die Datei, entpackt gezählt; eine Größe, die Google nennt, wird vorher
   verglichen); seit Task 17 liest sie auch der Worker für `read_drive_file`. Dazu
-  `HERD_DRIVE_MAX_READS_PER_RUN` (Worker, Standard 30, 1 bis 1.000): so oft fragt ein
-  Lauf eines Agenten Google höchstens. Beide noch in keiner Compose-Datei und nicht im
+  `HERD_DRIVE_MAX_READS_PER_RUN` (Worker, Standard 30, 1 bis 1.000): so viele Aufrufe
+  von `search_drive` und `read_drive_file`, die Google gefragt haben, macht ein Lauf
+  eines Agenten höchstens; gezählt werden Werkzeugaufrufe, nicht Anfragen an Google
+  (eine Suche stellt mehrere, Prüfung M11 R17-4). Beide noch in keiner Compose-Datei und nicht im
   Chart (M11 Task 21); der Worker erreicht Google wie die API über den Egress-Schutz
   (`HERD_AI_EGRESS_PROXY`, mit `networkPolicy.enabled` über `networkPolicy.aiEgress`).
 - Die Identität eines Google-Kontos wird nur als HMAC unter
@@ -415,8 +417,17 @@ Oberfläche `frontend/src/features/drive/` und `features/admin/integrations/`; A
   oder ihrer eigenen Aufgabe (`agents/own_things.py`), mit persönlicher Marke. Eine
   Datei unter einem Ordner nur, wenn der Ordner in ihrer Kette bei Google liegt
   (`locks.chain_of`), und nicht, wenn die Kette irgendwo gesperrt ist
-  (`locks.locked_chain`); ein Suchtreffer nicht, wenn die Datei oder ein Elternordner
-  gesperrt ist. Text nach `takeover.text_of` bis `HERD_DRIVE_READ_MAX_BYTES`, dem Modell
-  höchstens 200.000 Zeichen. Google wird zwischen zwei Transaktionen gefragt
-  (`agents/outside_step.py`); höchstens `HERD_DRIVE_MAX_READS_PER_RUN` Aufrufe je Lauf.
+  (`locks.locked_chain`); ein Suchtreffer ebenso nicht, wenn seine Kette bei Google bis
+  zum verwiesenen Ordner gesperrt ist (`search_check.chain_to`, höchstens 40
+  `files.get` je Verbindung und Suche; ein Treffer, dessen Kette das nicht klärt, fällt
+  weg und die Antwort sagt, dass nicht alles durchsucht wurde; Prüfung M11 R17-3: nie
+  nur nach den gespeicherten Durchläufen). Was ein Lauf über einen Verweis liest,
+  vermerkt dessen Ziel wie das Lesen des Ziels selbst: eine Seite wie `read_page` (ein
+  Entwurf als Entwurf, der dann bei seinen Bearbeitenden bleibt), ein Ticket wie
+  `read_ticket` (R17-1). Text nach `takeover.text_of` bis `HERD_DRIVE_READ_MAX_BYTES`,
+  dem Modell höchstens 200.000 Zeichen in Teilen, die mit ihrer Kopfzeile (Name auf
+  200 Zeichen gekürzt) in den Schnitt der Schleife passen; Listen enden eine Seite vor
+  diesem Schnitt (R17-2). Google wird zwischen zwei Transaktionen gefragt
+  (`agents/outside_step.py`); höchstens `HERD_DRIVE_MAX_READS_PER_RUN`
+  Werkzeugaufrufe je Lauf, die Google gefragt haben (nicht Anfragen an Google).
   Nicht über `/mcp`.

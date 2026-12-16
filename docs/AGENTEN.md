@@ -567,14 +567,18 @@ der richtigen ID; `read_ticket` und `read_page` nennen Drive-Verweise nie.
 
 Gelesen wird über die Verbindung des Bereichs, wenn der Verweis über sie angehängt
 wurde und der Lauf dort `drive.read` hat; der Bereich gilt dann als gelesen
-(`reads.spaces`, wie nach einer gelesenen Seite). Sonst nur über die **eigene
+(`reads.spaces`, wie nach einer gelesenen Seite), und das Ziel des Verweises wie nach
+seinem eigenen Lesen: die Seite wie mit `read_page`, ein Entwurf als Entwurf (eine
+Datei an einem Entwurf bleibt bei dessen Bearbeitenden), das Ticket wie mit
+`read_ticket` (Prüfung M11 R17-1; auch für einen Suchtreffer, nach dem Verweis, den
+er nennt). Sonst nur über die **eigene
 Verbindung der fragenden Person**, und nur, wo der Lauf allein für sie arbeitet: in
 ihrer Direktnachricht allein mit dem Agenten oder in einer ihrer eigenen Aufgaben
 (einmalig, wiederkehrend, Heartbeat), nie im Lauf einer Ereignisregel und nie in der
 Aufgabe einer anderen Person. Was darüber kommt, setzt die persönliche Marke
 (`read.personal`) und vermerkt ihren persönlichen Bereich und den Bereich des Verweises
-als ihre (`read.own_spaces`): Die strengste Richtlinie zählt sie, jedes Schreiben
-anderswohin wartet auf ihre Freigabe (in einer Aufgabe in einem Kanal bleibt auch die
+als ihre (`read.own_spaces`; ein Entwurf, an dem der Verweis hängt, als Entwurf): Die
+strengste Richtlinie zählt sie, jedes Schreiben anderswohin wartet auf ihre Freigabe (in einer Aufgabe in einem Kanal bleibt auch die
 Antwort dort zurück, `policy_blocked`).
 
 `search_drive` schickt Worte des Modells nach außen: nur, wenn die Richtlinie von allem,
@@ -589,7 +593,7 @@ Transaktion offen. Lesen lässt sich wiederholen: Stirbt der Worker, bevor die A
 eingetragen ist, fragt der wieder aufgenommene Lauf noch einmal; ein eingetragener
 Aufruf wird nie wiederholt. Ein Lauf fragt Google höchstens
 `HERD_DRIVE_MAX_READS_PER_RUN` Mal (Standard 30, je Werkzeugaufruf, der Google
-gefragt hat); der nächste Aufruf antwortet `drive.reads_exhausted: …`. Fehler kommen als
+gefragt hat, nicht je Anfrage an Google: eine Suche stellt mehrere, Prüfung M11 R17-4); der nächste Aufruf antwortet `drive.reads_exhausted: …`. Fehler kommen als
 Codes (`Refused: <Code>`, etwa `Refused: drive.file_not_found`), nie mit Googles Text;
 eine Verbindung, die Google ablehnt, meldet sich wie bei den Personen
 (`drive_reconnect`). Titel, Namen und Texte kommen gerahmt (`<untrusted source="drive">`).
