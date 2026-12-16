@@ -19,7 +19,8 @@
   call (review M7, finding 8). Level 2 (tickets, comments, proposals) stays as
   granted, so chains of rules go on; the run's own answer is no tool call. An
   external tool asks there whatever its level: even a read sends its arguments out of
-  the system (module review M8 1, finding 5).
+  the system (module review M8 1, finding 5). Under the outside mark (plan M11
+  decision 20) every `WRITE` tool asks, level 2 too (review R18-1); proposals stay free.
 - A level above 2 is given only by an admin. (Spec 8.2 also names whoever manages every
   space of the agent; but changing an organisation's agent at all needs
   `agent.manage`, which only admins hold, and a personal agent stays at 2, so that
@@ -64,10 +65,16 @@ def effective(level: int, spec: ToolSpec, entry: Grant | None) -> Grant:
 
 
 def watched(grant: Grant, spec: ToolSpec, *, event_rule: bool, outside: bool = False) -> Grant:
-    """The grant in a run: in an event rule's run, and in a run under the outside mark
-    (`agents/outside_mark.py`, plan M11 decision 20), a direct write or an external tool
-    that is `allow` asks the asking person or the owner (`confirm`)."""
+    """The grant in a run: in an event rule's run a direct write (level 3 up) or an
+    external tool that is `allow` asks the owner (`confirm`). Under the outside mark
+    (`agents/outside_mark.py`, plan M11 decision 20, review R18-1) every tool whose
+    effect is `WRITE`, whatever its level (a ticket made, a comment, a status, a memory
+    page: each would carry the stranger's words on without the mark), and every
+    external tool asks the asking person or the owner; proposals (`PROPOSE`: a person
+    decides anyway) and reads stay as granted."""
     outward = spec.level >= UNWATCHED_LEVEL or spec.remote is not None
+    if outside:
+        outward = outward or spec.effect == Effect.WRITE
     if (event_rule or outside) and outward and grant == Grant.ALLOW:
         return Grant.CONFIRM
     return grant
