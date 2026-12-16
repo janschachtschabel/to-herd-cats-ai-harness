@@ -95,15 +95,19 @@ async def load_skill(ctx: ToolContext, args: LoadSkillArgs) -> ToolResult:
     return ToolResult("skill", text, attrs, spaces)
 
 
-def split(content: str) -> list[str]:
-    """The text in parts of at most `PART_CHARS`, each ending at a line break when
-    one is within the last `LINE_SEARCH` characters; together the whole text."""
+def split(content: str, size: int = PART_CHARS, *, first: int | None = None) -> list[str]:
+    """The text in parts of at most `size` characters (the first at most `first`, when
+    given: a tool whose first part carries a longer head), each ending at a line break
+    when one is within the last `LINE_SEARCH` characters; together the whole text."""
     parts: list[str] = []
     rest = content
-    while len(rest) > PART_CHARS:
-        cut = rest.rfind("\n", PART_CHARS - LINE_SEARCH, PART_CHARS) + 1 or PART_CHARS
+    most = size if first is None else first
+    while len(rest) > most:
+        search = max(most - LINE_SEARCH, 1)
+        cut = rest.rfind("\n", search, most) + 1 or most
         parts.append(rest[:cut])
         rest = rest[cut:]
+        most = size
     return [*parts, rest] if rest or not parts else parts
 
 
