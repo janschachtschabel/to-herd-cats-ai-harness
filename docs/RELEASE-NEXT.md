@@ -498,6 +498,19 @@ dahin gilt:
   1.0.0-Prozess übergeht sie; ein 1.0.0-Worker kennt die Werkzeuge und die Marke nicht.
   Der Worker braucht für Läufe, die Mail lesen, den Weg zu den Mailservern wie die API
   (`HERD_MAIL_ALLOWED_HOSTS` auch dort).
+- M11 Task 19 lässt Agenten Mails entwerfen und nach einer Freigabe senden (Migration
+  `c5e7a9b1d3f6`: `mail_draft.run_id`; Einstellung `HERD_MAIL_MAX_SENDS_PER_RUN` nur für
+  den Worker, Standard 5): `draft_mail` (Stufe 2, sendet nichts; höchstens 10 je Lauf)
+  und `send_mail` (Stufe 4, das erste eingebaute Werkzeug dieser Stufe, immer mit
+  Freigabe); der Katalog hat 37 Werkzeuge. Die Freigabekarte zeigt der gefragten Person
+  genau die Mail; ein danach geänderter Entwurf oder ein neuer Server, ein neues Passwort
+  oder ein neuer Zugang des Postfachs sendet nichts; freigeben darf beim eigenen
+  Postfach nur die Person, bei einem Team-Postfach nur, wer dort `mail.send` hat (403
+  `approval.not_permitted`). Ein verlorener Worker sendet nie ein zweites Mal
+  ([`AGENTEN.md`](AGENTEN.md#mail-entwerfen-und-senden-seit-m11), [`MAIL.md`](MAIL.md)).
+  **Neben 1.0.0:** die Spalte ist leer erlaubt, ein 1.0.0-Prozess übergeht sie; ein
+  1.0.0-Worker kennt die Werkzeuge nicht. Der Worker liest jetzt auch
+  `HERD_MAIL_SEND_PER_DAY` und braucht den Weg zu SMTP-Servern und Gmail.
 - Die Modulprüfung M10a des Kalenderkerns (ohne Migration und ohne Einstellung): ein Abo
   im persönlichen Bereich macht niemanden belegt; eine private oder abgesagte Ausnahme
   bleibt es, wenn ihre Serie wieder öffentlich wird oder wieder stattfindet; Inhalt
@@ -703,7 +716,8 @@ anders gesagt):
 | `HERD_MAIL_MAX_BYTES` | `26214400` (25 MiB) | größter Anhang, den der Kindprozess aus einer Mail herausschreibt, und größte Mail (1 MiB bis 30 MiB: bis dahin liest der Kindprozess jede Mail, die er annimmt, auch eine aus lauter kurzen Zeilen, in seinen CPU-Sekunden und seinem Speicher; gemessen höchstens gut 3 CPU-Sekunden und 180 MiB bei 30 MiB); seit M11 Task 12 auch die größte Mail, deren Anhang die API lädt (darüber 422 `mail.too_large`) | noch nicht (M11 Task 21) |
 | `HERD_MAIL_PARSE_CPU_SECONDS` | `10` | CPU-Sekunden des Kindprozesses, der eine Mail liest oder einen Anhang herausschreibt (1 bis 300, darüber 422 `mail.too_costly`); die API liest sie seit M11 Task 12 beim Lesen einer Mail | noch nicht (M11 Task 21) |
 | `HERD_MAIL_TEXT_FETCH_BYTES` | `2097152` (2 MiB) | nur API: so viel einer Mail wird geholt, um sie zu zeigen (64 KiB bis 8 MiB); eine größere erscheint gekürzt, ihre Anhänge vielleicht nicht alle (M11 Task 12) | noch nicht (M11 Task 21) |
-| `HERD_MAIL_SEND_PER_DAY` | `200` | nur API: so viele Mails sendet ein Postfach in 24 Stunden (1 bis 10.000; darüber 429 `mail.send_limited`); daneben fest 10 in 10 Minuten (M11 Task 13) | noch nicht (M11 Task 21) |
+| `HERD_MAIL_SEND_PER_DAY` | `200` | API und (seit M11 Task 19) Worker: so viele Mails sendet ein Postfach in 24 Stunden, von Personen und Agenten zusammen (1 bis 10.000; darüber 429 `mail.send_limited`); daneben fest 10 in 10 Minuten (M11 Task 13) | noch nicht (M11 Task 21) |
+| `HERD_MAIL_MAX_SENDS_PER_RUN` | `5` | nur Worker: so viele Mails sendet ein Lauf eines Agenten mit `send_mail` höchstens (1 bis 100; danach `mail.sends_exhausted`, M11 Task 19) | noch nicht (M11 Task 21) |
 | `HERD_MAIL_ALLOWED_HOSTS` | leer | API und Worker: Mailserver im eigenen Netz oder auf einem anderen Port als 993, 143, 465 und 587 (Namen oder private Netze in CIDR, kommagetrennt), die ein IMAP- oder SMTP-Host sein oder auflösen darf; leer: nur öffentliche Adressen auf diesen vier Ports. Metadaten- und Link-local-Adressen nie. IMAP und SMTP gehen nicht über `HERD_AI_EGRESS_PROXY`; die API liest sie seit M11 Task 11 beim Verbinden, Ändern und Prüfen eines Postfachs | noch nicht (M11 Task 21) |
 
 Ein leerer Wert von `HERD_DATABASE_PASSWORD_FILE` gilt jetzt als nicht gesetzt (so hebt

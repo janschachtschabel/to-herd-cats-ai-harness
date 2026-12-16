@@ -359,8 +359,9 @@ Neue Agenten haben Stufe 2; Agenten aus M5 wurden bei der Migration Stufe 1. Ein
 ändert ohnehin nur, wer `agent.manage` hat, und persönliche Agenten bleiben bei 2;
 `max_level` in `GET /api/agents/{id}/tools` nennt die höchste Stufe, die man selbst
 geben darf. Stufe 4 (extern handeln, seit M8) öffnet die schreibenden Werkzeuge externer
-MCP-Server (siehe „Externe Werkzeuge“) und seit M10 `invite_external` (siehe „Kalender
-schreiben“), immer nur mit Freigabe.
+MCP-Server (siehe „Externe Werkzeuge“), seit M10 `invite_external` (siehe „Kalender
+schreiben“) und seit M11 `send_mail` (siehe „Mail entwerfen und senden“), immer nur mit
+Freigabe. Persönliche Agenten bleiben bei Stufe 2 und bekommen keines davon angeboten.
 
 Die Stufe ist eine **Voreinstellung**: Jedes Werkzeug ab seiner Mindeststufe steht auf
 `allow`, darunter auf `block`. Je Werkzeug kann ein Eintrag (`allow`, `confirm`,
@@ -400,6 +401,8 @@ oder `confirm` an und prüft die Freigabe vor jedem Aufruf neu (entzogen:
 | `propose_event` | 2 | vorschlagen | Termin der fragenden Person vorschlagen (seit M10, siehe „Kalender schreiben“) |
 | `create_event`, `update_event` | 3 | schreiben | Termin anlegen, ändern; nur bei `agent_write_policy = direct`, im eigenen Kalender der Person nur allein mit ihr und nach Freigabe (seit M10) |
 | `invite_external` | 4 | schreiben | Adressen zu ihrem Termin in einem in beide Richtungen mit Google abgeglichenen Kalender einladen; immer mit Freigabe (seit M10) |
+| `draft_mail` | 2 | vorschlagen | Entwurf einer Mail in einem Postfach, aus dem die Person senden darf; sendet nichts (seit M11, siehe „Mail entwerfen und senden“) |
+| `send_mail` | 4 | schreiben | sendet einen Entwurf, immer erst nach der Freigabe genau dieser Mail (seit M11) |
 | `ext_…` (externes Werkzeug, `read`) | 2 | lesen | Aufruf eines externen MCP-Werkzeugs; nur mit Eintrag |
 | `ext_…` (externes Werkzeug, `write`) | 4 | schreiben | Aufruf eines externen MCP-Werkzeugs; nur mit Eintrag, immer mit Freigabe |
 
@@ -662,13 +665,64 @@ Lesen. Strenger als der Lauf einer Ereignisregel, der Stufe-2-Schreiben frei lä
 wäscht kein Ticket und kein Kommentar die Worte eines Fremden zu Inhalt ohne Marke. Die Marke vergeht im Lauf nie. Der Preis: In einem Bereich,
 dessen Team-Postfach Tickets anlegt, ist fast jeder Lauf markiert, der Tickets ansieht.
 
+#### Mail entwerfen und senden (seit M11)
+
+Zwei Werkzeuge (Plan M11 Task 19, Entscheidungen 19, 20 und 22;
+`agents/toolbox/mail_writing.py`, `mail_send_tool.py`; welche Postfächer es gibt:
+`mail/agent_access.AgentMail.sendable()`):
+
+- **`draft_mail`** (Stufe 2, `vorschlagen`; `mailbox_id`, `to`, `cc`, `subject`,
+  `text`, wahlweise `in_reply_to` oder `reply_to_ticket`): legt einen Entwurf an, wie
+  ihn eine Person anlegt (`mail_draft.run_id` nennt den Lauf, Verfasser ist der Agent),
+  und sendet nichts. Das Ergebnis nennt nur die ID und Version des Entwurfs, nie
+  Postfach oder Adresse. Ohne `mailbox_id` und ohne `reply_to_ticket` schreibt es nichts
+  und nennt die Postfächer, aus denen die Person senden darf, nur mit ID und
+  Bezeichnung (ist ihr eigenes darunter, setzt das die persönliche Marke). Postfächer
+  sind ihr **eigenes**, unter den Bedingungen des Lesens (für ihre Agenten geöffnet, nur
+  wo der Lauf allein für sie arbeitet), und **Team-Postfächer** im Schreibbereich des
+  Laufs, in denen sie `mail.send` hat und deren Bereich die KI-Richtlinie zulässt; ein
+  Team-Postfach unterliegt der Leck-Regel und unter der persönlichen Marke ihrer
+  Freigabe. Diese IDs nimmt kein lesendes Werkzeug: `search_mail` und `read_mail`
+  antworten auf ein Team-Postfach wie auf eine unbekannte ID. `reply_to_ticket` (ein
+  Ticket, das der Lauf lesen darf und das aus einer Mail entstand) nimmt das Postfach
+  aus der ältesten Übernahme des Tickets und setzt `In-Reply-To` und den Bezug; ein
+  anderes genanntes Postfach ist `mail.mailbox_mismatch`, ein Ticket ohne Mail oder
+  ohne Postfach `mail.no_origin`. Höchstens 10 Entwürfe je Lauf
+  (`mail.drafts_exhausted`).
+- **`send_mail`** (Stufe 4, `schreiben`, nie lockerer als „Nur nach Freigabe“: auch mit
+  `allow` und in einer Aufgabe, dort gibt die Eigentümerin frei; `draft_id`): ein
+  Entwurf, der nicht offen ist, ist ein Werkzeugfehler vor jeder Karte
+  (`mail.draft_not_open`). Die Freigabe bindet den Entwurf in seiner `version` und die
+  `route_version` seines Postfachs: Die Karte zeigt der gefragten Person (und nur ihr)
+  Absender, Empfänger, Betreff und den ganzen Text genau dieser Version
+  (`mail/approval_view.for_draft`, `GET /api/approvals/{id}` als `mail`); anderen nur
+  den Namen des Werkzeugs. Ändert sich der Entwurf oder der Server, das Passwort oder
+  der Zugang des Postfachs, ist die Freigabe veraltet: die Karte zeigt nichts davon,
+  bietet nur „Ablehnen“, und nichts wird gesendet. Freigeben darf bei einem eigenen
+  Postfach nur seine Person, solange sie Mail verbinden darf, bei einem Team-Postfach
+  nur, wer dort `mail.send` hat (sonst 403 `approval.not_permitted`). Nach der Freigabe
+  beginnt das Senden wie das einer Person (`mail/sending.py`: Zustand `sending`, die
+  Grenzen des Postfachs, ein Versuch gezählt) und wird im Protokoll des Laufs als
+  „Ausgang unbekannt“ vermerkt, **bevor** die Mail hinausgeht; dann geht sie über
+  SMTP oder Gmail ohne offene Transaktion hinaus. Ein Worker, der dabei verloren geht,
+  sendet nie ein zweites Mal: der wieder aufgenommene Lauf liest
+  `mail.send_outcome_unknown` und sagt es der Person, die es im Postfach selbst erneut
+  senden kann. Höchstens `HERD_MAIL_MAX_SENDS_PER_RUN` Sendungen je Lauf
+  (`mail.sends_exhausted`). Das Audit `mail.sent` trägt das System als Handelnden.
+
+Beide schicken Worte des Modells nach außen: nur, wenn die Richtlinie von allem
+Gelesenen den Datenort `external` zulässt (sonst `policy_blocked: …`; Entscheidung 22).
+Unter der Marke „von außen“ bleibt `draft_mail` frei (ein Vorschlag), `send_mail` wartet
+ohnehin. Über `/mcp` gibt es beide nicht. In der Laufansicht und im Ergebnis stehen nur
+IDs und Codes, im Protokoll, Ausgang und in Metriken nie Inhalt der Mail.
+
 #### Externe Werkzeuge (seit M8)
 
 Freigegebene Werkzeuge externer MCP-Server ([`MCP.md`](MCP.md#externe-mcp-server))
 erscheinen in derselben Liste, nach dem Katalog, mit `external` (Server-ID und -Name,
 Werkzeug-ID und -Name, `usable`, `left_out`). Die Liste hat keine Seiten, sondern eine feste
 Obergrenze: sie ist ein Dokument mit der Version des Agenten, das `PUT` als Ganzes
-ersetzt, und Seiten würden das teilen. Gezeigt werden die 30 Werkzeuge des Katalogs, die
+ersetzt, und Seiten würden das teilen. Gezeigt werden die 37 Werkzeuge des Katalogs, die
 freigegebenen externen Werkzeuge (höchstens 200 je Organisation, siehe
 [`MCP.md`](MCP.md#externe-mcp-server)) und Werkzeuge mit Eintrag (höchstens 100 je
 `PUT`); gelesen werden in SQL nur diese. Ihr Name im Lauf und in den Einträgen ist
@@ -782,6 +836,7 @@ das Modell sieht:
 | `comment_ticket`, `set_ticket_status`, `create_ticket`, `link_ticket_page`, `assign_ticket` | abgelehnt |
 | `propose_skill`, `update_memory` | abgelehnt |
 | `propose_event`, `create_event`, `update_event`, `invite_external` | abgelehnt |
+| `draft_mail`, `send_mail` | abgelehnt (eine Mail lesen andere; auch im eigenen Postfach) |
 
 Das eigene Gespräch des Laufs ist ausgenommen, weil dessen Publikum die Antwort
 ohnehin liest: die Person allein (sie durfte den Entwurf lesen) oder der Thread eines
@@ -2045,6 +2100,7 @@ erst nach der Freigabe einer Person:
 | externes Werkzeug | Aufruf 60 s (und die Laufzeit des Laufs), Antwort höchstens 512 KiB, Beschreibung im Prompt 1.000 Zeichen; höchstens `HERD_MCP_MAX_CALLS_PER_RUN` gesendete Aufrufe je Lauf (Standard 20, 1 bis 500) |
 | Drive | höchstens `HERD_DRIVE_MAX_READS_PER_RUN` Aufrufe je Lauf, die Google fragen (Standard 30); je Datei 200.000 Zeichen in Teilen zu 7.000; je Suche 20 Treffer |
 | Mail | höchstens `HERD_MAIL_MAX_READS_PER_RUN` Aufrufe je Lauf, die ein Postfach fragen (Standard 50); je Mail 50.000 Zeichen in höchstens 12 Teilen, jeder mit Kopf in 8.000 Zeichen; je Suche 20 Treffer |
+| Mail schreiben | höchstens 10 Entwürfe je Lauf (`draft_mail`); höchstens `HERD_MAIL_MAX_SENDS_PER_RUN` Sendungen je Lauf (Standard 5, 1 bis 100); dazu die Grenzen des Postfachs (`HERD_MAIL_SEND_PER_DAY` in 24 Stunden, 10 in zehn Minuten) |
 | Skill-Text je `load_skill` | 7.000 Zeichen je Teil, Skill höchstens 50.000 |
 | Skills im Kontext | 25, Beschreibung je 300 Zeichen |
 | Gedächtnis | 8.000 Zeichen je Seite, 4.000 Zeichen zusammen im Kontext |
