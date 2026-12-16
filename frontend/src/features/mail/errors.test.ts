@@ -39,6 +39,12 @@ const NOT_ANSWERS = new Set([
   'mail.metrics_failed',
   'mail.parse_failed',
   'mail.wire_failed',
+  // Codes a run's model reads in a tool result (`agents/toolbox/mail_writing.py`,
+  // `mail_send_tool.py`), never an API answer.
+  'mail.no_origin',
+  'mail.mailbox_mismatch',
+  'mail.reply_ambiguous',
+  'mail.draft_not_open',
   // A foreign key's column (`ForeignKey("mailbox.id")`).
   'mailbox.id',
 ])

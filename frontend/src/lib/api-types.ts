@@ -6997,6 +6997,50 @@ export interface components {
             tool_id: string;
         };
         /**
+         * ApprovalMailOut
+         * @description What a waiting `send_mail` would send (plan M11 task 19), for the person asked:
+         *     the draft in exactly the version the release is bound to, from the mailbox (its
+         *     label and the address it sends from). `stale`: the draft or the mailbox changed
+         *     since (or she may no longer send from it): nothing else is shown, and releasing
+         *     would send nothing.
+         */
+        ApprovalMailOut: {
+            /**
+             * Cc
+             * @default []
+             */
+            cc?: components["schemas"]["ApprovalMailPersonOut"][];
+            /** Label */
+            label?: string | null;
+            /** Mailbox Id */
+            mailbox_id?: string | null;
+            /**
+             * Reply
+             * @default false
+             */
+            reply?: boolean;
+            /** Sender */
+            sender?: string | null;
+            /** Stale */
+            stale: boolean;
+            /** Subject */
+            subject?: string | null;
+            /** Text */
+            text?: string | null;
+            /**
+             * To
+             * @default []
+             */
+            to?: components["schemas"]["ApprovalMailPersonOut"][];
+        };
+        /** ApprovalMailPersonOut */
+        ApprovalMailPersonOut: {
+            /** Address */
+            address: string;
+            /** Name */
+            name: string;
+        };
+        /**
          * ApprovalOut
          * @description A tool call waiting for (or given) a person's release. `summary`: the tool and
          *     what the system resolved of the call's arguments (a ticket's key, a status's name,
@@ -7016,7 +7060,8 @@ export interface components {
          *     DM alone with her): what is released is written (or sent) where others can read
          *     it now or later (module review M8 2; M8 5, L2). `reads`: the call only reads (a
          *     catalog tool that writes nothing); under the mark its card says so instead of
-         *     that others can read what is released.
+         *     that others can read what is released. `mail`: for a waiting `send_mail`, the
+         *     mail it would send, only for the person asked (`ApprovalMailOut`); else null.
          */
         ApprovalOut: {
             /**
@@ -7057,6 +7102,7 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            mail?: components["schemas"]["ApprovalMailOut"] | null;
             /** Message Id */
             message_id: string | null;
             outcome: components["schemas"]["ApprovalOutcome"] | null;

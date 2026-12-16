@@ -30,8 +30,9 @@ class MailSettings(BaseSettings):
     # mail is `mail.too_costly` (API and worker).
     mail_parse_cpu_seconds: int = Field(default=10, ge=1, le=300)
     # Mails one mailbox may send in 24 hours (task 13, decision 15), counted from the
-    # moment each send began (`mail_draft.sending_at`: unknown outcomes count too),
-    # beside the fixed 10 in 10 minutes; beyond either 429 `mail.send_limited` (API).
+    # moment each send began (`mail_send_attempt`: unknown outcomes and resends count
+    # too), beside the fixed 10 in 10 minutes; beyond either 429 `mail.send_limited`
+    # (API; since task 19 the worker too, for an agent's `send_mail`).
     mail_send_per_day: int = Field(default=200, ge=1, le=10_000)
     # Task 15b (worker): how often a team mailbox with the intake on is asked for news.
     mail_poll_minutes: int = Field(default=5, ge=1, le=1_440)

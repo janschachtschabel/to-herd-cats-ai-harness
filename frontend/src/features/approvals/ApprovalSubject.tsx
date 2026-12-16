@@ -6,6 +6,7 @@ import { ticketKey } from '@/features/tickets/refs'
 import { DiffLines } from '@/features/wiki/versions/DiffLines'
 import { errorMessage } from '@/lib/errors'
 import { shownArgs, subjectsOf } from './display'
+import { MailSubject } from './MailSubject'
 import { useApprovalDiff, type Approval } from './queries'
 
 /** An external call's arguments: exactly what goes to the server, open, for the person
@@ -34,9 +35,11 @@ function ExternalArgs({ approval }: { approval: Approval }) {
  *  (`personal`) nothing is folded: she releases exactly what she sees, so the whole
  *  diff and every argument are open at once (module review M8 3, H5); a diff too large
  *  to show means it cannot be released (the card says so). An external call names
- *  nothing of ours: its arguments are shown as they go to the server. */
+ *  nothing of ours: its arguments are shown as they go to the server. A waiting
+ *  `send_mail` shows the mail it would send (`mail`, for the person asked). */
 export function ApprovalSubject({ approval }: { approval: Approval }) {
   if (approval.external) return <ExternalArgs approval={approval} />
+  if (approval.mail) return <MailSubject mail={approval.mail} />
   return <InternalSubject approval={approval} />
 }
 

@@ -89,6 +89,17 @@
     "waiting": {
       "question": "Antworten kann {{name}}, auf der Karte im Gespräch.",
       "approval": "Wartet auf die Entscheidung von {{name}}."
+    },
+    "mail": {
+      "label": "E-Mail, die gesendet würde",
+      "intro": "Gibst du frei, geht genau diese E-Mail hinaus:",
+      "from": "Von",
+      "to": "An",
+      "cc": "Kopie",
+      "subject": "Betreff",
+      "text": "Text der E-Mail",
+      "reply": "Sie antwortet auf eine E-Mail.",
+      "stale": "Der Entwurf oder das Postfach hat sich seit der Anfrage geändert, oder du darfst aus diesem Postfach nicht mehr senden. Freigeben würde nichts senden; der Agent kann neu fragen."
     }
   },
   "errors": {
