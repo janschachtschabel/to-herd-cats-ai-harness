@@ -8,9 +8,12 @@
 
 import uuid
 
+import pytest
+
 from app.core.permissions import SpaceRole
 from app.modules.agents.toolbox import drive_search_tool
 from app.modules.agents.toolbox.writing import DRAFTS
+from app.modules.drive import agent_reading, search_check
 from app.modules.spaces.repository import SpaceRepository
 from tests.factories_agent_calendar import ctx_in
 from tests.factories_agent_drive import IN_TEXT, DriveBench, attach, drive_bench, use
@@ -150,3 +153,20 @@ async def test_r17_3_a_hit_below_a_locked_folder_whose_walk_is_older_is_locked(
     assert found.text == drive_search_tool.NO_HITS
     read = await use(ctx, "read_drive_file", link_id=d.folder["id"], file_id="f-new")
     assert "Neuer Plan" not in read.text  # reading judged it locked already
+
+
+async def test_r17_3_a_hit_whose_chain_the_budget_leaves_unjudged_is_dropped(
+    drive_bench: DriveBench, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """`f-in` lies in the linked folder itself (judged without asking), `f-deep` one
+    folder further down: with no `files.get` to spend it is left out, said truncated."""
+    d = drive_bench
+    monkeypatch.setattr(agent_reading, "CHAIN_CALLS", 0)
+    ctx = await ctx_in(d.bench)
+    found = await use(ctx, "search_drive", query="Nord")
+    assert "file_id=f-in " in found.text and "f-deep" not in found.text, found.text
+    assert "not every linked folder could be searched" in found.text
+    monkeypatch.setattr(agent_reading, "CHAIN_CALLS", search_check.CALLS)
+    ctx = await ctx_in(d.bench)
+    again = await use(ctx, "search_drive", query="Nord")
+    assert "file_id=f-deep " in again.text, again.text

@@ -11,12 +11,19 @@ per call (shared between the chains), at most `calls` in all (`CALLS`, 40). A fo
 Google no longer gives this access ends its branch. What the budget leaves unjudged is
 `unjudged` (its hits are dropped and the answer is `truncated`). A personal
 connection needs no check: its owner reaches her own files anyway. Runs with no
-transaction open (I5); waiting and a refused access raise as the client's calls do."""
+transaction open (I5); waiting and a refused access raise as the client's calls do.
+
+`chain_to(up, file, root)` (task 17's `search_drive`, review M11 R17-3): a hit's live
+chain for its lock, the file and every folder met walking up from its parents to its
+linked folder `root` (kept) or to the top of Drive, at most `MAX_DEPTH` levels, on an
+`Up` shared by a call's hits (its budget theirs); None when the budget or the depth
+leaves it unjudged."""
 
 from collections.abc import Mapping
 from dataclasses import dataclass
 
 from app.modules.drive.client import DriveClient
+from app.modules.drive.remote import RemoteFile
 
 CALLS = 40
 MAX_DEPTH = 5
@@ -28,7 +35,7 @@ class Checked:
     unjudged: bool  # the budget left some unjudged
 
 
-class _Up:
+class Up:
     def __init__(self, client: DriveClient, calls: int) -> None:
         self.client = client
         self.left = calls
@@ -48,7 +55,7 @@ class _Up:
 
 
 async def still_below(client: DriveClient, roots: Mapping[str, str], calls: int = CALLS) -> Checked:
-    up = _Up(client, calls)
+    up = Up(client, calls)
     below: set[str] = set()
     unjudged = False
     for folder in sorted(roots):
@@ -73,3 +80,20 @@ async def still_below(client: DriveClient, roots: Mapping[str, str], calls: int 
             if not level:
                 break
     return Checked(frozenset(below), unjudged)
+
+
+async def chain_to(up: Up, file: RemoteFile, root: str) -> frozenset[str] | None:
+    chain = {file.id, *file.parents}
+    level = set(file.parents) - {root}
+    for _ in range(MAX_DEPTH):
+        if not level:
+            return frozenset(chain)
+        upper: set[str] = set()
+        for item in sorted(level):
+            parents = await up.of(item)
+            if parents is None:
+                return None
+            upper.update(p for p in parents if p not in chain)
+        chain |= upper
+        level = upper - {root}
+    return frozenset(chain) if not level else None

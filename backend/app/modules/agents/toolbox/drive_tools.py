@@ -10,9 +10,10 @@ reads whose space's AI policy admits the run's data location and that no lock re
 come from Google: every result is framed `<untrusted source="drive">` by the loop.
 
 What a tool read it notes (`note`): a link's space read by its rule in `Reads.spaces`
-and the page or ticket it hangs on as reading that would (review M11 R17-1); what came through the asking person's own
-connection marks the run (`Reads.personal`) and notes her personal space and the
-link's space in `Reads.own_spaces` (a stricter policy there later still counts)."""
+and the page or ticket it hangs on as reading that would (review M11 R17-1); what came
+through the asking person's own connection marks the run (`Reads.personal`) and notes
+her personal space and the link's space in `Reads.own_spaces` (a stricter policy there
+later still counts), a draft it hangs on in `Reads.drafts`."""
 
 import uuid
 from typing import Annotated, Self

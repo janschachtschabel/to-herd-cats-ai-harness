@@ -5,8 +5,9 @@ the model wrote (`sends_words`): `outside_step.py` asks the policy for `external
 first, and under the personal mark a search through a space's connection waits for
 the person's release of exactly the query. Single linked files are not searched (Drive
 cannot narrow a search to ids). A hit counts only while its link still exists for the
-run when the answer is written, and never when the file or its folder is locked
-anywhere (I8)."""
+run when the answer is written, and never when its live chain up to the linked folder
+is locked anywhere (I8, review M11 R17-3: `drive/locks.py`, as `read_drive_file`); a
+hit whose chain cannot be judged within the budget is left out (`truncated`)."""
 
 import uuid
 from dataclasses import dataclass
@@ -17,11 +18,10 @@ from pydantic import BaseModel, ConfigDict, StringConstraints
 from app.core.google_api import GoogleAccess, GoogleError, NotAuthorized
 from app.modules.agents.toolbox.base import Prepared, ToolContext
 from app.modules.agents.toolbox.drive_tools import OWN, SOURCE, drive_of, note
-from app.modules.drive import agent_reading, ids
+from app.modules.drive import agent_reading, ids, locks
 from app.modules.drive.agent_access import MAX_LINKS, Via
 from app.modules.drive.agent_reading import Searched
 from app.modules.drive.details import tell_refused
-from app.modules.drive.link_repository import LinkRepository
 from app.modules.drive.search_plan import Plan, lay_out
 from app.runtime.loop import ToolResult
 
@@ -91,14 +91,13 @@ async def record(ctx: ToolContext, prepared: SearchPrepared, outcome: Searched) 
         return ToolResult(SOURCE, f"Refused: {outcome.failed}", failed=True)
     drive = await drive_of(ctx)
     seen = await drive.among(list({hit.link_id for hit in outcome.hits}))
-    repo = LinkRepository(ctx.session, ctx.actor.org_id)
     own_space = await drive.personal_space()
     lines: list[str] = []
     spaces: set[uuid.UUID] = set()
     marked = False
     for hit in outcome.hits:
         link = seen.get(hit.link_id)
-        if link is None or await repo.any_locked([hit.file.id, *hit.file.parents]):
+        if link is None or await locks.locked_chain(ctx.session, ctx.actor.org_id, hit.chain):
             continue
         personal = hit.account_id in prepared.personal
         await note(ctx, link, personal=personal, own_space=own_space)
