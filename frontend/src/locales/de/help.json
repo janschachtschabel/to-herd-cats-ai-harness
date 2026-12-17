@@ -116,5 +116,26 @@
       "targetHint": "Organisationsweit: jeder Agent kann ihn bekommen. Bereich: nur Agenten, die in diesem Bereich arbeiten."
     },
     "assignWhere": "Zugewiesen wird beim Agenten: Verwaltung → Agenten → ein Agent → Stufe, Werkzeuge, Skills."
+  },
+  "profile": {
+    "nameWhere": "Dein Name: {{name}}. Deinen Namen ändert die Verwaltung unter Personen.",
+    "renameLink": "Namen ändern"
+  },
+  "users": {
+    "fields": {
+      "roleHint": "Eigentümer: alles, auch Sicherungen. Administrator: verwaltet Personen, Gruppen und Einstellungen; fremde Bereiche öffnet er nur ausdrücklich, und das steht im Protokoll. Mitglied: arbeitet in seinen Bereichen. Gast: nur in Bereichen, in die er eingeladen ist, ohne eigene Verbindungen und Zugangstoken."
+    },
+    "edit": {
+      "toGuest": "Als Gast enden ihre Kalender-Feeds sofort (sie kommen nicht zurück), ihr Kalender-Abgleich ruht, und sie kann keine Zugangstoken und Verbindungen mehr nutzen."
+    }
+  },
+  "oidcAdmin": {
+    "form": {
+      "issuerHint": "Die Adresse des Anbieters, unter der er sich beschreibt (OpenID Connect Discovery), etwa https://login.example.com/realms/firma. Steht in der Anleitung des Anbieters.",
+      "clientIdHint": "Vergibt der Anbieter, wenn du dort diese App registrierst.",
+      "scopesHint": "Welche Angaben die App anfordert; Standard: openid email profile. Nur ändern, wenn der Anbieter es verlangt.",
+      "secretEnvHint": "Nur, wenn der Betrieb das Secret auf dem Server hinterlegt hat: der Name der Variablen, beginnend mit HERD_OIDC_.",
+      "enabledHint": "Aus: Der Knopf verschwindet von der Anmeldeseite; wer kein Passwort hat, kann sich bis zum Einschalten nicht anmelden."
+    }
   }
 }

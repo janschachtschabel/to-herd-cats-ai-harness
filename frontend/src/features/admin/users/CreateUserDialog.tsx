@@ -67,7 +67,7 @@ function CreateUserForm({ onDone }: { onDone: () => void }) {
         )}
       </Field>
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field label={t('users.fields.role')}>
+        <Field label={t('users.fields.role')} hint={t('users.fields.roleHint')}>
           {(props) => (
             <NativeSelect {...props} {...form.register('system_role')}>
               {SYSTEM_ROLES.map((role) => (

@@ -116,5 +116,26 @@
       "targetHint": "Organisation-wide: every agent can get it. A space: only agents that work in that space."
     },
     "assignWhere": "Skills are assigned at the agent: Administration → Agents → an agent → Level, tools, skills."
+  },
+  "profile": {
+    "nameWhere": "Your name: {{name}}. The administration changes your name under People.",
+    "renameLink": "Change name"
+  },
+  "users": {
+    "fields": {
+      "roleHint": "Owner: everything, backups too. Administrator: manages people, groups and settings; opens others' spaces only explicitly, and that is recorded in the audit log. Member: works in their spaces. Guest: only in spaces they are invited to, without their own connections and access tokens."
+    },
+    "edit": {
+      "toGuest": "As a guest her calendar feeds end at once (they do not come back), her calendar sync rests, and she can no longer use access tokens and connections."
+    }
+  },
+  "oidcAdmin": {
+    "form": {
+      "issuerHint": "The provider's address where it describes itself (OpenID Connect Discovery), say https://login.example.com/realms/company. It is in the provider's guide.",
+      "clientIdHint": "The provider gives it when you register this app there.",
+      "scopesHint": "What the app asks for; default: openid email profile. Change only when the provider requires it.",
+      "secretEnvHint": "Only when the operator stored the secret on the server: the variable's name, starting with HERD_OIDC_.",
+      "enabledHint": "Off: the button disappears from the sign-in page; whoever has no password cannot sign in until it is on again."
+    }
   }
 }

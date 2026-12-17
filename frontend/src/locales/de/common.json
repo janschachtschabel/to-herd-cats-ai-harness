@@ -264,7 +264,7 @@
       "action": "Deaktivieren",
       "openNamed": "{{name}} deaktivieren",
       "title": "Person deaktivieren?",
-      "text": "{{name}} wird sofort abgemeldet und kann sich nicht mehr anmelden. Mitgliedschaften bleiben erhalten."
+      "text": "{{name}} wird sofort abgemeldet und kann sich nicht mehr anmelden. Ihre Kalender-Feeds enden für immer; Kalender-Abgleich, Drive- und Mail-Verbindungen ruhen, ihre Zugangstoken gelten nicht, und Agenten, für die sie verantwortlich ist, arbeiten nicht. Mitgliedschaften bleiben. Rückgängig: „Reaktivieren“ (die Feeds legt sie neu an)."
     },
     "reactivate": {
       "action": "Reaktivieren",
