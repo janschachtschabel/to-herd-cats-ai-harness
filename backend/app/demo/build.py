@@ -31,6 +31,7 @@ Step = Callable[[str], Awaitable[None]]
 async def _no_step(_part: str) -> None:
     return None
 
+
 PEOPLE = {
     "anna": ("Anna Nord", "anna.nord@demo.example", "moderator"),
     "ben": ("Ben Berg", "ben.berg@demo.example", "editor"),

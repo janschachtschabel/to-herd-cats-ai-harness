@@ -6,7 +6,14 @@ only for `backup.manage` (owners) while HERD_DEMO_ENABLED; anyone else gets 404
 from fastapi import APIRouter, Request, status
 
 from app.demo.models import DemoLoad
-from app.demo.schemas import DemoLoadIn, DemoLoadOut, DemoOut, DemoPersonOut, PersonRefOut
+from app.demo.schemas import (
+    DemoLoadIn,
+    DemoLoadOut,
+    DemoOut,
+    DemoPersonOut,
+    PersonRefOut,
+    ShownState,
+)
 from app.demo.service import DemoService, DemoView
 from app.modules.auth.deps import ActorDep, SessionDep, SettingsDep
 
@@ -14,11 +21,11 @@ router = APIRouter(prefix="/admin/demo", tags=["demo"])
 INTERRUPTED = "demo.interrupted"
 
 
-def _load_out(load: DemoLoad, shown: str, view: DemoView) -> DemoLoadOut:
+def _load_out(load: DemoLoad, shown: ShownState, view: DemoView) -> DemoLoadOut:
     requester = view.requested_by
     interrupted = shown == "interrupted"
     return DemoLoadOut(
-        state=shown,  # type: ignore[arg-type]  (one of `ShownState`)
+        state=shown,
         step=load.step,
         started_at=load.started_at,
         finished_at=load.finished_at,
@@ -36,7 +43,7 @@ def _out(view: DemoView) -> DemoOut:
     return DemoOut(
         fresh=view.fresh,
         backup_possible=view.backup_possible,
-        load=_load_out(load, view.shown or "", view) if load is not None else None,
+        load=_load_out(load, view.shown or "running", view) if load is not None else None,
         people=[
             DemoPersonOut(id=p.id, name=p.name, email=p.email, active=p.is_active)
             for p in view.people

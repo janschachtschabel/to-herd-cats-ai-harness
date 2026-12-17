@@ -8,7 +8,7 @@
 
 import asyncio
 import uuid
-from collections.abc import AsyncIterator, Awaitable, Callable
+from collections.abc import AsyncIterator
 from contextlib import suppress
 from dataclasses import dataclass
 from typing import Any
@@ -110,6 +110,3 @@ async def demo_bench(
         yield DemoBench(real_db, real_app, owner, make_real_client)
     finally:
         await runner.stop()
-
-
-DemoFixture = Callable[..., Awaitable[DemoBench]]

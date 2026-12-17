@@ -36,6 +36,7 @@ from app.demo.build import PEOPLE
 from app.demo.models import DemoLoad, DemoState
 from app.demo.repository import DemoRepository
 from app.demo.runner import DemoBusy, DemoRunner
+from app.demo.schemas import ShownState
 from app.demo.standing import standing
 from app.modules.audit.recorder import record
 from app.modules.backups.guard import require_backup_manage
@@ -56,7 +57,7 @@ class DemoView:
     fresh: bool
     backup_possible: bool
     load: DemoLoad | None
-    shown: str | None  # the load's state as shown (`interrupted` derived)
+    shown: ShownState | None  # the load's state as shown (`interrupted` derived)
     requested_by: User | None
     people: list[User]
 
@@ -129,13 +130,15 @@ class DemoService:
             raise NotFound(code="backup.not_found")
         await require_backup_manage(self.session, actor)
 
-    async def _shown(self, load: DemoLoad) -> str:
-        if load.state != DemoState.RUNNING:
-            return str(load.state)
+    async def _shown(self, load: DemoLoad) -> ShownState:
+        if load.state == DemoState.DONE:
+            return "done"
+        if load.state == DemoState.FAILED:
+            return "failed"
         if load.started_at < CLOCK.now() - STALE:
             return "interrupted"
         restored = await self.repo.restored_since(load.org_id, load.started_at)
-        return "interrupted" if restored else str(load.state)
+        return "interrupted" if restored else "running"
 
     async def _not_there(self, actor: Actor) -> None:
         load = await self.repo.get(actor.org_id)

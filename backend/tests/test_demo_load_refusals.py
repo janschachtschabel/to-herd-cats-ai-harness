@@ -16,8 +16,8 @@ from app.core.config import get_settings
 from app.core.principal import SystemRole
 from app.demo.build import PEOPLE
 from app.demo.models import DemoLoad, DemoState
-from app.modules.audit.models import AuditLog
 from app.demo.standing import standing
+from app.modules.audit.models import AuditLog
 from app.modules.maintenance.cache import INACTIVE, maintenance_cache
 from app.modules.maintenance.models import MaintenanceReason
 from app.modules.maintenance.state import MaintenanceState
