@@ -59,6 +59,7 @@ async def test_while_a_backup_holds_the_lock_the_load_waits(
                 backups = BackupRunRepository(session)
                 (run,) = await backups.latest(demo_bench.db.org_id, 1)
                 archive = "herd-20261217T090000Z-1.0.0.tar"
+                (get_settings().backup_dir / archive).write_bytes(b"")
                 await backups.finish(run.id, state=BackupState.OK, at=AT, archive=archive)
                 await session.commit()
         finally:
