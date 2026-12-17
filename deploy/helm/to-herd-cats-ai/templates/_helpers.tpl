@@ -303,6 +303,27 @@ size and the CPU time of reading it, the private hosts a subscription may name. 
   value: {{ join "," .Values.calendar.allowedHosts | quote }}
 {{- end -}}
 
+{{/* Google Drive (docs/DRIVE.md), API and worker: the most of a file read. */}}
+{{- define "herd.driveEnv" -}}
+- name: HERD_DRIVE_READ_MAX_BYTES
+  value: {{ .Values.drive.readMaxBytes | int64 | quote }}
+{{- end -}}
+
+{{/* E-mail (docs/MAIL.md), API and worker alike: the private or other-port mail servers,
+the size and CPU limits of reading a mail, the sends a mailbox may make a day. */}}
+{{- define "herd.mailEnv" -}}
+- name: HERD_MAIL_ALLOWED_HOSTS
+  value: {{ join "," .Values.mail.allowedHosts | quote }}
+- name: HERD_MAIL_MAX_BYTES
+  value: {{ .Values.mail.maxBytes | int64 | quote }}
+- name: HERD_MAIL_TEXT_FETCH_BYTES
+  value: {{ .Values.mail.textFetchBytes | int64 | quote }}
+- name: HERD_MAIL_PARSE_CPU_SECONDS
+  value: {{ .Values.mail.parseCpuSeconds | int64 | quote }}
+- name: HERD_MAIL_SEND_PER_DAY
+  value: {{ .Values.mail.sendPerDay | int64 | quote }}
+{{- end -}}
+
 {{/* The API container's own environment (api.env comes after, herd.withExtraEnv). */}}
 {{- define "herd.apiOwnEnv" -}}
 {{ include "herd.env" (dict "root" . "role" "api") }}
@@ -311,6 +332,8 @@ size and the CPU time of reading it, the private hosts a subscription may name. 
 - name: HERD_BACKUP_UPLOAD_MAX_BYTES
   value: {{ .Values.backup.uploadMaxBytes | int64 | quote }}
 {{ include "herd.calendarEnv" . }}
+{{ include "herd.driveEnv" . }}
+{{ include "herd.mailEnv" . }}
 {{ include "herd.mcpApiEnv" . }}
 {{ include "herd.oidcApiEnv" . }}
 {{ include "herd.securityApiEnv" . }}
@@ -352,6 +375,18 @@ size and the CPU time of reading it, the private hosts a subscription may name. 
 # Linked calendars (docs/KALENDER.md): synced by the worker.
 - name: HERD_CALENDAR_SYNC_MINUTES
   value: {{ .Values.calendar.syncMinutes | int64 | quote }}
+# Google Drive (docs/DRIVE.md): agents read files (read_drive_file).
+{{ include "herd.driveEnv" . }}
+- name: HERD_DRIVE_MAX_READS_PER_RUN
+  value: {{ .Values.drive.maxReadsPerRun | int64 | quote }}
+# E-mail (docs/MAIL.md): the intake of team mailboxes, agents reading and sending.
+{{ include "herd.mailEnv" . }}
+- name: HERD_MAIL_POLL_MINUTES
+  value: {{ .Values.mail.pollMinutes | int64 | quote }}
+- name: HERD_MAIL_MAX_READS_PER_RUN
+  value: {{ .Values.mail.maxReadsPerRun | int64 | quote }}
+- name: HERD_MAIL_MAX_SENDS_PER_RUN
+  value: {{ .Values.mail.maxSendsPerRun | int64 | quote }}
 {{- if include "herd.publicUrl" . }}
 # Mirror copies carry the address of their event here (docs/KALENDER.md).
 {{ include "herd.publicUrlEnv" . }}

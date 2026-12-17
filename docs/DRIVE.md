@@ -198,9 +198,27 @@ Oberfläche `frontend/src/features/drive/` und `features/admin/integrations/`; A
   `HERD_DRIVE_MAX_READS_PER_RUN` (Worker, Standard 30, 1 bis 1.000): so viele Aufrufe
   von `search_drive` und `read_drive_file`, die Google gefragt haben, macht ein Lauf
   eines Agenten höchstens; gezählt werden Werkzeugaufrufe, nicht Anfragen an Google
-  (eine Suche stellt mehrere, Prüfung M11 R17-4). Beide noch in keiner Compose-Datei und nicht im
-  Chart (M11 Task 21); der Worker erreicht Google wie die API über den Egress-Schutz
-  (`HERD_AI_EGRESS_PROXY`, mit `networkPolicy.enabled` über `networkPolicy.aiEgress`).
+  (eine Suche stellt mehrere, Prüfung M11 R17-4). Beide stehen in den Compose-Dateien
+  (API und Worker bzw. nur Worker) und im Chart (`drive.readMaxBytes`,
+  `drive.maxReadsPerRun`); im Hostinger-Stack gelten die Standards. Der Worker erreicht
+  Google wie die API über den Egress-Schutz (`HERD_AI_EGRESS_PROXY`, mit
+  `networkPolicy.enabled` über `networkPolicy.aiEgress`).
+- Rückruf-Adressen: Jede Google-App hat ihre eigene
+  (`https://<Domain>/api/ai/oauth/<App-ID>/callback`). Wer Kalender, Drive und Gmail
+  anbindet, trägt bei Google alle drei ein (die der Kalender-, der Drive- und der
+  Mail-App); siehe [`MAIL.md`](MAIL.md#für-die-verwaltung). Ob Google die App vorher
+  prüfen muss, ist mit echtem Google noch zu bestätigen (J1).
+- Metriken: `herd_drive_calls_total{op,outcome}` (API und Worker; `op` `about`, `get`,
+  `list`, `export`, `download`; `outcome` `ok`, `missing` (403/404: die Datei ist für
+  diese Verbindung nicht da), `http_4xx`, `http_5xx` oder Googles Code ohne `google.`,
+  etwa `timeout`, `throttled`, `not_authorized`, `too_large`) und der Messwert
+  `herd_drive_accounts{state}` (Worker, aus der Datenbank: `active`,
+  `needs_reconnect`, auch eine Verbindung ohne Zugang, `paused`). Nie eine Datei-ID,
+  ein Name oder ein Konto in einem Label.
+- Alarm `HerdDriveAccountsFailing` (Chart, `metrics.prometheusRule.enabled`): mehr als
+  die Hälfte der Anfragen an Google in 30 Minuten scheiterte (mindestens 10; `missing`,
+  `too_large` und `throttled` zählen nicht) oder mindestens die Hälfte der Verbindungen
+  steht auf *neu verbinden* (mindestens 3, eine halbe Stunde lang); 15 Minuten lang.
 - Die Identität eines Google-Kontos wird nur als HMAC unter
   `HERD_SECRET_KEY` gespeichert (mit dem Fingerabdruck des Schlüssels; nach einem
   Schlüsselwechsel gilt auch `HERD_SECRET_KEY_PREVIOUS`, ein unbekannter Schlüssel lernt

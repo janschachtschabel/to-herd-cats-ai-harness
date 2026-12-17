@@ -2,7 +2,7 @@
 are fixed words only: a provider (`imap`, `gmail`), an operation, an outcome (`ok` or
 the word of a fixed code); never a host, an address, a subject or an id (I1)."""
 
-from prometheus_client import Counter
+from prometheus_client import Counter, Gauge
 
 from app.core.metrics import REGISTRY
 from app.modules.mail.provider import CODES, MailFailed
@@ -49,6 +49,14 @@ INTAKE = Counter(
     registry=REGISTRY,
 )
 
+GATE_WAITING = Gauge(
+    "herd_mail_gate_waiting",
+    "Provider calls waiting for a slot of the mail gate (8 calls at a time per process, 4 "
+    "more may wait up to 10 seconds; beyond that 429 mail.busy), summed over processes.",
+    registry=REGISTRY,
+    multiprocess_mode="livesum",
+)
+
 OPS = frozenset({"list", "search", "fetch_text", "fetch_to", "send", "file_sent", "news"})
 INTAKE_OUTCOMES = frozenset(
     {"ticket", "id_reused", "reply", "own", "duplicate", "limited", "skipped"}
@@ -87,3 +95,15 @@ def sent(outcome: str) -> None:
 def took(outcome: str) -> None:
     assert outcome in INTAKE_OUTCOMES
     INTAKE.labels(outcome=outcome).inc()
+
+
+def gate_waiting(change: int) -> None:
+    GATE_WAITING.inc(change)
+
+
+# The outcomes alerts watch exist from the start at 0 (`increase()` sees nothing of a
+# series born at 1): every send outcome and every intake outcome.
+for _outcome in SEND_OUTCOMES:
+    SENDS.labels(outcome=_outcome)
+for _outcome in INTAKE_OUTCOMES:
+    INTAKE.labels(outcome=_outcome)

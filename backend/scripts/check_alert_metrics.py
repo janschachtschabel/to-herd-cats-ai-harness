@@ -35,6 +35,7 @@ def exported_names() -> set[str]:
     from app.modules.automations.metrics import automation_metrics
     from app.modules.backups.metrics import backup_metrics
     from app.modules.calendars.gauges import calendar_gauges
+    from app.modules.drive.gauges import drive_gauges
     from app.modules.mail.gauges import mail_gauges
     from app.web.internal import create_internal_app
     from app.web.public import create_public_app
@@ -47,6 +48,7 @@ def exported_names() -> set[str]:
         register()
     calendar_gauges()
     mail_gauges()
+    drive_gauges()
     budget_stops()
     external_metrics.count_left_out(0)
     external_metrics.count(external_metrics.CallOutcome.OK, writes=False)

@@ -220,6 +220,29 @@ eigene Postfach (Task 18), entwerfen Mails und senden sie nach einer Freigabe (T
   lesen“ und „Mails senden“ setzt das System). Die Seite zeigt die Rückruf-Adresse,
   die bei Google einzutragen ist; das Geheimnis zeigt sie nie wieder. Wer Mail nutzen
   darf, sieht die Apps nur mit ihrem Namen.
+- **Drei Rückruf-Adressen:** Jede Google-App hat ihre eigene Rückruf-Adresse
+  (`https://<Domain>/api/ai/oauth/<App-ID>/callback`). Wer Kalender, Drive und Gmail
+  über Google anbindet, legt drei Apps an (oder eine Google-Cloud-App mit drei
+  Einträgen) und trägt bei Google **alle drei** Adressen als autorisierte
+  Weiterleitungs-URIs ein: die der Kalender-App (Kalender verwalten), der Drive-App
+  und der Mail-App (Integrationen). Eine fehlende Adresse lässt die Zustimmung bei
+  Google scheitern. Ob Googles Prüfung der App (für `gmail.readonly` eine
+  eingeschränkte Berechtigung) für den eigenen Betrieb nötig ist, klärt die
+  Verwaltung mit Google; mit echtem Google ist das noch zu bestätigen (J1).
+- **IMAP und SMTP:** Ein Postfach nennt Server, Port und Sicherheit selbst (TLS von
+  Anfang an oder STARTTLS; üblich IMAP 993 mit TLS, 143 mit STARTTLS, SMTP 465 mit TLS,
+  587 mit STARTTLS). Ohne TLS verbindet sich das System nie; Zertifikat und Name werden
+  immer geprüft, angemeldet wird nur mit `PLAIN` im verschlüsselten Kanal. Andere
+  Ports und Server im eigenen Netz nur, wenn `HERD_MAIL_ALLOWED_HOSTS` sie nennt
+  (siehe „Betrieb“). Die Adresse eines Postfachs steht nach dem Verbinden fest; eine
+  andere Adresse ist ein neues Postfach.
+- **Microsoft-Postfächer** (Exchange Online, Outlook.com, Microsoft 365) gehen nicht:
+  Microsoft nimmt dort für IMAP und SMTP kein Passwort mehr an, und eine Anmeldung über
+  OAuth (XOAUTH2) bietet das System nicht.
+- **Eingang eines Team-Postfachs:** Ist er an, liest jede Person, die den Bereich
+  lesen darf, die eingehenden Mails als Aufgaben und Antworten. Und jeder Lauf eines
+  Agenten, der eine solche Aufgabe liest, gilt als „von außen“: Seine schreibenden
+  Werkzeuge warten auf eine Freigabe (Entscheidung 20, [`AGENTEN.md`](AGENTEN.md)).
 - Ändert die Verwaltung die Endpunkte einer Mail-App, gehen deren Zugänge verloren:
   Die Postfächer bleiben und stehen auf *neu verbinden*. Neu verbinden geht dann über
   eine Mail-App.
@@ -245,23 +268,22 @@ Für Entwickler: `backend/app/modules/mail/` (`mailboxes.py`, `mailbox_changes.p
   (Standard 2 MiB, 64 KiB bis 8 MiB), so viel einer Mail wird geholt, um sie zu
   zeigen; `HERD_MAIL_MAX_BYTES` (die größte Mail, die gelesen und deren Anhang geladen
   wird) und `HERD_MAIL_PARSE_CPU_SECONDS` (die Rechenzeit des Kindprozesses, der eine
-  Mail liest). Keine davon steht schon in einer Compose-Datei oder im Chart (M11 Task
-  21); bis dahin gelten die Standards, und beide Rollen müssen dieselben Werte
-  bekommen.
+  Mail liest). Beide Rollen müssen dieselben Werte bekommen; Compose setzt sie für
+  API und Worker gleich, der Chart aus `mail.allowedHosts`, `mail.textFetchBytes`,
+  `mail.maxBytes` (1 MiB bis 30 MiB) und `mail.parseCpuSeconds` (1 bis 300).
 - `HERD_MAIL_SEND_PER_DAY` (API und seit Task 19 Worker, Standard 200, 1–10.000;
   Task 13): so viele Mails sendet ein Postfach in 24 Stunden, ob eine Person oder ein
-  Agent sie sendet; daneben fest 10 in zehn Minuten. Auch sie steht noch nicht in
-  Compose oder im Chart (Task 21).
+  Agent sie sendet; daneben fest 10 in zehn Minuten. Chart: `mail.sendPerDay`.
 - `HERD_MAIL_MAX_SENDS_PER_RUN` (nur Worker, Standard 5, 1–100; Task 19): so viele
   Mails sendet ein Lauf eines Agenten höchstens; danach `mail.sends_exhausted`. Der
-  Worker braucht für solche Läufe den Weg zu den SMTP-Servern und zu Gmail. Noch nicht
-  in Compose oder im Chart (Task 21).
+  Worker braucht für solche Läufe den Weg zu den SMTP-Servern und zu Gmail. Chart:
+  `mail.maxSendsPerRun`.
 - `HERD_MAIL_MAX_READS_PER_RUN` (nur Worker, Standard 50, 1–1.000; Task 18): so oft
   fragt ein Lauf eines Agenten ein Postfach mit `search_mail` und `read_mail`
   höchstens; danach `mail.reads_exhausted`. Jeder Aufruf zählt außerdem gegen die
   Grenze der Person für ihren Posteingang (120 in zehn Minuten) und wartet den Rückzug
   des Postfachs ab wie ihr eigenes Lesen. Der Worker braucht für solche Läufe den Weg
-  zu den Mailservern wie die API. Noch nicht in Compose oder im Chart (Task 21).
+  zu den Mailservern wie die API. Chart: `mail.maxReadsPerRun`.
 - **Uhren der API-Knoten:** Ein Senden, das länger als `SEND_STALE` (2 Minuten) als
   `sending` steht, gilt als `unknown` und darf erneut gesendet werden. Jeder Knoten
   urteilt mit seiner eigenen Uhr über einen Zeitpunkt, den ein anderer schrieb: Die
@@ -291,8 +313,8 @@ Für Entwickler: `backend/app/modules/mail/` (`mailboxes.py`, `mailbox_changes.p
   (`mail_poll.py`), bis zu 8 Postfächer zugleich, je Postfach höchstens 60 s und
   50 Mails einer Runde, keine Transaktion und keine Verbindung aus dem Pool, während
   ein Server antwortet: bis zu 9 Datenbankverbindungen. `HERD_MAIL_POLL_MINUTES` (nur
-  Worker, Standard 5, 1–1.440): so oft fragt der Eingang ein Postfach; noch nicht in
-  Compose oder im Chart (Task 21). In der Wartung ruht er. Ein Mailserver, der nicht
+  Worker, Standard 5, 1–1.440, Chart `mail.pollMinutes`): so oft fragt der Eingang ein
+  Postfach. In der Wartung ruht er. Ein Mailserver, der nicht
   antwortet, hält keine Erinnerung und keine Automatisierung auf. Eine Runde wartet
   aber auf ihr langsamstes Postfach (bis zu 60 s), bevor sie die nächsten nimmt: Bei
   vielen Team-Postfächern mit langsamen Servern kann ein Postfach später als nach
@@ -311,7 +333,28 @@ Für Entwickler: `backend/app/modules/mail/` (`mailboxes.py`, `mailbox_changes.p
   `herd_mailboxes{state}` und `herd_mail_poll_lag_seconds` (wie lange das am längsten
   wartende Postfach schon fällig ist, ohne dass ein Worker es nimmt; in der Wartung 0).
   Fehler protokolliert der Worker nur mit IDs und Codes (`mail.intake_poll_failed`,
-  `mail.intake_refused`, `mail.intake_round_failed`). Alarme folgen mit Task 21.
+  `mail.intake_refused`, `mail.intake_round_failed`).
+- `herd_mail_gate_waiting` (API und Worker, Gauge, Summe der Prozesse): wie viele
+  Aufrufe gerade auf einen Platz im Tor zu den Mailservern warten (8 je Prozess, bis zu
+  4 wartend, je höchstens 10 s, sonst 429 `mail.busy`). Steht er lange über 0, sind die
+  Server langsam oder zu viele fragen zugleich.
+- **Netz (Chart):** Mit `networkPolicy.enabled` erreichen API und Worker die
+  Mailserver über `mail.egress` (Standard: jede Adresse auf den TCP-Ports 993, 143, 465
+  und 587; mit `to` auf die eigenen Server eingrenzbar, eine leere Liste nimmt die
+  Regel weg) und Gmail und Drive über `networkPolicy.aiEgress` (HTTPS, wie die
+  KI-Anbieter). IMAP und SMTP gehen nie über `HERD_AI_EGRESS_PROXY`. Im
+  Hostinger-Stack (`docker-compose.yml` im Wurzelverzeichnis) stehen keine
+  Mail-Einstellungen; dort gelten die Standards.
+- **Alarme** (`files/prometheus-rules.yaml` des Charts, mit
+  `metrics.prometheusRule.enabled`):
+
+  | Alarm | Wann |
+  |---|---|
+  | `HerdMailPollLagging` | ein Team-Postfach wartet über 30 Minuten über seine Zeit hinaus auf den Eingang (`herd_mail_poll_lag_seconds` > 1.800, 10 Minuten lang) |
+  | `HerdMailboxesFailing` | mindestens 3 Postfächer `failing` oder mindestens die Hälfte der laufenden (30 Minuten lang) |
+  | `HerdMailSendUnknown` | in 24 Stunden ging mindestens ein Senden mit unklarem Ausgang aus (`unknown`): jemand muss nachsehen, ob die Mail ankam, bevor sie erneut gesendet wird |
+  | `HerdMailIntakeSkipping` | der Eingang übersprang in der letzten Stunde eine Mail (dreimal gescheitert); das Protokoll `mail.intake_skipped` nennt das Postfach |
+
 - Passwörter liegen nur als `enc:` unter `HERD_SECRET_KEY`; ohne Schlüssel scheitert
   das Verbinden (422 `secrets.key_missing`), bevor ein Server gefragt wird.
 - Beim Verbinden, Ändern und Prüfen fragt die API die Server ohne offene Transaktion;
