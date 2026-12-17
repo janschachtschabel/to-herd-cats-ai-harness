@@ -12,8 +12,8 @@
   API's resident set is sampled every 0.25 s from before the first round (after one
   warm-up of each call) to the end; `rss_growth_mib` is its peak less that start.
 - `hanging`: 8 people whose mailboxes sit on 8 servers that never answer (each a stub
-  of its own) each list their inbox at once; a second later 10 other people make 50 ordinary calls (list,
-  read, …, 5 each, `THINK` apart) on the stub of `view`.
+  of its own) each list their inbox at once; a second later 10 other people make 50
+  ordinary calls (list, read, …, 5 each, `THINK` apart) on the stub of `view`.
 A first list and read by one person warms the API up before anything is recorded."""
 
 import argparse
