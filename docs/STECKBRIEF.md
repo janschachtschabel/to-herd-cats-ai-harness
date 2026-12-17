@@ -29,7 +29,9 @@ mit zwei Collab-Instanzen und Sicherung und Wiederherstellung mit S3
 ([Kalender](#kalender-m10-entfaltung)) und aus Task 23 (03.12.2026) der Kalender
 mit Einladungen und Abgleich: Wochenansicht und „Meine Termine“, Verfügbarkeit, Erinnerungen mit drei
 Workern, Abgleich von 200 CalDAV-Konten und Import
-([Kalender (M10)](#kalender-m10)). Was nicht gemessen ist, steht unter
+([Kalender (M10)](#kalender-m10)) und aus M11 (Task 23, 17.12.2026) die E-Mail:
+Posteingang mit 20 Personen, Speicher bei Downloads, das Lesekind, hängende Server
+und der Eingang von 100 Postfächern ([E-Mail (M11)](#e-mail-m11)). Was nicht gemessen ist, steht unter
 [Nicht gemessen](#nicht-gemessen-hier-nicht-möglich-oder-nicht-gemacht).
 
 ## Kurzbeschreibung
@@ -869,6 +871,81 @@ Lauf (344 ms): Sie wartet in der Schlange eines Prozesses hinter den übrigen An
 (eine Event-Loop, wie unter [MCP (M8)](#mcp-m8) beschrieben); ihr Median liegt bei
 81 ms. Mehr API-Prozesse teilen sich diese Last.
 
+### E-Mail (M11)
+
+**Lokale Messung** ohne Docker (Plan M11, Task 23), 17.12.2026, die Anwendung auf dem
+Stand `95e32f6` (dazu nur die Skripte von Task 23): `backend/scripts/measure_mail.py`
+mit den Unterbefehlen `view`, `memory`, `hanging`, `child`, `intake` und
+`intake_slow`, ausgewertet mit `measure_mail_report.py`. Die Ziele stehen vor dem
+Lauf fest im Skript (`LATENCY_GATES`, `LIMITS`, `MIN_CALLS`; Tests
+`tests/test_measure_mail_report.py`); ein verfehltes Ziel lässt den Bericht mit 1
+enden. Die API und der Worker laufen als eigene Prozesse
+(`measure_calendar_procs.start_worker`, `HERD_ROLE=api` bzw. `worker`) gegen eine
+eigene Datenbank auf dem lokalen PostgreSQL 16.15 (Python 3.13.18); die Adresse kommt
+nur aus `HERD_MEASURE_DATABASE_URL`, ihr Name muss `measure` enthalten (sonst
+`--own-database`). Die Postfächer sind IMAP-Postfächer auf dem IMAP-Stub der Tests als
+eigenem Prozess (`tests/support/imap_stub_process.py`, TLS mit eigener CA, je
+Verbindung **200 ms Verzögerung** vor der Begrüßung, `STUB_DELAY_MS`); jeder Aufruf
+öffnet eine eigene Verbindung (Anmeldung, `EXAMINE`, Befehle). Gmail ist nicht
+gemessen. Die Maschine (4 vCPU Intel Xeon @ 2,30 GHz, 15 GiB) teilten andere Arbeiten
+mit Testläufen; das Lastmittel (1 min) vor und nach jedem Lauf reichte von 0,7 bis
+14,3. Jede Messung lief zweimal; angegeben ist die Spanne.
+
+| Ziel (vorher festgelegt) | Gemessen | Urteil |
+|---|---|---|
+| Posteingang (50 Einträge) und eine Mail lesen, 20 Personen zugleich: p95 ≤ Verzögerung + 300 ms = 500 ms, keine Absage | Liste p95 **539–717 ms**, je Lauf 8 von 200 mit 429 `mail.busy`; Lesen p95 478–578 ms (192 je Lauf) | **verfehlt** |
+| API-Speicher bei 8 Aufrufen zugleich mit Downloads aus 25-MiB-Mails: RSS wächst ≤ 150 MiB | +28–35 MiB (245 → 274–280 MiB), keine Absage; die Lesekinder zusammen höchstens 201 MiB | erfüllt |
+| 2 MiB im Kindprozess lesen: p95 ≤ 1.000 ms, Kind ≤ 256 MiB | p95 **113–114 ms** (p50 96–100), Kind 26 MiB | erfüllt |
+| Eingang, 100 Postfächer mit je 5 neuen Mails: Verzug < 2 Abfrageabstände | erster Durchgang 56–68 s, Verzug 0,19–0,23 Abstände (5 min), 500 Tickets | erfüllt |
+| dasselbe mit 8 langsamen Servern (MB-7) | erster Durchgang **524 s**, Verzug 1,74–1,75 Abstände, 500 Tickets | erfüllt, knapp |
+| 8 hängende Server neben 50 gewöhnlichen Aufrufen: die gewöhnlichen p95 ≤ 500 ms, keine Absage | 34 von 50 mit 429 `mail.busy`, p95 **10,1 s** | **verfehlt** |
+
+**Ansicht (`view`).** 20 Personen mit je einem eigenen Postfach (60 Mails) beginnen
+zugleich, dann je 10 Runden aus Liste (50 Einträge) und einer gelesenen Mail mit 0,5
+bis 2 s Pause. Der gleichzeitige Start ist das Problem: Das Tor der Mail-Aufrufe hat
+8 Plätze und 4 Wartende je Prozess (`mail/gate.py`), die übrigen 8 der ersten Runde
+bekommen sofort 429; die Wartenden warten bis eine Runde frei wird (bis rund 1 s).
+Ohne die ersten 20 Antworten liegt die Liste bei p95 378–457 ms, das Lesen bei
+478–578 ms (es enthält den Start des Lesekinds, rund 100 ms; der höhere Wert im Lauf
+mit Lastmittel 6,7, der niedrigere bei 14: die Last der anderen Arbeiten schwankte). Lesen zählt je Lauf nur 192 Aufrufe,
+weil eine abgesagte erste Liste keine Mail zum Lesen hat.
+
+**Speicher (`memory`).** Ein Postfach mit 10 Mails von 24,65 MiB (darin ein Anhang von
+18 MiB), nach einem Aufwärmaufruf 5 Runden mit je 4 Anhang-Downloads, 2 gelesenen
+Mails (2 MiB Text) und 2 Listen zugleich (8 Aufrufe). Der Download läuft über eine
+Datei (`fetch_to`, dann das Kind schneidet den Teil aus), darum wächst die API kaum;
+ein Download dauert p95 2,6–2,9 s.
+
+**Hängende Server (`hanging`).** 8 Personen fragen je ein Postfach auf einem Server,
+der die Verbindung annimmt und nie antwortet; 1 s später fragen 10 andere Personen je
+5-mal ihr gewöhnliches Postfach. Die 8 hängenden Aufrufe halten alle 8 Plätze des Tors,
+bis die Befehlsfrist (`COMMAND_SECONDS`, 15 s) sie mit 502 beendet (15,2–15,3 s). In
+dieser Zeit wird jeder gewöhnliche Aufruf abgesagt: 30 sofort, 4 nach 10 s Warten in
+der Schlange; erst die 16 Aufrufe danach gelingen (p50 rund 330 ms).
+
+**Eingang (`intake`, `intake_slow`).** 100 Teampostfächer mit Eingang (3 je
+Teambereich), je 5 neue Mails, ein Worker mit `HERD_MAIL_POLL_MINUTES=5`, alle sofort
+fällig. Gemessen wird der Verzug der Messgröße `herd_mail_poll_lag_seconds` (das
+älteste fällige Postfach) alle 0,5 s, bis 500 Tickets geschrieben und alle 100
+abgefragt sind. Höchstens 18 Verbindungen zur Datenbank (Worker mit allen Schleifen
+und Messprozess zusammen), Worker-RSS rund 251 MiB. Mit
+8 langsamen Servern (10 s je Verbindung; ein Abruf braucht rund 6 Aufrufe und damit
+seinen ganzen Anteil `SHARE` von 60 s) wartet jede Runde von 8 Postfächern auf ihr
+langsamstes (MB-7: `MailPoll` sammelt die Runde mit `gather`): Der Durchgang dauert
+statt rund einer Minute rund 9 Minuten, obwohl 92 Postfächer schnell sind. Bei 5
+Minuten Abstand bleibt das unter zwei Abständen; mit 1 bis 4 Minuten Abstand oder mehr
+langsamen Servern wäre das Ziel verfehlt.
+
+**Abhilfen (nicht gebaut).**
+- Ansicht: zuerst die im Plan genannte Zwischenablage der Köpfe je Sitzung (nur Kopf
+  und Liste, nie Inhalte), die eine Liste ohne Verbindung beantwortet; dazu eine
+  längere Warteschlange im Tor (heute 4: 20 Personen zugleich bekommen 8 Absagen).
+- Hängende Server: eine kürzere Frist für Verbindung und Begrüßung (etwa 5 s statt
+  15 s), eine Grenze je Server-Host neben der je Postfach, oder mehr Plätze (ein
+  wartender Thread kostet wenig).
+- Eingang (MB-7): einen Platz neu belegen, sobald ein Abruf endet, statt auf die ganze
+  Runde zu warten.
+
 ## Abhängigkeiten
 
 | Dienst | Pflicht | Hinweis |
@@ -1634,6 +1711,12 @@ zurück.
   wäre, die Serien nicht auf jeder Seite neu zu entfalten: Eine Serie, die schon auf
   Seite 1 angesetzt war, setzt Seite 2 heute wieder vom Fensteranfang an
   (`expansion.effective` je Seite); rund 60 % der Zeit einer Seite ist Entfaltung.
+- **E-Mail (M11):** Gmail (nur als Tests gegen den Stub); echte IMAP- und
+  SMTP-Server und ihre Latenz (gemessen: der Stub mit fester Verzögerung); das Senden
+  unter Last; mehrere API-Prozesse (das Tor gilt je Prozess) und mehrere Worker beim
+  Eingang; CPU und Speicher der Datenbank; Agenten, die Mail lesen. Offen sind die
+  Ansicht mit 20 Personen zugleich und die hängenden Server
+  ([E-Mail (M11)](#e-mail-m11)).
 
 ### Empfehlung Request und Limit
 
