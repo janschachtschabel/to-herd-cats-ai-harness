@@ -1172,4 +1172,12 @@ Prozess der vorigen Version lehnt jede Verbindung der neuen API ab (keine
 
 ## Lizenz
 
-Apache-2.0, siehe [`LICENSE`](LICENSE).
+Apache-2.0, siehe [`LICENSE`](LICENSE) und [`NOTICE`](NOTICE).
+
+Die mitgelieferte Skill-Bibliothek (`backend/app/skill_library/`) ist aus
+[knowledge-work-plugins](https://github.com/anthropics/knowledge-work-plugins) von
+Anthropic abgeleitet, fest auf einem Commit, ebenfalls unter Apache-2.0. Jede Datei
+ist geändert und nennt am Ende ihre Quelle; die Liste mit Quellpfaden steht in
+[`backend/app/skill_library/NOTICE`](backend/app/skill_library/NOTICE).
+`backend/scripts/check_skill_library.py` prüft Lizenz, Herkunft und Prüfsummen (CI-Job
+`licenses`).
