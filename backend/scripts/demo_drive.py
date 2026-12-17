@@ -12,7 +12,9 @@ only (never Google or the outside network by default):
 The files are those the Drive stub of the browser tests holds
 (`tests/support/google_drive_stub_process.py`); the installation must serve Drive from
 it (the e2e launcher with `HERD_E2E_DRIVE_BASE`), trust its and the OAuth stub's
-certificate (`SSL_CERT_FILE`) and have `HERD_SECRET_KEY` (tokens are stored `enc:`).
+certificate (`SSL_CERT_FILE`), list the OAuth stub's host in `HERD_MCP_ALLOWED_HOSTS`
+(an app's endpoints on a private host) and have `HERD_SECRET_KEY` (tokens are stored
+`enc:`).
 Real Google is not checked here (question J1).
 """
 
