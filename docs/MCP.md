@@ -279,6 +279,20 @@ außen ist kein Lauf und kein Ort, also gilt für ihn eine eigene, engere Regel
 - Titel, Orte und Texte kommen oft von außen (Import, Abo): Der Client sollte sie als
   Daten behandeln, nicht als Anweisungen.
 
+### Nichts aus Drive und E-Mail
+
+Seit M11 (Plan `docs/superpowers/plans/2026-12-03-m11-drive-und-mail.md`, Entscheidung
+24) bietet `/mcp` **kein** Werkzeug für Google Drive oder Postfächer an, keinem Token
+(persönlich oder eines externen Agenten, `read` oder `write`): weder
+`list_drive_links`, `search_drive`, `read_drive_file` noch `search_mail`, `read_mail`,
+`draft_mail` oder `send_mail`; ein Aufruf beim Namen ist ein unbekanntes Werkzeug.
+Der Inhalt eines Anbieters ginge sonst an einen dritten Client weiter. `read_ticket`
+und `read_page` nennen keine Drive-Verweise und nicht, aus welcher Mail ein Ticket
+stammt (kein Postfach, keine Message-ID); ein Ticket, das aus einer Mail entstand, ist
+ein gewöhnliches Ticket und bleibt lesbar, wie auch die Suche nur findet, was in
+Tickets, Nachrichten oder Seiten übernommen wurde, mit deren Rechten. Nachweise:
+`tests/test_private_path_m11_mcp.py`, `_search.py`, `_notifications.py`.
+
 ### Was ein Token liest und schreibt
 
 - Lesbar ist, was Abschnitt [Rechte eines Tokens](#rechte-eines-tokens) und

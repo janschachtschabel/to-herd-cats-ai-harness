@@ -169,14 +169,14 @@ def _m11_routes() -> dict[tuple[str, str], int]:
     """(method, path) of every `/api` route M11 added: how often it is counted."""
     found: dict[tuple[str, str], int] = {}
     for context in iter_route_contexts(create_public_app().routes):
-        route = context.original_route
-        if not isinstance(route, APIRoute) or not context.path.startswith("/api"):
+        route, path = context.original_route, str(context.path)
+        if not isinstance(route, APIRoute) or not path.startswith("/api"):
             continue
-        if not route.endpoint.__module__.startswith(M11_MODULES):
+        if not str(route.endpoint.__module__).startswith(M11_MODULES):
             continue
         counted = sum(1 for d in context.dependencies if d.dependency is count_write)
-        for method in route.methods:
-            found[(method, context.path)] = counted
+        for method in route.methods or ():
+            found[(method, path)] = counted
     return found
 
 
