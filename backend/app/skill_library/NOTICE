@@ -3,16 +3,18 @@ Skill library of to-herd-cats-ai
 The skills in this folder are adapted from knowledge-work-plugins by Anthropic,
 https://github.com/anthropics/knowledge-work-plugins,
 commit f25a35d97b8f776bae5361a19172c4d23b7694d6,
-licensed under the Apache License, Version 2.0 (see LICENSE in this folder). That
-repository ships no NOTICE file.
+licensed under the Apache License, Version 2.0. LICENSE in this folder is that
+repository's product-management/LICENSE at the same commit. That repository
+ships no NOTICE file.
 
 Every file below was modified for to-herd-cats-ai (by backend/scripts/
 skill_library_adapt.py): the head reduced to name and description plus licence and
 source; the note on CONNECTORS.md and the section on invoking a slash command and its
-arguments removed; connector placeholders replaced by neutral words; a few sentences
-that name a slash command, a local settings file, another assistant or a skill not
-shipped here reworded; a closing comment naming the source added. The text is
-otherwise the source's.
+arguments removed; the parts of a "How It Works" box advertising connected tools
+removed; connector placeholders replaced by neutral words; a few sentences that name
+a slash command, a local settings file, another assistant, a skill not shipped here,
+web search or something done automatically reworded; a closing comment naming the
+source, this licence and this notice added. The text is otherwise the source's.
 
 Files (shipped path, source path at the commit above):
   skills/competitive-brief/SKILL.md <- product-management/skills/competitive-brief/SKILL.md (modified)

@@ -91,7 +91,7 @@ If **your knowledge base** is connected:
 - Pull the team's existing onboarding checklist to customize
 
 If **your calendar** is connected:
-- Create Day 1 calendar events and Week 1 meeting invites automatically
+- Propose Day 1 calendar events and Week 1 meeting invites for the user to confirm
 
 ## Tips
 
@@ -100,4 +100,5 @@ If **your calendar** is connected:
 3. **Assign a buddy** — Having a go-to person who isn't their manager makes a huge difference.
 
 <!-- Source: https://github.com/anthropics/knowledge-work-plugins at commit f25a35d97b8f776bae5361a19172c4d23b7694d6, human-resources/skills/onboarding/SKILL.md.
-     Apache License 2.0 (LICENSE in this folder); modified for to-herd-cats-ai (see NOTICE). -->
+     Licensed under the Apache License 2.0 (backend/app/skill_library/LICENSE of to-herd-cats-ai);
+     modified for to-herd-cats-ai (see backend/app/skill_library/NOTICE). -->

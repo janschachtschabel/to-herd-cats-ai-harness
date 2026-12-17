@@ -265,4 +265,5 @@ We'll follow up with you within [timeframe] with our findings.
 7. Flag patterns — if you're seeing the same issue repeatedly, escalate the pattern even if individual tickets are low priority
 
 <!-- Source: https://github.com/anthropics/knowledge-work-plugins at commit f25a35d97b8f776bae5361a19172c4d23b7694d6, customer-support/skills/ticket-triage/SKILL.md.
-     Apache License 2.0 (LICENSE in this folder); modified for to-herd-cats-ai (see NOTICE). -->
+     Licensed under the Apache License 2.0 (backend/app/skill_library/LICENSE of to-herd-cats-ai);
+     modified for to-herd-cats-ai (see backend/app/skill_library/NOTICE). -->

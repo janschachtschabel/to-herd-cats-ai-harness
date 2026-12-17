@@ -42,4 +42,5 @@ Structured format for interviewers to share findings and make a decision.
 Produce a complete interview kit: panel assignment (who interviews for what), question bank by competency, scoring rubric, and debrief template.
 
 <!-- Source: https://github.com/anthropics/knowledge-work-plugins at commit f25a35d97b8f776bae5361a19172c4d23b7694d6, human-resources/skills/interview-prep/SKILL.md.
-     Apache License 2.0 (LICENSE in this folder); modified for to-herd-cats-ai (see NOTICE). -->
+     Licensed under the Apache License 2.0 (backend/app/skill_library/LICENSE of to-herd-cats-ai);
+     modified for to-herd-cats-ai (see backend/app/skill_library/NOTICE). -->

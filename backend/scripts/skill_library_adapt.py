@@ -26,8 +26,15 @@ time:
    `EDITS` that name a slash command, a local settings file, another assistant or a
    skill not shipped are reworded (each must occur exactly once, so a new commit that
    changed them fails loudly); `TITLES` names two headings the name spells badly.
-7. A closing comment names repository, commit, path and that the file was modified
-   (Apache-2.0 section 4 b).
+7. A "How It Works" box loses its STANDALONE and SUPERCHARGED parts (`_BANNER`,
+   `_STANDALONE`): they advertise the source product's connectors to a user; here the
+   host's tools and grants decide what an agent reaches (review RW1-7).
+8. A closing comment names repository, commit, path, the licence and the NOTICE by
+   their place in to-herd-cats-ai (`backend/app/skill_library/`), so it holds wherever
+   the file is adopted or exported (Apache-2.0 section 4 b; review RW1-5).
+
+The library's `LICENSE` is the plugin folders' own Apache-2.0 text (`LICENSE_SOURCE`;
+the source's root file carries stray lines after the appendix, review RW1-6).
 
 A skill that still holds `~~`, a link to a side file or a command argument afterwards
 is left out of the manifest by hand (`scripts/check_skill_library.py` refuses it). The
@@ -47,7 +54,8 @@ import yaml
 LIBRARY = Path(__file__).resolve().parents[1] / "app" / "skill_library"
 REPOSITORY = "https://github.com/anthropics/knowledge-work-plugins"
 LICENSE_ID = "Apache-2.0"
-MODIFIED_NOTE = "modified for to-herd-cats-ai (see NOTICE)."
+HOME = "backend/app/skill_library"
+LICENSE_SOURCE = "product-management/LICENSE"
 
 # Connector categories of the source, as neutral words (decision 11).
 REPLACEMENTS = {
@@ -116,6 +124,23 @@ EDITS: dict[str, tuple[tuple[str, str], ...]] = {
         ),
     ),
     "validate-data": (("Run /validate-data before", "Run this validation before"),),
+    # Review RW1-7: no web search here, and nothing happens on its own.
+    "competitive-brief": (
+        (
+            "**Via web search**:",
+            "**From sources the user shares or you can read here** (pages, tickets, "
+            "linked files; there is no web search, so say what you could not verify):",
+        ),
+    ),
+    "status-report": (("upcoming milestones automatically", "upcoming milestones"),),
+    "policy-lookup": (("and policy documents automatically", "and policy documents"),),
+    "code-review": (("Pull the PR diff automatically from", "Pull the PR diff from"),),
+    "onboarding": (
+        (
+            "Create Day 1 calendar events and Week 1 meeting invites automatically",
+            "Propose Day 1 calendar events and Week 1 meeting invites for the user to confirm",
+        ),
+    ),
     "write-query": (
         ("If a data warehouse MCP server is connected:", "If a data warehouse is connected:"),
         ("otherwise Claude will help you find them", "otherwise the agent will help you find them"),
@@ -126,6 +151,10 @@ _PLACEHOLDER = re.compile(rf"(?:\b(your|a|an|the|Your|A|An|The) )?~~({_KEYS})\b"
 _CONNECTORS_NOTE = re.compile(
     r"^>?\s*If you see unfamiliar placeholders.*CONNECTORS\.md.*\n\n?", re.M
 )
+_STANDALONE = re.compile(r"^│ +STANDALONE \(always works\) +│\n", re.M)
+_BANNER = re.compile(
+    r"^├─+┤\n│ +SUPERCHARGED \(when you connect your tools\) +│\n(?:│ +\+.*\n)*", re.M
+)
 _USAGE = re.compile(r"^## Usage\n.*?(?=^## |\Z)", re.M | re.S)
 NOTICE_HEAD = """\
 Skill library of to-herd-cats-ai
@@ -133,16 +162,18 @@ Skill library of to-herd-cats-ai
 The skills in this folder are adapted from knowledge-work-plugins by Anthropic,
 {repository},
 commit {commit},
-licensed under the Apache License, Version 2.0 (see LICENSE in this folder). That
-repository ships no NOTICE file.
+licensed under the Apache License, Version 2.0. LICENSE in this folder is that
+repository's {license_source} at the same commit. That repository
+ships no NOTICE file.
 
 Every file below was modified for to-herd-cats-ai (by backend/scripts/
 skill_library_adapt.py): the head reduced to name and description plus licence and
 source; the note on CONNECTORS.md and the section on invoking a slash command and its
-arguments removed; connector placeholders replaced by neutral words; a few sentences
-that name a slash command, a local settings file, another assistant or a skill not
-shipped here reworded; a closing comment naming the source added. The text is
-otherwise the source's.
+arguments removed; the parts of a "How It Works" box advertising connected tools
+removed; connector placeholders replaced by neutral words; a few sentences that name
+a slash command, a local settings file, another assistant, a skill not shipped here,
+web search or something done automatically reworded; a closing comment naming the
+source, this licence and this notice added. The text is otherwise the source's.
 
 Files (shipped path, source path at the commit above):
 """
@@ -183,6 +214,7 @@ def adapt(text: str, *, name: str, path: str, commit: str) -> str:
     dumped = yaml.safe_dump(meta, allow_unicode=True, sort_keys=False, width=10_000)
     body = _CONNECTORS_NOTE.sub("", body)
     body = _USAGE.sub("", body)
+    body = _BANNER.sub("", _STANDALONE.sub("", body))
     body = _heading(body, name)
     body = _PLACEHOLDER.sub(_placeholder, body)
     body = re.sub(rf"^User runs `/{re.escape(name)}` or asks", "The user asks", body, flags=re.M)
@@ -193,14 +225,18 @@ def adapt(text: str, *, name: str, path: str, commit: str) -> str:
     body = body.rstrip("\n") + "\n"
     comment = (
         f"\n<!-- Source: {REPOSITORY} at commit {commit}, {path}.\n"
-        f"     Apache License 2.0 (LICENSE in this folder); {MODIFIED_NOTE} -->\n"
+        f"     Licensed under the Apache License 2.0 ({HOME}/LICENSE of to-herd-cats-ai);\n"
+        f"     modified for to-herd-cats-ai (see {HOME}/NOTICE). -->\n"
     )
     return f"---\n{dumped}---\n{body}{comment}"
 
 
 def notice(manifest: dict[str, Any]) -> str:
     source = manifest["source"]
-    lines = [NOTICE_HEAD.format(repository=source["repository"], commit=source["commit"])]
+    head = NOTICE_HEAD.format(
+        repository=source["repository"], commit=source["commit"], license_source=LICENSE_SOURCE
+    )
+    lines = [head]
     for entry in manifest["skills"]:
         lines.append(f"  skills/{entry['name']}/SKILL.md <- {entry['path']} (modified)\n")
     return "".join(lines)
@@ -224,6 +260,7 @@ def derive(clone: Path, commit: str) -> tuple[dict[str, Any], dict[Path, str]]:
     dumped = yaml.safe_dump(manifest, allow_unicode=True, sort_keys=False, width=10_000)
     files[LIBRARY / "manifest.yaml"] = dumped
     files[LIBRARY / "NOTICE"] = notice(manifest)
+    files[LIBRARY / "LICENSE"] = (clone / LICENSE_SOURCE).read_text(encoding="utf-8")
     return manifest, files
 
 
