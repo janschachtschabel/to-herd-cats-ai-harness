@@ -840,6 +840,10 @@ dahin gilt:
   - Die Freigabeprüfung (`check-chart-version.sh`, auch in der CI) lehnt jetzt einen
     Stand ab, dessen Hostinger-Stack als Standard nicht das `X.Y` der Version nennt
     (G5-1): Mit 1.1.0 wird der Standard `1.1`.
+  - Scheitert ein Teil des Aufräumens im Worker (etwa ein S3-Speicher, der eine Datei
+    nicht löschen lässt), laufen die übrigen Teile trotzdem; vorher hielt er die
+    Aufbewahrung aller später geprüften Tabellen für immer an. Im Log
+    `due.cleanup_part_failed` mit dem Teil (G3-2).
 
 ## Einstellungen
 

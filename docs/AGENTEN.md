@@ -1581,6 +1581,11 @@ Fälligkeits-Schleife ruft nie das Netz. Einzelheiten:
   `herd_automation_terms_set_aside_total`. Ebenso übergeht der Prüfdurchlauf einen
   Bereich, dessen Schritt scheitert, für den Rest der Runde (`wiki.review_step_failed`).
   Feuern, Prüfdurchlauf und Aufräumen laufen in jeder Runde, was die anderen auch tun.
+  Ebenso laufen die Teile des Aufräumens (Protokoll, begrabene Dateien, alte
+  Erinnerungen, abgelaufene Zeilen) jeder für sich: Scheitert einer (etwa ein Speicher,
+  der eine Datei nicht löschen lässt), kommen die übrigen trotzdem dran; im Log
+  `due.cleanup_part_failed` mit dem Teil (`log`, `buried_files`, `reminder_notices`,
+  `expiry`) und dem Fehlertyp (Gesamt-Review G3-2).
 - Bis zu zwei Datenbankverbindungen (Feuern, Gauges); Fehler im Log als
   `automations.pass_failed` bzw. `automations.metrics_failed` (nur der Fehlertyp).
 
