@@ -44,9 +44,14 @@ async def test_every_start_prints_the_same_code_while_open(fresh: Fresh) -> None
     assert first[1] == f"setup: Einrichtungscode / setup code: {fresh.code}"
 
 
-async def test_without_a_public_url_the_path_alone_is_named(fresh: Fresh) -> None:
+async def test_without_a_public_url_the_path_is_named_in_words(fresh: Fresh) -> None:
+    """Review SB-6: a bare `/setup` says little; the code's line stays as it is."""
     lines = await _announced(fresh, Standing.OPEN, settings_with())
-    assert lines[0] == "setup: Einrichtung offen / setup is open: /setup"
+    assert lines == [
+        "setup: Einrichtung offen unter /setup der Adresse dieser Installation"
+        " / setup is open at /setup of this installation's address",
+        f"setup: Einrichtungscode / setup code: {fresh.code}",
+    ]
 
 
 async def test_a_start_with_people_prints_nothing(fresh: Fresh, make_user: MakeUser) -> None:

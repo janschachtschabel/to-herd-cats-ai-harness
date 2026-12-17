@@ -14,6 +14,10 @@ const SOURCES = import.meta.glob<string>('../../../../backend/app/**/*.py', {
 const NOT_ANSWERS = new Set([
   // The start's warning when the wizard cannot open (`orgs/service.ensure_bootstrap`).
   'setup.unavailable',
+  // The start's warning when it begins before the wizard's migration (review SB-4).
+  'setup.not_migrated',
+  // The start's warning when HERD_BOOTSTRAP_* make nobody after the setup (review SB-5).
+  'setup.closed_without_people',
 ])
 
 function backendCodes(): string[] {

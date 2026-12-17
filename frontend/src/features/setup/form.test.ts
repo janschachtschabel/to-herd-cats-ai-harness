@@ -24,6 +24,11 @@ describe('the setup form', () => {
     expect(problems.password).toMatch(/10/)
   })
 
+  test('names of blanks only are problems, as the API refuses them', () => {
+    const blanks = { ...account, org_name: '   ', name: '\u00a0\u2003\t' }
+    expect(Object.keys(accountProblems(blanks)).sort()).toEqual(['name', 'org_name'])
+  })
+
   test('the body is trimmed, carries the language and no empty zone', () => {
     expect(setupBody(' CODE ', account, 'en')).toEqual({
       code: ' CODE ',

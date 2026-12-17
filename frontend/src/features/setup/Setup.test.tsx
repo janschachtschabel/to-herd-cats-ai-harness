@@ -171,6 +171,30 @@ describe('the setup wizard', () => {
     expect(await screen.findByLabelText('Passwort')).toHaveValue('Hafenkran-Morgenrot-17')
   })
 
+  test('names of blanks only stay on the account step and nothing is sent', async () => {
+    const api = open()
+    const { user } = await renderApp('/setup')
+    await throughCode(user)
+    await screen.findByRole('heading', { name: 'Organisation und Konto', level: 2 })
+    await user.type(screen.getByLabelText('Name der Organisation'), '   ')
+    await user.type(screen.getByLabelText('Dein Name'), '  ')
+    await user.click(screen.getByRole('button', { name: 'Weiter' }))
+    expect(screen.getByLabelText('Name der Organisation')).toHaveAttribute('aria-invalid', 'true')
+    expect(screen.getByLabelText('Dein Name')).toHaveAttribute('aria-invalid', 'true')
+    expect(api.find('POST', '/api/setup')).toHaveLength(0)
+  })
+
+  test("the server's refusal of a field is worded by its code", async () => {
+    open({ 'POST /api/setup': apiError(422, 'validation_failed') })
+    const { user } = await renderApp('/setup')
+    await throughCode(user)
+    await throughAccount(user)
+    await user.click(await screen.findByRole('button', { name: 'Einrichten' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Die Eingaben sind unvollständig oder ungültig.',
+    )
+  })
+
   test.each([
     [409, 'setup.completed'],
     [404, 'setup.not_found'],

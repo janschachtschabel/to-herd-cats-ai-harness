@@ -1,9 +1,11 @@
 """The setup wizard's routes (plan Einrichtungsassistent, decision 9), before anyone
 can sign in: `GET /api/setup/status` always answers 200 `{"open": …}` (the sign-in
 page asks on every visit; a 404 would be a console error); both writes depend on
-`setup_open`, which answers 404 `setup.not_found` before the body is read once the
-wizard is closed. Exempt from the write limit (nobody is signed in; the failure limit
-counts wrong codes); `csrf_guard` and maintenance hold as for all of `/api`."""
+`setup_open`, which answers 404 `setup.not_found` before the body is validated once
+the wizard is closed (FastAPI decodes the JSON before any dependency runs, so text
+that is no JSON is 422 first, which tells nothing the status does not; review SB-2).
+Exempt from the write limit (nobody is signed in; the failure limit counts wrong
+codes); `csrf_guard` and maintenance hold as for all of `/api`."""
 
 from fastapi import APIRouter, Depends, Request, Response, status
 

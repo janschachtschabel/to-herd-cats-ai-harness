@@ -3,7 +3,7 @@
 import secrets
 from datetime import datetime
 
-from sqlalchemy import select, update
+from sqlalchemy import select, text, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -13,6 +13,12 @@ from app.modules.setup.models import NONCE_BYTES, ROW_ID, InstallationSetup
 class SetupRepository:
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
+
+    async def present(self) -> bool:
+        """Whether the table exists: a process may start before its migration ran
+        (review SB-4)."""
+        found = await self.session.scalar(text("SELECT to_regclass('installation_setup')"))
+        return found is not None
 
     async def row(self) -> InstallationSetup | None:
         """The row as stored now (read anew, never from the session's identity map)."""

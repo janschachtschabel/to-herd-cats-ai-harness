@@ -22,7 +22,7 @@ from app.modules.messaging.channels import ChannelService
 from app.modules.orgs.models import Organization
 from app.modules.orgs.repository import OrganizationRepository
 from app.modules.setup.repository import SetupRepository
-from app.modules.setup.state import Standing, unavailable_reason
+from app.modules.setup.state import Standing, remember_closed, unavailable_reason
 from app.modules.spaces.service import SpaceService
 from app.modules.users.models import User
 from app.modules.users.repository import UserRepository
@@ -87,20 +87,31 @@ async def ensure_bootstrap(session: AsyncSession, settings: Settings) -> Standin
 
     Someone exists: the setup mark is set if missing (a process of an older release
     made the owner), nothing else. The mark set: nothing, even when nobody exists
-    (invariant E2). Idempotent and safe when several replicas start at once: they queue
-    on an advisory lock. The caller commits.
+    (invariant E2; with HERD_BOOTSTRAP_* set, one warning `setup.closed_without_people`,
+    review SB-5). No table yet (started before the migration): closed in this process,
+    warning `setup.not_migrated` (review SB-4). Idempotent and safe when several
+    replicas start at once: they queue on an advisory lock. The caller commits.
     """
     await advisory_xact_lock(session, "bootstrap")
     users = UserRepository(session)
     setup = SetupRepository(session)
+    if not await setup.present():
+        # Started before the migration that makes the table (review SB-4): the wizard
+        # stays shut in this process and nothing is made; the next start does the rest.
+        logger.warning("setup.not_migrated")
+        remember_closed()
+        return Standing.CLOSED
     if await users.exists_any():
         await setup.complete(utcnow())
         return Standing.CLOSED
     row = await setup.row()
-    if row is not None and row.completed_at is not None:
-        return Standing.CLOSED
     email = settings.bootstrap_admin_email
     password = settings.bootstrap_admin_password.get_secret_value()
+    if row is not None and row.completed_at is not None:
+        if email or password:
+            # Set up once, and nobody is left (review SB-5): the variables make nobody.
+            logger.warning("setup.closed_without_people")
+        return Standing.CLOSED
     if email and password:
         org = await OrganizationRepository(session).get_default()
         try:

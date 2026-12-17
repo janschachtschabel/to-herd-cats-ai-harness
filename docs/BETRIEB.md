@@ -407,6 +407,16 @@ in [`docs/SICHERHEIT.md`](SICHERHEIT.md).
   /64), eine IPv4-Adresse für sich; das Audit-Log hält die volle Adresse fest. Die
   Client-Adresse stimmt nur, wenn der Reverse Proxy in `HERD_FORWARDED_ALLOW_IPS`
   steht; sonst teilen sich alle Clients die Adresse des Proxys.
+- **Einrichtungscode**: Falsche Codes des Einrichtungsassistenten (`/setup`, nur solange
+  es noch niemanden gibt) zählen ebenso je Client-Adresse, höchstens
+  `HERD_LOGIN_IP_RATE_LIMIT_PER_MINUTE` (Standard 30) je Minute, darüber 429
+  `setup.limited`, auch für den richtigen Code; eine Grenze über alle Adressen gibt es
+  bewusst nicht. Steht der Reverse Proxy nicht in `HERD_FORWARDED_ALLOW_IPS`, gibt er
+  die Adresse der Menschen nicht weiter, und alle zählen als die Adresse des Proxys: Wer
+  dann 30 falsche Codes in der Minute schickt, hält auch die Betreiberin mit dem
+  richtigen Code draußen. Abhilfe: den Proxy in `HERD_FORWARDED_ALLOW_IPS` eintragen (der
+  Hostinger-Stack vertraut den privaten Netzen schon) oder die erste Person über
+  `HERD_BOOTSTRAP_ADMIN_*` anlegen.
 - **Schreibgrenze je Person (seit M9b):** je Person und Minute höchstens
   `HERD_WRITE_RATE_PER_MINUTE` (Standard 120) Schreibvorgänge an Inhalten (Seiten,
   Nachrichten, Reaktionen, Tickets, Vorschläge, Schlagwörter, Kalender) und getrennt davon
