@@ -76,6 +76,10 @@ async def test_the_owner_loads_the_demo(demo_bench: DemoBench, worker: None) -> 
     assert load["error_code"] is None
     assert load["agents"] == "skipped"  # no model assigned to everyone
     assert load["step"] == "agents"
+    # The build signs the people in to write as them; none of those sessions outlives
+    # it (a person's profile would list a device she never used).
+    demo_people = "user_id IN (SELECT id FROM app_user WHERE email LIKE '%@demo.example')"
+    assert await _count(bench, "user_session", f"{demo_people} AND expires_at > now()") == 0
     view = (await bench.owner.get("/api/admin/demo")).json()
     assert sorted(p["email"] for p in view["people"]) == sorted(EMAILS)
     assert all(p["active"] for p in view["people"])
