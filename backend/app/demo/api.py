@@ -15,6 +15,10 @@ class DemoFailed(Exception):
     """The API refused a step (status and error code in the message)."""
 
 
+class WorkerMissing(DemoFailed):
+    """The worker's system entries did not come within the wait: no worker runs."""
+
+
 async def call(client: httpx.AsyncClient, method: str, path: str, body: Any = None) -> Any:
     response = await client.request(method, path, json=body)
     for _ in range(LIMITED_TRIES):

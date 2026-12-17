@@ -25,6 +25,11 @@ from app.demo.api import DemoFailed, call
 from app.demo.tickets import SeededTickets
 
 Connect = Callable[[], Awaitable[httpx.AsyncClient]]
+Step = Callable[[str], Awaitable[None]]
+
+
+async def _no_step(_part: str) -> None:
+    return None
 
 PEOPLE = {
     "anna": ("Anna Nord", "anna.nord@demo.example", "moderator"),
@@ -142,6 +147,7 @@ async def seed(
     drive_stub: str | None = None,
     drive_authorize: demo_drive.Authorize | None = None,
     mail_stub: demo_mail.MailStub | None = None,
+    on_part: Step | None = None,
 ) -> Seeded:
     """Creates the demo. `connect()` gives a new client (own cookies, CSRF header) of
     the installation; `admin`: a client signed in as an admin already (none: one signed
@@ -155,20 +161,26 @@ async def seed(
     `calendar_stub`: a CalDAV stub's address for Anna's connected calendar (none: no
     connection); `drive_stub`: the OAuth stub's address for Team Nord's Drive consent
     (none: no Drive; `drive_authorize` gives the consent, the stub asked over the network
-    unless named); `mail_stub`: the mail stub for the team mailbox (none: no mail)."""
+    unless named); `mail_stub`: the mail stub for the team mailbox (none: no mail);
+    `on_part`: awaited with `"people"` first, then with each part's name before it is
+    built (the administration's load notes how far it came)."""
     built = built_parts(parts)
+    step = on_part or _no_step
     seeded = Seeded()
     if admin is None:
         admin = await _login(connect, admin_email, admin_password)
+    await step("people")
     await _people(admin, people_password, seeded)
     await _space(admin, seeded)
     people = {
         key: await _login(connect, email, people_password) for key, email in seeded.emails.items()
     }
-    await _content(admin, people, seeded, built, settle=settle, wait_seconds=wait_seconds)
+    await _content(admin, people, seeded, built, step, settle=settle, wait_seconds=wait_seconds)
     if "ai" in built and ai is not None:
+        await step("ai")
         await _agents(admin, people, seeded, built, ai=ai, wait_seconds=wait_seconds)
     if "mcp" in built:
+        await step("mcp")
         seeded.mcp = await demo_mcp.build(
             admin,
             people,
@@ -178,12 +190,15 @@ async def seed(
             mcp_stub=mcp_stub,
         )
     if "oidc" in built:
+        await step("oidc")
         seeded.oidc = await demo_oidc.build(admin, oidc_stub=oidc_stub)
     if "calendar" in built:
+        await step("calendar")
         seeded.calendar = await demo_calendar.build(
             admin, people, space_id=seeded.space_id, ids=seeded.ids, calendar_stub=calendar_stub
         )
     if "drive" in built:
+        await step("drive")
         seeded.drive = await demo_drive.build(
             admin,
             people["anna"],
@@ -193,10 +208,12 @@ async def seed(
             authorize=drive_authorize,
         )
     if "mail" in built:
+        await step("mail")
         seeded.mail = await demo_mail.build(
             admin, people["anna"], space_id=seeded.space_id, stub=mail_stub
         )
     if "totp" in built:
+        await step("totp")
         seeded.totp = await demo_totp.build(  # last: it ends Ben's other sessions
             people["ben"],
             key="ben",
@@ -212,20 +229,24 @@ async def _content(
     people: dict[str, httpx.AsyncClient],
     seeded: Seeded,
     built: frozenset[str],
+    step: Step,
     *,
     settle: Callable[[], Awaitable[None]],
     wait_seconds: float,
 ) -> None:
     """Pages, messages, tickets and sprints, each as `built` says."""
     if "pages" in built:
+        await step("pages")
         seeded.handbook_id, seeded.page_id = await demo_pages.build(people["anna"], seeded.space_id)
     if "messaging" in built:
+        await step("messaging")
         await demo_messaging.channels(people, seeded)
         await demo_messaging.direct_message(people, seeded)
         await settle()
         await demo_messaging.discussion(people, seeded, wait_seconds)
     if "tickets" not in built:
         return
+    await step("tickets")
     seeded.tickets = await demo_tickets.build(
         admin,
         people,
@@ -235,6 +256,7 @@ async def _content(
         channel_id=seeded.channels["projekt-kranich"],
     )
     if "sprints" in built:
+        await step("sprints")
         seeded.sprints = await demo_sprints.build(
             people, space_id=seeded.space_id, seeded=seeded.tickets
         )

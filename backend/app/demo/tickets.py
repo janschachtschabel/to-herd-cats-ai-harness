@@ -12,7 +12,7 @@ from typing import Any
 
 import httpx
 
-from app.demo.api import DemoFailed, call, mention, post
+from app.demo.api import WorkerMissing, call, mention, post
 
 EPIC = "Projekt Kranich"
 FIGURES = "Zahlen für das erste Quartal sammeln"
@@ -174,7 +174,7 @@ async def created_entry(client: httpx.AsyncClient, number: int, *, wait_seconds:
         if any(m["kind"] == "system" for m in items):
             return
         if time.monotonic() >= deadline:
-            raise DemoFailed("no system entries in the ticket thread: is the worker running?")
+            raise WorkerMissing("no system entries in the ticket thread: is the worker running?")
         await asyncio.sleep(0.5)
 
 

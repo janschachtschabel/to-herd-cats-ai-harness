@@ -508,6 +508,9 @@ ROUTES: list[tuple[str, str, str]] = [
     ("GET", "/api/backups/archives/{name}", "backup"),
     ("POST", "/api/backups/archives/{name}/check", "backup"),
     ("POST", "/api/backups/archives/{name}/replace", "backup"),
+    ("GET", "/api/admin/demo", "backup"),
+    ("POST", "/api/admin/demo", "backup"),
+    ("POST", "/api/admin/demo/lock-people", "backup"),
 ]
 
 
@@ -602,6 +605,7 @@ def concrete(
 BODIES: dict[tuple[str, str], dict[str, object]] = {
     ("PATCH", "/api/spaces/{space_id}"): {"name": "X", "version": 1},
     ("POST", "/api/backups/archives/{name}/replace"): {"confirm": "X"},
+    ("POST", "/api/admin/demo"): {"people_password": "X"},
     ("PUT", "/api/spaces/{space_id}/members"): {
         "member_type": "user",
         "member_id": str(uuid7()),

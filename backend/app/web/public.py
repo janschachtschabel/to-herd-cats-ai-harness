@@ -15,6 +15,7 @@ from app.core.request_context import RequestContextMiddleware
 from app.core.request_log import RequestLogMiddleware
 from app.core.security_headers import SecurityHeadersMiddleware
 from app.core.telemetry import configure_tracing
+from app.demo.runner import DemoRunner
 from app.mcp.endpoint import router as mcp_endpoint
 from app.modules.backups.replacing import replace_runner
 from app.modules.maintenance.cache import maintenance_cache
@@ -48,9 +49,10 @@ def body_limits(settings: Settings) -> list[RouteLimit]:
 async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
     """The live hub (`app.state.live`) listens while the app serves, and so does the
     process's maintenance cache, which ends the live streams when maintenance begins.
-    A replace an owner started in this process (`backups/replacing.py`) is cancelled
-    when it stops. Uvicorn runs this; apps driven without a lifespan (ASGI tests) have a hub that is
-    not running, and `/api/stream` answers 503 there."""
+    A replace or a demo load an owner started in this process (`backups/replacing.py`,
+    `demo/runner.py`) is cancelled when it stops. Uvicorn runs this; apps driven
+    without a lifespan (ASGI tests) have a hub that is not running, and `/api/stream`
+    answers 503 there."""
     hub: LiveHub = app.state.live
     cache = maintenance_cache()
     await hub.start(get_database())
@@ -60,6 +62,7 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
         yield
     finally:
         await replace_runner().stop()
+        await app.state.demo.stop()
         cache.on_start.remove(hub.close_all)
         await cache.stop()
         await hub.stop()
@@ -92,6 +95,7 @@ def create_public_app(settings: Settings | None = None) -> FastAPI:
     install_error_handlers(app)
     configure_tracing(app, settings)
     app.state.live = LiveHub(max_lag_seconds=settings.live_max_lag_seconds)
+    app.state.demo = DemoRunner(lambda: app)  # an owner's demo load runs in this process
     app.include_router(api_router())
     app.include_router(collab_relay)  # WebSocket /collab/{page_id}
     app.include_router(mcp_endpoint)  # /mcp: bearer tokens, no CSRF, no cookies
