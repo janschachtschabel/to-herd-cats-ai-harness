@@ -12,9 +12,10 @@ from app.core.downloads import content_disposition
 from app.modules.auth.deps import ActorDep, SessionDep
 from app.modules.auth.write_limits import UPLOAD
 from app.modules.skills.format import FILENAME
+from app.modules.skills.gates import SKILL_GATE
 from app.modules.skills.transfer import ImportResult, SkillTransfer
 
-skill_transfer = APIRouter(prefix="/skills", tags=["skills"])
+skill_transfer = APIRouter(prefix="/skills", tags=["skills"], dependencies=SKILL_GATE)
 
 _BODY = {
     "requestBody": {

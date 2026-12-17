@@ -1184,7 +1184,9 @@ holt er mit `load_skill`.
   eingeschlossen).
 - **Rechte:** Skills gibt es nur für Personen mit `ai.use` oder `skill.manage`; für
   alle anderen antwortet jeder Skill-Pfad 404 `skill.not_found` wie für eine
-  unbekannte ID. Organisationsweite Skills lesen alle mit `ai.use`, Skills eines
+  unbekannte ID, geprüft vor Pfad, Abfrage und Inhalt der Anfrage (auch eine
+  fehlerhafte Anfrage nennt ihnen kein Feld; die Vorschläge nach ID antworten
+  `skill_proposal.not_found`). Organisationsweite Skills lesen alle mit `ai.use`, Skills eines
   Bereichs alle, die den Bereich lesen. Organisationsweite Skills verwaltet, wer
   `skill.manage` hat (Admins), Skills eines Bereichs die Moderatoren des Bereichs
   (`page.moderate`) oder `skill.manage`; wer einen Skill sieht, aber nicht verwalten
@@ -1273,7 +1275,7 @@ Prozess gelesen und nie geschrieben.
   als neue Version (409 `skill.version_conflict` bei alter Version, 422
   `skill_library.name_mismatch` für einen Skill anderen Namens; Audit `skill.updated`).
 - Ohne `ai.use` und `skill.manage` antworten alle vier Routen 404 `skill.not_found` wie
-  jede Skill-Route; ein Bereich, den man nicht lesen kann, 404 `space.not_found`; ein
+  jede Skill-Route, auch auf eine fehlerhafte Anfrage; ein Bereich, den man nicht lesen kann, 404 `space.not_found`; ein
   Moderator liest die Bibliothek für seinen Bereich, nicht organisationsweit (403).
 - Ein übernommener Skill ist so wenig vertrauenswürdig wie jeder andere: gerahmt als
   `<untrusted …>`, er gibt keine Rechte und keine Werkzeuge.

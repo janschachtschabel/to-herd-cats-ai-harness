@@ -10,6 +10,7 @@ from fastapi import APIRouter, Query
 from app.core.errors import ValidationFailed
 from app.core.pagination import Page, PageParams
 from app.modules.auth.deps import ActorDep, SessionDep
+from app.modules.skills.gates import SKILL_GATE
 from app.modules.skills.models import Skill, SkillState
 from app.modules.skills.repository import SkillFilter
 from app.modules.skills.schemas import (
@@ -24,7 +25,7 @@ from app.modules.skills.schemas import (
 from app.modules.skills.service import SkillChange, SkillDraft, SkillService
 from app.modules.skills.versions import SkillVersions
 
-skills = APIRouter(prefix="/skills", tags=["skills"])
+skills = APIRouter(prefix="/skills", tags=["skills"], dependencies=SKILL_GATE)
 
 
 async def _detail(service: SkillService, actor: ActorDep, skill: Skill) -> SkillDetailOut:
