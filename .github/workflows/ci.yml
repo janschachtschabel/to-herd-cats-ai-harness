@@ -315,6 +315,12 @@ jobs:
         working-directory: e2e
         env:
           HERD_E2E_ADMIN_URL: postgresql://herd:herd@localhost:5433/herd_test
+      # A fresh installation set up through the wizard (plan Einrichtungsassistent,
+      # Task 6): its own config and scratch database, nobody in it at the start.
+      - run: npm run setup-wizard
+        working-directory: e2e
+        env:
+          HERD_E2E_ADMIN_URL: postgresql://herd:herd@localhost:5433/herd_test
       - run: npm audit --audit-level=high
         working-directory: e2e
 

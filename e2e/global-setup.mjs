@@ -68,13 +68,21 @@
 // with the same certificate, one fixed user; plain-http control on + 14: put a mail
 // into the inbox, read what was sent); HERD_MAIL_ALLOWED_HOSTS=localhost lets the app
 // reach them on these ports (tests/mail-helpers.mjs).
+//
+// A fresh installation (plan Einrichtungsassistent, Task 6): with HERD_E2E_NO_OWNER=1
+// the app starts without HERD_BOOTSTRAP_ADMIN_*, so nobody exists and the setup wizard
+// is open (`setup/setup.config.mjs` sets it). The app's stdout then goes to the file
+// HERD_E2E_APP_LOG (default `app.log` in the scratch data directory, removed with it;
+// the variable is set for the test workers), where the start writes the setup code.
 import { execFileSync, spawn } from "node:child_process";
 import { createServer } from "node:http";
 import { createServer as createTlsServer, get as httpsGet } from "node:https";
 import {
+  closeSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
+  openSync,
   readFileSync,
   renameSync,
   rmSync,
@@ -228,6 +236,9 @@ export default async function globalSetup() {
   // archives the app's worker writes there.
   const backupDir = mkdtempSync(join(tmpdir(), "herd-e2e-backups-"));
   process.env.HERD_E2E_BACKUP_DIR = backupDir;
+  const noOwner = process.env.HERD_E2E_NO_OWNER === "1";
+  const appLog = process.env.HERD_E2E_APP_LOG || (noOwner ? join(dataDir, "app.log") : "");
+  if (appLog) process.env.HERD_E2E_APP_LOG = appLog;
   const appEnv = {
     ...process.env,
     HERD_ROLE: "all",
@@ -237,8 +248,8 @@ export default async function globalSetup() {
     HERD_INTERNAL_PORT: String(port + 1),
     HERD_COLLAB_PORT: String(port + 2),
     HERD_INTERNAL_TOKEN: "e2e-".padEnd(48, "x"),
-    HERD_BOOTSTRAP_ADMIN_EMAIL: OWNER.email,
-    HERD_BOOTSTRAP_ADMIN_PASSWORD: OWNER.password,
+    HERD_BOOTSTRAP_ADMIN_EMAIL: noOwner ? "" : OWNER.email,
+    HERD_BOOTSTRAP_ADMIN_PASSWORD: noOwner ? "" : OWNER.password,
     HERD_STATIC_DIR: DIST,
     HERD_DATA_DIR: dataDir,
     HERD_BACKUP_DIR: backupDir,
@@ -271,12 +282,15 @@ export default async function globalSetup() {
     SSL_CERT_FILE: tls.cert,
   };
   const startApp = () => {
+    const shown = process.env.HERD_E2E_VERBOSE ? "inherit" : "ignore";
+    const out = appLog ? openSync(appLog, "a") : shown;
     const child = spawn("uv", ["run", "--no-sync", "python", "-m", "tests.support.e2e_clock"], {
       cwd: BACKEND,
-      stdio: process.env.HERD_E2E_VERBOSE ? "inherit" : "ignore",
+      stdio: ["ignore", out, shown],
       env: appEnv,
       detached: true, // a process group of its own: the restart kills all of it
     });
+    if (typeof out === "number") closeSync(out); // the child holds its own copy
     return { child, exited: new Promise((resolve) => child.once("exit", resolve)) };
   };
   const killGroup = (child, signal) => {
