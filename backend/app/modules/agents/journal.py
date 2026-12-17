@@ -52,6 +52,8 @@ def replay(events: Iterable[RunEvent]) -> Replay:
             reads.personal |= read.get("personal") is True
             reads.own_spaces |= _ids(read.get("own_spaces"))
             reads.outside |= read.get("outside") is True
+            reads.drive_links |= _ids(read.get("drive_links"))  # review G2-1
+            reads.drive_files |= _strings(read.get("drive_files"))
         elif event.kind == EventKind.MARK:  # what its take-up gave it (take_up.py)
             read = content.get("read") or {}
             reads.spaces |= _ids(content.get("spaces"))
@@ -100,3 +102,9 @@ def _ids(values: object) -> set[uuid.UUID]:
     if not isinstance(values, list):
         return set()
     return {uuid.UUID(str(value)) for value in values}
+
+
+def _strings(values: object) -> set[str]:
+    if not isinstance(values, list):
+        return set()
+    return {str(value) for value in values}

@@ -1901,7 +1901,13 @@ Ein Lauf arbeitet im Worker (`backend/app/worker/runs.py`,
   Zustand einer Seite. Wird eine gelesene Seite später für KI gesperrt (`no_ai`), in
   den Papierkorb gelegt oder in einen strengeren Bereich verschoben, endet der Lauf,
   der sie las, aber eine spätere Antwort mit ihrem Inhalt bleibt im Verlauf, solange
-  der Bereich von damals die Verbindung zulässt. Antworten, die vor diesem Stand von
+  der Bereich von damals die Verbindung zulässt. Für eine Drive-Datei gilt dasselbe
+  (Gesamt-Review G2-1): Ein Lauf vermerkt den Verweis, über den er las, und die Kette
+  der Datei (`read.drive_links`, `read.drive_files`); ist der Verweis seither gelöscht
+  oder für KI gesperrt (auch über seine Seite) oder ein Glied der Kette irgendwo
+  gesperrt, endet der Lauf vor dem nächsten Modellaufruf mit `policy_blocked`, und
+  `search_past_runs` findet nichts mehr aus diesem Lauf; Google wird dafür nicht
+  gefragt. Antworten, die vor diesem Stand von
   Läufen geschrieben wurden, denen Gedächtnis gegeben war, tragen dessen Bereiche
   nicht: Ihr Journal hält keine Übernahme (nur, was ihre Werkzeuge lasen).
 - Ist die Nachricht, die einen Lauf ausgelöst hat, gelöscht, bevor er beginnt (keine

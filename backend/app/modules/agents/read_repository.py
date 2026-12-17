@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Protocol
 
-from sqlalchemy import ColumnElement, func, or_, select
+from sqlalchemy import ColumnElement, func, not_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.access import Actor, visible_space_ids
@@ -15,6 +15,9 @@ from app.core.principal import PrincipalType
 from app.modules.agents.models import Agent
 from app.modules.agents.run_models import Run
 from app.modules.ai.policy import Policy
+from app.modules.drive.link_models import DriveLink
+from app.modules.drive.link_repository import LinkRepository
+from app.modules.drive.sight import locked_sql
 from app.modules.messaging.models import Conversation, ConversationKind, Message, MessageKind
 from app.modules.spaces.models import Space
 from app.modules.tickets.models import WorkItem
@@ -29,6 +32,10 @@ class ReadIds(Protocol):
     def pages(self) -> set[uuid.UUID]: ...
     @property
     def tickets(self) -> set[uuid.UUID]: ...
+    @property
+    def drive_links(self) -> set[uuid.UUID]: ...
+    @property
+    def drive_files(self) -> set[str]: ...
 
 
 @dataclass(frozen=True, slots=True)
@@ -209,7 +216,9 @@ class ReadRepository:
 
     async def now(self, reads: ReadIds) -> Whereabouts:
         """Where the pages and tickets a run read are now. A page trashed, deleted or
-        locked for AI (`no_ai`) since, or a ticket deleted, makes it `blocked`."""
+        locked for AI (`no_ai`) since, or a ticket deleted, makes it `blocked`; so does
+        a Drive link it read through that is gone or locked for AI (its own lock or its
+        page's) since, or a file of a chain it read locked anywhere (review G2-1)."""
         spaces: set[uuid.UUID] = set()
         found = 0
         blocked = False
@@ -229,7 +238,21 @@ class ReadRepository:
                 spaces.add(space_id)
                 found += 1
         blocked |= found < len(reads.pages) + len(reads.tickets)
+        if not blocked and (reads.drive_links or reads.drive_files):
+            blocked = await self._drive_blocked(reads.drive_links, reads.drive_files)
         return Whereabouts(spaces, blocked)
+
+    async def _drive_blocked(self, links: set[uuid.UUID], files: set[str]) -> bool:
+        if files and await LinkRepository(self.session, self.org_id).any_locked(sorted(files)):
+            return True
+        if not links:
+            return False
+        open_links = select(func.count()).where(
+            DriveLink.org_id == self.org_id,
+            DriveLink.id.in_(sorted(links)),
+            not_(locked_sql(DriveLink)),
+        )
+        return (await self.session.scalar(open_links) or 0) < len(links)
 
     async def draft_spaces(self, page_ids: set[uuid.UUID]) -> set[uuid.UUID]:
         """The spaces of those pages that are drafts now."""

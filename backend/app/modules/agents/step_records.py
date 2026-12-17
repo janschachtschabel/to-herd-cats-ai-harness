@@ -65,11 +65,13 @@ def tool_content(
     personal: bool = False,
     own_spaces: set[uuid.UUID] | None = None,
     outside: bool = False,
+    drive: tuple[set[uuid.UUID], set[str]] = (set(), set()),
 ) -> dict[str, object]:
     """`read`: the pages, tickets and drafts' spaces the call read (new to the run);
     `personal`: its result came through the asking person's own connector (or holds
     her own rows); `own_spaces`: the spaces of her own rows it read (new to the run);
-    `outside`: it brought the run something from outside (`outside_mark.py`)."""
+    `outside`: it brought the run something from outside (`outside_mark.py`);
+    `drive`: the Drive links and file chains it read (new to the run, review G2-1)."""
     noted: dict[str, object] = {
         "pages": sorted(str(p) for p in read[0]),
         "tickets": sorted(str(t) for t in read[1]),
@@ -81,6 +83,10 @@ def tool_content(
         noted["own_spaces"] = sorted(str(s) for s in own_spaces)
     if outside:
         noted["outside"] = True
+    if drive[0]:
+        noted["drive_links"] = sorted(str(link) for link in drive[0])
+    if drive[1]:
+        noted["drive_files"] = sorted(drive[1])
     content: dict[str, object] = {
         "step": step,
         "call_id": call.id,
@@ -98,20 +104,48 @@ def tool_content(
     return content
 
 
-Snapshot = tuple[tuple[set[uuid.UUID], ...], bool, bool]
+Snapshot = tuple[tuple[set[uuid.UUID], ...], bool, bool, set[str]]
 
 
 def snapshot(reads: Reads) -> Snapshot:
-    sets = (reads.spaces, reads.pages, reads.tickets, reads.drafts, reads.own_spaces)
-    return tuple(set(s) for s in sets), reads.personal, reads.outside
+    sets = (
+        reads.spaces,
+        reads.pages,
+        reads.tickets,
+        reads.drafts,
+        reads.own_spaces,
+        reads.drive_links,
+    )
+    return tuple(set(s) for s in sets), reads.personal, reads.outside, set(reads.drive_files)
+
+
+def drive_seen(reads: Reads) -> tuple[set[uuid.UUID], set[str]]:
+    """The Drive links and files the run has read so far (a copy)."""
+    return set(reads.drive_links), set(reads.drive_files)
+
+
+def drive_new(
+    reads: Reads, before: tuple[set[uuid.UUID], set[str]]
+) -> tuple[set[uuid.UUID], set[str]]:
+    """What a step added to them since `before`."""
+    return reads.drive_links - before[0], reads.drive_files - before[1]
 
 
 def restore(reads: Reads, saved: Snapshot) -> None:
     """What the run had read before a step that was rolled back (in place: the step's
     tool context shares the object)."""
-    sets = (reads.spaces, reads.pages, reads.tickets, reads.drafts, reads.own_spaces)
+    sets = (
+        reads.spaces,
+        reads.pages,
+        reads.tickets,
+        reads.drafts,
+        reads.own_spaces,
+        reads.drive_links,
+    )
     for now, then in zip(sets, saved[0], strict=True):
         now.clear()
         now.update(then)
     reads.personal = saved[1]
     reads.outside = saved[2]
+    reads.drive_files.clear()
+    reads.drive_files.update(saved[3])

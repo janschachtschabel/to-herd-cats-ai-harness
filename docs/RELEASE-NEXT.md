@@ -831,6 +831,12 @@ dahin gilt:
   B, beide Agenten mit den Skills der Bibliothek). Jeder Smoke fragt das Image nach den
   Demo-Bausteinen und der Skill-Bibliothek samt `LICENSE` und `NOTICE`. An
   `docker-compose.yml` und `.env.example` ändert sich dadurch nichts.
+- **Korrekturen aus dem Gesamt-Review (Schlusspaket Task 13):**
+  - Eine Drive-Datei, deren Verweis nach dem Lesen für KI gesperrt (oder gelöscht)
+    wird, erreicht kein Modell mehr: Der Lauf, der sie las, endet vor dem nächsten
+    Modellaufruf mit `policy_blocked`, und `search_past_runs` findet nichts mehr aus
+    ihm (G2-1, [`AGENTEN.md`](AGENTEN.md)). Läufe vor diesem Stand vermerken den
+    Verweis nicht und sind davon nicht erfasst.
 
 ## Einstellungen
 

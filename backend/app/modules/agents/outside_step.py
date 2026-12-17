@@ -63,7 +63,7 @@ from app.modules.agents.step_checks import (
     policy_allows,
     run_actor_now,
 )
-from app.modules.agents.step_records import tool_content
+from app.modules.agents.step_records import drive_new, drive_seen, tool_content
 from app.modules.agents.step_two_phase import Host, write_entry
 from app.modules.agents.toolbox.base import (
     CallRef,
@@ -236,7 +236,7 @@ async def _after(
         reads = host.run.reads
         pages, tickets, drafts = set(reads.pages), set(reads.tickets), set(reads.drafts)
         own_spaces, marked = set(reads.own_spaces), reads.personal
-        was_outside = reads.outside
+        was_outside, drive = reads.outside, drive_seen(reads)
         with caused_by(run.id):
             result = await outside.record(ctx, prepared, outcome)
         reads.drafts |= await ReadRepository(session, run.org_id).draft_spaces(reads.pages - pages)
@@ -257,6 +257,7 @@ async def _after(
             own,
             family=None if outside.begin is not None else outside.family,  # its placeholder
             stranger=reads.outside and not was_outside,
+            drive=drive_new(reads, drive),
         )
         return result
 
@@ -276,6 +277,7 @@ async def _write(
     *,
     family: str | None = None,
     stranger: bool = False,
+    drive: tuple[set[Any], set[str]] = (set(), set()),
 ) -> None:
     content = tool_content(
         step,
@@ -287,6 +289,7 @@ async def _write(
         personal=personal,
         own_spaces=own_spaces,
         outside=stranger,
+        drive=drive,
     )
     if family is not None:
         content[OUTSIDE] = family
