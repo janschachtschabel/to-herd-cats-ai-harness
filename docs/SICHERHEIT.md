@@ -94,7 +94,9 @@ Doku.
 **J8 – Eigene Sitzungen sehen und beenden (V7.5.2). Gebaut, M9b Task 18.**
 *Entscheidung:* bauen, im Profil: Liste der eigenen Sitzungen (Gerätehinweis aus dem
 gekürzten User-Agent, Anmeldezeit, letzte Nutzung aus J7) mit „Abmelden“ je Sitzung und
-„Alle anderen abmelden“; `GET/DELETE /api/auth/me/sessions` (paginiert, Audit).
+„Alle anderen abmelden“; `GET /api/auth/me/sessions` (paginiert),
+`DELETE /api/auth/me/sessions/{session_id}` und
+`POST /api/auth/me/sessions/sign-out-others` (beide mit Audit).
 
 **J9 – Erneute Anmeldung vor sensiblen Änderungen (V7.5.1). Gebaut, M9b Task 18.**
 *Entscheidung:* bauen. Vor dem Verknüpfen einer neuen OIDC-Identität im Profil fragt die
@@ -209,6 +211,12 @@ Hinweise:
   Eine Abfrage eines vollständigen Leak-Bestands (Have I Been Pwned, k-Anonymität) wäre
   ein Aufruf nach außen bei jedem Passwortwechsel und ist bewusst nicht eingebaut; über
   OIDC angemeldete Personen betrifft das nicht.
+- **H2 – Administratoren und Listen.** Das Öffnen eines fremden Team- oder persönlichen
+  Bereichs beim Namen wird vermerkt (`space.admin_access`), Listen über alle Bereiche
+  nicht: Die globale Suche ohne `space_id` und `GET /api/tickets` zeigen einer
+  Administratorin Inhalte solcher Bereiche ohne Audit-Eintrag (Entscheidung seit M1,
+  `tests/test_audit.py::test_admin_access_is_not_audited_for_lists`; Gesamt-Review
+  G1-1, [`BETRIEB.md`](BETRIEB.md#betriebshinweise)).
 
 ## Vertrauensbereich Collab-Prozess
 

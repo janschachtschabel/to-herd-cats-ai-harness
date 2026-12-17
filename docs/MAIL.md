@@ -163,8 +163,8 @@ eigene Postfach (Task 18), entwerfen Mails und senden sie nach einer Freigabe (T
   wer die Aufgaben dann liest). Gmail kommt nach Googles Zustimmung auf eine eigene
   Seite zurück, die sagt, wie es ausging, und zur Ausgangsseite zurückführt. Den
   Menüpunkt **„E-Mail“** unter „Arbeit“ sieht nur, wer ein Postfach lesen kann; dort
-  liegen Posteingang, Suche, eine Mail (mit „Antworten“, „Allen antworten“, „Als
-  Aufgabe übernehmen“ und „In einen Kanal übernehmen“) und die Entwürfe. Die Liste
+  liegen Posteingang, Suche, eine Mail (mit „Antworten“, „Allen antworten“, „In
+  Ticket übernehmen“ und „In Unterhaltung übernehmen“) und die Entwürfe. Die Liste
   lässt sich mit den Pfeiltasten, Pos1 und Ende bedienen. Vor dem Senden zeigt die
   Seite die Empfänger, wie sie gespeichert sind, und fragt; hat jemand den Entwurf
   inzwischen geändert, lädt sie die neue Fassung und behält das Getippte zum
@@ -382,7 +382,10 @@ Für Entwickler: `backend/app/modules/mail/` (`mailboxes.py`, `mailbox_changes.p
 - Aufbewahrung: Ein Postfach bleibt, bis es getrennt wird oder seine Person bzw. sein
   Bereich geht (Gmail dann vorher bei Google widerrufen). Seine Entwürfe gehen mit ihm;
   ein gesendeter oder verworfener Entwurf geht 30 Tage danach (die Aufräumrunde des
-  Workers).
+  Workers). Danach erkennt der Eingang eine Antwort, die nur diese gesendete Mail nennt
+  (`In-Reply-To` ohne `References` auf die erste übernommene Mail), nicht mehr als
+  Antwort und legt ein neues Ticket an; die meisten Mailprogramme senden `References`
+  mit, die weiter über den Verweis der übernommenen Mail passen (Gesamt-Review G3-6).
 
 ## Nachschlagen: die Regeln im Einzelnen
 

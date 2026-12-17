@@ -2442,6 +2442,13 @@ bleiben in der Laufliste).
   Ticket) bis zu 72 Stunden; Erwähnungen dort antworten so lange „Lauf wartet“.
 - Wird ein Werkzeug während des Wartens gesperrt, bietet die Wiederaufnahme es nicht
   mehr an; der eingespielte Aufruf läuft nicht, der Lauf kann aber zu Ende kommen.
+- **Ein Werkzeugschritt, der in eine Zeitgrenze der Datenbank läuft** (Sperre oder
+  Anweisung), wird zurückgerollt und als Zeitüberschreitung verbucht; was das Werkzeug
+  vorher im Speicher als gelesen vermerkt hatte, bleibt dort stehen (Gesamt-Review
+  G2-2). Liest ein späterer Aufruf dasselbe, vermerkt das Journal es nicht noch einmal.
+  Solange der Lauf im selben Worker weiterläuft, gelten die Vermerke; nach einem
+  verlorenen Worker kann einer fehlen (etwa die Entwurfsmarke). Selten (eine Zeitgrenze
+  zwischen dem Lesen und dem Festschreiben), darum belassen.
 - Ein Lauf, der vor einer geänderten Zuordnung seiner Besitzerin begann, arbeitet mit
   der alten Verbindung zu Ende, zählt für `max_concurrency` aber schon bei der neuen
   (die Zählung liest die Verbindung, die jetzt am Agenten steht).

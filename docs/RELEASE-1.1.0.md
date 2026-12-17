@@ -87,7 +87,7 @@ M10, der Kalender, und M11, Google Drive und E-Mail.
   Profil, erneute Anmeldung vor dem Verknüpfen eines Anbieters, Schreibgrenze je
   Person und Minute, optionaler Virenscan (clamd), TLS zur Datenbank, wechselbares
   internes Token, Rückruf je OAuth-App mit Prüfung von `iss`, optional getrennte
-  Datenbankrollen. ASVS 5.0: 197 erfüllt, 52 nicht anwendbar, 4 Lücken als
+  Datenbankrollen. ASVS 5.0: 198 erfüllt, 51 nicht anwendbar, 4 Lücken als
   dokumentierte Abweichungen ([`SICHERHEIT.md`](SICHERHEIT.md)).
 - **Kein Superuser mehr für die App:** Jeder mitgelieferte Stack mit eigenem
   PostgreSQL verbindet App, Migration und Sicherung als `herd_owner` (nur `LOGIN`).

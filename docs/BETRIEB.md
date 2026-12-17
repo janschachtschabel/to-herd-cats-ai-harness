@@ -479,6 +479,16 @@ in [`docs/SICHERHEIT.md`](SICHERHEIT.md).
   begonnen hat; Audit `dm.admin_lookup` (Liste der Gespräche einer Person) und
   `dm.admin_access` (mit Begründung). Sonst haben Administratoren in fremden
   Direktnachrichten kein Recht, auch nicht in der Suche.
+- **Administratoren in fremden Bereichen, ohne Vermerk in Listen:** Wer einen Team-
+  oder persönlichen Bereich, dem sie nicht angehört, beim Namen öffnet (eine Seite, ein
+  Ticket, ein Kanal, eine Suche mit `space_id`), wird vermerkt (`space.admin_access`,
+  einmal je Admin, Bereich und Tag). Listen über alle Bereiche vermerken nichts (eine
+  Entscheidung seit M1, `tests/test_audit.py`): Die globale Suche
+  (`GET /api/search` ohne `space_id`) zeigt einer Administratorin Titel und Ausschnitte
+  von Seiten, Nachrichten und Tickets solcher Bereiche, die Ticketliste
+  (`GET /api/tickets`) deren Titel, ohne Eintrag im Audit. Kalender, Drive und Mail
+  zeigen in Listen nur die eigenen Bereiche (Gesamt-Review G1-1; ob Suche und
+  Ticketliste ebenso werden, ist eine offene Produktfrage).
 - **Tickets (seit M4):** Schlüssel mit festem Präfix `HC`, Nummern je Organisation
   fortlaufend. Tickets werden nicht gelöscht, sondern verworfen (Status der Kategorie
   `cancelled`); mit ihrem Bereich verschwinden sie. Ein unsichtbares Ticket antwortet
@@ -539,7 +549,10 @@ lehnt in jeder Revision nach `RELEASED` Löschen, Umbenennen und Typwechsel ab
 (`drop_*`, `rename_table`, `alter_column(type_=…/new_column_name=…)`, `op.execute` mit
 `DROP`/`RENAME`). Zurückbauen geht frühestens eine Freigabe später, in einer Revision mit
 `contract_of = "<Revision>"`, und nur für eine Revision, die schon zur Freigabe gehört.
-Genau ein Head.
+Genau ein Head. **Es migriert immer nur ein Prozess zugleich** (der Migrations-Job, bzw.
+der eine Container mit Rolle `all`): Ein zweites `alembic upgrade`, das auf die
+Schemasperre wartet, endet mit dem gleichzeitigen Indexbau `CONCURRENTLY` in einem
+Deadlock, und einer der beiden bricht ab (Gesamt-Review G3-3).
 
 **Update einer Installation:**
 

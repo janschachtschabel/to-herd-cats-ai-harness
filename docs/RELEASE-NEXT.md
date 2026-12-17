@@ -852,6 +852,17 @@ dahin gilt:
     baut das Image jetzt aus den Quellen der Freigabe (`git checkout vX.Y.Z`, dann
     `docker compose up -d --build --wait`); der frühere Schritt `docker compose pull`
     ließ die alte Version laufen (G5-2).
+  - Ein Lesezugriff eines Agenten auf Drive oder ein Postfach, dessen Eintrag ins
+    Protokoll an einer Zeitgrenze der Datenbank scheiterte, zählt jetzt gegen die
+    Grenze je Lauf (`HERD_DRIVE_MAX_READS_PER_RUN`, `HERD_MAIL_MAX_READS_PER_RUN`);
+    vorher konnte ein Lauf so beliebig oft fragen (G2-3).
+  - Wird eine Sicherung zurückgespielt, während Demo-Daten laden, schreibt der Ladevorgang
+    nichts mehr in die zurückgespielte Datenbank (G3-5).
+  - Das Image trägt jetzt `LICENSE` und `NOTICE` des Produkts unter `/app/` und die
+    Lizenz der mitgelieferten Schrift Inter (OFL-1.1) unter `/app/licenses/` (G5-9).
+  - [`HOSTINGER.md`](HOSTINGER.md#grenzen) sagt, dass dieser Stack keinen Wechsel von
+    `HERD_SECRET_KEY` anbietet (G5-8); [`deploy/compose/README.md`](../deploy/compose/README.md)
+    nennt jetzt jede Variable, die die Compose-Dateien lesen (G5-5).
 
 ## Einstellungen
 

@@ -41,9 +41,11 @@ gegen `values.schema.json` und jede `@param` gegen das Schema (auch als Test
 > `persistence.enabled=false`.
 
 Das Chart legt außerdem an: den Collab-Prozess (`<release>-collab`, Live-Bearbeitung)
-mit genau einer Replika und `strategy: Recreate` (die Dokumente einer Live-Sitzung
-liegen im Speicher dieses einen Prozesses; zwei Prozesse würden die Bearbeitenden einer
-Seite aufteilen), ein erzeugtes Secret `<release>-internal-token` mit dem Token, das API
+mit `collab.replicas` Pods (Standard 1, dann mit `strategy: Recreate`; ab 2 meldet sich
+jeder Pod mit seiner Pod-IP, die API bindet jede Seite in PostgreSQL an genau einen
+davon und leitet alle ihre Bearbeitenden dorthin, die Pods werden einzeln ersetzt, ein
+beendeter speichert und gibt seine Seiten frei; siehe
+[`docs/WIKI.md`](../../../docs/WIKI.md)), ein erzeugtes Secret `<release>-internal-token` mit dem Token, das API
 und Collab-Prozess teilen (bleibt bei Upgrades und Deinstallation erhalten; mit `helm
 template`/GitOps stattdessen `collab.internalToken.existingSecret` setzen), und einen
 PersistentVolumeClaim `<release>-data` für die Anhänge unter `/data`. Ihn lesen und
@@ -106,7 +108,7 @@ wählen, dass `max_connections` der Datenbank reicht (Rechnung im
 meldet einen Autoscaler, der 30 Minuten am Maximum steht (braucht kube-state-metrics).
 `podDisruptionBudget` (Standard an, `maxUnavailable: 1`) legt für API und Worker je ein
 PodDisruptionBudget an, sobald sie mindestens zwei Pods haben (Replikas oder
-`minReplicas`); ein einzelner Pod und der Collab-Prozess (eine Replika) bekommen keins,
+`minReplicas`), ebenso der Collab-Prozess ab zwei Replikas; ein einzelner Pod bekommt keins,
 damit ein Knoten-Drain nie hängt. Dazu kommen der Sicherungs-CronJob
 ([`docs/SICHERUNG.md`](../../../docs/SICHERUNG.md#betrieb-compose-und-helm); die API-Pods
 bekommen `backup.schedule` und `backup.keep*` mit, damit die Verwaltung den Plan zeigt) und

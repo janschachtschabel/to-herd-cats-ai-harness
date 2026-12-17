@@ -45,3 +45,15 @@ def test_every_gap_names_its_question_and_its_plan_and_the_counts_agree() -> Non
     text = DOC.read_text(encoding="utf-8")
     for status, count in counts.items():
         assert f"**{count} {status}**" in text, status
+
+
+def test_the_prepared_release_note_names_the_same_counts() -> None:
+    """`docs/RELEASE-1.1.0.md` repeats the summary (review G5-4)."""
+    counts = Counter(row[3].strip() for row in _rows())
+    note = (DOC.parent / "RELEASE-1.1.0.md").read_text(encoding="utf-8")
+    said = " ".join(note.split())
+    sentence = (
+        f"ASVS 5.0: {counts['erfüllt']} erfüllt, {counts['nicht anwendbar']} nicht "
+        f"anwendbar, {counts['Lücke']} Lücken"
+    )
+    assert sentence in said
