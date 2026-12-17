@@ -337,8 +337,8 @@ dahin gilt:
   `GET /api/admin/mailboxes` und `POST …/{id}/disconnect`. Der Mail-Schalter pausiert
   jetzt die Postfächer und setzt beim Wiedereinschalten fort, was er pausiert hat;
   Deaktivieren einer Person pausiert ihre ([`MAIL.md`](MAIL.md)). Mailserver im eigenen
-  Netz oder auf anderen Ports brauchen `HERD_MAIL_ALLOWED_HOSTS`, das bis M11 Task 21
-  in eigenen Compose-Dateien oder Manifesten von Hand gesetzt wird. **Neben 1.0.0:**
+  Netz oder auf anderen Ports brauchen `HERD_MAIL_ALLOWED_HOSTS` (seit M11 Task 21
+  in Compose und im Chart, `mail.allowedHosts`). **Neben 1.0.0:**
   den Mail-Schalter erst einschalten, wenn alle API-Prozesse den neuen Code ausführen
   (wie für Task 1).
 - M11 Task 10 liest und sendet Gmail über die Gmail-API (ohne Migration, ohne
@@ -522,6 +522,22 @@ dahin gilt:
   **Neben 1.0.0:** die Spalte ist leer erlaubt, ein 1.0.0-Prozess übergeht sie; ein
   1.0.0-Worker kennt die Werkzeuge nicht. Der Worker liest jetzt auch
   `HERD_MAIL_SEND_PER_DAY` und braucht den Weg zu SMTP-Servern und Gmail.
+- M11 Task 21 bringt den Betrieb von Drive und Mail (ohne Migration, ohne Route): alle
+  Einstellungen der Entscheidung 26 stehen in beiden Compose-Dateien und im Chart
+  (`drive.*`, `mail.*`; Tabelle unter „Einstellungen“), mit `networkPolicy.enabled`
+  eine NetworkPolicy für die Mail-Ports von API und Worker (`mail.egress`, Standard
+  993, 143, 465, 587 zu jeder Adresse; enger fassen oder `[]`). Neue Metriken
+  `herd_drive_calls_total{op,outcome}` (API und Worker), `herd_drive_accounts{state}`
+  (Worker) und `herd_mail_gate_waiting` (Aufrufe, die am Tor eines Prozesses auf einen
+  Platz warten); `herd_mail_sends_total` und `herd_mail_intake_total` tragen ihre
+  Ergebnisse von Anfang an mit 0. Neue Alarme `HerdMailPollLagging` (ein Team-Postfach
+  wartet über 30 Minuten), `HerdMailboxesFailing` (mindestens 3 oder die Hälfte der
+  nutzbaren Postfächer scheitern 30 Minuten lang), `HerdMailSendUnknown` (ein Senden
+  mit unbekanntem Ausgang in 24 Stunden), `HerdMailIntakeSkipping` (der Eingang
+  übersprang eine Mail) und `HerdDriveAccountsFailing` (die meisten Drive-Anfragen
+  scheitern, oder die meisten Verbindungen warten auf eine Zustimmung)
+  ([`MAIL.md`](MAIL.md#betrieb), [`DRIVE.md`](DRIVE.md#betrieb)). Nichts zu tun, außer
+  eigene Compose-Dateien oder Manifeste nachzuziehen.
 - Die Modulprüfung M10a des Kalenderkerns (ohne Migration und ohne Einstellung): ein Abo
   im persönlichen Bereich macht niemanden belegt; eine private oder abgesagte Ausnahme
   bleibt es, wenn ihre Serie wieder öffentlich wird oder wieder stattfindet; Inhalt
@@ -721,15 +737,16 @@ anders gesagt):
 | `HERD_CALENDAR_ALLOWED_HOSTS` | leer | API **und Worker**: private Hosts (Namen oder CIDR, kommagetrennt), die ein Abo oder ein CalDAV-Konto nennen darf; ein CalDAV-Server darunter auch über `http://` | `calendar.allowedHosts` |
 | `HERD_CALENDAR_SUBSCRIPTION_MINUTES` | `60` | nur Worker: Minuten zwischen zwei Abrufen eines Abos (15 bis 1.440) | `calendar.subscriptionMinutes` |
 | `HERD_CALENDAR_SYNC_MINUTES` | `5` | nur Worker: Minuten zwischen zwei Abgleichen eines verbundenen Kontos (1 bis 1.440) | `calendar.syncMinutes` |
-| `HERD_DRIVE_READ_MAX_BYTES` | `5242880` (5 MiB) | API und (seit M11 Task 17) Worker: das meiste einer Drive-Datei, das für eine Übernahme als Seite oder von `read_drive_file` gelesen wird (Googles Export oder die Datei, entpackt gezählt; 64 KiB bis 25 MiB, darüber 413 `drive.file_too_large`) | noch nicht (M11 Task 21) |
-| `HERD_DRIVE_MAX_READS_PER_RUN` | `30` | nur Worker: so viele Aufrufe von `search_drive` und `read_drive_file`, die Google gefragt haben, macht ein Lauf eines Agenten höchstens (Werkzeugaufrufe, nicht Anfragen an Google) (1 bis 1.000; danach `drive.reads_exhausted`, M11 Task 17) | noch nicht (M11 Task 21) |
-| `HERD_MAIL_MAX_READS_PER_RUN` | `50` | nur Worker: so oft fragt ein Lauf eines Agenten ein Postfach mit `search_mail` und `read_mail` höchstens (1 bis 1.000; danach `mail.reads_exhausted`, M11 Task 18) | noch nicht (M11 Task 21) |
-| `HERD_MAIL_MAX_BYTES` | `26214400` (25 MiB) | größter Anhang, den der Kindprozess aus einer Mail herausschreibt, und größte Mail (1 MiB bis 30 MiB: bis dahin liest der Kindprozess jede Mail, die er annimmt, auch eine aus lauter kurzen Zeilen, in seinen CPU-Sekunden und seinem Speicher; gemessen höchstens gut 3 CPU-Sekunden und 180 MiB bei 30 MiB); seit M11 Task 12 auch die größte Mail, die API und Worker lesen und deren Anhang die API lädt (darüber 422 `mail.too_large`) | noch nicht (M11 Task 21) |
-| `HERD_MAIL_PARSE_CPU_SECONDS` | `10` | CPU-Sekunden des Kindprozesses, der eine Mail liest oder einen Anhang herausschreibt (1 bis 300, darüber 422 `mail.too_costly`); API und Worker lesen sie seit M11 Task 12 bzw. 15b beim Lesen einer Mail | noch nicht (M11 Task 21) |
-| `HERD_MAIL_TEXT_FETCH_BYTES` | `2097152` (2 MiB) | API und Worker: so viel einer Mail wird geholt, um sie zu zeigen (64 KiB bis 8 MiB); eine größere erscheint gekürzt, ihre Anhänge vielleicht nicht alle (M11 Task 12) | noch nicht (M11 Task 21) |
-| `HERD_MAIL_SEND_PER_DAY` | `200` | API und (seit M11 Task 19) Worker: so viele Mails sendet ein Postfach in 24 Stunden, von Personen und Agenten zusammen (1 bis 10.000; darüber 429 `mail.send_limited`); daneben fest 10 in 10 Minuten (M11 Task 13) | noch nicht (M11 Task 21) |
-| `HERD_MAIL_MAX_SENDS_PER_RUN` | `5` | nur Worker: so viele Mails sendet ein Lauf eines Agenten mit `send_mail` höchstens (1 bis 100; danach `mail.sends_exhausted`, M11 Task 19) | noch nicht (M11 Task 21) |
-| `HERD_MAIL_ALLOWED_HOSTS` | leer | API und Worker: Mailserver im eigenen Netz oder auf einem anderen Port als 993, 143, 465 und 587 (Namen oder private Netze in CIDR, kommagetrennt), die ein IMAP- oder SMTP-Host sein oder auflösen darf; leer: nur öffentliche Adressen auf diesen vier Ports. Metadaten- und Link-local-Adressen nie. IMAP und SMTP gehen nicht über `HERD_AI_EGRESS_PROXY`; die API liest sie seit M11 Task 11 beim Verbinden, Ändern und Prüfen eines Postfachs | noch nicht (M11 Task 21) |
+| `HERD_DRIVE_READ_MAX_BYTES` | `5242880` (5 MiB) | API und (seit M11 Task 17) Worker: das meiste einer Drive-Datei, das für eine Übernahme als Seite oder von `read_drive_file` gelesen wird (Googles Export oder die Datei, entpackt gezählt; 64 KiB bis 25 MiB, darüber 413 `drive.file_too_large`) | `drive.readMaxBytes` |
+| `HERD_DRIVE_MAX_READS_PER_RUN` | `30` | nur Worker: so viele Aufrufe von `search_drive` und `read_drive_file`, die Google gefragt haben, macht ein Lauf eines Agenten höchstens (Werkzeugaufrufe, nicht Anfragen an Google) (1 bis 1.000; danach `drive.reads_exhausted`, M11 Task 17) | `drive.maxReadsPerRun` |
+| `HERD_MAIL_MAX_READS_PER_RUN` | `50` | nur Worker: so oft fragt ein Lauf eines Agenten ein Postfach mit `search_mail` und `read_mail` höchstens (1 bis 1.000; danach `mail.reads_exhausted`, M11 Task 18) | `mail.maxReadsPerRun` |
+| `HERD_MAIL_MAX_BYTES` | `26214400` (25 MiB) | größter Anhang, den der Kindprozess aus einer Mail herausschreibt, und größte Mail (1 MiB bis 30 MiB: bis dahin liest der Kindprozess jede Mail, die er annimmt, auch eine aus lauter kurzen Zeilen, in seinen CPU-Sekunden und seinem Speicher; gemessen höchstens gut 3 CPU-Sekunden und 180 MiB bei 30 MiB); seit M11 Task 12 auch die größte Mail, die API und Worker lesen und deren Anhang die API lädt (darüber 422 `mail.too_large`) | `mail.maxBytes` |
+| `HERD_MAIL_PARSE_CPU_SECONDS` | `10` | CPU-Sekunden des Kindprozesses, der eine Mail liest oder einen Anhang herausschreibt (1 bis 300, darüber 422 `mail.too_costly`); API und Worker lesen sie seit M11 Task 12 bzw. 15b beim Lesen einer Mail | `mail.parseCpuSeconds` |
+| `HERD_MAIL_TEXT_FETCH_BYTES` | `2097152` (2 MiB) | API und Worker: so viel einer Mail wird geholt, um sie zu zeigen (64 KiB bis 8 MiB); eine größere erscheint gekürzt, ihre Anhänge vielleicht nicht alle (M11 Task 12) | `mail.textFetchBytes` |
+| `HERD_MAIL_SEND_PER_DAY` | `200` | API und (seit M11 Task 19) Worker: so viele Mails sendet ein Postfach in 24 Stunden, von Personen und Agenten zusammen (1 bis 10.000; darüber 429 `mail.send_limited`); daneben fest 10 in 10 Minuten (M11 Task 13) | `mail.sendPerDay` |
+| `HERD_MAIL_MAX_SENDS_PER_RUN` | `5` | nur Worker: so viele Mails sendet ein Lauf eines Agenten mit `send_mail` höchstens (1 bis 100; danach `mail.sends_exhausted`, M11 Task 19) | `mail.maxSendsPerRun` |
+| `HERD_MAIL_POLL_MINUTES` | `5` | nur Worker: Minuten zwischen zwei Abrufen eines Team-Postfachs mit eingeschaltetem Eingang (1 bis 1.440; M11 Task 15b) | `mail.pollMinutes` |
+| `HERD_MAIL_ALLOWED_HOSTS` | leer | API und Worker: Mailserver im eigenen Netz oder auf einem anderen Port als 993, 143, 465 und 587 (Namen oder private Netze in CIDR, kommagetrennt), die ein IMAP- oder SMTP-Host sein oder auflösen darf; leer: nur öffentliche Adressen auf diesen vier Ports. Metadaten- und Link-local-Adressen nie. IMAP und SMTP gehen nicht über `HERD_AI_EGRESS_PROXY`; die API liest sie seit M11 Task 11 beim Verbinden, Ändern und Prüfen eines Postfachs | `mail.allowedHosts`, `mail.egress` |
 
 Ein leerer Wert von `HERD_DATABASE_PASSWORD_FILE` gilt jetzt als nicht gesetzt (so hebt
 `compose.roles.yml` die Datei aus `compose.yml` für die Laufzeitrolle auf).
@@ -738,12 +755,15 @@ Wer eigene Compose-Dateien oder Manifeste pflegt: Die Kalender-Einstellungen bra
 auch der Worker (Abos und verbundene Kalender laufen dort), nicht nur die API; Collab
 liest keine davon ([`KALENDER.md`](KALENDER.md), „Betrieb“).
 
-Die fünf `HERD_MAIL_*`-Einstellungen, `HERD_DRIVE_READ_MAX_BYTES` und
-`HERD_DRIVE_MAX_READS_PER_RUN` stehen noch in
-keiner Compose-Datei und nicht im Chart; das holt M11 Task 21 nach (die Routen, die
-Mails lesen, gibt es seit M11 Task 12). Bis dahin gelten ihre Standards; nur wer ein Postfach auf einem Mailserver im eigenen Netz
-oder auf einem anderen Port verbinden will, setzt `HERD_MAIL_ALLOWED_HOSTS` für die
-API von Hand (M11 Task 11).
+Die `HERD_MAIL_*`- und `HERD_DRIVE_*`-Einstellungen stehen seit M11 Task 21 in beiden
+Compose-Dateien und im Chart, jeweils für die Rollen, die sie lesen: die Grenzen des
+Lesens und Sendens einer Mail, `HERD_MAIL_ALLOWED_HOSTS` und `HERD_DRIVE_READ_MAX_BYTES`
+für API **und** Worker (mit denselben Werten), der Abstand des Eingangs und die Grenzen
+je Lauf eines Agenten nur für den Worker. Wer eigene Compose-Dateien oder Manifeste
+pflegt, gibt sie ebenso weiter. Mit `networkPolicy.enabled` öffnet das Chart API und
+Worker die Mail-Ports 993, 143, 465 und 587 (`mail.egress`, eine eigene NetworkPolicy;
+IMAP und SMTP gehen nie über `HERD_AI_EGRESS_PROXY`); Google (Drive, Gmail, Kalender)
+erreichen beide wie bisher über `networkPolicy.aiEgress`.
 
 Der Hostinger-Stack reicht von diesen nur `HERD_BACKUP_UPLOAD_MAX_BYTES` durch; dort
 gelten für die übrigen die Standards ([`HOSTINGER.md`](HOSTINGER.md#grenzen)).

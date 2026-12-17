@@ -233,7 +233,10 @@ Bedienung und Betrieb des Wikis: [`docs/WIKI.md`](docs/WIKI.md), der Nachrichten
 [`docs/NACHRICHTEN.md`](docs/NACHRICHTEN.md), der Tickets:
 [`docs/TICKETS.md`](docs/TICKETS.md), des Kalenders (drei Teile: für Personen, für
 die Verwaltung und für den Betrieb, danach die Regeln zum Nachschlagen):
-[`docs/KALENDER.md`](docs/KALENDER.md),
+[`docs/KALENDER.md`](docs/KALENDER.md), von Google Drive (Verbindungen, Verweise,
+Suche, Übernahme als Seite): [`docs/DRIVE.md`](docs/DRIVE.md), der Postfächer
+(IMAP und Gmail, Posteingang, Entwürfe, Senden, Übernahme, Eingang):
+[`docs/MAIL.md`](docs/MAIL.md),
 der KI-Anbindung (Verbindungen, Schlüssel,
 Zuordnung, Verbrauch, Richtlinie): [`docs/KI.md`](docs/KI.md), der Agenten (Bedienung,
 Verwaltung, Worker, Metriken) und der Aufgaben: [`docs/AGENTEN.md`](docs/AGENTEN.md), von
@@ -681,6 +684,19 @@ in [`docs/SICHERHEIT.md`](docs/SICHERHEIT.md).
   `HERD_PUBLIC_URL`. Metriken und die Alarme `HerdCalendarSyncFailing`,
   `HerdCalendarSyncLag`, `HerdCalendarRemindersLate` und
   `HerdCalendarSubscriptionsFailing`: [`docs/KALENDER.md`](docs/KALENDER.md#betrieb).
+- **Drive und Mail** (M11): Keine Einstellung ist Pflicht (`HERD_DRIVE_*`,
+  `HERD_MAIL_*` haben Standardwerte, im Chart `drive.*` und `mail.*`); beide sind
+  aus, bis die Verwaltung sie unter „Integrationen“ einschaltet. Verbindungen und
+  Postfächer brauchen `HERD_SECRET_KEY`, Google-Apps `HERD_PUBLIC_URL` (je App eine
+  eigene Rückruf-Adresse: mit Kalender drei bei Google einzutragen). API und Worker
+  erreichen Google über die SSRF-Sperre (im Chart `networkPolicy.aiEgress`) und die
+  Mailserver direkt über TCP auf 993, 143, 465 und 587 (private Hosts und andere Ports
+  nur aus `HERD_MAIL_ALLOWED_HOSTS`; im Chart `mail.egress`), nie über den Proxy. Der
+  Worker fragt Team-Postfächer mit eingeschaltetem Eingang (eine eigene Schleife, bis
+  8 zugleich). Microsoft-Postfächer gehen nicht. Metriken und die Alarme
+  `HerdMailPollLagging`, `HerdMailboxesFailing`, `HerdMailSendUnknown`,
+  `HerdMailIntakeSkipping` und `HerdDriveAccountsFailing`:
+  [`docs/MAIL.md`](docs/MAIL.md#betrieb), [`docs/DRIVE.md`](docs/DRIVE.md#betrieb).
 - **MCP** (M8): `/mcp` ist zustandsloses Streamable HTTP (je `POST` eine JSON-Antwort,
   keine Sitzungen, keine Streams) auf dem öffentlichen Port der API; jeder Knoten
   bedient jede Anfrage. Der Proxy reicht `Authorization` durch und setzt kein `Origin`

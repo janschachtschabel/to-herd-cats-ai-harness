@@ -53,6 +53,22 @@ CalDAV-Server hält, liegt dort und nicht im Archiv; nach einer Wiederherstellun
 gleicht der nächste Abgleich beide Seiten wieder ab (siehe „Ohne den Schlüssel“ für
 den Fall ohne `HERD_SECRET_KEY`).
 
+Aus Drive und Mail (M11) gehören dazu: die Verbindungen zu Google Drive
+(`drive_account`, die Google-Kennung nur als HMAC, die Token als `enc:` im Zugang)
+und ihre Verweise (`drive_link`: Datei-ID, Titel und Typ beim Anhängen, nie der
+Inhalt einer Datei; eine als Seite übernommene Datei ist eine Seite wie jede andere),
+die Postfächer (`mailbox`: Server, Benutzername, Adresse, Zustand, der Stand des
+Eingangs; das Passwort bzw. die Gmail-Token als `enc:` im Zugang), Entwürfe
+(`mail_draft`, mit Empfängern und Text), die Sendeversuche des Tageslimits
+(`mail_send_attempt`) und die Verweise übernommener Mails (`mail_ref`; der Text der
+Mail steht im Ticket bzw. in der Nachricht, die sie übernahm). Eine Mail selbst
+speichert das System nie: Sie liegt auf dem Mailserver bzw. bei Gmail, Dateien liegen
+bei Google, und beides ist nicht im Archiv. Nach einer Wiederherstellung holt der
+Eingang ab seinem gesicherten Stand, was seither ankam; eine schon übernommene Mail
+erkennt er an ihrem Verweis und übernimmt sie nicht doppelt. Ein Entwurf, der zur
+Zeit der Sicherung gerade gesendet wurde, steht danach als „Ausgang unbekannt“ und
+wird nur von Hand erneut gesendet.
+
 ## Archivformat 1
 
 Eine unkomprimierte tar-Datei `herd-<UTC JJJJMMTTThhmmssZ>-<Version>.tar` (Rechte
@@ -339,7 +355,8 @@ eine neue Tabelle keine hat. Drei Arten:
   Konflikte des Abgleichs (`calendar_sync_conflict`, 30 Tage), noch nicht gesendete
   Löschungen von Kopien (`calendar_remote_deletion`, 30 Tage) und Terminvorschläge von
   Agenten (`calendar_event_proposal`, 30 Tage nach ihrem Ablauf; offene verfallen nach
-  14 Tagen), `storage_tombstone` (48 h, dann
+  14 Tagen), aus Mail (M11) gesendete und verworfene Entwürfe (`mail_draft`, 30 Tage
+  danach) und Sendeversuche (`mail_send_attempt`, zwei Tage), `storage_tombstone` (48 h, dann
   die Datei, wenn sie unbenutzt ist; der Worker hängt dafür die Anhänge ein, in
   `compose.nodes.yml` das Volume `app-data`, im Chart die Anhänge-PVC, bei
   ReadWriteOnce neben einem API-Pod; auf ReadWriteOncePod bleiben solche Dateien

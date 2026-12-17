@@ -654,6 +654,8 @@ Elternticket; ein Ticket aus einer Mail nennt `origin: an e-mail from outside`),
 `search` und `search_tickets`, `read_conversation` (Zeilen mit `(from outside)`), das
 Gesprächsfenster (eine solche Nachricht als „an e-mail from outside“), die Aufnahme im
 Thread eines solchen Tickets, `search_past_runs` und die Antworten markierter Läufe.
+Ist der Eingang eines Team-Postfachs an, kommen solche Tickets von selbst in den
+Bereich: Jeder Lauf, der sie liest, ist dann markiert ([`MAIL.md`](MAIL.md)).
 Von da an wartet **jedes schreibende Werkzeug, gleich welcher Stufe**, auf die Freigabe:
 was schreibt (Wirkung `WRITE`, auch der Stufe 2 wie `create_ticket`,
 `comment_ticket`, `set_ticket_status`, `update_memory`, `post_message`) oder nach
@@ -709,6 +711,8 @@ Zwei Werkzeuge (Plan M11 Task 19, Entscheidungen 19, 20 und 22;
   `mail.send_outcome_unknown` und sagt es der Person, die es im Postfach selbst erneut
   senden kann. Höchstens `HERD_MAIL_MAX_SENDS_PER_RUN` Sendungen je Lauf
   (`mail.sends_exhausted`). Das Audit `mail.sent` trägt das System als Handelnden.
+  Angeboten wird `send_mail` nur einem Agenten der Organisation auf Stufe 4, dem es
+  gewährt ist; persönliche Agenten enden bei Stufe 2 und bekommen es nie.
 
 Beide schicken Worte des Modells nach außen: nur, wenn die Richtlinie von allem
 Gelesenen den Datenort `external` zulässt (sonst `policy_blocked: …`; Entscheidung 22).
@@ -2124,8 +2128,11 @@ erst nach der Freigabe einer Person:
 | `HERD_AI_CHECK_TIMEOUT_SECONDS` | 20 | API | Zeitlimit für Verbindungstest und Modellliste |
 | `HERD_MCP_ALLOWED_HOSTS` | leer | API, Worker | private Hosts, auf denen externe MCP-Server laufen dürfen (Hostnamen oder private Netze, kommagetrennt; [`MCP.md`](MCP.md#externe-mcp-server)) |
 | `HERD_MCP_CATALOG_DIR` | leer | API | Verzeichnis mit eigenen Katalog-Vorlagen der Installation (`*.yaml`, zusätzlich zu GitHub und GitLab; Chart `mcp.catalogConfigMap`; [`MCP.md`](MCP.md#katalog)) |
-| `HERD_DRIVE_MAX_READS_PER_RUN` | 30 | Worker | Aufrufe von `search_drive` und `read_drive_file` je Lauf, die Google fragen (1 bis 1.000); der nächste fragt nicht (Compose und Chart: M11 Task 21) |
-| `HERD_DRIVE_READ_MAX_BYTES` | 5 MiB | API, Worker | das meiste einer Drive-Datei, das gelesen wird (Übernahme als Seite, `read_drive_file`; Compose und Chart: M11 Task 21) |
+| `HERD_DRIVE_MAX_READS_PER_RUN` | 30 | Worker | Aufrufe von `search_drive` und `read_drive_file` je Lauf, die Google fragen (1 bis 1.000); der nächste fragt nicht (Chart `drive.maxReadsPerRun`) |
+| `HERD_DRIVE_READ_MAX_BYTES` | 5 MiB | API, Worker | das meiste einer Drive-Datei, das gelesen wird (Übernahme als Seite, `read_drive_file`; Chart `drive.readMaxBytes`) |
+| `HERD_MAIL_MAX_READS_PER_RUN` | 50 | Worker | Aufrufe von `search_mail` und `read_mail` je Lauf, die ein Postfach fragen (1 bis 1.000; Chart `mail.maxReadsPerRun`) |
+| `HERD_MAIL_MAX_SENDS_PER_RUN` | 5 | Worker | Sendungen von `send_mail` je Lauf (1 bis 100; Chart `mail.maxSendsPerRun`) |
+| `HERD_MAIL_MAX_BYTES`, `HERD_MAIL_TEXT_FETCH_BYTES`, `HERD_MAIL_PARSE_CPU_SECONDS`, `HERD_MAIL_SEND_PER_DAY`, `HERD_MAIL_ALLOWED_HOSTS` | siehe [`MAIL.md`](MAIL.md#betrieb) | API, Worker | wie der Posteingang Mails liest und sendet; der Worker liest sie für die Werkzeuge der Agenten und den Eingang gleich (Chart `mail.*`) |
 | `HERD_MCP_MAX_CALLS_PER_RUN` | 20 | Worker | gesendete Aufrufe externer Werkzeuge je Lauf (1 bis 500); der nächste wird nicht gesendet (Chart `mcp.maxCallsPerRun`) |
 | `HERD_MCP_RATE_PER_MINUTE` | 120 | API | Aufrufe je Zugangstoken und Minute an `/mcp` (Chart `mcp.ratePerMinute`; [`MCP.md`](MCP.md#betrieb)) |
 | `HERD_WRITE_RATE_PER_MINUTE` | 120 | API, Worker | Schreibvorgänge je Person und je Agent und Minute; ein Agent hat seinen eigenen Zähler, ein schreibendes Werkzeug darüber meldet `rate.limited` und schreibt nichts (Chart `writeLimit.perMinute`; [`SICHERHEIT.md`](SICHERHEIT.md)) |
@@ -2168,6 +2175,7 @@ liest jeder Worker alle 10 s, Labels sind nur Aufzählungswerte, nie Inhalte.
 | `herd_calendar_sync_events_total{kind}` | Zähler | Entscheidungen des Abgleichs je Termin beim Lesen und Senden, je Art: `pulled`, `pushed`, `too_old`, `too_large`, `full_read`, `skipped` (mit `skipped_*` je Grund), `link_refused`, die Spiegelkopien (`copy`, `copy_withdrawn`, `copy_no_longer_due`, `copy_declined`, `copy_decline_later`, `copy_decline_refused`, `remote_deletion_refused`, `remote_deletion_waiting`), seit der Modulprüfung M10b `skipped_foreign_copy` und die Codes eines vom Anbieter abgelehnten Objekts (etwa `calendar_sync.copy_id_taken`, `calendar_sync.resource_unmergeable`) u. a.; nie Inhalte ([`KALENDER.md`](KALENDER.md#abgleich-verbundener-kalender-kern), [Spiegelkopien](KALENDER.md#spiegelkopien-und-einladungen-über-den-abgleich)) |
 | `herd_calendar_reminder_lag_seconds`, `herd_calendar_sync_lag_seconds` | Gauge | wie lange die am längsten wartende Erinnerung bzw. das am längsten wartende Konto, das ein Worker nehmen könnte, schon fällig ist (0 ohne); aus der Datenbank (seit M10 Task 21) |
 | `herd_calendar_accounts{provider,state}`, `herd_calendar_links_too_large` | Gauge | verbundene Konten je Anbieter und Zustand (`active`, `needs_reconnect`, `failing`, `paused`) und zu große verknüpfte Kalender; aus der Datenbank (seit M10 Task 21) |
+| `herd_drive_calls_total{op,outcome}`, `herd_mail_provider_calls_total{provider,op,outcome}` | Zähler | Anfragen an Google Drive bzw. an Mailserver und Gmail, auch aus den Werkzeugen der Agenten (seit M11; [`DRIVE.md`](DRIVE.md#betrieb), [`MAIL.md`](MAIL.md#betrieb)) |
 | `herd_wiki_review_reminders_total` | Zähler | Seiten, deren Prüffrist der tägliche Durchlauf dieses Workers gemeldet hat ([`WIKI.md`](WIKI.md#prüffrist-veraltete-seiten-seit-m7)) |
 | `herd_wiki_review_spaces_unchecked` | Gauge | Bereiche mit Prüffrist, die der Durchlauf heute (UTC) noch nicht gesehen hat; tagsüber 0 |
 | `herd_external_tool_calls_total{outcome,effect}` | Zähler | Aufrufe externer MCP-Werkzeuge in Läufen dieses Workers (seit M8), gezählt nach dem Commit ihres Schritts, je Ergebnis (`ok`, `error`: das Werkzeug meldet selbst einen Fehler, `refused`: nicht gesendet wegen einer Regel, `limited`: Grenze des Laufs, `failed`, `timeout`, `unknown`: gesendet, Ergebnis nicht festgehalten, auch wenn die Laufzeit den Aufruf abschnitt) und Wirkung (`read`, `write`); nie Server, Werkzeug oder Argumente |
