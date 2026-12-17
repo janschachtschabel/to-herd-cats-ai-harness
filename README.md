@@ -7,12 +7,11 @@ Menschen. Die Spezifikation steht in
 
 ![Das Board des Bereichs „Team Nord“ aus den Demo-Daten: Tickets in den Spalten Neu, In Arbeit, Blockiert und Zur Prüfung](docs/bilder/tickets-board.png)
 
-**Version 1.0.0** (erste Freigabe; was sie enthält, Hinweise zum Update und bekannte
-Grenzen: [`docs/RELEASE-1.0.0.md`](docs/RELEASE-1.0.0.md)). Was seitdem dazukam und beim
-Update von einem 1.0.0-Build zu beachten ist (noch nicht veröffentlicht; ein Tag folgt,
-wenn die ganze App fertig ist): die vorbereitete Notiz
-[`docs/RELEASE-1.1.0.md`](docs/RELEASE-1.1.0.md) (M9b, M10 und M11; Version und Tag setzt
-nur Jan) und, je Aufgabe nachgeführt, [`docs/RELEASE-NEXT.md`](docs/RELEASE-NEXT.md).
+**Version 1.1.0**, die erste veröffentlichte Freigabe (vorbereitet; den Tag `v1.1.0`
+setzt nur Jan): was sie enthält, das Aktualisieren von einem 1.0.0-Build und bekannte
+Grenzen in [`docs/RELEASE-1.1.0.md`](docs/RELEASE-1.1.0.md); der Stand 1.0.0, nie
+veröffentlicht, in [`docs/RELEASE-1.0.0.md`](docs/RELEASE-1.0.0.md). Was nach 1.1.0
+dazukommt, sammelt [`docs/RELEASE-NEXT.md`](docs/RELEASE-NEXT.md).
 
 ## Installation
 
@@ -234,7 +233,7 @@ Aus M9b der Rest des Betriebs:
   Virenscan (clamd), TLS zur Datenbank, wechselbares internes Token, eigener Rückruf je
   OAuth-App mit Prüfung von `iss`, optional getrennte Datenbankrollen.
 
-Aus M10 der Kalender (nach Version 1.0.0, siehe die vorbereitete Notiz
+Aus M10 der Kalender (seit Version 1.1.0, siehe
 [`docs/RELEASE-1.1.0.md`](docs/RELEASE-1.1.0.md)):
 
 - **Kalender in jedem Bereich** (persönlich, Team, offen; bis 20 je Bereich) mit
@@ -278,7 +277,7 @@ Aus M10 der Kalender (nach Version 1.0.0, siehe die vorbereitete Notiz
   [Steckbrief](docs/STECKBRIEF.md#kalender-m10), vorgeführt in
   [Demo M10](docs/demo/m10.md).
 
-Aus M11 Google Drive und E-Mail (ebenfalls nach Version 1.0.0). Beides bindet Dienste
+Aus M11 Google Drive und E-Mail (ebenfalls seit Version 1.1.0). Beides bindet Dienste
 Dritter nur als Client an: gespeichert sind Verbindungen, Verweise, Entwürfe und was
 jemand übernimmt; gelesen und gesucht wird bei jeder Anfrage beim Anbieter. Die
 Verwaltung schaltet Drive und Mail je einzeln ein (beide Standard aus) und richtet für

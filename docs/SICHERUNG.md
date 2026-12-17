@@ -7,7 +7,7 @@ je Tabelle) und M9b (Abschluss 19.11.2026): der Wartungsmodus mit dem Einspielen
 Sicherung, nur Inhaber; [unten](#in-der-verwaltung)), Anhänge in S3
 ([unten](#anhänge-in-s3)), optional getrennte Datenbankrollen, und aus den Reviews die
 Schutzschichten beim Einspielen ([Was ein Archiv ausführen darf](#was-ein-archiv-ausführen-darf)).
-Was sich gegenüber 1.0.0 ändert: [`RELEASE-NEXT.md`](RELEASE-NEXT.md).
+Was sich gegenüber 1.0.0 ändert: [`RELEASE-1.1.0.md`](RELEASE-1.1.0.md).
 
 **Kurz für den Betrieb:**
 

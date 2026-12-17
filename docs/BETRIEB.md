@@ -176,8 +176,8 @@ in [`docs/SICHERHEIT.md`](SICHERHEIT.md).
   Version hat vorab migriert). Nicht bereit ist er ohne Revision oder bei einer
   bekannten älteren. Deshalb müssen Migrationen mit der vorherigen Version verträglich
   sein: erst erweitern, frühestens eine Version später zurückbauen.
-  `backend/alembic/RELEASED` nennt die Revision der letzten Freigabe (seit 1.0.0
-  `9e4b6d2f8a17`; beim Taggen auf den Head setzen, `release.yml` prüft es). `scripts/check_migrations.py` (CI-Job
+  `backend/alembic/RELEASED` nennt die Revision der letzten Freigabe (seit 1.1.0
+  `e7c3a1f5b9d2`, vorher `9e4b6d2f8a17`; beim Taggen auf den Head setzen, `release.yml` prüft es). `scripts/check_migrations.py` (CI-Job
   `backend`) lehnt in jeder späteren Revision Löschen, Umbenennen und Typwechsel ab
   (`drop_*`, `rename_table`, `alter_column(type_=…/new_column_name=…)`, `op.execute`
   mit `DROP`/`RENAME`), außer die Revision erklärt `contract_of = "<Revision>"` und
@@ -518,16 +518,15 @@ das Image `ghcr.io/<owner>/to-herd-cats-ai:X.Y.Z` und `:X.Y` und das Chart als O
 `.env.example`) muss als Standard das `X.Y` dieser Version nennen, das die Freigabe
 neben `X.Y.Z` veröffentlicht (`deploy/helm/scripts/check-chart-version.sh`, Gesamt-Review
 G5-1).
-Getaggt wird nur auf Jans Wort; die erste Freigabe ist `v1.0.0` nach dem Modul-Review
-von M9a und seiner Fix-Welle (Antwort J1), beschrieben in
-[`docs/RELEASE-1.0.0.md`](RELEASE-1.0.0.md). Der Tag ist noch nicht veröffentlicht:
-Jan hat am 18.11.2026 entschieden, dass er erst kommt, wenn die ganze App fertig ist.
-Bis dahin gibt es kein Image und kein Chart in der Registry (also auch nicht für den
-Hostinger-Stack), und was nach dem Stand von 1.0.0 dazukam, sammelt
-[`docs/RELEASE-NEXT.md`](RELEASE-NEXT.md). Daraus vorbereitet, nicht
-veröffentlicht, ist die Notiz für M9b, M10 und M11:
-[`docs/RELEASE-1.1.0.md`](RELEASE-1.1.0.md). Die Versionen stehen weiter auf
-1.0.0, und `RELEASED` bleibt, bis getaggt wird.
+Getaggt wird nur auf Jans Wort. Der Stand 1.0.0 ([`docs/RELEASE-1.0.0.md`](RELEASE-1.0.0.md))
+wurde nie getaggt: Jan hat am 18.11.2026 entschieden, dass der Tag erst kommt, wenn die
+ganze App fertig ist. Die erste veröffentlichte Freigabe ist darum **1.1.0**
+([`docs/RELEASE-1.1.0.md`](RELEASE-1.1.0.md), Schlusspaket Entscheidung 18): Versionen,
+Chart, der Hostinger-Standard `1.1` und `RELEASED` (`e7c3a1f5b9d2`) stehen schon darauf;
+der Tag `v1.1.0` fehlt noch, und bis er gesetzt ist, gibt es kein Image und kein Chart
+in der Registry (also auch nicht für den Hostinger-Stack). Die Schritte für Jan stehen
+am Ende der Notiz. Was nach 1.1.0 dazukommt, sammelt
+[`docs/RELEASE-NEXT.md`](RELEASE-NEXT.md).
 
 **Vor dem Taggen, von Hand:**
 
