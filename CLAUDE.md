@@ -2991,8 +2991,16 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
     the version and the operator's settings in groups. `listing.py` names how each is
     shown (`Show.VALUE` the value, `SET_ONLY` only whether it is set (every secret,
     password, token, file-bound or URL-bound setting, S6), `ORIGIN` a URL's origin
-    alone); `SHOWN` and `EXEMPT` (with its reason) together cover every `Settings`
-    field (`tests/test_system_info.py`). A new setting goes into one of them.
+    alone, `PLACE` for `HERD_BACKUP_DIR`: `present`/`absent` by
+    `backups/place.backup_possible`); `SHOWN` and `EXEMPT` (with its reason) together
+    cover every `Settings` field (`tests/test_system_info.py`). A new setting goes into
+    one of them. Each row names its `reader` (`listing.READERS`: `worker`, `backup` (the
+    offsite pair), `migrate`; else `api`); the answering process gives a value only for
+    what it reads (`service._reads_here`: the API always, worker and migrate in role
+    `all` only, the backup service never), else `shown` `elsewhere` with no value and no
+    default (review RM-1, `tests/test_system_info_readers.py`); a URL whose port does
+    not read shows as `set`, never a 500 (RM-6). `tests/test_review_module_system.py`
+    holds every stack to it: what the page shows as an API value, the API service gets.
   - Frontend: `/admin` is an overview (`features/admin/AdminHome.tsx`, a card per page
     the person may open) and `/admin/system` (`features/admin/system/`, `audit.read`;
     `BackupPlan` in the backup page reads it). Help components in
@@ -3021,7 +3029,11 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
   (`space_id` or org-wide): `available`, `adopted` (a skill of that name whose
   description and content equal the library's), `differs` (any other of that name)
   or `archived`. Routes (`COUNTED`, guard `skill` in `route_table.py`; without
-  `ai.use` 404 `skill.not_found` like the skill routes; rights `base.require_manage`):
+  `ai.use` 404 `skill.not_found` like the skill routes, judged by the router's
+  dependency `skills/gates.SKILL_GATE` before path, query and body, as on the skill,
+  transfer and proposal routers (proposals by id `PROPOSAL_GATE`,
+  `skill_proposal.not_found`; review RM-11, `tests/test_skill_gate_first.py`); rights
+  `base.require_manage`):
   `GET /api/skill-library` (`space_id`, `category`, paged by name), `GET …/{name}`
   (content, source repository, commit, path, licence; unknown 404
   `skill_library.not_found`), `POST …/adopt` (`names` 1–40, `space_id`): each an
@@ -3104,7 +3116,13 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
   never touched by retention. The API and worker need `HERD_BACKUP_DIR` mounted (the
   chart only on a shareable claim: ReadWriteMany or `backup.persistence.existingClaim`,
   `chart-rules-admin.sh`); `HERD_BACKUP_UPLOAD_MAX_BYTES` (`backup.uploadMaxBytes`, API
-  only). Frontend `features/backup`; a 503 `maintenance.active` on any request shows
+  only). The backup plan the page shows (`HERD_BACKUP_SCHEDULE`, `HERD_BACKUP_KEEP_*`)
+  goes to the API too (both Compose files, the Hostinger `app`, the chart's
+  `herd.backupPlanEnv` from `backup.schedule`/`backup.keep*` in `herd.apiOwnEnv`; review
+  RM-1); offsite is the backup service's alone and the plan says so. Whether a backup
+  can be made is `backups/place.backup_possible(settings)` (the directory there and
+  writable in this process; an empty `HERD_BACKUP_DIR` is `/backups`, review RM-3).
+  Frontend `features/backup`; a 503 `maintenance.active` on any request shows
   `features/shared/MaintenancePage.tsx` (`onMaintenance` in `lib/api.ts`), which polls
   `GET /api/maintenance` and reloads `/` once a fresh answer says it ended.
 - Maintenance (M9b, `modules/maintenance`): one row per org (`maintenance`); each
@@ -3556,17 +3574,25 @@ cd backend && HERD_DEMO_ADMIN_PASSWORD=… HERD_DEMO_PASSWORD=… \
   (422 `demo.password_invalid` with `details.reason`), `standing.standing` (fresh: no
   ticket, no person's message, no team/open space but „Allgemein“, no page outside
   personal spaces, no person but the first owner, no agent; review RW2-6); not fresh needs `confirm == "demo.example"` (422
-  `demo.confirm_required`) and `HERD_BACKUP_DIR` (409 `demo.backup_required`); with a
-  backup directory a `BackupAdmin.request` always comes first. Shown state
-  `interrupted` (`demo.interrupted`) is derived: running and started over `STALE` (60
-  min, beyond the backup's wait and the build; review RW2-3) ago, or a
-  `backup.restored` audit since it began. The runner writes its row only while it is
+  `demo.confirm_required`) and `backups/place.backup_possible` (409
+  `demo.backup_required`); wherever it holds a `BackupAdmin.request` always comes first
+  (review RM-3: never `backup_dir is not None`). Shown states derived from a `running`
+  row: `restored` (a `backup.restored` audit since it began while the row reads step
+  `backup`: the archive before was restored, nothing is left; review RM-9), else
+  `interrupted` (`demo.interrupted`: a restore since it began, or started over `STALE`
+  (60 min, beyond the backup's wait and the build; review RW2-3) ago). The runner writes
+  its row only while it is
   `running` at the `started_at` its task began with, in its org
   (`DemoRepository.change(org_id, load_id, started_at, …)`, a fenced UPDATE; else it
   stops, log `demo.load_superseded`, no audit). `runner.DemoRunner` (on
   `app.state.demo`, stopped in the lifespan; pattern `ReplaceRunner`, one per process)
-  runs in the API process: waits for the backup (`demo.backup_failed`), opens the
-  owner's own session (device „Demo-Daten“, ended in `finally`), calls `build.seed(...,
+  runs in the API process: waits for the backup (`demo.backup_failed`; past
+  `TAKE_UP_SECONDS` (60) with the request still `running` and nobody holding the
+  backup lock at two looks in a row, `BackupRunRepository.backup_running` on
+  `pg_locks`, `demo.worker_missing`, review RM-5), opens the owner's own session
+  (`task_session.py`: device „Demo-Daten“, the owner through `DemoRepository.person`,
+  ended in `finally`; only repositories of `app/demo` speak SQL,
+  `test_demo_imports.test_only_repositories_of_the_demo_speak_sql`, RM-10), calls `build.seed(...,
   admin=, parts=UI_PARTS, on_part=)` (no stub, model, TOTP file or `from_env`:
   `tests/test_demo_load_reach.py`, review RW1-10) through `httpx.ASGITransport` on the same app
   (`https://demo-data`), then `idle_agents.build` (two agents without a run when a
@@ -3588,8 +3614,10 @@ cd backend && HERD_DEMO_ADMIN_PASSWORD=… HERD_DEMO_PASSWORD=… \
   `DemoLoadDialog` says what is made, what counts as fresh, the backup first or no way
   back, the typed word only where not fresh; `DemoProgress` (`role="status"`, the step
   by `steps.stepLabel`), `DemoNotice` (done, failed, interrupted, the way back through
-  `ReplaceDialog`), `DemoPeople`; texts `backup.demo.*`, every backend `demo.*` code
-  worded (`demo/errors.test.ts`, `NOT_ANSWERS`). e2e `tests/demo-data.spec.mjs`
+  `ReplaceDialog`; `restored` a neutral note without alert or way back), `DemoPeople`;
+  texts `backup.demo.*`, every backend `demo.*` code and every `_invalid(...)` reason
+  worded, the password's length named from `core/password_rule.PASSWORD_MIN_LENGTH`
+  (`demo/errors.test.ts`, `NOT_ANSWERS`). e2e `tests/demo-data.spec.mjs`
   (`demo-helpers.mjs`).
 - Calendar event writes (M10 Task 3b, `modules/calendars`): `PATCH`/`DELETE
   /api/events/{id}` with `scope=all|this|following`, `occurrence` (the wall time in the
