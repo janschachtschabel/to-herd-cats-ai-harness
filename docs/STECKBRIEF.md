@@ -1,6 +1,9 @@
 # Steckbrief to-herd-cats-ai
 
-Stand: M11 (Google Drive und E-Mail; gebaut nach Version 1.0.0, 17.12.2026, beschrieben
+Stand: Version 1.1.0 (17.12.2026, vorbereitet bis zum Tag; Freigabehinweis
+[`RELEASE-1.1.0.md`](RELEASE-1.1.0.md)): das Schlusspaket (Demo-Daten aus der Verwaltung,
+Skill-Bibliothek, Hilfe und Systemseite, Architektur, Rundgang) auf M11 (Google Drive und
+E-Mail; gebaut nach Version 1.0.0, 17.12.2026, beschrieben
 in [`DRIVE.md`](DRIVE.md) und [`MAIL.md`](MAIL.md)) auf M10 (Kalender, 03.12.2026,
 [`KALENDER.md`](KALENDER.md)) und M9 (Produktion) ganz: M9a (Sicherung und
 Wiederherstellung, Anmeldung über OIDC mit Freigabe, Collab-Berechtigungen, volles
@@ -8,8 +11,8 @@ Chart, ASVS-Prüfung, Lasttest) und M9b
 (Einspielen im Betrieb und in der Verwaltung, S3, mehrere Collab-Instanzen, TOTP, die
 ASVS-Lücken J7–J14, Hostinger-Stack), auf Meilenstein 8 (Öffnung: MCP), M7
 (Automatisierung), M6 (Agenten als Mitarbeiter) und M5 Tasks 1 bis 7 (KI-Grundlage),
-19.11.2026, Version 1.0.0 (nicht veröffentlicht; was seitdem dazukam:
-[`RELEASE-NEXT.md`](RELEASE-NEXT.md)). Der Steckbrief wird mit jedem Meilenstein aktualisiert
+19.11.2026, Version 1.0.0 (nie veröffentlicht; die erste veröffentlichte ist 1.1.0,
+was danach kommt: [`RELEASE-NEXT.md`](RELEASE-NEXT.md)). Der Steckbrief wird mit jedem Meilenstein aktualisiert
 (Spezifikation 12.7). Die Messwerte aus M2 (Image, Compose, `docker stats`) bleiben
 stehen. Ohne Docker, an Prozessen auf der Maschine, sind gemessen: die Nachrichten aus
 M3, die Tickets aus M4, die Sprints und Boards aus M4b, die Agenten aus M6, die
@@ -979,6 +982,32 @@ langsamen Servern wäre das Ziel verfehlt.
   wartender Thread kostet wenig).
 - Eingang (MB-7): einen Platz neu belegen, sobald ein Abruf endet, statt auf die ganze
   Runde zu warten.
+
+### Demo-Daten, Skill-Bibliothek und Hilfe (Schlusspaket)
+
+Seit dem Schlusspaket (17.12.2026, Version 1.1.0). Keine neue Laufzeit-Abhängigkeit,
+keine neue Schleife im Worker.
+
+- **Demo-Daten aus der Verwaltung:** eine Aufgabe im API-Prozess, höchstens eine je
+  Prozess und eine je Organisation (die Zeile `demo_load` entscheidet über API-Knoten
+  hinweg). Sie ruft die eigene API im selben Prozess auf (`httpx.ASGITransport`), legt
+  drei Personen, „Team Nord“ mit Seiten, Nachrichten, Aufgaben, Sprints und Kalender
+  und, mit Modell, zwei Agenten ohne Lauf an. Vorher eine Sicherung, wo der
+  Sicherungsordner da ist (der Worker macht sie; ohne Worker endet das Laden nach
+  60 s mit `demo.worker_missing`). Gemessen (Task 11, ohne Docker, eine frische
+  Installation): rund 8 s vom Klick bis „fertig“; die Hostinger-Probe der CI wartet bis
+  600 s. Kosten: keine Agentenläufe, keine Verbindung nach außen. Eine Zeile je
+  Organisation, das gesparte Archiv vor dem Laden höchstens eines je Organisation neben
+  der Aufbewahrungsregel.
+- **Skill-Bibliothek:** 40 Dateien `SKILL.md` im Image (zusammen 327 KB, mit Manifest,
+  `LICENSE` und `NOTICE` 616 KB), einmal je Prozess gelesen; übernommen wird über den
+  Skill-Dienst, nichts läuft von selbst.
+- **Systemseite** (`GET /api/admin/system`): liest nur die Einstellungen des
+  antwortenden Prozesses, keine Datenbank außer der Rechteprüfung.
+- **Dateigrenze:** kein Quelltext unter `backend/app`, `frontend/src` und `collab` über
+  300 Zeilen (`tests/test_file_lengths.py`).
+- **Dokumentation:** sieben Architekturdiagramme (`docs/architektur/`), ein Rundgang
+  mit 81 Stationen ([`demo/final.md`](demo/final.md)), neun Bilder in `docs/bilder/`.
 
 ## Abhängigkeiten
 
@@ -1977,10 +2006,11 @@ sich außerdem der Besitzerin oder den Moderierenden in der Aktivität
 Adressen und Namen stehen nie in Labels.
 Alle mit promtool-Tests (`tests/rules-test.yaml`). Nachrichteninhalte stehen nie in Labels.
 
-## Tests (Stand M11; ältere Zeilen zum Vergleich)
+## Tests (Stand 1.1.0; ältere Zeilen zum Vergleich)
 
 | Paket | Tests | Stand |
 |---|---|---|
+| Alles vor der Freigabe 1.1.0 (Schlusspaket Task 14) | Backend in zwölf Teilen auf zwei eigenen Datenbanken; Frontend 1.419 in 270 Dateien; Collab 287 und Integration 2; Browser 114 | 17.12.2026, lokal (Protokoll im Bericht zu Task 14): Backend 6.725 grün, 80 übersprungen, 1 Warnung; 2 rot (`test_backup_code_texts.py`, de und en: das neue Protokollwort `backup.retention_skipped`, behoben), 1 Fehler beim Abbau (`test_restore_checks.py`, geteilte Sandbox, die Datei allein grün). Frontend 1.419 grün; Collab 285 grün, 2 rot (die bekannten Heap-Tests im Container), Integration 2 grün; Browser 113 grün, 1 rot (`mail.spec.mjs`, ein Locator traf zwei Status, behoben, danach `mail` und `mail-agent` 7 grün), 14,0 min. ruff, ruff format, mypy (strict, 1.136 Dateien), `check_migrations` (auch `--require-released-head`), Lizenzen, `pip-audit`, `npm audit`, promtool und `check_values.py` sauber. Nicht hier: Helm, kubeconform, Image, Smokes, Trivy, Probe mit Ersetzen (die Rolle darf keine Rollen anlegen) |
 | Backend und Browser, M11 Task 22 | Backend in zwei Teilen auf eigenen Datenbanken; Browser 107 in der ganzen Suite | 17.12.2026, lokal (Protokoll in [`demo/m11.md`](demo/m11.md)): Backend 3.323 grün, 27 übersprungen und 3.174 grün, 53 übersprungen, je ein Fehler beim Abbau durch die geteilte Datenbank der Sandbox (beide Dateien allein grün); Browser 107 grün, 24,1 min. Nicht in der CI gelaufen; die Fixes des Reviews M11c kamen danach |
 | Alle Jobs der CI, M9b | Lauf 44428037881 auf `94e4c3a` (GitHub Actions) | 19.11.2026: alle grün. Backend 3.174 grün, 5 übersprungen, 1 Warnung, 37:42 min; Frontend 664 in 122 Dateien; Collab 288 (286 grün, 2 übersprungen: die Integration läuft eigens) und Integration 2 grün; Browser 76 grün, 11,0 min; dazu `restore` (Probe mit Ersetzen), Image mit `smoke.sh` (einfach, `SMOKE_NODES=1`, `SMOKE_S3=1`), Hostinger-Stack, Trivy, Chart und Lizenzen. Hier lokal nicht neu gezählt |
 | Backend (`pytest`, echtes PostgreSQL), Fix-Welle M9a | 2.832 (mit dem Test gegen echtes restic 0.18.1) | 16.11.2026: 2.832 grün, 1 Warnung (SADeprecationWarning); 41:14 min. ruff, ruff format, mypy (strict, 561 Dateien) sauber, `check_migrations` grün |

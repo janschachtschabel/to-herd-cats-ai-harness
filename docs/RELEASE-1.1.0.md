@@ -669,7 +669,10 @@ Aus M11:
 - **Nicht ausgeführt in der Entwicklungsumgebung** (kein Docker, kein Cluster):
   `smoke.sh` mit `SMOKE_NODES=1` und `SMOKE_S3=1`, die Abläufe zum Einspielen in
   Compose und Kubernetes, Collab-Instanzen als eigene Pods, getrennte Rollen in einem
-  echten Deployment. Diese Prüfungen stehen in der CI.
+  echten Deployment; vor diesem Hinweis auch das Image, die drei Smokes, Helm
+  (`lint`, `template` mit kubeconform, die Chart-Regeln), Trivy und die Probe mit
+  Ersetzen (`restore-rehearsal.sh`: die Rolle der Entwicklungsumgebung darf keine
+  Rollen anlegen). promtool lief hier. Diese Prüfungen stehen in der CI.
 - **Zwei kleine Grenzen der Oberfläche aus der Nachprüfung:** Schließt eine Bestätigung
   in einem anderen offenen Dialog und ist das, was sie öffnete, weg, geht der Fokus auf
   die Überschrift der Seite hinter dem Dialog statt in den Dialog (RC-G1). Eine
@@ -692,8 +695,8 @@ getaggt. Die Schritte:
 
 1. Den Zweig prüfen und nach `main` mischen.
 2. Die CI auf `main` grün abwarten (alle Jobs, auch Image, die drei Smokes, Helm,
-   kubeconform, promtool und Trivy, die in der Entwicklungsumgebung ohne Docker nicht
-   liefen).
+   kubeconform, die Chart-Regeln, Trivy und die Probe mit Ersetzen, die in der
+   Entwicklungsumgebung nicht liefen).
 3. Taggen und den Tag schieben:
 
    ```bash

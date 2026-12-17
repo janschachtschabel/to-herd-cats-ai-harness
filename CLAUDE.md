@@ -9,21 +9,32 @@ M5 Tasks 1–7, M6, M7 and M8 (plans `docs/superpowers/plans/2026-11-12-m1-funda
 `2026-11-13-m4b-boards-sprints.md`, `2026-11-13-m5-ki-grundlage.md`,
 `2026-11-14-m6-agenten-als-mitarbeiter.md`, `2026-11-14-m7-automatisierung.md`,
 `2026-11-15-m8-oeffnung.md`) and M9a (`2026-11-15-m9-produktion.md`, Tasks 1–11 and 5b)
-are built and make v1.0.0 (version 1.0.0, `backend/alembic/RELEASED` = `9e4b6d2f8a17`,
-release note `docs/RELEASE-1.0.0.md`; the tag is not published: Jan tags only when the
-whole app is finished); M9b (Tasks 12 to 19, closed by Task 17: docs, Steckbrief, spec,
+are built and made the never-tagged 1.0.0 (head `9e4b6d2f8a17`, release note
+`docs/RELEASE-1.0.0.md`; Jan tags only when the whole app is finished, and the one tag is
+`v1.1.0`, final package decision 18); M9b (Tasks 12 to 19, closed by Task 17: docs, Steckbrief, spec,
 demo `docs/demo/m9.md`), M10, the calendar (Tasks 1–24, `2026-11-18-m10-kalender.md`,
 demo `docs/demo/m10.md`; the M10a, M10b and M10c module reviews and the whole-M10 review,
 their fix waves and re-checks done; closed by Task 24: spec, README, Steckbrief) and M11,
 Google Drive and mail (Tasks 1–24, `2026-12-03-m11-drive-und-mail.md`, demo
 `docs/demo/m11.md`; the M11a, M11b and M11c module reviews and their fix waves done;
-closed by Task 24: spec, README, Steckbrief, both release notes) are built after it,
-collected for operators of 1.0.0 builds in `docs/RELEASE-NEXT.md` and prepared as
-`docs/RELEASE-1.1.0.md` (unreleased; versions and `RELEASED` unchanged until Jan's word;
-the head is `e7c3a1f5b9d2`, final package Task 3). Acceptance (a) of M10 stands against the Google stub until
-Jan's real-Google check (J6), M11's against the Drive, Gmail, OAuth, IMAP and SMTP stubs
-until J1. Next: the final package; M5 Tasks 8–12 (embeddings, hybrid search, Docling,
-which registers in `drive/takeover.CONVERTERS`) are still open.
+closed by Task 24: spec, README, Steckbrief, both release notes) and the final package
+(Schlusspaket, `2026-12-17-schlusspaket.md`, Tasks 1–14: demo data loaded from the
+administration, the skill library, help texts and the system page, the settings
+reference, the documents, the architecture diagrams, deployment proven, the walk
+`docs/demo/final.md`, the module review and the whole-app review with their fix waves
+and re-checks; closed by Task 14) are built after it and make **1.1.0**, prepared up to
+the tag: version 1.1.0 (pyproject, chart `version`/`appVersion`, the three
+`package.json`, the Dockerfile's `ARG VERSION`, the Hostinger default image tag `1.1`),
+`backend/alembic/RELEASED` = `e7c3a1f5b9d2` (the head), release note
+`docs/RELEASE-1.1.0.md` (its end: Jan's steps, merge to `main`, green CI, `git tag v1.1.0
+&& git push origin v1.1.0`); nobody but Jan tags or pushes. `docs/RELEASE-NEXT.md`
+collects what comes after 1.1.0. Tests that judge a migration of M9b to M11 against
+the release it was written after name `tests/support/releases.V1_0_0`, never `RELEASED`.
+Acceptance (a) of M10 stands against the Google stub until Jan's real-Google check (J6),
+M11's against the Drive, Gmail, OAuth, IMAP and SMTP stubs until J1 (both named in the
+note as „gegen Stubs belegt, gegen Google offen“, decision 19). Next, after 1.1.0: M5
+Tasks 8–12 (embeddings, hybrid search, Docling, which registers in
+`drive/takeover.CONVERTERS`) are still open.
 Present: identity, groups, spaces, roles, `can()`, audit (M1); the wiki: pages and tree, Markdown and live editor (`collab/`
 process, generations), versions, trash, tags, attachments (`HERD_DATA_DIR`), full-text
 search, import/export (M2); messaging: event outbox and worker role, channels, direct
@@ -151,9 +162,9 @@ Hostinger VPS, the simplest path), `docs/ANMELDUNG.md` (password and
 OIDC sign-in, approval), `docs/SICHERHEIT.md` (ASVS rows; `tests/test_security_doc.py`),
 `docs/RELEASE-<version>.md` (release notes, linked from the README; `docs/RELEASE-NEXT.md`
 collects what comes after the last one, task by task, until the next tag;
-`docs/RELEASE-1.1.0.md` is the note prepared from it for M9b and M10, not released:
-versions, `RELEASED` and the chart stay at 1.0.0 until Jan tags, and what is added to
-RELEASE-NEXT before then is carried into it).
+`docs/RELEASE-1.1.0.md` is the note of the first published release, M9b, M10, M11 and
+the final package, prepared up to the tag: versions, `RELEASED` and the chart are 1.1.0,
+the tag is Jan's; what lands before the tag goes into both notes).
 Demos per milestone in `docs/demo/m*.md` (each executed and logged); the walk through
 the whole app with the demo data in `docs/demo/final.md` (final package Task 12: its
 findings table, the Clara read probe), pictures for README and BENUTZUNG in
@@ -1994,7 +2005,10 @@ findings table, the Clara read probe), pictures for README and BENUTZUNG in
     so does a send whose outcome's own record timed out (`call_outside` catches it
     around `outside_sending.sent`: the model hears the mail may have gone out, never
     the step's timed-out text, review M11c RM11C-3; the draft stays `sending` and reads
-    `unknown` once stale).
+    `unknown` once stale). A reading call whose record timed out after the provider
+    answered writes the timeout as its entry marked with its `family`
+    (`step_two_phase.write_timed_out`, its release settled `failed`), so the per-run cap
+    counts it (review G2-3).
     The sending half lives in `agents/outside_sending.py` (review M11 R19M-1/3/5):
     `begun` settles the release RAN only once `begin` succeeded (the gate is asked with
     `settles=False`), STALE when `begin` refuses; `sent` shields the call and
@@ -3026,7 +3040,10 @@ findings table, the Clara read probe), pictures for README and BENUTZUNG in
     control with its sentence through `aria-describedby`), `HelpLink`/`docs.ts` (a
     document's place), `SwitchedOff` (Drive, mail or calendar sync off: who switches it
     on, a link with the right); `features/shared/zones/` (`ZoneOptions`: the browser's
-    zone, common zones, all by region; profile and automations).
+    zone, common zones, all by region; profile and automations). A dialog closing gives the focus
+    back through `features/shared/focus.returnFocus` (its opener, else, once the opener
+    is gone with what it deleted, the page's heading `pageStart`, never scrolling;
+    whole-app review G4-2, re-check RC-G2).
     `features/admin/help.test.tsx` opens every `/admin` route and fails for a form
     control without a description (`NO_HELP_NEEDED` lists the exempt with a reason).
   - Locales `help.json`, `system.json`, `audit.json` (action names and areas). The
@@ -3627,7 +3644,18 @@ cd backend && HERD_DEMO_ADMIN_PASSWORD=… HERD_DEMO_PASSWORD=… \
   its row only while it is
   `running` at the `started_at` its task began with, in its org
   (`DemoRepository.change(org_id, load_id, started_at, …)`, a fenced UPDATE; else it
-  stops, log `demo.load_superseded`, no audit). `runner.DemoRunner` (on
+  stops, log `demo.load_superseded`, no audit), and never once a restore happened since
+  it began (`DemoRepository.restored_since`, asked by `runner._change` before every
+  write: `note` raises `_Lost`, `_end` writes neither row nor audit; the page then reads
+  `restored`/`interrupted`; review G3-5). The archive before the load is the way back:
+  backup retention spares every archive a `demo_load` row names
+  (`demo/repository.demo_archives`, the one statement across organisations, read by
+  `ops/cli_run.run_backup` into `apply_retention(..., spared)`; at most one per
+  organisation, as each new load writes `archive` anew; review G3-1); a failing read
+  of it deletes nothing that run and still pushes offsite (`cli_run._spared` None, log
+  `backup.retention_skipped`, re-check RC-G3). `DemoView.archive` names it only while
+  the file is in `HERD_BACKUP_DIR` (`service._way_back`, an `OSError` counts as gone),
+  else `DemoNotice` offers no way back. `runner.DemoRunner` (on
   `app.state.demo`, stopped in the lifespan; pattern `ReplaceRunner`, one per process)
   runs in the API process: waits for the backup (`demo.backup_failed`; past
   `TAKE_UP_SECONDS` (60) with the request still `running` and nobody holding the
