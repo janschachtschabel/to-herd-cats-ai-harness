@@ -15,7 +15,8 @@ under `app/` reads the file or knows this module. As a second guard the launcher
 refuses to start with HERD_ENVIRONMENT=production.
 
 With HERD_E2E_GOOGLE_BASE set it also serves Google Calendar from that stub
-(`tests/support/e2e_google.py`, plan M10 task 22).
+(`tests/support/e2e_google.py`, plan M10 task 22), and with HERD_E2E_DRIVE_BASE
+Google Drive from that stub (`tests/support/e2e_drive.py`, plan M11 task 22).
 """
 
 import os
@@ -61,9 +62,10 @@ def main() -> None:
     if not path:
         raise SystemExit(f"{CLOCK_FILE} must name the file of the clock's offset")
     install(Path(path))
-    from tests.support import e2e_google
+    from tests.support import e2e_drive, e2e_google
 
     e2e_google.install_from_env()
+    e2e_drive.install_from_env()
     from app.launch import main as launch
 
     launch()

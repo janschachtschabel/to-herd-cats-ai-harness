@@ -542,6 +542,13 @@ dahin gilt:
   scheitern, oder die meisten Verbindungen warten auf eine Zustimmung)
   ([`MAIL.md`](MAIL.md#betrieb), [`DRIVE.md`](DRIVE.md#betrieb)). Nichts zu tun, außer
   eigene Compose-Dateien oder Manifeste nachzuziehen.
+- M11 Task 22 (ohne Migration, ohne Einstellung, ohne Route; nichts zu tun): die
+  Browsertests von Drive und Mail und Demo-Daten (`scripts.demo_seed` mit
+  `--drive-stub` und `--mail-stub` legt eine Drive-Verbindung des Bereichs „Team Nord“
+  mit zwei Verweisen und das Team-Postfach „Team Nord Post“ mit Eingang an; Ablauf in
+  [`demo/m11.md`](demo/m11.md)). **Gegen echtes Google sind Drive und Gmail noch nicht
+  geprüft (Frage J1):** die Abnahme von M11 steht gegen Stubs, bis ein OAuth-Client von
+  Google vorliegt.
 - Die Modulprüfung M10a des Kalenderkerns (ohne Migration und ohne Einstellung): ein Abo
   im persönlichen Bereich macht niemanden belegt; eine private oder abgesagte Ausnahme
   bleibt es, wenn ihre Serie wieder öffentlich wird oder wieder stattfindet; Inhalt

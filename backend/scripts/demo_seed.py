@@ -16,12 +16,18 @@ scripts/demo_totp.py): with `--totp-file PATH` only, Ben signs in with TOTP, his
 recovery codes in PATH (0600); calendars (M10, scripts/demo_calendar.py): the team
 calendar „Team Nord“ with a weekly series and its answers, a kick-off with reminders, a
 day out and a private appointment, and with `--calendar-stub URL` only Anna's CalDAV
-account on that stub with its calendar linked.
+account on that stub with its calendar linked; Google Drive (M11, scripts/demo_drive.py):
+with `--drive-stub URL` only, Drive switched on, a Drive app on the OAuth stub at URL and
+„Team Nord“ connected, a folder at the space and a document at the epic; mail (M11,
+scripts/demo_mail.py): with `--mail-stub URL` only, the team mailbox „Team Nord Post“ on
+the mail stub whose control routes answer at URL, its intake on, a customer's mail
+arriving and a draft.
 
     cd backend && HERD_DEMO_ADMIN_PASSWORD=… HERD_DEMO_PASSWORD=… \\
         uv run python -m scripts.demo_seed --base http://127.0.0.1:8080 --admin admin@example.com \\
         [--mcp-stub https://localhost:8098/mcp] [--oidc-stub https://localhost:8100] \
-        [--totp-file ben-totp.txt] [--calendar-stub https://localhost:8109]
+        [--totp-file ben-totp.txt] [--calendar-stub https://localhost:8109] \
+        [--drive-stub https://localhost:8106] [--mail-stub http://127.0.0.1:8114]
 
 `HERD_DEMO_ADMIN_PASSWORD` is the admin's password, `HERD_DEMO_PASSWORD` (at least 10
 characters) becomes the demo people's password. Passwords are read from the
@@ -45,11 +51,14 @@ from scripts import (
     demo_ai,
     demo_automations,
     demo_calendar,
+    demo_drive,
+    demo_mail,
     demo_mcp,
     demo_messaging,
     demo_oidc,
     demo_pages,
     demo_sprints,
+    demo_summary,
     demo_tickets,
     demo_totp,
 )
@@ -86,6 +95,8 @@ class Seeded:
     oidc: demo_oidc.SeededOidc = field(default_factory=demo_oidc.SeededOidc)
     totp: demo_totp.SeededTotp = field(default_factory=demo_totp.SeededTotp)
     calendar: demo_calendar.SeededCalendar = field(default_factory=demo_calendar.SeededCalendar)
+    drive: demo_drive.SeededDrive = field(default_factory=demo_drive.SeededDrive)
+    mail: demo_mail.SeededMail = field(default_factory=demo_mail.SeededMail)
 
 
 async def _login(connect: Connect, email: str, password: str) -> httpx.AsyncClient:
@@ -126,6 +137,9 @@ async def seed(
     oidc_stub: str | None = None,
     totp_file: Path | None = None,
     calendar_stub: str | None = None,
+    drive_stub: str | None = None,
+    drive_authorize: demo_drive.Authorize | None = None,
+    mail_stub: demo_mail.MailStub | None = None,
 ) -> Seeded:
     """Creates the demo. `connect()` gives a new client (own cookies, CSRF header) of
     the installation; `settle()` is awaited before the page discussion is used (a no-op
@@ -134,7 +148,10 @@ async def seed(
     demo's server (none: no server); `oidc_stub`: an OIDC stub's issuer for the demo's
     sign-in provider (none: no provider); `totp_file`: TOTP for Ben, his key and recovery
     codes into this new file (none: no TOTP); `calendar_stub`: a CalDAV stub's address
-    for Anna's connected calendar (none: no connection)."""
+    for Anna's connected calendar (none: no connection); `drive_stub`: the OAuth stub's
+    address for Team Nord's Drive consent (none: no Drive; `drive_authorize` gives the
+    consent, the stub asked over the network unless named); `mail_stub`: the mail stub
+    for the team mailbox (none: no mail)."""
     seeded = Seeded()
     admin = await _login(connect, admin_email, admin_password)
     await _people(admin, people_password, seeded)
@@ -193,6 +210,17 @@ async def seed(
     seeded.calendar = await demo_calendar.build(
         admin, people, space_id=seeded.space_id, ids=seeded.ids, calendar_stub=calendar_stub
     )
+    seeded.drive = await demo_drive.build(
+        admin,
+        people["anna"],
+        space_id=seeded.space_id,
+        epic_number=seeded.tickets.numbers[demo_tickets.EPIC],
+        drive_stub=drive_stub,
+        authorize=drive_authorize,
+    )
+    seeded.mail = await demo_mail.build(
+        admin, people["anna"], space_id=seeded.space_id, stub=mail_stub
+    )
     seeded.totp = await demo_totp.build(  # last: it ends Ben's other sessions
         people["ben"],
         key="ben",
@@ -210,6 +238,8 @@ async def _main(
     oidc_stub: str | None,
     totp_file: Path | None,
     calendar_stub: str | None = None,
+    drive_stub: str | None = None,
+    mail_stub: str | None = None,
 ) -> int:
     admin_password = os.environ.get("HERD_DEMO_ADMIN_PASSWORD", "")
     people_password = os.environ.get("HERD_DEMO_PASSWORD", "")
@@ -239,6 +269,8 @@ async def _main(
             oidc_stub=oidc_stub,
             totp_file=totp_file,
             calendar_stub=calendar_stub,
+            drive_stub=drive_stub,
+            mail_stub=await demo_mail.stub_at(mail_stub) if mail_stub else None,
         )
     except DemoExists as exists:
         print(f"demo data present already ({exists}); nothing changed")
@@ -249,29 +281,7 @@ async def _main(
     finally:
         for client in clients:
             await client.aclose()
-    people = ", ".join(seeded.emails.values())
-    tickets = len(seeded.tickets.numbers)
-    sprints = len(seeded.sprints)
-    print(
-        f"demo ready: space Team Nord ({seeded.space_id}), {tickets} tickets, "
-        f"{sprints} sprints, people {people}"
-        + (f", agents Hilda and Otto (ticket HC-{seeded.ai.ticket_number})" if seeded.ai else "")
-        + (f", {len(seeded.automations.ids)} automations" if seeded.automations else "")
-        + ", MCP on with Anna's read token"
-        + (
-            f", external agent Pipeline (ticket HC-{seeded.mcp.ticket_number} waiting for pick-up)"
-            if seeded.mcp.agent_id
-            else ""
-        )
-        + (f", MCP server {demo_mcp.SERVER}" if seeded.mcp.server_id else "")
-        + (
-            f", sign-in {demo_oidc.NAME} (sign-up for {demo_oidc.DOMAIN})"
-            if seeded.oidc.provider_id
-            else ""
-        )
-        + demo_calendar.summary(seeded.calendar, calendar_stub)
-        + (f", TOTP for Ben (key in {totp_file})" if seeded.totp.enabled_for else "")
-    )
+    print(demo_summary.line(seeded, calendar_stub=calendar_stub, totp_file=totp_file))
     return 0
 
 
@@ -290,6 +300,14 @@ def main(argv: list[str] | None = None) -> int:
         help="a CalDAV stub's address for Anna's connected calendar; none: none",
     )
     parser.add_argument(
+        "--drive-stub",
+        help="the OAuth stub's address for Team Nord's Drive consent; none: no Drive",
+    )
+    parser.add_argument(
+        "--mail-stub",
+        help="the mail stub's control address for the team mailbox; none: no mail",
+    )
+    parser.add_argument(
         "--totp-file",
         type=Path,
         help="a new file for Ben's TOTP key and recovery codes; none: none",
@@ -300,7 +318,15 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     stubs = (args.mcp_stub, args.oidc_stub)
     return asyncio.run(
-        _main(args.base.rstrip("/"), args.admin, *stubs, args.totp_file, args.calendar_stub)
+        _main(
+            args.base.rstrip("/"),
+            args.admin,
+            *stubs,
+            args.totp_file,
+            args.calendar_stub,
+            args.drive_stub,
+            args.mail_stub,
+        )
     )
 
 
