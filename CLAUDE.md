@@ -33,7 +33,8 @@ inside (`/mcp`, search, notifications, live events, the route table), built; Tas
 operation (metrics, alerts, the
 settings in Compose and the chart, docs), built; Task 22, browser tests, demo data and
 the demo `docs/demo/m11.md` (against stubs; real Google waits for J1), built; the M11a
-module review's fixes MA-1..MA-6 and the M11b module review's MB-1..MB-7 done)
+module review's fixes MA-1..MA-6, the M11b module review's MB-1..MB-7 and the M11c
+module review's RM11C-1..RM11C-5 done)
 END
 and M5 Tasks 8–12.
 Present: identity, groups, spaces, roles, `can()`, audit (M1); the wiki: pages and tree, Markdown and live editor (`collab/`
@@ -220,7 +221,9 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
   `(automation_id, due_at)`; it also runs calendar reminders, `worker/calendar_due.py`,
   the wiki's review pass, `modules/wiki/review_pass.py`, the log's retention,
   `mcp_call`'s after 90 days and reminder notifications' 30 days after their
-  occurrence (`calendars/reminder_upkeep.py`); each part describes itself in its own module, `due.py`'s
+  occurrence (`calendars/reminder_upkeep.py`); the cleanup steps and their periods are
+  `worker/due_cleanup.py`, `DueCleanup`, a base of `DueLoop`, review M11c RM11C-5;
+  each part describes itself in its own module, `due.py`'s
   docstring only names them). Time comes from
   `core/clock.py`. Frontend `features/automations`.
 - Calendar time (M10 Task 2, `modules/calendars`, pure): `zones.py` (IANA names only;
@@ -1970,7 +1973,11 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
     transaction (a `ToolResult` rolls it back and is the result), and the entry written
     then, committed before the call, is `OutsideTool.unknown` and alone carries the
     family the cap counts (`exhausted` its refusal text); a lost worker replays it and
-    never sends twice, a second transaction that times out leaves it as the result.
+    never sends twice, a second transaction that times out leaves it as the result, and
+    so does a send whose outcome's own record timed out (`call_outside` catches it
+    around `outside_sending.sent`: the model hears the mail may have gone out, never
+    the step's timed-out text, review M11c RM11C-3; the draft stays `sending` and reads
+    `unknown` once stale).
     The sending half lives in `agents/outside_sending.py` (review M11 R19M-1/3/5):
     `begun` settles the release RAN only once `begin` succeeded (the gate is asked with
     `settles=False`), STALE when `begin` refuses; `sent` shields the call and
@@ -2058,7 +2065,9 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
   - `draft_mail` (level 2, PROPOSE, subjects the mailbox at its `route_version`):
     refused `POLICY_REFUSED` unless the reads admit `external`, `DRAFTS` after a draft
     read; no `mailbox_id` and no `reply_to_ticket`: the sendable list by id and label,
-    nothing written (her own listed marks the run personal); `reply_to_ticket` takes the
+    nothing written (her own listed marks the run personal) and no release asked, even
+    on `confirm`: `draft_subjects` gives None for a listing or a refused target (review
+    M11c RM11C-1); `reply_to_ticket` takes the
     mailbox and `In-Reply-To` from the ticket's oldest `mail_ref` (`mail.no_origin`,
     `mail.mailbox_mismatch`), `DraftService.create(..., by=ctx.by, reply=Replying(...))`
     (author the agent, `run_id`); a team mailbox passes `leaks_into` and, under the
@@ -2285,7 +2294,8 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
     `transmitting.transmit` (no transaction, through the gate: `Sent(copy_code)`,
     `Refused(code)` only for `SendRefused` and the gate's `mail.busy`, `Unknown` for
     `SendUnknown` and any other failure; the sent copy when `file_sent`, its failure
-    only `mail.sent_copy_failed`); `finish` (one transaction: `backoff.after_call`, a
+    only `mail.sent_copy_failed`); `finish` (`sending_finish.py`, re-exported as
+    `sending.finish`, which callers and tests use; one transaction: `backoff.after_call`, a
     refused sign-in `needs_reconnect`; the draft only while `sending` at `begin`'s
     version and not stale: sent (audit `mail.sent`, mailbox id and the count), failed,
     or unknown with the code; a stale one writes nothing). A route change and
@@ -2472,7 +2482,9 @@ END
   - Alerts (`files/prometheus-rules.yaml`, promtool cases in `tests/rules-test.yaml`):
     `HerdMailPollLagging` (`herd_mail_poll_lag_seconds` > 1,800 for 10 min),
     `HerdMailboxesFailing` (≥ 3 failing or ≥ half of active and failing, 30 min),
-    `HerdMailSendUnknown` (any `unknown` send in 24 h), `HerdMailIntakeSkipping` (any
+    `HerdMailSendUnknown` (any `unknown` send in 24 h; only what a live process
+    settles: a send whose process was lost reads `unknown` on its draft uncounted,
+    said in MAIL.md and the alert, review M11c RM11C-2), `HerdMailIntakeSkipping` (any
     skipped mail in an hour), `HerdDriveAccountsFailing` (over half of 30 minutes'
     Drive calls failed, at least 10, not counting `missing`, `too_large`, `throttled`;
     or ≥ half of active and to-reconnect accounts to reconnect, at least 3, held 30
@@ -3405,7 +3417,8 @@ cd backend && HERD_DEMO_ADMIN_PASSWORD=… HERD_DEMO_PASSWORD=… \
   ids only, in `live.TYPES`, review M10c-C-4). Live delivery is
   `messaging/live_events.py` (shape), `live_publish.py` (outbox → NOTIFY) and
   `live_decode.py` (payload → `LiveEvent`).
-- Demo data: `backend/scripts/demo_seed.py` (+ `demo_tickets.py`, `demo_sprints.py`,
+- Demo data: `backend/scripts/demo_seed.py` (the command; its content, `seed` and
+  `Seeded`, in `demo_build.py`, re-exported by `demo_seed`) (+ `demo_tickets.py`, `demo_sprints.py`,
   `demo_messaging.py`, `demo_ai.py`, `demo_ai_model.py`, `demo_automations.py`,
   `demo_mcp.py`, `demo_oidc.py` (only with `--oidc-stub`), `demo_totp.py` (only with
   `--totp-file PATH`: Ben with TOTP, key and recovery codes in a new 0600 file),
@@ -3555,7 +3568,7 @@ cd backend && HERD_DEMO_ADMIN_PASSWORD=… HERD_DEMO_PASSWORD=… \
   `event_reminder` notifications 30 days after `occurs_at`, in batches over the partial
   index `uq_notification_calendar_event_occurrence` (`core/retention.py` rule
   `notification`, `calendars/reminder_upkeep.py`, M10a-A-6; at most every
-  `due.REMINDER_CLEANUP_EVERY_SECONDS`, an hour: an empty pass walks the calendar
+  `due_cleanup.REMINDER_CLEANUP_EVERY_SECONDS`, an hour: an empty pass walks the calendar
   notifications). A firing that raises sets the reminder
   aside in its own transaction (`reminder_firing.set_aside`: 1 min doubling to 1 h by
   `fire_errors`, outcome `set_aside`; a successful firing resets it); a round that
