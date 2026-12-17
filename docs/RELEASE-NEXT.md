@@ -766,6 +766,13 @@ dahin gilt:
   Sicherung davor. Zurück geht es über das Archiv von davor oder „Demo-Personen
   sperren“. Neue Tabelle `demo_load` (Migration `e7c3a1f5b9d2`), Schalter
   `HERD_DEMO_ENABLED` ([`SICHERUNG.md`](SICHERUNG.md#demo-daten)).
+- **Skill-Bibliothek (Schlusspaket Task 6):** Unter Skills (im Bereich und in der
+  Verwaltung) öffnet **Aus Bibliothek …** rund 40 mitgelieferte Skills (Apache-2.0,
+  angepasst aus `anthropics/knowledge-work-plugins`); wer die Skills dort pflegt,
+  übernimmt ausgewählte als gewöhnliche Skills. Nichts entsteht oder wird zugewiesen
+  von selbst, ein vorhandener Name wird nie überschrieben. Neue Routen
+  `/api/skill-library…`, keine Migration, keine Einstellung
+  ([`AGENTEN.md`](AGENTEN.md#skill-bibliothek-apiskill-library)).
 
 ## Einstellungen
 

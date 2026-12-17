@@ -62,6 +62,7 @@ from app.modules.oidc.router import router as oidc_router
 from app.modules.proposals import router as proposals
 from app.modules.search.router import router as search_router
 from app.modules.skills import assignment_router as skill_assignments
+from app.modules.skills import library_router as skill_library
 from app.modules.skills import proposal_router as skill_proposals
 from app.modules.skills import router as skills
 from app.modules.skills import transfer_router as skill_transfer
@@ -208,6 +209,7 @@ def api_router() -> APIRouter:
         skill_transfer.skill_transfer, dependencies=COUNTED
     )  # before /skills/{skill_id}
     api.include_router(skills.skills, dependencies=COUNTED)
+    api.include_router(skill_library.skill_library, dependencies=COUNTED)
     api.include_router(skill_assignments.agent_skills)
     api.include_router(skill_proposals.skill_proposals, dependencies=COUNTED)
     api.include_router(backups_router)

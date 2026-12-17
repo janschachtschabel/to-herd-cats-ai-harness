@@ -1,7 +1,8 @@
 // Proposals and skills in real browsers (plan M6, task 11): a moderator accepts an
 // agent's proposal and the page shows it; a proposal whose page moved on opens the
 // merge dialog, where a conflict is decided and the merged text accepted; the admin
-// imports a SKILL.md and assigns it to an agent; a person without AI sees no skills
+// imports a SKILL.md and assigns it to an agent; the admin adopts skills from the shipped
+// library and assigns one (plan Schlusspaket Task 6); a person without AI sees no skills
 // anywhere. Proposals are made through the backend's service (`seedProposal`: agents
 // propose from their runs, there is no public route).
 import { mkdtempSync, writeFileSync } from "node:fs";
@@ -156,6 +157,38 @@ test("the admin imports a SKILL.md and assigns the skill to an agent", async () 
   ).toBeVisible();
   const skills = await call(anna, "GET", `/api/agents/${hilda.id}/skills`);
   expect(skills.skills.map((s) => s.name)).toContain("protokoll-schreiben");
+});
+
+test("the admin adopts two skills from the library and assigns one to an agent", async () => {
+  const page = await anna.newPage();
+  await page.goto("/admin/skills");
+  await page.getByRole("button", { name: "Aus Bibliothek …" }).click();
+  const dialog = page.getByRole("dialog", { name: "Skill-Bibliothek" });
+  await expect(dialog.getByText(/nichts darin wird ausgeführt/)).toBeVisible();
+  await dialog.getByRole("button", { name: "Wettbewerbsanalyse ansehen" }).click();
+  await expect(dialog.getByText(/Lizenz Apache-2.0/)).toBeVisible();
+  await dialog.getByRole("button", { name: "Zurück zur Liste" }).click();
+  await dialog.getByLabel("Wettbewerbsanalyse", { exact: true }).check();
+  await dialog.getByLabel("Spezifikation schreiben", { exact: true }).check();
+  await dialog.getByRole("button", { name: "2 Skills übernehmen" }).click();
+  await expect(dialog.getByRole("status")).toContainText("2 Skills übernommen.");
+  await dialog.getByRole("button", { name: "Schließen" }).first().click();
+  const list = page.getByRole("list", { name: "Skills" });
+  await expect(list.getByRole("link", { name: "competitive-brief" })).toBeVisible();
+  await expect(list.getByRole("link", { name: "write-spec" })).toBeVisible();
+
+  await page.goto(`/admin/agents/${hilda.id}`);
+  await page.getByRole("button", { name: "Skills zuweisen" }).click();
+  const assign = page.getByRole("dialog", { name: "Skills zuweisen" });
+  await assign.getByRole("checkbox", { name: /competitive-brief/ }).check();
+  const saved = page.waitForResponse(
+    (r) => r.request().method() === "PUT" && r.url().endsWith(`/api/agents/${hilda.id}/skills`),
+  );
+  await assign.getByRole("button", { name: "Speichern" }).click();
+  expect((await saved).ok()).toBeTruthy();
+  await expect(
+    page.getByRole("list", { name: "Skills des Agenten" }).getByText("competitive-brief"),
+  ).toBeVisible();
 });
 
 test("a person without AI sees no skills entry", async ({ browser }) => {

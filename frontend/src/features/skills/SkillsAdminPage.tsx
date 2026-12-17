@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { Plus, Upload } from 'lucide-react'
+import { Library, Plus, Upload } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
@@ -13,6 +13,7 @@ import { ScopeSelect } from './ScopeSelect'
 import { SkillFormDialog } from './SkillFormDialog'
 import { SkillList } from './SkillList'
 import { SkillToolbar } from './SkillToolbar'
+import { LibraryDialog } from './library/LibraryDialog'
 import { SkillProposalList } from './proposals/SkillProposalList'
 import { useSkillProposals } from './proposals/queries'
 import { SkillsViewTabs, type SkillsView } from './proposals/SkillsViewTabs'
@@ -30,6 +31,7 @@ export function SkillsAdminPage({ view = 'skills' }: { view?: SkillsView }) {
   const q = useDebouncedValue(search.trim(), 300)
   const [creating, setCreating] = useState(false)
   const [importing, setImporting] = useState(false)
+  const [browsing, setBrowsing] = useState(false)
   const [target, setTarget] = useState<Scope>('org')
   const names = useMemo(() => new Map(spaces.items.map((s) => [s.id, s.name])), [spaces.items])
 
@@ -63,6 +65,10 @@ export function SkillsAdminPage({ view = 'skills' }: { view?: SkillsView }) {
         description={t('skills.description')}
         actions={
           <>
+            <Button variant="outline" onClick={() => open(setBrowsing)}>
+              <Library aria-hidden />
+              {t('skills.library.open')}
+            </Button>
             <Button variant="outline" onClick={() => open(setImporting)}>
               <Upload aria-hidden />
               {t('skills.import.open')}
@@ -110,6 +116,12 @@ export function SkillsAdminPage({ view = 'skills' }: { view?: SkillsView }) {
         spaceId={targetSpace(target)}
         where={where}
         onOpenChange={setImporting}
+      />
+      <LibraryDialog
+        open={browsing}
+        spaceId={targetSpace(target)}
+        where={where}
+        onOpenChange={setBrowsing}
       />
     </div>
   )
