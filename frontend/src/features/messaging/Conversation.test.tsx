@@ -131,6 +131,8 @@ describe('conversation', () => {
     expect(box).toHaveValue('')
     const pending = await screen.findByText('Wird gesendet …')
     expect(pending.closest('article')).toHaveTextContent('Erste Zeile')
+    // Muted, never dimmed by opacity (G4-7: muted text would fall below 4.5:1).
+    expect(pending.closest('article')!.innerHTML).not.toMatch(/opacity-/)
     release(apiError(503, 'server.busy'))
     expect(await screen.findByText(/Nicht gesendet/)).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Erneut senden' }))
