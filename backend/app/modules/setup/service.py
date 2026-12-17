@@ -64,9 +64,9 @@ class SetupService:
             raise Conflict(code=COMPLETED)
         owner = await found_installation(
             self.session,
-            org_name=body.org_name.strip(),
+            org_name=body.org_name,
             email=str(body.email),
-            name=body.name.strip(),
+            name=body.name,
             password=body.password,
             locale=body.locale,
             time_zone=body.time_zone,

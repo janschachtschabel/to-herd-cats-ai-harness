@@ -1,7 +1,7 @@
 """The setup wizard's routes (plan Einrichtungsassistent, decisions 6 to 10): the
 status says open and nothing else; wrong codes are 403 and counted per address; the
 completion makes organisation, owner, her spaces, the mark, one audit entry and her
-session; once closed, both writes are 404 before the body is read."""
+session; once closed, both writes are 404 before the body is validated."""
 
 from typing import Any
 
@@ -107,6 +107,15 @@ async def test_completing_makes_the_organisation_the_owner_and_her_session(
     assert (await client.get("/api/setup/status")).json() == {"open": False}
 
 
+async def test_names_are_kept_without_surrounding_blanks(fresh: Fresh, client: AsyncClient) -> None:
+    """Stripped in the schema before the length is judged (review SB-1)."""
+    body = setup_body(fresh.code, org_name="  Nordlicht GmbH\t", name="\u00a0Clara Berg ")
+    response = await _post(client, "/api/setup", body)
+    assert response.status_code == 201, response.text
+    assert response.json()["org"]["name"] == "Nordlicht GmbH"
+    assert response.json()["user"]["name"] == "Clara Berg"
+
+
 @pytest.mark.parametrize(
     ("fields", "code"),
     [
@@ -117,6 +126,8 @@ async def test_completing_makes_the_organisation_the_owner_and_her_session(
         ({"locale": "fr"}, "validation_failed"),
         ({"email": "keine-adresse"}, "validation_failed"),
         ({"org_name": ""}, "validation_failed"),
+        ({"org_name": "   "}, "validation_failed"),
+        ({"name": "\t"}, "validation_failed"),
     ],
 )
 async def test_a_guessable_or_short_password_is_refused_and_nothing_is_made(
@@ -141,7 +152,7 @@ async def _closed_answers(client: AsyncClient) -> None:
             assert response.json()["error"]["code"] == "setup.not_found"
 
 
-async def test_once_closed_both_posts_are_404_before_the_body_is_read(
+async def test_once_closed_both_posts_are_404_before_the_body_is_validated(
     fresh: Fresh, client: AsyncClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     settings = get_settings()
