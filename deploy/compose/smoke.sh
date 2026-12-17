@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Smoke test of the compose reference: build, start, log in, check probes and user,
+# Smoke test of the compose reference: build, start, log in (the setup wizard closed, no
+# setup code in any log), check probes and user,
 # create a page with an attachment (the files volume), open its live-editing
 # WebSocket with and without the session cookie, receive a posted message over the
 # live stream (/api/stream: outbox, worker, NOTIFY, SSE), create a ticket and change its
@@ -105,6 +106,17 @@ for url in "$base" "$base_b"; do
   code=$(curl -s -o /dev/null -w '%{http_code}' -b "$jar" "$url/api/auth/me")
   [[ $code == 200 ]] || fail "$url/api/auth/me answered $code"
 done
+
+# The first owner came from HERD_BOOTSTRAP_ADMIN_* (plan Einrichtungsassistent, Task 5):
+# the setup wizard is closed on every node, and no start printed a setup code.
+for url in "$base" "$base_b"; do
+  status="$(curl -s -H 'X-Requested-With: herd' "$url/api/setup/status")"
+  [[ "$(python3 -c 'import json, sys; print(json.loads(sys.argv[1]))' "$status" 2>/dev/null)" \
+    == "{'open': False}" ]] || fail "$url/api/setup/status answered $status"
+done
+if grep -q 'setup code' <<<"$("${compose[@]}" logs --no-color "${servers[@]}")"; then
+  fail "a start printed a setup code although the first owner came from the environment"
+fi
 
 # Every process of the app answers /ready on its internal port (a worker only while its
 # loop reaches the database) and runs as 10001.

@@ -383,8 +383,9 @@ und `backup` dann schon angehalten, und sie bleiben gestoppt, bis der Wert in de
 | `db-owner: cannot reach herd on db:5432 as herd: …` (Exit 1) | Die Datenbank antwortete nicht binnen 60 Sekunden, oder ihr Passwort im Volume `db-secret` passt nicht mehr zum Datenbank-Volume. Erneut bereitstellen; hilft das nicht, `docker compose logs db` lesen. |
 | `/secrets/secret_key: Permission denied. The stack's secret files must be files of user 10001 …` (Exit 1) | Die Schlüsseldatei wurde von Hand (als root) ins Volume gelegt. Mit `docker compose run --rm --no-deps init set-secret-key` neu schreiben (siehe [Wiederherstellen](#wiederherstellen)), dann neu bereitstellen. |
 
-Hinweise (Exit 0): `DOMAIN is empty: skipped` und `ADMIN_PASSWORD is empty: no one-time
-admin (skipped)` sind beim ersten Start richtig.
+Hinweise (Exit 0): `DOMAIN is empty: skipped` und `ADMIN_PASSWORD is empty: the setup
+wizard at https://<DOMAIN>/setup makes the first person (code: log of app)` sind beim
+ersten Start richtig.
 
 Häufige Fälle:
 
