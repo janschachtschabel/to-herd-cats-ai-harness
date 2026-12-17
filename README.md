@@ -478,7 +478,8 @@ cd e2e && npm ci && npx playwright install chromium && npx playwright test
 docker build -t to-herd-cats-ai:local . && bash deploy/compose/smoke.sh   # endet mit SMOKE OK
 SMOKE_NODES=1 bash deploy/compose/smoke.sh   # zwei API-Knoten und Worker: Nachricht an A,
                                        # live über /api/stream an B; beide Läufe legen
-                                       # ein Ticket an und warten auf die Systemmeldungen
+                                       # ein Ticket an und warten auf die Systemmeldungen;
+                                       # zuletzt Demo-Daten auf A, Fortschritt auf B
 bash deploy/compose/load.sh            # Ressourcen und Laufzeiten für den Steckbrief
 ```
 

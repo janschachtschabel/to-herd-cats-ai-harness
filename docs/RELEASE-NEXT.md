@@ -821,6 +821,16 @@ dahin gilt:
   (welcher der drei Wege passt), [`BENUTZUNG.md`](BENUTZUNG.md) (Rundgang für neue
   Personen) und [`BETRIEB.md`](BETRIEB.md) (die Betriebshinweise, die bisher in der
   README standen); die README ist neu geordnet.
+- **Bereitstellung nachgewiesen (Schlusspaket Task 11):** [`HOSTINGER.md`](HOSTINGER.md)
+  endet mit „Ausprobieren mit Demo-Daten“ (drei Klicks und ein Passwort, die Sicherung
+  davor im Volume `backups`, die drei Anmeldungen, die Wege zurück). Die CI spielt das
+  auf dem Hostinger-Stack durch (`deploy/scripts/hostinger-smoke.sh`: frisch, Sicherung,
+  geladen, eine Demo-Person meldet sich an) und mit `SMOKE_NODES=1` über zwei API-Knoten
+  (`deploy/compose/smoke.sh`: geladen auf Knoten A in eine Installation mit Inhalten,
+  also mit getipptem Wort, der Fortschritt als `backup.changed` und das Ende auf Knoten
+  B, beide Agenten mit den Skills der Bibliothek). Jeder Smoke fragt das Image nach den
+  Demo-Bausteinen und der Skill-Bibliothek samt `LICENSE` und `NOTICE`. An
+  `docker-compose.yml` und `.env.example` ändert sich dadurch nichts.
 
 ## Einstellungen
 

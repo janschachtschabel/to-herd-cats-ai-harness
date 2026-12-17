@@ -186,6 +186,10 @@ und gesucht wird bei jeder Anfrage beim Anbieter.
   Installation keinen automatischen Weg zurück, und eine mit Inhalten lädt nicht. Danach zeigt er den Schritt, die drei Konten, „Demo-Personen
   sperren“ und den Weg zurück zum Archiv von davor. Die beiden Demo-Agenten tragen je
   zwei Skills aus der mitgelieferten Skill-Bibliothek.
+- **Auf Hostinger ausprobieren:** [`HOSTINGER.md`](HOSTINGER.md#ausprobieren-mit-demo-daten)
+  führt durch das Laden (drei Klicks und ein Passwort, vorher gesichert) und die drei
+  Anmeldungen; die CI spielt genau das auf dem Hostinger-Stack durch, und über zwei
+  API-Knoten mit dem Fortschritt auf dem zweiten.
 
 ### Hilfe und Dokumentation (Schlusspaket)
 

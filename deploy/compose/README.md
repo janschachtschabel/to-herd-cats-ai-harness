@@ -194,7 +194,13 @@ in the container's `/tmp` (`offsite=ok`, one snapshot), and tears everything dow
 beforehand. `SMOKE_NODES=1` runs the same on `compose.nodes.yml` (project
 `to-herd-cats-ai-smoke-nodes`, ports `SMOKE_PORT`/`SMOKE_PORT_B`, default 18080/18081):
 `/ready` of both API nodes and the worker, the message posted on node A and received on
-a stream of node B. `SMOKE_S3=1` runs it on `compose.s3.yml` (project
+a stream of node B; at the end the demo (docs/SICHERUNG.md, "Demo-Daten") is loaded on
+node A into the installation the smoke filled (so with the typed word `demo.example`
+after a refusal without it, and a backup first), its progress arrives as
+`backup.changed` on a stream of node B, node B reads its end (`done`, both agents with
+the library's skills) and a demo person signs in there. Every mode first asks the image
+for the demo's builders and the skill library with its `LICENSE` and `NOTICE`.
+`SMOKE_S3=1` runs it on `compose.s3.yml` (project
 `to-herd-cats-ai-smoke-s3`, role `all` only): the attachment must not reach `/data`,
 `storage check` answers `ok s3`, the restore writes the files under the prefix
 `restored` and `storage copy --to local` reads them back.

@@ -178,3 +178,80 @@ def test_the_app_never_connects_as_the_superuser(services: dict[str, dict[str, A
         assert service["depends_on"]["db-owner"] == {
             "condition": "service_completed_successfully"
         }, name
+
+
+# Jan's rules (vorgaben/hostinger-docker.md), the ones the tests above did not hold yet
+# (plan Schlusspaket Task 11, Step 2).
+
+# Every file `docker compose` reads by itself in the project folder besides ours: a root
+# compose.yml would win over docker-compose.yml, an override file would be merged in.
+OTHER_COMPOSE_FILES = (
+    "compose.yaml",
+    "compose.yml",
+    "docker-compose.yaml",
+    "compose.override.yaml",
+    "compose.override.yml",
+    "docker-compose.override.yaml",
+    "docker-compose.override.yml",
+)
+# The backup plan app reads to show it (Verwaltung → Sicherung, System), the same as the
+# backup service's (module review fix wave): one variable, one default.
+BACKUP_PLAN = (
+    "HERD_BACKUP_SCHEDULE",
+    "HERD_BACKUP_KEEP_DAILY",
+    "HERD_BACKUP_KEEP_WEEKLY",
+    "HERD_BACKUP_KEEP_MONTHLY",
+)
+
+
+def test_the_root_holds_the_one_compose_file() -> None:
+    """Rule 1: Hostinger takes the root's docker-compose.yml; other variants live
+    elsewhere (deploy/compose/), never as a file compose would pick or merge."""
+    assert COMPOSE.is_file()
+    for name in OTHER_COMPOSE_FILES:
+        assert not (ROOT / name).exists(), name
+
+
+def test_the_router_uses_hostingers_entrypoint_resolver_and_the_apps_port(
+    stack: dict[str, Any], services: dict[str, dict[str, Any]]
+) -> None:
+    """Rule 5: the entrypoint and resolver Hostinger's Traefik names (websecure,
+    letsencrypt) by default, the app's public port, and the network named on every
+    service Traefik routes to that hangs in more than one network."""
+    labels = services["app"]["labels"]
+    assert "traefik.http.routers.herd-app.entrypoints=${TRAEFIK_ENTRYPOINT:-websecure}" in labels
+    assert (
+        "traefik.http.routers.herd-app.tls.certresolver=${TRAEFIK_CERTRESOLVER:-letsencrypt}"
+        in labels
+    )
+    dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
+    port = re.search(r"HERD_PUBLIC_PORT=(\d+)", dockerfile)
+    assert port is not None
+    assert f"traefik.http.services.herd-app.loadbalancer.server.port={port[1]}" in labels
+    network = f"traefik.docker.network={stack['networks']['default']['name']}"
+    for name, service in services.items():
+        routed = "traefik.enable=true" in service.get("labels", [])
+        if routed and len(service.get("networks", ["default"])) > 1:
+            assert network in service["labels"], name
+
+
+def test_no_service_runs_a_shell_script(text: str, services: dict[str, dict[str, Any]]) -> None:
+    """Rule 7: logic lives in the image (`python -m app.stack`, `app.ops`), not in
+    multi-line shell scripts in the YAML a web editor shows."""
+    assert not re.search(r":\s*[|>][-+]?\s*$", text, re.M), "no block scalars"
+    shells = {"sh", "bash", "/bin/sh", "/bin/bash"}
+    for name, service in services.items():
+        for key in ("entrypoint", "command"):
+            value = service.get(key, [])
+            words = value.split() if isinstance(value, str) else value
+            assert not shells & set(words), f"{name}: {key}"
+            assert all("\n" not in str(word) for word in words), f"{name}: {key}"
+
+
+def test_the_app_shows_the_backup_services_plan(services: dict[str, dict[str, Any]]) -> None:
+    """The app reads the backup plan only to show it; it must be the plan the backup
+    service runs, with the same variable and default (no new variable in .env)."""
+    app, backup = services["app"]["environment"], services["backup"]["environment"]
+    for name in BACKUP_PLAN:
+        assert app[name] == backup[name], name
+        assert app[name].startswith(f"${{{name}:-"), name
