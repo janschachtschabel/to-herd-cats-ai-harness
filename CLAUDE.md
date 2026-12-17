@@ -20,7 +20,7 @@ Google Drive and mail (Tasks 1–24, `2026-12-03-m11-drive-und-mail.md`, demo
 closed by Task 24: spec, README, Steckbrief, both release notes) are built after it,
 collected for operators of 1.0.0 builds in `docs/RELEASE-NEXT.md` and prepared as
 `docs/RELEASE-1.1.0.md` (unreleased; versions and `RELEASED` unchanged until Jan's word;
-the head is `c5e7a9b1d3f6`). Acceptance (a) of M10 stands against the Google stub until
+the head is `e7c3a1f5b9d2`, final package Task 3). Acceptance (a) of M10 stands against the Google stub until
 Jan's real-Google check (J6), M11's against the Drive, Gmail, OAuth, IMAP and SMTP stubs
 until J1. Next: the final package; M5 Tasks 8–12 (embeddings, hybrid search, Docling,
 which registers in `drive/takeover.CONVERTERS`) are still open.
@@ -2966,6 +2966,29 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
   origin comment, a NOTICE line missing and a source path outside the allowed plugin
   folders (never `partner-built/`). Ruff never formats `app/skill_library/skills`
   (`extend-exclude`: the hashes are the source's text).
+- Skill library API and UI (final package Task 6; no migration, no setting;
+  `modules/skills/{library,library_adoption,library_schemas,library_router}.py`):
+  `library.library()` reads the manifest and every SKILL.md once per process
+  (`functools.cache`; `Library.entries()` by name, `get`; `Entry` with its `Source`).
+  `library_adoption.LibraryService` answers each entry's state for the scope asked
+  (`space_id` or org-wide): `available`, `adopted` (a skill of that name whose
+  description and content equal the library's), `differs` (any other of that name)
+  or `archived`. Routes (`COUNTED`, guard `skill` in `route_table.py`; without
+  `ai.use` 404 `skill.not_found` like the skill routes; rights `base.require_manage`):
+  `GET /api/skill-library` (`space_id`, `category`, paged by name), `GET …/{name}`
+  (content, source repository, commit, path, licence; unknown 404
+  `skill_library.not_found`), `POST …/adopt` (`names` 1–40, `space_id`): each an
+  ordinary skill through `SkillService` in a savepoint of its own, never over an
+  existing one (`skipped` with `exists`, `archived` or `unknown`), not assigned to any
+  agent, audited once `skill.library_adopted` (names, count skipped); `POST
+  …/{name}/refresh` (`skill_id`, `version`) writes the library's text as a new version
+  (409 `skill.version_conflict`, 422 `skill_library.name_mismatch`). Frontend
+  `features/skills/library/` („Aus Bibliothek …“ beside the import in a space's skills
+  and the admin page: grouped by category, a preview of the English text with source
+  and licence, adopt several, refresh one that differs). Tests
+  `test_skill_library.py`, `test_skill_library_sight.py`, `Library.test.tsx`,
+  `library/errors.test.ts`, e2e in `proposals-skills.spec.mjs`. The demo agents'
+  adoption of review skills (Task 6 Step 5) waits for Task 3.
 - Collab (`collab/`, Node 22, ESM): Hocuspocus server, talks only to the API's
   `/internal/collab/*` (internal token plus, per connection, a grant `herd_cg_…` bound
   to one page and generation, `wiki/collab_grants.py`; the session cookie never leaves
@@ -3467,6 +3490,37 @@ cd backend && HERD_DEMO_ADMIN_PASSWORD=… HERD_DEMO_PASSWORD=… \
   `api.py`) goes through the public API only; extend it and its test with each
   milestone. Tests import the builders as `from app.demo import tickets as
   demo_tickets` and the command's `main` from `scripts.demo_seed`.
+- Loading the demo from the administration (final package Task 3; migration
+  `e7c3a1f5b9d2`; setting `HERD_DEMO_ENABLED`, `true`, API only, chart `demo.enabled`,
+  never in the Hostinger stack; `docs/SICHERUNG.md` „Demo-Daten“): routes `GET|POST
+  /api/admin/demo`, `POST …/lock-people` (`app/demo/router.py`, guard `backup`, exempt
+  from the write limit: an owner's action, one at a time); `backup.manage` only, anyone
+  else and the switch off 404 `backup.not_found`. `demo_load` (one row per org, unique
+  `uq_demo_load_org` decides two loads at once across API nodes: 409 `demo.running`;
+  `state` running|done|failed, `step`, `error_code`, `archive` of the backup before,
+  `agents` made|skipped; `Keep`). `service.DemoService.load`: guard, demo there (a
+  `done` row or one of the `@demo.example` people: 409 `demo.exists`; a failed or
+  interrupted row alone does not block), the people's password by the app's rules
+  (422 `demo.password_invalid` with `details.reason`), `standing.standing` (fresh: no
+  ticket, no person's message, no team/open space but „Allgemein“, no page outside
+  personal spaces); not fresh needs `confirm == "demo.example"` (422
+  `demo.confirm_required`) and `HERD_BACKUP_DIR` (409 `demo.backup_required`); with a
+  backup directory a `BackupAdmin.request` always comes first. Shown state
+  `interrupted` (`demo.interrupted`) is derived: running and started over `STALE` (15
+  min) ago, or a `backup.restored` audit since it began. `runner.DemoRunner` (on
+  `app.state.demo`, stopped in the lifespan; pattern `ReplaceRunner`, one per process)
+  runs in the API process: waits for the backup (`demo.backup_failed`), opens the
+  owner's own session (device „Demo-Daten“, ended in `finally`), calls `build.seed(...,
+  admin=, parts=UI_PARTS, on_part=)` through `httpx.ASGITransport` on the same app
+  (`https://demo-data`), then `idle_agents.build` (two agents without a run when a
+  default model is assigned, else `agents=skipped`); codes `demo.worker_missing`
+  (`api.WorkerMissing`, the timelines not written in 60 s), `demo.step_failed`,
+  `demo.exists`; audits `demo.load_requested`, `demo.loaded`/`demo.load_failed`
+  (system), `demo.people_locked`; each change tells the owners through
+  `backups/live.tell_managers` (`backup.changed` with no run id).
+  The password lives only in the task's memory (`repr=False`) and as the people's
+  hashes (`tests/test_private_path_demo.py`). Tests `tests/factories_demo.py`
+  (`demo_bench` on `real_db` with an in-process worker), `test_demo_load*.py`.
 - Calendar event writes (M10 Task 3b, `modules/calendars`): `PATCH`/`DELETE
   /api/events/{id}` with `scope=all|this|following`, `occurrence` (the wall time in the
   series' zone, ISO without offset) and `version` (409 `event.version_conflict`). The
