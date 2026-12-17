@@ -72,7 +72,8 @@ async def start_stub(started: Running, logs: Path, *options: str) -> Stub:
                 sys.executable,
                 "-m",
                 "tests.support.imap_stub_process",
-                *("--user", STUB_USER, "--password", STUB_PASSWORD),
+                f"--user={STUB_USER}",
+                f"--password={STUB_PASSWORD}",  # it may begin with a dash
                 *options,
             ],
             cwd=BACKEND,

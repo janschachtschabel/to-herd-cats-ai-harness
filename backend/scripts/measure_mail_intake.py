@@ -24,7 +24,7 @@ import secrets
 import shutil
 import tempfile
 import uuid
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -84,6 +84,7 @@ async def measure(args: argparse.Namespace) -> dict[str, Any]:
     logs = Path(tempfile.mkdtemp(prefix="measure-intake-"))
     context = await context_of(database, args.head)
     interval = args.interval * 60
+    since_mails = utc_now() - timedelta(seconds=5)  # the stubs' mails arrive after it
     with running() as started:
         mails = ("--mails", str(MAILS), "--mail-bytes", "4096")
         stubs = [await start_stub(started, logs, "--delay-ms", str(STUB_DELAY_MS), *mails)]
@@ -95,7 +96,7 @@ async def measure(args: argparse.Namespace) -> dict[str, Any]:
             step = MAILBOXES // SLOW
             for n in range(SLOW):
                 places[n * step + step // 2] = stubs[1].where
-        ids = await _seed(database, places, utc_now())
+        ids = await _seed(database, places, since_mails)
         env = mail_env(
             logs, trust(stubs, logs), HERD_ROLE="worker", HERD_MAIL_POLL_MINUTES=str(args.interval)
         )
