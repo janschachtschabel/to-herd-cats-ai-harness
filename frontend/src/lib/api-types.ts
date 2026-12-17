@@ -4859,6 +4859,90 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/skill-library": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Library
+         * @description The shipped skills by name, each with its state against the target's skills.
+         */
+        get: operations["list_library_api_skill_library_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/skill-library/adopt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Adopt From Library
+         * @description Each named skill made in the target by the caller (version 1, not assigned);
+         *     a name the target holds is never overwritten. Each name is reported.
+         */
+        post: operations["adopt_from_library_api_skill_library_adopt_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/skill-library/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Library Entry
+         * @description One shipped skill with its text, source and licence; 404
+         *     `skill_library.not_found` for a name the library lacks.
+         */
+        get: operations["get_library_entry_api_skill_library__name__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/skill-library/{name}/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Refresh From Library
+         * @description The skill's description and content set to the library's (a new version) at
+         *     its `version` (409 `skill.version_conflict`); 422 `skill_library.name_mismatch`
+         *     for a skill of another name.
+         */
+        post: operations["refresh_from_library_api_skill_library__name__refresh_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/skill-proposals": {
         parameters: {
             query?: never;
@@ -10058,6 +10142,125 @@ export interface components {
             stop_reason: components["schemas"]["StopReason"] | null;
         };
         /**
+         * LibraryAdoptIn
+         * @description `space_id`: the space to adopt into; none: organisation-wide.
+         */
+        LibraryAdoptIn: {
+            /** Names */
+            names: string[];
+            /** Space Id */
+            space_id?: string | null;
+        };
+        /** LibraryAdoptOut */
+        LibraryAdoptOut: {
+            /** Adopted */
+            adopted: components["schemas"]["LibraryAdoptedOut"][];
+            /** Skipped */
+            skipped: components["schemas"]["LibrarySkippedOut"][];
+        };
+        /** LibraryAdoptedOut */
+        LibraryAdoptedOut: {
+            /** Name */
+            name: string;
+            /**
+             * Skill Id
+             * Format: uuid
+             */
+            skill_id: string;
+        };
+        /**
+         * LibraryEntryDetailOut
+         * @description With the skill's instructions (`content`, Markdown, English) and its source.
+         */
+        LibraryEntryDetailOut: {
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "product" | "support" | "marketing" | "sales" | "data" | "people" | "operations" | "engineering" | "design" | "finance" | "legal" | "productivity";
+            /** Content */
+            content: string;
+            /** Description */
+            description: string;
+            /** Name */
+            name: string;
+            /** Skill Id */
+            skill_id: string | null;
+            /** Skill Version */
+            skill_version: number | null;
+            source: components["schemas"]["LibrarySourceOut"];
+            state: components["schemas"]["LibraryState"];
+            summary: components["schemas"]["LibraryTextOut"];
+            title: components["schemas"]["LibraryTextOut"];
+        };
+        /**
+         * LibraryEntryOut
+         * @description `state` against the target's skills: `available` (none of the name), `adopted`
+         *     (an active one with the library's texts), `differs` (an active one with other
+         *     texts), `archived` (an archived one); `skill_id`/`skill_version` name that skill.
+         */
+        LibraryEntryOut: {
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "product" | "support" | "marketing" | "sales" | "data" | "people" | "operations" | "engineering" | "design" | "finance" | "legal" | "productivity";
+            /** Description */
+            description: string;
+            /** Name */
+            name: string;
+            /** Skill Id */
+            skill_id: string | null;
+            /** Skill Version */
+            skill_version: number | null;
+            state: components["schemas"]["LibraryState"];
+            summary: components["schemas"]["LibraryTextOut"];
+            title: components["schemas"]["LibraryTextOut"];
+        };
+        /** LibraryRefreshIn */
+        LibraryRefreshIn: {
+            /**
+             * Skill Id
+             * Format: uuid
+             */
+            skill_id: string;
+            /** Version */
+            version: number;
+        };
+        /**
+         * LibrarySkippedOut
+         * @description `reason`: exists (the target has an active skill of the name), archived (an
+         *     archived one), unknown (no such entry in the library).
+         */
+        LibrarySkippedOut: {
+            /** Name */
+            name: string;
+            reason: components["schemas"]["SkipReason"];
+        };
+        /** LibrarySourceOut */
+        LibrarySourceOut: {
+            /** Commit */
+            commit: string;
+            /** License */
+            license: string;
+            /** Path */
+            path: string;
+            /** Repository */
+            repository: string;
+        };
+        /**
+         * LibraryState
+         * @enum {string}
+         */
+        LibraryState: "available" | "adopted" | "differs" | "archived";
+        /** LibraryTextOut */
+        LibraryTextOut: {
+            /** De */
+            de: string;
+            /** En */
+            en: string;
+        };
+        /**
          * LinkCreate
          * @description Mirror a remote calendar into a new `external` calendar of one's personal space
          *     (counts toward its 20 calendars). A remote calendar the provider lets be read only
@@ -11578,6 +11781,13 @@ export interface components {
         Page_InspectableDmOut_: {
             /** Items */
             items: components["schemas"]["InspectableDmOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
+        /** Page[LibraryEntryOut] */
+        Page_LibraryEntryOut_: {
+            /** Items */
+            items: components["schemas"]["LibraryEntryOut"][];
             /** Next Cursor */
             next_cursor?: string | null;
         };
@@ -13283,6 +13493,11 @@ export interface components {
             /** Number */
             number: number;
         };
+        /**
+         * SkipReason
+         * @enum {string}
+         */
+        SkipReason: "exists" | "archived" | "unknown";
         /**
          * SkippedOut
          * @description `path`: the entry's name in the archive. `reason`: unsafe_path, not_markdown,
@@ -25356,6 +25571,144 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SearchResults"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_library_api_skill_library_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+                /** @description the target space; none: organisation */
+                space_id?: string | null;
+                /** @description only this category */
+                category?: ("product" | "support" | "marketing" | "sales" | "data" | "people" | "operations" | "engineering" | "design" | "finance" | "legal" | "productivity") | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_LibraryEntryOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adopt_from_library_api_skill_library_adopt_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LibraryAdoptIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryAdoptOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_library_entry_api_skill_library__name__get: {
+        parameters: {
+            query?: {
+                /** @description the target space; none: organisation */
+                space_id?: string | null;
+            };
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryEntryDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    refresh_from_library_api_skill_library__name__refresh_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LibraryRefreshIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SkillDetailOut"];
                 };
             };
             /** @description Validation Error */

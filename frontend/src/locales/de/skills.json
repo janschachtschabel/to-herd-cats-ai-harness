@@ -131,6 +131,56 @@
         "takeProposed": "Vorschlag übernehmen",
         "submit": "So annehmen"
       }
+    },
+    "library": {
+      "open": "Aus Bibliothek …",
+      "title": "Skill-Bibliothek",
+      "description": "Mitgelieferte Skills für Agenten. Ausgewählte Skills werden hier als eigene Skills angelegt; zugewiesen wird wie immer von Hand.",
+      "safe": "Ein Skill ist nur Text mit Anweisungen. Er gibt einem Agenten keine Rechte und keine Werkzeuge; nichts darin wird ausgeführt.",
+      "empty": "Die Bibliothek ist leer.",
+      "preview": "Ansehen",
+      "previewOf": "{{title}} ansehen",
+      "back": "Zurück zur Liste",
+      "english": "Die Anweisungen sind englisch: Sie richten sich an das Sprachmodell.",
+      "source": "Lizenz {{license}}, angepasst aus {{path}} (Stand {{commit}}).",
+      "sourceLink": "Quelle",
+      "adopt_one": "{{count}} Skill übernehmen",
+      "adopt_other": "{{count}} Skills übernehmen",
+      "adopted_one": "{{count}} Skill übernommen.",
+      "adopted_other": "{{count}} Skills übernommen.",
+      "skipped_one": "{{count}} nicht übernommen:",
+      "skipped_other": "{{count}} nicht übernommen:",
+      "assignHint": "Übernommene Skills sind noch keinem Agenten zugewiesen. Das geschieht in der Ansicht des Agenten.",
+      "differs": "Hier gibt es einen Skill dieses Namens mit anderem Text.",
+      "refresh": "Auf Bibliotheksstand bringen …",
+      "refreshQuestion": "Beschreibung und Anweisungen des vorhandenen Skills werden durch die der Bibliothek ersetzt (als neue Version, die alte bleibt in der Versionsliste).",
+      "refreshConfirm": "Ja, auf Bibliotheksstand bringen",
+      "refreshed": "Der Skill steht jetzt auf dem Stand der Bibliothek.",
+      "state": {
+        "available": "verfügbar",
+        "adopted": "übernommen",
+        "differs": "weicht ab",
+        "archived": "archiviert"
+      },
+      "reasons": {
+        "exists": "Einen Skill dieses Namens gibt es hier schon; er bleibt unverändert.",
+        "archived": "Ein archivierter Skill trägt diesen Namen; er bleibt unverändert.",
+        "unknown": "Diesen Skill hat die Bibliothek nicht."
+      },
+      "categories": {
+        "product": "Produkt",
+        "support": "Kundenservice",
+        "marketing": "Marketing",
+        "sales": "Vertrieb",
+        "data": "Daten",
+        "people": "Personal",
+        "operations": "Betrieb",
+        "engineering": "Technik",
+        "design": "Gestaltung",
+        "finance": "Finanzen",
+        "legal": "Recht",
+        "productivity": "Produktivität"
+      }
     }
   },
   "errors": {
@@ -152,6 +202,10 @@
       "no_change": "Der Vorschlag ändert nichts am Skill.",
       "invalid_reason": "Die Begründung fehlt oder ist zu lang (höchstens 300 Zeichen).",
       "bad_author": "Diesen Vorschlag kann nur ein Agent oder die handelnde Person machen."
+    },
+    "skill_library": {
+      "not_found": "Diesen Skill hat die Bibliothek nicht.",
+      "name_mismatch": "Der Skill trägt einen anderen Namen als der Eintrag der Bibliothek."
     }
   }
 }

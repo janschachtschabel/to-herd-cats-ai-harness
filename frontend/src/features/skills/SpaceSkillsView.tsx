@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { Plus, Upload } from 'lucide-react'
+import { Library, Plus, Upload } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
@@ -12,6 +12,7 @@ import { ImportSkillsDialog } from './ImportSkillsDialog'
 import { SkillFormDialog } from './SkillFormDialog'
 import { SkillList } from './SkillList'
 import { SkillToolbar } from './SkillToolbar'
+import { LibraryDialog } from './library/LibraryDialog'
 import { SkillProposalList } from './proposals/SkillProposalList'
 import { useSkillProposals } from './proposals/queries'
 import { SkillsViewTabs, type SkillsView } from './proposals/SkillsViewTabs'
@@ -30,6 +31,7 @@ export function SpaceSkillsView({ view = 'skills' }: { view?: SkillsView }) {
   const q = useDebouncedValue(search.trim(), 300)
   const [creating, setCreating] = useState(false)
   const [importing, setImporting] = useState(false)
+  const [browsing, setBrowsing] = useState(false)
 
   if (!abilities.read) return <EmptyState text={t('skills.noAccess')} />
   return (
@@ -43,6 +45,10 @@ export function SpaceSkillsView({ view = 'skills' }: { view?: SkillsView }) {
         </div>
         {abilities.manage && (
           <div className="flex flex-wrap gap-2">
+            <Button variant="outline" onClick={() => setBrowsing(true)}>
+              <Library aria-hidden />
+              {t('skills.library.open')}
+            </Button>
             <Button variant="outline" onClick={() => setImporting(true)}>
               <Upload aria-hidden />
               {t('skills.import.open')}
@@ -88,6 +94,7 @@ export function SpaceSkillsView({ view = 'skills' }: { view?: SkillsView }) {
         <>
           <SkillFormDialog open={creating} spaceId={space.id} onOpenChange={setCreating} />
           <ImportSkillsDialog open={importing} spaceId={space.id} onOpenChange={setImporting} />
+          <LibraryDialog open={browsing} spaceId={space.id} onOpenChange={setBrowsing} />
         </>
       )}
     </section>

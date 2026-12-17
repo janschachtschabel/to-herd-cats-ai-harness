@@ -10182,6 +10182,336 @@
         "title": "LastRunOut",
         "type": "object"
       },
+      "LibraryAdoptIn": {
+        "additionalProperties": false,
+        "description": "`space_id`: the space to adopt into; none: organisation-wide.",
+        "properties": {
+          "names": {
+            "items": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 40,
+            "minItems": 1,
+            "title": "Names",
+            "type": "array"
+          },
+          "space_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Space Id"
+          }
+        },
+        "required": [
+          "names"
+        ],
+        "title": "LibraryAdoptIn",
+        "type": "object"
+      },
+      "LibraryAdoptOut": {
+        "properties": {
+          "adopted": {
+            "items": {
+              "$ref": "#/components/schemas/LibraryAdoptedOut"
+            },
+            "title": "Adopted",
+            "type": "array"
+          },
+          "skipped": {
+            "items": {
+              "$ref": "#/components/schemas/LibrarySkippedOut"
+            },
+            "title": "Skipped",
+            "type": "array"
+          }
+        },
+        "required": [
+          "adopted",
+          "skipped"
+        ],
+        "title": "LibraryAdoptOut",
+        "type": "object"
+      },
+      "LibraryAdoptedOut": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "skill_id": {
+            "format": "uuid",
+            "title": "Skill Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "skill_id"
+        ],
+        "title": "LibraryAdoptedOut",
+        "type": "object"
+      },
+      "LibraryEntryDetailOut": {
+        "description": "With the skill's instructions (`content`, Markdown, English) and its source.",
+        "properties": {
+          "category": {
+            "enum": [
+              "product",
+              "support",
+              "marketing",
+              "sales",
+              "data",
+              "people",
+              "operations",
+              "engineering",
+              "design",
+              "finance",
+              "legal",
+              "productivity"
+            ],
+            "title": "Category",
+            "type": "string"
+          },
+          "content": {
+            "title": "Content",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "skill_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skill Id"
+          },
+          "skill_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skill Version"
+          },
+          "source": {
+            "$ref": "#/components/schemas/LibrarySourceOut"
+          },
+          "state": {
+            "$ref": "#/components/schemas/LibraryState"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/LibraryTextOut"
+          },
+          "title": {
+            "$ref": "#/components/schemas/LibraryTextOut"
+          }
+        },
+        "required": [
+          "name",
+          "category",
+          "title",
+          "summary",
+          "description",
+          "state",
+          "skill_id",
+          "skill_version",
+          "content",
+          "source"
+        ],
+        "title": "LibraryEntryDetailOut",
+        "type": "object"
+      },
+      "LibraryEntryOut": {
+        "description": "`state` against the target's skills: `available` (none of the name), `adopted`\n(an active one with the library's texts), `differs` (an active one with other\ntexts), `archived` (an archived one); `skill_id`/`skill_version` name that skill.",
+        "properties": {
+          "category": {
+            "enum": [
+              "product",
+              "support",
+              "marketing",
+              "sales",
+              "data",
+              "people",
+              "operations",
+              "engineering",
+              "design",
+              "finance",
+              "legal",
+              "productivity"
+            ],
+            "title": "Category",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "skill_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skill Id"
+          },
+          "skill_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skill Version"
+          },
+          "state": {
+            "$ref": "#/components/schemas/LibraryState"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/LibraryTextOut"
+          },
+          "title": {
+            "$ref": "#/components/schemas/LibraryTextOut"
+          }
+        },
+        "required": [
+          "name",
+          "category",
+          "title",
+          "summary",
+          "description",
+          "state",
+          "skill_id",
+          "skill_version"
+        ],
+        "title": "LibraryEntryOut",
+        "type": "object"
+      },
+      "LibraryRefreshIn": {
+        "additionalProperties": false,
+        "properties": {
+          "skill_id": {
+            "format": "uuid",
+            "title": "Skill Id",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "skill_id",
+          "version"
+        ],
+        "title": "LibraryRefreshIn",
+        "type": "object"
+      },
+      "LibrarySkippedOut": {
+        "description": "`reason`: exists (the target has an active skill of the name), archived (an\narchived one), unknown (no such entry in the library).",
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/SkipReason"
+          }
+        },
+        "required": [
+          "name",
+          "reason"
+        ],
+        "title": "LibrarySkippedOut",
+        "type": "object"
+      },
+      "LibrarySourceOut": {
+        "properties": {
+          "commit": {
+            "title": "Commit",
+            "type": "string"
+          },
+          "license": {
+            "title": "License",
+            "type": "string"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "repository": {
+            "title": "Repository",
+            "type": "string"
+          }
+        },
+        "required": [
+          "repository",
+          "commit",
+          "path",
+          "license"
+        ],
+        "title": "LibrarySourceOut",
+        "type": "object"
+      },
+      "LibraryState": {
+        "enum": [
+          "available",
+          "adopted",
+          "differs",
+          "archived"
+        ],
+        "title": "LibraryState",
+        "type": "string"
+      },
+      "LibraryTextOut": {
+        "properties": {
+          "de": {
+            "title": "De",
+            "type": "string"
+          },
+          "en": {
+            "title": "En",
+            "type": "string"
+          }
+        },
+        "required": [
+          "de",
+          "en"
+        ],
+        "title": "LibraryTextOut",
+        "type": "object"
+      },
       "LinkCreate": {
         "additionalProperties": false,
         "description": "Mirror a remote calendar into a new `external` calendar of one's personal space\n(counts toward its 20 calendars). A remote calendar the provider lets be read only\nis linked `read_only` when `two_way` is asked.",
@@ -14452,6 +14782,33 @@
           "items"
         ],
         "title": "Page[InspectableDmOut]",
+        "type": "object"
+      },
+      "Page_LibraryEntryOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/LibraryEntryOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "Page[LibraryEntryOut]",
         "type": "object"
       },
       "Page_LinkOut_": {
@@ -19291,6 +19648,15 @@
         ],
         "title": "SkillVersionOut",
         "type": "object"
+      },
+      "SkipReason": {
+        "enum": [
+          "exists",
+          "archived",
+          "unknown"
+        ],
+        "title": "SkipReason",
+        "type": "string"
       },
       "SkippedOut": {
         "description": "`path`: the entry's name in the archive. `reason`: unsafe_path, not_markdown,\nexists, duplicate, too_deep, too_large, invalid_text, unreadable, no_page, or why an\nattachment was refused (type_not_allowed, type_mismatch, filename_invalid).",
@@ -40249,6 +40615,276 @@
         "summary": "Search",
         "tags": [
           "search"
+        ]
+      }
+    },
+    "/api/skill-library": {
+      "get": {
+        "description": "The shipped skills by name, each with its state against the target's skills.",
+        "operationId": "list_library_api_skill_library_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "description": "the target space; none: organisation",
+            "in": "query",
+            "name": "space_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "the target space; none: organisation",
+              "title": "Space Id"
+            }
+          },
+          {
+            "description": "only this category",
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "product",
+                    "support",
+                    "marketing",
+                    "sales",
+                    "data",
+                    "people",
+                    "operations",
+                    "engineering",
+                    "design",
+                    "finance",
+                    "legal",
+                    "productivity"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "only this category",
+              "title": "Category"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_LibraryEntryOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Library",
+        "tags": [
+          "skills"
+        ]
+      }
+    },
+    "/api/skill-library/adopt": {
+      "post": {
+        "description": "Each named skill made in the target by the caller (version 1, not assigned);\na name the target holds is never overwritten. Each name is reported.",
+        "operationId": "adopt_from_library_api_skill_library_adopt_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LibraryAdoptIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryAdoptOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Adopt From Library",
+        "tags": [
+          "skills"
+        ]
+      }
+    },
+    "/api/skill-library/{name}": {
+      "get": {
+        "description": "One shipped skill with its text, source and licence; 404\n`skill_library.not_found` for a name the library lacks.",
+        "operationId": "get_library_entry_api_skill_library__name__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "title": "Name",
+              "type": "string"
+            }
+          },
+          {
+            "description": "the target space; none: organisation",
+            "in": "query",
+            "name": "space_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "the target space; none: organisation",
+              "title": "Space Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryEntryDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Library Entry",
+        "tags": [
+          "skills"
+        ]
+      }
+    },
+    "/api/skill-library/{name}/refresh": {
+      "post": {
+        "description": "The skill's description and content set to the library's (a new version) at\nits `version` (409 `skill.version_conflict`); 422 `skill_library.name_mismatch`\nfor a skill of another name.",
+        "operationId": "refresh_from_library_api_skill_library__name__refresh_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "title": "Name",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LibraryRefreshIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SkillDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Refresh From Library",
+        "tags": [
+          "skills"
         ]
       }
     },
