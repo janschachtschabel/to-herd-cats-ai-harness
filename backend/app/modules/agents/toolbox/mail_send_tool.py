@@ -59,8 +59,9 @@ EXHAUSTED = (
 )
 UNKNOWN = (
     "mail.send_outcome_unknown: this mail was handed on for sending, but how it ended "
-    "was never recorded (the work was interrupted). It may have gone out. It was not "
-    "sent again: never send it again yourself; tell the person, who sees the draft."
+    "was never recorded (the work was interrupted or took too long). It may have gone "
+    "out. It was not sent again: never draft or send it again yourself; tell the "
+    "person, who sees the draft's state in the mail view."
 )
 
 

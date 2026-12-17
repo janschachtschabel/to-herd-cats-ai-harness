@@ -29,8 +29,10 @@ waits for the person's release (a call the gate lets pass unreleased is refused)
 `begin` runs after it in the first transaction, and the entry written then, before
 the call and committed with it, says the outcome is unknown (`OutsideTool.unknown`);
 it alone carries the family the cap counts (every send begun, refused ones too). A
-lost worker's take-up replays it, so nothing is sent twice; a second transaction that
-runs out of time leaves it as the result. Its outcome is written right after the call
+lost worker's take-up replays it, so nothing is sent twice; a second transaction, or
+the outcome's own record (`outside_sending.sent`), that runs out of time leaves it as
+the result: the model hears the mail may have gone out, never that nothing was kept
+(review M11c RM11C-3). Its outcome is written right after the call
 (`outside_sending.sent`), whatever became of the run meanwhile.
 
 A released call refused before it runs (the cap, the policy, `prepare`, a sending
@@ -105,7 +107,12 @@ async def call_outside(
     if not isinstance(first, _Asking):
         return first
     if first.placeholder is not None:  # sent and settled whatever becomes of the run
-        outcome, duration_ms = await sent(host, outside, first.prepared)
+        try:
+            outcome, duration_ms = await sent(host, outside, first.prepared)
+        except Exception as exc:  # handed on, its record timed out (review M11c RM11C-3)
+            if is_timeout(exc):
+                return first.placeholder
+            raise
     else:
         started = time.perf_counter()
         outcome = await outside.call(first.prepared)
