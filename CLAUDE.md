@@ -28,7 +28,8 @@ inbox, drafts and sending, a mail taken over into a ticket or a thread, the syst
 reporter, mail messages and `mail_paused`, the intake of team mailboxes, built; Task 16,
 the mail interface, built; Task 17, agents reading Drive, built; Task 18, agents
 reading the asker's own mailbox and the outside mark, built; Task 19, agents drafting
-mail and sending it after release, built; the M11a
+mail and sending it after release, built; Task 21, operation (metrics, alerts, the
+settings in Compose and the chart, docs), built; the M11a
 module review's fixes MA-1..MA-6 and the M11b module review's MB-1..MB-7 done)
 END
 and M5 Tasks 8–12.
@@ -1843,7 +1844,7 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
     (`locks.chain_of`: the file and every folder `below.above` meets walking up, ≤ 5
     `get`s), taken only when the linked folder is in it, never by `folder_ids` (404
     `drive.file_not_found`); `HERD_DRIVE_READ_MAX_BYTES` (`core/config_drive.py`, 5
-    MiB, API; Compose and chart in Task 21). One transaction after Google:
+    MiB, API and worker; chart `drive.readMaxBytes`). One transaction after Google:
     `PageService.create(..., source=VersionSource.IMPORT, no_ai=)` (a draft, no page
     events; `no_ai` new on `create`), locked when the chain is locked anywhere
     (`locks.locked_chain` → `LinkRepository.any_locked`: a link of any id of the chain
@@ -1917,8 +1918,8 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
     its own), `DriveLinks.test.tsx`, `AttachDialog.test.tsx`, `Accounts.test.tsx`,
     `TakeOver.test.tsx`, `DriveSearch.test.tsx`, `IntegrationSettings.test.tsx`.
 - Agents read Drive (M11 Task 17, decisions 21–23, I1–I5, I8; no migration, no route;
-  setting `HERD_DRIVE_MAX_READS_PER_RUN`, 30, 1–1,000, worker only, Compose/chart in
-  Task 21; `HERD_DRIVE_READ_MAX_BYTES` is read by the worker too):
+  setting `HERD_DRIVE_MAX_READS_PER_RUN`, 30, 1–1,000, worker only, chart
+  `drive.maxReadsPerRun`; `HERD_DRIVE_READ_MAX_BYTES` is read by the worker too):
   - Tools (level 1, READ): `list_drive_links` (exactly one of `ticket`, `page_id`,
     `space_id`; pages of 50 by `after`; Google never asked; `agents/toolbox/
     drive_tools.py`), `search_drive` (`query` 1–200; one Google page per request of
@@ -1975,7 +1976,7 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
     `test_review_m11_task17.py`.
 - Agents read mail (M11 Task 18, decisions 19 reading part and 20, J6, J7; migration
   `a9d4e2f6c8b1` on `e5b1c7d3f9a2`; setting `HERD_MAIL_MAX_READS_PER_RUN`, 50,
-  1–1,000, worker only, Compose/chart in Task 21; `mail/{ai_switch,agent_access,
+  1–1,000, worker only, chart `mail.maxReadsPerRun`; `mail/{ai_switch,agent_access,
   agent_repository,outside_hooks}.py`, `agents/outside_mark.py`,
   `agents/toolbox/mail_reading.py`):
   - `mailbox.ai_access` (default false, check `ck_mailbox_ai_access_personal`: only
@@ -2034,7 +2035,7 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
     `test_review_m11_task18.py`, `test_review_m11_task18_mail.py`.
 - Agents draft and send mail (M11 Task 19, decisions 19 writing part, 20, 22; migration
   `c5e7a9b1d3f6` on `a9d4e2f6c8b1`: `mail_draft.run_id`; setting
-  `HERD_MAIL_MAX_SENDS_PER_RUN`, 5, 1–100, worker only, Compose/chart in Task 21; the
+  `HERD_MAIL_MAX_SENDS_PER_RUN`, 5, 1–100, worker only, chart `mail.maxSendsPerRun`; the
   worker now reads `HERD_MAIL_SEND_PER_DAY` too; `agents/toolbox/{mail_writing,
   mail_send_tool}.py`, `mail/approval_view.py`, `agents/approvals/shown.py`):
   - Where a run writes: `AgentMail.sendable()` (`Sendable(mailbox_id, label)`) and
@@ -2368,7 +2369,7 @@ END
     `test_mail_messages.py`, `test_mail_paused_notices.py`,
     `test_private_path_mail_activity.py`; the review's fixes `test_drive_fixes_m11a.py`.
 - Mail intake (M11 Task 15b, decision 17, J8; migration `b6f2d8a4c1e7`; setting
-  `HERD_MAIL_POLL_MINUTES`, 5, 1–1,440, worker only, Compose/chart in Task 21;
+  `HERD_MAIL_POLL_MINUTES`, 5, 1–1,440, worker only, chart `mail.pollMinutes`;
   `modules/mail/{intake,intake_repository,intake_switch,outcome,poll_reading,polling,
   poll_work,gauges,gauge_repository}.py`, `worker/mail_poll.py`):
   - `mailbox.intake` (a space's only, check `ck_mailbox_intake_team`), `intake_since`,
@@ -2431,6 +2432,44 @@ END
     `test_private_path_mail_intake.py`, `test_mail_intake_fixes.py`; the review's
     proofs `test_review_m11_task15b.py`, `_gmail.py`. `PrivateMail.words` hold letters
     only (no id or timestamp can contain one).
+- Drive and mail operation (M11 Task 21, decision 26; no migration, no route;
+  `docs/MAIL.md` and `docs/DRIVE.md` „Betrieb“):
+  - Metrics carry fixed words only (`tests/test_m11_metrics.py`): `drive/metrics.py`
+    `herd_drive_calls_total{op,outcome}` (counted in `DriveClient._call`: `op` `about`,
+    `get`, `list`, `export`, `download`; `outcome` `ok`, `missing` (403/404), `http_4xx`,
+    `http_5xx` or a known `google.<word>` without its prefix, else `failed`;
+    `metrics.outcome_of`); worker gauge `herd_drive_accounts{state}`
+    (`drive/gauges.drive_gauges()`, lazily registered, livemax; SQL in
+    `drive/gauge_repository.py`, a row without connector reads `needs_reconnect`), read
+    by `DueLoop.update_metrics` in a step of its own (`drive.metrics_failed`, skipped in
+    maintenance); `herd_mail_gate_waiting` (livesum): `core/slot_gate.SlotGate(...,
+    waiting=)` calls `waiting(+1)`/`(-1)` around a wait for a slot only (a free slot is
+    taken without counting), `mail/gate.py` passes `metrics.gate_waiting`.
+    `herd_mail_sends_total` and `herd_mail_intake_total` pre-create every outcome so
+    `increase()` sees the first. A new Drive or mail gauge goes into its `*_gauges()`,
+    which `scripts/check_alert_metrics.py` calls.
+  - Alerts (`files/prometheus-rules.yaml`, promtool cases in `tests/rules-test.yaml`):
+    `HerdMailPollLagging` (`herd_mail_poll_lag_seconds` > 1,800 for 10 min),
+    `HerdMailboxesFailing` (≥ 3 failing or ≥ half of active and failing, 30 min),
+    `HerdMailSendUnknown` (any `unknown` send in 24 h), `HerdMailIntakeSkipping` (any
+    skipped mail in an hour), `HerdDriveAccountsFailing` (over half of 30 minutes'
+    Drive calls failed, at least 10, not counting `missing`, `too_large`, `throttled`;
+    or ≥ half of active and to-reconnect accounts to reconnect, at least 3, held 30
+    min; for 15 min).
+  - Settings (decision 26, ruling MB-6): in `deploy/compose/compose.yml` (`app`) and
+    `compose.nodes.yml` (the API anchor the shared ones, the worker all) and the chart
+    (`drive.readMaxBytes`, `drive.maxReadsPerRun`, `mail.allowedHosts`, `mail.maxBytes`,
+    `mail.textFetchBytes`, `mail.parseCpuSeconds`, `mail.sendPerDay`, `mail.pollMinutes`,
+    `mail.maxReadsPerRun`, `mail.maxSendsPerRun`; helpers `herd.driveEnv`/`herd.mailEnv`
+    for API and worker, the per-run limits and the poll interval worker only, none in
+    collab or the migrate job); never in the Hostinger stack
+    (`tests/test_m11_settings_deploy.py`, also that chart defaults equal the code's).
+    `mail.egress` (default any address on TCP 993, 143, 465, 587; `[]` none) becomes a
+    NetworkPolicy `<fullname>-mail-egress` for API and worker under
+    `networkPolicy.enabled`; Gmail and Drive go through `networkPolicy.aiEgress`. Chart
+    rules `deploy/helm/scripts/chart-rules-integrations.sh`. A new Drive or mail setting
+    goes into both Compose files, the chart (values, schema, helper, chart rule) and that
+    test.
 - Mail UI (M11 Task 16; no route, no migration; `frontend/src/features/mail/{keys,
   abilities,queries,mutations,format}.ts`, `mailboxes/`, `inbox/`, `drafts/`,
   `takeover/`, `refs/`, `features/admin/integrations/{MailApps,MailAppDialog,
@@ -2568,6 +2607,25 @@ END
   people}.py`). The load test's calendar scenario: `deploy/compose/loadmix.py
   --scenario calendar` (`loadcalendar.py`, free/busy on every fifth turn to stay below
   its limit; `loadsetup.py --events N`).
+- Mail measurements (M11 Task 23, Steckbrief „E-Mail (M11)“, `docs/MAIL.md` „Grenzen“):
+  `HERD_MEASURE_DATABASE_URL=… uv run python -m scripts.measure_mail <command> --out
+  run.json` (the URL never on the command line; a database whose name holds no
+  `measure` is refused unless `--own-database`; `child` needs no database) with `view`,
+  `memory`, `hanging`, `child`, `intake`, `intake_slow` (`measure_mail_view.py`,
+  `_child.py`, `_intake.py`; processes, people and mailboxes `measure_mail_app.py`,
+  `measure_mail_seed.py`, the API and worker through `measure_calendar_procs`), against
+  the IMAP stub as a process (`tests/support/imap_stub_process.py`: TLS with its own CA
+  in `SSL_CERT_FILE`, `--delay-ms` before each greeting, `--mode silent`, mails made of
+  a size, JSON `{port, ca}` on stdout). `measure_mail_report.py` judges the files
+  against targets fixed in it beforehand (`STUB_DELAY_MS` 200, `LATENCY_GATES`,
+  `MIN_CALLS`, `LIMITS`; exit 1 on a miss; tests `test_measure_mail_report.py`).
+  Measured 17.12.2026 (4 vCPU, shared): child p95 113–114 ms, memory +28–35 MiB,
+  intake 100 mailboxes 56–68 s (0.19–0.23 intervals) met; the view with 20 at once
+  (list p95 539–717 ms, 8 of 200 `mail.busy`: the gate's 8 slots and 4 waiting) and 8
+  hanging servers (they hold every slot for 15 s, 34 of 50 ordinary calls 429) missed,
+  remedies in the Steckbrief, not built; MB-7 (a poll round waits for its slowest):
+  8 slow servers stretch the pass to 524 s (1.75 intervals at 5 minutes). Gmail is not
+  measured.
 - Google REST (M11 Task 2, decisions 7–9, I5, I11; no migration, setting or route):
   - `core/google_transport.py` is the one transport to Google (the calendar's
     client and `core/google_api.py`): `send` through `core/egress.py` (`RULES`:
@@ -2693,7 +2751,8 @@ END
   RLIMIT_FSIZE), never through
   JSON; 2 children per process and event loop, 8 waiting ≤ 10 s, else 429
   `mail.busy`; any child failure 422 `mail.too_costly`. Settings in
-  `core/config_mail.py` (not yet in Compose or the chart: Task 21).
+  `core/config_mail.py` (in Compose and the chart since M11 Task 21, see „Drive and
+  mail operation“).
   `tests/test_mail_hostile.py` holds every shape of `tests/support/mail_hostile.py`
   (2 MiB) within 5 million counted Python calls (`HERD_TEST_MAIL_WALL=1` also times
   them); samples in `tests/data/mail/*.eml` (made up, no real people).
