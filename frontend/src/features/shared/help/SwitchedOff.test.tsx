@@ -1,6 +1,6 @@
 import { screen, waitFor } from '@testing-library/react'
 import { beforeAll, describe, expect, test } from 'vitest'
-import type { Permission } from '@/test/api'
+import type { Permission } from '@/lib/api'
 import { apiError, makeMe, makeSpace, mockApi, page } from '@/test/api'
 import { renderApp } from '@/test/render'
 
