@@ -102,7 +102,19 @@ agents read the asker's own mailbox (M11 Task 18): `search_mail`, `read_mail`
 (level 1); agents draft mail and send it after release (M11 Task 19): `draft_mail`
 (level 2), `send_mail` (level 4, always released); the catalog has 37 tools.
 Planned, not present: embeddings, hybrid search, Docling conversion (M5 Tasks 8–11).
-Operations: `README.md` (Betriebshinweise),
+Operations: `README.md` (what the app is, the three installation paths, first steps,
+the documents, development; final package Task 9), `docs/INSTALLATION.md` (Hostinger,
+Compose and Helm compared, the Hostinger and Compose guides; Helm in
+`deploy/helm/to-herd-cats-ai/README.md`), `docs/BETRIEB.md` (Betriebshinweise and
+Freigaben und Updates, moved out of the README), `docs/KONFIGURATION.md` (one row per
+setting, `| \`HERD_NAME\` | Standard | gelesen von | Wirkung | Compose | Chart |
+Hostinger |`, under one heading per area whose anchor Task 8's help links and
+`/admin/system` name; `tests/test_settings_doc.py` holds it to `Settings`,
+`FILE_SECRETS`, the names collab, the stack, launch, demo, Compose and the chart read,
+their defaults and bounds and the three columns: a new setting adds its row),
+`docs/BENUTZUNG.md` (a short guide for people, one paragraph and a link per area;
+`tests/test_doc_links.py` checks every relative link and anchor of the README, `docs/`
+and the two deploy READMEs),
 `docs/STECKBRIEF.md` (update its measurements each milestone), `docs/WIKI.md` (wiki use
 and reverse-proxy operation), `docs/NACHRICHTEN.md` (messaging use, worker/outbox, SSE
 behind a proxy), `docs/TICKETS.md` (ticket use and operation, sprints and the new
@@ -2950,22 +2962,57 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
   `check_skill_library.CATEGORIES`) adapted from knowledge-work-plugins (Anthropic,
   Apache-2.0) at the commit `manifest.yaml` pins (`source`; per skill `name` = folder =
   head name, `category`, `path` in the source, `upstream_sha256`, `sha256`, `title` and
-  `summary` in de and en, written by hand), with `LICENSE` (the source's) and `NOTICE`
-  (every file with its source path, „modified“); the root `NOTICE` names source and
+  `summary` in de and en, written by hand), with `LICENSE` (the plugin folders'
+  `product-management/LICENSE` at that commit, without the root file's stray tail,
+  review RW1-6) and `NOTICE` (every file with its source path, „modified“); the root `NOTICE` names source and
   commit. Never edit a SKILL.md by hand: `scripts/skill_library_adapt.py --from <clone>
-  --commit <sha> [--check]` derives every file, the hashes and the library's NOTICE
+  --commit <sha> [--check]` derives every file, the hashes, the library's NOTICE and LICENSE
   from a clone outside the repository (read as text only, `python -I`; its
   `.git/HEAD` must name the commit): head reduced to name, description, `license`,
   `metadata` (source, commit, path); the CONNECTORS.md note and `## Usage` dropped;
-  `~~` placeholders as neutral words (`REPLACEMENTS`); the few sentences of `EDITS`
-  reworded (each must occur once); a closing origin comment. Its content is untrusted
+  `~~` placeholders as neutral words (`REPLACEMENTS`); a „How It Works“ box's
+  STANDALONE and SUPERCHARGED parts dropped (`_BANNER`); the few sentences of `EDITS`
+  reworded (each must occur once; also web search and things done „automatically“,
+  review RW1-7); a closing origin comment naming `backend/app/skill_library/LICENSE`
+  and `NOTICE` by their place, so it holds once adopted or exported (RW1-5). Its content is untrusted
   like any skill. `scripts/check_skill_library.py` (CI job `licenses`;
   `tests/test_skill_library_files.py`) refuses an unlisted, missing or changed file, a
   head beyond name/description/license/metadata, leftover `~~`, side-file links,
-  command arguments, slash commands, „Claude“ or local settings, a file without its
-  origin comment, a NOTICE line missing and a source path outside the allowed plugin
+  command arguments, slash commands, „Claude“, local settings, a connected-tools banner
+  or „Via web search“, a head `metadata` other than the manifest's source, commit and
+  path (RW1-4), a LICENSE whose whitespace-collapsed text is not `LICENSE_SHA256`
+  (RW1-2), a file without its origin comment, a NOTICE line missing and a source path outside the allowed plugin
   folders (never `partner-built/`). Ruff never formats `app/skill_library/skills`
   (`extend-exclude`: the hashes are the source's text).
+- Help and the system page (final package Task 8, A2; review
+  `docs/superpowers/reviews/2026-12-17-konfiguration-und-hilfe.md`, its rows ticked):
+  - `GET /api/admin/system` (`modules/system_info`, `audit.read`, else 404
+    `system.not_found`; guard `system` in `tests/route_table.py`, a read, not counted):
+    the version and the operator's settings in groups. `listing.py` names how each is
+    shown (`Show.VALUE` the value, `SET_ONLY` only whether it is set (every secret,
+    password, token, file-bound or URL-bound setting, S6), `ORIGIN` a URL's origin
+    alone); `SHOWN` and `EXEMPT` (with its reason) together cover every `Settings`
+    field (`tests/test_system_info.py`). A new setting goes into one of them.
+  - Frontend: `/admin` is an overview (`features/admin/AdminHome.tsx`, a card per page
+    the person may open) and `/admin/system` (`features/admin/system/`, `audit.read`;
+    `BackupPlan` in the backup page reads it). Help components in
+    `features/shared/help/`: `FieldHelp`, `HelpSwitch`, `HelpCheck`, `HelpRadio` (a
+    control with its sentence through `aria-describedby`), `HelpLink`/`docs.ts` (a
+    document's place), `SwitchedOff` (Drive, mail or calendar sync off: who switches it
+    on, a link with the right); `features/shared/zones/` (`ZoneOptions`: the browser's
+    zone, common zones, all by region; profile and automations).
+    `features/admin/help.test.tsx` opens every `/admin` route and fails for a form
+    control without a description (`NO_HELP_NEEDED` lists the exempt with a reason).
+  - Locales `help.json`, `system.json`, `audit.json` (action names and areas). The
+    audit filter groups actions by area (`features/admin/audit/actions.ts`,
+    `AUDIT_ACTIONS`); `tests/test_audit_action_names.py` scans the backend's
+    `record`/`record_system` calls and fails when the written actions and that list
+    differ. One word for a Google app's secret: „Client-Secret“. Automations outside
+    their pages are „Aufgaben für Agenten“.
+  - Asking first: removing a space member, giving „Verwalter“ and lowering one's own
+    role (`spaces/memberQuestions.ts`), locking a page for AI. Every space shows its
+    AI policy, agent write policy and review interval to its members (`SpaceRules`).
+    A connection's prices are set in its form (`ai/connections/form.ts`, `prices`).
 - Skill library API and UI (final package Task 6; no migration, no setting;
   `modules/skills/{library,library_adoption,library_schemas,library_router}.py`):
   `library.library()` reads the manifest and every SKILL.md once per process
@@ -3274,7 +3321,8 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
    business logic in React components.
 4. Files ≤ 300 lines; split by responsibility (`tests/test_file_lengths.py`: every
    `.py`, `.ts`, `.tsx` and `.mjs` under `backend/app`, `frontend/src` and `collab`,
-   the generated `src/lib/api-types.ts` excepted).
+   the generated `src/lib/api-types.ts` excepted; `backend/tests`, `backend/scripts`
+   and `e2e` are not held, final package decision 17).
 5. Every persisted field is read by a code path covered by a test. No fields "for later".
 6. Every list endpoint is paginated (`limit` ≤ 100, `cursor`); every write that can
    race uses a `version` column and answers 409 on conflict.
@@ -3472,7 +3520,10 @@ cd backend && HERD_DEMO_ADMIN_PASSWORD=… HERD_DEMO_PASSWORD=… \
   and nothing in `app/demo` imports `app.modules`, `app.core.db` or SQLAlchemy but the
   files `tests/test_demo_imports.MAY_REACH_THE_DATABASE` names): `build.py` (`seed`,
   `Seeded`, `DemoExists`; `seed(..., admin=` a client signed in already, `parts=` a
-  subset of `PARTS`, `built_parts` drops a part whose `NEEDS` are left out; the people
+  subset of `PARTS`, `built_parts` drops a part whose `NEEDS` are left out, `automations`
+  needing `tickets` for its tag, review RW1-1; a lookup of what another part makes is
+  `api.first(..., missing)`, `DemoFailed` `demo.missing.<what>`, never a bare `next`
+  (`test_demo_parts.py`); the people
   and „Team Nord“ always) (+ `tickets.py`, `sprints.py`,
   `messaging.py`, `ai.py`, `ai_model.py`, `automations.py`,
   `mcp.py`, `oidc.py` (only with `--oidc-stub`), `totp.py` (only with
@@ -3511,7 +3562,8 @@ cd backend && HERD_DEMO_ADMIN_PASSWORD=… HERD_DEMO_PASSWORD=… \
   `app.state.demo`, stopped in the lifespan; pattern `ReplaceRunner`, one per process)
   runs in the API process: waits for the backup (`demo.backup_failed`), opens the
   owner's own session (device „Demo-Daten“, ended in `finally`), calls `build.seed(...,
-  admin=, parts=UI_PARTS, on_part=)` through `httpx.ASGITransport` on the same app
+  admin=, parts=UI_PARTS, on_part=)` (no stub, model, TOTP file or `from_env`:
+  `tests/test_demo_load_reach.py`, review RW1-10) through `httpx.ASGITransport` on the same app
   (`https://demo-data`), then `idle_agents.build` (two agents without a run when a
   default model is assigned, else `agents=skipped`); codes `demo.worker_missing`
   (`api.WorkerMissing`, the timelines not written in 60 s), `demo.step_failed`,
