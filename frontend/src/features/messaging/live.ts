@@ -6,7 +6,7 @@ import { agentKeys } from '@/features/agents/keys'
 import { approvalKeys } from '@/features/approvals/queries'
 import { automationEventKeys, automationKeys } from '@/features/automations/queries'
 import { backupKeys } from '@/features/backup/queries'
-import { calendarKeys } from '@/features/calendars/keys'
+import { calendarKeys, COUNTED_CALENDAR_ROOTS } from '@/features/calendars/keys'
 import { calendarEventKeys } from '@/features/calendars/live'
 import { driveKeys, GOOGLE_ROOT } from '@/features/drive/keys'
 import { MAIL_PROVIDER_ROOT, mailKeys } from '@/features/mail/keys'
@@ -27,10 +27,14 @@ type Key = readonly unknown[]
 export const COALESCE_MS = 250
 
 /** Every query (`access.changed`: what one may see has changed) but those that ask a
- *  provider and count against the person's limit (`ASKS_A_PROVIDER`): the server judges
- *  them again when she asks again (review M11 R7-1). */
+ *  provider or count against the person's limit (`ASKS_A_PROVIDER`): the server judges
+ *  them again when she asks again (review M11 R7-1; the calendar's, G4-6). */
 const EVERYTHING: Key = []
-const ASKS_A_PROVIDER: ReadonlySet<unknown> = new Set([GOOGLE_ROOT, MAIL_PROVIDER_ROOT])
+const ASKS_A_PROVIDER: ReadonlySet<unknown> = new Set([
+  GOOGLE_ROOT,
+  MAIL_PROVIDER_ROOT,
+  ...COUNTED_CALENDAR_ROOTS,
+])
 
 function isKnownChannel(queryClient: QueryClient, conversationId: string): boolean {
   const data = queryClient.getQueryData<InfiniteData<Page<Conversation>>>(messagingKeys.channels)

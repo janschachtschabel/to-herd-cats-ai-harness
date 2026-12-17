@@ -112,3 +112,31 @@ describe('the kept version in words', () => {
     expect(row(view, 'Dauer')?.value).toBe('jeweils 3 Tage')
   })
 })
+
+describe('a kept version in a zone this browser does not know (G4-5)', () => {
+  test('is still worded, its occurrences read in UTC', () => {
+    const view = keptView(
+      series(
+        { zone: 'Mars/Olympus' },
+        {
+          '2026-11-30T09:00:00': {
+            at: '2026-11-30T09:00:00+00:00',
+            seconds: 3600,
+            status: 'cancelled',
+            busy: true,
+            title: 'Teamrunde',
+            location: 'Raum 4',
+            description: null,
+            visibility: 'default',
+            addresses: [],
+          },
+        },
+      ),
+      'de',
+      'Europe/Berlin',
+      t,
+    )
+    expect(row(view, 'Wiederholung')?.value).toBe('Wöchentlich am Montag')
+    expect(view.overrides).toHaveLength(1)
+  })
+})

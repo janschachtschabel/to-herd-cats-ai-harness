@@ -34,12 +34,21 @@ export const calendarKeys = {
   event: (eventId: string) => ['calendars', 'event', eventId] as const,
 }
 
+/** The roots of calendar questions that are counted or ask a provider: kept outside
+ *  `calendars`, and never asked again by a live refresh, `access.changed` included
+ *  (review G4-6). */
+export const REMOTE_ROOT = 'calendar-remote'
+export const DRY_RUN_ROOT = 'calendar-dry-run'
+export const FREEBUSY_ROOT = 'calendar-freebusy'
+export const FREE_SLOTS_ROOT = 'calendar-free-slots'
+export const COUNTED_CALENDAR_ROOTS = [REMOTE_ROOT, DRY_RUN_ROOT, FREEBUSY_ROOT, FREE_SLOTS_ROOT]
+
 /** An account's calendars at its provider (task 17): asking them asks the provider and
  *  counts against 30 asks in 10 minutes, so the key lies outside `calendars` and no
  *  refresh asks it again; the picker asks anew each time it opens. */
-export const remoteKey = (accountId: string) => ['calendar-remote', accountId] as const
+export const remoteKey = (accountId: string) => [REMOTE_ROOT, accountId] as const
 
 /** What a change would drop (`dry_run`, plan M10 task 11): a counted write, so the key
  *  lies outside `calendars` and no refresh asks it again. */
 export const dryRunKey = (eventId: string, request: unknown) =>
-  ['calendar-dry-run', eventId, request] as const
+  [DRY_RUN_ROOT, eventId, request] as const

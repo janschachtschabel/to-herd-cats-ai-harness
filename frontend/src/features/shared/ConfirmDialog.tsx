@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useRef, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import {
@@ -9,6 +9,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { pageStart, returnFocus, usePageFocus } from './focus'
 import { SaveError } from './forms'
 
 /** Asks before a consequential step; stays open and shows the error if the step fails. */
@@ -37,9 +38,24 @@ export function ConfirmDialog({
   onOpenChange: (open: boolean) => void
 }) {
   const { t } = useTranslation()
+  const opener = useRef<HTMLElement | null>(null)
+  const page = usePageFocus()
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent
+        onOpenAutoFocus={() => {
+          const at = document.activeElement
+          opener.current = at instanceof HTMLElement && at !== document.body ? at : null
+        }}
+        // Back to what opened it, or the page's heading where a deletion took that
+        // away (review G4-2, WCAG 2.4.3); never left on <body>.
+        onCloseAutoFocus={(event) => {
+          event.preventDefault()
+          const target = opener.current
+          opener.current = null
+          returnFocus(target, () => pageStart(page?.current))
+        }}
+      >
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{text}</DialogDescription>

@@ -158,8 +158,9 @@ export function ActivityItem({
     <li
       className={cn(
         'flex items-start gap-3 rounded-lg border p-3',
-        unread ? 'border-primary/40 bg-primary/5' : 'bg-background',
-        entry.done_at && 'opacity-70',
+        // Done: a muted ground and its badge, never a lowered opacity, which would
+        // take muted text below 4.5:1 (review G4-7).
+        unread ? 'border-primary/40 bg-primary/5' : entry.done_at ? 'bg-muted/50' : 'bg-background',
       )}
     >
       <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />

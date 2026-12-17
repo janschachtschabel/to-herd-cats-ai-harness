@@ -27,7 +27,8 @@ export function PendingItem({ pending }: { pending: PendingMessage }) {
           <span className="text-xs text-muted-foreground">{t('messaging.pending.sending')}</span>
         )}
       </header>
-      <div className={cn(!failed && 'opacity-60')}>
+      {/* Sending: muted text, never a lowered opacity (G4-7: below 4.5:1). */}
+      <div className={cn(!failed && 'text-muted-foreground')}>
         <MessageMarkdown markdown={pending.body} meId={me?.user.id} />
       </div>
       {failed && (

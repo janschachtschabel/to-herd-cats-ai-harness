@@ -26,6 +26,12 @@ export function isZone(zone: string): boolean {
   }
 }
 
+/** `zone` where this browser knows it, else `fallback`: a stored zone may be one the
+ *  server's tzdata has and this browser's `Intl` lacks (review G4-5). */
+export function knownZone(zone: string | null | undefined, fallback: string): string {
+  return zone && isZone(zone) ? zone : fallback
+}
+
 const partsFormat = (zone: string) =>
   new Intl.DateTimeFormat('en-US', {
     timeZone: zone,

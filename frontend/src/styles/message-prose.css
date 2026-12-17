@@ -25,4 +25,8 @@
     color: var(--foreground);
     background: color-mix(in oklch, oklch(0.85 0.15 85) 55%, transparent);
   }
+  /* Dark: 55 % gave 4.0:1 against the light text; 35 % gives 7:1 (review G4-4). */
+  .dark .message-prose .mention-me {
+    background: color-mix(in oklch, oklch(0.85 0.15 85) 35%, transparent);
+  }
 }

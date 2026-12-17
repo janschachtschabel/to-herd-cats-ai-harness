@@ -439,5 +439,11 @@
     "searching": "Searching …",
     "empty": "Nobody found.",
     "loadMore": "Load more"
+  },
+  "crash": {
+    "title": "Something went wrong here.",
+    "lostChunk": "Part of the app could not be loaded.",
+    "lostChunkText": "A new version may have come out meanwhile. Reload the app to carry on.",
+    "reload": "Reload"
   }
 }

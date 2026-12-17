@@ -220,3 +220,17 @@ describe('a one-off term in a doubled hour', () => {
     })
   })
 })
+
+describe('an automation in a zone this browser does not know (G4-5)', () => {
+  test('opens in the form, its term read in the reader’s zone, its own zone kept', () => {
+    const automation = makeAutomation({
+      kind: 'recurring',
+      time_zone: 'Mars/Olympus',
+      next_due_at: '2026-11-20T08:00:00Z',
+    })
+    const values = valuesOf(automation, 'Europe/Berlin')
+    expect(values.zone).toBe('Mars/Olympus')
+    expect(values.onceDate).toBe('2026-11-20')
+    expect(values.onceTime).toBe('09:00')
+  })
+})
