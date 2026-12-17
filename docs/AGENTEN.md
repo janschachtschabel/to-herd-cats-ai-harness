@@ -145,6 +145,16 @@ Admins. Versionen, Wiederherstellen, Import (SKILL.md oder ZIP) und Export gibt 
 einem Virenscanner (`HERD_CLAMAV_ADDRESS`, [`WIKI.md`](WIKI.md)) wird ein Import vor dem
 Speichern geprüft (Fund 422 `attachment.rejected_by_scan`).
 
+Mitgeliefert ist eine **Skill-Bibliothek** mit rund 40 Skills für typische Aufgaben
+(Produkt, Kundenservice, Marketing, Vertrieb, Daten, Personal, Betrieb, Technik,
+Gestaltung, Finanzen, Recht, Produktivität). Wer die Skills eines Bereichs oder der
+Organisation pflegt, öffnet sie dort mit **Aus Bibliothek …**, liest jeden Skill vorher
+(die Anweisungen sind englisch, Titel und Kurztext deutsch) und übernimmt ausgewählte.
+Übernommene Skills sind gewöhnliche Skills des Bereichs oder der Organisation und
+**keinem Agenten zugewiesen**; das bleibt ein eigener Schritt in der Ansicht des Agenten.
+Nichts aus der Bibliothek entsteht von selbst. Einzelheiten:
+[Skill-Bibliothek](#skill-bibliothek-apiskill-library).
+
 ### Gedächtnis
 
 Ein Agent kann sich je Bereich Notizen machen (Stufe 2). Sie stehen auf einer ganz
@@ -1236,6 +1246,37 @@ holt er mit `load_skill`.
 - Ein Skill ist Anleitung der Organisation, für den Lauf aber Daten: Er kann kein
   Werkzeug freischalten, keine Stufe ändern und nichts freigeben; das entscheidet der
   Host vor jedem Aufruf (getestet mit einem Skill, der genau das behauptet).
+
+#### Skill-Bibliothek (`/api/skill-library`)
+
+Die Bibliothek liegt im Image (`backend/app/skill_library/`: `manifest.yaml`, je Skill
+eine `SKILL.md`, `LICENSE`, `NOTICE`). Ihre Texte sind ausgewählte und angepasste Skills
+aus `anthropics/knowledge-work-plugins` (Apache-2.0, fester Commit; jede Datei nennt am
+Ende Quelle, Commit, Pfad und dass sie geändert wurde). Die Bibliothek wird einmal je
+Prozess gelesen und nie geschrieben.
+
+- **Lesen** `GET /api/skill-library?space_id=&category=` (nach Name, seitenweise) und
+  `GET /api/skill-library/{name}` (mit Text, Quelle und Lizenz): wer die Skills des
+  Ziels verwaltet (organisationsweit `skill.manage`, ein Bereich `page.moderate` dort mit
+  KI). Je Eintrag sein Zustand gegenüber den Skills des Ziels, beim Lesen verglichen,
+  nirgends gespeichert: `available` (kein Skill dieses Namens), `adopted` (ein aktiver
+  mit Beschreibung und Text der Bibliothek), `differs` (ein aktiver mit anderem Text),
+  `archived` (ein archivierter). Ein unbekannter Name ist 404 `skill_library.not_found`.
+- **Übernehmen** `POST /api/skill-library/adopt` (`names` 1–40, `space_id` oder keine):
+  jeder Skill ein gewöhnliches Anlegen durch die Person (Autorin sie, Version 1, Audit
+  `skill.created`), je Skill ein Savepoint; ein Name, den das Ziel schon trägt, wird
+  **nie überschrieben** (`skipped` mit `exists` oder `archived`), ein unbekannter mit
+  `unknown`. Zusätzlich ein Audit `skill.library_adopted` (Ziel, Namen, Zahl der
+  übersprungenen). Zugewiesen wird nichts.
+- **Auf Bibliotheksstand bringen** `POST /api/skill-library/{name}/refresh`
+  (`skill_id`, `version`): Beschreibung und Text des Skills werden die der Bibliothek,
+  als neue Version (409 `skill.version_conflict` bei alter Version, 422
+  `skill_library.name_mismatch` für einen Skill anderen Namens; Audit `skill.updated`).
+- Ohne `ai.use` und `skill.manage` antworten alle vier Routen 404 `skill.not_found` wie
+  jede Skill-Route; ein Bereich, den man nicht lesen kann, 404 `space.not_found`; ein
+  Moderator liest die Bibliothek für seinen Bereich, nicht organisationsweit (403).
+- Ein übernommener Skill ist so wenig vertrauenswürdig wie jeder andere: gerahmt als
+  `<untrusted …>`, er gibt keine Rechte und keine Werkzeuge.
 
 #### Skill-Vorschläge (`propose_skill`, `/api/skill-proposals`)
 
