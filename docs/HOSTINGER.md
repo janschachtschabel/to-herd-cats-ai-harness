@@ -24,12 +24,12 @@ Einstellung mit Standard und Wirkung in [KONFIGURATION.md](KONFIGURATION.md).
   im hPanel beim VPS). Der hat schon DNS und bekommt ebenfalls ein Zertifikat.
 - Eine E-Mail-Adresse und ein Passwort für die erste Person (die Inhaberin).
 
-**Noch nicht freigegeben (Stand 19.11.2026):** Das Image
-`ghcr.io/janschachtschabel/to-herd-cats-ai` erscheint erst mit der ersten
-veröffentlichten Freigabe (ein Tag `vX.Y.Z`, siehe [BETRIEB.md](BETRIEB.md#freigaben-und-updates)).
-Bis dahin findet der Docker Manager kein Image zu `HERD_IMAGE_TAG`, und die
-Bereitstellung scheitert beim Holen. Was die nächste Freigabe gegenüber 1.0.0 ändert,
-steht in [`RELEASE-NEXT.md`](RELEASE-NEXT.md).
+**Erst nach dem Tag `v1.1.0` (Stand 17.12.2026):** Das Image
+`ghcr.io/janschachtschabel/to-herd-cats-ai` erscheint mit der ersten veröffentlichten
+Freigabe, 1.1.0 (ein Tag `vX.Y.Z`, siehe [BETRIEB.md](BETRIEB.md#freigaben-und-updates)).
+Bis Jan sie getaggt hat, findet der Docker Manager kein Image zu `HERD_IMAGE_TAG`, und
+die Bereitstellung scheitert beim Holen. Was 1.1.0 enthält, steht in
+[`RELEASE-1.1.0.md`](RELEASE-1.1.0.md).
 
 ## Schritt für Schritt
 
@@ -130,7 +130,7 @@ Variable (siehe Schritt 2).
 | `TRAEFIK_NETWORK` | Docker-Netz, über das Traefik die App erreicht; wird angelegt, wenn es fehlt. | `herd-web` |
 | `TRAEFIK_ENTRYPOINT` | Name des HTTPS-Entrypoints von Hostingers Traefik. | `websecure` |
 | `TRAEFIK_CERTRESOLVER` | Name des Zertifikat-Resolvers von Hostingers Traefik. | `letsencrypt` |
-| `HERD_IMAGE_TAG` | Version des Images (`ghcr.io/janschachtschabel/to-herd-cats-ai`): `1.0` folgt jeder `1.0.x` (jede Bereitstellung holt die neueste), `1.0.3` bleibt genau dort. | `1.0` |
+| `HERD_IMAGE_TAG` | Version des Images (`ghcr.io/janschachtschabel/to-herd-cats-ai`): `1.1` folgt jeder `1.1.x` (jede Bereitstellung holt die neueste), `1.1.3` bleibt genau dort. | `1.1` |
 | `HERD_BACKUP_SCHEDULE` | Wann gesichert wird, Cron mit fünf Feldern in UTC. | `30 2 * * *` (täglich 02:30 UTC) |
 | `HERD_BACKUP_KEEP_DAILY`, `…_WEEKLY`, `…_MONTHLY` | Wie viele Sicherungen bleiben (die neueste je Tag, Woche, Monat). | 7, 4, 6 |
 | `HERD_BACKUP_UPLOAD_MAX_BYTES` | Wie groß ein Archiv sein darf, das ein Inhaber unter Verwaltung → Sicherung hochlädt (Bytes). | 2147483648 (2 GiB) |
@@ -187,10 +187,10 @@ Kein Dienst belegt einen Port des VPS; Traefik erreicht die App über das Netz
 ## Updates
 
 1. Vorher sichern (siehe unten): `docker compose exec backup python -m app.ops backup run`.
-2. Mit `HERD_IMAGE_TAG=1.0` (Standard): im Docker Manager beim Projekt neu bereitstellen
+2. Mit `HERD_IMAGE_TAG=1.1` (Standard): im Docker Manager beim Projekt neu bereitstellen
    (oder in der Webkonsole `cd /docker/<projekt> && docker compose up -d`). Jede
-   Bereitstellung holt das Image neu (`pull_policy: always`), also die neueste `1.0.x`.
-   Für eine neue Hauptversion (z. B. `1.1`) den Wert in der `.env` ändern und neu
+   Bereitstellung holt das Image neu (`pull_policy: always`), also die neueste `1.1.x`.
+   Für eine neue Hauptversion (z. B. `1.2`) den Wert in der `.env` ändern und neu
    bereitstellen. Ist die Registry (GHCR) gerade nicht erreichbar, schlägt die
    Bereitstellung fehl; die laufende App bleibt dabei, wie sie ist. Später erneut
    versuchen.

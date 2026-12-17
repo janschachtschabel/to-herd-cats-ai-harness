@@ -33,18 +33,19 @@ function lost(): boolean {
  * Gives the focus back to `opener` once a dialog closed (WCAG 2.4.3), or, where it is
  * gone with what the dialog deleted, to the page's start. The opener often leaves only
  * after the dialog closed (the list is read again), so for a while the focus follows
- * it there too, unless it has moved somewhere else meanwhile.
+ * it there too, unless it has moved somewhere else meanwhile. The fallback never
+ * scrolls the page (re-check RC-G2).
  */
 export function returnFocus(opener: HTMLElement | null, fallback: () => HTMLElement | null) {
   if (!opener?.isConnected) {
-    fallback()?.focus()
+    fallback()?.focus({ preventScroll: true })
     return
   }
   opener.focus()
   const observer = new MutationObserver(() => {
     if (opener.isConnected) return
     stop()
-    if (lost()) fallback()?.focus()
+    if (lost()) fallback()?.focus({ preventScroll: true })
   })
   const moved = (event: FocusEvent) => {
     if (event.target !== opener) stop()

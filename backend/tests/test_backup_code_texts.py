@@ -55,6 +55,7 @@ NOT_SHOWN = {
     "backup.refused",
     "backup.database_unavailable",
     "backup.no_organization",
+    "backup.retention_skipped",
 }
 
 

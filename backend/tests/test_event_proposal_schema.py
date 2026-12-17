@@ -10,7 +10,8 @@ from pathlib import Path
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from scripts.check_migrations import ALEMBIC, check, load, released_revision
+from scripts.check_migrations import check, load
+from tests.support.releases import V1_0_0
 from tests.test_sync_notification_schema import TARGETS, VERSIONS, _check, _holds, _module
 
 ALL = (*TARGETS, "calendar_account_id")
@@ -52,7 +53,7 @@ async def test_the_widened_target_accepts_every_earlier_row_and_the_proposal_alo
 
 
 def test_the_migration_contracts_only_the_check_it_widens() -> None:
-    released = released_revision(ALEMBIC / "RELEASED")
+    released = V1_0_0  # the release these migrations were written after
     assert check(VERSIONS, released) == []
     revisions = {r.path.name: r for r in load(VERSIONS).values()}
     (mine,) = [r for name, r in revisions.items() if name.endswith("_m10_event_proposals.py")]

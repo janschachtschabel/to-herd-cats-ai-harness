@@ -10,11 +10,11 @@ from sqlalchemy.engine import Engine
 from app.core.db import make_engine
 from app.ops.backup import write_archive
 from app.ops.replace import replace_running
-from scripts.check_migrations import ALEMBIC, released_revision
 from tests.factories_restore import AT, Target, make_archive, source_settings
 from tests.real_db import RealDb
 from tests.replace_helpers import NAME, running
 from tests.support.clock import SettableClock
+from tests.support.releases import V1_0_0
 from tests.test_restore_apply import _scratch, _upgrade_to
 
 # What every process reads (`maintenance/cache.py`): a table without an active row
@@ -38,7 +38,7 @@ async def test_replacing_with_a_released_archive_stays_in_maintenance_while_it_m
     exists without an active row while the checks are validated and the index is
     built: every process leaves maintenance and serves a half-migrated database whose
     people are not yet signed out."""
-    released = released_revision(ALEMBIC / "RELEASED")
+    released = V1_0_0  # the release these migrations were written after
     assert released is not None
     await running(target, await make_archive(source_settings(tmp_path, data_dir)))
     async with _scratch(target, "released") as url:
