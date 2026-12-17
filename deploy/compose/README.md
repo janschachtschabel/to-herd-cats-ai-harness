@@ -14,7 +14,10 @@ For a Hostinger VPS (Docker Manager, "Compose from URL") or any server with a Tr
 80/443, the simpler variant is the root [`docker-compose.yml`](../../docker-compose.yml):
 the published image, every secret generated on the first start, HTTPS through Traefik
 labels, no published port ([`docs/HOSTINGER.md`](../../docs/HOSTINGER.md)). This
-directory stays the build and reference variant.
+directory stays the build and reference variant. Every setting, with its default, who
+reads it and whether Compose, the chart or the Hostinger stack sets it, is listed in
+[`docs/KONFIGURATION.md`](../../docs/KONFIGURATION.md) (German); the three ways to
+install are compared in [`docs/INSTALLATION.md`](../../docs/INSTALLATION.md).
 
 Live editing needs `HERD_INTERNAL_TOKEN` (at least 32 characters, `openssl rand -hex
 32`). Set `HERD_PUBLIC_URL` to the address browsers use (e.g. `https://wiki.example`

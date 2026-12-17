@@ -1,0 +1,84 @@
+# Rundgang: die App benutzen
+
+Dieser Rundgang ist für alle, die neu in der App sind. Er stellt jeden Teil in einem
+Absatz vor und verweist auf das Dokument, in dem alles Weitere steht. Was du siehst,
+hängt von deinen Rechten ab: Was du nicht sehen darfst, gibt es für dich nicht, auch
+nicht in der Suche.
+
+Links steht die **Seitenleiste**: oben „Aktivität“, „Kanäle“ und „Direktnachrichten“,
+darunter unter „Arbeit“ Aufgaben, Kalender und (falls eingerichtet) E-Mail, dann deine
+Bereiche. **Strg+K** öffnet die Suche und die Befehlspalette von überall. Dein Profil
+(Sprache, Zeitzone, Kennwort, zweiter Faktor) erreichst du über das Menü oben rechts.
+
+## Bereiche
+
+Alles in der App gehört zu einem **Bereich**: der offene Bereich „Allgemein“ für die
+ganze Organisation, Team-Bereiche für eine Gruppe von Menschen und dein persönlicher
+Bereich nur für dich. Deine Rolle im Bereich entscheidet, was du dort tust: **Leser**
+lesen, **Autoren** schreiben Seiten und Aufgaben, **Moderatoren** räumen auf und
+veröffentlichen, **Verwalter** nehmen Mitglieder auf. Einen Bereich legst du über
+„Bereiche“ in der Seitenleiste an. Mehr zu den Rollen in
+[WIKI.md](WIKI.md#rechte).
+
+## Seiten
+
+Jeder Bereich hat ein **Wiki**: Seiten in einem Baum, geschrieben in Markdown oder
+gemeinsam live im Editor „Gemeinsam bearbeiten“, wo du die anderen tippen siehst. Eine
+neue Seite ist zuerst ein Entwurf; veröffentlicht sehen sie alle Leser des Bereichs.
+Jede Speicherung ist eine **Version**, die du vergleichen und wiederherstellen kannst;
+Gelöschtes landet im Papierkorb. Mit `[[Titel]]` verlinkst du eine andere Seite. Mehr
+in [WIKI.md](WIKI.md#bedienung).
+
+## Nachrichten
+
+**Kanäle** gehören zu einem Bereich und sind für alle seine Leser; **Direktnachrichten**
+schreibst du an zwei bis neun Personen. Auf jede Nachricht kannst du in einem
+**Thread** antworten, mit `@Name` jemanden erwähnen und mit einem Zeichen reagieren.
+Jede Seite und jede Aufgabe hat eine eigene Diskussion. Unter **Aktivität** findest du,
+was dich betrifft: Erwähnungen, Antworten, Einladungen und Erinnerungen. Mehr in
+[NACHRICHTEN.md](NACHRICHTEN.md#bedienung).
+
+## Aufgaben
+
+Aufgaben (Tickets) haben einen Schlüssel wie `HC-42`, einen Status, eine zuständige
+Person, eine Priorität und eine Fälligkeit. Unter „Arbeit“ → „Tickets“ siehst du
+zuerst „Meine Tickets“; jeder Bereich hat ein **Board** mit den Status als Spalten,
+eine Übersicht der **Epics**, **Sprints** und einen **Vorrat**. Eine Aufgabe kann
+Unteraufgaben haben und mit Seiten verknüpft sein. Mehr in
+[TICKETS.md](TICKETS.md#bedienung).
+
+## Kalender
+
+Unter „Arbeit“ → „Kalender“ siehst du die Kalender deiner Bereiche und deinen eigenen,
+als Monat, Woche, Tag oder Liste. Termine können sich wiederholen, privat sein und
+Einladungen an Kolleginnen, Kollegen oder Adressen außerhalb tragen; du antwortest mit
+Zusage, Vielleicht oder Absage und lässt dich erinnern. Die Terminsuche zeigt, wann
+alle Zeit haben. Deinen Google-Kalender oder einen CalDAV-Kalender kannst du
+verbinden. Mehr in [KALENDER.md](KALENDER.md#für-personen-den-kalender-benutzen).
+
+## KI-Kollegen
+
+Wenn deine Organisation KI eingerichtet hat, arbeiten **Agenten** wie Kolleginnen mit:
+Du schreibst ihnen eine Direktnachricht oder erwähnst sie in einem Kanal, und sie
+antworten mit Quellen. Ein Agent liest nie mehr, als du darfst, und je nach seiner
+Stufe liest er nur, schlägt Änderungen vor oder schreibt selbst. Was nach außen geht
+(eine E-Mail, ein Aufruf eines fremden Dienstes), wartet auf deine **Freigabe**.
+Automationen lassen Agenten zu festen Zeiten arbeiten. Mehr in
+[AGENTEN.md](AGENTEN.md#bedienung).
+
+## Postfach
+
+Unter „E-Mail“ liest, suchst und beantwortest du Mails. Du verbindest bis zu drei
+eigene Postfächer (IMAP mit App-Passwort oder Gmail) im Profil; ein Team-Bereich kann
+eigene Postfächer haben, die alle Leser des Bereichs sehen. Eine Mail übernimmst du
+mit einem Klick als Aufgabe oder in einen Thread; der **Eingang** eines
+Team-Postfachs macht aus jeder neuen Mail eine Aufgabe. Entwürfe bleiben in der App,
+bis du sendest. Mehr in [MAIL.md](MAIL.md#für-personen).
+
+## Drive
+
+Mit einer Google-Drive-Verbindung im Profil hängst du Dateien und Ordner an Seiten,
+Aufgaben und Bereiche. Wer dort liest, sieht Titel und Link; den Inhalt öffnet Google
+nur für die, die selbst Zugriff haben. Die Drive-Suche (über Strg+K, „In Drive nach …
+suchen“) sucht in den angehängten Ordnern, und ein Google-Dokument kannst du **als Seite
+übernehmen**. Mehr in [DRIVE.md](DRIVE.md#für-personen).

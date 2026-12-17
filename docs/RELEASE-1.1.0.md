@@ -7,7 +7,7 @@ nur Jan:
   **1.0.0**. Es gibt kein Image und kein Chart mit der Nummer 1.1.0.
 - `backend/alembic/RELEASED` nennt weiter `9e4b6d2f8a17`. Erst beim Taggen wird die
   Datei auf den dann aktuellen Head gesetzt (heute `e7c3a1f5b9d2`); `release.yml` bricht
-  ab, wenn sie es nicht ist (README, „Freigaben und Updates“).
+  ab, wenn sie es nicht ist ([`BETRIEB.md`](BETRIEB.md#freigaben-und-updates)).
 - Auch der Tag `v1.0.0` ist nie veröffentlicht worden: Jan hat am 18.11.2026
   entschieden, dass getaggt wird, wenn die ganze App fertig ist. Der Stand 1.0.0 wurde
   nach Wissen des Projekts nirgends betrieben, nur in Entwicklung und Tests gebaut. Die
@@ -180,7 +180,7 @@ und gesucht wird bei jeder Anfrage beim Anbieter.
 
 ## Hinweise zum Update
 
-Vorher sichern (README, „Update einer Installation“). Dann in dieser Reihenfolge:
+Vorher sichern ([`BETRIEB.md`](BETRIEB.md#freigaben-und-updates), „Update einer Installation“). Dann in dieser Reihenfolge:
 
 1. **Vor dem Update prüfen**, was unter „Was sich am Verhalten ändert“ und
    „Einstellungen“ steht; besonders die Rückrufadressen der OAuth-Apps, eigene

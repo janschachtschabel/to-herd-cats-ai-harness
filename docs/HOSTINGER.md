@@ -8,7 +8,9 @@ der Traefik, den Hostinger auf dem VPS mitbringt.
 
 Wer selbst baut, eigene Ports braucht, Sicherungen außer Haus (restic) oder mehrere
 API-Knoten möchte, nimmt die Referenz unter [`deploy/compose/`](../deploy/compose/README.md)
-oder das Helm-Chart (README, „Kubernetes mit Helm“).
+oder das Helm-Chart ([`deploy/helm/to-herd-cats-ai/README.md`](../deploy/helm/to-herd-cats-ai/README.md)).
+Die drei Wege im Vergleich stehen in [INSTALLATION.md](INSTALLATION.md), jede
+Einstellung mit Standard und Wirkung in [KONFIGURATION.md](KONFIGURATION.md).
 
 ## Was du brauchst
 
@@ -22,7 +24,7 @@ oder das Helm-Chart (README, „Kubernetes mit Helm“).
 
 **Noch nicht freigegeben (Stand 19.11.2026):** Das Image
 `ghcr.io/janschachtschabel/to-herd-cats-ai` erscheint erst mit der ersten
-veröffentlichten Freigabe (ein Tag `vX.Y.Z`, siehe README, „Freigaben und Updates“).
+veröffentlichten Freigabe (ein Tag `vX.Y.Z`, siehe [BETRIEB.md](BETRIEB.md#freigaben-und-updates)).
 Bis dahin findet der Docker Manager kein Image zu `HERD_IMAGE_TAG`, und die
 Bereitstellung scheitert beim Holen. Was die nächste Freigabe gegenüber 1.0.0 ändert,
 steht in [`RELEASE-NEXT.md`](RELEASE-NEXT.md).
@@ -189,7 +191,7 @@ Kein Dienst belegt einen Port des VPS; Traefik erreicht die App über das Netz
    Bereitstellung fehl; die laufende App bleibt dabei, wie sie ist. Später erneut
    versuchen.
 3. Die App migriert beim Start selbst. Zurück auf eine ältere Version nur mit der
-   Sicherung aus Schritt 1 (README, „Freigaben und Updates“).
+   Sicherung aus Schritt 1 ([BETRIEB.md](BETRIEB.md#freigaben-und-updates)).
    Ein Stack von 1.0.0, in dem die App noch als Superuser verbunden war, zieht dabei
    ohne Schritt von Hand um: `init` erzeugt `db_owner_password`, `db-owner` legt
    `herd_owner` an und übergibt ihr alles, die App verbindet sich danach als
@@ -436,7 +438,7 @@ denn `init` hat `HERD_SECRET_KEY` erzeugt und die öffentliche Adresse ergibt si
   Gegenstück bleiben: der Virenscan (`HERD_CLAMAV_ADDRESS`), TLS zur Datenbank
   (`HERD_DATABASE_SSLMODE`; die Datenbank liegt hier im internen Netz des Projekts) und
   getrennte Datenbankrollen (`HERD_MIGRATE_DATABASE_URL`). Wer sie braucht, nimmt die
-  Referenz unter `deploy/compose/` oder das Chart (README, Betriebshinweise).
+  Referenz unter `deploy/compose/` oder das Chart ([INSTALLATION.md](INSTALLATION.md)).
 - Sehr große Uploads (bis 25 MB je Anhang, 100 MB je Import) über eine langsame
   Leitung können an Zeitgrenzen von Hostingers Traefik scheitern; dessen Einstellungen
   gehören zu `/docker/traefik`, nicht zu diesem Stack.

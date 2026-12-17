@@ -767,7 +767,7 @@ sie sich die Arbeit, ohne dass etwas doppelt geschieht.
   Erinnerung geht nie verloren und nie doppelt hinaus.
 - **Wartungsmodus:** Alle drei Teile halten an und setzen danach von selbst fort;
   die Alarme für Verspätungen schweigen solange.
-- **Datenbankverbindungen:** Die README-Rechnung („Autoskalierung und
+- **Datenbankverbindungen:** Die Rechnung in [`BETRIEB.md`](BETRIEB.md#betriebshinweise) („Autoskalierung und
   Datenbankverbindungen“: höchstens 16 je Pod) gilt unverändert; `max_connections`
   muss für den Kalender nicht steigen. Er nimmt seine Verbindungen aus demselben Pool
   des Workers (5, unter Last bis 15): in der Spitze bis zu 3 für Abos und 5 für den
