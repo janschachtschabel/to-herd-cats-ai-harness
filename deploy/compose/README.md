@@ -248,10 +248,17 @@ each 429.
 
 ## Environment
 
+Every variable the compose files read. Each setting with its default, its reader and
+its effect, also outside Compose, is in [`docs/KONFIGURATION.md`](../../docs/KONFIGURATION.md)
+(column „Compose“); `backend/tests/test_compose_readme.py` holds this table to the
+compose files.
+
 | Variable | Required | Default | Meaning |
 |---|---|---|---|
 | `POSTGRES_PASSWORD` | yes | | Password of the bundled PostgreSQL's superuser `herd`. Only the service `db-owner` uses it: it makes the app's role `herd_owner` (owner of the database and its schema, no superuser) on every start and generates that role's password once into the volume `secrets`; `app`, the nodes and `backup` connect as `herd_owner` with `HERD_DATABASE_PASSWORD_FILE` (review M9b F2-1, `docs/SICHERUNG.md`) |
 | `HERD_BOOTSTRAP_ADMIN_PASSWORD` | yes | | Password of the first owner, used on the first start only; it must pass the password rules (no breached password, no word of the organisation or the address; `docs/ANMELDUNG.md`), or the start stops with exit status 4 |
+| `HERD_INTERNAL_TOKEN` | yes | | Token between the API and the live-editing process, at least 32 characters (`openssl rand -hex 32`) |
+| `HERD_PUBLIC_URL` | no (yes in production) | empty | The address browsers use, without a trailing slash; the image refuses to start without it in production |
 | `HERD_BOOTSTRAP_ADMIN_EMAIL` | no | `admin@example.com` | Email of the first owner |
 | `HERD_BIND_ADDRESS` | no | `127.0.0.1` | Host address port 8080 is published on |
 | `HERD_HOST_PORT` | no | `8080` | Host port for the app (node A in `compose.nodes.yml`) |
@@ -260,6 +267,18 @@ each 429.
 | `HERD_COOKIE_SECURE` | no | `false` | Always mark the session cookie `Secure` and name it `__Host-herd_session` (both happen anyway when the request came over https) |
 | `HERD_LOG_LEVEL` | no | `INFO` | Log level |
 | `HERD_IMAGE_TAG` | no | `local` | Tag of the `to-herd-cats-ai` image to run |
+| `HERD_SESSION_IDLE_HOURS` | no | `24` | Hours without the person's own use after which a session ends, 0 to 8760; 0 turns it off (`app`, API nodes, `worker`) |
+| `HERD_WRITE_RATE_PER_MINUTE` | no | `120` | Writes one person or agent may make per minute, 1 to 100,000; beyond: 429 `rate.limited` (`app`, API nodes, `worker`) |
+| `HERD_UPLOAD_RATE_PER_MINUTE` | no | `30` | Uploaded files per person and minute, counted apart, 1 to 100,000 (`app`, API nodes) |
+| `HERD_OIDC_ALLOWED_HOSTS` | no | empty | Sign-in providers in private networks the app may reach (names or CIDR, comma separated); public ones need no entry (`app`, API nodes) |
+| `HERD_OIDC_RATE_PER_MINUTE` | no | `30` | Sign-ins through a provider per address and minute, 1 to 10,000 (`app`, API nodes) |
+| `HERD_CLAMAV_ADDRESS` | no | empty | A virus scanner (clamd, `host:port`); set, every uploaded file is scanned first, and uploads are refused while it does not answer (`app`, API nodes) |
+| `HERD_DEMO_ENABLED` | no | `true` | Whether an owner may load the demo data under Verwaltung → Sicherung; `false`: the section is gone (`app`, API nodes) |
+| `HERD_INTERNAL_TOKEN_PREVIOUS` | no | empty | The previous internal token, only while it is changed: the API accepts both (`app`, API nodes; `docs/WIKI.md`) |
+| `HERD_DATABASE_SSLMODE`, `HERD_DATABASE_SSLROOTCERT` | no | empty | TLS to the database (`disable` to `verify-full`) and the CA file (required with `verify-ca`); also for backup and restore (every service that connects) |
+| `HERD_MIGRATE_DATABASE_URL`, `HERD_MIGRATE_DATABASE_PASSWORD` | no | empty | A role of its own that owns the schema and runs the migrations, backup and restore; only with `HERD_DATABASE_RUNTIME_ROLE` (`compose.roles.yml`) |
+| `HERD_DATABASE_RUNTIME_ROLE` | no | empty | The role the running app connects as; it gets data rights only after every migration (`compose.roles.yml`) |
+| `HERD_APP_DB_PASSWORD` | with `compose.roles.yml` | | Password of that runtime role in `compose.roles.yml` (`openssl rand -hex 24`) |
 | `HERD_AI_CHECK_TIMEOUT_SECONDS` | no | `20` | Longest wait (s) for a provider when a connection is tested or its models listed (`app`, API nodes) |
 | `HERD_AI_PERSONAL_AGENTS_MAX` | no | `5` | Personal agents per person, 0 to 100 (`app`, API nodes) |
 | `HERD_AI_AUTOMATIONS_MAX` | no | `20` | Automations per person (not counting done or deleted ones), 0 to 1000 (`app`, API nodes) |
@@ -270,10 +289,10 @@ each 429.
 | `HERD_MCP_ALLOWED_HOSTS` | no | empty | Private hosts external MCP servers may run on: exact host names or private networks (CIDR), comma separated; empty: public addresses only (`app`, API nodes, `worker`) |
 | `HERD_MCP_CATALOG_DIR` | no | empty | Directory inside the container with the operator's own catalogue entries (`*.yaml`, see `docs/MCP.md`, "Katalog"); mount it read-only, e.g. `./catalog:/etc/herd/mcp-catalog:ro` in `compose.override.yml`; a broken file is reported and skipped; empty: the shipped entries only (`app`, API nodes) |
 | `HERD_MCP_MAX_CALLS_PER_RUN` | no | `20` | Calls one agent run may send to tools of external MCP servers, 1 to 500; the next is refused as the tool's result and nothing is sent (`app`, `worker`) |
-| `HERD_BACKUP_SCHEDULE` | no | `30 2 * * *` | When the service `backup` backs up: cron, five fields, UTC (`backup`) |
-| `HERD_BACKUP_KEEP_DAILY` | no | `7` | Days whose newest good archive stays, 0 to 1000 (`backup`) |
-| `HERD_BACKUP_KEEP_WEEKLY` | no | `4` | Older weeks whose newest good archive stays, 0 to 1000 (`backup`) |
-| `HERD_BACKUP_KEEP_MONTHLY` | no | `6` | Older months whose newest good archive stays, 0 to 1000 (`backup`) |
+| `HERD_BACKUP_SCHEDULE` | no | `30 2 * * *` | When the service `backup` backs up: cron, five fields, UTC (`backup`; `app` and the API nodes read it too, to show the plan under Verwaltung → Sicherung) |
+| `HERD_BACKUP_KEEP_DAILY` | no | `7` | Days whose newest good archive stays, 0 to 1000 (`backup`; `app` and the API nodes read it too, to show the plan) |
+| `HERD_BACKUP_KEEP_WEEKLY` | no | `4` | Older weeks whose newest good archive stays, 0 to 1000 (`backup`; `app` and the API nodes read it too, to show the plan) |
+| `HERD_BACKUP_KEEP_MONTHLY` | no | `6` | Older months whose newest good archive stays, 0 to 1000 (`backup`; `app` and the API nodes read it too, to show the plan) |
 | `HERD_BACKUP_ALERT_AFTER_HOURS` | no | `26` | Age (h) of the last good backup at which `HerdBackupTooOld` fires, exported by the worker (`app`, `worker`) |
 | `HERD_BACKUP_UPLOAD_MAX_BYTES` | no | `2147483648` | Largest archive an owner may upload under Verwaltung → Sicherung, in bytes (`app`, API nodes; they and the worker mount the volume `backups` for that page) |
 | `HERD_CALENDAR_IMPORT_MAX_BYTES` | no | `5242880` | Largest `.ics` file one calendar import takes, in bytes (413 `calendar.import_too_large`), and a subscription's answer, counted unpacked (`subscription.too_large`; `app`, API nodes, worker) |

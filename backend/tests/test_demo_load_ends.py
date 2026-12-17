@@ -195,6 +195,7 @@ async def test_the_backup_before_is_kept(
     monkeypatch.setattr(runner, "BACKUP_POLL_SECONDS", 0.05)
     assert (await demo_bench.load()).status_code == 202
     archive = "herd-20261217T090000Z-1.0.0.tar"
+    (tmp_path / archive).write_bytes(b"")  # review G3-1: shown only while it is there
     async with demo_bench.db.database.session_factory() as session:
         backups = BackupRunRepository(session)
         (run,) = await backups.latest(demo_bench.db.org_id, 1)

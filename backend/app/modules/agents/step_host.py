@@ -67,6 +67,8 @@ from app.modules.agents.step_checks import (
 from app.modules.agents.step_records import (
     TIMED_OUT_SOURCE,
     TOOL_TIMED_OUT,
+    drive_new,
+    drive_seen,
     progress,
     reply_content,
     tool_content,
@@ -193,7 +195,7 @@ class RunHost:
             reads = self.run.reads
             pages, tickets, drafts = set(reads.pages), set(reads.tickets), set(reads.drafts)
             own_spaces = set(reads.own_spaces)
-            marked, was_outside = reads.personal, reads.outside
+            marked, was_outside, drive = reads.personal, reads.outside, drive_seen(reads)
             ctx = ToolContext(session, actor, location, reads, self.ref(), CallRef(step, call.id))
             started = time.perf_counter()
             with caused_by(run.id):  # what the tool emits names the run (plan M7)
@@ -224,6 +226,7 @@ class RunHost:
                 personal=personal,
                 own_spaces=own,
                 outside=reads.outside and not was_outside,  # outside_mark.py
+                drive=drive_new(reads, drive),
             )
             await steps.event(self.next_seq(), EventKind.TOOL_CALL, content)
             steps.keep(run)

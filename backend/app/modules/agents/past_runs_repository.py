@@ -32,7 +32,8 @@ class RunReads:
     the drafts among them, and whether one read through the asking person's own
     connector (the personal mark), and the spaces of the person's own rows it read
     (`Reads.own_spaces`: for the policy only), and whether it held something from
-    outside (`Reads.outside`, `outside_mark.py`)."""
+    outside (`Reads.outside`, `outside_mark.py`), and the Drive links and files it read
+    (`Reads.drive_links`, `drive_files`, review G2-1)."""
 
     spaces: set[uuid.UUID] = field(default_factory=set)
     pages: set[uuid.UUID] = field(default_factory=set)
@@ -41,6 +42,8 @@ class RunReads:
     personal: bool = False
     own_spaces: set[uuid.UUID] = field(default_factory=set)
     outside: bool = False
+    drive_links: set[uuid.UUID] = field(default_factory=set)
+    drive_files: set[str] = field(default_factory=set)
 
 
 def _escaped(text: str) -> str:
@@ -144,6 +147,8 @@ class PastRunRepository:
             into.personal |= noted.personal
             into.own_spaces |= noted.own_spaces
             into.outside |= noted.outside
+            into.drive_links |= noted.drive_links
+            into.drive_files |= noted.drive_files
         return found
 
 
@@ -158,6 +163,8 @@ def event_reads(content: dict[str, Any]) -> RunReads:
         read.get("personal") is True,
         _ids(read.get("own_spaces")),
         read.get("outside") is True,
+        _ids(read.get("drive_links")),
+        {str(f) for f in read.get("drive_files") or [] if isinstance(f, str)},
     )
 
 

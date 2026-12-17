@@ -14,7 +14,7 @@ the periods overlap, so offsite reaches back less far than the volume).
 """
 
 import os
-from collections.abc import Callable, Hashable, Sequence
+from collections.abc import Callable, Collection, Hashable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -79,11 +79,13 @@ def list_archives(directory: Path) -> list[ArchiveInfo]:
     return found
 
 
-def apply_retention(directory: Path, rule: KeepRule) -> list[str]:
+def apply_retention(directory: Path, rule: KeepRule, spared: Collection[str] = ()) -> list[str]:
     """Remove the good archives outside `keep_set`; the names removed. Archives that
-    are not good (no readable sidecar: copied in by hand) are left alone."""
+    are not good (no readable sidecar: copied in by hand) are left alone, and so are
+    the `spared` ones (the archive before the demo's load, the way back the
+    administration offers: review G3-1)."""
     archives = list_archives(directory)
-    keep = keep_set(archives, rule)
+    keep = keep_set(archives, rule) | set(spared)
     removed = []
     for archive in archives:
         if archive.ok and archive.name not in keep:

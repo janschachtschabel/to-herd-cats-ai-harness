@@ -84,11 +84,14 @@ async def test_a_cut_off_dump_commits_nothing(
     assert not await scalar(target.settings, "SELECT count(*) FROM maintenance WHERE active")
 
 
-async def test_an_older_archive_replaces_and_is_migrated(
+async def test_an_archive_one_revision_behind_replaces_and_is_migrated(
     real_db: RealDb, target: Target, tmp_path: Path, data_dir: Path
 ) -> None:
-    """An archive of the release before maintenance (no table yet): maintenance stays
-    on through the swap (the processes keep what they knew) and the migration."""
+    """An archive one revision behind head (head's `down_revision`, which has the
+    maintenance table already): maintenance stays on through the swap (the processes
+    keep what they knew) and the migration. An archive of 1.0.0 (`RELEASED`, 43
+    revisions and the `CONCURRENTLY` index inside the replace's transaction) was
+    probed by hand in the whole-app review (G3-4), not here."""
     script = ScriptDirectory.from_config(alembic_config())
     (head,) = script.get_heads()
     older = script.get_revision(head).down_revision

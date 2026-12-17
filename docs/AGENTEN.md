@@ -1581,6 +1581,11 @@ Fälligkeits-Schleife ruft nie das Netz. Einzelheiten:
   `herd_automation_terms_set_aside_total`. Ebenso übergeht der Prüfdurchlauf einen
   Bereich, dessen Schritt scheitert, für den Rest der Runde (`wiki.review_step_failed`).
   Feuern, Prüfdurchlauf und Aufräumen laufen in jeder Runde, was die anderen auch tun.
+  Ebenso laufen die Teile des Aufräumens (Protokoll, begrabene Dateien, alte
+  Erinnerungen, abgelaufene Zeilen) jeder für sich: Scheitert einer (etwa ein Speicher,
+  der eine Datei nicht löschen lässt), kommen die übrigen trotzdem dran; im Log
+  `due.cleanup_part_failed` mit dem Teil (`log`, `buried_files`, `reminder_notices`,
+  `expiry`) und dem Fehlertyp (Gesamt-Review G3-2).
 - Bis zu zwei Datenbankverbindungen (Feuern, Gauges); Fehler im Log als
   `automations.pass_failed` bzw. `automations.metrics_failed` (nur der Fehlertyp).
 
@@ -1901,7 +1906,13 @@ Ein Lauf arbeitet im Worker (`backend/app/worker/runs.py`,
   Zustand einer Seite. Wird eine gelesene Seite später für KI gesperrt (`no_ai`), in
   den Papierkorb gelegt oder in einen strengeren Bereich verschoben, endet der Lauf,
   der sie las, aber eine spätere Antwort mit ihrem Inhalt bleibt im Verlauf, solange
-  der Bereich von damals die Verbindung zulässt. Antworten, die vor diesem Stand von
+  der Bereich von damals die Verbindung zulässt. Für eine Drive-Datei gilt dasselbe
+  (Gesamt-Review G2-1): Ein Lauf vermerkt den Verweis, über den er las, und die Kette
+  der Datei (`read.drive_links`, `read.drive_files`); ist der Verweis seither gelöscht
+  oder für KI gesperrt (auch über seine Seite) oder ein Glied der Kette irgendwo
+  gesperrt, endet der Lauf vor dem nächsten Modellaufruf mit `policy_blocked`, und
+  `search_past_runs` findet nichts mehr aus diesem Lauf; Google wird dafür nicht
+  gefragt. Antworten, die vor diesem Stand von
   Läufen geschrieben wurden, denen Gedächtnis gegeben war, tragen dessen Bereiche
   nicht: Ihr Journal hält keine Übernahme (nur, was ihre Werkzeuge lasen).
 - Ist die Nachricht, die einen Lauf ausgelöst hat, gelöscht, bevor er beginnt (keine
@@ -2431,6 +2442,13 @@ bleiben in der Laufliste).
   Ticket) bis zu 72 Stunden; Erwähnungen dort antworten so lange „Lauf wartet“.
 - Wird ein Werkzeug während des Wartens gesperrt, bietet die Wiederaufnahme es nicht
   mehr an; der eingespielte Aufruf läuft nicht, der Lauf kann aber zu Ende kommen.
+- **Ein Werkzeugschritt, der in eine Zeitgrenze der Datenbank läuft** (Sperre oder
+  Anweisung), wird zurückgerollt und als Zeitüberschreitung verbucht; was das Werkzeug
+  vorher im Speicher als gelesen vermerkt hatte, bleibt dort stehen (Gesamt-Review
+  G2-2). Liest ein späterer Aufruf dasselbe, vermerkt das Journal es nicht noch einmal.
+  Solange der Lauf im selben Worker weiterläuft, gelten die Vermerke; nach einem
+  verlorenen Worker kann einer fehlen (etwa die Entwurfsmarke). Selten (eine Zeitgrenze
+  zwischen dem Lesen und dem Festschreiben), darum belassen.
 - Ein Lauf, der vor einer geänderten Zuordnung seiner Besitzerin begann, arbeitet mit
   der alten Verbindung zu Ende, zählt für `max_concurrency` aber schon bei der neuen
   (die Zählung liest die Verbindung, die jetzt am Agenten steht).

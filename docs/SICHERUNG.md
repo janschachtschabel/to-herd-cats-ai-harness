@@ -372,7 +372,8 @@ erneut geladen werden, solange keine Demo-Person existiert.
 
 - **„Stand vor den Demo-Daten einspielen …“**: das Archiv der Sicherung davor über
   „Einspielen …“ ([oben](#in-der-verwaltung)); alles, was seither geschah, geht dabei
-  verloren.
+  verloren. Die Aufbewahrung lässt dieses Archiv stehen, auch wenn am selben Tag weitere
+  Sicherungen folgen; löscht man es von Hand, bietet die Seite den Weg nicht mehr an.
 - **„Demo-Personen sperren“** deaktiviert die aktiven Demo-Personen (ihre Sitzungen
   enden; Audit `demo.people_locked` mit der Zahl); umkehrbar in der Personenverwaltung.
   Ihre Inhalte bleiben.
@@ -419,7 +420,9 @@ und zeigt Werte nur für das, was die API liest.
 dazu das neueste je Tag für die letzten 7 Tage mit Archiv, davor das neueste je
 ISO-Woche für 4 weitere Wochen, davor das neueste je Monat für 6 weitere Monate (mit den
 Standardwerten 17 Archive). Archive ohne lesbare Begleitdatei (von Hand abgelegt) rührt
-die Aufbewahrung nicht an.
+die Aufbewahrung nicht an, ebenso wenig das Archiv der Sicherung vor dem Laden der
+Demo-Daten: Es bleibt neben den 17, solange die Verwaltung es als Weg zurück nennt
+(Gesamt-Review G3-1; restic zählt es offsite wie jedes andere).
 
 **Offsite** (eingeschaltet mit `HERD_BACKUP_OFFSITE_REPOSITORY`): nach jeder gelungenen
 Sicherung `restic backup` von Archiv und Begleitdatei (Host und Tag `herd`), dann

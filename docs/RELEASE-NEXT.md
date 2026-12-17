@@ -831,6 +831,38 @@ dahin gilt:
   B, beide Agenten mit den Skills der Bibliothek). Jeder Smoke fragt das Image nach den
   Demo-Bausteinen und der Skill-Bibliothek samt `LICENSE` und `NOTICE`. An
   `docker-compose.yml` und `.env.example` ändert sich dadurch nichts.
+- **Korrekturen aus dem Gesamt-Review (Schlusspaket Task 13):**
+  - Eine Drive-Datei, deren Verweis nach dem Lesen für KI gesperrt (oder gelöscht)
+    wird, erreicht kein Modell mehr: Der Lauf, der sie las, endet vor dem nächsten
+    Modellaufruf mit `policy_blocked`, und `search_past_runs` findet nichts mehr aus
+    ihm (G2-1, [`AGENTEN.md`](AGENTEN.md)). Läufe vor diesem Stand vermerken den
+    Verweis nicht und sind davon nicht erfasst.
+  - Die Freigabeprüfung (`check-chart-version.sh`, auch in der CI) lehnt jetzt einen
+    Stand ab, dessen Hostinger-Stack als Standard nicht das `X.Y` der Version nennt
+    (G5-1): Mit 1.1.0 wird der Standard `1.1`.
+  - Scheitert ein Teil des Aufräumens im Worker (etwa ein S3-Speicher, der eine Datei
+    nicht löschen lässt), laufen die übrigen Teile trotzdem; vorher hielt er die
+    Aufbewahrung aller später geprüften Tabellen für immer an. Im Log
+    `due.cleanup_part_failed` mit dem Teil (G3-2).
+  - Die Aufbewahrung der Sicherungen lässt das Archiv vor dem Laden der Demo-Daten
+    stehen; vorher löschte die nächste Sicherung desselben Tages diesen einzigen Weg
+    zurück, und die Seite bot ihn weiter an. Fehlt die Datei, nennt die Seite keinen
+    Weg zurück mehr (G3-1, [`SICHERUNG.md`](SICHERUNG.md#demo-daten)).
+  - Das Update einer Compose-Installation in [`BETRIEB.md`](BETRIEB.md#freigaben-und-updates)
+    baut das Image jetzt aus den Quellen der Freigabe (`git checkout vX.Y.Z`, dann
+    `docker compose up -d --build --wait`); der frühere Schritt `docker compose pull`
+    ließ die alte Version laufen (G5-2).
+  - Ein Lesezugriff eines Agenten auf Drive oder ein Postfach, dessen Eintrag ins
+    Protokoll an einer Zeitgrenze der Datenbank scheiterte, zählt jetzt gegen die
+    Grenze je Lauf (`HERD_DRIVE_MAX_READS_PER_RUN`, `HERD_MAIL_MAX_READS_PER_RUN`);
+    vorher konnte ein Lauf so beliebig oft fragen (G2-3).
+  - Wird eine Sicherung zurückgespielt, während Demo-Daten laden, schreibt der Ladevorgang
+    nichts mehr in die zurückgespielte Datenbank (G3-5).
+  - Das Image trägt jetzt `LICENSE` und `NOTICE` des Produkts unter `/app/` und die
+    Lizenz der mitgelieferten Schrift Inter (OFL-1.1) unter `/app/licenses/` (G5-9).
+  - [`HOSTINGER.md`](HOSTINGER.md#grenzen) sagt, dass dieser Stack keinen Wechsel von
+    `HERD_SECRET_KEY` anbietet (G5-8); [`deploy/compose/README.md`](../deploy/compose/README.md)
+    nennt jetzt jede Variable, die die Compose-Dateien lesen (G5-5).
 
 ## Einstellungen
 

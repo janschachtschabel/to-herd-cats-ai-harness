@@ -61,6 +61,7 @@ class DemoView:
     backup_possible: bool
     load: DemoLoad | None
     shown: ShownState | None  # the load's state as shown (`interrupted` derived)
+    archive: str | None  # the way back, only while its file is there (review G3-1)
     requested_by: User | None
     people: list[User]
 
@@ -80,9 +81,20 @@ class DemoService:
             backup_possible=backup_possible(self.settings),
             load=load,
             shown=await self._shown(load) if load else None,
+            archive=self._way_back(load),
             requested_by=requester,
             people=await self.repo.people(actor.org_id, EMAILS),
         )
+
+    def _way_back(self, load: DemoLoad | None) -> str | None:
+        """The archive before the load, if it is still in the backup directory: one
+        removed by hand (or before review G3-1, by retention) is no way back."""
+        if load is None or load.archive is None:
+            return None
+        try:
+            return load.archive if (self.settings.backup_dir / load.archive).is_file() else None
+        except OSError:
+            return None
 
     async def load(
         self, actor: Actor, password: str, confirm: str | None, runner: DemoRunner

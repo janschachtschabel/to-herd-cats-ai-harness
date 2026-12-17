@@ -5,8 +5,10 @@ RM11C-5): at most every CLEANUP_EVERY_SECONDS, in batches of the loop's
 buried files (`core/storage_tombstones.py`), past reminder notifications
 (`calendars/reminder_upkeep.py`, at most every REMINDER_CLEANUP_EVERY_SECONDS: an empty
 pass walks the calendar notifications) and expired rows (`upkeep.py`), with the
-periods of `core/retention.py`. `DueLoop` takes it as a base class."""
+periods of `core/retention.py`. Each part runs whatever the others did; the first
+error is raised after the last (review G3-2). `DueLoop` takes it as a base class."""
 
+import logging
 import time
 from collections.abc import Awaitable, Callable
 
@@ -32,6 +34,8 @@ CLEANUP_BATCH = 1000
 CLEANUP_EVERY_SECONDS = 60.0
 REMINDER_CLEANUP_EVERY_SECONDS = 3600.0  # re-check M10a, nit A-6
 
+logger = logging.getLogger(__name__)
+
 
 class DueCleanup:
     """The cleanup half of `DueLoop`; the loop sets these in its `__init__`."""
@@ -48,15 +52,19 @@ class DueCleanup:
         if self._last_cleanup is not None and now - self._last_cleanup < CLEANUP_EVERY_SECONDS:
             return None
         self._last_cleanup = now
-        removed = await self.cleanup()
-        await self.remove_buried_files()
+        errors: list[Exception] = []
+        removed = await _part("log", self.cleanup(), errors, (0, 0, 0))
+        await _part("buried_files", self.remove_buried_files(), errors, 0)
         last = self._last_reminder_cleanup
         if last is None or now - last >= REMINDER_CLEANUP_EVERY_SECONDS:
             self._last_reminder_cleanup = now
-            await self.remove_reminder_notices()
-        await run_upkeep(  # expiry at the wall time (`upkeep.py`)
+            await _part("reminder_notices", self.remove_reminder_notices(), errors, 0)
+        expiry = run_upkeep(  # expiry at the wall time (`upkeep.py`)
             self.database, wall=utcnow(), now=self.clock.now(), limit=self.cleanup_batch
         )
+        await _part("expiry", expiry, errors, None)
+        if errors:  # each part had its turn; the first error is the round's (G3-2)
+            raise errors[0]
         return removed
 
     async def cleanup(self) -> tuple[int, int, int]:
@@ -107,3 +115,14 @@ class DueCleanup:
             removed += count
             if count < self.cleanup_batch:
                 return removed
+
+
+async def _part[T](name: str, work: Awaitable[T], errors: list[Exception], fallback: T) -> T:
+    """One part of the cleanup, whatever the others did (review G3-2): its error is
+    logged by the part's name and noted in `errors`, and `fallback` returned."""
+    try:
+        return await work
+    except Exception as exc:
+        logger.warning("due.cleanup_part_failed", extra={"part": name, "error": type(exc).__name__})
+        errors.append(exc)
+        return fallback

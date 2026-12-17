@@ -1,13 +1,17 @@
 #!/usr/bin/env bash
 # The chart's `version` and `appVersion` must equal the service version in
-# backend/pyproject.toml. With an argument (a release tag such as v1.2.3), the tag
-# must match as well. Exits non-zero on any mismatch.
+# backend/pyproject.toml, and the Hostinger stack (root docker-compose.yml and
+# .env.example) must default to that version's X.Y image tag, the one a release
+# publishes besides X.Y.Z (review G5-1). With an argument (a release tag such as
+# v1.2.3), the tag must match as well. Exits non-zero on any mismatch.
 #
 #   bash deploy/helm/scripts/check-chart-version.sh [vX.Y.Z]
 set -euo pipefail
 root="$(cd "$(dirname "$0")/../../.." && pwd)"
 chart="$root/deploy/helm/to-herd-cats-ai/Chart.yaml"
 pyproject="$root/backend/pyproject.toml"
+stack="$root/docker-compose.yml"
+env_example="$root/.env.example"
 
 [[ -f $chart ]] || { echo "FAIL: $chart is missing" >&2; exit 1; }
 
@@ -25,6 +29,13 @@ status=0
 [[ -n $service ]] || { echo "FAIL: no [project] version in $pyproject" >&2; exit 1; }
 [[ $version == "$service" ]] || { echo "FAIL: Chart.yaml version '$version' != pyproject version '$service'" >&2; status=1; }
 [[ $app_version == "$service" ]] || { echo "FAIL: Chart.yaml appVersion '$app_version' != pyproject version '$service'" >&2; status=1; }
+minor="${service%.*}"
+tags=$(grep -oE 'to-herd-cats-ai:\$\{HERD_IMAGE_TAG:-[^}]*\}' "$stack" | sed -E 's/.*:-([^}]*)\}/\1/' | sort -u)
+[[ -n $tags ]] || { echo "FAIL: no image default in $stack" >&2; status=1; }
+for tag in $tags; do
+  [[ $tag == "$minor" ]] || { echo "FAIL: docker-compose.yml image default '$tag' != '$minor' (X.Y of $service)" >&2; status=1; }
+done
+grep -qF "Leer: $minor." "$env_example" || { echo "FAIL: .env.example does not name 'Leer: $minor.' for HERD_IMAGE_TAG" >&2; status=1; }
 if [[ $# -gt 0 ]]; then
   [[ $1 == "v$service" ]] || { echo "FAIL: tag '$1' != v$service" >&2; status=1; }
 fi

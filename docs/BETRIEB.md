@@ -479,6 +479,16 @@ in [`docs/SICHERHEIT.md`](SICHERHEIT.md).
   begonnen hat; Audit `dm.admin_lookup` (Liste der Gespräche einer Person) und
   `dm.admin_access` (mit Begründung). Sonst haben Administratoren in fremden
   Direktnachrichten kein Recht, auch nicht in der Suche.
+- **Administratoren in fremden Bereichen, ohne Vermerk in Listen:** Wer einen Team-
+  oder persönlichen Bereich, dem sie nicht angehört, beim Namen öffnet (eine Seite, ein
+  Ticket, ein Kanal, eine Suche mit `space_id`), wird vermerkt (`space.admin_access`,
+  einmal je Admin, Bereich und Tag). Listen über alle Bereiche vermerken nichts (eine
+  Entscheidung seit M1, `tests/test_audit.py`): Die globale Suche
+  (`GET /api/search` ohne `space_id`) zeigt einer Administratorin Titel und Ausschnitte
+  von Seiten, Nachrichten und Tickets solcher Bereiche, die Ticketliste
+  (`GET /api/tickets`) deren Titel, ohne Eintrag im Audit. Kalender, Drive und Mail
+  zeigen in Listen nur die eigenen Bereiche (Gesamt-Review G1-1; ob Suche und
+  Ticketliste ebenso werden, ist eine offene Produktfrage).
 - **Tickets (seit M4):** Schlüssel mit festem Präfix `HC`, Nummern je Organisation
   fortlaufend. Tickets werden nicht gelöscht, sondern verworfen (Status der Kategorie
   `cancelled`); mit ihrem Bereich verschwinden sie. Ein unsichtbares Ticket antwortet
@@ -504,7 +514,10 @@ in [`docs/SICHERHEIT.md`](SICHERHEIT.md).
 Eine Freigabe ist ein Tag `vX.Y.Z` (`.github/workflows/release.yml`); er veröffentlicht
 das Image `ghcr.io/<owner>/to-herd-cats-ai:X.Y.Z` und `:X.Y` und das Chart als OCI unter
 `ghcr.io/<owner>/charts`. Tag, Version in `backend/pyproject.toml` und `version` und
-`appVersion` des Charts müssen gleich sein (`deploy/helm/scripts/check-chart-version.sh`).
+`appVersion` des Charts müssen gleich sein, und der Hostinger-Stack (`docker-compose.yml`,
+`.env.example`) muss als Standard das `X.Y` dieser Version nennen, das die Freigabe
+neben `X.Y.Z` veröffentlicht (`deploy/helm/scripts/check-chart-version.sh`, Gesamt-Review
+G5-1).
 Getaggt wird nur auf Jans Wort; die erste Freigabe ist `v1.0.0` nach dem Modul-Review
 von M9a und seiner Fix-Welle (Antwort J1), beschrieben in
 [`docs/RELEASE-1.0.0.md`](RELEASE-1.0.0.md). Der Tag ist noch nicht veröffentlicht:
@@ -523,7 +536,10 @@ veröffentlicht, ist die Notiz für M9b, M10 und M11:
    trägt. `release.yml` setzt es nicht, prüft es aber: Nennt die Datei am Tag nicht den
    einen Head (`python -m scripts.check_migrations --require-released-head`), bricht die
    Freigabe ab, bevor etwas veröffentlicht wird.
-2. Versionen anheben (pyproject, `Chart.yaml` `version` und `appVersion`), alle
+2. Versionen anheben (pyproject, `Chart.yaml` `version` und `appVersion`, bei einer
+   neuen Haupt- oder Nebenversion auch den Standard `${HERD_IMAGE_TAG:-X.Y}` in
+   `docker-compose.yml`, „Leer: X.Y“ in `.env.example` und die Stellen in
+   [`HOSTINGER.md`](HOSTINGER.md) und [`KONFIGURATION.md`](KONFIGURATION.md)), alle
    Prüfbefehle grün, dann taggen.
 
 **Migrationsregel:** Ab einer Freigabe sind Migrationen nur erweiternd, damit ein Pod
@@ -533,15 +549,22 @@ lehnt in jeder Revision nach `RELEASED` Löschen, Umbenennen und Typwechsel ab
 (`drop_*`, `rename_table`, `alter_column(type_=…/new_column_name=…)`, `op.execute` mit
 `DROP`/`RENAME`). Zurückbauen geht frühestens eine Freigabe später, in einer Revision mit
 `contract_of = "<Revision>"`, und nur für eine Revision, die schon zur Freigabe gehört.
-Genau ein Head.
+Genau ein Head. **Es migriert immer nur ein Prozess zugleich** (der Migrations-Job, bzw.
+der eine Container mit Rolle `all`): Ein zweites `alembic upgrade`, das auf die
+Schemasperre wartet, endet mit dem gleichzeitigen Indexbau `CONCURRENTLY` in einem
+Deadlock, und einer der beiden bricht ab (Gesamt-Review G3-3).
 
 **Update einer Installation:**
 
 1. Vorher sichern: `python -m app.ops backup run` (Compose:
    `docker compose exec backup python -m app.ops backup run`; Kubernetes: einen Job aus
    dem CronJob erzeugen, `kubectl create job --from=cronjob/<release>-backup …`).
-2. Image bzw. Chart-Version wechseln. Compose: `docker compose pull && docker compose up
-   -d --wait` (der App-Container migriert beim Start). Helm: `helm upgrade` (der
+2. Image bzw. Chart-Version wechseln. Compose: Das Image wird aus dem Checkout
+   gebaut, keine Registry hält es. Also die Quellen der Freigabe holen (`git fetch --tags && git
+   checkout vX.Y.Z`), dann in `deploy/compose` `docker compose up -d --build --wait`
+   (der App-Container migriert beim Start); ein `docker compose pull` allein brächte
+   nichts Neues. Hostinger: `HERD_IMAGE_TAG` setzen oder leer lassen und neu
+   bereitstellen (die Dienste holen das Image bei jeder Bereitstellung). Helm: `helm upgrade` (der
    Migrations-Job läuft vor den Pods bzw. als Job der Revision, siehe
    [Betriebshinweise](#betriebshinweise)). Worker zuerst ersetzen, wenn sie getrennt
    laufen.

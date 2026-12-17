@@ -16,6 +16,7 @@ her personal space and the link's space in `Reads.own_spaces` (a stricter policy
 later still counts), a draft it hangs on in `Reads.drafts`."""
 
 import uuid
+from collections.abc import Collection
 from typing import Annotated, Self
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
@@ -86,13 +87,22 @@ async def drive_of(ctx: ToolContext) -> AgentDrive:
 
 
 async def note(
-    ctx: ToolContext, link: AgentLink, *, personal: bool, own_space: uuid.UUID | None
+    ctx: ToolContext,
+    link: AgentLink,
+    *,
+    personal: bool,
+    own_space: uuid.UUID | None,
+    chain: Collection[str],
 ) -> None:
     """What reading `link`'s file (or a hit below it) notes (see the module). The link's
     target as reading it would (review M11 R17-1): a page as `read_page` notes it (the
     host notes a draft as a draft), a ticket as `read_ticket`. Through her own
     connection the space stays hers (`own_spaces`, plan decision 21), and a draft is
-    noted as a draft all the same: what was linked on it stays among its editors."""
+    noted as a draft all the same: what was linked on it stays among its editors.
+    Either way the link and the file's `chain` are noted (`Reads.drive_links`,
+    `drive_files`): a lock since blocks what the run read (review G2-1)."""
+    ctx.reads.drive_links.add(link.id)
+    ctx.reads.drive_files |= set(chain)
     if personal:
         ctx.reads.personal = True
         ctx.reads.own_spaces.add(link.space_id)

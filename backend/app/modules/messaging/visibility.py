@@ -20,7 +20,15 @@ import uuid
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.access import Action, Actor, can, require, space_ids_with, visible_space_ids
+from app.core.access import (
+    Action,
+    Actor,
+    can,
+    draft_space_ids,
+    require,
+    space_ids_with,
+    visible_space_ids,
+)
 from app.core.errors import Conflict, NotFound
 from app.modules.messaging.models import Conversation, ConversationKind
 from app.modules.messaging.repository import ConversationRepository, ConversationScope
@@ -48,7 +56,7 @@ class ConversationReader:
             actor.principal,
             visible_space_ids(actor),
             space_ids_with(actor, Action.CHANNEL_POST),
-            space_ids_with(actor, Action.PAGE_EDIT),
+            draft_space_ids(actor),  # a scope without drafts sees none (G1-2)
             space_ids_with(actor, Action.TICKET_READ),
         )
 

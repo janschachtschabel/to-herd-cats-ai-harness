@@ -117,7 +117,7 @@ async def record(ctx: ToolContext, prepared: SearchPrepared, outcome: Searched) 
             cut = True
             break
         personal = hit.account_id in prepared.personal
-        await note(ctx, link, personal=personal, own_space=own_space)
+        await note(ctx, link, personal=personal, own_space=own_space, chain=hit.chain)
         marked = marked or personal
         if not personal:
             spaces.add(link.space_id)

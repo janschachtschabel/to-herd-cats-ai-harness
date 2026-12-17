@@ -435,6 +435,14 @@ denn `init` hat `HERD_SECRET_KEY` erzeugt und die öffentliche Adresse ergibt si
   Schlüssel wäre ein Wert in der `.env`, und der Dienst `backup` hat keinen Weg nach
   draußen. Dafür die Referenz unter `deploy/compose/` (`compose.s3.yml`) oder das
   Chart nehmen.
+- Einen Wechsel des Schlüssels `HERD_SECRET_KEY` bietet dieser Stack nicht an: Das
+  Werkzeug dafür (`scripts.rotate_secrets`, [BETRIEB.md](BETRIEB.md)) ist nicht im
+  Image, braucht `HERD_SECRET_KEY_PREVIOUS` und einen Weg zur Datenbank, und beides hat
+  dieser Stack nicht. Ist der Schlüssel bekannt geworden, bleibt hier nur, einen neuen
+  mit `set-secret-key` zu schreiben und danach alles neu einzurichten, was unter dem
+  alten verschlüsselt lag (KI-Schlüssel, Client-Secrets, verbundene Konten, zweite
+  Faktoren: diese Werte sind dann unlesbar), oder auf die Referenz unter
+  `deploy/compose/` zu wechseln (Gesamt-Review G5-8).
 - Die Schutzschichten aus M9b sind mit ihren Standardwerten an und lassen sich in diesem
   Stack nicht einstellen: Sitzungen enden nach 24 Stunden ohne Nutzung
   (`HERD_SESSION_IDLE_HOURS`), je Person höchstens 120 Schreibvorgänge und 30 Uploads
