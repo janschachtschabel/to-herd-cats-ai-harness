@@ -4924,6 +4924,65 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Complete Setup
+         * @description The organisation, its first owner and her session (the cookie); the wizard is
+         *     closed for good. 409 `setup.completed` when someone else finished first.
+         */
+        post: operations["complete_setup_api_setup_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/setup/code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check Setup Code
+         * @description 204 when the code is right (the first step), 403 `setup.code_invalid`, 429
+         *     `setup.limited`.
+         */
+        post: operations["check_setup_code_api_setup_code_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/setup/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Setup Status */
+        get: operations["setup_status_api_setup_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/skill-library": {
         parameters: {
             query?: never;
@@ -13345,6 +13404,46 @@ export interface components {
             shown: "value" | "set" | "unset" | "present" | "absent" | "elsewhere";
             /** Value */
             value: string | number | boolean | null;
+        };
+        /** SetupCodeIn */
+        SetupCodeIn: {
+            /** Code */
+            code: string;
+        };
+        /**
+         * SetupIn
+         * @description The organisation and its first owner, with her language and zone.
+         */
+        SetupIn: {
+            /** Code */
+            code: string;
+            /**
+             * Email
+             * Format: email
+             */
+            email: string;
+            /**
+             * Locale
+             * @default de
+             * @enum {string}
+             */
+            locale?: "de" | "en";
+            /** Name */
+            name: string;
+            /** Org Name */
+            org_name: string;
+            /** Password */
+            password: string;
+            /** Time Zone */
+            time_zone?: string | null;
+        };
+        /**
+         * SetupStatusOut
+         * @description Whether the wizard is open; nothing else, ever.
+         */
+        SetupStatusOut: {
+            /** Open */
+            open: boolean;
         };
         /**
          * SignupDecisionIn
@@ -25866,6 +25965,90 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    complete_setup_api_setup_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetupIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    check_setup_code_api_setup_code_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetupCodeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    setup_status_api_setup_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SetupStatusOut"];
                 };
             };
         };
