@@ -9,8 +9,8 @@ from typing import Any
 
 import httpx
 
-from scripts.demo_api import call
-from scripts.demo_tickets import FIGURES, TEMPLATE, SeededTickets
+from app.demo.api import call
+from app.demo.tickets import FIGURES, TEMPLATE, SeededTickets
 
 KICKOFF = "Kick-off vorbereiten"
 BACKLOG = ("Feedbackrunde nach dem Kick-off planen", "Folien für den Kick-off")

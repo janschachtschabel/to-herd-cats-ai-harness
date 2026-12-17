@@ -941,7 +941,7 @@ Vorher sichern (README, „Update einer Installation“), dann:
   (vorher nur nach 7 Tagen). Wer das nicht will: `HERD_SESSION_IDLE_HOURS=0`.
 - **Schreibgrenze.** Mehr als 120 Schreibaktionen einer Person in einer Minute
   (30 Uploads) beantwortet die API mit 429 `rate.limited` und `Retry-After`. Eigene
-  Skripte, die in Massen schreiben, warten den `Retry-After` ab (wie `demo_api` und
+  Skripte, die in Massen schreiben, warten den `Retry-After` ab (wie `app/demo/api.py` und
   `loadsetup`). Agenten und `/mcp` zählen wie Personen.
 - **Anmeldung mit 202.** Für eine Person mit TOTP antwortet `POST /api/auth/login` mit
   202 `{second_factor: "totp"}` und öffnet noch keine Sitzung; der zweite Schritt ist

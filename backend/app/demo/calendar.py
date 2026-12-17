@@ -25,7 +25,7 @@ from zoneinfo import ZoneInfo
 
 import httpx
 
-from scripts.demo_api import DemoFailed, call
+from app.demo.api import DemoFailed, call
 
 NAME = "Team Nord"
 ZONE = "Europe/Berlin"

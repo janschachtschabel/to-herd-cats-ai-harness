@@ -520,7 +520,9 @@ eine Seiten-Diskussion mit Systemmeldungen, dazu elf Tickets: ein Epic mit Stori
 Aufgaben und einem Fehler in mehreren Status samt einem eigenen Status „Blockiert“,
 Zuweisungen, Tags, eine verknüpfte Seite, Kommentare und ein Ticket-Schlüssel im Kanal;
 drei Sprints: „Sprint 45“ abgeschlossen mit Bilanz, „Sprint 46“ laufend, „Sprint 47“
-geplant, und ein Vorrat; der Worker muss laufen):
+geplant, und ein Vorrat; der Worker muss laufen). Das Kommando ist
+`backend/scripts/demo_seed.py`; die Bausteine der Demo liegen in `backend/app/demo/`
+(im Image, damit die Verwaltung sie später auch laden kann):
 
 ```bash
 cd backend && HERD_DEMO_ADMIN_PASSWORD=lantern-orbit-73-q HERD_DEMO_PASSWORD=seed-people-pw-123 \
@@ -532,7 +534,7 @@ Mit einem Modell legt dasselbe Skript auch Agenten bei der Arbeit an (Hilda und 
 Gedächtnisseite und eine wartende Freigabe): `HERD_DEMO_AI_KIND` schaltet das ein
 (`local`, `openai` oder `openai_compatible`, dazu `HERD_DEMO_AI_URL`; mit dem Stub
 außerdem `HERD_DEMO_AI_STUB`, damit die Demo seine Antworten vorgibt). Einzelheiten in
-`backend/scripts/demo_ai.py` (das Modell: `demo_ai_model.py`). Mit `--mcp-stub <URL>`
+`backend/app/demo/ai.py` (das Modell: `ai_model.py`). Mit `--mcp-stub <URL>`
 kommt ein MCP-Server auf dem MCP-Stub dazu, mit `--oidc-stub <Issuer>` ein
 Anmeldeanbieter „Demo-Anmeldung“ auf dem OIDC-Stub (`backend/tests/support/oidc_stub.py`;
 Selbstregistrierung für `demo.example`, Konten warten auf Freigabe). Dafür braucht die

@@ -1,4 +1,4 @@
-"""The demo's Drive and mail parts (scripts/demo_drive.py, scripts/demo_mail.py, M11):
+"""The demo's Drive and mail parts (app/demo/drive.py, app/demo/mail.py, M11):
 with `--drive-stub` only, Team Nord connected to Drive through the OAuth stub's consent,
 a folder at the space and a document at the epic; with `--mail-stub` only, the team
 mailbox „Team Nord Post“ with its intake on, a customer's mail arrived and a draft, not
@@ -10,9 +10,11 @@ from typing import Any
 
 from httpx import AsyncClient
 
+from app.demo import drive as demo_drive
+from app.demo import mail as demo_mail
+from app.demo.build import Seeded, seed
 from app.modules.users.models import User
-from scripts import demo_drive, demo_mail
-from scripts.demo_seed import Seeded, main, seed
+from scripts.demo_seed import main
 from tests.factories import PASSWORD
 from tests.factories_connectors import secret_key
 from tests.factories_drive_accounts import (

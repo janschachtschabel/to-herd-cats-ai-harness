@@ -21,7 +21,7 @@ from dataclasses import dataclass, field
 
 import httpx
 
-from scripts.demo_api import DemoFailed, call
+from app.demo.api import DemoFailed, call
 
 Clients = dict[str, httpx.AsyncClient]
 PERSONAL_TOKEN_NAME = "Claude Code (Demo)"  # noqa: S105 -- a name, not a secret

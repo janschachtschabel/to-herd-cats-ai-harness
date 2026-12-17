@@ -1,6 +1,6 @@
 """The demo data (scripts/demo_seed.py): people, a team space with pages, channels with
 messages, thread replies, mentions and reactions, a direct message, a page discussion
-that starts with the worker's system entries, and tickets (scripts/demo_tickets.py; the
+that starts with the worker's system entries, and tickets (app/demo/tickets.py; the
 sprints in test_demo_sprints).
 
 The script talks to the public API as the browser does; here to the test app. The
@@ -16,13 +16,15 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.outbox import Event, EventOutbox
+from app.demo.api import DemoFailed
+from app.demo.build import DemoExists, seed
 from app.modules.messaging.notifications import notify_on_message
 from app.modules.messaging.threads import page_timeline
 from app.modules.tickets.events import TICKET_EVENTS
 from app.modules.tickets.handlers import notify_on_ticket, ticket_timeline
 from app.modules.users.models import User
 from app.modules.wiki.events import PAGE_EVENTS
-from scripts.demo_seed import DemoExists, DemoFailed, main, seed
+from scripts.demo_seed import main
 from tests.factories import PASSWORD, login
 
 DEMO_PASSWORD = "seed-people-pw-123"  # no context word ("demo" of demo.example)

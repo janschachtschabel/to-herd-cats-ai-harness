@@ -3,25 +3,26 @@ browser uses it: three people, the team space "Team Nord" with two pages, two ch
 with messages, thread replies, mentions and reactions, a direct message, a page
 discussion that starts with the worker's system entries, and tickets (an epic with
 stories, tasks and a bug in several statuses, assignments, tags, a linked page,
-comments, a ticket key in a channel; see scripts/demo_tickets.py) and sprints (one
-closed with its tally, one running, one planned, a backlog; scripts/demo_sprints.py);
-with a model configured (`HERD_DEMO_AI_KIND`, see scripts/demo_ai_model.py) also agents at
-work (M6) and automations and budgets (M7, scripts/demo_automations.py); MCP (M8,
-scripts/demo_mcp.py): the switch on and Anna's read token, with a model an external
+comments, a ticket key in a channel; see app/demo/tickets.py) and sprints (one
+closed with its tally, one running, one planned, a backlog; app/demo/sprints.py);
+with a model configured (`HERD_DEMO_AI_KIND`, see app/demo/ai_model.py) also agents at
+work (M6) and automations and budgets (M7, app/demo/automations.py); MCP (M8,
+app/demo/mcp.py): the switch on and Anna's read token, with a model an external
 agent with a ticket waiting for pick-up, and with `--mcp-stub URL` a server on that
-stub (never the outside network by default); sign-in (M9, scripts/demo_oidc.py): with
+stub (never the outside network by default); sign-in (M9, app/demo/oidc.py): with
 `--oidc-stub URL` only, an OIDC provider on that stub with self-registration for
 demo.example (sign-ups wait for an admin's approval); the second factor (M9b,
-scripts/demo_totp.py): with `--totp-file PATH` only, Ben signs in with TOTP, his key and
-recovery codes in PATH (0600); calendars (M10, scripts/demo_calendar.py): the team
+app/demo/totp.py): with `--totp-file PATH` only, Ben signs in with TOTP, his key and
+recovery codes in PATH (0600); calendars (M10, app/demo/calendar.py): the team
 calendar „Team Nord“ with a weekly series and its answers, a kick-off with reminders, a
 day out and a private appointment, and with `--calendar-stub URL` only Anna's CalDAV
-account on that stub with its calendar linked; Google Drive (M11, scripts/demo_drive.py):
+account on that stub with its calendar linked; Google Drive (M11, app/demo/drive.py):
 with `--drive-stub URL` only, Drive switched on, a Drive app on the OAuth stub at URL and
 „Team Nord“ connected, a folder at the space and a document at the epic; mail (M11,
-scripts/demo_mail.py): with `--mail-stub URL` only, the team mailbox „Team Nord Post“ on
+app/demo/mail.py): with `--mail-stub URL` only, the team mailbox „Team Nord Post“ on
 the mail stub whose control routes answer at URL, its intake on, a customer's mail
-arriving and a draft. The content is built by scripts/demo_build.py (`seed`).
+arriving and a draft. The content is built by app/demo/build.py (`seed`), in the image
+since the final package's Task 2; this file is only the command.
 
     cd backend && HERD_DEMO_ADMIN_PASSWORD=… HERD_DEMO_PASSWORD=… \\
         uv run python -m scripts.demo_seed --base http://127.0.0.1:8080 --admin admin@example.com \\
@@ -45,11 +46,11 @@ from pathlib import Path
 
 import httpx
 
-from scripts import demo_ai, demo_mail, demo_summary
-from scripts.demo_api import DemoFailed as DemoFailed
-from scripts.demo_build import DemoExists as DemoExists
-from scripts.demo_build import Seeded as Seeded
-from scripts.demo_build import seed as seed
+from app.demo import ai as demo_ai
+from app.demo import mail as demo_mail
+from app.demo import summary as demo_summary
+from app.demo.api import DemoFailed
+from app.demo.build import DemoExists, seed
 
 
 async def _main(

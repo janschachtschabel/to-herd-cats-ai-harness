@@ -1,5 +1,5 @@
 """Automations in the demo (M7), in "Team Nord", through the public API, after the
-agents of `demo_ai.py` (the same gate: only with a model):
+agents of `ai.py` (the same gate: only with a model):
 
 - Anna's daily summary: Otto, every working day at 08:00 (Europe/Berlin), in
   #team-nord; run once now, so its log has a term and the channel its thread;
@@ -25,8 +25,8 @@ from typing import Any
 
 import httpx
 
-from scripts.demo_ai_model import Ai
-from scripts.demo_api import DemoFailed, call
+from app.demo.ai_model import Ai
+from app.demo.api import DemoFailed, call
 
 Clients = dict[str, httpx.AsyncClient]
 ZONE = "Europe/Berlin"

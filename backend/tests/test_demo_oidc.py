@@ -1,4 +1,4 @@
-"""The demo's sign-in part (scripts/demo_oidc.py, M9): only with a stub's address
+"""The demo's sign-in part (app/demo/oidc.py, M9): only with a stub's address
 (`--oidc-stub`) a generic OIDC provider on it, self-registration open for the demo's
 domain; whoever signs up there waits for an admin's approval. Without the address no
 provider (never the outside network by default). No secret is kept or printed."""
@@ -8,8 +8,8 @@ from typing import Any
 
 from httpx import AsyncClient
 
+from app.demo import oidc as demo_oidc
 from app.modules.users.models import User
-from scripts import demo_oidc
 from scripts.demo_seed import main
 from tests.factories import PASSWORD, login
 from tests.factories_oidc import error_of, sign_in

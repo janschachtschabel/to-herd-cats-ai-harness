@@ -4,7 +4,7 @@ three system entries (created, published, version restored)."""
 
 import httpx
 
-from scripts.demo_api import call
+from app.demo.api import call
 
 HANDBOOK = """# Handbuch
 

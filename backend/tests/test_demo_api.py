@@ -3,7 +3,7 @@
 import httpx
 import pytest
 
-from scripts import demo_api
+from app.demo import api as demo_api
 
 
 async def test_a_limited_write_is_sent_again_after_retry_after(

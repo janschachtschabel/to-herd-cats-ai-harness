@@ -1,5 +1,5 @@
-"""The demo's automations (scripts/demo_automations.py), with the OpenAI stub as the
-model, on top of the agents of `scripts/demo_ai.py` (the `demo` fixture of
+"""The demo's automations (app/demo/automations.py), with the OpenAI stub as the
+model, on top of the agents of `app/demo/ai.py` (the `demo` fixture of
 `test_demo_ai.py`: the runs run in the test's transaction): a daily summary in a
 channel with one term run, a heartbeat whose term answered `HEARTBEAT_OK` and left
 nothing, an event rule with a tag, a paused automation, budgets for the organisation
@@ -9,7 +9,8 @@ from typing import Any
 
 from httpx import AsyncClient
 
-from scripts import demo_ai, demo_automations
+from app.demo import ai as demo_ai
+from app.demo import automations as demo_automations
 from tests.test_demo_ai import _get, demo  # noqa: F401 -- the fixture
 
 

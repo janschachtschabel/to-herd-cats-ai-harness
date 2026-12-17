@@ -5,7 +5,7 @@ Ben's conversation with Hilda and her answer, a ticket Anna assigns to Otto that
 works up to „Zur Prüfung", Otto's open proposal for „Handbuch", his memory page
 (asked in the thread of „Handbuch"), and a pending approval for Ben.
 
-How the demo gets a model (`Ai`, `from_env`): `demo_ai_model.py`."""
+How the demo gets a model (`Ai`, `from_env`): `ai_model.py`."""
 
 import asyncio
 import time
@@ -15,8 +15,8 @@ from typing import Any
 
 import httpx
 
-from scripts.demo_ai_model import Ai, from_env
-from scripts.demo_api import DemoFailed, call, post
+from app.demo.ai_model import Ai, from_env
+from app.demo.api import DemoFailed, call, post
 
 __all__ = ["Ai", "DemoFailed", "SeededAi", "build", "from_env"]
 
