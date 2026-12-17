@@ -19,14 +19,30 @@ MAY_REACH_THE_DATABASE = frozenset(
 )
 
 
-def _imports(path: Path) -> set[str]:
+def _imports(path: Path, package: str = "app.demo") -> set[str]:
+    """Every module a file names: `import a.b`, `from a import b` as `a` and `a.b` (a
+    name may be a module), relative imports resolved against `package` (review RW1-3)."""
     found: set[str] = set()
     for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
         if isinstance(node, ast.Import):
             found |= {alias.name for alias in node.names}
-        elif isinstance(node, ast.ImportFrom) and node.module and node.level == 0:
-            found.add(node.module)
+        elif isinstance(node, ast.ImportFrom):
+            base = _absolute(node, package)
+            found.add(base)
+            found |= {f"{base}.{alias.name}" for alias in node.names}
     return found
+
+
+def _absolute(node: ast.ImportFrom, package: str) -> str:
+    if node.level == 0:
+        return node.module or ""
+    parts = package.split(".")
+    stem = parts[: len(parts) - (node.level - 1)]
+    return ".".join([*stem, node.module] if node.module else stem)
+
+
+def _package_of(path: Path, root: Path) -> str:
+    return ".".join(["app", *path.parent.relative_to(root).parts])
 
 
 def _reaches(name: str, roots: tuple[str, ...]) -> bool:
@@ -35,12 +51,17 @@ def _reaches(name: str, roots: tuple[str, ...]) -> bool:
 
 def test_the_demo_only_speaks_http() -> None:
     root = Path(app.demo.__file__).parent
-    builders = [p for p in sorted(root.glob("*.py")) if p.name not in MAY_REACH_THE_DATABASE]
+    app_root = Path(app.__file__).parent
+    builders = [
+        p
+        for p in sorted(root.rglob("*.py"))
+        if p.parent != root or p.name not in MAY_REACH_THE_DATABASE
+    ]
     assert len(builders) > 10  # the check is not vacuous
     offenders = {
-        f"{path.name}: {name}"
+        f"{path.relative_to(root)}: {name}"
         for path in builders
-        for name in _imports(path)
+        for name in _imports(path, _package_of(path, app_root))
         if _reaches(name, FORBIDDEN)
     }
     assert offenders == set()
@@ -51,7 +72,7 @@ def test_the_app_never_imports_scripts() -> None:
     offenders = {
         f"{path.relative_to(root)}: {name}"
         for path in sorted(root.rglob("*.py"))
-        for name in _imports(path)
+        for name in _imports(path, _package_of(path, root))
         if _reaches(name, ("scripts",))
     }
     assert offenders == set()
