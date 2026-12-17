@@ -49,7 +49,8 @@ calendar provider and the calendars and events mirrored through it.
   its hash) and `version` (rises with every mark, so a push that read an older state
   leaves it `dirty`).
 
-Conflicts: `conflict_models.py`; remote deletions of copies: `remote_deletion_models.py`.
+Conflicts: `conflict_models.py`; remote deletions of copies: `remote_deletion_models.py`;
+the states, modes and providers: `states.py`.
 """
 
 import uuid
@@ -79,6 +80,11 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.core.models_base import Base, OrgScoped, UuidPk
 from app.core.principal import SystemRole
 from app.modules.calendars.models import CalendarSetting
+from app.modules.calendars.sync.states import AccountState as AccountState
+from app.modules.calendars.sync.states import EventLinkState as EventLinkState
+from app.modules.calendars.sync.states import LinkMode as LinkMode
+from app.modules.calendars.sync.states import LinkStatus as LinkStatus
+from app.modules.calendars.sync.states import Provider as Provider
 from app.modules.users.models import User
 
 MAX_FAILURES = 5
@@ -89,36 +95,6 @@ CODE_MAX = 64
 TOKEN_MAX = 4096
 DIGEST_BYTES = 32  # SHA-256
 KEY_PRINT_BYTES = 8  # `identity.key_print`
-
-
-class Provider(StrEnum):
-    GOOGLE = "google"
-    CALDAV = "caldav"
-
-
-class AccountState(StrEnum):
-    ACTIVE = "active"
-    NEEDS_RECONNECT = "needs_reconnect"
-    FAILING = "failing"
-    PAUSED = "paused"
-
-
-class LinkMode(StrEnum):
-    TWO_WAY = "two_way"
-    READ_ONLY = "read_only"
-    BUSY_ONLY = "busy_only"
-
-
-class LinkStatus(StrEnum):
-    OK = "ok"
-    TOO_LARGE = "too_large"
-    GONE = "gone"
-
-
-class EventLinkState(StrEnum):
-    PENDING = "pending"
-    SYNCED = "synced"
-    DIRTY = "dirty"
 
 
 def _in(column: str, values: type[StrEnum]) -> str:

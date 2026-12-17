@@ -10,12 +10,13 @@ from app.modules.calendars import recurrence, recurrence_ids
 from app.modules.calendars.ical import lines, problems, times
 from app.modules.calendars.ical.budget import check_cost
 from app.modules.calendars.ical.drafts import MAX_RDATES
+from app.modules.calendars.ical.frame import Frame
 from app.modules.calendars.ical.problems import Skip
 from app.modules.calendars.recurrence import Series, SeriesInvalid
 
 
 def read_series(
-    part: lines.Component, frame: times.Frame, notes: Counter[str], *, single: bool
+    part: lines.Component, frame: Frame, notes: Counter[str], *, single: bool
 ) -> tuple[times.Start, Series]:
     rules = [] if single else part.all("RRULE")
     added = [] if single else part.all("RDATE")
@@ -54,7 +55,7 @@ def read_series(
 
 
 def rdates(
-    props: list[lines.Prop], begin: times.Start, frame: times.Frame, notes: Counter[str]
+    props: list[lines.Prop], begin: times.Start, frame: Frame, notes: Counter[str]
 ) -> tuple[datetime, ...]:
     """The first `MAX_RDATES` values written in `props`, as the series' wall times,
     sorted and once (re-check RC7a-4: a series' RDATEs are walked per pass)."""
@@ -72,7 +73,7 @@ def rdates(
 
 
 def occurrences(
-    series: Series, values: list[tuple[datetime, datetime | None]], frame: times.Frame
+    series: Series, values: list[tuple[datetime, datetime | None]], frame: Frame
 ) -> dict[tuple[datetime, datetime | None], datetime]:
     """The recurrence id each value (a wall time, and the instant it was read from, if
     any) names: the wall time if the series has it, else the occurrence that starts at
