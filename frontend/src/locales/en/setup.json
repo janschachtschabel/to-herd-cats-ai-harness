@@ -1,0 +1,63 @@
+{
+  "setup": {
+    "title": "Setup",
+    "intro": "Here you set up this installation: your organisation and your account as its first owner. Afterwards the setup is closed for good.",
+    "stepsLabel": "Steps",
+    "steps": {
+      "code": "Language and code",
+      "account": "Organisation and account",
+      "summary": "Summary"
+    },
+    "language": {
+      "legend": "Language",
+      "de": "Deutsch",
+      "en": "English",
+      "deHelp": "Die Einrichtung und dein Konto sprechen Deutsch. Du kannst es später im Profil ändern.",
+      "enHelp": "The setup and your account speak English. You can change it later in your profile."
+    },
+    "code": {
+      "label": "Setup code",
+      "help": "The code stands in the log of the container app once the installation runs: in Hostinger's Docker Manager under the project's logs, else with “docker compose logs app”. It holds only until the setup is finished.",
+      "doc": "Guide to installing on Hostinger"
+    },
+    "account": {
+      "orgName": "Name of the organisation",
+      "orgNameHelp": "What your company, association or team is called in the application, at most 120 characters.",
+      "name": "Your name",
+      "nameHelp": "How the other people see you, at most 120 characters.",
+      "email": "Email address",
+      "emailHelp": "You sign in with this address. It need not be reachable; the application sends no mail to it.",
+      "password": "Password",
+      "passwordHelp": "At least {{count}} characters. Names, the address, the organisation and known passwords are refused by the server. You set up a second factor afterwards in your profile.",
+      "timeZone": "Time zone",
+      "timeZoneHelp": "Calendars and working hours read your times in this zone. Your browser's is chosen; you can change it in your profile."
+    },
+    "summary": {
+      "text": "Check what you entered. “Set up” makes the organisation, your account as its owner, your personal space and the open space “Allgemein” (General), and signs you in.",
+      "orgName": "Organisation",
+      "name": "Name",
+      "email": "Email address",
+      "timeZone": "Time zone",
+      "language": "Language",
+      "noZone": "none",
+      "submit": "Set up",
+      "submitting": "Setting up …"
+    },
+    "next": "Next",
+    "checking": "Checking …",
+    "back": "Back",
+    "closed": {
+      "title": "The setup is already finished",
+      "text": "Someone has set up this installation meanwhile. Sign in with your account or ask the owner for an invitation.",
+      "signIn": "To the sign-in"
+    }
+  },
+  "errors": {
+    "setup": {
+      "not_found": "The setup is closed.",
+      "code_invalid": "This setup code is not right. Copy it once more from the log of the container app.",
+      "limited": "Too many wrong codes from this address. Please wait a minute.",
+      "completed": "Someone else has just finished the setup."
+    }
+  }
+}

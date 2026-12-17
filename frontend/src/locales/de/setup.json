@@ -1,0 +1,63 @@
+{
+  "setup": {
+    "title": "Einrichtung",
+    "intro": "Hier richtest du diese Installation ein: deine Organisation und dein Konto als erste Inhaberin. Danach ist die Einrichtung für immer geschlossen.",
+    "stepsLabel": "Schritte",
+    "steps": {
+      "code": "Sprache und Code",
+      "account": "Organisation und Konto",
+      "summary": "Zusammenfassung"
+    },
+    "language": {
+      "legend": "Sprache",
+      "de": "Deutsch",
+      "en": "English",
+      "deHelp": "Die Einrichtung und dein Konto sprechen Deutsch. Du kannst es später im Profil ändern.",
+      "enHelp": "The setup and your account speak English. You can change it later in your profile."
+    },
+    "code": {
+      "label": "Einrichtungscode",
+      "help": "Der Code steht im Protokoll des Containers app, sobald die Installation läuft: in Hostingers Docker Manager unter den Protokollen des Projekts, sonst mit „docker compose logs app“. Er gilt nur, bis die Einrichtung abgeschlossen ist.",
+      "doc": "Anleitung für die Installation bei Hostinger"
+    },
+    "account": {
+      "orgName": "Name der Organisation",
+      "orgNameHelp": "So heißt deine Firma, dein Verein oder dein Team in der Anwendung, höchstens 120 Zeichen.",
+      "name": "Dein Name",
+      "nameHelp": "So sehen dich die anderen Personen, höchstens 120 Zeichen.",
+      "email": "E-Mail-Adresse",
+      "emailHelp": "Mit dieser Adresse meldest du dich an. Sie muss nicht erreichbar sein; die Anwendung schickt hierhin keine E-Mail.",
+      "password": "Passwort",
+      "passwordHelp": "Mindestens {{count}} Zeichen. Namen, die Adresse, die Organisation und bekannte Passwörter lehnt der Server ab. Einen zweiten Faktor richtest du danach im Profil ein.",
+      "timeZone": "Zeitzone",
+      "timeZoneHelp": "Kalender und Arbeitszeiten lesen deine Zeiten in dieser Zone. Vorgewählt ist die deines Browsers; du kannst sie im Profil ändern."
+    },
+    "summary": {
+      "text": "Prüfe die Angaben. „Einrichten“ legt die Organisation, dein Konto als Inhaberin, deinen persönlichen Bereich und den Bereich „Allgemein“ an und meldet dich an.",
+      "orgName": "Organisation",
+      "name": "Name",
+      "email": "E-Mail-Adresse",
+      "timeZone": "Zeitzone",
+      "language": "Sprache",
+      "noZone": "keine",
+      "submit": "Einrichten",
+      "submitting": "Wird eingerichtet …"
+    },
+    "next": "Weiter",
+    "checking": "Wird geprüft …",
+    "back": "Zurück",
+    "closed": {
+      "title": "Die Einrichtung ist bereits abgeschlossen",
+      "text": "Jemand hat diese Installation inzwischen eingerichtet. Melde dich mit deinem Konto an oder bitte die Inhaberin um eine Einladung.",
+      "signIn": "Zur Anmeldung"
+    }
+  },
+  "errors": {
+    "setup": {
+      "not_found": "Die Einrichtung ist geschlossen.",
+      "code_invalid": "Dieser Einrichtungscode stimmt nicht. Kopiere ihn noch einmal aus dem Protokoll des Containers app.",
+      "limited": "Zu viele falsche Codes von dieser Adresse. Bitte warte eine Minute.",
+      "completed": "Die Einrichtung wurde gerade von jemand anderem abgeschlossen."
+    }
+  }
+}

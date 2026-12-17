@@ -8,6 +8,7 @@ import {
 } from '@tanstack/react-router'
 import { AppShell } from '@/app/shell/AppShell'
 import { meQuery } from '@/features/auth/queries'
+import { setupQuery } from '@/features/setup/queries'
 import { MaintenanceGate } from '@/features/shared/MaintenancePage'
 import { NotFoundPage } from './NotFoundPage'
 import { safeRedirect, secondFactor, signInError, type LoginSearch } from './search'
@@ -41,6 +42,10 @@ export const loginRoute = createRoute({
   beforeLoad: async ({ context, search }) => {
     const me = await context.queryClient.ensureQueryData(meQuery)
     if (me) throw redirect({ to: search.redirect ?? '/spaces' })
+    // A fresh installation without anyone is set up first (plan Einrichtungsassistent,
+    // decision 14); a closed answer is kept, so an installed system asks once.
+    const setup = await context.queryClient.fetchQuery(setupQuery)
+    if (setup.open) throw redirect({ to: '/setup' })
   },
   component: LoginPage,
 })
