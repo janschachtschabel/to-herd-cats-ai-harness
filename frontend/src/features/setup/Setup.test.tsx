@@ -160,6 +160,31 @@ describe('the setup wizard', () => {
     expect(api.find('POST', '/api/setup')).toHaveLength(0)
   })
 
+  test('a refused account step focuses its first wrong field', async () => {
+    open()
+    const { user } = await renderApp('/setup')
+    await throughCode(user)
+    await screen.findByRole('heading', { name: 'Organisation und Konto', level: 2 })
+    await user.click(screen.getByRole('button', { name: 'Weiter' }))
+    expect(screen.getByLabelText('Name der Organisation')).toHaveFocus()
+    await user.type(screen.getByLabelText('Name der Organisation'), 'Hafenwerk eG')
+    await user.type(screen.getByLabelText('E-Mail-Adresse'), 'olga@hafenwerk.example')
+    await user.click(screen.getByRole('button', { name: 'Weiter' }))
+    expect(screen.getByLabelText('Dein Name')).toHaveFocus()
+  })
+
+  test('the summary keeps words whole and breaks only the address anywhere', async () => {
+    open()
+    const { user } = await renderApp('/setup')
+    await throughCode(user)
+    await throughAccount(user)
+    await screen.findByRole('button', { name: 'Einrichten' })
+    const name = screen.getByText('Hafenwerk eG')
+    expect(name).toHaveClass('break-words')
+    expect(name).not.toHaveClass('break-all')
+    expect(screen.getByText('olga@hafenwerk.example')).toHaveClass('[overflow-wrap:anywhere]')
+  })
+
   test('a refused password is said and the way back offered', async () => {
     open({ 'POST /api/setup': apiError(422, 'auth.password_common') })
     const { user } = await renderApp('/setup')
