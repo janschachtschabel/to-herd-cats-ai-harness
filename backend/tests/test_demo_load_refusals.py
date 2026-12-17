@@ -14,7 +14,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
 from app.core.principal import SystemRole
+from app.demo.build import PEOPLE
 from app.demo.models import DemoLoad, DemoState
+from app.modules.audit.models import AuditLog
 from app.demo.standing import standing
 from app.modules.maintenance.cache import INACTIVE, maintenance_cache
 from app.modules.maintenance.models import MaintenanceReason
@@ -210,3 +212,36 @@ async def test_a_second_load_is_refused(
     response = await _load(owner)
     assert response.status_code == 409, response.text
     assert response.json()["error"]["code"] == "demo.exists"
+
+
+async def test_locking_deactivates_the_demo_people_only(
+    installation: Installation,
+    owner: AsyncClient,
+    member: Any,
+    make_user: MakeUser,
+    make_client: Any,
+    session: AsyncSession,
+) -> None:
+    people = [
+        await make_user(SystemRole.MEMBER, email=email, name=name)
+        for name, email, _role in PEOPLE.values()
+    ]
+    ben = await make_client(csrf=True)
+    await login(ben, people[1].email)
+    response = await owner.post("/api/admin/demo/lock-people")
+    assert response.status_code == 200, response.text
+    assert [p["active"] for p in response.json()["people"]] == [False, False, False]
+    assert (await ben.get("/api/auth/me")).status_code == 401  # her sessions ended
+    for person in (*people, member, installation.owner):
+        await session.refresh(person)
+    assert [p.is_active for p in people] == [False, False, False]
+    assert member.is_active and installation.owner.is_active
+    entries = await session.scalars(
+        select(AuditLog.details).where(AuditLog.action == "demo.people_locked")
+    )
+    assert list(entries.all()) == [{"count": 3}]
+
+    again = await owner.post("/api/admin/demo/lock-people")
+    assert again.status_code == 200
+    count = select(func.count()).where(AuditLog.action == "demo.people_locked")
+    assert await session.scalar(count) == 1
