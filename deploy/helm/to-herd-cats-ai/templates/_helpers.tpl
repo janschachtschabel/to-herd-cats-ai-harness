@@ -343,6 +343,12 @@ Sicherung and System): its schedule and the retention, the CronJob's own values.
   value: {{ .Values.demo.enabled | quote }}
 {{- end -}}
 
+{{/* The setup wizard of a fresh installation (docs/ANMELDUNG.md): the API pods alone. */}}
+{{- define "herd.setupApiEnv" -}}
+- name: HERD_SETUP_ENABLED
+  value: {{ .Values.setup.enabled | quote }}
+{{- end -}}
+
 {{/* The API container's own environment (api.env comes after, herd.withExtraEnv). */}}
 {{- define "herd.apiOwnEnv" -}}
 {{ include "herd.env" (dict "root" . "role" "api") }}
@@ -352,6 +358,7 @@ Sicherung and System): its schedule and the retention, the CronJob's own values.
   value: {{ .Values.backup.uploadMaxBytes | int64 | quote }}
 {{ include "herd.backupPlanEnv" . }}
 {{ include "herd.demoApiEnv" . }}
+{{ include "herd.setupApiEnv" . }}
 {{ include "herd.calendarEnv" . }}
 {{ include "herd.driveEnv" . }}
 {{ include "herd.mailEnv" . }}

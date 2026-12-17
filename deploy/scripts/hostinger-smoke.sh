@@ -5,18 +5,25 @@
 #
 #  1. `docker compose config -q` without .env and with .env.example as .env.
 #  2. First deploy with that empty .env: init and db-owner end with 0, db, app and backup
-#     run, no port is published; the app connects as herd_owner (no superuser).
+#     run, no port is published; the app connects as herd_owner (no superuser); nobody
+#     exists, so the app's log says the setup wizard is open and holds its code.
 #  3. DOMAIN with https:// is refused by init with a clear message, and the stack stays
 #     stopped (depends_on init restart: true stops db, app and backup first;
 #     docs/HOSTINGER.md says so).
-#  4. DOMAIN fixed and the one-time admin set, `up -d` again: everything runs again with
-#     the same secrets, a Traefik (docker provider, host network, the labels' entrypoint
-#     and resolver names) routes https://DOMAIN to the app, the admin signs in with a
-#     __Host- cookie that is Secure, the live events (SSE) and the live editing's
-#     WebSocket (101 for the right Origin, 403 for a foreign one) pass Traefik, and the
-#     backup service is healthy and makes a good backup into its volume.
-#  5. ADMIN_PASSWORD cleared, `up -d`: the app restarts (depends_on init restart: true),
-#     its password file is empty, the admin still signs in, the secrets stay the same.
+#  4. DOMAIN fixed and nothing else, `up -d` again (plan Einrichtungsassistent, decision
+#     15): everything runs again with the same secrets, init names the wizard at
+#     https://DOMAIN/setup, a Traefik (docker provider, host network, the labels' entrypoint
+#     and resolver names) routes https://DOMAIN to the app, the wizard is open, a wrong
+#     code is 403, the code from the log of app is taken, completing it makes the owner
+#     and signs her in with a __Host- cookie that is Secure; then the wizard is closed and
+#     a second completion is 404. The live events (SSE) and the live editing's WebSocket
+#     (101 for the right Origin, 403 for a foreign one) pass Traefik, and the backup
+#     service is healthy and makes a good backup into its volume.
+#  5. A restart prints no code and the wizard stays closed. ADMIN_EMAIL and
+#     ADMIN_PASSWORD of another address, `up -d`: nobody is made (that address cannot
+#     sign in), the owner still can; ADMIN_PASSWORD cleared, `up -d`: the password file is
+#     empty again, the secrets stay the same. That the admin values make the first owner
+#     on an empty installation the backend tests and deploy/compose/smoke.sh hold.
 #  6. The demo (docs/HOSTINGER.md, "Ausprobieren mit Demo-Daten"): the installation counts
 #     as fresh and has a backup directory, the owner loads the demo through
 #     /api/admin/demo with a password for its people, a backup is made first (its archive
@@ -27,7 +34,8 @@
 # Needs the image ghcr.io/janschachtschabel/to-herd-cats-ai:$HOSTINGER_SMOKE_TAG locally
 # (CI tags the image it built), Docker with Compose v2, curl, openssl and python3. Uses the
 # default network herd-web and host ports $HOSTINGER_SMOKE_PORT (18443) and 18081;
-# removes everything it made. Ends with "HOSTINGER SMOKE OK".
+# removes everything it made. Ends with "HOSTINGER SMOKE OK". The setup code is read from
+# the log of app and never printed (a failure's log dump hides it too).
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -46,7 +54,7 @@ cleanup() {
   if [[ $status -ne 0 ]]; then
     echo "HOSTINGER SMOKE FAILED; logs:" >&2
     "${compose[@]}" ps -a >&2 || true
-    "${compose[@]}" logs --no-color --tail 60 >&2 || true
+    "${compose[@]}" logs --no-color --tail 60 2>&1 | sed 's/setup code: .*/setup code: (hidden)/' >&2 || true
     docker logs --tail 40 "$traefik" >&2 2>&1 || true
   fi
   docker rm -f "$traefik" >/dev/null 2>&1 || true
@@ -118,7 +126,31 @@ login() {
     -w '%{http_code}' \
     -X POST "https://$domain:$port/api/auth/login" \
     -H 'Content-Type: application/json' -H 'X-Requested-With: herd' \
-    --data "{\"email\": \"chef@example.org\", \"password\": \"$admin_password\"}"
+    --data "{\"email\": \"$owner_email\", \"password\": \"$owner_password\"}"
+}
+
+# The app's log since its current container started (a restart's own lines only).
+app_log() { docker logs --since "$(started)" "$("${compose[@]}" ps -q app)" 2>&1; }
+
+# The setup wizard's status through Traefik: True or False.
+setup_open() {
+  json 'd["open"]' "$(curl -sk --resolve "$domain:$port:127.0.0.1" \
+    -H 'X-Requested-With: herd' "https://$domain:$port/api/setup/status")"
+}
+
+# POST the JSON $2 to /api/setup$1 into a jar of its own ($work/setup-jar, copied to the
+# owner's jar once she is made); prints the status, the answer in $work/setup.json (it
+# never holds the code).
+setup_post() {
+  curl -sk --resolve "$domain:$port:127.0.0.1" -o "$work/setup.json" -D "$work/headers" \
+    -c "$work/setup-jar" -w '%{http_code}' -X POST "https://$domain:$port/api/setup$1" \
+    -H 'Content-Type: application/json' -H 'X-Requested-With: herd' --data "$2"
+}
+
+# The wizard's body with the code $1 (the owner's values below).
+setup_body() {
+  printf '{"code": "%s", "org_name": "Smoke GmbH", "name": "Chefin Smoke", "email": "%s", "password": "%s", "locale": "de", "time_zone": "Europe/Berlin"}' \
+    "$1" "$owner_email" "$owner_password"
 }
 
 # Sign in as $1 with password $2 into the cookie jar $3; prints the status.
@@ -156,7 +188,16 @@ owner="$("${compose[@]}" exec -T db psql -tA -U herd -d herd -c \
   "SELECT rolsuper, pg_get_userbyid(datdba) FROM pg_roles, pg_database WHERE rolname = 'herd_owner' AND datname = 'herd'" | tr -d '\r')"
 [[ $owner == "f|herd_owner" ]] || fail "herd_owner is not the database's owner without superuser: $owner"
 if "${compose[@]}" exec -T app test -e /db-secret/db_password; then fail "app sees the superuser's password"; fi
-echo "first deploy ok: every container runs or ended with 0"
+grep -q 'ADMIN_PASSWORD is empty: the setup wizard at https://<DOMAIN>/setup' <<<"$("${compose[@]}" logs init)" \
+  || fail "init did not name the setup wizard"
+for _ in $(seq 1 30); do
+  grep -q 'setup: Einrichtung offen / setup is open: https://localhost/setup' <<<"$(app_log)" && break
+  sleep 1
+done
+grep -q 'setup: Einrichtung offen / setup is open: https://localhost/setup' <<<"$(app_log)" \
+  || fail "the app's log does not say the setup wizard is open"
+grep -q 'setup code: ' <<<"$(app_log)" || fail "the app's log holds no setup code"
+echo "first deploy ok: every container runs or ended with 0, the wizard is open"
 
 # 3. A URL in DOMAIN stops the deploy with a clear message.
 cp "$root/.env.example" "$work/.env"
@@ -173,16 +214,18 @@ if grep -qE '^(db|app|backup) running' <<<"$states"; then
 fi
 echo "DOMAIN with https:// refused with a clear message; the stack stays stopped"
 
-# 4. DOMAIN and the one-time admin, then Traefik in front.
-admin_password="$(openssl rand -hex 16)"
+# 4. DOMAIN alone, then Traefik in front and the setup wizard through it.
+owner_email=chef@example.org
+owner_password="$(openssl rand -hex 16)"
 cp "$root/.env.example" "$work/.env"
-sed -i -e "s|^DOMAIN=$|DOMAIN=$domain|" -e 's|^ADMIN_EMAIL=$|ADMIN_EMAIL=chef@example.org|' \
-  -e "s|^ADMIN_PASSWORD=\$|ADMIN_PASSWORD=$admin_password|" "$work/.env"
+sed -i "s|^DOMAIN=$|DOMAIN=$domain|" "$work/.env"
 before="$(started)"
 "${compose[@]}" up -d --pull never
 wait_app "$before"
 check_states
 [[ "$(secrets)" == "$first_secrets" ]] || fail "the secrets changed on the second deploy"
+grep -q "ADMIN_PASSWORD is empty: the setup wizard at https://$domain/setup makes the first person (code: log of app)" \
+  <<<"$("${compose[@]}" logs init)" || fail "init did not name the setup wizard at https://$domain/setup"
 echo "the value fixed: everything runs again with the same secrets"
 
 # Hostinger's Traefik: host network, docker provider, exposedbydefault=false, entrypoints
@@ -201,14 +244,44 @@ for _ in $(seq 1 60); do
   sleep 1
 done
 [[ $code == 401 ]] || fail "Traefik did not route https://$domain to the app (got $code)"
-spa="$(curl -sk --resolve "$domain:$port:127.0.0.1" "https://$domain:$port/spaces")" \
-  || fail "https://$domain/spaces did not answer through Traefik"
+spa="$(curl -sk --resolve "$domain:$port:127.0.0.1" "https://$domain:$port/setup")" \
+  || fail "https://$domain/setup did not answer through Traefik"
 grep -q 'id="root"' <<<"$spa" || fail "the SPA is not served through Traefik"
-[[ "$(login)" == 200 ]] || fail "the one-time admin cannot sign in"
+[[ "$(setup_open)" == True ]] || fail "the setup wizard is not open on an installation without anyone"
+for _ in $(seq 1 30); do
+  grep -q "setup is open: https://$domain/setup" <<<"$(app_log)" && break
+  sleep 1
+done
+grep -q "setup: Einrichtung offen / setup is open: https://$domain/setup" <<<"$(app_log)" \
+  || fail "the app's log does not name https://$domain/setup"
+echo "wizard ok: open through Traefik, its address in the log of app"
+
+# The code: read from the log of app, never printed (no trace, no message holds it).
+{ set +x; } 2>/dev/null
+setup_code="$(app_log | tr -d '\r' | sed -n 's/^.*setup code: //p' | tail -1)"
+[[ $setup_code =~ ^[A-Z2-7]{5}(-[A-Z2-7]{5}){3}$ ]] || fail "the log of app holds no setup code of the right form"
+[[ "$(setup_post /code '{"code": "AAAAA-AAAAA-AAAAA-AAAAA"}')" == 403 ]] \
+  || fail "a wrong setup code was not refused with 403: $(cat "$work/setup.json")"
+grep -q '"setup.code_invalid"' "$work/setup.json" || fail "a wrong setup code is not setup.code_invalid"
+[[ "$(setup_post /code "{\"code\": \"$setup_code\"}")" == 204 ]] \
+  || fail "the code from the log of app was refused: $(cat "$work/setup.json")"
+[[ "$(setup_post "" "$(setup_body "$setup_code")")" == 201 ]] \
+  || fail "completing the setup failed: $(cat "$work/setup.json")"
+[[ "$(json 'd["user"]["email"], "backup.manage" in d["permissions"]' "$(cat "$work/setup.json")")" \
+  == "$owner_email True" ]] || fail "the setup did not make the owner: $(cat "$work/setup.json")"
+cp "$work/setup-jar" "$work/jar"
 session_cookie="$(grep -i '^set-cookie: __Host-herd_session=' "$work/headers" || true)"
 grep -qiE ';[[:space:]]*secure' <<<"$session_cookie" \
   || fail "the session cookie is not a Secure __Host- cookie: $(grep -i '^set-cookie' "$work/headers" | cut -d= -f1)"
-echo "second deploy ok: https://$domain through Traefik, admin signs in (__Host-, Secure)"
+[[ "$(api -o /dev/null -w '%{http_code}' "https://$domain:$port/api/auth/me")" == 200 ]] \
+  || fail "the owner the wizard made is not signed in"
+[[ "$(setup_open)" == False ]] || fail "the setup wizard is still open after it was completed"
+[[ "$(setup_post "" "$(setup_body "$setup_code")")" == 404 ]] \
+  || fail "a second completion was not 404: $(cat "$work/setup.json")"
+grep -q '"setup.not_found"' "$work/setup.json" || fail "a second completion is not setup.not_found"
+[[ "$(setup_post /code "{\"code\": \"$setup_code\"}")" == 404 ]] || fail "the code is still checked once closed"
+setup_code=""
+echo "wizard ok: a wrong code 403, the logged code made the owner (__Host-, Secure), then closed (404)"
 
 # The live events: an SSE stream through Traefik (curl ends it after 3 s).
 curl -sk --resolve "$domain:$port:127.0.0.1" --max-time 3 -b "$work/jar" -o /dev/null \
@@ -232,22 +305,50 @@ grep -q $'\tok\t' <<<"$runs" || fail "backup list shows no good run: $runs"
   >/dev/null || fail "no archive with its manifest in the volume"
 echo "backup ok: healthy, a good backup with its manifest in the volume"
 
-# 5. The one-time password cleared: the app restarts, nothing is left of it.
-sed -i 's|^ADMIN_PASSWORD=.*$|ADMIN_PASSWORD=|' "$work/.env"
+# 5. A restart prints no code; admin values set later make nobody; cleared, nothing is left.
+before="$(started)"
+"${compose[@]}" restart app
+wait_app "$before"
+if grep -q 'setup code' <<<"$(app_log)"; then fail "a restart after the setup printed a setup code"; fi
+[[ "$(setup_open)" == False ]] || fail "the setup wizard opened again after a restart"
+echo "wizard ok: closed after a restart, no code in its log"
+
+other_password="$(openssl rand -hex 16)"
+sed -i -e 's|^ADMIN_EMAIL=.*$|ADMIN_EMAIL=andere@example.org|' \
+  -e "s|^ADMIN_PASSWORD=.*\$|ADMIN_PASSWORD=$other_password|" "$work/.env"
+before="$(started)"
+"${compose[@]}" up -d --pull never
+wait_app "$before"
+check_states
+if grep -q 'setup code' <<<"$(app_log)"; then
+  fail "a start with admin values after the setup printed a setup code"
+fi
+[[ "$(setup_open)" == False ]] || fail "the setup wizard opened again with admin values"
+for _ in $(seq 1 30); do
+  code="$(login || true)"
+  [[ $code == 200 ]] && break
+  sleep 1
+done
+[[ $code == 200 ]] || fail "the owner cannot sign in after admin values were set ($code)"
+[[ "$(sign_in andere@example.org "$other_password" "$work/other")" == 401 ]] \
+  || fail "admin values set after the setup made a person"
+echo "wizard ok: admin values set after the setup make nobody, the owner still signs in"
+
+sed -i -e 's|^ADMIN_EMAIL=.*$|ADMIN_EMAIL=|' -e 's|^ADMIN_PASSWORD=.*$|ADMIN_PASSWORD=|' "$work/.env"
 before="$(started)"
 "${compose[@]}" up -d --pull never
 wait_app "$before"
 check_states
 "${compose[@]}" exec -T app sh -c 'test -f /secrets/bootstrap_admin_password && test ! -s /secrets/bootstrap_admin_password' \
   || fail "the bootstrap password file is not empty"
-[[ "$(secrets)" == "$first_secrets" ]] || fail "the secrets changed on the third deploy"
+[[ "$(secrets)" == "$first_secrets" ]] || fail "the secrets changed on a later deploy"
 for _ in $(seq 1 30); do
   code="$(login || true)"
   [[ $code == 200 ]] && break
   sleep 1
 done
-[[ $code == 200 ]] || fail "the admin cannot sign in after the password was cleared ($code)"
-echo "third deploy ok: password file empty, admin still signs in"
+[[ $code == 200 ]] || fail "the owner cannot sign in after the admin values were cleared ($code)"
+echo "later deploys ok: password file empty again, the owner still signs in"
 
 # 6. The demo, as docs/HOSTINGER.md walks the owner through it: fresh, a backup first,
 # loaded by the app itself (role all: API and worker in one container).

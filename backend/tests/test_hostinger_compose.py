@@ -267,3 +267,30 @@ def test_the_app_shows_the_backup_services_plan(services: dict[str, dict[str, An
     for name in BACKUP_PLAN:
         assert app[name] == backup[name], name
         assert app[name].startswith(f"${{{name}:-"), name
+
+
+# The setup wizard (plan Einrichtungsassistent, Task 5, invariant E4): the stack's first
+# owner is made in the browser with the code from the log of app; nothing new for it.
+SERVICES = {"init", "db", "db-owner", "app", "backup"}
+VOLUMES = {"db-data", "app-data", "backups", "secrets", "db-secret"}
+
+
+def test_the_wizard_needs_no_variable(
+    text: str, stack: dict[str, Any], services: dict[str, dict[str, Any]]
+) -> None:
+    """No `HERD_SETUP_*`, no new service or volume; app reads the key the code is derived
+    from as a file; .env.example says that empty admin values leave it to the wizard."""
+    assert "HERD_SETUP" not in text
+    assert "HERD_SETUP" not in ENV_EXAMPLE.read_text(encoding="utf-8")
+    assert set(services) == SERVICES
+    assert set(stack["volumes"]) == VOLUMES
+    assert services["app"]["environment"]["HERD_SECRET_KEY_FILE"] == "/secrets/secret_key"
+    lines = ENV_EXAMPLE.read_text(encoding="utf-8").splitlines()
+    at = lines.index("ADMIN_EMAIL=")
+    above = []
+    for line in reversed(lines[:at]):
+        if not line.startswith("#"):
+            break
+        above.append(line)
+    comment = " ".join(above)
+    assert "/setup" in comment and "Einrichtung" in comment, comment

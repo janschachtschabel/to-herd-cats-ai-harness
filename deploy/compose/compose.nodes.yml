@@ -86,6 +86,9 @@ x-api-env: &api-env
   HERD_BACKUP_KEEP_MONTHLY: ${HERD_BACKUP_KEEP_MONTHLY:-6}
   # Whether an owner may load the demo data (docs/SICHERUNG.md, „Demo-Daten“).
   HERD_DEMO_ENABLED: ${HERD_DEMO_ENABLED:-true}
+  # Whether a fresh installation may be set up in the browser at /setup (docs/ANMELDUNG.md);
+  # here the first owner comes from HERD_BOOTSTRAP_ADMIN_*, so it never opens.
+  HERD_SETUP_ENABLED: ${HERD_SETUP_ENABLED:-true}
   # Calendar imports (docs/KALENDER.md): largest .ics file in bytes, CPU seconds to read it;
   # private hosts a subscription's address may name (checked when it is given).
   HERD_CALENDAR_IMPORT_MAX_BYTES: ${HERD_CALENDAR_IMPORT_MAX_BYTES:-5242880}

@@ -274,6 +274,7 @@ compose files.
 | `HERD_OIDC_RATE_PER_MINUTE` | no | `30` | Sign-ins through a provider per address and minute, 1 to 10,000 (`app`, API nodes) |
 | `HERD_CLAMAV_ADDRESS` | no | empty | A virus scanner (clamd, `host:port`); set, every uploaded file is scanned first, and uploads are refused while it does not answer (`app`, API nodes) |
 | `HERD_DEMO_ENABLED` | no | `true` | Whether an owner may load the demo data under Verwaltung → Sicherung; `false`: the section is gone (`app`, API nodes) |
+| `HERD_SETUP_ENABLED` | no | `true` | Whether a fresh installation, with nobody in it yet, may be set up in the browser at `/setup` with the code from the app's log; these stacks make the first owner from `HERD_BOOTSTRAP_ADMIN_*`, so it never opens here; `false`: never (`app`, API nodes; `docs/ANMELDUNG.md`) |
 | `HERD_INTERNAL_TOKEN_PREVIOUS` | no | empty | The previous internal token, only while it is changed: the API accepts both (`app`, API nodes; `docs/WIKI.md`) |
 | `HERD_DATABASE_SSLMODE`, `HERD_DATABASE_SSLROOTCERT` | no | empty | TLS to the database (`disable` to `verify-full`) and the CA file (required with `verify-ca`); also for backup and restore (every service that connects) |
 | `HERD_MIGRATE_DATABASE_URL`, `HERD_MIGRATE_DATABASE_PASSWORD` | no | empty | A role of its own that owns the schema and runs the migrations, backup and restore; only with `HERD_DATABASE_RUNTIME_ROLE` (`compose.roles.yml`) |

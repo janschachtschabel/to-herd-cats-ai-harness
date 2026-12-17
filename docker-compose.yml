@@ -7,9 +7,12 @@
 # into the volumes secrets and db-secret (read through *_FILE, never env values) and
 # skips what still lacks a value. db-owner then makes the app's database role herd_owner
 # (owner of the database, no superuser; the superuser herd serves only the database
-# itself), on every deploy. Then fill .env (DOMAIN, ADMIN_EMAIL, ADMIN_PASSWORD)
-# and deploy again. HTTPS comes from Hostinger's Traefik through the labels of app; no
-# port of this stack is published.
+# itself), on every deploy. Then fill DOMAIN in .env and deploy again; open
+# https://DOMAIN, which shows the setup wizard while nobody exists: its one-time code
+# stands in the log of app (line "setup code"), and the wizard closes for good once the
+# first owner is made. ADMIN_EMAIL and ADMIN_PASSWORD make her at the start instead.
+# HTTPS comes from Hostinger's Traefik through the labels of app; no port of this stack
+# is published.
 #
 # app runs every role in one container (HERD_ROLE=all): migrations at the start, the
 # API with the SPA, the worker (outbox, agent runs, automations) and the live-editing
@@ -113,7 +116,8 @@ services:
       HERD_SECRET_KEY_FILE: /secrets/secret_key
       HERD_INTERNAL_TOKEN_FILE: /secrets/internal_token
       # The first owner, created only while nobody exists; init checked both values and
-      # empties the password file once ADMIN_PASSWORD is cleared in .env.
+      # empties the password file once ADMIN_PASSWORD is cleared in .env. Left empty,
+      # the setup wizard makes her (its code derived from HERD_SECRET_KEY_FILE).
       HERD_BOOTSTRAP_ADMIN_EMAIL: ${ADMIN_EMAIL:-}
       HERD_BOOTSTRAP_ADMIN_PASSWORD_FILE: /secrets/bootstrap_admin_password
       # Without DOMAIN nobody reaches the app; localhost keeps the setting a valid origin.
