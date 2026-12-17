@@ -144,12 +144,14 @@ async def test_without_an_admin_password_it_names_the_wizard_never_a_code(
     dirs: tuple[Path, Path],
 ) -> None:
     """Plan Einrichtungsassistent, Task 5: init runs before the database and never knows
-    the code (the app derives it); it says where the first person is made instead."""
+    the code (the app derives it); it says where the first person is made instead, and
+    that this holds only while nobody was set up (review SU-4: every later deploy of an
+    installed system without ADMIN_PASSWORD reads it too)."""
     code, out = await _init(dirs, DOMAIN="wiki.example.org")
     assert code == 0
     assert (
         "ADMIN_PASSWORD is empty: the setup wizard at https://wiki.example.org/setup makes "
-        "the first person (code: log of app)"
+        "the first person if nobody has been set up yet (code: log of app)"
     ) in out
     assert "setup code:" not in out
     code, out = await _init(dirs)

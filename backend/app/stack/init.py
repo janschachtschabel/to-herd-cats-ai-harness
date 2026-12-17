@@ -85,11 +85,12 @@ async def run_init(
         say("one-time admin ready: created at the app's start if nobody exists yet")
     else:
         # The wizard's code is derived by the app from the key and its database
-        # (`modules/setup`); init runs before both and never knows or names it.
+        # (`modules/setup`); init runs before both and never knows or names it, nor
+        # whether someone was set up already (review SU-4: the line says "if").
         where = f"https://{domain or '<DOMAIN>'}/setup"
         say(
-            f"ADMIN_PASSWORD is empty: the setup wizard at {where} makes the first person "
-            "(code: log of app)"
+            f"ADMIN_PASSWORD is empty: the setup wizard at {where} makes the first person"
+            " if nobody has been set up yet (code: log of app)"
         )
     return 0
 
