@@ -74,7 +74,7 @@
       "description": "Eine SKILL.md oder ein ZIP mit Skill-Ordnern (je Ordner eine SKILL.md).",
       "safe": "Nichts aus einem Skill wird ausgeführt: Übernommen wird nur der Text der SKILL.md.",
       "file": "Datei (SKILL.md oder ZIP)",
-      "fileHint": "Höchstens 10 MB.",
+      "fileHint": "Eine SKILL.md oder eine ZIP-Datei mit Ordnern, die je eine SKILL.md enthalten; höchstens 10 MB. Vorhandene Namen werden nicht überschrieben.",
       "submit": "Importieren",
       "created_one": "{{count}} Skill angelegt",
       "created_other": "{{count}} Skills angelegt",

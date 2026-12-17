@@ -83,6 +83,7 @@ export function SkillPage({ skillId }: { skillId: string }) {
           <SkillAuthor author={data.author} />
         </div>
       </PageHeader>
+      {manage && <p className="text-sm text-muted-foreground">{t('skills.assignWhere')}</p>}
       <SaveError error={archive.error} onReload={() => void skill.refetch()} />
       <section aria-labelledby="skill-text" className="rounded-lg border p-4">
         <h2 id="skill-text" className="sr-only">

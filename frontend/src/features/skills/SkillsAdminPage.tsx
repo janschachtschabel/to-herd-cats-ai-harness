@@ -42,6 +42,7 @@ export function SkillsAdminPage({ view = 'skills' }: { view?: SkillsView }) {
   const where = (
     <ScopeSelect
       label={t('skills.scope.target')}
+      hint={t('skills.scope.targetHint')}
       value={target}
       spaces={spaces.items}
       onChange={setTarget}

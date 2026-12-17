@@ -36,11 +36,12 @@ export function KindField({
               value={kind}
               checked={value === kind}
               onChange={() => onChange(kind)}
+              aria-describedby={`${name}-${kind}-hint`}
               className="mt-0.5 size-4 shrink-0 accent-primary"
             />
             <span>
               <span className="font-medium">{t(`automations.kinds.${kind}`)}</span>
-              <span className="block text-xs text-muted-foreground">
+              <span id={`${name}-${kind}-hint`} className="block text-xs text-muted-foreground">
                 {t(`automations.kindHints.${kind}`)}
               </span>
             </span>

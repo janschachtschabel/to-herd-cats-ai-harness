@@ -105,7 +105,7 @@
     },
     "spaces": {
       "title": "Spaces",
-      "hint": "The agent works here with the role shown. Members are added in a space's settings.",
+      "hint": "Here the agent works with the role named. It becomes a member in a space's settings (space → Members).",
       "listLabel": "Spaces of the agent",
       "empty": "In no space yet. It still reads open spaces."
     },

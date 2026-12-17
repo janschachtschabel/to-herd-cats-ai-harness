@@ -76,7 +76,10 @@
       "enabledHint": "Aus: Niemand nutzt diese Verbindung; Personen und Agenten, denen sie zugeordnet ist, haben keine KI, bis du sie einschaltest.",
       "secretModeHint": "„Umgebungsvariable“ nur, wenn der Betrieb den Schlüssel auf dem Server hinterlegt hat. Sonst: Schlüssel eingeben."
     },
-    "usage": {}
+    "usage": {},
+    "policy": {
+      "locationsHint": "Extern: Anbieter außerhalb der EU · EU: Anbieter, der Daten nur in der EU verarbeitet · Lokal: im eigenen Haus."
+    }
   },
   "dmInspect": {
     "personHint": "Du siehst danach, mit wem sie Direktnachrichten schreibt; jedes Öffnen steht im Protokoll."
@@ -84,6 +87,11 @@
   "agents": {
     "admin": {
       "fallbackDescription": "Was dieser Agent kann, wo er arbeitet und welche Skills er hat."
+    },
+    "fields": {
+      "modelHint": "Mit diesem Modell arbeitet der Agent für jede Person, die ihn fragt. Sein Verbrauch zählt für das Budget der Organisation und des Agenten.",
+      "maxStepsHint": "Ein Schritt ist ein Modellaufruf mit seinen Werkzeugen. Am Limit endet der Lauf und sagt es.",
+      "maxRuntimeHint": "So lange darf ein Lauf am Stück arbeiten; danach endet er und sagt es. Wartet er auf eine Freigabe oder Antwort, zählt die Zeit danach neu."
     }
   },
   "mcp": {
@@ -91,5 +99,22 @@
       "enabledHint": "Aus: Kein Agent ruft Werkzeuge dieses Servers auf; die Freigaben bleiben.",
       "connectorHint": "Ein gespeicherter Zugang (Token oder Anmeldung), angelegt unter „Konnektoren“."
     }
+  },
+  "spaces": {
+    "kindFixed": "Die Art lässt sich später nicht ändern."
+  },
+  "tokens": {
+    "scope": {
+      "hint": "Das Token liest und schreibt nur in diesen Bereichen, und dort nie mehr, als du selbst darfst."
+    }
+  },
+  "skills": {
+    "scope": {
+      "sharedSpaces": "Team- und offene Bereiche",
+      "personalSpaces": "Persönliche Bereiche",
+      "personal": "Persönlich: {{name}}",
+      "targetHint": "Organisationsweit: jeder Agent kann ihn bekommen. Bereich: nur Agenten, die in diesem Bereich arbeiten."
+    },
+    "assignWhere": "Zugewiesen wird beim Agenten: Verwaltung → Agenten → ein Agent → Stufe, Werkzeuge, Skills."
   }
 }

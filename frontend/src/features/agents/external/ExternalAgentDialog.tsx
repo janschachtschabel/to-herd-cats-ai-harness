@@ -3,7 +3,13 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { useMe } from '@/features/auth/queries'
 import { FormActions, SaveError } from '@/features/shared/forms'
 import type { DirectoryEntry } from '@/lib/api'
@@ -35,6 +41,7 @@ export function ExternalAgentDialog({
           <DialogTitle>
             {agent ? t('agents.edit.title', { name: agent.name }) : t('agents.external.create')}
           </DialogTitle>
+          <DialogDescription>{t('agents.external.explain')}</DialogDescription>
         </DialogHeader>
         {open && (agent ? <EditForm agent={agent} onDone={done} /> : <CreateForm onDone={done} />)}
       </DialogContent>
