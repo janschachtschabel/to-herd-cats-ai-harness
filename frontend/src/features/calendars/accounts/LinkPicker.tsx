@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import {
@@ -45,14 +45,23 @@ export function LinkPicker({
 function RemoteList({ accountId }: { accountId: string }) {
   const { t } = useTranslation()
   const remote = useRemoteCalendars(accountId)
+  const modesHint = useId()
   if (remote.isPending) return <LoadingState rows={3} />
   if (remote.isError) return <ErrorState error={remote.error} onRetry={remote.refetch} />
   if (remote.items.length === 0) return <EmptyState text={t('calendar.accounts.picker.empty')} />
   return (
     <>
+      <p id={modesHint} className="text-xs text-muted-foreground">
+        {t('calendar.accounts.modesHint')}
+      </p>
       <ul className="flex flex-col divide-y rounded-md border">
         {remote.items.map((calendar) => (
-          <RemoteRow key={calendar.remote_id} accountId={accountId} calendar={calendar} />
+          <RemoteRow
+            key={calendar.remote_id}
+            accountId={accountId}
+            calendar={calendar}
+            modesHint={modesHint}
+          />
         ))}
       </ul>
       <LoadMore hasMore={remote.hasMore} loading={remote.loadingMore} onLoad={remote.loadMore} />
@@ -60,7 +69,15 @@ function RemoteList({ accountId }: { accountId: string }) {
   )
 }
 
-function RemoteRow({ accountId, calendar }: { accountId: string; calendar: RemoteCalendar }) {
+function RemoteRow({
+  accountId,
+  calendar,
+  modesHint,
+}: {
+  accountId: string
+  calendar: RemoteCalendar
+  modesHint: string
+}) {
   const { t } = useTranslation()
   const choices = modeChoices(calendar.writable)
   const [mode, setMode] = useState<LinkMode>(choices[0] ?? 'read_only')
@@ -86,6 +103,7 @@ function RemoteRow({ accountId, calendar }: { accountId: string; calendar: Remot
             <div className="w-64">
               <NativeSelect
                 aria-label={t('calendar.accounts.modeFor', { name: calendar.name })}
+                aria-describedby={modesHint}
                 value={mode}
                 onChange={(event) => setMode(event.target.value as LinkMode)}
               >

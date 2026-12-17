@@ -2,6 +2,7 @@ import { Link as RouterLink } from '@tanstack/react-router'
 import { Plus } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { SwitchedOff } from '@/features/shared/help/SwitchedOff'
 import { Button } from '@/components/ui/button'
 import { usePermission } from '@/features/auth/queries'
 import type { OAuthStatus } from '@/features/mcp/display'
@@ -67,13 +68,12 @@ export function AccountsPage({
           <ErrorState error={accounts.error} onRetry={() => void accounts.refetch()} />
         ) : (
           <>
-            {!syncing && (
-              <p className="text-sm text-muted-foreground">
-                {items.length === 0
-                  ? t('calendar.accounts.unavailable')
-                  : t('calendar.accounts.syncOff')}
-              </p>
-            )}
+            {!syncing &&
+              (items.length === 0 ? (
+                <SwitchedOff area="calendarSync" />
+              ) : (
+                <p className="text-sm text-muted-foreground">{t('calendar.accounts.syncOff')}</p>
+              ))}
             {syncing && items.length === 0 && <EmptyState text={t('calendar.accounts.empty')} />}
             {items.map((account) => (
               <AccountCard

@@ -761,8 +761,7 @@
       "connect": "Connect account",
       "connectTitle": "Connect a calendar account",
       "connectDescription": "Choose where your calendars are. You choose which calendars are synced afterwards.",
-      "unavailable": "Connecting external calendars is not switched on for you.",
-      "syncOff": "Syncing is not switched on for you right now. Your accounts stay; you can disconnect them.",
+      "syncOff": "Syncing is not switched on for you at the moment. Your accounts stay; you can disconnect them. The administration switches it on under calendar settings.",
       "empty": "No calendar account connected yet.",
       "privacy": "Synced events are kept in your personal space. An admin can open your personal space and then sees these events too. With “Availability only” no content is kept here, only the times you are busy.",
       "provider": "Where are your calendars?",
@@ -882,7 +881,8 @@
         "disconnect": "Disconnect",
         "unlink": "Unlink"
       },
-      "linkUnnamed": "Linked calendar"
+      "linkUnnamed": "Linked calendar",
+      "modesHint": "Both ways: changes go there and back. Read only: events come from there and cannot be changed here. Availability only: only busy times, without title or content."
     },
     "conflicts": {
       "title": "Sync conflicts",

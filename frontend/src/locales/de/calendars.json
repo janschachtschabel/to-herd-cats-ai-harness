@@ -761,8 +761,7 @@
       "connect": "Konto verbinden",
       "connectTitle": "Kalenderkonto verbinden",
       "connectDescription": "Wähle, wo deine Kalender liegen. Welche Kalender abgeglichen werden, wählst du danach.",
-      "unavailable": "Das Verbinden externer Kalender ist für dich nicht eingeschaltet.",
-      "syncOff": "Der Abgleich ist für dich gerade nicht eingeschaltet. Deine Konten bleiben stehen; du kannst sie trennen.",
+      "syncOff": "Der Abgleich ist für dich gerade nicht eingeschaltet. Deine Konten bleiben stehen; du kannst sie trennen. Einschalten kann die Verwaltung unter Kalender-Einstellungen.",
       "empty": "Noch kein Kalenderkonto verbunden.",
       "privacy": "Abgeglichene Termine liegen in deinem persönlichen Bereich. Ein Admin kann deinen persönlichen Bereich öffnen und sieht dann auch diese Termine. Bei „Nur Verfügbarkeit“ liegen keine Inhalte hier, nur die Zeiten, in denen du belegt bist.",
       "provider": "Wo liegen deine Kalender?",
@@ -882,7 +881,8 @@
         "disconnect": "Trennen",
         "unlink": "Lösen"
       },
-      "linkUnnamed": "Verknüpfter Kalender"
+      "linkUnnamed": "Verknüpfter Kalender",
+      "modesHint": "In beide Richtungen: Änderungen gehen hin und zurück. Nur lesen: Termine kommen von dort und lassen sich hier nicht ändern. Nur Verfügbarkeit: nur belegte Zeiten, ohne Titel und Inhalt."
     },
     "conflicts": {
       "title": "Konflikte beim Abgleich",

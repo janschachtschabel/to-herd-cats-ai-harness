@@ -34,8 +34,8 @@ describe('my calendar accounts', () => {
     const api = accountsApi({}, makeMe([], { id: 'user-me' }))
     await renderApp('/calendar/accounts')
     expect(
-      await screen.findByText('Das Verbinden externer Kalender ist für dich nicht eingeschaltet.'),
-    ).toBeInTheDocument()
+      await screen.findByText(/Das Verbinden externer Kalender ist für dich nicht eingeschaltet/),
+    ).toHaveTextContent('Einschalten kann die Verwaltung unter Kalender-Einstellungen.')
     expect(screen.queryByRole('button', { name: 'Konto verbinden' })).toBeNull()
     expect(api.find('GET', '/api/calendar/apps')).toHaveLength(0)
   })
