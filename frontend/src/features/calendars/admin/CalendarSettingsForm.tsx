@@ -1,9 +1,10 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useId, useState, type FormEvent, type ReactNode } from 'react'
+import { useId, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/features/shared/ConfirmDialog'
 import { SaveError } from '@/features/shared/forms'
+import { HelpSwitch } from '@/features/shared/help/HelpSwitch'
 import {
   calendarSettingsQuery,
   settingsBody,
@@ -69,14 +70,18 @@ export function CalendarSettingsForm({ settings }: { settings: CalendarSettings 
         </h2>
         <p className="text-sm text-muted-foreground">{t('calendar.admin.hint')}</p>
       </div>
-      <Switch checked={shown.sync_enabled} onChange={toggle('sync_enabled')}>
-        <span className="font-medium">{t('calendar.admin.sync')}</span>
-        <span className="block text-xs text-muted-foreground">{t('calendar.admin.syncHint')}</span>
-      </Switch>
-      <Switch checked={shown.feeds_enabled} onChange={toggle('feeds_enabled')}>
-        <span className="font-medium">{t('calendar.admin.feeds')}</span>
-        <span className="block text-xs text-muted-foreground">{t('calendar.admin.feedsHint')}</span>
-      </Switch>
+      <HelpSwitch
+        checked={shown.sync_enabled}
+        onChange={toggle('sync_enabled')}
+        label={t('calendar.admin.sync')}
+        help={t('calendar.admin.syncHint')}
+      />
+      <HelpSwitch
+        checked={shown.feeds_enabled}
+        onChange={toggle('feeds_enabled')}
+        label={t('calendar.admin.feeds')}
+        help={t('calendar.admin.feedsHint')}
+      />
       {!confirming && <SaveError error={save.error} onReload={() => void reload()} />}
       <div>
         <Button type="submit" size="sm" disabled={save.isPending || !changed}>
@@ -98,27 +103,5 @@ export function CalendarSettingsForm({ settings }: { settings: CalendarSettings 
         onConfirm={send}
       />
     </form>
-  )
-}
-
-function Switch({
-  checked,
-  onChange,
-  children,
-}: {
-  checked: boolean
-  onChange: (on: boolean) => void
-  children: ReactNode
-}) {
-  return (
-    <label className="flex items-start gap-2 text-sm">
-      <input
-        type="checkbox"
-        className="mt-0.5 size-4 accent-primary"
-        checked={checked}
-        onChange={(event) => onChange(event.target.checked)}
-      />
-      <span>{children}</span>
-    </label>
   )
 }

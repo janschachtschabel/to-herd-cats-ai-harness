@@ -705,7 +705,7 @@
       "title": "Abgleich und Feeds",
       "hint": "Beides ist zunächst aus, weil dabei Termine das Haus verlassen. Jede Änderung steht im Audit.",
       "sync": "Eigene Kalender verbinden",
-      "syncHint": "Personen (außer Gästen) dürfen ihre externen Kalender verbinden. Ausschalten hält jede Verbindung an; gelöscht wird nichts.",
+      "syncHint": "Personen (außer Gästen) dürfen ihre externen Kalender verbinden; sie finden es im Kalender unter „Kalender verwalten“ → „Verbundene Kalender“. Ausschalten hält jede Verbindung an; gelöscht wird nichts.",
       "feeds": "Feeds für andere Kalender-Apps",
       "feedsHint": "Personen (außer Gästen) dürfen Feeds ihrer Kalender anlegen, die andere Apps mit einem Passwort abrufen. Ausschalten beendet jeden Feed für immer.",
       "feedsOffTitle": "Feeds ausschalten?",

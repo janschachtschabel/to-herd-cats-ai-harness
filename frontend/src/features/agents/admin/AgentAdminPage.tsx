@@ -35,7 +35,7 @@ export function AgentAdminPage({ agentId }: { agentId: string }) {
     <div className="flex flex-col gap-6">
       <PageHeader
         title={agent.data.name}
-        description={agent.data.intro || undefined}
+        description={agent.data.intro || t('agents.admin.fallbackDescription')}
         actions={
           <Button variant="outline" asChild>
             <Link to="/admin/agents">

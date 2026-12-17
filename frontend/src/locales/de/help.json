@@ -1,0 +1,71 @@
+{
+  "nav": {
+    "system": "System"
+  },
+  "adminHome": {
+    "title": "Verwaltung",
+    "description": "Hier richtest du die App für alle ein. Du siehst nur die Bereiche, für die du ein Recht hast.",
+    "cards": {
+      "users": "Wer sich anmelden kann, mit welcher Rolle; neue Konten freigeben, Personen sperren.",
+      "sign-in": "Anmeldung mit Google oder einem anderen Anbieter und ob sich Personen selbst registrieren dürfen.",
+      "groups": "Personen zu Gruppen bündeln, um sie gemeinsam in Bereiche aufzunehmen.",
+      "tags": "Schlagwörter, die überall in der Organisation gelten.",
+      "audit": "Wer wann was in der Verwaltung und an Rechten geändert hat.",
+      "dm-inspect": "In begründeten Fällen Direktnachrichten einsehen; jede Einsicht wird protokolliert und den Beteiligten gezeigt.",
+      "ai": "KI-Anbieter verbinden, Modelle zuordnen, Verbrauch und Budgets, MCP-Zugang und fremde Werkzeuge.",
+      "agents": "KI-Kollegen anlegen, ihre Stufe, Werkzeuge und Skills festlegen.",
+      "skills": "Anleitungen für Agenten anlegen, importieren und aus der Bibliothek übernehmen.",
+      "calendar": "Ob Personen eigene Kalender verbinden und Feeds anlegen dürfen; Google-Apps und verbundene Konten.",
+      "integrations": "Google Drive und E-Mail-Postfächer ein- oder ausschalten, ihre Google-Apps und alle Verbindungen.",
+      "backup": "Sicherungen anlegen, prüfen und einspielen; Demo-Daten laden.",
+      "system": "Was der Betrieb auf dem Server eingestellt hat: Adresse, Speicher, Sicherungsplan, Grenzen (nur zum Ansehen)."
+    }
+  },
+  "calendar": {
+    "admin": {
+      "pageDescription": "Ob Personen ihre Google- oder CalDAV-Kalender verbinden und Feeds für andere Kalender-Apps anlegen dürfen, dazu die Google-Apps und der Zustand aller verbundenen Konten."
+    }
+  },
+  "drive": {
+    "admin": {
+      "pageDescription": "Google Drive und E-Mail-Postfächer: ob Personen und Bereiche sie verbinden dürfen, die Google-Apps dafür und alle bestehenden Verbindungen."
+    }
+  },
+  "groups": {
+    "fallbackDescription": "Personen dieser Gruppe; die Gruppe wirkt in den Bereichen, deren Mitglied sie ist.",
+    "members": {
+      "addHint": "Wer in der Gruppe ist, hat in jedem Bereich, dessen Mitglied die Gruppe ist, die Rolle der Gruppe."
+    }
+  },
+  "backup": {
+    "workerHint": "Die Sicherung macht der Hintergrunddienst (Worker); läuft er nicht, bleibt sie auf „wartet“.",
+    "plan": {
+      "title": "Plan der automatischen Sicherung",
+      "daily": "Automatisch gesichert wird täglich um {{at}} Uhr (UTC).",
+      "cron": "Automatisch gesichert wird nach dem Zeitplan „{{cron}}“ (cron, UTC).",
+      "keep": "Es bleiben die Archive der letzten {{daily}} Tage, {{weekly}} Wochen und {{monthly}} Monate; ältere löscht der Worker. Hochgeladene Archive bleiben.",
+      "offsiteOn": "Eine Kopie jedes Archivs geht an einen zweiten Ort (Offsite, restic).",
+      "offsiteOff": "Eine Kopie an einen zweiten Ort (Offsite) ist nicht eingerichtet; das richtet der Betrieb ein (HERD_BACKUP_OFFSITE_REPOSITORY)."
+    },
+    "archives": {
+      "uploadHint": "Ein .tar-Archiv dieser Software, höchstens {{max}}.",
+      "uploadHintPlain": "Ein .tar-Archiv dieser Software."
+    },
+    "check": {
+      "keyHint": "Ohne den passenden Schlüssel wären gespeicherte Zugänge (KI-Schlüssel, Verbindungen) unlesbar."
+    }
+  },
+  "ai": {
+    "budgets": {
+      "scopeHint": "Die ganze Organisation: eine Grenze für alle zusammen. Eine Person oder ein Agent: nur für sie. Ist eine Grenze des Tages erreicht, ruft niemand, den sie betrifft, bis Mitternacht (UTC) ein Modell auf."
+    }
+  },
+  "dmInspect": {
+    "personHint": "Du siehst danach, mit wem sie Direktnachrichten schreibt; jedes Öffnen steht im Protokoll."
+  },
+  "agents": {
+    "admin": {
+      "fallbackDescription": "Was dieser Agent kann, wo er arbeitet und welche Skills er hat."
+    }
+  }
+}

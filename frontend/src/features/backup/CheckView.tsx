@@ -72,7 +72,12 @@ export function CheckView({ check, onReplace }: { check: ArchiveCheck; onReplace
               </TableRow>
             ))}
             <TableRow>
-              <TableCell className="font-medium">{t('backup.check.key')}</TableCell>
+              <TableCell className="font-medium">
+                {t('backup.check.key')}
+                <span className="block text-xs font-normal text-muted-foreground">
+                  {t('backup.check.keyHint')}
+                </span>
+              </TableCell>
               <TableCell colSpan={2} className={cn(keyBlocks && 'font-medium text-destructive')}>
                 {check.key ? t(`backup.check.keys.${check.key}`) : '–'}
               </TableCell>

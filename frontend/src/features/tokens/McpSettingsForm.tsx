@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { NativeSelect } from '@/components/ui/native-select'
 import { SaveError } from '@/features/shared/forms'
+import { HelpSwitch } from '@/features/shared/help/HelpSwitch'
 import type { Schemas } from '@/lib/api'
 import { mcpSettingsQuery, useSaveMcpSettings, type McpSettings } from './queries'
 
@@ -42,20 +43,12 @@ export function McpSettingsForm({ settings }: { settings: McpSettings }) {
         </h2>
         <p className="text-sm text-muted-foreground">{t('tokens.admin.settings.hint')}</p>
       </div>
-      <label className="flex items-start gap-2 text-sm">
-        <input
-          type="checkbox"
-          className="mt-0.5 size-4 accent-primary"
-          checked={enabled}
-          onChange={(event) => setEnabled(event.target.checked)}
-        />
-        <span>
-          <span className="font-medium">{t('tokens.admin.settings.enabled')}</span>
-          <span className="block text-xs text-muted-foreground">
-            {t('tokens.admin.settings.enabledHint')}
-          </span>
-        </span>
-      </label>
+      <HelpSwitch
+        checked={enabled}
+        onChange={setEnabled}
+        label={t('tokens.admin.settings.enabled')}
+        help={t('tokens.admin.settings.enabledHint')}
+      />
       <p role="status" className="text-xs text-muted-foreground">
         {settings.enabled ? t('tokens.admin.settings.on') : t('tokens.admin.settings.off')}
       </p>

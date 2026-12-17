@@ -31,7 +31,7 @@ export function GroupPage({ groupId }: { groupId: string }) {
       </Link>
       <PageHeader
         title={group.data.name}
-        description={group.data.description ?? undefined}
+        description={group.data.description || t('groups.fallbackDescription')}
         actions={
           <>
             <Button variant="outline" onClick={() => setEditing(true)}>

@@ -9,7 +9,7 @@
   },
   "backup": {
     "title": "Sicherung",
-    "description": "Sicherungen der ganzen Installation: Datenbank und Anhänge in einem Archiv. Nur Inhaber sehen diese Seite.",
+    "description": "Sicherungen der ganzen Installation: Datenbank und Anhänge in einem Archiv. Nur Eigentümerinnen und Eigentümer sehen diese Seite.",
     "start": "Jetzt sichern",
     "starting": "Wird angefordert …",
     "runs": {
@@ -75,7 +75,7 @@
       "files": "Dateien",
       "fileCount": "{{count}} ({{size}})",
       "createdAt": "Erstellt am {{at}}.",
-      "key": "Schlüssel (HERD_SECRET_KEY)",
+      "key": "Geheimschlüssel (HERD_SECRET_KEY)",
       "keys": {
         "match": "passt",
         "mismatch": "passt nicht",

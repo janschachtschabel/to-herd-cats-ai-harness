@@ -1,0 +1,71 @@
+{
+  "nav": {
+    "system": "System"
+  },
+  "adminHome": {
+    "title": "Administration",
+    "description": "This is where you set up the app for everyone. You only see the areas you have a right for.",
+    "cards": {
+      "users": "Who can sign in, with which role; approve new accounts, deactivate people.",
+      "sign-in": "Signing in with Google or another provider, and whether people may register themselves.",
+      "groups": "Bundle people into groups to add them to spaces together.",
+      "tags": "Tags that apply throughout the organisation.",
+      "audit": "Who changed what in the administration and in rights, and when.",
+      "dm-inspect": "Inspect direct messages in justified cases; every inspection is logged and shown to those involved.",
+      "ai": "Connect AI providers, assign models, usage and budgets, MCP access and outside tools.",
+      "agents": "Create AI colleagues and set their level, tools and skills.",
+      "skills": "Create and import instructions for agents and take them over from the library.",
+      "calendar": "Whether people may link their own calendars and create feeds; Google apps and linked accounts.",
+      "integrations": "Switch Google Drive and mailboxes on or off, their Google apps and all connections.",
+      "backup": "Make, check and restore backups; load demo data.",
+      "system": "What the operator set on the server: address, storage, backup schedule, limits (view only)."
+    }
+  },
+  "calendar": {
+    "admin": {
+      "pageDescription": "Whether people may connect their Google or CalDAV calendars and make feeds for other calendar apps, plus the Google apps and the state of every connected account."
+    }
+  },
+  "drive": {
+    "admin": {
+      "pageDescription": "Google Drive and mailboxes: whether people and spaces may connect them, the Google apps for them and every existing connection."
+    }
+  },
+  "groups": {
+    "fallbackDescription": "People of this group; the group acts in the spaces it is a member of.",
+    "members": {
+      "addHint": "Whoever is in the group has, in every space the group is a member of, the group's role there."
+    }
+  },
+  "backup": {
+    "workerHint": "The background service (worker) makes the backup; while it is not running, the backup stays “waiting”.",
+    "plan": {
+      "title": "Plan of the automatic backup",
+      "daily": "Backups run on their own every day at {{at}} (UTC).",
+      "cron": "Backups run on their own on the schedule “{{cron}}” (cron, UTC).",
+      "keep": "The archives of the last {{daily}} days, {{weekly}} weeks and {{monthly}} months stay; the worker deletes older ones. Uploaded archives stay.",
+      "offsiteOn": "A copy of every archive goes to a second place (offsite, restic).",
+      "offsiteOff": "No copy to a second place (offsite) is set up; the operator sets it up (HERD_BACKUP_OFFSITE_REPOSITORY)."
+    },
+    "archives": {
+      "uploadHint": "A .tar archive of this software, at most {{max}}.",
+      "uploadHintPlain": "A .tar archive of this software."
+    },
+    "check": {
+      "keyHint": "Without the matching key, stored access (AI keys, connections) could not be read."
+    }
+  },
+  "ai": {
+    "budgets": {
+      "scopeHint": "The whole organisation: one limit for everyone together. A person or an agent: for them alone. Once a day's limit is reached, nobody it applies to calls a model until midnight (UTC)."
+    }
+  },
+  "dmInspect": {
+    "personHint": "You then see whom she writes direct messages with; every opening is recorded in the audit log."
+  },
+  "agents": {
+    "admin": {
+      "fallbackDescription": "What this agent may do, where it works and which skills it has."
+    }
+  }
+}

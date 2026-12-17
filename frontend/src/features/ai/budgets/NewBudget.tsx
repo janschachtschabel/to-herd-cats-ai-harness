@@ -82,7 +82,7 @@ export function NewBudget({ present }: { present: readonly Budget[] }) {
       <h2 id={headingId} className="font-semibold">
         {t('ai.budgets.new')}
       </h2>
-      <Field label={t('ai.budgets.scope')}>
+      <Field label={t('ai.budgets.scope')} hint={t('ai.budgets.scopeHint')}>
         {(props) => (
           <NativeSelect
             {...props}

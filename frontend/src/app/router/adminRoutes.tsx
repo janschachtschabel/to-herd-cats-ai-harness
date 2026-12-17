@@ -1,4 +1,4 @@
-import { createRoute, lazyRouteComponent, notFound, redirect } from '@tanstack/react-router'
+import { createRoute, lazyRouteComponent, notFound } from '@tanstack/react-router'
 import { adminLinks } from '@/app/shell/nav'
 import { hasPermission } from '@/features/auth/queries'
 import { adminRoute, requirePermission } from './adminBase'
@@ -32,15 +32,20 @@ const IntegrationsPage = lazyRouteComponent(
 )
 
 const BackupPage = lazyRouteComponent(() => import('@/features/backup/BackupPage'), 'BackupPage')
+const AdminHome = lazyRouteComponent(() => import('@/features/admin/AdminHome'), 'AdminHome')
+const SystemPage = lazyRouteComponent(
+  () => import('@/features/admin/system/SystemPage'),
+  'SystemPage',
+)
 
 const adminIndexRoute = createRoute({
   getParentRoute: () => adminRoute,
   path: '/',
-  beforeLoad: ({ context }) => {
-    const first = adminLinks(context.me)[0]
-    if (!first) throw notFound()
-    throw redirect({ to: first.to })
+  // An overview of the pages one may open (plan Schlusspaket Task 8), not a redirect.
+  loader: ({ context }) => {
+    if (adminLinks(context.me).length === 0) throw notFound()
   },
+  component: AdminHome,
 })
 
 /** People (`user.manage`); `?filter=pending`: the self-registered accounts awaiting
@@ -137,6 +142,14 @@ const backupRoute = createRoute({
   component: BackupPage,
 })
 
+/** What the operator configured (plan Schlusspaket decision 15): `audit.read`. */
+const systemRoute = createRoute({
+  getParentRoute: () => adminRoute,
+  path: '/system',
+  loader: ({ context }) => requirePermission(context.me, 'audit.read'),
+  component: SystemPage,
+})
+
 /** The administration (`/admin/...`): each page only for those with its right. */
 export const adminTree = adminRoute.addChildren([
   adminIndexRoute,
@@ -151,4 +164,5 @@ export const adminTree = adminRoute.addChildren([
   calendarSettingsRoute,
   integrationsRoute,
   backupRoute,
+  systemRoute,
 ])

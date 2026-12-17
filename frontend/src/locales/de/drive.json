@@ -205,9 +205,9 @@
       "switchesTitle": "Schalter",
       "switchesHint": "Ausgeschaltet verbindet niemand Neues; bestehende Verbindungen ruhen, bis wieder eingeschaltet wird.",
       "drive": "Google Drive",
-      "driveHint": "Personen und Bereiche dürfen Google Drive verbinden.",
+      "driveHint": "Personen und Bereiche dürfen Google Drive verbinden: Personen in ihrem Profil, Bereiche in den Bereichseinstellungen. Gelesen wird nur, nie geändert. Zuerst brauchst du unten eine Google-App für Drive.",
       "mail": "E-Mail",
-      "mailHint": "Personen und Bereiche dürfen Postfächer verbinden.",
+      "mailHint": "Personen und Bereiche dürfen Postfächer verbinden (IMAP oder Gmail), Mails lesen, beantworten und in Tickets übernehmen. Für Gmail brauchst du unten eine Google-App. IMAP-Server auf anderen als den üblichen Ports gehen nur, wenn der Betrieb sie freigibt (HERD_MAIL_ALLOWED_HOSTS).",
       "apps": {
         "title": "Google-Apps für Drive",
         "hint": "Über eine Google-App holen Personen und Bereiche ihre Zustimmung bei Google ein. Die App braucht nur Lesezugriff auf Drive.",
