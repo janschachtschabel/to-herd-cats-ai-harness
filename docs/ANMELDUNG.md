@@ -68,7 +68,7 @@ eigenes Passwort im Profil (mit dem alten).
   einem Reverse Proxy muss die App https erkennen (`HERD_FORWARDED_ALLOW_IPS`), sonst
   fehlt das Präfix. **Nach dem Update auf M9 wird jede über https angemeldete Person
   einmal abgemeldet**, weil das alte Cookie ohne Präfix dort nicht mehr zählt
-  ([README](../README.md#freigaben-und-updates)).
+  ([BETRIEB.md](BETRIEB.md#freigaben-und-updates)).
 - **Zweiter Faktor:** freiwillig mit TOTP, auch für Owner und Admins (Jans Antwort J3),
   siehe [unten](#zweiter-faktor-totp). Niemand muss ihn einrichten; wer MFA für alle
   braucht, lässt die Personen nur über einen Anbieter mit Pflicht-MFA anmelden.

@@ -349,7 +349,10 @@ Sicherung), `demo.loaded` bzw. `demo.load_failed` (Schritt und Code), beide als 
 **Der Schalter:** `HERD_DEMO_ENABLED` (Standard `true`, nur die API). `false` nimmt
 die Möglichkeit ganz weg: Der Abschnitt fehlt, die Routen antworten 404
 `backup.not_found`. In beiden Compose-Dateien und im Chart (`demo.enabled`); der
-Hostinger-Stack reicht ihn nicht durch, dort gilt der Standard.
+Hostinger-Stack reicht ihn nicht durch, dort gilt der Standard. Alle Einstellungen der
+Sicherung und der Demo-Daten stehen mit Standard und Wirkung in
+[KONFIGURATION.md](KONFIGURATION.md#sicherung) bzw.
+[KONFIGURATION.md](KONFIGURATION.md#demo-daten).
 
 ## Zeitplan, Aufbewahrung, Offsite
 

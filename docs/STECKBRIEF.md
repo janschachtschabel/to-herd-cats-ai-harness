@@ -1862,8 +1862,8 @@ Die bekannten Grenzen (mitgeliefertes PostgreSQL, Migrations-Job, `/ready` und
 expand/contract, kube-state-metrics, NetworkPolicy, amd64, Trivy, CI-Werkzeuge, CSP,
 Datenbank-Passwort, Anmeldelast, seit M2: internes Token, Live-Bearbeitung und
 WebSocket hinter einem Ingress, `/data` und ReadWriteMany, Größen von Anfragen,
-Anhängen und Importen) stehen im README unter
-[Betriebshinweise](../README.md#betriebshinweise), die Bedienung und der Betrieb des
+Anhängen und Importen) stehen in
+[`BETRIEB.md`](BETRIEB.md#betriebshinweise), die Bedienung und der Betrieb des
 Wikis in [`WIKI.md`](WIKI.md), der Nachrichten (Worker, Outbox, SSE hinter einem Proxy)
 in [`NACHRICHTEN.md`](NACHRICHTEN.md), der KI-Anbindung in [`KI.md`](KI.md), der Agenten
 (Worker, Läufe, Alarme, Rolling Update) in [`AGENTEN.md`](AGENTEN.md), von MCP

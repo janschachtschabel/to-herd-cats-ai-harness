@@ -27,7 +27,7 @@ dahin gilt:
   und kein Chart unter `oci://ghcr.io/<owner>/charts`. Die Hostinger-Datei
   (`docker-compose.yml`, `HERD_IMAGE_TAG=1.0`) kann deshalb erst nach der ersten
   veröffentlichten Freigabe ein Image laden; bis dahin baut man das Image selbst
-  (`docker build`, README „Schnellstart mit Docker Compose“).
+  (`docker build`, [`INSTALLATION.md`](INSTALLATION.md#docker-compose-auf-einem-eigenen-server)).
 - Auch `RELEASE-1.0.0.md` ist nicht endgültig; beide Notizen werden zur Freigabe
   zusammengeführt.
 - Auf dem Arbeitszweig liegt außerdem der Anfang von M10 (Kalender, Tasks 1 bis 6, 7a,
@@ -839,7 +839,7 @@ sich keine Instanz an, schließt das Relay mit 4502 `collab.unavailable`.
 
 ## Hinweise zum Update
 
-Vorher sichern (README, „Update einer Installation“), dann:
+Vorher sichern ([`BETRIEB.md`](BETRIEB.md#freigaben-und-updates), „Update einer Installation“), dann:
 
 - **Migrationen:** zweiundvierzig neue Revisionen nach `9e4b6d2f8a17` (Head `e7c3a1f5b9d2`), alle erweiternd (neue
   Tabellen, neue Spalten mit Standard, ein Index): `a3c5e7f9b2d4` Wartung, `c4d8e1f7a2b9` TOTP,
