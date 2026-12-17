@@ -63,6 +63,13 @@ const ONE_THING: Record<string, unknown> = {
   'GET /api/agents/:id/skills': { version: 1, skills: [] },
   'GET /api/ai/mcp-servers/:id': makeServer({ id: ID }),
   'GET /api/admin/groups/:id': { id: ID, name: 'Redaktion', description: '', version: 1 },
+  'GET /api/admin/demo': {
+    enabled: true,
+    fresh: true,
+    backup_possible: true,
+    load: null,
+    people: [],
+  },
 }
 
 /** Every page under `/admin`, read from the router itself (never listed by hand). */

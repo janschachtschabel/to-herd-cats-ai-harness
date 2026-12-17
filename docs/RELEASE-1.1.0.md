@@ -177,6 +177,23 @@ und gesucht wird bei jeder Anfrage beim Anbieter.
   davor; zurück über das Archiv von davor oder „Demo-Personen sperren“. Betreiber
   nehmen die Möglichkeit mit `HERD_DEMO_ENABLED=false` weg
   ([`SICHERUNG.md`](SICHERUNG.md#demo-daten)).
+- **In der Oberfläche:** Der Abschnitt „Demo-Daten“ unter Verwaltung → Sicherung sagt
+  vor dem Laden, was entsteht, was als frisch gilt (keine Aufgabe, keine Nachricht
+  einer Person, kein weiterer Bereich, keine Seite außerhalb persönlicher Bereiche,
+  keine Person außer der ersten Eigentümerin, kein Agent) und ob vorher gesichert
+  wird; ohne `HERD_BACKUP_DIR` gibt es auf einer frischen Installation keinen
+  automatischen Weg zurück. Danach zeigt er den Schritt, die drei Konten, „Demo-Personen
+  sperren“ und den Weg zurück zum Archiv von davor. Die beiden Demo-Agenten tragen je
+  zwei Skills aus der mitgelieferten Skill-Bibliothek.
+
+### Hilfe und Dokumentation (Schlusspaket)
+
+- **Verwaltung:** `/admin` ist eine Übersicht der Bereiche, die man verwalten darf;
+  jedes Feld und jeder Schalter erklärt sich mit einem Hilfetext. Verwaltung → System
+  zeigt jede Einstellung der Installation (Geheimnisse nur als „gesetzt“).
+- **Dokumente:** [`KONFIGURATION.md`](KONFIGURATION.md) (jede Einstellung an einer
+  Stelle), [`INSTALLATION.md`](INSTALLATION.md), [`BENUTZUNG.md`](BENUTZUNG.md) und
+  [`BETRIEB.md`](BETRIEB.md); die README ist neu geordnet.
 
 ## Hinweise zum Update
 

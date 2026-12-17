@@ -1,7 +1,7 @@
 import { screen } from '@testing-library/react'
 import { describe, expect, test } from 'vitest'
 import type { Permission } from '@/lib/api'
-import { ADMIN_PERMISSIONS, makeMe, mockApi, page } from '@/test/api'
+import { ADMIN_PERMISSIONS, apiError, makeMe, mockApi, page } from '@/test/api'
 import { renderApp } from '@/test/render'
 import { dailyAt } from './plan'
 
@@ -33,6 +33,7 @@ describe('the backup page says what the operator set (Task 7: BK1, BK3)', () => 
     mockApi({
       'GET /api/auth/me': makeMe(OWNER),
       'GET /api/admin/system': system('unset'),
+      'GET /api/admin/demo': apiError(404, 'backup.not_found'),
       'GET /api/.*': page([]),
     })
     await renderApp('/admin/backup')

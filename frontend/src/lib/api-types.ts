@@ -8623,7 +8623,7 @@ export interface components {
         /**
          * DemoLoadOut
          * @description The load: `interrupted` is a `running` one whose process ended (begun more than
-         *     15 minutes ago, or a backup was restored since it began). `step`: the part under
+         *     60 minutes ago, or a backup was restored since it began). `step`: the part under
          *     way or where it stopped (`backup`, `people`, `pages`, `messaging`, `tickets`,
          *     `sprints`, `calendar`, `agents`); `archive`: the backup made before it.
          */
