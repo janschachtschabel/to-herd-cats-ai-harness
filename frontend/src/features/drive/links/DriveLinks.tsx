@@ -6,32 +6,51 @@ import { useMe } from '@/features/auth/queries'
 import { ErrorState, LoadMore } from '@/features/shared/states'
 import type { SpaceRole } from '@/lib/api'
 import { driveAbilities } from '../abilities'
-import { useDriveLinks } from '../queries'
-import type { DriveTarget } from '../target'
+import { useDriveLinks, type DriveLink } from '../queries'
+import { spaceTarget, type DriveTarget } from '../target'
 import { AttachDialog } from './AttachDialog'
 import { LinkRow } from './LinkRow'
+
+type Props = {
+  target: DriveTarget
+  role: SpaceRole | null | undefined
+  editable: boolean
+}
 
 /** „Google Drive“ under a page, a ticket or on a space: the files and folders linked
  *  to it. The list holds what the system stores (title, kind, the link to Google, the
  *  AI lock) and asks Google nothing; details, a folder's content and the take-over are
  *  asked only when the person opens them. `editable`: she may change the target (the
- *  page's or ticket's edit right; on a space `drive.moderate`), so she attaches and
- *  detaches. Hidden for a reader while nothing is linked. */
-export function DriveLinks({
-  target,
-  role,
-  editable,
-}: {
-  target: DriveTarget
-  role: SpaceRole | null | undefined
-  editable: boolean
-}) {
+ *  page's or ticket's edit right; on a space `drive.moderate`), so she detaches, and
+ *  attaches while something could be attached: with `drive.connect` (Drive on, no
+ *  guest), or from a folder linked through the space's connection (here or on the
+ *  space). Hidden while nothing is linked and nothing could be (a reader; Drive
+ *  switched off). */
+export function DriveLinks(props: Props) {
+  const abilities = driveAbilities(useMe(), props.role)
+  // Without `drive.connect` (Drive off, or a guest) a file comes only from a folder
+  // linked through the space's connection: on the target, or on the space itself.
+  if (props.editable && !abilities.connect && props.target.kind !== 'space')
+    return <WithSpaceFolders {...props} />
+  return <Links {...props} onSpace={false} />
+}
+
+function WithSpaceFolders(props: Props) {
+  const onSpace = useDriveLinks(spaceTarget(props.target.spaceId))
+  return <Links {...props} onSpace={onSpace.items.some(isSpaceFolder)} />
+}
+
+const isSpaceFolder = (link: DriveLink) => link.kind === 'folder' && link.via_space
+
+function Links({ target, role, editable, onSpace }: Props & { onSpace: boolean }) {
   const { t } = useTranslation()
   const id = useId()
   const abilities = driveAbilities(useMe(), role)
   const links = useDriveLinks(target)
   const [attaching, setAttaching] = useState(false)
-  if (!editable && !links.isPending && !links.isError && links.items.length === 0) return null
+  const spaceFolders = links.items.filter(isSpaceFolder)
+  const canAttach = editable && (abilities.connect || onSpace || spaceFolders.length > 0)
+  if (!canAttach && !links.isPending && !links.isError && links.items.length === 0) return null
   return (
     <section aria-labelledby={`${id}-title`} className="mt-8 flex flex-col gap-2">
       <div className="flex items-center justify-between gap-2">
@@ -39,7 +58,7 @@ export function DriveLinks({
           <HardDrive aria-hidden className="size-4" />
           {t(`drive.links.title.${target.kind}`)}
         </h3>
-        {editable && (
+        {canAttach && (
           <Button variant="outline" size="sm" onClick={() => setAttaching(true)}>
             <Plus aria-hidden />
             {t('drive.links.attach')}
@@ -60,11 +79,11 @@ export function DriveLinks({
         </ul>
       )}
       <LoadMore hasMore={links.hasMore} loading={links.loadingMore} onLoad={links.loadMore} />
-      {editable && (
+      {canAttach && (
         <AttachDialog
           target={target}
           abilities={abilities}
-          folders={links.items.filter((link) => link.kind === 'folder' && link.via_space)}
+          folders={spaceFolders}
           open={attaching}
           onOpenChange={setAttaching}
         />

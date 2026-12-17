@@ -84,6 +84,8 @@ describe('demo data in the backup page', () => {
     expect(field).toHaveAccessibleDescription(/Passwortregeln/)
     expect(within(dialog).queryByLabelText(/demo\.example/)).not.toBeInTheDocument()
     expect(within(dialog).getByText(/gilt als frisch/)).toBeInTheDocument()
+    // A backup directory means a backup comes first, fresh or not.
+    expect(within(dialog).getByText(/Vorher wird die Installation gesichert/)).toBeInTheDocument()
     await user.type(field, PASSWORD)
     await user.click(within(dialog).getByRole('button', { name: 'Demo-Daten laden' }))
     await waitFor(() => expect(api.find('POST', '/api/admin/demo')).toHaveLength(1))
@@ -93,6 +95,7 @@ describe('demo data in the backup page', () => {
   test('fresh without a backup directory says there is no way back', async () => {
     const { dialog } = await openDialog(makeDemo({ backup_possible: false }))
     expect(within(dialog).getByText(/keinen automatischen Weg zurück/)).toBeInTheDocument()
+    expect(within(dialog).queryByText(/Vorher wird die Installation gesichert/)).toBeNull()
   })
 
   test('a living installation asks for the typed word and says a backup comes first', async () => {
@@ -123,13 +126,7 @@ describe('demo data in the backup page', () => {
 
   test('the dialog says what is made and what is not', async () => {
     const { dialog } = await openDialog(makeDemo())
-    for (const text of [
-      /anna\.nord@demo\.example/,
-      /„Team Nord“/,
-      /Seiten/,
-      /Aufgaben/,
-      /Kalender/,
-    ])
+    for (const text of [/anna\.nord@demo\.example/, /„Team Nord“/, /Seiten/, /Tickets/, /Kalender/])
       expect(within(dialog).getAllByText(text).length).toBeGreaterThan(0)
     expect(
       within(dialog).getByText(/Keine Verbindung nach außen, keine Agentenläufe/),
@@ -162,7 +159,7 @@ describe('demo data in the backup page', () => {
     const dialog = await screen.findByRole('dialog')
     await user.type(within(dialog).getByLabelText('Passwort der Demo-Personen'), PASSWORD)
     await user.click(within(dialog).getByRole('button', { name: 'Demo-Daten laden' }))
-    expect(await screen.findByText(/Schritt: Aufgaben/)).toBeInTheDocument()
+    expect(await screen.findByText(/Schritt: Tickets/)).toBeInTheDocument()
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(api.find('GET', '/api/admin/demo').length).toBeGreaterThan(1)
   })
@@ -187,7 +184,7 @@ describe('demo data in the backup page', () => {
   test('while it runs the step is named and nothing can be started', async () => {
     mockApi(routes(makeDemo({ load: makeLoad() })))
     await renderApp('/admin/backup')
-    const status = await screen.findByText(/Schritt: Aufgaben/)
+    const status = await screen.findByText(/Schritt: Tickets/)
     expect(status.closest('[role="status"]')).not.toBeNull()
     expect(screen.queryByRole('button', { name: 'Demo-Daten laden …' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Demo-Personen sperren' })).not.toBeInTheDocument()

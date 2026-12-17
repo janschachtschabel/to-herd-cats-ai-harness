@@ -58,3 +58,17 @@ async def post(
     body = {"body_md": body_md, "parent_id": parent_id, "mentions": list(mentions)}
     message = await call(client, "POST", f"/api/conversations/{conversation_id}/messages", body)
     return str(message["id"])
+
+
+async def sign_in(client: httpx.AsyncClient, email: str, password: str) -> httpx.AsyncClient:
+    """`client` signed in as `email` (its session cookie kept)."""
+    await call(client, "POST", "/api/auth/login", {"email": email, "password": password})
+    return client
+
+
+async def sign_out(clients: Iterable[httpx.AsyncClient]) -> None:
+    """Ends the sessions the build signed people in with, so none outlives it (a
+    person's profile would list a device she never used). One ended already (TOTP's
+    turn ends Ben's other sessions) answers as it does; any answer is taken."""
+    for client in clients:
+        await client.post("/api/auth/logout")

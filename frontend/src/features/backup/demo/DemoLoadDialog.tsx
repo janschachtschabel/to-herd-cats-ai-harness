@@ -114,17 +114,15 @@ export function DemoLoadDialog({
             <p className="mt-1">{t('backup.demo.dialog.notMade')}</p>
           </div>
           <p>{demo.fresh ? t('backup.demo.dialog.fresh') : t('backup.demo.dialog.notFresh')}</p>
-          {demo.fresh && !demo.backup_possible && (
+          {demo.backup_possible ? (
+            <p>{t('backup.demo.dialog.backupFirst')}</p>
+          ) : demo.fresh ? (
             <p className="font-medium">{t('backup.demo.dialog.noWayBack')}</p>
+          ) : (
+            <Alert variant="destructive">
+              <AlertDescription>{t('backup.demo.dialog.backupMissing')}</AlertDescription>
+            </Alert>
           )}
-          {!demo.fresh &&
-            (demo.backup_possible ? (
-              <p>{t('backup.demo.dialog.backupFirst')}</p>
-            ) : (
-              <Alert variant="destructive">
-                <AlertDescription>{t('backup.demo.dialog.backupMissing')}</AlertDescription>
-              </Alert>
-            ))}
           <div className="flex flex-col gap-1.5">
             <Label htmlFor={`${id}-password`}>{t('backup.demo.dialog.password')}</Label>
             <Input

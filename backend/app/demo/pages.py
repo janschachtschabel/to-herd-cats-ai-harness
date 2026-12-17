@@ -6,17 +6,13 @@ import httpx
 
 from app.demo.api import call
 
-HANDBOOK = """# Handbuch
-
-Wie wir im Team Nord arbeiten. Fragen gern in **#team-nord** oder in der Diskussion
+HANDBOOK = """Wie wir im Team Nord arbeiten. Fragen gern in **#team-nord** oder in der Diskussion
 einer Seite.
 
 - [[Urlaub]]
 """
 
-LEAVE = """# Urlaub
-
-- 30 Tage im Jahr, Teilzeit anteilig.
+LEAVE = """- 30 Tage im Jahr, Teilzeit anteilig.
 - Anträge zwei Wochen vorher im Team abstimmen.
 """
 

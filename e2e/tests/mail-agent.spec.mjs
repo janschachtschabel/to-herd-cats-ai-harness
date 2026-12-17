@@ -15,7 +15,8 @@ import { clearMailboxes, mailStub, resetMail, sentMails } from "./mail-helpers.m
 
 test.describe.configure({ mode: "serial" });
 
-const DM_COMPOSER = "Nachricht an Direktnachricht";
+/** A direct message's composer is named after its people (the agent). */
+const DM_COMPOSER = /^Nachricht an [^#]/;
 const LABEL = "Annas Postfach";
 const TO = { name: "Kerstin Kunde", address: "kerstin@kunde.example" };
 const SUBJECT = "Re: Wartung der Pumpe";

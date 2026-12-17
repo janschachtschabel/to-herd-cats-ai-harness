@@ -15,7 +15,8 @@ import { addDays, inBerlin, monday, personalCalendar } from "./calendar-helpers.
 
 test.describe.configure({ mode: "serial" });
 
-const DM_COMPOSER = "Nachricht an Direktnachricht";
+/** A direct message's composer is named after its people (the agent). */
+const DM_COMPOSER = /^Nachricht an [^#]/;
 // A Wednesday (no Monday series of the other specs), 09:00 to 17:00 the working hours.
 const DAY = addDays(monday(9), 2);
 const SECRETS = {

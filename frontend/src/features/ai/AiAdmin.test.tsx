@@ -152,6 +152,17 @@ describe('ai administration', () => {
     })
   })
 
+  test('a local connection says what is local: its kind, and where its data goes', async () => {
+    mockApi({
+      ...shell(AI_ADMIN),
+      'GET /api/ai/connections': page([makeConnection()]),
+    })
+    await renderApp('/admin/ai')
+    const card = await screen.findByRole('article', { name: 'Stub' })
+    expect(within(card).getByText('Lokal')).toBeInTheDocument()
+    expect(within(card).getByText('Daten: Lokal')).toBeInTheDocument()
+  })
+
   test('the test button words the state, never the provider text; switching off sends the version', async () => {
     const connection = makeConnection()
     const api = mockApi({

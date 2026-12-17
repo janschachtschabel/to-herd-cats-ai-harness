@@ -110,6 +110,23 @@ describe('activity', () => {
     )
   })
 
+  test('a mention in a page discussion says so in words', async () => {
+    const entry = makeActivity({
+      conversation: {
+        id: 'c-2',
+        kind: 'thread_page',
+        name: null,
+        space_id: 'space-1',
+        page_id: 'page-1',
+        ticket_number: null,
+      },
+    })
+    mockApi({ ...shellRoutes(makeMe([])), 'GET /api/activity': page([entry]) })
+    await renderApp('/activity')
+    const item = (await screen.findByText('Lea Löwe')).closest('li')!
+    expect(item).toHaveTextContent('hat dich in einer Seitendiskussion erwähnt')
+  })
+
   test('nothing for me says so', async () => {
     mockApi({ ...shellRoutes(makeMe([])), 'GET /api/activity': page([]) })
     await renderApp('/activity')

@@ -226,4 +226,29 @@ describe('administration', () => {
     expect(row).toHaveTextContent('Art: Team, Name: Team Dienste')
     expect(api.find('GET', '/api/admin/audit').at(-1)?.query.get('action')).toBe('space.created')
   })
+
+  test('an entry the system wrote names the system, never a raw key', async () => {
+    mockApi({
+      'GET /api/auth/me': makeMe(ADMIN_PERMISSIONS),
+      'GET /api/spaces': page([]),
+      'GET /api/admin/users': page([]),
+      'GET /api/admin/audit': page([
+        {
+          id: 'a2',
+          actor_type: 'system',
+          actor_id: '00000000-0000-0000-0000-000000000000',
+          actor_name: null,
+          action: 'demo.loaded',
+          target_type: 'demo_load',
+          target_id: 'd1',
+          details: {},
+          ip: null,
+          created_at: '2026-11-12T10:00:00Z',
+        },
+      ]),
+    })
+    await renderApp('/admin/audit')
+    expect(await screen.findByRole('cell', { name: 'System' })).toBeInTheDocument()
+    expect(screen.queryByText(/principals\./)).toBeNull()
+  })
 })

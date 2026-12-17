@@ -294,7 +294,7 @@ unbekanntes Archiv (404 `backup.not_found`), Admins eingeschlossen.
 **Was entsteht:** drei Personen mit Adressen unter `demo.example` (Anna, Ben und
 Clara; ihr Passwort tippt die Eigentümerin im Dialog, es gelten die Passwortregeln der
 App), der Teambereich „Team Nord“ mit Seiten, Kanälen, einer Direktnachricht, einer
-Seitendiskussion, Aufgaben, Sprints und einem Kalender mit einer Serie, Antworten und
+Seitendiskussion, Tickets, Sprints und einem Kalender mit einer Serie, Antworten und
 einer Erinnerung. Ist ein KI-Modell allen zugewiesen (die Standardzuweisung), kommen
 zwei Agenten (Hilda und Otto) als Mitglieder von „Team Nord“ dazu, **ohne Lauf**, und
 beide tragen zwei Skills aus der mitgelieferten Bibliothek („documentation“ und
@@ -306,8 +306,8 @@ umgelegt.
 
 **Wann geladen werden darf:**
 
-- Auf einer **frischen** Installation genügt das Passwort. Frisch heißt: keine
-  Aufgabe, keine Nachricht einer Person, kein Team- oder offener Bereich außer
+- Auf einer **frischen** Installation genügt das Passwort. Frisch heißt: kein
+  Ticket, keine Nachricht einer Person, kein Team- oder offener Bereich außer
   „Allgemein“, keine Seite außerhalb persönlicher Bereiche, **keine Person außer der
   ersten Eigentümerin und kein Agent**. KI-Verbindungen, Gruppen, Anmeldeanbieter,
   Skills, Postfächer oder Kalendertermine zählen nicht mit. Ohne
@@ -355,7 +355,7 @@ wie im Browser), höchstens eines je Prozess. Es handelt mit einer eigenen Sitzu
 Eigentümerin (Gerät „Demo-Daten“), die am Ende beendet wird. Das Passwort der
 Demo-Personen steht nur im Speicher dieser Aufgabe und als Hash an den drei Konten,
 nie in einer Zeile, einem Log, Audit oder einer Antwort. Die Seite zeigt den Schritt
-(Personen, Seiten, Nachrichten, Aufgaben, Sprints, Kalender, Agenten). Zustände:
+(Personen, Seiten, Nachrichten, Tickets, Sprints, Kalender, Agenten). Zustände:
 
 | Zustand | Bedeutung |
 |---|---|

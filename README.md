@@ -5,7 +5,7 @@ Austausch in Kanälen, und KI-Agenten als Teammitglieder mit denselben Rechten w
 Menschen. Die Spezifikation steht in
 [`docs/superpowers/specs/2026-11-12-to-herd-cats-ai-design.md`](docs/superpowers/specs/2026-11-12-to-herd-cats-ai-design.md).
 
-<!-- Bildschirmfoto der App (Schlusspaket Task 12): hier ein Bild aus docs/images/ einsetzen. -->
+![Das Board des Bereichs „Team Nord“ aus den Demo-Daten: Tickets in den Spalten Neu, In Arbeit, Blockiert und Zur Prüfung](docs/bilder/tickets-board.png)
 
 **Version 1.0.0** (erste Freigabe; was sie enthält, Hinweise zum Update und bekannte
 Grenzen: [`docs/RELEASE-1.0.0.md`](docs/RELEASE-1.0.0.md)). Was seitdem dazukam und beim
@@ -40,6 +40,8 @@ Alle Einstellungen mit Standardwert stehen in
    Nachrichten, Aufgaben und Kalender an
    ([`docs/SICHERUNG.md`](docs/SICHERUNG.md#demo-daten)). Auf einer Installation mit
    echten Daten lassen Sie das weg.
+
+   ![Der Abschnitt „Demo-Daten“ unter Verwaltung → Sicherung nach dem Laden: die Sicherung davor und die drei Demo-Personen](docs/bilder/sicherung-demo-fertig.png)
 3. **Die erste Person anlegen.** Unter **Verwaltung → Personen** legen Sie Kolleginnen
    und Kollegen mit Name, E-Mail-Adresse, Kennwort und Rolle an („Person anlegen“),
    Gruppen unter **Verwaltung → Gruppen**. Einen Bereich für ein Team legen Sie in der
