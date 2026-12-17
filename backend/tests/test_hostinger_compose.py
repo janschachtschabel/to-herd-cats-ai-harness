@@ -15,7 +15,19 @@ from app.stack.init import DB_PASSWORD, GENERATED, PASSWORD_FILE
 ROOT = Path(__file__).resolve().parents[2]
 COMPOSE = ROOT / "docker-compose.yml"
 ENV_EXAMPLE = ROOT / ".env.example"
-IMAGE = "ghcr.io/janschachtschabel/to-herd-cats-ai:${HERD_IMAGE_TAG:-1.0}"
+
+
+def _minor_version() -> str:
+    """X.Y of the service version in pyproject: the tag a release publishes besides
+    X.Y.Z, so the stack's default must name it (review G5-1)."""
+    found = re.search(
+        r'(?m)^version = "(\d+)\.(\d+)\.\d+"', (ROOT / "backend/pyproject.toml").read_text()
+    )
+    assert found is not None
+    return f"{found.group(1)}.{found.group(2)}"
+
+
+IMAGE = f"ghcr.io/janschachtschabel/to-herd-cats-ai:${{HERD_IMAGE_TAG:-{_minor_version()}}}"
 PREFIX = "herd-"
 # Services that run once per deploy and end with exit 0.
 ONE_SHOT = {"init", "db-owner"}

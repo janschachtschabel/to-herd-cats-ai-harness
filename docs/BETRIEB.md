@@ -504,7 +504,10 @@ in [`docs/SICHERHEIT.md`](SICHERHEIT.md).
 Eine Freigabe ist ein Tag `vX.Y.Z` (`.github/workflows/release.yml`); er veröffentlicht
 das Image `ghcr.io/<owner>/to-herd-cats-ai:X.Y.Z` und `:X.Y` und das Chart als OCI unter
 `ghcr.io/<owner>/charts`. Tag, Version in `backend/pyproject.toml` und `version` und
-`appVersion` des Charts müssen gleich sein (`deploy/helm/scripts/check-chart-version.sh`).
+`appVersion` des Charts müssen gleich sein, und der Hostinger-Stack (`docker-compose.yml`,
+`.env.example`) muss als Standard das `X.Y` dieser Version nennen, das die Freigabe
+neben `X.Y.Z` veröffentlicht (`deploy/helm/scripts/check-chart-version.sh`, Gesamt-Review
+G5-1).
 Getaggt wird nur auf Jans Wort; die erste Freigabe ist `v1.0.0` nach dem Modul-Review
 von M9a und seiner Fix-Welle (Antwort J1), beschrieben in
 [`docs/RELEASE-1.0.0.md`](RELEASE-1.0.0.md). Der Tag ist noch nicht veröffentlicht:
@@ -523,7 +526,10 @@ veröffentlicht, ist die Notiz für M9b, M10 und M11:
    trägt. `release.yml` setzt es nicht, prüft es aber: Nennt die Datei am Tag nicht den
    einen Head (`python -m scripts.check_migrations --require-released-head`), bricht die
    Freigabe ab, bevor etwas veröffentlicht wird.
-2. Versionen anheben (pyproject, `Chart.yaml` `version` und `appVersion`), alle
+2. Versionen anheben (pyproject, `Chart.yaml` `version` und `appVersion`, bei einer
+   neuen Haupt- oder Nebenversion auch den Standard `${HERD_IMAGE_TAG:-X.Y}` in
+   `docker-compose.yml`, „Leer: X.Y“ in `.env.example` und die Stellen in
+   [`HOSTINGER.md`](HOSTINGER.md) und [`KONFIGURATION.md`](KONFIGURATION.md)), alle
    Prüfbefehle grün, dann taggen.
 
 **Migrationsregel:** Ab einer Freigabe sind Migrationen nur erweiternd, damit ein Pod

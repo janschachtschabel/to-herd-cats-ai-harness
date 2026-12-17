@@ -837,6 +837,9 @@ dahin gilt:
     Modellaufruf mit `policy_blocked`, und `search_past_runs` findet nichts mehr aus
     ihm (G2-1, [`AGENTEN.md`](AGENTEN.md)). Läufe vor diesem Stand vermerken den
     Verweis nicht und sind davon nicht erfasst.
+  - Die Freigabeprüfung (`check-chart-version.sh`, auch in der CI) lehnt jetzt einen
+    Stand ab, dessen Hostinger-Stack als Standard nicht das `X.Y` der Version nennt
+    (G5-1): Mit 1.1.0 wird der Standard `1.1`.
 
 ## Einstellungen
 
