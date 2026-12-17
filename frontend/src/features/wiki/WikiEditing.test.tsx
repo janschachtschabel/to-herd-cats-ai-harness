@@ -108,6 +108,7 @@ describe('wiki editing', () => {
     const server = makePage({ space_id: space.id, version: 4 })
     const api = wikiApi('editor', () => server, {
       'GET /api/pages/:id/versions': page([
+        makeVersion(3, { source: 'restore', change_summary: 'restore:1' }),
         makeVersion(2, { source: 'collab', label: 'Freigabe' }),
         makeVersion(1),
       ]),
@@ -128,7 +129,10 @@ describe('wiki editing', () => {
     expect(await screen.findByText('nachher')).toBeInTheDocument()
     expect(screen.getByText('Titel: „Alt“ → „Handbuch“')).toBeInTheDocument()
     expect(screen.getByText('Live')).toBeInTheDocument()
-    expect(api.find('GET', `/api/pages/${server.id}/diff`)[0]?.query.toString()).toBe('from=1&to=2')
+    // The API writes `restore:<n>`; the list words it.
+    expect(screen.getByText('Stellt Version 1 wieder her')).toBeInTheDocument()
+    expect(screen.queryByText('restore:1')).not.toBeInTheDocument()
+    expect(api.find('GET', `/api/pages/${server.id}/diff`)[0]?.query.toString()).toBe('from=2&to=3')
     await user.click(screen.getByRole('button', { name: 'Version 1 wiederherstellen' }))
     await user.click(
       within(await screen.findByRole('dialog')).getByRole('button', { name: 'Wiederherstellen' }),

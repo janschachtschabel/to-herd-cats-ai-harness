@@ -80,6 +80,8 @@ function whereOf(
   meId: string | undefined,
   spaceNames: ReadonlyMap<string, string>,
 ): string {
+  // A page thread has no name here: „in einer Seitendiskussion“, not „in Diskussion“.
+  if (entry.conversation?.kind === 'thread_page') return t('activity.pageDiscussionWhere')
   if (entry.conversation) return conversationLabel(t, entry.conversation, meId)
   if (entry.skill_proposal) {
     const spaceId = entry.skill_proposal.space_id

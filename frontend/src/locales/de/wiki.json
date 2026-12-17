@@ -1,5 +1,6 @@
 {
   "activity": {
+    "pageDiscussionWhere": "einer Seitendiskussion",
     "proposalWhere": "einem Bereich (neue Seite)",
     "reasons": {
       "proposal": "hat einen Vorschlag zu einer Seite eingereicht oder entschieden ({{where}})"
@@ -131,6 +132,7 @@
       "actions": "Aktionen",
       "number": "Version {{number}}",
       "unknownAuthor": "Unbekannt",
+      "restoredFrom": "Stellt Version {{number}} wieder her",
       "source": {
         "human": "Bearbeitet",
         "import": "Importiert",
