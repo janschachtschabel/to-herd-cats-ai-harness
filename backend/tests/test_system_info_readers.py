@@ -30,7 +30,12 @@ def test_every_reader_names_a_shown_setting() -> None:
 def test_an_api_process_names_the_worker_for_what_only_the_worker_reads() -> None:
     shown = _shown(Settings(role="api", mail_poll_minutes=7))
     poll = shown["HERD_MAIL_POLL_MINUTES"]
-    assert (poll.shown, poll.value, poll.default, poll.reader) == ("elsewhere", None, False, "worker")
+    assert (poll.shown, poll.value, poll.default, poll.reader) == (
+        "elsewhere",
+        None,
+        False,
+        "worker",
+    )
     assert shown["HERD_MAIL_MAX_BYTES"].shown == "value"
     assert shown["HERD_MAIL_MAX_BYTES"].reader == "api"
     for name, reader in READERS.items():
