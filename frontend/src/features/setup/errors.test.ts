@@ -18,6 +18,8 @@ const NOT_ANSWERS = new Set([
   'setup.not_migrated',
   // The start's warning when HERD_BOOTSTRAP_* make nobody after the setup (review SB-5).
   'setup.closed_without_people',
+  // The log line of a process that waited for its migration and judged afresh (SU-1).
+  'setup.caught_up',
 ])
 
 function backendCodes(): string[] {

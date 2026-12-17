@@ -2,9 +2,11 @@
 Migrations (HERD_ROLE=migrate). With an external database this is a pre-install,
 pre-upgrade hook: the schema is current before the new API pods start. The bundled
 PostgreSQL does not exist yet when pre-install hooks run, so with it the job is an
-ordinary resource, one per revision; until it has run, the API pods restart (their
-bootstrap needs the schema) and stay not ready, and the job retries until the
-database answers. Fine for test and staging, which is all the bundled one is for.
+ordinary resource, one per revision; until it has run, the API pods stay not ready
+(one that cannot reach the database yet restarts), and the job retries until the
+database answers. A pod that started before the migration makes the first owner or
+opens the setup wizard once the schema is there, without a restart (review SU-1).
+Fine for test and staging, which is all the bundled one is for.
 
 With the bundled PostgreSQL an init container runs `python -m app.stack db-owner` first,
 as its superuser herd (key "password"): it makes the role herd_owner (LOGIN only, no

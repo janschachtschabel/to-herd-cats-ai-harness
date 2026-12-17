@@ -6,7 +6,9 @@ The mark alone is not enough: a process of an older release may make the first o
 without setting it, so people close it too, and the next start sets the mark.
 
 "Closed" is final, so a process remembers it and asks the database no more; "open" is
-read again every time. `forget()` exists for tests only."""
+read again every time. A process that started before the migration (review SU-1)
+*waits*: closed while it waits, and the setup routes judge it afresh once the tables
+exist (`setup/catch_up.py`). `forget()` exists for tests only."""
 
 from enum import StrEnum
 
@@ -21,9 +23,11 @@ class Standing(StrEnum):
     OPEN = "open"
     CLOSED = "closed"
     UNAVAILABLE = "unavailable"  # nobody exists, but the switch is off or no key is set
+    WAITING = "waiting"  # started before the migration, nobody made yet (review SU-1)
 
 
 _closed = False
+_waiting = False
 
 
 def closed_for_good() -> bool:
@@ -33,8 +37,24 @@ def closed_for_good() -> bool:
 
 def forget() -> None:
     """Tests only: a new database may be empty again."""
-    global _closed
+    global _closed, _waiting
     _closed = False
+    _waiting = False
+
+
+def waiting() -> bool:
+    """Whether this process started before the migration and has not judged since."""
+    return _waiting
+
+
+def wait_for_migration() -> None:
+    global _waiting
+    _waiting = True
+
+
+def caught_up() -> None:
+    global _waiting
+    _waiting = False
 
 
 def remember_closed() -> None:
@@ -53,7 +73,7 @@ def unavailable_reason(settings: Settings) -> str | None:
 
 
 async def is_open(session: AsyncSession, settings: Settings) -> bool:
-    if _closed or unavailable_reason(settings) is not None:
+    if _closed or _waiting or unavailable_reason(settings) is not None:
         return False
     row = await SetupRepository(session).row()
     if row is None:  # not made yet (the start makes it): closed in doubt
