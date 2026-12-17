@@ -169,3 +169,18 @@ async def test_a_marked_installation_without_people_makes_nobody(fresh: Fresh) -
     assert await ensure_bootstrap(session, settings_with(**ENV)) is Standing.CLOSED
     assert await session.scalar(select(func.count()).select_from(User)) == 0
     assert not await state.is_open(session, fresh.settings)
+
+
+@pytest.mark.parametrize("env", [True, False])
+async def test_a_marked_installation_without_people_says_why_the_variables_do_nothing(
+    fresh: Fresh, caplog: pytest.LogCaptureFixture, capsys: pytest.CaptureFixture[str], env: bool
+) -> None:
+    """Review SB-5: the variables set, nobody made: one warning by code, no value."""
+    await SetupRepository(fresh.session).complete(utcnow())
+    settings = settings_with(**ENV) if env else settings_with()
+    caplog.clear()
+    assert await ensure_bootstrap(fresh.session, settings) is Standing.CLOSED
+    warned = [r.getMessage() for r in caplog.records if r.levelname == "WARNING"]
+    assert warned == (["setup.closed_without_people"] if env else [])
+    said = caplog.text + capsys.readouterr().out
+    assert "lantern" not in said and "chefin" not in said.lower()
