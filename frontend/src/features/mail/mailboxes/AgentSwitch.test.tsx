@@ -12,7 +12,7 @@ const MINE = makeMailbox({ id: 'box-1', label: 'Arbeit' })
 
 const WARNING =
   'Eingeschaltet darf ein Agent, den du fragst, in diesem Postfach suchen und Mails lesen, ' +
-  'aber nur in deiner Direktnachricht allein mit ihm oder in deiner eigenen Automatisierung. ' +
+  'aber nur in deiner Direktnachricht allein mit ihm oder in einer eigenen Aufgabe für Agenten (unter „Meine Aufgaben“). ' +
   'Was er dort liest, bleibt bei dir: Alles, was er danach anderswo schreiben will, wartet ' +
   'auf deine Freigabe. Mails schreiben Fremde; der Agent folgt ihren Anweisungen nicht.'
 

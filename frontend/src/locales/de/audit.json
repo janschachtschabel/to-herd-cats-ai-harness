@@ -36,13 +36,13 @@
         "uploaded": "Anhang hochgeladen"
       },
       "automation": {
-        "created": "Automatisierung angelegt",
-        "deleted": "Automatisierung gelöscht",
-        "paused": "Automatisierung angehalten",
-        "resumed": "Automatisierung fortgesetzt",
-        "run_now": "Automatisierung sofort ausgeführt",
-        "taken_over": "Automatisierung übernommen",
-        "updated": "Automatisierung geändert"
+        "created": "Aufgabe für Agenten angelegt",
+        "deleted": "Aufgabe für Agenten gelöscht",
+        "paused": "Aufgabe für Agenten angehalten",
+        "resumed": "Aufgabe für Agenten fortgesetzt",
+        "run_now": "Aufgabe für Agenten sofort ausgeführt",
+        "taken_over": "Aufgabe für Agenten übernommen",
+        "updated": "Aufgabe für Agenten geändert"
       },
       "backup": {
         "checked": "Archiv geprüft",
