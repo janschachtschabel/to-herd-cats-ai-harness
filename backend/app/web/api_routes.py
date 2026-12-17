@@ -4,6 +4,7 @@ first where its comment says so."""
 
 from fastapi import APIRouter, Depends
 
+from app.demo.router import router as demo_router
 from app.modules.agents import fresh_start_router, run_router
 from app.modules.agents import router as agents_router
 from app.modules.agents import spaces_router as agent_spaces
@@ -210,4 +211,5 @@ def api_router() -> APIRouter:
     api.include_router(skill_assignments.agent_skills)
     api.include_router(skill_proposals.skill_proposals, dependencies=COUNTED)
     api.include_router(backups_router)
+    api.include_router(demo_router)
     return api

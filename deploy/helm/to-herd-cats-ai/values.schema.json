@@ -345,6 +345,15 @@
       "required": ["allowedHosts", "ratePerMinute", "existingSecret", "egress"],
       "description": "Sign-in through OIDC providers"
     },
+    "demo": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The demo data in the administration (final package)",
+      "properties": {
+        "enabled": {"type": "boolean", "description": "HERD_DEMO_ENABLED (API): whether an owner may load the demo data"}
+      },
+      "required": ["enabled"]
+    },
     "podDisruptionBudget": {
       "type": "object",
       "additionalProperties": false,
@@ -604,5 +613,5 @@
       "description": "OpenTelemetry"
     }
   },
-  "required": ["image", "imagePullSecrets", "api", "worker", "ai", "mcp", "oidc", "calendar", "writeLimit", "virusScan", "publicUrl", "persistence", "s3", "backup", "podDisruptionBudget", "collab", "secrets", "database", "postgresql", "ingress", "networkPolicy", "metrics", "tracing"]
+  "required": ["image", "imagePullSecrets", "api", "worker", "ai", "mcp", "oidc", "calendar", "writeLimit", "virusScan", "publicUrl", "persistence", "s3", "backup", "demo", "podDisruptionBudget", "collab", "secrets", "database", "postgresql", "ingress", "networkPolicy", "metrics", "tracing"]
 }

@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING
 
 import httpx
 
-from app.demo.api import DemoFailed, call, mention, post
+from app.demo.api import WorkerMissing, call, mention, post
 
 if TYPE_CHECKING:
     from app.demo.build import Seeded
@@ -66,7 +66,7 @@ async def timeline_ready(
         if sum(1 for m in items if m["kind"] == "system") >= SYSTEM_ENTRIES:
             return
         if time.monotonic() >= deadline:
-            raise DemoFailed("no system entries in the page discussion: is the worker running?")
+            raise WorkerMissing("no system entries in the page discussion: is the worker running?")
         await asyncio.sleep(0.5)
 
 

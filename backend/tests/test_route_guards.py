@@ -9,12 +9,19 @@ from app.modules.groups.models import Group
 from app.modules.users.models import User
 from app.web.public import create_public_app
 
+# The demo's routes answer like an unknown backup (404 `backup.not_found`), never 403:
+# `tests/test_demo_load_refusals.py` proves that.
+ANSWER_LIKE_A_BACKUP = "/api/admin/demo"
+
 
 def _admin_routes() -> set[tuple[str, str]]:
     found = set()
     for context in iter_route_contexts(create_public_app().routes):
         route = context.original_route
-        if isinstance(route, APIRoute) and context.path.startswith("/api/admin"):
+        path = context.path
+        if path.startswith(ANSWER_LIKE_A_BACKUP):
+            continue
+        if isinstance(route, APIRoute) and path.startswith("/api/admin"):
             found |= {(method, context.path) for method in route.methods}
     return found
 

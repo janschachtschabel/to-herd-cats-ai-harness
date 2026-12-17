@@ -14,7 +14,9 @@ import app.demo
 FORBIDDEN = ("app.modules", "app.core.db", "sqlalchemy")
 # The files of `app/demo` that may reach the database (Task 3: the load from the
 # administration); the builders never.
-MAY_REACH_THE_DATABASE: frozenset[str] = frozenset()
+MAY_REACH_THE_DATABASE = frozenset(
+    {"models.py", "repository.py", "router.py", "runner.py", "service.py", "standing.py"}
+)
 
 
 def _imports(path: Path) -> set[str]:

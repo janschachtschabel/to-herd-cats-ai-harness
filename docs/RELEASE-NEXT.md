@@ -758,6 +758,14 @@ dahin gilt:
 - **Hostinger-Stack:** `app` hängt jetzt auch das Volume `backups` ein (für
   Verwaltung → Sicherung) und kennt `HERD_BACKUP_UPLOAD_MAX_BYTES`
   ([`HOSTINGER.md`](HOSTINGER.md)).
+- **Demo-Daten aus der Verwaltung (Schlusspaket Task 3):** Die Eigentümerin lädt unter
+  Verwaltung → Sicherung drei Demo-Personen (`…@demo.example`, Passwort aus dem
+  Dialog) und „Team Nord“ mit Seiten, Nachrichten, Aufgaben, Sprints und Kalender,
+  über die eigene API im API-Prozess, ohne Agentenlauf und ohne Verbindung nach außen;
+  auf einer Installation, die schon lebt, nur mit getipptem `demo.example` und einer
+  Sicherung davor. Zurück geht es über das Archiv von davor oder „Demo-Personen
+  sperren“. Neue Tabelle `demo_load` (Migration `e7c3a1f5b9d2`), Schalter
+  `HERD_DEMO_ENABLED` ([`SICHERUNG.md`](SICHERUNG.md#demo-daten)).
 
 ## Einstellungen
 
@@ -794,6 +802,7 @@ anders gesagt):
 | `HERD_MAIL_MAX_SENDS_PER_RUN` | `5` | nur Worker: so viele Mails sendet ein Lauf eines Agenten mit `send_mail` höchstens (1 bis 100; danach `mail.sends_exhausted`, M11 Task 19) | `mail.maxSendsPerRun` |
 | `HERD_MAIL_POLL_MINUTES` | `5` | nur Worker: Minuten zwischen zwei Abrufen eines Team-Postfachs mit eingeschaltetem Eingang (1 bis 1.440; M11 Task 15b) | `mail.pollMinutes` |
 | `HERD_MAIL_ALLOWED_HOSTS` | leer | API und Worker: Mailserver im eigenen Netz oder auf einem anderen Port als 993, 143, 465 und 587 (Namen oder private Netze in CIDR, kommagetrennt), die ein IMAP- oder SMTP-Host sein oder auflösen darf; leer: nur öffentliche Adressen auf diesen vier Ports. Metadaten- und Link-local-Adressen nie. IMAP und SMTP gehen nicht über `HERD_AI_EGRESS_PROXY`; die API liest sie seit M11 Task 11 beim Verbinden, Ändern und Prüfen eines Postfachs | `mail.allowedHosts`, `mail.egress` |
+| `HERD_DEMO_ENABLED` | `true` | nur API: ob die Eigentümerin unter Verwaltung → Sicherung die Demo-Daten laden darf; `false`: der Abschnitt fehlt, die Routen antworten 404 (Schlusspaket Task 3) | `demo.enabled` |
 
 Ein leerer Wert von `HERD_DATABASE_PASSWORD_FILE` gilt jetzt als nicht gesetzt (so hebt
 `compose.roles.yml` die Datei aus `compose.yml` für die Laufzeitrolle auf).
@@ -825,7 +834,7 @@ sich keine Instanz an, schließt das Relay mit 4502 `collab.unavailable`.
 
 Vorher sichern (README, „Update einer Installation“), dann:
 
-- **Migrationen:** einundvierzig neue Revisionen nach `9e4b6d2f8a17` (Head `c5e7a9b1d3f6`), alle erweiternd (neue
+- **Migrationen:** zweiundvierzig neue Revisionen nach `9e4b6d2f8a17` (Head `e7c3a1f5b9d2`), alle erweiternd (neue
   Tabellen, neue Spalten mit Standard, ein Index): `a3c5e7f9b2d4` Wartung, `c4d8e1f7a2b9` TOTP,
   `daa60bc7c565` Collab-Instanzen, `e1f4a7c2b9d3`, `f2a5b8c3d6e9`, `a6c9d2e5f8b1`
   Sitzungen (letzte Nutzung, Gerät und Anmeldezeit, erneute Anmeldung), `b7d0e3f6a9c2`
@@ -889,7 +898,8 @@ Vorher sichern (README, „Update einer Installation“), dann:
   weiter; die Prüfungen aus `f1c5a9e3d7b4` werden dabei validiert) sowie `e5b1c7d3f9a2`
   (Prüfung von M11 Task 15b: ein Index der Übernahmen, `mailbox.poll_skipped`) sowie
   `a9d4e2f6c8b1` `mailbox.ai_access` (M11 Task 18, Standard `false`) sowie
-  `c5e7a9b1d3f6` `mail_draft.run_id` (M11 Task 19, ohne Standard).
+  `c5e7a9b1d3f6` `mail_draft.run_id` (M11 Task 19, ohne Standard) sowie `e7c3a1f5b9d2`
+  die Tabelle `demo_load` (Schlusspaket Task 3).
   Elf ersetzen Bedingungen: `e4b6c8d0f2a3` erweitert die
   erlaubten Gründe einer Benachrichtigung um `totp_locked` (`contract_of`
   `7c2e9a4f1b86`), `e2c7a9f4b6d1` um die fünf Kalendergründe und ihr Ziel, den Termin

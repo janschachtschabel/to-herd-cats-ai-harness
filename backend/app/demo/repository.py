@@ -1,0 +1,94 @@
+"""The SQL of the demo's load (plan Schlusspaket Task 3): its `demo_load` row, the demo
+people by their three addresses, what makes an installation not fresh (`standing.py`)
+and whether a restore came after a load began. Every statement is the organisation's."""
+
+import uuid
+from collections.abc import Iterable
+from datetime import datetime
+from typing import Any
+
+from sqlalchemy import func, select, update
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.demo.models import DemoLoad
+from app.modules.audit.models import AuditLog
+from app.modules.messaging.models import Message
+from app.modules.spaces.models import Space, SpaceKind
+from app.modules.spaces.service import GENERAL_SPACE_NAME
+from app.modules.tickets.models import WorkItem
+from app.modules.users.models import User
+from app.modules.wiki.models import Page
+
+RESTORED = "backup.restored"  # the replace's own entry, written into the restored state
+
+
+class DemoRepository:
+    def __init__(self, session: AsyncSession) -> None:
+        self.session = session
+
+    async def get(self, org_id: uuid.UUID, *, lock: bool = False) -> DemoLoad | None:
+        query = select(DemoLoad).where(DemoLoad.org_id == org_id)
+        if lock:
+            query = query.with_for_update()
+        return await self.session.scalar(query.execution_options(populate_existing=True))
+
+    async def by_id(self, load_id: uuid.UUID) -> DemoLoad | None:
+        return await self.session.get(DemoLoad, load_id, populate_existing=True)
+
+    async def add(self, values: dict[str, Any]) -> uuid.UUID | None:
+        """A new row, or None when the organisation has one already (the unique index
+        decides a race between two requests and two API processes)."""
+        statement = (
+            insert(DemoLoad)
+            .values(**values)
+            .on_conflict_do_nothing(constraint="uq_demo_load_org")
+            .returning(DemoLoad.id)
+        )
+        return await self.session.scalar(statement)
+
+    async def change(self, load_id: uuid.UUID, **values: Any) -> None:
+        await self.session.execute(update(DemoLoad).where(DemoLoad.id == load_id).values(**values))
+
+    async def people(self, org_id: uuid.UUID, emails: Iterable[str]) -> list[User]:
+        query = (
+            select(User)
+            .where(User.org_id == org_id, User.email.in_(list(emails)))
+            .order_by(User.email)
+        )
+        return list((await self.session.scalars(query)).all())
+
+    async def restored_since(self, org_id: uuid.UUID, at: datetime) -> bool:
+        query = select(AuditLog.id).where(
+            AuditLog.org_id == org_id, AuditLog.action == RESTORED, AuditLog.created_at > at
+        )
+        return await self.session.scalar(query.limit(1)) is not None
+
+    async def tickets(self, org_id: uuid.UUID) -> int:
+        return await self._count(select(func.count()).where(WorkItem.org_id == org_id))
+
+    async def messages(self, org_id: uuid.UUID) -> int:
+        """Messages people wrote (system entries and agents' do not count)."""
+        query = select(func.count()).where(Message.org_id == org_id, Message.author_type == "user")
+        return await self._count(query)
+
+    async def spaces(self, org_id: uuid.UUID) -> int:
+        """Team and open spaces but the shipped „Allgemein“."""
+        shipped = (Space.kind == SpaceKind.OPEN) & (Space.name == GENERAL_SPACE_NAME)
+        query = select(func.count()).where(
+            Space.org_id == org_id, Space.kind != SpaceKind.PERSONAL, ~shipped
+        )
+        return await self._count(query)
+
+    async def pages(self, org_id: uuid.UUID) -> int:
+        """Pages outside personal spaces (trashed ones too)."""
+        query = (
+            select(func.count())
+            .select_from(Page)
+            .join(Space, Space.id == Page.space_id)
+            .where(Page.org_id == org_id, Space.kind != SpaceKind.PERSONAL)
+        )
+        return await self._count(query)
+
+    async def _count(self, query: Any) -> int:
+        return int(await self.session.scalar(query) or 0)

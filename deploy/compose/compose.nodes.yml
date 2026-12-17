@@ -79,6 +79,8 @@ x-api-env: &api-env
   HERD_OIDC_RATE_PER_MINUTE: ${HERD_OIDC_RATE_PER_MINUTE:-30}
   # The administration's archive uploads (docs/SICHERUNG.md), in bytes.
   HERD_BACKUP_UPLOAD_MAX_BYTES: ${HERD_BACKUP_UPLOAD_MAX_BYTES:-2147483648}
+  # Whether an owner may load the demo data (docs/SICHERUNG.md, „Demo-Daten“).
+  HERD_DEMO_ENABLED: ${HERD_DEMO_ENABLED:-true}
   # Calendar imports (docs/KALENDER.md): largest .ics file in bytes, CPU seconds to read it;
   # private hosts a subscription's address may name (checked when it is given).
   HERD_CALENDAR_IMPORT_MAX_BYTES: ${HERD_CALENDAR_IMPORT_MAX_BYTES:-5242880}
