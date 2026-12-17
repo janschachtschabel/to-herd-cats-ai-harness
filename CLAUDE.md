@@ -28,8 +28,11 @@ inbox, drafts and sending, a mail taken over into a ticket or a thread, the syst
 reporter, mail messages and `mail_paused`, the intake of team mailboxes, built; Task 16,
 the mail interface, built; Task 17, agents reading Drive, built; Task 18, agents
 reading the asker's own mailbox and the outside mark, built; Task 19, agents drafting
-mail and sending it after release, built; Task 21, operation (metrics, alerts, the
-settings in Compose and the chart, docs), built; the M11a
+mail and sending it after release, built; Task 20, the proofs that Drive and mail stay
+inside (`/mcp`, search, notifications, live events, the route table), built; Task 21,
+operation (metrics, alerts, the
+settings in Compose and the chart, docs), built; Task 22, browser tests, demo data and
+the demo `docs/demo/m11.md` (against stubs; real Google waits for J1), built; the M11a
 module review's fixes MA-1..MA-6 and the M11b module review's MB-1..MB-7 done)
 END
 and M5 Tasks 8–12.
@@ -1968,6 +1971,14 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
     then, committed before the call, is `OutsideTool.unknown` and alone carries the
     family the cap counts (`exhausted` its refusal text); a lost worker replays it and
     never sends twice, a second transaction that times out leaves it as the result.
+    The sending half lives in `agents/outside_sending.py` (review M11 R19M-1/3/5):
+    `begun` settles the release RAN only once `begin` succeeded (the gate is asked with
+    `settles=False`), STALE when `begin` refuses; `sent` shields the call and
+    `OutsideTool.settle` (its outcome written in a unit of its own right after the
+    call, before `owned` judges cancel, lease or deadline) and calls
+    `OutsideTool.settled` (metrics) after that commit; a call refused before or at the
+    gate settles an approved release STALE (`gate.settle_left`, also
+    `settle_timed_out`'s FAILED).
   - Tests: `tests/factories_agent_drive.py` (fixture `drive_bench`: the bench's agent a
     viewer of `linked_file`'s space, `d-team` through the space's connection, `MINE`
     through Alice's; `use`, `call`, `tool_events`; the egress resolver also takes
@@ -2038,7 +2049,8 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
   `HERD_MAIL_MAX_SENDS_PER_RUN`, 5, 1–100, worker only, chart `mail.maxSendsPerRun`; the
   worker now reads `HERD_MAIL_SEND_PER_DAY` too; `agents/toolbox/{mail_writing,
   mail_send_tool}.py`, `mail/approval_view.py`, `agents/approvals/shown.py`):
-  - Where a run writes: `AgentMail.sendable()` (`Sendable(mailbox_id, label)`) and
+  - Where a run writes: `AgentMail.sendable()` (`Sendable(mailbox_id, label)`, the label
+    by `activity_mail.shown_label`: never the address, whole or cut, R19M-2) and
     `writable(id)`: her own mailboxes on the reading terms (`ai_access`,
     `own_things.person_of`) and team mailboxes (`AgentMailRepository.team_mailboxes`:
     member and AI-policy spaces) where the run's actor holds `mail.send` (its write
@@ -2059,13 +2071,21 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
     mail_send, limit=HERD_MAIL_MAX_SENDS_PER_RUN, begin=begin_send, unknown, exhausted)`):
     a draft not `draft` is `mail.draft_not_open` before any card; after the release
     `begin_send` is `sending.begin(..., by=None, route_version=)` (an `AppError` a tool
-    refusal), `call_send` `transmitting.transmit` (module-level import, patched by
-    tests), `record_send` `sending.finish(..., by=None)` and `metrics.sent`.
+    refusal; it passes `run=Authorship(agent, run id)`), `call_send`
+    `transmitting.transmit` (module-level import, patched by tests), `settle_send`
+    `sending.finish(..., by=None, run=)` (the `mail.sent` audit adds `run_id` and
+    `agent_id`, R19M-8), `settled_send` `metrics.sent` after its commit (R19M-7),
+    `record_send` only words the outcome. A personal mailbox's draft made or sent by a
+    run announces `mail.changed` to its person alone (`live.draft_changed(...,
+    owner_id=)`, payload `mailbox_id`, `user_id`; `MailboxRef.owner_id`; R19M-6).
   - The release: `GET /api/approvals/{id}` gives the person asked a pending
     `send_mail`'s `mail` (`ApprovalMailOut`: `stale`, sender, label, to, cc, subject,
-    text, `reply`; `approval_view.for_draft(session, org_id, draft_id, version,
-    route_version)` → `Shown | Stale`, stale when the draft, its state, its mailbox or
-    the mailbox's `route_version` moved or she may not send, `approval_view.may_send`);
+    text, `reply`, `reply_ticket`: the key of the ticket whose `mail_ref` the draft
+    answers when she reads it as a member, never a Message-ID, R19M-10;
+    `approval_view.for_draft(session, actor, draft_id, version, route_version)` →
+    `Shown | Stale`, stale when the draft, its state, its mailbox or the mailbox's
+    `route_version` moved or she may not send, `approval_view.may_send`, member rights
+    only, never admin power, R19M-4);
     `ApprovalService.decide` refuses approving without `shown.may_release` (403
     `approval.not_permitted`: her own mailbox only its owner with `mail.connect`, a
     team one `mail.send`). Frontend `features/approvals/MailSubject.tsx` (stale: only a
@@ -2074,7 +2094,8 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
   - Tests: `tests/factories_agent_mail_writing.py` (`draft_call`, `send_call`, `ask`,
     `go_on`, `approval`, `decide`, `team_box`, `drafted`, `sent`),
     `test_agent_mail_writing.py`, `test_agent_mail_drafting.py`,
-    `test_agent_mail_release.py`; frontend `MailRelease.test.tsx`.
+    `test_agent_mail_release.py`, the review's `test_review_m11_task19.py` and
+    `test_agent_mail_fixes19.py`; frontend `MailRelease.test.tsx`.
 - Mailboxes (M11 Task 11, decisions 3, 4, 11, 13; migration `e8b4d2f6a9c1`;
   `modules/mail/{models,repository,endpoints,mailboxes,mailbox_changes,mailbox_check,
   mailbox_rules,access,checking,providers,ending,gmail_profile,gmail_consent,mailbox_router,
@@ -3161,7 +3182,8 @@ END
   started by `global-setup.mjs`; a CI job of its own. Helpers per area
   (`tests/helpers.mjs`, `messaging-helpers.mjs`, `live-typing-helpers.mjs`,
   `tickets-helpers.mjs`, `ai-helpers.mjs`, `agents-helpers.mjs`,
-  `automations-helpers.mjs`, `mcp-helpers.mjs`, `calendar-helpers.mjs`); wait on concrete
+  `automations-helpers.mjs`, `mcp-helpers.mjs`, `calendar-helpers.mjs`,
+  `drive-helpers.mjs`, `mail-helpers.mjs`); wait on concrete
   elements or responses (`openLive()` waits for the page's `/api/stream`), never fixed
   sleeps. The calendar (M10 Task 22): `calendar.spec.mjs` (a series with an invitation,
   the invitee's week and activity, an outsider and an admin outside the space, the
@@ -3180,7 +3202,23 @@ END
   OpenAI stub, the whole stub log and the page searched for the private titles). A
   spec's wall times are written with `inBerlin(day, "HH:MM")` (the offset that day has,
   never a fixed `+01:00`); `npm run check` (`node --test tests/*.check.mjs`, part of
-  `npm test` and a CI step) holds the agent spec to it in winter and summer.
+  `npm test` and a CI step) holds the agent spec to it in winter and summer. Drive and
+  mail (M11 Task 22, against stubs until J1): `drive.spec.mjs` (her own and the space's
+  connection through the OAuth stub's consent, a reader without access sees only the
+  title, a Google document as a page, `list_drive_links` through the OpenAI stub and
+  nothing once the space's policy is `none`) against
+  `tests.support.google_drive_stub_process` at public port + 11 (fixed files; the
+  launcher points Drive's client, identity and egress at it only with
+  `HERD_E2E_DRIVE_BASE`, `tests/support/e2e_drive.py`); `mail.spec.mjs` (a team
+  mailbox and its intake, a mail becoming a ticket, an HTML mail as text, one reply at
+  the SMTP stub) and `mail-agent.spec.mjs` (`draft_mail`, then `send_mail` waiting for
+  the release card, exactly one mail after it) against `tests.support.mail_stub_process`
+  (IMAP + 12, SMTP + 13, both TLS, one fixed user; plain-http control + 14:
+  `/_stub/mail`, `/_stub/sent`, `/_stub/reset`; INTERNALDATE rounded up to the next
+  second, so a mail never seems older than `intake_since`), the app with
+  `HERD_MAIL_ALLOWED_HOSTS=localhost` and `HERD_MAIL_POLL_MINUTES=1`. No Gmail in the
+  browser (the backend's Gmail stub proves it). `tests/test_e2e_mail_drive_stubs.py`
+  holds the two processes.
 - Dependencies (runtime): only MIT, MIT-0, BSD-2-Clause, BSD-3-Clause, 0BSD, Apache-2.0,
   ISC, PostgreSQL, PSF-2.0, Python-2.0, MPL-2.0 (unmodified use), Unlicense, CC0-1.0,
   BlueOak-1.0.0 or OFL-1.1 (fonts). CI checks it (`backend/scripts/check_licenses.py`).
@@ -3374,7 +3412,13 @@ cd backend && HERD_DEMO_ADMIN_PASSWORD=… HERD_DEMO_PASSWORD=… \
   `demo_calendar.py` (the team calendar „Team Nord“ with a series and its answers, a
   reminder, a day out, a private appointment; with `--calendar-stub URL` only Anna's
   CalDAV account on that stub, its calendar „Arbeit“ linked both ways),
-  `demo_pages.py`, shared API helpers in
+  `demo_drive.py` (only with `--drive-stub URL`, the OAuth stub: Drive on, an app from
+  the template pointed at the stub, „Team Nord“ connected, a folder at the space and a
+  document at the epic; the installation needs `HERD_E2E_DRIVE_BASE` and the stub's host
+  in `HERD_MCP_ALLOWED_HOSTS`), `demo_mail.py` (only with `--mail-stub URL`, the mail
+  stub's control: mail on, the team mailbox „Team Nord Post“ with its intake, a
+  customer's mail delivered, an offer left as a draft; `HERD_MAIL_ALLOWED_HOSTS`),
+  `demo_summary.py` (the seed's last line), `demo_pages.py`, shared API helpers in
   `demo_api.py`) goes through the public API only; extend it and its test with each
   milestone.
 - Calendar event writes (M10 Task 3b, `modules/calendars`): `PATCH`/`DELETE
@@ -3586,7 +3630,15 @@ cd backend && HERD_DEMO_ADMIN_PASSWORD=… HERD_DEMO_PASSWORD=… \
     content, spaces the policy for its data location excludes, or anything outside the
     token's scope; no tool that needs a run or a release, no `assign_ticket`. Calendars
     read only (decision 21: private busy, nothing she only attends, no `external`
-    calendar, no `find_free_time`).
+    calendar, no `find_free_time`). Nothing of Drive or mail (M11 decision 24): no
+    tool whose spec asks a provider (`ToolSpec.outside`) or lives in `drive_tools`/
+    `mail_writing` is offered to any token, and `read_ticket`/`read_page` name no Drive
+    link and no `mail_ref`. Proofs of M11's outputs (decisions 24, 25, Task 20):
+    `tests/test_private_path_m11_mcp.py` (also every route of `drive`, `mail` and
+    `integrations` in `route_table.py`, counted or exempt), `_search.py` (only what was
+    taken over, with its target's rights), `_notifications.py` (`deliver` runs the
+    worker's telling and live handlers by name; every live payload a name and ids only,
+    captured at `LiveEvent.payload`). A new M11 output adds its case there.
   - What an external server returns (results, descriptions, every word of a tool's
     schema) is untrusted, framed and cut; a model gets a schema's structure only
     (`mcp_servers/schema_view.py`); it never grants anything. A tool is callable only with its approved
