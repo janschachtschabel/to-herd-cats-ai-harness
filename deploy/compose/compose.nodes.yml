@@ -79,6 +79,11 @@ x-api-env: &api-env
   HERD_OIDC_RATE_PER_MINUTE: ${HERD_OIDC_RATE_PER_MINUTE:-30}
   # The administration's archive uploads (docs/SICHERUNG.md), in bytes.
   HERD_BACKUP_UPLOAD_MAX_BYTES: ${HERD_BACKUP_UPLOAD_MAX_BYTES:-2147483648}
+  # The backup service's plan, read here only to show it (Verwaltung → Sicherung, System).
+  HERD_BACKUP_SCHEDULE: ${HERD_BACKUP_SCHEDULE:-30 2 * * *}
+  HERD_BACKUP_KEEP_DAILY: ${HERD_BACKUP_KEEP_DAILY:-7}
+  HERD_BACKUP_KEEP_WEEKLY: ${HERD_BACKUP_KEEP_WEEKLY:-4}
+  HERD_BACKUP_KEEP_MONTHLY: ${HERD_BACKUP_KEEP_MONTHLY:-6}
   # Whether an owner may load the demo data (docs/SICHERUNG.md, „Demo-Daten“).
   HERD_DEMO_ENABLED: ${HERD_DEMO_ENABLED:-true}
   # Calendar imports (docs/KALENDER.md): largest .ics file in bytes, CPU seconds to read it;

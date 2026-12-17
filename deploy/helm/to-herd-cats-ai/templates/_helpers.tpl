@@ -324,6 +324,19 @@ the size and CPU limits of reading a mail, the sends a mailbox may make a day. *
   value: {{ .Values.mail.sendPerDay | int64 | quote }}
 {{- end -}}
 
+{{/* The backup CronJob's plan, read by the API pods only to show it (Verwaltung →
+Sicherung and System): its schedule and the retention, the CronJob's own values. */}}
+{{- define "herd.backupPlanEnv" -}}
+- name: HERD_BACKUP_SCHEDULE
+  value: {{ .Values.backup.schedule | quote }}
+- name: HERD_BACKUP_KEEP_DAILY
+  value: {{ .Values.backup.keepDaily | quote }}
+- name: HERD_BACKUP_KEEP_WEEKLY
+  value: {{ .Values.backup.keepWeekly | quote }}
+- name: HERD_BACKUP_KEEP_MONTHLY
+  value: {{ .Values.backup.keepMonthly | quote }}
+{{- end -}}
+
 {{/* The demo's load from the administration (docs/SICHERUNG.md): the API pods alone. */}}
 {{- define "herd.demoApiEnv" -}}
 - name: HERD_DEMO_ENABLED
@@ -337,6 +350,7 @@ the size and CPU limits of reading a mail, the sends a mailbox may make a day. *
 # The administration's archive uploads (docs/SICHERUNG.md).
 - name: HERD_BACKUP_UPLOAD_MAX_BYTES
   value: {{ .Values.backup.uploadMaxBytes | int64 | quote }}
+{{ include "herd.backupPlanEnv" . }}
 {{ include "herd.demoApiEnv" . }}
 {{ include "herd.calendarEnv" . }}
 {{ include "herd.driveEnv" . }}
