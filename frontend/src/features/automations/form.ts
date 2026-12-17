@@ -4,7 +4,7 @@ import i18n from '@/lib/i18n'
 import { bodySchema } from '@/lib/schemas'
 import type { Automation, ScheduleIn } from './queries'
 import { cronOf, DEFAULT_PRESET, presetOf, type Preset } from './schedule'
-import { isoToZoned, isZone, zonedToIso } from './zoned'
+import { isoToZoned, isZone, knownZone, zonedToIso } from './zoned'
 
 /** The automation form as typed, and what it becomes for the API. Bounds come from
  *  openapi.json (lengths, the quiet time) or are the API's term rules, which the live
@@ -90,7 +90,8 @@ export function valuesOf(automation: Automation, readerZone: string): Automation
   const zone = automation.time_zone ?? readerZone
   const values = newValues({ zone, agent: automation.agent.id ? toAgent(automation) : null })
   const at = automation.next_due_at ?? automation.last_run?.due_at
-  const once = at ? isoToZoned(at, zone) : { date: '', time: '' }
+  // A stored zone this browser does not know: the term in the reader's (G4-5).
+  const once = at ? isoToZoned(at, knownZone(zone, readerZone)) : { date: '', time: '' }
   return {
     ...values,
     placeType: automation.place.type,

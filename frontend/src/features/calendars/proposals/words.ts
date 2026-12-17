@@ -1,5 +1,5 @@
 import type { TFunction } from 'i18next'
-import { isoToZoned } from '@/features/automations/zoned'
+import { isoToZoned, knownZone, viewerZone } from '@/features/automations/zoned'
 import { formatDateTime, formatDay } from '@/lib/format'
 import type { Anchor } from '../recurrence/rrule'
 import { ruleWords } from '../recurrence/words'
@@ -17,11 +17,12 @@ export function proposalWhen(proposal: EventProposal, locale: string, zone: stri
   return `${starts} – ${formatDateTime(proposal.ends_at, locale, zone)}`
 }
 
-/** Where the proposed rule starts: its first day (and time) in the event's own zone. */
+/** Where the proposed rule starts: its first day (and time) in the event's own zone
+ *  (the viewer's where this browser does not know it, as the event form reads it). */
 function anchorOf(proposal: EventProposal): Anchor {
   if (proposal.all_day)
     return { day: proposal.first_day ?? proposal.starts_at.slice(0, 10), allDay: true, zone: 'UTC' }
-  const zone = proposal.time_zone ?? 'UTC'
+  const zone = proposal.time_zone ? knownZone(proposal.time_zone, viewerZone()) : 'UTC'
   const wall = isoToZoned(proposal.starts_at, zone)
   return { day: wall.date, allDay: false, zone, time: wall.time }
 }
