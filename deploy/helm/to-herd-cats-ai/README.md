@@ -19,7 +19,11 @@ helm install herd deploy/helm/to-herd-cats-ai \
 
 Das Secret `herd-db` enthält das Datenbank-Passwort unter dem Schlüssel `password`,
 `herd-env` die Variablen `HERD_BOOTSTRAP_ADMIN_EMAIL` und
-`HERD_BOOTSTRAP_ADMIN_PASSWORD`. Jeder Wert ist in [`values.yaml`](values.yaml) beschrieben;
+`HERD_BOOTSTRAP_ADMIN_PASSWORD`. Ohne sie richtet man die frische Installation im Browser
+unter `/setup` ein, sofern `HERD_SECRET_KEY` gesetzt ist (`ai.existingSecret`): den
+Einrichtungscode schreibt jeder API-Pod beim Start in sein Protokoll (`kubectl logs`,
+Zeile `setup code`), solange es niemanden gibt; `setup.enabled: false` nimmt diesen Weg
+weg ([ANMELDUNG.md](../../../docs/ANMELDUNG.md)). Jeder Wert ist in [`values.yaml`](values.yaml) beschrieben;
 `ci/production-values.yaml` ist ein vollständiges Beispiel (externe Datenbank, Ingress
 mit TLS, NetworkPolicy, ServiceMonitor, PrometheusRule, Autoskalierung, Sicherung mit
 Offsite, OIDC), `ci/full-values.yaml` schaltet alles zugleich ein. Vor dem Einsatz die

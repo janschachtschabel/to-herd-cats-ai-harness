@@ -160,6 +160,10 @@ services:
       # Whether an owner may load the demo data under Verwaltung → Sicherung (true/false;
       # docs/SICHERUNG.md, „Demo-Daten“).
       HERD_DEMO_ENABLED: ${HERD_DEMO_ENABLED:-true}
+      # Whether a fresh installation (nobody exists yet) may be set up in the browser at
+      # /setup with the code from this container's log (true/false; docs/ANMELDUNG.md).
+      # Here the first owner comes from HERD_BOOTSTRAP_ADMIN_*, so it never opens.
+      HERD_SETUP_ENABLED: ${HERD_SETUP_ENABLED:-true}
       # Calendar imports and subscriptions (docs/KALENDER.md): the largest .ics file
       # (bytes, 5 MiB; a subscription's answer counted unpacked) and the CPU seconds the
       # child process reading it may take; private hosts (names or CIDR, comma

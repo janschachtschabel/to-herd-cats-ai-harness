@@ -165,7 +165,7 @@ Was beim allerersten Start angelegt wird, solange es noch niemanden gibt.
 | `HERD_BOOTSTRAP_ADMIN_PASSWORD` | leer; 10 bis 200 Zeichen | API (Start) | Kennwort der ersten Inhaberin; es muss die Kennwortregeln erfüllen, sonst bricht der Start ab (Ende-Code 4). | ja | `secrets.existingSecret` | – |
 | `HERD_BOOTSTRAP_ADMIN_PASSWORD_FILE` | leer | API (Start) | Datei mit dem Kennwort der ersten Inhaberin; eine leere Datei ist erlaubt. | – | – | ja (fest: aus `ADMIN_PASSWORD`) |
 | `HERD_BOOTSTRAP_ORG_NAME` | `Meine Organisation` | API (Start) | Name der Organisation, die beim ersten Start entsteht; später in der Verwaltung änderbar. | – | über `api.env` | – |
-| `HERD_SETUP_ENABLED` | `true` | API | Ob eine frische Installation, in der es noch niemanden gibt, im Browser unter `/setup` eingerichtet werden kann (mit dem Einrichtungscode aus dem Protokoll des Containers `app`; braucht `HERD_SECRET_KEY`); aus: nur über `HERD_BOOTSTRAP_ADMIN_*`. Nach der Einrichtung ohne Wirkung. | – | – | – |
+| `HERD_SETUP_ENABLED` | `true` | API | Ob eine frische Installation, in der es noch niemanden gibt, im Browser unter `/setup` eingerichtet werden kann (mit dem Einrichtungscode aus dem Protokoll des Containers `app`; braucht `HERD_SECRET_KEY`); aus: nur über `HERD_BOOTSTRAP_ADMIN_*`. Nach der Einrichtung ohne Wirkung. | ja | `setup.enabled` | – |
 
 ## Anmeldung und Sitzungen
 

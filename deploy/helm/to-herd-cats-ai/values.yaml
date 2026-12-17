@@ -265,6 +265,12 @@ backup:
 demo:
   enabled: true
 
+## @section Setup wizard (docs/ANMELDUNG.md)
+
+## @param setup.enabled Whether a fresh installation, with nobody in it yet, may be set up in the browser at /setup (HERD_SETUP_ENABLED, API pods): the organisation and its first owner, with the one-time code an API pod prints in its log (kubectl logs) while the wizard is open; needs HERD_SECRET_KEY (ai.existingSecret), without it it stays closed. It never opens once anyone exists or the first owner came from the bootstrap values, and closes for good when she is made. Off: only the bootstrap values make her
+setup:
+  enabled: true
+
 ## @section Disruptions
 
 ## @param podDisruptionBudget.enabled A PodDisruptionBudget (policy/v1) for each of api, worker and collab that runs at least two pods (replicas, or autoscaling.minReplicas); one pod alone gets none, so a node drain never hangs on it. Pods that are not ready may always be evicted
