@@ -12,31 +12,18 @@ M5 Tasks 1–7, M6, M7 and M8 (plans `docs/superpowers/plans/2026-11-12-m1-funda
 are built and make v1.0.0 (version 1.0.0, `backend/alembic/RELEASED` = `9e4b6d2f8a17`,
 release note `docs/RELEASE-1.0.0.md`; the tag is not published: Jan tags only when the
 whole app is finished); M9b (Tasks 12 to 19, closed by Task 17: docs, Steckbrief, spec,
-demo `docs/demo/m9.md`) and M10, the calendar (Tasks 1–24, `2026-11-18-m10-kalender.md`,
+demo `docs/demo/m9.md`), M10, the calendar (Tasks 1–24, `2026-11-18-m10-kalender.md`,
 demo `docs/demo/m10.md`; the M10a, M10b and M10c module reviews and the whole-M10 review,
-their fix waves and re-checks done; closed by Task 24: spec, README, Steckbrief) are built
-after it, collected for operators of 1.0.0 builds in `docs/RELEASE-NEXT.md` and prepared
-as `docs/RELEASE-1.1.0.md` (unreleased; versions and `RELEASED` unchanged until Jan's
-word). Acceptance (a) of M10 stands against the Google stub until Jan's real-Google check
-(J6). Next: M11 (`2026-12-03-m11-drive-und-mail.md`; Task 1, purposes `drive` and
-`mail`, space connectors, the password kind and the integration switches; Task 2, the
-Google REST core and Drive client; Task 3, Drive connections; Task 4, Drive links of
-pages, tickets and spaces; Task 5, Drive folders and the search; Task 6, a Drive file
-taken over as a page; Task 7, the Drive interface; Tasks 8, 9a–9c, 10, 11, 12, 13,
-14, 15a and 15b, mail as pure functions, the wire, IMAP, SMTP, Gmail, mailboxes, the
-inbox, drafts and sending, a mail taken over into a ticket or a thread, the system as
-reporter, mail messages and `mail_paused`, the intake of team mailboxes, built; Task 16,
-the mail interface, built; Task 17, agents reading Drive, built; Task 18, agents
-reading the asker's own mailbox and the outside mark, built; Task 19, agents drafting
-mail and sending it after release, built; Task 20, the proofs that Drive and mail stay
-inside (`/mcp`, search, notifications, live events, the route table), built; Task 21,
-operation (metrics, alerts, the
-settings in Compose and the chart, docs), built; Task 22, browser tests, demo data and
-the demo `docs/demo/m11.md` (against stubs; real Google waits for J1), built; the M11a
-module review's fixes MA-1..MA-6, the M11b module review's MB-1..MB-7 and the M11c
-module review's RM11C-1..RM11C-5 done)
-END
-and M5 Tasks 8–12.
+their fix waves and re-checks done; closed by Task 24: spec, README, Steckbrief) and M11,
+Google Drive and mail (Tasks 1–24, `2026-12-03-m11-drive-und-mail.md`, demo
+`docs/demo/m11.md`; the M11a, M11b and M11c module reviews and their fix waves done;
+closed by Task 24: spec, README, Steckbrief, both release notes) are built after it,
+collected for operators of 1.0.0 builds in `docs/RELEASE-NEXT.md` and prepared as
+`docs/RELEASE-1.1.0.md` (unreleased; versions and `RELEASED` unchanged until Jan's word;
+the head is `c5e7a9b1d3f6`). Acceptance (a) of M10 stands against the Google stub until
+Jan's real-Google check (J6), M11's against the Drive, Gmail, OAuth, IMAP and SMTP stubs
+until J1. Next: the final package; M5 Tasks 8–12 (embeddings, hybrid search, Docling,
+which registers in `drive/takeover.CONVERTERS`) are still open.
 Present: identity, groups, spaces, roles, `can()`, audit (M1); the wiki: pages and tree, Markdown and live editor (`collab/`
 process, generations), versions, trash, tags, attachments (`HERD_DATA_DIR`), full-text
 search, import/export (M2); messaging: event outbox and worker role, channels, direct
@@ -133,13 +120,11 @@ external agents, servers, connectors, catalogue, operation, metrics and alerts),
 `docs/DRIVE.md` (Google Drive: connections per person and per space, states, the
 switch, the administration, Drive apps, links of pages, tickets and spaces, browsing
 folders and accounts, the search, taking a file over as a page, where each is found in
-the interface; grows
-with M11),
+the interface, operation),
 `docs/MAIL.md` (mailboxes: IMAP and Gmail per person and per space, check, states,
 the switch, the administration, the inbox, drafts and sending, taking mail over into
 tickets and threads, the intake of team mailboxes, where each is found in the
-interface; grows with M11),
-END
+interface, operation, limits),
 `docs/SICHERUNG.md` (backup, restore, retention), `docs/HOSTINGER.md` (install on a
 Hostinger VPS, the simplest path), `docs/ANMELDUNG.md` (password and
 OIDC sign-in, approval), `docs/SICHERHEIT.md` (ASVS rows; `tests/test_security_doc.py`),
@@ -2326,7 +2311,6 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
     `NO_SUBJECT` „(ohne Betreff)“), `as_ticket` (≤ 100,000: head „Von … am … UTC“,
     a mail without a known date „Von …“ alone (`headers.date_of` reads a Date whose UTC
     instant overflows or lies outside 1970–2399 as None, review R14-1),
-END
     `Hinweise:` with the reader's codes, the fence, `Anhänge:`), `as_message` (≤
     20,000, `Betreff:`); cut by bisection on the text with `CUT_NOTE` after the fence.
   - `TakeoverService` (`takeover.py`, `between=session.commit`): `as_ticket` judges
@@ -2545,7 +2529,6 @@ END
     `IntakeSwitch`, `MessageView`, `MessageList`, `MailPage`, `DraftEditor`,
     `MailRefs`, `MailAdmin`, `format`; `locales/i18n.test.tsx` renders `/mail`.
 - Gmail (M11 Task 10, decisions 11, 13, 15, I5, I7; no migration, no setting;
-END
   `modules/mail/gmail/{reaching,asking,mapping,reading,news,sending,provider,preset}.py`,
   `mail/{apps,app_router,outgoing}.py`): `GmailProvider` is `PROVIDERS["gmail"]`
   behind the same `MailProvider` as IMAP and passes `tests/mail_provider_contract.py`.
@@ -3370,6 +3353,24 @@ cd backend && HERD_DEMO_ADMIN_PASSWORD=… HERD_DEMO_PASSWORD=… \
 - Message content never goes into logs, outbox payloads, `NOTIFY` payloads (< 4,000
   bytes) or metric labels; live events carry ids only. The same holds for ticket titles
   and descriptions: ticket events carry ids, field names and old/new ids or enum values.
+- Drive and mail (M11): nothing of a provider is mirrored; lists, reads and searches ask
+  it each time, with no transaction or pooled connection open while it answers (I5),
+  plain values across that phase (secrets `repr=False`). Imports: only `mail/mime/`
+  imports `email`, only `mail/wire/` `imaplib`/`smtplib`, only `core/html_text.py`
+  `html.parser` (`tests/test_mail_imports.py`); Google's APIs (Drive, Gmail, Calendar)
+  go only through `core/google_transport.py`, IMAP and SMTP only through
+  `core/egress_tcp.py`. Mail and
+  file content (subject, text, address, attachment, file or folder name, a link's title)
+  never goes into logs, audit, outbox, `NOTIFY`, metric labels or error texts: ids and
+  codes only; each new output path proves it in its own `tests/test_private_path_*.py`
+  (mail against `tests/factories_mail.private_mail`). A mailbox's access comes only from
+  `mail/access.for_use` (Drive: `attaching.usable`, `details.candidates`,
+  `search_plan.connections`, a run's `drive/agent_access`; never another person's
+  connection); a run reaches a
+  provider only through `ToolSpec.outside` (`OutsideTool`, `agents/outside_step.py`).
+  Lock order (plan M11): switch `FOR SHARE` → the advisory count lock → `drive_account`
+  or `mailbox` → connector; `mailbox` → `mail_draft`; `mailbox` → ticket → `mail_ref`;
+  target → `drive_link`.
 - Tickets: logic reads a status's category, never its name. A ticket one may not see
   answers exactly like a free number (404 `ticket.not_found`, same shape and time
   class); lists, board, counts and search filter visible spaces in SQL. Nothing about a
