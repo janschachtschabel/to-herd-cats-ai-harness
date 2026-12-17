@@ -873,8 +873,16 @@ Lauf (344 ms): Sie wartet in der Schlange eines Prozesses hinter den übrigen An
 
 ### E-Mail (M11)
 
-**Lokale Messung** ohne Docker (Plan M11, Task 23), 17.12.2026, die Anwendung auf dem
-Stand `95e32f6` (dazu nur die Skripte von Task 23): `backend/scripts/measure_mail.py`
+**Lokale Messung** ohne Docker (Plan M11, Task 23), 17.12.2026. Die Rohläufe nennen
+den ausgecheckten Stand: `child-1` und `memory-1` `4fccc81`, alle übrigen `95e32f6`.
+Zwischen beiden (und bis `836e0ee`, das nur die Skripte des Eingangs ändert) ist die
+Anwendung (`backend/app`) dieselbe; es unterscheiden sich nur die Skripte von Task 23
+und der Stub als Prozess, die zum Teil noch nicht eingecheckt waren, als gemessen
+wurde. Die ersten Läufe von `view` und `hanging` sind nicht aufbewahrt und nicht
+gewertet: `hanging` wurde mit 8 hängenden Servern neu aufgesetzt, `view` danach
+ebenfalls wiederholt (sein erster Lauf verfehlte das Ziel genauso: p95 579 ms, 8-mal
+429); gewertet sind `view-2`/`view-3` und `hanging-2`/`hanging-3`.
+`backend/scripts/measure_mail.py`
 mit den Unterbefehlen `view`, `memory`, `hanging`, `child`, `intake` und
 `intake_slow`, ausgewertet mit `measure_mail_report.py`. Die Ziele stehen vor dem
 Lauf fest im Skript (`LATENCY_GATES`, `LIMITS`, `MIN_CALLS`; Tests
