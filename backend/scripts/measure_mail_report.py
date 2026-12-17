@@ -100,7 +100,7 @@ class Run:
 
 def parse(data: Mapping[str, Any]) -> Run:
     cases = {
-        name: [Call(float(c["ms"]), int(c.get("status", 200))) for c in calls]
+        name: [Call(float(c["ms"]), int(c.get("status", 200))) for c in calls]  # more is shown
         for name, calls in data.get("cases", {}).items()
     }
     values = {k: float(v) for k, v in data.get("values", {}).items()}
