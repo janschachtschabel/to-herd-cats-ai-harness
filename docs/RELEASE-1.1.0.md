@@ -6,7 +6,7 @@ nur Jan:
 - `backend/pyproject.toml`, `version` und `appVersion` des Charts stehen weiter auf
   **1.0.0**. Es gibt kein Image und kein Chart mit der Nummer 1.1.0.
 - `backend/alembic/RELEASED` nennt weiter `9e4b6d2f8a17`. Erst beim Taggen wird die
-  Datei auf den dann aktuellen Head gesetzt (heute `d6e1a3f7b9c2`); `release.yml` bricht
+  Datei auf den dann aktuellen Head gesetzt (heute `c5e7a9b1d3f6`); `release.yml` bricht
   ab, wenn sie es nicht ist (README, „Freigaben und Updates“).
 - Auch der Tag `v1.0.0` ist nie veröffentlicht worden: Jan hat am 18.11.2026
   entschieden, dass getaggt wird, wenn die ganze App fertig ist. Der Stand 1.0.0 wurde
@@ -19,8 +19,8 @@ nur Jan:
   hier nachgetragen.
 
 Die Notiz beschreibt, was nach [`RELEASE-1.0.0.md`](RELEASE-1.0.0.md) (Alembic-Revision
-`9e4b6d2f8a17`) dazugekommen ist: der zweite Teil von M9 (M9b: Betrieb und Sicherheit)
-und M10, der Kalender.
+`9e4b6d2f8a17`) dazugekommen ist: der zweite Teil von M9 (M9b: Betrieb und Sicherheit),
+M10, der Kalender, und M11, Google Drive und E-Mail.
 
 ## Zwei Dinge vorweg
 
@@ -32,7 +32,9 @@ und M10, der Kalender.
   mit einem echten Google-Konto steht aus, bis Jan sie mit einem OAuth-Client von
   Google gemacht hat (Frage J6); sie wird dann in [`demo/m10.md`](demo/m10.md)
   nachgetragen. Bis dahin gilt der Abgleich mit Google als ungeprüft gegen den echten
-  Dienst.
+  Dienst. **Ebenso M11:** Google Drive und Gmail sind nur gegen Stubs geprüft (Frage
+  J1, [`demo/m11.md`](demo/m11.md)); IMAP und SMTP gegen Stubs der Tests, nicht gegen
+  einen echten Mailserver.
 - **Erst alle Pods aktualisieren, dann den Kalender nutzen.** Die Migrationen sind
   rückwärtsverträglich: Ein API-Pod von 1.0.0 läuft gegen die neue Datenbank weiter,
   bis er ersetzt ist. Er kennt aber die neuen Gründe von Benachrichtigungen nicht
@@ -45,7 +47,15 @@ und M10, der Kalender.
   Feeds sind ausgeschaltet; wer wartet, bis alle Pods neu sind, trifft die Lücke
   nicht. Ab
   diesem Stand lässt die Aktivität Gründe aus, die sie nicht kennt, damit ein späterer
-  Stand neben ihm laufen kann.
+  Stand neben ihm laufen kann. **Drive und Mail erst einschalten, wenn alle Prozesse
+  neu sind**, API **und** Worker: Ein Prozess von 1.0.0 kennt die Zugänge eines
+  Bereichs und die Passwort-Zugänge nicht (seine Listen der Zugänge antworten dann mit
+  500), ein Worker von 1.0.0 lässt die Ereignisse von Drive und Mail fallen und kennt
+  den Eingang und die neuen Werkzeuge nicht. Beide Schalter stehen nach dem Update auf
+  aus. **Vor einem Zurückgehen auf 1.0.0** beide Schalter ausschalten und alle Zugänge
+  von Bereichen und mit Passwort trennen, oder unter `b5d9e3a7c1f4` zurückmigrieren
+  (das löscht diese Zeilen; unter `f1c5a9e3d7b4` auch jede Mail-Nachricht und jede vom
+  System gemeldete Aufgabe).
 
 ## Was 1.1.0 enthält
 
@@ -119,6 +129,44 @@ Bedienung, Verwaltung und Betrieb: [`KALENDER.md`](KALENDER.md); gemessen im
   Kalender verbinden“ und „Feeds für andere Kalender-Apps“ (beide im Standard aus),
   den Google-Apps und einer Übersicht der verbundenen Konten ohne Inhalte.
 
+### Google Drive und E-Mail (M11)
+
+Bedienung, Verwaltung und Betrieb: [`DRIVE.md`](DRIVE.md) und [`MAIL.md`](MAIL.md);
+gemessen im [Steckbrief](STECKBRIEF.md#e-mail-m11); vorgeführt in
+[`demo/m11.md`](demo/m11.md). Beides bindet Dienste Dritter nur als Client an:
+gespeichert sind Verbindungen, Verweise, Entwürfe und was jemand übernimmt; gelesen
+und gesucht wird bei jeder Anfrage beim Anbieter.
+
+- **Zwei Schalter der Organisation** unter Verwaltung → Integrationen, Drive und Mail,
+  beide im Standard aus; je Zweck eigene Google-Apps (Drive: `drive.readonly`; Gmail:
+  `gmail.readonly` und `gmail.send`), jede mit ihrer eigenen Rückrufadresse.
+- **Google Drive** (nur lesend): Verbindungen je Person (bis 3) und je Team- oder
+  offenem Bereich (eine, durch die Moderation). Dateien und Ordner hängen als Verweis
+  an Seiten, Aufgaben und Bereichen; wer das Ziel liest, sieht Titel und Link, mehr nur,
+  wenn eine Verbindung die Datei bei Google öffnet. Suche in verwiesenen Ordnern, „Als
+  Seite übernehmen“ (Google Docs, Sheets, Slides, Markdown, Text, HTML), KI-Sperre je
+  Verweis.
+- **Postfächer** über IMAP und SMTP (Passwort, meist ein App-Passwort) oder Gmail, je
+  Person bis 3 und je Team- oder offenem Bereich bis 3: eine schlichte Ansicht des
+  Posteingangs (lesen, suchen, antworten; HTML nur als Text; Anhänge nur als Download
+  nach dem Virenscan), Entwürfe und Senden aus der Adresse des Postfachs (ohne
+  Anhänge, ohne Bcc; 10 in 10 Minuten und `HERD_MAIL_SEND_PER_DAY` am Tag je Postfach).
+  Das System ändert im Postfach nichts außer dem Senden und der Kopie in „Gesendet“.
+- **Mail in Aufgaben:** eine Mail von Hand als Aufgabe oder in einen Faden übernehmen;
+  der **Eingang** eines Team-Postfachs (Schalter der Moderation, Standard aus) macht aus
+  jeder neuen Mail eine Aufgabe, gemeldet von „E-Mail-Eingang“, und hängt Antworten als
+  Nachricht der Art `mail` an ihren Faden (höchstens 60 je Postfach und Stunde).
+- **Agenten:** sieben neue Werkzeuge (`list_drive_links`, `search_drive`,
+  `read_drive_file`, `search_mail`, `read_mail` auf Stufe 1, `draft_mail` auf Stufe 2,
+  `send_mail` auf Stufe 4, immer mit Freigabe); der Katalog hat damit 37. Agenten lesen
+  nur das eigene Postfach der fragenden Person, wenn sie es geöffnet hat, nie ein
+  Team-Postfach. Die Marke „von außen“ lässt direkte Schreibzugriffe eines Laufs, der
+  Post von außen gelesen hat, auf Freigabe warten
+  ([`AGENTEN.md`](AGENTEN.md#mail-entwerfen-und-senden-seit-m11)). Über `/mcp` gibt es
+  nichts aus Drive und Mail.
+- **Admins** sehen von persönlichen Verbindungen und Postfächern nur, dass es sie gibt
+  (Verwaltung → Integrationen), und können sie trennen; den Inhalt lesen sie nie.
+
 ## Hinweise zum Update
 
 Vorher sichern (README, „Update einer Installation“). Dann in dieser Reihenfolge:
@@ -134,12 +182,14 @@ Vorher sichern (README, „Update einer Installation“). Dann in dieser Reihenf
    vorweg“).
 4. **Danach, wer will:** In der Verwaltung unter „Kalender-Einstellungen“ den Abgleich
    und die Feeds einschalten, für Google eine Google-App einrichten
-   ([`KALENDER.md`](KALENDER.md#für-die-verwaltung-eine-google-app-einrichten)).
+   ([`KALENDER.md`](KALENDER.md#für-die-verwaltung-eine-google-app-einrichten)); unter
+   „Integrationen“ Drive und Mail einschalten und für Drive und Gmail je eine Google-App
+   anlegen ([`DRIVE.md`](DRIVE.md), [`MAIL.md`](MAIL.md)).
 
 ### Migrationen
 
-Sechsundzwanzig neue Revisionen nach `9e4b6d2f8a17`, alle erweiternd (neue Tabellen,
-neue Spalten, neue Indizes); der Head ist `d6e1a3f7b9c2`.
+Einundvierzig neue Revisionen nach `9e4b6d2f8a17`, alle erweiternd (neue Tabellen,
+neue Spalten, neue Indizes); der Head ist `c5e7a9b1d3f6`.
 
 | Revision | Was sie bringt |
 |---|---|
@@ -167,8 +217,23 @@ neue Spalten, neue Indizes); der Head ist `d6e1a3f7b9c2`.
 | `b8d4f2a6c1e3` | Ziel für Einladungen, Kopien, gemerkte Löschungen beim Anbieter |
 | `c3f7a9e1d5b8` | der zuletzt gelesene Text eines CalDAV-Termins |
 | `d6e1a3f7b9c2` | Vorschläge von Agenten, KI-Kennzeichen und `copy_out` am Termin; Ziel einer Benachrichtigung um den Vorschlag (`contract_of` `9e4b6d2f8a17`) |
+| `b5d9e3a7c1f4` | Zwecke `drive` und `mail`, Zugänge eines Bereichs (`connector.space_id`), Passwort-Zugänge; die Schalter `integration_setting` (`contract_of` `9e4b6d2f8a17`) |
+| `c7e2a4f9d1b3` | Drive-Verbindungen; Grund `drive_reconnect` mit seinem Ziel (`contract_of` `9e4b6d2f8a17`) |
+| `d8f3b1a6c4e9` | Drive-Verweise |
+| `e8b4d2f6a9c1` | Postfächer |
+| `f2a6c8e4b1d7` | eingelesene Unterordner eines verwiesenen Ordners |
+| `a3d7f1c9e5b2` | Pause eines Postfachs nach Zeitüberschreitungen |
+| `b9e4c2a7d5f1` | Entwürfe |
+| `c4f8a2d6e1b9` | Zustand `unknown` eines Entwurfs, Sendeversuche für die Tagesgrenze (`contract_of` `9e4b6d2f8a17`) |
+| `d7a3f9c1b5e2` | übernommene Mails (`mail_ref`) |
+| `f1c5a9e3d7b4` | Meldender `system`, Nachrichtenart `mail`, Grund `mail_paused` mit seinem Ziel; die Prüfungen erst `NOT VALID` (`contract_of` `9e4b6d2f8a17`) |
+| `b6f2d8a4c1e7` | Eingang der Team-Postfächer |
+| `c2e8a4f6b9d3` | Suchindex über Nachrichten von Personen und Mails, **gebaut mit `CONCURRENTLY`** außerhalb der Transaktion der Migration; validiert die Prüfungen aus `f1c5a9e3d7b4` |
+| `e5b1c7d3f9a2` | ein Index der Übernahmen, übersprungene Mails eines Abrufs |
+| `a9d4e2f6c8b1` | `mailbox.ai_access` (Standard aus) |
+| `c5e7a9b1d3f6` | der Lauf eines Entwurfs (`mail_draft.run_id`) |
 
-Sieben davon ersetzen Bedingungen und tragen darum `contract_of` (in der Tabelle
+Elf davon ersetzen Bedingungen und tragen darum `contract_of` (in der Tabelle
 genannt). Sie erweitern nur, was erlaubt ist: Jede Zeile, die vorher galt, gilt weiter,
 und der alte Code schreibt weiter nur erlaubte Werte. `scripts/check_migrations.py`
 prüft das gegen `RELEASED`.
@@ -204,6 +269,16 @@ nicht anders gesagt:
 | `HERD_CALENDAR_ALLOWED_HOSTS` | leer | API und Worker: private Hosts (Namen oder CIDR, kommagetrennt), die ein Abo oder ein CalDAV-Konto nennen darf; ein CalDAV-Server darunter auch über `http://` | `calendar.allowedHosts` |
 | `HERD_CALENDAR_SUBSCRIPTION_MINUTES` | `60` | nur Worker: Minuten zwischen zwei Abrufen eines Abos (15 bis 1.440) | `calendar.subscriptionMinutes` |
 | `HERD_CALENDAR_SYNC_MINUTES` | `5` | nur Worker: Minuten zwischen zwei Abgleichen eines verbundenen Kontos (1 bis 1.440) | `calendar.syncMinutes` |
+| `HERD_DRIVE_READ_MAX_BYTES` | `5242880` (5 MiB) | API und (seit M11 Task 17) Worker: das meiste einer Drive-Datei, das für eine Übernahme als Seite oder von `read_drive_file` gelesen wird (Googles Export oder die Datei, entpackt gezählt; 64 KiB bis 25 MiB, darüber 413 `drive.file_too_large`) | `drive.readMaxBytes` |
+| `HERD_DRIVE_MAX_READS_PER_RUN` | `30` | nur Worker: so viele Aufrufe von `search_drive` und `read_drive_file`, die Google gefragt haben, macht ein Lauf eines Agenten höchstens (Werkzeugaufrufe, nicht Anfragen an Google) (1 bis 1.000; danach `drive.reads_exhausted`, M11 Task 17) | `drive.maxReadsPerRun` |
+| `HERD_MAIL_MAX_READS_PER_RUN` | `50` | nur Worker: so oft fragt ein Lauf eines Agenten ein Postfach mit `search_mail` und `read_mail` höchstens (1 bis 1.000; danach `mail.reads_exhausted`, M11 Task 18) | `mail.maxReadsPerRun` |
+| `HERD_MAIL_MAX_BYTES` | `26214400` (25 MiB) | größter Anhang, den der Kindprozess aus einer Mail herausschreibt, und größte Mail (1 MiB bis 30 MiB: bis dahin liest der Kindprozess jede Mail, die er annimmt, auch eine aus lauter kurzen Zeilen, in seinen CPU-Sekunden und seinem Speicher; gemessen höchstens gut 3 CPU-Sekunden und 180 MiB bei 30 MiB); seit M11 Task 12 auch die größte Mail, die API und Worker lesen und deren Anhang die API lädt (darüber 422 `mail.too_large`) | `mail.maxBytes` |
+| `HERD_MAIL_PARSE_CPU_SECONDS` | `10` | CPU-Sekunden des Kindprozesses, der eine Mail liest oder einen Anhang herausschreibt (1 bis 300, darüber 422 `mail.too_costly`); API und Worker lesen sie seit M11 Task 12 bzw. 15b beim Lesen einer Mail | `mail.parseCpuSeconds` |
+| `HERD_MAIL_TEXT_FETCH_BYTES` | `2097152` (2 MiB) | API und Worker: so viel einer Mail wird geholt, um sie zu zeigen (64 KiB bis 8 MiB); eine größere erscheint gekürzt, ihre Anhänge vielleicht nicht alle (M11 Task 12) | `mail.textFetchBytes` |
+| `HERD_MAIL_SEND_PER_DAY` | `200` | API und (seit M11 Task 19) Worker: so viele Mails sendet ein Postfach in 24 Stunden, von Personen und Agenten zusammen (1 bis 10.000; darüber 429 `mail.send_limited`); daneben fest 10 in 10 Minuten (M11 Task 13) | `mail.sendPerDay` |
+| `HERD_MAIL_MAX_SENDS_PER_RUN` | `5` | nur Worker: so viele Mails sendet ein Lauf eines Agenten mit `send_mail` höchstens (1 bis 100; danach `mail.sends_exhausted`, M11 Task 19) | `mail.maxSendsPerRun` |
+| `HERD_MAIL_POLL_MINUTES` | `5` | nur Worker: Minuten zwischen zwei Abrufen eines Team-Postfachs mit eingeschaltetem Eingang (1 bis 1.440; M11 Task 15b) | `mail.pollMinutes` |
+| `HERD_MAIL_ALLOWED_HOSTS` | leer | API und Worker: Mailserver im eigenen Netz oder auf einem anderen Port als 993, 143, 465 und 587 (Namen oder private Netze in CIDR, kommagetrennt), die ein IMAP- oder SMTP-Host sein oder auflösen darf; leer: nur öffentliche Adressen auf diesen vier Ports. Metadaten- und Link-local-Adressen nie. IMAP und SMTP gehen nicht über `HERD_AI_EGRESS_PROXY`; die API liest sie seit M11 Task 11 beim Verbinden, Ändern und Prüfen eines Postfachs | `mail.allowedHosts`, `mail.egress` |
 
 - **Entfernt: `HERD_COLLAB_URL`.** Die API wählt die Collab-Instanz je Seite aus den
   angemeldeten Instanzen. Wer Collab-Prozesse selbst startet, setzt bei jedem
@@ -220,6 +295,11 @@ nicht anders gesagt:
   Jede Person mit dem Recht, Kalender zu verbinden, darf einen dort gelisteten Host als
   CalDAV-Server nennen, lesend und schreibend, auch über `http`
   ([`SICHERHEIT.md`](SICHERHEIT.md)).
+- **Drive und Mail brauchen keine Pflichteinstellung.** Sie nutzen `HERD_SECRET_KEY`
+  (ohne ihn keine Verbindung und kein Postfach) und `HERD_PUBLIC_URL` (Rückrufadressen
+  der Google-Apps). Die Grenzen des Lesens und Sendens, `HERD_MAIL_ALLOWED_HOSTS` und
+  `HERD_DRIVE_READ_MAX_BYTES` brauchen API **und** Worker mit denselben Werten, den
+  Abstand des Eingangs und die Grenzen je Lauf nur der Worker; Collab liest keine.
 - Ein leerer Wert von `HERD_DATABASE_PASSWORD_FILE` gilt jetzt als nicht gesetzt.
 - Der Hostinger-Stack reicht von den neuen Einstellungen nur
   `HERD_BACKUP_UPLOAD_MAX_BYTES` durch; für die übrigen gelten dort die Standards
@@ -230,6 +310,11 @@ nicht anders gesagt:
 - **Ausgehende Verbindungen:** Für Abos, Google und CalDAV brauchen Worker und API
   den Weg nach außen (oder zum Proxy). Im Chart mit `networkPolicy.enabled` gibt
   `networkPolicy.aiEgress` ihn frei.
+- **Mailserver:** API und Worker erreichen IMAP und SMTP direkt über TCP auf 993, 143,
+  465 und 587, nie über `HERD_AI_EGRESS_PROXY`; private Adressen und andere Ports nur,
+  wenn `HERD_MAIL_ALLOWED_HOSTS` sie nennt. Im Chart mit `networkPolicy.enabled` gibt
+  `mail.egress` diese Ports frei (eine eigene NetworkPolicy; eng fassen oder `[]`).
+  Google Drive und Gmail gehen wie der Kalender über `networkPolicy.aiEgress`.
 - **Feeds:** Ein Reverse-Proxy vor der App muss den Kopf `Authorization` an
   `/api/calendar/feeds/…` durchreichen.
 - **Große Importe:** Ein Import bis zur Grenze kann länger dauern als die übliche
@@ -264,6 +349,25 @@ Vier neue Alarme in der PrometheusRule des Charts, je als Warnung:
 [`KALENDER.md`](KALENDER.md#betrieb). Jede gescheiterte Runde des Abgleichs und jeder
 gescheiterte Abruf eines Abos schreibt eine Logzeile mit ID und Code
 (`calendar.sync_round_failed`, `calendar.fetch_round_failed`).
+
+Neu aus M11, ebenso ohne Inhalte (nie eine Adresse, ein Betreff, ein Datei- oder
+Ordnername, ein Host):
+
+| Metrik | Wo | Bedeutung |
+|---|---|---|
+| `herd_drive_calls_total{op,outcome}` | API, Worker | Anfragen an Google Drive |
+| `herd_drive_accounts{state}` | Worker | Drive-Verbindungen je Zustand |
+| `herd_mail_provider_calls_total{provider,op,outcome}` | API, Worker | Aufrufe eines Mailservers bzw. von Gmail |
+| `herd_mail_parse_total{outcome}` | API, Worker | Mails, die ein Lesekind las |
+| `herd_mail_sends_total{outcome}` | API, Worker | Sendungen: `sent`, `failed`, `unknown`, `limited` |
+| `herd_mail_intake_total{outcome}` | Worker | was der Eingang mit einer Mail tat |
+| `herd_mailboxes{state}` | Worker | Postfächer je Zustand |
+| `herd_mail_poll_lag_seconds` | Worker | wie lange das älteste fällige Team-Postfach mit Eingang wartet |
+| `herd_mail_gate_waiting` | API, Worker | Aufrufe, die auf einen Platz im Tor zu den Mailservern warten |
+
+Fünf neue Alarme, je als Warnung: `HerdMailPollLagging`, `HerdMailboxesFailing`,
+`HerdMailSendUnknown`, `HerdMailIntakeSkipping` und `HerdDriveAccountsFailing`
+([`MAIL.md`](MAIL.md#betrieb), [`DRIVE.md`](DRIVE.md#betrieb)).
 
 ### Was sich am Verhalten ändert
 
@@ -354,11 +458,36 @@ Aus M10:
   Wiederherstellung ohne den alten `HERD_SECRET_KEY`), muss neu verbunden werden. Ohne
   `HERD_SECRET_KEY` scheitert jeder Abgleich.
 
+Aus M11:
+
+- **Drive und Mail sind aus, bis die Verwaltung sie einschaltet**, und erst danach
+  verbinden Personen und Moderierende Ablagen und Postfächer. Ein Postfach liest kein
+  Agent, bis seine Person es ihren Agenten öffnet (Standard aus).
+- **Agenten bekommen sieben neue Werkzeuge**, `send_mail` immer nur mit Freigabe; wer
+  sie einem Agenten nicht geben will, sperrt sie unter „Werkzeugfreigaben“.
+- **Die Marke „von außen“:** Ein Lauf, der eine Mail, eine aus einer Mail entstandene
+  Aufgabe oder eine Nachricht der Art `mail` liest, wartet für jedes direkte Schreiben
+  (Aufgaben anlegen, kommentieren, Status setzen, Gedächtnis, Nachrichten, Seiten) auf
+  Freigabe. In einem Bereich mit eingeschaltetem Eingang trifft das fast jeden Lauf,
+  der Aufgaben liest; der Schalter des Eingangs sagt es.
+- **Die Aufgaben des Eingangs lesen alle Leser des Bereichs**, auch wenn das Postfach
+  selbst erst ab der Rolle Autor lesbar ist; in einem offenen Bereich jede Person.
+- **Schon ausgestellte Zugangstoken** bekommen nichts aus Drive und Mail: `/mcp` bietet
+  davon nichts, und `read_ticket`/`read_page` nennen dort weder Drive-Verweise noch die
+  Mail einer Aufgabe.
+- **Neue Gründe in der Aktivität:** `drive_reconnect` und `mail_paused` (eine
+  Verbindung oder ein Postfach muss neu verbunden werden, ein Postfach wurde angehalten,
+  sein Eingang erreichte die Stundengrenze), an die Besitzerin oder die Moderierenden.
+- **Viele zugleich:** Je Prozess fragen höchstens 8 Aufrufe zugleich Mailserver, 4
+  warten; wer keinen Platz bekommt, erhält 429 `mail.busy` (unten).
+
 ## Bekannte Grenzen
 
-- **Echtes Google ist nicht geprüft** (oben, Frage J6). Solange die Google-App einer
-  Organisation bei Google auf „Testen“ steht, beendet Google außerdem jeden Zugang
-  nach sieben Tagen; die Prüfung der App durch Google gehört zu M11.
+- **Echtes Google ist nicht geprüft** (oben, Fragen J6 und J1): weder der Abgleich der
+  Kalender noch Drive noch Gmail. Solange die Google-App einer Organisation bei Google
+  auf „Testen“ steht, beendet Google außerdem jeden Zugang nach sieben Tagen; ob Google
+  die Apps für `drive.readonly` und `gmail.readonly` prüfen muss (außerhalb des eigenen
+  Workspace), ist offen (J1).
 - **Nextcloud von Hand nicht geprüft.** CalDAV ist gegen einen Stub und in der CI
   gegen Radicale geprüft; die Probe von Hand gegen Nextcloud steht aus
   ([`demo/m10.md`](demo/m10.md)).
@@ -370,14 +499,25 @@ Aus M10:
 - **Was der Kalender nicht kann**, jeweils mit Grund in
   [`KALENDER.md`](KALENDER.md#was-es-noch-nicht-gibt): eine unterlegene Fassung
   zurückschreiben; CalDAV-Server ohne `sync-collection`; Einladungen über CalDAV oder
-  als eigene E-Mail verschicken (kommt mit M11); Termine mit der Maus verschieben;
+  als eigene E-Mail verschicken (auch M11 bringt das nicht); Termine mit der Maus verschieben;
   über `/mcp` freie Zeiten suchen oder schreiben; Push von Google (Änderungen von dort
   kommen nach höchstens `HERD_CALENDAR_SYNC_MINUTES`); Microsoft 365; Räume und
   Ressourcen; geteilte Verbindungen eines Teams.
 - **Beim Trennen eines Kontos** werden höchstens 50 Kopien von Einladungen sofort beim
   Anbieter gelöscht; was darüber hinausgeht, bleibt dort.
 - **Noch nicht enthalten aus M5:** Embeddings, hybride Suche, Docling (M5 Tasks 8 bis
-  11). M11 (Google Drive und E-Mail) ist geplant.
+  11). Aus Drive werden darum PDF und Office noch nicht als Seite übernommen.
+- **Was Drive und Mail nicht können**, mit Grund in [`DRIVE.md`](DRIVE.md) und
+  [`MAIL.md`](MAIL.md): Microsoft-Postfächer (Microsoft 365, Outlook.com) und IMAP über
+  OAuth; Ordner, Markierungen, ausgehende Anhänge und Bcc in der Ansicht; Mails,
+  Drive-Inhalte oder Titel von Verweisen in der internen Suche; einzeln verwiesene
+  Dateien im Inhalt durchsuchen; ein Team-Postfach durch Agenten lesen; andere Ablagen
+  als Google Drive.
+- **Mail unter Last verfehlt zwei Ziele** (gemessen, [Steckbrief](STECKBRIEF.md#e-mail-m11)):
+  20 Personen, die zugleich ihre Mail öffnen, bekamen 8 von 200 Mal 429 `mail.busy`;
+  8 hängende Mailserver halten alle Plätze eines Prozesses 15 Sekunden. Eine Runde
+  des Eingangs wartet auf ihr langsamstes Postfach. Die Abhilfen stehen im Steckbrief,
+  gebaut ist keine. Google Drive und Gmail sind nicht gemessen.
 - **Nicht ausgeführt in der Entwicklungsumgebung** (kein Docker, kein Cluster):
   `smoke.sh` mit `SMOKE_NODES=1` und `SMOKE_S3=1`, die Abläufe zum Einspielen in
   Compose und Kubernetes, Collab-Instanzen als eigene Pods, getrennte Rollen in einem

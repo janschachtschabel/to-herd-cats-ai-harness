@@ -1120,7 +1120,7 @@ Jan hat am 18.11.2026 entschieden, dass er erst kommt, wenn die ganze App fertig
 Bis dahin gibt es kein Image und kein Chart in der Registry (also auch nicht für den
 Hostinger-Stack), und was nach dem Stand von 1.0.0 dazukam, sammelt
 [`docs/RELEASE-NEXT.md`](docs/RELEASE-NEXT.md). Daraus vorbereitet, nicht
-veröffentlicht, ist die Notiz für M9b und M10:
+veröffentlicht, ist die Notiz für M9b, M10 und M11:
 [`docs/RELEASE-1.1.0.md`](docs/RELEASE-1.1.0.md). Die Versionen stehen weiter auf
 1.0.0, und `RELEASED` bleibt, bis getaggt wird.
 
