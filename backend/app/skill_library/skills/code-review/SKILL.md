@@ -18,18 +18,12 @@ Review code changes with a structured lens on security, performance, correctness
 ┌─────────────────────────────────────────────────────────────────┐
 │                      CODE REVIEW                                   │
 ├─────────────────────────────────────────────────────────────────┤
-│  STANDALONE (always works)                                       │
 │  ✓ Paste a diff, PR URL, or point to files                      │
 │  ✓ Security audit (OWASP top 10, injection, auth)               │
 │  ✓ Performance review (N+1, memory leaks, complexity)           │
 │  ✓ Correctness (edge cases, error handling, race conditions)    │
 │  ✓ Style (naming, structure, readability)                        │
 │  ✓ Actionable suggestions with code examples                    │
-├─────────────────────────────────────────────────────────────────┤
-│  SUPERCHARGED (when you connect your tools)                      │
-│  + Source control: Pull PR diff automatically                    │
-│  + Project tracker: Link findings to tickets                     │
-│  + Knowledge base: Check against team coding standards           │
 └─────────────────────────────────────────────────────────────────┘
 ```
 
@@ -93,7 +87,7 @@ Review code changes with a structured lens on security, performance, correctness
 ## If Connectors Available
 
 If **your source control** is connected:
-- Pull the PR diff automatically from the URL
+- Pull the PR diff from the URL
 - Check CI status and test results
 
 If **your project tracker** is connected:
@@ -110,4 +104,5 @@ If **your knowledge base** is connected:
 3. **Include tests** — I'll check test coverage and quality too.
 
 <!-- Source: https://github.com/anthropics/knowledge-work-plugins at commit f25a35d97b8f776bae5361a19172c4d23b7694d6, engineering/skills/code-review/SKILL.md.
-     Apache License 2.0 (LICENSE in this folder); modified for to-herd-cats-ai (see NOTICE). -->
+     Licensed under the Apache License 2.0 (backend/app/skill_library/LICENSE of to-herd-cats-ai);
+     modified for to-herd-cats-ai (see backend/app/skill_library/NOTICE). -->

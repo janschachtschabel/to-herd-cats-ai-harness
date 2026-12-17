@@ -25,7 +25,7 @@ from zoneinfo import ZoneInfo
 
 import httpx
 
-from app.demo.api import DemoFailed, call
+from app.demo.api import DemoFailed, call, first
 
 NAME = "Team Nord"
 ZONE = "Europe/Berlin"
@@ -71,11 +71,14 @@ async def _timed(
 
 async def _personal_calendar(client: httpx.AsyncClient) -> str:
     spaces = await call(client, "GET", "/api/spaces?limit=100&include_others_personal=false")
-    personal = next(s["id"] for s in spaces["items"] if s["kind"] == "personal")
+    personal = first(spaces["items"], lambda s: s["kind"] == "personal", "personal_space")["id"]
     calendars = await call(client, "GET", "/api/calendars?limit=100")
-    return str(
-        next(c["id"] for c in calendars["items"] if c["space_id"] == personal and c["is_default"])
+    found = first(
+        calendars["items"],
+        lambda c: c["space_id"] == personal and c["is_default"],
+        "personal_calendar",
     )
+    return str(found["id"])
 
 
 async def _series(

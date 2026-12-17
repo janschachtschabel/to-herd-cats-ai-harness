@@ -18,17 +18,11 @@ Plan a sprint by scoping work, estimating capacity, and setting clear goals.
 ┌─────────────────────────────────────────────────────────────────┐
 │                    SPRINT PLANNING                                 │
 ├─────────────────────────────────────────────────────────────────┤
-│  STANDALONE (always works)                                       │
 │  ✓ Define sprint goals and success criteria                     │
 │  ✓ Estimate team capacity (accounting for PTO, meetings)        │
 │  ✓ Scope and prioritize backlog items                           │
 │  ✓ Identify dependencies and risks                              │
 │  ✓ Generate sprint plan document                                │
-├─────────────────────────────────────────────────────────────────┤
-│  SUPERCHARGED (when you connect your tools)                      │
-│  + Project tracker: Pull backlog, create sprint, assign items   │
-│  + Calendar: Account for PTO and meetings in capacity           │
-│  + Chat: Share sprint plan with the team                        │
 └─────────────────────────────────────────────────────────────────┘
 ```
 
@@ -90,4 +84,5 @@ Plan a sprint by scoping work, estimating capacity, and setting clear goals.
 4. **Carry over honestly** — If something didn't ship, understand why before re-committing.
 
 <!-- Source: https://github.com/anthropics/knowledge-work-plugins at commit f25a35d97b8f776bae5361a19172c4d23b7694d6, product-management/skills/sprint-planning/SKILL.md.
-     Apache License 2.0 (LICENSE in this folder); modified for to-herd-cats-ai (see NOTICE). -->
+     Licensed under the Apache License 2.0 (backend/app/skill_library/LICENSE of to-herd-cats-ai);
+     modified for to-herd-cats-ai (see backend/app/skill_library/NOTICE). -->

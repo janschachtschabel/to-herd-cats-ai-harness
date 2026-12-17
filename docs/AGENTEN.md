@@ -146,8 +146,8 @@ einem Virenscanner (`HERD_CLAMAV_ADDRESS`, [`WIKI.md`](WIKI.md)) wird ein Import
 Speichern geprüft (Fund 422 `attachment.rejected_by_scan`).
 
 Mitgeliefert ist eine **Skill-Bibliothek** mit rund 40 Skills für typische Aufgaben
-(Produkt, Kundenservice, Marketing, Vertrieb, Daten, Personal, Betrieb, Technik,
-Gestaltung, Finanzen, Recht, Produktivität). Wer die Skills eines Bereichs oder der
+(Produkt, Kundenservice, Marketing, Daten, Personal, Betrieb, Technik, Gestaltung,
+Finanzen, Recht). Wer die Skills eines Bereichs oder der
 Organisation pflegt, öffnet sie dort mit **Aus Bibliothek …**, liest jeden Skill vorher
 (die Anweisungen sind englisch, Titel und Kurztext deutsch) und übernimmt ausgewählte.
 Übernommene Skills sind gewöhnliche Skills des Bereichs oder der Organisation und

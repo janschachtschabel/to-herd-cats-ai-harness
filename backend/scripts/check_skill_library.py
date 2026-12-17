@@ -7,9 +7,11 @@ the manifest's source pinned, at most 40 skills of known categories (at most 6 e
 from Anthropic's own plugin folders (never `partner-built/`), each a valid skill here
 whose head keeps only `name`, `description`, `license` and `metadata`, its folder,
 head and manifest name alike, its hash right, no placeholder, connector note, command
-argument or link to a side file left, a closing comment naming where it comes from and
-that it was modified, named in `NOTICE`; the Apache License 2.0 beside them; titles
-and summaries in German and English.
+argument, link to a side file, connected-tools banner or web search left, its head's
+`metadata` the manifest's source, commit and path, a closing comment naming where it
+comes from, that it was modified and the library's LICENSE and NOTICE by their place,
+named in `NOTICE`; beside them the Apache License 2.0 of the source's plugin folders,
+word for word (`LICENSE_SHA256`); titles and summaries in German and English.
 """
 
 import hashlib
@@ -65,6 +67,11 @@ REPOSITORY = "https://github.com/anthropics/knowledge-work-plugins"
 LICENSE_ID = "Apache-2.0"
 HEAD_KEPT = frozenset({"license", "metadata"})
 MODIFIED = "modified for to-herd-cats-ai"
+HOME = "backend/app/skill_library"
+# SHA-256 of the plugin folders' LICENSE (product-management/LICENSE at the pinned
+# commit) with its whitespace collapsed to single spaces: the Apache License 2.0 with
+# its appendix and nothing after it (review RW1-2, RW1-6).
+LICENSE_SHA256 = "0ffddef9e48f8a09aed5caf2d44f7ba1c1be2d9b8e0a6f693b1635b2d5566645"
 TEXT_LIMITS = {"title": 80, "summary": 200}
 LANGUAGES = ("de", "en")
 
@@ -79,6 +86,8 @@ _LEFT = {
     "a slash command": re.compile(r"(?<![\w/.])/[a-z]+(?:-[a-z]+)*\b"),
     "another assistant's name": re.compile(r"\bClaude\b"),
     "a local settings file": re.compile(r"local settings"),
+    "a connected-tools banner": re.compile(r"SUPERCHARGED|STANDALONE \(always works\)"),
+    "a web search": re.compile(r"Via web search"),
 }
 _COMMENT = re.compile(r"<!--(.*?)-->\s*\Z", re.S)
 
@@ -138,13 +147,24 @@ def _file(where: str, path: Path, entry: dict[str, Any], commit: str) -> list[st
         found.append(f"{where}: its head names {parsed.name}")
     for key in sorted(set(parsed.ignored) - HEAD_KEPT):
         found.append(f"{where}: head keeps {key}")
-    if _head(text).get("license") != LICENSE_ID:
+    head = _head(text)
+    if head.get("license") != LICENSE_ID:
         found.append(f"{where}: head license is not {LICENSE_ID}")
+    source = {"source": REPOSITORY, "commit": commit, "path": entry.get("path")}
+    if head.get("metadata") != source:
+        found.append(f"{where}: head metadata is not the manifest's source, commit and path")
     for what, pattern in _LEFT.items():
         if pattern.search(parsed.content):
             found.append(f"{where}: {what} left in the text")
     comment = _COMMENT.search(text)
-    words = (REPOSITORY, commit, str(entry.get("path")), MODIFIED)
+    words = (
+        REPOSITORY,
+        commit,
+        str(entry.get("path")),
+        MODIFIED,
+        f"{HOME}/LICENSE",
+        f"{HOME}/NOTICE",
+    )
     if comment is None or not all(word in comment.group(1) for word in words):
         found.append(f"{where}: no origin comment naming source, commit, path, change")
     if entry.get("sha256") != sha256_of(path):
@@ -193,10 +213,8 @@ def _licence(root: Path) -> list[str]:
     path = root / "LICENSE"
     text = path.read_text(encoding="utf-8") if path.is_file() else ""
     words = " ".join(text.split())
-    if not words.startswith("Apache License Version 2.0, January 2004"):
-        return ["LICENSE is not the Apache License 2.0"]
-    if "END OF TERMS AND CONDITIONS" not in words:
-        return ["LICENSE is not the Apache License 2.0"]
+    if hashlib.sha256(words.encode("utf-8")).hexdigest() != LICENSE_SHA256:
+        return ["LICENSE is not the Apache License 2.0 of the source's plugin folders"]
     return []
 
 

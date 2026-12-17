@@ -23,7 +23,7 @@ Ask the user:
 
 ### 2. Research
 
-**Via web search**:
+**From sources the user shares or you can read here** (pages, tickets, linked files; there is no web search, so say what you could not verify):
 - Product pages and feature lists
 - Pricing pages and packaging
 - Recent product launches, blog posts, and changelogs
@@ -298,4 +298,5 @@ Use tables for feature comparisons. Use clear headers for each section. Keep the
 - Competitive analysis has a shelf life. Note the date and flag areas that change quickly.
 
 <!-- Source: https://github.com/anthropics/knowledge-work-plugins at commit f25a35d97b8f776bae5361a19172c4d23b7694d6, product-management/skills/competitive-brief/SKILL.md.
-     Apache License 2.0 (LICENSE in this folder); modified for to-herd-cats-ai (see NOTICE). -->
+     Licensed under the Apache License 2.0 (backend/app/skill_library/LICENSE of to-herd-cats-ai);
+     modified for to-herd-cats-ai (see backend/app/skill_library/NOTICE). -->

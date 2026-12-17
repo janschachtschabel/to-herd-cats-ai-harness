@@ -71,6 +71,15 @@ describe('skill library', () => {
     expect(groups[0]!.entries.map((e) => e.name)).toEqual(['write-spec', 'competitive-brief'])
   })
 
+  test('a category without a skill is never shown (review RW1-11)', () => {
+    // The shipped library holds no skill of sales or productivity: neither heads a group.
+    const groups = byCategory([ticket, spec, entry()], 'de')
+    expect(groups.every((g) => g.entries.length > 0)).toBe(true)
+    expect(groups.map((g) => g.category)).not.toContain('sales')
+    expect(groups.map((g) => g.category)).not.toContain('productivity')
+    expect(byCategory([], 'de')).toEqual([])
+  })
+
   test('a moderator adopts skills into her space and reads what was skipped', async () => {
     const api = mockApi({
       'GET /api/auth/me': makeMe(['ai.use']),
@@ -87,6 +96,8 @@ describe('skill library', () => {
     const dialog = await screen.findByRole('dialog')
     expect(await within(dialog).findByRole('heading', { name: 'Produkt' })).toBeInTheDocument()
     expect(within(dialog).getByRole('heading', { name: 'Kundenservice' })).toBeInTheDocument()
+    expect(within(dialog).getAllByRole('heading', { level: 3 })).toHaveLength(2)
+    expect(within(dialog).queryByRole('heading', { name: 'Vertrieb' })).not.toBeInTheDocument()
     expect(within(dialog).getByText('übernommen')).toBeInTheDocument()
     expect(within(dialog).getByLabelText('Anfragen sortieren')).toBeDisabled()
     expect(api.find('GET', '/api/skill-library')[0]?.query.get('space_id')).toBe(space.id)

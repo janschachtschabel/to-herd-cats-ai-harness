@@ -12,7 +12,7 @@ from typing import Any
 
 import httpx
 
-from app.demo.api import WorkerMissing, call, mention, post
+from app.demo.api import WorkerMissing, call, first, mention, post
 
 EPIC = "Projekt Kranich"
 FIGURES = "Zahlen für das erste Quartal sammeln"
@@ -29,7 +29,7 @@ async def _statuses(admin: httpx.AsyncClient, space_id: str, seeded: SeededTicke
     """The defaults, and „Blockiert" (in work, but waiting) right after „In Arbeit"."""
     path = f"/api/spaces/{space_id}/ticket-statuses"
     defaults = (await call(admin, "GET", path))["items"]
-    working = next(s for s in defaults if s["name"] == "In Arbeit")
+    working = first(defaults, lambda s: s["name"] == "In Arbeit", "status_in_work")
     body = {"name": "Blockiert", "category": "active", "position": working["position"] + 1}
     await call(admin, "POST", path, body)
     for status in (await call(admin, "GET", path))["items"]:

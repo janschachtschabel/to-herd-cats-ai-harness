@@ -111,6 +111,8 @@ def test_no_file_is_unlisted_and_none_is_missing(copy: Path) -> None:
         "Run /write-spec next.",
         "Claude will find them.",
         "Use the brand voice from local settings.",
+        "│  SUPERCHARGED (when you connect your tools)  │",
+        "**Via web search**:",
     ],
 )
 def test_no_placeholder_or_side_file_is_left(copy: Path, added: str) -> None:
@@ -127,6 +129,25 @@ def test_every_file_says_where_it_comes_from(copy: Path) -> None:
     assert _found(copy, "origin comment")
 
 
+def test_the_origin_comment_names_licence_and_notice_by_their_place(copy: Path) -> None:
+    # RW1-5: the comment holds wherever the file goes (adopted, exported).
+    text = _skill(copy).read_text(encoding="utf-8")
+    comment = text[text.rindex("<!--") :]
+    assert "backend/app/skill_library/LICENSE" in comment
+    assert "backend/app/skill_library/NOTICE" in comment
+    moved = comment.replace("backend/app/skill_library/LICENSE", "LICENSE in this folder")
+    _rewrite(copy, comment, moved)
+    assert _found(copy, "origin comment")
+
+
+def test_the_head_names_the_source_the_manifest_names(copy: Path) -> None:
+    # RW1-4: a head pointing elsewhere is refused even with its hash put right.
+    assert _found(ROOT, "head metadata") == []
+    entry = _manifest(copy)["skills"][0]
+    _rewrite(copy, f"path: {entry['path']}\n", "path: partner-built/slack/skills/x/SKILL.md\n")
+    assert _found(copy, "head metadata")
+
+
 def test_the_notice_names_every_file(copy: Path) -> None:
     notice = copy / "NOTICE"
     entry = _manifest(copy)["skills"][0]
@@ -137,6 +158,16 @@ def test_the_notice_names_every_file(copy: Path) -> None:
 
 def test_the_licence_is_shipped(copy: Path) -> None:
     (copy / "LICENSE").write_text("MIT License\n", encoding="utf-8")
+    assert _found(copy, "LICENSE is not the Apache License 2.0")
+
+
+def test_the_licence_is_exactly_the_terms_of_the_plugin_folders(copy: Path) -> None:
+    # RW1-2, RW1-6: its whitespace may change, not a word; no tail after the appendix.
+    licence = copy / "LICENSE"
+    text = licence.read_text(encoding="utf-8")
+    licence.write_text(" ".join(text.split()) + "\n", encoding="utf-8")
+    assert _found(copy, "LICENSE") == []
+    licence.write_text(text + "\n  Syntax-file, code seperations\n", encoding="utf-8")
     assert _found(copy, "LICENSE is not the Apache License 2.0")
 
 

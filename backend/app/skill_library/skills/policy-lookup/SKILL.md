@@ -18,14 +18,9 @@ Look up and explain company policies in plain language. Answer employee question
 ┌─────────────────────────────────────────────────────────────────┐
 │                    POLICY LOOKUP                                   │
 ├─────────────────────────────────────────────────────────────────┤
-│  STANDALONE (always works)                                       │
 │  ✓ Ask any policy question in plain language                    │
 │  ✓ Paste your employee handbook and I'll search it              │
 │  ✓ Get clear, jargon-free answers                               │
-├─────────────────────────────────────────────────────────────────┤
-│  SUPERCHARGED (when you connect your tools)                      │
-│  + Knowledge base: Search handbook and policy docs automatically │
-│  + HRIS: Pull employee-specific details (PTO balance, benefits) │
 └─────────────────────────────────────────────────────────────────┘
 ```
 
@@ -76,7 +71,7 @@ Look up and explain company policies in plain language. Answer employee question
 ## If Connectors Available
 
 If **your knowledge base** is connected:
-- Search employee handbook and policy documents automatically
+- Search employee handbook and policy documents
 - Cite the specific document, section, and page number
 
 If **your HR system** is connected:
@@ -88,4 +83,5 @@ If **your HR system** is connected:
 2. **Be specific** — "PTO for part-time employees in California" gets a better answer than "PTO policy."
 
 <!-- Source: https://github.com/anthropics/knowledge-work-plugins at commit f25a35d97b8f776bae5361a19172c4d23b7694d6, human-resources/skills/policy-lookup/SKILL.md.
-     Apache License 2.0 (LICENSE in this folder); modified for to-herd-cats-ai (see NOTICE). -->
+     Licensed under the Apache License 2.0 (backend/app/skill_library/LICENSE of to-herd-cats-ai);
+     modified for to-herd-cats-ai (see backend/app/skill_library/NOTICE). -->

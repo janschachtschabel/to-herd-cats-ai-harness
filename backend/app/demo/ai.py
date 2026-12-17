@@ -16,7 +16,7 @@ from typing import Any
 import httpx
 
 from app.demo.ai_model import Ai, from_env
-from app.demo.api import DemoFailed, call, post
+from app.demo.api import DemoFailed, call, first, post
 
 __all__ = ["Ai", "DemoFailed", "SeededAi", "build", "from_env"]
 
@@ -203,7 +203,7 @@ async def _ticket(
     anna: httpx.AsyncClient, made: SeededAi, ai: Ai, space_id: str, wait_seconds: float
 ) -> str:
     statuses = (await call(anna, "GET", f"/api/spaces/{space_id}/ticket-statuses"))["items"]
-    review = next(s for s in statuses if s["category"] == "review")
+    review = first(statuses, lambda s: s["category"] == "review", "review_status")
     ticket = await call(
         anna,
         "POST",

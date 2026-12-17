@@ -62,7 +62,7 @@ NEEDS: dict[str, frozenset[str]] = {
     "tickets": frozenset({"pages", "messaging"}),
     "sprints": frozenset({"tickets"}),
     "ai": frozenset({"pages"}),
-    "automations": frozenset({"ai", "messaging"}),
+    "automations": frozenset({"ai", "messaging", "tickets"}),
     "drive": frozenset({"tickets"}),
 }
 

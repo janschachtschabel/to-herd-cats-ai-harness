@@ -2,6 +2,7 @@
 browser does."""
 
 import asyncio
+from collections.abc import Callable, Iterable
 from typing import Any
 
 import httpx
@@ -17,6 +18,15 @@ class DemoFailed(Exception):
 
 class WorkerMissing(DemoFailed):
     """The worker's system entries did not come within the wait: no worker runs."""
+
+
+def first(items: Iterable[Any], test: Callable[[Any], bool], missing: str) -> Any:
+    """The first item that passes `test`; none: `DemoFailed` with the code
+    `demo.missing.<missing>` (what another part, or the installation, should have made)."""
+    for item in items:
+        if test(item):
+            return item
+    raise DemoFailed(f"demo.missing.{missing}")
 
 
 async def call(client: httpx.AsyncClient, method: str, path: str, body: Any = None) -> Any:
