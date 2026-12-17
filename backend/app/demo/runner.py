@@ -53,7 +53,10 @@ BACKUP_WAIT_SECONDS = 15 * 60.0
 BACKUP_POLL_SECONDS = 1.0
 DEVICE = "Demo-Daten"
 BASE_URL = "https://demo-data"  # https: the session cookie is a secure one
-_CONNECTION = HTTPConnection({"type": "http", "scheme": "https", "path": "/", "headers": []})
+# A connection as the task's clients make them, for the session cookie's name.
+_CONNECTION = HTTPConnection(
+    {"type": "http", "scheme": "https", "server": ("demo-data", 443), "path": "/", "headers": []}
+)
 
 
 class DemoBusy(Exception):  # noqa: N818 (a verdict)

@@ -19,6 +19,7 @@ from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
 import app.worker.handlers  # noqa: F401 (registers every handler, as the worker does)
+from app.core.config import get_settings
 from app.demo import runner as demo_runner
 from app.modules.messaging.channels import ChannelService
 from app.modules.orgs.models import Organization
@@ -94,9 +95,14 @@ async def worker(real_db: RealDb) -> AsyncIterator[None]:
 
 @pytest.fixture
 async def demo_bench(
-    real_db: RealDb, real_app: FastAPI, make_real_client: MakeRealClient
+    real_db: RealDb,
+    real_app: FastAPI,
+    make_real_client: MakeRealClient,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> AsyncIterator[DemoBench]:
-    """The bench without a worker; ask for `worker` too for one."""
+    """The bench without a worker (ask for `worker` too for one) and without a backup
+    directory (a test sets `backup_dir` for one)."""
+    monkeypatch.setattr(get_settings(), "backup_dir", None)
     owner = await make_real_client()
     await login(owner, real_db.owner_email, PASSWORD)
     runner: demo_runner.DemoRunner = real_app.state.demo
