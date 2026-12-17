@@ -92,6 +92,8 @@ ship without a decision on who may call it. Guards:
   (`test_mail_takeover.py`).
 - `backup`: `backup.manage` (owners only); everyone else, admins included, gets 404
   `backup.not_found`, as for an unknown archive (plan M9 task 13).
+- `system`: `audit.read` (owners and admins); everyone else gets 404
+  `system.not_found` (plan Schlusspaket Task 8: the operator's settings).
 Every unsafe method also needs the CSRF header (→ 403 `auth.csrf`).
 """
 
@@ -515,6 +517,7 @@ ROUTES: list[tuple[str, str, str]] = [
     ("GET", "/api/admin/demo", "backup"),
     ("POST", "/api/admin/demo", "backup"),
     ("POST", "/api/admin/demo/lock-people", "backup"),
+    ("GET", "/api/admin/system", "system"),
 ]
 
 

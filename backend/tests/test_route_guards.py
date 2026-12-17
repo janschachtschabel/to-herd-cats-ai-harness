@@ -12,6 +12,9 @@ from app.web.public import create_public_app
 # The demo's routes answer like an unknown backup (404 `backup.not_found`), never 403:
 # `tests/test_demo_load_refusals.py` proves that.
 ANSWER_LIKE_A_BACKUP = "/api/admin/demo"
+# The operator's settings answer 404 `system.not_found` without `audit.read`
+# (`test_system_info.py`, `test_route_hiding.py`).
+ANSWER_LIKE_NOTHING = "/api/admin/system"
 
 
 def _admin_routes() -> set[tuple[str, str]]:
@@ -19,7 +22,7 @@ def _admin_routes() -> set[tuple[str, str]]:
     for context in iter_route_contexts(create_public_app().routes):
         route = context.original_route
         path = context.path
-        if path.startswith(ANSWER_LIKE_A_BACKUP):
+        if path.startswith((ANSWER_LIKE_A_BACKUP, ANSWER_LIKE_NOTHING)):
             continue
         if isinstance(route, APIRoute) and path.startswith("/api/admin"):
             found |= {(method, context.path) for method in route.methods}

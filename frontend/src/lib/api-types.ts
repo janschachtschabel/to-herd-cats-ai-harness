@@ -628,6 +628,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/system": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get System Info */
+        get: operations["get_system_info_api_admin_system_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/users": {
         parameters: {
             query?: never;
@@ -13301,6 +13318,27 @@ export interface components {
             /** Ttl Hours */
             ttl_hours: number;
         };
+        /** SettingGroupOut */
+        SettingGroupOut: {
+            /** Key */
+            key: string;
+            /** Settings */
+            settings: components["schemas"]["SettingOut"][];
+        };
+        /** SettingOut */
+        SettingOut: {
+            /** Default */
+            default: boolean;
+            /** Name */
+            name: string;
+            /**
+             * Shown
+             * @enum {string}
+             */
+            shown: "value" | "set" | "unset";
+            /** Value */
+            value: string | number | boolean | null;
+        };
         /**
          * SignupDecisionIn
          * @description Approve or reject a waiting account: the version the client read (409).
@@ -14050,6 +14088,13 @@ export interface components {
             run_id?: string | null;
             /** Stop Detail */
             stop_detail?: "personal_connector" | null;
+        };
+        /** SystemInfoOut */
+        SystemInfoOut: {
+            /** Groups */
+            groups: components["schemas"]["SettingGroupOut"][];
+            /** Version */
+            version: string;
         };
         /**
          * SystemRole
@@ -16599,6 +16644,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_system_info_api_admin_system_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SystemInfoOut"];
                 };
             };
         };
