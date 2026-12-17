@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parents[2]
 DOCS = (
     ROOT / "README.md",
     *sorted((ROOT / "docs").glob("*.md")),
+    ROOT / "docs" / "architektur" / "README.md",
     ROOT / "deploy" / "compose" / "README.md",
     ROOT / "deploy" / "helm" / "to-herd-cats-ai" / "README.md",
 )

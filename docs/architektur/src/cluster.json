@@ -1,0 +1,528 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Kubernetes: das Helm-Chart",
+    "output": "cluster.html",
+    "locale": "de",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/janschachtschabel/to-herd-cats-ai-harness",
+      "provider": "github",
+      "link_mode": "local-only",
+      "revision": "df96a39ceb21df2cdfe720fb2ca31a39b3cabf68"
+    },
+    "translations": {
+      "page.title": "{title} – Diagramm",
+      "legend.title": "Legende",
+      "diagram.description.architecture": "Ein Architekturdiagramm von to-herd-cats-ai, gezeichnet mit Archify.",
+      "legend.architecture.frontend": "Oberfläche",
+      "legend.architecture.backend": "Prozess",
+      "legend.architecture.database": "Speicher",
+      "legend.architecture.cloud": "Plattform",
+      "legend.architecture.security": "Schutz",
+      "legend.architecture.messagebus": "Ereignisse",
+      "legend.architecture.external": "Außerhalb",
+      "node.focus": "{label} hervorheben",
+      "node.focus.detail": "{label} hervorheben, {detail}",
+      "node.context.architecture": "Baustein"
+    }
+  },
+  "components": [
+    {
+      "id": "browser",
+      "type": "frontend",
+      "label": "Browser",
+      "sublabel": "HTTPS",
+      "pos": [
+        40,
+        200
+      ],
+      "size": [
+        160,
+        62
+      ],
+      "sources": [
+        {
+          "path": "deploy/helm/to-herd-cats-ai/templates/ingress.yaml",
+          "line": 1,
+          "end_line": 12
+        }
+      ]
+    },
+    {
+      "id": "ingress",
+      "type": "cloud",
+      "label": "Ingress",
+      "sublabel": "nur Port 8080",
+      "pos": [
+        260,
+        200
+      ],
+      "size": [
+        180,
+        62
+      ],
+      "sources": [
+        {
+          "path": "deploy/helm/to-herd-cats-ai/templates/ingress.yaml",
+          "line": 1,
+          "end_line": 12
+        }
+      ]
+    },
+    {
+      "id": "svc",
+      "type": "cloud",
+      "label": "Service",
+      "sublabel": "öffentlich :8080",
+      "pos": [
+        500,
+        200
+      ],
+      "size": [
+        180,
+        62
+      ],
+      "sources": [
+        {
+          "path": "deploy/helm/to-herd-cats-ai/templates/service.yaml",
+          "line": 1,
+          "end_line": 8
+        }
+      ]
+    },
+    {
+      "id": "api",
+      "type": "backend",
+      "label": "API",
+      "sublabel": "Deployment",
+      "tag": "HPA, PDB",
+      "pos": [
+        740,
+        200
+      ],
+      "size": [
+        180,
+        62
+      ],
+      "sources": [
+        {
+          "path": "deploy/helm/to-herd-cats-ai/templates/deployment-api.yaml",
+          "line": 1,
+          "end_line": 20
+        },
+        {
+          "path": "deploy/helm/to-herd-cats-ai/templates/hpa-api.yaml",
+          "line": 1,
+          "end_line": 2
+        },
+        {
+          "path": "deploy/helm/to-herd-cats-ai/templates/pdb.yaml",
+          "line": 1,
+          "end_line": 17
+        }
+      ]
+    },
+    {
+      "id": "collab",
+      "type": "backend",
+      "label": "Collab",
+      "sublabel": "Deployment",
+      "tag": "PDB ab 2 Pods",
+      "pos": [
+        980,
+        200
+      ],
+      "size": [
+        180,
+        62
+      ],
+      "sources": [
+        {
+          "path": "deploy/helm/to-herd-cats-ai/templates/deployment-collab.yaml",
+          "line": 1,
+          "end_line": 12
+        },
+        {
+          "path": "deploy/helm/to-herd-cats-ai/templates/pdb.yaml",
+          "line": 1,
+          "end_line": 17
+        }
+      ]
+    },
+    {
+      "id": "svcint",
+      "type": "cloud",
+      "label": "Service intern",
+      "sublabel": ":9090, nie im Ingress",
+      "pos": [
+        740,
+        40
+      ],
+      "size": [
+        180,
+        62
+      ],
+      "sources": [
+        {
+          "path": "deploy/helm/to-herd-cats-ai/templates/service-internal.yaml",
+          "line": 1,
+          "end_line": 19
+        }
+      ]
+    },
+    {
+      "id": "monitor",
+      "type": "cloud",
+      "label": "ServiceMonitor",
+      "sublabel": "und PrometheusRule",
+      "pos": [
+        980,
+        40
+      ],
+      "size": [
+        180,
+        62
+      ],
+      "sources": [
+        {
+          "path": "deploy/helm/to-herd-cats-ai/templates/servicemonitor.yaml",
+          "line": 1,
+          "end_line": 21
+        },
+        {
+          "path": "deploy/helm/to-herd-cats-ai/templates/prometheusrule.yaml",
+          "line": 1,
+          "end_line": 14
+        }
+      ]
+    },
+    {
+      "id": "secrets",
+      "type": "security",
+      "label": "Secrets",
+      "sublabel": "per existingSecret",
+      "pos": [
+        260,
+        360
+      ],
+      "size": [
+        180,
+        62
+      ],
+      "sources": [
+        {
+          "path": "deploy/helm/to-herd-cats-ai/templates/secret-ref.yaml",
+          "line": 1,
+          "end_line": 12
+        },
+        {
+          "path": "deploy/helm/to-herd-cats-ai/templates/secret-internal-token.yaml",
+          "line": 1,
+          "end_line": 10
+        }
+      ]
+    },
+    {
+      "id": "migrate",
+      "type": "backend",
+      "label": "Migration",
+      "sublabel": "Job, vorher db-owner",
+      "pos": [
+        500,
+        360
+      ],
+      "size": [
+        180,
+        62
+      ],
+      "sources": [
+        {
+          "path": "deploy/helm/to-herd-cats-ai/templates/job-migrate.yaml",
+          "line": 1,
+          "end_line": 19
+        },
+        {
+          "path": "deploy/helm/to-herd-cats-ai/templates/job-migrate.yaml",
+          "line": 50,
+          "end_line": 60
+        }
+      ]
+    },
+    {
+      "id": "db",
+      "type": "database",
+      "label": "PostgreSQL",
+      "sublabel": "extern oder mitgeliefert",
+      "pos": [
+        740,
+        360
+      ],
+      "size": [
+        180,
+        62
+      ],
+      "sources": [
+        {
+          "path": "deploy/helm/to-herd-cats-ai/values.yaml",
+          "line": 311,
+          "end_line": 330
+        },
+        {
+          "path": "deploy/helm/to-herd-cats-ai/templates/postgresql.yaml",
+          "line": 1,
+          "end_line": 14
+        }
+      ]
+    },
+    {
+      "id": "netpol",
+      "type": "security",
+      "label": "NetworkPolicies",
+      "sublabel": "Egress nur erlaubt",
+      "pos": [
+        980,
+        360
+      ],
+      "size": [
+        180,
+        62
+      ],
+      "sources": [
+        {
+          "path": "deploy/helm/to-herd-cats-ai/templates/networkpolicy.yaml",
+          "line": 1,
+          "end_line": 20
+        },
+        {
+          "path": "deploy/helm/to-herd-cats-ai/templates/networkpolicy.yaml",
+          "line": 216,
+          "end_line": 264
+        }
+      ]
+    },
+    {
+      "id": "outside",
+      "type": "external",
+      "label": "Außerhalb",
+      "sublabel": "Modelle, Google, Mail",
+      "pos": [
+        1240,
+        360
+      ],
+      "size": [
+        180,
+        62
+      ],
+      "sources": [
+        {
+          "path": "deploy/helm/to-herd-cats-ai/templates/networkpolicy.yaml",
+          "line": 216,
+          "end_line": 285
+        }
+      ]
+    },
+    {
+      "id": "pvcbackups",
+      "type": "database",
+      "label": "PVC backups",
+      "sublabel": "Archive",
+      "pos": [
+        260,
+        520
+      ],
+      "size": [
+        180,
+        62
+      ],
+      "sources": [
+        {
+          "path": "deploy/helm/to-herd-cats-ai/templates/pvc-backups.yaml",
+          "line": 1,
+          "end_line": 10
+        }
+      ]
+    },
+    {
+      "id": "backup",
+      "type": "backend",
+      "label": "Sicherung",
+      "sublabel": "CronJob",
+      "pos": [
+        500,
+        520
+      ],
+      "size": [
+        180,
+        62
+      ],
+      "sources": [
+        {
+          "path": "deploy/helm/to-herd-cats-ai/templates/cronjob-backup.yaml",
+          "line": 13,
+          "end_line": 25
+        }
+      ]
+    },
+    {
+      "id": "worker",
+      "type": "backend",
+      "label": "Worker",
+      "sublabel": "Deployment",
+      "tag": "HPA, PDB",
+      "pos": [
+        740,
+        520
+      ],
+      "size": [
+        180,
+        62
+      ],
+      "sources": [
+        {
+          "path": "deploy/helm/to-herd-cats-ai/templates/deployment-worker.yaml",
+          "line": 1,
+          "end_line": 12
+        },
+        {
+          "path": "deploy/helm/to-herd-cats-ai/templates/hpa-worker.yaml",
+          "line": 1,
+          "end_line": 2
+        }
+      ]
+    },
+    {
+      "id": "pvcdata",
+      "type": "database",
+      "label": "PVC data",
+      "sublabel": "Anhänge /data, auch API",
+      "pos": [
+        500,
+        680
+      ],
+      "size": [
+        180,
+        62
+      ],
+      "sources": [
+        {
+          "path": "deploy/helm/to-herd-cats-ai/templates/pvc.yaml",
+          "line": 1,
+          "end_line": 10
+        },
+        {
+          "path": "deploy/helm/to-herd-cats-ai/templates/deployment-api.yaml",
+          "line": 97,
+          "end_line": 115
+        }
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Namespace des Helm-Release",
+      "wraps": [
+        "ingress",
+        "svc",
+        "api",
+        "collab",
+        "svcint",
+        "monitor",
+        "secrets",
+        "migrate",
+        "db",
+        "netpol",
+        "pvcbackups",
+        "backup",
+        "worker",
+        "pvcdata"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "from": "browser",
+      "to": "ingress",
+      "label": "HTTPS",
+      "variant": "emphasis"
+    },
+    {
+      "from": "ingress",
+      "to": "svc",
+      "variant": "emphasis"
+    },
+    {
+      "from": "svc",
+      "to": "api",
+      "variant": "emphasis"
+    },
+    {
+      "from": "api",
+      "to": "collab",
+      "label": "Relay"
+    },
+    {
+      "from": "monitor",
+      "to": "svcint",
+      "label": "/metrics"
+    },
+    {
+      "from": "svcint",
+      "to": "api"
+    },
+    {
+      "from": "secrets",
+      "to": "migrate",
+      "label": "Passwörter",
+      "variant": "security"
+    },
+    {
+      "from": "migrate",
+      "to": "db",
+      "label": "Schema"
+    },
+    {
+      "from": "api",
+      "to": "db",
+      "label": "SQL",
+      "variant": "emphasis"
+    },
+    {
+      "from": "worker",
+      "to": "db",
+      "label": "SQL"
+    },
+    {
+      "from": "worker",
+      "to": "netpol",
+      "label": "ausgehend"
+    },
+    {
+      "from": "netpol",
+      "to": "outside",
+      "variant": "security"
+    },
+    {
+      "from": "backup",
+      "to": "db",
+      "label": "pg_dump"
+    },
+    {
+      "from": "backup",
+      "to": "pvcbackups",
+      "label": "Archive"
+    },
+    {
+      "from": "backup",
+      "to": "pvcdata",
+      "label": "liest"
+    },
+    {
+      "from": "worker",
+      "to": "pvcdata",
+      "label": "/data"
+    }
+  ]
+}

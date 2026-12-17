@@ -12,6 +12,8 @@ oder das Helm-Chart ([`deploy/helm/to-herd-cats-ai/README.md`](../deploy/helm/to
 Die drei Wege im Vergleich stehen in [INSTALLATION.md](INSTALLATION.md), jede
 Einstellung mit Standard und Wirkung in [KONFIGURATION.md](KONFIGURATION.md).
 
+![Hostinger: Traefik vor dem Dienst app, dahinter die Datenbank db; init erzeugt die Geheimnisse, db-owner übergibt die Datenbank, backup sichert nach Zeitplan in das Volume backups](architektur/hostinger.svg)
+
 ## Was du brauchst
 
 - Einen Hostinger-VPS mit dem **Docker Manager** (Betriebssystem-Vorlage „Docker“).

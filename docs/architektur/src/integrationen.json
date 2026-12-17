@@ -1,0 +1,306 @@
+{
+  "schema_version": 1,
+  "diagram_type": "dataflow",
+  "meta": {
+    "title": "Integrationen: was gespeichert wird und was beim Anbieter bleibt",
+    "output": "integrationen.html",
+    "locale": "de",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/janschachtschabel/to-herd-cats-ai-harness",
+      "provider": "github",
+      "link_mode": "local-only",
+      "revision": "df96a39ceb21df2cdfe720fb2ca31a39b3cabf68"
+    },
+    "translations": {
+      "page.title": "{title} – Diagramm",
+      "legend.title": "Legende",
+      "diagram.description.dataflow": "Ein Datenflussdiagramm von to-herd-cats-ai, gezeichnet mit Archify.",
+      "legend.dataflow.emphasis": "Inhalt",
+      "legend.dataflow.security": "Zugang, Freigabe",
+      "legend.dataflow.dashed": "nur Auszug, Übernahme",
+      "legend.dataflow.database": "Speicher",
+      "legend.dataflow.default": "Datenfluss",
+      "node.focus": "{label} hervorheben",
+      "node.focus.detail": "{label} hervorheben, {detail}",
+      "node.context.dataflow": "Station im Datenfluss"
+    }
+  },
+  "stages": [
+    {
+      "label": "Beim Anbieter"
+    },
+    {
+      "label": "Bei jedem Abruf"
+    },
+    {
+      "label": "Bei uns gespeichert"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "gdrive",
+      "type": "external",
+      "label": "Google Drive",
+      "sublabel": "Dateien, Ordner",
+      "stage": 0,
+      "row": 0,
+      "tag": "bleibt dort",
+      "sources": [
+        {
+          "path": "backend/app/modules/drive/search.py",
+          "line": 1,
+          "end_line": 4
+        }
+      ]
+    },
+    {
+      "id": "driveask",
+      "type": "backend",
+      "label": "Ansehen, Suche",
+      "sublabel": "fragt Google live",
+      "stage": 1,
+      "row": 0,
+      "sources": [
+        {
+          "path": "backend/app/modules/drive/details.py",
+          "line": 1,
+          "end_line": 6
+        },
+        {
+          "path": "backend/app/modules/drive/search.py",
+          "line": 1,
+          "end_line": 6
+        }
+      ]
+    },
+    {
+      "id": "drivestore",
+      "type": "database",
+      "label": "Verknüpfung",
+      "sublabel": "Titel, Datei-ID",
+      "stage": 2,
+      "row": 0,
+      "tag": "Seite als Kopie",
+      "sources": [
+        {
+          "path": "backend/app/modules/drive/link_models.py",
+          "line": 1,
+          "end_line": 6
+        },
+        {
+          "path": "backend/app/modules/drive/taking_over.py",
+          "line": 1,
+          "end_line": 3
+        }
+      ]
+    },
+    {
+      "id": "mailbox",
+      "type": "external",
+      "label": "Postfach",
+      "sublabel": "IMAP, SMTP, Gmail",
+      "stage": 0,
+      "row": 1,
+      "tag": "bleibt dort",
+      "sources": [
+        {
+          "path": "backend/app/modules/mail/inbox.py",
+          "line": 1,
+          "end_line": 3
+        }
+      ]
+    },
+    {
+      "id": "mailask",
+      "type": "backend",
+      "label": "Posteingang",
+      "sublabel": "liest jedes Mal",
+      "stage": 1,
+      "row": 1,
+      "sources": [
+        {
+          "path": "backend/app/modules/mail/inbox.py",
+          "line": 1,
+          "end_line": 6
+        },
+        {
+          "path": "backend/app/modules/mail/intake.py",
+          "line": 1,
+          "end_line": 3
+        }
+      ]
+    },
+    {
+      "id": "mailstore",
+      "type": "database",
+      "label": "Übernommen",
+      "sublabel": "Ticket, Entwurf",
+      "stage": 2,
+      "row": 1,
+      "tag": "Kopie",
+      "sources": [
+        {
+          "path": "backend/app/modules/mail/ref_models.py",
+          "line": 1,
+          "end_line": 6
+        },
+        {
+          "path": "backend/app/modules/mail/draft_models.py",
+          "line": 1,
+          "end_line": 3
+        }
+      ]
+    },
+    {
+      "id": "calremote",
+      "type": "external",
+      "label": "Kalender",
+      "sublabel": "Google, CalDAV, .ics",
+      "stage": 0,
+      "row": 2,
+      "sources": [
+        {
+          "path": "backend/app/modules/calendars/sync/engine.py",
+          "line": 1,
+          "end_line": 6
+        }
+      ]
+    },
+    {
+      "id": "calsync",
+      "type": "backend",
+      "label": "Abgleich",
+      "sublabel": "Worker, beide Wege",
+      "stage": 1,
+      "row": 2,
+      "sources": [
+        {
+          "path": "backend/app/modules/calendars/sync/pull.py",
+          "line": 1,
+          "end_line": 6
+        },
+        {
+          "path": "backend/app/modules/calendars/subscription_import.py",
+          "line": 1,
+          "end_line": 6
+        }
+      ]
+    },
+    {
+      "id": "calstore",
+      "type": "database",
+      "label": "Termine",
+      "sublabel": "in eigenen Kalendern",
+      "stage": 2,
+      "row": 2,
+      "tag": "Spiegel",
+      "sources": [
+        {
+          "path": "backend/app/modules/calendars/sync/pull.py",
+          "line": 1,
+          "end_line": 6
+        }
+      ]
+    },
+    {
+      "id": "mcpsrv",
+      "type": "external",
+      "label": "MCP-Server",
+      "sublabel": "externe Werkzeuge",
+      "stage": 0,
+      "row": 3,
+      "sources": [
+        {
+          "path": "backend/app/modules/mcp_servers/tools.py",
+          "line": 1,
+          "end_line": 8
+        }
+      ]
+    },
+    {
+      "id": "mcpcall",
+      "type": "security",
+      "label": "Werkzeugaufruf",
+      "sublabel": "nur freigegebene",
+      "stage": 1,
+      "row": 3,
+      "sources": [
+        {
+          "path": "backend/app/modules/mcp_servers/calls.py",
+          "line": 1,
+          "end_line": 8
+        }
+      ]
+    },
+    {
+      "id": "mcpstore",
+      "type": "database",
+      "label": "Journal",
+      "sublabel": "Ergebnis, Fingerabdruck",
+      "stage": 2,
+      "row": 3,
+      "sources": [
+        {
+          "path": "backend/app/modules/mcp_servers/models.py",
+          "line": 15,
+          "end_line": 18
+        },
+        {
+          "path": "backend/app/modules/agents/journal.py",
+          "line": 1,
+          "end_line": 6
+        }
+      ]
+    }
+  ],
+  "flows": [
+    {
+      "from": "gdrive",
+      "to": "driveask",
+      "label": "Inhalt",
+      "variant": "emphasis"
+    },
+    {
+      "from": "driveask",
+      "to": "drivestore",
+      "label": "nur Titel",
+      "variant": "dashed"
+    },
+    {
+      "from": "mailbox",
+      "to": "mailask",
+      "label": "Mails",
+      "variant": "emphasis"
+    },
+    {
+      "from": "mailask",
+      "to": "mailstore",
+      "label": "Übernahme",
+      "variant": "dashed"
+    },
+    {
+      "from": "calremote",
+      "to": "calsync",
+      "label": "Änderungen",
+      "variant": "emphasis"
+    },
+    {
+      "from": "calsync",
+      "to": "calstore",
+      "label": "gespiegelt",
+      "variant": "emphasis"
+    },
+    {
+      "from": "mcpcall",
+      "to": "mcpsrv",
+      "label": "Aufruf",
+      "variant": "security"
+    },
+    {
+      "from": "mcpcall",
+      "to": "mcpstore",
+      "label": "Ergebnis"
+    }
+  ]
+}
