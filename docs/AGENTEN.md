@@ -679,7 +679,9 @@ Zwei Werkzeuge (Plan M11 Task 19, Entscheidungen 19, 20 und 22;
   und sendet nichts. Das Ergebnis nennt nur die ID und Version des Entwurfs, nie
   Postfach oder Adresse. Ohne `mailbox_id` und ohne `reply_to_ticket` schreibt es nichts
   und nennt die Postfächer, aus denen die Person senden darf, nur mit ID und
-  Bezeichnung (ist ihr eigenes darunter, setzt das die persönliche Marke); eine
+  Bezeichnung (ist ihr eigenes darunter, setzt das die persönliche Marke); auch mit
+  `draft_mail` auf „bestätigen“ fragt dieser Aufruf keine Freigabe an, er schreibt ja
+  nichts (ebenso wenig ein Aufruf, dessen Postfach oder Ticket abgelehnt wird); eine
   Bezeichnung, die die Adresse ist, ganz oder gekürzt, erscheint als „(no label)“, nie
   die Adresse (dieselbe Regel wie in der Aktivität). Postfächer
   sind ihr **eigenes**, unter den Bedingungen des Lesens (für ihre Agenten geöffnet, nur
@@ -719,10 +721,14 @@ Zwei Werkzeuge (Plan M11 Task 19, Entscheidungen 19, 20 und 22;
   gleich nach dem Aufruf in einer eigenen Transaktion am Entwurf vermerkt, mit Metrik
   (nach dem Commit gezählt) und Audit, bevor der Lauf geprüft wird: auch ein
   abgebrochener Lauf, einer, dessen Lease ein anderer Worker übernahm, oder einer über
-  seiner Frist lässt keinen Entwurf in `sending` zurück. Die Freigabe gilt erst als
-  „ausgeführt“, wenn das Senden begonnen hat; lehnt das Postfach den Beginn ab (etwa
-  die Tagesgrenze) oder endet der Aufruf vor oder an der Freigabe, gilt sie als
-  „veraltet“. Höchstens `HERD_MAIL_MAX_SENDS_PER_RUN` Sendungen je Lauf
+  seiner Frist lässt keinen Entwurf in `sending` zurück. Läuft nur dieser Vermerk in
+  eine Zeitgrenze der Datenbank (gesperrte Zeilen), bleibt der Entwurf in `sending`
+  und gilt nach zwei Minuten als „unbekannt“; das Modell liest dann ebenfalls
+  `mail.send_outcome_unknown` (die Mail ist womöglich hinausgegangen, nicht noch einmal
+  entwerfen oder senden), nie „nichts wurde behalten, später erneut versuchen“. Die
+  Freigabe gilt erst als „ausgeführt“, wenn das Senden begonnen hat; lehnt das
+  Postfach den Beginn ab (etwa die Tagesgrenze) oder endet der Aufruf vor oder an der
+  Freigabe, gilt sie als „veraltet“. Höchstens `HERD_MAIL_MAX_SENDS_PER_RUN` Sendungen je Lauf
   (`mail.sends_exhausted`); jede begonnene zählt, auch eine, die das Postfach dann
   ablehnt. Das Audit `mail.sent` trägt das System als Handelnden und nennt Lauf und
   Agent (`run_id`, `agent_id`, nur IDs). Entwurf und Senden im eigenen Postfach der

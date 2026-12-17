@@ -316,7 +316,9 @@ Für Entwickler: `backend/app/modules/mail/` (`mailboxes.py`, `mailbox_changes.p
   `imap`/`gmail`, `op` `list`, `search`, `fetch_text`, `fetch_to`; `outcome` `ok`,
   `busy` oder der Code ohne `mail.`) und `herd_mail_parse_total{outcome}` (`read`,
   `partial`, `head`, `attachment`, `attachment_missing`, `too_costly`, `busy`) und
-  `herd_mail_sends_total{outcome}` (`sent`, `failed`, `unknown`, `limited`; Task 13);
+  `herd_mail_sends_total{outcome}` (`sent`, `failed`, `unknown`, `limited`; Task 13;
+  `unknown` nur, wenn ein laufender Prozess den Ausgang so vermerkt, nicht ein Senden,
+  dessen Prozess vorher verloren ging);
   `op` kennt dazu `send` und `file_sent`. Nie ein
   Host, eine Adresse, ein Betreff oder eine Kennung in einem Label.
 - **Eingang** (Task 15b): eine eigene Schleife im Worker neben der Fälligkeitsschleife
@@ -362,7 +364,7 @@ Für Entwickler: `backend/app/modules/mail/` (`mailboxes.py`, `mailbox_changes.p
   |---|---|
   | `HerdMailPollLagging` | ein Team-Postfach wartet über 30 Minuten über seine Zeit hinaus auf den Eingang (`herd_mail_poll_lag_seconds` > 1.800, 10 Minuten lang) |
   | `HerdMailboxesFailing` | mindestens 3 Postfächer `failing` oder mindestens die Hälfte der laufenden (30 Minuten lang) |
-  | `HerdMailSendUnknown` | in 24 Stunden ging mindestens ein Senden mit unklarem Ausgang aus (`unknown`): jemand muss nachsehen, ob die Mail ankam, bevor sie erneut gesendet wird |
+  | `HerdMailSendUnknown` | in 24 Stunden ging mindestens ein Senden mit unklarem Ausgang aus (`unknown`): jemand muss nachsehen, ob die Mail ankam, bevor sie erneut gesendet wird. Gezählt wird nur, was ein laufender Prozess als unklar vermerkt: ging der API-Prozess oder Worker zwischen Beginn und Vermerk verloren (oder lief der Vermerk in eine Zeitgrenze der Datenbank), steht der Entwurf nach zwei Minuten ebenfalls auf „unbekannt“, ohne dass dieser Alarm feuert; solche Entwürfe zeigt nur die Mail-Ansicht |
   | `HerdMailIntakeSkipping` | der Eingang übersprang in der letzten Stunde eine Mail (dreimal gescheitert); das Protokoll `mail.intake_skipped` nennt das Postfach |
 
 - Passwörter liegen nur als `enc:` unter `HERD_SECRET_KEY`; ohne Schlüssel scheitert

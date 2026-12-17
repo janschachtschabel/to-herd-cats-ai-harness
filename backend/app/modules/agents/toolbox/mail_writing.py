@@ -171,9 +171,11 @@ async def draft_mail(ctx: ToolContext, args: DraftMailArgs) -> ToolResult:
 
 
 async def draft_subjects(ctx: ToolContext, args: DraftMailArgs) -> list[Subject] | None:
-    """The mailbox the draft goes into, at its `route_version` (none named: nothing)."""
+    """The mailbox the draft goes into, at its `route_version`. None when the call
+    writes nothing (no mailbox named: it only lists them; or a refused target): the
+    gate lets it run unreleased and the tool answers itself (review M11c RM11C-1)."""
     found = await _target(ctx, await mail_for(ctx), args)
     if found is None or isinstance(found, ToolResult):
-        return []
+        return None
     box = found[0]
     return [Subject("mailbox", box.id, box.route_version, box.space_id)]

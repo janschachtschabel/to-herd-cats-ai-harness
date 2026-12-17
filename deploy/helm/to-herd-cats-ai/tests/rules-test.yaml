@@ -1329,7 +1329,7 @@ tests:
               job: herd-api
             exp_annotations:
               summary: "A mail send of herd/herd-api ended without knowing whether the mail went out"
-              description: "The mail server did not confirm a mail whose text had begun to go out (timeout, cut connection, an unreadable answer). Its draft stands as unknown: the person (or, for an agent's send_mail, the asker) decides whether to send it again or discard it; a second send carries the same Message-ID. Many of them point at the SMTP server or the way out to it (mail.egress; the clocks of API nodes and workers must agree, docs/MAIL.md)."
+              description: "The mail server did not confirm a mail whose text had begun to go out (timeout, cut connection, an unreadable answer). Its draft stands as unknown: the person (or, for an agent's send_mail, the asker) decides whether to send it again or discard it; a second send carries the same Message-ID. Many of them point at the SMTP server or the way out to it (mail.egress; the clocks of API nodes and workers must agree, docs/MAIL.md). It does not count a send whose process was lost between beginning it and recording its outcome (an API pod or worker that died, or a record that timed out): such a draft also reads unknown in the mail view two minutes later, without this alert; look at drafts left in sending or unknown there."
       - eval_time: 26h
         alertname: HerdMailSendUnknown
         exp_alerts: []

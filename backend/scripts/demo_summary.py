@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 from scripts import demo_calendar, demo_drive, demo_mail, demo_mcp, demo_oidc
 
 if TYPE_CHECKING:
-    from scripts.demo_seed import Seeded
+    from scripts.demo_build import Seeded
 
 
 def line(seeded: "Seeded", *, calendar_stub: str | None, totp_file: Path | None) -> str:

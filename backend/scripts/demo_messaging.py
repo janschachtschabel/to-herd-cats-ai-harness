@@ -12,7 +12,7 @@ import httpx
 from scripts.demo_api import DemoFailed, call, mention, post
 
 if TYPE_CHECKING:
-    from scripts.demo_seed import Seeded
+    from scripts.demo_build import Seeded
 
 SYSTEM_ENTRIES = 3  # page.created, page.published, page.version_restored
 

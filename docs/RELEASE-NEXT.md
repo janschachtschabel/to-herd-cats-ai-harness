@@ -549,6 +549,13 @@ dahin gilt:
   [`demo/m11.md`](demo/m11.md)). **Gegen echtes Google sind Drive und Gmail noch nicht
   geprüft (Frage J1):** die Abnahme von M11 steht gegen Stubs, bis ein OAuth-Client von
   Google vorliegt.
+- Die Prüfung von M11c (ohne Migration, ohne Einstellung, ohne Route; nichts zu tun):
+  ein `draft_mail`-Aufruf, der nur die Postfächer auflistet, fragt auch bei „bestätigen“
+  keine Freigabe mehr an; läuft der Vermerk einer gesendeten Mail eines Agenten in eine
+  Zeitgrenze der Datenbank, hört das Modell, dass die Mail womöglich hinausging, statt
+  „nichts behalten“. `HerdMailSendUnknown` sieht kein Senden, dessen Prozess zwischen
+  Beginn und Vermerk verloren ging; solche Entwürfe stehen nach zwei Minuten in der
+  Mail-Ansicht auf „unbekannt“ ([`MAIL.md`](MAIL.md#betrieb)).
 - Die Modulprüfung M10a des Kalenderkerns (ohne Migration und ohne Einstellung): ein Abo
   im persönlichen Bereich macht niemanden belegt; eine private oder abgesagte Ausnahme
   bleibt es, wenn ihre Serie wieder öffentlich wird oder wieder stattfindet; Inhalt
