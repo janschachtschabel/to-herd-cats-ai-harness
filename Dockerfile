@@ -118,6 +118,9 @@ COPY --from=python /app /app
 COPY --from=frontend /src/frontend/dist /app/static
 COPY --from=collab /usr/local/bin/node /usr/local/bin/node
 COPY --from=collab /src/collab /app/collab
+# The product's licence and notices, and the bundled font's licence (review G5-9).
+COPY LICENSE NOTICE /app/
+COPY --from=frontend /src/frontend/node_modules/@fontsource-variable/inter/LICENSE /app/licenses/inter-OFL-1.1.txt
 # The files volume (attachments): owned by the app user, so that a fresh named volume
 # mounted here (docker copies the directory's owner into it) is writable.
 # The same for the Hostinger stack's secret volumes (docker-compose.yml in the repo's

@@ -107,3 +107,18 @@ def test_the_dockerfile_copies_the_whole_app_into_the_image() -> None:
     runtime = text.rsplit("\nFROM ", 1)[1]
     assert re.search(r"^COPY --from=python /app /app$", runtime, re.M)
     assert 'ENTRYPOINT ["/usr/bin/tini", "--", "python", "-m", "app.launch"]' in runtime
+
+
+def test_the_image_carries_the_products_licence_and_notices() -> None:
+    """Review G5-9: the root LICENSE and NOTICE reach the build and the image's /app,
+    and the bundled font's OFL-1.1 text travels with it (NOTICE names it)."""
+    for path in ("LICENSE", "NOTICE"):
+        assert (ROOT / path).is_file() and in_context(path), path
+    text = (ROOT / "Dockerfile").read_text(encoding="utf-8")
+    runtime = text.rsplit("\nFROM ", 1)[1]
+    assert re.search(r"^COPY LICENSE NOTICE /app/$", runtime, re.M)
+    font = "/src/frontend/node_modules/@fontsource-variable/inter/LICENSE"
+    assert f"COPY --from=frontend {font} /app/licenses/inter-OFL-1.1.txt" in runtime
+    notice = (ROOT / "NOTICE").read_text(encoding="utf-8")
+    assert "Inter" in notice and "SIL Open Font License" in notice
+    assert "licenses/inter-OFL-1.1.txt" in notice
