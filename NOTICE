@@ -7,3 +7,9 @@ f25a35d97b8f776bae5361a19172c4d23b7694d6, licensed under the Apache License,
 Version 2.0. The adapted files lie in backend/app/skill_library/skills/; every one
 of them was modified. backend/app/skill_library/NOTICE names each file with its
 source path, and backend/app/skill_library/LICENSE holds the licence they came with.
+
+The architecture diagrams in docs/architektur/ were drawn with Archify,
+https://github.com/tt-a1i/archify, at commit 694919b8b402137380e97b4f65f0f9ae244cf622,
+licensed under the Apache License, Version 2.0. Archify is used as a tool only and
+is not part of this product's code; each SVG carries Archify's notices as it wrote
+them.

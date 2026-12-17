@@ -1,0 +1,328 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Ein Agentenlauf: vom Auslöser bis zur Antwort",
+    "viewBox": [
+      1080,
+      680
+    ],
+    "column_fit": "spread",
+    "output": "agentenlauf.html",
+    "locale": "de",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/janschachtschabel/to-herd-cats-ai-harness",
+      "provider": "github",
+      "link_mode": "local-only",
+      "revision": "df96a39ceb21df2cdfe720fb2ca31a39b3cabf68"
+    },
+    "translations": {
+      "page.title": "{title} – Diagramm",
+      "legend.title": "Legende",
+      "diagram.description.sequence": "Ein Ablaufdiagramm von to-herd-cats-ai, gezeichnet mit Archify.",
+      "legend.sequence.emphasis": "Hauptweg",
+      "legend.sequence.return": "Antwort",
+      "legend.sequence.security": "Prüfung",
+      "legend.sequence.dashed": "später / asynchron",
+      "legend.sequence.default": "Aufruf",
+      "node.focus": "{label} hervorheben",
+      "node.focus.detail": "{label} hervorheben, {detail}",
+      "node.context.sequence": "Beteiligter"
+    }
+  },
+  "participants": [
+    {
+      "id": "person",
+      "type": "frontend",
+      "label": "Person",
+      "sublabel": "Thread, Karte",
+      "sources": [
+        {
+          "path": "backend/app/modules/agents/approvals/cards.py",
+          "line": 1,
+          "end_line": 8
+        },
+        {
+          "path": "backend/app/modules/agents/place.py",
+          "line": 1,
+          "end_line": 8
+        }
+      ]
+    },
+    {
+      "id": "trigger",
+      "type": "messagebus",
+      "label": "Auslöser",
+      "sublabel": "Erwähnung, Ticket",
+      "sources": [
+        {
+          "path": "backend/app/modules/agents/triggers.py",
+          "line": 1,
+          "end_line": 14
+        }
+      ]
+    },
+    {
+      "id": "worker",
+      "type": "backend",
+      "label": "Lauf",
+      "sublabel": "Worker, Lease",
+      "sources": [
+        {
+          "path": "backend/app/worker/runs.py",
+          "line": 1,
+          "end_line": 14
+        },
+        {
+          "path": "backend/app/modules/agents/executor.py",
+          "line": 1,
+          "end_line": 14
+        }
+      ]
+    },
+    {
+      "id": "host",
+      "type": "backend",
+      "label": "Schritt",
+      "sublabel": "StepHost",
+      "sources": [
+        {
+          "path": "backend/app/modules/agents/step_host.py",
+          "line": 1,
+          "end_line": 14
+        }
+      ]
+    },
+    {
+      "id": "checks",
+      "type": "security",
+      "label": "Prüfungen",
+      "sublabel": "Rechte, Richtlinie",
+      "sources": [
+        {
+          "path": "backend/app/modules/agents/step_checks.py",
+          "line": 1,
+          "end_line": 6
+        },
+        {
+          "path": "backend/app/modules/agents/executor.py",
+          "line": 6,
+          "end_line": 18
+        }
+      ]
+    },
+    {
+      "id": "model",
+      "type": "external",
+      "label": "Modell",
+      "sublabel": "nur über runtime/",
+      "sources": [
+        {
+          "path": "backend/app/runtime/loop.py",
+          "line": 1,
+          "end_line": 14
+        }
+      ]
+    },
+    {
+      "id": "tool",
+      "type": "backend",
+      "label": "Werkzeug",
+      "sublabel": "über die Dienste",
+      "sources": [
+        {
+          "path": "backend/app/modules/agents/toolbox/base.py",
+          "line": 1,
+          "end_line": 10
+        }
+      ]
+    },
+    {
+      "id": "gate",
+      "type": "security",
+      "label": "Freigabe",
+      "sublabel": "bei confirm",
+      "sources": [
+        {
+          "path": "backend/app/modules/agents/approvals/gate.py",
+          "line": 1,
+          "end_line": 14
+        },
+        {
+          "path": "backend/app/modules/agents/control.py",
+          "line": 1,
+          "end_line": 12
+        }
+      ]
+    },
+    {
+      "id": "journal",
+      "type": "database",
+      "label": "Journal",
+      "sublabel": "run_event",
+      "sources": [
+        {
+          "path": "backend/app/modules/agents/journal.py",
+          "line": 1,
+          "end_line": 13
+        },
+        {
+          "path": "backend/app/modules/agents/closing.py",
+          "line": 1,
+          "end_line": 12
+        }
+      ]
+    }
+  ],
+  "segments": [
+    {
+      "from": 160,
+      "to": 238,
+      "label": "Auslösen"
+    },
+    {
+      "from": 262,
+      "to": 366,
+      "label": "Modellschritt"
+    },
+    {
+      "from": 390,
+      "to": 550,
+      "label": "Werkzeugschritt"
+    }
+  ],
+  "messages": [
+    {
+      "from": "person",
+      "to": "trigger",
+      "y": 172,
+      "label": "erwähnt Agenten"
+    },
+    {
+      "from": "trigger",
+      "to": "worker",
+      "y": 200,
+      "label": "Lauf in Warteschlange"
+    },
+    {
+      "from": "worker",
+      "to": "host",
+      "y": 228,
+      "label": "übernimmt mit Lease",
+      "variant": "emphasis"
+    },
+    {
+      "from": "host",
+      "to": "checks",
+      "y": 274,
+      "label": "prüft vor jedem Aufruf",
+      "variant": "security"
+    },
+    {
+      "from": "host",
+      "to": "model",
+      "y": 302,
+      "label": "model_request",
+      "variant": "emphasis"
+    },
+    {
+      "from": "model",
+      "to": "host",
+      "y": 330,
+      "label": "Werkzeugaufruf",
+      "variant": "return"
+    },
+    {
+      "from": "host",
+      "to": "journal",
+      "y": 358,
+      "label": "Schritt notiert"
+    },
+    {
+      "from": "host",
+      "to": "gate",
+      "y": 402,
+      "label": "Freigabe nötig?",
+      "variant": "security"
+    },
+    {
+      "from": "gate",
+      "to": "person",
+      "y": 430,
+      "label": "Karte, Lauf wartet"
+    },
+    {
+      "from": "person",
+      "to": "gate",
+      "y": 458,
+      "label": "gibt frei",
+      "variant": "emphasis"
+    },
+    {
+      "from": "gate",
+      "to": "host",
+      "y": 486,
+      "label": "Lauf geht weiter",
+      "variant": "return"
+    },
+    {
+      "from": "host",
+      "to": "tool",
+      "y": 514,
+      "label": "ausführen",
+      "variant": "emphasis"
+    },
+    {
+      "from": "tool",
+      "to": "journal",
+      "y": 542,
+      "label": "Wirkung und Eintrag"
+    },
+    {
+      "from": "worker",
+      "to": "person",
+      "y": 572,
+      "label": "Antwort im Thread",
+      "variant": "return"
+    }
+  ],
+  "activations": [
+    {
+      "participant": "worker",
+      "from": 223,
+      "to": 578,
+      "type": "backend"
+    },
+    {
+      "participant": "host",
+      "from": 228,
+      "to": 520,
+      "type": "backend"
+    },
+    {
+      "participant": "checks",
+      "from": 269,
+      "to": 280,
+      "type": "security"
+    },
+    {
+      "participant": "model",
+      "from": 297,
+      "to": 336,
+      "type": "external"
+    },
+    {
+      "participant": "gate",
+      "from": 405,
+      "to": 492,
+      "type": "security"
+    },
+    {
+      "participant": "tool",
+      "from": 509,
+      "to": 548,
+      "type": "backend"
+    }
+  ]
+}

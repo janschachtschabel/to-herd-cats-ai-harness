@@ -1,0 +1,275 @@
+{
+  "schema_version": 3,
+  "diagram_type": "lifecycle",
+  "meta": {
+    "title": "Sicherung: sichern, prüfen, einspielen",
+    "output": "sicherung.html",
+    "locale": "de",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/janschachtschabel/to-herd-cats-ai-harness",
+      "provider": "github",
+      "link_mode": "local-only",
+      "revision": "df96a39ceb21df2cdfe720fb2ca31a39b3cabf68"
+    },
+    "translations": {
+      "page.title": "{title} – Diagramm",
+      "legend.title": "Legende",
+      "diagram.description.lifecycle": "Ein Zustandsdiagramm von to-herd-cats-ai, gezeichnet mit Archify.",
+      "legend.lifecycle.start": "Anfang",
+      "legend.lifecycle.active": "läuft",
+      "legend.lifecycle.waiting": "wartet",
+      "legend.lifecycle.decision": "Prüfung",
+      "legend.lifecycle.success": "Erfolg",
+      "legend.lifecycle.failure": "Fehler / Abbruch",
+      "legend.lifecycle.neutral": "neutral",
+      "legend.lifecycle.external": "außerhalb",
+      "legend.lifecycle.final": "Ende",
+      "node.focus": "{label} hervorheben",
+      "node.focus.detail": "{label} hervorheben, {detail}",
+      "node.context.lifecycle": "Zustand"
+    }
+  },
+  "mainPath": [
+    "sichern",
+    "pruefen",
+    "bereit",
+    "einspielen",
+    "wartung",
+    "betrieb"
+  ],
+  "states": [
+    {
+      "id": "sichern",
+      "type": "start",
+      "label": "Sichern",
+      "sublabel": "Zeitplan oder Hand",
+      "tag": "ein Snapshot",
+      "step": "01",
+      "sources": [
+        {
+          "path": "backend/app/ops/schedule.py",
+          "line": 1,
+          "end_line": 5
+        },
+        {
+          "path": "backend/app/ops/cli_run.py",
+          "line": 1,
+          "end_line": 8
+        },
+        {
+          "path": "backend/app/ops/backup.py",
+          "line": 1,
+          "end_line": 18
+        }
+      ]
+    },
+    {
+      "id": "pruefen",
+      "type": "decision",
+      "label": "Prüfen",
+      "sublabel": "zurückgelesen",
+      "step": "02",
+      "sources": [
+        {
+          "path": "backend/app/ops/backup.py",
+          "line": 19,
+          "end_line": 19
+        }
+      ]
+    },
+    {
+      "id": "bereit",
+      "type": "success",
+      "label": "Archiv gut",
+      "sublabel": "Aufbewahrung",
+      "step": "03",
+      "sources": [
+        {
+          "path": "backend/app/ops/cli_run.py",
+          "line": 1,
+          "end_line": 8
+        },
+        {
+          "path": "backend/app/ops/retention.py",
+          "line": 1,
+          "end_line": 6
+        }
+      ]
+    },
+    {
+      "id": "einspielen",
+      "type": "active",
+      "label": "Einspielen",
+      "sublabel": "Schutzarchiv",
+      "step": "04",
+      "sources": [
+        {
+          "path": "backend/app/ops/replace.py",
+          "line": 1,
+          "end_line": 10
+        }
+      ]
+    },
+    {
+      "id": "wartung",
+      "type": "waiting",
+      "label": "Wartung",
+      "sublabel": "API antwortet 503",
+      "step": "05",
+      "sources": [
+        {
+          "path": "backend/app/ops/replace.py",
+          "line": 11,
+          "end_line": 18
+        },
+        {
+          "path": "backend/app/modules/maintenance/middleware.py",
+          "line": 1,
+          "end_line": 6
+        }
+      ]
+    },
+    {
+      "id": "betrieb",
+      "type": "success",
+      "label": "In Betrieb",
+      "sublabel": "migriert",
+      "step": "06",
+      "sources": [
+        {
+          "path": "backend/app/ops/replace.py",
+          "line": 27,
+          "end_line": 30
+        }
+      ]
+    },
+    {
+      "id": "fehler",
+      "type": "failure",
+      "label": "Fehlgeschlagen",
+      "sublabel": "Alarm",
+      "sources": [
+        {
+          "path": "backend/app/ops/backup.py",
+          "line": 27,
+          "end_line": 32
+        }
+      ]
+    },
+    {
+      "id": "offsite",
+      "type": "external",
+      "label": "Offsite",
+      "sublabel": "restic",
+      "sources": [
+        {
+          "path": "backend/app/ops/offsite.py",
+          "line": 1,
+          "end_line": 6
+        }
+      ]
+    },
+    {
+      "id": "demo",
+      "type": "active",
+      "label": "Demo-Daten laden",
+      "sublabel": "nach Sicherung",
+      "sources": [
+        {
+          "path": "backend/app/demo/service.py",
+          "line": 10,
+          "end_line": 19
+        },
+        {
+          "path": "backend/app/demo/runner.py",
+          "line": 1,
+          "end_line": 5
+        }
+      ]
+    },
+    {
+      "id": "zurueck",
+      "type": "neutral",
+      "label": "Zurückgerollt",
+      "sublabel": "alter Stand",
+      "sources": [
+        {
+          "path": "backend/app/ops/replace.py",
+          "line": 19,
+          "end_line": 23
+        }
+      ]
+    },
+    {
+      "id": "unklar",
+      "type": "failure",
+      "label": "Stand unklar",
+      "sublabel": "Wartung bleibt",
+      "sources": [
+        {
+          "path": "backend/app/ops/replace.py",
+          "line": 23,
+          "end_line": 25
+        },
+        {
+          "path": "backend/app/ops/swap_outcome.py",
+          "line": 1,
+          "end_line": 6
+        }
+      ]
+    }
+  ],
+  "transitions": [
+    {
+      "from": "sichern",
+      "to": "pruefen"
+    },
+    {
+      "from": "pruefen",
+      "to": "bereit",
+      "variant": "emphasis"
+    },
+    {
+      "from": "bereit",
+      "to": "einspielen"
+    },
+    {
+      "from": "einspielen",
+      "to": "wartung"
+    },
+    {
+      "from": "wartung",
+      "to": "betrieb",
+      "variant": "emphasis"
+    },
+    {
+      "from": "pruefen",
+      "to": "fehler",
+      "label": "fehlerhaft",
+      "variant": "security"
+    },
+    {
+      "from": "bereit",
+      "to": "offsite",
+      "label": "kopiert",
+      "variant": "dashed"
+    },
+    {
+      "from": "bereit",
+      "to": "demo",
+      "label": "danach"
+    },
+    {
+      "from": "wartung",
+      "to": "zurueck",
+      "label": "Fehler, Abbruch"
+    },
+    {
+      "from": "wartung",
+      "to": "unklar",
+      "label": "Tausch kaputt",
+      "variant": "security"
+    }
+  ]
+}

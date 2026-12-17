@@ -139,6 +139,12 @@ Hybride Suche, Embeddings und Docling (M5 Tasks 8 bis 11) folgen.
 | Speicher | PostgreSQL (alle Daten, auch Seiten, Versionen, Yjs-Stände); Volume `/data` (`HERD_DATA_DIR`) für Anhänge und temporäre Dateien von Upload, Import und Export; seit M9 ein Volume für Sicherungsarchive (`HERD_BACKUP_DIR`, Standard `/backups`; seit M9b auch an API und Worker für die Verwaltung); seit M9b statt `/data` für Anhänge wahlweise ein S3-kompatibler Speicher (`HERD_STORAGE=s3`, `HERD_S3_*`) |
 | Lizenz | Apache-2.0 |
 
+## Aufbau
+
+![Überblick: Browser und Reverse-Proxy vor der API; API, Worker und Collab mit PostgreSQL, Dateien und Sicherungen; Modellanbieter, MCP, Google, IMAP/SMTP und OIDC nur über den Egress-Schutz](architektur/ueberblick.svg)
+
+Weitere Diagramme: [`architektur/README.md`](architektur/README.md).
+
 ## Funktionen mit Laufzeit und Kosten
 
 Gemessen gegen die Compose-Referenz (ein App-Container mit `HERD_ROLE=all`, also API und

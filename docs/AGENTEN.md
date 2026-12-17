@@ -23,6 +23,16 @@ Wer keine hat, sieht keine Agenten zur Auswahl, keine Läufe und keine KI-Menüs
 Agenten in Gesprächen geschrieben haben, liest jede und jeder normal, mit dem
 KI-Kennzeichen.
 
+Ein Lauf von der Erwähnung bis zur Antwort, mit den Prüfungen vor jedem Aufruf und
+der Freigabe, auf die er wartet:
+
+![Agentenlauf: eine Erwähnung legt einen Lauf an, der Worker übernimmt ihn, jeder Schritt wird vor dem Modell- und Werkzeugaufruf geprüft, eine Freigabe lässt ihn warten, Wirkung und Journaleintrag werden zusammen geschrieben, die Antwort steht im Thread](architektur/agentenlauf.svg)
+
+Was Agenten aus Drive, Mail, Kalendern und über MCP lesen, liegt zum größten Teil beim
+Anbieter:
+
+![Integrationen: Drive-Dateien und Mails bleiben beim Anbieter und werden bei jedem Abruf gefragt, gespeichert werden nur Verknüpfungen und Übernommenes; Kalender werden gespiegelt; MCP-Ergebnisse stehen im Journal](architektur/integrationen.svg)
+
 ### Was ein Agent ist
 
 Ein Agent hat einen Namen, eine Kurzvorstellung, Anweisungen (darin auch seine

@@ -10,6 +10,14 @@ einrichten und wie weit die Installation wachsen kann.
 | **Docker Compose** | wer einen eigenen Server mit Docker betreibt und Kommandozeile und Reverse Proxy kennt | einen Linux-Server mit Docker und Compose v2, einen Reverse Proxy mit TLS | [unten](#docker-compose-auf-einem-eigenen-server) und die [Compose-Referenz](../deploy/compose/README.md) |
 | **Helm (Kubernetes)** | Organisationen mit einem Kubernetes-Cluster, die mehrere Knoten, Autoskalierung und Ausfallsicherheit wollen | einen Cluster, eine externe PostgreSQL-Datenbank, einen Ingress mit TLS | [Chart-README](../deploy/helm/to-herd-cats-ai/README.md) |
 
+So sieht der einfachste Weg aus, eine Hostinger-Installation:
+
+![Hostinger: Traefik vor dem Dienst app, dahinter die Datenbank db; init erzeugt die Geheimnisse, db-owner übergibt die Datenbank, backup sichert nach Zeitplan in das Volume backups](architektur/hostinger.svg)
+
+Und so das Helm-Chart in einem Cluster:
+
+![Cluster: Ingress und Service vor den API-Pods mit HPA und PDB, Collab, Worker, Migrations-Job, Sicherungs-CronJob, PostgreSQL, Secrets, NetworkPolicies und ServiceMonitor](architektur/cluster.svg)
+
 ## Wie Sie wählen
 
 - **Sie wollen einfach anfangen?** Nehmen Sie Hostinger. Domain, E-Mail-Adresse und
