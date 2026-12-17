@@ -204,6 +204,54 @@ export interface paths {
         patch: operations["update_calendar_app_api_admin_calendar_oauth_clients__client_id__patch"];
         trace?: never;
     };
+    "/api/admin/demo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Demo State
+         * @description Whether the demo is there, under way or failed, and whether loading it needs
+         *     the typed word and a backup first (`fresh`).
+         */
+        get: operations["demo_state_api_admin_demo_get"];
+        put?: never;
+        /**
+         * Load Demo
+         * @description Load the demo: a backup first where one can be made, then the people, „Team
+         *     Nord“ and its content through the public API; `backup.changed` tells each step.
+         *     409 `demo.running`, `demo.exists`, `demo.backup_required`, `backup.already_running`;
+         *     422 `demo.password_invalid`, `demo.confirm_required`.
+         */
+        post: operations["load_demo_api_admin_demo_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/demo/lock-people": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Lock Demo People
+         * @description Deactivate the demo people (their sessions end); idempotent.
+         */
+        post: operations["lock_demo_people_api_admin_demo_lock_people_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/dm-inspect": {
         parameters: {
             query?: never;
@@ -8452,6 +8500,89 @@ export interface components {
          */
         Delivery: "internal" | "provider" | "pending" | "not_sent";
         /**
+         * DemoAgents
+         * @enum {string}
+         */
+        DemoAgents: "made" | "skipped";
+        /**
+         * DemoLoadIn
+         * @description `people_password`: the three demo people's password (the app's password rules;
+         *     422 `demo.password_invalid` with the rule in `details.reason`). `confirm`: the
+         *     typed word `demo.example`, needed where the installation is not fresh.
+         */
+        DemoLoadIn: {
+            /** Confirm */
+            confirm?: string | null;
+            /**
+             * People Password
+             * Format: password
+             */
+            people_password: string;
+        };
+        /**
+         * DemoLoadOut
+         * @description The load: `interrupted` is a `running` one whose process ended (begun more than
+         *     15 minutes ago, or a backup was restored since it began). `step`: the part under
+         *     way or where it stopped (`backup`, `people`, `pages`, `messaging`, `tickets`,
+         *     `sprints`, `calendar`, `agents`); `archive`: the backup made before it.
+         */
+        DemoLoadOut: {
+            agents: components["schemas"]["DemoAgents"] | null;
+            /** Archive */
+            archive: string | null;
+            /** Error Code */
+            error_code: string | null;
+            /** Finished At */
+            finished_at: string | null;
+            requested_by: components["schemas"]["PersonRefOut"];
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "running" | "done" | "failed" | "interrupted";
+            /** Step */
+            step: string;
+        };
+        /**
+         * DemoOut
+         * @description `fresh`: the installation holds no content of its own yet (decision 4);
+         *     `backup_possible`: HERD_BACKUP_DIR is set; `people`: the demo people that exist.
+         */
+        DemoOut: {
+            /** Backup Possible */
+            backup_possible: boolean;
+            /**
+             * Enabled
+             * @default true
+             * @constant
+             */
+            enabled?: true;
+            /** Fresh */
+            fresh: boolean;
+            load: components["schemas"]["DemoLoadOut"] | null;
+            /** People */
+            people: components["schemas"]["DemoPersonOut"][];
+        };
+        /** DemoPersonOut */
+        DemoPersonOut: {
+            /** Active */
+            active: boolean;
+            /** Email */
+            email: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /**
          * DiffOut
          * @description Line by line from `from_number` to `to_number`; a changed line is a `delete`
          *     followed by an `insert`.
@@ -11940,6 +12071,16 @@ export interface components {
             name: string | null;
             type: components["schemas"]["PrincipalType"];
         };
+        /** PersonRefOut */
+        PersonRefOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+        };
         /**
          * PersonalAgentsIn
          * @description Allow (or stop) personal agents for everyone with `ai.use`; off, existing
@@ -15119,6 +15260,79 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    demo_state_api_admin_demo_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DemoOut"];
+                };
+            };
+        };
+    };
+    load_demo_api_admin_demo_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DemoLoadIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DemoLoadOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lock_demo_people_api_admin_demo_lock_people_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DemoOut"];
                 };
             };
         };
