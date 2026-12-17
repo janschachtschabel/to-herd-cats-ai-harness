@@ -90,7 +90,8 @@
         "paused": "Paused",
         "paused_switch": "Paused while Google Drive is switched off"
       },
-      "noConnect": "You cannot make a new Drive connection; you can let go of the ones you have."
+      "noConnect": "You cannot make a new Drive connection; you can let go of the ones you have.",
+      "labelHint": "How the connection is named in lists, such as “Work” when you have several."
     },
     "space": {
       "title": "The space's Google Drive",
@@ -145,7 +146,7 @@
     "attach": {
       "title": "Attach a Drive file",
       "description": "Choose a file or folder from Google Drive or paste a Drive address.",
-      "noSource": "You have no Drive connection to attach through.",
+      "noSource": "You have no Drive connection to attach through. You add your own in your profile (top right, under your name).",
       "toProfile": "Connect in your profile",
       "take": "Attach",
       "source": "Through",
@@ -205,7 +206,7 @@
       "switchesTitle": "Switches",
       "switchesHint": "Switched off, nobody connects anything new; existing connections rest until it is switched on again.",
       "drive": "Google Drive",
-      "driveHint": "People and spaces may connect Google Drive: people in their profile, spaces in the space settings. Files are only read, never changed. First you need a Google app for Drive below.",
+      "driveHint": "People and spaces may connect Google Drive: people in their profile (top right, under their own name), spaces in the space settings. Files are only read, never changed. First you need a Google app for Drive below.",
       "mail": "Email",
       "mailHint": "People and spaces may connect mailboxes (IMAP or Gmail), read mail, answer it and take it into tickets. Gmail needs a Google app below. IMAP servers on other than the usual ports work only when the operator allows them (HERD_MAIL_ALLOWED_HOSTS).",
       "apps": {

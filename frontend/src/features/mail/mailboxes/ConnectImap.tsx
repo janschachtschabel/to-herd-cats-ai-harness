@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/native-select'
 import { Field, FormActions } from '@/features/shared/forms'
+import { HelpSwitch } from '@/features/shared/help/HelpSwitch'
 import { useConnectImap, useMailboxMutations } from '../mutations'
 import type { Mailbox } from '../queries'
 import {
@@ -109,7 +110,7 @@ export function ConnectImap({
           )}
         </Field>
       )}
-      <Field label={t('mail.imap.label')}>
+      <Field label={t('mail.imap.label')} hint={t('mail.imap.labelHint')}>
         {(props) => (
           <Input
             {...props}
@@ -160,7 +161,11 @@ export function ConnectImap({
             />
           )}
         </Field>
-        <Field label={t('mail.imap.imapPort')} error={required('imapPort')}>
+        <Field
+          label={t('mail.imap.imapPort')}
+          hint={t('mail.imap.imapPortHint')}
+          error={required('imapPort')}
+        >
           {(props) => (
             <Input
               {...props}
@@ -183,7 +188,11 @@ export function ConnectImap({
             />
           )}
         </Field>
-        <Field label={t('mail.imap.smtpPort')} error={required('smtpPort')}>
+        <Field
+          label={t('mail.imap.smtpPort')}
+          hint={t('mail.imap.smtpPortHint')}
+          error={required('smtpPort')}
+        >
           {(props) => (
             <Input
               {...props}
@@ -195,14 +204,12 @@ export function ConnectImap({
         </Field>
         {securityField('smtp')}
       </div>
-      <label className="flex items-center gap-2 text-sm">
-        <input
-          type="checkbox"
-          checked={values.fileSent}
-          onChange={(e) => set('fileSent', e.target.checked)}
-        />
-        {t('mail.imap.fileSent')}
-      </label>
+      <HelpSwitch
+        checked={values.fileSent}
+        onChange={(on) => set('fileSent', on)}
+        label={t('mail.imap.fileSent')}
+        help={t('mail.imap.fileSentHint')}
+      />
       <MailError error={error} />
       <FormActions>
         <Button type="button" variant="outline" onClick={onCancel}>

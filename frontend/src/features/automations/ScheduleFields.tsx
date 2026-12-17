@@ -1,11 +1,11 @@
-import { useId, useMemo } from 'react'
+import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/native-select'
 import { Field } from '@/features/shared/forms'
 import type { AutomationValues, FieldErrors, Kind } from './form'
 import { cronOf, MAX_MONTH_DAY, PRESET_KINDS, WEEKDAYS, type Preset } from './schedule'
-import { timeZones } from './zoned'
+import { ZoneOptions } from '@/features/shared/zones/ZoneOptions'
 
 type Change = (patch: Partial<AutomationValues>) => void
 
@@ -62,17 +62,11 @@ export function ZoneField({
   onChange: Change
 }) {
   const { t } = useTranslation()
-  const zones = useMemo(() => timeZones(), [])
   return (
-    <Field label={t('automations.form.zone')} error={error}>
+    <Field label={t('automations.form.zone')} hint={t('help.zones.automationHint')} error={error}>
       {(props) => (
         <NativeSelect {...props} value={value} onChange={(e) => onChange({ zone: e.target.value })}>
-          {!zones.includes(value) && <option value={value}>{value}</option>}
-          {zones.map((zone) => (
-            <option key={zone} value={zone}>
-              {zone}
-            </option>
-          ))}
+          <ZoneOptions value={value} />
         </NativeSelect>
       )}
     </Field>

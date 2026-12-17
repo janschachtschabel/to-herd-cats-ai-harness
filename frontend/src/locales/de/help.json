@@ -158,6 +158,25 @@
         "mail": "Unter Integrationen einschalten",
         "calendarSync": "Unter Kalender-Einstellungen einschalten"
       }
+    },
+    "zones": {
+      "browser": "Dieser Browser",
+      "browserZone": "Zeitzone dieses Browsers ({{zone}})",
+      "common": "Häufig",
+      "regions": {
+        "Europe": "Europa",
+        "America": "Amerika",
+        "Africa": "Afrika",
+        "Asia": "Asien",
+        "Australia": "Australien",
+        "Pacific": "Pazifik",
+        "Atlantic": "Atlantik",
+        "Indian": "Indischer Ozean",
+        "Antarctica": "Antarktis",
+        "Arctic": "Arktis",
+        "other": "Weitere"
+      },
+      "automationHint": "In dieser Zeitzone gilt die Uhrzeit, auch bei Sommer- und Winterzeit."
     }
   }
 }

@@ -7,7 +7,7 @@
       "title": "E-Mail",
       "description": "Posteingang deiner Postfächer und der Team-Postfächer deiner Bereiche. Mails werden bei jedem Öffnen beim Server gelesen und hier nicht gespeichert.",
       "mailbox": "Postfach",
-      "none": "Du hast noch kein Postfach, das du lesen kannst. Eigene Postfächer verbindest du im Profil, Team-Postfächer auf der Seite eines Bereichs.",
+      "none": "Du hast noch kein Postfach, das du lesen kannst. Eigene Postfächer verbindest du im Profil (oben rechts unter deinem Namen), Team-Postfächer auf der Seite eines Bereichs.",
       "toProfile": "Zum Profil",
       "inbox": "Posteingang",
       "drafts": "Entwürfe",
@@ -141,7 +141,7 @@
     },
     "mailboxes": {
       "title": "E-Mail",
-      "hint": "Verbinde dein Postfach (IMAP oder Gmail), um Mails hier zu lesen, zu beantworten und in Tickets zu übernehmen. Agenten lesen es nicht.",
+      "hint": "Verbinde dein Postfach (IMAP oder Gmail), um Mails hier zu lesen, zu beantworten und in Tickets zu übernehmen. Deine Agenten lesen es nur, wenn du es unten für sie öffnest.",
       "off": "E-Mail ist in dieser Installation ausgeschaltet. Bestehende Postfächer ruhen.",
       "noConnect": "Ein neues Postfach kannst du nicht verbinden; deine bestehenden kannst du lösen.",
       "empty": "Noch kein Postfach verbunden.",
@@ -206,7 +206,11 @@
       "part": {
         "imap": "Beim IMAP-Server: {{text}}",
         "smtp": "Beim SMTP-Server: {{text}}"
-      }
+      },
+      "labelHint": "So heißt das Postfach in Listen, etwa „Arbeit“, wenn du mehrere hast. Leer: die Adresse.",
+      "imapPortHint": "Meist 993. Andere Ports nur, wenn der Betrieb den Server freigegeben hat.",
+      "smtpPortHint": "Meist 465 oder 587. Andere Ports nur, wenn der Betrieb den Server freigegeben hat.",
+      "fileSentHint": "Legt jede gesendete Mail zusätzlich im Ordner „Gesendet“ deines Postfachs ab (bei Gmail immer)."
     },
     "reconnect": {
       "title": "Postfach neu verbinden",

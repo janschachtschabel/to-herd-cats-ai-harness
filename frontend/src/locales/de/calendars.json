@@ -246,7 +246,7 @@
     "showAll": "Alle meine Kalender",
     "zone": {
       "shown": "Zeiten in {{zone}}.",
-      "differs": "Dieser Browser steht auf {{zone}}.",
+      "differs": "Dieser Browser steht auf {{zone}}; deine Zeitzone steht im Profil (oben rechts unter deinem Namen).",
       "change": "Im Profil ändern"
     },
     "views": {

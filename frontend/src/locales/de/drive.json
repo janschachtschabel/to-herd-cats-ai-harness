@@ -90,7 +90,8 @@
         "paused": "Pausiert",
         "paused_switch": "Pausiert, solange Google Drive ausgeschaltet ist"
       },
-      "noConnect": "Eine neue Drive-Verbindung kannst du nicht anlegen; deine bestehenden kannst du lösen."
+      "noConnect": "Eine neue Drive-Verbindung kannst du nicht anlegen; deine bestehenden kannst du lösen.",
+      "labelHint": "So heißt die Verbindung in Listen, etwa „Arbeit“, wenn du mehrere hast."
     },
     "space": {
       "title": "Google Drive des Bereichs",
@@ -145,7 +146,7 @@
     "attach": {
       "title": "Drive-Datei anhängen",
       "description": "Wähle eine Datei oder einen Ordner aus Google Drive oder füge eine Drive-Adresse ein.",
-      "noSource": "Du hast keine Drive-Verbindung, über die du anhängen kannst.",
+      "noSource": "Du hast keine Drive-Verbindung, über die du anhängen kannst. Deine eigene legst du im Profil an (oben rechts unter deinem Namen).",
       "toProfile": "Im Profil verbinden",
       "take": "Anhängen",
       "source": "Über",
@@ -205,7 +206,7 @@
       "switchesTitle": "Schalter",
       "switchesHint": "Ausgeschaltet verbindet niemand Neues; bestehende Verbindungen ruhen, bis wieder eingeschaltet wird.",
       "drive": "Google Drive",
-      "driveHint": "Personen und Bereiche dürfen Google Drive verbinden: Personen in ihrem Profil, Bereiche in den Bereichseinstellungen. Gelesen wird nur, nie geändert. Zuerst brauchst du unten eine Google-App für Drive.",
+      "driveHint": "Personen und Bereiche dürfen Google Drive verbinden: Personen in ihrem Profil (oben rechts unter dem eigenen Namen), Bereiche in den Bereichseinstellungen. Gelesen wird nur, nie geändert. Zuerst brauchst du unten eine Google-App für Drive.",
       "mail": "E-Mail",
       "mailHint": "Personen und Bereiche dürfen Postfächer verbinden (IMAP oder Gmail), Mails lesen, beantworten und in Tickets übernehmen. Für Gmail brauchst du unten eine Google-App. IMAP-Server auf anderen als den üblichen Ports gehen nur, wenn der Betrieb sie freigibt (HERD_MAIL_ALLOWED_HOSTS).",
       "apps": {

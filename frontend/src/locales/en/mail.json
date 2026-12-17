@@ -7,7 +7,7 @@
       "title": "E-mail",
       "description": "The inboxes of your mailboxes and of your spaces' team mailboxes. Mail is read from the server each time it is opened and never stored here.",
       "mailbox": "Mailbox",
-      "none": "You have no mailbox you can read yet. Connect your own in your profile, a team mailbox on a space's page.",
+      "none": "You have no mailbox you can read yet. Connect your own in your profile (top right, under your name), a team mailbox on a space's page.",
       "toProfile": "To your profile",
       "inbox": "Inbox",
       "drafts": "Drafts",
@@ -141,7 +141,7 @@
     },
     "mailboxes": {
       "title": "E-mail",
-      "hint": "Connect your mailbox (IMAP or Gmail) to read mail here, answer it and take it over into tickets. Agents do not read it.",
+      "hint": "Connect your mailbox (IMAP or Gmail) to read mail here, answer it and take it over into tickets. Your agents read it only if you open it for them below.",
       "off": "E-mail is switched off in this installation. Existing mailboxes rest.",
       "noConnect": "You cannot connect a new mailbox; you can let go of your existing ones.",
       "empty": "No mailbox connected yet.",
@@ -206,7 +206,11 @@
       "part": {
         "imap": "At the IMAP server: {{text}}",
         "smtp": "At the SMTP server: {{text}}"
-      }
+      },
+      "labelHint": "How the mailbox is named in lists, such as “Work” when you have several. Empty: the address.",
+      "imapPortHint": "Usually 993. Other ports only if the operators have allowed the server.",
+      "smtpPortHint": "Usually 465 or 587. Other ports only if the operators have allowed the server.",
+      "fileSentHint": "Also files every sent mail in your mailbox's “Sent” folder (always so with Gmail)."
     },
     "reconnect": {
       "title": "Connect the mailbox again",

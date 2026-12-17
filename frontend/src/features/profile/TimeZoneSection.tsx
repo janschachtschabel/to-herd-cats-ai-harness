@@ -1,12 +1,12 @@
 import { X } from 'lucide-react'
-import { useId, useMemo } from 'react'
+import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Alert, AlertAction, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { NativeSelect } from '@/components/ui/native-select'
 import { useMe } from '@/features/auth/queries'
-import { timeZones } from '@/features/automations/zoned'
+import { ZoneOptions } from '@/features/shared/zones/ZoneOptions'
 import { errorMessage } from '@/lib/errors'
 import { useChangeTimeZone } from './queries'
 
@@ -18,7 +18,6 @@ export function TimeZoneSection() {
   const change = useChangeTimeZone()
   const id = useId()
   const hintId = useId()
-  const zones = useMemo(() => timeZones(), [])
   if (!me) return null
   const stored = me.user.time_zone ?? ''
   const value = change.isPending ? (change.variables.timeZone ?? '') : stored
@@ -34,12 +33,7 @@ export function TimeZoneSection() {
         }
       >
         <option value="">{t('profile.timeZone.none')}</option>
-        {value && !zones.includes(value) && <option value={value}>{value}</option>}
-        {zones.map((zone) => (
-          <option key={zone} value={zone}>
-            {zone}
-          </option>
-        ))}
+        <ZoneOptions value={value} />
       </NativeSelect>
       <p id={hintId} className="text-muted-foreground text-sm">
         {t('profile.timeZone.hint')}

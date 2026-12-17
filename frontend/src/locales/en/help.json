@@ -158,6 +158,25 @@
         "mail": "Switch it on under Integrations",
         "calendarSync": "Switch it on under calendar settings"
       }
+    },
+    "zones": {
+      "browser": "This browser",
+      "browserZone": "This browser's time zone ({{zone}})",
+      "common": "Common",
+      "regions": {
+        "Europe": "Europe",
+        "America": "America",
+        "Africa": "Africa",
+        "Asia": "Asia",
+        "Australia": "Australia",
+        "Pacific": "Pacific",
+        "Atlantic": "Atlantic",
+        "Indian": "Indian Ocean",
+        "Antarctica": "Antarctica",
+        "Arctic": "Arctic",
+        "other": "Other"
+      },
+      "automationHint": "The time holds in this time zone, through summer and winter time."
     }
   }
 }
