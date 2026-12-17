@@ -170,6 +170,7 @@
       "done": "Diese Installation enthält Demo-Daten (fertig am {{at}}).",
       "failed": "Das Laden ist beim Schritt „{{step}}“ abgebrochen: {{reason}} Was bis dahin entstand, bleibt.",
       "interrupted": "Das Laden wurde unterbrochen (beim Schritt „{{step}}“): Der Prozess endete, oder seither wurde ein Archiv eingespielt. Was bis dahin entstand, bleibt.",
+      "restored": "Stand vor den Demo-Daten wiederhergestellt: Die Sicherung vor dem Laden wurde eingespielt, von den Demo-Daten ist nichts geblieben.",
       "agents": {
         "made": "Zwei Agenten (Hilda und Otto) sind Mitglieder von „Team Nord“, ohne Lauf.",
         "skipped": "Agenten übersprungen: Es ist kein KI-Modell allen zugewiesen."
@@ -206,7 +207,7 @@
         "notFresh": "Frisch hieße: keine Aufgabe, keine Nachricht einer Person, kein Team- oder offener Bereich außer „Allgemein“, keine Seite außerhalb persönlicher Bereiche, keine Person außer der ersten Eigentümerin und kein Agent. Diese Installation hat schon Inhalte; die Demo-Daten kommen dazu.",
         "noWayBack": "Es ist kein Sicherungsverzeichnis eingerichtet: Es wird ohne Sicherung geladen, und es gibt keinen automatischen Weg zurück, nur das Sperren der Demo-Personen.",
         "backupFirst": "Vorher wird die Installation gesichert; mit diesem Archiv kommst du zum Stand vor den Demo-Daten zurück.",
-        "backupMissing": "Ohne Sicherungsverzeichnis (HERD_BACKUP_DIR) lassen sich in eine Installation mit Inhalten keine Demo-Daten laden: Es gäbe keinen Weg zurück.",
+        "backupMissing": "Ohne vorhandenes, beschreibbares Sicherungsverzeichnis (HERD_BACKUP_DIR) lassen sich in eine Installation mit Inhalten keine Demo-Daten laden: Es gäbe keinen Weg zurück.",
         "password": "Passwort der Demo-Personen",
         "passwordHelp": "Mindestens 10 Zeichen; gilt für alle drei Personen, und es gelten die Passwortregeln der Anmeldung. Es wird nirgends gespeichert außer als Hash an den Konten.",
         "confirm": "Zur Bestätigung {{word}} eintippen",
@@ -232,14 +233,14 @@
     },
     "demo": {
       "backup_failed": "Die Sicherung vor dem Laden ist gescheitert; geladen wurde nichts.",
-      "backup_required": "Ohne Sicherungsverzeichnis (HERD_BACKUP_DIR) lassen sich in eine Installation mit Inhalten keine Demo-Daten laden.",
+      "backup_required": "Ohne vorhandenes, beschreibbares Sicherungsverzeichnis (HERD_BACKUP_DIR) lassen sich in eine Installation mit Inhalten keine Demo-Daten laden.",
       "confirm_required": "Tippe zur Bestätigung demo.example ein.",
       "exists": "Die Demo-Daten sind schon da.",
       "interrupted": "Das Laden wurde unterbrochen.",
       "password_invalid": "Dieses Passwort erfüllt die Passwortregeln nicht.",
       "running": "Es werden gerade Demo-Daten geladen.",
       "step_failed": "Ein Schritt wurde von der App abgelehnt.",
-      "worker_missing": "Läuft der Worker? Er hat die Einträge nicht binnen 60 Sekunden geschrieben."
+      "worker_missing": "Läuft der Worker? Er hat die Sicherung davor nicht aufgenommen oder die Einträge nicht geschrieben, jeweils binnen 60 Sekunden."
     }
   }
 }

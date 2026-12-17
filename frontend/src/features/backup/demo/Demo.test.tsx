@@ -252,4 +252,18 @@ describe('demo data in the backup page', () => {
     expect(await screen.findByText(/wurde unterbrochen/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Demo-Daten laden …' })).toBeInTheDocument()
   })
+
+  test('the backup before restored is a neutral note, never the red interruption', async () => {
+    // Review RM-9: the archive made before the load holds its row at `backup`.
+    const restored = makeLoad({ state: 'restored', step: 'backup', archive: 'herd-a.tar' })
+    mockApi(routes(makeDemo({ fresh: false, load: restored })))
+    await renderApp('/admin/backup')
+    const note = await screen.findByText(/Stand vor den Demo-Daten wiederhergestellt/)
+    expect(note.closest('[role="alert"]')).toBeNull()
+    expect(screen.queryByText(/wurde unterbrochen/)).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: 'Stand vor den Demo-Daten einspielen …' }),
+    ).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Demo-Daten laden …' })).toBeInTheDocument()
+  })
 })

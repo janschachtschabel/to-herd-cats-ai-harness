@@ -6162,7 +6162,7 @@
         "type": "object"
       },
       "DemoLoadOut": {
-        "description": "The load: `interrupted` is a `running` one whose process ended (begun more than\n60 minutes ago, or a backup was restored since it began). `step`: the part under\nway or where it stopped (`backup`, `people`, `pages`, `messaging`, `tickets`,\n`sprints`, `calendar`, `agents`); `archive`: the backup made before it.",
+        "description": "The load: `interrupted` is a `running` one whose process ended (begun more than\n60 minutes ago, or a backup was restored since it began); `restored` one whose\nbackup before it was restored (a restore since it began while its row still reads\nthe step `backup`: nothing of the demo is left, review RM-9). `step`: the part under\nway or where it stopped (`backup`, `people`, `pages`, `messaging`, `tickets`,\n`sprints`, `calendar`, `agents`); `archive`: the backup made before it.",
         "properties": {
           "agents": {
             "anyOf": [
@@ -6221,7 +6221,8 @@
               "running",
               "done",
               "failed",
-              "interrupted"
+              "interrupted",
+              "restored"
             ],
             "title": "State",
             "type": "string"

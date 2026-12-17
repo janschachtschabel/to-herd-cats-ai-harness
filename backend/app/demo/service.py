@@ -4,7 +4,8 @@ Only an owner (`backup.manage`) and only while HERD_DEMO_ENABLED: anyone else, a
 admin too, is answered like an unknown backup (404 `backup.not_found`, S3).
 
 - `view`: the row (a `running` one whose process ended reads `interrupted`: begun
-  `STALE` ago, or a backup restored since it began), whether the installation is
+  `STALE` ago, or a backup restored since it began; `restored` when that backup was the
+  one made before it, the row still at `backup`), whether the installation is
   fresh, whether a backup can be made, and the demo people that exist.
 - `load`: refused while one runs (409 `demo.running`) or once the demo is there (409
   `demo.exists`: a row `done`, or one of the three addresses taken; after `failed` or
@@ -138,10 +139,12 @@ class DemoService:
             return "done"
         if load.state == DemoState.FAILED:
             return "failed"
+        if await self.repo.restored_since(load.org_id, load.started_at):
+            # The archive made before the load holds its row at `backup` (review RM-9).
+            return "restored" if load.step == "backup" else "interrupted"
         if load.started_at < CLOCK.now() - STALE:
             return "interrupted"
-        restored = await self.repo.restored_since(load.org_id, load.started_at)
-        return "interrupted" if restored else "running"
+        return "running"
 
     async def _not_there(self, actor: Actor) -> None:
         load = await self.repo.get(actor.org_id)

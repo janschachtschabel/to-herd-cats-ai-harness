@@ -61,7 +61,7 @@ async def test_without_a_worker_the_load_fails_and_says_so(
     assert again.status_code == 409 and again.json()["error"]["code"] == "demo.exists"
 
 
-async def _row(bench: DemoBench, started: datetime) -> None:
+async def _row(bench: DemoBench, started: datetime, step: str = "tickets") -> None:
     async with bench.db.database.session_factory() as session:
         owner = await session.scalar(select(User).where(User.email == bench.db.owner_email))
         assert owner is not None
@@ -69,7 +69,7 @@ async def _row(bench: DemoBench, started: datetime) -> None:
             DemoLoad(
                 org_id=bench.db.org_id,
                 state=DemoState.RUNNING,
-                step="tickets",
+                step=step,
                 requested_by=owner.id,
                 started_at=started,
             )
@@ -130,6 +130,32 @@ async def test_a_restore_since_it_began_interrupts_it(
         await session.commit()
     load = (await demo_bench.owner.get("/api/admin/demo")).json()["load"]
     assert load["state"] == "interrupted"
+    assert (await demo_bench.load()).status_code == 202
+    assert (await demo_bench.wait())["error_code"] == "demo.worker_missing"
+
+
+async def test_the_backup_before_restored_reads_as_restored(
+    demo_bench: DemoBench, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Review RM-9: the archive made before a load holds its row `running` at the step
+    `backup`; restored, nothing of the demo is there, so the load reads `restored` (no
+    code), never as interrupted with something left; a new load may start."""
+    monkeypatch.setattr(runner, "WAIT_SECONDS", 0.2)
+    await _row(demo_bench, datetime.now(UTC) - timedelta(minutes=1), step="backup")
+    async with demo_bench.db.database.session_factory() as session:
+        session.add(
+            AuditLog(
+                org_id=demo_bench.db.org_id,
+                actor_type="system",
+                actor_id=demo_bench.db.org_id,
+                action="backup.restored",
+                target_type="organization",
+                target_id=demo_bench.db.org_id,
+            )
+        )
+        await session.commit()
+    load = (await demo_bench.owner.get("/api/admin/demo")).json()["load"]
+    assert (load["state"], load["error_code"]) == ("restored", None)
     assert (await demo_bench.load()).status_code == 202
     assert (await demo_bench.wait())["error_code"] == "demo.worker_missing"
 

@@ -8,7 +8,9 @@ import type { DemoLoad } from './queries'
 import { stepLabel } from './steps'
 
 /** How the last load ended: done (with the agents made or skipped), failed (its code in
- *  words and the step) or interrupted; and the way back to the archive made before. */
+ *  words and the step) or interrupted; and the way back to the archive made before.
+ *  One whose backup before it was restored (`restored`, review RM-9) left nothing: a
+ *  neutral note, no alert and no way back. */
 export function DemoNotice({
   load,
   onReplace,
@@ -20,6 +22,13 @@ export function DemoNotice({
   const step = stepLabel(load.step, t)
   const reason = load.error_code ? codeText(t, load.error_code) || load.error_code : ''
   const archive = load.archive
+  if (load.state === 'restored') {
+    return (
+      <p className="rounded-md border px-4 py-3 text-sm text-muted-foreground">
+        {t('backup.demo.restored')}
+      </p>
+    )
+  }
   return (
     <Alert variant={load.state === 'done' ? 'default' : 'destructive'}>
       <AlertDescription className="flex flex-col gap-2 text-foreground">
