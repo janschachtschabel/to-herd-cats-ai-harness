@@ -145,7 +145,16 @@ eigene Postfach (Task 18), entwerfen Mails und senden sie nach einer Freigabe (T
   das Postfach nicht trennen.
 - **Grenzen**: höchstens 120 Anfragen an Posteingänge je Person in zehn Minuten;
   antwortet ein Mailserver dreimal in Folge nicht, fragt das System ihn eine Minute
-  lang nicht, und bittet ein Anbieter zu warten, wartet es so lange.
+  lang nicht, und bittet ein Anbieter zu warten, wartet es so lange. Ein
+  Anwendungsprozess spricht mit höchstens acht Mailservern zugleich, vier Anfragen
+  warten bis zu zehn Sekunden; darüber hinaus lautet die Antwort, es seien gerade zu
+  viele Anfragen.
+  Gemessen (Steckbrief, „E-Mail (M11)“): Öffnen 20 Personen zugleich ihren
+  Posteingang, bekommen acht von ihnen beim ersten Mal diese Antwort; hängen acht
+  Mailserver, sind bis zu 15 Sekunden lang alle anderen Postfächer dieses Prozesses
+  blockiert. Der Eingang holt 100 Teampostfächer mit je 5 neuen Mails in rund einer
+  Minute ab; immer acht zugleich, und jede Achtergruppe wartet auf ihr langsamstes
+  Postfach: Mit acht langsamen Servern darunter dauert ein Durchgang rund neun Minuten.
 
 - **Wo man es findet**: Die eigenen Postfächer verbindet, prüft, ändert und trennt man
   im **Profil** („E-Mail“), die eines Bereichs auf der **Seite des Bereichs** (nur wer
