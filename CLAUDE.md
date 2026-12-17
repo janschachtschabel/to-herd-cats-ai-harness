@@ -137,6 +137,15 @@ the interface, operation),
 the switch, the administration, the inbox, drafts and sending, taking mail over into
 tickets and threads, the intake of team mailboxes, where each is found in the
 interface, operation, limits),
+`docs/architektur/` (final package Task 10: seven diagrams, `src/<name>.json` for
+Archify at commit `694919b8b402137380e97b4f65f0f9ae244cf622`, used from a clone outside
+the repository, never a dependency; the light SVG from `export-svg.mjs` and a Chromium
+PNG ≤ 1,600 px wide, no HTML kept; how in its `README.md`; each source cites the files
+it draws from and the revision they were checked at; `tests/test_architecture_diagrams.py`
+holds every SVG inert (no script, foreignObject, event attribute, outside address or
+`@import`; Archify's and the font's licence notices in `<metadata>` and comments
+excepted) and each diagram shown with alternative text; a change of what a diagram
+draws is drawn again and its PNG looked at),
 `docs/SICHERUNG.md` (backup, restore, retention), `docs/HOSTINGER.md` (install on a
 Hostinger VPS, the simplest path), `docs/ANMELDUNG.md` (password and
 OIDC sign-in, approval), `docs/SICHERHEIT.md` (ASVS rows; `tests/test_security_doc.py`),
@@ -145,7 +154,10 @@ collects what comes after the last one, task by task, until the next tag;
 `docs/RELEASE-1.1.0.md` is the note prepared from it for M9b and M10, not released:
 versions, `RELEASED` and the chart stay at 1.0.0 until Jan tags, and what is added to
 RELEASE-NEXT before then is carried into it).
-Demos per milestone in `docs/demo/m*.md` (each executed and logged).
+Demos per milestone in `docs/demo/m*.md` (each executed and logged); the walk through
+the whole app with the demo data in `docs/demo/final.md` (final package Task 12: its
+findings table, the Clara read probe), pictures for README and BENUTZUNG in
+`docs/bilder/` (at most twelve, taken from the walk).
 
 ## Stack (present)
 
@@ -3167,8 +3179,17 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
   (`app/stack/secret_key.py`) puts a saved key back from stdin. The app reads every
   secret through `HERD_*_FILE` (`core/config_files.py`); the image's services pull on
   every deploy (`pull_policy: always`) and none but init disables its check. Rules are
-  enforced by `tests/test_hostinger_compose.py`; CI runs
-  `deploy/scripts/hostinger-smoke.sh`. `deploy/compose/` stays the build/reference variant.
+  enforced by `tests/test_hostinger_compose.py` (final package Task 11: every rule of
+  Jan's list has its test, also one compose file in the root (no `compose.yml` or
+  override file), Hostinger's entrypoint and resolver with the image's public port, no
+  shell in an entrypoint or command, and the app's `HERD_BACKUP_SCHEDULE`/`KEEP_*` the
+  backup service's own variable and default); CI runs
+  `deploy/scripts/hostinger-smoke.sh`, which ends by loading the demo as
+  `docs/HOSTINGER.md` „Ausprobieren mit Demo-Daten“ walks the owner through it (fresh,
+  a backup first, `done` without agents, a demo person signs in). `deploy/compose/`
+  stays the build/reference variant. `tests/test_image_contents.py` reads the build
+  context as Docker reads `.dockerignore` (`app/demo`, `app/skill_library` with
+  `LICENSE`/`NOTICE` in, `scripts` and `tests` out); every smoke asks the image for them.
 - The app's database role is never a superuser (review M9b F2-1): every shipped stack
   with its own PostgreSQL runs `python -m app.stack db-owner` (`app/stack/db_owner.py`)
   as the superuser before the app, on every start: role `herd_owner` (LOGIN only, an
@@ -3325,7 +3346,16 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
   second, so a mail never seems older than `intake_since`), the app with
   `HERD_MAIL_ALLOWED_HOSTS=localhost` and `HERD_MAIL_POLL_MINUTES=1`. No Gmail in the
   browser (the backend's Gmail stub proves it). `tests/test_e2e_mail_drive_stubs.py`
-  holds the two processes.
+  holds the two processes. The walk (final package Task 12, `e2e/walk/`, `npm run walk`
+  with its own `walk.config.mjs` on the same `global-setup.mjs`): the owner loads the
+  demo through the UI, then Anna, Ben and Clara walk every view (also English, dark,
+  390 px) and each station is a full-page picture `NN-<area>-<view>.png` in
+  `HERD_WALK_SCREENS` (default `e2e/walk-screens/`, ignored) beside
+  `walk-findings.json` (console errors, failed requests, a „not found“ where a view
+  should be: any fails the run); the people's password only from `HERD_WALK_PASSWORD`.
+  Chromium gets `LANG=de_DE.UTF-8` in its environment (date fields follow it, not
+  `--lang`); English is set through `PATCH /api/auth/me` `locale` (the profile wins
+  over localStorage).
 - Dependencies (runtime): only MIT, MIT-0, BSD-2-Clause, BSD-3-Clause, 0BSD, Apache-2.0,
   ISC, PostgreSQL, PSF-2.0, Python-2.0, MPL-2.0 (unmodified use), Unlicense, CC0-1.0,
   BlueOak-1.0.0 or OFL-1.1 (fonts). CI checks it (`backend/scripts/check_licenses.py`).
@@ -3398,7 +3428,9 @@ bash deploy/compose/smoke.sh                            # compose reference: bui
 SMOKE_NODES=1 bash deploy/compose/smoke.sh              # compose.nodes.yml: api-a, api-b, worker, collab-a, collab-b;
                                                         # message A → SSE B; two collab instances, a page bound
                                                         # (both modes also: a ticket's system entries from the worker
-                                                        # and a one-off automation fired exactly once by the due loop)
+                                                        # and a one-off automation fired exactly once by the due loop);
+                                                        # nodes last: the demo loaded on A (not fresh: the typed word,
+                                                        # a backup first), its backup.changed and its end read on B
 SMOKE_S3=1 bash deploy/compose/smoke.sh                 # compose.s3.yml (SeaweedFS): attachments in S3, restore, copy back
 bash deploy/compose/load.sh                             # docker stats idle/warm/load + latency (Steckbrief)
 # 200-person load test without Docker: deploy/compose/{loadsetup,loadmix,loadreport}.py,
@@ -3410,7 +3442,8 @@ bash deploy/compose/load.sh                             # docker stats idle/warm
 bash deploy/scripts/restore-rehearsal.sh                # backup A → restore into empty B → compare → replace
                                                         # running B (--replace) (PGHOST/PGPORT, REHEARSAL_PORT)
 bash deploy/scripts/hostinger-smoke.sh                  # root docker-compose.yml: config, empty first deploy,
-                                                        # values, host-network Traefik (image ghcr.io/…:$HOSTINGER_SMOKE_TAG)
+                                                        # values, host-network Traefik, the demo loaded and a demo
+                                                        # person signed in (image ghcr.io/…:$HOSTINGER_SMOKE_TAG)
 ```
 
 ```bash
@@ -3591,7 +3624,9 @@ cd backend && HERD_DEMO_ADMIN_PASSWORD=… HERD_DEMO_PASSWORD=… \
   backup lock at two looks in a row, `BackupRunRepository.backup_running` on
   `pg_locks`, `demo.worker_missing`, review RM-5), opens the owner's own session
   (`task_session.py`: device „Demo-Daten“, the owner through `DemoRepository.person`,
-  ended in `finally`; only repositories of `app/demo` speak SQL,
+  ended in `finally`; the people's sessions the build signs in with end at its end,
+  `api.sign_in`/`api.sign_out`, so no profile lists a device she never used; only
+  repositories of `app/demo` speak SQL,
   `test_demo_imports.test_only_repositories_of_the_demo_speak_sql`, RM-10), calls `build.seed(...,
   admin=, parts=UI_PARTS, on_part=)` (no stub, model, TOTP file or `from_env`:
   `tests/test_demo_load_reach.py`, review RW1-10) through `httpx.ASGITransport` on the same app
@@ -3611,6 +3646,8 @@ cd backend && HERD_DEMO_ADMIN_PASSWORD=… HERD_DEMO_PASSWORD=… \
   `BackupPage` (absent on 404), `useDemo` (key `['backups','demo']`, under
   `backupKeys.all`, so `backup.changed` reloads it; polled while running),
   `useLoadDemo` (`gcTime` 0; a 409 `demo.running` reloads and closes), `useLockDemoPeople`;
+  `afterLoad.useReloadAfterLoad` invalidates every query once a load the page watched
+  ends (the sidebar's spaces were read before „Team Nord“ existed);
   `DemoLoadDialog` says what is made, what counts as fresh, the backup first or no way
   back, the typed word only where not fresh; `DemoProgress` (`role="status"`, the step
   by `steps.stepLabel`), `DemoNotice` (done, failed, interrupted, the way back through
