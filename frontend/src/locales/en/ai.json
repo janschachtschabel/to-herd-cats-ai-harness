@@ -184,7 +184,9 @@
       "lockPage": "Lock for AI",
       "unlockPage": "Lift the AI lock",
       "lockFile": "Lock {{name}} for AI",
-      "unlockFile": "Lift the AI lock of {{name}}"
+      "unlockFile": "Lift the AI lock of {{name}}",
+      "confirmTitle": "Lock this page for AI?",
+      "confirmText": "Agents and AI clients with access tokens no longer read this page and its attachments from now on, not in searches either. Anyone who moderates this space can lift the lock."
     },
     "budgets": {
       "description": "Daily limits on AI usage per organisation, person or agent. The day is the UTC day. Once a limit is reached, a run ends before its next model call; a call in flight is never cut, so a limit can be passed by one call.",

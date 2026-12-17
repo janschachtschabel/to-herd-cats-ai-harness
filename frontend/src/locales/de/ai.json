@@ -184,7 +184,9 @@
       "lockPage": "Für KI sperren",
       "unlockPage": "KI-Sperre aufheben",
       "lockFile": "{{name}} für KI sperren",
-      "unlockFile": "KI-Sperre von {{name}} aufheben"
+      "unlockFile": "KI-Sperre von {{name}} aufheben",
+      "confirmTitle": "Diese Seite für KI sperren?",
+      "confirmText": "Agenten und KI-Clients mit Zugangstoken lesen diese Seite und ihre Anhänge ab sofort nicht mehr, auch nicht in Suchen. Aufheben kann die Sperre, wer in diesem Bereich moderiert."
     },
     "budgets": {
       "description": "Tageslimits für den KI-Verbrauch je Organisation, Person oder Agent. Der Tag ist der UTC-Tag. Ist ein Limit erreicht, endet ein Lauf vor seinem nächsten Modellaufruf; ein laufender Aufruf wird nicht abgebrochen, ein Limit kann also um einen Aufruf überschritten werden.",

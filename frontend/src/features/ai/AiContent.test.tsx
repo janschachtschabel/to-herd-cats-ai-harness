@@ -90,6 +90,11 @@ describe('ai settings of content', () => {
     expect(screen.queryByText('Für KI gesperrt')).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Weitere Aktionen' }))
     await user.click(await screen.findByRole('menuitem', { name: 'Für KI sperren' }))
+    // X7: locking asks first and says what it does and who lifts it.
+    const asking = await screen.findByRole('dialog', { name: 'Diese Seite für KI sperren?' })
+    expect(asking).toHaveTextContent('wer in diesem Bereich moderiert')
+    expect(api.find('PUT', `/api/pages/${current.id}/ai-lock`)).toHaveLength(0)
+    await user.click(within(asking).getByRole('button', { name: 'Für KI sperren' }))
     await waitFor(() =>
       expect(api.find('PUT', `/api/pages/${current.id}/ai-lock`)[0]?.body).toEqual({
         no_ai: true,
