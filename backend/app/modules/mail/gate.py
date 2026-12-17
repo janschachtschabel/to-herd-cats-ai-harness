@@ -25,6 +25,7 @@ from uuid import UUID
 from weakref import WeakKeyDictionary
 
 from app.core.slot_gate import SlotGate
+from app.modules.mail import metrics
 from app.modules.mail.mime_bounded import MailBusy
 
 TOTAL = 8
@@ -65,7 +66,7 @@ class Gate:
         per_person: int = PER_PERSON,
         open_downloads: int = OPEN_DOWNLOADS,
     ) -> None:
-        self._slots = SlotGate(total, queue, wait, busy=MailBusy)
+        self._slots = SlotGate(total, queue, wait, busy=MailBusy, waiting=metrics.gate_waiting)
         self._limits = {"mailbox": per_mailbox, "person": per_person, "download": open_downloads}
         self._held: Counter[Key] = Counter()
 
