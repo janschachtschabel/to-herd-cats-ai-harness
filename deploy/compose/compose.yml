@@ -151,6 +151,9 @@ services:
       # archive may be this large (bytes, default 2 GiB; a proxy in front needs as much).
       HERD_BACKUP_ALERT_AFTER_HOURS: ${HERD_BACKUP_ALERT_AFTER_HOURS:-26}
       HERD_BACKUP_UPLOAD_MAX_BYTES: ${HERD_BACKUP_UPLOAD_MAX_BYTES:-2147483648}
+      # Whether an owner may load the demo data under Verwaltung → Sicherung (true/false;
+      # docs/SICHERUNG.md, „Demo-Daten“).
+      HERD_DEMO_ENABLED: ${HERD_DEMO_ENABLED:-true}
       # Calendar imports and subscriptions (docs/KALENDER.md): the largest .ics file
       # (bytes, 5 MiB; a subscription's answer counted unpacked) and the CPU seconds the
       # child process reading it may take; private hosts (names or CIDR, comma

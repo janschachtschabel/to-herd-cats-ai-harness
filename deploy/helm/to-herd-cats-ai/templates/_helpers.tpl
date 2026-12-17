@@ -324,6 +324,12 @@ the size and CPU limits of reading a mail, the sends a mailbox may make a day. *
   value: {{ .Values.mail.sendPerDay | int64 | quote }}
 {{- end -}}
 
+{{/* The demo's load from the administration (docs/SICHERUNG.md): the API pods alone. */}}
+{{- define "herd.demoApiEnv" -}}
+- name: HERD_DEMO_ENABLED
+  value: {{ .Values.demo.enabled | quote }}
+{{- end -}}
+
 {{/* The API container's own environment (api.env comes after, herd.withExtraEnv). */}}
 {{- define "herd.apiOwnEnv" -}}
 {{ include "herd.env" (dict "root" . "role" "api") }}
@@ -331,6 +337,7 @@ the size and CPU limits of reading a mail, the sends a mailbox may make a day. *
 # The administration's archive uploads (docs/SICHERUNG.md).
 - name: HERD_BACKUP_UPLOAD_MAX_BYTES
   value: {{ .Values.backup.uploadMaxBytes | int64 | quote }}
+{{ include "herd.demoApiEnv" . }}
 {{ include "herd.calendarEnv" . }}
 {{ include "herd.driveEnv" . }}
 {{ include "herd.mailEnv" . }}
