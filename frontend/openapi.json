@@ -2219,6 +2219,17 @@
             "title": "Reply",
             "type": "boolean"
           },
+          "reply_ticket": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reply Ticket"
+          },
           "sender": {
             "anyOf": [
               {

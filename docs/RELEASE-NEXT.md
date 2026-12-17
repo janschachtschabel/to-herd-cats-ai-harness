@@ -517,7 +517,11 @@ dahin gilt:
   genau die Mail; ein danach geänderter Entwurf oder ein neuer Server, ein neues Passwort
   oder ein neuer Zugang des Postfachs sendet nichts; freigeben darf beim eigenen
   Postfach nur die Person, bei einem Team-Postfach nur, wer dort `mail.send` hat (403
-  `approval.not_permitted`). Ein verlorener Worker sendet nie ein zweites Mal
+  `approval.not_permitted`; nie aus Admin-Macht). Ein verlorener Worker sendet nie ein
+  zweites Mal; was der Anbieter antwortet, steht gleich danach am Entwurf, auch wenn
+  der Lauf abgebrochen, übernommen oder über seiner Frist ist. Die Sendegrenze je Lauf
+  zählt jede begonnene Sendung, auch abgelehnte; das Audit `mail.sent` nennt Lauf und
+  Agent; die Freigabekarte nennt das Ticket, auf dessen Mail ein Entwurf antwortet
   ([`AGENTEN.md`](AGENTEN.md#mail-entwerfen-und-senden-seit-m11), [`MAIL.md`](MAIL.md)).
   **Neben 1.0.0:** die Spalte ist leer erlaubt, ein 1.0.0-Prozess übergeht sie; ein
   1.0.0-Worker kennt die Werkzeuge nicht. Der Worker liest jetzt auch

@@ -99,6 +99,7 @@
       "subject": "Subject",
       "text": "Text of the e-mail",
       "reply": "It replies to an e-mail.",
+      "replyTicket": "It replies to an e-mail of ticket {{key}}.",
       "stale": "The draft or the mailbox changed since the request, or you may no longer send from this mailbox. Releasing would send nothing; the agent can ask again."
     }
   },

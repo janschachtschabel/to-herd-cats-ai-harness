@@ -284,7 +284,8 @@ Für Entwickler: `backend/app/modules/mail/` (`mailboxes.py`, `mailbox_changes.p
   Task 13): so viele Mails sendet ein Postfach in 24 Stunden, ob eine Person oder ein
   Agent sie sendet; daneben fest 10 in zehn Minuten. Chart: `mail.sendPerDay`.
 - `HERD_MAIL_MAX_SENDS_PER_RUN` (nur Worker, Standard 5, 1–100; Task 19): so viele
-  Mails sendet ein Lauf eines Agenten höchstens; danach `mail.sends_exhausted`. Der
+  Mails sendet ein Lauf eines Agenten höchstens; danach `mail.sends_exhausted`. Jede
+  begonnene Sendung zählt, auch eine, die das Postfach oder der Server ablehnt. Der
   Worker braucht für solche Läufe den Weg zu den SMTP-Servern und zu Gmail. Chart:
   `mail.maxSendsPerRun`.
 - `HERD_MAIL_MAX_READS_PER_RUN` (nur Worker, Standard 50, 1–1.000; Task 18): so oft
@@ -425,8 +426,13 @@ Für Entwickler: `backend/app/modules/mail/` (`mailboxes.py`, `mailbox_changes.p
   Freigabe (anders: 409 `mail.draft_stale`, im Lauf ein Werkzeugfehler); was
   `GET /api/approvals/{id}` der gefragten Person als `mail` zeigt, liest
   `mail/approval_view.for_draft` (Entwurf in genau der gebundenen Version, sonst
-  `stale`). Beweis: `tests/test_agent_mail_writing.py`, `_drafting.py`,
-  `_release.py`.
+  `stale`; Rechte nur als Mitglied, nie Admin-Macht; `reply_ticket` der Schlüssel des
+  Tickets, auf dessen Mail der Entwurf antwortet, wenn sie es liest). Der Ausgang
+  (`sending.finish`, Metrik nach dem Commit, Audit `mail.sent` mit `run_id` und
+  `agent_id`) wird gleich nach dem Aufruf in einer eigenen Transaktion geschrieben,
+  vor jeder Prüfung des Laufs (`agents/outside_sending.py`, Review R19M-1). Beweis:
+  `tests/test_agent_mail_writing.py`, `_drafting.py`, `_release.py`,
+  `_fixes19.py`, `tests/test_review_m11_task19.py`.
 - Server (`mail/endpoints.py`): Host in IDNA, ≤ 253 Zeichen (422
   `mailbox.host_invalid`); Port IMAP 993/143, SMTP 465/587, sonst nur für einen Host
   aus `HERD_MAIL_ALLOWED_HOSTS` (422 `mailbox.port_refused`). Adresse 422

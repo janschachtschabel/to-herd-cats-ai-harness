@@ -7019,6 +7019,8 @@ export interface components {
              * @default false
              */
             reply?: boolean;
+            /** Reply Ticket */
+            reply_ticket?: string | null;
             /** Sender */
             sender?: string | null;
             /** Stale */

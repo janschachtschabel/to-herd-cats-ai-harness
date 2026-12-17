@@ -679,7 +679,9 @@ Zwei Werkzeuge (Plan M11 Task 19, Entscheidungen 19, 20 und 22;
   und sendet nichts. Das Ergebnis nennt nur die ID und Version des Entwurfs, nie
   Postfach oder Adresse. Ohne `mailbox_id` und ohne `reply_to_ticket` schreibt es nichts
   und nennt die Postfächer, aus denen die Person senden darf, nur mit ID und
-  Bezeichnung (ist ihr eigenes darunter, setzt das die persönliche Marke). Postfächer
+  Bezeichnung (ist ihr eigenes darunter, setzt das die persönliche Marke); eine
+  Bezeichnung, die die Adresse ist, ganz oder gekürzt, erscheint als „(no label)“, nie
+  die Adresse (dieselbe Regel wie in der Aktivität). Postfächer
   sind ihr **eigenes**, unter den Bedingungen des Lesens (für ihre Agenten geöffnet, nur
   wo der Lauf allein für sie arbeitet), und **Team-Postfächer** im Schreibbereich des
   Laufs, in denen sie `mail.send` hat und deren Bereich die KI-Richtlinie zulässt; ein
@@ -702,15 +704,29 @@ Zwei Werkzeuge (Plan M11 Task 19, Entscheidungen 19, 20 und 22;
   der Zugang des Postfachs, ist die Freigabe veraltet: die Karte zeigt nichts davon,
   bietet nur „Ablehnen“, und nichts wird gesendet. Freigeben darf bei einem eigenen
   Postfach nur seine Person, solange sie Mail verbinden darf, bei einem Team-Postfach
-  nur, wer dort `mail.send` hat (sonst 403 `approval.not_permitted`). Nach der Freigabe
+  nur, wer dort als Mitglied `mail.send` hat, nie aus Admin-Macht: eine Administratorin
+  außerhalb des Bereichs sieht die Mail nicht und darf nicht freigeben (403
+  `approval.not_permitted`). Antwortet der Entwurf auf eine Mail, sagt die Karte das;
+  stammt er aus der Übernahme eines Tickets, das die Person liest, nennt sie dessen
+  Schlüssel (`reply_ticket`), nie die Message-ID. Nach der Freigabe
   beginnt das Senden wie das einer Person (`mail/sending.py`: Zustand `sending`, die
   Grenzen des Postfachs, ein Versuch gezählt) und wird im Protokoll des Laufs als
   „Ausgang unbekannt“ vermerkt, **bevor** die Mail hinausgeht; dann geht sie über
   SMTP oder Gmail ohne offene Transaktion hinaus. Ein Worker, der dabei verloren geht,
   sendet nie ein zweites Mal: der wieder aufgenommene Lauf liest
   `mail.send_outcome_unknown` und sagt es der Person, die es im Postfach selbst erneut
-  senden kann. Höchstens `HERD_MAIL_MAX_SENDS_PER_RUN` Sendungen je Lauf
-  (`mail.sends_exhausted`). Das Audit `mail.sent` trägt das System als Handelnden.
+  senden kann. Was der Anbieter antwortet (gesendet, abgelehnt, unbekannt), wird
+  gleich nach dem Aufruf in einer eigenen Transaktion am Entwurf vermerkt, mit Metrik
+  (nach dem Commit gezählt) und Audit, bevor der Lauf geprüft wird: auch ein
+  abgebrochener Lauf, einer, dessen Lease ein anderer Worker übernahm, oder einer über
+  seiner Frist lässt keinen Entwurf in `sending` zurück. Die Freigabe gilt erst als
+  „ausgeführt“, wenn das Senden begonnen hat; lehnt das Postfach den Beginn ab (etwa
+  die Tagesgrenze) oder endet der Aufruf vor oder an der Freigabe, gilt sie als
+  „veraltet“. Höchstens `HERD_MAIL_MAX_SENDS_PER_RUN` Sendungen je Lauf
+  (`mail.sends_exhausted`); jede begonnene zählt, auch eine, die das Postfach dann
+  ablehnt. Das Audit `mail.sent` trägt das System als Handelnden und nennt Lauf und
+  Agent (`run_id`, `agent_id`, nur IDs). Entwurf und Senden im eigenen Postfach der
+  Person melden der Ansicht live `mail.changed`, nur ihr und nur mit IDs.
   Angeboten wird `send_mail` nur einem Agenten der Organisation auf Stufe 4, dem es
   gewährt ist; persönliche Agenten enden bei Stufe 2 und bekommen es nie.
 
@@ -2104,7 +2120,7 @@ erst nach der Freigabe einer Person:
 | externes Werkzeug | Aufruf 60 s (und die Laufzeit des Laufs), Antwort höchstens 512 KiB, Beschreibung im Prompt 1.000 Zeichen; höchstens `HERD_MCP_MAX_CALLS_PER_RUN` gesendete Aufrufe je Lauf (Standard 20, 1 bis 500) |
 | Drive | höchstens `HERD_DRIVE_MAX_READS_PER_RUN` Aufrufe je Lauf, die Google fragen (Standard 30); je Datei 200.000 Zeichen in Teilen zu 7.000; je Suche 20 Treffer |
 | Mail | höchstens `HERD_MAIL_MAX_READS_PER_RUN` Aufrufe je Lauf, die ein Postfach fragen (Standard 50); je Mail 50.000 Zeichen in höchstens 12 Teilen, jeder mit Kopf in 8.000 Zeichen; je Suche 20 Treffer |
-| Mail schreiben | höchstens 10 Entwürfe je Lauf (`draft_mail`); höchstens `HERD_MAIL_MAX_SENDS_PER_RUN` Sendungen je Lauf (Standard 5, 1 bis 100); dazu die Grenzen des Postfachs (`HERD_MAIL_SEND_PER_DAY` in 24 Stunden, 10 in zehn Minuten) |
+| Mail schreiben | höchstens 10 Entwürfe je Lauf (`draft_mail`); höchstens `HERD_MAIL_MAX_SENDS_PER_RUN` Sendungen je Lauf (Standard 5, 1 bis 100; jede begonnene zählt, auch eine abgelehnte); dazu die Grenzen des Postfachs (`HERD_MAIL_SEND_PER_DAY` in 24 Stunden, 10 in zehn Minuten) |
 | Skill-Text je `load_skill` | 7.000 Zeichen je Teil, Skill höchstens 50.000 |
 | Skills im Kontext | 25, Beschreibung je 300 Zeichen |
 | Gedächtnis | 8.000 Zeichen je Seite, 4.000 Zeichen zusammen im Kontext |
