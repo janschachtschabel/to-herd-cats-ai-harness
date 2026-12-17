@@ -9,18 +9,22 @@ Menschen. Die Spezifikation steht in
 Grenzen: [`docs/RELEASE-1.0.0.md`](docs/RELEASE-1.0.0.md)). Was seitdem dazukam und beim
 Update von einem 1.0.0-Build zu beachten ist (noch nicht veröffentlicht; ein Tag folgt,
 wenn die ganze App fertig ist): die vorbereitete Notiz
-[`docs/RELEASE-1.1.0.md`](docs/RELEASE-1.1.0.md) (M9b und M10; Version und Tag setzt
+[`docs/RELEASE-1.1.0.md`](docs/RELEASE-1.1.0.md) (M9b, M10 und M11; Version und Tag setzt
 nur Jan) und, je Aufgabe nachgeführt, [`docs/RELEASE-NEXT.md`](docs/RELEASE-NEXT.md).
 
-**Stand: M10 (Kalender) ist gebaut, auf M9 (Produktion, M9a und M9b), Meilenstein 8
-(Öffnung: MCP), M7, M6 und aus M5 der KI-Grundlage (Tasks 1 bis 7): Kalender je
+**Stand: M11 (Google Drive und E-Mail) ist gebaut, auf M10 (Kalender), M9 (Produktion,
+M9a und M9b), Meilenstein 8 (Öffnung: MCP), M7, M6 und aus M5 der KI-Grundlage (Tasks 1
+bis 7): Drive-Dateien an Seiten, Tickets und Bereichen, Postfächer über IMAP/SMTP und
+Gmail, Mail als Ticket, Agenten lesen Drive und das eigene Postfach und senden nur nach
+Freigabe ([`docs/DRIVE.md`](docs/DRIVE.md), [`docs/MAIL.md`](docs/MAIL.md),
+[Demo M11](docs/demo/m11.md)). Davor M10: Kalender je
 Bereich, Serien, Einladungen, Erinnerungen, Verfügbarkeit, Import und Export, Feeds,
 Abos, verbundene Kalender bei Google und über CalDAV, Agenten lesen Kalender, schlagen
 Termine vor und schreiben sie, `/mcp` liest Kalender, dazu Metriken, Alarme, Messung
 und Vorführung ([`docs/KALENDER.md`](docs/KALENDER.md),
 [Demo M10](docs/demo/m10.md)). Der Abgleich mit Google ist bisher nur gegen einen Stub
-belegt, nicht gegen echtes Google. Hybride Suche und Embeddings (M5 Tasks 8 bis 11)
-fehlen noch; M11 (Google Drive und E-Mail) ist geplant.** Aus M1:
+belegt, nicht gegen echtes Google; dasselbe gilt für Drive und Gmail. Hybride Suche,
+Embeddings und Docling (M5 Tasks 8 bis 11) fehlen noch.** Aus M1:
 Anmeldung, Personen, Gruppen, Bereiche (offen, Team, persönlich), Rollen, die eine
 Rechteprüfung, Audit, die Oberfläche mit Navigation und Verwaltung, Image, Compose,
 Helm-Chart und CI. Aus M2 ein Wiki in jedem Bereich:
@@ -228,6 +232,42 @@ Aus M10 der Kalender (nach Version 1.0.0, siehe die vorbereitete Notiz
   Abgleich), Metriken und vier Alarme, gemessen im
   [Steckbrief](docs/STECKBRIEF.md#kalender-m10), vorgeführt in
   [Demo M10](docs/demo/m10.md).
+
+Aus M11 Google Drive und E-Mail (ebenfalls nach Version 1.0.0). Beides bindet Dienste
+Dritter nur als Client an: gespeichert sind Verbindungen, Verweise, Entwürfe und was
+jemand übernimmt; gelesen und gesucht wird bei jeder Anfrage beim Anbieter. Die
+Verwaltung schaltet Drive und Mail je einzeln ein (beide Standard aus) und richtet für
+Google eine App ein; eine IMAP-Verbindung braucht keine.
+
+- **Google Drive** (nur lesend, auch geteilte Ablagen): eine Verbindung je Person (bis
+  3) oder je Team- oder offenem Bereich (eine, durch Moderierende). Dateien und Ordner
+  hängen als **Verweis** an Seiten, Tickets und Bereichen; wer das Ziel liest, sieht
+  Titel und Link, die Einzelheiten nur, wenn eine eigene Verbindung oder die des
+  Bereichs die Datei bei Google öffnet. **Suche** in den verwiesenen Ordnern, **als
+  Seite übernehmen** (Google Docs, Sheets, Slides, Markdown, Text, HTML; PDF und Office
+  erst mit Docling), eine **KI-Sperre** je Verweis.
+- **Postfächer** über **IMAP und SMTP** (mit App-Passwort; Microsoft-Postfächer gehen
+  nicht) oder **Gmail**: je Person bis 3 und je Team- oder offenem Bereich bis 3. Eine
+  schlichte **Ansicht** des Posteingangs zum Lesen, Suchen und Antworten (HTML nur als
+  Text, Anhänge nur als Download nach dem Virenscan), **Entwürfe** im System, Senden
+  nur aus der Adresse des Postfachs, ohne Anhänge und Bcc, mit Grenzen je Postfach.
+  Das System ändert nichts im Postfach außer dem Senden und der Kopie in „Gesendet“.
+- **Mail in Tickets:** eine Mail von Hand **als Ticket** oder **in einen Thread**
+  übernehmen; der **Eingang** eines Team-Postfachs (Schalter durch Moderierende, Standard
+  aus) macht aus jeder neuen Mail ein Ticket, gemeldet von „E-Mail-Eingang“, und hängt
+  Antworten in dessen Thread. Diese Tickets lesen alle Leser des Bereichs.
+- **Agenten mit Drive und Mail:** Sie lesen Drive-Verweise, suchen und lesen Dateien im
+  Rahmen ihrer Rechte und der KI-Richtlinie; sie lesen nur das **eigene Postfach** der
+  fragenden Person, wenn sie es geöffnet hat, und nur für sie allein (nie ein
+  Team-Postfach); Entwürfe schreiben sie ab Stufe 2, **gesendet wird nur nach Freigabe**
+  (Stufe 4). Wer Post von außen liest, trägt die Marke „von außen“: direkte
+  Schreibzugriffe warten dann auf Freigabe. `/mcp` bietet nichts aus Drive und Mail.
+- **Admins** sehen von persönlichen Verbindungen und Postfächern nur, dass es sie gibt,
+  und können sie trennen; den Inhalt lesen sie nie.
+- **Betrieb:** keine Pflichteinstellung, eine Schleife im Worker (Eingang der
+  Team-Postfächer), Metriken und fünf Alarme, gemessen im
+  [Steckbrief](docs/STECKBRIEF.md#e-mail-m11), vorgeführt in
+  [Demo M11](docs/demo/m11.md). Gegen echtes Google ist das noch nicht geprüft.
 
 Bedienung und Betrieb des Wikis: [`docs/WIKI.md`](docs/WIKI.md), der Nachrichten:
 [`docs/NACHRICHTEN.md`](docs/NACHRICHTEN.md), der Tickets:
@@ -576,7 +616,7 @@ Helm-Chart, Lizenzprüfung und Release stehen in `CLAUDE.md`. Die CI
 
 ## Betriebshinweise
 
-Bekannte Grenzen und bewusste Entscheidungen aus M1 bis M9. Wer betreibt, sollte sie
+Bekannte Grenzen und bewusste Entscheidungen aus M1 bis M11. Wer betreibt, sollte sie
 kennen. Was beim Update auf eine neue Version zu beachten ist, steht unter
 [Freigaben und Updates](#freigaben-und-updates).
 
