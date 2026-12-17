@@ -96,7 +96,8 @@ ship without a decision on who may call it. Guards:
   `system.not_found` (plan Schlusspaket Task 8: the operator's settings).
 - `setup`: no session; the setup wizard's two writes, open only while nobody exists
   (and the switch and `HERD_SECRET_KEY` hold); otherwise 404 `setup.not_found` before
-  the body is read (plan Einrichtungsassistent). Its status is `public`.
+  the body is validated (plan Einrichtungsassistent; text that is no JSON is 422 first,
+  as FastAPI decodes it before any dependency, review SB-2). Its status is `public`.
 Every unsafe method also needs the CSRF header (→ 403 `auth.csrf`).
 """
 
