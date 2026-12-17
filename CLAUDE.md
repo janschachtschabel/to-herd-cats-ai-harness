@@ -3546,7 +3546,8 @@ cd backend && HERD_DEMO_ADMIN_PASSWORD=… HERD_DEMO_PASSWORD=… \
   never in the Hostinger stack; `docs/SICHERUNG.md` „Demo-Daten“): routes `GET|POST
   /api/admin/demo`, `POST …/lock-people` (`app/demo/router.py`, guard `backup`, exempt
   from the write limit: an owner's action, one at a time); `backup.manage` only, anyone
-  else and the switch off 404 `backup.not_found`. `demo_load` (one row per org, unique
+  else and the switch off 404 `backup.not_found`, judged by the router's dependency
+  `demo_guard` before a body is read (review RW2-1). `demo_load` (one row per org, unique
   `uq_demo_load_org` decides two loads at once across API nodes: 409 `demo.running`;
   `state` running|done|failed, `step`, `error_code`, `archive` of the backup before,
   `agents` made|skipped; `Keep`). `service.DemoService.load`: guard, demo there (a
@@ -3554,25 +3555,42 @@ cd backend && HERD_DEMO_ADMIN_PASSWORD=… HERD_DEMO_PASSWORD=… \
   interrupted row alone does not block), the people's password by the app's rules
   (422 `demo.password_invalid` with `details.reason`), `standing.standing` (fresh: no
   ticket, no person's message, no team/open space but „Allgemein“, no page outside
-  personal spaces); not fresh needs `confirm == "demo.example"` (422
+  personal spaces, no person but the first owner, no agent; review RW2-6); not fresh needs `confirm == "demo.example"` (422
   `demo.confirm_required`) and `HERD_BACKUP_DIR` (409 `demo.backup_required`); with a
   backup directory a `BackupAdmin.request` always comes first. Shown state
-  `interrupted` (`demo.interrupted`) is derived: running and started over `STALE` (15
-  min) ago, or a `backup.restored` audit since it began. `runner.DemoRunner` (on
+  `interrupted` (`demo.interrupted`) is derived: running and started over `STALE` (60
+  min, beyond the backup's wait and the build; review RW2-3) ago, or a
+  `backup.restored` audit since it began. The runner writes its row only while it is
+  `running` at the `started_at` its task began with, in its org
+  (`DemoRepository.change(org_id, load_id, started_at, …)`, a fenced UPDATE; else it
+  stops, log `demo.load_superseded`, no audit). `runner.DemoRunner` (on
   `app.state.demo`, stopped in the lifespan; pattern `ReplaceRunner`, one per process)
   runs in the API process: waits for the backup (`demo.backup_failed`), opens the
   owner's own session (device „Demo-Daten“, ended in `finally`), calls `build.seed(...,
   admin=, parts=UI_PARTS, on_part=)` (no stub, model, TOTP file or `from_env`:
   `tests/test_demo_load_reach.py`, review RW1-10) through `httpx.ASGITransport` on the same app
   (`https://demo-data`), then `idle_agents.build` (two agents without a run when a
-  default model is assigned, else `agents=skipped`); codes `demo.worker_missing`
+  default model is assigned, else `agents=skipped`; each carries the library skills
+  `idle_agents.REVIEW_SKILLS`, adopted org-wide through `/api/skill-library/adopt`,
+  one of that name already there taken as it is; RW2-4); codes `demo.worker_missing`
   (`api.WorkerMissing`, the timelines not written in 60 s), `demo.step_failed`,
   `demo.exists`; audits `demo.load_requested`, `demo.loaded`/`demo.load_failed`
   (system), `demo.people_locked`; each change tells the owners through
   `backups/live.tell_managers` (`backup.changed` with no run id).
   The password lives only in the task's memory (`repr=False`) and as the people's
   hashes (`tests/test_private_path_demo.py`). Tests `tests/factories_demo.py`
-  (`demo_bench` on `real_db` with an in-process worker), `test_demo_load*.py`.
+  (`demo_bench` on `real_db` with an in-process worker, the installation fresh),
+  `test_demo_load*.py`, `test_review_wave2.py`. The UI (Task 4,
+  `frontend/src/features/backup/demo/`): `DemoSection` below the archives in
+  `BackupPage` (absent on 404), `useDemo` (key `['backups','demo']`, under
+  `backupKeys.all`, so `backup.changed` reloads it; polled while running),
+  `useLoadDemo` (`gcTime` 0; a 409 `demo.running` reloads and closes), `useLockDemoPeople`;
+  `DemoLoadDialog` says what is made, what counts as fresh, the backup first or no way
+  back, the typed word only where not fresh; `DemoProgress` (`role="status"`, the step
+  by `steps.stepLabel`), `DemoNotice` (done, failed, interrupted, the way back through
+  `ReplaceDialog`), `DemoPeople`; texts `backup.demo.*`, every backend `demo.*` code
+  worded (`demo/errors.test.ts`, `NOT_ANSWERS`). e2e `tests/demo-data.spec.mjs`
+  (`demo-helpers.mjs`).
 - Calendar event writes (M10 Task 3b, `modules/calendars`): `PATCH`/`DELETE
   /api/events/{id}` with `scope=all|this|following`, `occurrence` (the wall time in the
   series' zone, ISO without offset) and `version` (409 `event.version_conflict`). The
