@@ -28,5 +28,7 @@ test.describe("focus after a dialog closes (G4-2)", () => {
     await expect(dialog).toBeHidden();
     await expect(page.getByRole("cell", { name })).toHaveCount(0);
     await expect.poll(() => active(page)).not.toBe("body");
+    // The fallback is the page's heading (ConfirmDialog, shared/focus.pageStart).
+    await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
   });
 });
