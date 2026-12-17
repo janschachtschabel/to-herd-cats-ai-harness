@@ -149,7 +149,7 @@ test("Anna answers the customer: one mail reaches the SMTP stub", async () => {
   const confirm = page.getByRole("dialog", { name: "Mail senden?" });
   await expect(confirm.getByRole("list", { name: "An" })).toContainText("kerstin@kunde.example");
   await confirm.getByRole("button", { name: "Jetzt senden" }).click();
-  await expect(page.getByText("Gesendet", { exact: true })).toBeVisible({ timeout: 30_000 });
+  await expect(editor.getByRole("status")).toHaveText("Gesendet", { timeout: 30_000 });
 
   const sent = await sentMails();
   expect(sent).toHaveLength(1);
