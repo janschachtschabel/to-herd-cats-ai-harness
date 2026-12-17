@@ -9,13 +9,15 @@ spaces' policies, but never by the Drive link the text came from. `docs/DRIVE.md
 import uuid
 from typing import Any
 
+import pytest
 from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart, ToolCallPart
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 from sqlalchemy import update
 
+from app.modules.agents import outside_step
 from app.modules.agents.journal import replay
 from app.modules.agents.run_models import EventKind, RunEvent, StopReason
-from app.modules.agents.step_records import tool_content
+from app.modules.agents.step_records import TOOL_TIMED_OUT, tool_content
 from app.modules.agents.toolbox.base import NOT_FOUND
 from app.modules.agents.toolbox.drive_read_tool import ReadDriveFileArgs
 from app.modules.drive.link_models import DriveLink
@@ -122,3 +124,24 @@ def test_g2_1_a_replay_restores_the_drive_reads() -> None:
     )
     reads = replay([RunEvent(kind=EventKind.TOOL_CALL, seq=1, content=noted)]).reads
     assert reads.drive_links == {link} and reads.drive_files == {"f-in", "d-team"}
+
+
+class _StatementTimeout(Exception):
+    sqlstate = "57014"  # as asyncpg names a statement that ran past its bound
+
+
+async def test_g2_3_a_read_whose_record_timed_out_counts_against_the_cap(
+    drive_bench: DriveBench, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Google answered, the recording transaction ran past its bound: the entry is the
+    timeout, and it carries the family the per-run cap counts (review G2-3)."""
+    d = drive_bench
+
+    async def too_slow(*args: Any, **kwargs: Any) -> Any:
+        raise _StatementTimeout
+
+    monkeypatch.setattr(outside_step, "_after", too_slow)
+    await _read_in_a_run(d)
+    (entry,) = [e for e in await tool_events(d.bench) if e["name"] == "read_drive_file"]
+    assert entry["text"] == TOOL_TIMED_OUT
+    assert entry["outside"] == "drive"

@@ -64,7 +64,7 @@ from app.modules.agents.step_checks import (
     run_actor_now,
 )
 from app.modules.agents.step_records import drive_new, drive_seen, tool_content
-from app.modules.agents.step_two_phase import Host, write_entry
+from app.modules.agents.step_two_phase import OUTSIDE, Host, write_entry, write_timed_out
 from app.modules.agents.toolbox.base import (
     CallRef,
     OutsideTool,
@@ -78,7 +78,6 @@ from app.modules.agents.working import once_more
 from app.modules.ai.models import DataLocation
 from app.runtime.loop import ToolCall, ToolResult
 
-OUTSIDE = "outside"  # an entry's key: the family of a call that asked its provider
 SOURCE = "host"
 READS_EXHAUSTED = (
     "{family}.reads_exhausted: this run has asked {family} {limit} times, the most one "
@@ -125,9 +124,14 @@ async def call_outside(
             ),
         )
     except Exception as exc:
-        if first.placeholder is not None and is_timeout(exc):  # sent: its entry stands
+        if not is_timeout(exc):
+            raise
+        if first.placeholder is not None:  # sent: its entry stands
             return first.placeholder
-        raise
+        if host.seconds_left() <= 0:
+            raise
+        family = outside.family  # asked: the cap counts it (review G2-3)
+        return await once_more(host.run, lambda: write_timed_out(host, step, call, args, family))
 
 
 async def asked(session: AsyncSession, run: Run, family: str) -> int:
@@ -243,19 +247,10 @@ async def _after(
         read = (reads.pages - pages, reads.tickets - tickets, reads.drafts - drafts)
         personal = reads.personal and not marked
         own = reads.own_spaces - own_spaces
+        family = None if outside.begin is not None else outside.family  # its placeholder
         await _write(
-            host,
-            steps,
-            run,
-            step,
-            call,
-            args,
-            result,
-            duration_ms,
-            read,
-            personal,
-            own,
-            family=None if outside.begin is not None else outside.family,  # its placeholder
+            *(host, steps, run, step, call, args, result, duration_ms, read, personal, own),
+            family=family,
             stranger=reads.outside and not was_outside,
             drive=drive_new(reads, drive),
         )
