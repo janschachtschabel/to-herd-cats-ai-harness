@@ -17,6 +17,7 @@ from app.core.principal import SystemRole
 from app.demo.build import PEOPLE
 from app.demo.models import DemoLoad, DemoState
 from app.demo.standing import standing
+from app.modules.agents.models import Agent, AgentKind, AgentStatus
 from app.modules.audit.models import AuditLog
 from app.modules.maintenance.cache import INACTIVE, maintenance_cache
 from app.modules.maintenance.models import MaintenanceReason
@@ -57,6 +58,31 @@ async def test_content_of_its_own_makes_it_not_fresh(
     }[made]
     await _ok(owner, method, path, body)
     assert (await standing(session, installation.org.id)).fresh is False
+
+
+@pytest.mark.parametrize("made", ["person", "agent"])
+async def test_people_and_agents_make_it_not_fresh(
+    session: AsyncSession, installation: Installation, make_user: MakeUser, made: str
+) -> None:
+    """Review RW2-6: an installation with a person besides its first owner, or with an
+    agent, holds something of its own and is not fresh."""
+    if made == "person":
+        await make_user(email="zweite@example.com", name="Zweite Person")
+    else:
+        session.add(
+            Agent(
+                org_id=installation.org.id,
+                name="Helfer",
+                kind=AgentKind.EXTERNAL,
+                responsible_user_id=installation.owner.id,
+                status=AgentStatus.ACTIVE,
+                level=1,
+            )
+        )
+        await session.flush()
+    held = await standing(session, installation.org.id)
+    assert held.fresh is False
+    assert (held.people, held.agents) == ((1, 0) if made == "person" else (0, 1))
 
 
 ROUTES = [

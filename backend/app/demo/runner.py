@@ -14,7 +14,9 @@ without a run where a model is assigned to everyone (`idle_agents.py`), else
 (the worker's system entries did not come within `WAIT_SECONDS`), `demo.exists`,
 `demo.backup_failed`, `demo.step_failed` (never the API's answer). What was made stays.
 Every change tells the owners (`backup.changed`). When the process stops the task is
-cancelled and the row stays `running`, which reads as `interrupted` later."""
+cancelled and the row stays `running`, which reads as `interrupted` later. Every write
+is fenced (review RW2-3, `DemoRepository.change`): once another load took the row
+over, the task stops and writes nothing more (`_Lost`)."""
 
 import asyncio
 import logging
@@ -22,6 +24,7 @@ import uuid
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager, suppress
 from dataclasses import dataclass, field
+from datetime import datetime
 
 import httpx
 from starlette.requests import HTTPConnection
@@ -63,6 +66,10 @@ class DemoBusy(Exception):  # noqa: N818 (a verdict)
     """A load runs or is being started in this process."""
 
 
+class _Lost(Exception):  # noqa: N818 (a verdict: another load took the row over)
+    pass
+
+
 class _Failed(Exception):
     def __init__(self, code: str) -> None:
         super().__init__(code)
@@ -73,6 +80,7 @@ class _Failed(Exception):
 class _Job:
     org_id: uuid.UUID
     load_id: uuid.UUID
+    started_at: datetime
     owner_id: uuid.UUID
     password: str = field(repr=False)
     backup_id: uuid.UUID | None
@@ -133,6 +141,8 @@ class DemoRunner:
                     admin, space_id=seeded.space_id, responsible_id=seeded.ids["anna"]
                 )
             await progress.done(DemoAgents.MADE if made else DemoAgents.SKIPPED, len(seeded.ids))
+        except _Lost:
+            logger.warning("demo.load_superseded")
         except _Failed as failed:
             await progress.failed(failed.code)
         except WorkerMissing:
@@ -161,12 +171,14 @@ class Claim:
         self,
         org_id: uuid.UUID,
         load_id: uuid.UUID,
+        started_at: datetime,
         owner_id: uuid.UUID,
         people_password: str,
         backup_id: uuid.UUID | None = None,
     ) -> None:
         runner = self._take()
-        runner._launch(_Job(org_id, load_id, owner_id, people_password, backup_id))  # noqa: SLF001
+        job = _Job(org_id, load_id, started_at, owner_id, people_password, backup_id)
+        runner._launch(job)  # noqa: SLF001
 
     def release(self) -> None:
         if self._runner is not None:
@@ -187,6 +199,7 @@ class _Progress:
         self.db = db
         self.job = job
         self.at = "backup" if job.backup_id else "people"
+        self.fence = (job.org_id, job.load_id, job.started_at)  # `DemoRepository.change`
 
     async def step(self, step: str) -> None:
         self.at = step
@@ -194,7 +207,8 @@ class _Progress:
 
     async def note(self, **values: object) -> None:
         async with self.db.session_factory() as session, session.begin():
-            await DemoRepository(session).change(self.job.load_id, **values)
+            if not await DemoRepository(session).change(*self.fence, **values):
+                raise _Lost()
             await tell_managers(session, self.job.org_id, None)
 
     async def done(self, agents: DemoAgents, people: int) -> None:
@@ -216,9 +230,10 @@ class _Progress:
     ) -> None:
         job = self.job
         async with self.db.session_factory() as session, session.begin():
-            repo = DemoRepository(session)
-            at = CLOCK.now()
-            await repo.change(job.load_id, state=state, finished_at=at, error_code=code, **values)
+            ended = {"state": state, "finished_at": CLOCK.now(), "error_code": code, **values}
+            if not await DemoRepository(session).change(*self.fence, **ended):
+                logger.warning("demo.load_superseded")
+                return
             await record_system(session, job.org_id, action, "demo_load", job.load_id, details)
             await tell_managers(session, job.org_id, None)
 

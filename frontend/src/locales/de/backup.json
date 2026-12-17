@@ -157,6 +157,63 @@
         "failed": "Die Sicherung ist gescheitert.",
         "already_running": "Eine Sicherung lief gerade; danach noch einmal versuchen."
       }
+    },
+    "demo": {
+      "title": "Demo-Daten",
+      "description": "Füllt die Installation mit Beispielinhalt zum Ausprobieren: drei Personen und den Bereich „Team Nord“.",
+      "more": "Mehr dazu",
+      "open": "Demo-Daten laden …",
+      "lock": "Demo-Personen sperren",
+      "lockHint": "Danach können sich Anna, Ben und Clara nicht mehr anmelden; ihre Inhalte bleiben.",
+      "replace": "Stand vor den Demo-Daten einspielen …",
+      "wayBack": "Vor dem Laden wurde gesichert: {{name}}. Einspielen ersetzt alles in der Installation durch diesen Stand.",
+      "done": "Diese Installation enthält Demo-Daten (fertig am {{at}}).",
+      "failed": "Das Laden ist beim Schritt „{{step}}“ abgebrochen: {{reason}} Was bis dahin entstand, bleibt.",
+      "interrupted": "Das Laden wurde unterbrochen (beim Schritt „{{step}}“): Der Prozess endete, oder seither wurde ein Archiv eingespielt. Was bis dahin entstand, bleibt.",
+      "agents": {
+        "made": "Zwei Agenten (Hilda und Otto) sind Mitglieder von „Team Nord“, ohne Lauf.",
+        "skipped": "Agenten übersprungen: Es ist kein KI-Modell allen zugewiesen."
+      },
+      "people": {
+        "title": "Demo-Personen",
+        "active": "kann sich anmelden",
+        "locked": "gesperrt"
+      },
+      "progress": {
+        "title": "Die Demo-Daten werden geladen.",
+        "step": "Schritt: {{step}} ({{n}} von {{of}})",
+        "started": "Begonnen am {{at}} von {{name}}."
+      },
+      "steps": {
+        "backup": "Sicherung",
+        "people": "Personen",
+        "pages": "Seiten",
+        "messaging": "Nachrichten",
+        "tickets": "Aufgaben",
+        "sprints": "Sprints",
+        "calendar": "Kalender",
+        "agents": "Agenten"
+      },
+      "dialog": {
+        "title": "Demo-Daten laden",
+        "text": "Das Laden dauert einige Minuten und läuft über die API wie im Browser; die Seite zeigt den Schritt.",
+        "made": "Was entsteht:",
+        "people": "drei Personen, die sich mit dem Passwort unten anmelden:",
+        "space": "der Bereich „Team Nord“ mit Seiten, Kanälen, Nachrichten, Aufgaben, Sprints und einem Kalender",
+        "agents": "zwei Agenten mit zwei Skills aus der Bibliothek, wenn ein KI-Modell allen zugewiesen ist",
+        "notMade": "Keine Verbindung nach außen, keine Agentenläufe, kein Schalter wird umgelegt.",
+        "fresh": "Diese Installation gilt als frisch: keine Aufgabe, keine Nachricht einer Person, kein Team- oder offener Bereich außer „Allgemein“, keine Seite außerhalb persönlicher Bereiche, keine Person außer der ersten Eigentümerin und kein Agent. KI-Verbindungen, Gruppen, Skills und Kalendertermine zählen nicht mit.",
+        "notFresh": "Frisch hieße: keine Aufgabe, keine Nachricht einer Person, kein Team- oder offener Bereich außer „Allgemein“, keine Seite außerhalb persönlicher Bereiche, keine Person außer der ersten Eigentümerin und kein Agent. Diese Installation hat schon Inhalte; die Demo-Daten kommen dazu.",
+        "noWayBack": "Es ist kein Sicherungsverzeichnis eingerichtet: Es wird ohne Sicherung geladen, und es gibt keinen automatischen Weg zurück, nur das Sperren der Demo-Personen.",
+        "backupFirst": "Vorher wird die Installation gesichert; mit diesem Archiv kommst du zum Stand vor den Demo-Daten zurück.",
+        "backupMissing": "Ohne Sicherungsverzeichnis (HERD_BACKUP_DIR) lassen sich in eine Installation mit Inhalten keine Demo-Daten laden: Es gäbe keinen Weg zurück.",
+        "password": "Passwort der Demo-Personen",
+        "passwordHelp": "Gilt für alle drei Personen; es gelten die Passwortregeln der Anmeldung. Es wird nirgends gespeichert außer als Hash an den Konten.",
+        "confirm": "Zur Bestätigung {{word}} eintippen",
+        "confirmHelp": "Nötig, weil die Installation schon Inhalte hat: Die Demo-Daten mischen sich darunter.",
+        "submit": "Demo-Daten laden",
+        "starting": "Wird gestartet …"
+      }
     }
   },
   "errors": {
@@ -172,6 +229,17 @@
     },
     "restore": {
       "superuser_refused": "Die App verbindet sich mit einer Superuser-Rolle der Datenbank; aus der Verwaltung wird dann nicht eingespielt. Die App mit einer Rolle ohne Superuser-Recht betreiben oder auf der Kommandozeile einspielen (docs/SICHERUNG.md)."
+    },
+    "demo": {
+      "backup_failed": "Die Sicherung vor dem Laden ist gescheitert; geladen wurde nichts.",
+      "backup_required": "Ohne Sicherungsverzeichnis (HERD_BACKUP_DIR) lassen sich in eine Installation mit Inhalten keine Demo-Daten laden.",
+      "confirm_required": "Tippe zur Bestätigung demo.example ein.",
+      "exists": "Die Demo-Daten sind schon da.",
+      "interrupted": "Das Laden wurde unterbrochen.",
+      "password_invalid": "Dieses Passwort erfüllt die Passwortregeln nicht.",
+      "running": "Es werden gerade Demo-Daten geladen.",
+      "step_failed": "Ein Schritt wurde von der App abgelehnt.",
+      "worker_missing": "Läuft der Worker? Er hat die Einträge nicht binnen 60 Sekunden geschrieben."
     }
   }
 }

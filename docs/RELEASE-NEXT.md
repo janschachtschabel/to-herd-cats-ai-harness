@@ -773,6 +773,29 @@ dahin gilt:
   von selbst, ein vorhandener Name wird nie überschrieben. Neue Routen
   `/api/skill-library…`, keine Migration, keine Einstellung
   ([`AGENTEN.md`](AGENTEN.md#skill-bibliothek-apiskill-library)).
+- **Demo-Daten in der Oberfläche (Schlusspaket Task 4):** Verwaltung → Sicherung hat
+  den Abschnitt „Demo-Daten“: ein Dialog sagt, was entsteht und was nicht, was als
+  frisch gilt und ob vorher gesichert wird (ohne `HERD_BACKUP_DIR` auf einer frischen
+  Installation: kein automatischer Weg zurück); danach der Schritt live, die drei
+  Konten, „Demo-Personen sperren“ und „Stand vor den Demo-Daten einspielen …“. Aus dem
+  Review der zweiten Welle: Als frisch gilt eine Installation nur noch ohne weitere
+  Person außer der ersten Eigentümerin und ohne Agent; ein Laden gilt erst nach 60
+  Minuten als unterbrochen, und die Aufgabe schreibt dann nichts mehr in seine Zeile
+  (eine Sicherung, die länger als 15 Minuten dauert, kann einem Laden nicht vorangehen:
+  [`SICHERUNG.md`](SICHERUNG.md#demo-daten)); die beiden Demo-Agenten tragen je zwei
+  Skills aus der Bibliothek.
+- **Hilfe in der Verwaltung (Schlusspaket Task 8):** `/admin` ist eine Übersicht mit
+  einer Karte je Bereich, den man verwalten darf; jedes Feld und jeder Schalter der
+  Verwaltung hat einen Hilfetext, manche einen Verweis ins Fachdokument. Neu
+  Verwaltung → System (`GET /api/admin/system`, Recht `audit.read`): jede Einstellung
+  mit ihrem Wert oder, bei Geheimnissen, nur „gesetzt“/„nicht gesetzt“, und ob es der
+  Standard ist.
+- **Dokumentation (Schlusspaket Task 9):** neu [`KONFIGURATION.md`](KONFIGURATION.md)
+  (jede Einstellung mit Standard, Leser, Wirkung und Ort in Compose, Chart und
+  Hostinger, von Tests gegen den Code geprüft), [`INSTALLATION.md`](INSTALLATION.md)
+  (welcher der drei Wege passt), [`BENUTZUNG.md`](BENUTZUNG.md) (Rundgang für neue
+  Personen) und [`BETRIEB.md`](BETRIEB.md) (die Betriebshinweise, die bisher in der
+  README standen); die README ist neu geordnet.
 
 ## Einstellungen
 

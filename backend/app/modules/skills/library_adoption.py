@@ -101,13 +101,14 @@ class LibraryService:
         category: str | None,
         params: PageParams,
     ) -> Page[Shown]:
-        """By name; the cursor is the last name shown."""
+        """By name; the cursor is the last name shown, read after the gate (review
+        RW2-2: without `ai.use` a bad cursor answers like every skill route)."""
+        await self._allowed(actor, space_id)
         after = None
         if params.cursor:
             after = decode_parts_cursor(params.cursor, 1)[0]
             if not format.valid_name(after):
                 raise invalid_cursor()
-        await self._allowed(actor, space_id)
         rows = [
             e
             for e in self.shelf.entries()

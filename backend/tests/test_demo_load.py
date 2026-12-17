@@ -9,13 +9,15 @@ from sqlalchemy import select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.demo.idle_agents import REVIEW_SKILLS
 from app.demo.models import DemoLoad, DemoState
 from app.demo.runner import DEVICE
 from app.demo.service import EMAILS
 from app.modules.audit.models import AuditLog
 from app.modules.orgs.models import Organization
+from app.modules.skills.library import library as library_of
 from app.modules.users.models import User
-from tests.factories import login
+from tests.factories import CSRF, login
 from tests.factories_demo import PEOPLE_PASSWORD, DemoBench, demo_bench, worker
 
 __all__ = ["demo_bench", "worker"]
@@ -98,3 +100,45 @@ async def test_the_owner_loads_the_demo(demo_bench: DemoBench, worker: None) -> 
     own = (await bench.owner.get("/api/auth/me/sessions")).json()["items"]
     assert [s for s in own if s["device"] == DEVICE] == []
     assert await _count(bench, "user_session", f"device = '{DEVICE}' AND expires_at > now()") == 0
+
+
+async def test_with_a_model_two_idle_agents_carry_library_skills(
+    demo_bench: DemoBench, worker: None
+) -> None:
+    """Plan Task 6 Step 5, review RW2-4: with a model assigned to everyone the load
+    adopts `REVIEW_SKILLS` from the library organisation-wide and makes two agents in
+    „Team Nord“ that carry them; never a run, never a model call."""
+    library = {entry.name for entry in library_of().entries()}
+    assert len(REVIEW_SKILLS) == 2 and set(REVIEW_SKILLS) <= library
+    bench = demo_bench
+    body: dict[str, object] = {"name": "Modell", "kind": "local", "models": ["m"]}
+    body["base_url"] = "http://127.0.0.1:1/v1"
+    made = await bench.owner.post("/api/ai/connections", json=body, headers=CSRF)
+    assert made.status_code == 201, made.text
+    target = {"connection_id": made.json()["id"], "model": "m"}
+    assigned = await bench.owner.put(
+        "/api/ai/assignments/default", json={"target": target, "version": 1}, headers=CSRF
+    )
+    assert assigned.status_code == 200, assigned.text
+    first = REVIEW_SKILLS[0]  # one the organisation holds already is taken as it is
+    before = await bench.owner.post(
+        "/api/skill-library/adopt", json={"names": [first]}, headers=CSRF
+    )
+    assert before.status_code == 200, before.text
+    held_before = before.json()["adopted"][0]["skill_id"]
+
+    assert (await bench.load()).status_code == 202
+    load = await bench.wait()
+    assert (load["state"], load["agents"]) == ("done", "made"), load
+
+    skills = (await bench.owner.get("/api/skills")).json()["items"]
+    adopted = {s["name"]: s["id"] for s in skills if s["name"] in REVIEW_SKILLS}
+    assert set(adopted) == set(REVIEW_SKILLS)
+    assert adopted[first] == held_before
+    agents = (await bench.owner.get("/api/agents")).json()["items"]
+    assert sorted(a["name"] for a in agents) == ["Hilda", "Otto"]
+    for agent in agents:
+        held = (await bench.owner.get(f"/api/agents/{agent['id']}/skills")).json()["skills"]
+        assert {s["id"] for s in held} == set(adopted.values()), agent["name"]
+    assert await _count(bench, "run") == 0
+    assert await _count(bench, "usage_record") == 0

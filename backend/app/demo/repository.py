@@ -1,5 +1,6 @@
 """The SQL of the demo's load (plan Schlusspaket Task 3): its `demo_load` row, the demo
-people by their three addresses, what makes an installation not fresh (`standing.py`)
+people by their three addresses, what makes an installation not fresh (`standing.py`:
+content, people besides the first owner, agents)
 and whether a restore came after a load began. Every statement is the organisation's."""
 
 import uuid
@@ -11,7 +12,9 @@ from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.demo.models import DemoLoad
+from app.core.principal import SystemRole
+from app.demo.models import DemoLoad, DemoState
+from app.modules.agents.models import Agent
 from app.modules.audit.models import AuditLog
 from app.modules.messaging.models import Message
 from app.modules.spaces.models import Space, SpaceKind
@@ -33,9 +36,6 @@ class DemoRepository:
             query = query.with_for_update()
         return await self.session.scalar(query.execution_options(populate_existing=True))
 
-    async def by_id(self, load_id: uuid.UUID) -> DemoLoad | None:
-        return await self.session.get(DemoLoad, load_id, populate_existing=True)
-
     async def add(self, values: dict[str, Any]) -> uuid.UUID | None:
         """A new row, or None when the organisation has one already (the unique index
         decides a race between two requests and two API processes)."""
@@ -47,8 +47,28 @@ class DemoRepository:
         )
         return await self.session.scalar(statement)
 
-    async def change(self, load_id: uuid.UUID, **values: Any) -> None:
-        await self.session.execute(update(DemoLoad).where(DemoLoad.id == load_id).values(**values))
+    async def reset(self, org_id: uuid.UUID, load_id: uuid.UUID, **values: Any) -> None:
+        """A new load over the organisation's row (the request holds it locked)."""
+        statement = update(DemoLoad).where(DemoLoad.id == load_id, DemoLoad.org_id == org_id)
+        await self.session.execute(statement.values(**values))
+
+    async def change(
+        self, org_id: uuid.UUID, load_id: uuid.UUID, started_at: datetime, /, **values: Any
+    ) -> bool:
+        """The runner's write, fenced (review RW2-3): only while the row is still this
+        load's, `running` since `started_at`; False when another load took it over."""
+        statement = (
+            update(DemoLoad)
+            .where(
+                DemoLoad.id == load_id,
+                DemoLoad.org_id == org_id,
+                DemoLoad.state == DemoState.RUNNING,
+                DemoLoad.started_at == started_at,
+            )
+            .values(**values)
+            .returning(DemoLoad.id)
+        )
+        return await self.session.scalar(statement) is not None
 
     async def people(self, org_id: uuid.UUID, emails: Iterable[str]) -> list[User]:
         query = (
@@ -89,6 +109,23 @@ class DemoRepository:
             .where(Page.org_id == org_id, Space.kind != SpaceKind.PERSONAL)
         )
         return await self._count(query)
+
+    async def people_besides_owner(self, org_id: uuid.UUID) -> int:
+        """People but the first owner, the one the installation was made with (the
+        oldest owner by id, a UUIDv7); review RW2-6."""
+        first = (
+            select(User.id)
+            .where(User.org_id == org_id, User.system_role == SystemRole.OWNER)
+            .order_by(User.id)
+            .limit(1)
+            .scalar_subquery()
+        )
+        query = select(func.count()).where(User.org_id == org_id, User.id.is_distinct_from(first))
+        return await self._count(query)
+
+    async def agents(self, org_id: uuid.UUID) -> int:
+        """Agents of any kind (review RW2-6)."""
+        return await self._count(select(func.count()).where(Agent.org_id == org_id))
 
     async def _count(self, query: Any) -> int:
         return int(await self.session.scalar(query) or 0)
