@@ -211,7 +211,7 @@
       "apps": {
         "title": "Google-Apps für Drive",
         "hint": "Über eine Google-App holen Personen und Bereiche ihre Zustimmung bei Google ein. Die App braucht nur Lesezugriff auf Drive.",
-        "create": "Google-App anlegen",
+        "create": "Google-App anlegen …",
         "empty": "Noch keine Google-App für Drive.",
         "clientId": "Client-ID {{id}}",
         "removeItem": "Entfernen",
@@ -221,11 +221,11 @@
         "remove": "Entfernen",
         "inUse": "Über diese App laufen noch Drive-Verbindungen. Ihre Personen oder Bereiche müssen sie zuerst trennen.",
         "dialogTitle": "Google-App für Drive anlegen",
-        "dialogDescription": "Trage die Daten aus der Google Cloud Console ein. Der geheime Schlüssel wird verschlüsselt gespeichert und nie wieder angezeigt.",
+        "dialogDescription": "Trage die Daten aus der Google Cloud Console ein. Das Client-Secret wird verschlüsselt gespeichert und nie wieder angezeigt. Die Rückruf-Adresse für die Google Cloud Console erscheint nach dem Anlegen in der Liste.",
         "required": "Bitte fülle alle Felder aus.",
         "name": "Name",
         "clientIdLabel": "Client-ID",
-        "secret": "Client-Geheimnis",
+        "secret": "Client-Secret",
         "submit": "Anlegen"
       },
       "accounts": {

@@ -137,5 +137,12 @@
       "secretEnvHint": "Only when the operator stored the secret on the server: the variable's name, starting with HERD_OIDC_.",
       "enabledHint": "Off: the button disappears from the sign-in page; whoever has no password cannot sign in until it is on again."
     }
+  },
+  "help": {
+    "googleApp": {
+      "nameHint": "How people see the app when there are several.",
+      "clientIdHint": "Ends in “.apps.googleusercontent.com”; shown in the Google Cloud Console at the OAuth client.",
+      "secretHint": "Shown at the same OAuth client. Stored encrypted and never shown again."
+    }
   }
 }

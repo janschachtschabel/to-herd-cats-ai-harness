@@ -241,7 +241,7 @@
         "title": "Google apps for Gmail",
         "hint": "People and spaces connect Gmail through these apps (read and send only).",
         "empty": "No app for Gmail yet.",
-        "create": "Create an app …",
+        "create": "Create Google app …",
         "createTitle": "Create a Google app for Gmail",
         "name": "Name",
         "clientId": "Client ID",
@@ -254,7 +254,7 @@
         "copy": "Copy callback address",
         "inUse": "Gmail mailboxes still run through this app. Their people or spaces must disconnect them first.",
         "required": "Please fill in every field.",
-        "dialogDescription": "Enter the data from the Google Cloud Console. The secret is stored encrypted and never shown again.",
+        "dialogDescription": "Enter the details from the Google Cloud Console. The client secret is stored encrypted and never shown again. The callback address for the Google Cloud Console appears in the list once the app is created.",
         "clientIdOf": "Client ID {{id}}"
       },
       "overview": {

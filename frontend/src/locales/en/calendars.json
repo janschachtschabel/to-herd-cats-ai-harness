@@ -723,7 +723,7 @@
         "removeText": "While an account uses the app, the calendar refuses. New accounts can no longer connect through it.",
         "remove": "Remove",
         "dialogTitle": "Add Google app",
-        "dialogDescription": "The client ID and client secret are in the Google Cloud Console at the OAuth client (type “Web application”). The secret is stored encrypted and never shown again.",
+        "dialogDescription": "The client ID and client secret are in the Google Cloud Console at the OAuth client (type “Web application”). The secret is stored encrypted and never shown again. The callback address for the Google Cloud Console appears in the list once the app is created.",
         "name": "Name",
         "nameHint": "How people see the app when there are several.",
         "clientIdLabel": "Client ID",

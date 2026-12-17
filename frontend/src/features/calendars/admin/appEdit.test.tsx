@@ -29,7 +29,7 @@ describe('changing a Google app (M10b-C-4)', () => {
     await user.click(within(row).getByRole('button', { name: 'Ändern …' }))
     const dialog = await screen.findByRole('dialog', { name: '„Google“ ändern' })
     expect(within(dialog).getByRole('textbox', { name: 'Name' })).toHaveValue('Google')
-    const secret = within(dialog).getByLabelText('Neuer Clientschlüssel')
+    const secret = within(dialog).getByLabelText('Neues Client-Secret')
     expect(secret).toHaveAttribute('type', 'password')
     expect(secret).toHaveValue('')
     await user.type(secret, 'GOCSPX-neu')
@@ -80,7 +80,7 @@ describe('changing a Google app (M10b-C-4)', () => {
     expect(api.find('PATCH', '/api/admin/calendar/oauth-clients/app-1')).toHaveLength(0)
     await user.click(within(row).getByRole('button', { name: 'Ändern …' }))
     dialog = await screen.findByRole('dialog', { name: '„Google“ ändern' })
-    await user.type(within(dialog).getByLabelText('Neuer Clientschlüssel'), 'GOCSPX-neu')
+    await user.type(within(dialog).getByLabelText('Neues Client-Secret'), 'GOCSPX-neu')
     await user.click(within(dialog).getByRole('button', { name: 'Speichern' }))
     expect(
       await within(dialog).findByRole('button', { name: 'Aktuelle Fassung laden' }),

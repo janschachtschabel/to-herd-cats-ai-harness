@@ -137,5 +137,12 @@
       "secretEnvHint": "Nur, wenn der Betrieb das Secret auf dem Server hinterlegt hat: der Name der Variablen, beginnend mit HERD_OIDC_.",
       "enabledHint": "Aus: Der Knopf verschwindet von der Anmeldeseite; wer kein Passwort hat, kann sich bis zum Einschalten nicht anmelden."
     }
+  },
+  "help": {
+    "googleApp": {
+      "nameHint": "So sehen Personen die App, wenn es mehrere gibt.",
+      "clientIdHint": "Endet auf „.apps.googleusercontent.com“; steht in der Google Cloud Console beim OAuth-Client.",
+      "secretHint": "Steht beim selben OAuth-Client. Wird verschlüsselt gespeichert und nie wieder angezeigt."
+    }
   }
 }

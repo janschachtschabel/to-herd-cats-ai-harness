@@ -38,7 +38,7 @@ describe('the calendar administration', () => {
       within(dialog).getByRole('textbox', { name: 'Client-ID' }),
       '1234-abc.apps.googleusercontent.com',
     )
-    const secret = within(dialog).getByLabelText('Clientschlüssel')
+    const secret = within(dialog).getByLabelText('Client-Secret')
     expect(secret).toHaveAttribute('type', 'password')
     await user.type(secret, 'GOCSPX-geheim')
     await user.click(within(dialog).getByRole('button', { name: 'Anlegen' }))

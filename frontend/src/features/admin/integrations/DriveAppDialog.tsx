@@ -71,15 +71,27 @@ function AppForm({ onDone }: { onDone: () => void }) {
   }
   return (
     <form noValidate className="flex flex-col gap-4" onSubmit={form.handleSubmit(send)}>
-      <Field label={t('drive.admin.apps.name')} error={errors.name?.message}>
+      <Field
+        label={t('drive.admin.apps.name')}
+        hint={t('help.googleApp.nameHint')}
+        error={errors.name?.message}
+      >
         {(props) => <Input {...props} autoComplete="off" {...form.register('name')} />}
       </Field>
-      <Field label={t('drive.admin.apps.clientIdLabel')} error={errors.client_id?.message}>
+      <Field
+        label={t('drive.admin.apps.clientIdLabel')}
+        hint={t('help.googleApp.clientIdHint')}
+        error={errors.client_id?.message}
+      >
         {(props) => (
           <Input {...props} autoComplete="off" spellCheck={false} {...form.register('client_id')} />
         )}
       </Field>
-      <Field label={t('drive.admin.apps.secret')} error={errors.secret?.message}>
+      <Field
+        label={t('drive.admin.apps.secret')}
+        hint={t('help.googleApp.secretHint')}
+        error={errors.secret?.message}
+      >
         {(props) => (
           <Input
             {...props}

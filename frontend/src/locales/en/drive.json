@@ -211,7 +211,7 @@
       "apps": {
         "title": "Google apps for Drive",
         "hint": "Through a Google app, people and spaces give their consent at Google. The app needs read access to Drive only.",
-        "create": "Add a Google app",
+        "create": "Create Google app …",
         "empty": "No Google app for Drive yet.",
         "clientId": "Client id {{id}}",
         "removeItem": "Remove",
@@ -221,7 +221,7 @@
         "remove": "Remove",
         "inUse": "Drive connections still run through this app. Their people or spaces must disconnect them first.",
         "dialogTitle": "Add a Google app for Drive",
-        "dialogDescription": "Enter the values from the Google Cloud Console. The secret is stored encrypted and never shown again.",
+        "dialogDescription": "Enter the details from the Google Cloud Console. The client secret is stored encrypted and never shown again. The callback address for the Google Cloud Console appears in the list once the app is created.",
         "required": "Please fill in every field.",
         "name": "Name",
         "clientIdLabel": "Client id",
