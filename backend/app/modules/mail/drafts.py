@@ -176,7 +176,10 @@ class DraftService:
         )
         made = await drafts.add(row)
         who = acting(actor, by)
-        await mail_live.draft_changed(self.session, actor.org_id, box.id, box.space_id, who)
+        owner = box.owner_id if by is not None and by.run_id is not None else None
+        await mail_live.draft_changed(
+            self.session, actor.org_id, box.id, box.space_id, who, owner_id=owner
+        )
         return made
 
     async def get(self, actor: Actor, draft_id: uuid.UUID) -> MailDraft:

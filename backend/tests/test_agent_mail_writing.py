@@ -161,6 +161,7 @@ async def test_the_person_asked_sees_exactly_the_bound_version_and_the_card_only
         "subject": None,
         "text": None,
         "reply": False,
+        "reply_ticket": None,
     }
     # Nobody else sees the mail.
     r = await m.bench.people.admin.get(f"/api/approvals/{listed['id']}")

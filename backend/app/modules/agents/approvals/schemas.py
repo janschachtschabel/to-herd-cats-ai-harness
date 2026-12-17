@@ -51,6 +51,7 @@ class ApprovalMailOut(BaseModel):
     subject: str | None = None
     text: str | None = None
     reply: bool = False
+    reply_ticket: str | None = None  # the ticket's key whose mail it answers, if she reads it
 
     @classmethod
     def of(cls, shown: approval_view.Shown | approval_view.Stale) -> "ApprovalMailOut":
@@ -66,6 +67,7 @@ class ApprovalMailOut(BaseModel):
             subject=shown.subject,
             text=shown.text,
             reply=shown.reply,
+            reply_ticket=shown.reply_ticket,
         )
 
 

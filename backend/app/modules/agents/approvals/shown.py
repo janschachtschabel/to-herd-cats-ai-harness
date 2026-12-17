@@ -70,7 +70,7 @@ async def mail_of(
     (draft_id, version), (mailbox_id, route_version) = bound["mail_draft"], bound["mailbox"]
     if not await approval_view.may_send(session, actor, mailbox_id):
         return approval_view.Stale()
-    shown = await approval_view.for_draft(session, actor.org_id, draft_id, version, route_version)
+    shown = await approval_view.for_draft(session, actor, draft_id, version, route_version)
     if isinstance(shown, approval_view.Shown) and shown.mailbox_id != mailbox_id:
         return approval_view.Stale()
     return shown

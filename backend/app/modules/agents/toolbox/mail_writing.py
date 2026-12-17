@@ -128,8 +128,12 @@ async def _listed(ctx: ToolContext, mail: AgentMail) -> ToolResult:
         ctx.reads.personal = True
         if (space := await mail.personal_space()) is not None:
             ctx.reads.own_spaces.add(space)
-    lines = [f"- mailbox id={b.mailbox_id} label={b.label!r}" for b in boxes]
+    lines = [f"- mailbox id={b.mailbox_id} {_label(b.label)}" for b in boxes]
     return refusal(SOURCE, "Name the mailbox (mailbox_id):\n" + "\n".join(lines))
+
+
+def _label(label: str | None) -> str:
+    return f"label={label!r}" if label is not None else "(no label)"
 
 
 async def draft_mail(ctx: ToolContext, args: DraftMailArgs) -> ToolResult:

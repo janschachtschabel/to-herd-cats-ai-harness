@@ -21,19 +21,26 @@ a sending tool: `OutsideTool.begin`).
   send; a refusal is the result. The draft turns `sending`, and the host writes
   `UNKNOWN` as the call's entry before anything goes out, so a lost worker never sends
   twice (the draft then reads `unknown`; only a person sends it again).
-- `call`: `transmitting.transmit` with no transaction open; `record`:
-  `sending.finish(..., by=None)` (audited `mail.sent` as the system, ids and a count),
-  counted in `herd_mail_sends_total`. A run sends at most
-  `HERD_MAIL_MAX_SENDS_PER_RUN` (5) mails. Nothing of the mail is in the result."""
+- `call`: `transmitting.transmit` with no transaction open; `settle`, right after it
+  in a transaction of its own whatever became of the run (review M11 R19M-1):
+  `sending.finish(..., by=None, run=)` (audited `mail.sent` as the system with the
+  run's and the agent's ids and a count, R19M-8; a person's own mailbox's draft
+  announced to her, R19M-6), counted in `herd_mail_sends_total` once committed
+  (`settled`, R19M-7); `record` words the outcome. A run begins at most
+  `HERD_MAIL_MAX_SENDS_PER_RUN` (5) sends, refused ones too. Nothing of the mail is
+  in the result."""
 
 import uuid
 from dataclasses import dataclass
 
 from pydantic import BaseModel, ConfigDict
+from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.authorship import Authorship
 from app.core.config import get_settings
 from app.core.errors import AppError
-from app.modules.agents.toolbox.base import Prepared, Subject, ToolContext
+from app.core.principal import Principal
+from app.modules.agents.toolbox.base import Prepared, RunRef, Subject, ToolContext
 from app.modules.agents.toolbox.mail_writing import SOURCE, mail_for
 from app.modules.agents.toolbox.writing import DRAFTS, drafts_read, refusal, refused
 from app.modules.mail import draft_reach, metrics, sending
@@ -116,6 +123,7 @@ async def begin_send(ctx: ToolContext, prepared: SendPrepared) -> Sendable | Too
             prepared.version,
             by=None,
             route_version=prepared.route_version,
+            run=_run(ctx.run),
         )
     except AppError as refusal_:
         return refused(SOURCE, refusal_.code)
@@ -125,9 +133,21 @@ async def call_send(sendable: Sendable) -> Outcome:
     return await transmit(sendable)
 
 
-async def record_send(ctx: ToolContext, sendable: Sendable, outcome: Outcome) -> ToolResult:
-    await sending.finish(ctx.session, ctx.run.org_id, sendable, outcome, by=None)
+def _run(run: RunRef) -> Authorship:
+    return Authorship(Principal.agent(run.agent_id), run.id)
+
+
+async def settle_send(
+    session: AsyncSession, run: RunRef, sendable: Sendable, outcome: Outcome
+) -> None:
+    await sending.finish(session, run.org_id, sendable, outcome, by=None, run=_run(run))
+
+
+def settled_send(outcome: Outcome) -> None:
     metrics.sent(word_of(outcome))
+
+
+async def record_send(ctx: ToolContext, sendable: Sendable, outcome: Outcome) -> ToolResult:
     attrs = {"draft": str(sendable.draft_id)}
     if isinstance(outcome, Sent):
         copy = " (its copy could not be filed in the sent folder)" if outcome.copy_code else ""

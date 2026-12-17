@@ -76,6 +76,14 @@ describe('a release card for send_mail (plan M11 task 19)', () => {
     expect(within(card).getByRole('button', { name: 'Freigeben' })).toBeEnabled()
   })
 
+  test('a reply names the ticket it answers (review R19M-10)', async () => {
+    const { dm } = dmWith(sending({ ...SHOWN, reply_ticket: 'HC-12' }))
+    await renderApp(`/c/${dm.id}`)
+    const card = await screen.findByRole('region', { name: 'Freigabe' })
+    const mail = within(card).getByRole('figure', { name: 'E-Mail, die gesendet würde' })
+    expect(mail).toHaveTextContent('Sie antwortet auf eine E-Mail der Aufgabe HC-12.')
+  })
+
   test('releases at the version the card shows', async () => {
     const { dm, api } = dmWith(sending(SHOWN))
     await renderApp(`/c/${dm.id}`)

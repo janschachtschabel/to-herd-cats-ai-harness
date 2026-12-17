@@ -10,6 +10,7 @@ from sqlalchemy import exists, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.mail.ref_models import MailRef
+from app.modules.tickets.models import WorkItem
 
 
 class RefRepository:
@@ -37,6 +38,16 @@ class RefRepository:
                 MailRef.ticket_id.is_not(None),
             )
         )
+
+    async def ticket_of_ref(self, ref_id: uuid.UUID) -> tuple[int, uuid.UUID] | None:
+        """The number and space of the ticket the ref belongs to, if it is a ticket's."""
+        stmt = (
+            select(WorkItem.number, WorkItem.space_id)
+            .join(MailRef, MailRef.ticket_id == WorkItem.id)
+            .where(MailRef.org_id == self.org_id, MailRef.id == ref_id)
+        )
+        found = (await self.session.execute(stmt)).first()
+        return None if found is None else (int(found[0]), found[1])
 
     async def of_ticket(
         self, ticket_id: uuid.UUID, after: uuid.UUID | None, limit: int

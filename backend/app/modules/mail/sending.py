@@ -39,14 +39,17 @@ from datetime import datetime, timedelta
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.access import Actor
+from app.core.authorship import Authorship, acting
 from app.core.clock import Clock, WallClock
 from app.core.config import get_settings
 from app.core.errors import Conflict, NotFound, RateLimited, ValidationFailed
+from app.core.outbox import EventActor
+from app.core.principal import Principal
 from app.core.ratelimit import LONG, RateLimiter
 from app.modules.audit.recorder import record, record_system
 from app.modules.mail import backoff, draft_reach, metrics
 from app.modules.mail import live as mail_live
-from app.modules.mail.access import USABLE, connector_of, of_mailbox, ref_of
+from app.modules.mail.access import USABLE, MailboxRef, connector_of, of_mailbox, ref_of
 from app.modules.mail.attempt_repository import AttemptRepository
 from app.modules.mail.draft_models import EDITABLE, RESENDABLE, DraftState, MailDraft, stale
 from app.modules.mail.draft_repository import DraftRepository
@@ -93,6 +96,7 @@ async def begin(
     by: Actor | None,
     route_version: int | None = None,
     again: bool = False,
+    run: Authorship | None = None,
 ) -> Sendable:
     box, draft = await _locked(session, org_id, draft_id, by)
     if route_version is not None and route_version != box.route_version:
@@ -110,7 +114,7 @@ async def begin(
     draft.last_code = None
     draft.version += 1
     await AttemptRepository(session, org_id).add(box.id, now)
-    await mail_live.draft_changed(session, org_id, box.id, box.space_id, by)
+    await _announce(session, org_id, ref_of(box), by, run)
     person = by.principal.id if by is not None else None
     return Sendable(
         draft.id,
@@ -215,8 +219,10 @@ async def finish(
     outcome: Outcome,
     *,
     by: Actor | None,
+    run: Authorship | None = None,
 ) -> MailDraft | None:
-    """The outcome written (see the module); the draft as it then stands."""
+    """The outcome written (see the module); the draft as it then stands. `run`: the
+    agent's run that sends (task 19), named in the audit by its ids (R19M-8)."""
     if not (isinstance(outcome, Refused) and outcome.code == BUSY):
         await backoff.after_call(
             session,
@@ -243,6 +249,8 @@ async def finish(
         if by is not None:
             await record(session, by, "mail.sent", "mail_draft", draft.id, details)
         else:
+            if run is not None and run.run_id is not None:
+                details |= {"run_id": str(run.run_id), "agent_id": str(run.principal.id)}
             await record_system(session, org_id, "mail.sent", "mail_draft", draft.id, details)
     elif isinstance(outcome, Refused):
         draft.state = DraftState.FAILED.value
@@ -252,9 +260,25 @@ async def finish(
         draft.last_code = outcome.code
     draft.version += 1
     await session.flush()
-    ref = sendable.ref
-    await mail_live.draft_changed(session, org_id, ref.id, ref.space_id, by)
+    await _announce(session, org_id, sendable.ref, by, run)
     return draft
+
+
+async def _announce(
+    session: AsyncSession,
+    org_id: uuid.UUID,
+    ref: MailboxRef,
+    by: Actor | None,
+    run: Authorship | None,
+) -> None:
+    """A draft's state changed: to the space's readers, or to the person of her own
+    mailbox when an agent's run sent it (R19M-6)."""
+    if by is not None:
+        await mail_live.draft_changed(session, org_id, ref.id, ref.space_id, by)
+        return
+    who = acting(EventActor(org_id, Principal.system()), run)
+    owner = ref.owner_id if run is not None else None
+    await mail_live.draft_changed(session, org_id, ref.id, ref.space_id, who, owner_id=owner)
 
 
 async def send(

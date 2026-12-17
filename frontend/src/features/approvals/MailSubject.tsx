@@ -12,7 +12,8 @@ function people(list: Person[] | undefined): string {
  *  draft in exactly the version the release is bound to: sender, recipients, subject
  *  and the whole text, open (she releases exactly what she sees). A stale one (the
  *  draft or the mailbox changed since, or she may no longer send from it) shows
- *  nothing of the draft and cannot be released (`useReleasable`). */
+ *  nothing of the draft and cannot be released (`useReleasable`). A reply names the
+ *  ticket it answers when she reads it, else only that it is one (review R19M-10). */
 export function MailSubject({ mail }: { mail: Mail }) {
   const { t } = useTranslation()
   if (mail.stale) {
@@ -45,7 +46,13 @@ export function MailSubject({ mail }: { mail: Mail }) {
         <dt className="font-medium">{t('approvals.mail.subject')}</dt>
         <dd className="break-words">{mail.subject ?? ''}</dd>
       </dl>
-      {mail.reply && <p className="text-muted-foreground">{t('approvals.mail.reply')}</p>}
+      {mail.reply && (
+        <p className="text-muted-foreground">
+          {mail.reply_ticket
+            ? t('approvals.mail.replyTicket', { key: mail.reply_ticket })
+            : t('approvals.mail.reply')}
+        </p>
+      )}
       <pre
         aria-label={t('approvals.mail.text')}
         className="max-h-80 overflow-auto rounded-md border bg-background p-2 font-sans break-words whitespace-pre-wrap"

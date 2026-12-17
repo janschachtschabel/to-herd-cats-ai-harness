@@ -268,21 +268,24 @@ class Prepared:
 @dataclass(frozen=True, slots=True)
 class OutsideTool:
     """A tool that asks a provider (plan M11 decision 23; `agents/outside_step.py` runs
-    it): `prepare(ctx, args)` in the step's first transaction (a `Prepared`, or a
-    `ToolResult`/`Wait` instead of asking), `call(prepared)` with no transaction open
-    (its outcome, never raising for the provider's sake), `record(ctx, prepared,
-    outcome)` in a second transaction (the result; it notes what was read in
-    `ctx.reads`). Reading calls only: a lost worker's step asks again. `sends_words`:
-    the call carries words the model wrote (a search text), so what the run read must
-    be allowed to `external` first. `family`: what the per-run cap `limit()` counts
-    (`exhausted`: the result once it is reached, `{limit}` filled in).
+        it): `prepare(ctx, args)` in the step's first transaction (a `Prepared`, or a
+        `ToolResult`/`Wait` instead of asking), `call(prepared)` with no transaction open
+        (its outcome, never raising for the provider's sake), `record(ctx, prepared,
+        outcome)` in a second transaction (the result; it notes what was read in
+        `ctx.reads`). Reading calls only: a lost worker's step asks again. `sends_words`:
+        the call carries words the model wrote (a search text), so what the run read must
+        be allowed to `external` first. `family`: what the per-run cap `limit()` counts
+        (`exhausted`: the result once it is reached, `{limit}` filled in).
 
-    A tool that sends (`send_mail`, plan M11 task 19) has `begin(ctx, prepared)`: it
-    always waits for the person's release, and once released `begin` runs in the first
-    transaction (in a savepoint; a `ToolResult` is its refusal) and returns what `call`
-    and `record` take; the entry then written says the outcome is unknown (`unknown`),
-    committed before the call, so a lost worker's take-up replays it and never sends
-    again; only that entry counts for the cap."""
+        A tool that sends (`send_mail`, plan M11 task 19) has `begin(ctx, prepared)`: it
+        always waits for the person's release, and once released `begin` runs in the first
+        transaction (in a savepoint; a `ToolResult` is its refusal) and returns what `call`
+        and `record` take; the entry then written says the outcome is unknown (`unknown`),
+        committed before the call, so a lost worker's take-up replays it and never sends
+        again; only that entry counts for the cap. Its outcome is written by `settle` right
+    after the call, before the run is judged again (a run cancelled, lost or past its
+    deadline meanwhile still records what the provider answered), and `record` then only
+    words it."""
 
     prepare: Callable[[ToolContext, Any], Awaitable[Prepared | ToolResult | Wait]]
     call: Callable[[Any], Awaitable[Any]]
@@ -293,6 +296,11 @@ class OutsideTool:
     begin: Callable[[ToolContext, Any], Awaitable[Any]] | None = None
     unknown: str = ""
     exhausted: str | None = None
+    # A sending tool's outcome written right after the call, in a transaction of its
+    # own, whatever became of the run meanwhile (review M11 R19M-1), and what is
+    # counted once that committed (R19M-7).
+    settle: Callable[[AsyncSession, RunRef, Any, Any], Awaitable[None]] | None = None
+    settled: Callable[[Any], None] | None = None
 
 
 @dataclass(frozen=True, slots=True)
