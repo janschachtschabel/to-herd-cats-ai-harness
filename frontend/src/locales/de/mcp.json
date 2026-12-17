@@ -45,7 +45,7 @@
       "unchanged": "Werkzeugliste eingelesen: nichts Neues."
     },
     "servers": {
-      "description": "Externe MCP-Server als Werkzeugquelle für Agenten. Jedes Werkzeug wird einzeln freigegeben und als lesend oder schreibend eingestuft.",
+      "description": "Ein MCP-Server ist ein Dienst außerhalb dieser App (etwa GitHub), der Agenten Werkzeuge anbietet. Jedes Werkzeug gibst du einzeln frei und stufst es als lesend oder schreibend ein; ändert der Server ein Werkzeug, erkennt die App das an seinem Fingerabdruck und sperrt es, bis du es neu freigibst.",
       "listLabel": "MCP-Server",
       "empty": "Noch kein MCP-Server eingerichtet.",
       "toCatalog": "Aus dem Katalog",
@@ -168,7 +168,7 @@
     },
     "connectors": {
       "title": "Geteilte Konnektoren",
-      "description": "Gespeicherte Zugänge der Organisation zu externen Servern: ein Token, ein Schlüssel in einer eigenen Kopfzeile oder OAuth. Geheimnisse werden nur geschrieben, nie angezeigt.",
+      "description": "Ein Konnektor ist ein gespeicherter Zugang zu einem fremden Dienst, den Agenten über MCP-Server nutzen: ein Token, ein Schlüssel in einer eigenen Kopfzeile oder eine Anmeldung über OAuth. Eine OAuth-App brauchst du, wenn sich Personen beim Dienst selbst anmelden sollen. Geheimnisse werden nur geschrieben, nie angezeigt.",
       "listLabel": "Geteilte Konnektoren",
       "empty": "Noch kein geteilter Konnektor.",
       "secretNote": "Ein Schlüssel wird verschlüsselt gespeichert und nie wieder angezeigt.",

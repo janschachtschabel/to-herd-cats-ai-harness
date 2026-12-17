@@ -30,7 +30,7 @@ export function ConnectorsPage() {
   return (
     <div>
       <PageHeader
-        title={t('ai.title')}
+        title={t('ai.pageTitle', { tab: t('ai.tabs.connectors') })}
         description={t('mcp.connectors.description')}
         actions={add}
       />

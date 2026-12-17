@@ -102,10 +102,6 @@
         "loaded": "Demo data loaded",
         "people_locked": "Demo people locked"
       },
-      "dm": {
-        "admin_access": "Direct messages inspected",
-        "admin_lookup": "Direct messages of a person listed"
-      },
       "drive": {
         "account_identity_relearned": "Drive connection identity relearned",
         "connected": "Google Drive connected",
@@ -147,9 +143,6 @@
         "approved": "MCP tool approved",
         "blocked": "MCP tool blocked",
         "classified": "MCP tool classified"
-      },
-      "message": {
-        "moderated": "Message moderated"
       },
       "oauth_client": {
         "created": "OAuth app created",
@@ -267,7 +260,6 @@
       "to": "To",
       "mode": "Mode",
       "count": "Count",
-      "reason": "Reason",
       "time_zone": "Time zone",
       "sync_enabled": "Connect own calendars",
       "feeds_enabled": "Feeds",

@@ -58,7 +58,25 @@
   "ai": {
     "budgets": {
       "scopeHint": "The whole organisation: one limit for everyone together. A person or an agent: for them alone. Once a day's limit is reached, nobody it applies to calls a model until midnight (UTC)."
-    }
+    },
+    "pageTitle": "AI: {{tab}}",
+    "toConnections": "To the AI connections",
+    "assignments": {
+      "noConnection": "No connection set up yet. First add one under “Connections”; without a connection nobody has AI."
+    },
+    "connections": {
+      "fields": {
+        "prices": "Prices (euros per million tokens)"
+      },
+      "pricesHint": "One model per line, its price for input and for output, say “gpt-6 2.50 10”. Only priced calls count in costs and euro budgets. Empty: no costs.",
+      "purposeHint": "Chat: agents answer with it. Embedding: for searching by meaning (comes in a later version; no effect today).",
+      "paramFamilyHint": "How the longest answer is passed to the provider. Leave “Automatic”, unless the check reports an error about max_tokens.",
+      "maxConcurrencyHint": "How many agent runs may use this connection at once; more wait until one is done.",
+      "requestsPerMinuteHint": "At most this many model calls per minute; beyond, a run waits. Set it below your provider's limit.",
+      "enabledHint": "Off: nobody uses this connection; people and agents assigned to it have no AI until you switch it on.",
+      "secretModeHint": "“Environment variable” only when the operator stored the key on the server. Otherwise: enter the key."
+    },
+    "usage": {}
   },
   "dmInspect": {
     "personHint": "You then see whom she writes direct messages with; every opening is recorded in the audit log."
@@ -66,6 +84,12 @@
   "agents": {
     "admin": {
       "fallbackDescription": "What this agent may do, where it works and which skills it has."
+    }
+  },
+  "mcp": {
+    "servers": {
+      "enabledHint": "Off: no agent calls tools of this server; the approvals stay.",
+      "connectorHint": "Stored access (a token or a sign-in), made under “Connectors”."
     }
   }
 }

@@ -4,6 +4,7 @@ import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/native-select'
 import { DATA_LOCATIONS } from '@/features/ai/display'
 import { Field } from '@/features/shared/forms'
+import { HelpCheck } from '@/features/shared/help/HelpCheck'
 import { useConnectors, useOAuthClients } from '../connectorQueries'
 import { CONNECTOR_USES } from '../display'
 import type { ServerValues } from './serverForm'
@@ -76,7 +77,7 @@ export function ServerFields({
           hint={
             !connectors.isPending && connectors.items.length === 0
               ? t('mcp.servers.noConnectors')
-              : undefined
+              : t('mcp.servers.connectorHint')
           }
           error={errors.connector_id?.message}
         >
@@ -106,10 +107,11 @@ export function ServerFields({
           )}
         </Field>
       )}
-      <label className="inline-flex items-center gap-2 text-sm">
-        <input type="checkbox" {...form.register('enabled')} />
-        {t('mcp.servers.fields.enabled')}
-      </label>
+      <HelpCheck
+        label={t('mcp.servers.fields.enabled')}
+        help={t('mcp.servers.enabledHint')}
+        {...form.register('enabled')}
+      />
     </>
   )
 }

@@ -58,7 +58,25 @@
   "ai": {
     "budgets": {
       "scopeHint": "Die ganze Organisation: eine Grenze für alle zusammen. Eine Person oder ein Agent: nur für sie. Ist eine Grenze des Tages erreicht, ruft niemand, den sie betrifft, bis Mitternacht (UTC) ein Modell auf."
-    }
+    },
+    "pageTitle": "KI: {{tab}}",
+    "toConnections": "Zu den KI-Verbindungen",
+    "assignments": {
+      "noConnection": "Noch keine Verbindung eingerichtet. Lege zuerst unter „Verbindungen“ eine an; ohne Verbindung hat niemand KI."
+    },
+    "connections": {
+      "fields": {
+        "prices": "Preise (Euro je Million Tokens)"
+      },
+      "pricesHint": "Je Zeile ein Modell, sein Preis für die Eingabe und für die Ausgabe, etwa „gpt-6 2,50 10“. Nur Aufrufe mit Preis zählen in Kosten und Euro-Budgets. Leer: keine Kosten.",
+      "purposeHint": "Chat: Agenten antworten damit. Embedding: für die Suche nach Bedeutung (kommt in einer späteren Version; heute ohne Wirkung).",
+      "paramFamilyHint": "Wie die Höchstlänge einer Antwort an den Anbieter geht. Lass „Automatisch“ stehen, außer die Prüfung meldet einen Fehler zu max_tokens.",
+      "maxConcurrencyHint": "Wie viele Agentenläufe diese Verbindung zugleich nutzen dürfen; weitere warten, bis einer fertig ist.",
+      "requestsPerMinuteHint": "Höchstens so viele Modellaufrufe je Minute; darüber wartet ein Lauf. Setze sie unter das Limit deines Anbieters.",
+      "enabledHint": "Aus: Niemand nutzt diese Verbindung; Personen und Agenten, denen sie zugeordnet ist, haben keine KI, bis du sie einschaltest.",
+      "secretModeHint": "„Umgebungsvariable“ nur, wenn der Betrieb den Schlüssel auf dem Server hinterlegt hat. Sonst: Schlüssel eingeben."
+    },
+    "usage": {}
   },
   "dmInspect": {
     "personHint": "Du siehst danach, mit wem sie Direktnachrichten schreibt; jedes Öffnen steht im Protokoll."
@@ -66,6 +84,12 @@
   "agents": {
     "admin": {
       "fallbackDescription": "Was dieser Agent kann, wo er arbeitet und welche Skills er hat."
+    }
+  },
+  "mcp": {
+    "servers": {
+      "enabledHint": "Aus: Kein Agent ruft Werkzeuge dieses Servers auf; die Freigaben bleiben.",
+      "connectorHint": "Ein gespeicherter Zugang (Token oder Anmeldung), angelegt unter „Konnektoren“."
     }
   }
 }

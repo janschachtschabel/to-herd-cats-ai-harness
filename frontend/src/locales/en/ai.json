@@ -29,19 +29,19 @@
       "both": "Chat and embedding"
     },
     "connections": {
-      "description": "Providers that speak the OpenAI protocol. Keys are only written, never shown.",
+      "description": "Here you connect the app with an AI provider (say OpenAI, a service in the EU or a model in your own house). Without a connection nobody has AI. Keys are only written, never shown.",
       "empty": "No connection set up yet. Without a connection nobody has AI.",
       "listLabel": "Connections",
       "secretNote": "A key you enter is stored encrypted and never shown again.",
-      "kindHint": "Cannot be changed later. “Local” may use http and internal addresses.",
+      "kindHint": "OpenAI: OpenAI's service. OpenAI-compatible: any service with the same interface (say Mistral or an EU provider). b-api: the AI interface of the b-api (WirLernenOnline), without streaming. Local: a model in your own house; may use http and internal addresses. The kind cannot be changed later.",
       "kindFixed": "A connection's kind is fixed.",
       "baseUrlHint": "For example https://api.openai.com/v1. Empty: the kind's address.",
       "secretStored": "A key is stored. It is not shown.",
       "secretMissing": "No key stored.",
-      "secretEnvHint": "Name of a server environment variable with the prefix HERD_AI_.",
+      "secretEnvHint": "Name of an environment variable on the server, starting with HERD_AI_. Only when the operator stored the key there.",
       "secretEnvPlaceholder": "HERD_AI_…",
       "modelsHint": "One model per line; the first is the standard model. Empty: the kind's models.",
-      "dataLocationHint": "Decides, with a space's AI policy, whether content may go here.",
+      "dataLocationHint": "External: a provider outside the EU. EU: a provider that processes data in the EU only. Local: in your own house. Spaces allow certain data locations in their AI policy; their content goes only there.",
       "paramFamilyAuto": "Automatic",
       "on": "Enabled",
       "off": "Disabled",
@@ -138,7 +138,7 @@
       }
     },
     "usage": {
-      "description": "Usage per day (UTC). Costs only where a price is stored.",
+      "description": "Usage per day (UTC). Costs exist only for models with a price; you enter prices at the connection (Connections → Edit).",
       "groupBy": "Split by",
       "groups": {
         "day": "Day only",

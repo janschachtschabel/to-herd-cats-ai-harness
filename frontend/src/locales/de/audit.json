@@ -102,10 +102,6 @@
         "loaded": "Beispieldaten geladen",
         "people_locked": "Beispielpersonen gesperrt"
       },
-      "dm": {
-        "admin_access": "Direktnachrichten eingesehen",
-        "admin_lookup": "Direktnachrichten einer Person aufgelistet"
-      },
       "drive": {
         "account_identity_relearned": "Drive-Verbindung neu erkannt",
         "connected": "Google Drive verbunden",
@@ -147,9 +143,6 @@
         "approved": "MCP-Werkzeug freigegeben",
         "blocked": "MCP-Werkzeug gesperrt",
         "classified": "MCP-Werkzeug eingestuft"
-      },
-      "message": {
-        "moderated": "Nachricht moderiert"
       },
       "oauth_client": {
         "created": "OAuth-App angelegt",
@@ -267,7 +260,6 @@
       "to": "Nach",
       "mode": "Modus",
       "count": "Anzahl",
-      "reason": "Grund",
       "time_zone": "Zeitzone",
       "sync_enabled": "Eigene Kalender verbinden",
       "feeds_enabled": "Feeds",

@@ -36,7 +36,10 @@ export function UsagePage() {
 
   return (
     <div>
-      <PageHeader title={t('ai.title')} description={t('ai.usage.description')} />
+      <PageHeader
+        title={t('ai.pageTitle', { tab: t('ai.tabs.usage') })}
+        description={t('ai.usage.description')}
+      />
       <AiAdminTabs />
       <div className="mb-4 grid gap-3 sm:grid-cols-3">
         <div className="flex flex-col gap-1.5">
