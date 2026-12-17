@@ -483,6 +483,10 @@ ROUTES: list[tuple[str, str, str]] = [
     ("POST", "/api/skills/{skill_id}/versions/{number}/restore", "skill"),
     ("POST", "/api/skills/import", "skill"),
     ("GET", "/api/skills/{skill_id}/export", "skill"),
+    ("GET", "/api/skill-library", "skill"),
+    ("GET", "/api/skill-library/{name}", "skill"),
+    ("POST", "/api/skill-library/adopt", "skill"),
+    ("POST", "/api/skill-library/{name}/refresh", "skill"),
     ("GET", "/api/skill-proposals", "skill"),
     ("GET", "/api/skill-proposals/{proposal_id}", "skill_proposal"),
     ("POST", "/api/skill-proposals/{proposal_id}/accept", "skill_proposal"),
@@ -786,6 +790,11 @@ BODIES: dict[tuple[str, str], dict[str, object]] = {
     ("POST", "/api/skills/{skill_id}/archive"): {"version": 1},
     ("POST", "/api/skills/{skill_id}/unarchive"): {"version": 1},
     ("POST", "/api/skills/{skill_id}/versions/{number}/restore"): {"version": 1},
+    ("POST", "/api/skill-library/adopt"): {"names": ["competitive-brief"]},
+    ("POST", "/api/skill-library/{name}/refresh"): {
+        "skill_id": "0190f0f0-0000-7000-8000-000000000000",
+        "version": 1,
+    },
     ("POST", "/api/approvals/{approval_id}/decide"): {"decision": "approve", "version": 1},
     ("POST", "/api/questions/{question_id}/answer"): {"text": "x", "version": 1},
     ("POST", "/api/automations"): {
