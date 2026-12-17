@@ -36,7 +36,8 @@ aus neuer Post Aufgaben) und die **Oberfläche** dafür (Task 16). Agenten folge
   Ändern) je Person in zehn Minuten.
 - **Neu verbinden** behält das Postfach und alles, was an ihm hängt: bei IMAP mit dem
   Passwort, bei Gmail über eine neue Zustimmung, die vom **selben Konto** kommen muss
-  (ein anderes ändert nichts, die Seite sagt es).
+  (ein anderes ändert nichts, die Seite sagt es). Wie „Prüfen“ lässt es ein nach
+  Fehlern angehaltenes Postfach wieder laufen.
 - **Zustände**: *aktiv*; *neu verbinden* (die Zustimmung fehlt noch, der Server nimmt
   das Passwort nicht mehr an, oder die Verwaltung hat die Google-App umgestellt);
   *pausiert* (die Verwaltung hat Mail ausgeschaltet, das Konto der Person ist
@@ -56,7 +57,9 @@ aus neuer Post Aufgaben) und die **Oberfläche** dafür (Task 16). Agenten folge
   nur, solange sie Mail nutzen darf: Wird sie zum Gast, ruht ihr Postfach für sie (sie
   kann es noch trennen), wie bei Google Drive.
 - **Trennen** entfernt das Postfach und seinen Zugang (Gmail: vorher bei Google
-  widerrufen). Trennen geht auch, wenn Mail ausgeschaltet ist.
+  widerrufen). Trennen geht auch, wenn Mail ausgeschaltet ist, aber nicht, solange
+  gerade eine Mail des Postfachs gesendet wird (auch nicht für die Verwaltung): dann
+  kurz warten und noch einmal versuchen.
 - **Der Posteingang**: Wer ein Postfach nutzen darf (das eigene; das eines Bereichs
   mit Autorenrechten dort), sieht dessen Posteingang, die neuesten Mails zuerst, je
   Seite höchstens 50, und sucht in den Mails des letzten Jahres nach einem Text. Nichts
@@ -116,10 +119,11 @@ aus neuer Post Aufgaben) und die **Oberfläche** dafür (Task 16). Agenten folge
   gemeldet vom „E-Mail-Eingang“, mit derselben Form wie beim Übernehmen von Hand; was
   vor dem Einschalten ankam, bleibt liegen. **Alle, die den Bereich lesen, lesen diese
   Aufgaben** und damit die Post des Postfachs: Nur einschalten, wo das gewollt ist.
-  Antwortet jemand auf eine Mail, aus der eine Aufgabe wurde, oder auf eine Antwort,
-  die aus der Aufgabe gesendet wurde, landet die Antwort als Mail-Nachricht im Faden
-  dieser Aufgabe, nicht in einer neuen, solange die Aufgabe im Bereich des Postfachs
-  liegt. Hat jemand eine Mail von Hand in eine Aufgabe eines **anderen** Bereichs
+  Antwortet jemand auf eine Mail, aus der eine Aufgabe wurde, auf eine Mail, die im
+  Faden einer Aufgabe steht (vom Eingang dorthin gelegt oder von Hand übernommen),
+  oder auf eine Antwort, die aus der Aufgabe gesendet wurde, landet die Antwort als
+  Mail-Nachricht im Faden dieser Aufgabe, nicht in einer neuen, solange die Aufgabe
+  im Bereich des Postfachs liegt. Hat jemand eine Mail von Hand in eine Aufgabe eines **anderen** Bereichs
   übernommen, werden Antworten darauf hier zu neuen Aufgaben: Der Eingang schreibt nie
   in einen anderen Bereich. Die eigene gesendete Post des Postfachs wird
   übergangen; jede Mail wird nur einmal übernommen, auch wenn sie zugleich jemand von
@@ -128,12 +132,16 @@ aus neuer Post Aufgaben) und die **Oberfläche** dafür (Task 16). Agenten folge
   ankommt, folgt in der nächsten Stunde, und die Moderation erfährt es einmal in der
   Aktivität. Der Eingang fragt etwa alle fünf Minuten; scheitert er, wartet er 5, 10,
   20 und 40 Minuten, und scheitert er fünfmal in Folge (bei den Standardwerten nach
-  gut einer Stunde), hält er an und sagt es der Moderation; „Prüfen“ setzt ihn fort.
+  gut einer Stunde), hält er an und sagt es der Moderation; „Prüfen“ oder „Neu
+  verbinden“ setzt ihn fort. Bekommt das Postfach einen anderen IMAP-Server, Port oder
+  Benutzernamen, liest der Eingang dort nur, was ab dann ankommt, wie nach dem
+  Einschalten.
   Eine Mail, die sich dreimal nicht lesen oder schreiben lässt, wird übersprungen;
   ist der Server gestört, zählt das nicht gegen die Mail.
 - **Grenzen beim Senden**: höchstens 10 Mails je Postfach in zehn Minuten und 200
   (einstellbar) in 24 Stunden; Mails, deren Ausgang offen ist, zählen mit. Während eine
-  Mail gesendet wird, lassen sich Server und Zugang des Postfachs nicht ändern.
+  Mail gesendet wird, lassen sich Server und Zugang des Postfachs nicht ändern und
+  das Postfach nicht trennen.
 - **Grenzen**: höchstens 120 Anfragen an Posteingänge je Person in zehn Minuten;
   antwortet ein Mailserver dreimal in Folge nicht, fragt das System ihn eine Minute
   lang nicht, und bittet ein Anbieter zu warten, wartet es so lange.
@@ -218,11 +226,14 @@ Für Entwickler: `backend/app/modules/mail/` (`mailboxes.py`, `mailbox_changes.p
 
 - `HERD_MAIL_ALLOWED_HOSTS` (API und Worker) lässt Mailserver im eigenen Netz oder auf
   anderen Ports als 993, 143 (IMAP) und 465, 587 (SMTP) zu. Neu mit dem Posteingang
-  (Task 12, nur API): `HERD_MAIL_TEXT_FETCH_BYTES` (Standard 2 MiB, 64 KiB bis 8 MiB),
-  so viel einer Mail wird geholt, um sie zu zeigen; dazu lesen die Routen
-  `HERD_MAIL_MAX_BYTES` (die größte Mail, deren Anhang geladen wird) und
-  `HERD_MAIL_PARSE_CPU_SECONDS`. Keine davon steht schon in einer Compose-Datei oder
-  im Chart (M11 Task 21); bis dahin gelten die Standards.
+  (Task 12), gelesen von **API und Worker** (der Eingang und die Lesewerkzeuge der
+  Agenten holen und lesen Mails wie der Posteingang): `HERD_MAIL_TEXT_FETCH_BYTES`
+  (Standard 2 MiB, 64 KiB bis 8 MiB), so viel einer Mail wird geholt, um sie zu
+  zeigen; `HERD_MAIL_MAX_BYTES` (die größte Mail, die gelesen und deren Anhang geladen
+  wird) und `HERD_MAIL_PARSE_CPU_SECONDS` (die Rechenzeit des Kindprozesses, der eine
+  Mail liest). Keine davon steht schon in einer Compose-Datei oder im Chart (M11 Task
+  21); bis dahin gelten die Standards, und beide Rollen müssen dieselben Werte
+  bekommen.
 - `HERD_MAIL_SEND_PER_DAY` (nur API, Standard 200, 1–10.000; Task 13): so viele Mails
   sendet ein Postfach in 24 Stunden; daneben fest 10 in zehn Minuten. Auch sie steht
   noch nicht in Compose oder im Chart (Task 21).
@@ -262,7 +273,11 @@ Für Entwickler: `backend/app/modules/mail/` (`mailboxes.py`, `mailbox_changes.p
   ein Server antwortet: bis zu 9 Datenbankverbindungen. `HERD_MAIL_POLL_MINUTES` (nur
   Worker, Standard 5, 1–1.440): so oft fragt der Eingang ein Postfach; noch nicht in
   Compose oder im Chart (Task 21). In der Wartung ruht er. Ein Mailserver, der nicht
-  antwortet, hält keine Erinnerung und keine Automatisierung auf. Rückzug nach einem
+  antwortet, hält keine Erinnerung und keine Automatisierung auf. Eine Runde wartet
+  aber auf ihr langsamstes Postfach (bis zu 60 s), bevor sie die nächsten nimmt: Bei
+  vielen Team-Postfächern mit langsamen Servern kann ein Postfach später als nach
+  `HERD_MAIL_POLL_MINUTES` drankommen; `herd_mail_poll_lag_seconds` zeigt das (gemessen
+  mit 100 Postfächern in M11 Task 23). Rückzug nach einem
   Fehler: 5 Minuten, verdoppelt bis zum Intervall oder einer Stunde, was länger ist
   (5, 10, 20, 40 Minuten beim Standard); der fünfte in Folge hält das Postfach an
   (`paused`, `failures`), beim Standard also frühestens 75 Minuten nach dem ersten.
@@ -551,7 +566,9 @@ Für Entwickler: `backend/app/modules/mail/` (`mailboxes.py`, `mailbox_changes.p
   - Gmail: eine Antwort trägt den `threadId` der beantworteten Mail (`mail_draft.thread`).
   - Solange ein Senden des Postfachs läuft (ein Entwurf `sending`, nicht abgelaufen),
     sind ein neuer Weg (`PATCH` mit Server, Port, Sicherung, Benutzername oder
-    Passwort) und „Neu verbinden“ 409 `mailbox.sending`; ein `unknown` hält nichts auf.
+    Passwort), „Neu verbinden“ und das Trennen (`DELETE /api/mailboxes/{id}` wie
+    `POST /api/admin/mailboxes/{id}/disconnect`, `mailbox_rules.not_sending`; Review
+    M11b MB-3) 409 `mailbox.sending`; ein `unknown` hält nichts auf.
 - Übernehmen (`mail/takeover.py`, `takeover_router.py`, `quoting.py`,
   `ref_repository.py`, Task 14, Entscheidung 16; Migration `d7a3f9c1b5e2`; alle Routen
   `COUNTED`, Guard `session` bzw. für die Liste der der Aufgabe, Antworten
@@ -637,7 +654,13 @@ Für Entwickler: `backend/app/modules/mail/` (`mailboxes.py`, `mailbox_changes.p
     `mail.changed` mit dem Feld `intake`). Eine Änderung und „Prüfen“ machen das
     Postfach fällig, nie vor `not_before`, und lassen eine laufende Lease los
     (`intake_switch.changed`, bei jeder Änderung, die `version` hebt: ein Worker, der
-    mit ihr starb, hält nichts auf); „Prüfen“ setzt die Fehler zurück.
+    mit ihr starb, hält nichts auf); „Prüfen“ und eine neue Gmail-Zustimmung setzen ein
+    nach Fehlern angehaltenes Postfach fort und die Fehler zurück
+    (`mailbox_check.settle`; Review M11b MB-2), lassen `mail.intake_limited` aber
+    stehen (`forget_code`, MB-4). Ein neuer IMAP-Host, -Port oder Benutzername
+    (`intake_switch.moved`, MB-5) vergisst Zeiger, `last_polled_at`, hängende und
+    übersprungene Mail und setzt bei eingeschaltetem Eingang `intake_since` auf jetzt:
+    Der neue Server wird ab dem Umzug gelesen, nie mit dem Zeiger des alten.
     `MailboxOut` zeigt `intake`, `intake_since`, `last_polled_at`.
   - Fällig (`Mailbox.due`): Eingang an, Bereich, `active` oder `failing`, ein Zugang,
     der Mail-Schalter der Organisation an, `next_poll_at` erreicht, kein `not_before`
@@ -657,7 +680,9 @@ Für Entwickler: `backend/app/modules/mail/` (`mailboxes.py`, `mailbox_changes.p
   - `intake.take` (Sperrreihenfolge 4: `mailbox` → Aufgabe → `mail_ref`): `own`,
     `duplicate`, `reply` (über `mail_ref.message_id_hash` oder `mail_draft.message_id`
     → `mail_ref_id`, nur dieses Postfachs und nur auf eine Aufgabe im Bereich des
-    Postfachs, sonst eine neue Aufgabe; `post_mail` mit einer `client_id` aus
+    Postfachs, sonst eine neue Aufgabe; ein Verweis auf eine Nachricht,
+    `message_id_row`, führt über ihren Faden zu dessen Aufgabe, nur bei einem Faden
+    einer Aufgabe, `IntakeRepository.tickets_by_hash`, Review M11b MB-1; `post_mail` mit einer `client_id` aus
     Postfach, Kennung der Mail und Faden; ein `mail_ref` auf die Nachricht), `ticket`
     (`create_from_outside`, `quoting.as_ticket`; zu große oder unlesbare Mails mit dem
     Kopf als Titel und dem Code statt Text), `id_reused` (dieselbe Message-ID von einer

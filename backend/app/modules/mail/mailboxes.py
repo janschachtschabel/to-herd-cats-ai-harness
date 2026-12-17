@@ -18,9 +18,12 @@ and "Prüfen": `mailbox_changes.py`.
 - Lists filter with `member_space_ids`, never by admin power: `readable` holds her own
   and the team mailboxes of the spaces she belongs to and holds `mail.read` in.
 - Disconnecting needs only the right to manage it (her own; a space's
-  `mail.moderate`), not the switch (review M11 R1-4): `ending.release`.
+  `mail.moderate`), not the switch (review M11 R1-4): `ending.release`; while a send
+  of it may still run, 409 `mailbox.sending` (`mailbox_rules.not_sending`, review M11b
+  MB-3: else the mail leaves, its draft goes with the mailbox and the sender hears 404).
 - The administration (`mail.manage`) sees every mailbox's ownership, host and state
-  (`MailboxAdminOut`) and may disconnect it (audited `by_admin`), never use it."""
+  (`MailboxAdminOut`) and may disconnect it (audited `by_admin`; a send running: 409
+  as above), never use it."""
 
 import uuid
 from dataclasses import dataclass
@@ -36,10 +39,16 @@ from app.modules.audit.recorder import record
 from app.modules.connectors import purposes, reach
 from app.modules.connectors.credentials import password_ref
 from app.modules.connectors.models import AuthKind, Connector, ConnectorScope, Purpose
-from app.modules.mail import checking, ending, endpoints
+from app.modules.mail import checking, draft_reach, ending, endpoints
 from app.modules.mail import live as mail_live
 from app.modules.mail.access import NOT_FOUND
-from app.modules.mail.mailbox_rules import Between, address_of, hold_switch, reach_locked
+from app.modules.mail.mailbox_rules import (
+    Between,
+    address_of,
+    hold_switch,
+    not_sending,
+    reach_locked,
+)
 from app.modules.mail.mailbox_rules import user_name as checked_user_name
 from app.modules.mail.models import (
     GMAIL_LABEL,
@@ -234,6 +243,7 @@ class MailboxService:
         box = await reach_locked(
             self.session, actor, mailbox_id, Action.MAIL_MODERATE, version=version
         )
+        await not_sending(self.session, box, draft_reach.CLOCK.now())  # review M11b MB-3
         await ending.release(self.session, actor, [box], "disconnected")
 
     async def admin_list(self, actor: Actor, params: PageParams) -> Page[Mailbox]:
@@ -247,6 +257,7 @@ class MailboxService:
         box = await self._repo(actor).get(mailbox_id, lock=True)
         if box is None:
             raise NotFound(code=NOT_FOUND)
+        await not_sending(self.session, box, draft_reach.CLOCK.now())  # review M11b MB-3
         await ending.release(self.session, actor, [box], "by_admin")
 
 

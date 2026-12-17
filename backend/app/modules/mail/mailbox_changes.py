@@ -9,7 +9,9 @@
   row, M11's lock order), `route_version` raised (a release of a send binds it, task
   13; while a send is running, a draft `sending` and not stale, the change, "Neu
   verbinden" too, is refused with 409 `mailbox.sending`, review R13-1),
-  a pause by failures and a refusal of the credentials cleared.
+  a pause by failures and a refusal of the credentials cleared; a new IMAP host, port
+  or user name is another inbox, which the intake reads from the move on
+  (`intake_switch.moved`, review M11b MB-5).
   `address` is no field: another address is another mailbox. `intake` (a space's
   mailbox, task 15b) is switched by `intake_switch.py`. Audited `mail.changed` (field
   names).
@@ -28,7 +30,7 @@ from pydantic import SecretStr
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.access import Action, Actor
-from app.core.errors import Conflict, ValidationFailed
+from app.core.errors import ValidationFailed
 from app.modules.audit.recorder import record
 from app.modules.connectors import reach
 from app.modules.connectors.credentials import password_ref
@@ -37,13 +39,12 @@ from app.modules.connectors.repository import delete_connectors
 from app.modules.mail import access, checking, draft_reach, endpoints, intake_switch
 from app.modules.mail import live as mail_live
 from app.modules.mail.ai_switch import switch_ai
-from app.modules.mail.draft_models import SEND_STALE
-from app.modules.mail.draft_repository import DraftRepository
 from app.modules.mail.mailbox_check import reach_moderated, settle
 from app.modules.mail.mailbox_rules import (
     Between,
     hold_switch,
     lock_reached,
+    not_sending,
     reach_locked,
     user_name,
 )
@@ -73,12 +74,13 @@ _ROUTE = (
 )
 
 
+# A new server or account is another inbox: the intake reads it from the move on.
+_ANOTHER_INBOX = ("imap_host", "imap_port", "username")
+
+
 async def _not_sending(session: AsyncSession, box: Mailbox) -> None:
-    """A new route only while no send is running (a `sending` draft not yet stale; its
-    row is locked: a send begins under the same lock, M11's lock order 3)."""
-    since = draft_reach.CLOCK.now() - SEND_STALE
-    if await DraftRepository(session, box.org_id).any_sending(box.id, since):
-        raise Conflict(code="mailbox.sending")
+    """A new route only while no send is running (`mailbox_rules.not_sending`)."""
+    await not_sending(session, box, draft_reach.CLOCK.now())
 
 
 def _route_values(wanted: dict[str, Any]) -> dict[str, Any]:
@@ -161,6 +163,8 @@ class MailboxChanges:
         if rerouted:
             box.route_version += 1
             settle(box, None)
+        if any(name in changed for name in _ANOTHER_INBOX):
+            intake_switch.moved(box)  # review M11b MB-5
         box.version += 1
         intake_switch.changed(box)
         await self.session.flush()
