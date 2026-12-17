@@ -26,7 +26,7 @@ from typing import Any
 import httpx
 
 from app.demo.ai_model import Ai
-from app.demo.api import DemoFailed, call
+from app.demo.api import DemoFailed, call, first
 
 Clients = dict[str, httpx.AsyncClient]
 ZONE = "Europe/Berlin"
@@ -122,7 +122,7 @@ async def build(
     )
 
     tags = (await call(admin, "GET", f"/api/tags?space_id={space_id}&limit=100"))["items"]
-    kranich = next(t["id"] for t in tags if t["name"] == "kranich")
+    kranich = first(tags, lambda t: t["name"] == "kranich", "tag_kranich")["id"]
     rule = {
         "kind": "event",
         "event_type": "ticket.created",
