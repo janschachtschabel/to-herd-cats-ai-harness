@@ -13,11 +13,12 @@ import { ApiError } from '@/lib/api'
 import { errorMessage } from '@/lib/errors'
 import { AnswerButtons } from '../attendees/AnswerButtons'
 import { Attendees } from '../attendees/Attendees'
-import { eventIcsUrl, useAttendees, useRespond } from '../attendees/queries'
-import { calendarLabel, eventTitle, occurrenceKey, whenText, type CalendarInfo } from '../display'
+import { useAttendees, useRespond } from '../attendees/queries'
+import { eventTitle, occurrenceKey, whenText, type CalendarInfo } from '../display'
 import type { Occurrence } from '../queries'
 import { choicesFor, kindOf, targetOf, type Choice, type Opened } from './change'
 import { EventEdit } from './EventEdit'
+import { EventFacts } from './EventFacts'
 import { heldOf } from './heldState'
 import { HeldBusy } from './Held'
 import { changedSince, currentOf, movedTo, timesMoved, type InWindow } from './live'
@@ -196,39 +197,7 @@ function OpenedEvent({
           {whole ? t('calendar.view.wholeSeries') : whenText(t, occurrence, zone, i18n.language)}
         </DialogDescription>
       </DialogHeader>
-      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-        {(stored?.location ?? occurrence.location) && (
-          <>
-            <dt className="text-muted-foreground">{t('calendar.event.location')}</dt>
-            <dd>{stored?.location ?? occurrence.location}</dd>
-          </>
-        )}
-        <dt className="text-muted-foreground">{t('calendar.event.calendar')}</dt>
-        <dd>{calendarLabel(t, calendar)}</dd>
-        {full && stored?.organizer_email && (
-          <>
-            <dt className="text-muted-foreground">{t('calendar.event.organiserAddress')}</dt>
-            <dd>{stored.organizer_email}</dd>
-          </>
-        )}
-        {stored?.by_agent && (
-          <>
-            <dt className="text-muted-foreground">{t('calendar.event.aiMark')}</dt>
-            <dd>{t('calendar.event.byAgent')}</dd>
-          </>
-        )}
-      </dl>
-      {stored && (
-        <a href={eventIcsUrl(stored.id)} download className="self-start text-sm underline">
-          {t('calendar.transfer.exportEvent')}
-        </a>
-      )}
-      {stored?.description && (
-        <div className="text-sm">
-          <h3 className="sr-only">{t('calendar.view.description')}</h3>
-          <p className="whitespace-pre-wrap">{stored.description}</p>
-        </div>
-      )}
+      <EventFacts stored={stored} occurrence={occurrence} calendar={calendar} full={full} />
       <Notes occurrence={occurrence} kind={kind} cancelled={cancelled} />
       {stored?.visibility === 'private' && full && (
         <p className="text-sm text-muted-foreground">{t('calendar.view.private')}</p>
