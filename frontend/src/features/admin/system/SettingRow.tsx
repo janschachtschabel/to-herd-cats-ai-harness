@@ -17,7 +17,7 @@ export function SettingRow({ setting }: { setting: SystemSetting }) {
         <code className="break-all text-xs">{setting.name}</code>
       </td>
       <td className="py-2">
-        <span className="break-all">{shownValue(t, setting)}</span>
+        <span className="break-words">{shownValue(t, setting)}</span>
         {setting.default && setting.shown !== 'unset' && setting.shown !== 'elsewhere' && (
           <span className="ml-2 text-xs text-muted-foreground">({t('system.default')})</span>
         )}

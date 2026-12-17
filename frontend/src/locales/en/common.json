@@ -167,7 +167,8 @@
   "principals": {
     "user": "Person",
     "group": "Group",
-    "agent": "Agent"
+    "agent": "Agent",
+    "system": "System"
   },
   "spaces": {
     "title": "Spaces",

@@ -29,6 +29,7 @@
       "both": "Chat and embedding"
     },
     "connections": {
+      "locationBadge": "Data: {{location}}",
       "description": "Here you connect the app with an AI provider (say OpenAI, a service in the EU or a model in your own house). Without a connection nobody has AI. Keys are only written, never shown.",
       "empty": "No connection set up yet. Without a connection nobody has AI.",
       "listLabel": "Connections",

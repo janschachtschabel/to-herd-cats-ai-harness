@@ -49,7 +49,11 @@ export function ConnectionCard({
         </div>
         <div className="flex flex-wrap gap-1.5">
           <Badge variant="outline">{t(`ai.kinds.${connection.kind}`)}</Badge>
-          <Badge variant="outline">{t(`ai.locations.${connection.data_location}`)}</Badge>
+          <Badge variant="outline">
+            {t('ai.connections.locationBadge', {
+              location: t(`ai.locations.${connection.data_location}`),
+            })}
+          </Badge>
           <Badge variant="outline">{t(`ai.purposes.${connection.purpose}`)}</Badge>
           <Badge variant={connection.enabled ? 'secondary' : 'destructive'}>
             {connection.enabled ? t('ai.connections.on') : t('ai.connections.off')}

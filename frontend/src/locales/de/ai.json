@@ -29,6 +29,7 @@
       "both": "Chat und Embedding"
     },
     "connections": {
+      "locationBadge": "Daten: {{location}}",
       "description": "Hier verbindest du die App mit einem KI-Anbieter (etwa OpenAI, einem Dienst in der EU oder einem Modell im eigenen Haus). Ohne Verbindung hat niemand KI. Schlüssel werden nur geschrieben, nie angezeigt.",
       "empty": "Noch keine Verbindung eingerichtet. Ohne Verbindung hat niemand KI.",
       "listLabel": "Verbindungen",
@@ -138,7 +139,7 @@
       }
     },
     "usage": {
-      "description": "Verbrauch je Tag (UTC). Kosten gibt es nur für Modelle mit Preis; Preise trägst du bei der Verbindung ein (Verbindungen → Ändern).",
+      "description": "Verbrauch je Tag (UTC). Kosten gibt es nur für Modelle mit Preis; Preise trägst du bei der Verbindung ein (Verbindungen → Bearbeiten).",
       "groupBy": "Aufteilen nach",
       "groups": {
         "day": "Nur Tag",
