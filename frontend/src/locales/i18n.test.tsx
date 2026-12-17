@@ -20,7 +20,7 @@ import { renderApp } from '@/test/render'
 import { makeTicketSummary, STATUSES, statusRef } from '@/test/tickets'
 
 const KEY_LIKE =
-  /\b(app|common|actions|states|forms|validation|errors|notFound|auth|nav|userMenu|profile|roles|systemRoles|principals|spaces|users|groups|audit|wiki|search|tickets|drive|mail)\.[\w.]+/
+  /\b(app|common|actions|states|forms|validation|errors|notFound|auth|nav|userMenu|profile|roles|systemRoles|principals|spaces|users|groups|audit|wiki|search|tickets|drive|mail|setup)\.[\w.]+/
 
 /** What a person reads, text node by text node, and the accessible labels; scripts
  *  (next-themes injects one) left out. */
@@ -209,4 +209,64 @@ describe('translations', () => {
       expect(missing).toEqual([])
     },
   )
+})
+
+describe('translations of the setup wizard', () => {
+  const missing: string[] = []
+  beforeEach(() => {
+    missing.length = 0
+    i18n.options.saveMissing = true
+    i18n.options.missingKeyHandler = (_lngs, _ns, key) => void missing.push(key)
+  })
+  afterEach(() => {
+    i18n.options.saveMissing = false
+    i18n.options.missingKeyHandler = false
+  })
+
+  test.each<Locale>(['de', 'en'])('every step of /setup resolves in %s', async (locale) => {
+    setLocale(locale)
+    mockApi({
+      'GET /api/auth/me': { status: 401, body: { error: { code: 'auth.required' } } },
+      'GET /api/setup/status': { open: true },
+      'POST /api/setup/code': { status: 204 },
+    })
+    const { user } = await renderApp('/setup')
+    await screen.findByRole('heading', { level: 1 })
+    expect(visibleTexts().filter((text) => KEY_LIKE.test(text))).toEqual([])
+    await user.type(screen.getByRole('textbox'), 'ABCDE-FGHIJ-KLMNO-PQRST')
+    await user.keyboard('{Enter}')
+    await screen.findByRole('combobox')
+    expect(visibleTexts().filter((text) => KEY_LIKE.test(text))).toEqual([])
+    expect(missing).toEqual([])
+  })
+
+  test.each<Locale>(['de', 'en'])('the first steps resolve in %s', async (locale) => {
+    setLocale(locale)
+    const owner = makeMe(['backup.manage', 'user.manage', 'ai.manage'], { locale })
+    mockApi({
+      'GET /api/auth/me': owner,
+      'GET /api/spaces': page([]),
+      'GET /api/admin/users': page([owner.user]),
+      'GET /api/admin/oidc-providers': page([]),
+      'GET /api/auth/me/totp': {
+        enabled_at: null,
+        recovery_codes_left: 0,
+        unavailable: 'no_secret_key',
+      },
+      'GET /api/ai/connections': page([]),
+      'GET /api/backups/archives': page([]),
+      'GET /api/admin/demo': {
+        enabled: true,
+        fresh: true,
+        backup_possible: true,
+        load: null,
+        people: [],
+      },
+    })
+    await renderApp('/welcome')
+    await screen.findByRole('heading', { level: 1 })
+    await screen.findAllByRole('article')
+    expect(visibleTexts().filter((text) => KEY_LIKE.test(text))).toEqual([])
+    expect(missing).toEqual([])
+  })
 })

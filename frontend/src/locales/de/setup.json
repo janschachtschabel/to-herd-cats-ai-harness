@@ -1,0 +1,124 @@
+{
+  "setup": {
+    "title": "Einrichtung",
+    "intro": "Hier richtest du diese Installation ein: deine Organisation und dein Konto als erste Inhaberin. Danach ist die Einrichtung für immer geschlossen.",
+    "stepsLabel": "Schritte",
+    "steps": {
+      "code": "Sprache und Code",
+      "account": "Organisation und Konto",
+      "summary": "Zusammenfassung"
+    },
+    "language": {
+      "legend": "Sprache",
+      "de": "Deutsch",
+      "en": "English",
+      "deHelp": "Die Einrichtung und dein Konto sprechen Deutsch. Du kannst es später im Profil ändern.",
+      "enHelp": "The setup and your account speak English. You can change it later in your profile."
+    },
+    "code": {
+      "label": "Einrichtungscode",
+      "help": "Der Code steht im Protokoll des Containers app, sobald die Installation läuft: in Hostingers Docker Manager unter den Protokollen des Projekts, sonst mit „docker compose logs app“. Er gilt nur, bis die Einrichtung abgeschlossen ist.",
+      "doc": "Anleitung für die Installation bei Hostinger"
+    },
+    "account": {
+      "orgName": "Name der Organisation",
+      "orgNameHelp": "So heißt deine Firma, dein Verein oder dein Team in der Anwendung, höchstens 120 Zeichen.",
+      "name": "Dein Name",
+      "nameHelp": "So sehen dich die anderen Personen, höchstens 120 Zeichen.",
+      "email": "E-Mail-Adresse",
+      "emailHelp": "Mit dieser Adresse meldest du dich an. Sie muss nicht erreichbar sein; die Anwendung schickt hierhin keine E-Mail.",
+      "password": "Passwort",
+      "passwordHelp": "Mindestens {{count}} Zeichen. Namen, die Adresse, die Organisation und bekannte Passwörter lehnt der Server ab. Einen zweiten Faktor richtest du danach im Profil ein.",
+      "timeZone": "Zeitzone",
+      "timeZoneHelp": "Kalender und Arbeitszeiten lesen deine Zeiten in dieser Zone. Vorgewählt ist die deines Browsers; du kannst sie im Profil ändern."
+    },
+    "summary": {
+      "text": "Prüfe die Angaben. „Einrichten“ legt die Organisation, dein Konto als Inhaberin, deinen persönlichen Bereich und den Bereich „Allgemein“ an und meldet dich an.",
+      "orgName": "Organisation",
+      "name": "Name",
+      "email": "E-Mail-Adresse",
+      "timeZone": "Zeitzone",
+      "language": "Sprache",
+      "noZone": "keine",
+      "submit": "Einrichten",
+      "submitting": "Wird eingerichtet …"
+    },
+    "next": "Weiter",
+    "checking": "Wird geprüft …",
+    "back": "Zurück",
+    "closed": {
+      "title": "Die Einrichtung ist bereits abgeschlossen",
+      "text": "Jemand hat diese Installation inzwischen eingerichtet. Melde dich mit deinem Konto an oder bitte die Inhaberin um eine Einladung.",
+      "signIn": "Zur Anmeldung"
+    },
+    "welcome": {
+      "title": "Erste Schritte",
+      "description": "Die Installation läuft. Diese Schritte machen sie bereit für dein Team; jeden kannst du überspringen und später hier nachholen (Verwaltung, „Erste Schritte“).",
+      "skip": "Weiter zu den Bereichen",
+      "adminCard": "Was nach der Einrichtung als Nächstes kommt: Personen, Anmeldung, zweiter Faktor, KI, Sicherung, Demo-Daten.",
+      "states": {
+        "open": "Offen",
+        "done": "Erledigt",
+        "unavailable": "Gerade nicht möglich"
+      },
+      "cards": {
+        "people": {
+          "title": "Personen einladen",
+          "text": "Lege Konten für dein Team an und gib ihnen eine Rolle. Wer ein Konto hat, meldet sich mit E-Mail-Adresse und Passwort an.",
+          "action": "Personen verwalten",
+          "doc": "Anmeldung mit Passwort"
+        },
+        "signIn": {
+          "title": "Anmeldung über einen Anbieter",
+          "text": "Verbinde Google oder einen anderen OIDC-Anbieter. Selbst registrieren kann sich nur, wer über einen Anbieter kommt, der die Adresse bestätigt, und das Konto gilt erst nach deiner Freigabe.",
+          "action": "Anbieter einrichten",
+          "doc": "Selbstregistrierung und Freigabe"
+        },
+        "secondFactor": {
+          "title": "Zweiter Faktor",
+          "text": "Schütze dein Inhaberkonto mit einer Authenticator-App zusätzlich zum Passwort.",
+          "action": "Im Profil einrichten",
+          "doc": "Zweiter Faktor (TOTP)",
+          "unavailable": "Der Server hat keinen Schlüssel für Geheimnisse (HERD_SECRET_KEY) oder dein Konto kein Passwort; ohne beides geht es nicht."
+        },
+        "ai": {
+          "title": "KI-Verbindung",
+          "text": "Verbinde einen Anbieter von Sprachmodellen, damit Agenten und KI-Funktionen arbeiten können. Ohne Verbindung bleibt die KI aus.",
+          "action": "Verbindung anlegen",
+          "doc": "Verbindungen und Schlüssel"
+        },
+        "backup": {
+          "title": "Sicherung",
+          "text": "Lege eine erste Sicherung an und prüfe den Zeitplan. Ein Archiv enthält Datenbank und Dateien.",
+          "action": "Zu den Sicherungen",
+          "doc": "Sicherungen in der Verwaltung"
+        },
+        "demo": {
+          "title": "Demo-Daten",
+          "text": "Zum Ausprobieren: drei Personen, ein Team-Bereich mit Seiten, Aufgaben, Nachrichten und Terminen. Nur in einer frischen Installation ohne Weg zurück, sonst mit einer Sicherung vorher.",
+          "action": "Zu den Demo-Daten",
+          "doc": "Demo-Daten",
+          "unavailable": "Die Installation enthält schon Inhalte und kann gerade keine Sicherung anlegen; ohne Sicherung lädt die Demo nicht."
+        },
+        "documents": {
+          "title": "Dokumente",
+          "text": "Die Anleitungen zum Nachlesen, jede in einem neuen Tab."
+        }
+      },
+      "documents": {
+        "benutzung": "Rundgang: die App benutzen",
+        "anmeldung": "Anmeldung, zweiter Faktor und Anbieter",
+        "sicherung": "Sicherung und Wiederherstellung",
+        "konfiguration": "Einstellungen des Servers"
+      }
+    }
+  },
+  "errors": {
+    "setup": {
+      "not_found": "Die Einrichtung ist geschlossen.",
+      "code_invalid": "Dieser Einrichtungscode stimmt nicht. Kopiere ihn noch einmal aus dem Protokoll des Containers app.",
+      "limited": "Zu viele falsche Codes von dieser Adresse. Bitte warte eine Minute.",
+      "completed": "Die Einrichtung wurde gerade von jemand anderem abgeschlossen."
+    }
+  }
+}

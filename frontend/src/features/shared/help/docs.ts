@@ -12,6 +12,8 @@ export const DOCS = {
   drive: 'docs/DRIVE.md',
   mail: 'docs/MAIL.md',
   anmeldung: 'docs/ANMELDUNG.md',
+  hostinger: 'docs/HOSTINGER.md',
+  benutzung: 'docs/BENUTZUNG.md',
 } as const
 
 export type DocName = keyof typeof DOCS

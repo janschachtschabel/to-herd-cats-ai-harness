@@ -1,0 +1,124 @@
+{
+  "setup": {
+    "title": "Setup",
+    "intro": "Here you set up this installation: your organisation and your account as its first owner. Afterwards the setup is closed for good.",
+    "stepsLabel": "Steps",
+    "steps": {
+      "code": "Language and code",
+      "account": "Organisation and account",
+      "summary": "Summary"
+    },
+    "language": {
+      "legend": "Language",
+      "de": "Deutsch",
+      "en": "English",
+      "deHelp": "Die Einrichtung und dein Konto sprechen Deutsch. Du kannst es später im Profil ändern.",
+      "enHelp": "The setup and your account speak English. You can change it later in your profile."
+    },
+    "code": {
+      "label": "Setup code",
+      "help": "The code stands in the log of the container app once the installation runs: in Hostinger's Docker Manager under the project's logs, else with “docker compose logs app”. It holds only until the setup is finished.",
+      "doc": "Guide to installing on Hostinger"
+    },
+    "account": {
+      "orgName": "Name of the organisation",
+      "orgNameHelp": "What your company, association or team is called in the application, at most 120 characters.",
+      "name": "Your name",
+      "nameHelp": "How the other people see you, at most 120 characters.",
+      "email": "Email address",
+      "emailHelp": "You sign in with this address. It need not be reachable; the application sends no mail to it.",
+      "password": "Password",
+      "passwordHelp": "At least {{count}} characters. Names, the address, the organisation and known passwords are refused by the server. You set up a second factor afterwards in your profile.",
+      "timeZone": "Time zone",
+      "timeZoneHelp": "Calendars and working hours read your times in this zone. Your browser's is chosen; you can change it in your profile."
+    },
+    "summary": {
+      "text": "Check what you entered. “Set up” makes the organisation, your account as its owner, your personal space and the open space “Allgemein” (General), and signs you in.",
+      "orgName": "Organisation",
+      "name": "Name",
+      "email": "Email address",
+      "timeZone": "Time zone",
+      "language": "Language",
+      "noZone": "none",
+      "submit": "Set up",
+      "submitting": "Setting up …"
+    },
+    "next": "Next",
+    "checking": "Checking …",
+    "back": "Back",
+    "closed": {
+      "title": "The setup is already finished",
+      "text": "Someone has set up this installation meanwhile. Sign in with your account or ask the owner for an invitation.",
+      "signIn": "To the sign-in"
+    },
+    "welcome": {
+      "title": "First steps",
+      "description": "The installation runs. These steps make it ready for your team; you can skip each and come back to it later (administration, “First steps”).",
+      "skip": "On to the spaces",
+      "adminCard": "What comes after the setup: people, sign-in, second factor, AI, backup, demo data.",
+      "states": {
+        "open": "Open",
+        "done": "Done",
+        "unavailable": "Not possible now"
+      },
+      "cards": {
+        "people": {
+          "title": "Invite people",
+          "text": "Make accounts for your team and give them a role. Whoever has an account signs in with email address and password.",
+          "action": "Manage people",
+          "doc": "Signing in with a password"
+        },
+        "signIn": {
+          "title": "Sign-in through a provider",
+          "text": "Connect Google or another OIDC provider. Only someone coming through a provider that confirms the address can register on their own, and the account counts only after your approval.",
+          "action": "Set up a provider",
+          "doc": "Self-registration and approval"
+        },
+        "secondFactor": {
+          "title": "Second factor",
+          "text": "Protect your owner account with an authenticator app besides the password.",
+          "action": "Set up in the profile",
+          "doc": "Second factor (TOTP)",
+          "unavailable": "The server has no key for secrets (HERD_SECRET_KEY) or your account no password; without both it cannot be done."
+        },
+        "ai": {
+          "title": "AI connection",
+          "text": "Connect a provider of language models so agents and AI features can work. Without a connection, AI stays off.",
+          "action": "Add a connection",
+          "doc": "Connections and keys"
+        },
+        "backup": {
+          "title": "Backup",
+          "text": "Make a first backup and check the schedule. An archive holds the database and the files.",
+          "action": "To the backups",
+          "doc": "Backups in the administration"
+        },
+        "demo": {
+          "title": "Demo data",
+          "text": "To try things out: three people, a team space with pages, tickets, messages and appointments. Only in a fresh installation with no way back, else with a backup first.",
+          "action": "To the demo data",
+          "doc": "Demo data",
+          "unavailable": "The installation already holds content and cannot make a backup now; without a backup the demo does not load."
+        },
+        "documents": {
+          "title": "Documents",
+          "text": "The guides to read up on, each in a new tab."
+        }
+      },
+      "documents": {
+        "benutzung": "Tour: using the app",
+        "anmeldung": "Sign-in, second factor and providers",
+        "sicherung": "Backup and restore",
+        "konfiguration": "The server's settings"
+      }
+    }
+  },
+  "errors": {
+    "setup": {
+      "not_found": "The setup is closed.",
+      "code_invalid": "This setup code is not right. Copy it once more from the log of the container app.",
+      "limited": "Too many wrong codes from this address. Please wait a minute.",
+      "completed": "Someone else has just finished the setup."
+    }
+  }
+}
