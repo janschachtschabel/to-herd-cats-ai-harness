@@ -27,6 +27,7 @@ from contextlib import suppress
 from dataclasses import dataclass, field
 from datetime import datetime
 
+from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.types import ASGIApp
 
 from app.core.clock import SYSTEM_CLOCK, Clock
@@ -202,7 +203,7 @@ class _Progress:
 
     async def note(self, **values: object) -> None:
         async with self.db.session_factory() as session, session.begin():
-            if not await DemoRepository(session).change(*self.fence, **values):
+            if not await self._change(session, **values):
                 raise _Lost()
             await tell_managers(session, self.job.org_id, None)
 
@@ -226,11 +227,20 @@ class _Progress:
         job = self.job
         async with self.db.session_factory() as session, session.begin():
             ended = {"state": state, "finished_at": CLOCK.now(), "error_code": code, **values}
-            if not await DemoRepository(session).change(*self.fence, **ended):
+            if not await self._change(session, **ended):
                 logger.warning("demo.load_superseded")
                 return
             await record_system(session, job.org_id, action, "demo_load", job.load_id, details)
             await tell_managers(session, job.org_id, None)
+
+    async def _change(self, session: AsyncSession, **values: object) -> bool:
+        """The fenced write, never after a restore since the load began: the archive
+        before it holds this very row, `running` at the same `started_at`, which the
+        page reads as `restored` (review G3-5)."""
+        repo = DemoRepository(session)
+        if await repo.restored_since(self.job.org_id, self.job.started_at):
+            return False
+        return await repo.change(*self.fence, **values)
 
 
 async def _nothing() -> None:
