@@ -59,6 +59,23 @@ describe('conversation', () => {
     expect(screen.getByRole('combobox', { name: 'Nachricht an #allgemein' })).toBeInTheDocument()
   })
 
+  test('a direct message names its people in the composer, never "Direktnachricht"', async () => {
+    const dm = makeConversation({
+      kind: 'dm',
+      space_id: null,
+      name: null,
+      participants: [
+        { id: me.user.id, name: me.user.name, is_active: true },
+        { id: 'lea', name: 'Lea Löwe', is_active: true },
+      ],
+    })
+    const messages = [makeMessage({ conversation_id: dm.id, body_md: 'Hallo' })]
+    conversationApi({ conversation: dm, messages })
+    await renderApp(`/c/${dm.id}`)
+    await screen.findByText('Hallo')
+    expect(screen.getByRole('combobox', { name: 'Nachricht an Lea Löwe' })).toBeInTheDocument()
+  })
+
   test('a moderator of the space deletes others’ messages, never edits them', async () => {
     const channel = makeConversation()
     const messages = [makeMessage({ conversation_id: channel.id, body_md: 'Von Lea' })]

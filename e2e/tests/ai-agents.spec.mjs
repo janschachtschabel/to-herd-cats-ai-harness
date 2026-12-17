@@ -12,7 +12,8 @@ import { STUB_API, agent, aiBasics, scriptStub, stubConnection, stubLog } from "
 
 test.describe.configure({ mode: "serial" });
 
-const DM_COMPOSER = "Nachricht an Direktnachricht";
+/** A direct message's composer is named after its people (the agent). */
+const DM_COMPOSER = /^Nachricht an [^#]/;
 // A person of this file alone, so its direct messages with agents never show up in
 // the other files' lists (one database per run).
 const DORA = { email: "dora@e2e.example", password: "e2e-password-321", name: "Dora" };

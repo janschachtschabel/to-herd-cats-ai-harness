@@ -35,7 +35,8 @@ import { conversationsSnapshot, discussion, status, ticket } from "./tickets-hel
 
 test.describe.configure({ mode: "serial" });
 
-const DM_COMPOSER = "Nachricht an Direktnachricht";
+/** A direct message's composer is named after its people (the agent). */
+const DM_COMPOSER = /^Nachricht an [^#]/;
 // A person of this file alone, with no AI (no_ai assignment), an editor in the space.
 const FRITZ = { email: "fritz@e2e.example", password: "e2e-password-987", name: "Fritz" };
 let anna;

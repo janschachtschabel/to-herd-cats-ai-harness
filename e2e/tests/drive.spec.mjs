@@ -24,7 +24,8 @@ import {
 
 test.describe.configure({ mode: "serial" });
 
-const DM_COMPOSER = "Nachricht an Direktnachricht";
+/** A direct message's composer is named after its people (the agent). */
+const DM_COMPOSER = /^Nachricht an [^#]/;
 const NOTES = "Notizen Kranich.txt";
 const OFFER = "Angebot Kranich";
 
