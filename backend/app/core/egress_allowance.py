@@ -8,7 +8,7 @@ dot do not matter) or networks in CIDR form (a bare address counts as one host).
 listed name may resolve to private addresses (each answer still judged when
 connecting, so a name that turns to a metadata address stays refused); an address in
 a listed network may be dialled whatever name led to it. Link-local and metadata
-addresses are never allowed (`egress._NEVER`), and a network must lie inside a
+addresses are never allowed (`egress_addresses._NEVER`), and a network must lie inside a
 private range (`PRIVATE_RANGES`; global addresses need no allowance).
 """
 
