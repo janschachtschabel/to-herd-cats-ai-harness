@@ -17,9 +17,15 @@
 #     backup service is healthy and makes a good backup into its volume.
 #  5. ADMIN_PASSWORD cleared, `up -d`: the app restarts (depends_on init restart: true),
 #     its password file is empty, the admin still signs in, the secrets stay the same.
+#  6. The demo (docs/HOSTINGER.md, "Ausprobieren mit Demo-Daten"): the installation counts
+#     as fresh and has a backup directory, the owner loads the demo through
+#     /api/admin/demo with a password for its people, a backup is made first (its archive
+#     lands in the volume), the load ends `done` without agents (no model assigned), and
+#     a demo person signs in with that password and sees "Team Nord". The image also
+#     holds the skill library with its LICENSE and NOTICE.
 #
 # Needs the image ghcr.io/janschachtschabel/to-herd-cats-ai:$HOSTINGER_SMOKE_TAG locally
-# (CI tags the image it built), Docker with Compose v2, curl and openssl. Uses the
+# (CI tags the image it built), Docker with Compose v2, curl, openssl and python3. Uses the
 # default network herd-web and host ports $HOSTINGER_SMOKE_PORT (18443) and 18081;
 # removes everything it made. Ends with "HOSTINGER SMOKE OK".
 set -euo pipefail
@@ -114,6 +120,23 @@ login() {
     -H 'Content-Type: application/json' -H 'X-Requested-With: herd' \
     --data "{\"email\": \"chef@example.org\", \"password\": \"$admin_password\"}"
 }
+
+# Sign in as $1 with password $2 into the cookie jar $3; prints the status.
+sign_in() {
+  curl -sk --resolve "$domain:$port:127.0.0.1" -o /dev/null -c "$3" -w '%{http_code}' \
+    -X POST "https://$domain:$port/api/auth/login" \
+    -H 'Content-Type: application/json' -H 'X-Requested-With: herd' \
+    --data "{\"email\": \"$1\", \"password\": \"$2\"}"
+}
+
+# A request through Traefik with the owner's cookies (the jar login() fills).
+api() {
+  curl -sk --resolve "$domain:$port:127.0.0.1" -b "$work/jar" \
+    -H 'Content-Type: application/json' -H 'X-Requested-With: herd' "$@"
+}
+
+# A Python expression $1 over the JSON document $2 (as d), printed.
+json() { python3 -c "import json, sys; d = json.loads(sys.argv[1]); print($1)" "$2"; }
 
 # 1. The configuration without .env and with .env.example as .env.
 "${compose[@]}" config -q
@@ -225,5 +248,45 @@ for _ in $(seq 1 30); do
 done
 [[ $code == 200 ]] || fail "the admin cannot sign in after the password was cleared ($code)"
 echo "third deploy ok: password file empty, admin still signs in"
+
+# 6. The demo, as docs/HOSTINGER.md walks the owner through it: fresh, a backup first,
+# loaded by the app itself (role all: API and worker in one container).
+"${compose[@]}" exec -T app python -c \
+  "import app.demo.build; from app.modules.skills.library import library; assert len(library().entries()) > 0" \
+  || fail "the image lacks the demo's builders or the skill library"
+"${compose[@]}" exec -T app sh -c 'test -s /app/app/skill_library/NOTICE && test -s /app/app/skill_library/LICENSE' \
+  || fail "the image lacks the skill library's NOTICE or LICENSE"
+demo="$(api "https://$domain:$port/api/admin/demo")"
+[[ "$(json 'd["fresh"], d["backup_possible"], d["load"]' "$demo" 2>/dev/null)" == "True True None" ]] \
+  || fail "the first deploy does not count as fresh with a backup directory: $demo"
+people_password="$(openssl rand -hex 12)"
+started_load="$(api -X POST "https://$domain:$port/api/admin/demo" \
+  --data "{\"people_password\": \"$people_password\"}")"
+[[ "$(json 'd["state"]' "$started_load" 2>/dev/null)" == running ]] \
+  || fail "loading the demo answered $started_load"
+state=running
+for _ in $(seq 1 300); do
+  demo="$(api "https://$domain:$port/api/admin/demo")"
+  state="$(json 'd["load"]["state"]' "$demo" 2>/dev/null || echo unreadable)"
+  [[ $state != running ]] && break
+  sleep 2
+done
+[[ $state == done ]] \
+  || fail "the demo load ended $state: $(json '(d["load"] or {}).get("step"), (d["load"] or {}).get("error_code")' "$demo" 2>/dev/null)"
+[[ "$(json 'd["load"]["agents"]' "$demo")" == skipped ]] \
+  || fail "the demo made agents without a model assigned: $demo"
+[[ "$(json 'sorted((p["email"], p["active"]) for p in d["people"])' "$demo")" \
+  == "[('anna.nord@demo.example', True), ('ben.berg@demo.example', True), ('clara.klein@demo.example', True)]" ]] \
+  || fail "the demo people are not the three active ones: $demo"
+archive="$(json 'd["load"]["archive"]' "$demo")"
+[[ $archive == herd-*.tar ]] || fail "the demo load names no backup before it: $archive"
+"${compose[@]}" exec -T backup test -s "/backups/$archive" \
+  || fail "the backup before the demo is not in the volume: $archive"
+[[ "$(sign_in anna.nord@demo.example "$people_password" "$work/anna")" == 200 ]] \
+  || fail "a demo person cannot sign in with the password typed for the demo"
+spaces="$(curl -sk --resolve "$domain:$port:127.0.0.1" -b "$work/anna" "https://$domain:$port/api/spaces?limit=100")"
+[[ "$(json 'any(s["name"] == "Team Nord" for s in d["items"])' "$spaces" 2>/dev/null)" == True ]] \
+  || fail "the demo person does not see Team Nord: $spaces"
+echo "demo ok: loaded after a backup ($archive), a demo person signs in and sees Team Nord"
 
 echo "HOSTINGER SMOKE OK"

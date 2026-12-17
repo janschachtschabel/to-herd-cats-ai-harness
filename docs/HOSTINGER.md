@@ -95,7 +95,9 @@ Danach:
 2. In der `.env` `ADMIN_PASSWORD=` wieder **leeren** (die E-Mail darf stehen bleiben)
    und neu bereitstellen. `init` leert dann auch die Kopie des Passworts im Volume.
 
-Weitere Personen legst du in der App an (Verwaltung → Personen → „Person anlegen“).
+Weitere Personen legst du in der App an (Verwaltung → Personen → „Person anlegen“). Wer
+erst einmal mit Beispielinhalt ausprobieren will: [Ausprobieren mit
+Demo-Daten](#ausprobieren-mit-demo-daten).
 
 **Ausgesperrt, gleich nach der Installation?** Klappt die Anmeldung mit dem Passwort
 nicht (z. B. weil es ohne Anführungszeichen abgeschnitten wurde), hilft ein neues
@@ -445,3 +447,67 @@ denn `init` hat `HERD_SECRET_KEY` erzeugt und die öffentliche Adresse ergibt si
 - Die Compose-Datei ist für Web-Editoren schlicht gehalten (keine Tabs, Anker oder
   verschachtelten Variablen); `backend/tests/test_hostinger_compose.py` prüft das und
   die übrigen Regeln, die CI startet den Stack (`deploy/scripts/hostinger-smoke.sh`).
+
+## Ausprobieren mit Demo-Daten
+
+Wer die App erst einmal mit Inhalt sehen will, lädt nach Schritt 4 die Demo-Daten:
+drei Personen und den Bereich „Team Nord“ mit Seiten, Kanälen, Nachrichten, Aufgaben,
+Sprints und einem Kalender. Das geht nur für die Inhaberin (die erste Person aus
+`ADMIN_EMAIL`), in der App, ohne Webkonsole:
+
+1. Als Inhaberin anmelden, **Verwaltung → Sicherung** öffnen.
+2. Im Abschnitt „Demo-Daten“ auf **„Demo-Daten laden …“** klicken.
+3. Ein Passwort für die drei Demo-Personen eintippen (mindestens 10 Zeichen; es gilt
+   für alle drei und wird nirgends gespeichert außer als Hash an den Konten) und
+   **„Demo-Daten laden“** klicken.
+
+Auf einer frischen Installation (noch keine Aufgabe, keine Nachricht, kein weiterer
+Bereich, keine weitere Person) reicht das. Hat die Installation schon Inhalte, verlangt
+der Dialog zusätzlich das Wort `demo.example` zur Bestätigung; die Demo-Daten kommen
+dann zu den vorhandenen dazu.
+
+**Was dabei passiert:** Zuerst sichert die App die Installation in das Volume
+`<projekt>_backups` (dieser Stack hat eines; das Archiv erscheint auch unter
+`docker compose exec backup python -m app.ops backup list`). Danach legt sie Personen und
+Inhalte an; die Seite zeigt den Schritt (Sicherung, Personen, Seiten, Nachrichten,
+Aufgaben, Sprints, Kalender, Agenten). Das dauert einige Minuten. Die Arbeit macht der
+Dienst `app` selbst (Rolle `all`: API und Worker in einem Container); es muss nichts
+zusätzlich gestartet werden.
+
+**Danach anmelden** mit dem eben getippten Passwort:
+
+| Person | Anmeldung | Rolle in „Team Nord“ |
+|---|---|---|
+| Anna Nord | `anna.nord@demo.example` | Moderator |
+| Ben Berg | `ben.berg@demo.example` | Autor |
+| Clara Klein | `clara.klein@demo.example` | Leser |
+
+Die Adressen unter `demo.example` empfangen keine Post; das ist Absicht. Zwei Agenten
+(Hilda und Otto, ohne Lauf, mit zwei Skills aus der mitgelieferten Bibliothek) entstehen
+nur, wenn vorher ein KI-Modell allen zugewiesen wurde (Verwaltung → KI → Zuordnung,
+„Standard der Organisation“); sonst sagt die
+Seite „Agenten übersprungen“. Agentenläufe, Verbindungen nach außen oder umgelegte
+Schalter gibt es nicht.
+
+**Wieder loswerden:** Ein gezieltes Löschen der Demo-Daten gibt es nicht. Auf derselben
+Seite stehen zwei Wege:
+
+- **„Stand vor den Demo-Daten einspielen …“** spielt die Sicherung von eben ein; alles,
+  was seither in der Installation geschah, geht dabei verloren.
+- **„Demo-Personen sperren“** sperrt Anna, Ben und Clara (ihre Inhalte bleiben; in
+  Verwaltung → Personen wieder entsperrbar).
+
+**Wenn es hakt:**
+
+- Bricht das Laden mit „kein Worker“ (`demo.worker_missing`) ab, läuft der Worker im
+  Dienst `app` nicht richtig: `docker compose logs --tail 50 app` zeigt, warum. Was bis
+  dahin entstand, bleibt; die Seite bietet die Sicherung von davor an.
+- Zeigt die Seite länger als eine Stunde „lädt“, wurde der Dienst `app` mitten im Laden
+  neu gestartet (etwa durch ein erneutes Bereitstellen); danach heißt es „unterbrochen“.
+- Ausschalten lässt sich die Möglichkeit in diesem Stack nicht (`HERD_DEMO_ENABLED`
+  steht nicht in der `.env`); sie ist nur für die Inhaberin sichtbar. Wer sie
+  abschalten will, nimmt die Referenz unter `deploy/compose/` oder das Chart.
+
+Alle Regeln im Einzelnen (wann geladen werden darf, Zustände, Codes) stehen in
+[`SICHERUNG.md`](SICHERUNG.md#demo-daten). Die CI spielt genau diesen Ablauf auf dem
+Stack durch (`deploy/scripts/hostinger-smoke.sh`).
