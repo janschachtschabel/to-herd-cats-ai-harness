@@ -439,5 +439,11 @@
     "searching": "Suche …",
     "empty": "Niemand gefunden.",
     "loadMore": "Weitere laden"
+  },
+  "crash": {
+    "title": "Hier ist etwas schiefgegangen.",
+    "lostChunk": "Ein Teil der App ließ sich nicht laden.",
+    "lostChunkText": "Vielleicht gibt es inzwischen eine neue Version. Lade die App neu, um weiterzumachen.",
+    "reload": "Neu laden"
   }
 }

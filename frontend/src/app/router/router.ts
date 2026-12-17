@@ -5,6 +5,7 @@ import { meQuery } from '@/features/auth/queries'
 import { showMaintenance } from '@/features/shared/maintenance'
 import { LoadingState } from '@/features/shared/states'
 import { onMaintenance, onUnauthorized } from '@/lib/api'
+import { ErrorPage } from './ErrorPage'
 import { routeTree } from './routes'
 
 export function createAppRouter(queryClient: QueryClient, history?: RouterHistory) {
@@ -15,6 +16,8 @@ export function createAppRouter(queryClient: QueryClient, history?: RouterHistor
     defaultPreload: 'intent',
     // Shown while a page's code or data takes longer than a moment (pages load lazily).
     defaultPendingComponent: () => createElement(LoadingState),
+    // A failure no page catches, worded by the app with a way to try again (G4-1).
+    defaultErrorComponent: ErrorPage,
     scrollRestoration: true,
   })
   // A request answered 401 means the session is gone: back to the login, and back here after.
