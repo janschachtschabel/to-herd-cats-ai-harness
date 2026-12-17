@@ -13332,10 +13332,15 @@ export interface components {
             /** Name */
             name: string;
             /**
+             * Reader
+             * @enum {string}
+             */
+            reader: "api" | "worker" | "backup" | "migrate";
+            /**
              * Shown
              * @enum {string}
              */
-            shown: "value" | "set" | "unset";
+            shown: "value" | "set" | "unset" | "present" | "absent" | "elsewhere";
             /** Value */
             value: string | number | boolean | null;
         };

@@ -44,8 +44,7 @@
       "daily": "Automatisch gesichert wird täglich um {{at}} Uhr (UTC).",
       "cron": "Automatisch gesichert wird nach dem Zeitplan „{{cron}}“ (cron, UTC).",
       "keep": "Es bleiben die Archive der letzten {{daily}} Tage, {{weekly}} Wochen und {{monthly}} Monate; ältere löscht der Worker. Hochgeladene Archive bleiben.",
-      "offsiteOn": "Eine Kopie jedes Archivs geht an einen zweiten Ort (Offsite, restic).",
-      "offsiteOff": "Eine Kopie an einen zweiten Ort (Offsite) ist nicht eingerichtet; das richtet der Betrieb ein (HERD_BACKUP_OFFSITE_REPOSITORY)."
+      "offsite": "Ob eine Kopie jedes Archivs an einen zweiten Ort (Offsite, restic) geht, stellt der Betrieb beim Sicherungsdienst ein (HERD_BACKUP_OFFSITE_REPOSITORY); diese Seite sieht es nicht."
     },
     "archives": {
       "uploadHint": "Ein .tar-Archiv dieser Software, höchstens {{max}}.",

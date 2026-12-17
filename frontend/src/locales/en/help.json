@@ -44,8 +44,7 @@
       "daily": "Backups run on their own every day at {{at}} (UTC).",
       "cron": "Backups run on their own on the schedule “{{cron}}” (cron, UTC).",
       "keep": "The archives of the last {{daily}} days, {{weekly}} weeks and {{monthly}} months stay; the worker deletes older ones. Uploaded archives stay.",
-      "offsiteOn": "A copy of every archive goes to a second place (offsite, restic).",
-      "offsiteOff": "No copy to a second place (offsite) is set up; the operator sets it up (HERD_BACKUP_OFFSITE_REPOSITORY)."
+      "offsite": "Whether a copy of every archive goes to a second place (offsite, restic) is set by the operator in the backup service (HERD_BACKUP_OFFSITE_REPOSITORY); this page cannot see it."
     },
     "archives": {
       "uploadHint": "A .tar archive of this software, at most {{max}}.",

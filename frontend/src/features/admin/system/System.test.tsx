@@ -19,7 +19,7 @@ const LISTING = import.meta.glob<string>(
 function shownNames(): string[] {
   const source = Object.values(LISTING)[0] ?? ''
   const list = source.slice(source.indexOf('_LIST'), source.indexOf('GROUPS:'))
-  return [...list.matchAll(/\("(HERD_[A-Z0-9_]+)", (?:V|S|ORIG)\)/g)].map((m) => m[1] as string)
+  return [...list.matchAll(/\("(HERD_[A-Z0-9_]+)", (?:V|S|ORIG|P)\)/g)].map((m) => m[1] as string)
 }
 
 const info: Schemas['SystemInfoOut'] = {
@@ -28,15 +28,27 @@ const info: Schemas['SystemInfoOut'] = {
     {
       key: 'security',
       settings: [
-        { name: 'HERD_SECRET_KEY', value: null, shown: 'set', default: false },
-        { name: 'HERD_CLAMAV_ADDRESS', value: null, shown: 'unset', default: true },
+        { name: 'HERD_SECRET_KEY', value: null, shown: 'set', default: false, reader: 'api' },
+        { name: 'HERD_CLAMAV_ADDRESS', value: null, shown: 'unset', default: true, reader: 'api' },
       ],
     },
     {
       key: 'mail',
       settings: [
-        { name: 'HERD_MAIL_POLL_MINUTES', value: 7, shown: 'value', default: false },
-        { name: 'HERD_MAIL_MAX_BYTES', value: 26214400, shown: 'value', default: true },
+        {
+          name: 'HERD_MAIL_POLL_MINUTES',
+          value: 7,
+          shown: 'value',
+          default: false,
+          reader: 'worker',
+        },
+        {
+          name: 'HERD_MAIL_MAX_BYTES',
+          value: 26214400,
+          shown: 'value',
+          default: true,
+          reader: 'api',
+        },
       ],
     },
   ],
@@ -83,6 +95,50 @@ describe('the system page', () => {
     expect(poll).not.toHaveTextContent('Standard')
     expect(within(mail).getByRole('row', { name: /Größte Mail/ })).toHaveTextContent('25 MiB')
     expect(screen.getByText(/So oft holt die App neue Mails/)).toBeInTheDocument()
+  })
+
+  test('a setting another service reads says where it is set; the directory whether it is there', async () => {
+    const elsewhere = (name: string, reader: string) => ({
+      name,
+      value: null,
+      shown: 'elsewhere' as const,
+      default: false,
+      reader,
+    })
+    mockApi({
+      'GET /api/auth/me': makeMe(['audit.read']),
+      'GET /api/spaces': page([]),
+      'GET /api/admin/system': {
+        version: '1.1.0',
+        groups: [
+          {
+            key: 'backup',
+            settings: [
+              {
+                name: 'HERD_BACKUP_DIR',
+                value: null,
+                shown: 'absent',
+                default: true,
+                reader: 'api',
+              },
+              elsewhere('HERD_BACKUP_OFFSITE_REPOSITORY', 'backup'),
+              elsewhere('HERD_BACKUP_ALERT_AFTER_HOURS', 'worker'),
+            ],
+          },
+        ],
+      },
+    })
+    await renderApp('/admin/system')
+    const backup = await screen.findByRole('region', { name: 'Sicherung' })
+    const dir = within(backup).getByRole('row', { name: /Sicherungsverzeichnis/ })
+    expect(dir).toHaveTextContent('nicht vorhanden')
+    expect(dir).toHaveTextContent('(Standard)')
+    expect(dir).not.toHaveTextContent('gesetzt')
+    const offsite = within(backup).getByText('HERD_BACKUP_OFFSITE_REPOSITORY').closest('tr')!
+    expect(offsite).toHaveTextContent('wird im Sicherungsdienst eingestellt')
+    expect(offsite).not.toHaveTextContent('Standard')
+    const alert = within(backup).getByText('HERD_BACKUP_ALERT_AFTER_HOURS').closest('tr')!
+    expect(alert).toHaveTextContent('wird im Worker eingestellt')
   })
 
   test('a member finds no system page', async () => {

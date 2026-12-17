@@ -18,7 +18,7 @@ export function SettingRow({ setting }: { setting: SystemSetting }) {
       </td>
       <td className="py-2">
         <span className="break-all">{shownValue(t, setting)}</span>
-        {setting.default && setting.shown !== 'unset' && (
+        {setting.default && setting.shown !== 'unset' && setting.shown !== 'elsewhere' && (
           <span className="ml-2 text-xs text-muted-foreground">({t('system.default')})</span>
         )}
       </td>

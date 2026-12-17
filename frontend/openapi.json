@@ -19006,11 +19006,24 @@
             "title": "Name",
             "type": "string"
           },
+          "reader": {
+            "enum": [
+              "api",
+              "worker",
+              "backup",
+              "migrate"
+            ],
+            "title": "Reader",
+            "type": "string"
+          },
           "shown": {
             "enum": [
               "value",
               "set",
-              "unset"
+              "unset",
+              "present",
+              "absent",
+              "elsewhere"
             ],
             "title": "Shown",
             "type": "string"
@@ -19040,7 +19053,8 @@
           "name",
           "value",
           "shown",
-          "default"
+          "default",
+          "reader"
         ],
         "title": "SettingOut",
         "type": "object"

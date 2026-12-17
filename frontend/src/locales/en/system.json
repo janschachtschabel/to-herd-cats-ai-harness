@@ -6,6 +6,14 @@
     "version": "Version {{version}}",
     "set": "set",
     "unset": "not set",
+    "present": "present",
+    "absent": "not present",
+    "elsewhere": {
+      "api": "set in the API",
+      "worker": "set in the worker",
+      "backup": "set in the backup service",
+      "migrate": "set for the migration"
+    },
     "on": "on",
     "off": "off",
     "default": "default",
@@ -143,7 +151,7 @@
       },
       "HERD_BACKUP_DIR": {
         "label": "Backup directory",
-        "help": "Where backups are written. Without it the app cannot back up."
+        "help": "Where backups are written. “Present” means the directory is there for the app and writable; without it the app cannot back up here."
       },
       "HERD_BACKUP_SCHEDULE": {
         "label": "Backup schedule",
