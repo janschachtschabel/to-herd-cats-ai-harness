@@ -208,7 +208,7 @@
         "backupFirst": "The installation is backed up first; with that archive you get back to the state before the demo data.",
         "backupMissing": "Without a backup directory (HERD_BACKUP_DIR) no demo data can be loaded into an installation with content: there would be no way back.",
         "password": "Password of the demo people",
-        "passwordHelp": "Applies to all three people; the sign-in's password rules apply. It is stored nowhere but as a hash on the accounts.",
+        "passwordHelp": "At least 10 characters; applies to all three people, and the sign-in's password rules apply. It is stored nowhere but as a hash on the accounts.",
         "confirm": "Type {{word}} to confirm",
         "confirmHelp": "Needed because the installation already holds content: the demo data mix in with it.",
         "submit": "Load demo data",

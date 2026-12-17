@@ -52,8 +52,11 @@ describe('RM-2: a password too short for the demo people', () => {
     const dialog = await screen.findByRole('dialog')
     await user.type(within(dialog).getByLabelText('Passwort der Demo-Personen'), 'kurz')
     await user.click(within(dialog).getByRole('button', { name: 'Demo-Daten laden' }))
-    expect(
-      await within(dialog).findByText(/Mindestens 10 Zeichen|mindestens 10 Zeichen/),
-    ).toBeInTheDocument()
+    // The ruling states the length in the help too, so the refusal is read from its
+    // alert alone.
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(/mindestens 10 Zeichen/i)
+    expect(within(dialog).getByLabelText('Passwort der Demo-Personen')).toHaveAccessibleDescription(
+      /Mindestens 10 Zeichen/,
+    )
   })
 })

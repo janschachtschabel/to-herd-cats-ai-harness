@@ -208,7 +208,7 @@
         "backupFirst": "Vorher wird die Installation gesichert; mit diesem Archiv kommst du zum Stand vor den Demo-Daten zurück.",
         "backupMissing": "Ohne Sicherungsverzeichnis (HERD_BACKUP_DIR) lassen sich in eine Installation mit Inhalten keine Demo-Daten laden: Es gäbe keinen Weg zurück.",
         "password": "Passwort der Demo-Personen",
-        "passwordHelp": "Gilt für alle drei Personen; es gelten die Passwortregeln der Anmeldung. Es wird nirgends gespeichert außer als Hash an den Konten.",
+        "passwordHelp": "Mindestens 10 Zeichen; gilt für alle drei Personen, und es gelten die Passwortregeln der Anmeldung. Es wird nirgends gespeichert außer als Hash an den Konten.",
         "confirm": "Zur Bestätigung {{word}} eintippen",
         "confirmHelp": "Nötig, weil die Installation schon Inhalte hat: Die Demo-Daten mischen sich darunter.",
         "submit": "Demo-Daten laden",

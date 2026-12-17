@@ -49,7 +49,8 @@
       "csrf": "Die Anfrage wurde aus Sicherheitsgründen abgelehnt.",
       "wrong_password": "Das aktuelle Passwort stimmt nicht.",
       "password_common": "Dieses Passwort ist aus Datenlecks bekannt und leicht zu erraten. Bitte wähle ein anderes.",
-      "password_context": "Das Passwort enthält einen naheliegenden Begriff (Name, E-Mail-Adresse, Organisation oder Produkt). Bitte wähle ein anderes."
+      "password_context": "Das Passwort enthält einen naheliegenden Begriff (Name, E-Mail-Adresse, Organisation oder Produkt). Bitte wähle ein anderes.",
+      "password_too_short": "Das Passwort ist zu kurz: Es braucht mindestens 10 Zeichen."
     },
     "server": {
       "busy": "Der Server ist gerade ausgelastet. Bitte versuche es gleich noch einmal."
