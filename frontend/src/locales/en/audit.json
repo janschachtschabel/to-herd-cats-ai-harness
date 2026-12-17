@@ -170,6 +170,9 @@
         "accepted": "Proposal accepted",
         "rejected": "Proposal rejected"
       },
+      "setup": {
+        "completed": "Setup completed"
+      },
       "skill": {
         "archived": "Skill archived",
         "created": "Skill created",

@@ -61,6 +61,7 @@ from app.modules.oidc import admin_router as oidc_admin
 from app.modules.oidc.router import router as oidc_router
 from app.modules.proposals import router as proposals
 from app.modules.search.router import router as search_router
+from app.modules.setup import router as setup
 from app.modules.skills import assignment_router as skill_assignments
 from app.modules.skills import library_router as skill_library
 from app.modules.skills import proposal_router as skill_proposals
@@ -89,6 +90,8 @@ def api_router() -> APIRouter:
     count towards the person's write limit (`COUNTED`, `write_limits.py`)."""
     api = APIRouter(prefix="/api", dependencies=[Depends(csrf_guard)])
     api.include_router(maintenance_router)
+    api.include_router(setup.status_router)
+    api.include_router(setup.router)
     api.include_router(auth_router)
     api.include_router(own_sessions_router)
     api.include_router(totp_router)

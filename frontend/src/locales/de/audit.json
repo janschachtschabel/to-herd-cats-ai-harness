@@ -170,6 +170,9 @@
         "accepted": "Vorschlag angenommen",
         "rejected": "Vorschlag abgelehnt"
       },
+      "setup": {
+        "completed": "Einrichtung abgeschlossen"
+      },
       "skill": {
         "archived": "Skill archiviert",
         "created": "Skill angelegt",
