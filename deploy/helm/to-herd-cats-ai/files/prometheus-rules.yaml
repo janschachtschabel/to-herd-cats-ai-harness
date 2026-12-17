@@ -455,7 +455,10 @@ groups:
       # (herd_mail_sends_total). unknown: the connection broke after the mail's text began
       # to go out, so it may have been sent or not; nobody sends it again on their own,
       # a person decides (Erneut senden or Verwerfen). One in 24 hours fires at once and
-      # resolves a day later: look at the draft and the mail server.
+      # resolves a day later: look at the draft and the mail server. Only a process that
+      # records the outcome counts it: a send whose API pod or worker was lost between
+      # begin and finish (or whose record timed out) reads unknown on the draft by
+      # SEND_STALE but is never counted here (review M11c RM11C-2, docs/MAIL.md).
       - alert: HerdMailSendUnknown
         expr: |
           sum by (namespace, job) (increase(herd_mail_sends_total{outcome="unknown"}[24h])) > 0
@@ -463,7 +466,7 @@ groups:
           severity: warning
         annotations:
           summary: "A mail send of {{ $labels.namespace }}/{{ $labels.job }} ended without knowing whether the mail went out"
-          description: "The mail server did not confirm a mail whose text had begun to go out (timeout, cut connection, an unreadable answer). Its draft stands as unknown: the person (or, for an agent's send_mail, the asker) decides whether to send it again or discard it; a second send carries the same Message-ID. Many of them point at the SMTP server or the way out to it (mail.egress; the clocks of API nodes and workers must agree, docs/MAIL.md)."
+          description: "The mail server did not confirm a mail whose text had begun to go out (timeout, cut connection, an unreadable answer). Its draft stands as unknown: the person (or, for an agent's send_mail, the asker) decides whether to send it again or discard it; a second send carries the same Message-ID. Many of them point at the SMTP server or the way out to it (mail.egress; the clocks of API nodes and workers must agree, docs/MAIL.md). It does not count a send whose process was lost between beginning it and recording its outcome (an API pod or worker that died, or a record that timed out): such a draft also reads unknown in the mail view two minutes later, without this alert; look at drafts left in sending or unknown there."
       # Every worker counts what its intake made of a mail (herd_mail_intake_total).
       # skipped: one mail failed three times for its own sake (its fetch, its reading or
       # its write) and the intake went on without it, so it is in the mailbox but became
