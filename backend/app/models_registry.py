@@ -44,10 +44,10 @@ from app.modules.mail.ref_models import MailRef
 from app.modules.maintenance.models import Maintenance
 from app.modules.mcp_servers.models import McpServer, McpServerTool
 from app.modules.mcp_tools.models import McpCall
+from app.modules.messaging.inspection_models import DmInspection
 from app.modules.messaging.models import (
     Conversation,
     ConversationParticipant,
-    DmInspection,
     Message,
 )
 from app.modules.messaging.notification_models import Notification

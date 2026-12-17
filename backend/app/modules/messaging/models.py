@@ -7,7 +7,7 @@ conversation:
   space, seen only by its participants. `dm_key` (a hash of the sorted participants)
   is unique per organisation, so the same group always meets in the same
   conversation; participants never change. An admin reads one only through an
-  inspection (`dm_inspection`, spec 5.5).
+  inspection (`dm_inspection`, spec 5.5; `inspection_models.py`).
 
 - `thread_page`: the discussion of one wiki page (`page_id`, unique), in the page's
   space, seen by whoever sees the page (drafts with `page.edit`, nothing while the
@@ -60,7 +60,6 @@ MAX_BODY_CHARS = 20_000
 
 MIN_DM_PEOPLE = 2
 MAX_DM_PEOPLE = 9
-MAX_REASON_CHARS = 500
 
 
 class ConversationKind(StrEnum):
@@ -158,28 +157,6 @@ class ConversationParticipant(OrgScoped, Base):
     )
     principal_type: Mapped[PrincipalType] = mapped_column(String(16), primary_key=True)
     principal_id: Mapped[uuid.UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True)
-
-
-class DmInspection(UuidPk, OrgScoped, Base):
-    """An admin's read-only look into a direct message (spec 5.5): with a reason, for a
-    limited time, recorded in the audit log, shown to the participants."""
-
-    __tablename__ = "dm_inspection"
-    __table_args__ = (
-        CheckConstraint(f"char_length(reason) <= {MAX_REASON_CHARS}", name="reason_length"),
-        CheckConstraint("expires_at > granted_at", name="expiry"),
-        Index("ix_dm_inspection_conversation_id", "conversation_id"),
-    )
-
-    conversation_id: Mapped[uuid.UUID] = mapped_column(
-        PG_UUID(as_uuid=True), ForeignKey("conversation.id", ondelete="CASCADE"), nullable=False
-    )
-    admin_id: Mapped[uuid.UUID] = mapped_column(
-        PG_UUID(as_uuid=True), ForeignKey("app_user.id"), nullable=False
-    )
-    reason: Mapped[str] = mapped_column(Text, nullable=False)
-    granted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
-    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
 
 # Full-text search (plan M3 task 9): configured like a page's content (German stems).

@@ -7,7 +7,8 @@ import pytest
 
 from app.modules.mail.provider import MailFailed
 from app.modules.mail.wire import imap_lines
-from app.modules.mail.wire.imap_lines import entries, fetch_prefix, special_use
+from app.modules.mail.wire.imap_folders import special_use
+from app.modules.mail.wire.imap_lines import entries, fetch_prefix
 
 HEAD = b"BODY[HEADER.FIELDS (FROM SUBJECT DATE MESSAGE-ID CONTENT-TYPE)]<0> {12}"
 LINE = (

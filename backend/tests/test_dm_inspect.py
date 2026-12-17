@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.principal import SystemRole
 from app.modules.audit.models import AuditLog
-from app.modules.messaging.models import DmInspection
+from app.modules.messaging.inspection_models import DmInspection
 from tests.factories import login
 from tests.factories_dms import People, dm_of
 from tests.factories_messaging import post, send

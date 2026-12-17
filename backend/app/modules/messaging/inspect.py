@@ -38,8 +38,9 @@ from app.core.pagination import (
 from app.modules.audit.recorder import record
 from app.modules.messaging.dm_repository import InspectionRepository
 from app.modules.messaging.dms import DmEntry, entry_page
+from app.modules.messaging.inspection_models import DmInspection
 from app.modules.messaging.message_schemas import MessageOut
-from app.modules.messaging.models import DmInspection, Message
+from app.modules.messaging.models import Message
 from app.modules.messaging.visibility import conversation_not_found
 
 INSPECTION_TIME = timedelta(minutes=60)

@@ -20,13 +20,12 @@ ticket's events and timeline entries name the agent and the run.
 
 Every write goes through `writing.effect` (one savepoint; the audience check first,
 except for a link, which shows nothing of either side to whoever cannot see it).
+The tools' arguments are `ticket_tool_args.py` (re-exported here).
 """
 
 import hashlib
-import uuid
-from typing import Annotated, Any, Literal
+from typing import Any
 
-from pydantic import BaseModel, ConfigDict, StringConstraints
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.access import Action, Actor, can
@@ -41,6 +40,21 @@ from app.modules.agents.toolbox.base import (
     WriteContext,
 )
 from app.modules.agents.toolbox.reading import ticket_scope
+from app.modules.agents.toolbox.ticket_tool_args import (
+    AssignTicketArgs as AssignTicketArgs,
+)
+from app.modules.agents.toolbox.ticket_tool_args import (
+    CommentTicketArgs as CommentTicketArgs,
+)
+from app.modules.agents.toolbox.ticket_tool_args import (
+    CreateTicketArgs as CreateTicketArgs,
+)
+from app.modules.agents.toolbox.ticket_tool_args import (
+    LinkTicketPageArgs as LinkTicketPageArgs,
+)
+from app.modules.agents.toolbox.ticket_tool_args import (
+    SetTicketStatusArgs as SetTicketStatusArgs,
+)
 from app.modules.agents.toolbox.writing import (
     by,
     carries_draft,
@@ -50,17 +64,12 @@ from app.modules.agents.toolbox.writing import (
     leaks_into,
     refusal,
 )
-from app.modules.messaging.models import MAX_BODY_CHARS
 from app.modules.messaging.service import MessageService
 from app.modules.tickets.assignment import needed_to_assign
 from app.modules.tickets.base import readable
 from app.modules.tickets.links import TicketLinks
 from app.modules.tickets.models import (
-    MAX_DESCRIPTION_CHARS,
-    MAX_TITLE_CHARS,
-    Priority,
     StatusCategory,
-    TicketKind,
     WorkItem,
     ticket_key,
 )
@@ -72,54 +81,6 @@ from app.modules.wiki.visibility import PageReader
 from app.runtime.loop import ToolResult
 
 AGENT_CATEGORIES = (StatusCategory.OPEN, StatusCategory.ACTIVE, StatusCategory.REVIEW)
-Key = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=20)]
-Text = Annotated[
-    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=MAX_BODY_CHARS)
-]
-Reason = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
-
-
-class CommentTicketArgs(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    key: Key
-    text: Text
-
-
-class SetTicketStatusArgs(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    key: Key
-    status: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=40)]
-
-
-class CreateTicketArgs(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    space_id: uuid.UUID
-    title: Annotated[
-        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=MAX_TITLE_CHARS)
-    ]
-    description_md: Annotated[str, StringConstraints(max_length=MAX_DESCRIPTION_CHARS)] = ""
-    kind: TicketKind = TicketKind.TASK
-    priority: Priority = Priority.NORMAL
-    parent_key: Key | None = None
-
-
-class LinkTicketPageArgs(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    key: Key
-    page_id: uuid.UUID
-
-
-class AssignTicketArgs(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    key: Key
-    assignee_type: Literal["user", "agent"]
-    assignee_id: uuid.UUID
-    reason: Reason
 
 
 async def comment_ticket(ctx: WriteContext, args: CommentTicketArgs) -> ToolResult:

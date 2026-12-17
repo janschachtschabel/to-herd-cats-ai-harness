@@ -3,7 +3,7 @@ person types in reach no private address and no port but a mail port.
 
 - Two steps. `resolve_checked` runs on the event loop: the name is resolved and every
   answer judged by `egress.checked_addresses` (one forbidden answer blocks the name;
-  link-local and metadata addresses are never allowed, `egress._NEVER`); the first
+  link-local and metadata addresses are never allowed, `egress_addresses._NEVER`); the first
   `MAX_ADDRESSES` (4) are kept. `dial` runs in a thread and connects to exactly the
   addresses checked, never resolving again, so a DNS answer that changes between the
   two (rebinding) cannot slip through. All its connects share one end (`until`), and

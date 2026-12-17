@@ -13,15 +13,16 @@ from collections import Counter
 from datetime import UTC, date, datetime
 
 from app.modules.calendars import zones
-from app.modules.calendars.ical import content, lines, problems, times
+from app.modules.calendars.ical import content, lines, problems
 from app.modules.calendars.ical.budget import OverBudget
 from app.modules.calendars.ical.drafts import MAX_OVERRIDES, InstanceDraft
+from app.modules.calendars.ical.frame import Frame
 from app.modules.calendars.ical.problems import Skip
 from app.modules.calendars.ical.reading_series import read_series
 
 
 def instances(
-    uid: str, parts: list[lines.Component], frame: times.Frame, notes: Counter[str]
+    uid: str, parts: list[lines.Component], frame: Frame, notes: Counter[str]
 ) -> list[InstanceDraft]:
     kept = parts[:MAX_OVERRIDES]
     notes[problems.OVER_LIMIT] += len(parts) - len(kept)
@@ -43,9 +44,7 @@ def instances(
     return found
 
 
-def _instance(
-    uid: str, part: lines.Component, frame: times.Frame, notes: Counter[str]
-) -> InstanceDraft:
+def _instance(uid: str, part: lines.Component, frame: Frame, notes: Counter[str]) -> InstanceDraft:
     written = part.first("RECURRENCE-ID")
     if written is None:
         raise Skip(problems.TIME_INVALID)
@@ -67,7 +66,7 @@ def _instance(
     )
 
 
-def _named(value: date | datetime, tzid: str | None, frame: times.Frame) -> date | datetime:
+def _named(value: date | datetime, tzid: str | None, frame: Frame) -> date | datetime:
     """A date or a floating wall time as written; any other time as its instant."""
     if not isinstance(value, datetime) or (value.tzinfo is None and tzid is None):
         return value

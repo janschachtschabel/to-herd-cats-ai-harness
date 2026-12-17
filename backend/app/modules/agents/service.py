@@ -17,6 +17,9 @@ audited (without the instructions' text, which may be long; their length instead
 An external agent (plan M8 decision 11, `kind = external`) is made only with
 `agent.manage`: no connection or model, never personal, level at most 2 (422
 `agent.external_invalid`, also for such a change later); its kind never changes.
+
+The checks of what an agent is given (connection, responsible person, level) are
+`agent_checks.py`.
 """
 
 import json
@@ -27,10 +30,16 @@ from typing import Any
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.access import Action, Actor, can
-from app.core.errors import Conflict, Forbidden, ValidationFailed
+from app.core.errors import Conflict, ValidationFailed
 from app.core.models_base import utcnow
 from app.core.pagination import Page, PageParams, decode_id_cursor, id_page
-from app.core.principal import SystemRole
+from app.modules.agents.agent_checks import (
+    check_level,
+    check_responsible,
+    external_invalid,
+    require_agents,
+    usable_connection,
+)
 from app.modules.agents.models import EXTERNAL_MAX_LEVEL, Agent, AgentKind
 from app.modules.agents.personal import (
     check_given,
@@ -44,12 +53,8 @@ from app.modules.agents.personal import (
 from app.modules.agents.repository import AgentRepository
 from app.modules.agents.schemas import AgentCreate, AgentUpdate
 from app.modules.agents.standing import agent_not_found, visible_agent
-from app.modules.agents.toolbox.policy import may_grant_level
-from app.modules.ai.effective import CHAT_PURPOSES
-from app.modules.ai.repository import ConnectionRepository
 from app.modules.audit.recorder import changes, record, snapshot
 from app.modules.tokens.repository import TokenRepository
-from app.modules.users.repository import UserRepository
 
 _FIELDS = (
     "name",
@@ -64,18 +69,6 @@ _FIELDS = (
     "max_runtime_seconds",
     "level",
 )
-
-
-def external_invalid() -> ValidationFailed:
-    return ValidationFailed(
-        "An external agent has no connection or model, is nobody's own and has level 2 at most",
-        code="agent.external_invalid",
-    )
-
-
-async def require_agents(session: AsyncSession, actor: Actor) -> None:
-    if not await can(session, actor, Action.AGENT_MANAGE):
-        raise agent_not_found()
 
 
 class AgentService:
@@ -141,9 +134,9 @@ class AgentService:
                 raise ValidationFailed(code="agent.responsible_invalid")
             connection_id, model = data.connection_id, data.model
             responsible = data.responsible_user_id
-            self._level(actor, data.level)
-        await self._usable_connection(actor, connection_id, model)
-        await self._responsible(actor, responsible)
+            check_level(actor, data.level)
+        await usable_connection(self.session, actor.org_id, connection_id, model)
+        await check_responsible(self.session, actor.org_id, responsible)
         if owner is not None:
             await within_limit(self.session, actor.org_id, owner)
         agent = await self.repo(actor).add(
@@ -178,7 +171,7 @@ class AgentService:
             raise external_invalid()
         if data.responsible_user_id is None:
             raise ValidationFailed(code="agent.responsible_invalid")
-        await self._responsible(actor, data.responsible_user_id)
+        await check_responsible(self.session, actor.org_id, data.responsible_user_id)
         agent = await self.repo(actor).add(
             Agent(
                 org_id=actor.org_id,
@@ -221,13 +214,15 @@ class AgentService:
                 level=data.level,
             )
             if target is not None:
-                await self._usable_connection(actor, target.connection_id, target.model)
+                await usable_connection(
+                    self.session, actor.org_id, target.connection_id, target.model
+                )
         elif data.connection_id is not None and data.model is not None:
-            await self._usable_connection(actor, data.connection_id, data.model)
+            await usable_connection(self.session, actor.org_id, data.connection_id, data.model)
         if data.responsible_user_id is not None:
-            await self._responsible(actor, data.responsible_user_id)
+            await check_responsible(self.session, actor.org_id, data.responsible_user_id)
         if data.level is not None and data.level > agent.level:
-            self._level(actor, data.level)
+            check_level(actor, data.level)
         before = snapshot(agent, _FIELDS)
         for name in given:
             value = getattr(data, name)
@@ -275,26 +270,6 @@ class AgentService:
         if agent is None or not await may_manage(self.session, actor, agent):
             raise agent_not_found()
         return agent
-
-    def _level(self, actor: Actor, level: int) -> None:
-        if not may_grant_level(actor, level):
-            raise Forbidden(code="agent.level_denied")
-
-    async def _usable_connection(self, actor: Actor, connection_id: uuid.UUID, model: str) -> None:
-        connection = await ConnectionRepository(self.session, actor.org_id).get_shared(
-            connection_id
-        )
-        if connection is None:
-            raise ValidationFailed(code="ai.connection_not_found")
-        if connection.purpose not in CHAT_PURPOSES:
-            raise ValidationFailed(code="ai.connection_not_chat")
-        if model not in connection.models:
-            raise ValidationFailed(code="ai.model_unknown")
-
-    async def _responsible(self, actor: Actor, user_id: uuid.UUID) -> None:
-        user = await UserRepository(self.session).get(actor.org_id, user_id)
-        if user is None or not user.is_active or user.system_role == SystemRole.GUEST:
-            raise ValidationFailed(code="agent.responsible_invalid")
 
     async def _audit(
         self, actor: Actor, action: str, agent: Agent, details: dict[str, Any]

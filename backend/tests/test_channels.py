@@ -19,7 +19,7 @@ from app.core.outbox import EventOutbox
 from app.core.pagination import PageParams
 from app.core.principal import Principal, SystemRole
 from app.modules.messaging.channels import ChannelService
-from app.modules.messaging.service import ConversationService
+from app.modules.messaging.conversation_service import ConversationService
 from app.modules.orgs.models import Organization
 from app.modules.spaces.models import Space, SpaceKind
 from tests.factories import login

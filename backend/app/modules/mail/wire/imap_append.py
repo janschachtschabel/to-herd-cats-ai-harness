@@ -6,7 +6,7 @@ mailbox's state the system ever makes.
   where it offers `LIST-EXTENDED` (RFC 5258), else a plain `LIST "" "*"` whose flags
   carry the special use (RFC 6154 section 2). The answer is read within
   `FOLDER_BYTES`, each literal at most `imap_lines.MAX_LINE`, by
-  `imap_lines.special_use`: the first selectable folder marked `\\Sent`. A name alone
+  `imap_folders.special_use`: the first selectable folder marked `\\Sent`. A name alone
   (`Sent`, `Gesendet`) says nothing; none marked: no copy, `False`.
 - `APPEND` names the folder as a literal of exactly the bytes the server listed (never
   quoted or re-encoded by us), with the flag `\\Seen` and the mail with CRLF line ends
@@ -20,11 +20,11 @@ mailbox's state the system ever makes.
 import imaplib
 
 from app.modules.mail.provider import PROTOCOL, SENT_COPY_FAILED, MailFailed
-from app.modules.mail.wire import imap_lines
+from app.modules.mail.wire import imap_folders, imap_lines
 from app.modules.mail.wire.imap_session import CHECK_BYTES, BoundedIMAP4
 
 LINE_BYTES = imap_lines.MAX_LINE + 64  # one LIST line with its literal's announcement
-FOLDER_BYTES = imap_lines.MAX_FOLDER_LINES * 2 * LINE_BYTES + CHECK_BYTES
+FOLDER_BYTES = imap_folders.MAX_FOLDER_LINES * 2 * LINE_BYTES + CHECK_BYTES
 APPEND_BYTES = CHECK_BYTES  # the continuations and the tagged answer
 
 
@@ -52,7 +52,7 @@ def sent_folder(client: BoundedIMAP4) -> bytes | None:
         typ, data = client._untagged_response(typ, data, "LIST")
     if typ != "OK":
         raise MailFailed(PROTOCOL)
-    name = imap_lines.special_use(data).sent
+    name = imap_folders.special_use(data).sent
     return None if name is None else name.encode("utf-8")
 
 
