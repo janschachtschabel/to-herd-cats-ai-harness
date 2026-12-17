@@ -234,6 +234,8 @@ findings table, the Clara read probe), pictures for README and BENUTZUNG in
   `mcp_call`'s after 90 days and reminder notifications' 30 days after their
   occurrence (`calendars/reminder_upkeep.py`); the cleanup steps and their periods are
   `worker/due_cleanup.py`, `DueCleanup`, a base of `DueLoop`, review M11c RM11C-5;
+  each part runs whatever the others did, a failure logged `due.cleanup_part_failed`
+  with the part and raised after the rest, review G3-2;
   each part describes itself in its own module, `due.py`'s
   docstring only names them). Time comes from
   `core/clock.py`. Frontend `features/automations`.
@@ -1957,7 +1959,11 @@ findings table, the Clara read probe), pictures for README and BENUTZUNG in
     a search hit likewise on its live chain up to its link's folder
     (`agent_reading._chains` → `search_check.chain_to` on an `Up` per connection,
     `CHAIN_CALLS` 40 `files.get`, `MAX_DEPTH` 5; unjudged: dropped, `truncated`;
-    `Found.chain`; review M11 R17-3: never the stored walks alone).
+    `Found.chain`; review M11 R17-3: never the stored walks alone). What a run read
+    is noted in `Reads.drive_links` and `Reads.drive_files` (the live chain; journaled
+    `read.drive_links|drive_files`, replayed): `ReadRepository.now` blocks the run, and
+    `search_past_runs` its hits, once such a link is gone or a file of it is locked
+    for AI by `LinkRepository.any_locked` (review G2-1).
   - Connection (`AgentDrive.via`): the space's when `via_space`, active and the run
     actor holds `drive.read` (`Reads.spaces` += the link's space, and its target as
     reading it would: `Reads.pages` += a page, so the host notes a draft as a draft,
@@ -3190,6 +3196,10 @@ findings table, the Clara read probe), pictures for README and BENUTZUNG in
   stays the build/reference variant. `tests/test_image_contents.py` reads the build
   context as Docker reads `.dockerignore` (`app/demo`, `app/skill_library` with
   `LICENSE`/`NOTICE` in, `scripts` and `tests` out); every smoke asks the image for them.
+  The image also carries the root `LICENSE` and `NOTICE` in `/app/` and Inter's OFL-1.1
+  text as `/app/licenses/inter-OFL-1.1.txt` (review G5-9).
+  `deploy/helm/scripts/check-chart-version.sh` also holds the root `docker-compose.yml`
+  image default and `.env.example` to the version's `X.Y` (review G5-1).
 - The app's database role is never a superuser (review M9b F2-1): every shipped stack
   with its own PostgreSQL runs `python -m app.stack db-owner` (`app/stack/db_owner.py`)
   as the superuser before the app, on every start: role `herd_owner` (LOGIN only, an
