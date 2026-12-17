@@ -1,13 +1,14 @@
 # Google Drive
 
 Mit Google Drive verbinden Personen ihre eigene Ablage oder die eines Bereichs, damit
-später Dateien an Seiten, Aufgaben und Bereichen verwiesen und gelesen werden können.
-Diese Datei wächst mit M11 mit; bisher gebaut sind die Grundlagen (Task 1: Zugänge,
-Rechte, Schalter), der nur lesende Drive-Client (Task 2), die **Verbindungen**
-(Task 3), die **Verweise** an Seiten, Aufgaben und Bereichen (Task 4) und das
-**Blättern in Ordnern und die Suche** (Task 5), die **Übernahme als Seite**
-(Task 6), die **Oberfläche** dafür (Task 7) und **Agenten, die Drive lesen**
-(Task 17).
+Dateien an Seiten, Aufgaben und Bereichen verwiesen und gelesen werden können. Gebaut
+mit M11 (abgeschlossen am 17.12.2026, gegen echtes Google noch nicht geprüft, Frage J1):
+die Grundlagen (Task 1: Zugänge, Rechte, Schalter), der nur lesende Drive-Client
+(Task 2), die **Verbindungen** (Task 3), die **Verweise** an Seiten, Aufgaben und
+Bereichen (Task 4), das **Blättern in Ordnern und die Suche** (Task 5), die
+**Übernahme als Seite** (Task 6), die **Oberfläche** dafür (Task 7), **Agenten, die
+Drive lesen** (Task 17), und der Betrieb (Task 21). Vorgeführt in
+[`demo/m11.md`](demo/m11.md).
 
 ## Für Personen
 

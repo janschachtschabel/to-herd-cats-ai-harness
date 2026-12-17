@@ -1,9 +1,10 @@
 # Postfächer
 
-Mit einem Postfach lesen Personen und Agenten später Mails eines Kontos im System und
-schreiben Entwürfe, die erst nach einer Freigabe gesendet werden. Diese Datei wächst mit
-M11 mit; bisher gebaut sind die Grundlagen (Task 1: Zugänge, Rechte, Schalter), das
-Lesen von Mails in einem eigenen Prozess (Tasks 6 bis 9), der Weg zu IMAP/SMTP (Task 9)
+Mit einem Postfach lesen Personen und Agenten Mails eines Kontos im System und
+schreiben Entwürfe, die erst nach einer Freigabe gesendet werden. Gebaut mit M11
+(abgeschlossen am 17.12.2026; Gmail gegen echtes Google noch nicht geprüft, Frage J1;
+vorgeführt in [`demo/m11.md`](demo/m11.md)): die Grundlagen (Task 1: Zugänge, Rechte,
+Schalter), das Lesen von Mails in einem eigenen Prozess (Task 8), der Weg zu IMAP/SMTP (Task 9)
 und zur Gmail-API (Task 10), die Mail-Apps der Verwaltung (Task 10), die
 **Postfächer selbst** (Task 11: verbinden, prüfen, ändern, trennen) und der
 **Posteingang** (Task 12: auflisten, suchen, eine Mail lesen, einen Anhang laden, über
