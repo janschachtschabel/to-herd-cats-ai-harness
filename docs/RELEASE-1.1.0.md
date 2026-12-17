@@ -6,7 +6,7 @@ nur Jan:
 - `backend/pyproject.toml`, `version` und `appVersion` des Charts stehen weiter auf
   **1.0.0**. Es gibt kein Image und kein Chart mit der Nummer 1.1.0.
 - `backend/alembic/RELEASED` nennt weiter `9e4b6d2f8a17`. Erst beim Taggen wird die
-  Datei auf den dann aktuellen Head gesetzt (heute `c5e7a9b1d3f6`); `release.yml` bricht
+  Datei auf den dann aktuellen Head gesetzt (heute `e7c3a1f5b9d2`); `release.yml` bricht
   ab, wenn sie es nicht ist (README, „Freigaben und Updates“).
 - Auch der Tag `v1.0.0` ist nie veröffentlicht worden: Jan hat am 18.11.2026
   entschieden, dass getaggt wird, wenn die ganze App fertig ist. Der Stand 1.0.0 wurde
@@ -167,6 +167,17 @@ und gesucht wird bei jeder Anfrage beim Anbieter.
 - **Admins** sehen von persönlichen Verbindungen und Postfächern nur, dass es sie gibt
   (Verwaltung → Integrationen), und können sie trennen; den Inhalt lesen sie nie.
 
+### Demo-Daten (Schlusspaket)
+
+- **Demo-Daten aus der Verwaltung:** Die Eigentümerin lädt unter Verwaltung →
+  Sicherung drei Demo-Personen (`…@demo.example`, ihr Passwort tippt sie im Dialog)
+  und den Bereich „Team Nord“ mit Seiten, Nachrichten, Aufgaben, Sprints und Kalender;
+  ist ein Modell zugewiesen, zwei Agenten ohne Lauf. Nichts geht nach außen. Auf einer
+  Installation, die schon lebt, nur mit getipptem `demo.example` und einer Sicherung
+  davor; zurück über das Archiv von davor oder „Demo-Personen sperren“. Betreiber
+  nehmen die Möglichkeit mit `HERD_DEMO_ENABLED=false` weg
+  ([`SICHERUNG.md`](SICHERUNG.md#demo-daten)).
+
 ## Hinweise zum Update
 
 Vorher sichern (README, „Update einer Installation“). Dann in dieser Reihenfolge:
@@ -188,8 +199,8 @@ Vorher sichern (README, „Update einer Installation“). Dann in dieser Reihenf
 
 ### Migrationen
 
-Einundvierzig neue Revisionen nach `9e4b6d2f8a17`, alle erweiternd (neue Tabellen,
-neue Spalten, neue Indizes); der Head ist `c5e7a9b1d3f6`.
+Zweiundvierzig neue Revisionen nach `9e4b6d2f8a17`, alle erweiternd (neue Tabellen,
+neue Spalten, neue Indizes); der Head ist `e7c3a1f5b9d2`.
 
 | Revision | Was sie bringt |
 |---|---|
@@ -232,6 +243,7 @@ neue Spalten, neue Indizes); der Head ist `c5e7a9b1d3f6`.
 | `e5b1c7d3f9a2` | ein Index der Übernahmen, übersprungene Mails eines Abrufs |
 | `a9d4e2f6c8b1` | `mailbox.ai_access` (Standard aus) |
 | `c5e7a9b1d3f6` | der Lauf eines Entwurfs (`mail_draft.run_id`) |
+| `e7c3a1f5b9d2` | ob die Demo-Daten geladen wurden (`demo_load`, eine Zeile je Organisation) |
 
 Elf davon ersetzen Bedingungen und tragen darum `contract_of` (in der Tabelle
 genannt). Sie erweitern nur, was erlaubt ist: Jede Zeile, die vorher galt, gilt weiter,
@@ -279,6 +291,7 @@ nicht anders gesagt:
 | `HERD_MAIL_MAX_SENDS_PER_RUN` | `5` | nur Worker: so viele Mails sendet ein Lauf eines Agenten mit `send_mail` höchstens (1 bis 100; danach `mail.sends_exhausted`, M11 Task 19) | `mail.maxSendsPerRun` |
 | `HERD_MAIL_POLL_MINUTES` | `5` | nur Worker: Minuten zwischen zwei Abrufen eines Team-Postfachs mit eingeschaltetem Eingang (1 bis 1.440; M11 Task 15b) | `mail.pollMinutes` |
 | `HERD_MAIL_ALLOWED_HOSTS` | leer | API und Worker: Mailserver im eigenen Netz oder auf einem anderen Port als 993, 143, 465 und 587 (Namen oder private Netze in CIDR, kommagetrennt), die ein IMAP- oder SMTP-Host sein oder auflösen darf; leer: nur öffentliche Adressen auf diesen vier Ports. Metadaten- und Link-local-Adressen nie. IMAP und SMTP gehen nicht über `HERD_AI_EGRESS_PROXY`; die API liest sie seit M11 Task 11 beim Verbinden, Ändern und Prüfen eines Postfachs | `mail.allowedHosts`, `mail.egress` |
+| `HERD_DEMO_ENABLED` | `true` | nur API: ob die Eigentümerin unter Verwaltung → Sicherung die Demo-Daten laden darf; `false`: der Abschnitt fehlt, die Routen antworten 404 (Schlusspaket Task 3) | `demo.enabled` |
 
 - **Entfernt: `HERD_COLLAB_URL`.** Die API wählt die Collab-Instanz je Seite aus den
   angemeldeten Instanzen. Wer Collab-Prozesse selbst startet, setzt bei jedem

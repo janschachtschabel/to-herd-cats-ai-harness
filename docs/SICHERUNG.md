@@ -282,6 +282,75 @@ Die Seite zeigt dann die Sicherungen, aber keine Archive, und „Jetzt sichern�
 hinüberkopieren und sie als `backup.persistence.existingClaim` nennen. Die
 Upload-Grenze ist `backup.uploadMaxBytes` (nur die API-Pods).
 
+## Demo-Daten
+
+Unter **Verwaltung → Sicherung** lädt die Eigentümerin (Recht `backup.manage`) die
+Demo-Daten in die Installation, um die App mit Inhalt auszuprobieren. Wer das Recht
+nicht hat, erfährt nichts davon: Jede Route unter `/api/admin/demo` antwortet wie ein
+unbekanntes Archiv (404 `backup.not_found`), Admins eingeschlossen.
+
+**Was entsteht:** drei Personen mit Adressen unter `demo.example` (Anna, Ben und
+Clara; ihr Passwort tippt die Eigentümerin im Dialog, es gelten die Passwortregeln der
+App), der Teambereich „Team Nord“ mit Seiten, Kanälen, einer Direktnachricht, einer
+Seitendiskussion, Aufgaben, Sprints und einem Kalender mit einer Serie, Antworten und
+einer Erinnerung. Ist ein KI-Modell zugewiesen, kommen zwei Agenten (Hilda und Otto)
+als Mitglieder von „Team Nord“ dazu, **ohne Lauf**; sonst zeigt das Ergebnis
+„Agenten übersprungen“. **Was nicht entsteht:** keine Agentenläufe, kein MCP-Token,
+keine Verbindung nach außen (OIDC, TOTP, Drive, Mail, CalDAV), kein Schalter wird
+umgelegt.
+
+**Wann geladen werden darf:**
+
+- Auf einer **frischen** Installation (keine Aufgabe, keine Nachricht einer Person,
+  kein Team- oder offener Bereich außer „Allgemein“, keine Seite außerhalb
+  persönlicher Bereiche) genügt das Passwort.
+- Auf einer Installation, die schon lebt, nur mit dem getippten Wort `demo.example`
+  (sonst 422 `demo.confirm_required`) **und** einer Sicherung unmittelbar davor; ohne
+  Sicherungsverzeichnis (`HERD_BACKUP_DIR`) 409 `demo.backup_required`.
+- Nie, wenn die Demo schon da ist (eine Demo-Person existiert oder ein Laden ist
+  fertig: 409 `demo.exists`), während ein Laden läuft (409 `demo.running`; auch bei
+  einem Doppelklick und über mehrere API-Knoten: eine Zeile je Organisation
+  entscheidet) und nie in der Wartung (503).
+
+Ist ein Sicherungsverzeichnis da, sichert der Worker vor jedem Laden, auch auf einer
+frischen Installation; die Seite merkt sich das Archiv. Misslingt die Sicherung, wird
+nichts geladen (`demo.backup_failed`).
+
+**Der Ablauf:** Das Laden läuft im API-Prozess, der die Anfrage angenommen hat, über
+die öffentliche API derselben App (dieselben Rechte, Prüfungen, Audits und Ereignisse
+wie im Browser), höchstens eines je Prozess. Es handelt mit einer eigenen Sitzung der
+Eigentümerin (Gerät „Demo-Daten“), die am Ende beendet wird. Das Passwort der
+Demo-Personen steht nur im Speicher dieser Aufgabe und als Hash an den drei Konten,
+nie in einer Zeile, einem Log, Audit oder einer Antwort. Die Seite zeigt den Schritt
+(Personen, Seiten, Nachrichten, Aufgaben, Sprints, Kalender, Agenten). Zustände:
+
+| Zustand | Bedeutung |
+|---|---|
+| `running` | lädt gerade |
+| `done` | fertig; die drei Personen melden sich mit dem Passwort an |
+| `failed` | mit Code und Schritt abgebrochen: `demo.worker_missing` (der Worker schrieb die Einträge der Seitendiskussion oder Aufgabe nicht binnen 60 s: läuft er?), `demo.backup_failed`, `demo.step_failed`, `demo.exists` |
+| `interrupted` (`demo.interrupted`) | der Prozess endete mitten im Laden (Neustart), oder seither wurde ein Archiv eingespielt |
+
+Was bis zum Abbruch entstand, bleibt. Nach `failed` oder `interrupted` darf erneut
+geladen werden, solange keine Demo-Person existiert.
+
+**Die Wege zurück:** Ein gezieltes Löschen der Demo-Daten gibt es nicht.
+
+- **„Stand vor den Demo-Daten einspielen …“**: das Archiv der Sicherung davor über
+  „Einspielen …“ ([oben](#in-der-verwaltung)); alles, was seither geschah, geht dabei
+  verloren.
+- **„Demo-Personen sperren“** deaktiviert die aktiven Demo-Personen (ihre Sitzungen
+  enden; Audit `demo.people_locked` mit der Zahl); umkehrbar in der Personenverwaltung.
+  Ihre Inhalte bleiben.
+
+Audits: `demo.load_requested` (die Eigentümerin, ob frisch, die Kennung der
+Sicherung), `demo.loaded` bzw. `demo.load_failed` (Schritt und Code), beide als System.
+
+**Der Schalter:** `HERD_DEMO_ENABLED` (Standard `true`, nur die API). `false` nimmt
+die Möglichkeit ganz weg: Der Abschnitt fehlt, die Routen antworten 404
+`backup.not_found`. In beiden Compose-Dateien und im Chart (`demo.enabled`); der
+Hostinger-Stack reicht ihn nicht durch, dort gilt der Standard.
+
 ## Zeitplan, Aufbewahrung, Offsite
 
 Ein Lauf (`backup run`): Archiv schreiben → zurücklesen und prüfen → erst dann `ok` →
@@ -343,7 +412,7 @@ eine neue Tabelle keine hat. Drei Arten:
   werden deaktiviert, nicht gelöscht; nur ein abgelehntes, nie aktives selbst
   registriertes Konto wird gelöscht ([`ANMELDUNG.md`](ANMELDUNG.md)). Nachweise bleiben ebenfalls: `audit_log`, `usage_record`, `run`/`run_event`
   (mit Rückfragen, Freigaben, Abbrüchen), `dm_inspection`, `backup_run` (eine Zeile je
-  Sicherung). Sie zu löschen ist eine Entscheidung des Betreibers (Aufbewahrungspflichten,
+  Sicherung), `demo_load` (eine Zeile je Organisation: ob die Demo-Daten geladen wurden). Sie zu löschen ist eine Entscheidung des Betreibers (Aufbewahrungspflichten,
   Datenschutz), nicht des Codes; wer kürzen will, löscht mit SQL in einem Wartungsfenster
   und sichert vorher.
 - **Fälligkeits-Schleife** (`Upkeep`, mit Frist): `automation_event` (7 Tage nach seinem
