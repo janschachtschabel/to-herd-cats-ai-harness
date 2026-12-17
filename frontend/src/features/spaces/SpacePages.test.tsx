@@ -1,5 +1,5 @@
 import { screen, waitFor, within } from '@testing-library/react'
-import { describe, expect, test } from 'vitest'
+import { beforeAll, describe, expect, test } from 'vitest'
 import type { Space, SpaceMember } from '@/lib/api'
 import {
   ADMIN_PERMISSIONS,
@@ -13,6 +13,19 @@ import {
 import { renderApp } from '@/test/render'
 
 describe('spaces', () => {
+  // The routes these tests visit are lazy chunks. A route's first visit in a file waits for
+  // vitest to transform its module tree, which on a busy machine took longer than a
+  // `findBy…`'s second (the space's wiki home renders through Suspense, after the router is
+  // idle) and the test's five seconds. Transform them once here, under the hook's own time.
+  beforeAll(async () => {
+    await Promise.all([
+      import('@/features/spaces/SpacesPage'),
+      import('@/features/spaces/SpacePage'),
+      import('@/features/wiki/WikiLayout'),
+      import('@/features/wiki/WikiHome'),
+    ])
+  }, 60_000)
+
   test('admin creates a team space and adds a group as editor', async () => {
     const me = makeMe(ADMIN_PERMISSIONS)
     const created = makeSpace({ name: 'Team Dienste', my_role: 'admin' })
@@ -45,7 +58,9 @@ describe('spaces', () => {
     await user.click(await screen.findByRole('button', { name: 'Bereich anlegen' }))
     const dialog = await screen.findByRole('dialog')
     await user.click(within(dialog).getByLabelText(/^Team/))
-    await user.type(within(dialog).getByLabelText('Name'), 'Team Dienste')
+    // Pasted: typing it key by key renders the dialog twelve times and is not what is tested.
+    await user.click(within(dialog).getByLabelText('Name'))
+    await user.paste('Team Dienste')
     await user.click(within(dialog).getByRole('button', { name: 'Anlegen' }))
 
     await waitFor(() => expect(router.state.location.pathname).toBe(`/spaces/${created.id}`))
