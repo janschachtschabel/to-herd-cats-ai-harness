@@ -120,7 +120,7 @@ describe('Drive links of a page', () => {
   test('loading, empty for an editor, hidden for a reader, and a failure in words', async () => {
     let release = () => {}
     const held = new Promise<void>((resolve) => (release = resolve))
-    api({ 'GET /api/pages/:id/drive-links': () => held.then(() => page([])) })
+    api({ 'GET /api/pages/:id/drive-links': () => held.then(() => page([])) }, ['drive.connect'])
     const first = await show()
     expect(await screen.findByText('Wird geladen …')).toBeInTheDocument()
     release()
@@ -135,5 +135,28 @@ describe('Drive links of a page', () => {
     api({ 'GET /api/pages/:id/drive-links': apiError(404, 'page.not_found') })
     await show()
     expect(await screen.findByRole('alert')).toBeInTheDocument()
+  })
+
+  test('with Drive switched off an editor is offered no attaching, and an empty list hides', async () => {
+    // Without `drive.connect` (Drive off) no connection is active: nothing could be attached.
+    api({ 'GET /api/pages/:id/drive-links': page([]) })
+    const empty = await show('editor', true)
+    await waitFor(() => expect(screen.queryByText('Drive-Dateien')).toBeNull())
+    expect(screen.queryByRole('button', { name: 'Drive-Datei anhängen' })).toBeNull()
+    empty.unmount()
+
+    // What is linked stays listed, and she may still detach it.
+    api()
+    await show('editor', true)
+    expect(await screen.findByText('Drive-Dateien')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Drive-Datei anhängen' })).toBeNull()
+  })
+
+  test('a folder linked through the space’s connection still offers attaching from it', async () => {
+    api({
+      'GET /api/pages/:id/drive-links': page([makeDriveLink({ kind: 'folder', via_space: true })]),
+    })
+    await show('editor', true)
+    expect(await screen.findByRole('button', { name: 'Drive-Datei anhängen' })).toBeInTheDocument()
   })
 })
