@@ -424,3 +424,5 @@ jobs:
         run: uv run python scripts/check_licenses.py npm ../collab/package-lock.json
       - name: Browser test dependencies (e2e/package-lock.json)
         run: uv run python scripts/check_licenses.py npm ../e2e/package-lock.json
+      - name: Skill library (licence, origin, hashes)
+        run: uv run python scripts/check_skill_library.py

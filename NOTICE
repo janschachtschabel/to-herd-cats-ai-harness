@@ -1,0 +1,9 @@
+to-herd-cats-ai
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This product includes a library of skills adapted from knowledge-work-plugins by
+Anthropic, https://github.com/anthropics/knowledge-work-plugins, at commit
+f25a35d97b8f776bae5361a19172c4d23b7694d6, licensed under the Apache License,
+Version 2.0. The adapted files lie in backend/app/skill_library/skills/; every one
+of them was modified. backend/app/skill_library/NOTICE names each file with its
+source path, and backend/app/skill_library/LICENSE holds the licence they came with.
