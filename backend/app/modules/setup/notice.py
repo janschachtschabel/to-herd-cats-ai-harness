@@ -37,7 +37,16 @@ async def announce(
     if row is None:
         return
     shown = setup_code(settings.secret_key.get_secret_value(), row.nonce)
-    where = f"{settings.public_url or ''}/setup"
     out = out if out is not None else sys.stdout
-    print(f"setup: Einrichtung offen / setup is open: {where}", file=out, flush=True)
+    print(_where(settings.public_url), file=out, flush=True)
     print(f"setup: Einrichtungscode / setup code: {shown}", file=out, flush=True)
+
+
+def _where(public_url: str | None) -> str:
+    """The wizard's address; without HERD_PUBLIC_URL the path in words (review SB-6)."""
+    if public_url:
+        return f"setup: Einrichtung offen / setup is open: {public_url}/setup"
+    return (
+        "setup: Einrichtung offen unter /setup der Adresse dieser Installation"
+        " / setup is open at /setup of this installation's address"
+    )
