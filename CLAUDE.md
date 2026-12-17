@@ -2647,6 +2647,69 @@ findings table, the Clara read probe), pictures for README and BENUTZUNG in
     `test_mail_gmail_sending.py`, `test_mail_gmail_mailboxes.py` (renewal needs
     `oauth_units`), `test_mail_apps.py`, `test_private_path_gmail.py`,
     `test_mail_gmail_fixes.py`, the review's `test_review_m11_task10.py`.
+- Setup wizard (plan `2026-12-18-einrichtungsassistent.md`, Tasks 1–2; migration
+  `f9d5b3a7c1e4` on `e7c3a1f5b9d2`, expand only; setting `HERD_SETUP_ENABLED`, `true`,
+  API; `modules/setup/{models,repository,state,code,schemas,service,router,notice}.py`):
+  - `installation_setup`: one row (`id` 1), no `org_id` (the installation's, before any
+    organisation), `nonce` (16 random bytes), `completed_at`; retention `Keep`. The
+    migration writes it, completed when a person exists already. `state.is_open`: the
+    switch on, `HERD_SECRET_KEY` set, the row there and not completed, and no person;
+    once closed it is remembered per process (`state.forget` in tests, autouse fixture
+    `setup_forgotten`). `orgs/service.ensure_bootstrap` returns a `Standing`: people
+    complete the mark; a mark set without people makes nobody; the `HERD_BOOTSTRAP_*`
+    owner goes through `found_installation` (the one path that makes organisation, owner,
+    personal space, „Allgemein“ and `#allgemein`, and sets the mark); without switch or
+    key `UNAVAILABLE` (log `setup.unavailable`). `launch.serve` prints, while open,
+    `notice.announce`'s two lines on stdout (never through logging): the address
+    `<HERD_PUBLIC_URL>/setup` and the code.
+  - The code (`code.setup_code`): Base32 of HMAC-SHA-256(HKDF(`HERD_SECRET_KEY`, info
+    `to-herd-cats-ai setup code v1`), nonce), 100 bits as `XXXXX-XXXXX-XXXXX-XXXXX`;
+    compared case-, space- and dash-blind in constant time. Only the nonce is stored.
+  - Routes (`router.py`, exempt from the write limit: anonymous, held by the failure
+    limiter): `GET /api/setup/status` (`public`, always 200 `{open}`), `POST
+    /api/setup/code` (204; 403 `setup.code_invalid`, counted by a `FailureLimiter` per
+    address `setup-code-fail-addr:<limit_key(address)>` at
+    `login_ip_rate_limit_per_minute`, 429 `setup.limited`) and `POST /api/setup` (the
+    code again, `SetupIn`: organisation, name, address, password by the app's rules,
+    locale, zone; under the advisory lock `bootstrap` asked again, 409
+    `setup.completed`; 201 `MeOut` with her session, audited `setup.completed`
+    `{"via": "wizard"}`). Both POSTs carry the router dependency `setup_open`: closed,
+    404 `setup.not_found` before the body is read (guard `setup` in
+    `tests/route_table.py`). Code and password never in a row, log or answer
+    (`tests/test_private_path_setup.py`). Tests `tests/factories_setup.py` (`fresh`,
+    `settings_with`, `setup_body`, `code_of`), `test_setup_{migration,state,code,routes,
+    races,notice}.py`.
+- Setup wizard in the browser (plan `2026-12-18-einrichtungsassistent.md`, Tasks 3–4;
+  no route, no migration; `frontend/src/features/setup/`, routes
+  `app/router/setupRoutes.tsx`, texts `locales/{de,en}/setup.json`):
+  - `/setup` (before the sign-in, `SetupPage`: `CodeStep` language at once through
+    `setLocale` and the code checked by `POST /api/setup/code`; `AccountStep`
+    organisation, name, address, password, zone through `ZoneOptions`, the browser's
+    first, checked by `form.accountProblems` against `bodySchema('SetupIn')`, the
+    password's length `form.PASSWORD_MIN` from `openapi.json`; `SummaryStep` then
+    `POST /api/setup`): each step focuses its heading (`tabIndex=-1`), the steps an
+    `<ol>` with `aria-current="step"`, every field with its help text. Code and password
+    live in the page's state alone (`autocomplete="off"`, mutations `gcTime` 0, no
+    storage); a 409 `setup.completed` or 404 `setup.not_found` shows „Die Einrichtung
+    ist bereits abgeschlossen“ with the way to `/login`.
+  - `queries.setupQuery` (`['setup','status']`): any failure reads as closed
+    (`answered: false`, asked again next visit); a closed answer is kept for good
+    (`staleTime` Infinity). `loginRoute.beforeLoad` asks it (`fetchQuery`) once nobody
+    is signed in and goes to `/setup` while open; `/setup` sends someone signed in to
+    `/spaces` and a closed or unreadable status to `/login`. The tests' `mockApi`
+    answers `GET /api/setup/status` `{open: false}` unless a test names its own.
+    Every `setup.*` literal of `backend/app` is worded (`features/setup/errors.test.ts`,
+    `NOT_ANSWERS` the log event `setup.unavailable`).
+  - After it, `/welcome` „Erste Schritte“ (`setup/welcome/`, behind the sign-in,
+    `backup.manage` only, else not found; also a card „Erste Schritte“ first in
+    `AdminHome`): `cards.cardsFor(me, data)` (pure; a card per step whose page's right
+    she holds: people `user.manage`, OIDC provider, second factor, AI connection
+    `ai.manage`, backup, demo (absent on 404), documents) with the state `open`, `done`
+    or `unavailable` read only from the existing lists (`welcome/queries.useWelcomeData`:
+    a second person, a provider, `enabled_at`, a connection, an archive, a demo load
+    `done`; no backend state, nothing stored), said in words beside an icon; each links
+    its page and its document (`HelpLink`, `docs.ts` now also `hostinger`,
+    `benutzung`); the demo card opens the backup page's `DemoLoadDialog` in place.
 - Heap: `app/core/heap.freeze_startup_heap` (gc.collect + gc.freeze) runs in
   `app.launch.serve` once the servers are built (api, all, worker): full collections no
   longer walk the start-up heap (200–300 ms each before); `scripts/measure_calendar.py`
@@ -3197,7 +3260,9 @@ findings table, the Clara read probe), pictures for README and BENUTZUNG in
   `python -m app.stack init` (`app/stack/init.py`) generates the secrets once into the
   volumes `secrets`/`db-secret`, checks `DOMAIN` (bare lower-case host name with a dot,
   no IP address; exit 2, never corrected) and the one-time admin with the app's password
-  rules, skips missing values (exit 0) (the secrets: `secret_key`, `internal_token`,
+  rules, skips missing values (exit 0; without `ADMIN_PASSWORD` it names the setup
+  wizard at `https://DOMAIN/setup`, never a code, which only the app derives) (the
+  secrets: `secret_key`, `internal_token`,
   `db_owner_password`, and `db_password` in `db-secret`); `python -m app.stack set-secret-key`
   (`app/stack/secret_key.py`) puts a saved key back from stdin. The app reads every
   secret through `HERD_*_FILE` (`core/config_files.py`); the image's services pull on
@@ -3206,8 +3271,12 @@ findings table, the Clara read probe), pictures for README and BENUTZUNG in
   Jan's list has its test, also one compose file in the root (no `compose.yml` or
   override file), Hostinger's entrypoint and resolver with the image's public port, no
   shell in an entrypoint or command, and the app's `HERD_BACKUP_SCHEDULE`/`KEEP_*` the
-  backup service's own variable and default); CI runs
-  `deploy/scripts/hostinger-smoke.sh`, which ends by loading the demo as
+  backup service's own variable and default; the setup wizard needs no variable,
+  service or volume, `test_the_wizard_needs_no_variable`); CI runs
+  `deploy/scripts/hostinger-smoke.sh`, which sets `DOMAIN` alone and makes the owner
+  through the setup wizard (status open, a wrong code 403, the code read from the log
+  of `app` and never printed, 201, then closed: 404, no code after a restart, admin
+  values set later make nobody), then loads the demo as
   `docs/HOSTINGER.md` „Ausprobieren mit Demo-Daten“ walks the owner through it (fresh,
   a backup first, `done` without agents, a demo person signs in). `deploy/compose/`
   stays the build/reference variant. `tests/test_image_contents.py` reads the build
@@ -3469,8 +3538,10 @@ bash deploy/compose/load.sh                             # docker stats idle/warm
 bash deploy/scripts/restore-rehearsal.sh                # backup A → restore into empty B → compare → replace
                                                         # running B (--replace) (PGHOST/PGPORT, REHEARSAL_PORT)
 bash deploy/scripts/hostinger-smoke.sh                  # root docker-compose.yml: config, empty first deploy,
-                                                        # values, host-network Traefik, the demo loaded and a demo
-                                                        # person signed in (image ghcr.io/…:$HOSTINGER_SMOKE_TAG)
+                                                        # DOMAIN alone, host-network Traefik, the owner made in the
+                                                        # setup wizard with the logged code (then closed for good),
+                                                        # the demo loaded and a demo person signed in
+                                                        # (image ghcr.io/…:$HOSTINGER_SMOKE_TAG)
 ```
 
 ```bash
