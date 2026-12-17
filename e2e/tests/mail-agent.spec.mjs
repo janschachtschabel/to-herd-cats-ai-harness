@@ -1,8 +1,8 @@
 // An agent drafting and sending mail in a real browser (plan M11 task 22, acceptance (b),
 // against the IMAP and SMTP stubs of global-setup.mjs and the OpenAI stub): Anna opens
-// her own mailbox to her agents in the profile; alone with Mira, an organisation agent
+// her own mailbox to her agents in the profile; alone with Malte, an organisation agent
 // at level 4 (personal agents end at level 2), she asks for a reply: the draft is there
-// and nothing went out. Asked to send it, Mira waits for Anna's release, whose card
+// and nothing went out. Asked to send it, Malte waits for Anna's release, whose card
 // shows the recipients and the text; once released, exactly one mail reaches the SMTP
 // stub.
 import { expect, test } from "@playwright/test";
@@ -22,7 +22,7 @@ const SUBJECT = "Re: Wartung der Pumpe";
 const TEXT = "Guten Tag Frau Kunde, wir kommen am Donnerstag um neun Uhr.";
 
 let anna;
-let mira;
+let malte;
 let dm;
 let box;
 
@@ -47,9 +47,9 @@ test.beforeAll(async ({ browser }) => {
   });
   box = connected.mailbox ?? connected;
   const { connection } = await aiBasics(anna);
-  mira = await levelAgent(anna, "Mira", connection, 4);
-  expect(mira.level).toBe(4);
-  dm = await call(anna, "POST", "/api/dms", { agent_id: mira.id });
+  malte = await levelAgent(anna, "Malte", connection, 4);
+  expect(malte.level).toBe(4);
+  dm = await call(anna, "POST", "/api/dms", { agent_id: malte.id });
 });
 
 test.afterEach(async () => closePages(anna));
@@ -79,7 +79,7 @@ test("Anna opens her mailbox to her agents in the profile", async () => {
   await expect(row.getByText("Deine Agenten dürfen dieses Postfach lesen.")).toBeVisible();
 });
 
-test("asked for a reply, Mira drafts it and nothing goes out", async () => {
+test("asked for a reply, Malte drafts it and nothing goes out", async () => {
   await scriptStub(anna.request, {
     replies: [
       {
@@ -93,10 +93,10 @@ test("asked for a reply, Mira drafts it and nothing goes out", async () => {
       { content: "Der Entwurf liegt in deinem Postfach bereit." },
     ],
   });
-  const before = await latestRun(anna, mira.id);
+  const before = await latestRun(anna, malte.id);
   const page = await openLive(anna, `/c/${dm.id}`);
   await send(page, DM_COMPOSER, "Entwirf bitte eine Antwort an Frau Kunde zur Pumpe.");
-  await finishedRun(anna, mira.id, before?.id);
+  await finishedRun(anna, malte.id, before?.id);
   await expect(page.getByText("Der Entwurf liegt in deinem Postfach bereit.")).toBeVisible();
 
   const made = await drafts();
@@ -111,7 +111,7 @@ test("asked for a reply, Mira drafts it and nothing goes out", async () => {
   await expect(page.getByRole("list", { name: "Entwürfe" })).toContainText(SUBJECT);
 });
 
-test("asked to send it, Mira waits for the release, which shows recipients and text; then one mail goes out", async () => {
+test("asked to send it, Malte waits for the release, which shows recipients and text; then one mail goes out", async () => {
   const [draft] = await drafts();
   await scriptStub(anna.request, {
     replies: [
@@ -119,7 +119,7 @@ test("asked to send it, Mira waits for the release, which shows recipients and t
       { content: "Die Mail ist gesendet." },
     ],
   });
-  const before = await latestRun(anna, mira.id);
+  const before = await latestRun(anna, malte.id);
   const page = await openLive(anna, `/c/${dm.id}`);
   await send(page, DM_COMPOSER, "Sende ihn bitte.");
 
@@ -133,7 +133,7 @@ test("asked to send it, Mira waits for the release, which shows recipients and t
   expect(await sentMails()).toEqual([]);
 
   await card.getByRole("button", { name: "Freigeben" }).click();
-  await finishedRun(anna, mira.id, before?.id);
+  await finishedRun(anna, malte.id, before?.id);
   await expect(page.getByText("Die Mail ist gesendet.")).toBeVisible();
   const sent = await sentMails();
   expect(sent).toHaveLength(1);
