@@ -787,9 +787,34 @@ dahin gilt:
 - **Hilfe in der Verwaltung (Schlusspaket Task 8):** `/admin` ist eine Übersicht mit
   einer Karte je Bereich, den man verwalten darf; jedes Feld und jeder Schalter der
   Verwaltung hat einen Hilfetext, manche einen Verweis ins Fachdokument. Neu
-  Verwaltung → System (`GET /api/admin/system`, Recht `audit.read`): jede Einstellung
-  mit ihrem Wert oder, bei Geheimnissen, nur „gesetzt“/„nicht gesetzt“, und ob es der
-  Standard ist.
+  Verwaltung → System (`GET /api/admin/system`, Recht `audit.read`): die Einstellungen
+  des Betreibers in Gruppen, jede mit ihrem Wert oder, bei Geheimnissen und Adressen mit
+  Zugangsdaten, nur „gesetzt“/„nicht gesetzt“, und ob es der Standard ist. 34 Einstellungen
+  zeigt die Seite nicht (die Datenbankadresse, Dateipfade von Geheimnissen, Ports,
+  Feinwerte und was nur Tests oder der erste Start lesen; je mit Grund im Code). Aus
+  dem Modul-Review: Jede Zeile nennt, wer die Einstellung liest (API, Worker,
+  Sicherungsdienst, Migration); einen Wert zeigt die Seite nur für das, was die
+  antwortende API liest, sonst „wird im Worker eingestellt“ usw. (in Rolle `all` auch
+  Worker und Migration). Der Sicherungsordner heißt „vorhanden“ oder „nicht vorhanden“
+  (vorhanden und beschreibbar), ein leeres `HERD_BACKUP_DIR` gilt als `/backups`. Eine
+  Adresse mit unlesbarem Port zeigt die Seite als „gesetzt“ statt mit einem Fehler.
+  **Damit der Sicherungsplan in der Verwaltung stimmt, bekommt die API jetzt auch
+  `HERD_BACKUP_SCHEDULE` und die drei `HERD_BACKUP_KEEP_*`** (beide Compose-Dateien, der
+  Hostinger-Stack und das Chart aus `backup.schedule` und `backup.keep*`); wer eigene
+  Manifeste pflegt, gibt sie der API mit denselben Werten wie dem Sicherungsdienst. Ob
+  eine Kopie außer Haus geht, liest nur der Sicherungsdienst; die Seite sagt das, statt
+  „keine Kopie“ zu behaupten.
+- **Demo-Daten, Korrekturen aus dem Modul-Review:** Ob vor dem Laden gesichert wird,
+  entscheidet jetzt, ob der Sicherungsordner im API-Prozess vorhanden und beschreibbar
+  ist (vorher galt er immer als da). Im Chart mit der ReadWriteOnce-PVC lädt so eine
+  frische Installation ohne Sicherung, eine mit Inhalten bekommt 409
+  `demo.backup_required` (vorher endete jedes Laden mit `demo.backup_failed`). Nimmt
+  binnen 60 Sekunden kein Worker die Sicherung davor auf, endet das Laden mit
+  `demo.worker_missing` statt nach 15 Minuten mit `demo.backup_failed`. Wurde die
+  Sicherung von davor eingespielt, zeigt der Abschnitt „Stand vor den Demo-Daten
+  wiederhergestellt“ (Zustand `restored`) statt einer roten Unterbrechung. Ein zu kurzes
+  Passwort wird mit der Mindestlänge benannt
+  ([`SICHERUNG.md`](SICHERUNG.md#demo-daten)).
 - **Dokumentation (Schlusspaket Task 9):** neu [`KONFIGURATION.md`](KONFIGURATION.md)
   (jede Einstellung mit Standard, Leser, Wirkung und Ort in Compose, Chart und
   Hostinger, von Tests gegen den Code geprüft), [`INSTALLATION.md`](INSTALLATION.md)

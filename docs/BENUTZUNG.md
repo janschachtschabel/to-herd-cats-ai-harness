@@ -70,7 +70,7 @@ Automationen lassen Agenten zu festen Zeiten arbeiten. Mehr in
 
 Unter „E-Mail“ liest, suchst und beantwortest du Mails. Du verbindest bis zu drei
 eigene Postfächer (IMAP mit App-Passwort oder Gmail) im Profil; ein Team-Bereich kann
-eigene Postfächer haben, die alle Leser des Bereichs sehen. Eine Mail übernimmst du
+eigene Postfächer haben, die alle Autoren des Bereichs (und wer darüber steht) sehen. Eine Mail übernimmst du
 mit einem Klick als Aufgabe oder in einen Thread; der **Eingang** eines
 Team-Postfachs macht aus jeder neuen Mail eine Aufgabe. Entwürfe bleiben in der App,
 bis du sendest. Mehr in [MAIL.md](MAIL.md#für-personen).

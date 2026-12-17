@@ -108,7 +108,16 @@ meldet einen Autoscaler, der 30 Minuten am Maximum steht (braucht kube-state-met
 PodDisruptionBudget an, sobald sie mindestens zwei Pods haben (Replikas oder
 `minReplicas`); ein einzelner Pod und der Collab-Prozess (eine Replika) bekommen keins,
 damit ein Knoten-Drain nie hängt. Dazu kommen der Sicherungs-CronJob
-([`docs/SICHERUNG.md`](../../../docs/SICHERUNG.md#betrieb-compose-und-helm)) und die Werte der
+([`docs/SICHERUNG.md`](../../../docs/SICHERUNG.md#betrieb-compose-und-helm); die API-Pods
+bekommen `backup.schedule` und `backup.keep*` mit, damit die Verwaltung den Plan zeigt) und
+die Sicherungen in der Verwaltung: Die PVC `<release>-backups`, die das Chart mit
+ReadWriteOnce anlegt, hängt nur der CronJob ein. Dann zeigt **Verwaltung → System** den
+Sicherungsordner als „nicht vorhanden“, „Jetzt sichern“ endet mit `backup.io`, und
+Demo-Daten (`demo.enabled`) lädt nur eine frische Installation, ohne Sicherung davor;
+eine mit Inhalten antwortet 409 `demo.backup_required`. Wer beides in der Verwaltung will,
+gibt `backup.persistence.accessModes: [ReadWriteMany]` oder einen eigenen Claim
+(`backup.persistence.existingClaim`,
+[`docs/SICHERUNG.md`](../../../docs/SICHERUNG.md#in-der-verwaltung)). Dazu die Werte der
 Anmeldung über OIDC (`oidc.*`, mit `oidc.egress` für die NetworkPolicy der API-Pods;
 [`docs/ANMELDUNG.md`](../../../docs/ANMELDUNG.md)). Geheimnisse kommen nur aus Secrets: Das
 Schema lehnt in `api.env`, `worker.env` und `collab.env` Namen mit `PASSWORD`, `SECRET`,
