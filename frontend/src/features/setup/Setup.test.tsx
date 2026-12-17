@@ -122,7 +122,7 @@ describe('the setup wizard', () => {
     expect(within(card).getByText('Europe/Berlin')).toBeVisible()
     expect(within(card).queryByText('Hafenkran-Morgenrot-17')).toBeNull()
     await user.click(screen.getByRole('button', { name: 'Einrichten' }))
-    await waitFor(() => expect(router.state.location.pathname).toBe('/spaces'))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/welcome'))
     const done = api.find('POST', '/api/setup')[0] as Call
     expect(done.body).toEqual({
       code: ' abcde fghij klmno pqrst ',

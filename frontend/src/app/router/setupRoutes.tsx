@@ -1,11 +1,16 @@
 import { createRoute, lazyRouteComponent, redirect } from '@tanstack/react-router'
 import { meQuery } from '@/features/auth/queries'
 import { setupQuery } from '@/features/setup/queries'
-import { rootRoute } from './base'
+import { requirePermission } from './adminBase'
+import { appRoute, rootRoute } from './base'
 
 // The setup wizard (plan Einrichtungsassistent, Task 3): its own chunk, before the
 // sign-in, shown only while the server says the installation is open.
 const SetupPage = lazyRouteComponent(() => import('@/features/setup/SetupPage'), 'SetupPage')
+const WelcomePage = lazyRouteComponent(
+  () => import('@/features/setup/welcome/WelcomePage'),
+  'WelcomePage',
+)
 
 /** `/setup`: someone signed in goes on to the spaces; a closed wizard, or one whose
  *  state could not be read, is the sign-in (in doubt closed, decision 14). */
@@ -21,6 +26,21 @@ export const setupRoute = createRoute({
   loader: () => SetupPage.preload?.(),
   component: function SetupRoute() {
     const navigate = setupRoute.useNavigate()
-    return <SetupPage onDone={() => void navigate({ to: '/spaces' })} />
+    return <SetupPage onDone={() => void navigate({ to: '/welcome' })} />
+  },
+})
+
+/** `/welcome`: the first steps after the setup (Task 4), for owners alone
+ *  (`backup.manage`); anyone else finds nothing here. */
+export const welcomeRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/welcome',
+  loader: async ({ context }) => {
+    requirePermission(context.me, 'backup.manage')
+    await WelcomePage.preload?.()
+  },
+  component: function WelcomeRoute() {
+    const { me } = welcomeRoute.useRouteContext()
+    return <WelcomePage me={me} />
   },
 })

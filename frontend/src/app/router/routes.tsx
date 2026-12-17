@@ -10,7 +10,7 @@ import { skillProposalRoute, skillRoute, spaceTree } from './spaceRoutes'
 import { tokenRoutes } from './tokenRoutes'
 import { driveRoutes } from './driveRoutes'
 import { mailRoutes } from './mailRoutes'
-import { setupRoute } from './setupRoutes'
+import { setupRoute, welcomeRoute } from './setupRoutes'
 
 export type { RouterContext } from './base'
 
@@ -227,6 +227,7 @@ export const routeTree = rootRoute.addChildren([
     ...driveRoutes,
     ...mailRoutes,
     ...aiWorkRoutes,
+    welcomeRoute,
     adminTree,
   ]),
 ])

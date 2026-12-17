@@ -239,4 +239,34 @@ describe('translations of the setup wizard', () => {
     expect(visibleTexts().filter((text) => KEY_LIKE.test(text))).toEqual([])
     expect(missing).toEqual([])
   })
+
+  test.each<Locale>(['de', 'en'])('the first steps resolve in %s', async (locale) => {
+    setLocale(locale)
+    const owner = makeMe(['backup.manage', 'user.manage', 'ai.manage'], { locale })
+    mockApi({
+      'GET /api/auth/me': owner,
+      'GET /api/spaces': page([]),
+      'GET /api/admin/users': page([owner.user]),
+      'GET /api/admin/oidc-providers': page([]),
+      'GET /api/auth/me/totp': {
+        enabled_at: null,
+        recovery_codes_left: 0,
+        unavailable: 'no_secret_key',
+      },
+      'GET /api/ai/connections': page([]),
+      'GET /api/backups/archives': page([]),
+      'GET /api/admin/demo': {
+        enabled: true,
+        fresh: true,
+        backup_possible: true,
+        load: null,
+        people: [],
+      },
+    })
+    await renderApp('/welcome')
+    await screen.findByRole('heading', { level: 1 })
+    await screen.findAllByRole('article')
+    expect(visibleTexts().filter((text) => KEY_LIKE.test(text))).toEqual([])
+    expect(missing).toEqual([])
+  })
 })

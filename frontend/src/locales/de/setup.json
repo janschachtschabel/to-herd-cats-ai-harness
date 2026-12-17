@@ -50,6 +50,68 @@
       "title": "Die Einrichtung ist bereits abgeschlossen",
       "text": "Jemand hat diese Installation inzwischen eingerichtet. Melde dich mit deinem Konto an oder bitte die Inhaberin um eine Einladung.",
       "signIn": "Zur Anmeldung"
+    },
+    "welcome": {
+      "title": "Erste Schritte",
+      "description": "Die Installation läuft. Diese Schritte machen sie bereit für dein Team; jeden kannst du überspringen und später hier nachholen (Verwaltung, „Erste Schritte“).",
+      "skip": "Weiter zu den Bereichen",
+      "adminCard": "Was nach der Einrichtung als Nächstes kommt: Personen, Anmeldung, zweiter Faktor, KI, Sicherung, Demo-Daten.",
+      "states": {
+        "open": "Offen",
+        "done": "Erledigt",
+        "unavailable": "Gerade nicht möglich"
+      },
+      "cards": {
+        "people": {
+          "title": "Personen einladen",
+          "text": "Lege Konten für dein Team an und gib ihnen eine Rolle. Wer ein Konto hat, meldet sich mit E-Mail-Adresse und Passwort an.",
+          "action": "Personen verwalten",
+          "doc": "Anmeldung mit Passwort"
+        },
+        "signIn": {
+          "title": "Anmeldung über einen Anbieter",
+          "text": "Verbinde Google oder einen anderen OIDC-Anbieter. Selbst registrieren kann sich nur, wer über einen Anbieter kommt, der die Adresse bestätigt, und das Konto gilt erst nach deiner Freigabe.",
+          "action": "Anbieter einrichten",
+          "doc": "Selbstregistrierung und Freigabe"
+        },
+        "secondFactor": {
+          "title": "Zweiter Faktor",
+          "text": "Schütze dein Inhaberkonto mit einer Authenticator-App zusätzlich zum Passwort.",
+          "action": "Im Profil einrichten",
+          "doc": "Zweiter Faktor (TOTP)",
+          "unavailable": "Der Server hat keinen Schlüssel für Geheimnisse (HERD_SECRET_KEY) oder dein Konto kein Passwort; ohne beides geht es nicht."
+        },
+        "ai": {
+          "title": "KI-Verbindung",
+          "text": "Verbinde einen Anbieter von Sprachmodellen, damit Agenten und KI-Funktionen arbeiten können. Ohne Verbindung bleibt die KI aus.",
+          "action": "Verbindung anlegen",
+          "doc": "Verbindungen und Schlüssel"
+        },
+        "backup": {
+          "title": "Sicherung",
+          "text": "Lege eine erste Sicherung an und prüfe den Zeitplan. Ein Archiv enthält Datenbank und Dateien.",
+          "action": "Zu den Sicherungen",
+          "doc": "Sicherungen in der Verwaltung"
+        },
+        "demo": {
+          "title": "Demo-Daten",
+          "text": "Zum Ausprobieren: drei Personen, ein Team-Bereich mit Seiten, Aufgaben, Nachrichten und Terminen. Nur in einer frischen Installation ohne Weg zurück, sonst mit einer Sicherung vorher.",
+          "action": "Zu den Demo-Daten",
+          "doc": "Demo-Daten",
+          "unavailable": "Die Installation enthält schon Inhalte und kann gerade keine Sicherung anlegen; ohne Sicherung lädt die Demo nicht."
+        },
+        "documents": {
+          "title": "Dokumente",
+          "text": "Die Anleitungen zum Nachlesen, jede in einem neuen Tab.",
+          "doc": "Rundgang durch die App"
+        }
+      },
+      "documents": {
+        "benutzung": "Rundgang: die App benutzen",
+        "anmeldung": "Anmeldung, zweiter Faktor und Anbieter",
+        "sicherung": "Sicherung und Wiederherstellung",
+        "konfiguration": "Einstellungen des Servers"
+      }
     }
   },
   "errors": {

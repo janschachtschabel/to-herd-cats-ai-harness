@@ -50,6 +50,68 @@
       "title": "The setup is already finished",
       "text": "Someone has set up this installation meanwhile. Sign in with your account or ask the owner for an invitation.",
       "signIn": "To the sign-in"
+    },
+    "welcome": {
+      "title": "First steps",
+      "description": "The installation runs. These steps make it ready for your team; you can skip each and come back to it later (administration, “First steps”).",
+      "skip": "On to the spaces",
+      "adminCard": "What comes after the setup: people, sign-in, second factor, AI, backup, demo data.",
+      "states": {
+        "open": "Open",
+        "done": "Done",
+        "unavailable": "Not possible now"
+      },
+      "cards": {
+        "people": {
+          "title": "Invite people",
+          "text": "Make accounts for your team and give them a role. Whoever has an account signs in with email address and password.",
+          "action": "Manage people",
+          "doc": "Signing in with a password"
+        },
+        "signIn": {
+          "title": "Sign-in through a provider",
+          "text": "Connect Google or another OIDC provider. Only someone coming through a provider that confirms the address can register on their own, and the account counts only after your approval.",
+          "action": "Set up a provider",
+          "doc": "Self-registration and approval"
+        },
+        "secondFactor": {
+          "title": "Second factor",
+          "text": "Protect your owner account with an authenticator app besides the password.",
+          "action": "Set up in the profile",
+          "doc": "Second factor (TOTP)",
+          "unavailable": "The server has no key for secrets (HERD_SECRET_KEY) or your account no password; without both it cannot be done."
+        },
+        "ai": {
+          "title": "AI connection",
+          "text": "Connect a provider of language models so agents and AI features can work. Without a connection, AI stays off.",
+          "action": "Add a connection",
+          "doc": "Connections and keys"
+        },
+        "backup": {
+          "title": "Backup",
+          "text": "Make a first backup and check the schedule. An archive holds the database and the files.",
+          "action": "To the backups",
+          "doc": "Backups in the administration"
+        },
+        "demo": {
+          "title": "Demo data",
+          "text": "To try things out: three people, a team space with pages, tickets, messages and appointments. Only in a fresh installation with no way back, else with a backup first.",
+          "action": "To the demo data",
+          "doc": "Demo data",
+          "unavailable": "The installation already holds content and cannot make a backup now; without a backup the demo does not load."
+        },
+        "documents": {
+          "title": "Documents",
+          "text": "The guides to read up on, each in a new tab.",
+          "doc": "A tour of the app"
+        }
+      },
+      "documents": {
+        "benutzung": "Tour: using the app",
+        "anmeldung": "Sign-in, second factor and providers",
+        "sicherung": "Backup and restore",
+        "konfiguration": "The server's settings"
+      }
     }
   },
   "errors": {

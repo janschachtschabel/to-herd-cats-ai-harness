@@ -24,4 +24,14 @@ describe('the administration overview', () => {
     await user.click(screen.getByRole('link', { name: /Schlagwörter, die überall/ }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/admin/tags'))
   })
+
+  test('an owner finds the first steps first; nobody else does', async () => {
+    mockApi({ 'GET /api/auth/me': makeMe(['backup.manage']), 'GET /api/spaces': page([]) })
+    await renderApp('/admin')
+    const main = await screen.findByRole('main')
+    await screen.findByRole('heading', { level: 1, name: 'Verwaltung' })
+    const links = Array.from(main.querySelectorAll('ul a')).map((a) => a.getAttribute('href'))
+    expect(links).toEqual(['/welcome', '/admin/backup'])
+    expect(screen.getByRole('link', { name: /Erste Schritte/ })).toBeVisible()
+  })
 })
