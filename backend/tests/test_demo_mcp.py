@@ -1,4 +1,4 @@
-"""The demo's MCP part (scripts/demo_mcp.py): the switch on and Anna's read token for
+"""The demo's MCP part (app/demo/mcp.py): the switch on and Anna's read token for
 Team Nord in every demo; with a model the external agent „Pipeline" with its write
 token and a ticket waiting for pick-up; with a stub's address a server with a shared
 connector, its read tool approved and its write tool open. No token's clear text is
@@ -9,8 +9,8 @@ from typing import Any
 
 from httpx import AsyncClient
 
+from app.demo import mcp as demo_mcp
 from app.modules.users.models import User
-from scripts import demo_mcp
 from scripts.demo_seed import main
 from tests.factories import PASSWORD, login
 from tests.support.mcp_stub import McpStub

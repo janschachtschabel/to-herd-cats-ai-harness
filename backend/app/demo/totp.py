@@ -21,7 +21,7 @@ from pathlib import Path
 
 import httpx
 
-from scripts.demo_api import DemoFailed, call
+from app.demo.api import DemoFailed, call
 
 TOTP = "/api/auth/me/totp"
 STEP_SECONDS = 30

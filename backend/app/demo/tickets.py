@@ -12,7 +12,7 @@ from typing import Any
 
 import httpx
 
-from scripts.demo_api import DemoFailed, call, mention, post
+from app.demo.api import DemoFailed, call, mention, post
 
 EPIC = "Projekt Kranich"
 FIGURES = "Zahlen für das erste Quartal sammeln"

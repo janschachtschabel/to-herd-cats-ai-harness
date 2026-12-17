@@ -24,7 +24,7 @@ from urllib.parse import parse_qsl, urlencode, urlsplit
 
 import httpx
 
-from scripts.demo_api import DemoFailed, call
+from app.demo.api import DemoFailed, call
 
 APP = "Google Drive (Stub)"
 LABEL = "Team Nord Drive"

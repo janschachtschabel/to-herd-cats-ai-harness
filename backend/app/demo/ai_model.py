@@ -1,4 +1,4 @@
-"""How the agents demo (`demo_ai.py`) gets a model: `from_env` reads it from the
+"""How the agents demo (`ai.py`) gets a model: `from_env` reads it from the
 environment. `HERD_DEMO_AI_KIND` turns it on (`local`, an OpenAI-compatible endpoint
 the server reaches over http, such as the OpenAI stub of the tests or a local model
 server; `openai`; `openai_compatible`), with `HERD_DEMO_AI_URL` (its base URL;
@@ -17,7 +17,7 @@ from typing import Any
 
 import httpx
 
-from scripts.demo_api import DemoFailed
+from app.demo.api import DemoFailed
 
 Script = Callable[[list[dict[str, Any]]], Awaitable[None]]
 

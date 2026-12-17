@@ -19,7 +19,7 @@ from dataclasses import dataclass, field
 
 import httpx
 
-from scripts.demo_api import call
+from app.demo.api import call
 
 LABEL = "Team Nord Post"
 ADDRESS = "team@stub.example"

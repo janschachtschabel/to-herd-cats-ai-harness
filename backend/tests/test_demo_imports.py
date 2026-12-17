@@ -1,0 +1,66 @@
+"""The demo's builders live in the image (`app/demo`, plan Schlusspaket Task 2) and
+speak to the installation over HTTP only (invariant S2): no builder imports a module,
+the database or SQLAlchemy, and the app never imports `scripts`, which the image does
+not hold."""
+
+import ast
+import subprocess
+import sys
+from pathlib import Path
+
+import app
+import app.demo
+
+FORBIDDEN = ("app.modules", "app.core.db", "sqlalchemy")
+# The files of `app/demo` that may reach the database (Task 3: the load from the
+# administration); the builders never.
+MAY_REACH_THE_DATABASE: frozenset[str] = frozenset()
+
+
+def _imports(path: Path) -> set[str]:
+    found: set[str] = set()
+    for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+        if isinstance(node, ast.Import):
+            found |= {alias.name for alias in node.names}
+        elif isinstance(node, ast.ImportFrom) and node.module and node.level == 0:
+            found.add(node.module)
+    return found
+
+
+def _reaches(name: str, roots: tuple[str, ...]) -> bool:
+    return any(name == root or name.startswith(f"{root}.") for root in roots)
+
+
+def test_the_demo_only_speaks_http() -> None:
+    root = Path(app.demo.__file__).parent
+    builders = [p for p in sorted(root.glob("*.py")) if p.name not in MAY_REACH_THE_DATABASE]
+    assert len(builders) > 10  # the check is not vacuous
+    offenders = {
+        f"{path.name}: {name}"
+        for path in builders
+        for name in _imports(path)
+        if _reaches(name, FORBIDDEN)
+    }
+    assert offenders == set()
+
+
+def test_the_app_never_imports_scripts() -> None:
+    root = Path(app.__file__).parent
+    offenders = {
+        f"{path.relative_to(root)}: {name}"
+        for path in sorted(root.rglob("*.py"))
+        for name in _imports(path)
+        if _reaches(name, ("scripts",))
+    }
+    assert offenders == set()
+
+
+def test_the_demo_imports_without_scripts(tmp_path: Path) -> None:
+    # As in the image: neither the backend's directory nor `scripts` on the path.
+    probe = (
+        "import sys, app.demo.build; assert not any(m.startswith('scripts') for m in sys.modules)"
+    )
+    done = subprocess.run(
+        [sys.executable, "-I", "-c", probe], cwd=tmp_path, capture_output=True, text=True
+    )
+    assert done.returncode == 0, done.stderr

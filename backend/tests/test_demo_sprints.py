@@ -1,4 +1,4 @@
-"""The demo's sprints (scripts/demo_sprints.py, M4b) in "Team Nord": one closed with
+"""The demo's sprints (app/demo/sprints.py, M4b) in "Team Nord": one closed with
 its tally, one running, one planned, tickets in each and a backlog; the running sprint
 fills the daily view. The demo itself comes from the fixture of test_demo_seed."""
 

@@ -3,10 +3,14 @@
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from scripts import demo_calendar, demo_drive, demo_mail, demo_mcp, demo_oidc
+from app.demo import calendar as demo_calendar
+from app.demo import drive as demo_drive
+from app.demo import mail as demo_mail
+from app.demo import mcp as demo_mcp
+from app.demo import oidc as demo_oidc
 
 if TYPE_CHECKING:
-    from scripts.demo_build import Seeded
+    from app.demo.build import Seeded
 
 
 def line(seeded: "Seeded", *, calendar_stub: str | None, totp_file: Path | None) -> str:

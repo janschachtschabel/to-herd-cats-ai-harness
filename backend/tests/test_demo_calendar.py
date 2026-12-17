@@ -1,4 +1,4 @@
-"""The demo's calendar part (scripts/demo_calendar.py, M10): the team calendar „Team
+"""The demo's calendar part (app/demo/calendar.py, M10): the team calendar „Team
 Nord“ with a weekly series whose people answered (an outside address not sent), a
 kick-off with Clara's own reminder, a day out, Ben's private appointment that Clara
 sees only as busy and Ben's dentist in his own calendar; with `--calendar-stub` only,
@@ -14,11 +14,12 @@ from httpx import AsyncClient
 from pydantic import SecretStr
 
 from app.core.config import get_settings
+from app.demo import calendar as demo_calendar
+from app.demo.build import seed
 from app.modules.calendars.sync import providers
 from app.modules.calendars.sync.caldav.provider import CalDavProvider
 from app.modules.users.models import User
-from scripts import demo_calendar
-from scripts.demo_seed import main, seed
+from scripts.demo_seed import main
 from tests.factories import PASSWORD
 from tests.support.caldav_stub import CalDavStub
 from tests.test_demo_seed import DEMO_PASSWORD, _handle, demo  # noqa: F401 -- the fixture

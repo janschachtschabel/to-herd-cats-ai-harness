@@ -15,7 +15,7 @@ from dataclasses import dataclass
 
 import httpx
 
-from scripts.demo_api import DemoFailed, call
+from app.demo.api import DemoFailed, call
 
 KEY = "demo-anmeldung"
 NAME = "Demo-Anmeldung"

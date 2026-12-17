@@ -1,4 +1,4 @@
-"""What the demo scripts share: calling the public API and writing messages as the
+"""What the demo's builders share: calling the public API and writing messages as the
 browser does."""
 
 import asyncio
