@@ -9,7 +9,8 @@
   },
   "scripts": {
     "check": "node --test tests/*.check.mjs",
-    "test": "npm run check && playwright test"
+    "test": "npm run check && playwright test",
+    "walk": "playwright test -c walk/walk.config.mjs"
   },
   "dependencies": {
     "@playwright/test": "1.65.0"
