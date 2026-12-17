@@ -9,6 +9,7 @@ import { DemoLoadDialog } from './DemoLoadDialog'
 import { DemoNotice } from './DemoNotice'
 import { DemoPeople } from './DemoPeople'
 import { DemoProgress } from './DemoProgress'
+import { useReloadAfterLoad } from './afterLoad'
 import { useDemo, useLockDemoPeople } from './queries'
 
 /** The demo data in the backup page (plan Schlusspaket Task 4): load them, follow the
@@ -23,6 +24,7 @@ export function DemoSection({ onReplace }: { onReplace: (archive: string) => voi
   /** Set when the dialog closes because a load began (or one already ran): the
    *  button that opened it is gone then, so the focus goes to the heading. */
   const toHeading = useRef(false)
+  useReloadAfterLoad(demo.data?.load?.state)
 
   if (demo.isPending || demo.data === null) return null
   const data = demo.data
