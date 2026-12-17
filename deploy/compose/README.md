@@ -272,6 +272,16 @@ each 429.
 | `HERD_CALENDAR_ALLOWED_HOSTS` | no | empty | Private hosts (names or CIDR, comma separated) a calendar subscription's address or a CalDAV account's server may name (CalDAV also over plain http); empty: public hosts only (`app`, API nodes, worker) |
 | `HERD_CALENDAR_SUBSCRIPTION_MINUTES` | no | `60` | Minutes between two fetches of a calendar subscription, 15 to 1440 (`app`, worker) |
 | `HERD_CALENDAR_SYNC_MINUTES` | no | `5` | Minutes between two syncs of a linked calendar account (Google, CalDAV), 1 to 1440; a change made here goes out at once (`app`, worker) |
+| `HERD_DRIVE_READ_MAX_BYTES` | no | `5242880` | The most of a Google Drive file read, in bytes, 64 KiB to 25 MiB: a file taken over as a page, an agent's `read_drive_file` (413 `drive.file_too_large`; `app`, API nodes, worker) |
+| `HERD_DRIVE_MAX_READS_PER_RUN` | no | `30` | Drive tool calls that ask Google one agent run may make, 1 to 1000 (`drive.reads_exhausted`; `app`, worker) |
+| `HERD_MAIL_ALLOWED_HOSTS` | no | empty | Mail servers in your own network or on ports other than 993, 143, 465 and 587 (names or CIDR, comma separated); empty: public servers on those ports only. IMAP and SMTP never go through `HERD_AI_EGRESS_PROXY` (`app`, API nodes, worker) |
+| `HERD_MAIL_MAX_BYTES` | no | `26214400` | Largest mail read whole and largest attachment, in bytes, 1 MiB to 30 MiB (422 `mail.too_large`; `app`, API nodes, worker) |
+| `HERD_MAIL_TEXT_FETCH_BYTES` | no | `2097152` | How much of a mail is fetched to show it, 64 KiB to 8 MiB; a larger mail shows cut (`app`, API nodes, worker) |
+| `HERD_MAIL_PARSE_CPU_SECONDS` | no | `10` | CPU seconds of the child process that reads one mail, 1 to 300 (422 `mail.too_costly`; `app`, API nodes, worker) |
+| `HERD_MAIL_SEND_PER_DAY` | no | `200` | Mails one mailbox sends in 24 hours, people and agents together, 1 to 10000 (429 `mail.send_limited`; `app`, API nodes, worker) |
+| `HERD_MAIL_POLL_MINUTES` | no | `5` | Minutes between two polls of a team mailbox whose intake is on, 1 to 1440 (`app`, worker) |
+| `HERD_MAIL_MAX_READS_PER_RUN` | no | `50` | Mailbox calls (`search_mail`, `read_mail`) one agent run may make, 1 to 1000 (`app`, worker) |
+| `HERD_MAIL_MAX_SENDS_PER_RUN` | no | `5` | Mails one agent run may send (`send_mail`, each after its release), 1 to 100 (`app`, worker) |
 | `HERD_BACKUP_OFFSITE_REPOSITORY`, `HERD_BACKUP_OFFSITE_PASSWORD` | no | empty | restic repository and its password, in `backup.env` (`backup`); empty: no offsite copy |
 | `HERD_STORAGE` | no | `local` | Where attachments live: `local` (the volume `app-data`) or `s3` (`app`, API nodes, `worker`, `backup`; `compose.s3.yml` sets it) |
 | `HERD_S3_ENDPOINT` | with `s3` | empty | The store's address, `scheme://host[:port]` without a path; requests are path-style and pass the egress guard with this host as the one private target (`compose.s3.yml`: `http://s3:8333`) |
