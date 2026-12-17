@@ -143,6 +143,21 @@
       "nameHint": "How people see the app when there are several.",
       "clientIdHint": "Ends in “.apps.googleusercontent.com”; shown in the Google Cloud Console at the OAuth client.",
       "secretHint": "Shown at the same OAuth client. Stored encrypted and never shown again."
+    },
+    "switchedOff": {
+      "drive": "Google Drive is switched off in this installation (or not open to guests).",
+      "mail": "Email is switched off in this installation (or not open to guests).",
+      "calendarSync": "Connecting external calendars is not switched on for you.",
+      "who": {
+        "drive": "The administration switches it on under Integrations.",
+        "mail": "The administration switches it on under Integrations.",
+        "calendarSync": "The administration switches it on under calendar settings."
+      },
+      "turnOn": {
+        "drive": "Switch it on under Integrations",
+        "mail": "Switch it on under Integrations",
+        "calendarSync": "Switch it on under calendar settings"
+      }
     }
   }
 }

@@ -83,7 +83,11 @@ export function SpaceSettingsForm({ space, onDone }: { space: Space; onDone: () 
         <Field label={t('spaces.fields.name')} error={errors.name?.message}>
           {(props) => <Input {...props} {...form.register('name')} />}
         </Field>
-        <Field label={t('spaces.fields.icon')} error={errors.icon?.message}>
+        <Field
+          label={t('spaces.fields.icon')}
+          hint={t('spaces.fields.iconHint')}
+          error={errors.icon?.message}
+        >
           {(props) => <Input {...props} {...form.register('icon', { setValueAs: blankToNull })} />}
         </Field>
       </div>

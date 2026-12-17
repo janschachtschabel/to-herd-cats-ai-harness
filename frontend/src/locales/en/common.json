@@ -195,7 +195,8 @@
       "kind": "Kind",
       "name": "Name",
       "icon": "Icon",
-      "description": "Description"
+      "description": "Description",
+      "iconHint": "An emoji or a character shown before the name."
     },
     "create": {
       "open": "Create space",
@@ -220,7 +221,25 @@
       "who": "Person or group",
       "addSubmit": "Add",
       "noDirectory": "Guests cannot search for people or groups and therefore cannot add members.",
-      "pickRequired": "Please choose a person or group."
+      "pickRequired": "Please choose a person or group.",
+      "rolesHint": "Reader: reads and writes in channels. Author: also creates and edits pages, tickets and events, reads team mailboxes and sends from them. Moderator: also publishes and deletes pages, assigns tickets, manages channels, calendars, Drive and mailboxes. Manager: also members and the space's settings (not the same as the system role administrator).",
+      "ask": {
+        "remove": {
+          "title": "Remove {{name}} from the space?",
+          "text": "{{name}} will no longer see the space unless it is open. What {{name}} wrote here stays.",
+          "confirm": "Remove"
+        },
+        "giveAdmin": {
+          "title": "Make {{name}} a manager?",
+          "text": "{{name}} may then change this space's members and settings.",
+          "confirm": "Make manager"
+        },
+        "lowerOwn": {
+          "title": "Set your own role to “{{role}}”?",
+          "text": "You lose rights in this space. Only someone who manages the space can give them back.",
+          "confirm": "Change role"
+        }
+      }
     },
     "review": {
       "title": "Review interval for pages",
@@ -228,6 +247,13 @@
       "on": "Review pages regularly",
       "days": "Review every … days",
       "range": "A whole number from 7 to 730 days."
+    },
+    "rules": {
+      "line": "AI: {{ai}} · Agents: {{write}} · Review interval: {{review}}",
+      "restricted": "only {{locations}}",
+      "noReview": "none",
+      "reviewDays_one": "{{count}} day",
+      "reviewDays_other": "{{count}} days"
     }
   },
   "users": {

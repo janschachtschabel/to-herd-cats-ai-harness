@@ -11,6 +11,7 @@ import { useWiki } from '@/features/wiki/WikiContext'
 import { canEditMembers, canEditSettings } from './display'
 import { useSpace } from './queries'
 import { SpaceMembers } from './SpaceMembers'
+import { SpaceRules } from './SpaceRules'
 import { SpaceSettingsDialog } from './SpaceSettingsDialog'
 import { SpaceMailboxes } from '@/features/mail/mailboxes/SpaceMailboxes'
 
@@ -42,6 +43,7 @@ export function SpacePage({ spaceId }: { spaceId: string }) {
           </Button>
         )}
       </div>
+      <SpaceRules space={data} />
       <section aria-labelledby="members-heading">
         <h3 id="members-heading" className="mb-3 text-base font-semibold">
           {t('spaces.members.title')}

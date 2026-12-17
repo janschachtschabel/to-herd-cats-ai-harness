@@ -143,6 +143,21 @@
       "nameHint": "So sehen Personen die App, wenn es mehrere gibt.",
       "clientIdHint": "Endet auf „.apps.googleusercontent.com“; steht in der Google Cloud Console beim OAuth-Client.",
       "secretHint": "Steht beim selben OAuth-Client. Wird verschlüsselt gespeichert und nie wieder angezeigt."
+    },
+    "switchedOff": {
+      "drive": "Google Drive ist in dieser Installation ausgeschaltet (oder für Gäste nicht freigegeben).",
+      "mail": "E-Mail ist in dieser Installation ausgeschaltet (oder für Gäste nicht freigegeben).",
+      "calendarSync": "Das Verbinden externer Kalender ist für dich nicht eingeschaltet.",
+      "who": {
+        "drive": "Einschalten kann die Verwaltung unter Integrationen.",
+        "mail": "Einschalten kann die Verwaltung unter Integrationen.",
+        "calendarSync": "Einschalten kann die Verwaltung unter Kalender-Einstellungen."
+      },
+      "turnOn": {
+        "drive": "Unter Integrationen einschalten",
+        "mail": "Unter Integrationen einschalten",
+        "calendarSync": "Unter Kalender-Einstellungen einschalten"
+      }
     }
   }
 }
