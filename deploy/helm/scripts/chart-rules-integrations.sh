@@ -94,3 +94,4 @@ out=$(render --set networkPolicy.enabled=true --set-json 'mail.egress=[]')
 [[ -z $(doc NetworkPolicy t-to-herd-cats-ai-mail-egress "$out") ]] || fail "an empty mail.egress renders a policy"
 out=$(render)
 grep -q "^kind: NetworkPolicy" <<<"$out" && fail "mail.egress renders a policy without networkPolicy.enabled"
+true
