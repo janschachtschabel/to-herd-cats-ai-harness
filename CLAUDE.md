@@ -27,7 +27,8 @@ taken over as a page; Task 7, the Drive interface; Tasks 8, 9a–9c, 10, 11, 12,
 inbox, drafts and sending, a mail taken over into a ticket or a thread, the system as
 reporter, mail messages and `mail_paused`, the intake of team mailboxes, built; Task 16,
 the mail interface, built; Task 17, agents reading Drive, built; Task 18, agents
-reading the asker's own mailbox and the outside mark, built; the M11a
+reading the asker's own mailbox and the outside mark, built; Task 19, agents drafting
+mail and sending it after release, built; the M11a
 module review's fixes MA-1..MA-6 and the M11b module review's MB-1..MB-7 done)
 END
 and M5 Tasks 8–12.
@@ -48,7 +49,8 @@ Monday to Friday) (M4b); AI connections (OpenAI protocol, `env:`/`enc:` secrets,
 guard, optional egress proxy), model assignment and the derived `ai.use`, usage per
 call, AI policy per space and the `no_ai` lock, agents as principals with a run loop in
 the worker (M5 Tasks 1–7); agents as colleagues: levels 1–3 and a 22-tool catalog (26 since M10
-Task 18, 30 since Task 19, 33 since M11 Task 17, 35 since M11 Task 18) with
+Task 18, 30 since Task 19, 33 since M11 Task 17, 35 since M11 Task 18, 37 since M11
+Task 19) with
 per-agent grants, the read and write scope per place, mention/ticket/handover triggers,
 one open run per thread, approvals and questions, the run journal with replay after a
 lost worker, run view and cancel, page and skill proposals, skills (SKILL.md only),
@@ -105,7 +107,8 @@ propose and write events (Task 19): `propose_event` (level 2), `create_event`,
 `update_event` (level 3), `invite_external` (level 4, always released). Agents read
 Drive (M11 Task 17): `list_drive_links`, `search_drive`, `read_drive_file` (level 1);
 agents read the asker's own mailbox (M11 Task 18): `search_mail`, `read_mail`
-(level 1); the catalog has 35 tools.
+(level 1); agents draft mail and send it after release (M11 Task 19): `draft_mail`
+(level 2), `send_mail` (level 4, always released); the catalog has 37 tools.
 Planned, not present: embeddings, hybrid search, Docling conversion (M5 Tasks 8–11).
 Operations: `README.md` (Betriebshinweise),
 `docs/STECKBRIEF.md` (update its measurements each milestone), `docs/WIKI.md` (wiki use
@@ -1955,8 +1958,15 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
     `POLICY_REFUSED`; `prepare`; a `confirm` grant, or under the personal mark a
     `sends_words` call through a space connection, goes through `approvals/gate`), the
     call with no transaction, then a second transaction that `record`s and writes the
-    entry (`step_two_phase.write_entry`) marked `outside`. Reading calls only: nothing
+    entry (`step_two_phase.write_entry`) marked `outside`. Reading calls: nothing
     is written before the call, so a lost worker asks again; a recorded entry replays.
+    A sending call (`OutsideTool.begin`, M11 Task 19's `send_mail`) keeps
+    `external_step`'s rule: it always goes through the gate, unreleased it is refused
+    (`UNRELEASED`), `begin` runs after the release in a savepoint of the first
+    transaction (a `ToolResult` rolls it back and is the result), and the entry written
+    then, committed before the call, is `OutsideTool.unknown` and alone carries the
+    family the cap counts (`exhausted` its refusal text); a lost worker replays it and
+    never sends twice, a second transaction that times out leaves it as the result.
   - Tests: `tests/factories_agent_drive.py` (fixture `drive_bench`: the bench's agent a
     viewer of `linked_file`'s space, `d-team` through the space's connection, `MINE`
     through Alice's; `use`, `call`, `tool_events`; the egress resolver also takes
@@ -2022,6 +2032,48 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
     `test_mail_view.py`, `test_agent_mail_fixes18.py` (R18-3, R18-4, the run view),
     `test_agent_mail_gmail.py` (a run on Gmail, a refused token renewed), the review's
     `test_review_m11_task18.py`, `test_review_m11_task18_mail.py`.
+- Agents draft and send mail (M11 Task 19, decisions 19 writing part, 20, 22; migration
+  `c5e7a9b1d3f6` on `a9d4e2f6c8b1`: `mail_draft.run_id`; setting
+  `HERD_MAIL_MAX_SENDS_PER_RUN`, 5, 1–100, worker only, Compose/chart in Task 21; the
+  worker now reads `HERD_MAIL_SEND_PER_DAY` too; `agents/toolbox/{mail_writing,
+  mail_send_tool}.py`, `mail/approval_view.py`, `agents/approvals/shown.py`):
+  - Where a run writes: `AgentMail.sendable()` (`Sendable(mailbox_id, label)`) and
+    `writable(id)`: her own mailboxes on the reading terms (`ai_access`,
+    `own_things.person_of`) and team mailboxes (`AgentMailRepository.team_mailboxes`:
+    member and AI-policy spaces) where the run's actor holds `mail.send` (its write
+    scope), usable and with an address. No reading tool takes these ids (J6).
+  - `draft_mail` (level 2, PROPOSE, subjects the mailbox at its `route_version`):
+    refused `POLICY_REFUSED` unless the reads admit `external`, `DRAFTS` after a draft
+    read; no `mailbox_id` and no `reply_to_ticket`: the sendable list by id and label,
+    nothing written (her own listed marks the run personal); `reply_to_ticket` takes the
+    mailbox and `In-Reply-To` from the ticket's oldest `mail_ref` (`mail.no_origin`,
+    `mail.mailbox_mismatch`), `DraftService.create(..., by=ctx.by, reply=Replying(...))`
+    (author the agent, `run_id`); a team mailbox passes `leaks_into` and, under the
+    personal mark, `effect`'s release; ≤ `MAX_DRAFTS` 10 a run
+    (`DraftRepository.of_run`, `mail.drafts_exhausted`). The result names the draft id
+    and version only.
+  - `send_mail` (level 4, WRITE, `floor=Grant.CONFIRM`, subjects the draft at its
+    `version` and the mailbox at its `route_version` in its space, a gone draft version
+    -1; `OutsideTool(prepare_send, call_send, record_send, sends_words, family
+    mail_send, limit=HERD_MAIL_MAX_SENDS_PER_RUN, begin=begin_send, unknown, exhausted)`):
+    a draft not `draft` is `mail.draft_not_open` before any card; after the release
+    `begin_send` is `sending.begin(..., by=None, route_version=)` (an `AppError` a tool
+    refusal), `call_send` `transmitting.transmit` (module-level import, patched by
+    tests), `record_send` `sending.finish(..., by=None)` and `metrics.sent`.
+  - The release: `GET /api/approvals/{id}` gives the person asked a pending
+    `send_mail`'s `mail` (`ApprovalMailOut`: `stale`, sender, label, to, cc, subject,
+    text, `reply`; `approval_view.for_draft(session, org_id, draft_id, version,
+    route_version)` → `Shown | Stale`, stale when the draft, its state, its mailbox or
+    the mailbox's `route_version` moved or she may not send, `approval_view.may_send`);
+    `ApprovalService.decide` refuses approving without `shown.may_release` (403
+    `approval.not_permitted`: her own mailbox only its owner with `mail.connect`, a
+    team one `mail.send`). Frontend `features/approvals/MailSubject.tsx` (stale: only a
+    note, `useReleasable` false); new tool codes are on `mail/errors.test.ts`'s
+    `NOT_ANSWERS`.
+  - Tests: `tests/factories_agent_mail_writing.py` (`draft_call`, `send_call`, `ask`,
+    `go_on`, `approval`, `decide`, `team_box`, `drafted`, `sent`),
+    `test_agent_mail_writing.py`, `test_agent_mail_drafting.py`,
+    `test_agent_mail_release.py`; frontend `MailRelease.test.tsx`.
 - Mailboxes (M11 Task 11, decisions 3, 4, 11, 13; migration `e8b4d2f6a9c1`;
   `modules/mail/{models,repository,endpoints,mailboxes,mailbox_changes,mailbox_check,
   mailbox_rules,access,checking,providers,ending,gmail_profile,gmail_consent,mailbox_router,
@@ -2172,7 +2224,8 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
     `sending_at` lies `SEND_STALE` (2 min) back reads as `unknown`,
     `draft_models.state_at`), `sending_at`, `ended_at` (sent or discarded; rows go 30
     days after, `core/retention.py`), `last_code`, `mail_ref_id` (a reply from a ticket,
-    Task 14), `version`. No `run_id` yet (Task 19). `mail_send_attempt` (`mailbox_id`,
+    Task 14), `run_id` (the agent run that wrote it, M11 Task 19, migration
+    `c5e7a9b1d3f6`, partial index), `version`. `mail_send_attempt` (`mailbox_id`,
     `at`): one row per send begun, a resend's too; the daily limit counts them; two
     days kept (R13-3).
   - Routes (`draft_router.py`, `COUNTED`, guard `session`, `no-store`): `POST
