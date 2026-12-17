@@ -1,6 +1,8 @@
-"""Every source file stays within the line limit of CLAUDE.md ("Files ≤ ~300 lines").
-
-Tests count too; only generated files are left out, each by name with its generator.
+"""Every `.py`, `.ts`, `.tsx` and `.mjs` file under `backend/app`, `frontend/src` and
+`collab` stays within the line limit of CLAUDE.md ("Files ≤ 300 lines"); the frontend's
+and collab's tests among them count too. Only generated files are left out, each by name
+with its generator. Not held (plan Schlusspaket decision 17): `backend/tests`,
+`backend/scripts` and `e2e` (review RW1-8).
 """
 
 from collections.abc import Iterable
