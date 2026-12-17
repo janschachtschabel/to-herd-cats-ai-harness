@@ -12,6 +12,7 @@ from sqlalchemy.engine import URL, make_url
 from app.core.config_auth import AuthSettings
 from app.core.config_calendar import CalendarSettings
 from app.core.config_database import DatabaseSettings
+from app.core.config_demo import DemoSettings
 from app.core.config_drive import DriveSettings
 from app.core.config_files import SecretFileSettings, read_secret_file
 from app.core.config_mail import MailSettings
@@ -35,6 +36,7 @@ class Settings(
     CalendarSettings,
     MailSettings,
     DriveSettings,
+    DemoSettings,
     BaseSettings,
 ):
     # hide_input_in_errors: a start-up error must not echo secrets from the environment.
