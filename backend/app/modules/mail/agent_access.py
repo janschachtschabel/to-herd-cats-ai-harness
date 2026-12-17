@@ -36,6 +36,7 @@ from app.modules.mail.agent_repository import AgentMailRepository
 from app.modules.mail.models import Mailbox
 from app.modules.mail.provider import Access
 from app.modules.mail.providers import PROVIDERS
+from app.modules.messaging.activity_mail import shown_label
 
 
 @dataclass(frozen=True, slots=True)
@@ -48,10 +49,12 @@ class Usable:
 
 @dataclass(frozen=True, slots=True)
 class Sendable:
-    """A mailbox a run may draft into and send from: its id and label alone."""
+    """A mailbox a run may draft into and send from: its id and label alone, never
+    a label that is its address, whole or cut (`activity_mail.shown_label`, as the
+    activity's, review M11 R19M-2): then None."""
 
     mailbox_id: uuid.UUID
-    label: str
+    label: str | None
 
 
 def _ready(box: Mailbox) -> bool:
@@ -116,7 +119,8 @@ class AgentMail:
         ]
 
     async def sendable(self) -> list[Sendable]:
-        return [Sendable(box.id, box.label) for box in await self._writable()]
+        boxes = await self._writable()
+        return [Sendable(box.id, shown_label(box.label, box.address)) for box in boxes]
 
     async def writable(self, mailbox_id: uuid.UUID) -> Mailbox | None:
         return next((box for box in await self._writable() if box.id == mailbox_id), None)

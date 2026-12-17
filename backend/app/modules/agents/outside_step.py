@@ -28,9 +28,14 @@ never asked again, `journal.py`). A call that sends (`OutsideTool.begin`, task 1
 waits for the person's release (a call the gate lets pass unreleased is refused),
 `begin` runs after it in the first transaction, and the entry written then, before
 the call and committed with it, says the outcome is unknown (`OutsideTool.unknown`);
-it alone carries the family the cap counts. A lost worker's take-up replays it, so
-nothing is sent twice; a second transaction that runs out of time leaves it as the
-result."""
+it alone carries the family the cap counts (every send begun, refused ones too). A
+lost worker's take-up replays it, so nothing is sent twice; a second transaction that
+runs out of time leaves it as the result. Its outcome is written right after the call
+(`outside_sending.sent`), whatever became of the run meanwhile.
+
+A released call refused before it runs (the cap, the policy, `prepare`, a sending
+tool's `begin`) settles its release `stale` (`approvals/gate.settle_left`, review M11
+R19M-3): it never stays approved with no outcome."""
 
 import time
 from dataclasses import dataclass
@@ -42,9 +47,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db_errors import is_timeout
 from app.core.outbox import caused_by
-from app.modules.agents.approvals.gate import Passed, gate
+from app.modules.agents.approvals.gate import Passed, gate, settle_left
+from app.modules.agents.approvals.models import ApprovalOutcome
 from app.modules.agents.executor_repository import RunSteps
 from app.modules.agents.models import Agent
+from app.modules.agents.outside_sending import UNRELEASED, begun, sent
 from app.modules.agents.read_repository import ReadRepository
 from app.modules.agents.run_models import STEP_STATEMENT_TIMEOUT_SECONDS, EventKind, Run, RunEvent
 from app.modules.agents.step_checks import (
@@ -80,7 +87,7 @@ POLICY_REFUSED = (
     "read does not allow the data location external), so these words were not sent. "
     "Nothing was asked."
 )
-UNRELEASED = "Refused: this call sends only after the person's release of exactly it."
+__all__ = ["OUTSIDE", "UNRELEASED", "asked", "call_outside"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -97,9 +104,12 @@ async def call_outside(
     first = await once_more(host.run, lambda: _before(host, step, call, args, spec, outside))
     if not isinstance(first, _Asking):
         return first
-    started = time.perf_counter()
-    outcome = await outside.call(first.prepared)
-    duration_ms = round((time.perf_counter() - started) * 1000)
+    if first.placeholder is not None:  # sent and settled whatever becomes of the run
+        outcome, duration_ms = await sent(host, outside, first.prepared)
+    else:
+        started = time.perf_counter()
+        outcome = await outside.call(first.prepared)
+        duration_ms = round((time.perf_counter() - started) * 1000)
     try:
         return await once_more(
             host.run,
@@ -161,6 +171,7 @@ async def _before(
         ):
             refusal = ToolResult(SOURCE, POLICY_REFUSED, failed=True)
         if refusal is not None:
+            await _left(ctx)
             await _write(host, steps, run, step, call, args, refusal, 0)
             return refusal
         marked, own_before = reads.personal, set(reads.own_spaces)
@@ -172,15 +183,16 @@ async def _before(
                 )
                 sends = outside.begin is not None
                 if grant == Grant.CONFIRM or held_back or sends:
-                    held = await gate(ctx, spec, args, personal=reads.personal)
+                    held = await gate(ctx, spec, args, personal=reads.personal, settles=not sends)
                     if not isinstance(held, Passed):
                         prepared = held
                     elif sends:
-                        prepared = await _begun(ctx, outside, prepared, held)
+                        prepared = await begun(ctx, outside, prepared, held)
         if isinstance(prepared, Wait):
             await steps.wait(run, prepared.until)
             return prepared
         if isinstance(prepared, ToolResult):  # refused, rejected or stale: not asked
+            await _left(ctx)
             personal = reads.personal and not marked  # what it answered is hers (R18-3)
             own = reads.own_spaces - own_before
             await _write(
@@ -194,19 +206,10 @@ async def _before(
         return _Asking(prepared)
 
 
-async def _begun(ctx: ToolContext, outside: OutsideTool, prepared: Prepared, held: Passed) -> Any:
-    """A sending tool's `begin`, only for a call the person released (in a savepoint:
-    a refusal undoes what it wrote and is the call's result)."""
-    assert outside.begin is not None
-    if held is not Passed.RELEASED:
-        return ToolResult(SOURCE, UNRELEASED, failed=True)
-    savepoint = await ctx.session.begin_nested()
-    began = await outside.begin(ctx, prepared)
-    if isinstance(began, ToolResult):
-        await savepoint.rollback()
-    else:
-        await savepoint.commit()
-    return began
+async def _left(ctx: ToolContext) -> None:
+    """A release of this call, approved and unsettled, that will not run: `stale`."""
+    assert ctx.call is not None
+    await settle_left(ctx.session, ctx.run, ctx.call, ApprovalOutcome.STALE)
 
 
 async def _after(

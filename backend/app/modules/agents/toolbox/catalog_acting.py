@@ -253,6 +253,8 @@ ACTING: tuple[ToolSpec, ...] = (
             begin=mail_send_tool.begin_send,
             unknown=mail_send_tool.UNKNOWN,
             exhausted=mail_send_tool.EXHAUSTED,
+            settle=mail_send_tool.settle_send,
+            settled=mail_send_tool.settled_send,
         ),
     ),
 )
