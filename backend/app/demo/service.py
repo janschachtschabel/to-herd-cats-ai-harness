@@ -11,7 +11,8 @@ admin too, is answered like an unknown backup (404 `backup.not_found`, S3).
   `interrupted` only once the backup before it was restored); then the password by the
   app's rules (422 `demo.password_invalid`, the rule in `details.reason`); an
   installation that is not fresh needs the typed word (422 `demo.confirm_required`) and
-  a backup directory (409 `demo.backup_required`). Wherever a backup can be made it is
+  a backup directory (409 `demo.backup_required`). Wherever a backup can be made
+  (`backups/place.backup_possible`: the directory there and writable, review RM-3) it is
   requested first (`BackupAdmin.request`, audited as hers). The row is written
   `running` (the unique index decides a race: 409 `demo.running`), audited
   `demo.load_requested`, committed, and only then the runner's task starts.
@@ -41,6 +42,7 @@ from app.demo.standing import standing
 from app.modules.audit.recorder import record
 from app.modules.backups.guard import require_backup_manage
 from app.modules.backups.live import tell_managers
+from app.modules.backups.place import backup_possible
 from app.modules.backups.service import BackupAdmin
 from app.modules.orgs.repository import OrganizationRepository
 from app.modules.users.models import User
@@ -74,7 +76,7 @@ class DemoService:
         requester = await self.session.get(User, load.requested_by) if load else None
         return DemoView(
             fresh=(await standing(self.session, actor.org_id)).fresh,
-            backup_possible=self.settings.backup_dir is not None,
+            backup_possible=backup_possible(self.settings),
             load=load,
             shown=await self._shown(load) if load else None,
             requested_by=requester,
@@ -90,7 +92,8 @@ class DemoService:
         fresh = (await standing(self.session, actor.org_id)).fresh
         if not fresh and confirm != CONFIRM:
             raise ValidationFailed(code="demo.confirm_required")
-        if not fresh and self.settings.backup_dir is None:
+        possible = backup_possible(self.settings)
+        if not fresh and not possible:
             raise Conflict(code="demo.backup_required")
         try:  # no await between the look and the claim: one step in this process
             claim = runner.claim()
@@ -98,7 +101,7 @@ class DemoService:
             raise Conflict(code="demo.running") from None
         try:
             backup = None
-            if self.settings.backup_dir is not None:
+            if possible:
                 backup = (await BackupAdmin(self.session, self.settings).request(actor)).id
             load = await self._write(actor, backup)
             details = {"fresh": fresh, "backup_id": str(backup) if backup else None}

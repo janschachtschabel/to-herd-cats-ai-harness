@@ -12,6 +12,7 @@ import uuid
 from collections.abc import AsyncIterator
 from contextlib import suppress
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -105,6 +106,10 @@ async def worker(real_db: RealDb) -> AsyncIterator[None]:
     await task
 
 
+# A backup directory this machine has not (review RM-3: never None, a `Path`).
+NO_BACKUP_DIR = Path("/nonexistent/herd-backups")
+
+
 @pytest.fixture
 async def demo_bench(
     real_db: RealDb,
@@ -113,8 +118,9 @@ async def demo_bench(
     monkeypatch: pytest.MonkeyPatch,
 ) -> AsyncIterator[DemoBench]:
     """The bench without a worker (ask for `worker` too for one) and without a backup
-    directory (a test sets `backup_dir` for one)."""
-    monkeypatch.setattr(get_settings(), "backup_dir", None)
+    directory there (a test sets `backup_dir` for one; review RM-3: a directory that is
+    not there is no place for a backup)."""
+    monkeypatch.setattr(get_settings(), "backup_dir", NO_BACKUP_DIR)
     await _alone(real_db)
     owner = await make_real_client()
     await login(owner, real_db.owner_email, PASSWORD)

@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Self
 
 from cronsim import CronSim, CronSimError
-from pydantic import Field, SecretStr, model_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings
 
 _EPOCH = datetime(2026, 1, 1, tzinfo=UTC)
@@ -34,6 +34,13 @@ class OpsSettings(BaseSettings):
     # The largest archive an owner may upload in the administration (plan M9 task 13),
     # in bytes; it is written into backup_dir.
     backup_upload_max_bytes: int = Field(default=2 * 1024**3, ge=1)
+
+    @field_validator("backup_dir", mode="before")
+    @classmethod
+    def _empty_is_the_default(cls, value: object) -> object:
+        """An empty HERD_BACKUP_DIR (compose: `${...:-}`) counts as unset, never as the
+        working directory (review RM-3)."""
+        return Path("/backups") if value == "" else value
 
     @model_validator(mode="after")
     def _backup_settings_fit(self) -> Self:

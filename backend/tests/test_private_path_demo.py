@@ -68,7 +68,7 @@ async def test_the_password_and_the_session_appear_nowhere(
         await backups.finish(run.id, state=BackupState.FAILED, at=run.started_at)
         await session.commit()
     assert (await demo_bench.wait())["state"] == "failed"
-    monkeypatch.setattr(get_settings(), "backup_dir", None)
+    monkeypatch.setattr(get_settings(), "backup_dir", tmp_path / "not-mounted")
     answers.append(await demo_bench.load())
     assert (await demo_bench.wait())["state"] == "done"
     answers.append(await demo_bench.owner.get("/api/admin/demo"))

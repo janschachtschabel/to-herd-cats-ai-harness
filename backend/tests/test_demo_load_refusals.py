@@ -94,8 +94,9 @@ UNKNOWN_BACKUP = "/api/backups/archives/herd-20261115T023007Z-1.0.0.tar"
 
 
 @pytest.fixture
-def no_backup_dir(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(get_settings(), "backup_dir", None)
+def no_backup_dir(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """A backup directory that is not there (review RM-3)."""
+    monkeypatch.setattr(get_settings(), "backup_dir", tmp_path / "not-mounted")
 
 
 async def _rows(session: AsyncSession) -> int:
