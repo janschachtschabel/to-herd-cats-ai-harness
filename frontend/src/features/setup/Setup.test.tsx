@@ -101,6 +101,15 @@ describe('the setup wizard', () => {
     expect(screen.getByRole('heading', { name: 'Sprache und Code', level: 2 })).toBeVisible()
   })
 
+  test('an empty code is asked for and nothing is sent', async () => {
+    const api = open()
+    const { user } = await renderApp('/setup')
+    await screen.findByLabelText('Einrichtungscode')
+    await user.click(screen.getByRole('button', { name: 'Weiter' }))
+    expect(screen.getByLabelText('Einrichtungscode')).toHaveAttribute('aria-invalid', 'true')
+    expect(api.find('POST', '/api/setup/code')).toHaveLength(0)
+  })
+
   test('too many tries are worded', async () => {
     open({ 'POST /api/setup/code': apiError(429, 'setup.limited') })
     const { user } = await renderApp('/setup')

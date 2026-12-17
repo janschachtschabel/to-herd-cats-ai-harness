@@ -57,7 +57,7 @@ function WelcomeCard({
   const { t } = useTranslation()
   if (card.name === 'documents') {
     return (
-      <StepCard card={card} showState={false}>
+      <StepCard card={card} showState={false} showDoc={false}>
         <ul className="flex flex-col gap-1">
           {DOCUMENTS.map((doc) => (
             <li key={doc}>

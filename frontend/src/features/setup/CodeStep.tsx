@@ -1,4 +1,4 @@
-import { useId, type FormEvent } from 'react'
+import { useId, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -25,9 +25,11 @@ export function CodeStep({
   const { t, i18n } = useTranslation()
   const check = useCheckSetupCode()
   const legend = useId()
+  const [empty, setEmpty] = useState(false)
 
   function submit(event: FormEvent) {
     event.preventDefault()
+    setEmpty(code.trim() === '')
     if (code.trim() === '' || check.isPending) return
     check.mutate(code, {
       onSuccess: onNext,
@@ -53,7 +55,11 @@ export function CodeStep({
           />
         ))}
       </fieldset>
-      <Field label={t('setup.code.label')} hint={t('setup.code.help')}>
+      <Field
+        label={t('setup.code.label')}
+        hint={t('setup.code.help')}
+        error={empty ? t('validation.required') : undefined}
+      >
         {(props) => (
           <Input
             {...props}
@@ -65,6 +71,7 @@ export function CodeStep({
             value={code}
             onChange={(event) => {
               onCode(event.target.value)
+              setEmpty(false)
               if (check.isError) check.reset()
             }}
           />
@@ -75,7 +82,7 @@ export function CodeStep({
       </p>
       <SaveError error={check.error} />
       <div className="flex justify-end">
-        <Button type="submit" disabled={check.isPending || code.trim() === ''}>
+        <Button type="submit" disabled={check.isPending}>
           {check.isPending ? t('setup.checking') : t('setup.next')}
         </Button>
       </div>

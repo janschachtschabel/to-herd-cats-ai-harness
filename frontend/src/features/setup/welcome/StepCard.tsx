@@ -19,10 +19,13 @@ export function StepCard({
   card,
   children,
   showState = true,
+  showDoc = true,
 }: {
   card: Card
   children?: ReactNode
   showState?: boolean
+  /** False where the card lists its documents itself. */
+  showDoc?: boolean
 }) {
   const { t } = useTranslation()
   const Icon = ICONS[card.state]
@@ -52,11 +55,13 @@ export function StepCard({
           </Button>
         )}
         {children}
-        <span className="text-muted-foreground">
-          <HelpLink doc={card.doc} anchor={card.anchor}>
-            {t(`setup.welcome.cards.${card.name}.doc`)}
-          </HelpLink>
-        </span>
+        {showDoc && (
+          <span className="text-muted-foreground">
+            <HelpLink doc={card.doc} anchor={card.anchor}>
+              {t(`setup.welcome.cards.${card.name}.doc`)}
+            </HelpLink>
+          </span>
+        )}
       </div>
     </article>
   )
