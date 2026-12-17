@@ -319,8 +319,18 @@ umgelegt.
   einem Doppelklick und über mehrere API-Knoten: eine Zeile je Organisation
   entscheidet) und nie in der Wartung (503).
 
+„Sicherungsverzeichnis da“ heißt: `HERD_BACKUP_DIR` (leer gesetzt gilt `/backups`)
+ist im API-Prozess vorhanden und beschreibbar. Im Chart mit der ReadWriteOnce-PVC, die
+es seit 1.0 anlegt, hängen die API-Pods das Verzeichnis nicht ein: Dort lädt nur eine
+frische Installation, ohne Sicherung; eine mit Inhalten antwortet 409
+`demo.backup_required`. **Verwaltung → System** zeigt beim Sicherungsordner
+„vorhanden“ oder „nicht vorhanden“.
+
 Ist ein Sicherungsverzeichnis da, sichert der Worker vor jedem Laden, auch auf einer
-frischen Installation; die Seite merkt sich das Archiv. Läuft gerade eine Sicherung,
+frischen Installation; die Seite merkt sich das Archiv. Nimmt binnen 60 Sekunden kein
+Worker die Sicherung auf (niemand hält die Sperre `herd.backup`, der Auftrag steht
+noch), endet das Laden mit `demo.worker_missing`; wartet der Auftrag hinter einer
+anderen Sicherung, wartet das Laden mit. Läuft gerade eine Sicherung,
 antwortet das Laden 409 `backup.already_running` (später noch einmal versuchen).
 Misslingt die Sicherung, wird nichts geladen (`demo.backup_failed`).
 
@@ -333,7 +343,7 @@ nicht aus der Verwaltung laden. Was dann geht: die Demo in einer eigenen
 Probeinstallation laden (etwa der Probe aus
 [Wiederherstellen](#wiederherstellen-in-eine-leere-installation), eingespielt aus
 einem Archiv dieser Installation) oder auf einer frischen Installation ohne
-`HERD_BACKUP_DIR`. Ein Laden, das länger als 60 Minuten `running` zeigt, gilt als
+Sicherungsverzeichnis. Ein Laden, das länger als 60 Minuten `running` zeigt, gilt als
 abgebrochen (`interrupted`); die Aufgabe schreibt dann nichts mehr in seine Zeile,
 auch wenn sie noch arbeitet.
 
@@ -349,11 +359,12 @@ nie in einer Zeile, einem Log, Audit oder einer Antwort. Die Seite zeigt den Sch
 |---|---|
 | `running` | lädt gerade |
 | `done` | fertig; die drei Personen melden sich mit dem Passwort an |
-| `failed` | mit Code und Schritt abgebrochen: `demo.worker_missing` (der Worker schrieb die Einträge der Seitendiskussion oder Aufgabe nicht binnen 60 s: läuft er?), `demo.backup_failed`, `demo.step_failed`, `demo.exists` |
-| `interrupted` (`demo.interrupted`) | der Prozess endete mitten im Laden (Neustart; sichtbar 60 Minuten nach dem Beginn), oder seither wurde ein Archiv eingespielt |
+| `failed` | mit Code und Schritt abgebrochen: `demo.worker_missing` (kein Worker nahm binnen 60 s die Sicherung davor auf, oder er schrieb die Einträge der Seitendiskussion oder Aufgabe nicht binnen 60 s: läuft er?), `demo.backup_failed`, `demo.step_failed`, `demo.exists` |
+| `interrupted` (`demo.interrupted`) | der Prozess endete mitten im Laden (Neustart; sichtbar 60 Minuten nach dem Beginn), oder seither wurde ein Archiv eingespielt, das während des Ladens entstand |
+| `restored` | die Sicherung von davor wurde eingespielt (ihre Zeile steht noch beim Schritt „Sicherung“): von den Demo-Daten ist nichts geblieben; die Seite sagt „Stand vor den Demo-Daten wiederhergestellt“ |
 
-Was bis zum Abbruch entstand, bleibt. Nach `failed` oder `interrupted` darf erneut
-geladen werden, solange keine Demo-Person existiert.
+Was bis zum Abbruch entstand, bleibt. Nach `failed`, `interrupted` oder `restored` darf
+erneut geladen werden, solange keine Demo-Person existiert.
 
 **Die Wege zurück:** Ein gezieltes Löschen der Demo-Daten gibt es nicht.
 
@@ -384,7 +395,7 @@ in `backup_run` sagt, welcher Teil scheiterte (`state`, `offsite_state` `off|ok|
 
 | Einstellung | Standard | Bedeutung |
 |---|---|---|
-| `HERD_BACKUP_SCHEDULE` | `30 2 * * *` | Termine von `backup schedule` (Cron, fünf Felder, UTC); im Chart hat der CronJob `backup.schedule` |
+| `HERD_BACKUP_SCHEDULE` | `30 2 * * *` | Termine von `backup schedule` (Cron, fünf Felder, UTC); im Chart hat der CronJob `backup.schedule`, und die API-Pods bekommen denselben Wert |
 | `HERD_BACKUP_KEEP_DAILY` | `7` | so viele Tage: je Tag das neueste Archiv |
 | `HERD_BACKUP_KEEP_WEEKLY` | `4` | danach so viele ISO-Wochen: je Woche das neueste |
 | `HERD_BACKUP_KEEP_MONTHLY` | `6` | danach so viele Monate: je Monat das neueste |
@@ -392,6 +403,15 @@ in `backup_run` sagt, welcher Teil scheiterte (`state`, `offsite_state` `off|ok|
 | `HERD_BACKUP_OFFSITE_PASSWORD` | – | Passwort des restic-Repositorys (Geheimnis; Pflicht mit Repository) |
 | `HERD_BACKUP_ALERT_AFTER_HOURS` | `26` | ab diesem Alter der letzten gelungenen Sicherung feuert `HerdBackupTooOld` (der Worker meldet den Wert als Metrik) |
 | `HERD_BACKUP_UPLOAD_MAX_BYTES` | `2147483648` (2 GiB) | größtes Archiv, das ein Inhaber in der Verwaltung hochlädt (API; im Chart `backup.uploadMaxBytes`) |
+
+**Was die Verwaltung davon zeigt:** **Verwaltung → Sicherung** zeigt den Zeitplan und die
+Aufbewahrung so, wie der API-Prozess sie liest; deshalb bekommen in Compose, im
+Hostinger-Stack und im Chart auch `app` bzw. die API-Pods `HERD_BACKUP_SCHEDULE` und die
+drei `HERD_BACKUP_KEEP_*` (mit denselben Werten wie der Sicherungsdienst). Ob eine Kopie
+außer Haus geht, liest nur der Sicherungsdienst (`backup` in Compose, der CronJob im
+Chart): Die Seite sagt, dass der Betrieb das dort einstellt, und behauptet nie „keine
+Kopie außer Haus“. **Verwaltung → System** nennt bei jeder Einstellung, wer sie liest,
+und zeigt Werte nur für das, was die API liest.
 
 **Aufbewahrung** (Großvater-Vater-Sohn, UTC): das neueste gelungene Archiv bleibt immer;
 dazu das neueste je Tag für die letzten 7 Tage mit Archiv, davor das neueste je

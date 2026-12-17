@@ -181,8 +181,9 @@ und gesucht wird bei jeder Anfrage beim Anbieter.
   vor dem Laden, was entsteht, was als frisch gilt (keine Aufgabe, keine Nachricht
   einer Person, kein weiterer Bereich, keine Seite außerhalb persönlicher Bereiche,
   keine Person außer der ersten Eigentümerin, kein Agent) und ob vorher gesichert
-  wird; ohne `HERD_BACKUP_DIR` gibt es auf einer frischen Installation keinen
-  automatischen Weg zurück. Danach zeigt er den Schritt, die drei Konten, „Demo-Personen
+  wird; ohne vorhandenen, beschreibbaren Sicherungsordner (`HERD_BACKUP_DIR`; im Chart
+  mit der ReadWriteOnce-PVC hängt die API ihn nicht ein) gibt es auf einer frischen
+  Installation keinen automatischen Weg zurück, und eine mit Inhalten lädt nicht. Danach zeigt er den Schritt, die drei Konten, „Demo-Personen
   sperren“ und den Weg zurück zum Archiv von davor. Die beiden Demo-Agenten tragen je
   zwei Skills aus der mitgelieferten Skill-Bibliothek.
 
@@ -190,7 +191,11 @@ und gesucht wird bei jeder Anfrage beim Anbieter.
 
 - **Verwaltung:** `/admin` ist eine Übersicht der Bereiche, die man verwalten darf;
   jedes Feld und jeder Schalter erklärt sich mit einem Hilfetext. Verwaltung → System
-  zeigt jede Einstellung der Installation (Geheimnisse nur als „gesetzt“).
+  zeigt die Einstellungen des Betreibers (Geheimnisse und Adressen mit Zugangsdaten nur
+  als „gesetzt“; 34 nicht, etwa Dateipfade von Geheimnissen, Ports und was nur Tests
+  oder der erste Start lesen) und bei
+  jeder, wer sie liest; einen Wert nur für das, was die API liest, sonst „wird im Worker
+  eingestellt“ usw.
 - **Dokumente:** [`KONFIGURATION.md`](KONFIGURATION.md) (jede Einstellung an einer
   Stelle), [`INSTALLATION.md`](INSTALLATION.md), [`BENUTZUNG.md`](BENUTZUNG.md) und
   [`BETRIEB.md`](BETRIEB.md); die README ist neu geordnet.
@@ -330,7 +335,12 @@ nicht anders gesagt:
   der Google-Apps). Die Grenzen des Lesens und Sendens, `HERD_MAIL_ALLOWED_HOSTS` und
   `HERD_DRIVE_READ_MAX_BYTES` brauchen API **und** Worker mit denselben Werten, den
   Abstand des Eingangs und die Grenzen je Lauf nur der Worker; Collab liest keine.
-- Ein leerer Wert von `HERD_DATABASE_PASSWORD_FILE` gilt jetzt als nicht gesetzt.
+- Ein leerer Wert von `HERD_DATABASE_PASSWORD_FILE` gilt jetzt als nicht gesetzt,
+  ein leerer Wert von `HERD_BACKUP_DIR` als `/backups`.
+- **Die API bekommt jetzt auch `HERD_BACKUP_SCHEDULE` und die drei `HERD_BACKUP_KEEP_*`**
+  (beide Compose-Dateien, der Hostinger-Stack, im Chart aus `backup.schedule` und
+  `backup.keep*`), damit Verwaltung → Sicherung den Plan zeigt, der gilt. Wer eigene
+  Manifeste pflegt, gibt sie der API mit denselben Werten wie dem Sicherungsdienst.
 - Der Hostinger-Stack reicht von den neuen Einstellungen nur
   `HERD_BACKUP_UPLOAD_MAX_BYTES` durch; für die übrigen gelten dort die Standards
   ([`HOSTINGER.md`](HOSTINGER.md#kalender)).

@@ -6,6 +6,14 @@
     "version": "Version {{version}}",
     "set": "gesetzt",
     "unset": "nicht gesetzt",
+    "present": "vorhanden",
+    "absent": "nicht vorhanden",
+    "elsewhere": {
+      "api": "wird in der API eingestellt",
+      "worker": "wird im Worker eingestellt",
+      "backup": "wird im Sicherungsdienst eingestellt",
+      "migrate": "wird bei der Migration eingestellt"
+    },
     "on": "an",
     "off": "aus",
     "default": "Standard",
@@ -143,7 +151,7 @@
       },
       "HERD_BACKUP_DIR": {
         "label": "Sicherungsverzeichnis",
-        "help": "Wohin Sicherungen geschrieben werden. Fehlt es, kann die App nicht sichern."
+        "help": "Wohin Sicherungen geschrieben werden. „Vorhanden“ heißt: Der Ordner ist für die App da und beschreibbar; fehlt er, kann sie hier nicht sichern."
       },
       "HERD_BACKUP_SCHEDULE": {
         "label": "Zeitplan der Sicherung",

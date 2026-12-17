@@ -87,8 +87,8 @@ Anbieterschlüssel `HERD_AI_<NAME>`, optional `HERD_AI_EGRESS_PROXY`) gehören i
 optionale Datei `deploy/compose/ai.env` (Vorlage `ai.env.example`); ohne sie startet
 die App wie bisher, nur ohne verschlüsselte Schlüssel. Zum Ausprobieren mehrerer API-Knoten gibt es die Überlagerung
 `compose.nodes.yml`: zwei API-Dienste (`api-a`, `api-b` auf `HERD_HOST_PORT` und
-`HERD_HOST_PORT_B`, Standard 8081), ein eigener `worker`, ein eigener `collab` und ein
-einmaliger `migrate` statt `app`
+`HERD_HOST_PORT_B`, Standard 8081), ein eigener `worker`, zwei Collab-Dienste
+(`collab-a`, `collab-b`) und ein einmaliger `migrate` statt `app`
 (`docker compose -f compose.yml -f compose.nodes.yml up -d --wait`).
 
 Sicherung, Wiederherstellung, Reverse-Proxy und alle Variablen:

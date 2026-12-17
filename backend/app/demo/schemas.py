@@ -10,7 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field, SecretStr
 from app.core.password_rule import PASSWORD_MAX_LENGTH
 from app.demo.models import DemoAgents
 
-ShownState = Literal["running", "done", "failed", "interrupted"]
+ShownState = Literal["running", "done", "failed", "interrupted", "restored"]
 
 
 class DemoLoadIn(BaseModel):
@@ -38,7 +38,9 @@ class DemoPersonOut(BaseModel):
 
 class DemoLoadOut(BaseModel):
     """The load: `interrupted` is a `running` one whose process ended (begun more than
-    60 minutes ago, or a backup was restored since it began). `step`: the part under
+    60 minutes ago, or a backup was restored since it began); `restored` one whose
+    backup before it was restored (a restore since it began while its row still reads
+    the step `backup`: nothing of the demo is left, review RM-9). `step`: the part under
     way or where it stopped (`backup`, `people`, `pages`, `messaging`, `tickets`,
     `sprints`, `calendar`, `agents`); `archive`: the backup made before it."""
 

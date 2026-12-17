@@ -170,6 +170,7 @@
       "done": "This installation holds demo data (done on {{at}}).",
       "failed": "Loading stopped at the step “{{step}}”: {{reason}} What was made until then stays.",
       "interrupted": "Loading was interrupted (at the step “{{step}}”): the process ended, or an archive was restored since. What was made until then stays.",
+      "restored": "State before the demo data restored: the backup made before the load was restored, nothing of the demo data is left.",
       "agents": {
         "made": "Two agents (Hilda and Otto) are members of “Team Nord”, without a run.",
         "skipped": "Agents skipped: no AI model is assigned to everyone."
@@ -206,9 +207,9 @@
         "notFresh": "Fresh would mean: no ticket, no message by a person, no team or open space besides “Allgemein”, no page outside personal spaces, no person besides the first owner and no agent. This installation already holds content; the demo data are added to it.",
         "noWayBack": "No backup directory is set up: loading runs without a backup, and there is no automatic way back, only locking the demo people.",
         "backupFirst": "The installation is backed up first; with that archive you get back to the state before the demo data.",
-        "backupMissing": "Without a backup directory (HERD_BACKUP_DIR) no demo data can be loaded into an installation with content: there would be no way back.",
+        "backupMissing": "Without a backup directory that exists and is writable (HERD_BACKUP_DIR), no demo data can be loaded into an installation with content: there would be no way back.",
         "password": "Password of the demo people",
-        "passwordHelp": "Applies to all three people; the sign-in's password rules apply. It is stored nowhere but as a hash on the accounts.",
+        "passwordHelp": "At least 10 characters; applies to all three people, and the sign-in's password rules apply. It is stored nowhere but as a hash on the accounts.",
         "confirm": "Type {{word}} to confirm",
         "confirmHelp": "Needed because the installation already holds content: the demo data mix in with it.",
         "submit": "Load demo data",
@@ -232,14 +233,14 @@
     },
     "demo": {
       "backup_failed": "The backup before loading failed; nothing was loaded.",
-      "backup_required": "Without a backup directory (HERD_BACKUP_DIR) no demo data can be loaded into an installation with content.",
+      "backup_required": "Without a backup directory that exists and is writable (HERD_BACKUP_DIR), no demo data can be loaded into an installation with content.",
       "confirm_required": "Type demo.example to confirm.",
       "exists": "The demo data are already there.",
       "interrupted": "Loading was interrupted.",
       "password_invalid": "This password does not meet the password rules.",
       "running": "Demo data are being loaded right now.",
       "step_failed": "The app refused a step.",
-      "worker_missing": "Is the worker running? It did not write the entries within 60 seconds."
+      "worker_missing": "Is the worker running? It did not take up the backup before or write the entries, each within 60 seconds."
     }
   }
 }

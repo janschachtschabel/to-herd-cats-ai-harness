@@ -1,6 +1,9 @@
 """What `/admin/system` shows of the settings (plan Schlusspaket decision 15, invariant
 S6): a fixed list by group. A secret, a file, an address that may carry credentials is
-at most "set"; `ORIGIN` shows only scheme, host and port of an address. Every field of
+at most "set"; `ORIGIN` shows only scheme, host and port of an address; `PLACE` whether the
+directory is there for this process (review RM-4). `READERS` names the settings another
+service reads (the worker, the backup service, the migration): the API answers no value
+for them, only where they are set (review RM-1); the rest the API reads. Every field of
 `Settings` is either shown here or exempt with its reason
 (`tests/test_system_info.py`); the frontend words each shown name
 (`locales/<lang>/system.json`, `features/admin/system/System.test.tsx` reads this
@@ -13,9 +16,17 @@ class Show(StrEnum):
     VALUE = "value"
     SET_ONLY = "set_only"
     ORIGIN = "origin"
+    PLACE = "place"
 
 
-V, S, ORIG = Show.VALUE, Show.SET_ONLY, Show.ORIGIN
+class Reader(StrEnum):
+    API = "api"
+    WORKER = "worker"
+    BACKUP = "backup"
+    MIGRATE = "migrate"
+
+
+V, S, ORIG, P = Show.VALUE, Show.SET_ONLY, Show.ORIGIN, Show.PLACE
 
 # (group key, names in the order shown); the frontend words `system.groups.<key>`.
 _LIST: list[tuple[str, list[tuple[str, Show]]]] = [
@@ -71,7 +82,7 @@ _LIST: list[tuple[str, list[tuple[str, Show]]]] = [
     (
         "backup",
         [
-            ("HERD_BACKUP_DIR", S),
+            ("HERD_BACKUP_DIR", P),
             ("HERD_BACKUP_SCHEDULE", V),
             ("HERD_BACKUP_KEEP_DAILY", V),
             ("HERD_BACKUP_KEEP_WEEKLY", V),
@@ -134,6 +145,28 @@ _LIST: list[tuple[str, list[tuple[str, Show]]]] = [
     ),
     ("drive", [("HERD_DRIVE_READ_MAX_BYTES", V), ("HERD_DRIVE_MAX_READS_PER_RUN", V)]),
 ]
+
+# Who reads a setting the API process does not (in role `all` the one process is the
+# worker and runs the migrations too); the shipped stacks give the backup's plan
+# (schedule, retention) to the API as well, so it shows them.
+_W, _B, _M = Reader.WORKER, Reader.BACKUP, Reader.MIGRATE
+READERS: dict[str, Reader] = {
+    "HERD_BACKUP_OFFSITE_REPOSITORY": _B,
+    "HERD_BACKUP_OFFSITE_PASSWORD": _B,
+    "HERD_BACKUP_ALERT_AFTER_HOURS": _W,
+    "HERD_MIGRATE_DATABASE_URL": _M,
+    "HERD_MIGRATE_DATABASE_PASSWORD": _M,
+    "HERD_DATABASE_RUNTIME_ROLE": _M,
+    "HERD_RUN_CONCURRENCY": _W,
+    "HERD_AI_APPROVAL_HOURS": _W,
+    "HERD_MCP_MAX_CALLS_PER_RUN": _W,
+    "HERD_CALENDAR_SUBSCRIPTION_MINUTES": _W,
+    "HERD_CALENDAR_SYNC_MINUTES": _W,
+    "HERD_MAIL_POLL_MINUTES": _W,
+    "HERD_MAIL_MAX_READS_PER_RUN": _W,
+    "HERD_MAIL_MAX_SENDS_PER_RUN": _W,
+    "HERD_DRIVE_MAX_READS_PER_RUN": _W,
+}
 
 GROUPS: list[tuple[str, list[str]]] = [(key, [n for n, _ in items]) for key, items in _LIST]
 SHOWN: dict[str, Show] = {name: show for _, items in _LIST for name, show in items}

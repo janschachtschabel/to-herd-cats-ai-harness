@@ -49,7 +49,8 @@
       "csrf": "The request was refused for security reasons.",
       "wrong_password": "The current password is not correct.",
       "password_common": "This password is known from data breaches and easy to guess. Please choose another one.",
-      "password_context": "The password contains an obvious word (a name, the email address, the organisation or the product). Please choose another one."
+      "password_context": "The password contains an obvious word (a name, the email address, the organisation or the product). Please choose another one.",
+      "password_too_short": "The password is too short: it needs at least 10 characters."
     },
     "server": {
       "busy": "The server is busy right now. Please try again in a moment."

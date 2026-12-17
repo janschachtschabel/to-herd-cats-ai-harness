@@ -10,6 +10,7 @@ from fastapi import APIRouter, Query
 
 from app.core.pagination import Page, PageParams
 from app.modules.auth.deps import ActorDep, SessionDep
+from app.modules.skills.gates import SKILL_GATE
 from app.modules.skills.library_adoption import LibraryService
 from app.modules.skills.library_schemas import (
     Category,
@@ -22,7 +23,7 @@ from app.modules.skills.library_schemas import (
 from app.modules.skills.schemas import SkillDetailOut
 from app.modules.skills.service import SkillService
 
-skill_library = APIRouter(prefix="/skill-library", tags=["skills"])
+skill_library = APIRouter(prefix="/skill-library", tags=["skills"], dependencies=SKILL_GATE)
 
 SpaceQuery = Annotated[uuid.UUID | None, Query(description="the target space; none: organisation")]
 

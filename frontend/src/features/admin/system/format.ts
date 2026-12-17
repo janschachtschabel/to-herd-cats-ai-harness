@@ -16,8 +16,12 @@ export function bytes(value: number): string {
   return `${shown} ${unit}`
 }
 
-/** A setting's value in words: set/unset, on/off, sizes in units, else as it is. */
+/** A setting's value in words: set/unset, there or not, where another service sets
+ *  it (review RM-1, RM-4), on/off, sizes in units, else as it is. */
 export function shownValue(t: TFunction, setting: SystemSetting): string {
+  if (setting.shown === 'elsewhere') return t(`system.elsewhere.${setting.reader}`)
+  if (setting.shown === 'present') return t('system.present')
+  if (setting.shown === 'absent') return t('system.absent')
   if (setting.shown === 'set') return t('system.set')
   if (setting.shown === 'unset' || setting.value === null) return t('system.unset')
   const value = setting.value

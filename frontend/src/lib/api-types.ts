@@ -8623,7 +8623,9 @@ export interface components {
         /**
          * DemoLoadOut
          * @description The load: `interrupted` is a `running` one whose process ended (begun more than
-         *     60 minutes ago, or a backup was restored since it began). `step`: the part under
+         *     60 minutes ago, or a backup was restored since it began); `restored` one whose
+         *     backup before it was restored (a restore since it began while its row still reads
+         *     the step `backup`: nothing of the demo is left, review RM-9). `step`: the part under
          *     way or where it stopped (`backup`, `people`, `pages`, `messaging`, `tickets`,
          *     `sprints`, `calendar`, `agents`); `archive`: the backup made before it.
          */
@@ -8645,7 +8647,7 @@ export interface components {
              * State
              * @enum {string}
              */
-            state: "running" | "done" | "failed" | "interrupted";
+            state: "running" | "done" | "failed" | "interrupted" | "restored";
             /** Step */
             step: string;
         };
@@ -13332,10 +13334,15 @@ export interface components {
             /** Name */
             name: string;
             /**
+             * Reader
+             * @enum {string}
+             */
+            reader: "api" | "worker" | "backup" | "migrate";
+            /**
              * Shown
              * @enum {string}
              */
-            shown: "value" | "set" | "unset";
+            shown: "value" | "set" | "unset" | "present" | "absent" | "elsewhere";
             /** Value */
             value: string | number | boolean | null;
         };

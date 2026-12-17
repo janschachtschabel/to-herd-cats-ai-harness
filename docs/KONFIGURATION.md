@@ -10,7 +10,12 @@ Standardwert, der für ein Team von bis zu einigen hundert Personen passt.
 
 Welche Werte eine laufende Installation tatsächlich nutzt, zeigt die Verwaltung unter
 **Verwaltung → System** (`/admin/system`, für Inhaberinnen und alle mit dem Recht, das
-Protokoll zu lesen). Geheime Werte erscheinen dort nie, nur ob sie gesetzt sind.
+Protokoll zu lesen). Die Seite kennt nur, was der API-Prozess liest, der ihr antwortet:
+Einstellungen, die nur der Worker, der Sicherungsdienst oder die Migration liest, zeigt
+sie ohne Wert mit dem Hinweis, wo sie eingestellt werden (zum Beispiel „wird im Worker
+eingestellt“); läuft alles in einem Prozess (Rolle `all`), zeigt sie auch die Werte des
+Workers und der Migration. Geheime Werte erscheinen dort nie, nur ob sie gesetzt sind;
+beim Sicherungsordner steht, ob er vorhanden und beschreibbar ist.
 
 ## Das Wichtigste in Kürze
 
@@ -298,13 +303,13 @@ Wann und wohin gesichert wird und wie lange Sicherungen bleiben; mehr in [SICHER
 
 | Name | Standard | gelesen von | Wirkung | Compose | Chart | Hostinger |
 |---|---|---|---|---|---|---|
-| `HERD_BACKUP_DIR` | `/backups` | API, Worker, Befehle | Ordner, in dem die Sicherungsarchive liegen. | ja | fest: /backups (`backup.persistence`) | ja (fest: `/backups`) |
-| `HERD_BACKUP_SCHEDULE` | `30 2 * * *` | Befehle (`backup schedule`) | Wann gesichert wird, als Cron-Ausdruck in UTC. | ja | – (`backup.schedule` ist der Zeitplan des CronJobs) | ja (`.env`) |
-| `HERD_BACKUP_KEEP_DAILY` | 7; erlaubt 0 bis 1000 | Befehle, Worker | Wie viele tägliche Sicherungen bleiben. | ja | `backup.keepDaily` | ja (`.env`) |
-| `HERD_BACKUP_KEEP_WEEKLY` | 4; erlaubt 0 bis 1000 | Befehle, Worker | Wie viele wöchentliche Sicherungen bleiben. | ja | `backup.keepWeekly` | ja (`.env`) |
-| `HERD_BACKUP_KEEP_MONTHLY` | 6; erlaubt 0 bis 1000 | Befehle, Worker | Wie viele monatliche Sicherungen bleiben. | ja | `backup.keepMonthly` | ja (`.env`) |
-| `HERD_BACKUP_OFFSITE_REPOSITORY` | leer | Befehle | Ziel einer zusätzlichen Kopie außer Haus mit restic; leer: keine. | ja | `backup.offsite.existingSecret` | – |
-| `HERD_BACKUP_OFFSITE_PASSWORD` | leer | Befehle | Kennwort des restic-Ziels. | ja | `backup.offsite.existingSecret` | – |
+| `HERD_BACKUP_DIR` | `/backups` | API, Worker, Befehle | Ordner, in dem die Sicherungsarchive liegen; leer gesetzt gilt der Standard. Die Verwaltung sichert (und lädt Demo-Daten in eine benutzte Installation) nur, wenn er vorhanden und beschreibbar ist. | ja | fest: /backups (`backup.persistence`) | ja (fest: `/backups`) |
+| `HERD_BACKUP_SCHEDULE` | `30 2 * * *` | Befehle (`backup schedule`), API (zeigt den Plan) | Wann gesichert wird, als Cron-Ausdruck in UTC. | ja | `backup.schedule` (auch der Zeitplan des CronJobs) | ja (`.env`) |
+| `HERD_BACKUP_KEEP_DAILY` | 7; erlaubt 0 bis 1000 | Befehle, Worker, API (zeigt den Plan) | Wie viele tägliche Sicherungen bleiben. | ja | `backup.keepDaily` | ja (`.env`) |
+| `HERD_BACKUP_KEEP_WEEKLY` | 4; erlaubt 0 bis 1000 | Befehle, Worker, API (zeigt den Plan) | Wie viele wöchentliche Sicherungen bleiben. | ja | `backup.keepWeekly` | ja (`.env`) |
+| `HERD_BACKUP_KEEP_MONTHLY` | 6; erlaubt 0 bis 1000 | Befehle, Worker, API (zeigt den Plan) | Wie viele monatliche Sicherungen bleiben. | ja | `backup.keepMonthly` | ja (`.env`) |
+| `HERD_BACKUP_OFFSITE_REPOSITORY` | leer | Befehle (Sicherungsdienst) | Ziel einer zusätzlichen Kopie außer Haus mit restic; leer: keine. | ja | `backup.offsite.existingSecret` | – |
+| `HERD_BACKUP_OFFSITE_PASSWORD` | leer | Befehle (Sicherungsdienst) | Kennwort des restic-Ziels. | ja | `backup.offsite.existingSecret` | – |
 | `HERD_BACKUP_ALERT_AFTER_HOURS` | 26; erlaubt über 0 und höchstens 1440 | Worker | Nach so vielen Stunden ohne gelungene Sicherung schlägt die Überwachung Alarm. | ja | `backup.alertAfterHours` | ja (`.env`) |
 | `HERD_BACKUP_UPLOAD_MAX_BYTES` | 2 GiB; mindestens 1 | API | Größtes Archiv, das in der Verwaltung hochgeladen werden kann. | ja | `backup.uploadMaxBytes` | ja (`.env`) |
 

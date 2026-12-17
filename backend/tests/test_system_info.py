@@ -98,6 +98,7 @@ async def test_the_answer_names_the_variable_and_whether_it_is_the_default(
         "value": 7,
         "shown": "value",
         "default": False,
+        "reader": "worker",
     }
     assert shown["HERD_CALENDAR_SYNC_MINUTES"]["default"] is True
     assert shown["HERD_SECRET_KEY"] == {
@@ -105,6 +106,7 @@ async def test_the_answer_names_the_variable_and_whether_it_is_the_default(
         "value": None,
         "shown": "set",
         "default": False,
+        "reader": "api",
     }
     assert shown["HERD_CLAMAV_ADDRESS"]["shown"] == "unset"
     assert shown["HERD_CLAMAV_ADDRESS"]["default"] is True

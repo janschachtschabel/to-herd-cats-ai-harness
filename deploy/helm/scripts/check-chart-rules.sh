@@ -328,6 +328,13 @@ cron=$(doc CronJob t-to-herd-cats-ai-backup "$out")
 grep -A1 -- "- name: HERD_BACKUP_ALERT_AFTER_HOURS" <<<"$(doc Deployment t-to-herd-cats-ai-worker "$out")" \
   | grep -q 'value: "30"' || fail "backup.alertAfterHours does not reach the worker"
 grep -A1 -- "- name: HERD_BACKUP_KEEP_DAILY" <<<"$cron" | grep -q 'value: "3"' || fail "backup.keepDaily is not passed on"
+# The API pods show the plan (Verwaltung → Sicherung and System, review RM-1).
+api=$(doc Deployment t-to-herd-cats-ai-api "$out")
+grep -A1 -- "- name: HERD_BACKUP_KEEP_DAILY" <<<"$api" | grep -q 'value: "3"' \
+  || fail "the API pods show another retention than the CronJob's"
+api=$(doc Deployment t-to-herd-cats-ai-api "$(render --set backup.schedule='0 4 * * *')")
+grep -A1 -- "- name: HERD_BACKUP_SCHEDULE" <<<"$api" | grep -q 'value: "0 4 \* \* \*"' \
+  || fail "the API pods show another schedule than the CronJob's"
 grep -A2 -- "envFrom:" <<<"$cron" | grep -q "name: herd-offsite" || fail "the offsite Secret does not reach the backup job"
 grep -A4 -- "- name: HERD_SECRET_KEY" <<<"$cron" | grep -q "key: HERD_SECRET_KEY" \
   || fail "the backup job does not get HERD_SECRET_KEY alone from ai.existingSecret"
