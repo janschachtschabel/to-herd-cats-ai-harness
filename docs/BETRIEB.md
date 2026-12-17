@@ -546,8 +546,12 @@ Genau ein Head.
 1. Vorher sichern: `python -m app.ops backup run` (Compose:
    `docker compose exec backup python -m app.ops backup run`; Kubernetes: einen Job aus
    dem CronJob erzeugen, `kubectl create job --from=cronjob/<release>-backup …`).
-2. Image bzw. Chart-Version wechseln. Compose: `docker compose pull && docker compose up
-   -d --wait` (der App-Container migriert beim Start). Helm: `helm upgrade` (der
+2. Image bzw. Chart-Version wechseln. Compose: Das Image wird aus dem Checkout
+   gebaut, keine Registry hält es. Also die Quellen der Freigabe holen (`git fetch --tags && git
+   checkout vX.Y.Z`), dann in `deploy/compose` `docker compose up -d --build --wait`
+   (der App-Container migriert beim Start); ein `docker compose pull` allein brächte
+   nichts Neues. Hostinger: `HERD_IMAGE_TAG` setzen oder leer lassen und neu
+   bereitstellen (die Dienste holen das Image bei jeder Bereitstellung). Helm: `helm upgrade` (der
    Migrations-Job läuft vor den Pods bzw. als Job der Revision, siehe
    [Betriebshinweise](#betriebshinweise)). Worker zuerst ersetzen, wenn sie getrennt
    laufen.

@@ -848,6 +848,10 @@ dahin gilt:
     stehen; vorher löschte die nächste Sicherung desselben Tages diesen einzigen Weg
     zurück, und die Seite bot ihn weiter an. Fehlt die Datei, nennt die Seite keinen
     Weg zurück mehr (G3-1, [`SICHERUNG.md`](SICHERUNG.md#demo-daten)).
+  - Das Update einer Compose-Installation in [`BETRIEB.md`](BETRIEB.md#freigaben-und-updates)
+    baut das Image jetzt aus den Quellen der Freigabe (`git checkout vX.Y.Z`, dann
+    `docker compose up -d --build --wait`); der frühere Schritt `docker compose pull`
+    ließ die alte Version laufen (G5-2).
 
 ## Einstellungen
 
