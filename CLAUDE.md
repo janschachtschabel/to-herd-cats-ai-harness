@@ -28,7 +28,7 @@ inbox, drafts and sending, a mail taken over into a ticket or a thread, the syst
 reporter, mail messages and `mail_paused`, the intake of team mailboxes, built; Task 16,
 the mail interface, built; Task 17, agents reading Drive, built; Task 18, agents
 reading the asker's own mailbox and the outside mark, built; the M11a
-module review's fixes MA-1..MA-6 done)
+module review's fixes MA-1..MA-6 and the M11b module review's MB-1..MB-7 done)
 END
 and M5 Tasks 8–12.
 Present: identity, groups, spaces, roles, `can()`, audit (M1); the wiki: pages and tree, Markdown and live editor (`collab/`
@@ -2085,8 +2085,10 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
     `connectors/moving.disconnect_client` locks the mailboxes before the connectors:
     usable ones `needs_reconnect`, `mail.access_lost`, version + 1). Telling people
     (`mail_paused`) is Task 15a. While a draft of the mailbox is `sending`, a new
-    route (`_checked_route`) and "Neu verbinden" (`_reconsent`) are 409
-    `mailbox.sending` (`mailbox_changes._not_sending`, Task 13).
+    route (`_checked_route`), "Neu verbinden" (`_reconsent`) and disconnecting (the
+    owner's, a moderator's and the admin's, `mailboxes.disconnect`/`admin_disconnect`,
+    review M11b MB-3) are 409 `mailbox.sending` (`mailbox_rules.not_sending`, at
+    `draft_reach.CLOCK`, Task 13).
   - Lock order: switch FOR SHARE → advisory lock → `mailbox` → connector.
   - Tests: `tests/factories_mailboxes.py` (`mailing`, `imap_body`, `connect_imap`,
     `row`, `audits`), `tests/factories_mailboxes_gmail.py` (`gmail_mailing`,
@@ -2094,7 +2096,9 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
     `test_mailboxes.py`, `test_mailbox_{access,admin,states,races,gmail,schema}.py`,
     `test_mail_endpoints.py`.
 - The inbox (M11 Task 12, decisions 2, 11–13, I5, I9, I11; migration `a3d7f1c9e5b2`;
-  setting `HERD_MAIL_TEXT_FETCH_BYTES`, 2 MiB, 64 KiB–8 MiB, API only;
+  setting `HERD_MAIL_TEXT_FETCH_BYTES`, 2 MiB, 64 KiB–8 MiB, API and worker (the
+  intake and the agents' tools read mail too; so do `HERD_MAIL_MAX_BYTES` and
+  `HERD_MAIL_PARSE_CPU_SECONDS`, review M11b MB-6);
   `modules/mail/{inbox,inbox_router,inbox_schemas,attachments,cursors,backoff,
   backoff_repository,metrics}.py`): nothing of a mail is stored; every request asks
   the provider.
@@ -2323,7 +2327,14 @@ END
     now at `intake_switch.CLOCK`, cursor, failures, stuck and skipped mail forgotten); a
     change and "Prüfen" make it due never before `not_before` (`intake_switch.due_again`),
     and every version raise of `mailbox_changes` lets the lease go
-    (`intake_switch.changed`, R15b-9). Resuming a mailbox sets `failures` 0.
+    (`intake_switch.changed`, R15b-9). Resuming a mailbox sets `failures` 0; so do
+    "Prüfen" and a fresh Gmail consent of one paused by `failures`
+    (`mailbox_check.settle`, `gmail_consent.connected`; review M11b MB-2), neither
+    clearing `mail.intake_limited` (`mailbox_check.forget_code`, MB-4). A new IMAP
+    host, port or user name (`mailbox_changes._ANOTHER_INBOX`) runs
+    `intake_switch.moved`: cursor, `last_polled_at`, stuck and skipped mail forgotten,
+    `intake_since` now while the intake is on (MB-5). A round waits for its slowest
+    mailbox (≤ `SHARE` each; MB-7, Task 23 measures 100 mailboxes).
   - Loop `MailPoll(db, clock=, paused=, settings=, providers=)` (`RoundLoop`): claim by
     `Mailbox.due`/`due_order` (`MAIL_AT_ONCE` 8, `LEASE` 10 min, kinds served);
     `polling.Poll.one` copies in a short transaction (`poll_reading.to_poll`), asks
@@ -2345,7 +2356,9 @@ END
   - `intake.take(session, box, mail, listed, *, raw, now)` → `Taken` own|duplicate|reply|
     ticket|id_reused|limited (lock order 4; reply through `mail_ref.message_id_hash` or
     `mail_draft.message_id` → `mail_ref_id` of this mailbox, only to a ticket of the
-    mailbox's space (R15b-4), `post_mail` with
+    mailbox's space (R15b-4; a ref on a message, `message_id_row`, through its
+    conversation's `work_item_id` when that is a `thread_ticket`,
+    `IntakeRepository.tickets_by_hash`, review M11b MB-1), `post_mail` with
     `client_id = uuid5(mailbox, identity:conversation)`, a ref on the message; a mail
     without a Message-ID, or with one another mail of the mailbox already has (ruling
     R14), keyed by `bytes_hash(raw)`, the SHA-256 of what `fetch_text` returned (R15b-2;
