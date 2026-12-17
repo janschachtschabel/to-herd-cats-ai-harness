@@ -2659,9 +2659,14 @@ findings table, the Clara read probe), pictures for README and BENUTZUNG in
     complete the mark; a mark set without people makes nobody; the `HERD_BOOTSTRAP_*`
     owner goes through `found_installation` (the one path that makes organisation, owner,
     personal space, „Allgemein“ and `#allgemein`, and sets the mark); without switch or
-    key `UNAVAILABLE` (log `setup.unavailable`). `launch.serve` prints, while open,
-    `notice.announce`'s two lines on stdout (never through logging): the address
-    `<HERD_PUBLIC_URL>/setup` and the code.
+    key `UNAVAILABLE` (log `setup.unavailable`). A mark set without people while
+    `HERD_BOOTSTRAP_*` are set logs `setup.closed_without_people` (review SB-5); a start
+    before the migration (`SetupRepository.present`, `to_regclass`) makes nothing, logs
+    `setup.not_migrated` and stays closed in that process (review SB-4).
+    `launch.serve` prints, while open, `notice.announce`'s two lines on stdout (never
+    through logging): the address `<HERD_PUBLIC_URL>/setup` (without the URL the path in
+    words, review SB-6) and the code (`setup: Einrichtungscode / setup code: …`, the line
+    the smokes and e2e read).
   - The code (`code.setup_code`): Base32 of HMAC-SHA-256(HKDF(`HERD_SECRET_KEY`, info
     `to-herd-cats-ai setup code v1`), nonce), 100 bits as `XXXXX-XXXXX-XXXXX-XXXXX`;
     compared case-, space- and dash-blind in constant time. Only the nonce is stored.
@@ -2670,15 +2675,19 @@ findings table, the Clara read probe), pictures for README and BENUTZUNG in
     /api/setup/code` (204; 403 `setup.code_invalid`, counted by a `FailureLimiter` per
     address `setup-code-fail-addr:<limit_key(address)>` at
     `login_ip_rate_limit_per_minute`, 429 `setup.limited`) and `POST /api/setup` (the
-    code again, `SetupIn`: organisation, name, address, password by the app's rules,
+    code again, `SetupIn`: organisation and name stripped before their 1–120 is judged
+    (blanks only 422, review SB-1), address, password by the app's rules,
     locale, zone; under the advisory lock `bootstrap` asked again, 409
     `setup.completed`; 201 `MeOut` with her session, audited `setup.completed`
     `{"via": "wizard"}`). Both POSTs carry the router dependency `setup_open`: closed,
-    404 `setup.not_found` before the body is read (guard `setup` in
-    `tests/route_table.py`). Code and password never in a row, log or answer
+    404 `setup.not_found` before the body is validated (FastAPI decodes the JSON first:
+    text that is no JSON is 422, review SB-2; guard `setup` in `tests/route_table.py`).
+    Wrong codes count per client address: without the proxy in
+    `HERD_FORWARDED_ALLOW_IPS` that is the proxy's (`docs/BETRIEB.md`, review SB-3).
+    Code and password never in a row, log or answer
     (`tests/test_private_path_setup.py`). Tests `tests/factories_setup.py` (`fresh`,
     `settings_with`, `setup_body`, `code_of`), `test_setup_{migration,state,code,routes,
-    races,notice}.py`.
+    races,notice,unmigrated}.py`, the review's `test_review_setup_backend.py`.
 - Setup wizard in the browser (plan `2026-12-18-einrichtungsassistent.md`, Tasks 3–4;
   no route, no migration; `frontend/src/features/setup/`, routes
   `app/router/setupRoutes.tsx`, texts `locales/{de,en}/setup.json`):
@@ -3451,7 +3460,14 @@ findings table, the Clara read probe), pictures for README and BENUTZUNG in
   should be: any fails the run); the people's password only from `HERD_WALK_PASSWORD`.
   Chromium gets `LANG=de_DE.UTF-8` in its environment (date fields follow it, not
   `--lang`); English is set through `PATCH /api/auth/me` `locale` (the profile wins
-  over localStorage).
+  over localStorage). The setup wizard (plan Einrichtungsassistent Task 6, `e2e/setup/`,
+  `npm run setup-wizard`, a CI step after the suite): `setup.config.mjs` sets
+  `HERD_E2E_NO_OWNER=1`, so `global-setup.mjs` starts the app without
+  `HERD_BOOTSTRAP_ADMIN_*` and writes its stdout to `HERD_E2E_APP_LOG` (default
+  `app.log` in the scratch data directory), where `setup-helpers.codeFromLog` reads the
+  code; `setup-wizard.spec.mjs` walks a wrong code, English, the account, „First
+  steps“, the demo dialog (not loaded), the closed wizard and the old code's 404, with
+  no failed request but the expected ones (`setup-helpers.watch`).
 - Dependencies (runtime): only MIT, MIT-0, BSD-2-Clause, BSD-3-Clause, 0BSD, Apache-2.0,
   ISC, PostgreSQL, PSF-2.0, Python-2.0, MPL-2.0 (unmodified use), Unlicense, CC0-1.0,
   BlueOak-1.0.0 or OFL-1.1 (fonts). CI checks it (`backend/scripts/check_licenses.py`).
