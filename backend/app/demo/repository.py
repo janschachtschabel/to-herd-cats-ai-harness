@@ -11,7 +11,7 @@ from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.demo.models import DemoLoad
+from app.demo.models import DemoLoad, DemoState
 from app.modules.audit.models import AuditLog
 from app.modules.messaging.models import Message
 from app.modules.spaces.models import Space, SpaceKind
@@ -33,9 +33,6 @@ class DemoRepository:
             query = query.with_for_update()
         return await self.session.scalar(query.execution_options(populate_existing=True))
 
-    async def by_id(self, load_id: uuid.UUID) -> DemoLoad | None:
-        return await self.session.get(DemoLoad, load_id, populate_existing=True)
-
     async def add(self, values: dict[str, Any]) -> uuid.UUID | None:
         """A new row, or None when the organisation has one already (the unique index
         decides a race between two requests and two API processes)."""
@@ -47,8 +44,28 @@ class DemoRepository:
         )
         return await self.session.scalar(statement)
 
-    async def change(self, load_id: uuid.UUID, **values: Any) -> None:
-        await self.session.execute(update(DemoLoad).where(DemoLoad.id == load_id).values(**values))
+    async def reset(self, org_id: uuid.UUID, load_id: uuid.UUID, **values: Any) -> None:
+        """A new load over the organisation's row (the request holds it locked)."""
+        statement = update(DemoLoad).where(DemoLoad.id == load_id, DemoLoad.org_id == org_id)
+        await self.session.execute(statement.values(**values))
+
+    async def change(
+        self, org_id: uuid.UUID, load_id: uuid.UUID, started_at: datetime, **values: Any
+    ) -> bool:
+        """The runner's write, fenced (review RW2-3): only while the row is still this
+        load's, `running` since `started_at`; False when another load took it over."""
+        statement = (
+            update(DemoLoad)
+            .where(
+                DemoLoad.id == load_id,
+                DemoLoad.org_id == org_id,
+                DemoLoad.state == DemoState.RUNNING,
+                DemoLoad.started_at == started_at,
+            )
+            .values(**values)
+            .returning(DemoLoad.id)
+        )
+        return await self.session.scalar(statement) is not None
 
     async def people(self, org_id: uuid.UUID, emails: Iterable[str]) -> list[User]:
         query = (

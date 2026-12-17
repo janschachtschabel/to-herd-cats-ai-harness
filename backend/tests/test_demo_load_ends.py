@@ -3,6 +3,7 @@ decision 8, review focus 1 and 2): without a worker it fails and says so, a load
 process ended reads as interrupted, a failed backup loads nothing, and what was made
 stays (a new load only once the demo people are gone, by restoring the backup)."""
 
+import uuid
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -13,6 +14,7 @@ from app.core.config import get_settings
 from app.core.principal import SystemRole
 from app.demo import runner, service
 from app.demo.models import DemoLoad, DemoState
+from app.demo.repository import DemoRepository
 from app.modules.audit.models import AuditLog
 from app.modules.backups.models import BackupState
 from app.modules.backups.repository import BackupRunRepository
@@ -80,13 +82,13 @@ async def test_a_load_left_running_reads_as_interrupted(
 ) -> None:
     clock = SettableClock(AT)
     monkeypatch.setattr(service, "CLOCK", clock)
-    await _row(demo_bench, AT - timedelta(minutes=14))
+    await _row(demo_bench, AT - timedelta(minutes=59))
     load = (await demo_bench.owner.get("/api/admin/demo")).json()["load"]
     assert (load["state"], load["error_code"]) == ("running", None)
     refused = await demo_bench.load()
     assert refused.status_code == 409 and refused.json()["error"]["code"] == "demo.running"
 
-    clock.advance(timedelta(minutes=2))  # 16 minutes after it began
+    clock.advance(timedelta(minutes=2))  # 61 minutes after it began (`STALE` 60)
     load = (await demo_bench.owner.get("/api/admin/demo")).json()["load"]
     assert (load["state"], load["error_code"], load["step"]) == (
         "interrupted",
@@ -174,3 +176,24 @@ async def test_the_backup_before_is_kept(
         await session.commit()
     load = await demo_bench.wait()
     assert (load["state"], load["archive"]) == ("done", archive)
+
+
+async def test_the_runner_writes_only_its_own_running_load(demo_bench: DemoBench) -> None:
+    """Review RW2-3/RW2-5: a task's write is fenced by its organisation, the row's
+    `running` state and the moment its load began; a load that took the row over (a
+    new `started_at`) or ended is never written by the older task."""
+    await _row(demo_bench, AT)
+    async with demo_bench.db.database.session_factory() as session, session.begin():
+        repo = DemoRepository(session)
+        load = await repo.get(demo_bench.db.org_id)
+        assert load is not None
+        other_org = uuid.uuid4()
+        assert not await repo.change(other_org, load.id, AT, step="calendar")
+        later = AT + timedelta(seconds=1)
+        assert not await repo.change(demo_bench.db.org_id, load.id, later, step="calendar")
+        assert await repo.change(demo_bench.db.org_id, load.id, AT, state=DemoState.FAILED)
+        assert not await repo.change(demo_bench.db.org_id, load.id, AT, step="calendar")
+    async with demo_bench.db.database.session_factory() as session:
+        stored = await DemoRepository(session).get(demo_bench.db.org_id)
+        assert stored is not None
+        assert (stored.state, stored.step) == (DemoState.FAILED, "tickets")

@@ -47,7 +47,7 @@ from app.modules.users.models import User
 from app.modules.users.service import UserService
 
 CLOCK: Clock = SYSTEM_CLOCK  # tests set one of their own
-STALE = timedelta(minutes=15)
+STALE = timedelta(minutes=60)  # beyond the backup's wait and the build (review RW2-3)
 CONFIRM = "demo.example"
 EMAILS = tuple(email for _name, email, _role in PEOPLE.values())
 
@@ -69,7 +69,7 @@ class DemoService:
         self.repo = DemoRepository(session)
 
     async def view(self, actor: Actor) -> DemoView:
-        await self._guard(actor)
+        await self.guard(actor)
         load = await self.repo.get(actor.org_id)
         requester = await self.session.get(User, load.requested_by) if load else None
         return DemoView(
@@ -84,7 +84,7 @@ class DemoService:
     async def load(
         self, actor: Actor, password: str, confirm: str | None, runner: DemoRunner
     ) -> DemoLoad:
-        await self._guard(actor)
+        await self.guard(actor)
         await self._not_there(actor)
         await self._checked(actor, password)
         fresh = (await standing(self.session, actor.org_id)).fresh
@@ -108,11 +108,11 @@ class DemoService:
         except BaseException:
             claim.release()
             raise
-        claim.start(actor.org_id, load.id, actor.principal.id, password, backup)
+        claim.start(actor.org_id, load.id, load.started_at, actor.principal.id, password, backup)
         return load
 
     async def lock_people(self, actor: Actor) -> DemoView:
-        await self._guard(actor)
+        await self.guard(actor)
         people = [p for p in await self.repo.people(actor.org_id, EMAILS) if p.is_active]
         users = UserService(self.session, CLOCK)
         for person in people:
@@ -125,7 +125,7 @@ class DemoService:
             await tell_managers(self.session, actor.org_id, None)
         return await self.view(actor)
 
-    async def _guard(self, actor: Actor) -> None:
+    async def guard(self, actor: Actor) -> None:
         if not self.settings.demo_enabled:
             raise NotFound(code="backup.not_found")
         await require_backup_manage(self.session, actor)
@@ -184,7 +184,7 @@ class DemoService:
         elif before.state == DemoState.DONE:
             raise Conflict(code="demo.exists")
         else:
-            await self.repo.change(before.id, **values)
+            await self.repo.reset(actor.org_id, before.id, **values)
         load = await self.repo.get(actor.org_id)
         assert load is not None
         return load

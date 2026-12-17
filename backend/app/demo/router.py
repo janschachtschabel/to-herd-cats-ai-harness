@@ -3,7 +3,7 @@ only for `backup.manage` (owners) while HERD_DEMO_ENABLED; anyone else gets 404
 `backup.not_found`, as for an unknown backup. The load runs in this process
 (`request.app.state.demo`, a `runner.DemoRunner`)."""
 
-from fastapi import APIRouter, Request, status
+from fastapi import APIRouter, Depends, Request, status
 
 from app.demo.models import DemoLoad
 from app.demo.schemas import (
@@ -17,8 +17,17 @@ from app.demo.schemas import (
 from app.demo.service import DemoService, DemoView
 from app.modules.auth.deps import ActorDep, SessionDep, SettingsDep
 
-router = APIRouter(prefix="/admin/demo", tags=["demo"])
 INTERRUPTED = "demo.interrupted"
+
+
+async def demo_guard(actor: ActorDep, session: SessionDep, settings: SettingsDep) -> None:
+    """The switch and `backup.manage`, judged before a body is read (review RW2-1): a
+    body that does not validate is answered 404 `backup.not_found` too, never naming
+    the route's fields to someone who should learn nothing."""
+    await DemoService(session, settings).guard(actor)
+
+
+router = APIRouter(prefix="/admin/demo", tags=["demo"], dependencies=[Depends(demo_guard)])
 
 
 def _load_out(load: DemoLoad, shown: ShownState, view: DemoView) -> DemoLoadOut:
