@@ -94,6 +94,9 @@ ship without a decision on who may call it. Guards:
   `backup.not_found`, as for an unknown archive (plan M9 task 13).
 - `system`: `audit.read` (owners and admins); everyone else gets 404
   `system.not_found` (plan Schlusspaket Task 8: the operator's settings).
+- `setup`: no session; the setup wizard's two writes, open only while nobody exists
+  (and the switch and `HERD_SECRET_KEY` hold); otherwise 404 `setup.not_found` before
+  the body is read (plan Einrichtungsassistent). Its status is `public`.
 Every unsafe method also needs the CSRF header (→ 403 `auth.csrf`).
 """
 
@@ -117,6 +120,9 @@ ROUTES: list[tuple[str, str, str]] = [
     ("POST", "/api/auth/me/totp/recovery-codes", "session"),
     ("GET", "/api/auth/providers", "public"),
     ("GET", "/api/maintenance", "public"),  # also in maintenance (plan M9 decision 9)
+    ("GET", "/api/setup/status", "public"),
+    ("POST", "/api/setup/code", "setup"),
+    ("POST", "/api/setup", "setup"),
     ("GET", "/api/auth/oidc/{key}/start", "public"),
     ("GET", "/api/auth/oidc/{key}/callback", "public"),
     ("GET", "/api/auth/me/identities", "session"),

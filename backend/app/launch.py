@@ -1,7 +1,8 @@
 """`python -m app.launch`: what this process runs is chosen by HERD_ROLE.
 
-- `api`: bootstrap (organisation and first owner, if nobody exists), then the public
-  and the internal app, two uvicorn servers in one event loop.
+- `api`: bootstrap (organisation and first owner, if nobody exists; else, while nobody
+  exists, the setup wizard's address and code on stdout), then the public and the
+  internal app, two uvicorn servers in one event loop.
 - `migrate`: `alembic upgrade head`, then exit (the cluster's one-off job).
 - `all`: migrate first, then as `api` (single container, docker compose), and, when
   HERD_INTERNAL_TOKEN is set, the collab process (`node collab/server.mjs`) as a child
@@ -41,6 +42,8 @@ from app.core.spool import remove_stale_spools
 from app.launch_collab import CollabProcess, collab_command, collab_env, run_collab
 from app.modules.messaging.live import LiveHub
 from app.modules.orgs.service import BootstrapRefused, ensure_bootstrap
+from app.modules.setup.notice import announce
+from app.modules.setup.state import Standing
 from app.web.collab_proxy import MAX_MESSAGE_BYTES
 from app.web.internal import create_internal_app
 from app.web.public import create_public_app
@@ -208,12 +211,13 @@ async def run_servers(servers: Sequence[Server]) -> int:
             loop.remove_signal_handler(sig)
 
 
-async def bootstrap(settings: Settings) -> None:
-    """The organisation and first owner, in their own transaction, before serving. A
-    guessable first password stops the start (exit status 4), with nothing created."""
+async def bootstrap(settings: Settings) -> Standing:
+    """The organisation and first owner, in their own transaction, before serving, or
+    the setup wizard opened (its `Standing`). A guessable first password stops the start
+    (exit status 4), with nothing created."""
     async with get_database().session_factory() as session:
         try:
-            await ensure_bootstrap(session, settings)
+            standing = await ensure_bootstrap(session, settings)
         except BootstrapRefused as refused:
             logger.error(
                 "bootstrap refused: HERD_BOOTSTRAP_ADMIN_PASSWORD is easy to guess (%s);"
@@ -222,6 +226,7 @@ async def bootstrap(settings: Settings) -> None:
             )
             raise SystemExit(BOOTSTRAP_EXIT_CODE) from None
         await session.commit()
+    return standing
 
 
 async def serve(settings: Settings) -> int:
@@ -231,7 +236,9 @@ async def serve(settings: Settings) -> int:
         freeze_startup_heap()
         return await run_servers(servers_alone)
     remove_stale_spools(settings.data_dir)
-    await bootstrap(settings)
+    standing = await bootstrap(settings)
+    # While nobody exists: the wizard's address and code on stdout, once per start.
+    await announce(standing, settings, get_database().session_factory)
     worker = create_worker(get_database()) if settings.role == "all" else None
     servers: list[Server] = [
         _Server(config, before_shutdown=_closing_streams(config.app))

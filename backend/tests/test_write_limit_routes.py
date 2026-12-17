@@ -71,6 +71,10 @@ EXEMPT: frozenset[tuple[str, str]] = frozenset(
         # The demo's load and locking its people: an owner's action, one at a time.
         ("POST", "/api/admin/demo"),
         ("POST", "/api/admin/demo/lock-people"),
+        # The setup wizard: anonymous (nobody to count per person); bounded by the failure
+        # limiter per address, closed for good after the first owner.
+        ("POST", "/api/setup/code"),
+        ("POST", "/api/setup"),
         # The organisation's calendar switches: a setting, like every admin setting (M10).
         ("PUT", "/api/admin/calendar-settings"),
         # The organisation's Drive and mail switches: a setting likewise (M11).

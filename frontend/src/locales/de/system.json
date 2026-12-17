@@ -61,6 +61,10 @@
         "label": "Demo-Daten laden erlaubt",
         "help": "An: Eigentümerinnen können unter „Sicherung“ Demo-Daten laden. Aus: der Abschnitt fehlt."
       },
+      "HERD_SETUP_ENABLED": {
+        "label": "Einrichtungsassistent erlaubt",
+        "help": "An: Eine frische Installation ohne Person kann mit dem Einrichtungscode aus dem Protokoll im Browser eingerichtet werden. Aus: nur über die Umgebung."
+      },
       "HERD_SECRET_KEY": {
         "label": "Geheimschlüssel",
         "help": "Verschlüsselt gespeicherte Zugänge (KI-Schlüssel, Konnektoren, Postfächer). Ohne ihn lassen sich solche Zugänge nicht anlegen."

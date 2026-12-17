@@ -129,6 +129,7 @@ export const AUDIT_ACTIONS = [
   'page.version_restored',
   'proposal.accepted',
   'proposal.rejected',
+  'setup.completed',
   'skill.archived',
   'skill.created',
   'skill.imported',
@@ -204,7 +205,7 @@ export const AUDIT_AREAS: { key: string; prefixes: string[] }[] = [
   { key: 'calendar', prefixes: ['calendar', 'calendar_feed'] },
   { key: 'drive', prefixes: ['drive'] },
   { key: 'mail', prefixes: ['mail', 'integrations'] },
-  { key: 'operation', prefixes: ['backup', 'maintenance', 'demo'] },
+  { key: 'operation', prefixes: ['backup', 'maintenance', 'demo', 'setup'] },
 ]
 
 /** The actions of each area, in the order of `AUDIT_AREAS`. */

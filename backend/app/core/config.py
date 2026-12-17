@@ -18,6 +18,7 @@ from app.core.config_files import SecretFileSettings, read_secret_file
 from app.core.config_mail import MailSettings
 from app.core.config_ops import OpsSettings
 from app.core.config_security import SecuritySettings
+from app.core.config_setup import SetupSettings
 from app.core.config_storage import StorageSettings
 from app.core.password_rule import PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH
 
@@ -37,6 +38,7 @@ class Settings(
     MailSettings,
     DriveSettings,
     DemoSettings,
+    SetupSettings,
     BaseSettings,
 ):
     # hide_input_in_errors: a start-up error must not echo secrets from the environment.

@@ -18,6 +18,7 @@ from app.core.config import get_settings  # noqa: E402
 from app.core.db import get_reading_session, get_session, make_engine  # noqa: E402
 from app.core.logging import configure_logging  # noqa: E402
 from app.core.migrations import upgrade_head  # noqa: E402
+from app.modules.setup import state as setup_state  # noqa: E402
 from app.web.internal import create_internal_app, get_engine  # noqa: E402
 from app.web.public import create_public_app  # noqa: E402
 from tests.app_session import reading_session_override, session_override  # noqa: E402
@@ -64,6 +65,7 @@ from tests.factories_oidc import _oidc_stub, oidc_egress, oidc_stub  # noqa: E40
 from tests.factories_restore import target  # noqa: E402, F401
 from tests.factories_s3 import _s3_stub, s3_storage, s3_stub  # noqa: E402, F401
 from tests.factories_sessions import session_time  # noqa: E402, F401
+from tests.factories_setup import fresh  # noqa: E402, F401
 from tests.factories_skills import lab  # noqa: E402, F401
 from tests.factories_spaces import make_space, open_space, team_space  # noqa: E402, F401
 from tests.factories_subscriptions import _ics_stub, ics_egress, ics_stub  # noqa: E402, F401
@@ -123,6 +125,13 @@ def no_heap_freeze(monkeypatch: pytest.MonkeyPatch) -> None:
     be the whole pytest process (review M10 task 4, R4-5). `test_launch.py` sees that
     serving calls it; `test_heap.py` calls the function itself and unfreezes."""
     monkeypatch.setattr(launch, "freeze_startup_heap", lambda: None)
+
+
+@pytest.fixture(autouse=True)
+def setup_forgotten() -> None:
+    """A process remembers a closed setup wizard for good (`setup/state.py`); every test
+    starts on a database it judges anew."""
+    setup_state.forget()
 
 
 @pytest.fixture(autouse=True)

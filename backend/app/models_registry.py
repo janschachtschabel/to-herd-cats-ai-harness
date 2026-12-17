@@ -57,6 +57,7 @@ from app.modules.oauth.models import OAuthClient, OAuthFlow
 from app.modules.oidc.models import OidcFlow, OidcProvider, UserIdentity
 from app.modules.orgs.models import Organization
 from app.modules.proposals.models import PageProposal
+from app.modules.setup.models import InstallationSetup
 from app.modules.skills.models import AgentSkill, Skill, SkillVersion
 from app.modules.skills.proposal_models import SkillProposal
 from app.modules.spaces.models import Space, SpaceMember
@@ -155,6 +156,7 @@ __all__ = [
     "PageCollabState",
     "SkillProposal",
     "PageProposal",
+    "InstallationSetup",
     "PageVersion",
     "RateLimitHit",
     "Reaction",

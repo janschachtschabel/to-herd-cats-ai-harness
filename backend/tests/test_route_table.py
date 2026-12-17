@@ -26,7 +26,7 @@ def test_every_api_route_is_listed() -> None:
 async def test_every_route_but_login_needs_a_session(make_client) -> None:
     anonymous = await make_client(csrf=True)
     for method, template, guard in ROUTES:
-        if guard == "public":
+        if guard in ("public", "setup"):
             continue
         response = await anonymous.request(method, concrete(template), json={})
         assert response.status_code == 401, (method, template, response.text)
