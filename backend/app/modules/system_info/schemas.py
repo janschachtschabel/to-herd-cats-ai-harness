@@ -8,8 +8,11 @@ from pydantic import BaseModel
 class SettingOut(BaseModel):
     name: str
     value: str | int | float | bool | None
-    shown: Literal["value", "set", "unset"]
+    # `present`/`absent`: a directory there or not for this process; `elsewhere`: read
+    # by another service (`reader`), no value (review RM-1, RM-4).
+    shown: Literal["value", "set", "unset", "present", "absent", "elsewhere"]
     default: bool
+    reader: Literal["api", "worker", "backup", "migrate"]
 
 
 class SettingGroupOut(BaseModel):
