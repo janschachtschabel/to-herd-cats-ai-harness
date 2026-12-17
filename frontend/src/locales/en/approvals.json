@@ -89,6 +89,17 @@
     "waiting": {
       "question": "{{name}} answers, on the card in the conversation.",
       "approval": "Waiting for {{name}} to decide."
+    },
+    "mail": {
+      "label": "E-mail that would be sent",
+      "intro": "If you release it, exactly this e-mail goes out:",
+      "from": "From",
+      "to": "To",
+      "cc": "Cc",
+      "subject": "Subject",
+      "text": "Text of the e-mail",
+      "reply": "It replies to an e-mail.",
+      "stale": "The draft or the mailbox changed since the request, or you may no longer send from this mailbox. Releasing would send nothing; the agent can ask again."
     }
   },
   "errors": {

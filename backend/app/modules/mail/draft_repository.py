@@ -35,6 +35,13 @@ class DraftRepository:
         )
         return int(await self.session.scalar(stmt) or 0)
 
+    async def of_run(self, run_id: uuid.UUID) -> int:
+        """How many drafts an agent's run wrote (task 19's per-run cap)."""
+        stmt = select(func.count()).where(
+            MailDraft.org_id == self.org_id, MailDraft.run_id == run_id
+        )
+        return int(await self.session.scalar(stmt) or 0)
+
     async def any_sending(self, mailbox_id: uuid.UUID, since: datetime) -> bool:
         """Whether a send of the mailbox may still be running: a `sending` draft whose
         send began after `since` (an older one is stale, `draft_models.SEND_STALE`)."""

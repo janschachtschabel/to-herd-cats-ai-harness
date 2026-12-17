@@ -18,6 +18,9 @@ never at the provider, and goes with its mailbox (`ON DELETE CASCADE`).
 - `mail_ref_id`: the mail taken over that a reply from its ticket answers (task 14;
   `ON DELETE SET NULL`); task 15b finds the ticket of a mail that answers the draft
   through it.
+- `run_id`: the agent's run that wrote it (`author_type` `agent`, task 19's
+  `draft_mail`; no foreign key): a run writes at most `mail_writing.MAX_DRAFTS` (10) drafts,
+  counted by it (`DraftRepository.of_run`).
 - `version`: every change raises it, a send's states too (decision 15: the version is
   what a release binds, task 19).
 
@@ -95,6 +98,7 @@ class MailDraft(UuidPk, OrgScoped, Timestamps, Base):
             "mail_ref_id",
             postgresql_where=sql_text("mail_ref_id IS NOT NULL"),
         ),
+        Index("ix_mail_draft_run_id", "run_id", postgresql_where=sql_text("run_id IS NOT NULL")),
     )
 
     mailbox_id: Mapped[uuid.UUID] = mapped_column(
@@ -120,6 +124,7 @@ class MailDraft(UuidPk, OrgScoped, Timestamps, Base):
     mail_ref_id: Mapped[uuid.UUID | None] = mapped_column(
         PG_UUID(as_uuid=True), ForeignKey("mail_ref.id", ondelete="SET NULL")
     )
+    run_id: Mapped[uuid.UUID | None] = mapped_column(PG_UUID(as_uuid=True))
 
 
 def stale(draft: MailDraft, now: datetime) -> bool:

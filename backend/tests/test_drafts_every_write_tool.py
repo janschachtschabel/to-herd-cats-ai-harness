@@ -199,9 +199,15 @@ ALLOWED: dict[str, tuple[Call, str]] = {
 }
 
 
+# Refused after a draft too, proved on a mailbox of their own bench
+# (`test_agent_mail_drafting.test_after_a_draft_was_read_nothing_is_drafted_or_sent`).
+ELSEWHERE = {"draft_mail", "send_mail"}
+
+
 def test_every_tool_of_the_catalog_is_named() -> None:
-    assert set(CATALOG) == UNCHECKED | set(REFUSED)
-    assert {n for n, spec in CATALOG.items() if spec.effect != Effect.READ} <= set(REFUSED)
+    assert set(CATALOG) == UNCHECKED | set(REFUSED) | ELSEWHERE
+    writing = {n for n, spec in CATALOG.items() if spec.effect != Effect.READ}
+    assert writing <= set(REFUSED) | ELSEWHERE
 
 
 async def _after_a_draft(work: Work) -> ToolContext:

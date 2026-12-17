@@ -2180,8 +2180,117 @@
         "title": "ApprovalExternalOut",
         "type": "object"
       },
+      "ApprovalMailOut": {
+        "description": "What a waiting `send_mail` would send (plan M11 task 19), for the person asked:\nthe draft in exactly the version the release is bound to, from the mailbox (its\nlabel and the address it sends from). `stale`: the draft or the mailbox changed\nsince (or she may no longer send from it): nothing else is shown, and releasing\nwould send nothing.",
+        "properties": {
+          "cc": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ApprovalMailPersonOut"
+            },
+            "title": "Cc",
+            "type": "array"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "mailbox_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mailbox Id"
+          },
+          "reply": {
+            "default": false,
+            "title": "Reply",
+            "type": "boolean"
+          },
+          "sender": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sender"
+          },
+          "stale": {
+            "title": "Stale",
+            "type": "boolean"
+          },
+          "subject": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subject"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          },
+          "to": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ApprovalMailPersonOut"
+            },
+            "title": "To",
+            "type": "array"
+          }
+        },
+        "required": [
+          "stale"
+        ],
+        "title": "ApprovalMailOut",
+        "type": "object"
+      },
+      "ApprovalMailPersonOut": {
+        "properties": {
+          "address": {
+            "title": "Address",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "address"
+        ],
+        "title": "ApprovalMailPersonOut",
+        "type": "object"
+      },
       "ApprovalOut": {
-        "description": "A tool call waiting for (or given) a person's release. `summary`: the tool and\nwhat the system resolved of the call's arguments (a ticket's key, a status's name,\nthe ids of what it changes; never a text the model chose), or for an external\ntool its server and tool; only for the person asked (null for others, module\nreview M8 5, L1). `args`: the call's arguments, only for the person asked\n(null for others). `diff_url`: for a page's new content, where that person reads\nthe diff against the page as it is now (`GET`), instead of the text. `step` and\n`call_id`: the call it waits for, as the run's journal names it (the step a run\nlink points at). `outcome`: what became of the call once released: `ran`, or\n`stale` (what it would change had changed, so nothing ran); null before.\n`reason`: the person's reason for a rejection, and `args`, only for the person\nasked; for everyone else both are null and `redacted` is true (as in the run\nview, review M6 finding 6). `external`: for a call of an external tool (it sends\n`args` to that server once released), else null. `personal`: asked because the\nrun carries the asker's personal mark (every release then but a message into its\nDM alone with her): what is released is written (or sent) where others can read\nit now or later (module review M8 2; M8 5, L2). `reads`: the call only reads (a\ncatalog tool that writes nothing); under the mark its card says so instead of\nthat others can read what is released.",
+        "description": "A tool call waiting for (or given) a person's release. `summary`: the tool and\nwhat the system resolved of the call's arguments (a ticket's key, a status's name,\nthe ids of what it changes; never a text the model chose), or for an external\ntool its server and tool; only for the person asked (null for others, module\nreview M8 5, L1). `args`: the call's arguments, only for the person asked\n(null for others). `diff_url`: for a page's new content, where that person reads\nthe diff against the page as it is now (`GET`), instead of the text. `step` and\n`call_id`: the call it waits for, as the run's journal names it (the step a run\nlink points at). `outcome`: what became of the call once released: `ran`, or\n`stale` (what it would change had changed, so nothing ran); null before.\n`reason`: the person's reason for a rejection, and `args`, only for the person\nasked; for everyone else both are null and `redacted` is true (as in the run\nview, review M6 finding 6). `external`: for a call of an external tool (it sends\n`args` to that server once released), else null. `personal`: asked because the\nrun carries the asker's personal mark (every release then but a message into its\nDM alone with her): what is released is written (or sent) where others can read\nit now or later (module review M8 2; M8 5, L2). `reads`: the call only reads (a\ncatalog tool that writes nothing); under the mark its card says so instead of\nthat others can read what is released. `mail`: for a waiting `send_mail`, the\nmail it would send, only for the person asked (`ApprovalMailOut`); else null.",
         "properties": {
           "addressed_to": {
             "format": "uuid",
@@ -2268,6 +2377,16 @@
             "format": "uuid",
             "title": "Id",
             "type": "string"
+          },
+          "mail": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ApprovalMailOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "message_id": {
             "anyOf": [

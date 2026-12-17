@@ -9,7 +9,8 @@ und zur Gmail-API (Task 10), die Mail-Apps der Verwaltung (Task 10), die
 **Posteingang** (Task 12: auflisten, suchen, eine Mail lesen, einen Anhang laden, über
 die API), **Entwürfe und Senden** (Task 13, über die API), das **Übernehmen** einer
 Mail (Task 14) und der **Eingang eines Team-Postfachs** (Task 15b: der Worker macht
-aus neuer Post Aufgaben) und die **Oberfläche** dafür (Task 16). Agenten folgen.
+aus neuer Post Aufgaben) und die **Oberfläche** dafür (Task 16); Agenten lesen das
+eigene Postfach (Task 18), entwerfen Mails und senden sie nach einer Freigabe (Task 19).
 
 ## Für Personen
 
@@ -187,6 +188,19 @@ aus neuer Post Aufgaben) und die **Oberfläche** dafür (Task 16). Agenten folge
   Lauf „von außen“: jedes Werkzeug, das schreibt (gleich welcher Stufe), und jedes, das
   nach außen geht, wartet danach auf eine Bestätigung; nur Vorschläge bleiben frei
   ([`AGENTEN.md`](AGENTEN.md#mail-lesen-und-die-marke-von-außen-seit-m11)).
+- **Agenten entwerfen, Menschen geben frei**: Ein Agent kann einen Entwurf in ein
+  Postfach schreiben, aus dem die fragende Person senden darf (ihr eigenes, für ihre
+  Agenten geöffnetes, oder ein Team-Postfach, in dem sie Autorin ist), auch als Antwort
+  auf eine Aufgabe aus einer Mail. Der Entwurf erscheint unter „Entwürfe“ wie ein
+  eigener und wird dadurch nicht gesendet. Senden kann nur ein Agent der Organisation
+  auf Stufe 4, und jedes Senden wartet auf eine Freigabe: Die Karte zeigt der gefragten
+  Person genau die Mail, die hinausginge (Absender, Empfänger, Betreff, Text). Ändert
+  sich danach der Entwurf oder der Server, das Passwort oder der Zugang des Postfachs,
+  sendet die Freigabe nichts. Freigeben darf beim eigenen Postfach nur die Person
+  selbst, bei einem Team-Postfach nur, wer dort senden darf. Ist unklar, ob eine Mail
+  hinausging, sendet der Agent sie nie ein zweites Mal; der Entwurf steht dann auf
+  „unbekannt“ und kann von Hand erneut gesendet werden
+  ([`AGENTEN.md`](AGENTEN.md#mail-entwerfen-und-senden-seit-m11)).
 
 ## Für die Verwaltung
 
@@ -234,9 +248,14 @@ Für Entwickler: `backend/app/modules/mail/` (`mailboxes.py`, `mailbox_changes.p
   Mail liest). Keine davon steht schon in einer Compose-Datei oder im Chart (M11 Task
   21); bis dahin gelten die Standards, und beide Rollen müssen dieselben Werte
   bekommen.
-- `HERD_MAIL_SEND_PER_DAY` (nur API, Standard 200, 1–10.000; Task 13): so viele Mails
-  sendet ein Postfach in 24 Stunden; daneben fest 10 in zehn Minuten. Auch sie steht
-  noch nicht in Compose oder im Chart (Task 21).
+- `HERD_MAIL_SEND_PER_DAY` (API und seit Task 19 Worker, Standard 200, 1–10.000;
+  Task 13): so viele Mails sendet ein Postfach in 24 Stunden, ob eine Person oder ein
+  Agent sie sendet; daneben fest 10 in zehn Minuten. Auch sie steht noch nicht in
+  Compose oder im Chart (Task 21).
+- `HERD_MAIL_MAX_SENDS_PER_RUN` (nur Worker, Standard 5, 1–100; Task 19): so viele
+  Mails sendet ein Lauf eines Agenten höchstens; danach `mail.sends_exhausted`. Der
+  Worker braucht für solche Läufe den Weg zu den SMTP-Servern und zu Gmail. Noch nicht
+  in Compose oder im Chart (Task 21).
 - `HERD_MAIL_MAX_READS_PER_RUN` (nur Worker, Standard 50, 1–1.000; Task 18): so oft
   fragt ein Lauf eines Agenten ein Postfach mit `search_mail` und `read_mail`
   höchstens; danach `mail.reads_exhausted`. Jeder Aufruf zählt außerdem gegen die
@@ -246,8 +265,9 @@ Für Entwickler: `backend/app/modules/mail/` (`mailboxes.py`, `mailbox_changes.p
 - **Uhren der API-Knoten:** Ein Senden, das länger als `SEND_STALE` (2 Minuten) als
   `sending` steht, gilt als `unknown` und darf erneut gesendet werden. Jeder Knoten
   urteilt mit seiner eigenen Uhr über einen Zeitpunkt, den ein anderer schrieb: Die
-  Uhren der API-Knoten müssen auf wenige Sekunden übereinstimmen (NTP), sonst könnte
-  ein zweites Senden beginnen, während das erste noch läuft.
+  Uhren der API-Knoten (seit Task 19 auch der Worker, der für Agenten sendet) müssen
+  auf wenige Sekunden übereinstimmen (NTP), sonst könnte ein zweites Senden beginnen,
+  während das erste noch läuft.
 - Ein Anhang wird als ganze Mail in eine Datei unter `HERD_DATA_DIR/tmp` geschrieben
   (0600; gelöscht, sobald der Anhang daraus herausgeschnitten ist; was ein Absturz
   liegen lässt, entfernt der nächste Start), nie im Speicher gehalten. **Platz unter
@@ -343,6 +363,18 @@ Für Entwickler: `backend/app/modules/mail/` (`mailboxes.py`, `mailbox_changes.p
   hält, das Postfach nutzbar ist und die KI-Richtlinie ihres persönlichen Bereichs den
   Datenort des Laufs zulässt; nie ein Team-Postfach (J6). Alles andere antwortet wie
   eine unbekannte ID. Die Werkzeuge beschreibt [`AGENTEN.md`](AGENTEN.md#mail-lesen-und-die-marke-von-außen-seit-m11).
+- Entwürfe von Agenten (Task 19, Migration `c5e7a9b1d3f6`): `mail_draft.run_id` nennt
+  den Lauf, der ihn schrieb (Index nur über gesetzte Werte; zählt die 10 Entwürfe je
+  Lauf), Verfasser ist der Agent. Wohin ein Lauf schreiben darf, sagt
+  `AgentMail.sendable()`/`writable()`: das eigene Postfach unter den Bedingungen des
+  Lesens und Team-Postfächer im Schreibbereich des Laufs mit `mail.send` der fragenden
+  Person, nutzbar und mit Adresse. `send_mail` sendet über `sending.begin`,
+  `transmitting.transmit` und `sending.finish` wie die Route, mit `route_version` der
+  Freigabe (anders: 409 `mail.draft_stale`, im Lauf ein Werkzeugfehler); was
+  `GET /api/approvals/{id}` der gefragten Person als `mail` zeigt, liest
+  `mail/approval_view.for_draft` (Entwurf in genau der gebundenen Version, sonst
+  `stale`). Beweis: `tests/test_agent_mail_writing.py`, `_drafting.py`,
+  `_release.py`.
 - Server (`mail/endpoints.py`): Host in IDNA, ≤ 253 Zeichen (422
   `mailbox.host_invalid`); Port IMAP 993/143, SMTP 465/587, sonst nur für einen Host
   aus `HERD_MAIL_ALLOWED_HOSTS` (422 `mailbox.port_refused`). Adresse 422

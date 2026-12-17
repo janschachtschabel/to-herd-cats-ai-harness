@@ -12,7 +12,15 @@ out: `mail` never imports `agents`.
   answers like an unknown one.
 - `access(id)`: its `Access`, built in the transaction without a network call, with
   its plain `MailboxRef`; a code when it cannot be built now.
-- `personal_space()`: what the run notes in `Reads.own_spaces` for what it read."""
+- `personal_space()`: what the run notes in `Reads.own_spaces` for what it read.
+- `sendable()` (task 19, decision 19's writing part): the mailboxes a run may draft
+  into and send from, by id and label alone: her own of `mailboxes()` (on the same
+  conditions) and the team mailboxes of spaces where the run's actor holds
+  `mail.send` now (the person's right, held to the agent's role and the run's write
+  scope) and whose AI policy admits the run's data location. Only the writing tools
+  take these ids (`agents/toolbox/mail_writing.py`); no reading tool does:
+  `mailboxes()` stays the one source of `search_mail`/`read_mail` (J6). `writable(id)`
+  is one of them as its row, for the tool that writes."""
 
 import uuid
 from dataclasses import dataclass
@@ -36,6 +44,25 @@ class Usable:
 
     mailbox_id: uuid.UUID
     label: str
+
+
+@dataclass(frozen=True, slots=True)
+class Sendable:
+    """A mailbox a run may draft into and send from: its id and label alone."""
+
+    mailbox_id: uuid.UUID
+    label: str
+
+
+def _ready(box: Mailbox) -> bool:
+    """Usable now: its state, a provider this process serves, its connector, its
+    address."""
+    return (
+        box.shown_state in USABLE
+        and box.kind in PROVIDERS
+        and box.connector_id is not None
+        and box.address is not None
+    )
 
 
 @dataclass(frozen=True, slots=True)
@@ -73,13 +100,29 @@ class AgentMail:
                 self._rows = [
                     box
                     for box in rows
-                    if box.owner_id == owner  # never a space's (J6)
-                    and box.shown_state in USABLE
-                    and box.kind in PROVIDERS
-                    and box.connector_id is not None
-                    and box.address is not None
+                    if box.owner_id == owner and _ready(box)  # never a space's (J6)
                 ]
         return self._rows
+
+    async def _team(self) -> list[Mailbox]:
+        """Team mailboxes the run's actor may send from (never one to read)."""
+        rows = await self._repo.team_mailboxes(self.actor, self.location)
+        return [
+            box
+            for box in rows
+            if box.space_id is not None
+            and _ready(box)
+            and await can(self.session, self.actor, Action.MAIL_SEND, box.space_id)
+        ]
+
+    async def sendable(self) -> list[Sendable]:
+        return [Sendable(box.id, box.label) for box in await self._writable()]
+
+    async def writable(self, mailbox_id: uuid.UUID) -> Mailbox | None:
+        return next((box for box in await self._writable() if box.id == mailbox_id), None)
+
+    async def _writable(self) -> list[Mailbox]:
+        return [*await self._usable(), *await self._team()]
 
     async def mailboxes(self) -> list[Usable]:
         return [Usable(box.id, box.label) for box in await self._usable()]
