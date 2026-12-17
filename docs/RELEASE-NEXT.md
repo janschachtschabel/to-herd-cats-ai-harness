@@ -5,8 +5,9 @@
 
 Diese Notiz sammelt, was nach dem Stand von [`RELEASE-1.0.0.md`](RELEASE-1.0.0.md)
 (Code-Stand `b8f7ce4`, Alembic-Revision `9e4b6d2f8a17`) dazugekommen ist: M9b Tasks 12
-bis 16 und 18, die Nacharbeiten an der Hostinger-Installation (Task 19) und die
-Fix-Wellen nach den Reviews.
+bis 16 und 18, die Nacharbeiten an der Hostinger-Installation (Task 19), M10 (Kalender,
+Tasks 1 bis 24), M11 (Google Drive und E-Mail, Tasks 1 bis 24) und die Fix-Wellen nach
+den Reviews.
 
 **Niemand steigt von 1.0.0 im Betrieb um.** Der Stand 1.0.0 wurde nie veröffentlicht
 (kein Tag, kein Image, kein Chart) und nach Wissen des Projekts nirgends betrieben, nur
@@ -556,6 +557,34 @@ dahin gilt:
   „nichts behalten“. `HerdMailSendUnknown` sieht kein Senden, dessen Prozess zwischen
   Beginn und Vermerk verloren ging; solche Entwürfe stehen nach zwei Minuten in der
   Mail-Ansicht auf „unbekannt“ ([`MAIL.md`](MAIL.md#betrieb)).
+- M11 Tasks 8, 9a, 9b und 9c (ohne Migration, ohne Route; nichts zu tun) legen den
+  Grund für Mail, bevor es Postfächer gibt: Mail als reine Funktionen (lesen in einem
+  Kindprozess unter CPU- und Speichergrenze, HTML nur als Text, schreiben nur reinen
+  Text), ein eigener Ausgang für IMAP und SMTP (`core/egress_tcp.py`: nur die Ports
+  993, 143, 465 und 587, keine privaten Adressen ohne `HERD_MAIL_ALLOWED_HOSTS`, TLS
+  Pflicht, nie über `HERD_AI_EGRESS_PROXY`), das Lesen des Posteingangs über IMAP (nur
+  `EXAMINE` und `BODY.PEEK`: nichts im Postfach ändert sich) und das Senden über SMTP
+  mit der Kopie in den Ordner `\Sent`. Die Einstellungen `HERD_MAIL_MAX_BYTES`,
+  `HERD_MAIL_PARSE_CPU_SECONDS` und `HERD_MAIL_ALLOWED_HOSTS` stammen von hier (Tabelle
+  unter „Einstellungen“; in Compose und Chart seit Task 21).
+- M11 Task 20 (ohne Migration, ohne Einstellung, ohne Route; nichts zu tun): Beweise,
+  dass Drive und Mail drinnen bleiben: `/mcp` bietet kein Werkzeug, das einen Anbieter
+  fragt, und `read_ticket`/`read_page` nennen dort weder Drive-Verweise noch die Mail
+  eines Tickets; die interne Suche findet nur Übernommenes mit dessen Rechten;
+  Benachrichtigungen und Live-Ereignisse tragen nur Namen und IDs; jede Route von
+  `drive`, `mail` und `integrations` steht gezählt oder begründet ausgenommen in der
+  Schreibgrenze.
+- M11 Task 23 (ohne Migration, ohne Einstellung, ohne Route; nichts zu tun): die
+  Messung von Mail ([Steckbrief, „E-Mail (M11)“](STECKBRIEF.md#e-mail-m11)). Erfüllt:
+  das Lesekind, der Speicher bei Downloads und der Eingang von 100 Postfächern;
+  **verfehlt:** 20 Personen zugleich in der Ansicht (8 von 200 Anfragen 429
+  `mail.busy`) und hängende Mailserver (8 davon halten alle Plätze eines Prozesses
+  15 s); dazu wartet eine Runde des Eingangs auf ihr langsamstes Postfach. Die
+  Abhilfen stehen im Steckbrief, gebaut ist keine; bis dahin gilt: viele Personen, die
+  zugleich ihre Mail öffnen, sehen kurz 429 und versuchen es noch einmal.
+- M11 Task 24 (ohne Migration, ohne Einstellung, ohne Route; nichts zu tun): Abschluss
+  von M11 mit Spezifikation, Steckbrief, README und Demo ([`demo/m11.md`](demo/m11.md)).
+  **Die Abnahme von M11 steht gegen Stubs, bis echtes Google geprüft ist (J1).**
 - Die Modulprüfung M10a des Kalenderkerns (ohne Migration und ohne Einstellung): ein Abo
   im persönlichen Bereich macht niemanden belegt; eine private oder abgesagte Ausnahme
   bleibt es, wenn ihre Serie wieder öffentlich wird oder wieder stattfindet; Inhalt
@@ -796,7 +825,7 @@ sich keine Instanz an, schließt das Relay mit 4502 `collab.unavailable`.
 
 Vorher sichern (README, „Update einer Installation“), dann:
 
-- **Migrationen:** zweiunddreißig neue Revisionen nach `9e4b6d2f8a17`, alle erweiternd (neue
+- **Migrationen:** einundvierzig neue Revisionen nach `9e4b6d2f8a17` (Head `c5e7a9b1d3f6`), alle erweiternd (neue
   Tabellen, neue Spalten mit Standard, ein Index): `a3c5e7f9b2d4` Wartung, `c4d8e1f7a2b9` TOTP,
   `daa60bc7c565` Collab-Instanzen, `e1f4a7c2b9d3`, `f2a5b8c3d6e9`, `a6c9d2e5f8b1`
   Sitzungen (letzte Nutzung, Gerät und Anmeldezeit, erneute Anmeldung), `b7d0e3f6a9c2`
@@ -847,8 +876,21 @@ Vorher sichern (README, „Update einer Installation“), dann:
   eines Postfachs (M11 Task 12: `mailbox.timeouts`, Standard `0`, und
   `mailbox.not_before`, ohne Standard) sowie `b9e4c2a7d5f1` die Entwürfe (M11 Task 13:
   die Tabelle `mail_draft`, geht mit ihrem Postfach; gesendete und verworfene 30 Tage
-  danach).
-  Neun ersetzen Bedingungen: `e4b6c8d0f2a3` erweitert die
+  danach) sowie `c4f8a2d6e1b9` den Zustand `unknown` eines Entwurfs und die
+  Sendeversuche (Prüfung von M11 Task 13: die Tabelle `mail_send_attempt`, Zeilen nach
+  2 Tagen) sowie `d7a3f9c1b5e2` übernommene Mails (M11 Task 14: die Tabelle `mail_ref`,
+  `mail_draft.mail_ref_id`, ohne Standard) sowie `f1c5a9e3d7b4` das System als Meldende,
+  die Nachrichtenart `mail` und den Hinweis `mail_paused` (M11 Task 15a:
+  `notification.mailbox_id`, ohne Standard) sowie `b6f2d8a4c1e7` den Eingang der
+  Team-Postfächer (M11 Task 15b: `mailbox.intake`, Standard `false`, und die Spalten
+  seiner Abrufe) sowie `c2e8a4f6b9d3` den Suchindex über Nachrichten von Personen und
+  Mails (Prüfung von M11 Task 15a: `ix_message_search_text`, **gebaut mit
+  `CONCURRENTLY` außerhalb der Transaktion der Migration**, Nachrichten gehen währenddessen
+  weiter; die Prüfungen aus `f1c5a9e3d7b4` werden dabei validiert) sowie `e5b1c7d3f9a2`
+  (Prüfung von M11 Task 15b: ein Index der Übernahmen, `mailbox.poll_skipped`) sowie
+  `a9d4e2f6c8b1` `mailbox.ai_access` (M11 Task 18, Standard `false`) sowie
+  `c5e7a9b1d3f6` `mail_draft.run_id` (M11 Task 19, ohne Standard).
+  Elf ersetzen Bedingungen: `e4b6c8d0f2a3` erweitert die
   erlaubten Gründe einer Benachrichtigung um `totp_locked` (`contract_of`
   `7c2e9a4f1b86`), `e2c7a9f4b6d1` um die fünf Kalendergründe und ihr Ziel, den Termin
   (`contract_of` `9e4b6d2f8a17`), `f3a9c6e1d8b4` den eindeutigen Index der
@@ -866,7 +908,12 @@ Vorher sichern (README, „Update einer Installation“), dann:
   Arten, Zwecke und Eigentümer der Zugänge und die Zwecke der OAuth-Apps um `drive`,
   `mail`, `space` und `password` (M11 Task 1; `contract_of` `9e4b6d2f8a17`),
   `c7e2a4f9d1b3` die Gründe einer Benachrichtigung um `drive_reconnect` und ihr Ziel,
-  die Drive-Verbindung (M11 Task 3; `contract_of` `9e4b6d2f8a17`); jede Zeile, die vorher galt, gilt weiter, und der
+  die Drive-Verbindung (M11 Task 3; `contract_of` `9e4b6d2f8a17`), `c4f8a2d6e1b9` die
+  Zustände eines Entwurfs um `unknown` (`contract_of` `9e4b6d2f8a17`), `f1c5a9e3d7b4`
+  den Meldenden eines Tickets um `system`, die Art und den Verfasser einer Nachricht um
+  `mail` und die Gründe einer Benachrichtigung um `mail_paused` mit ihrem Ziel, dem
+  Postfach (M11 Task 15a; `contract_of` `9e4b6d2f8a17`; die neuen Prüfungen erst
+  `NOT VALID`, validiert von `c2e8a4f6b9d3`); jede Zeile, die vorher galt, gilt weiter, und der
   alte Code schreibt weiter nur erlaubte Werte. Ein Prozess von 1.0.0 liefe also gegen
   die neue Datenbank weiter, bis er ersetzt ist (`check_migrations.py` mit
   `RELEASED=9e4b6d2f8a17`), mit einer Lücke: Die Aktivität einer Person mit einer
@@ -950,6 +997,23 @@ Vorher sichern (README, „Update einer Installation“), dann:
 ## Bekannte Grenzen
 
 - Noch nicht enthalten aus M5: Embeddings, hybride Suche, Docling (M5 Tasks 8 bis 11).
+  Aus Drive werden darum nur Google Docs, Sheets, Slides, Markdown, Text und HTML als
+  Seite übernommen und von `read_drive_file` gelesen; PDF und Office folgen mit Docling.
+- **Drive und Gmail sind nicht gegen echtes Google geprüft** (Frage J1): Es gibt noch
+  keinen OAuth-Client von Google; `drive.readonly` und `gmail.readonly` sind bei Google
+  eingeschränkte Umfänge (außerhalb des eigenen Workspace eine Prüfung durch Google, im
+  Status „Testing“ verfallen Erneuerungen nach 7 Tagen). Ob ein abgelehnter Wechsel
+  des Google-Kontos die Zustimmung wirklich unberührt lässt, ist dort zu bestätigen.
+- Keine Microsoft-Postfächer (Microsoft 365, Outlook.com: kein IMAP-Passwort), kein
+  XOAUTH2 für IMAP; Gmail-Konten ohne Google-App gehen über IMAP mit App-Passwort.
+- Die Mail-Ansicht kennt nur den Posteingang, keine Ordner, keine Markierungen, keine
+  ausgehenden Anhänge und kein Bcc; die interne Suche findet keine Mails, Drive-Inhalte
+  oder Verweise, und `/mcp` bietet nichts aus Drive und Mail.
+- Agenten lesen kein Team-Postfach (nur das eigene der fragenden Person, wenn sie es
+  geöffnet hat); Team-Post erreicht sie nur über Übernommenes.
+- Gemessene Schwächen von Mail (Task 23, oben): viele Personen zugleich und hängende
+  Mailserver füllen das Tor eines Prozesses (429 `mail.busy`); eine Runde des Eingangs
+  wartet auf ihr langsamstes Postfach. Google Drive und Gmail sind nicht gemessen.
 - Nicht ausgeführt in dieser Umgebung (kein Docker, kein Cluster): `smoke.sh` mit
   `SMOKE_NODES=1` und `SMOKE_S3=1`, die Abläufe zum Einspielen in Compose und
   Kubernetes, Collab-Instanzen als eigene Pods, getrennte Rollen in einem echten
