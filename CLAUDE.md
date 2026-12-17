@@ -140,7 +140,9 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
 - Backend: Python 3.13, FastAPI, SQLAlchemy 2 async + asyncpg, Alembic, Pydantic v2,
   PostgreSQL only. Tooling: `uv`, `ruff`, `mypy` (strict), `pytest`.
 - Frontend (`frontend/`): React 19, TypeScript strict, Vite, Tailwind 4, shadcn/ui
-  (Radix), TanStack Router (code-based routes in `src/app/router`) and Query, i18next,
+  (Radix), TanStack Router (code-based routes in `src/app/router`; the administration
+  in `adminRoutes.tsx`, its AI, MCP, agent and skill pages in `adminAiRoutes.tsx`, both
+  under `adminBase.ts`'s `/admin`) and Query, i18next,
   react-hook-form + zod (schemas derived from `openapi.json`), next-themes. Tooling:
   `npm`, `oxlint`, `prettier`, `vitest` + Testing Library. Wiki view: react-markdown +
   remark-gfm (never rehype-raw); live editor: Tiptap 3, Yjs, `@hocuspocus/provider`.
@@ -2871,7 +2873,8 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
     (`imap_fetch._flags_only`).
   - The answer's words are read only by `wire/imap_lines.py` (pure, fixed bounds,
     else `mail.protocol`): `fetch_prefix`/`entries` (a FETCH line around its literal),
-    `special_use` (the `\Sent` folder for Task 9c; a line it cannot read is skipped,
+    `imap_folders.special_use` (`wire/imap_folders.py`, on `imap_lines`' reader: the
+    `\Sent` folder for Task 9c; a line it cannot read is skipped,
     beyond 500 lines or 1,000 characters the answer is refused), `number`,
     `search_uids`,
     `imap_date`.
@@ -2912,7 +2915,7 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
     asked (the capabilities read again after AUTHENTICATE: by `imaplib` from 3.13.18,
     by `imap_session._capabilities_after_sign_in` before, review R9c-1; `LIST
     (SPECIAL-USE) "" "*"` with `LIST-EXTENDED`, else `LIST "" "*"`, within
-    `FOLDER_BYTES`), the folder by `imap_lines.special_use` alone (a name says
+    `FOLDER_BYTES`), the folder by `imap_folders.special_use` alone (a name says
     nothing; none: `False`); `APPEND {n}` with the name as a literal of the bytes the
     server listed, ` (\Seen) {m}` and the mail with CRLF line ends as the second
     literal (a bound method `_Literals.next`, as `imaplib` wants a literator); NO or
@@ -2942,6 +2945,27 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
   (org-wide or per space, versions, import/export as SKILL.md or ZIP), assignment to
   agents, skill proposals (`sight.py` is the one visibility rule for routes and
   activity). Frontend `features/{ai,agents,runs,approvals,proposals,skills}`.
+- Skill library (final package Task 5, decisions 11, 13; S5): `backend/app/skill_library/`
+  holds 40 SKILL.md skills (`skills/<name>/SKILL.md`, ≤ 40, ≤ 6 per category of
+  `check_skill_library.CATEGORIES`) adapted from knowledge-work-plugins (Anthropic,
+  Apache-2.0) at the commit `manifest.yaml` pins (`source`; per skill `name` = folder =
+  head name, `category`, `path` in the source, `upstream_sha256`, `sha256`, `title` and
+  `summary` in de and en, written by hand), with `LICENSE` (the source's) and `NOTICE`
+  (every file with its source path, „modified“); the root `NOTICE` names source and
+  commit. Never edit a SKILL.md by hand: `scripts/skill_library_adapt.py --from <clone>
+  --commit <sha> [--check]` derives every file, the hashes and the library's NOTICE
+  from a clone outside the repository (read as text only, `python -I`; its
+  `.git/HEAD` must name the commit): head reduced to name, description, `license`,
+  `metadata` (source, commit, path); the CONNECTORS.md note and `## Usage` dropped;
+  `~~` placeholders as neutral words (`REPLACEMENTS`); the few sentences of `EDITS`
+  reworded (each must occur once); a closing origin comment. Its content is untrusted
+  like any skill. `scripts/check_skill_library.py` (CI job `licenses`;
+  `tests/test_skill_library_files.py`) refuses an unlisted, missing or changed file, a
+  head beyond name/description/license/metadata, leftover `~~`, side-file links,
+  command arguments, slash commands, „Claude“ or local settings, a file without its
+  origin comment, a NOTICE line missing and a source path outside the allowed plugin
+  folders (never `partner-built/`). Ruff never formats `app/skill_library/skills`
+  (`extend-exclude`: the hashes are the source's text).
 - Collab (`collab/`, Node 22, ESM): Hocuspocus server, talks only to the API's
   `/internal/collab/*` (internal token plus, per connection, a grant `herd_cg_…` bound
   to one page and generation, `wiki/collab_grants.py`; the session cookie never leaves
@@ -3225,7 +3249,9 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
 3. Layers: `router → service → repository`. Routers validate and translate; services
    own rules; repositories own SQL. No SQL in services, no rules in routers, no
    business logic in React components.
-4. Files ≤ ~300 lines; split by responsibility.
+4. Files ≤ 300 lines; split by responsibility (`tests/test_file_lengths.py`: every
+   `.py`, `.ts`, `.tsx` and `.mjs` under `backend/app`, `frontend/src` and `collab`,
+   the generated `src/lib/api-types.ts` excepted).
 5. Every persisted field is read by a code path covered by a test. No fields "for later".
 6. Every list endpoint is paginated (`limit` ≤ 100, `cursor`); every write that can
    race uses a `version` column and answers 409 on conflict.
@@ -3418,23 +3444,29 @@ cd backend && HERD_DEMO_ADMIN_PASSWORD=… HERD_DEMO_PASSWORD=… \
   ids only, in `live.TYPES`, review M10c-C-4). Live delivery is
   `messaging/live_events.py` (shape), `live_publish.py` (outbox → NOTIFY) and
   `live_decode.py` (payload → `LiveEvent`).
-- Demo data: `backend/scripts/demo_seed.py` (the command; its content, `seed` and
-  `Seeded`, in `demo_build.py`, re-exported by `demo_seed`) (+ `demo_tickets.py`, `demo_sprints.py`,
-  `demo_messaging.py`, `demo_ai.py`, `demo_ai_model.py`, `demo_automations.py`,
-  `demo_mcp.py`, `demo_oidc.py` (only with `--oidc-stub`), `demo_totp.py` (only with
+- Demo data: `backend/scripts/demo_seed.py` is the command only; the builders live in
+  the image, `backend/app/demo/` (final package Task 2; `app` never imports `scripts`,
+  and nothing in `app/demo` imports `app.modules`, `app.core.db` or SQLAlchemy but the
+  files `tests/test_demo_imports.MAY_REACH_THE_DATABASE` names): `build.py` (`seed`,
+  `Seeded`, `DemoExists`; `seed(..., admin=` a client signed in already, `parts=` a
+  subset of `PARTS`, `built_parts` drops a part whose `NEEDS` are left out; the people
+  and „Team Nord“ always) (+ `tickets.py`, `sprints.py`,
+  `messaging.py`, `ai.py`, `ai_model.py`, `automations.py`,
+  `mcp.py`, `oidc.py` (only with `--oidc-stub`), `totp.py` (only with
   `--totp-file PATH`: Ben with TOTP, key and recovery codes in a new 0600 file),
-  `demo_calendar.py` (the team calendar „Team Nord“ with a series and its answers, a
+  `calendar.py` (the team calendar „Team Nord“ with a series and its answers, a
   reminder, a day out, a private appointment; with `--calendar-stub URL` only Anna's
   CalDAV account on that stub, its calendar „Arbeit“ linked both ways),
-  `demo_drive.py` (only with `--drive-stub URL`, the OAuth stub: Drive on, an app from
+  `drive.py` (only with `--drive-stub URL`, the OAuth stub: Drive on, an app from
   the template pointed at the stub, „Team Nord“ connected, a folder at the space and a
   document at the epic; the installation needs `HERD_E2E_DRIVE_BASE` and the stub's host
-  in `HERD_MCP_ALLOWED_HOSTS`), `demo_mail.py` (only with `--mail-stub URL`, the mail
+  in `HERD_MCP_ALLOWED_HOSTS`), `mail.py` (only with `--mail-stub URL`, the mail
   stub's control: mail on, the team mailbox „Team Nord Post“ with its intake, a
   customer's mail delivered, an offer left as a draft; `HERD_MAIL_ALLOWED_HOSTS`),
-  `demo_summary.py` (the seed's last line), `demo_pages.py`, shared API helpers in
-  `demo_api.py`) goes through the public API only; extend it and its test with each
-  milestone.
+  `summary.py` (the seed's last line), `pages.py`, shared API helpers in
+  `api.py`) goes through the public API only; extend it and its test with each
+  milestone. Tests import the builders as `from app.demo import tickets as
+  demo_tickets` and the command's `main` from `scripts.demo_seed`.
 - Calendar event writes (M10 Task 3b, `modules/calendars`): `PATCH`/`DELETE
   /api/events/{id}` with `scope=all|this|following`, `occurrence` (the wall time in the
   series' zone, ISO without offset) and `version` (409 `event.version_conflict`). The
