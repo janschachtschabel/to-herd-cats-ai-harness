@@ -1,0 +1,64 @@
+"""Whether the setup wizard is open (plan Einrichtungsassistent, decisions 1 and 2).
+
+Open exactly when all hold: `HERD_SETUP_ENABLED` is on, `HERD_SECRET_KEY` is set, the
+row `installation_setup` carries no `completed_at`, and nobody exists (active or not).
+The mark alone is not enough: a process of an older release may make the first owner
+without setting it, so people close it too, and the next start sets the mark.
+
+"Closed" is final, so a process remembers it and asks the database no more; "open" is
+read again every time. `forget()` exists for tests only."""
+
+from enum import StrEnum
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.config import Settings
+from app.modules.setup.repository import SetupRepository
+from app.modules.users.repository import UserRepository
+
+
+class Standing(StrEnum):
+    OPEN = "open"
+    CLOSED = "closed"
+    UNAVAILABLE = "unavailable"  # nobody exists, but the switch is off or no key is set
+
+
+_closed = False
+
+
+def closed_for_good() -> bool:
+    """Whether this process has seen the wizard closed (then it never asks again)."""
+    return _closed
+
+
+def forget() -> None:
+    """Tests only: a new database may be empty again."""
+    global _closed
+    _closed = False
+
+
+def remember_closed() -> None:
+    global _closed
+    _closed = True
+
+
+def unavailable_reason(settings: Settings) -> str | None:
+    """Why the wizard cannot open whatever the database says, or None."""
+    if not settings.setup_enabled:
+        return "disabled"
+    key = settings.secret_key
+    if key is None or not key.get_secret_value():
+        return "secret_key_missing"
+    return None
+
+
+async def is_open(session: AsyncSession, settings: Settings) -> bool:
+    if _closed or unavailable_reason(settings) is not None:
+        return False
+    row = await SetupRepository(session).row()
+    if row is None:  # not made yet (the start makes it): closed in doubt
+        return False
+    if row.completed_at is not None or await UserRepository(session).exists_any():
+        remember_closed()
+        return False
+    return True

@@ -61,6 +61,10 @@
         "label": "Loading demo data allowed",
         "help": "On: owners can load demo data under “Backup”. Off: the section is gone."
       },
+      "HERD_SETUP_ENABLED": {
+        "label": "Setup wizard allowed",
+        "help": "On: a fresh installation without any person can be set up in the browser with the setup code from the log. Off: only through the environment."
+      },
       "HERD_SECRET_KEY": {
         "label": "Secret key",
         "help": "Encrypts stored access (AI keys, connectors, mailboxes). Without it such access cannot be stored."

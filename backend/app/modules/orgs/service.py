@@ -1,4 +1,6 @@
-"""Installation bootstrap: the organisation and its first owner.
+"""Installation bootstrap: the organisation and its first owner, from the environment
+(`ensure_bootstrap`) or the setup wizard (`modules/setup`), both through
+`found_installation`, which also closes the wizard for good.
 
 The owner's password passes the checks every password passes (`core/password_check.py`,
 module review M9a, N6): a breached one or one holding a context word (product,
@@ -11,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings
 from app.core.errors import ValidationFailed
+from app.core.models_base import utcnow
 from app.core.password_check import context_words, refuse_guessable
 from app.core.principal import SystemRole
 from app.core.repository import advisory_xact_lock
@@ -18,6 +21,8 @@ from app.core.security import hash_password_async
 from app.modules.messaging.channels import ChannelService
 from app.modules.orgs.models import Organization
 from app.modules.orgs.repository import OrganizationRepository
+from app.modules.setup.repository import SetupRepository
+from app.modules.setup.state import Standing, unavailable_reason
 from app.modules.spaces.service import SpaceService
 from app.modules.users.models import User
 from app.modules.users.repository import UserRepository
@@ -34,47 +39,89 @@ class BootstrapRefused(Exception):  # noqa: N818 (a verdict)
         self.code = code
 
 
-async def ensure_bootstrap(session: AsyncSession, settings: Settings) -> None:
-    """Create the organisation, an owner from HERD_BOOTSTRAP_*, the owner's personal
-    space and the open space „Allgemein“ with its channel `#allgemein`, while nobody
-    exists.
+async def found_installation(
+    session: AsyncSession,
+    *,
+    org_name: str,
+    email: str,
+    name: str,
+    password: str,
+    locale: str = "de",
+    time_zone: str | None = None,
+) -> User:
+    """The organisation (unless one exists: it is kept as it is), its first owner, her
+    personal space, the open space „Allgemein“ with its channel `#allgemein`, and the
+    setup mark: the wizard is closed for good in the same transaction.
 
-    Idempotent and safe when several replicas start at once: they queue on an advisory
-    lock, and every one after the first finds a person and does nothing. The caller
-    commits.
-    """
-    await advisory_xact_lock(session, "bootstrap")
-    users = UserRepository(session)
-    if await users.exists_any():
-        return
-    email = settings.bootstrap_admin_email
-    password = settings.bootstrap_admin_password.get_secret_value()
-    if not (email and password):
-        # Nobody can log in yet; the operator has to set the variables and restart.
-        logger.warning("bootstrap.skipped", extra={"reason": "credentials_not_configured"})
-        return
+    Raises the password checks' `ValidationFailed` before anything is written. The
+    caller holds the advisory lock `bootstrap`, has made sure nobody exists, and
+    commits."""
+    await refuse_guessable(password, context_words(org_name=org_name, email=email, name=name))
     orgs = OrganizationRepository(session)
     org = await orgs.get_default()
-    name = email.split("@")[0]
-    org_name = org.name if org is not None else settings.bootstrap_org_name
-    try:
-        await refuse_guessable(password, context_words(org_name=org_name, email=email, name=name))
-    except ValidationFailed as refused:
-        logger.error("bootstrap.refused", extra={"reason": refused.code})
-        raise BootstrapRefused(refused.code) from None
     if org is None:
         org = await orgs.add(Organization(name=org_name))
-    owner = await users.add(
+    owner = await UserRepository(session).add(
         User(
             org_id=org.id,
             email=email.lower(),
             name=name,
             system_role=SystemRole.OWNER,
             password_hash=await hash_password_async(password),
+            locale=locale,
+            time_zone=time_zone,
         )
     )
     spaces = SpaceService(session)
     await spaces.create_personal(owner)
     if (general := await spaces.create_general(org.id)) is not None:
         await ChannelService(session).create_general(org.id, general.id)
-    logger.info("bootstrap.created", extra={"org_id": str(org.id), "user_id": str(owner.id)})
+    await SetupRepository(session).complete(utcnow())
+    return owner
+
+
+async def ensure_bootstrap(session: AsyncSession, settings: Settings) -> Standing:
+    """While nobody exists and the installation was never set up: the first owner from
+    HERD_BOOTSTRAP_* (`found_installation`), or, without them, the setup wizard opened
+    (its row made) when the switch is on and a secret key is set.
+
+    Someone exists: the setup mark is set if missing (a process of an older release
+    made the owner), nothing else. The mark set: nothing, even when nobody exists
+    (invariant E2). Idempotent and safe when several replicas start at once: they queue
+    on an advisory lock. The caller commits.
+    """
+    await advisory_xact_lock(session, "bootstrap")
+    users = UserRepository(session)
+    setup = SetupRepository(session)
+    if await users.exists_any():
+        await setup.complete(utcnow())
+        return Standing.CLOSED
+    row = await setup.row()
+    if row is not None and row.completed_at is not None:
+        return Standing.CLOSED
+    email = settings.bootstrap_admin_email
+    password = settings.bootstrap_admin_password.get_secret_value()
+    if email and password:
+        org = await OrganizationRepository(session).get_default()
+        try:
+            owner = await found_installation(
+                session,
+                org_name=org.name if org is not None else settings.bootstrap_org_name,
+                email=email,
+                name=email.split("@")[0],
+                password=password,
+            )
+        except ValidationFailed as refused:
+            logger.error("bootstrap.refused", extra={"reason": refused.code})
+            raise BootstrapRefused(refused.code) from None
+        logger.info(
+            "bootstrap.created", extra={"org_id": str(owner.org_id), "user_id": str(owner.id)}
+        )
+        return Standing.CLOSED
+    if (reason := unavailable_reason(settings)) is not None:
+        # Nobody can log in yet; the operator has to set the variables and restart.
+        logger.warning("setup.unavailable", extra={"reason": reason})
+        logger.warning("bootstrap.skipped", extra={"reason": "credentials_not_configured"})
+        return Standing.UNAVAILABLE
+    await setup.ensure_row()
+    return Standing.OPEN

@@ -168,6 +168,9 @@ RETENTION: Mapping[str, Retention] = {
         "one row per organisation: whether the demo was loaded (final package); the"
         " backup before it is the way back"
     ),
+    "installation_setup": Keep(
+        "one row: whether the installation was set up (the wizard); never cleared"
+    ),
     "maintenance": Keep("one row per organisation: whether it is in maintenance (M9b)"),
     "oidc_provider": Keep(_SETTING),
     "oidc_flow": Upkeep("expires_at", timedelta(0), EXPIRY),

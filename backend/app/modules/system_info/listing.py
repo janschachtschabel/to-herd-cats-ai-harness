@@ -40,6 +40,7 @@ _LIST: list[tuple[str, list[tuple[str, Show]]]] = [
             ("HERD_SESSION_TTL_HOURS", V),
             ("HERD_SESSION_IDLE_HOURS", V),
             ("HERD_DEMO_ENABLED", V),
+            ("HERD_SETUP_ENABLED", V),
         ],
     ),
     (
