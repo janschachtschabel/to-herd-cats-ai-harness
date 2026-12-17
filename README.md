@@ -251,6 +251,7 @@ Weitere Dokumente: [Steckbrief](docs/STECKBRIEF.md) (Betriebsdaten, gemessene
 Ressourcen), [Demo M1](docs/demo/m1.md), [Demo M2](docs/demo/m2.md),
 [Demo M3](docs/demo/m3.md), [Demo M4](docs/demo/m4.md), [Demo M6](docs/demo/m6.md),
 [Demo M7](docs/demo/m7.md), [Demo M8](docs/demo/m8.md), [Demo M9](docs/demo/m9.md), [Demo M10](docs/demo/m10.md),
+[Demo M11](docs/demo/m11.md),
 [Compose-Referenz](deploy/compose/README.md),
 [Helm-Chart](deploy/helm/to-herd-cats-ai/values.yaml).
 
@@ -508,6 +509,12 @@ einen Kick-off, einen ganztägigen Ausflug und Bens private Termine); mit
 (`python -m tests.support.caldav_stub_process`; die App braucht dessen Host in
 `HERD_CALENDAR_ALLOWED_HOSTS`, sein Zertifikat in `SSL_CERT_FILE` und
 `HERD_SECRET_KEY`), Einzelheiten in [Demo M10](docs/demo/m10.md).
+Mit `--drive-stub <URL>` (der OAuth-Stub der Tests) verbindet Anna „Team Nord“ mit dem
+Drive-Stub und hängt einen Ordner und ein Dokument an; mit `--mail-stub <URL>` (die
+Steuerung des Mail-Stubs, `python -m tests.support.mail_stub_process`) verbindet sie das
+Team-Postfach „Team Nord Post“ mit Eingang, eine Kundenmail kommt an, ein Angebot bleibt
+Entwurf. Beides nur gegen Stubs (echtes Google: Frage J1), Einzelheiten und nötige
+Einstellungen in [Demo M11](docs/demo/m11.md).
 
 ### KI ausprobieren
 
