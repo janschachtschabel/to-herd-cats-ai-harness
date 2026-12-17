@@ -15,6 +15,7 @@ import {
 } from '../display'
 import { byDay } from '../layout'
 import { OverlayChip } from '../overlays/OverlayChip'
+import { firstDayOnly } from '../overlays/place'
 import type { Occurrence } from '../queries'
 import type { ViewProps } from './types'
 
@@ -45,16 +46,18 @@ export function AgendaView({
   // stop at the last day loaded, so no day looks complete before its events came.
   const days = useMemo(() => {
     const grouped = byDay(occurrences, zone, byStart)
+    // A sprint once, on the first day it lies on, not on every day it spans.
+    const onDays = overlays ? firstDayOnly(overlays) : undefined
     const loaded = [...grouped.keys()].sort().at(-1)
     const until = hasMore ? (loaded ?? '') : last
-    const lying = [...(overlays?.keys() ?? [])].filter((day) => day <= until)
+    const lying = [...(onDays?.keys() ?? [])].filter((day) => day <= until)
     const all = new Set([...grouped.keys(), ...lying])
     return [...all]
       .filter((day) => day >= first && day <= last)
       .sort((a, b) => a.localeCompare(b))
       .map(
         (day) =>
-          [day, grouped.get(day) ?? [], day <= until ? (overlays?.get(day) ?? []) : []] as const,
+          [day, grouped.get(day) ?? [], day <= until ? (onDays?.get(day) ?? []) : []] as const,
       )
   }, [occurrences, overlays, zone, first, last, hasMore])
 
@@ -127,7 +130,7 @@ function AgendaRow({
       onClick={() => onOpen(occurrence)}
       className="flex w-full items-baseline gap-3 rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
     >
-      <span className="w-36 shrink-0 tabular-nums">{time}</span>
+      <span className="w-28 shrink-0 tabular-nums sm:w-36">{time}</span>
       <span
         aria-hidden
         className={cn(
@@ -137,7 +140,7 @@ function AgendaRow({
       />
       <span
         className={cn(
-          'min-w-0 flex-1 truncate font-medium',
+          'min-w-0 flex-1 font-medium break-words hyphens-auto sm:truncate',
           occurrence.redacted && 'italic',
           cancelled && 'line-through',
         )}

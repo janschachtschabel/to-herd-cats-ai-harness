@@ -33,3 +33,21 @@ export function overlaysByDay(
   }
   return new Map([...days.entries()].sort(([a], [b]) => a.localeCompare(b)))
 }
+
+/** The agenda's form of `overlaysByDay`: each overlay only on the first day it lies on
+ *  (a sprint once, with its days in its line, not on every day it spans); a day left
+ *  with none goes. */
+export function firstDayOnly(days: ReadonlyMap<Day, Overlay[]>): Map<Day, Overlay[]> {
+  const seen = new Set<string>()
+  const kept = new Map<Day, Overlay[]>()
+  for (const [day, list] of days) {
+    const fresh = list.filter((overlay) => {
+      const key = `${overlay.kind}/${overlay.id}`
+      if (seen.has(key)) return false
+      seen.add(key)
+      return true
+    })
+    if (fresh.length > 0) kept.set(day, fresh)
+  }
+  return kept
+}

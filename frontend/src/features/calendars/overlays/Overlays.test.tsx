@@ -5,7 +5,7 @@ import { makeMe, makeSpace, mockApi, page, type Call } from '@/test/api'
 import { makeCalendar, makeOccurrence } from '@/test/calendars'
 import { shellRoutes } from '@/test/messaging'
 import { renderApp } from '@/test/render'
-import { overlaysByDay } from './place'
+import { firstDayOnly, overlaysByDay } from './place'
 
 type Overlay = Schemas['OverlayOut']
 
@@ -184,5 +184,26 @@ describe('placing overlays on days', () => {
     expect([...days.keys()]).toEqual(['2026-11-18', '2026-11-19', '2026-11-20'])
     expect(days.get('2026-11-19')!.map((o) => o.id)).toEqual(['sprint-1', 'ticket-1', 'auto-1'])
     expect(days.get('2026-11-20')!.map((o) => o.id)).toEqual(['sprint-1'])
+  })
+})
+
+describe('the agenda names a sprint once', () => {
+  test('a sprint stays on the first day it lies on; a day it alone held goes', () => {
+    const days = firstDayOnly(
+      overlaysByDay([automation, ticket, sprint], { first: '2026-11-18', last: '2026-11-20' }),
+    )
+    expect([...days.keys()]).toEqual(['2026-11-18', '2026-11-19'])
+    expect(days.get('2026-11-18')!.map((o) => o.id)).toEqual(['sprint-1'])
+    expect(days.get('2026-11-19')!.map((o) => o.id)).toEqual(['ticket-1', 'auto-1'])
+  })
+
+  test('the agenda shows the sprint once, with its days', async () => {
+    overlayApi()
+    await renderApp('/calendar?date=2026-11-16&view=agenda')
+    const sprints = await screen.findAllByRole('link', { name: /^Sprint 7/ })
+    expect(sprints).toHaveLength(1)
+    expect(sprints[0]).toHaveTextContent(/16\.[\s\S]*27\. Nov/)
+    // The 17th held nothing but the sprint.
+    expect(screen.queryByRole('heading', { name: 'Dienstag, 17. November 2026' })).toBeNull()
   })
 })
