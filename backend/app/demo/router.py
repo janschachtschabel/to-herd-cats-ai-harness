@@ -39,7 +39,7 @@ def _load_out(load: DemoLoad, shown: ShownState, view: DemoView) -> DemoLoadOut:
         started_at=load.started_at,
         finished_at=load.finished_at,
         error_code=INTERRUPTED if interrupted else load.error_code,
-        archive=load.archive,
+        archive=view.archive,
         agents=load.agents,
         requested_by=PersonRefOut(
             id=load.requested_by, name=requester.name if requester is not None else ""

@@ -61,3 +61,21 @@ async def test_the_way_back_the_page_names_outlives_the_next_backup_of_the_day(
     assert named is None or (settings.backup_dir / named).is_file(), (
         f"the page offers {named} as the way back, and the day's next backup removed it"
     )
+
+
+async def test_an_archive_gone_is_no_way_back(
+    demo_bench: DemoBench, worker: None, settings: Settings
+) -> None:
+    assert (await demo_bench.load()).status_code == 202
+    jobs = BackupJobLoop(
+        demo_bench.db.database,
+        settings=lambda: settings,
+        clock=SettableClock(NOON),
+        paused=lambda: False,
+    )
+    assert await jobs.once() == BackupState.OK
+    load = await demo_bench.wait()
+    assert load["archive"] is not None
+    (settings.backup_dir / load["archive"]).unlink()  # removed by hand
+    shown = (await demo_bench.owner.get("/api/admin/demo")).json()["load"]
+    assert shown["archive"] is None

@@ -844,6 +844,10 @@ dahin gilt:
     nicht löschen lässt), laufen die übrigen Teile trotzdem; vorher hielt er die
     Aufbewahrung aller später geprüften Tabellen für immer an. Im Log
     `due.cleanup_part_failed` mit dem Teil (G3-2).
+  - Die Aufbewahrung der Sicherungen lässt das Archiv vor dem Laden der Demo-Daten
+    stehen; vorher löschte die nächste Sicherung desselben Tages diesen einzigen Weg
+    zurück, und die Seite bot ihn weiter an. Fehlt die Datei, nennt die Seite keinen
+    Weg zurück mehr (G3-1, [`SICHERUNG.md`](SICHERUNG.md#demo-daten)).
 
 ## Einstellungen
 

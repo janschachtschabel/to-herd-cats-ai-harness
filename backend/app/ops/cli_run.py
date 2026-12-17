@@ -2,10 +2,11 @@
 chart's CronJob) and each term of `backup schedule` (the compose service).
 
 Archive → read back and checked (`create_backup`) → only for a good one: retention on
-the volume, then offsite with restic, its outcome recorded on the run. A failed
-backup deletes nothing. The exit status is 0 only when the backup and (if on) the
-offsite push worked; the run row says which part failed. An owner's request (plan M9
-task 13, `run_id`) runs the same way, in a worker (`modules/backups/jobs.py`).
+the volume (sparing the archive made before the demo's load, review G3-1), then
+offsite with restic, its outcome recorded on the run. A failed backup deletes nothing.
+The exit status is 0 only when the backup and (if on) the offsite push worked; the run
+row says which part failed. An owner's request (plan M9 task 13, `run_id`) runs the
+same way, in a worker (`modules/backups/jobs.py`).
 """
 
 import uuid
@@ -17,6 +18,7 @@ from sqlalchemy.ext.asyncio import async_sessionmaker
 from app.core.clock import Clock
 from app.core.config import Settings
 from app.core.db import make_engine
+from app.demo.repository import demo_archives
 from app.modules.backups.live import tell_managers
 from app.modules.backups.models import BackupState, BackupTrigger, OffsiteState
 from app.modules.backups.repository import BackupRunRepository
@@ -46,10 +48,12 @@ async def run_backup(
     if outcome.state != BackupState.OK or outcome.archive is None or outcome.run_id is None:
         return RunOutcome(outcome.state, None, OffsiteState.OFF, outcome.error_code)
     rule = keep_rule(settings)
-    apply_retention(settings.backup_dir, rule)
-    offsite = await push_offsite(settings, outcome.archive, rule, clock)
     engine = make_engine(settings.migrate_database(), settings=settings)
     try:
+        async with async_sessionmaker(engine)() as session:
+            spared = await demo_archives(session)  # the demo's way back (review G3-1)
+        apply_retention(settings.backup_dir, rule, spared)
+        offsite = await push_offsite(settings, outcome.archive, rule, clock)
         async with async_sessionmaker(engine)() as session, session.begin():
             runs = BackupRunRepository(session)
             await runs.set_offsite(outcome.run_id, offsite)

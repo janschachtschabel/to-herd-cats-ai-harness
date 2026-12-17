@@ -1,7 +1,8 @@
 """The SQL of the demo's load (plan Schlusspaket Task 3): its `demo_load` row, the demo
 people by their three addresses, what makes an installation not fresh (`standing.py`:
 content, people besides the first owner, agents)
-and whether a restore came after a load began. Every statement is the organisation's."""
+and whether a restore came after a load began. Every statement is the organisation's
+but `demo_archives` (backups are the installation's)."""
 
 import uuid
 from collections.abc import Iterable
@@ -24,6 +25,15 @@ from app.modules.users.models import User
 from app.modules.wiki.models import Page
 
 RESTORED = "backup.restored"  # the replace's own entry, written into the restored state
+
+
+async def demo_archives(session: AsyncSession) -> set[str]:
+    """The archives made before a demo's load, of every organisation of the
+    installation: backup retention spares them, as the administration offers each as
+    the way back (`ops/cli_run.run_backup`, review G3-1). The one statement of this
+    module across organisations: backups are the installation's."""
+    query = select(DemoLoad.archive).where(DemoLoad.archive.is_not(None))
+    return {name for name in await session.scalars(query) if name}
 
 
 class DemoRepository:
