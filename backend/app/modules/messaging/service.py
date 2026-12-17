@@ -1,4 +1,5 @@
-"""Conversations as a whole, and their messages: post, edit, delete, list.
+"""Messages: post, edit, delete, list (conversations as a whole are
+`conversation_service.py`).
 
 Writing needs the right to post in the conversation (`ConversationReader.
 require_post`); editing only one's own message; deleting one's own or, with
@@ -24,7 +25,6 @@ text never goes into events or logs.
 
 import uuid
 from collections.abc import Iterable
-from dataclasses import dataclass
 from typing import NamedTuple
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -39,12 +39,10 @@ from app.modules.audit.recorder import record
 from app.modules.messaging import dating, threads
 from app.modules.messaging import mentions as mentioning
 from app.modules.messaging.agent_hooks import RunStart, agent_hooks
-from app.modules.messaging.dm_repository import DmRepository, InspectionNote, Participant
 from app.modules.messaging.message_repository import MessageRepository
 from app.modules.messaging.models import (
     MAX_BODY_CHARS,
     Conversation,
-    ConversationKind,
     Message,
     MessageKind,
 )
@@ -73,40 +71,6 @@ def checked_body(body_md: str) -> str:
             f"1 to {MAX_BODY_CHARS} characters, not only spaces", code="message.body_invalid"
         )
     return body_md
-
-
-@dataclass(frozen=True, slots=True)
-class ConversationView:
-    """A conversation as its reader is shown it; a DM with its people and with every
-    admin inspection of it (transparency towards the participants, spec 5.5)."""
-
-    conversation: Conversation
-    can_post: bool
-    participants: list[Participant]
-    inspections: list[InspectionNote]
-
-
-class ConversationService:
-    def __init__(self, session: AsyncSession) -> None:
-        self.session = session
-        self.reader = ConversationReader(session)
-
-    async def get(self, actor: Actor, conversation_id: uuid.UUID) -> Conversation:
-        return await self.reader.readable(actor, conversation_id)
-
-    async def can_post(self, actor: Actor, conversation: Conversation) -> bool:
-        """For display; writes check again (`ConversationReader.require_post`)."""
-        return await self.reader.can_post(actor, conversation)
-
-    async def view(self, actor: Actor, conversation: Conversation) -> ConversationView:
-        """For a conversation the actor has read (`get`)."""
-        can_post = await self.reader.can_post(actor, conversation)
-        if conversation.kind != ConversationKind.DM:
-            return ConversationView(conversation, can_post, [], [])
-        repo = DmRepository(self.session, self.reader.scope(actor))
-        people = await repo.participants([conversation.id])
-        inspections = await repo.inspections(conversation.id)
-        return ConversationView(conversation, can_post, people[conversation.id], inspections)
 
 
 class MessageService:

@@ -60,7 +60,7 @@ from app.modules.agents.scope import PlaceKind, place_of
 from app.modules.agents.toolbox.base import NOT_FOUND, ToolContext
 from app.modules.ai.policy import ANY, connection_allowed, strictest
 from app.modules.ai.policy_filters import ai_space_ids
-from app.modules.messaging.service import ConversationService
+from app.modules.messaging.conversation_service import ConversationService
 from app.modules.spaces.models import Space
 from app.runtime.loop import ToolResult
 

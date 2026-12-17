@@ -5,7 +5,8 @@ from typing import Annotated
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from app.modules.messaging.dms import DmEntry
-from app.modules.messaging.models import MAX_DM_PEOPLE, MAX_REASON_CHARS, DmInspection
+from app.modules.messaging.inspection_models import MAX_REASON_CHARS, DmInspection
+from app.modules.messaging.models import MAX_DM_PEOPLE
 from app.modules.messaging.schemas import ConversationOut, ParticipantOut
 
 MIN_REASON_CHARS = 10

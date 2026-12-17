@@ -31,8 +31,9 @@ from app.modules.agents.toolbox.writing import (
     refusal,
     release_first,
 )
+from app.modules.messaging.conversation_service import ConversationService
 from app.modules.messaging.models import MAX_BODY_CHARS, ConversationKind
-from app.modules.messaging.service import ConversationService, MessageService
+from app.modules.messaging.service import MessageService
 from app.runtime.loop import ToolResult
 
 

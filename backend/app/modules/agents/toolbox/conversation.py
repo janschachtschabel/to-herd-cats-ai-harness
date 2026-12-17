@@ -35,8 +35,9 @@ from app.modules.agents import carried, outside_mark
 from app.modules.agents.outside_mark import OUTSIDE_LINE
 from app.modules.agents.personal_mark import PERSONAL_LINE
 from app.modules.agents.toolbox.base import NOT_FOUND, ToolContext
+from app.modules.messaging.conversation_service import ConversationService
 from app.modules.messaging.models import MAX_BODY_CHARS, Message, MessageKind
-from app.modules.messaging.service import ConversationService, MessageService
+from app.modules.messaging.service import MessageService
 from app.modules.messaging.views import MessageView, message_views
 from app.runtime.loop import ToolResult
 
