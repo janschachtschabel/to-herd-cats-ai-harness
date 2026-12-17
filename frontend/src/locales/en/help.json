@@ -1,0 +1,182 @@
+{
+  "nav": {
+    "system": "System"
+  },
+  "adminHome": {
+    "title": "Administration",
+    "description": "This is where you set up the app for everyone. You only see the areas you have a right for.",
+    "cards": {
+      "users": "Who can sign in, with which role; approve new accounts, deactivate people.",
+      "sign-in": "Signing in with Google or another provider, and whether people may register themselves.",
+      "groups": "Bundle people into groups to add them to spaces together.",
+      "tags": "Tags that apply throughout the organisation.",
+      "audit": "Who changed what in the administration and in rights, and when.",
+      "dm-inspect": "Inspect direct messages in justified cases; every inspection is logged and shown to those involved.",
+      "ai": "Connect AI providers, assign models, usage and budgets, MCP access and outside tools.",
+      "agents": "Create AI colleagues and set their level, tools and skills.",
+      "skills": "Create and import instructions for agents and take them over from the library.",
+      "calendar": "Whether people may link their own calendars and create feeds; Google apps and linked accounts.",
+      "integrations": "Switch Google Drive and mailboxes on or off, their Google apps and all connections.",
+      "backup": "Make, check and restore backups; load demo data.",
+      "system": "What the operator set on the server: address, storage, backup schedule, limits (view only)."
+    }
+  },
+  "calendar": {
+    "admin": {
+      "pageDescription": "Whether people may connect their Google or CalDAV calendars and make feeds for other calendar apps, plus the Google apps and the state of every connected account."
+    }
+  },
+  "drive": {
+    "admin": {
+      "pageDescription": "Google Drive and mailboxes: whether people and spaces may connect them, the Google apps for them and every existing connection."
+    }
+  },
+  "groups": {
+    "fallbackDescription": "People of this group; the group acts in the spaces it is a member of.",
+    "members": {
+      "addHint": "Whoever is in the group has, in every space the group is a member of, the group's role there."
+    }
+  },
+  "backup": {
+    "workerHint": "The background service (worker) makes the backup; while it is not running, the backup stays “waiting”.",
+    "plan": {
+      "title": "Plan of the automatic backup",
+      "daily": "Backups run on their own every day at {{at}} (UTC).",
+      "cron": "Backups run on their own on the schedule “{{cron}}” (cron, UTC).",
+      "keep": "The archives of the last {{daily}} days, {{weekly}} weeks and {{monthly}} months stay; the worker deletes older ones. Uploaded archives stay.",
+      "offsiteOn": "A copy of every archive goes to a second place (offsite, restic).",
+      "offsiteOff": "No copy to a second place (offsite) is set up; the operator sets it up (HERD_BACKUP_OFFSITE_REPOSITORY)."
+    },
+    "archives": {
+      "uploadHint": "A .tar archive of this software, at most {{max}}.",
+      "uploadHintPlain": "A .tar archive of this software."
+    },
+    "check": {
+      "keyHint": "Without the matching key, stored access (AI keys, connections) could not be read."
+    }
+  },
+  "ai": {
+    "budgets": {
+      "scopeHint": "The whole organisation: one limit for everyone together. A person or an agent: for them alone. Once a day's limit is reached, nobody it applies to calls a model until midnight (UTC)."
+    },
+    "pageTitle": "AI: {{tab}}",
+    "toConnections": "To the AI connections",
+    "assignments": {
+      "noConnection": "No connection set up yet. First add one under “Connections”; without a connection nobody has AI."
+    },
+    "connections": {
+      "fields": {
+        "prices": "Prices (euros per million tokens)"
+      },
+      "pricesHint": "One model per line, its price for input and for output, say “gpt-6 2.50 10”. Only priced calls count in costs and euro budgets. Empty: no costs.",
+      "purposeHint": "Chat: agents answer with it. Embedding: for searching by meaning (comes in a later version; no effect today).",
+      "paramFamilyHint": "How the longest answer is passed to the provider. Leave “Automatic”, unless the check reports an error about max_tokens.",
+      "maxConcurrencyHint": "How many agent runs may use this connection at once; more wait until one is done.",
+      "requestsPerMinuteHint": "At most this many model calls per minute; beyond, a run waits. Set it below your provider's limit.",
+      "enabledHint": "Off: nobody uses this connection; people and agents assigned to it have no AI until you switch it on.",
+      "secretModeHint": "“Environment variable” only when the operator stored the key on the server. Otherwise: enter the key."
+    },
+    "usage": {},
+    "policy": {
+      "locationsHint": "External: a provider outside the EU · EU: a provider that processes data in the EU only · Local: in your own house."
+    }
+  },
+  "dmInspect": {
+    "personHint": "You then see whom she writes direct messages with; every opening is recorded in the audit log."
+  },
+  "agents": {
+    "admin": {
+      "fallbackDescription": "What this agent may do, where it works and which skills it has."
+    },
+    "fields": {
+      "modelHint": "The agent works with this model for every person who asks it. Its usage counts against the budget of the organisation and of the agent.",
+      "maxStepsHint": "A step is one model call with its tools. At the limit the run ends and says so.",
+      "maxRuntimeHint": "This is how long a run may work in one go; then it ends and says so. When it waits for a release or an answer, the time counts anew afterwards."
+    }
+  },
+  "mcp": {
+    "servers": {
+      "enabledHint": "Off: no agent calls tools of this server; the approvals stay.",
+      "connectorHint": "Stored access (a token or a sign-in), made under “Connectors”."
+    }
+  },
+  "spaces": {
+    "kindFixed": "The kind cannot be changed later."
+  },
+  "tokens": {
+    "scope": {
+      "hint": "The token reads and writes only in these spaces, and there never more than you may yourself."
+    }
+  },
+  "skills": {
+    "scope": {
+      "sharedSpaces": "Team and open spaces",
+      "personalSpaces": "Personal spaces",
+      "personal": "Personal: {{name}}",
+      "targetHint": "Organisation-wide: every agent can get it. A space: only agents that work in that space."
+    },
+    "assignWhere": "Skills are assigned at the agent: Administration → Agents → an agent → Level, tools, skills."
+  },
+  "profile": {
+    "nameWhere": "Your name: {{name}}. The administration changes your name under People.",
+    "renameLink": "Change name"
+  },
+  "users": {
+    "fields": {
+      "roleHint": "Owner: everything, backups too. Administrator: manages people, groups and settings; opens others' spaces only explicitly, and that is recorded in the audit log. Member: works in their spaces. Guest: only in spaces they are invited to, without their own connections and access tokens."
+    },
+    "edit": {
+      "toGuest": "As a guest her calendar feeds end at once (they do not come back), her calendar sync rests, and she can no longer use access tokens and connections."
+    }
+  },
+  "oidcAdmin": {
+    "form": {
+      "issuerHint": "The provider's address where it describes itself (OpenID Connect Discovery), say https://login.example.com/realms/company. It is in the provider's guide.",
+      "clientIdHint": "The provider gives it when you register this app there.",
+      "scopesHint": "What the app asks for; default: openid email profile. Change only when the provider requires it.",
+      "secretEnvHint": "Only when the operator stored the secret on the server: the variable's name, starting with HERD_OIDC_.",
+      "enabledHint": "Off: the button disappears from the sign-in page; whoever has no password cannot sign in until it is on again."
+    }
+  },
+  "help": {
+    "googleApp": {
+      "nameHint": "How people see the app when there are several.",
+      "clientIdHint": "Ends in “.apps.googleusercontent.com”; shown in the Google Cloud Console at the OAuth client.",
+      "secretHint": "Shown at the same OAuth client. Stored encrypted and never shown again."
+    },
+    "switchedOff": {
+      "drive": "Google Drive is switched off in this installation (or not open to guests).",
+      "mail": "Email is switched off in this installation (or not open to guests).",
+      "calendarSync": "Connecting external calendars is not switched on for you.",
+      "who": {
+        "drive": "The administration switches it on under Integrations.",
+        "mail": "The administration switches it on under Integrations.",
+        "calendarSync": "The administration switches it on under calendar settings."
+      },
+      "turnOn": {
+        "drive": "Switch it on under Integrations",
+        "mail": "Switch it on under Integrations",
+        "calendarSync": "Switch it on under calendar settings"
+      }
+    },
+    "zones": {
+      "browser": "This browser",
+      "browserZone": "This browser's time zone ({{zone}})",
+      "common": "Common",
+      "regions": {
+        "Europe": "Europe",
+        "America": "America",
+        "Africa": "Africa",
+        "Asia": "Asia",
+        "Australia": "Australia",
+        "Pacific": "Pacific",
+        "Atlantic": "Atlantic",
+        "Indian": "Indian Ocean",
+        "Antarctica": "Antarctica",
+        "Arctic": "Arctic",
+        "other": "Other"
+      },
+      "automationHint": "The time holds in this time zone, through summer and winter time."
+    }
+  }
+}

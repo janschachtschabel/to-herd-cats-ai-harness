@@ -1,0 +1,290 @@
+{
+  "system": {
+    "title": "System",
+    "description": "Was der Betrieb für diese Installation eingestellt hat. Geändert wird es nur in der Umgebung des Servers; die Seite zeigt es nur an.",
+    "docs": "Alle Einstellungen erklärt: docs/KONFIGURATION.md",
+    "version": "Version {{version}}",
+    "set": "gesetzt",
+    "unset": "nicht gesetzt",
+    "on": "an",
+    "off": "aus",
+    "default": "Standard",
+    "variable": "Variable",
+    "value": "Wert",
+    "groups": {
+      "general": "Allgemein",
+      "security": "Sicherheit",
+      "limits": "Grenzen",
+      "storage": "Dateiablage",
+      "backup": "Sicherung",
+      "database": "Datenbank",
+      "ai": "KI und Agenten",
+      "mcp": "MCP",
+      "calendar": "Kalender",
+      "mail": "E-Mail",
+      "drive": "Google Drive"
+    },
+    "settings": {
+      "HERD_PUBLIC_URL": {
+        "label": "Öffentliche Adresse",
+        "help": "Unter dieser Adresse erreichen Personen die App; Links in Mails, Kalender-Feeds und Anmeldungen bauen darauf auf."
+      },
+      "HERD_ENVIRONMENT": {
+        "label": "Umgebung",
+        "help": "„production“ im echten Betrieb; dann gelten strengere Prüfungen beim Start."
+      },
+      "HERD_ROLE": {
+        "label": "Rolle dieses Prozesses",
+        "help": "„all“: ein Prozess macht alles (API, Hintergrunddienst, Live-Editor). Größere Installationen teilen die Rollen auf."
+      },
+      "HERD_COOKIE_SECURE": {
+        "label": "Sichere Cookies",
+        "help": "An: Der Browser schickt die Anmeldung nur über https. Bei einer https-Adresse muss es an sein."
+      },
+      "HERD_SESSION_TTL_HOURS": {
+        "label": "Höchstdauer einer Anmeldung (Stunden)",
+        "help": "Danach muss sich jede Person neu anmelden, auch wenn sie die App ständig nutzt."
+      },
+      "HERD_SESSION_IDLE_HOURS": {
+        "label": "Abmelden nach Untätigkeit (Stunden)",
+        "help": "Wer so lange nichts in der App tut, wird abgemeldet. 0: aus."
+      },
+      "HERD_DEMO_ENABLED": {
+        "label": "Demo-Daten laden erlaubt",
+        "help": "An: Eigentümerinnen können unter „Sicherung“ Demo-Daten laden. Aus: der Abschnitt fehlt."
+      },
+      "HERD_SECRET_KEY": {
+        "label": "Geheimschlüssel",
+        "help": "Verschlüsselt gespeicherte Zugänge (KI-Schlüssel, Konnektoren, Postfächer). Ohne ihn lassen sich solche Zugänge nicht anlegen."
+      },
+      "HERD_SECRET_KEY_PREVIOUS": {
+        "label": "Vorheriger Geheimschlüssel",
+        "help": "Nur während eines Schlüsselwechsels gesetzt: alte Zugänge bleiben lesbar, bis sie neu verschlüsselt sind."
+      },
+      "HERD_INTERNAL_TOKEN": {
+        "label": "Internes Token",
+        "help": "Damit sprechen der Live-Editor und die API miteinander. Muss gesetzt sein, damit Seiten gemeinsam bearbeitet werden können."
+      },
+      "HERD_INTERNAL_TOKEN_PREVIOUS": {
+        "label": "Vorheriges internes Token",
+        "help": "Nur während eines Wechsels des internen Tokens gesetzt."
+      },
+      "HERD_CLAMAV_ADDRESS": {
+        "label": "Virenprüfung",
+        "help": "Gesetzt: Anhänge, Importe und Skills werden vor dem Speichern auf Viren geprüft; fällt die Prüfung aus, wird nichts gespeichert."
+      },
+      "HERD_LOGIN_RATE_LIMIT_PER_MINUTE": {
+        "label": "Anmeldeversuche je Konto und Minute",
+        "help": "Mehr falsche Versuche für ein Konto werden für kurze Zeit abgewiesen."
+      },
+      "HERD_LOGIN_IP_RATE_LIMIT_PER_MINUTE": {
+        "label": "Anmeldeversuche je Adresse und Minute",
+        "help": "Wie oben, gezählt je Netzadresse."
+      },
+      "HERD_WRITE_RATE_PER_MINUTE": {
+        "label": "Änderungen je Person und Minute",
+        "help": "Mehr Änderungen in einer Minute werden kurz abgewiesen (Schutz vor Missbrauch)."
+      },
+      "HERD_UPLOAD_RATE_PER_MINUTE": {
+        "label": "Uploads je Person und Minute",
+        "help": "Wie oben, für hochgeladene Dateien."
+      },
+      "HERD_OIDC_ALLOWED_HOSTS": {
+        "label": "Erlaubte interne Anmeldedienste",
+        "help": "Anmeldeanbieter im eigenen Netz, die die App erreichen darf. Leer: nur öffentliche Anbieter."
+      },
+      "HERD_OIDC_RATE_PER_MINUTE": {
+        "label": "Anmeldungen über Anbieter je Minute",
+        "help": "Höchstens so viele Anmeldungen über Google oder andere Anbieter je Minute und Adresse."
+      },
+      "HERD_ATTACHMENT_MAX_BYTES": {
+        "label": "Größter Anhang",
+        "help": "Größere Dateien lassen sich nicht an Seiten hängen."
+      },
+      "HERD_IMPORT_MAX_BYTES": {
+        "label": "Größter Import",
+        "help": "Größte Datei, die ein Bereichsimport annimmt."
+      },
+      "HERD_MAX_BODY_BYTES": {
+        "label": "Größte Anfrage",
+        "help": "Größte Anfrage an die App außerhalb von Uploads."
+      },
+      "HERD_DIFF_MAX_LINES": {
+        "label": "Größter Versionsvergleich (Zeilen)",
+        "help": "Längere Seiten werden beim Vergleich zweier Versionen nicht Zeile für Zeile verglichen."
+      },
+      "HERD_STORAGE": {
+        "label": "Ablage der Dateien",
+        "help": "„local“: auf der Platte des Servers. „s3“: in einem S3-kompatiblen Speicher."
+      },
+      "HERD_S3_ENDPOINT": {
+        "label": "S3-Adresse",
+        "help": "Der Speicherdienst für Dateien, wenn die Ablage „s3“ ist."
+      },
+      "HERD_S3_REGION": {
+        "label": "S3-Region",
+        "help": "Region des Speicherdienstes."
+      },
+      "HERD_S3_BUCKET": {
+        "label": "S3-Bucket",
+        "help": "Der Behälter im Speicherdienst, in dem die Dateien liegen."
+      },
+      "HERD_S3_PREFIX": {
+        "label": "S3-Präfix",
+        "help": "Ein Ordner im Bucket, falls er geteilt wird."
+      },
+      "HERD_S3_ACCESS_KEY_ID": {
+        "label": "S3-Zugangsschlüssel",
+        "help": "Kennung für den Speicherdienst."
+      },
+      "HERD_S3_SECRET_ACCESS_KEY": {
+        "label": "S3-Geheimnis",
+        "help": "Das Passwort zum S3-Zugangsschlüssel."
+      },
+      "HERD_BACKUP_DIR": {
+        "label": "Sicherungsverzeichnis",
+        "help": "Wohin Sicherungen geschrieben werden. Fehlt es, kann die App nicht sichern."
+      },
+      "HERD_BACKUP_SCHEDULE": {
+        "label": "Zeitplan der Sicherung",
+        "help": "Wann automatisch gesichert wird (Cron, UTC). Standard: täglich um 02:30 UTC."
+      },
+      "HERD_BACKUP_KEEP_DAILY": {
+        "label": "Tägliche Sicherungen behalten",
+        "help": "So viele der letzten Tage behalten je eine Sicherung."
+      },
+      "HERD_BACKUP_KEEP_WEEKLY": {
+        "label": "Wöchentliche Sicherungen behalten",
+        "help": "So viele Wochen davor behalten je eine Sicherung."
+      },
+      "HERD_BACKUP_KEEP_MONTHLY": {
+        "label": "Monatliche Sicherungen behalten",
+        "help": "So viele Monate davor behalten je eine Sicherung."
+      },
+      "HERD_BACKUP_OFFSITE_REPOSITORY": {
+        "label": "Kopie außer Haus",
+        "help": "Gesetzt: jede Sicherung geht zusätzlich verschlüsselt an einen zweiten Ort (restic)."
+      },
+      "HERD_BACKUP_OFFSITE_PASSWORD": {
+        "label": "Passwort der Kopie außer Haus",
+        "help": "Verschlüsselt die Kopie außer Haus."
+      },
+      "HERD_BACKUP_ALERT_AFTER_HOURS": {
+        "label": "Alarm ohne Sicherung nach (Stunden)",
+        "help": "Ist die letzte gelungene Sicherung älter, meldet die Überwachung einen Alarm."
+      },
+      "HERD_BACKUP_UPLOAD_MAX_BYTES": {
+        "label": "Größtes hochgeladenes Archiv",
+        "help": "Größte Sicherung, die eine Eigentümerin unter „Sicherung“ hochladen kann."
+      },
+      "HERD_DATABASE_SSLMODE": {
+        "label": "Verschlüsselung zur Datenbank",
+        "help": "Wie die Verbindung zur Datenbank verschlüsselt und geprüft wird. Leer: wie in der Datenbank-Adresse."
+      },
+      "HERD_DATABASE_SSLROOTCERT": {
+        "label": "Zertifikat der Datenbank",
+        "help": "Gesetzt: die Datenbank wird gegen dieses Zertifikat geprüft."
+      },
+      "HERD_MIGRATE_DATABASE_URL": {
+        "label": "Eigene Rolle für Updates",
+        "help": "Gesetzt: Updates der Datenbank laufen mit einer eigenen Rolle; die App selbst hat weniger Rechte."
+      },
+      "HERD_MIGRATE_DATABASE_PASSWORD": {
+        "label": "Passwort der Update-Rolle",
+        "help": "Das Passwort zur Rolle für Updates."
+      },
+      "HERD_DATABASE_RUNTIME_ROLE": {
+        "label": "Eingeschränkte Rolle der App",
+        "help": "Gesetzt: die App arbeitet mit einer Rolle, die nur Daten ändert, nicht den Aufbau der Datenbank."
+      },
+      "HERD_AI_EGRESS_PROXY": {
+        "label": "Ausgangs-Proxy",
+        "help": "Gesetzt: Anfragen an KI-Anbieter, Google und andere Dienste gehen über diesen Proxy."
+      },
+      "HERD_RUN_CONCURRENCY": {
+        "label": "Gleichzeitige Agentenläufe",
+        "help": "So viele Agentenläufe arbeitet ein Hintergrunddienst zugleich ab; weitere warten."
+      },
+      "HERD_AI_PERSONAL_AGENTS_MAX": {
+        "label": "Persönliche Agenten je Person",
+        "help": "Höchstens so viele eigene Agenten darf eine Person anlegen."
+      },
+      "HERD_AI_AUTOMATIONS_MAX": {
+        "label": "Aufgaben für Agenten je Person",
+        "help": "Höchstens so viele Aufgaben für Agenten („Meine Aufgaben“) darf eine Person anlegen."
+      },
+      "HERD_AI_APPROVAL_HOURS": {
+        "label": "Wartezeit auf Freigaben (Stunden)",
+        "help": "So lange wartet ein Agent auf eine Freigabe; danach verfällt sie."
+      },
+      "HERD_MCP_RATE_PER_MINUTE": {
+        "label": "MCP-Aufrufe je Token und Minute",
+        "help": "Mehr Aufrufe über ein Zugangstoken werden kurz abgewiesen."
+      },
+      "HERD_MCP_ALLOWED_HOSTS": {
+        "label": "Erlaubte interne MCP-Server",
+        "help": "Server im eigenen Netz, die Agenten erreichen dürfen. Leer: nur öffentliche."
+      },
+      "HERD_MCP_CATALOG_DIR": {
+        "label": "Eigener Katalog",
+        "help": "Gesetzt: der Betrieb hat eigene Vorlagen für den MCP-Katalog hinterlegt."
+      },
+      "HERD_MCP_MAX_CALLS_PER_RUN": {
+        "label": "Aufrufe fremder Server je Lauf",
+        "help": "Höchstens so viele Aufrufe externer MCP-Server macht ein Agentenlauf."
+      },
+      "HERD_CALENDAR_IMPORT_MAX_BYTES": {
+        "label": "Größte Kalenderdatei",
+        "help": "Größte .ics-Datei für Import und Abos."
+      },
+      "HERD_CALENDAR_ALLOWED_HOSTS": {
+        "label": "Erlaubte interne Kalender-Server",
+        "help": "Kalender-Server im eigenen Netz (Abos, CalDAV), die die App erreichen darf. Leer: nur öffentliche."
+      },
+      "HERD_CALENDAR_SUBSCRIPTION_MINUTES": {
+        "label": "Abos abrufen alle (Minuten)",
+        "help": "So oft holt die App abonnierte Kalender neu."
+      },
+      "HERD_CALENDAR_SYNC_MINUTES": {
+        "label": "Verbundene Kalender abgleichen alle (Minuten)",
+        "help": "So oft gleicht die App verbundene Google- und CalDAV-Kalender ab."
+      },
+      "HERD_MAIL_ALLOWED_HOSTS": {
+        "label": "Erlaubte Mail-Server",
+        "help": "Mail-Server im eigenen Netz oder auf ungewöhnlichen Ports, die die App erreichen darf. Leer: nur öffentliche auf den üblichen Ports."
+      },
+      "HERD_MAIL_MAX_BYTES": {
+        "label": "Größte Mail",
+        "help": "Größere Mails zeigt die App nur mit ihrem Kopf."
+      },
+      "HERD_MAIL_TEXT_FETCH_BYTES": {
+        "label": "Gelesener Teil einer Mail",
+        "help": "So viel einer Mail lädt die App, um ihren Text zu zeigen."
+      },
+      "HERD_MAIL_SEND_PER_DAY": {
+        "label": "Mails je Postfach und Tag",
+        "help": "Höchstens so viele Mails sendet ein Postfach in 24 Stunden."
+      },
+      "HERD_MAIL_POLL_MINUTES": {
+        "label": "Eingang abholen alle (Minuten)",
+        "help": "So oft holt die App neue Mails für Team-Postfächer mit Eingang als Tickets."
+      },
+      "HERD_MAIL_MAX_READS_PER_RUN": {
+        "label": "Gelesene Mails je Agentenlauf",
+        "help": "Höchstens so oft liest ein Agentenlauf Mails."
+      },
+      "HERD_MAIL_MAX_SENDS_PER_RUN": {
+        "label": "Gesendete Mails je Agentenlauf",
+        "help": "Höchstens so viele Mails sendet ein Agentenlauf (jede nach Freigabe)."
+      },
+      "HERD_DRIVE_READ_MAX_BYTES": {
+        "label": "Größte gelesene Drive-Datei",
+        "help": "Größere Dateien übernimmt die App nicht als Seite und Agenten lesen sie nicht."
+      },
+      "HERD_DRIVE_MAX_READS_PER_RUN": {
+        "label": "Drive-Lesungen je Agentenlauf",
+        "help": "Höchstens so oft fragt ein Agentenlauf Google Drive."
+      }
+    }
+  }
+}

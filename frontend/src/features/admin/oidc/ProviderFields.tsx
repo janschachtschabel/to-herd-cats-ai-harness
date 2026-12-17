@@ -52,7 +52,11 @@ export function ProviderFields({
         </div>
       )}
       {generic && (
-        <Field label={t('oidcAdmin.form.issuer')} error={errors.issuer?.message}>
+        <Field
+          label={t('oidcAdmin.form.issuer')}
+          hint={t('oidcAdmin.form.issuerHint')}
+          error={errors.issuer?.message}
+        >
           {(props) => (
             <Input
               {...props}
@@ -64,7 +68,11 @@ export function ProviderFields({
           )}
         </Field>
       )}
-      <Field label={t('oidcAdmin.form.clientId')} error={errors.client_id?.message}>
+      <Field
+        label={t('oidcAdmin.form.clientId')}
+        hint={t('oidcAdmin.form.clientIdHint')}
+        error={errors.client_id?.message}
+      >
         {(props) => (
           <Input
             {...props}
@@ -106,7 +114,11 @@ export function ProviderFields({
           </Field>
         )}
         {mode === 'env' && (
-          <Field label={t('oidcAdmin.form.secretEnv')} error={errors.secretEnv?.message}>
+          <Field
+            label={t('oidcAdmin.form.secretEnv')}
+            hint={t('oidcAdmin.form.secretEnvHint')}
+            error={errors.secretEnv?.message}
+          >
             {(props) => (
               <Input
                 {...props}
@@ -120,7 +132,11 @@ export function ProviderFields({
       </fieldset>
       {generic && (
         <>
-          <Field label={t('oidcAdmin.form.scopes')} error={errors.scopes?.message}>
+          <Field
+            label={t('oidcAdmin.form.scopes')}
+            hint={t('oidcAdmin.form.scopesHint')}
+            error={errors.scopes?.message}
+          >
             {(props) => <Input {...props} autoComplete="off" {...form.register('scopes')} />}
           </Field>
           <Check
@@ -150,7 +166,11 @@ export function ProviderFields({
           />
         )}
       </Field>
-      <Check label={t('oidcAdmin.form.enabled')} {...form.register('enabled')} />
+      <Check
+        label={t('oidcAdmin.form.enabled')}
+        hint={t('oidcAdmin.form.enabledHint')}
+        {...form.register('enabled')}
+      />
     </>
   )
 }

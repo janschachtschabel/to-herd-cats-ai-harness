@@ -66,7 +66,7 @@ export function ServersPage() {
   return (
     <div>
       <PageHeader
-        title={t('ai.title')}
+        title={t('ai.pageTitle', { tab: t('ai.tabs.mcpServers') })}
         description={t('mcp.servers.description')}
         actions={
           <>

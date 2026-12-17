@@ -23,15 +23,14 @@ describe('administration', () => {
     expect(api.calls.filter((c) => c.path.startsWith('/api/admin'))).toEqual([])
   })
 
-  test('/admin opens the first administration page one may use', async () => {
+  test('/admin shows the overview of the pages one may use', async () => {
     mockApi({
       'GET /api/auth/me': makeMe(['audit.read']),
       'GET /api/spaces': page([]),
-      'GET /api/admin/audit': page([]),
     })
     const { router } = await renderApp('/admin')
-    await waitFor(() => expect(router.state.location.pathname).toBe('/admin/audit'))
-    expect(await screen.findByText('Keine Einträge.')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Verwaltung' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/admin')
   })
 
   test('admin adds a person', async () => {

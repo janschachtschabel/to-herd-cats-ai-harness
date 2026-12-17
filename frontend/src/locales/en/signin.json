@@ -5,7 +5,7 @@
     "with": "Sign in with {{name}}",
     "failed": "Signing in did not work.",
     "errors": {
-      "link_refused": "There is already an account with this email address. Sign in with your password, then link the account in your profile.",
+      "link_refused": "There is already an account with this email address. Sign in with your password, then link the account in your profile (top right, under your name).",
       "signup_closed": "There is no access here for this account. Please contact the administration.",
       "domain_not_allowed": "Accounts of this domain cannot register themselves here.",
       "email_unverified": "The provider did not send a verified email address.",

@@ -78,12 +78,20 @@ function GoogleAppForm({ onDone }: { onDone: () => void }) {
       >
         {(props) => <Input {...props} autoComplete="off" {...form.register('name')} />}
       </Field>
-      <Field label={t('calendar.admin.apps.clientIdLabel')} error={errors.client_id?.message}>
+      <Field
+        label={t('calendar.admin.apps.clientIdLabel')}
+        hint={t('help.googleApp.clientIdHint')}
+        error={errors.client_id?.message}
+      >
         {(props) => (
           <Input {...props} autoComplete="off" spellCheck={false} {...form.register('client_id')} />
         )}
       </Field>
-      <Field label={t('calendar.admin.apps.secret')} error={errors.secret?.message}>
+      <Field
+        label={t('calendar.admin.apps.secret')}
+        hint={t('help.googleApp.secretHint')}
+        error={errors.secret?.message}
+      >
         {(props) => (
           <Input
             {...props}

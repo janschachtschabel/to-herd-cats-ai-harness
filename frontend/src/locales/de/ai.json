@@ -29,19 +29,19 @@
       "both": "Chat und Embedding"
     },
     "connections": {
-      "description": "Anbieter, die das OpenAI-Protokoll sprechen. Schlüssel werden nur geschrieben, nie angezeigt.",
+      "description": "Hier verbindest du die App mit einem KI-Anbieter (etwa OpenAI, einem Dienst in der EU oder einem Modell im eigenen Haus). Ohne Verbindung hat niemand KI. Schlüssel werden nur geschrieben, nie angezeigt.",
       "empty": "Noch keine Verbindung eingerichtet. Ohne Verbindung hat niemand KI.",
       "listLabel": "Verbindungen",
       "secretNote": "Ein eingegebener Schlüssel wird verschlüsselt gespeichert und nie wieder angezeigt.",
-      "kindHint": "Lässt sich später nicht ändern. „Lokal“ darf http und interne Adressen nutzen.",
+      "kindHint": "OpenAI: der Dienst von OpenAI. OpenAI-kompatibel: jeder Dienst mit derselben Schnittstelle (etwa Mistral oder ein EU-Anbieter). b-api: die KI-Schnittstelle der b-api (WirLernenOnline), ohne Streaming. Lokal: ein Modell im eigenen Haus; darf http und interne Adressen nutzen. Die Art lässt sich später nicht ändern.",
       "kindFixed": "Die Art einer Verbindung ist fest.",
       "baseUrlHint": "Zum Beispiel https://api.openai.com/v1. Leer: die Adresse der Art.",
       "secretStored": "Ein Schlüssel ist gespeichert. Er wird nicht angezeigt.",
       "secretMissing": "Kein Schlüssel gespeichert.",
-      "secretEnvHint": "Name einer Umgebungsvariablen des Servers mit dem Präfix HERD_AI_.",
+      "secretEnvHint": "Name einer Umgebungsvariablen des Servers, beginnend mit HERD_AI_. Nur, wenn der Betrieb den Schlüssel dort hinterlegt hat.",
       "secretEnvPlaceholder": "HERD_AI_…",
       "modelsHint": "Ein Modell je Zeile; das erste ist das Standardmodell. Leer: die Modelle der Art.",
-      "dataLocationHint": "Entscheidet mit der KI-Richtlinie eines Bereichs, ob Inhalte hierher dürfen.",
+      "dataLocationHint": "Extern: Anbieter außerhalb der EU. EU: Anbieter, der Daten nur in der EU verarbeitet. Lokal: im eigenen Haus. Bereiche erlauben in ihrer KI-Richtlinie bestimmte Datenorte; nur dorthin gehen ihre Inhalte.",
       "paramFamilyAuto": "Automatisch",
       "on": "Eingeschaltet",
       "off": "Ausgeschaltet",
@@ -138,7 +138,7 @@
       }
     },
     "usage": {
-      "description": "Verbrauch je Tag (UTC). Kosten nur, wo ein Preis hinterlegt ist.",
+      "description": "Verbrauch je Tag (UTC). Kosten gibt es nur für Modelle mit Preis; Preise trägst du bei der Verbindung ein (Verbindungen → Ändern).",
       "groupBy": "Aufteilen nach",
       "groups": {
         "day": "Nur Tag",
@@ -184,7 +184,9 @@
       "lockPage": "Für KI sperren",
       "unlockPage": "KI-Sperre aufheben",
       "lockFile": "{{name}} für KI sperren",
-      "unlockFile": "KI-Sperre von {{name}} aufheben"
+      "unlockFile": "KI-Sperre von {{name}} aufheben",
+      "confirmTitle": "Diese Seite für KI sperren?",
+      "confirmText": "Agenten und KI-Clients mit Zugangstoken lesen diese Seite und ihre Anhänge ab sofort nicht mehr, auch nicht in Suchen. Aufheben kann die Sperre, wer in diesem Bereich moderiert."
     },
     "budgets": {
       "description": "Tageslimits für den KI-Verbrauch je Organisation, Person oder Agent. Der Tag ist der UTC-Tag. Ist ein Limit erreicht, endet ein Lauf vor seinem nächsten Modellaufruf; ein laufender Aufruf wird nicht abgebrochen, ein Limit kann also um einen Aufruf überschritten werden.",

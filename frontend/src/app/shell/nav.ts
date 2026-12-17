@@ -58,6 +58,7 @@ export interface AdminLink {
     | '/admin/calendar'
     | '/admin/integrations'
     | '/admin/backup'
+    | '/admin/system'
   labelKey:
     | 'nav.users'
     | 'nav.signIn'
@@ -71,6 +72,7 @@ export interface AdminLink {
     | 'nav.calendarSettings'
     | 'nav.integrations'
     | 'nav.backup'
+    | 'nav.system'
   permission: Permission
 }
 
@@ -89,6 +91,8 @@ export const ADMIN_LINKS: readonly AdminLink[] = [
   { to: '/admin/integrations', labelKey: 'nav.integrations', permission: 'mail.manage' },
   // Owners only (plan M9 decision 10): an archive holds every direct message.
   { to: '/admin/backup', labelKey: 'nav.backup', permission: 'backup.manage' },
+  // What the operator configured (plan Schlusspaket Task 8): owners and admins.
+  { to: '/admin/system', labelKey: 'nav.system', permission: 'audit.read' },
 ]
 
 function holds(me: Me | null, permission: Permission): boolean {

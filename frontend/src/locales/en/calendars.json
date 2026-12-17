@@ -246,7 +246,7 @@
     "showAll": "All my calendars",
     "zone": {
       "shown": "Times in {{zone}}.",
-      "differs": "This browser is set to {{zone}}.",
+      "differs": "This browser is set to {{zone}}; your time zone is in your profile (top right, under your name).",
       "change": "Change in your profile"
     },
     "views": {
@@ -705,7 +705,7 @@
       "title": "Sync and feeds",
       "hint": "Both start off, because events leave the house with them. Every change is in the audit.",
       "sync": "Connect one's own calendars",
-      "syncHint": "People (except guests) may connect their external calendars. Switching off pauses every connection; nothing is deleted.",
+      "syncHint": "People (except guests) may connect their external calendars; they find it in the calendar under “Manage calendars” → “Connected calendars”. Switching off pauses every connection; nothing is deleted.",
       "feeds": "Feeds for other calendar apps",
       "feedsHint": "People (except guests) may make feeds of their calendars that other apps fetch with a password. Switching off ends every feed for good.",
       "feedsOffTitle": "Switch feeds off?",
@@ -723,7 +723,7 @@
         "removeText": "While an account uses the app, the calendar refuses. New accounts can no longer connect through it.",
         "remove": "Remove",
         "dialogTitle": "Add Google app",
-        "dialogDescription": "The client ID and client secret are in the Google Cloud Console at the OAuth client (type “Web application”). The secret is stored encrypted and never shown again.",
+        "dialogDescription": "The client ID and client secret are in the Google Cloud Console at the OAuth client (type “Web application”). The secret is stored encrypted and never shown again. The callback address for the Google Cloud Console appears in the list once the app is created.",
         "name": "Name",
         "nameHint": "How people see the app when there are several.",
         "clientIdLabel": "Client ID",
@@ -761,8 +761,7 @@
       "connect": "Connect account",
       "connectTitle": "Connect a calendar account",
       "connectDescription": "Choose where your calendars are. You choose which calendars are synced afterwards.",
-      "unavailable": "Connecting external calendars is not switched on for you.",
-      "syncOff": "Syncing is not switched on for you right now. Your accounts stay; you can disconnect them.",
+      "syncOff": "Syncing is not switched on for you at the moment. Your accounts stay; you can disconnect them. The administration switches it on under calendar settings.",
       "empty": "No calendar account connected yet.",
       "privacy": "Synced events are kept in your personal space. An admin can open your personal space and then sees these events too. With “Availability only” no content is kept here, only the times you are busy.",
       "provider": "Where are your calendars?",
@@ -882,7 +881,8 @@
         "disconnect": "Disconnect",
         "unlink": "Unlink"
       },
-      "linkUnnamed": "Linked calendar"
+      "linkUnnamed": "Linked calendar",
+      "modesHint": "Both ways: changes go there and back. Read only: events come from there and cannot be changed here. Availability only: only busy times, without title or content."
     },
     "conflicts": {
       "title": "Sync conflicts",

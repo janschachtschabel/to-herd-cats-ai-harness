@@ -1,6 +1,7 @@
 import type { UseFormReturn } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import type { Schemas } from '@/lib/api'
+import { HelpRadio } from '@/features/shared/help/HelpRadio'
 
 const POLICIES: readonly Schemas['AgentWritePolicy'][] = ['propose', 'direct']
 
@@ -19,20 +20,13 @@ export function AgentWritePolicyFields({
       <p className="text-xs text-muted-foreground">{t('spaces.agentWrite.hint')}</p>
       <div className="flex flex-col gap-1.5">
         {POLICIES.map((value) => (
-          <label key={value} className="flex items-start gap-2 text-sm">
-            <input
-              type="radio"
-              className="mt-1"
-              value={value}
-              {...form.register('agent_write_policy')}
-            />
-            <span>
-              <span className="font-medium">{t(`spaces.agentWrite.values.${value}`)}</span>
-              <span className="block text-xs text-muted-foreground">
-                {t(`spaces.agentWrite.explain.${value}`)}
-              </span>
-            </span>
-          </label>
+          <HelpRadio
+            key={value}
+            value={value}
+            {...form.register('agent_write_policy')}
+            label={t(`spaces.agentWrite.values.${value}`)}
+            help={t(`spaces.agentWrite.explain.${value}`)}
+          />
         ))}
       </div>
     </fieldset>

@@ -105,7 +105,7 @@
     },
     "spaces": {
       "title": "Bereiche",
-      "hint": "Hier arbeitet der Agent mit der genannten Rolle. Mitglieder fügt man in den Einstellungen eines Bereichs hinzu.",
+      "hint": "Hier arbeitet der Agent mit der genannten Rolle. Mitglied wird er in den Einstellungen eines Bereichs (Bereich → Mitglieder).",
       "listLabel": "Bereiche des Agenten",
       "empty": "Noch in keinem Bereich. Offene Bereiche liest er trotzdem."
     },

@@ -195,7 +195,8 @@
       "kind": "Art",
       "name": "Name",
       "icon": "Symbol",
-      "description": "Beschreibung"
+      "description": "Beschreibung",
+      "iconHint": "Ein Emoji oder ein Zeichen, das vor dem Namen steht."
     },
     "create": {
       "open": "Bereich anlegen",
@@ -220,7 +221,25 @@
       "who": "Person oder Gruppe",
       "addSubmit": "Hinzufügen",
       "noDirectory": "Gäste können keine Personen oder Gruppen suchen und deshalb keine Mitglieder hinzufügen.",
-      "pickRequired": "Bitte eine Person oder Gruppe auswählen."
+      "pickRequired": "Bitte eine Person oder Gruppe auswählen.",
+      "rolesHint": "Leser: lesen und in Kanälen schreiben. Autor: dazu Seiten, Tickets und Termine anlegen und bearbeiten, Team-Postfächer lesen und daraus senden. Moderator: dazu Seiten veröffentlichen und löschen, Tickets zuweisen, Kanäle, Kalender, Drive und Postfächer verwalten. Verwalter: dazu Mitglieder und Einstellungen des Bereichs (nicht dasselbe wie die Systemrolle Administrator).",
+      "ask": {
+        "remove": {
+          "title": "{{name}} aus dem Bereich entfernen?",
+          "text": "{{name}} sieht den Bereich danach nicht mehr, außer er ist offen. Was {{name}} hier geschrieben hat, bleibt.",
+          "confirm": "Entfernen"
+        },
+        "giveAdmin": {
+          "title": "{{name}} zum Verwalter machen?",
+          "text": "{{name}} darf dann Mitglieder und Einstellungen dieses Bereichs ändern.",
+          "confirm": "Verwalter machen"
+        },
+        "lowerOwn": {
+          "title": "Deine eigene Rolle auf „{{role}}“ setzen?",
+          "text": "Du verlierst damit Rechte in diesem Bereich. Zurückgeben kann sie dir nur, wer den Bereich verwaltet.",
+          "confirm": "Rolle ändern"
+        }
+      }
     },
     "review": {
       "title": "Prüffrist für Seiten",
@@ -228,6 +247,13 @@
       "on": "Seiten regelmäßig prüfen",
       "days": "Prüfen alle … Tage",
       "range": "Eine ganze Zahl von 7 bis 730 Tagen."
+    },
+    "rules": {
+      "line": "KI: {{ai}} · Agenten: {{write}} · Prüffrist: {{review}}",
+      "restricted": "nur {{locations}}",
+      "noReview": "keine",
+      "reviewDays_one": "{{count}} Tag",
+      "reviewDays_other": "{{count}} Tage"
     }
   },
   "users": {
@@ -264,7 +290,7 @@
       "action": "Deaktivieren",
       "openNamed": "{{name}} deaktivieren",
       "title": "Person deaktivieren?",
-      "text": "{{name}} wird sofort abgemeldet und kann sich nicht mehr anmelden. Mitgliedschaften bleiben erhalten."
+      "text": "{{name}} wird sofort abgemeldet und kann sich nicht mehr anmelden. Ihre Kalender-Feeds enden für immer; Kalender-Abgleich, Drive- und Mail-Verbindungen ruhen, ihre Zugangstoken gelten nicht, und Agenten, für die sie verantwortlich ist, arbeiten nicht. Mitgliedschaften bleiben. Rückgängig: „Reaktivieren“ (die Feeds legt sie neu an)."
     },
     "reactivate": {
       "action": "Reaktivieren",

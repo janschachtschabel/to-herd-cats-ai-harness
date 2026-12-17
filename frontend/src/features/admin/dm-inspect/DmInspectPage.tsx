@@ -52,7 +52,7 @@ export function DmInspectPage() {
         <AlertDescription>{t('dmInspect.rules')}</AlertDescription>
       </Alert>
       <div className="mb-6 max-w-md">
-        <Field label={t('dmInspect.person')}>
+        <Field label={t('dmInspect.person')} hint={t('dmInspect.personHint')}>
           {(props) => (
             <DirectoryCombobox
               control={props}

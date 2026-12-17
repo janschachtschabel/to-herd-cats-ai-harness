@@ -4,6 +4,7 @@ import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/native-select'
 import { DATA_LOCATIONS } from '@/features/ai/display'
 import { Field } from '@/features/shared/forms'
+import { HelpCheck } from '@/features/shared/help/HelpCheck'
 import { localized, type CatalogEntry } from '../display'
 import { needsOf, type InstallValues } from './installForm'
 
@@ -170,10 +171,11 @@ export function InstallFields({
           </NativeSelect>
         )}
       </Field>
-      <label className="inline-flex items-center gap-2 text-sm">
-        <input type="checkbox" {...form.register('enabled')} />
-        {t('mcp.servers.fields.enabled')}
-      </label>
+      <HelpCheck
+        label={t('mcp.servers.fields.enabled')}
+        help={t('mcp.servers.enabledHint')}
+        {...form.register('enabled')}
+      />
     </>
   )
 }

@@ -75,7 +75,7 @@
       "files": "Files",
       "fileCount": "{{count}} ({{size}})",
       "createdAt": "Created on {{at}}.",
-      "key": "Key (HERD_SECRET_KEY)",
+      "key": "Secret key (HERD_SECRET_KEY)",
       "keys": {
         "match": "fits",
         "mismatch": "does not fit",

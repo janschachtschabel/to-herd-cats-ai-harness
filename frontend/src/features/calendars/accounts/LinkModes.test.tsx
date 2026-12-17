@@ -113,6 +113,8 @@ describe('choosing calendars and their modes', () => {
     const row = await screen.findByRole('listitem', { name: 'Arbeit' })
     const mode = within(row).getByRole('combobox', { name: 'Abgleich für Arbeit' })
     expect(mode).toHaveValue('two_way')
+    // CA2: what each mode does is read with the select.
+    expect(mode).toHaveAccessibleDescription(/Nur Verfügbarkeit: nur belegte Zeiten/)
     await user.selectOptions(mode, 'read_only')
     const leaving = await screen.findByRole('dialog', { name: 'Nur noch lesen?' })
     expect(leaving).toHaveTextContent('nur noch beim Kalenderdienst')

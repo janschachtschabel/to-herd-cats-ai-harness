@@ -18975,6 +18975,76 @@
         "title": "SessionLimitsOut",
         "type": "object"
       },
+      "SettingGroupOut": {
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "settings": {
+            "items": {
+              "$ref": "#/components/schemas/SettingOut"
+            },
+            "title": "Settings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "key",
+          "settings"
+        ],
+        "title": "SettingGroupOut",
+        "type": "object"
+      },
+      "SettingOut": {
+        "properties": {
+          "default": {
+            "title": "Default",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "shown": {
+            "enum": [
+              "value",
+              "set",
+              "unset"
+            ],
+            "title": "Shown",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "name",
+          "value",
+          "shown",
+          "default"
+        ],
+        "title": "SettingOut",
+        "type": "object"
+      },
       "SignupDecisionIn": {
         "additionalProperties": false,
         "description": "Approve or reject a waiting account: the version the client read (409).",
@@ -20903,6 +20973,27 @@
           "new"
         ],
         "title": "SystemEntryOut",
+        "type": "object"
+      },
+      "SystemInfoOut": {
+        "properties": {
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/SettingGroupOut"
+            },
+            "title": "Groups",
+            "type": "array"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "groups"
+        ],
+        "title": "SystemInfoOut",
         "type": "object"
       },
       "SystemRole": {
@@ -25770,6 +25861,27 @@
         "summary": "Check Provider",
         "tags": [
           "oidc"
+        ]
+      }
+    },
+    "/api/admin/system": {
+      "get": {
+        "operationId": "get_system_info_api_admin_system_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SystemInfoOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get System Info",
+        "tags": [
+          "system"
         ]
       }
     },

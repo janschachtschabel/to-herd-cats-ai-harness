@@ -9,6 +9,7 @@ import {
   Plug,
   ScrollText,
   Search,
+  Server,
   Shield,
   Sparkles,
   Tags,
@@ -42,6 +43,7 @@ const ADMIN_ICONS: Record<AdminLink['to'], typeof UserRound> = {
   '/admin/calendar': CalendarCog,
   '/admin/integrations': Plug,
   '/admin/backup': DatabaseBackup,
+  '/admin/system': Server,
 }
 
 /** The number of self-registered accounts awaiting approval, beside "Personen" (the
@@ -64,10 +66,15 @@ function AdminSection() {
   return (
     <>
       <SectionHeading>
-        <span className="inline-flex items-center gap-1.5">
+        {/* The overview of every page one may open (plan Schlusspaket Task 8). */}
+        <Link
+          to="/admin"
+          activeOptions={{ exact: true }}
+          className="inline-flex items-center gap-1.5 rounded-sm hover:text-sidebar-foreground"
+        >
           <Shield className="size-3.5" aria-hidden />
           {t('nav.admin')}
-        </span>
+        </Link>
       </SectionHeading>
       <ul className="flex flex-col gap-0.5">
         {links.map((link) => {

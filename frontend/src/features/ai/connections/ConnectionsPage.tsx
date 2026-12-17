@@ -25,7 +25,7 @@ export function ConnectionsPage() {
   return (
     <div>
       <PageHeader
-        title={t('ai.title')}
+        title={t('ai.pageTitle', { tab: t('ai.tabs.connections') })}
         description={t('ai.connections.description')}
         actions={
           <Button onClick={() => setCreating(true)}>

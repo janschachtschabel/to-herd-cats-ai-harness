@@ -90,7 +90,8 @@
         "paused": "Pausiert",
         "paused_switch": "Pausiert, solange Google Drive ausgeschaltet ist"
       },
-      "noConnect": "Eine neue Drive-Verbindung kannst du nicht anlegen; deine bestehenden kannst du lösen."
+      "noConnect": "Eine neue Drive-Verbindung kannst du nicht anlegen; deine bestehenden kannst du lösen.",
+      "labelHint": "So heißt die Verbindung in Listen, etwa „Arbeit“, wenn du mehrere hast."
     },
     "space": {
       "title": "Google Drive des Bereichs",
@@ -145,7 +146,7 @@
     "attach": {
       "title": "Drive-Datei anhängen",
       "description": "Wähle eine Datei oder einen Ordner aus Google Drive oder füge eine Drive-Adresse ein.",
-      "noSource": "Du hast keine Drive-Verbindung, über die du anhängen kannst.",
+      "noSource": "Du hast keine Drive-Verbindung, über die du anhängen kannst. Deine eigene legst du im Profil an (oben rechts unter deinem Namen).",
       "toProfile": "Im Profil verbinden",
       "take": "Anhängen",
       "source": "Über",
@@ -205,13 +206,13 @@
       "switchesTitle": "Schalter",
       "switchesHint": "Ausgeschaltet verbindet niemand Neues; bestehende Verbindungen ruhen, bis wieder eingeschaltet wird.",
       "drive": "Google Drive",
-      "driveHint": "Personen und Bereiche dürfen Google Drive verbinden.",
+      "driveHint": "Personen und Bereiche dürfen Google Drive verbinden: Personen in ihrem Profil (oben rechts unter dem eigenen Namen), Bereiche in den Bereichseinstellungen. Gelesen wird nur, nie geändert. Zuerst brauchst du unten eine Google-App für Drive.",
       "mail": "E-Mail",
-      "mailHint": "Personen und Bereiche dürfen Postfächer verbinden.",
+      "mailHint": "Personen und Bereiche dürfen Postfächer verbinden (IMAP oder Gmail), Mails lesen, beantworten und in Tickets übernehmen. Für Gmail brauchst du unten eine Google-App. IMAP-Server auf anderen als den üblichen Ports gehen nur, wenn der Betrieb sie freigibt (HERD_MAIL_ALLOWED_HOSTS).",
       "apps": {
         "title": "Google-Apps für Drive",
         "hint": "Über eine Google-App holen Personen und Bereiche ihre Zustimmung bei Google ein. Die App braucht nur Lesezugriff auf Drive.",
-        "create": "Google-App anlegen",
+        "create": "Google-App anlegen …",
         "empty": "Noch keine Google-App für Drive.",
         "clientId": "Client-ID {{id}}",
         "removeItem": "Entfernen",
@@ -221,11 +222,11 @@
         "remove": "Entfernen",
         "inUse": "Über diese App laufen noch Drive-Verbindungen. Ihre Personen oder Bereiche müssen sie zuerst trennen.",
         "dialogTitle": "Google-App für Drive anlegen",
-        "dialogDescription": "Trage die Daten aus der Google Cloud Console ein. Der geheime Schlüssel wird verschlüsselt gespeichert und nie wieder angezeigt.",
+        "dialogDescription": "Trage die Daten aus der Google Cloud Console ein. Das Client-Secret wird verschlüsselt gespeichert und nie wieder angezeigt. Die Rückruf-Adresse für die Google Cloud Console erscheint nach dem Anlegen in der Liste.",
         "required": "Bitte fülle alle Felder aus.",
         "name": "Name",
         "clientIdLabel": "Client-ID",
-        "secret": "Client-Geheimnis",
+        "secret": "Client-Secret",
         "submit": "Anlegen"
       },
       "accounts": {

@@ -22,13 +22,16 @@ export function PersonalAgentsSwitch({
         <h2 id={`${id}-heading`} className="font-semibold">
           {t('ai.assignments.personal.title')}
         </h2>
-        <p className="text-sm text-muted-foreground">{t('ai.assignments.personal.hint')}</p>
+        <p id={`${id}-hint`} className="text-sm text-muted-foreground">
+          {t('ai.assignments.personal.hint')}
+        </p>
       </div>
       <label htmlFor={id} className="flex items-center gap-2 text-sm">
         <input
           id={id}
           type="checkbox"
           className="size-4 accent-primary"
+          aria-describedby={`${id}-hint`}
           checked={overview.personal_agents}
           disabled={save.isPending}
           onChange={(event) =>

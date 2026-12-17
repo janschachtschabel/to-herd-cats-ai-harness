@@ -22,11 +22,12 @@ function api(extra: Record<string, unknown> = {}, permissions: Permission[] = ['
 afterEach(() => vi.unstubAllGlobals())
 
 describe('my Drive connections', () => {
-  test('without drive.connect and with none, nothing is shown or offered', async () => {
+  test('without drive.connect and with none, it says why and offers nothing (P4)', async () => {
     const mocked = api({}, [])
     await renderWithRouter(<DriveAccounts />)
     await waitFor(() => expect(mocked.find('GET', '/api/drive/accounts')).toHaveLength(1))
-    expect(screen.queryByRole('heading', { name: 'Google Drive' })).toBeNull()
+    expect(await screen.findByRole('heading', { name: 'Google Drive' })).toBeInTheDocument()
+    expect(screen.getByText(/in dieser Installation ausgeschaltet/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Mit Google Drive verbinden' })).toBeNull()
     expect(mocked.find('GET', '/api/drive/apps')).toHaveLength(0)
   })

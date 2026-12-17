@@ -11,6 +11,7 @@ import {
   PageHeader,
 } from '@/features/shared/states'
 import { ArchivesSection } from './ArchivesSection'
+import { BackupPlan } from './BackupPlan'
 import { CheckView } from './CheckView'
 import { useBackupRuns, useCheckArchive, useStartBackup } from './queries'
 import { ReplaceDialog } from './ReplaceDialog'
@@ -46,6 +47,8 @@ export function BackupPage() {
           </Button>
         }
       />
+      <p className="-mt-2 mb-4 text-xs text-muted-foreground">{t('backup.workerHint')}</p>
+      <BackupPlan />
       <RestoreNotice started={started} />
       {start.isError && <SaveError error={start.error} />}
 

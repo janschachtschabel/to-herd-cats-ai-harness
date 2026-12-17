@@ -68,6 +68,7 @@ export function AgentFields({
             form.setValue('model', next?.model ?? '', { shouldValidate: submitted })
           }}
         />
+        <p className="text-xs text-muted-foreground">{t('agents.fields.modelHint')}</p>
         {(errors.connection_id || errors.model) && (
           <p className="text-xs text-destructive">{t('agents.fields.modelRequired')}</p>
         )}
@@ -102,7 +103,11 @@ export function AgentFields({
             </NativeSelect>
           )}
         </Field>
-        <Field label={t('agents.fields.maxSteps')} error={errors.max_steps?.message}>
+        <Field
+          label={t('agents.fields.maxSteps')}
+          hint={t('agents.fields.maxStepsHint')}
+          error={errors.max_steps?.message}
+        >
           {(props) => (
             <Input
               {...props}
@@ -113,7 +118,11 @@ export function AgentFields({
             />
           )}
         </Field>
-        <Field label={t('agents.fields.maxRuntime')} error={errors.max_runtime_seconds?.message}>
+        <Field
+          label={t('agents.fields.maxRuntime')}
+          hint={t('agents.fields.maxRuntimeHint')}
+          error={errors.max_runtime_seconds?.message}
+        >
           {(props) => (
             <Input
               {...props}

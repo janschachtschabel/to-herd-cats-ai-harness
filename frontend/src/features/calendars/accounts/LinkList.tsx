@@ -1,6 +1,6 @@
 import type { UseQueryResult } from '@tanstack/react-query'
 import { useQueryClient } from '@tanstack/react-query'
-import { useState, type RefObject } from 'react'
+import { useId, useState, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { NativeSelect } from '@/components/ui/native-select'
@@ -30,6 +30,7 @@ export function LinkList({
 }) {
   const { t } = useTranslation()
   const nameOf = useLinkName()
+  const modesHint = useId()
   return (
     <div className="flex flex-col gap-2">
       <h3 className="text-sm font-semibold">{t('calendar.accounts.links')}</h3>
@@ -40,18 +41,24 @@ export function LinkList({
       ) : links.data.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t('calendar.accounts.noLinks')}</p>
       ) : (
-        <ul className="flex flex-col divide-y rounded-md border">
-          {links.data.map((link) => (
-            <LinkRow
-              key={link.id}
-              link={link}
-              name={nameOf(link)}
-              syncing={syncing}
-              heading={heading}
-              copies={link.id === copyLinkId}
-            />
-          ))}
-        </ul>
+        <>
+          <p id={modesHint} className="text-xs text-muted-foreground">
+            {t('calendar.accounts.modesHint')}
+          </p>
+          <ul className="flex flex-col divide-y rounded-md border">
+            {links.data.map((link) => (
+              <LinkRow
+                modesHint={modesHint}
+                key={link.id}
+                link={link}
+                name={nameOf(link)}
+                syncing={syncing}
+                heading={heading}
+                copies={link.id === copyLinkId}
+              />
+            ))}
+          </ul>
+        </>
       )}
     </div>
   )
@@ -63,7 +70,9 @@ function LinkRow({
   syncing,
   heading,
   copies,
+  modesHint,
 }: {
+  modesHint: string
   link: Link
   name: string
   syncing: boolean
@@ -96,6 +105,7 @@ function LinkRow({
             <div className="w-64">
               <NativeSelect
                 aria-label={t('calendar.accounts.modeFor', { name })}
+                aria-describedby={modesHint}
                 value={link.mode}
                 disabled={setMode.isPending}
                 onChange={(event) => choose(event.target.value as LinkMode)}

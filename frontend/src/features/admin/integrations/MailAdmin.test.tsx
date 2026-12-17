@@ -88,7 +88,7 @@ describe('mail in the administration', () => {
         apiError(409, 'oauth_client.in_use', 'in use'),
     })
     const { user } = await renderApp('/admin/integrations')
-    await user.click(await screen.findByRole('button', { name: 'App anlegen …' }))
+    await user.click(await screen.findByRole('button', { name: 'Google-App anlegen …' }))
     const dialog = await screen.findByRole('dialog')
     await user.type(within(dialog).getByLabelText('Name'), 'Zweite')
     await user.type(within(dialog).getByLabelText('Client-ID'), 'xyz')

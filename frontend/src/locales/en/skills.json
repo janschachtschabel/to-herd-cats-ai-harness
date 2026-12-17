@@ -74,7 +74,7 @@
       "description": "A SKILL.md, or a ZIP of skill folders (one SKILL.md per folder).",
       "safe": "Nothing in a skill is run: only the text of the SKILL.md is taken.",
       "file": "File (SKILL.md or ZIP)",
-      "fileHint": "At most 10 MB.",
+      "fileHint": "A SKILL.md or a ZIP file with folders that each hold a SKILL.md; at most 10 MB. Existing names are not overwritten.",
       "submit": "Import",
       "created_one": "{{count}} skill created",
       "created_other": "{{count}} skills created",

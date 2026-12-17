@@ -22,7 +22,10 @@ export function McpAdminPage() {
       : t('tokens.admin.ownerPerson', { name: token.user.name })
   return (
     <div>
-      <PageHeader title={t('ai.title')} description={t('tokens.admin.description')} />
+      <PageHeader
+        title={t('ai.pageTitle', { tab: t('ai.tabs.mcp') })}
+        description={t('tokens.admin.description')}
+      />
       <AiAdminTabs />
       <div className="flex max-w-3xl flex-col gap-8">
         {settings.isPending ? (

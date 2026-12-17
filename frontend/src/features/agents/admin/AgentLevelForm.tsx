@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { SaveError } from '@/features/shared/forms'
+import { HelpRadio } from '@/features/shared/help/HelpRadio'
 import { useSetAgentLevel } from '../adminQueries'
 import { LEVELS, offeredLevels } from '../levels'
 
@@ -45,21 +46,14 @@ export function AgentLevelForm({
         <p className="text-sm text-muted-foreground">{t('agents.level.hint')}</p>
         <div className="flex flex-col gap-2">
           {offered.map((value) => (
-            <label key={value} className="flex items-start gap-2 text-sm">
-              <input
-                type="radio"
-                name="agent-level"
-                className="mt-1 accent-primary"
-                checked={chosen === value}
-                onChange={() => setChosen(value)}
-              />
-              <span>
-                <span className="font-medium">{t(`agents.level.names.${value}`)}</span>
-                <span className="block text-xs text-muted-foreground">
-                  {t(`${explainKey}.${value}`)}
-                </span>
-              </span>
-            </label>
+            <HelpRadio
+              key={value}
+              name="agent-level"
+              checked={chosen === value}
+              onChange={() => setChosen(value)}
+              label={t(`agents.level.names.${value}`)}
+              help={t(`${explainKey}.${value}`)}
+            />
           ))}
         </div>
         {withheld && (

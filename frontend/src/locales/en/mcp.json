@@ -45,7 +45,7 @@
       "unchanged": "Tool list read: nothing new."
     },
     "servers": {
-      "description": "External MCP servers as a source of tools for agents. Every tool is approved one by one and classified as reading or writing.",
+      "description": "An MCP server is a service outside this app (say GitHub) that offers agents tools. You approve each tool on its own and class it as reading or writing; when the server changes a tool, the app notices by its fingerprint and blocks it until you approve it again.",
       "listLabel": "MCP servers",
       "empty": "No MCP server set up yet.",
       "toCatalog": "From the catalogue",
@@ -168,7 +168,7 @@
     },
     "connectors": {
       "title": "Shared connectors",
-      "description": "The organisation's stored access to external servers: a token, a key in a header of its own, or OAuth. Secrets are only ever written, never shown.",
+      "description": "A connector is stored access to an outside service that agents use through MCP servers: a token, a key in a header of its own, or a sign-in through OAuth. You need an OAuth app when people should sign in to the service themselves. Secrets are only written, never shown.",
       "listLabel": "Shared connectors",
       "empty": "No shared connector yet.",
       "secretNote": "A key is stored encrypted and never shown again.",

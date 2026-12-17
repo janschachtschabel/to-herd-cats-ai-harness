@@ -1,0 +1,277 @@
+{
+  "audit": {
+    "actions": {
+      "access_token": {
+        "created": "Access token created",
+        "revoked": "Access token revoked"
+      },
+      "agent": {
+        "admin_access": "Personal agent opened as administrator",
+        "created": "Agent created",
+        "deleted": "Agent deleted",
+        "skills_changed": "Agent skills changed",
+        "tools_changed": "Agent tools changed",
+        "updated": "Agent changed"
+      },
+      "ai_assignment": {
+        "default_set": "Default AI assignment set",
+        "groups_set": "Group AI assignment set",
+        "personal_agents_set": "Personal agents allowed or forbidden",
+        "user_removed": "Person AI assignment removed",
+        "user_set": "Person AI assignment set"
+      },
+      "ai_budget": {
+        "removed": "AI budget removed",
+        "set": "AI budget set"
+      },
+      "ai_connection": {
+        "created": "AI connection created",
+        "deleted": "AI connection deleted",
+        "models_listed": "AI connection models listed",
+        "updated": "AI connection changed"
+      },
+      "attachment": {
+        "ai_lock_set": "Attachment AI lock set",
+        "deleted": "Attachment deleted",
+        "uploaded": "Attachment uploaded"
+      },
+      "automation": {
+        "created": "Automation created",
+        "deleted": "Automation deleted",
+        "paused": "Automation paused",
+        "resumed": "Automation resumed",
+        "run_now": "Automation run now",
+        "taken_over": "Automation taken over",
+        "updated": "Automation changed"
+      },
+      "backup": {
+        "checked": "Archive checked",
+        "created": "Backup made",
+        "downloaded": "Archive downloaded",
+        "requested": "Backup requested",
+        "restore_failed": "Restore failed",
+        "restore_requested": "Restore requested",
+        "restored": "Backup restored",
+        "uploaded": "Archive uploaded"
+      },
+      "calendar": {
+        "account_connected": "Calendar account connected",
+        "account_disconnected": "Calendar account disconnected",
+        "account_identity_relearned": "Calendar account identity relearned",
+        "account_paused": "Calendar account paused",
+        "account_resumed": "Calendar account resumed",
+        "admin_write": "Event changed as administrator",
+        "copy_target_set": "Invitation target set",
+        "imported": "Calendar imported",
+        "link_changed": "Calendar link changed",
+        "linked": "Calendar linked",
+        "private_read": "Private event read as administrator",
+        "settings_set": "Calendar settings changed",
+        "subscribed": "Calendar subscribed",
+        "subscription_changed": "Calendar subscription changed",
+        "sync_paused": "Calendar sync paused",
+        "sync_resumed": "Calendar sync resumed",
+        "unlinked": "Calendar unlinked",
+        "unsubscribed": "Calendar unsubscribed"
+      },
+      "calendar_feed": {
+        "created": "Calendar feed created",
+        "ended": "Calendar feeds ended",
+        "revoked": "Calendar feed revoked"
+      },
+      "channel": {
+        "archived": "Channel archived",
+        "created": "Channel created",
+        "unarchived": "Channel unarchived",
+        "updated": "Channel changed"
+      },
+      "connector": {
+        "connected": "Connector connected",
+        "created": "Connector created",
+        "deleted": "Connector deleted",
+        "disconnected": "Connector disconnected",
+        "secret_set": "Connector secret set",
+        "updated": "Connector changed"
+      },
+      "conversation": {
+        "fresh_start": "Agent conversation started afresh"
+      },
+      "demo": {
+        "load_failed": "Demo data load failed",
+        "load_requested": "Demo data requested",
+        "loaded": "Demo data loaded",
+        "people_locked": "Demo people locked"
+      },
+      "drive": {
+        "account_identity_relearned": "Drive connection identity relearned",
+        "connected": "Google Drive connected",
+        "disconnected": "Google Drive disconnected",
+        "link_locked": "Drive link AI lock set",
+        "paused": "Drive connections paused",
+        "renamed": "Drive connection renamed",
+        "resumed": "Drive connections resumed",
+        "taken_over": "Drive file taken over as a page"
+      },
+      "integrations": {
+        "settings_set": "Integrations switched"
+      },
+      "mail": {
+        "changed": "Mailbox changed",
+        "connected": "Mailbox connected",
+        "disconnected": "Mailbox disconnected",
+        "paused": "Mailboxes paused",
+        "resumed": "Mailboxes resumed",
+        "sent": "Mail sent",
+        "taken_over": "Mail taken over",
+        "unknown_discarded": "Mail of unknown outcome discarded"
+      },
+      "maintenance": {
+        "ended": "Maintenance ended",
+        "started": "Maintenance started"
+      },
+      "mcp": {
+        "settings_set": "MCP access changed",
+        "write_call": "Writing tool called over MCP"
+      },
+      "mcp_server": {
+        "created": "MCP server created",
+        "deleted": "MCP server deleted",
+        "refreshed": "MCP server tools refreshed",
+        "updated": "MCP server changed"
+      },
+      "mcp_tool": {
+        "approved": "MCP tool approved",
+        "blocked": "MCP tool blocked",
+        "classified": "MCP tool classified"
+      },
+      "oauth_client": {
+        "created": "OAuth app created",
+        "deleted": "OAuth app deleted",
+        "updated": "OAuth app changed"
+      },
+      "oidc_provider": {
+        "created": "Sign-in provider created",
+        "deleted": "Sign-in provider deleted",
+        "updated": "Sign-in provider changed"
+      },
+      "page": {
+        "ai_lock_set": "Page AI lock set",
+        "created": "Page created",
+        "moved": "Page moved",
+        "published": "Page published",
+        "purged": "Page purged",
+        "restored": "Page restored",
+        "reviewed": "Page reviewed",
+        "tags_set": "Page tags set",
+        "trashed": "Page trashed",
+        "version_restored": "Page version restored"
+      },
+      "proposal": {
+        "accepted": "Proposal accepted",
+        "rejected": "Proposal rejected"
+      },
+      "skill": {
+        "archived": "Skill archived",
+        "created": "Skill created",
+        "imported": "Skill imported",
+        "library_adopted": "Skill adopted from the library",
+        "restored": "Skill version restored",
+        "unarchived": "Skill unarchived",
+        "updated": "Skill changed"
+      },
+      "space": {
+        "imported": "Space imported"
+      },
+      "sprint": {
+        "closed": "Sprint closed",
+        "created": "Sprint created",
+        "started": "Sprint started"
+      },
+      "tag": {
+        "created": "Tag created",
+        "deleted": "Tag deleted",
+        "updated": "Tag changed"
+      },
+      "ticket": {
+        "assigned": "Ticket assigned",
+        "cancelled": "Ticket cancelled",
+        "created": "Ticket created",
+        "tags_set": "Ticket tags set"
+      },
+      "ticket_status": {
+        "created": "Ticket status created",
+        "deleted": "Ticket status deleted",
+        "updated": "Ticket status changed"
+      },
+      "user": {
+        "identity_linked": "Sign-in account linked",
+        "identity_unlinked": "Sign-in account unlinked",
+        "self_registered": "Self-registered",
+        "signup_approved": "Sign-up approved",
+        "signup_rejected": "Sign-up rejected",
+        "totp_disabled": "Second factor switched off",
+        "totp_enabled": "Second factor switched on",
+        "totp_locked": "Second factor locked",
+        "totp_recovery_codes_renewed": "Recovery codes renewed",
+        "totp_reset": "Second factor reset"
+      }
+    },
+    "areas": {
+      "people": "People and sign-in",
+      "spaces": "Spaces, pages and tickets",
+      "messages": "Messages",
+      "ai": "AI and agents",
+      "mcp": "MCP and access",
+      "calendar": "Calendar",
+      "drive": "Google Drive",
+      "mail": "Mail",
+      "operation": "Operation"
+    },
+    "filter": {
+      "actorHint": "Shows only what this person did.",
+      "actionHint": "Every action the app records, ordered by area."
+    },
+    "values": {
+      "on": "on",
+      "off": "off"
+    },
+    "detailKeys": {
+      "changes": "Changes",
+      "fields": "Fields",
+      "space_id": "Space (ID)",
+      "calendar_id": "Calendar (ID)",
+      "link_id": "Link (ID)",
+      "status_id": "Status (ID)",
+      "session_id": "Session (ID)",
+      "scope": "Applies to",
+      "via": "Via",
+      "enabled": "Switched on",
+      "others": "Others",
+      "no_ai": "Locked for AI",
+      "pages": "Pages",
+      "change": "Change",
+      "number": "Number",
+      "move_open_to": "Open tickets to",
+      "created": "New",
+      "updated": "Changed",
+      "unchanged": "Unchanged",
+      "skipped": "Skipped",
+      "from": "From",
+      "to": "To",
+      "mode": "Mode",
+      "count": "Count",
+      "time_zone": "Time zone",
+      "sync_enabled": "Connect own calendars",
+      "feeds_enabled": "Feeds",
+      "drive_enabled": "Google Drive",
+      "mail_enabled": "Mail",
+      "tokens_enabled": "Access tokens",
+      "level": "Level",
+      "archive": "Archive",
+      "provider": "Provider",
+      "user_id": "Person (ID)",
+      "agent_id": "Agent (ID)",
+      "mailbox_id": "Mailbox (ID)"
+    }
+  }
+}

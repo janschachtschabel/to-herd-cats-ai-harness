@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQueryClient, type InfiniteData } from '@tanstack/react-query'
 import { useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -48,6 +48,7 @@ function EditUserForm({ user, onDone }: { user: User; onDone: () => void }) {
     },
   })
   const errors = form.formState.errors
+  const role = useWatch({ control: form.control, name: 'system_role' })
 
   // There is no single-person endpoint: reload the list and take this person's version.
   const reload = async () => {
@@ -68,7 +69,7 @@ function EditUserForm({ user, onDone }: { user: User; onDone: () => void }) {
         {(props) => <Input {...props} {...form.register('name')} />}
       </Field>
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field label={t('users.fields.role')}>
+        <Field label={t('users.fields.role')} hint={t('users.fields.roleHint')}>
           {(props) => (
             <NativeSelect {...props} {...form.register('system_role')}>
               {SYSTEM_ROLES.map((role) => (
@@ -91,6 +92,11 @@ function EditUserForm({ user, onDone }: { user: User; onDone: () => void }) {
           )}
         </Field>
       </div>
+      {role === 'guest' && user.system_role !== 'guest' && (
+        <p role="note" className="rounded-md border p-2 text-xs text-muted-foreground">
+          {t('users.edit.toGuest')}
+        </p>
+      )}
       <Field
         label={t('users.fields.newPassword')}
         hint={t('users.edit.passwordHint')}

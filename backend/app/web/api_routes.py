@@ -67,6 +67,7 @@ from app.modules.skills import proposal_router as skill_proposals
 from app.modules.skills import router as skills
 from app.modules.skills import transfer_router as skill_transfer
 from app.modules.spaces.router import router as spaces_router
+from app.modules.system_info.router import router as system_info_router
 from app.modules.tags.router import router as tags_router
 from app.modules.tickets import link_router as ticket_links
 from app.modules.tickets import my_board_router as my_board
@@ -214,4 +215,5 @@ def api_router() -> APIRouter:
     api.include_router(skill_proposals.skill_proposals, dependencies=COUNTED)
     api.include_router(backups_router)
     api.include_router(demo_router)
+    api.include_router(system_info_router)  # a read, not counted
     return api

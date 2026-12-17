@@ -73,7 +73,7 @@ export function GroupMembers({ groupId }: { groupId: string }) {
       <LoadMore hasMore={members.hasMore} loading={members.loadingMore} onLoad={members.loadMore} />
       <form onSubmit={onAdd} className="flex flex-wrap items-end gap-2 rounded-lg border p-4">
         <div className="min-w-64 flex-1">
-          <Field label={t('groups.members.add')}>
+          <Field label={t('groups.members.add')} hint={t('groups.members.addHint')}>
             {(props) => (
               <NativeSelect
                 {...props}

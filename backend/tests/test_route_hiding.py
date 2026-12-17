@@ -3,7 +3,8 @@ a space, page, conversation, message, ticket status, ticket, sprint or calendar 
 a role
 answers 404 exactly like something that does not exist; so does a page proposal, a
 skill proposal one may not decide, a skill for people without AI, one's access
-tokens without `mcp.use`, and the backups for anyone but an owner."""
+tokens without `mcp.use`, the backups for anyone but an owner, and the operator's settings
+for anyone without `audit.read`."""
 
 from datetime import UTC, date, datetime
 
@@ -53,6 +54,7 @@ async def test_agent_and_run_routes_do_not_exist_for_people_without_the_right(
         "question": "question.not_found",
         "automation": "automation.not_found",
         "backup": "backup.not_found",
+        "system": "system.not_found",
     }
     for client in (member_client, guest_client):
         for method, template, guard in ROUTES:

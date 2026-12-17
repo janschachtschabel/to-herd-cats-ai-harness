@@ -7,7 +7,7 @@
       "title": "E-Mail",
       "description": "Posteingang deiner Postfächer und der Team-Postfächer deiner Bereiche. Mails werden bei jedem Öffnen beim Server gelesen und hier nicht gespeichert.",
       "mailbox": "Postfach",
-      "none": "Du hast noch kein Postfach, das du lesen kannst. Eigene Postfächer verbindest du im Profil, Team-Postfächer auf der Seite eines Bereichs.",
+      "none": "Du hast noch kein Postfach, das du lesen kannst. Eigene Postfächer verbindest du im Profil (oben rechts unter deinem Namen), Team-Postfächer auf der Seite eines Bereichs.",
       "toProfile": "Zum Profil",
       "inbox": "Posteingang",
       "drafts": "Entwürfe",
@@ -141,7 +141,7 @@
     },
     "mailboxes": {
       "title": "E-Mail",
-      "hint": "Verbinde dein Postfach (IMAP oder Gmail), um Mails hier zu lesen, zu beantworten und in Tickets zu übernehmen. Agenten lesen es nicht.",
+      "hint": "Verbinde dein Postfach (IMAP oder Gmail), um Mails hier zu lesen, zu beantworten und in Tickets zu übernehmen. Deine Agenten lesen es nur, wenn du es unten für sie öffnest.",
       "off": "E-Mail ist in dieser Installation ausgeschaltet. Bestehende Postfächer ruhen.",
       "noConnect": "Ein neues Postfach kannst du nicht verbinden; deine bestehenden kannst du lösen.",
       "empty": "Noch kein Postfach verbunden.",
@@ -206,7 +206,11 @@
       "part": {
         "imap": "Beim IMAP-Server: {{text}}",
         "smtp": "Beim SMTP-Server: {{text}}"
-      }
+      },
+      "labelHint": "So heißt das Postfach in Listen, etwa „Arbeit“, wenn du mehrere hast. Leer: die Adresse.",
+      "imapPortHint": "Meist 993. Andere Ports nur, wenn der Betrieb den Server freigegeben hat.",
+      "smtpPortHint": "Meist 465 oder 587. Andere Ports nur, wenn der Betrieb den Server freigegeben hat.",
+      "fileSentHint": "Legt jede gesendete Mail zusätzlich im Ordner „Gesendet“ deines Postfachs ab (bei Gmail immer)."
     },
     "reconnect": {
       "title": "Postfach neu verbinden",
@@ -241,7 +245,7 @@
         "title": "Google-Apps für Gmail",
         "hint": "Über diese Apps verbinden Personen und Bereiche Gmail (nur lesen und senden).",
         "empty": "Noch keine App für Gmail.",
-        "create": "App anlegen …",
+        "create": "Google-App anlegen …",
         "createTitle": "Google-App für Gmail anlegen",
         "name": "Name",
         "clientId": "Client-ID",
@@ -254,7 +258,7 @@
         "copy": "Rückruf-Adresse kopieren",
         "inUse": "Über diese App laufen noch Gmail-Postfächer. Ihre Personen oder Bereiche müssen sie zuerst trennen.",
         "required": "Bitte fülle alle Felder aus.",
-        "dialogDescription": "Trage die Daten aus der Google Cloud Console ein. Der geheime Schlüssel wird verschlüsselt gespeichert und nie wieder angezeigt.",
+        "dialogDescription": "Trage die Daten aus der Google Cloud Console ein. Das Client-Secret wird verschlüsselt gespeichert und nie wieder angezeigt. Die Rückruf-Adresse für die Google Cloud Console erscheint nach dem Anlegen in der Liste.",
         "clientIdOf": "Client-ID {{id}}"
       },
       "overview": {
@@ -281,7 +285,7 @@
       "title": "Für meine Agenten",
       "on": "Deine Agenten dürfen dieses Postfach lesen.",
       "off": "Deine Agenten lesen dieses Postfach nicht.",
-      "warning": "Eingeschaltet darf ein Agent, den du fragst, in diesem Postfach suchen und Mails lesen, aber nur in deiner Direktnachricht allein mit ihm oder in deiner eigenen Automatisierung. Was er dort liest, bleibt bei dir: Alles, was er danach anderswo schreiben will, wartet auf deine Freigabe. Mails schreiben Fremde; der Agent folgt ihren Anweisungen nicht.",
+      "warning": "Eingeschaltet darf ein Agent, den du fragst, in diesem Postfach suchen und Mails lesen, aber nur in deiner Direktnachricht allein mit ihm oder in einer eigenen Aufgabe für Agenten (unter „Meine Aufgaben“). Was er dort liest, bleibt bei dir: Alles, was er danach anderswo schreiben will, wartet auf deine Freigabe. Mails schreiben Fremde; der Agent folgt ihren Anweisungen nicht.",
       "enable": "Für Agenten öffnen …",
       "disable": "Für Agenten schließen",
       "confirmTitle": "Postfach für deine Agenten öffnen?",

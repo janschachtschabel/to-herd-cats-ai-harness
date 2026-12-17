@@ -12,7 +12,10 @@ export function CalendarSettingsPage() {
   const settings = useCalendarSettings()
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title={t('calendar.admin.pageTitle')} />
+      <PageHeader
+        title={t('calendar.admin.pageTitle')}
+        description={t('calendar.admin.pageDescription')}
+      />
       {settings.isPending ? (
         <LoadingState rows={3} />
       ) : settings.isError ? (

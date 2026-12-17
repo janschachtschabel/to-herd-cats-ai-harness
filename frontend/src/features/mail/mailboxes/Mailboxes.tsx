@@ -1,6 +1,7 @@
 import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useMe } from '@/features/auth/queries'
+import { SwitchedOff } from '@/features/shared/help/SwitchedOff'
 import { ErrorState, LoadingState } from '@/features/shared/states'
 import { mailAbilities, mailboxAbilities } from '../abilities'
 import { useMailboxes, type Mailbox } from '../queries'
@@ -24,7 +25,17 @@ export function Mailboxes() {
   const abilities = mailAbilities(me, null)
   const mailboxes = useMailboxes()
   const mine = (mailboxes.data ?? []).filter((box) => box.ownership === 'person')
-  if (!abilities.connect && mine.length === 0) return null
+  if (!abilities.connect && mine.length === 0) {
+    // Texts elsewhere send people here; say why there is nothing (review row P4).
+    return (
+      <section aria-labelledby={`${id}-title`} className="mt-8 flex flex-col gap-3 border-t pt-6">
+        <h2 id={`${id}-title`} className="text-base font-semibold">
+          {t('mail.mailboxes.title')}
+        </h2>
+        <SwitchedOff area="mail" />
+      </section>
+    )
+  }
   return (
     <section aria-labelledby={`${id}-title`} className="mt-8 flex flex-col gap-3 border-t pt-6">
       <div>

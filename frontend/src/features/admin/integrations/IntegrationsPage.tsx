@@ -20,7 +20,10 @@ export function IntegrationsPage() {
   const settings = useIntegrationSettings()
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title={t('drive.admin.pageTitle')} />
+      <PageHeader
+        title={t('drive.admin.pageTitle')}
+        description={t('drive.admin.pageDescription')}
+      />
       {settings.isPending ? (
         <LoadingState rows={3} />
       ) : settings.isError ? (
