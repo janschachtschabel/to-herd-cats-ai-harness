@@ -20,7 +20,7 @@ import signal
 import socket
 import ssl
 import threading
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 
@@ -69,7 +69,10 @@ class Mailhost:
         }
 
     def put(self, raw: bytes) -> int:
-        at = datetime.now(UTC).replace(microsecond=0)
+        """The mail arrives now; INTERNALDATE holds whole seconds, so it is rounded up
+        (an intake switched on earlier in the same second still takes it)."""
+        now = datetime.now(UTC)
+        at = now.replace(microsecond=0) + (timedelta(seconds=1) if now.microsecond else timedelta())
         with self.imap.state.lock:
             return self.imap.state.box.put(Mail(raw, at))
 
