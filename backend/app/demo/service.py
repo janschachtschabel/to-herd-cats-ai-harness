@@ -73,7 +73,7 @@ class DemoService:
     async def view(self, actor: Actor) -> DemoView:
         await self.guard(actor)
         load = await self.repo.get(actor.org_id)
-        requester = await self.session.get(User, load.requested_by) if load else None
+        requester = await self.repo.person(actor.org_id, load.requested_by) if load else None
         return DemoView(
             fresh=(await standing(self.session, actor.org_id)).fresh,
             backup_possible=backup_possible(self.settings),

@@ -70,6 +70,11 @@ class DemoRepository:
         )
         return await self.session.scalar(statement) is not None
 
+    async def person(self, org_id: uuid.UUID, user_id: uuid.UUID) -> User | None:
+        """One person of the organisation (the load's owner or requester, review RM-10)."""
+        query = select(User).where(User.org_id == org_id, User.id == user_id)
+        return await self.session.scalar(query)
+
     async def people(self, org_id: uuid.UUID, emails: Iterable[str]) -> list[User]:
         query = (
             select(User)

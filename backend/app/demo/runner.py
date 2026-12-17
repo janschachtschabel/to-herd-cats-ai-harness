@@ -5,7 +5,8 @@ that request committed. Not a queued job: the people's password lives in this ta
 memory alone (S1) and goes as a hash onto their three accounts.
 
 The task (1) waits for the backup requested before it (`BACKUP_WAIT`, else
-`demo.backup_failed`) and keeps its archive; (2) opens a session of the owner's own
+`demo.backup_failed`; `demo.worker_missing` when no worker takes it up within
+`TAKE_UP_SECONDS`) and keeps its archive; (2) opens a session of the owner's own
 (device „Demo-Daten“), which it ends in `finally`; (3) builds `UI_PARTS` through the
 public API of this very app (`httpx.ASGITransport`: the same rights, checks, audits
 and events as a browser), noting each part as the row's `step`; (4) makes two agents
@@ -21,31 +22,28 @@ over, the task stops and writes nothing more (`_Lost`)."""
 import asyncio
 import logging
 import uuid
-from collections.abc import AsyncIterator, Callable
-from contextlib import asynccontextmanager, suppress
+from collections.abc import Callable
+from contextlib import suppress
 from dataclasses import dataclass, field
 from datetime import datetime
 
-import httpx
-from starlette.requests import HTTPConnection
 from starlette.types import ASGIApp
 
 from app.core.clock import SYSTEM_CLOCK, Clock
-from app.core.config import get_settings
 from app.core.db import Database, get_database
-from app.core.security import hash_token
 from app.demo import idle_agents
 from app.demo.api import DemoFailed, WorkerMissing
-from app.demo.build import Connect, DemoExists, seed
+from app.demo.build import DemoExists, seed
 from app.demo.models import DemoAgents, DemoState
 from app.demo.repository import DemoRepository
+from app.demo.task_session import DEVICE as DEVICE
+from app.demo.task_session import clients as _clients
+from app.demo.task_session import end_session as _end_session
+from app.demo.task_session import open_session as _open_session
 from app.modules.audit.recorder import record_system
-from app.modules.auth.cookies import session_cookie_name
-from app.modules.auth.service import AuthService
 from app.modules.backups.live import tell_managers
 from app.modules.backups.models import BackupState
 from app.modules.backups.repository import BackupRunRepository
-from app.modules.users.models import User
 
 logger = logging.getLogger(__name__)
 
@@ -53,13 +51,8 @@ CLOCK: Clock = SYSTEM_CLOCK  # tests set one of their own
 UI_PARTS = frozenset({"pages", "messaging", "tickets", "sprints", "calendar"})
 WAIT_SECONDS = 60.0  # for the worker's system entries
 BACKUP_WAIT_SECONDS = 15 * 60.0
+TAKE_UP_SECONDS = 60.0  # for a worker to take up the backup before (review RM-5)
 BACKUP_POLL_SECONDS = 1.0
-DEVICE = "Demo-Daten"
-BASE_URL = "https://demo-data"  # https: the session cookie is a secure one
-# A connection as the task's clients make them, for the session cookie's name.
-_CONNECTION = HTTPConnection(
-    {"type": "http", "scheme": "https", "server": ("demo-data", 443), "path": "/", "headers": []}
-)
 
 
 class DemoBusy(Exception):  # noqa: N818 (a verdict)
@@ -125,7 +118,9 @@ class DemoRunner:
             if job.backup_id is not None:
                 await progress.note(archive=await _backup(progress.db, job.backup_id))
             await progress.step("people")
-            token = await _open_session(progress.db, job.owner_id)
+            token = await _open_session(progress.db, job.org_id, job.owner_id)
+            if token is None:
+                raise _Failed("demo.step_failed")
             async with _clients(self._app_of(), token) as (admin, connect):
                 seeded = await seed(
                     connect,
@@ -243,57 +238,22 @@ async def _nothing() -> None:
 
 
 async def _backup(db: Database, backup_id: uuid.UUID) -> str:
-    """The archive of the backup before the load, once the worker made it."""
-    for _ in range(int(BACKUP_WAIT_SECONDS / BACKUP_POLL_SECONDS) + 1):
+    """The archive of the backup before the load, once the worker made it. Past
+    `TAKE_UP_SECONDS` a request that is still `running` while nobody holds the backup
+    lock, at two looks in a row, was taken up by no worker: `demo.worker_missing`
+    (review RM-5); one that holds it (or waits for another backup) is waited for."""
+    free = 0
+    for look in range(int(BACKUP_WAIT_SECONDS / BACKUP_POLL_SECONDS) + 1):
         async with db.session_factory() as session:
-            run = await BackupRunRepository(session).get(backup_id)
+            runs = BackupRunRepository(session)
+            run = await runs.get(backup_id)
+            late = look * BACKUP_POLL_SECONDS >= TAKE_UP_SECONDS
+            free = free + 1 if late and not await runs.backup_running() else 0
         if run is None or run.state in (BackupState.FAILED, BackupState.INTERRUPTED):
             raise _Failed("demo.backup_failed")
         if run.state == BackupState.OK and run.archive:
             return run.archive
+        if free >= 2:
+            raise WorkerMissing()
         await asyncio.sleep(BACKUP_POLL_SECONDS)
     raise _Failed("demo.backup_failed")
-
-
-async def _open_session(db: Database, owner_id: uuid.UUID) -> str:
-    """A session of the owner's own for the task: its token stays in this task."""
-    async with db.session_factory() as session, session.begin():
-        owner = await session.get(User, owner_id)
-        if owner is None or not owner.is_active:
-            raise _Failed("demo.step_failed")
-        auth = AuthService(session, get_settings())
-        token = await auth.open_session(owner)
-        await auth.sessions.note_device(hash_token(token), DEVICE)
-    return token
-
-
-async def _end_session(db: Database, token: str) -> None:
-    async with db.session_factory() as session, session.begin():
-        await AuthService(session, get_settings()).logout(token)
-
-
-@asynccontextmanager
-async def _clients(app: ASGIApp, token: str) -> AsyncIterator[tuple[httpx.AsyncClient, Connect]]:
-    """The owner's client (her task's session) and `connect` for the people's; all
-    closed at the end."""
-    opened: list[httpx.AsyncClient] = []
-    transport = httpx.ASGITransport(app=app, client=("127.0.0.1", 0))
-
-    def make(cookie: str | None = None) -> httpx.AsyncClient:
-        headers = {"X-Requested-With": "herd", "User-Agent": "to-herd-cats-ai demo"}
-        if cookie is not None:
-            headers["Cookie"] = cookie
-        client = httpx.AsyncClient(transport=transport, base_url=BASE_URL, headers=headers)
-        opened.append(client)
-        return client
-
-    async def connect() -> httpx.AsyncClient:
-        return make()
-
-    name = session_cookie_name(_CONNECTION, get_settings())
-    try:
-        yield make(f"{name}={token}"), connect
-    finally:
-        for client in opened:
-            with suppress(Exception):
-                await client.aclose()

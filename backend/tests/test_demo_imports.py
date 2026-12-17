@@ -15,7 +15,15 @@ FORBIDDEN = ("app.modules", "app.core.db", "sqlalchemy")
 # The files of `app/demo` that may reach the database (Task 3: the load from the
 # administration); the builders never.
 MAY_REACH_THE_DATABASE = frozenset(
-    {"models.py", "repository.py", "router.py", "runner.py", "service.py", "standing.py"}
+    {
+        "models.py",
+        "repository.py",
+        "router.py",
+        "runner.py",
+        "service.py",
+        "standing.py",
+        "task_session.py",
+    }
 )
 
 
@@ -87,3 +95,20 @@ def test_the_demo_imports_without_scripts(tmp_path: Path) -> None:
         [sys.executable, "-I", "-c", probe], cwd=tmp_path, capture_output=True, text=True
     )
     assert done.returncode == 0, done.stderr
+
+
+# Layers (hard rule 3, review RM-10): only the repositories of `app/demo` hold SQL; the
+# service, the runner and the task's session ask `DemoRepository` (or a module's own).
+SQL_CALLS = ("session.get(", "session.execute(", "session.scalar(", "session.scalars(", "select(")
+
+
+def test_only_repositories_of_the_demo_speak_sql() -> None:
+    root = Path(app.demo.__file__).parent
+    offenders = {
+        f"{path.name}: {call}"
+        for path in sorted(root.glob("*.py"))
+        if not path.name.endswith("repository.py")
+        for call in SQL_CALLS
+        if call in path.read_text(encoding="utf-8")
+    }
+    assert offenders == set()
