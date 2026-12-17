@@ -293,17 +293,24 @@ unbekanntes Archiv (404 `backup.not_found`), Admins eingeschlossen.
 Clara; ihr Passwort tippt die Eigentümerin im Dialog, es gelten die Passwortregeln der
 App), der Teambereich „Team Nord“ mit Seiten, Kanälen, einer Direktnachricht, einer
 Seitendiskussion, Aufgaben, Sprints und einem Kalender mit einer Serie, Antworten und
-einer Erinnerung. Ist ein KI-Modell zugewiesen, kommen zwei Agenten (Hilda und Otto)
-als Mitglieder von „Team Nord“ dazu, **ohne Lauf**; sonst zeigt das Ergebnis
+einer Erinnerung. Ist ein KI-Modell allen zugewiesen (die Standardzuweisung), kommen
+zwei Agenten (Hilda und Otto) als Mitglieder von „Team Nord“ dazu, **ohne Lauf**, und
+beide tragen zwei Skills aus der mitgelieferten Bibliothek („documentation“ und
+„meeting-briefing“, organisationsweit übernommen; gibt es schon einen Skill dieses
+Namens, wird er genommen, wie er ist, nie überschrieben); sonst zeigt das Ergebnis
 „Agenten übersprungen“. **Was nicht entsteht:** keine Agentenläufe, kein MCP-Token,
 keine Verbindung nach außen (OIDC, TOTP, Drive, Mail, CalDAV), kein Schalter wird
 umgelegt.
 
 **Wann geladen werden darf:**
 
-- Auf einer **frischen** Installation (keine Aufgabe, keine Nachricht einer Person,
-  kein Team- oder offener Bereich außer „Allgemein“, keine Seite außerhalb
-  persönlicher Bereiche) genügt das Passwort.
+- Auf einer **frischen** Installation genügt das Passwort. Frisch heißt: keine
+  Aufgabe, keine Nachricht einer Person, kein Team- oder offener Bereich außer
+  „Allgemein“, keine Seite außerhalb persönlicher Bereiche, **keine Person außer der
+  ersten Eigentümerin und kein Agent**. KI-Verbindungen, Gruppen, Anmeldeanbieter,
+  Skills, Postfächer oder Kalendertermine zählen nicht mit. Ohne
+  Sicherungsverzeichnis wird eine frische Installation **ohne Sicherung** geladen:
+  Dann gibt es keinen automatischen Weg zurück, nur das Sperren der Demo-Personen.
 - Auf einer Installation, die schon lebt, nur mit dem getippten Wort `demo.example`
   (sonst 422 `demo.confirm_required`) **und** einer Sicherung unmittelbar davor; ohne
   Sicherungsverzeichnis (`HERD_BACKUP_DIR`) 409 `demo.backup_required`.
@@ -313,8 +320,22 @@ umgelegt.
   entscheidet) und nie in der Wartung (503).
 
 Ist ein Sicherungsverzeichnis da, sichert der Worker vor jedem Laden, auch auf einer
-frischen Installation; die Seite merkt sich das Archiv. Misslingt die Sicherung, wird
-nichts geladen (`demo.backup_failed`).
+frischen Installation; die Seite merkt sich das Archiv. Läuft gerade eine Sicherung,
+antwortet das Laden 409 `backup.already_running` (später noch einmal versuchen).
+Misslingt die Sicherung, wird nichts geladen (`demo.backup_failed`).
+
+**Grenze: Sicherungen, die länger als 15 Minuten dauern.** Das Laden wartet höchstens
+15 Minuten auf die Sicherung davor. Braucht eine Sicherung länger (große Datenbank,
+viele Anhänge, langsamer Speicher), endet das Laden mit `demo.backup_failed`, obwohl
+die Sicherung danach gelingt und in der Liste steht; ein zweiter Versuch sichert
+erneut und endet genauso. Auf einer solchen Installation lassen sich die Demo-Daten
+nicht aus der Verwaltung laden. Was dann geht: die Demo in einer eigenen
+Probeinstallation laden (etwa der Probe aus
+[Wiederherstellen](#wiederherstellen-in-eine-leere-installation), eingespielt aus
+einem Archiv dieser Installation) oder auf einer frischen Installation ohne
+`HERD_BACKUP_DIR`. Ein Laden, das länger als 60 Minuten `running` zeigt, gilt als
+abgebrochen (`interrupted`); die Aufgabe schreibt dann nichts mehr in seine Zeile,
+auch wenn sie noch arbeitet.
 
 **Der Ablauf:** Das Laden läuft im API-Prozess, der die Anfrage angenommen hat, über
 die öffentliche API derselben App (dieselben Rechte, Prüfungen, Audits und Ereignisse
@@ -329,7 +350,7 @@ nie in einer Zeile, einem Log, Audit oder einer Antwort. Die Seite zeigt den Sch
 | `running` | lädt gerade |
 | `done` | fertig; die drei Personen melden sich mit dem Passwort an |
 | `failed` | mit Code und Schritt abgebrochen: `demo.worker_missing` (der Worker schrieb die Einträge der Seitendiskussion oder Aufgabe nicht binnen 60 s: läuft er?), `demo.backup_failed`, `demo.step_failed`, `demo.exists` |
-| `interrupted` (`demo.interrupted`) | der Prozess endete mitten im Laden (Neustart), oder seither wurde ein Archiv eingespielt |
+| `interrupted` (`demo.interrupted`) | der Prozess endete mitten im Laden (Neustart; sichtbar 60 Minuten nach dem Beginn), oder seither wurde ein Archiv eingespielt |
 
 Was bis zum Abbruch entstand, bleibt. Nach `failed` oder `interrupted` darf erneut
 geladen werden, solange keine Demo-Person existiert.

@@ -1,5 +1,6 @@
 """The SQL of the demo's load (plan Schlusspaket Task 3): its `demo_load` row, the demo
-people by their three addresses, what makes an installation not fresh (`standing.py`)
+people by their three addresses, what makes an installation not fresh (`standing.py`:
+content, people besides the first owner, agents)
 and whether a restore came after a load began. Every statement is the organisation's."""
 
 import uuid
@@ -11,7 +12,9 @@ from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.principal import SystemRole
 from app.demo.models import DemoLoad, DemoState
+from app.modules.agents.models import Agent
 from app.modules.audit.models import AuditLog
 from app.modules.messaging.models import Message
 from app.modules.spaces.models import Space, SpaceKind
@@ -50,7 +53,7 @@ class DemoRepository:
         await self.session.execute(statement.values(**values))
 
     async def change(
-        self, org_id: uuid.UUID, load_id: uuid.UUID, started_at: datetime, **values: Any
+        self, org_id: uuid.UUID, load_id: uuid.UUID, started_at: datetime, /, **values: Any
     ) -> bool:
         """The runner's write, fenced (review RW2-3): only while the row is still this
         load's, `running` since `started_at`; False when another load took it over."""
@@ -106,6 +109,23 @@ class DemoRepository:
             .where(Page.org_id == org_id, Space.kind != SpaceKind.PERSONAL)
         )
         return await self._count(query)
+
+    async def people_besides_owner(self, org_id: uuid.UUID) -> int:
+        """People but the first owner, the one the installation was made with (the
+        oldest owner by id, a UUIDv7); review RW2-6."""
+        first = (
+            select(User.id)
+            .where(User.org_id == org_id, User.system_role == SystemRole.OWNER)
+            .order_by(User.id)
+            .limit(1)
+            .scalar_subquery()
+        )
+        query = select(func.count()).where(User.org_id == org_id, User.id.is_distinct_from(first))
+        return await self._count(query)
+
+    async def agents(self, org_id: uuid.UUID) -> int:
+        """Agents of any kind (review RW2-6)."""
+        return await self._count(select(func.count()).where(Agent.org_id == org_id))
 
     async def _count(self, query: Any) -> int:
         return int(await self.session.scalar(query) or 0)

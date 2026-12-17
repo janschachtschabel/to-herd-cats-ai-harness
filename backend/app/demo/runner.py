@@ -15,9 +15,8 @@ without a run where a model is assigned to everyone (`idle_agents.py`), else
 `demo.backup_failed`, `demo.step_failed` (never the API's answer). What was made stays.
 Every change tells the owners (`backup.changed`). When the process stops the task is
 cancelled and the row stays `running`, which reads as `interrupted` later. Every write
-of the task is fenced (review RW2-3): only while the row is still `running` since this
-load began (`DemoRepository.change`); once another load took it over, the task stops
-and writes nothing more (`_Lost`)."""
+is fenced (review RW2-3, `DemoRepository.change`): once another load took the row
+over, the task stops and writes nothing more (`_Lost`)."""
 
 import asyncio
 import logging
@@ -67,8 +66,8 @@ class DemoBusy(Exception):  # noqa: N818 (a verdict)
     """A load runs or is being started in this process."""
 
 
-class _Lost(Exception):  # noqa: N818 (a verdict)
-    """The row is no longer this load's: another load took it over."""
+class _Lost(Exception):  # noqa: N818 (a verdict: another load took the row over)
+    pass
 
 
 class _Failed(Exception):
@@ -200,18 +199,17 @@ class _Progress:
         self.db = db
         self.job = job
         self.at = "backup" if job.backup_id else "people"
+        self.fence = (job.org_id, job.load_id, job.started_at)  # `DemoRepository.change`
 
     async def step(self, step: str) -> None:
         self.at = step
         await self.note(step=step)
 
     async def note(self, **values: object) -> None:
-        job = self.job
         async with self.db.session_factory() as session, session.begin():
-            repo = DemoRepository(session)
-            if not await repo.change(job.org_id, job.load_id, job.started_at, **values):
+            if not await DemoRepository(session).change(*self.fence, **values):
                 raise _Lost()
-            await tell_managers(session, job.org_id, None)
+            await tell_managers(session, self.job.org_id, None)
 
     async def done(self, agents: DemoAgents, people: int) -> None:
         details: dict[str, object] = {"people": people, "agents": str(agents)}
@@ -232,10 +230,8 @@ class _Progress:
     ) -> None:
         job = self.job
         async with self.db.session_factory() as session, session.begin():
-            repo = DemoRepository(session)
-            at = CLOCK.now()
-            ended = {"state": state, "finished_at": at, "error_code": code, **values}
-            if not await repo.change(job.org_id, job.load_id, job.started_at, **ended):
+            ended = {"state": state, "finished_at": CLOCK.now(), "error_code": code, **values}
+            if not await DemoRepository(session).change(*self.fence, **ended):
                 logger.warning("demo.load_superseded")
                 return
             await record_system(session, job.org_id, action, "demo_load", job.load_id, details)
