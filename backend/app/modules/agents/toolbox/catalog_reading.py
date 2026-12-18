@@ -146,7 +146,8 @@ READING: tuple[ToolSpec, ...] = (
         "read_drive_file",
         "Read the text of a linked Google Drive file by its link id, or of a file below a "
         "linked folder (file_id, as search_drive names it). Google documents, sheets, "
-        "slides, text, Markdown and HTML; long texts in parts (part=2 and on).",
+        "slides, text, Markdown, CSV and HTML (not PDF or Office files); long texts in "
+        "parts (part=2 and on).",
         drive_read_tool.ReadDriveFileArgs,
         drive_tools.outside_only,
         1,

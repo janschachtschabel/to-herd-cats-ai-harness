@@ -16,8 +16,11 @@ ein Zurückbau braucht `contract_of` einer freigegebenen Revision
   an einer Stelle zu Markdown (`backend/app/modules/conversion/`), für Drive und bald
   für Anhänge; eine Umwandlung kann in einem Kindprozess unter einer CPU- und
   Speichergrenze laufen. Sichtbar: Eine CSV-Datei aus Drive lässt sich jetzt als Seite
-  übernehmen (als Tabelle, wie ein Google Sheet) und von Agenten mit `read_drive_file`
-  lesen ([`DRIVE.md`](DRIVE.md)).
+  übernehmen (als Tabelle, wie ein Google Sheet; getrennt durch Komma, Semikolon oder
+  Tabulator, wie die erste Zeile es zeigt, so dass auch eine CSV-Datei aus einer
+  deutschen Tabellenkalkulation mit Dezimalkommas richtig ankommt; eine gekürzte Zelle
+  meldet die Seite als gekürzt) und von Agenten mit `read_drive_file` lesen
+  ([`DRIVE.md`](DRIVE.md)).
 
 ## Einstellungen
 

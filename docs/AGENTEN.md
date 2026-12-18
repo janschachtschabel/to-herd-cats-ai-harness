@@ -573,8 +573,10 @@ Verbindung er liest, `agents/toolbox/drive_tools.py`, `drive_search_tool.py`,
   Dateien durchsucht Drive nicht (wie die Suche der Personen).
 - **`read_drive_file`** (`link_id`, wahlweise `file_id` einer Datei unter einem
   verknüpften Ordner, `part`): der Text der Datei nach dem Register der Übernahme
-  (Google-Dokumente, Tabellen, Präsentationen, Text, Markdown, HTML; ein PDF oder eine
-  Office-Datei ist `drive.conversion_unavailable`, bis ein Konverter eingetragen ist),
+  (Google-Dokumente, Tabellen, Präsentationen, Text, Markdown, CSV, HTML; ein PDF oder
+  eine Office-Datei ist `drive.conversion_unavailable`: beide warten auf die Rolle
+  `convert` mit Docling, M5 Rest Teil B, und erreichen sie als an eine Seite kopierter
+  Anhang, den Agenten dann als Anhang lesen),
   höchstens 200.000 Zeichen in Teilen zu etwa 7.000 (der Lauf schneidet ein
   Werkzeugergebnis bei 8.000), jeder Teil neu bei Google gelesen. Eine Datei unter
   einem Ordner zählt nur, wenn der Ordner jetzt bei Google in ihrer Kette liegt (nie
