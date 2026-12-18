@@ -5,7 +5,7 @@ import { ticketSearch } from '@/features/tickets/filters'
 import { adminTree } from './adminRoutes'
 import { aiWorkRoutes } from './aiRoutes'
 import { appRoute, loginRoute, rootRoute } from './base'
-import { calendarAccountsSearch, messageSearch, profileSearch } from './search'
+import { calendarAccountsSearch, messageSearch, pageTargetSearch, profileSearch } from './search'
 import { skillProposalRoute, skillRoute, spaceTree } from './spaceRoutes'
 import { tokenRoutes } from './tokenRoutes'
 import { driveRoutes } from './driveRoutes'
@@ -69,20 +69,22 @@ const spacesRoute = createRoute({
 })
 
 /** A page by its id, for links into its discussion (search hits, the activity):
- *  looks the page up and goes to its path with the discussion open. */
+ *  looks the page up and goes to its path with the discussion open; `file` (a file
+ *  hit of the search, plan M5 rest Task 6) opens the page alone. */
 const pageByIdRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/go/page/$pageId',
-  validateSearch: messageSearch,
+  validateSearch: pageTargetSearch,
   loaderDeps: ({ search }) => search,
   loader: async ({ context, params, deps }) => {
     const page = await context.queryClient.fetchQuery(pageQuery(params.pageId)).catch(() => {
       throw notFound()
     })
+    const { file, ...message } = deps
     throw redirect({
       to: '/spaces/$spaceId/p/$',
       params: { spaceId: page.space_id, _splat: page.path },
-      search: { discussion: true, ...deps },
+      search: file ? {} : { discussion: true, ...message },
       replace: true,
     })
   },

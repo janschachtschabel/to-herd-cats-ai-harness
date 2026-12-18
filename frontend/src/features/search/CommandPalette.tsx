@@ -13,10 +13,11 @@ import { cn } from '@/lib/utils'
 import { type AnyHit, useSearch } from './queries'
 import { SearchHitRow } from './SearchHitRow'
 
-/** Search over every page, message and ticket one may read: Up/Down choose, Enter
- *  opens, Escape closes; a ticket's key (`HC-42`) finds that ticket first. Inside a
- *  space, "only this space" narrows the search to it (its pages, channels, page
- *  discussions and tickets). */
+/** Search over every page, converted file, message and ticket one may read: Up/Down
+ *  choose, Enter opens, Escape closes; a ticket's key (`HC-42`) finds that ticket
+ *  first. Inside a space, "only this space" narrows the search to it (its pages, files,
+ *  channels, page discussions and tickets); "files only" to converted files, whose hit
+ *  opens the file's page. */
 export function CommandPalette({
   open,
   onOpenChange,
@@ -30,10 +31,11 @@ export function CommandPalette({
   const currentSpace = useParams({ strict: false, select: (p) => p.spaceId ?? null })
   const [text, setText] = useState('')
   const [onlyHere, setOnlyHere] = useState(false)
+  const [onlyFiles, setOnlyFiles] = useState(false)
   const [active, setActive] = useState(0)
   const q = useDebouncedValue(text.trim(), 250)
   const spaceId = onlyHere ? currentSpace : null
-  const results = useSearch(q, spaceId)
+  const results = useSearch(q, spaceId, onlyFiles)
   const offersDrive = useOffersDriveSearch()
   const listId = useId()
   const optionId = (i: number) => `${listId}-${i}`
@@ -42,6 +44,14 @@ export function CommandPalette({
     onOpenChange(false)
     if (hit.type === 'message') {
       openMessage(messageTarget(hit.conversation, hit.id, hit.parent_id))
+      return
+    }
+    if (hit.type === 'file') {
+      void navigate({
+        to: '/go/page/$pageId',
+        params: { pageId: hit.page_id },
+        search: { file: true },
+      })
       return
     }
     if (hit.type === 'ticket') {
@@ -88,20 +98,34 @@ export function CommandPalette({
             autoFocus
           />
         </div>
-        {currentSpace && (
-          <label className="flex items-center gap-2 border-b px-3 py-2 text-xs text-muted-foreground">
+        <div className="flex flex-wrap gap-x-4 border-b px-3 py-2 text-xs text-muted-foreground">
+          {currentSpace && (
+            <label className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                className="accent-primary"
+                checked={onlyHere}
+                onChange={(event) => {
+                  setOnlyHere(event.target.checked)
+                  setActive(0)
+                }}
+              />
+              {t('search.onlyHere')}
+            </label>
+          )}
+          <label className="flex items-center gap-2">
             <input
               type="checkbox"
               className="accent-primary"
-              checked={onlyHere}
+              checked={onlyFiles}
               onChange={(event) => {
-                setOnlyHere(event.target.checked)
+                setOnlyFiles(event.target.checked)
                 setActive(0)
               }}
             />
-            {t('search.onlyHere')}
+            {t('search.onlyFiles')}
           </label>
-        )}
+        </div>
         <div className="max-h-[60vh] overflow-y-auto p-2">
           {results.isError ? (
             <ErrorState error={results.error} />
