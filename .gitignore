@@ -3,3 +3,4 @@ deploy/compose/ai.env
 deploy/compose/backup.env
 /.env
 _site/
+__pycache__/

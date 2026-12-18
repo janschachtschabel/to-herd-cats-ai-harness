@@ -53,7 +53,10 @@ TEXTS: dict[Locale, MessageTexts] = {
         team="team-north",
         team_topic="All about the team",
         project="project-crane",
-        welcome="Welcome to the **Team North** channel. This is where we talk about anything team related.",
+        welcome=(
+            "Welcome to the **Team North** channel. "
+            "This is where we talk about anything team related."
+        ),
         thanks="Thanks! {mention}, the handbook has a leave page now.",
         kickoff="Kick-off on Monday at 10am. {mention}, can you bring the figures?",
         will_do="Will do, forecast included.",
