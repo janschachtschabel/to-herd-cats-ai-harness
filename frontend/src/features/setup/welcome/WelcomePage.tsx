@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { Sparkles } from 'lucide-react'
+import { PackagePlus } from 'lucide-react'
 import { useRef, useState, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
@@ -90,7 +90,7 @@ function DemoCard({
   return (
     <StepCard card={{ ...card, to: null }}>
       <Button size="sm" onClick={() => setOpen(true)}>
-        <Sparkles aria-hidden />
+        <PackagePlus aria-hidden />
         {t('backup.demo.open')}
       </Button>
       <DemoLoadDialog

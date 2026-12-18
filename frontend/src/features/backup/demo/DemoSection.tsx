@@ -1,4 +1,4 @@
-import { Lock, Sparkles } from 'lucide-react'
+import { Lock, PackagePlus } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
@@ -59,7 +59,7 @@ export function DemoSection({ onReplace }: { onReplace: (archive: string) => voi
           <div className="flex flex-wrap gap-2">
             {mayLoad && (
               <Button variant="outline" onClick={() => setOpen(true)}>
-                <Sparkles aria-hidden />
+                <PackagePlus aria-hidden />
                 {t('backup.demo.open')}
               </Button>
             )}

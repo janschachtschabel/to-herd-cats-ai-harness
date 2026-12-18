@@ -38,24 +38,6 @@ export function BoardFilterBar({
       role="search"
       aria-label={t('tickets.board.filters')}
     >
-      <label className="flex items-center gap-2 pb-1.5 text-sm">
-        <input
-          type="checkbox"
-          className="accent-primary"
-          checked={grouped}
-          onChange={(e) => onGrouped(e.target.checked)}
-        />
-        {t('tickets.daily.group')}
-      </label>
-      <label className="flex items-center gap-2 pb-1.5 text-sm">
-        <input
-          type="checkbox"
-          className="accent-primary"
-          checked={filters.assignee === 'me'}
-          onChange={(e) => onChange({ ...filters, assignee: e.target.checked ? 'me' : undefined })}
-        />
-        {t('tickets.board.onlyMine')}
-      </label>
       <label className={label}>
         {t('tickets.daily.sprint')}
         <NativeSelect
@@ -113,6 +95,28 @@ export function BoardFilterBar({
           ))}
         </NativeSelect>
       </label>
+      <div className="flex items-end gap-3">
+        <label className="flex items-center gap-2 pb-1.5 text-sm">
+          <input
+            type="checkbox"
+            className="accent-primary"
+            checked={grouped}
+            onChange={(e) => onGrouped(e.target.checked)}
+          />
+          {t('tickets.daily.group')}
+        </label>
+        <label className="flex items-center gap-2 pb-1.5 text-sm">
+          <input
+            type="checkbox"
+            className="accent-primary"
+            checked={filters.assignee === 'me'}
+            onChange={(e) =>
+              onChange({ ...filters, assignee: e.target.checked ? 'me' : undefined })
+            }
+          />
+          {t('tickets.board.onlyMine')}
+        </label>
+      </div>
     </div>
   )
 }

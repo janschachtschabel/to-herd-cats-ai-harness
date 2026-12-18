@@ -65,7 +65,9 @@ export function CheckView({ check, onReplace }: { check: ArchiveCheck; onReplace
             {rows(t, i18n.language, check.archive, check.installation).map(([label, a, b]) => (
               <TableRow key={label}>
                 <TableCell className="font-medium">{label}</TableCell>
-                <TableCell className={cn('font-mono text-xs break-all', a !== b && 'font-bold')}>
+                <TableCell
+                  className={cn('font-mono text-xs break-all', a !== b && 'bg-muted font-medium')}
+                >
                   {a}
                 </TableCell>
                 <TableCell className="font-mono text-xs break-all">{b}</TableCell>

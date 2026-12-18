@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { usesAi } from '@/features/ai/display'
 import { usePendingApprovalCount } from '@/features/approvals/queries'
 import { useMe } from '@/features/auth/queries'
+import { CountBadge } from '@/features/shared/CountBadge'
 import { navLinkActive, navLinkClass } from './navStyles'
 import { SectionHeading } from './SectionHeading'
 
@@ -16,10 +17,9 @@ function ApprovalsLink() {
       <ShieldCheck className="size-4 shrink-0" aria-hidden />
       <span className="flex-1">{t('nav.approvals')}</span>
       {count > 0 && (
-        <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-violet-600 px-1.5 text-[11px] font-semibold text-white tabular-nums">
-          <span aria-hidden>{more ? `${count}+` : count}</span>
-          <span className="sr-only">{t('nav.approvalsCount', { count })}</span>
-        </span>
+        <CountBadge label={t('nav.approvalsCount', { count })}>
+          {more ? `${count}+` : count}
+        </CountBadge>
       )}
     </Link>
   )
