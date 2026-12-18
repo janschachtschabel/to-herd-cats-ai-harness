@@ -82,6 +82,7 @@ class DueLoop(DueCleanup):
         self.cleanup_batch = cleanup_batch
         self._last_cleanup: float | None = None
         self._last_reminder_cleanup: float | None = None
+        self._last_backfill: float | None = None
         self.metrics = automation_metrics()  # only processes with a worker export these
         calendar_gauges()
         mail_gauges()
