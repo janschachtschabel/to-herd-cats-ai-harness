@@ -112,10 +112,13 @@ operation (Task 21). Demonstrated in [`demo/m11.md`](demo/m11.md) (German).
   (whether it still lies there is checked at Google). Google Docs come as formatted
   text, Google Sheets as a table (the first sheet, at most 500 rows), Google Slides as
   text, as well as text, Markdown and HTML files (HTML only as text: scripts, forms and
-  images are dropped). Whether a file can be taken over, the server says for each link
-  and each entry of a list; only then does the interface offer "Take over as a page".
-  PDF and Office files cannot be taken over yet; that comes with the conversion of
-  files (M5). At most 5 MiB per file (Google's own limit for the export also counts as
+  images are dropped) and CSV files as a table (like a Sheet; separated by comma,
+  semicolon or tab, whichever the first line holds most often outside quotes; a cell
+  over 1,000 characters is cut and the page reported as truncated). Whether a file can
+  be taken over, the server says for each link and each entry of a list; only then does
+  the interface offer "Take over as a page". PDF and Office files cannot be taken over;
+  they wait for the role `convert` with Docling (M5 rest, part B), which will convert
+  them as an attachment copied to a page. At most 5 MiB per file (Google's own limit for the export also counts as
   "too large"). If the file is locked for AI (its link, that link's page, the same file
   elsewhere or a locked folder above it, whichever link you take it over through), the
   page is created locked as well; a later lock no longer reaches the copy. Which
@@ -179,7 +182,7 @@ For developers: `backend/app/modules/drive/` (`accounts.py`, `ending.py`,
 `notifications.py`, `consent.py`; links: `links.py`, `details.py`, `link_store.py`,
 `attaching.py`, `sight.py`; folders and search: `walk.py`, `browse.py`, `search.py`,
 `search_plan.py`, `search_check.py`, `search_cursor.py`; take-over: `takeover.py`,
-`taking_over.py`, `texts.py`, `tables.py`, `locks.py`), `oauth/purpose_hooks.py`;
+`taking_over.py`, `locks.py`; the converters in `backend/app/modules/conversion/`), `oauth/purpose_hooks.py`;
 interface `frontend/src/features/drive/` and `features/admin/integrations/`; section
 "Reference".
 
@@ -400,8 +403,12 @@ interface `frontend/src/features/drive/` and `features/admin/integrations/`; sec
   `text/csv`, Slides `text/plain`) or the file (`alt=media`), at most
   `HERD_DRIVE_READ_MAX_BYTES` (413 `drive.file_too_large`; Google's 403
   `exportSizeLimitExceeded` likewise, R6-3, to be confirmed at J1).
-  Converted in a thread (`takeover.CONVERTERS`, `takeover.register` for M5 Task
-  11; `takeover.text_of` is also used by Task 17); text and cells escaped, HTML only
+  Converted in a thread (`takeover.CONVERTERS`, the same registry as for attachments:
+  `conversion/registry.py`, M5 rest decision 1; `takeover.py` registers Google's three
+  types with `register`, in the process only, never in the bounded child process;
+  Sheets as a table with commas (`tables.from_sheet`), a `text/csv` file with the
+  separator of its first line (`tables.from_csv`); `takeover.text_of` is also used by
+  Task 17); text and cells escaped, HTML only
   through `core/html_text.to_markdown`, never raw HTML. Locked (`page.no_ai`, the new
   link `no_ai`) by `drive/locks.py` (R6-1; Task 17 uses the same rule): a link of the
   file or of a folder of the chain above it (the up to 5 steps, the linked folder

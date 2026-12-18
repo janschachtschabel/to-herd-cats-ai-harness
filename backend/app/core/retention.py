@@ -70,6 +70,7 @@ RETENTION: Mapping[str, Retention] = {
     "page_version": Keep("a page's history; goes with its page"),
     "page_collab_state": Keep("one live-editing state per page; goes with its page"),
     "attachment": Keep(_CONTENT),
+    "attachment_conversion": Keep("a file's conversion to Markdown; goes with its attachment"),
     "tag": Keep(_CONTENT),
     "tagging": Keep("goes with its tag or the tagged page or ticket"),
     "collab_grant": Upkeep("expires_at", timedelta(hours=1), EXPIRY),

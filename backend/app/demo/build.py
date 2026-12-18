@@ -55,6 +55,7 @@ class Seeded:
     space_id: str = ""
     page_id: str = ""
     handbook_id: str = ""
+    files: tuple[str, ...] = ()  # the files at "Urlaub" (pages.attach_files)
     ids: dict[str, str] = field(default_factory=dict)
     emails: dict[str, str] = field(default_factory=dict)
     channels: dict[str, str] = field(default_factory=dict)
@@ -222,6 +223,7 @@ async def _content(
         seeded.handbook_id, seeded.page_id = await demo_pages.build(
             people["anna"], seeded.space_id, locale=locale
         )
+        seeded.files = await demo_pages.attach_files(people["anna"], seeded.page_id, locale=locale)
     if "messaging" in built:
         await step("messaging")
         await demo_messaging.channels(people, seeded, locale=locale)

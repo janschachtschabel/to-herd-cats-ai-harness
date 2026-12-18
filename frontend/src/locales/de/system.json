@@ -145,6 +145,14 @@
         "label": "S3-Präfix",
         "help": "Ein Ordner im Bucket, falls er geteilt wird."
       },
+      "HERD_CONVERT_MAX_BYTES": {
+        "label": "Größter umgewandelter Anhang",
+        "help": "Größere Textanhänge wandelt der Worker nicht in Markdown um; sie bleiben ohne Text, auch für die kommende Suche in Anhängen."
+      },
+      "HERD_CONVERT_CPU_SECONDS": {
+        "label": "Rechenzeit je Umwandlung",
+        "help": "So viele Sekunden Rechenzeit darf die Umwandlung eines Anhangs brauchen; danach gilt sie als zu aufwendig."
+      },
       "HERD_S3_ACCESS_KEY_ID": {
         "label": "S3-Zugangsschlüssel",
         "help": "Kennung für den Speicherdienst."

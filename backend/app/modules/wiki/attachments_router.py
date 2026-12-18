@@ -24,7 +24,6 @@ page_attachments = APIRouter(prefix="/pages/{page_id}/attachments", tags=["wiki"
 attachments = APIRouter(prefix="/attachments", tags=["wiki"])
 
 _INLINE_MIMES = {t.mime for t in (filetypes.PNG, filetypes.JPEG, filetypes.GIF, filetypes.WEBP)}
-_TEXT_MIMES = {t.mime for t in filetypes.TEXT_TYPES}
 _UPLOAD_BODY = {
     "requestBody": {
         "required": True,
@@ -34,6 +33,8 @@ _UPLOAD_BODY = {
 
 
 def download_headers(attachment: Attachment, inline: bool) -> dict[str, str]:
+    """Only raster images may be shown in the page; everything else, HTML included, is
+    a download that nothing in the browser runs or sniffs."""
     shown = inline and attachment.mime in _INLINE_MIMES
     return {
         "Content-Length": str(attachment.size),
@@ -62,10 +63,13 @@ async def upload_attachment(
     session: SessionDep,
 ) -> AttachmentOut:
     """Upload a file (`page.edit`): PNG, JPEG, GIF, WebP, PDF, TXT, Markdown, CSV, JSON,
-    DOCX, XLSX, PPTX or ZIP, decided by the content; 415 otherwise or when the name's
-    extension does not fit it; 413 over the size limit."""
-    attachment = await AttachmentService(session).upload(actor, page_id, filename, request.stream())
-    return AttachmentOut.of(attachment)
+    HTML, DOCX, XLSX, PPTX or ZIP, decided by the content; 415 otherwise or when the
+    name's extension does not fit it; 413 over the size limit. HTML (a text that opens
+    an HTML document, named `.html`/`.htm`) is only ever downloaded: served as
+    `application/octet-stream`, never inline, with `nosniff` and a sandboxing CSP."""
+    service = AttachmentService(session)
+    attachment = await service.upload(actor, page_id, filename, request.stream())
+    return await _out(service, attachment)
 
 
 @page_attachments.get("", response_model=Page[AttachmentOut])
@@ -75,9 +79,12 @@ async def list_attachments(
     actor: ActorDep,
     session: SessionDep,
 ) -> Page[AttachmentOut]:
-    page = await AttachmentService(session).list(actor, page_id, params)
+    service = AttachmentService(session)
+    page = await service.list(actor, page_id, params)
+    states = await service.conversions(page.items)
     return Page[AttachmentOut](
-        items=[AttachmentOut.of(a) for a in page.items], next_cursor=page.next_cursor
+        items=[AttachmentOut.of(a, states.get(a.id)) for a in page.items],
+        next_cursor=page.next_cursor,
     )
 
 
@@ -93,11 +100,10 @@ async def download_attachment(
     inline: Annotated[bool, Query(description="show a raster image in the page")] = False,
 ) -> StreamingResponse:
     attachment, chunks = await AttachmentService(session).open(actor, attachment_id)
-    media_type = attachment.mime
-    if media_type in _TEXT_MIMES:
-        media_type += "; charset=utf-8"
     return StreamingResponse(
-        chunks, media_type=media_type, headers=download_headers(attachment, inline)
+        chunks,
+        media_type=filetypes.served_mime(attachment.mime),
+        headers=download_headers(attachment, inline),
     )
 
 
@@ -115,4 +121,9 @@ async def set_attachment_ai_lock(
     attachment = await AiLockService(session).set_attachment(
         actor, attachment_id, body.no_ai, body.version
     )
-    return AttachmentOut.of(attachment)
+    return await _out(AttachmentService(session), attachment)
+
+
+async def _out(service: AttachmentService, attachment: Attachment) -> AttachmentOut:
+    states = await service.conversions([attachment])
+    return AttachmentOut.of(attachment, states.get(attachment.id))

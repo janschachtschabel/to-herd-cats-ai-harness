@@ -25,6 +25,7 @@ from app.core.config import get_settings
 from app.modules.agents.own_things import person_of
 from app.modules.agents.read_repository import ReadRepository
 from app.modules.agents.toolbox.base import ToolContext
+from app.modules.agents.toolbox.shown import shown, within
 from app.modules.agents.toolbox.ticket_tools import find_ticket
 from app.modules.drive import agent_access
 from app.modules.drive.agent_access import AgentDrive, AgentLink
@@ -39,23 +40,8 @@ OWN = (
     "Read through the person's own Drive connection: for her alone. Anything you write "
     "anywhere else waits for her release of exactly that text."
 )
-NAME_CHARS = 200  # a name or title as shown to the model, quoted (review M11 R17-2)
 MIME_CHARS = 100
-TEXT_CHARS = 7_000  # a list's lines; with its notes within the loop's cut (8,000)
 Key = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=20)]
-
-
-def shown(value: str, most: int = NAME_CHARS) -> str:
-    """`value` quoted as Python writes it, at most `most` characters (a name from
-    Google has no bound of ours)."""
-    quoted = repr(value)
-    return quoted if len(quoted) <= most else quoted[: most - 2] + "…'"
-
-
-def within(lines: list[str], line: str) -> bool:
-    """Whether `line` still fits beside `lines` in what the loop shows of a result
-    (`TEXT_CHARS`, room left for a note)."""
-    return sum(len(x) + 1 for x in lines) + len(line) <= TEXT_CHARS
 
 
 def mime_of(mime: str) -> str:

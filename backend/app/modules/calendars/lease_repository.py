@@ -32,9 +32,11 @@ async def claim(
     """The ids claimed, each with the lease set on it (`leased_until`) and its
     `version`. `model`: a mapped class with the columns `id`, `leased_until` and
     `version` and the class methods
-    `due(now)` (when a row is due, SQL) and `due_order()` (oldest due first). `among`:
+    `due(now)` (when a row is due, SQL) and `due_order()` (oldest due first; one
+    ordering or a tuple of them, the conversion's ties by id). `among`:
     a further condition (the sync loop: the providers this worker serves)."""
     until = now + lease
+    order = model.due_order()
     picked = (
         select(model.id)
         .where(
@@ -42,7 +44,7 @@ async def claim(
             true() if among is None else among,
             or_(model.leased_until.is_(None), model.leased_until <= now),
         )
-        .order_by(model.due_order())
+        .order_by(*(order if isinstance(order, tuple) else (order,)))
         .limit(limit)
         .with_for_update(skip_locked=True)
     )

@@ -66,7 +66,8 @@ ingress see the [operating notes](../../../docs/OPERATIONS.md#operating-notes).
 Since M3 the outbox worker belongs to it: a Deployment `<release>-worker`
 (`HERD_ROLE=worker`, port 9090 only; `worker.replicas`, default 1, several are safe;
 `worker.env` for variables of your own, `api.env` does not apply there;
-`worker.resources`, default request 250m/256Mi, limit 384Mi, measured in the load test)
+`worker.resources`, default request 250m/320Mi, limit 512Mi: the load test plus a child
+process converting attachments, see `convert.maxBytes`)
 with a headless Service `<release>-worker` through which the ServiceMonitor fetches its
 metrics. With `worker.replicas: 0` nothing arrives live any more; the alert
 `HerdWorkerAbsent` reports this. The PrometheusRule has four new alerts:

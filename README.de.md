@@ -93,8 +93,8 @@ Helm-Chart und CI. Aus M2 ein Wiki in jedem Bereich:
   nur Admins.
 - **Tags** systemweit (Verwaltung → Tags, Recht `tag.manage`) und je Bereich
   (Moderatoren, in den Einstellungen des Bereichs); der Seitenbaum filtert danach.
-- **Anhänge** (Bilder inline, alles andere als Download; SVG und HTML abgelehnt, am
-  Inhalt erkannt), **Volltextsuche** (Strg+K, findet nur, was man lesen darf),
+- **Anhänge** (Bilder inline, alles andere als Download; HTML nur als Download, SVG
+  abgelehnt, am Inhalt erkannt), **Volltextsuche** (Strg+K, findet nur, was man lesen darf),
   **Import und Export** als Markdown-ZIP, jede Seite einzeln als `.md`.
 
 Aus M3 Nachrichten:
@@ -346,7 +346,7 @@ Alle Dokumente unten gibt es auch als Website mit Suche, auf Deutsch und Englisc
 [`docs/site/build.py`](docs/site/build.py) bei jeder Änderung auf `main`).
 
 Zum Einstieg: [`docs/BENUTZUNG.md`](docs/de/BENUTZUNG.md) (Rundgang für alle, die die App
-benutzen), [`docs/RUNDGANG.md`](docs/de/RUNDGANG.md) (die App in 39 Bildern), [`docs/INSTALLATION.md`](docs/de/INSTALLATION.md) (welcher Installationsweg),
+benutzen), [`docs/RUNDGANG.md`](docs/de/RUNDGANG.md) (die App in 40 Bildern), [`docs/INSTALLATION.md`](docs/de/INSTALLATION.md) (welcher Installationsweg),
 [`docs/KONFIGURATION.md`](docs/de/KONFIGURATION.md) (jede Einstellung mit Standardwert) und
 [`docs/BETRIEB.md`](docs/de/BETRIEB.md) (Hinweise für den Betrieb, Freigaben und Updates).
 

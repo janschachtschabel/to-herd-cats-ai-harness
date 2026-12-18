@@ -148,18 +148,21 @@ async def test_allowed_types_are_recognised_by_content(
 
 
 async def test_html_disguised_as_png_is_rejected(wiki: Wiki) -> None:
+    # An HTML document is accepted only as `.html`/`.htm` (test_attachment_html.py):
+    # under any other name it is a mismatch; other markup is refused as such.
     page = await new_page(wiki.editor, wiki.space_id, "Bilder")
     for data in (
         b"<html><script>alert(1)</script></html>",
         b"  \n<!DOCTYPE html><p>x</p>",
         b"\xef\xbb\xbf<HTML>",
-        b"Some text first\n<script>alert(1)</script>",
     ):
         r = await _upload(wiki.editor, page, "bild.png", data, **{"Content-Type": "image/png"})
-        _error(r, 415, "attachment.type_not_allowed")
+        _error(r, 415, "attachment.type_mismatch")
+    r = await _upload(wiki.editor, page, "bild.png", b"Some text first\n<script>alert(1)</script>")
+    _error(r, 415, "attachment.type_not_allowed")
     # The same holds for text names.
     _error(
-        await _upload(wiki.editor, page, "notiz.txt", b"<html>"), 415, "attachment.type_not_allowed"
+        await _upload(wiki.editor, page, "notiz.txt", b"<html>"), 415, "attachment.type_mismatch"
     )
 
 

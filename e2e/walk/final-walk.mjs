@@ -147,6 +147,19 @@ test("the whole app with the demo data", async ({ browser }) => {
       url: leaveUrl,
       ready: (p) => expect(p.getByRole("heading", { name: "Urlaub" }).first()).toBeVisible(),
     });
+    await anna.shot("team-nord-anhang-vorschau", {
+      url: leaveUrl,
+      ready: async (p) => {
+        // The demo's files are converted by the worker within a round or two.
+        const done = p.getByText("Als Markdown verfügbar").first();
+        await expect(done).toBeVisible({ timeout: 90_000 });
+        await p.getByRole("button", { name: "Vorschau von urlaubsplan.csv" }).click();
+        const dialog = p.getByRole("dialog", { name: "Vorschau: urlaubsplan.csv" });
+        await expect(dialog.getByRole("table")).toBeVisible();
+      },
+      full: false,
+    });
+    await anna.page.keyboard.press("Escape");
     await anna.shot("team-nord-bearbeiten", {
       url: `${leaveUrl}?view=edit`,
       ready: (p) => expect(p.getByRole("textbox").first()).toBeVisible(),

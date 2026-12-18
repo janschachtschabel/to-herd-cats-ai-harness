@@ -28,7 +28,10 @@ Every space has a **wiki**: pages in a tree, written in Markdown or together liv
 "Edit together" editor, where you see the others type. A new page is a draft at first;
 once published, all readers of the space see it. Every save is a **version** that you can
 compare and restore; what is deleted ends up in the trash. With `[[Title]]` you link to
-another page. More in [WIKI.md](WIKI.md#use).
+another page. If you attach a text, Markdown, CSV or HTML file, it is converted to
+Markdown: the attachment list shows its state and offers a **Preview** and **Create as
+page**, and the search finds words from the file. More in [WIKI.md](WIKI.md#use), on the
+files under ["Attachments as Markdown"](WIKI.md#attachments-as-markdown-since-m5-rest).
 
 ![A page in the wiki of "Team North" with the page tree, a linked ticket, Drive files and attachments](images/tour/en/08-page.webp)
 

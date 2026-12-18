@@ -348,8 +348,14 @@ at the ingress, a hostname of its own, protecting the logs) and the open gaps ar
   up to 1 MiB, above that in a temporary file under `HERD_DATA_DIR/tmp` (not `TMPDIR`,
   which in Compose is a `tmpfs` in memory). The files are nameless or deleted at once;
   whatever is left over anyway is removed at start once it is older than 24 hours.
-  Allowed are PNG, JPEG, GIF, WebP, PDF, TXT, Markdown, CSV, JSON, DOCX, XLSX, PPTX and
-  ZIP, recognised by their content; SVG and HTML are refused. A file is deleted only after
+  Allowed are PNG, JPEG, GIF, WebP, PDF, TXT, Markdown, CSV, JSON, HTML, DOCX, XLSX, PPTX
+  and ZIP, recognised by their content; SVG is refused, HTML is served only as a
+  download (`application/octet-stream`, never shown; the rule in
+  [WIKI.md](WIKI.md#versions-trash-tags-attachments-search)). The worker converts text,
+  Markdown, CSV and HTML attachments to Markdown and writes them briefly to
+  `HERD_DATA_DIR/tmp` for it; in the chart it has an `emptyDir` of its own there when
+  there is no shared file storage ([WIKI.md](WIKI.md#attachments-as-markdown-since-m5-rest)).
+  A file is deleted only after
   the transaction that deleted its last attachment has finished; if deleting fails after
   that, the file stays unused (never an attachment without a file).
 - **Import and export**: a space can be exported as a Markdown ZIP (one `.md` per page

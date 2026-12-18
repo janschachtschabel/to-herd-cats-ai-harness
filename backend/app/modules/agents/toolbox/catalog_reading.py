@@ -8,6 +8,7 @@ from app.modules.agents.toolbox import (
     drive_read_tool,
     drive_search_tool,
     drive_tools,
+    file_tools,
     listing,
     mail_reading,
     past_runs,
@@ -21,8 +22,9 @@ READ = Effect.READ
 READING: tuple[ToolSpec, ...] = (
     ToolSpec(
         "search",
-        "Full-text search in the wiki pages and tickets you may read. Returns the best "
-        "hits with type, id or key, title, space and a short snippet.",
+        "Full-text search in the wiki pages, tickets and converted files you may read. "
+        "Returns the best hits with type, id or key, title or file name, space and a "
+        "short snippet.",
         reading.SearchArgs,
         reading.search,
         1,
@@ -33,6 +35,16 @@ READING: tuple[ToolSpec, ...] = (
         "Read one wiki page by its id (from a search hit). Returns its Markdown.",
         reading.ReadPageArgs,
         reading.read_page,
+        1,
+        READ,
+    ),
+    ToolSpec(
+        "read_attachment",
+        "Read the text of a file attached to a wiki page by its id (from a search hit "
+        "of type file), in parts: part=1 first, the header names the next part. Only "
+        "files converted to text can be read.",
+        file_tools.ReadAttachmentArgs,
+        file_tools.read_attachment,
         1,
         READ,
     ),
@@ -146,7 +158,8 @@ READING: tuple[ToolSpec, ...] = (
         "read_drive_file",
         "Read the text of a linked Google Drive file by its link id, or of a file below a "
         "linked folder (file_id, as search_drive names it). Google documents, sheets, "
-        "slides, text, Markdown and HTML; long texts in parts (part=2 and on).",
+        "slides, text, Markdown, CSV and HTML (not PDF or Office files); long texts in "
+        "parts (part=2 and on).",
         drive_read_tool.ReadDriveFileArgs,
         drive_tools.outside_only,
         1,

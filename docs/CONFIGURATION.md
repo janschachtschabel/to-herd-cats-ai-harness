@@ -216,6 +216,22 @@ Where attachments are kept: in the folder `/data` or in S3-compatible storage; m
 | `HERD_S3_ACCESS_KEY_ID` | empty | API, Worker, Commands | ID of the access key to the S3 storage. | yes | `s3.existingSecret` (key access-key-id) | – |
 | `HERD_S3_SECRET_ACCESS_KEY` | empty | API, Worker, Commands | Secret access key to the S3 storage as a value. | yes | – (`s3.existingSecret` as a file) | – |
 | `HERD_S3_SECRET_ACCESS_KEY_FILE` | empty | API, Worker, Commands | File with the secret S3 key instead of the value. | – | `s3.existingSecret` (key secret-access-key) | – |
+| `HERD_CONVERT_MAX_BYTES` | 5 MiB; allowed 64 KiB to 25 MiB | Worker | Largest text attachment (text, Markdown, CSV, HTML) the worker converts to Markdown; a larger one stays without text (`conversion.too_large`). | yes | `convert.maxBytes` | – |
+| `HERD_CONVERT_CPU_SECONDS` | 20; allowed 1 to 300 | Worker | CPU time in seconds the conversion of an attachment may take in its own process; beyond it, it counts as too costly (`conversion.too_costly`). | yes | `convert.cpuSeconds` | – |
+
+**The worker's memory for the conversion.** A worker converts only one attachment at a
+time, in a child process of its own beside it. The worker's memory limit must therefore
+be at least as large as the worker itself (about 175 MiB idle, up to 250 MiB with 16
+agent runs at once) plus the peak of a child process at `HERD_CONVERT_MAX_BYTES`, with
+some headroom. Measured (18.12.2026, worst shape: HTML as one single long paragraph): at
+5 MiB (the default) at most 151 MiB, at 25 MiB at most 701 MiB; text and CSV need less
+than half. The chart sets request 320Mi and limit 512Mi for the worker
+(`worker.resources`); whoever sets `convert.maxBytes` to 25 MiB gives the worker at
+least 1Gi. If the limit is exceeded, the kernel ends the container, and the file is tried
+again once its lease has run out. A conversion's lease always reaches beyond the child
+process's longest allowed run time (twice `HERD_CONVERT_CPU_SECONDS` plus 60 seconds, at
+least 5 minutes), so that a result is written even at 300 seconds before another worker
+takes the file. More in [WIKI.md](WIKI.md#attachments-as-markdown-since-m5-rest).
 
 ## Live editing, live delivery and worker
 

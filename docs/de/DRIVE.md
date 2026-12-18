@@ -118,10 +118,14 @@ Drive lesen** (Task 17), und der Betrieb (Task 21). Vorgeführt in
   bei Google nachgesehen). Google Docs kommen als formatierter Text, Google Sheets als
   Tabelle (das erste Blatt, höchstens 500 Zeilen), Google Slides als Text, dazu Text-,
   Markdown- und HTML-Dateien (HTML nur als Text: Skripte, Formulare und Bilder fallen
-  weg). Ob eine Datei sich übernehmen lässt, sagt der Server bei jedem Verweis und jedem
-  Eintrag einer Liste; nur dann bietet die Oberfläche „Als Seite übernehmen“ an. PDF und
-  Office-Dateien lassen sich noch nicht übernehmen; das kommt mit der
-  Umwandlung von Dateien (M5). Höchstens 5 MiB je Datei (auch Googles eigene Grenze für den
+  weg) und CSV-Dateien als Tabelle (wie ein Sheet; getrennt durch Komma, Semikolon
+  oder Tabulator, je nachdem, was die erste Zeile außerhalb von Anführungszeichen am
+  häufigsten enthält; eine Zelle über 1.000 Zeichen wird gekürzt und die Seite als
+  gekürzt gemeldet). Ob eine Datei sich übernehmen lässt, sagt der Server bei jedem
+  Verweis und jedem Eintrag einer Liste; nur dann bietet die Oberfläche „Als Seite
+  übernehmen“ an. PDF und Office-Dateien lassen sich nicht übernehmen; sie warten auf
+  die Rolle `convert` mit Docling (M5 Rest Teil B), die sie als an eine Seite kopierten
+  Anhang umwandeln wird. Höchstens 5 MiB je Datei (auch Googles eigene Grenze für den
   Export gilt als „zu groß“). Ist die Datei für KI gesperrt (ihr Verweis, dessen Seite,
   dieselbe Datei anderswo oder ein gesperrter Ordner über ihr, gleich über welchen
   Verweis man übernimmt), wird auch die Seite gesperrt angelegt; eine spätere Sperre
@@ -188,7 +192,7 @@ Für Entwickler: `backend/app/modules/drive/` (`accounts.py`, `ending.py`,
 `notifications.py`, `consent.py`; Verweise: `links.py`, `details.py`, `link_store.py`,
 `attaching.py`, `sight.py`; Ordner und Suche: `walk.py`, `browse.py`, `search.py`,
 `search_plan.py`, `search_check.py`, `search_cursor.py`; Übernahme: `takeover.py`,
-`taking_over.py`, `texts.py`, `tables.py`, `locks.py`), `oauth/purpose_hooks.py`;
+`taking_over.py`, `locks.py`; die Umwandler in `backend/app/modules/conversion/`), `oauth/purpose_hooks.py`;
 Oberfläche `frontend/src/features/drive/` und `features/admin/integrations/`; Abschnitt
 „Nachschlagen“.
 
@@ -414,8 +418,12 @@ Oberfläche `frontend/src/features/drive/` und `features/admin/integrations/`; A
   `text/csv`, Slides `text/plain`) oder die Datei (`alt=media`), höchstens
   `HERD_DRIVE_READ_MAX_BYTES` (413 `drive.file_too_large`; Googles 403
   `exportSizeLimitExceeded` ebenso, R6-3, bei J1 zu bestätigen).
-  Umgewandelt in einem Thread (`takeover.CONVERTERS`, `takeover.register` für M5 Task
-  11; `takeover.text_of` nutzt auch Task 17); Text und Zellen maskiert, HTML nur über
+  Umgewandelt in einem Thread (`takeover.CONVERTERS`, dasselbe Register wie für
+  Anhänge: `conversion/registry.py`, M5 Rest Entscheidung 1; Googles drei Typen meldet
+  `takeover.py` mit `register` an, nur im Prozess, nie im begrenzten Kindprozess;
+  Sheets als Tabelle mit Komma (`tables.from_sheet`), eine Datei `text/csv` mit dem
+  Trennzeichen ihrer ersten Zeile (`tables.from_csv`); `takeover.text_of` nutzt
+  auch Task 17); Text und Zellen maskiert, HTML nur über
   `core/html_text.to_markdown`, nie rohes HTML. Gesperrt (`page.no_ai`, der neue
   Verweis `no_ai`) nach `drive/locks.py` (R6-1; dieselbe Regel nutzt Task 17): ein
   Verweis der Datei oder eines Ordners der Kette über ihr (die bis zu 5 Schritte, der

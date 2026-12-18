@@ -216,8 +216,9 @@ With every token (reading):
 
 | Tool | What it does |
 |---|---|
-| `search` | full-text search in pages and tickets |
+| `search` | full-text search in pages, tickets and converted files |
 | `read_page` | a page (Markdown) by ID |
+| `read_attachment` | the text of a converted file on a page by ID, in parts (since M5 rest; like `read_page`: never on a draft, never locked, only in the token's spaces) |
 | `read_ticket` | a ticket by key (`HC-12`) |
 | `list_tree` | without `space_id` the readable spaces, with `space_id` its page tree |
 | `list_versions` | a page's versions (without content; like for people it needs `page.edit`, so a `write` token) |

@@ -92,8 +92,8 @@ CI. From M2 a wiki in every space:
   good.
 - **Tags** system-wide (Administration → Tags, right `tag.manage`) and per space
   (moderators, in the space's settings); the page tree filters by them.
-- **Attachments** (images inline, everything else as a download; SVG and HTML refused,
-  recognised by their content), **full-text search** (Ctrl+K, finds only what you may
+- **Attachments** (images inline, everything else as a download; HTML only as a
+  download, SVG refused, recognised by their content), **full-text search** (Ctrl+K, finds only what you may
   read), **import and export** as a Markdown ZIP, every page singly as `.md`.
 
 From M3 messaging:
@@ -344,7 +344,7 @@ Every document below is also a website with search, in English and German:
 [`docs/site/build.py`](docs/site/build.py) on every change on `main`).
 
 To get started: [`docs/USAGE.md`](docs/USAGE.md) (a tour for everyone who uses the
-app), [`docs/TOUR.md`](docs/TOUR.md) (the app in 39 pictures), [`docs/INSTALLATION.md`](docs/INSTALLATION.md) (which installation path),
+app), [`docs/TOUR.md`](docs/TOUR.md) (the app in 40 pictures), [`docs/INSTALLATION.md`](docs/INSTALLATION.md) (which installation path),
 [`docs/CONFIGURATION.md`](docs/CONFIGURATION.md) (every setting with its default) and
 [`docs/OPERATIONS.md`](docs/OPERATIONS.md) (notes for operations, releases and updates).
 

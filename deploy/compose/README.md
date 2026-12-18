@@ -16,8 +16,9 @@ the published image, every secret generated on the first start, HTTPS through Tr
 labels, no published port ([`docs/HOSTINGER.md`](../../docs/HOSTINGER.md)). This
 directory stays the build and reference variant. Every setting, with its default, who
 reads it and whether Compose, the chart or the Hostinger stack sets it, is listed in
-[`docs/KONFIGURATION.md`](../../docs/CONFIGURATION.md) (German); the three ways to
-install are compared in [`docs/INSTALLATION.md`](../../docs/INSTALLATION.md).
+[`docs/CONFIGURATION.md`](../../docs/CONFIGURATION.md) (German:
+[`docs/de/KONFIGURATION.md`](../../docs/de/KONFIGURATION.md)); the three ways to install
+are compared in [`docs/INSTALLATION.md`](../../docs/INSTALLATION.md).
 
 Live editing needs `HERD_INTERNAL_TOKEN` (at least 32 characters, `openssl rand -hex
 32`). Set `HERD_PUBLIC_URL` to the address browsers use (e.g. `https://wiki.example`
@@ -249,7 +250,7 @@ each 429.
 ## Environment
 
 Every variable the compose files read. Each setting with its default, its reader and
-its effect, also outside Compose, is in [`docs/KONFIGURATION.md`](../../docs/CONFIGURATION.md)
+its effect, also outside Compose, is in [`docs/CONFIGURATION.md`](../../docs/CONFIGURATION.md)
 (column „Compose“); `backend/tests/test_compose_readme.py` holds this table to the
 compose files.
 
@@ -311,6 +312,8 @@ compose files.
 | `HERD_MAIL_POLL_MINUTES` | no | `5` | Minutes between two polls of a team mailbox whose intake is on, 1 to 1440 (`app`, worker) |
 | `HERD_MAIL_MAX_READS_PER_RUN` | no | `50` | Mailbox calls (`search_mail`, `read_mail`) one agent run may make, 1 to 1000 (`app`, worker) |
 | `HERD_MAIL_MAX_SENDS_PER_RUN` | no | `5` | Mails one agent run may send (`send_mail`, each after its release), 1 to 100 (`app`, worker) |
+| `HERD_CONVERT_MAX_BYTES` | no | `5242880` | Largest text attachment (Markdown, plain text, CSV, HTML) converted to Markdown, in bytes, 64 KiB to 25 MiB; a larger one stays without text (`app`, worker). The worker's memory must hold one converting child of this size: about 150 MiB at 5 MiB, 700 MiB at 25 MiB |
+| `HERD_CONVERT_CPU_SECONDS` | no | `20` | CPU seconds of the child process that converts one attachment, 1 to 300 (`app`, worker) |
 | `HERD_BACKUP_OFFSITE_REPOSITORY`, `HERD_BACKUP_OFFSITE_PASSWORD` | no | empty | restic repository and its password, in `backup.env` (`backup`); empty: no offsite copy |
 | `HERD_STORAGE` | no | `local` | Where attachments live: `local` (the volume `app-data`) or `s3` (`app`, API nodes, `worker`, `backup`; `compose.s3.yml` sets it) |
 | `HERD_S3_ENDPOINT` | with `s3` | empty | The store's address, `scheme://host[:port]` without a path; requests are path-style and pass the egress guard with this host as the one private target (`compose.s3.yml`: `http://s3:8333`) |

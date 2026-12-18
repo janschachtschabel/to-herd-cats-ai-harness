@@ -1,14 +1,16 @@
 """Full-text search (spec 11, full text only) over what the actor may see: pages,
-since M3 messages (`messaging/search.py`) and since M4 tickets (`tickets/search.py`),
-in one ranking with one cursor.
+since M3 messages (`messaging/search.py`), since M4 tickets (`tickets/search.py`) and
+since M5 rest converted files (`wiki/file_search.py`), in one ranking with one cursor.
 
 Visibility is decided in SQL by the same rules as everywhere else (`core/access.py`):
 spaces the actor may read, drafts only where it holds `page.edit`; messages where
-their conversation is visible; tickets in the spaces where it holds `ticket.read`. A
+their conversation is visible; tickets in the spaces where it holds `ticket.read`;
+files as their page (the file name is not searched). A
 space filter the actor may not read is 404 `space.not_found`, as for an unknown id;
 with a space, messages come from its channels and threads only. Tags narrow to pages
-and tickets (messages carry none). Empty input is an empty result, not an error.
-An agent's `search` tool uses `for_ai` (pages and tickets AI may read, no messages).
+and tickets (messages and files carry none). Empty input is an empty result, not an
+error. An agent's `search` tool uses `for_ai` (pages, tickets and files AI may read,
+no messages).
 
 Every kind is fetched best first below the cursor, `limit + 1` each, and merged by
 (score descending, id): every hit of the merged page is ranked before every hit left
@@ -34,9 +36,10 @@ from app.modules.spaces.models import Space
 from app.modules.tags.models import SubjectType
 from app.modules.tags.repository import tag_repository
 from app.modules.tickets.search import TicketHit, TicketSearch
+from app.modules.wiki.file_search import FileHit, FileSearch
 
-HitType = Literal["page", "message", "ticket"]
-HIT_TYPES: tuple[HitType, ...] = ("page", "message", "ticket")
+HitType = Literal["page", "message", "ticket", "file"]
+HIT_TYPES: tuple[HitType, ...] = ("page", "message", "ticket", "file")
 MAX_QUERY_CHARS = 1000
 
 
@@ -54,7 +57,8 @@ class SearchHit:
     score: float
 
 
-AnyHit = SearchHit | MessageHit | TicketHit
+AnyHit = SearchHit | MessageHit | TicketHit | FileHit
+AiHit = SearchHit | TicketHit | FileHit
 
 
 class SearchService:
@@ -72,7 +76,7 @@ class SearchService:
         params: PageParams,
     ) -> pagination.Page[AnyHit]:
         """Best first. With `space_id`, only that space; with `tag_ids`, only what
-        carries every one of the tags (pages and tickets)."""
+        carries every one of the tags (pages and tickets; no messages, no files)."""
         after = decode_score_cursor(params.cursor) if params.cursor else None
         if space_id is not None:
             await require(self.session, actor, Action.SPACE_READ, space_id)
@@ -98,6 +102,12 @@ class SearchService:
                     limit=params.limit + 1,
                 )
             )
+        if q and "file" in types and not tag_ids:
+            hits.extend(
+                await FileSearch(self.session).find(
+                    actor, q, space_id=space_id, after=after, limit=params.limit + 1
+                )
+            )
         hits.sort(key=lambda hit: (-hit.score, _id(hit)))
         items = hits[: params.limit]
         more = len(hits) > params.limit
@@ -106,20 +116,32 @@ class SearchService:
 
     async def for_ai(
         self, actor: Actor, q: str, *, location: DataLocation, limit: int
-    ) -> list[SearchHit | TicketHit]:
-        """For an agent's `search` tool (spec 7.3, 11): pages and tickets, best first,
-        only in spaces whose policy lets a connection at `location` receive them, and
-        no page locked for AI; both in the statements that apply the rights, so
-        nothing else shows up, not even as a title or a snippet."""
+    ) -> list[AiHit]:
+        """For an agent's `search` tool (spec 7.3, 11): pages, tickets and converted
+        files, best first, only in spaces whose policy lets a connection at `location`
+        receive them, and no page or file locked for AI (nor a file on a locked page);
+        all in the statements that apply the rights, so nothing else shows up, not
+        even as a title or a snippet."""
         q = q.strip()[:MAX_QUERY_CHARS]
         if not q:
             return []
         spaces = ai_space_ids(actor.org_id, location)
-        hits: list[SearchHit | TicketHit] = []
+        hits: list[AiHit] = []
         hits.extend(await self._pages(actor, q, None, [], None, limit, ai_spaces=spaces))
         hits.extend(
             await TicketSearch(self.session).find(
                 actor, q, space_id=None, tag_ids=[], after=None, limit=limit, within=spaces
+            )
+        )
+        hits.extend(
+            await FileSearch(self.session).find(
+                actor,
+                q,
+                space_id=None,
+                after=None,
+                limit=limit,
+                within=spaces,
+                ai_location=location,
             )
         )
         hits.sort(key=lambda hit: (-hit.score, hit.id))

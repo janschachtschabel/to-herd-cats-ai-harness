@@ -217,6 +217,24 @@ Wo Anhänge liegen: im Ordner `/data` oder in einem S3-kompatiblen Speicher; meh
 | `HERD_S3_ACCESS_KEY_ID` | leer | API, Worker, Befehle | Kennung des Zugangsschlüssels zum S3-Speicher. | ja | `s3.existingSecret` (Schlüssel access-key-id) | – |
 | `HERD_S3_SECRET_ACCESS_KEY` | leer | API, Worker, Befehle | Geheimer Zugangsschlüssel zum S3-Speicher als Wert. | ja | – (`s3.existingSecret` als Datei) | – |
 | `HERD_S3_SECRET_ACCESS_KEY_FILE` | leer | API, Worker, Befehle | Datei mit dem geheimen S3-Schlüssel statt des Werts. | – | `s3.existingSecret` (Schlüssel secret-access-key) | – |
+| `HERD_CONVERT_MAX_BYTES` | 5 MiB; erlaubt 64 KiB bis 25 MiB | Worker | Größter Textanhang (Text, Markdown, CSV, HTML), den der Worker in Markdown umwandelt; ein größerer bleibt ohne Text (`conversion.too_large`). | ja | `convert.maxBytes` | – |
+| `HERD_CONVERT_CPU_SECONDS` | 20; erlaubt 1 bis 300 | Worker | Rechenzeit in Sekunden, die die Umwandlung eines Anhangs in ihrem eigenen Prozess brauchen darf; darüber gilt sie als zu aufwendig (`conversion.too_costly`). | ja | `convert.cpuSeconds` | – |
+
+**Speicher des Workers für die Umwandlung.** Ein Worker wandelt immer nur einen Anhang
+zugleich um, in einem eigenen Kindprozess neben sich. Die Speichergrenze des Workers muss
+deshalb mindestens so groß sein wie der Worker selbst (im Leerlauf etwa 175 MiB, mit
+16 Agenten-Läufen zugleich bis 250 MiB) plus die Spitze eines Kindprozesses bei
+`HERD_CONVERT_MAX_BYTES`, mit etwas Reserve. Gemessen (18.12.2026, schlimmste Form:
+HTML als ein einziger langer Absatz): bei 5 MiB (Standard) höchstens 151 MiB, bei
+25 MiB höchstens 701 MiB; Text und CSV brauchen weniger als die Hälfte. Das Chart setzt
+für den Worker Request 320Mi und Limit 512Mi (`worker.resources`); wer
+`convert.maxBytes` auf 25 MiB setzt, gibt dem Worker mindestens 1Gi. Wird die Grenze
+überschritten, beendet der Kernel den Container, und die Datei wird nach dem Ablauf
+ihrer Sperre erneut versucht. Die Sperre einer Umwandlung reicht immer über die längste
+erlaubte Laufzeit des Kindprozesses hinaus (zweimal `HERD_CONVERT_CPU_SECONDS` und
+60 Sekunden, mindestens 5 Minuten), so dass auch bei 300 Sekunden ein Ergebnis
+geschrieben wird, bevor ein anderer Worker die Datei nimmt. Mehr in
+[WIKI.md](WIKI.md#anhänge-als-markdown-seit-m5-rest).
 
 ## Live-Bearbeitung, Live-Zustellung und Worker
 

@@ -64,6 +64,12 @@ A page shows its text, the tickets linked to it, Drive files and attachments.
 
 ![The page "Leave" with a linked bug ticket and the sections for Drive files and attachments](images/tour/en/08-page.webp)
 
+Attached CSV, text and HTML files are turned into Markdown by the worker. The preview
+shows that text as a page would, and "Create as page" makes a draft from it
+([Wiki](WIKI.md#attachments-as-markdown-since-m5-rest)).
+
+![The preview of the attached file leave-plan.csv: its rows as a table](images/tour/en/40-attachment-preview.webp)
+
 "Edit together" opens the live editor. Everyone editing the page sees the changes at
 once, and they are saved on their own.
 

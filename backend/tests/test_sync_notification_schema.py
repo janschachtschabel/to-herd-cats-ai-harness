@@ -14,7 +14,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from scripts.check_migrations import ALEMBIC, check, load
-from tests.support.releases import V1_0_0
+from tests.support.releases import V1_0_0, V1_1_0
 
 VERSIONS = ALEMBIC / "versions"
 TARGETS = (
@@ -93,7 +93,7 @@ async def test_the_widened_target_accepts_every_earlier_row_and_the_account_alon
 
 def test_the_migration_contracts_only_the_check_it_widens() -> None:
     released = V1_0_0  # the release these migrations were written after
-    assert check(VERSIONS, released) == []
+    assert check(VERSIONS, released, until=V1_1_0) == []
     revisions = {r.path.name: r for r in load(VERSIONS).values()}
     (mine,) = [r for name, r in revisions.items() if name.endswith("_m10_sync_notifications.py")]
     assert mine.contract_of == released

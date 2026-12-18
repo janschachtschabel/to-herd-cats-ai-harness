@@ -93,8 +93,27 @@ zählt sie nicht mit.
   Bereichs-Tags (Einstellungen des Bereichs) nur dort. Name und Farbe sind änderbar;
   ein gelöschter Tag verschwindet von allen Seiten.
 - **Anhänge:** bis 25 MiB, erkannt am Inhalt: PNG, JPEG, GIF, WebP (inline angezeigt),
-  PDF, TXT, Markdown, CSV, JSON, DOCX, XLSX, PPTX, ZIP (als Download). SVG und HTML
-  werden abgelehnt, auch umbenannt. Ein Upload sendet das Ereignis
+  PDF, TXT, Markdown, CSV, JSON, HTML, DOCX, XLSX, PPTX, ZIP (als Download). Als Text
+  gilt nur gültiges UTF-8 ohne NUL. Die Regel für HTML: Der Text beginnt nach höchstens
+  einem BOM und Leerraum mit `<!doctype html`, `<html`, `<head` oder `<body` (Groß- und
+  Kleinschreibung gleich, der Name endet mit Leerraum, `>` oder `/`), und die Datei
+  heißt `.html` oder `.htm`; unter einem anderen Namen ist es ein Widerspruch (415
+  `attachment.type_mismatch`). Beginnt der Text nicht so, steht aber in den ersten
+  1.024 Byte danach eine der Marken `<html`, `<svg`, `<script`, `<!doctype`, `<?xml`,
+  `<body`, `<head` oder `<iframe`, wird die Datei abgelehnt (415
+  `attachment.type_not_allowed`), unter jedem Namen; so bleibt SVG draußen. Eine
+  HTML-Datei muss also ein ganzes Dokument in UTF-8 sein: kein XHTML mit
+  `<?xml`-Vorspann und kein Kommentar vor dem Dokument (415
+  `attachment.type_not_allowed`, wenn darin oder danach eine Marke steht), keine andere
+  Kodierung (UTF-16 oder windows-1252, wie die „Webseite“-Exporte von Word und Outlook:
+  415 `attachment.type_not_allowed`); ein Bruchstück wie `<p>…` unter `.html` ist Text
+  mit falscher Endung (415 `attachment.type_mismatch`). Die Erkennung ist kein
+  Inhaltsfilter: Markup, das kein Dokument öffnet, und Markup nach den ersten 1.024 Byte
+  wird als Text gespeichert. Schutz gibt die Auslieferung: Eine HTML-Datei wird nie als
+  HTML ausgeliefert und nie in der App angezeigt, immer als `application/octet-stream`
+  zum Speichern (`Content-Disposition: attachment`, auch mit `?inline=1`), Text als
+  `text/…; charset=utf-8`, alles mit `nosniff` und einer CSP mit `sandbox`. Ein Upload
+  sendet das Ereignis
   `attachment.uploaded` (nur IDs; seit M7, für Ereignis-Regeln von Agenten,
   [`AGENTEN.md`](AGENTEN.md)); ein Import sendet keines. Gleiche Inhalte liegen nur
   einmal in der Ablage. Wird der letzte Anhang eines Inhalts gelöscht (auch mit dem
@@ -118,7 +137,11 @@ zählt sie nicht mit.
   `deploy/compose/compose.yml`.
 - **Suche:** Strg+K (oder „Suche“ in der Seitenleiste) durchsucht Titel und Inhalt
   aller Seiten, die man lesen darf, optional nur im aktuellen Bereich. Entwürfe findet
-  nur, wer sie sehen darf.
+  nur, wer sie sehen darf. Erfasst wird der ganze Inhalt, außer wenn PostgreSQL ihn
+  nicht in einen Suchindex fasst (über 1 MiB Wortformen, etwa sehr viele verschiedene
+  Wörter aus seltenen Schriftzeichen): dann der Titel und vom Inhalt so viel vom Anfang,
+  wie hineinpasst (der Trigger `page_search_tsv`, seit M5-Rest). Die Seite wird in jedem
+  Fall gespeichert.
 - **Import und Export:** „Import/Export“ im Kopf des Bereichs. Export als ZIP mit einer
   `.md` je Seite (Front Matter `title`, `status`, `tags`) und den Anhängen; Import
   desselben Formats (Verwalter des Bereichs, bis 100 MiB, 2.000 Einträge). Jede Seite
@@ -127,6 +150,119 @@ zählt sie nicht mit.
   hat die Version die Quelle `agent`, den Agenten als Autor, den Lauf (`run_id`) und
   das KI-Kennzeichen (`ai`); die Person, mit deren Rechten der Lauf schrieb, steht
   nicht in der Version.
+
+### Anhänge als Markdown (seit M5-Rest)
+
+Der Worker wandelt Text-, Markdown-, CSV- und HTML-Anhänge in Markdown um, damit später
+die Suche und Agenten ihren Text lesen können. Andere Anhänge (Bilder, PDF, Office,
+ZIP) bekommen keinen Zustand.
+
+- **Zustand:** Jeder solche Anhang bekommt beim Hochladen (auch beim Wiki-Import) einen
+  Zustand: `queued` (wartet), `done` (Text gespeichert, höchstens 200.000 Zeichen;
+  länger: gekürzt, `truncated`) oder `failed` mit einem Code: `conversion.too_large`
+  (größer als `HERD_CONVERT_MAX_BYTES`, 5 MiB), `conversion.too_costly` (die Umwandlung
+  brauchte mehr als `HERD_CONVERT_CPU_SECONDS` Rechenzeit, zweimal so viel Laufzeit oder
+  1 GiB Adressraum, oder ihr Prozess endete anders), `conversion.empty` (kein Text),
+  `conversion.unavailable` (die Ablage war fünfmal nicht lesbar) oder
+  `conversion.error` (fünfmal ein unerwarteter Fehler). Listen von Anhängen nennen den
+  Zustand (`conversion`), nie den Text. Anhänge von vor dem Update reiht die
+  Aufräumrunde des Workers nach und nach ein (höchstens 200 alle zehn Minuten, bis
+  keiner mehr fehlt); danach prüft sie stündlich nach, und sofort, wenn eine Wartung
+  endet, sodass auch Dateien, die eine API von 1.1.0 während des Updates gespeichert
+  oder eine Wiederherstellung zurückgebracht hat, eingereiht werden.
+- **Wann:** Ein Upload weckt die Schleife des Workers sofort; Dateien eines Imports
+  nimmt sie beim nächsten Blick (alle 15 Sekunden). Jeder Worker wandelt eine Datei
+  zugleich um, in einem eigenen Kindprozess ohne Einstellungen und Geheimnisse; während
+  er läuft, hält der Worker keine Datenbankverbindung. Ein Fehler der Ablage und jeder
+  unerwartete Fehler werden nach 1, 2, 4 und 8 Minuten wiederholt, der fünfte beendet
+  die Datei als `failed`; eine fehlschlagende Datei rückt dabei hinter die anderen, hält
+  also keine auf. Sind alle Plätze für Kindprozesse belegt, kommt die Datei nach einer
+  Minute wieder dran, ohne Fehlversuch.
+- **In der Oberfläche** (M5-Rest Task 6): Die Anhangsliste einer Seite nennt bei
+  jeder solchen Datei ihren Zustand in Worten neben einem Zeichen („Wird in Markdown
+  umgewandelt …“, „Als Markdown verfügbar“, „… gekürzt“, „Umwandlung fehlgeschlagen“
+  mit dem Grund: zu groß, zu aufwendig, kein Text, Ablage nicht erreichbar); solange
+  eine Datei wartet, fragt die Liste nach, zuerst nach drei Sekunden, dann jedes Mal
+  doppelt so lange bis höchstens einmal in der Minute; nach einer fehlgeschlagenen
+  Abfrage fragt sie nicht weiter, bis „Erneut versuchen“ oder ein Neuladen wieder eine
+  Antwort bringt. Fertige Dateien bieten
+  **Vorschau** (der Text wird erst beim Öffnen geladen und wie eine Seite gezeigt, aber
+  ohne rohes HTML, ohne `javascript:`-Links, ohne Bilder von anderen Hosts, die nur als
+  „[Bild von außen: …]“ erscheinen, ohne Alternativtext als „[Bild von außen]“, ohne
+  Sprungmarken an den Überschriften und ohne aufgelöste Wiki-Links oder Erwähnungen;
+  geschlossen bleibt nichts vom Text im Browser, erneut geöffnet wird er neu geladen)
+  und, wer in einem Bereich Seiten anlegen darf, **Als Seite anlegen** (Bereich,
+  Elternseite und Titel, vorbelegt mit dem Bereich und der Seite der Datei und dem
+  Dateinamen ohne Endung; der Bereich der Datei steht immer zuerst zur Wahl; angelegt
+  wird unter der Elternseite, die das Feld zeigt: solange die Seiten des Bereichs
+  laden, wartet die Schaltfläche, und lassen sie sich nicht laden, sagt der Dialog das
+  und legt die Seite auf der obersten Ebene an; leer gelassen nimmt der Server den
+  Dateinamen; der Dialog sagt vorher, ob die neue Seite für KI gesperrt wird und ob der
+  Text gekürzt ist, lässt sich während des Anlegens nicht schließen und sagt danach,
+  was angelegt wurde, mit „Seite öffnen“). Mit dem Bearbeitungsrecht der Seite bietet
+  eine fehlgeschlagene Datei **Neu umwandeln**. Eine Ablehnung steht in Worten da (ein
+  409 beim Neu-Umwandeln mit dem Grund der Umwandlung); ein 409 lädt die Liste neu und
+  behält die Eingaben. Auf schmalen Bildschirmen steht der Dateiname in einer eigenen
+  Zeile, Größe, Datum und Schaltflächen darunter.
+- **Vorschau, „Neu umwandeln“, „Als Seite anlegen“** (M5-Rest Task 4, die API): Wer die Seite einer Datei liest, bekommt mit `GET
+  /api/attachments/{id}/markdown` Zustand und, sobald umgewandelt, den Text (eine Datei
+  ohne Umwandlung: 404 `attachment.not_convertible`). Mit dem Bearbeitungsrecht der
+  Seite stößt `POST /api/attachments/{id}/conversion` (`version`) eine fehlgeschlagene
+  Umwandlung neu an (sonst 409 `attachment.conversion_state` oder
+  `attachment.conversion_version_conflict`). `POST /api/attachments/{id}/page`
+  (`space_id`, optional `parent_id`, `title`) legt aus dem umgewandelten Text einen
+  Entwurf an, wo sie Seiten anlegen darf (unsichtbarer Bereich: 404 `space.not_found`;
+  noch nicht umgewandelt: 409 `attachment.not_converted`): Titel ist `title` oder der
+  Dateiname ohne letzte Endung (Richtungszeichen entfernt, Steuerzeichen und
+  Zeilentrenner als Leerzeichen; Verbinder wie in Emoji-Familien oder im Persischen,
+  Varianten-Selektoren und neue Emoji bleiben; höchstens 200 Zeichen; leer 422
+  `attachment.title_invalid`); gesperrt für KI, wenn die Datei oder ihre Seite gesperrt
+  ist oder die KI-Richtlinie ihres Bereichs `none` ist (die Sperre folgt dem Inhalt,
+  im Zweifel gesperrt; gelesen, nachdem der Zielbereich für Seitenänderungen gesperrt
+  ist); die Version zählt als Import, Erwähnungen im Text benachrichtigen niemanden.
+  Jeder Aufruf legt eine neue Seite an; die Datei bleibt an ihrer Seite. Das
+  Protokoll nennt bei `attachment.taken_over` nur Kennungen und die Sperre; der
+  Eintrag `page.created` der neuen Seite nennt wie bei jeder Seite ihren Pfad, und
+  dessen Kürzel kommt aus dem Titel, also meist aus dem Dateinamen (wie bei der
+  Übernahme einer Drive-Datei). Wer die Seite der Datei nicht liest (Entwurf ohne Bearbeitungsrecht,
+  Papierkorb, fremder Bereich), bekommt dieselbe Antwort wie für eine unbekannte Datei;
+  eine Verwalterin außerhalb des Bereichs erreicht sie wie den Download, protokolliert.
+- **Suche und Agenten** (M5-Rest Task 5; in der Suche mit Strg+K seit Task 6: eine
+  Dateizeile nennt Dateiname, Seite, Bereich und Ausschnitt und öffnet die Seite der
+  Datei, „Nur Dateien“ sucht nur in Dateien):
+  `GET /api/search` findet umgewandelte Dateien (`type` `file`: Datei-ID, Seite,
+  Dateiname, Bereich, Ausschnitt mit `⟦…⟧`) mit Seiten, Nachrichten und Tickets in
+  einer Rangfolge; `types=file` sucht nur Dateien, mit Schlagworten (`tag`) kommen
+  keine. Gesucht wird im Text, nie im Dateinamen; eine Datei erscheint nur, wo ihre
+  Seite erscheinen würde (kein Entwurf ohne Bearbeitungsrecht, kein Papierkorb, kein
+  fremder Bereich, mit `space_id` nur dieser). Erfasst wird der ganze Text, außer wenn
+  er nahe an das kommt, was PostgreSQL in einen Suchindex fasst (über 3/4 seiner 1 MiB
+  Wortformen, bei sehr vielen verschiedenen kurzen Wörtern; der Abstand bewahrt eine
+  Wiederherstellung unter einer anderen PostgreSQL-Version vor dem Scheitern): dann nur
+  sein Anfang, so viel innerhalb davon bleibt, und der Ausschnitt kommt aus diesem
+  Anfang. Eine Suche nur mit ausgeschlossenen Wörtern
+  (`-wort`) findet keine Datei (der Suchindex könnte sie nicht bedienen); gewertet
+  wird eine Datei erst, wenn feststeht, dass die Person sie sehen darf. Agenten lesen den Text mit `read_attachment`
+  ([AGENTEN.md](AGENTEN.md#dateien-lesen-seit-m5-rest)).
+- **Betrieb:** Die Einstellungen stehen in
+  [KONFIGURATION.md](KONFIGURATION.md#dateien-und-anhänge), samt der Regel für den
+  Speicher des Workers (Worker plus ein Kindprozess bei `HERD_CONVERT_MAX_BYTES`:
+  gemessen 151 MiB bei 5 MiB, 701 MiB bei 25 MiB). Die Datei wird während der
+  Umwandlung nach `HERD_DATA_DIR/tmp` kopiert; im Chart hat der Worker dafür ohne
+  gemeinsamen Dateien-Speicher ein `emptyDir` unter `/data`. Mit lokaler Ablage auf
+  einem `ReadWriteOncePod`-Speicher kann der Worker die Dateien nicht lesen: ihre
+  Umwandlungen enden als `conversion.unavailable` (dafür `ReadWriteMany` oder S3).
+  Messwerte: `herd_conversions_total{outcome}` (`done`, `too_large`, `too_costly`,
+  `empty`, `unavailable`, `error`, `retried`), `herd_conversion_backlog` (wartende
+  Dateien), `herd_conversion_lag_seconds` (wie lange die am längsten wartende schon
+  fällig ist); der Alarm `HerdConversionLagging` meldet über 15 Minuten Wartezeit,
+  15 Minuten lang. Unerwartete Fehler schreibt das Log als `conversion.unexpected` (nur
+  die Fehlerklasse), nie Name oder Inhalt einer Datei.
+- **Wie schnell:** Ein Worker wandelte 200 Dateien zu je 200 KiB (Text, Markdown, CSV,
+  HTML) in rund 26 Sekunden um und wuchs dabei um 2 bis 3 MiB; jeder Kindprozess
+  brauchte rund 16 MiB (gemessen am 18.12.2026,
+  [Steckbrief](../STECKBRIEF.md#gemessen-umwandlung-von-anhängen-m5-rest)). Fast die
+  ganze Zeit ist der Start der Kindprozesse, einer zur Zeit.
 
 ### Vorschläge (seit M6)
 

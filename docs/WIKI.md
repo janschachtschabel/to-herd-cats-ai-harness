@@ -87,8 +87,26 @@ not count them.
   (the space's settings) only there. Name and colour can be changed; a deleted tag
   disappears from all pages.
 - **Attachments:** up to 25 MiB, recognised by their content: PNG, JPEG, GIF, WebP
-  (shown inline), PDF, TXT, Markdown, CSV, JSON, DOCX, XLSX, PPTX, ZIP (as a download).
-  SVG and HTML are refused, renamed too. An upload sends the event
+  (shown inline), PDF, TXT, Markdown, CSV, JSON, HTML, DOCX, XLSX, PPTX, ZIP (as a
+  download). Only valid UTF-8 without NUL counts as text. The rule for HTML: after at
+  most one BOM and white space the text begins with `<!doctype html`, `<html`, `<head`
+  or `<body` (case ignored, the name ending in white space, `>` or `/`), and the file is
+  called `.html` or `.htm`; under any other name that is a contradiction (415
+  `attachment.type_mismatch`). If the text does not begin so but one of the marks
+  `<html`, `<svg`, `<script`, `<!doctype`, `<?xml`, `<body`, `<head` or `<iframe` stands
+  in its first 1,024 bytes after that, the file is refused (415
+  `attachment.type_not_allowed`) under any name; this keeps SVG out. An HTML file must
+  therefore be a whole document in UTF-8: no XHTML with an `<?xml` preamble and no
+  comment before the document (415 `attachment.type_not_allowed` when a mark stands in
+  it or after it), no other encoding (UTF-16 or windows-1252, like the "web page"
+  exports of Word and Outlook: 415 `attachment.type_not_allowed`); a fragment such as
+  `<p>…` under `.html` is text with the wrong extension (415
+  `attachment.type_mismatch`). The detection is no content filter: markup that opens no
+  document, and markup after the first 1,024 bytes, is stored as text. The protection
+  lies in how files are served: an HTML file is never served as HTML and never shown in
+  the app, always as `application/octet-stream` to save (`Content-Disposition:
+  attachment`, also with `?inline=1`), text as `text/…; charset=utf-8`, everything with
+  `nosniff` and a CSP with `sandbox`. An upload sends the event
   `attachment.uploaded` (ids only; since M7, for agents' event rules,
   [`AI-AGENTS.md`](AI-AGENTS.md)); an import sends none. Identical content is stored
   only once. When the last attachment of a content is deleted (also when a page is
@@ -110,7 +128,11 @@ not count them.
   `deploy/compose/compose.yml`, commented out.
 - **Search:** Ctrl+K (or "Search" in the sidebar) searches the titles and content of
   all pages you may read, optionally only in the current space. Drafts are found only
-  by those who may see them.
+  by those who may see them. The whole content is indexed, except when PostgreSQL
+  cannot fit it into a search index (over 1 MiB of word forms, such as very many
+  different words in rare scripts): then the title and as much of the content's
+  beginning as fits (the trigger `page_search_tsv`, since M5 rest). The page is saved
+  in any case.
 - **Import and export:** "Import/Export" in the space's header. Export as a ZIP with
   one `.md` per page (front matter `title`, `status`, `tags`) and the attachments;
   import of the same format (space managers, up to 100 MiB, 2,000 entries). Every page
@@ -118,6 +140,112 @@ not count them.
 - **Versions by agents:** when an agent writes (or its proposal is accepted), the
   version has the source `agent`, the agent as author, the run (`run_id`) and the AI
   mark (`ai`); the person with whose rights the run wrote is not in the version.
+
+### Attachments as Markdown (since M5 rest)
+
+The worker converts text, Markdown, CSV and HTML attachments to Markdown, so that the
+search and agents can read their text. Other attachments (images, PDF, Office, ZIP) get
+no state.
+
+- **State:** Every such attachment gets a state when it is uploaded (also in a wiki
+  import): `queued` (waiting), `done` (text stored, at most 200,000 characters; longer:
+  cut, `truncated`) or `failed` with a code: `conversion.too_large` (larger than
+  `HERD_CONVERT_MAX_BYTES`, 5 MiB), `conversion.too_costly` (the conversion needed more
+  than `HERD_CONVERT_CPU_SECONDS` of CPU time, twice that in run time or 1 GiB of
+  address space, or its process ended otherwise), `conversion.empty` (no text),
+  `conversion.unavailable` (the storage could not be read five times) or
+  `conversion.error` (an unexpected error five times). Lists of attachments name the
+  state (`conversion`), never the text. Attachments from before the update are queued
+  bit by bit by the worker's cleanup round (at most 200 every ten minutes, until none
+  is left); after that it is re-checked hourly, and at once when maintenance ends, so
+  files stored by an API of 1.1.0 during the rollout or put back by a restore are
+  queued too.
+- **When:** An upload wakes the worker's loop at once; files of an import are taken at
+  its next look (every 15 seconds). Each worker converts one file at a time, in a child
+  process of its own without settings or secrets; while it runs, the worker holds no
+  database connection. A storage error and every unexpected error are retried after 1,
+  2, 4 and 8 minutes, the fifth ends the file as `failed`; a failing file moves behind
+  the others meanwhile, so it holds none up. When all slots for child processes are
+  taken, the file comes up again after a minute, without counting as a failure.
+- **In the interface** (M5 rest Task 6): A page's attachment list names the state of
+  each such file in words beside a sign ("Being converted to Markdown …", "Available as
+  Markdown", "… truncated", "Conversion failed" with the reason: too large, too costly,
+  no text, storage unreachable); while a file waits, the list asks again, first after
+  three seconds, then each time twice as long up to at most once a minute; after a
+  failed request it does not ask again until "Try again" or a reload brings an answer.
+  Finished files offer **Preview** (the text is loaded only when opened and shown like a
+  page, but without raw HTML, without `javascript:` links, without images from other
+  hosts, which appear only as "[Image from outside: …]", without alternative text as
+  "[Image from outside]", without anchors on the headings and without resolved wiki
+  links or mentions; once closed nothing of the text stays in the browser, opened again
+  it is loaded anew) and, for whoever may create pages in a space, **Create as page**
+  (space, parent page and title, prefilled with the file's space and page and the file
+  name without its extension; the file's space is always offered first; the page is
+  created under the parent page the field shows: while the space's pages load, the
+  button waits, and if they cannot be loaded, the dialog says so and creates the page at
+  the top level; left empty, the server takes the file name; the dialog says
+  beforehand whether the new page will be locked for AI and whether the text is cut,
+  cannot be closed while creating and says afterwards what was created, with "Open
+  page"). With the page's edit right a failed file offers **Convert again**. A refusal
+  is shown in words (a 409 on converting again with the conversion's reason); a 409
+  reloads the list and keeps the input. On narrow screens the file name stands in a
+  line of its own, size, date and buttons below it.
+- **Preview, "Convert again", "Create as page"** (M5 rest Task 4, the API): Whoever
+  reads a file's page gets its state with `GET /api/attachments/{id}/markdown` and,
+  once converted, the text (a file without conversion: 404
+  `attachment.not_convertible`). With the page's edit right `POST
+  /api/attachments/{id}/conversion` (`version`) starts a failed conversion again (else
+  409 `attachment.conversion_state` or `attachment.conversion_version_conflict`). `POST
+  /api/attachments/{id}/page` (`space_id`, optional `parent_id`, `title`) makes a draft
+  from the converted text where she may create pages (an unseen space: 404
+  `space.not_found`; not converted yet: 409 `attachment.not_converted`): the title is
+  `title` or the file name without its last extension (direction marks removed,
+  control characters and line separators as spaces; joiners as in emoji families or in
+  Persian, variation selectors and new emoji stay; at most 200 characters; empty 422
+  `attachment.title_invalid`); locked for AI when the file or its page is locked or its
+  space's AI policy is `none` (the lock follows the content, locked when in doubt; read
+  after the target space is locked for page changes); the version counts as an import,
+  mentions in the text notify nobody. Every call creates a new page; the file stays on
+  its page. The audit names only ids and the lock for `attachment.taken_over`; the new
+  page's entry `page.created` names its path as for every page, and its slug comes from
+  the title, so mostly from the file name (as when taking over a Drive file). Whoever
+  does not read the file's page (a draft without the edit right, the trash, another
+  space) gets the same answer as for an unknown file; an admin outside the space reaches
+  it like the download, audited.
+- **Search and agents** (M5 rest Task 5; in the Ctrl+K search since Task 6: a file line
+  names file name, page, space and excerpt and opens the file's page, "Files only"
+  searches only in files): `GET /api/search` finds converted files (`type` `file`: file
+  id, page, file name, space, excerpt with `⟦…⟧`) with pages, messages and tickets in one
+  ranking; `types=file` searches only files, with tags (`tag`) none come. The text is
+  searched, never the file name; a file appears only where its page would appear (no
+  draft without the edit right, no trash, no other space, with `space_id` only that
+  one). The whole text is indexed, except when it comes near what PostgreSQL fits into
+  a search index (over 3/4 of its 1 MiB of word forms, with very many different short
+  words; the margin keeps a restore on another PostgreSQL version from failing): then
+  only its beginning, as much as stays within that, and the excerpt comes from that
+  beginning. A search with
+  only excluded words (`-word`) finds no file (the search index could not serve it); a
+  file is ranked only once it is settled that the person may see it. Agents read the
+  text with `read_attachment`
+  ([AI-AGENTS.md](AI-AGENTS.md#reading-files-since-m5-rest)).
+- **Operation:** The settings are in
+  [CONFIGURATION.md](CONFIGURATION.md#files-and-attachments), together with the rule
+  for the worker's memory (worker plus one child process at `HERD_CONVERT_MAX_BYTES`:
+  measured 151 MiB at 5 MiB, 701 MiB at 25 MiB). During the conversion the file is
+  copied to `HERD_DATA_DIR/tmp`; in the chart the worker has an `emptyDir` under `/data`
+  for it when there is no shared file storage. With local storage on a
+  `ReadWriteOncePod` volume the worker cannot read the files: their conversions end as
+  `conversion.unavailable` (use `ReadWriteMany` or S3 instead). Metrics:
+  `herd_conversions_total{outcome}` (`done`, `too_large`, `too_costly`, `empty`,
+  `unavailable`, `error`, `retried`), `herd_conversion_backlog` (waiting files),
+  `herd_conversion_lag_seconds` (how long the longest waiting one has been due); the
+  alert `HerdConversionLagging` fires above 15 minutes of waiting, for 15 minutes.
+  Unexpected errors are logged as `conversion.unexpected` (only the error class), never
+  a file's name or content.
+- **How fast:** One worker converted 200 files of 200 KiB each (text, Markdown, CSV,
+  HTML) in about 26 seconds, growing by 2 to 3 MiB; each child process took about
+  16 MiB (measured 18.12.2026, [fact sheet](STECKBRIEF.md#gemessen-umwandlung-von-anhängen-m5-rest),
+  German). Almost all of that time is starting the child processes, one at a time.
 
 ### Proposals (since M6)
 

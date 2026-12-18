@@ -228,6 +228,7 @@ export function makeAttachment(overrides: Partial<Attachment> = {}): Attachment 
     uploaded_by: { type: 'user', id: 'author' },
     no_ai: false,
     version: 1,
+    conversion: null,
     ...overrides,
   }
 }

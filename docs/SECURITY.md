@@ -281,8 +281,14 @@ in the transaction of its step; metric `herd_rate_limited_total{area}`.
 
 Uploaded are attachments (wiki, messages, tickets), wiki imports (ZIP) and skills
 (SKILL.md or ZIP). The type is recognised by the content (magic bytes, office formats by the
-ZIP entries, text as valid UTF-8) and must match the extension; HTML, SVG and
-executable formats are refused. Archives are checked by their
+ZIP entries, text as valid UTF-8) and must match the extension; SVG and executable
+formats are refused. HTML files (since M5 rest Task 2, question F-A, confirmed by Jan on
+18.12.2026) are allowed as attachments, but only for download: the text must open an
+HTML document and be called `.html`/`.htm`, and it is always served as
+`application/octet-stream` with `Content-Disposition: attachment` (also with
+`?inline=1`), `nosniff` and `sandbox` in the CSP, so that it never runs in the app's
+origin (`filetypes.served_mime`; `tests/test_attachment_html.py`); the interface links it
+only as a download and never shows it. Archives are checked by their
 directory before unpacking (count, unpacked size, no Zip64, no paths upwards).
 Storage is content-addressed (`attachments/<org_id>/<sha256>` under
 `HERD_DATA_DIR`), the file name is metadata only. Every file is delivered with
@@ -559,7 +565,7 @@ signing out everywhere) is also in the organisation's audit log (database, reada
 | V1.3 | V1.3.1 | L1 | HTML from WYSIWYG editors | met | The live editor knows only the schema `collab/schema.mjs` (ProseMirror drops everything else, pasted HTML too: `collab/tables.mjs`), Markdown is stored; shown without raw HTML (react-markdown without rehype-raw). HTML from mails and Drive files (since M11) is never passed on as HTML: `core/html_text.py` turns it into text or escaped Markdown (scripts, styles, forms, media dropped with their content, links only `https`, `http`, `mailto`, nodes and depth counted). `tests/test_html_text.py`, `tests/test_mail_hostile.py`. |
 | V1.3 | V1.3.2 | L1 | No eval | met | No `eval`/`new Function` (zod `jitless`, CSP without `unsafe-eval`: `web/spa.py`, `tests/test_spa.py::test_csp_starts_from_self_and_forbids_framing`). |
 | V1.3 | V1.3.3 | L2 | Sanitise data for dangerous targets | met | Length and pattern checks of all input (Pydantic schemas), NUL guard (`core/nul_guard.py`), argument lists for child processes, egress check for URLs. |
-| V1.3 | V1.3.4 | L2 | SVG content | met | SVG and HTML are refused as attachments (`modules/wiki/filetypes.py`, `_MARKUP`; `docs/WIKI.md` attachments); `tests/test_wiki_filetypes.py`, `tests/test_wiki_attachments.py`. |
+| V1.3 | V1.3.4 | L2 | SVG content | met | SVG is refused as an attachment (`modules/wiki/filetypes.py`, `_MARKUP`; `docs/WIKI.md` attachments); HTML is allowed only as a download since M5 rest Task 2 and never served as HTML (`application/octet-stream`, `attachment`, `nosniff`, CSP `sandbox`; `filetypes.served_mime`). `tests/test_wiki_filetypes.py`, `tests/test_wiki_attachments.py`, `tests/test_attachment_html.py`. |
 | V1.3 | V1.3.5 | L2 | Markdown and other script languages | met | Markdown without raw HTML and with a link filter (`MarkdownContent.tsx`, `MessageMarkdown.tsx` and tests); no CSS/XSL/BBCode from users. |
 | V1.3 | V1.3.6 | L2 | SSRF | met | Every call outside (AI, MCP, OAuth, OIDC, calendar subscriptions, linked calendars: Google and CalDAV) goes through `core/egress.py`: https, only public addresses (private ones only through `HERD_MCP_ALLOWED_HOSTS`/`HERD_OIDC_ALLOWED_HOSTS`/`HERD_CALENDAR_ALLOWED_HOSTS`), resolution checked when connecting, no redirects (subscriptions and CalDAV: at most three, each checked like the first; CalDAV credentials only to the confirmed origins, `caldav/hrefs.within`); Google (calendar, Drive, Gmail) only to the access's origins. IMAP and SMTP (since M11) through `core/egress_tcp.py`: every address of the resolution checked, exactly the checked one dialled, only the ports 993, 143, 465 and 587 and no private addresses, except for a host listed in `HERD_MAIL_ALLOWED_HOSTS`. Exception: CalDAV may also reach a host listed in `HERD_CALENDAR_ALLOWED_HOSTS` over `http` (see V12.3.1). `tests/test_egress_tcp.py::test_a_private_address_is_never_dialled`, `test_only_mail_ports_unless_the_host_is_allowed`, `tests/test_drive_client.py`, `tests/test_google_api.py`, `tests/test_egress.py`, `test_egress_allowance.py`, `test_mcp_egress.py`, `test_calendar_subscription_fetch.py`, `test_caldav_hrefs.py`, `test_caldav_discovery.py`, `test_caldav_provider.py`, `test_google_provider.py`. |
 | V1.3 | V1.3.7 | L2 | Template injection | not applicable | No template engine; texts for models are framed as data (`app/runtime/untrusted.py`), not evaluated as a template. |
@@ -617,7 +623,7 @@ signing out everywhere) is also in the organisation's audit log (database, reada
 
 | Chapter | Number | Level | Topic | Status | Evidence |
 |---|---|---|---|---|---|
-| V4.1 | V4.1.1 | L1 | Content-Type with character set | met | JSON as `application/json` (UTF-8 per RFC 8259), HTML/text with `charset=utf-8` (Starlette), downloads with the recognised type and `nosniff`. |
+| V4.1 | V4.1.1 | L1 | Content-Type with character set | met | JSON as `application/json` (UTF-8 per RFC 8259), HTML/text with `charset=utf-8` (Starlette), downloads with the recognised type (text with `charset=utf-8`; HTML and anything unknown as `application/octet-stream`) and `nosniff`. |
 | V4.1 | V4.1.2 | L2 | http→https only for browser endpoints | not applicable | The app never redirects; TLS and redirect are done by the ingress (operating requirement B1: redirect only for the interface, not for `/api` and `/mcp`). |
 | V4.1 | V4.1.3 | L2 | Headers of intermediaries not forgeable | met | `X-Forwarded-For/-Proto` count only from `HERD_FORWARDED_ALLOW_IPS` (default `127.0.0.1`, uvicorn `forwarded_allow_ips`); no other identity headers. `README.md` operating notes. |
 | V4.2 | V4.2.1 | L2 | Request smuggling | met | Message boundaries are set by uvicorn's HTTP parser (h11/httptools per RFC 9112); the ingress stands in front of the app. No parser of our own, no test of our own. |
