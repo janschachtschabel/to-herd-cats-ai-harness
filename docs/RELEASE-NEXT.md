@@ -29,10 +29,24 @@ ein Zurückbau braucht `contract_of` einer freigegebenen Revision
   (`bild.png`, `notiz.txt`) antwortet jetzt 415 `attachment.type_mismatch` statt
   `attachment.type_not_allowed`; SVG und anderes Markup bleiben abgelehnt. Auch ein
   Wiki-Import nimmt solche Dateien an ([`WIKI.md`](WIKI.md)).
+- **Anhänge werden zu Markdown** (M5 Rest Task 3): Jeder Text-, Markdown-, CSV- und
+  HTML-Anhang bekommt beim Hochladen (auch beim Wiki-Import) einen Zustand
+  (`attachment_conversion`, Migration `b3d5f7a9c2e4`, nur erweiternd); eine eigene
+  Schleife des Workers wandelt ihn in einem Kindprozess um, höchstens zwei zugleich, und
+  hält den Text am Anhang (`queued`, `done`, `failed` mit `conversion.too_large`,
+  `too_costly`, `empty` oder `unavailable`). Listen von Anhängen nennen den Zustand
+  (`conversion`), nie den Text. Anhänge von vor dem Update reiht die Aufräumrunde des
+  Workers nach und nach ein, höchstens 200 alle zehn Minuten. Neue Messwerte
+  `herd_conversions_total{outcome}`, `herd_conversion_backlog`,
+  `herd_conversion_lag_seconds` und der Alarm `HerdConversionLagging` (über 15 Minuten
+  Wartezeit, 15 Minuten lang). Vorschau, „Neu umwandeln“ und die Suche im Text folgen.
 
 ## Einstellungen
 
-Keine neuen.
+Neu, nur für den Worker ([`KONFIGURATION.md`](KONFIGURATION.md#dateien-und-anhänge)):
+`HERD_CONVERT_MAX_BYTES` (5 MiB, Chart `convert.maxBytes`) und
+`HERD_CONVERT_CPU_SECONDS` (20, Chart `convert.cpuSeconds`); in beiden Compose-Dateien,
+nicht im Hostinger-Stack.
 
 ## Hinweise zum Update
 
