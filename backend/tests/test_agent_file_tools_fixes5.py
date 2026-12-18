@@ -62,8 +62,8 @@ async def test_a_part_with_its_header_fits_the_cut_whatever_the_names(work: Work
 async def test_search_cuts_names_and_says_how_many_hits_it_left_out(work: Work) -> None:
     word = "Gürteltierkiste"
     session = work.bench.session
-    for n in range(8):
-        filler = " ".join(f"{'x' * 40}{i}" for i in range(60))
+    filler = " ".join(f"{'x' * 40}{i}" for i in range(60))
+    for _ in range(8):
         attachment = await _file(work, f"In der {word} {filler}")
         aid = uuid.UUID(attachment["id"])
         await session.execute(
