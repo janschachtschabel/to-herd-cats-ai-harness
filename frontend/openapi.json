@@ -9362,6 +9362,64 @@
         "title": "FiguresOut",
         "type": "object"
       },
+      "FileHitOut": {
+        "description": "A converted file on a page (`id`: the attachment's; it opens on `page_id`).\nSeen exactly as its page; `snippet` (from the file's text, never its name) and\n`score` as for pages.",
+        "properties": {
+          "filename": {
+            "title": "Filename",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "page_id": {
+            "format": "uuid",
+            "title": "Page Id",
+            "type": "string"
+          },
+          "page_title": {
+            "title": "Page Title",
+            "type": "string"
+          },
+          "score": {
+            "title": "Score",
+            "type": "number"
+          },
+          "snippet": {
+            "title": "Snippet",
+            "type": "string"
+          },
+          "space_id": {
+            "format": "uuid",
+            "title": "Space Id",
+            "type": "string"
+          },
+          "space_name": {
+            "title": "Space Name",
+            "type": "string"
+          },
+          "type": {
+            "const": "file",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "id",
+          "page_id",
+          "page_title",
+          "filename",
+          "space_id",
+          "space_name",
+          "snippet",
+          "score"
+        ],
+        "title": "FileHitOut",
+        "type": "object"
+      },
       "FiringOut": {
         "description": "One term of the log: how it went, the run it started, whether a heartbeat's\nrun answered `HEARTBEAT_OK` (nothing delivered).",
         "properties": {
@@ -18715,6 +18773,7 @@
             "items": {
               "discriminator": {
                 "mapping": {
+                  "file": "#/components/schemas/FileHitOut",
                   "message": "#/components/schemas/MessageHitOut",
                   "page": "#/components/schemas/PageHitOut",
                   "ticket": "#/components/schemas/TicketHitOut"
@@ -18730,6 +18789,9 @@
                 },
                 {
                   "$ref": "#/components/schemas/TicketHitOut"
+                },
+                {
+                  "$ref": "#/components/schemas/FileHitOut"
                 }
               ]
             },
@@ -41365,7 +41427,7 @@
     },
     "/api/search": {
       "get": {
-        "description": "Pages, messages and tickets the caller may see, best first; empty `q` gives an\nempty list. Tags narrow to pages and tickets.",
+        "description": "Pages, messages, tickets and converted files the caller may see, best first;\nempty `q` gives an empty list. Tags narrow to pages and tickets.",
         "operationId": "search_api_search_get",
         "parameters": [
           {
@@ -41449,13 +41511,13 @@
             }
           },
           {
-            "description": "what to find: page, message, ticket (comma-separated)",
+            "description": "what to find: page, message, ticket, file (comma-separated)",
             "in": "query",
             "name": "types",
             "required": false,
             "schema": {
-              "default": "page,message,ticket",
-              "description": "what to find: page, message, ticket (comma-separated)",
+              "default": "page,message,ticket,file",
+              "description": "what to find: page, message, ticket, file (comma-separated)",
               "maxLength": 100,
               "title": "Types",
               "type": "string"

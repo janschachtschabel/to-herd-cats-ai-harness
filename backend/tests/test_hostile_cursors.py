@@ -143,6 +143,8 @@ MAIL_LISTS = {
 # Lists that need more than a cursor (besides the DM inspection's person).
 EXTRA: dict[str, dict[str, str]] = {
     "/api/drive/search": {"q": "x"},
+    # The search decodes its cursor before it asks the four kinds; files too (M5 task 5).
+    "/api/search": {"q": "x", "types": "file"},
     "/api/calendar/events": {"from": "2026-11-23T00:00:00Z", "to": "2026-11-24T00:00:00Z"},
     "/api/calendar/overlays": {"from": "2026-11-23", "to": "2026-11-24"},
 }
