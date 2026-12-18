@@ -1,6 +1,6 @@
 """The private path of converting attachments (plan M5 rest, U1, task 3): a file's name
 and text reach its conversion row (the text) and nothing else. After the upload, a
-conversion, a failure, a round that raised and the backfill, neither shows in a log
+conversion, a failure, an unexpected error (review M5 RA3-1) and the backfill, neither shows in a log
 line, an outbox payload, a metric's labels or an audit entry (the upload's own
 `attachment.uploaded` audit names the file, as for every attachment)."""
 
@@ -96,8 +96,9 @@ async def test_a_files_name_and_text_reach_its_row_and_nothing_else(
 
     monkeypatch.setattr(loop, "round", once)
     await loop.serve(stop)
-    assert "conversion.round_failed" in {r.getMessage() for r in caplog.records}
-    assert (await conversion_of(session, raising["id"])) is not None
+    assert "conversion.unexpected" in {r.getMessage() for r in caplog.records}
+    counted = await conversion_of(session, raising["id"])
+    assert counted is not None and counted.attempts == 1
 
     # The backfill of a file without a row.
     await session.execute(

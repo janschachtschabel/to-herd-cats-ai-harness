@@ -2,8 +2,9 @@
 loop of its own in the worker (roles `worker` and `all`), beside the due loop.
 
 A round claims up to `AT_ONCE` due rows (`lease_repository.claim`: `SKIP LOCKED`,
-leased for `LEASE`, committed at once; `AttachmentConversion.due`: queued and its
-time come) and converts them at the same time, each in three steps:
+leased for `lease_for(settings)`, committed at once; `AttachmentConversion.due`: queued
+and its time come; the longest due first, ties by id) and converts them, each in three
+steps:
 
 1. a short transaction copies what to read (`ConversionRepository.to_convert`: the
    file's key, type and size; nothing for a row changed or taken over since the claim);
@@ -18,25 +19,41 @@ time come) and converts them at the same time, each in three steps:
 
 Outcomes: `done`; `too_large`, `too_costly` (every failure of the child), `empty` (no
 text); a failing storage (`StorageUnavailable`, a file missing, an error writing the
-spool) is passing: due again after 1, 2, 4, 8 minutes, the fifth `unavailable`; the
-process's child slots full (`Busy`): the lease given back, due in a minute, nothing
-counted. Each outcome is counted after its commit (`herd_conversions_total`). Never a
-byte, a name or a text of a file in a log (U1): failures log their class only.
+spool) is passing: due again after 1, 2, 4, 8 minutes, the fifth `unavailable`; any
+other error of a conversion or of writing its outcome (review M5 RA3-1) is counted
+against the row the same way, the fifth `conversion.error`, logged
+`conversion.unexpected` with its class; the process's child slots full (`Busy`): the
+lease given back, due in a minute, nothing counted. Each outcome is counted after its
+commit (`herd_conversions_total`). Never a byte, a name or a text of a file in a log
+(U1).
+
+The lease (review M5 RA3-3) always outlasts the longest a child may run
+(`bounded.WALL_FACTOR` times `HERD_CONVERT_CPU_SECONDS`) by `LEASE_MARGIN` for reading
+the file and waiting for a slot, and is never shorter than `LEASE`, so an outcome is
+written before another worker may take the row.
+
+`AT_ONCE` is 1 (review M5 RA3-4): one child at a time beside the worker, whose memory
+limit must hold the worker and one child at `HERD_CONVERT_MAX_BYTES`
+(`docs/KONFIGURATION.md`).
 
 The outbox's NOTIFY wakes the loop (`wake`, set by `Worker._woken`: an upload commits
-with `attachment.uploaded`); otherwise it looks every `POLL_SECONDS`. At most
-`AT_ONCE` + 1 database connections at a time, none while a child converts.
+with `attachment.uploaded`); otherwise it looks every `POLL_SECONDS` (a wiki import
+emits no event: its files are taken by the next look). At most `AT_ONCE` + 1 database
+connections at a time, none while a child converts.
 """
 
 import asyncio
+import logging
 import os
 import tempfile
 import uuid
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from contextlib import suppress
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import BinaryIO
+
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.clock import SYSTEM_CLOCK, Clock
 from app.core.config import Settings, get_settings
@@ -44,7 +61,7 @@ from app.core.db import Database
 from app.core.spool import spool_dir
 from app.core.storage import Storage, StorageUnavailable, StoredFileMissing, get_storage
 from app.modules.calendars.lease_repository import claim
-from app.modules.conversion.bounded import Busy, TooCostly, convert_bounded
+from app.modules.conversion.bounded import WALL_FACTOR, Busy, TooCostly, convert_bounded
 from app.modules.conversion.registry import Markdown
 from app.modules.maintenance.cache import in_maintenance
 from app.modules.wiki import conversion_metrics, conversion_outcome
@@ -52,9 +69,18 @@ from app.modules.wiki.conversion_models import AttachmentConversion
 from app.modules.wiki.conversion_repository import ConversionRepository, ToConvert
 from app.worker.round_loop import RoundLoop
 
-AT_ONCE = 2
-LEASE = timedelta(minutes=5)
+logger = logging.getLogger(__name__)
+
+AT_ONCE = 1
+LEASE = timedelta(minutes=5)  # the shortest lease
+LEASE_MARGIN = timedelta(seconds=60)
 POLL_SECONDS = 15.0
+
+
+def lease_for(settings: Settings) -> timedelta:
+    """A lease longer than the child's longest wall time plus `LEASE_MARGIN`."""
+    longest = timedelta(seconds=WALL_FACTOR * settings.convert_cpu_seconds)
+    return max(LEASE, longest + LEASE_MARGIN)
 
 
 class _Passing(Exception):
@@ -65,7 +91,7 @@ class _TooLarge(Exception):
     """The stored file turned out larger than the limit."""
 
 
-Write = Callable[[AttachmentConversion, datetime], str | None]
+Write = Callable[[AsyncSession, AttachmentConversion, datetime], Awaitable[str | None]]
 
 
 class ConversionLoop(RoundLoop):
@@ -94,7 +120,11 @@ class ConversionLoop(RoundLoop):
             return False
         async with self.database.session_factory() as session, session.begin():
             claimed = await claim(
-                session, AttachmentConversion, now=self.clock.now(), lease=LEASE, limit=AT_ONCE
+                session,
+                AttachmentConversion,
+                now=self.clock.now(),
+                lease=lease_for(self.settings()),
+                limit=AT_ONCE,
             )
         outcomes = await asyncio.gather(
             *(self.one(row_id, until, version) for row_id, until, version in claimed),
@@ -104,7 +134,7 @@ class ConversionLoop(RoundLoop):
             if isinstance(outcome, str):
                 conversion_metrics.converted(outcome)
         errors = [o for o in outcomes if isinstance(o, BaseException)]
-        if errors:  # the row heals when its lease runs out
+        if errors:  # not even its failure could be written: the lease runs out
             raise errors[0]
         return len(claimed) == AT_ONCE
 
@@ -114,6 +144,15 @@ class ConversionLoop(RoundLoop):
             found = await ConversionRepository(session).to_convert(attachment_id, until, version)
         if found is None:
             return None
+        try:
+            return await self._settle(attachment_id, until, version, found)
+        except Exception as exc:  # anything unexpected counts against the row
+            logger.warning("conversion.unexpected", extra={"error": type(exc).__name__})
+            return await self._write(attachment_id, until, version, _error)
+
+    async def _settle(
+        self, attachment_id: uuid.UUID, until: datetime, version: int, found: ToConvert
+    ) -> str | None:
         settings = self.settings()
         if found.size > settings.convert_max_bytes:
             return await self._write(attachment_id, until, version, _failed(_TOO_LARGE))
@@ -172,7 +211,7 @@ class ConversionLoop(RoundLoop):
             row = await conversion_outcome.held(session, attachment_id, until, version, now)
             if row is None:
                 return None
-            outcome = write(row, now)
+            outcome = await write(session, row, now)
             await session.flush()
         return outcome
 
@@ -186,25 +225,30 @@ _CODES = {
 
 
 def _failed(outcome: str) -> Write:
-    def write(row: AttachmentConversion, now: datetime) -> str:
-        conversion_outcome.failed(row, _CODES[outcome])
+    async def write(session: AsyncSession, row: AttachmentConversion, now: datetime) -> str:
+        conversion_outcome.failed(row, _CODES[outcome], now=now)
         return outcome
 
     return write
 
 
 def _done(markdown: Markdown) -> Write:
-    def write(row: AttachmentConversion, now: datetime) -> str:
-        conversion_outcome.done(row, markdown, now)
+    async def write(session: AsyncSession, row: AttachmentConversion, now: datetime) -> str:
+        await conversion_outcome.done(session, row, markdown, now)
         return "done"
 
     return write
 
 
-def _again(row: AttachmentConversion, now: datetime) -> str:
+async def _again(session: AsyncSession, row: AttachmentConversion, now: datetime) -> str:
     return "unavailable" if conversion_outcome.again(row, now) else "retried"
 
 
-def _released(row: AttachmentConversion, now: datetime) -> None:
+async def _error(session: AsyncSession, row: AttachmentConversion, now: datetime) -> str:
+    failed = conversion_outcome.again(row, now, code=conversion_outcome.ERROR)
+    return "error" if failed else "retried"
+
+
+async def _released(session: AsyncSession, row: AttachmentConversion, now: datetime) -> None:
     conversion_outcome.released(row, now)
     return None

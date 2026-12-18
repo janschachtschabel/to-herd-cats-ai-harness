@@ -10,7 +10,9 @@ checks hold Markdown to `done` and a code to `failed`. `attempts` counts passing
 failures of the storage (the fifth fails it). `leased_until` and `version` serve
 `calendars/lease_repository.claim` (`id` is a synonym of `attachment_id`): a worker
 writes only at the lease and version it claimed. `markdown` and `search_tsv` (the
-generated full-text column, decision 9) are deferred: never loaded with lists. The row
+generated full-text column, decision 9, over the text's first `search_chars`
+characters: all of them unless the vector would pass PostgreSQL's 1 MiB, review M5
+RA3-1) are deferred: never loaded with lists. The row
 goes with its attachment (`ON DELETE CASCADE`); rights, lock and deletion are the
 attachment's."""
 
@@ -42,8 +44,8 @@ from app.core.models_base import Base, OrgScoped
 
 MAX_CODE_CHARS = 64
 SEARCH_TSV_SQL = (
-    "to_tsvector('german'::regconfig, coalesce(markdown, '')) || "
-    "to_tsvector('simple'::regconfig, coalesce(markdown, ''))"
+    "to_tsvector('german'::regconfig, left(coalesce(markdown, ''), search_chars)) || "
+    "to_tsvector('simple'::regconfig, left(coalesce(markdown, ''), search_chars))"
 )
 
 
@@ -60,6 +62,7 @@ class AttachmentConversion(OrgScoped, Base):
         CheckConstraint("(state = 'done') = (markdown IS NOT NULL)", name="markdown"),
         CheckConstraint("(state = 'failed') = (error_code IS NOT NULL)", name="error_code"),
         CheckConstraint("attempts >= 0", name="attempts"),
+        CheckConstraint("search_chars >= 0", name="search_chars"),
         Index(
             "ix_attachment_conversion_due",
             "next_attempt_at",
@@ -76,6 +79,10 @@ class AttachmentConversion(OrgScoped, Base):
     state: Mapped[ConversionState] = mapped_column(String(16), nullable=False)
     error_code: Mapped[str | None] = mapped_column(String(MAX_CODE_CHARS))
     markdown: Mapped[str | None] = mapped_column(Text, deferred=True)
+    # How many of the text's characters `search_tsv` covers (`conversion_outcome.done`).
+    search_chars: Mapped[int] = mapped_column(
+        Integer, default=0, server_default="0", nullable=False
+    )
     truncated: Mapped[bool] = mapped_column(
         Boolean, default=False, server_default=false(), nullable=False
     )
@@ -97,5 +104,6 @@ class AttachmentConversion(OrgScoped, Base):
         return and_(cls.state == ConversionState.QUEUED.value, cls.next_attempt_at <= now)
 
     @classmethod
-    def due_order(cls) -> UnaryExpression[datetime]:
-        return cls.next_attempt_at.asc()
+    def due_order(cls) -> tuple[UnaryExpression[datetime], UnaryExpression[uuid.UUID]]:
+        """The longest due first; rows due at one instant (a backfill's batch) by id."""
+        return cls.next_attempt_at.asc(), cls.attachment_id.asc()

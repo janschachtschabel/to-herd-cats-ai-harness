@@ -53,9 +53,12 @@ async def test_the_checks_hold_markdown_to_done_and_a_code_to_failed(
         session, f"UPDATE attachment_conversion SET error_code = 'conversion.empty' {where}", **one
     )  # a code while queued
     await _refused(session, f"UPDATE attachment_conversion SET attempts = -1 {where}", **one)
+    await _refused(session, f"UPDATE attachment_conversion SET search_chars = -1 {where}", **one)
     await _refused(session, f"UPDATE attachment_conversion SET state = 'other' {where}", **one)
     await session.execute(
-        text(f"UPDATE attachment_conversion SET state = 'done', markdown = 'Wort' {where}"),
+        text(
+            f"UPDATE attachment_conversion SET state = 'done', markdown = 'Wort', search_chars = 4 {where}"
+        ),
         one,
     )
     matched = await session.scalar(

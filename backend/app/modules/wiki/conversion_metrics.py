@@ -6,14 +6,15 @@ from prometheus_client import Counter
 
 from app.core.metrics import REGISTRY
 
-OUTCOMES = ("done", "too_large", "too_costly", "empty", "unavailable", "retried")
+OUTCOMES = ("done", "too_large", "too_costly", "empty", "unavailable", "error", "retried")
 
 CONVERSIONS = Counter(
     "herd_conversions",
     "Conversions of attachments to Markdown by the worker, by outcome: done, too_large "
     "(over HERD_CONVERT_MAX_BYTES), too_costly (the child hit its limits or failed), "
-    "empty (no text), unavailable (the storage failed for the fifth time), retried (the "
-    "storage failed; due again later).",
+    "empty (no text), unavailable (the storage failed for the fifth time), error (an "
+    "unexpected failure for the fifth time), retried (the storage or something "
+    "unexpected failed; due again later).",
     ["outcome"],
     registry=REGISTRY,
 )

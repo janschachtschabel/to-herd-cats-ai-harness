@@ -269,3 +269,129 @@ async def test_no_connection_is_held_while_the_child_runs(
         row = await conversion_of(session, body["id"])
         assert row is not None and row.state == ConversionState.DONE
         assert row.markdown == "Hallo Welt"
+
+
+async def test_an_unexpected_error_is_tried_again_then_fails_error(
+    wiki: Wiki,
+    session: AsyncSession,
+    clock: SettableClock,
+    counted: Counted,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Review M5 RA3-1: an error none of the outcomes names is counted against the row
+    like a failing storage, so no row is converted for ever."""
+    file = await _file(wiki, "a.txt", b"Hallo\n")
+
+    async def broken(path: Path, mime: str, *, cpu_seconds: int) -> Markdown:
+        raise RuntimeError("a bug")
+
+    monkeypatch.setattr(conversion, "convert_bounded", broken)
+    loop = _loop(session, clock)
+    for _ in range(4):
+        assert await loop.round() is True
+        row = await conversion_of(session, file)
+        assert row is not None and row.state == ConversionState.QUEUED
+        assert row.leased_until is None
+        clock.set(row.next_attempt_at)
+    await loop.round()
+    row = await conversion_of(session, file)
+    assert row is not None and (row.state, row.error_code, row.attempts) == (
+        ConversionState.FAILED,
+        "conversion.error",
+        5,
+    )
+    assert row.converted_at == clock.now()
+    assert counted.outcomes == ["retried"] * 4 + ["error"]
+    logged = [r for r in caplog.records if r.getMessage() == "conversion.unexpected"]
+    assert [getattr(r, "error", None) for r in logged] == ["RuntimeError"] * 5
+
+
+async def test_an_error_writing_the_outcome_counts_against_the_row(
+    wiki: Wiki,
+    session: AsyncSession,
+    clock: SettableClock,
+    counted: Counted,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    file = await _file(wiki, "a.txt", b"Hallo\n")
+
+    async def refused(*args: object) -> None:
+        raise RuntimeError("the write failed")
+
+    monkeypatch.setattr(conversion.conversion_outcome, "done", refused)
+    await _loop(session, clock).round()
+    row = await conversion_of(session, file)
+    assert row is not None and (row.state, row.attempts, row.leased_until) == (
+        ConversionState.QUEUED,
+        1,
+        None,
+    )
+    assert row.next_attempt_at == clock.now() + timedelta(minutes=1)
+    assert counted.outcomes == ["retried"]
+
+
+async def test_a_failing_row_never_holds_the_others_up(
+    wiki: Wiki,
+    session: AsyncSession,
+    clock: SettableClock,
+    counted: Counted,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The row that failed is due later, so the next round takes the next file."""
+    bad = await _file(wiki, "kaputt.txt", b"kaputt\n")
+    good = await _file(wiki, "gut.txt", b"gut\n")
+    real = conversion.convert_bounded
+
+    async def one_breaks(path: Path, mime: str, *, cpu_seconds: int) -> Markdown:
+        if path.read_bytes() == b"kaputt\n":  # noqa: ASYNC240 - the spooled copy
+            raise RuntimeError("a bug")
+        return await real(path, mime, cpu_seconds=cpu_seconds)
+
+    monkeypatch.setattr(conversion, "convert_bounded", one_breaks)
+    loop = _loop(session, clock)
+    await loop.round()
+    await loop.round()
+    row = await conversion_of(session, good)
+    assert row is not None and row.state == ConversionState.DONE
+    failing = await conversion_of(session, bad)
+    assert failing is not None and failing.attempts == 1
+
+
+def test_the_lease_outlasts_the_longest_child(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Review M5 RA3-3: never shorter than the child's wall time and a margin."""
+    settings = get_settings()
+    for cpu in (1, 20, 120, 300):
+        monkeypatch.setattr(settings, "convert_cpu_seconds", cpu)
+        lease = conversion.lease_for(settings)
+        assert lease >= timedelta(seconds=bounded_wall(cpu)) + conversion.LEASE_MARGIN
+        assert lease >= conversion.LEASE
+    monkeypatch.setattr(settings, "convert_cpu_seconds", 300)
+    assert conversion.lease_for(settings) == timedelta(seconds=660)
+
+
+def bounded_wall(cpu_seconds: int) -> int:
+    from app.modules.conversion.bounded import WALL_FACTOR
+
+    return WALL_FACTOR * cpu_seconds
+
+
+async def test_a_claim_leases_for_the_settings_lease(
+    wiki: Wiki,
+    session: AsyncSession,
+    clock: SettableClock,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    file = await _file(wiki, "a.txt", b"Hallo\n")
+    monkeypatch.setattr(get_settings(), "convert_cpu_seconds", 250)
+    leases = []
+
+    async def slow(path: Path, mime: str, *, cpu_seconds: int) -> Markdown:
+        row = await conversion_of(session, file)
+        assert row is not None
+        leases.append(row.leased_until)
+        return Markdown("Hallo", False)
+
+    monkeypatch.setattr(conversion, "convert_bounded", slow)
+    await _loop(session, clock).round()
+    assert leases == [clock.now() + timedelta(seconds=560)]

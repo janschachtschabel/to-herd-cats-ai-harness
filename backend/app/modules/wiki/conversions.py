@@ -71,6 +71,7 @@ class ConversionService:
             raise Conflict(code="attachment.conversion_state", details={"state": row.state})
         row.state = ConversionState.QUEUED
         row.error_code = None
+        row.converted_at = None
         row.attempts = 0
         row.next_attempt_at = self.clock.now()
         row.leased_until = None
