@@ -341,6 +341,10 @@ Alle sieben Diagramme und wie sie entstehen: [`docs/architektur/README.md`](docs
 
 ## Dokumentation
 
+Alle Dokumente unten gibt es auch als Website mit Suche, auf Deutsch und Englisch:
+[janschachtschabel.github.io/to-herd-cats-ai-harness/de/](https://janschachtschabel.github.io/to-herd-cats-ai-harness/de/) (aus diesen Dateien gebaut von
+[`docs/site/build.py`](docs/site/build.py) bei jeder Änderung auf `main`).
+
 Zum Einstieg: [`docs/BENUTZUNG.md`](docs/de/BENUTZUNG.md) (Rundgang für alle, die die App
 benutzen), [`docs/RUNDGANG.md`](docs/de/RUNDGANG.md) (die App in 39 Bildern), [`docs/INSTALLATION.md`](docs/de/INSTALLATION.md) (welcher Installationsweg),
 [`docs/KONFIGURATION.md`](docs/de/KONFIGURATION.md) (jede Einstellung mit Standardwert) und

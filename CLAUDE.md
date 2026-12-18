@@ -125,7 +125,13 @@ switch line under the title; `tests/test_doc_languages.PAIRS` names every pair (
 document adds its pair, both switch lines and both into `test_doc_links`). Below, a
 document is named by its German file name where its German headings are meant: the
 English copy is `PAIRS`' key (`docs/KALENDER.md` → `docs/CALENDAR.md` and
-`docs/de/KALENDER.md`). A change of behaviour changes both copies.
+`docs/de/KALENDER.md`). A change of behaviour changes both copies. The documents are
+also a website (GitHub Pages, English at the root, German under `/de/`): `docs/site/build.py`
+(`SECTIONS`, one slug per pair, held to `PAIRS` by `tests/test_doc_site.py`; links between
+pages become slugs, links into the other language the other site, anything else a GitHub
+address) builds it with MkDocs Material from `docs/site/requirements.txt` (hashes;
+`requirements.in` names the one top package), run by `.github/workflows/pages.yml` (a pull
+request builds only, `main` publishes). A new document adds its `Page` there.
 Operations: `README.md` (what the app is, the three installation paths, first steps,
 the documents, development; final package Task 9), `docs/INSTALLATION.md` (Hostinger,
 Compose and Helm compared, the Hostinger and Compose guides; Helm in

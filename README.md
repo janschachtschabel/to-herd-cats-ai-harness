@@ -339,6 +339,10 @@ All seven diagrams and how they are made: [`docs/architecture/README.md`](docs/a
 
 ## Documentation
 
+Every document below is also a website with search, in English and German:
+[janschachtschabel.github.io/to-herd-cats-ai-harness](https://janschachtschabel.github.io/to-herd-cats-ai-harness/) (built from these files by
+[`docs/site/build.py`](docs/site/build.py) on every change on `main`).
+
 To get started: [`docs/USAGE.md`](docs/USAGE.md) (a tour for everyone who uses the
 app), [`docs/TOUR.md`](docs/TOUR.md) (the app in 39 pictures), [`docs/INSTALLATION.md`](docs/INSTALLATION.md) (which installation path),
 [`docs/CONFIGURATION.md`](docs/CONFIGURATION.md) (every setting with its default) and
