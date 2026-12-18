@@ -60,9 +60,9 @@ x-api-env: &api-env
   HERD_PUBLIC_URL: ${HERD_PUBLIC_URL:-}
   HERD_COOKIE_SECURE: ${HERD_COOKIE_SECURE:-false}
   HERD_FORWARDED_ALLOW_IPS: ${HERD_FORWARDED_ALLOW_IPS:-127.0.0.1}
-  # Hours without a request after which a login session ends (0: none; docs/ANMELDUNG.md).
+  # Hours without a request after which a login session ends (0: none; docs/SIGN-IN.md).
   HERD_SESSION_IDLE_HOURS: ${HERD_SESSION_IDLE_HOURS:-24}
-  # Writes per person and minute, uploads apart (docs/SICHERHEIT.md); beyond: 429.
+  # Writes per person and minute, uploads apart (docs/SECURITY.md); beyond: 429.
   HERD_WRITE_RATE_PER_MINUTE: ${HERD_WRITE_RATE_PER_MINUTE:-120}
   HERD_UPLOAD_RATE_PER_MINUTE: ${HERD_UPLOAD_RATE_PER_MINUTE:-30}
   # Optional virus scan of uploads: a clamd of your own as host:port (compose.yml has an
@@ -74,22 +74,22 @@ x-api-env: &api-env
   HERD_MCP_RATE_PER_MINUTE: ${HERD_MCP_RATE_PER_MINUTE:-120}
   HERD_MCP_ALLOWED_HOSTS: ${HERD_MCP_ALLOWED_HOSTS:-}
   HERD_MCP_CATALOG_DIR: ${HERD_MCP_CATALOG_DIR:-}
-  # Sign-in through OIDC (docs/ANMELDUNG.md); client secrets env:HERD_OIDC_<NAME> in ai.env.
+  # Sign-in through OIDC (docs/SIGN-IN.md); client secrets env:HERD_OIDC_<NAME> in ai.env.
   HERD_OIDC_ALLOWED_HOSTS: ${HERD_OIDC_ALLOWED_HOSTS:-}
   HERD_OIDC_RATE_PER_MINUTE: ${HERD_OIDC_RATE_PER_MINUTE:-30}
-  # The administration's archive uploads (docs/SICHERUNG.md), in bytes.
+  # The administration's archive uploads (docs/BACKUP.md), in bytes.
   HERD_BACKUP_UPLOAD_MAX_BYTES: ${HERD_BACKUP_UPLOAD_MAX_BYTES:-2147483648}
   # The backup service's plan, read here only to show it (Verwaltung → Sicherung, System).
   HERD_BACKUP_SCHEDULE: ${HERD_BACKUP_SCHEDULE:-30 2 * * *}
   HERD_BACKUP_KEEP_DAILY: ${HERD_BACKUP_KEEP_DAILY:-7}
   HERD_BACKUP_KEEP_WEEKLY: ${HERD_BACKUP_KEEP_WEEKLY:-4}
   HERD_BACKUP_KEEP_MONTHLY: ${HERD_BACKUP_KEEP_MONTHLY:-6}
-  # Whether an owner may load the demo data (docs/SICHERUNG.md, „Demo-Daten“).
+  # Whether an owner may load the demo data (docs/BACKUP.md, "Demo data").
   HERD_DEMO_ENABLED: ${HERD_DEMO_ENABLED:-true}
-  # Whether a fresh installation may be set up in the browser at /setup (docs/ANMELDUNG.md);
+  # Whether a fresh installation may be set up in the browser at /setup (docs/SIGN-IN.md);
   # here the first owner comes from HERD_BOOTSTRAP_ADMIN_*, so it never opens.
   HERD_SETUP_ENABLED: ${HERD_SETUP_ENABLED:-true}
-  # Calendar imports (docs/KALENDER.md): largest .ics file in bytes, CPU seconds to read it;
+  # Calendar imports (docs/CALENDAR.md): largest .ics file in bytes, CPU seconds to read it;
   # private hosts a subscription's address may name (checked when it is given).
   HERD_CALENDAR_IMPORT_MAX_BYTES: ${HERD_CALENDAR_IMPORT_MAX_BYTES:-5242880}
   HERD_CALENDAR_PARSE_CPU_SECONDS: ${HERD_CALENDAR_PARSE_CPU_SECONDS:-20}
@@ -150,7 +150,7 @@ services:
     environment:
       <<: *database
       HERD_ROLE: migrate
-      # Separate database roles (docs/SICHERUNG.md): the schema owner migrates and
+      # Separate database roles (docs/BACKUP.md): the schema owner migrates and
       # gives HERD_DATABASE_RUNTIME_ROLE (then the role of HERD_DATABASE_URL on the
       # other nodes) data rights only. Empty: one role.
       HERD_MIGRATE_DATABASE_URL: ${HERD_MIGRATE_DATABASE_URL:-}
@@ -213,9 +213,9 @@ services:
       HERD_MCP_MAX_CALLS_PER_RUN: ${HERD_MCP_MAX_CALLS_PER_RUN:-20}
       # An agent's writes count like a person's, on its own count.
       HERD_WRITE_RATE_PER_MINUTE: ${HERD_WRITE_RATE_PER_MINUTE:-120}
-      # The worker exports the backups' gauges (docs/SICHERUNG.md).
+      # The worker exports the backups' gauges (docs/BACKUP.md).
       HERD_BACKUP_ALERT_AFTER_HOURS: ${HERD_BACKUP_ALERT_AFTER_HOURS:-26}
-      # Calendar subscriptions (docs/KALENDER.md): the worker fetches and reads them
+      # Calendar subscriptions (docs/CALENDAR.md): the worker fetches and reads them
       # with the import's limits, every HERD_CALENDAR_SUBSCRIPTION_MINUTES; linked
       # calendar accounts are synced every HERD_CALENDAR_SYNC_MINUTES.
       HERD_CALENDAR_IMPORT_MAX_BYTES: ${HERD_CALENDAR_IMPORT_MAX_BYTES:-5242880}
@@ -239,7 +239,7 @@ services:
       HERD_MAIL_POLL_MINUTES: ${HERD_MAIL_POLL_MINUTES:-5}
       HERD_MAIL_MAX_READS_PER_RUN: ${HERD_MAIL_MAX_READS_PER_RUN:-50}
       HERD_MAIL_MAX_SENDS_PER_RUN: ${HERD_MAIL_MAX_SENDS_PER_RUN:-5}
-      # Mirror copies carry the address of their event here (docs/KALENDER.md).
+      # Mirror copies carry the address of their event here (docs/CALENDAR.md).
       HERD_PUBLIC_URL: ${HERD_PUBLIC_URL:-}
     env_file: *ai-keys
     depends_on: *after-migrate
@@ -252,7 +252,7 @@ services:
       - secrets:/secrets:ro
     stop_grace_period: 30s
 
-  # The service backup of compose.yml (docs/SICHERUNG.md), here after the migration.
+  # The service backup of compose.yml (docs/BACKUP.md), here after the migration.
   backup:
     depends_on: *after-migrate
 

@@ -2,7 +2,7 @@
   "system": {
     "title": "System",
     "description": "Was der Betrieb für diese Installation eingestellt hat. Geändert wird es nur in der Umgebung des Servers; die Seite zeigt es nur an.",
-    "docs": "Alle Einstellungen erklärt: docs/KONFIGURATION.md",
+    "docs": "Alle Einstellungen erklärt: docs/de/KONFIGURATION.md",
     "version": "Version {{version}}",
     "set": "gesetzt",
     "unset": "nicht gesetzt",

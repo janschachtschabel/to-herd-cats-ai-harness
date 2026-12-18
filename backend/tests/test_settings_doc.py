@@ -1,11 +1,14 @@
-"""docs/KONFIGURATION.md names every HERD_* setting once, with the code's default and
-bounds and where Compose, the chart and the Hostinger stack set it (plan Schlusspaket,
-decision 16, Task 9)."""
+"""docs/CONFIGURATION.md and its German copy docs/de/KONFIGURATION.md name every HERD_*
+setting once, with the code's default and bounds and where Compose, the chart and the
+Hostinger stack set it (plan Schlusspaket, decision 16, Task 9; both languages since the
+plan zweisprachige Doku, decision 5)."""
 
 import re
+from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
 
+import pytest
 import yaml
 from pydantic import SecretStr
 from pydantic.fields import FieldInfo
@@ -15,9 +18,24 @@ from app.core.config_files import FILE_SECRETS
 from app.launch import DEFAULT_KEEP_ALIVE_SECONDS, KEEP_ALIVE_BOUNDS
 
 ROOT = Path(__file__).resolve().parents[2]
-DOC = ROOT / "docs" / "KONFIGURATION.md"
 CHART = ROOT / "deploy" / "helm" / "to-herd-cats-ai"
-# | `HERD_NAME` | Standard | gelesen von | Wirkung | Compose | Chart | Hostinger |
+
+
+@dataclass(frozen=True)
+class Language:
+    """How one language's document writes its cells."""
+
+    doc: Path
+    empty: str  # an empty default
+    yes: str  # a Compose or Hostinger cell that sets it
+    thousands: str  # the thousands separator of its digits
+    decimal: str  # its decimal mark
+
+
+ENGLISH = Language(ROOT / "docs" / "CONFIGURATION.md", "empty", "yes", ",", ".")
+GERMAN = Language(ROOT / "docs" / "de" / "KONFIGURATION.md", "leer", "ja", ".", ",")
+LANGUAGES = pytest.mark.parametrize("lang", [ENGLISH, GERMAN], ids=["en", "de"])
+# | `HERD_NAME` | default | read by | effect | Compose | Chart | Hostinger |
 ROW = re.compile(r"^\| `(HERD_[A-Z0-9_]+)` \|" + r"([^|]*)\|" * 6 + "$")
 NAME = re.compile(r"HERD_[A-Z0-9_]*[A-Z0-9](?![A-Za-z0-9_])")  # `HERD_AI_<NAME>`: a prefix
 
@@ -70,9 +88,9 @@ def _known() -> set[str]:
 
 
 @cache
-def _rows() -> dict[str, list[str]]:
+def _rows(lang: Language) -> dict[str, list[str]]:
     rows: dict[str, list[str]] = {}
-    for line in DOC.read_text(encoding="utf-8").splitlines():
+    for line in lang.doc.read_text(encoding="utf-8").splitlines():
         if match := ROW.match(line):
             name, *cells = match.groups()
             assert name not in rows, f"{name} has two rows"
@@ -80,16 +98,17 @@ def _rows() -> dict[str, list[str]]:
     return rows
 
 
-def _german(value: float) -> str:
+def _digits(value: float, lang: Language) -> str:
     if value == int(value):
-        return f"{int(value):,}".replace(",", ".")
-    return str(value).replace(".", ",")
+        return f"{int(value):,}".replace(",", lang.thousands)
+    return str(value).replace(".", lang.decimal)
 
 
-def _forms(value: float) -> set[str]:
-    """How a number may be written: German digits (with or without the thousands
-    point), or in KiB, MiB, GiB."""
-    forms = {_german(value), _german(value).replace(".", "")}
+def _forms(value: float, lang: Language) -> set[str]:
+    """How a number may be written: the language's digits (with or without the
+    thousands separator), or in KiB, MiB, GiB."""
+    digits = _digits(value, lang)
+    forms = {digits, digits.replace(lang.thousands, "")}
     for unit, size in (("KiB", KIB), ("MiB", MIB), ("GiB", GIB)):
         if value >= size and value % size == 0:
             forms.add(f"{int(value // size)} {unit}")
@@ -100,15 +119,15 @@ def _holds(text: str, forms: set[str]) -> bool:
     return any(re.search(rf"(?<![\w.,]){re.escape(form)}(?![\w.,])", text) for form in forms)
 
 
-def _default_forms(default: object) -> set[str] | None:
+def _default_forms(default: object, lang: Language) -> set[str] | None:
     if isinstance(default, SecretStr):
         default = default.get_secret_value()
     if default is None or default == "":
-        return {"leer"}
+        return {lang.empty}
     if isinstance(default, bool):
         return {f"`{str(default).lower()}`"}
     if isinstance(default, int | float):
-        return _forms(default)
+        return _forms(default, lang)
     if isinstance(default, str | Path):
         return {f"`{default}`"}
     return None
@@ -146,45 +165,51 @@ def _value_paths(node: object, prefix: str = "") -> set[str]:
     return paths
 
 
-def test_every_setting_is_documented() -> None:
-    missing = _known() - set(_rows())
-    assert not missing, f"not in docs/KONFIGURATION.md: {sorted(missing)}"
+@LANGUAGES
+def test_every_setting_is_documented(lang: Language) -> None:
+    missing = _known() - set(_rows(lang))
+    assert not missing, f"not in {lang.doc.name}: {sorted(missing)}"
 
 
-def test_the_name_families_are_explained() -> None:
-    text = DOC.read_text(encoding="utf-8")
+@LANGUAGES
+def test_the_name_families_are_explained(lang: Language) -> None:
+    text = lang.doc.read_text(encoding="utf-8")
     for family in FAMILIES:
         assert family in text, family
 
 
-def test_nothing_documented_is_unknown() -> None:
-    unknown = set(_rows()) - _known()
+@LANGUAGES
+def test_nothing_documented_is_unknown(lang: Language) -> None:
+    unknown = set(_rows(lang)) - _known()
     assert not unknown, f"documented but read nowhere: {sorted(unknown)}"
 
 
-def test_every_row_says_who_reads_it_and_what_it_does() -> None:
-    for name, (_, readers, effect, *_rest) in _rows().items():
+@LANGUAGES
+def test_every_row_says_who_reads_it_and_what_it_does(lang: Language) -> None:
+    for name, (_, readers, effect, *_rest) in _rows(lang).items():
         assert readers, name
         assert len(effect) >= 20, name
 
 
-def test_documented_defaults_are_the_codes() -> None:
-    rows = _rows()
+@LANGUAGES
+def test_documented_defaults_are_the_codes(lang: Language) -> None:
+    rows = _rows(lang)
     for field, info in Settings.model_fields.items():
         name = f"HERD_{field.upper()}"
         if name in NO_SIMPLE_DEFAULT:
             continue
-        forms = _default_forms(info.default)
+        forms = _default_forms(info.default, lang)
         assert forms is not None, f"{name}: no simple default, list it in NO_SIMPLE_DEFAULT"
         assert _holds(rows[name][0], forms), f"{name}: default {sorted(forms)}, {rows[name][0]!r}"
     collab = {**_collab_defaults(), "HERD_KEEP_ALIVE_SECONDS": DEFAULT_KEEP_ALIVE_SECONDS}
     for name, value in collab.items():
-        assert _holds(rows[name][0], _forms(value)), f"{name}: default {value}"
+        assert _holds(rows[name][0], _forms(value, lang)), f"{name}: default {value}"
 
 
-def test_documented_bounds_are_the_codes() -> None:
+@LANGUAGES
+def test_documented_bounds_are_the_codes(lang: Language) -> None:
     """A setting with an upper bound names both of its bounds in its row."""
-    rows = _rows()
+    rows = _rows(lang)
     bounded = {
         f"HERD_{field.upper()}": _bounds(info) for field, info in Settings.model_fields.items()
     }
@@ -193,27 +218,30 @@ def test_documented_bounds_are_the_codes() -> None:
         if high is None:
             continue
         text = " ".join(rows[name])
-        assert low is not None and _holds(text, _forms(low)), f"{name}: lower bound {low}"
-        assert _holds(text, _forms(high)), f"{name}: upper bound {high}"
+        assert low is not None and _holds(text, _forms(low, lang)), f"{name}: low {low}"
+        assert _holds(text, _forms(high, lang)), f"{name}: upper bound {high}"
 
 
-def test_compose_and_hostinger_columns_are_true() -> None:
+@LANGUAGES
+def test_compose_and_hostinger_columns_are_true(lang: Language) -> None:
     compose = _names_in(("deploy/compose/*.yml", "deploy/compose/*.example"))
     hostinger = _names_in(("docker-compose.yml", ".env.example"))
-    for name, cells in _rows().items():
+    for name, cells in _rows(lang).items():
         for column, names, cell in (
             ("Compose", compose, cells[3]),
             ("Hostinger", hostinger, cells[5]),
         ):
-            assert cell.startswith("ja") == (name in names), f"{name}: {column} {cell!r}"
-            assert cell.startswith(("ja", "–")), f"{name}: {column} {cell!r}"
+            sets = cell.startswith(lang.yes)
+            assert sets == (name in names), f"{name}: {column} {cell!r}"
+            assert cell.startswith((lang.yes, "–")), f"{name}: {column} {cell!r}"
 
 
-def test_chart_column_names_a_real_value() -> None:
+@LANGUAGES
+def test_chart_column_names_a_real_value(lang: Language) -> None:
     values = yaml.safe_load((CHART / "values.yaml").read_text(encoding="utf-8"))
     paths = _value_paths(values)
     in_chart = _names_in(("deploy/helm/to-herd-cats-ai/templates/*",))
-    for name, cells in _rows().items():
+    for name, cells in _rows(lang).items():
         cell = cells[4]
         assert cell, name
         for path in re.findall(r"`([^`]+)`", cell):

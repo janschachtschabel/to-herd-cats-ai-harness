@@ -16,7 +16,7 @@ the published image, every secret generated on the first start, HTTPS through Tr
 labels, no published port ([`docs/HOSTINGER.md`](../../docs/HOSTINGER.md)). This
 directory stays the build and reference variant. Every setting, with its default, who
 reads it and whether Compose, the chart or the Hostinger stack sets it, is listed in
-[`docs/KONFIGURATION.md`](../../docs/KONFIGURATION.md) (German); the three ways to
+[`docs/KONFIGURATION.md`](../../docs/CONFIGURATION.md) (German); the three ways to
 install are compared in [`docs/INSTALLATION.md`](../../docs/INSTALLATION.md).
 
 Live editing needs `HERD_INTERNAL_TOKEN` (at least 32 characters, `openssl rand -hex
@@ -249,7 +249,7 @@ each 429.
 ## Environment
 
 Every variable the compose files read. Each setting with its default, its reader and
-its effect, also outside Compose, is in [`docs/KONFIGURATION.md`](../../docs/KONFIGURATION.md)
+its effect, also outside Compose, is in [`docs/KONFIGURATION.md`](../../docs/CONFIGURATION.md)
 (column „Compose“); `backend/tests/test_compose_readme.py` holds this table to the
 compose files.
 

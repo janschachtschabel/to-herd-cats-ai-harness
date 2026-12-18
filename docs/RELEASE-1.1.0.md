@@ -3,9 +3,8 @@
 **Vorbereitet bis vor den Tag.** 1.1.0 ist die erste veröffentlichte Freigabe; den Tag
 `v1.1.0` setzt nur Jan (die Schritte stehen am Ende, [„Übergabe an Jan“](#übergabe-an-jan)):
 
-- `backend/pyproject.toml`, `version` und `appVersion` des Charts, die drei
-  `package.json` und der Standard des Images im Hostinger-Stack (`1.1`) stehen auf
-  **1.1.0**; `backend/alembic/RELEASED` nennt den Head `f9d5b3a7c1e4` (die Migration
+- `backend/pyproject.toml`, `version` und `appVersion` des Charts und die drei
+  `package.json` stehen auf **1.1.0**, der Hostinger-Stack nennt als Image `latest`; `backend/alembic/RELEASED` nennt den Head `f9d5b3a7c1e4` (die Migration
   der Einrichtung im Browser, die nach dem Schlusspaket in 1.1.0 kam)
   (`check_migrations --require-released-head` und `check-chart-version.sh v1.1.0` sind
   grün). Image und Chart mit dieser Nummer erscheinen erst, wenn der Tag gesetzt ist.
@@ -60,38 +59,38 @@ brauchen Jans Konten und stehen seit M10 als seine Prüfung.
   schließt), tauscht die Datenbank in einer Transaktion, migriert und meldet alle ab.
   Scheitert der Tausch, bleibt der alte Stand ganz. `python -m app.ops maintenance
   status|off` ist der Ausweg nach einem Abbruch
-  ([`SICHERUNG.md`](SICHERUNG.md#einspielen-in-eine-laufende-installation-wartungsmodus)).
+  ([`SICHERUNG.md`](de/SICHERUNG.md#einspielen-in-eine-laufende-installation-wartungsmodus)).
 - **Sicherung in der Verwaltung:** Verwaltung → Sicherung, nur für Inhaber: Läufe
   live, „Jetzt sichern“, Archive herunter- und hochladen, „Prüfen“ und „Einspielen …“
   mit Bestätigung durch den Namen der Organisation
-  ([`SICHERUNG.md`](SICHERUNG.md#in-der-verwaltung)).
+  ([`SICHERUNG.md`](de/SICHERUNG.md#in-der-verwaltung)).
 - **Anhänge in S3:** `HERD_STORAGE=s3` mit eigenem S3-Client (SigV4, kein SDK),
   Sicherung und Wiederherstellung über den Speicher, `python -m app.ops storage copy
-  --to s3|local` und `storage check` ([`SICHERUNG.md`](SICHERUNG.md#anhänge-in-s3)).
+  --to s3|local` und `storage check` ([`SICHERUNG.md`](de/SICHERUNG.md#anhänge-in-s3)).
 - **Mehrere Collab-Instanzen:** Jede Seite ist in PostgreSQL an genau eine Instanz
   gebunden, ohne Redis; ein Prozess, der endet, speichert, gibt frei und schickt die
   Browser auf eine andere Instanz
-  ([`WIKI.md`](WIKI.md#mehrere-collab-instanzen-seit-m9b)).
+  ([`WIKI.md`](de/WIKI.md#mehrere-collab-instanzen-seit-m9b)).
 - **Zweiter Faktor mit TOTP:** freiwillig für jedes Konto mit Passwort, mit
   Wiederherstellungscodes; Anmeldung in zwei Schritten, auch nach OIDC; ein Code beim
-  Anlegen von Zugangstoken ([`ANMELDUNG.md`](ANMELDUNG.md#zweiter-faktor-totp)).
+  Anlegen von Zugangstoken ([`ANMELDUNG.md`](de/ANMELDUNG.md#zweiter-faktor-totp)).
 - **ASVS-Lücken J7 bis J14:** Inaktivitätsgrenze der Sitzung, „Angemeldete Geräte“ im
   Profil, erneute Anmeldung vor dem Verknüpfen eines Anbieters, Schreibgrenze je
   Person und Minute, optionaler Virenscan (clamd), TLS zur Datenbank, wechselbares
   internes Token, Rückruf je OAuth-App mit Prüfung von `iss`, optional getrennte
   Datenbankrollen. ASVS 5.0: 198 erfüllt, 51 nicht anwendbar, 4 Lücken als
-  dokumentierte Abweichungen ([`SICHERHEIT.md`](SICHERHEIT.md)).
+  dokumentierte Abweichungen ([`SICHERHEIT.md`](de/SICHERHEIT.md)).
 - **Kein Superuser mehr für die App:** Jeder mitgelieferte Stack mit eigenem
   PostgreSQL verbindet App, Migration und Sicherung als `herd_owner` (nur `LOGIN`).
   Ein Dienst `db-owner` legt die Rolle bei jedem Start an bzw. zieht sie nach. Das
   Einspielen als Superuser wird abgelehnt
-  ([das Risiko](SICHERUNG.md#was-ein-archiv-ausführen-darf)).
+  ([das Risiko](de/SICHERUNG.md#was-ein-archiv-ausführen-darf)).
 - **Hostinger-Stack:** `app` hängt das Volume `backups` ein und kennt
-  `HERD_BACKUP_UPLOAD_MAX_BYTES` ([`HOSTINGER.md`](HOSTINGER.md)).
+  `HERD_BACKUP_UPLOAD_MAX_BYTES` ([`HOSTINGER.md`](de/HOSTINGER.md)).
 
 ### Kalender (M10)
 
-Bedienung, Verwaltung und Betrieb: [`KALENDER.md`](KALENDER.md); gemessen im
+Bedienung, Verwaltung und Betrieb: [`KALENDER.md`](de/KALENDER.md); gemessen im
 [Steckbrief](STECKBRIEF.md#kalender-m10); vorgeführt in [`demo/m10.md`](demo/m10.md).
 
 - **Kalender in jedem Bereich** (persönlich, Team, offen; höchstens 20 je Bereich) mit
@@ -115,15 +114,15 @@ Bedienung, Verwaltung und Betrieb: [`KALENDER.md`](KALENDER.md); gemessen im
   und `update_event` (Stufe 3) und `invite_external` (Stufe 4, immer mit Freigabe).
   Der Werkzeugkatalog hat damit 30 Werkzeuge statt 22. Über `/mcp` gibt es
   `list_calendars`, `list_events` und `read_event`, nur lesend
-  ([`AGENTEN.md`](AGENTEN.md#kalender-lesen-seit-m10),
-  [`MCP.md`](MCP.md#kalender-nur-lesend)).
+  ([`AGENTEN.md`](de/AGENTEN.md#kalender-lesen-seit-m10),
+  [`MCP.md`](de/MCP.md#kalender-nur-lesend)).
 - **Verwaltung:** Die Seite „Kalender-Einstellungen“ mit den Schaltern „Eigene
   Kalender verbinden“ und „Feeds für andere Kalender-Apps“ (beide im Standard aus),
   den Google-Apps und einer Übersicht der verbundenen Konten ohne Inhalte.
 
 ### Google Drive und E-Mail (M11)
 
-Bedienung, Verwaltung und Betrieb: [`DRIVE.md`](DRIVE.md) und [`MAIL.md`](MAIL.md);
+Bedienung, Verwaltung und Betrieb: [`DRIVE.md`](de/DRIVE.md) und [`MAIL.md`](de/MAIL.md);
 gemessen im [Steckbrief](STECKBRIEF.md#e-mail-m11); vorgeführt in
 [`demo/m11.md`](demo/m11.md). Beides bindet Dienste Dritter nur als Client an:
 gespeichert sind Verbindungen, Verweise, Entwürfe und was jemand übernimmt; gelesen
@@ -154,7 +153,7 @@ und gesucht wird bei jeder Anfrage beim Anbieter.
   nur das eigene Postfach der fragenden Person, wenn sie es geöffnet hat, nie ein
   Team-Postfach. Die Marke „von außen“ lässt direkte Schreibzugriffe eines Laufs, der
   Post von außen gelesen hat, auf Freigabe warten
-  ([`AGENTEN.md`](AGENTEN.md#mail-entwerfen-und-senden-seit-m11)). Über `/mcp` gibt es
+  ([`AGENTEN.md`](de/AGENTEN.md#mail-entwerfen-und-senden-seit-m11)). Über `/mcp` gibt es
   nichts aus Drive und Mail.
 - **Admins** sehen von persönlichen Verbindungen und Postfächern nur, dass es sie gibt
   (Verwaltung → Integrationen), und können sie trennen; den Inhalt lesen sie nie.
@@ -168,7 +167,7 @@ und gesucht wird bei jeder Anfrage beim Anbieter.
   Installation, die schon lebt, nur mit getipptem `demo.example` und einer Sicherung
   davor; zurück über das Archiv von davor oder „Demo-Personen sperren“. Betreiber
   nehmen die Möglichkeit mit `HERD_DEMO_ENABLED=false` weg
-  ([`SICHERUNG.md`](SICHERUNG.md#demo-daten)).
+  ([`SICHERUNG.md`](de/SICHERUNG.md#demo-daten)).
 - **In der Oberfläche:** Der Abschnitt „Demo-Daten“ unter Verwaltung → Sicherung sagt
   vor dem Laden, was entsteht, was als frisch gilt (keine Aufgabe, keine Nachricht
   einer Person, kein weiterer Bereich, keine Seite außerhalb persönlicher Bereiche,
@@ -178,7 +177,7 @@ und gesucht wird bei jeder Anfrage beim Anbieter.
   Installation keinen automatischen Weg zurück, und eine mit Inhalten lädt nicht. Danach zeigt er den Schritt, die drei Konten, „Demo-Personen
   sperren“ und den Weg zurück zum Archiv von davor. Die beiden Demo-Agenten tragen je
   zwei Skills aus der mitgelieferten Skill-Bibliothek.
-- **Auf Hostinger ausprobieren:** [`HOSTINGER.md`](HOSTINGER.md#ausprobieren-mit-demo-daten)
+- **Auf Hostinger ausprobieren:** [`HOSTINGER.md`](de/HOSTINGER.md#ausprobieren-mit-demo-daten)
   führt durch das Laden (drei Klicks und ein Passwort, vorher gesichert) und die drei
   Anmeldungen; die CI spielt genau das auf dem Hostinger-Stack durch, und über zwei
   API-Knoten mit dem Fortschritt auf dem zweiten.
@@ -192,15 +191,15 @@ und gesucht wird bei jeder Anfrage beim Anbieter.
   Containers `app`), legt die Organisation und das Konto der ersten Inhaberin an und
   meldet sie an; danach führt „Erste Schritte“ (`/welcome`, auch aus der Übersicht der
   Verwaltung) zu Personen, Anmeldung über Anbieter, zweitem Faktor, KI, Sicherung,
-  Demo-Daten und den Anleitungen ([`ANMELDUNG.md`](ANMELDUNG.md#die-erste-person)).
+  Demo-Daten und den Anleitungen ([`ANMELDUNG.md`](de/ANMELDUNG.md#die-erste-person)).
 - **Der Hostinger-Stack braucht dafür nur noch die Domain:** `ADMIN_EMAIL` und
-  `ADMIN_PASSWORD` dürfen leer bleiben ([`HOSTINGER.md`](HOSTINGER.md)). Der Weg aus der
+  `ADMIN_PASSWORD` dürfen leer bleiben ([`HOSTINGER.md`](de/HOSTINGER.md)). Der Weg aus der
   Umgebung (`HERD_BOOTSTRAP_ADMIN_*`, auf Hostinger `ADMIN_*`) bleibt; ist er gesetzt,
   entsteht die Inhaberin beim Start, und die Einrichtung ist zu.
 - **Sicherheit:** Der Code sind 100 Bit aus `HERD_SECRET_KEY`, falsche Codes zählen je
   Client-Adresse wie die Anmeldung, und mit der ersten Person ist die Einrichtung für
   immer zu, auch wenn später jede Person gelöscht wird
-  ([`SICHERHEIT.md`](SICHERHEIT.md#einrichtung)). `HERD_SETUP_ENABLED=false` nimmt den
+  ([`SICHERHEIT.md`](de/SICHERHEIT.md#einrichtung)). `HERD_SETUP_ENABLED=false` nimmt den
   Weg weg (Compose, Chart `setup.enabled`).
 
 ### Hilfe und Dokumentation (Schlusspaket)
@@ -212,9 +211,35 @@ und gesucht wird bei jeder Anfrage beim Anbieter.
   oder der erste Start lesen) und bei
   jeder, wer sie liest; einen Wert nur für das, was die API liest, sonst „wird im Worker
   eingestellt“ usw.
-- **Dokumente:** [`KONFIGURATION.md`](KONFIGURATION.md) (jede Einstellung an einer
-  Stelle), [`INSTALLATION.md`](INSTALLATION.md), [`BENUTZUNG.md`](BENUTZUNG.md) und
-  [`BETRIEB.md`](BETRIEB.md); die README ist neu geordnet.
+- **Dokumente:** [`KONFIGURATION.md`](de/KONFIGURATION.md) (jede Einstellung an einer
+  Stelle), [`INSTALLATION.md`](de/INSTALLATION.md), [`BENUTZUNG.md`](de/BENUTZUNG.md) und
+  [`BETRIEB.md`](de/BETRIEB.md); die README ist neu geordnet.
+
+### Zweisprachige Dokumente, Rundgang und Hostinger-Stack (nach dem Assistenten)
+
+- **Englisch als Standard:** `README.md` und die Dokumente unter `docs/` sind englisch,
+  jedes mit einer deutschen Kopie (`README.de.md`, `docs/de/`), verlinkt über eine
+  Sprachzeile unter dem Titel; die Hilfelinks der App führen zum Dokument in der
+  Sprache der Person.
+- **Rundgang in Bildern:** [`TOUR.md`](TOUR.md) und [`RUNDGANG.md`](de/RUNDGANG.md)
+  zeigen je 39 Ansichten, aufgenommen in einer frischen Installation (`npm run tour` in
+  `e2e/`); README und Anleitung nutzen diese Bilder, `docs/bilder/` ist entfernt.
+- **Dokumentation als Website:** GitHub Pages, englisch unter
+  https://janschachtschabel.github.io/to-herd-cats-ai-harness/, deutsch unter `/de/`, gebaut von
+  `docs/site/build.py` (MkDocs Material, Werkzeuge mit Hashes gepinnt in
+  `docs/site/requirements.txt`) durch `.github/workflows/pages.yml` bei jeder Änderung
+  der Dokumente auf `main`; ein Pull Request baut die Seite nur.
+- **Demo-Daten auf Englisch oder Deutsch:** geladen aus der Verwaltung in der Sprache
+  der Inhaberin, auf der Kommandozeile mit `--locale`.
+- **Hostinger-Stack:** das Image `latest` als Standard (`HERD_IMAGE_TAG` hält eine
+  Version fest), dazu die Profile `caddy` (eigenes https auf `HTTP_PORT`/`HTTPS_PORT`)
+  und `port` (die App auf `APP_BIND`:`APP_PORT`) für Server ohne Traefik;
+  `.env.example` ist englisch kommentiert
+  ([`HOSTINGER.md`](de/HOSTINGER.md)).
+- **Oberfläche:** nach einer Prüfung gegen „unslop“ einheitliche Zähler in der
+  Seitenleiste, Abschnittsüberschriften ohne Großbuchstaben, keine Schrift unter 12 px,
+  ruhigere Übergänge
+  ([Bericht](superpowers/reviews/2026-12-18-unslop.md)).
 
 ### Skill-Bibliothek (Schlusspaket)
 
@@ -236,11 +261,11 @@ und gesucht wird bei jeder Anfrage beim Anbieter.
   Bibliothek bringen“ ausdrücklich und mit Version zurück. Inhalt der Bibliothek ist so
   wenig vertrauenswürdig wie jeder andere Skill. Neue Routen `/api/skill-library…`,
   keine Migration, keine Einstellung
-  ([`AGENTEN.md`](AGENTEN.md#skill-bibliothek-apiskill-library)).
+  ([`AGENTEN.md`](de/AGENTEN.md#skill-bibliothek-apiskill-library)).
 
 ### Architektur und Rundgang (Schlusspaket)
 
-- **Sieben Architekturdiagramme** in [`docs/architektur/`](architektur/README.md)
+- **Sieben Architekturdiagramme** in [`docs/architektur/`](de/architektur/README.md)
   (Überblick, Schichten, Agentenlauf, Integrationen, Sicherung, Cluster, Hostinger), je
   als SVG und PNG, gezeichnet mit Archify (Apache-2.0, nur Werkzeug, nie im Image); die
   README zeigt drei davon. Jede Quelle nennt die Dateien, aus denen sie gezeichnet ist;
@@ -292,20 +317,21 @@ Für den Betrieb:
 - Das Update einer Compose-Installation baut das Image aus den Quellen der Freigabe
   (`git checkout v1.1.0`, `docker compose up -d --build --wait`); `docker compose pull`
   allein ließ die alte Version laufen (G5-2).
-- Die Freigabeprüfung (`check-chart-version.sh`) verlangt, dass der Hostinger-Stack das
-  `X.Y` der Version als Standard nennt; mit 1.1.0 ist das `1.1` (G5-1).
+- Die Freigabeprüfung (`check-chart-version.sh`) verlangt, dass der Hostinger-Stack einen
+  Standard nennt, den die Freigabe veröffentlicht (G5-1); seit der zweisprachigen Doku
+  ist das `latest`, sodass ein erneutes Bereitstellen die neueste Freigabe holt.
 - Das Image trägt `LICENSE` und `NOTICE` unter `/app/` und die Lizenz der Schrift Inter
   (OFL-1.1) unter `/app/licenses/` (G5-9).
 - Es migriert immer nur ein Prozess zugleich; zwei gleichzeitige `alembic upgrade`
-  enden im Deadlock beim Indexbau (G3-3, [`BETRIEB.md`](BETRIEB.md#freigaben-und-updates)).
+  enden im Deadlock beim Indexbau (G3-3, [`BETRIEB.md`](de/BETRIEB.md#freigaben-und-updates)).
 - Admins sehen in Suche und Ticketlisten auch Inhalte fremder Team-Bereiche, ohne
-  Audit; das ist eine Entscheidung seit M1, jetzt in [`BETRIEB.md`](BETRIEB.md) und
-  [`SICHERHEIT.md`](SICHERHEIT.md) beschrieben (G1-1). Der Hostinger-Stack bietet
-  keinen Wechsel von `HERD_SECRET_KEY` (G5-8, [`HOSTINGER.md`](HOSTINGER.md#grenzen)).
+  Audit; das ist eine Entscheidung seit M1, jetzt in [`BETRIEB.md`](de/BETRIEB.md) und
+  [`SICHERHEIT.md`](de/SICHERHEIT.md) beschrieben (G1-1). Der Hostinger-Stack bietet
+  keinen Wechsel von `HERD_SECRET_KEY` (G5-8, [`HOSTINGER.md`](de/HOSTINGER.md#grenzen)).
 
 ## Aktualisieren von 1.0.0
 
-Vorher sichern ([`BETRIEB.md`](BETRIEB.md#freigaben-und-updates), „Update einer Installation“). Dann in dieser Reihenfolge:
+Vorher sichern ([`BETRIEB.md`](de/BETRIEB.md#freigaben-und-updates), „Update einer Installation“). Dann in dieser Reihenfolge:
 
 1. **Vor dem Update prüfen**, was unter „Was sich am Verhalten ändert“ und
    „Einstellungen“ steht; besonders die Rückrufadressen der OAuth-Apps, eigene
@@ -319,9 +345,9 @@ Vorher sichern ([`BETRIEB.md`](BETRIEB.md#freigaben-und-updates), „Update eine
    TOTP, Drive und Mail (unten „Einschränkungen während des Wechsels“).
 5. **Danach, wer will:** In der Verwaltung unter „Kalender-Einstellungen“ den Abgleich
    und die Feeds einschalten, für Google eine Google-App einrichten
-   ([`KALENDER.md`](KALENDER.md#für-die-verwaltung-eine-google-app-einrichten)); unter
+   ([`KALENDER.md`](de/KALENDER.md#für-die-verwaltung-eine-google-app-einrichten)); unter
    „Integrationen“ Drive und Mail einschalten und für Drive und Gmail je eine Google-App
-   anlegen ([`DRIVE.md`](DRIVE.md), [`MAIL.md`](MAIL.md)).
+   anlegen ([`DRIVE.md`](de/DRIVE.md), [`MAIL.md`](de/MAIL.md)).
 
 ### Einschränkungen während des Wechsels
 
@@ -460,7 +486,7 @@ nicht anders gesagt:
 - **Eine Freigabe in `HERD_CALENDAR_ALLOWED_HOSTS` gilt für Abos und CalDAV zugleich:**
   Jede Person mit dem Recht, Kalender zu verbinden, darf einen dort gelisteten Host als
   CalDAV-Server nennen, lesend und schreibend, auch über `http`
-  ([`SICHERHEIT.md`](SICHERHEIT.md)).
+  ([`SICHERHEIT.md`](de/SICHERHEIT.md)).
 - **Drive und Mail brauchen keine Pflichteinstellung.** Sie nutzen `HERD_SECRET_KEY`
   (ohne ihn keine Verbindung und kein Postfach) und `HERD_PUBLIC_URL` (Rückrufadressen
   der Google-Apps). Die Grenzen des Lesens und Sendens, `HERD_MAIL_ALLOWED_HOSTS` und
@@ -474,7 +500,7 @@ nicht anders gesagt:
   Manifeste pflegt, gibt sie der API mit denselben Werten wie dem Sicherungsdienst.
 - Der Hostinger-Stack reicht von den neuen Einstellungen nur
   `HERD_BACKUP_UPLOAD_MAX_BYTES` durch; für die übrigen gelten dort die Standards
-  ([`HOSTINGER.md`](HOSTINGER.md#kalender)).
+  ([`HOSTINGER.md`](de/HOSTINGER.md#kalender)).
 
 ### Netz und Proxy
 
@@ -490,7 +516,7 @@ nicht anders gesagt:
   `/api/calendar/feeds/…` durchreichen.
 - **Große Importe:** Ein Import bis zur Grenze kann länger dauern als die übliche
   Lesezeit eines Proxys (60 Sekunden). Für `/api/calendars/*/import` die Lesezeit
-  erhöhen ([`KALENDER.md`](KALENDER.md#import)).
+  erhöhen ([`KALENDER.md`](de/KALENDER.md#import)).
 - **Sicherungsarchive hochladen:** Ein Proxy muss Uploads bis
   `HERD_BACKUP_UPLOAD_MAX_BYTES` durchlassen.
 
@@ -517,7 +543,7 @@ und Anbieter):
 Vier neue Alarme in der PrometheusRule des Charts, je als Warnung:
 `HerdCalendarSyncFailing`, `HerdCalendarSyncLag`, `HerdCalendarRemindersLate` und
 `HerdCalendarSubscriptionsFailing`. Was sie melden und was dann zu tun ist:
-[`KALENDER.md`](KALENDER.md#betrieb). Jede gescheiterte Runde des Abgleichs und jeder
+[`KALENDER.md`](de/KALENDER.md#betrieb). Jede gescheiterte Runde des Abgleichs und jeder
 gescheiterte Abruf eines Abos schreibt eine Logzeile mit ID und Code
 (`calendar.sync_round_failed`, `calendar.fetch_round_failed`).
 
@@ -538,7 +564,7 @@ Ordnername, ein Host):
 
 Fünf neue Alarme, je als Warnung: `HerdMailPollLagging`, `HerdMailboxesFailing`,
 `HerdMailSendUnknown`, `HerdMailIntakeSkipping` und `HerdDriveAccountsFailing`
-([`MAIL.md`](MAIL.md#betrieb), [`DRIVE.md`](DRIVE.md#betrieb)).
+([`MAIL.md`](de/MAIL.md#betrieb), [`DRIVE.md`](de/DRIVE.md#betrieb)).
 
 ### Was sich am Verhalten ändert
 
@@ -588,7 +614,7 @@ Aus M9b:
   alte gemeinsame Adresse beendet nur noch Abläufe, die mit ihr begonnen haben; neue
   Verbindungen scheitern, bis die neue Adresse eingetragen ist. Apps von vor dem
   Update haben keinen Aussteller: Ein gesendetes `iss` wird erst verglichen, wenn ein
-  Admin ihn einträgt ([`MCP.md`](MCP.md)).
+  Admin ihn einträgt ([`MCP.md`](de/MCP.md)).
 - **Verknüpfen eines Anbieters** verlangt das Passwort oder eine frische Anmeldung
   über einen schon verknüpften Anbieter.
 - **Eigene Collab-Prozesse:** `HERD_COLLAB_URL` entfernen, `HERD_COLLAB_ADVERTISE_URL`
@@ -597,14 +623,14 @@ Aus M9b:
   Compose und der Hostinger-Stack hängen das Volume `backups` ein. Im Chart nur, wenn
   sich die PVC teilen lässt (`ReadWriteMany` oder `backup.persistence.existingClaim`);
   sonst zeigt die Seite keine Archive und „Jetzt sichern“ endet mit `backup.io`
-  ([`SICHERUNG.md`](SICHERUNG.md#in-der-verwaltung)).
+  ([`SICHERUNG.md`](de/SICHERUNG.md#in-der-verwaltung)).
 - **Werkzeuge für das Einspielen im Betrieb:** `pg_restore` und `psql` mindestens
   16.10 bzw. 17.6, sonst lehnt `--replace` mit `restore.tools_too_old` ab. Das Image
   bringt passende Werkzeuge mit.
 - **Getrennte Datenbankrollen (optional):** Mit ihnen lehnt die Verwaltung das
   Einspielen ab (`restore.not_schema_owner`); eingespielt wird dann auf der
   Kommandozeile mit der Migrationsrolle
-  ([`SICHERUNG.md`](SICHERUNG.md#getrennte-datenbankrollen-seit-m9b-optional)).
+  ([`SICHERUNG.md`](de/SICHERUNG.md#getrennte-datenbankrollen-seit-m9b-optional)).
 - **Virenscan:** Mit `HERD_CLAMAV_ADDRESS` werden Uploads abgelehnt, solange clamd
   nicht antwortet. Hochgeladene Sicherungsarchive werden nicht gescannt.
 
@@ -622,7 +648,7 @@ Aus M10:
   als „belegt“; keine verknüpften Kalender. Ein persönliches Token für alle Bereiche
   liest auch den eigenen persönlichen Kalender. Wer das nicht will, gibt dem Token
   einen engeren Umfang oder sperrt die drei Werkzeuge
-  ([`MCP.md`](MCP.md#kalender-nur-lesend)).
+  ([`MCP.md`](de/MCP.md#kalender-nur-lesend)).
 - **Frühere Antworten von Agenten tragen die Richtlinie dessen mit, was ihr Lauf
   gelesen hat.** Lässt die KI-Richtlinie eines solchen Bereichs die Verbindung nicht
   mehr zu, wird die Antwort im Verlauf weggelassen, wo sie bisher mitging. Antworten
@@ -685,7 +711,7 @@ Aus M11:
   bei p95 294 bis 350 ms. Eine Abhilfe ist nicht gebaut
   ([Steckbrief](STECKBRIEF.md#kalender-m10)).
 - **Was der Kalender nicht kann**, jeweils mit Grund in
-  [`KALENDER.md`](KALENDER.md#was-es-noch-nicht-gibt): eine unterlegene Fassung
+  [`KALENDER.md`](de/KALENDER.md#was-es-noch-nicht-gibt): eine unterlegene Fassung
   zurückschreiben; CalDAV-Server ohne `sync-collection`; Einladungen über CalDAV oder
   als eigene E-Mail verschicken (auch M11 bringt das nicht); Termine mit der Maus verschieben;
   über `/mcp` freie Zeiten suchen oder schreiben; Push von Google (Änderungen von dort
@@ -695,8 +721,8 @@ Aus M11:
   Anbieter gelöscht; was darüber hinausgeht, bleibt dort.
 - **Noch nicht enthalten aus M5:** Embeddings, hybride Suche, Docling (M5 Tasks 8 bis
   11). Aus Drive werden darum PDF und Office noch nicht als Seite übernommen.
-- **Was Drive und Mail nicht können**, mit Grund in [`DRIVE.md`](DRIVE.md) und
-  [`MAIL.md`](MAIL.md): Microsoft-Postfächer (Microsoft 365, Outlook.com) und IMAP über
+- **Was Drive und Mail nicht können**, mit Grund in [`DRIVE.md`](de/DRIVE.md) und
+  [`MAIL.md`](de/MAIL.md): Microsoft-Postfächer (Microsoft 365, Outlook.com) und IMAP über
   OAuth; Ordner, Markierungen, ausgehende Anhänge und Bcc in der Ansicht; Mails,
   Drive-Inhalte oder Titel von Verweisen in der internen Suche; einzeln verwiesene
   Dateien im Inhalt durchsuchen; ein Team-Postfach durch Agenten lesen; andere Ablagen
@@ -746,10 +772,10 @@ getaggt. Die Schritte:
    git tag v1.1.0 && git push origin v1.1.0
    ```
 
-   `release.yml` veröffentlicht `ghcr.io/<owner>/to-herd-cats-ai:1.1.0` und `:1.1` und
-   das Chart als OCI unter `ghcr.io/<owner>/charts`. Es bricht ab, bevor etwas
-   veröffentlicht wird, wenn Tag, `pyproject.toml`, Chart-`version`/`appVersion`, der
-   Hostinger-Standard `1.1` oder `RELEASED` (`f9d5b3a7c1e4`) nicht zusammenpassen.
+   `release.yml` veröffentlicht `ghcr.io/<owner>/to-herd-cats-ai:1.1.0`, `:1.1` und
+   `:latest` (nur, wenn es der höchste Versions-Tag ist) und das Chart als OCI unter `ghcr.io/<owner>/charts`. Es bricht ab, bevor
+   etwas veröffentlicht wird, wenn Tag, `pyproject.toml`, Chart-`version`/`appVersion`,
+   der Hostinger-Standard `latest` oder `RELEASED` (`f9d5b3a7c1e4`) nicht zusammenpassen.
 4. Danach sammelt [`RELEASE-NEXT.md`](RELEASE-NEXT.md), was nach 1.1.0 kommt; die
    Abnahmen gegen echtes Google (J6, J1) werden in [`demo/m10.md`](demo/m10.md) und
    [`demo/m11.md`](demo/m11.md) nachgetragen, wenn Jan sie gemacht hat.

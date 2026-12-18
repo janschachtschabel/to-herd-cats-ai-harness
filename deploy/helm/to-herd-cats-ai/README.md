@@ -1,13 +1,15 @@
-# Helm-Chart to-herd-cats-ai
+# Helm chart to-herd-cats-ai
 
-Dieses Chart installiert die App in einem Kubernetes-Cluster: API, Worker, den
-Collab-Prozess für gemeinsames Bearbeiten, einen Job für die Migrationen und, wenn
-gewünscht, einen CronJob für Sicherungen. Welcher Installationsweg wofür passt, steht in
-[INSTALLATION.md](../../../docs/INSTALLATION.md). Jede Einstellung der App mit ihrem
-Wert im Chart steht in [KONFIGURATION.md](../../../docs/KONFIGURATION.md) (Spalte
-„Chart“), jeder Wert des Charts in [`values.yaml`](values.yaml).
+**English** · [Deutsch](README.de.md)
 
-## Installieren
+This chart installs the app in a Kubernetes cluster: API, worker, the collab process for
+editing together, a job for the migrations and, if wanted, a CronJob for backups. Which
+installation path suits what is described in
+[INSTALLATION.md](../../../docs/INSTALLATION.md). Every setting of the app with its value
+in the chart is listed in [CONFIGURATION.md](../../../docs/CONFIGURATION.md) (column
+"Chart"), every value of the chart in [`values.yaml`](values.yaml).
+
+## Installing
 
 ```bash
 helm install herd deploy/helm/to-herd-cats-ai \
@@ -17,144 +19,146 @@ helm install herd deploy/helm/to-herd-cats-ai \
   --set secrets.existingSecret=herd-env
 ```
 
-Das Secret `herd-db` enthält das Datenbank-Passwort unter dem Schlüssel `password`,
-`herd-env` die Variablen `HERD_BOOTSTRAP_ADMIN_EMAIL` und
-`HERD_BOOTSTRAP_ADMIN_PASSWORD`. Ohne sie richtet man die frische Installation im Browser
-unter `/setup` ein, sofern `HERD_SECRET_KEY` gesetzt ist (`ai.existingSecret`): den
-Einrichtungscode schreibt jeder API-Pod beim Start in sein Protokoll (`kubectl logs`,
-Zeile `setup code`), solange es niemanden gibt; `setup.enabled: false` nimmt diesen Weg
-weg ([ANMELDUNG.md](../../../docs/ANMELDUNG.md)). Jeder Wert ist in [`values.yaml`](values.yaml) beschrieben;
-`ci/production-values.yaml` ist ein vollständiges Beispiel (externe Datenbank, Ingress
-mit TLS, NetworkPolicy, ServiceMonitor, PrometheusRule, Autoskalierung, Sicherung mit
-Offsite, OIDC), `ci/full-values.yaml` schaltet alles zugleich ein. Vor dem Einsatz die
-[Betriebshinweise](../../../docs/BETRIEB.md#betriebshinweise) lesen. Lokal ohne helm prüft
-`cd backend && uv run python ../deploy/helm/scripts/check_values.py` jede Werte-Datei
-gegen `values.schema.json` und jede `@param` gegen das Schema (auch als Test
-`tests/test_chart_values.py`).
+The Secret `herd-db` holds the database password under the key `password`, `herd-env`
+the variables `HERD_BOOTSTRAP_ADMIN_EMAIL` and `HERD_BOOTSTRAP_ADMIN_PASSWORD`. Without
+them you set up the fresh installation in the browser at `/setup`, provided
+`HERD_SECRET_KEY` is set (`ai.existingSecret`): every API pod writes the setup code into
+its log at start (`kubectl logs`, line `setup code`) as long as nobody exists yet;
+`setup.enabled: false` takes this path away
+([SIGN-IN.md](../../../docs/SIGN-IN.md)). Every value is described in
+[`values.yaml`](values.yaml); `ci/production-values.yaml` is a complete example (external
+database, ingress with TLS, NetworkPolicy, ServiceMonitor, PrometheusRule, autoscaling,
+backup with offsite, OIDC), `ci/full-values.yaml` switches everything on at once. Read
+the [operating notes](../../../docs/OPERATIONS.md#operating-notes) before deploying.
+Locally, without helm,
+`cd backend && uv run python ../deploy/helm/scripts/check_values.py` checks every values
+file against `values.schema.json` and every `@param` against the schema (also as the
+test `tests/test_chart_values.py`).
 
-> **Wichtig – Volume für Anhänge:** Das Chart legt den PersistentVolumeClaim
-> `<release>-data` (10Gi, `/data`) mit **`ReadWriteMany`** an, weil alle API-Replikas
-> (Standard 2) dieselben Dateien lesen und schreiben. Gibt es im Cluster keine
-> Speicherklasse mit ReadWriteMany (etwa NFS, CephFS, Azure Files, EFS), bleibt der
-> Claim `Pending` und die API-Pods starten nicht. Dann
-> `--set api.replicas=1 --set 'persistence.accessModes={ReadWriteOnce}'` setzen (mehr
-> Replikas mit ReadWriteOnce lehnt das Chart ab) oder mit `persistence.existingClaim`
-> einen eigenen Claim nutzen. Der Claim bleibt bei `helm uninstall` erhalten. Oder die
-> Anhänge in einen S3-kompatiblen Speicher legen (`s3.enabled`, siehe
-> [`docs/SICHERUNG.md`](../../../docs/SICHERUNG.md#anhänge-in-s3)); dann genügt
-> `persistence.enabled=false`.
+> **Important – volume for attachments:** The chart creates the PersistentVolumeClaim
+> `<release>-data` (10Gi, `/data`) with **`ReadWriteMany`**, because all API replicas
+> (default 2) read and write the same files. If the cluster has no storage class with
+> ReadWriteMany (such as NFS, CephFS, Azure Files, EFS), the claim stays `Pending` and
+> the API pods do not start. Then set
+> `--set api.replicas=1 --set 'persistence.accessModes={ReadWriteOnce}'` (the chart
+> refuses more replicas with ReadWriteOnce) or use a claim of your own with
+> `persistence.existingClaim`. The claim is kept on `helm uninstall`. Or put the
+> attachments into S3-compatible storage (`s3.enabled`, see
+> [`docs/BACKUP.md`](../../../docs/BACKUP.md#attachments-in-s3)); then
+> `persistence.enabled=false` is enough.
 
-Das Chart legt außerdem an: den Collab-Prozess (`<release>-collab`, Live-Bearbeitung)
-mit `collab.replicas` Pods (Standard 1, dann mit `strategy: Recreate`; ab 2 meldet sich
-jeder Pod mit seiner Pod-IP, die API bindet jede Seite in PostgreSQL an genau einen
-davon und leitet alle ihre Bearbeitenden dorthin, die Pods werden einzeln ersetzt, ein
-beendeter speichert und gibt seine Seiten frei; siehe
-[`docs/WIKI.md`](../../../docs/WIKI.md)), ein erzeugtes Secret `<release>-internal-token` mit dem Token, das API
-und Collab-Prozess teilen (bleibt bei Upgrades und Deinstallation erhalten; mit `helm
-template`/GitOps stattdessen `collab.internalToken.existingSecret` setzen), und einen
-PersistentVolumeClaim `<release>-data` für die Anhänge unter `/data`. Ihn lesen und
-schreiben alle API-Replikas, deshalb ist `ReadWriteMany` voreingestellt; ohne solche
-Speicherklasse `api.replicas=1` und `persistence.accessModes={ReadWriteOnce}` setzen
-(mehr Replikas mit `ReadWriteOnce` lehnt das Chart ab). Live-Bearbeitung ist ein
-WebSocket unter `/collab/` am selben Service wie die API; der Ingress-Controller muss
-das Upgrade durchreichen (ingress-nginx und Traefik tun es ohne Einstellung). Zu
-Leerlauf-Timeouts und Größenlimits am Ingress siehe
-[Betriebshinweise](../../../docs/BETRIEB.md#betriebshinweise).
+The chart also creates: the collab process (`<release>-collab`, live editing) with
+`collab.replicas` pods (default 1, then with `strategy: Recreate`; from 2 on each pod
+announces itself with its pod IP, the API binds each page in PostgreSQL to exactly one of
+them and sends all its editors there, the pods are replaced one at a time, one that ends
+saves and releases its pages; see [`docs/WIKI.md`](../../../docs/WIKI.md)), a generated
+Secret `<release>-internal-token` with the token that the API and the collab process
+share (kept across upgrades and uninstall; with `helm template`/GitOps set
+`collab.internalToken.existingSecret` instead), and a PersistentVolumeClaim
+`<release>-data` for the attachments under `/data`. All API replicas read and write it,
+which is why `ReadWriteMany` is the default; without such a storage class set
+`api.replicas=1` and `persistence.accessModes={ReadWriteOnce}` (the chart refuses more
+replicas with `ReadWriteOnce`). Live editing is a WebSocket under `/collab/` on the same
+Service as the API; the ingress controller must pass the upgrade through (ingress-nginx
+and Traefik do so without any setting). For idle timeouts and size limits at the
+ingress see the [operating notes](../../../docs/OPERATIONS.md#operating-notes).
 
-Seit M3 gehört dazu der Worker der Outbox: ein Deployment `<release>-worker`
-(`HERD_ROLE=worker`, nur Port 9090; `worker.replicas`, Standard 1, mehrere sind sicher;
-`worker.env` für eigene Variablen, `api.env` gilt dort nicht; `worker.resources`,
-voreingestellt Request 250m/256Mi, Limit 384Mi, gemessen im Lasttest) mit einem headless Service
-`<release>-worker`, über den der ServiceMonitor seine Metriken holt. Mit
-`worker.replicas: 0` kommt nichts mehr live an; das meldet der Alarm `HerdWorkerAbsent`.
-Die PrometheusRule hat vier neue Alarme: `HerdOutboxBacklog` (das älteste offene
-Ereignis ist älter als 5 Minuten, kritisch), `HerdOutboxFailed` (die Zahl aufgegebener
-Ereignisse in der Datenbank ist gestiegen, Warnung), `HerdWorkerStalled` (ein Worker hat
-seit über 3 Minuten keinen Durchlauf abgeschlossen, Warnung) und `HerdWorkerAbsent`
-(API-Pods laufen, aber kein Worker ihres Releases meldet sich, kritisch). Die Live-Zustellung (`/api/stream`, Server-Sent Events)
-braucht am Ingress ungepufferte Antworten und ein Lese-Timeout von mindestens 1 h; das
-Chart setzt keine Annotation dafür (Controller unterscheiden sich), `values.yaml`
-beschreibt sie und `ci/production-values.yaml` setzt für ingress-nginx
-`proxy-read-timeout` und `proxy-send-timeout` auf 3600.
+Since M3 the outbox worker belongs to it: a Deployment `<release>-worker`
+(`HERD_ROLE=worker`, port 9090 only; `worker.replicas`, default 1, several are safe;
+`worker.env` for variables of your own, `api.env` does not apply there;
+`worker.resources`, default request 250m/256Mi, limit 384Mi, measured in the load test)
+with a headless Service `<release>-worker` through which the ServiceMonitor fetches its
+metrics. With `worker.replicas: 0` nothing arrives live any more; the alert
+`HerdWorkerAbsent` reports this. The PrometheusRule has four new alerts:
+`HerdOutboxBacklog` (the oldest open event is older than 5 minutes, critical),
+`HerdOutboxFailed` (the number of given-up events in the database has risen, warning),
+`HerdWorkerStalled` (a worker has not finished a pass for over 3 minutes, warning) and
+`HerdWorkerAbsent` (API pods are running, but no worker of their release reports,
+critical). Live delivery (`/api/stream`, server-sent events) needs unbuffered responses
+and a read timeout of at least 1 h at the ingress; the chart sets no annotation for it
+(controllers differ), `values.yaml` describes them and `ci/production-values.yaml` sets
+`proxy-read-timeout` and `proxy-send-timeout` to 3600 for ingress-nginx.
 
-Seit M5/M6 arbeitet der Worker auch die Läufe der Agenten ab, seit M7 auch die fälligen
-Aufgaben. Die KI-Schlüssel kommen
-aus einem eigenen Secret `ai.existingSecret` (Schlüssel = Variablennamen, etwa
-`HERD_SECRET_KEY`, `HERD_AI_OPENAI_KEY`); es geht an API und Worker, nie an den
-Migrations-Job. Die Grenzen stehen unter `ai.*` (`checkTimeoutSeconds`,
-`personalAgentsMax` und `automationsMax` für die API; `approvalHours`, `runConcurrency`, `runLeaseSeconds`
-für den Worker). Mit `networkPolicy.enabled` erreichen API und Worker keinen Anbieter,
-bis `networkPolicy.aiEgress` Regeln nennt (zum Anbieter oder zum Proxy). Drei Alarme
-kommen dazu: `HerdRunsStuck`, `HerdRunsQueued` und `HerdRunsFailing`, mit M7 zwei
-weitere: `HerdAutomationsLagging` und `HerdAutomationsFailing` (alle Warnung).
-Seit M8 begrenzt `mcp.ratePerMinute` (`HERD_MCP_RATE_PER_MINUTE`, Standard 120) die
-Aufrufe je Zugangstoken und Minute, gezählt in PostgreSQL über alle API-Pods;
-`mcp.maxCallsPerRun` (Worker, Standard 20) die Aufrufe externer Werkzeuge je Lauf,
-`mcp.allowedHosts` (API und Worker) die privaten Hosts externer MCP-Server und
-`mcp.catalogConfigMap` (API) eine ConfigMap eigener Katalog-Vorlagen. `/mcp` geht mit
-dem Standardpfad `/` des Ingress an die API und braucht keine Annotation (kurze
-JSON-Antworten). Vier Alarme kommen dazu: `HerdExternalToolsFailing`,
-`HerdOAuthRefreshFailing`, `HerdMcpAuthFailures` und `HerdMcpCatalogProblems` (alle
-Warnung; [`docs/MCP.md`](../../../docs/MCP.md#betrieb)).
-Einzelheiten: [`docs/AGENTEN.md`](../../../docs/AGENTEN.md#umgebungsvariablen).
+Since M5/M6 the worker also works off the agents' runs, since M7 also the due
+automations. The AI keys come from a Secret of their own, `ai.existingSecret` (keys =
+variable names, such as `HERD_SECRET_KEY`, `HERD_AI_OPENAI_KEY`); it goes to API and
+worker, never to the migration job. The limits are under `ai.*`
+(`checkTimeoutSeconds`, `personalAgentsMax` and `automationsMax` for the API;
+`approvalHours`, `runConcurrency`, `runLeaseSeconds` for the worker). With
+`networkPolicy.enabled`, API and worker reach no provider until
+`networkPolicy.aiEgress` names rules (to the provider or to the proxy). Three alerts are
+added: `HerdRunsStuck`, `HerdRunsQueued` and `HerdRunsFailing`, with M7 two more:
+`HerdAutomationsLagging` and `HerdAutomationsFailing` (all warnings).
+Since M8, `mcp.ratePerMinute` (`HERD_MCP_RATE_PER_MINUTE`, default 120) limits the calls
+per access token and minute, counted in PostgreSQL across all API pods;
+`mcp.maxCallsPerRun` (worker, default 20) the calls of external tools per run,
+`mcp.allowedHosts` (API and worker) the private hosts of external MCP servers and
+`mcp.catalogConfigMap` (API) a ConfigMap of your own catalogue templates. `/mcp` goes to
+the API with the ingress's default path `/` and needs no annotation (short JSON
+responses). Four alerts are added: `HerdExternalToolsFailing`,
+`HerdOAuthRefreshFailing`, `HerdMcpAuthFailures` and `HerdMcpCatalogProblems` (all
+warnings; [`docs/MCP.md`](../../../docs/MCP.md#operation)).
+Details: [`docs/AI-AGENTS.md`](../../../docs/AI-AGENTS.md#environment-variables).
 
-Seit M9 skaliert das Chart auf Wunsch selbst und hält Pods bei Wartungen: Mit
-`api.autoscaling.enabled` bzw. `worker.autoscaling.enabled` (Standard aus) legt es je
-einen HorizontalPodAutoscaler (`autoscaling/v2`) auf CPU an, Ziel 70 % des
-CPU-Requests, API 2 bis 6 Pods, Worker 1 bis 3; das Deployment nennt dann keine
-`replicas` mehr. Das braucht metrics-server und einen CPU-Request (sonst bricht das
-Chart ab; voreingestellt sind die im Lasttest gemessenen 500m für die API und 250m für
-den Worker, siehe [Steckbrief](../../../docs/STECKBRIEF.md#empfehlung-request-und-limit)), mehr als ein API-Pod braucht die
-Anhänge-PVC mit ReadWriteMany. Herunter geht es behutsam (ein Pod je 2 Minuten nach 5
-ruhigen Minuten). Jeder Pod hält bis zu 16 Datenbankverbindungen; die Grenzen so
-wählen, dass `max_connections` der Datenbank reicht (Rechnung im
-[Steckbrief](../../../docs/STECKBRIEF.md#clusterfähigkeit)). Der Alarm `HerdAutoscalerAtMax`
-meldet einen Autoscaler, der 30 Minuten am Maximum steht (braucht kube-state-metrics).
-`podDisruptionBudget` (Standard an, `maxUnavailable: 1`) legt für API und Worker je ein
-PodDisruptionBudget an, sobald sie mindestens zwei Pods haben (Replikas oder
-`minReplicas`), ebenso der Collab-Prozess ab zwei Replikas; ein einzelner Pod bekommt keins,
-damit ein Knoten-Drain nie hängt. Dazu kommen der Sicherungs-CronJob
-([`docs/SICHERUNG.md`](../../../docs/SICHERUNG.md#betrieb-compose-und-helm); die API-Pods
-bekommen `backup.schedule` und `backup.keep*` mit, damit die Verwaltung den Plan zeigt) und
-die Sicherungen in der Verwaltung: Die PVC `<release>-backups`, die das Chart mit
-ReadWriteOnce anlegt, hängt nur der CronJob ein. Dann zeigt **Verwaltung → System** den
-Sicherungsordner als „nicht vorhanden“, „Jetzt sichern“ endet mit `backup.io`, und
-Demo-Daten (`demo.enabled`) lädt nur eine frische Installation, ohne Sicherung davor;
-eine mit Inhalten antwortet 409 `demo.backup_required`. Wer beides in der Verwaltung will,
-gibt `backup.persistence.accessModes: [ReadWriteMany]` oder einen eigenen Claim
+Since M9 the chart scales by itself if wanted and keeps pods during maintenance: with
+`api.autoscaling.enabled` or `worker.autoscaling.enabled` (default off) it creates a
+HorizontalPodAutoscaler (`autoscaling/v2`) on CPU for each, target 70 % of the CPU
+request, API 2 to 6 pods, worker 1 to 3; the Deployment then names no `replicas` any
+more. This needs metrics-server and a CPU request (otherwise the chart stops; the
+defaults are the 500m for the API and 250m for the worker measured in the load test,
+see the [fact sheet](../../../docs/STECKBRIEF.md#empfehlung-request-und-limit) (German)),
+and more than one API pod needs the attachments PVC with ReadWriteMany. Scaling down is
+gentle (one pod per 2 minutes after 5 quiet minutes). Each pod holds up to 16 database
+connections; choose the limits so that the database's `max_connections` suffices
+(calculation in the [fact sheet](../../../docs/STECKBRIEF.md#clusterfähigkeit)). The alert
+`HerdAutoscalerAtMax` reports an autoscaler that has stood at its maximum for 30 minutes
+(needs kube-state-metrics). `podDisruptionBudget` (default on, `maxUnavailable: 1`)
+creates a PodDisruptionBudget each for API and worker as soon as they have at least two
+pods (replicas or `minReplicas`), and likewise for the collab process from two replicas;
+a single pod gets none, so that a node drain never hangs. Added to this are the backup
+CronJob ([`docs/BACKUP.md`](../../../docs/BACKUP.md#operations-compose-and-helm); the API
+pods get `backup.schedule` and `backup.keep*` as well, so that the administration shows
+the plan) and the backups in the administration: the PVC `<release>-backups`, which the
+chart creates with ReadWriteOnce, is mounted by the CronJob alone. Then
+**Administration → System** shows the backup folder as "not present", "Back up now"
+ends with `backup.io`, and demo data (`demo.enabled`) loads only into a fresh
+installation, without a backup first; one with content answers 409
+`demo.backup_required`. Anyone who wants both in the administration sets
+`backup.persistence.accessModes: [ReadWriteMany]` or a claim of their own
 (`backup.persistence.existingClaim`,
-[`docs/SICHERUNG.md`](../../../docs/SICHERUNG.md#in-der-verwaltung)). Dazu die Werte der
-Anmeldung über OIDC (`oidc.*`, mit `oidc.egress` für die NetworkPolicy der API-Pods;
-[`docs/ANMELDUNG.md`](../../../docs/ANMELDUNG.md)). Geheimnisse kommen nur aus Secrets: Das
-Schema lehnt in `api.env`, `worker.env` und `collab.env` Namen mit `PASSWORD`, `SECRET`,
-`TOKEN`, `EGRESS_PROXY` oder `OFFSITE` ab.
+[`docs/BACKUP.md`](../../../docs/BACKUP.md#in-the-administration)). Then the values for
+sign-in through OIDC (`oidc.*`, with `oidc.egress` for the NetworkPolicy of the API pods;
+[`docs/SIGN-IN.md`](../../../docs/SIGN-IN.md)). Secrets come only from Secrets: the schema
+refuses names with `PASSWORD`, `SECRET`, `TOKEN`, `EGRESS_PROXY` or `OFFSITE` in
+`api.env`, `worker.env` and `collab.env`.
 
-Drei Werte betreffen jeden Betrieb hinter einem Ingress:
+Three values concern every deployment behind an ingress:
 
-- `api.cookieSecure` (Standard `true`): Das Sitzungs-Cookie trägt `Secure`, der Browser
-  schickt es nur über https (und an `localhost`, etwa bei `kubectl port-forward`). Nur
-  auf `false` setzen, wenn die App absichtlich über reines http erreicht wird.
-- `api.forwardedAllowIps` (`HERD_FORWARDED_ALLOW_IPS`): die Adressen der
-  Ingress-Controller-Pods, z. B. das Pod-Netz `10.0.0.0/8`. Nur deren
-  `X-Forwarded-For`/`-Proto` glaubt die App. Ohne den Wert hätte jeder Client die
-  Adresse des Ingress-Pods (im Audit und für die Anmeldelimits, die dann für alle
-  zusammen gälten). Mit `ingress.enabled` ist der Wert Pflicht; das Chart bricht sonst
-  mit einer Meldung ab.
-- `publicUrl` (`HERD_PUBLIC_URL`): die Adresse, unter der Browser die App öffnen;
-  WebSocket-Verbindungen der Live-Bearbeitung müssen von ihr kommen. Leer nimmt das
-  Chart den ersten Ingress-Host (mit TLS als https). API und Worker bekommen sie (der
-  Worker für den Verweis der Spiegelkopien auf ihren Termin, `docs/KALENDER.md`).
+- `api.cookieSecure` (default `true`): the session cookie carries `Secure`, the browser
+  sends it only over https (and to `localhost`, for instance with `kubectl
+  port-forward`). Set it to `false` only when the app is deliberately reached over plain
+  http.
+- `api.forwardedAllowIps` (`HERD_FORWARDED_ALLOW_IPS`): the addresses of the ingress
+  controller pods, e.g. the pod network `10.0.0.0/8`. The app believes only their
+  `X-Forwarded-For`/`-Proto`. Without the value every client would have the address of
+  the ingress pod (in the audit and for the sign-in limits, which would then apply to
+  everyone together). With `ingress.enabled` the value is required; otherwise the chart
+  stops with a message.
+- `publicUrl` (`HERD_PUBLIC_URL`): the address at which browsers open the app; WebSocket
+  connections of live editing must come from it. If empty, the chart takes the first
+  ingress host (with TLS as https). API and worker get it (the worker for the mirror
+  copies' link to their event, `docs/CALENDAR.md`).
 
-## Prüfen
+## Checking
 
-Vor dem Einsatz und nach jeder Änderung an eigenen Werten:
+Before deploying and after every change to your own values:
 
 ```bash
 helm lint --strict deploy/helm/to-herd-cats-ai -f meine-werte.yaml
 helm template t deploy/helm/to-herd-cats-ai -f meine-werte.yaml | kubeconform -strict -summary
-cd backend && uv run python ../deploy/helm/scripts/check_values.py   # Werte-Dateien gegen das Schema
+cd backend && uv run python ../deploy/helm/scripts/check_values.py   # values files against the schema
 ```
 
-Was im Betrieb zu beachten ist (Ingress, Rollouts, Migrationen, Speicher), steht in
-[BETRIEB.md](../../../docs/BETRIEB.md), Sicherung und Wiederherstellung in
-[SICHERUNG.md](../../../docs/SICHERUNG.md).
+What to watch in operation (ingress, rollouts, migrations, storage) is in
+[OPERATIONS.md](../../../docs/OPERATIONS.md), backup and restore in
+[BACKUP.md](../../../docs/BACKUP.md).

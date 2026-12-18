@@ -1,526 +1,525 @@
 # to-herd-cats-ai
 
-Ein selbst betriebenes Arbeitssystem für Teams: Wissen im Wiki, Arbeit in Aufgaben,
-Austausch in Kanälen, und KI-Agenten als Teammitglieder mit denselben Rechten wie
-Menschen. Die Spezifikation steht in
-[`docs/superpowers/specs/2026-11-12-to-herd-cats-ai-design.md`](docs/superpowers/specs/2026-11-12-to-herd-cats-ai-design.md).
+**English** · [Deutsch](README.de.md)
 
-![Das Board des Bereichs „Team Nord“ aus den Demo-Daten: Tickets in den Spalten Neu, In Arbeit, Blockiert und Zur Prüfung](docs/bilder/tickets-board.png)
+A self-hosted work system for teams: knowledge in the wiki, work in tickets,
+conversation in channels, and AI agents as team members with the same rights as
+people. The specification is in
+[`docs/superpowers/specs/2026-11-12-to-herd-cats-ai-design.md`](docs/superpowers/specs/2026-11-12-to-herd-cats-ai-design.md) (German).
 
-**Version 1.1.0**, die erste veröffentlichte Freigabe (vorbereitet; den Tag `v1.1.0`
-setzt nur Jan): was sie enthält, das Aktualisieren von einem 1.0.0-Build und bekannte
-Grenzen in [`docs/RELEASE-1.1.0.md`](docs/RELEASE-1.1.0.md); der Stand 1.0.0, nie
-veröffentlicht, in [`docs/RELEASE-1.0.0.md`](docs/RELEASE-1.0.0.md). Was nach 1.1.0
-dazukommt, sammelt [`docs/RELEASE-NEXT.md`](docs/RELEASE-NEXT.md).
+![The board of the space "Team North" from the demo data: tickets in the columns New, In progress, Blocked and In review](docs/images/tour/en/15-board.webp)
+
+**Version 1.1.0**, the first published release (prepared; only Jan sets the tag
+`v1.1.0`): what it contains, updating from a 1.0.0 build and known limits in
+[`docs/RELEASE-1.1.0.md`](docs/RELEASE-1.1.0.md) (German); the state 1.0.0, never
+published, in [`docs/RELEASE-1.0.0.md`](docs/RELEASE-1.0.0.md) (German). What comes after 1.1.0
+is collected in [`docs/RELEASE-NEXT.md`](docs/RELEASE-NEXT.md) (German).
 
 ## Installation
 
-Drei Wege führen zu einer laufenden Installation. Welcher zu Ihnen passt, erklärt
+Three paths lead to a running installation. Which one suits you is explained in
 [`docs/INSTALLATION.md`](docs/INSTALLATION.md).
 
-| Weg | Passt für | Anleitung |
+| Path | Suits | Guide |
 |---|---|---|
-| **Hostinger-VPS** | den einfachsten Start: Domain eintragen, dann im Browser einrichten, keine Kommandozeile | [`docs/HOSTINGER.md`](docs/HOSTINGER.md) |
-| **Docker Compose** | einen eigenen Server mit Docker | [`docs/INSTALLATION.md`](docs/INSTALLATION.md#docker-compose-auf-einem-eigenen-server) |
-| **Helm** | einen Kubernetes-Cluster | [Chart-README](deploy/helm/to-herd-cats-ai/README.md) |
+| **Hostinger VPS** | the simplest start: enter a domain, then set up in the browser, no command line | [`docs/HOSTINGER.md`](docs/HOSTINGER.md) |
+| **Docker Compose** | a server of your own with Docker | [`docs/INSTALLATION.md`](docs/INSTALLATION.md#docker-compose-auf-einem-eigenen-server) |
+| **Helm** | a Kubernetes cluster | [Chart README](deploy/helm/to-herd-cats-ai/README.md) |
 
-Alle Einstellungen mit Standardwert stehen in
-[`docs/KONFIGURATION.md`](docs/KONFIGURATION.md), Hinweise für den Betrieb in
-[`docs/BETRIEB.md`](docs/BETRIEB.md).
+Every setting with its default is in
+[`docs/CONFIGURATION.md`](docs/CONFIGURATION.md), notes for operations in
+[`docs/OPERATIONS.md`](docs/OPERATIONS.md).
 
-## Erste Schritte nach der Installation
+## First steps after the installation
 
-1. **Einrichten oder anmelden.** Öffnen Sie die Adresse der Installation. Gibt es noch
-   niemanden, zeigt sie die **Einrichtung**: Einrichtungscode aus der Ausgabe des
-   Containers `app` (Hostinger) bzw. des API-Prozesses eingeben, Organisation und
-   eigenes Konto anlegen, danach sind Sie angemeldet; ihre letzte Seite „Erste
-   Schritte“ führt zu den Demo-Daten und den Anleitungen
-   ([`docs/ANMELDUNG.md`](docs/ANMELDUNG.md#die-erste-person)). Wurde die erste
-   Inhaberin über die Umgebung angelegt (Hostinger: `ADMIN_EMAIL` und `ADMIN_PASSWORD`;
-   Compose und Helm: `HERD_BOOTSTRAP_ADMIN_EMAIL` und `HERD_BOOTSTRAP_ADMIN_PASSWORD`),
-   melden Sie sich mit ihr an und ändern das Kennwort danach im Menü oben rechts unter
-   „Profil und Einstellungen“.
-2. **Demo-Daten laden (nur zum Ausprobieren).** Unter **Verwaltung → Sicherung** legt
-   „Demo-Daten“ drei Beispielpersonen und den Bereich „Team Nord“ mit Seiten,
-   Nachrichten, Aufgaben und Kalender an
-   ([`docs/SICHERUNG.md`](docs/SICHERUNG.md#demo-daten)). Auf einer Installation mit
-   echten Daten lassen Sie das weg.
+1. **Set up or sign in.** Open the installation's address. If there is nobody yet, it
+   shows the **setup**: enter the setup code from the output of the container `app`
+   (Hostinger) or of the API process, create the organisation and your own account,
+   and you are signed in; its last page "First steps" leads to the demo data and the
+   guides ([`docs/SIGN-IN.md`](docs/SIGN-IN.md#the-first-person)). If the first owner
+   was created through the environment (Hostinger: `ADMIN_EMAIL` and `ADMIN_PASSWORD`;
+   Compose and Helm: `HERD_BOOTSTRAP_ADMIN_EMAIL` and `HERD_BOOTSTRAP_ADMIN_PASSWORD`),
+   sign in with that account and change the password afterwards in the menu at the top
+   right under "Profile and settings".
+2. **Load demo data (only for trying things out).** Under **Administration → Backup**,
+   "Demo data" creates three example people and the space "Team Nord" with pages,
+   messages, tickets and a calendar
+   ([`docs/BACKUP.md`](docs/BACKUP.md#demo-data)). On an installation with real data,
+   leave this out.
 
-   ![Der Abschnitt „Demo-Daten“ unter Verwaltung → Sicherung nach dem Laden: die Sicherung davor und die drei Demo-Personen](docs/bilder/sicherung-demo-fertig.png)
-3. **Die erste Person anlegen.** Unter **Verwaltung → Personen** legen Sie Kolleginnen
-   und Kollegen mit Name, E-Mail-Adresse, Kennwort und Rolle an („Person anlegen“),
-   Gruppen unter **Verwaltung → Gruppen**. Einen Bereich für ein Team legen Sie in der
-   Seitenleiste unter „Bereiche“ an („Bereich anlegen“). Anmelden über Google oder einen anderen Anbieter
-   beschreibt [`docs/ANMELDUNG.md`](docs/ANMELDUNG.md).
-4. **KI verbinden.** Unter **Verwaltung → KI** richten Sie eine Verbindung zu einem
-   KI-Anbieter ein, rufen die Modelle ab und wählen eines als „Standard der
-   Organisation“ ([`docs/KI.md`](docs/KI.md)). Danach lassen sich Agenten als
-   Kolleginnen anlegen ([`docs/AGENTEN.md`](docs/AGENTEN.md)).
+   ![The section "Demo data" under Administration → Backup after loading: the backup before it and the three demo people](docs/images/tour/en/05-demo-loaded.webp)
+3. **Add the first person.** Under **Administration → People** you add colleagues with
+   name, e-mail address, password and role ("Add person"), groups under
+   **Administration → Groups**. You create a space for a team in the sidebar under
+   "Spaces" ("Create space"). Signing in through Google or another provider is
+   described in [`docs/SIGN-IN.md`](docs/SIGN-IN.md).
+4. **Connect AI.** Under **Administration → AI** you set up a connection to an AI
+   provider, fetch the models and choose one as "Organisation standard"
+   ([`docs/AI.md`](docs/AI.md)). After that, agents can be created as colleagues
+   ([`docs/AI-AGENTS.md`](docs/AI-AGENTS.md)).
 
-Einen Rundgang durch alles, was die App kann, für alle, die sie benutzen, bietet
-[`docs/BENUTZUNG.md`](docs/BENUTZUNG.md).
+A tour of everything the app can do, for everyone who uses it, is in
+[`docs/USAGE.md`](docs/USAGE.md).
 
-## Was die App kann
+## What the app can do
 
-**Stand: M11 (Google Drive und E-Mail) ist gebaut, auf M10 (Kalender), M9 (Produktion,
-M9a und M9b), Meilenstein 8 (Öffnung: MCP), M7, M6 und aus M5 der KI-Grundlage (Tasks 1
-bis 7): Drive-Dateien an Seiten, Tickets und Bereichen, Postfächer über IMAP/SMTP und
-Gmail, Mail als Ticket, Agenten lesen Drive und das eigene Postfach und senden nur nach
-Freigabe ([`docs/DRIVE.md`](docs/DRIVE.md), [`docs/MAIL.md`](docs/MAIL.md),
-[Demo M11](docs/demo/m11.md)). Davor M10: Kalender je
-Bereich, Serien, Einladungen, Erinnerungen, Verfügbarkeit, Import und Export, Feeds,
-Abos, verbundene Kalender bei Google und über CalDAV, Agenten lesen Kalender, schlagen
-Termine vor und schreiben sie, `/mcp` liest Kalender, dazu Metriken, Alarme, Messung
-und Vorführung ([`docs/KALENDER.md`](docs/KALENDER.md),
-[Demo M10](docs/demo/m10.md)). Der Abgleich mit Google ist bisher nur gegen einen Stub
-belegt, nicht gegen echtes Google; dasselbe gilt für Drive und Gmail. Hybride Suche,
-Embeddings und Docling (M5 Tasks 8 bis 11) fehlen noch.** Aus M1:
-Anmeldung, Personen, Gruppen, Bereiche (offen, Team, persönlich), Rollen, die eine
-Rechteprüfung, Audit, die Oberfläche mit Navigation und Verwaltung, Image, Compose,
-Helm-Chart und CI. Aus M2 ein Wiki in jedem Bereich:
+**State: M11 (Google Drive and e-mail) is built, on top of M10 (calendar), M9
+(production, M9a and M9b), milestone 8 (opening: MCP), M7, M6 and, from M5, the AI
+foundation (Tasks 1 to 7): Drive files on pages, tickets and spaces, mailboxes over
+IMAP/SMTP and Gmail, mail as a ticket, agents read Drive and the asker's own mailbox and
+send only after release ([`docs/DRIVE.md`](docs/DRIVE.md), [`docs/MAIL.md`](docs/MAIL.md),
+[Demo M11](docs/demo/m11.md) (German)). Before that M10: calendars per
+space, series, invitations, reminders, availability, import and export, feeds,
+subscriptions, connected calendars at Google and over CalDAV, agents read calendars,
+propose events and write them, `/mcp` reads calendars, plus metrics, alerts, measurement
+and a demonstration ([`docs/CALENDAR.md`](docs/CALENDAR.md),
+[Demo M10](docs/demo/m10.md) (German)). The sync with Google has so far been proven only against
+a stub, not against real Google; the same holds for Drive and Gmail. Hybrid search,
+embeddings and Docling (M5 Tasks 8 to 11) are still missing.** From M1:
+sign-in, people, groups, spaces (open, team, personal), roles, the one rights check,
+audit, the interface with navigation and administration, image, Compose, Helm chart and
+CI. From M2 a wiki in every space:
 
-- **Seiten** in einem Baum (verschieben und sortieren per Dialog, per Tastatur
-  bedienbar), Entwurf oder veröffentlicht, Wiki-Links `[[Titel]]`, Inhaltsverzeichnis.
-  Markdown ist das gespeicherte Format; rohes HTML wird nie ausgeführt.
-- **Zwei Editoren:** Markdown mit Vorschau (mit Konfliktdialog, wenn jemand
-  dazwischen gespeichert hat) und „Gemeinsam bearbeiten“ (live, mit Anwesenheit und
-  Cursorn der anderen). Speichern im Markdown-Modus, Wiederherstellen, Verschieben und
-  Papierkorb beenden eine laufende Live-Sitzung sauber (Generationen).
-- **Versionen** jeder Speicherung mit Quelle, Diff zweier Versionen, Benennen,
-  Wiederherstellen als neue Version. **Papierkorb** statt Löschen; endgültig löschen
-  nur Admins.
-- **Tags** systemweit (Verwaltung → Tags, Recht `tag.manage`) und je Bereich
-  (Moderatoren, in den Einstellungen des Bereichs); der Seitenbaum filtert danach.
-- **Anhänge** (Bilder inline, alles andere als Download; SVG und HTML abgelehnt, am
-  Inhalt erkannt), **Volltextsuche** (Strg+K, findet nur, was man lesen darf),
-  **Import und Export** als Markdown-ZIP, jede Seite einzeln als `.md`.
+- **Pages** in a tree (move and sort through a dialog, usable by keyboard), draft or
+  published, wiki links `[[Title]]`, table of contents. Markdown is the stored format;
+  raw HTML is never run.
+- **Two editors:** Markdown with preview (with a conflict dialog when someone saved in
+  between) and "Edit together" (live, with presence and the cursors of the others).
+  Saving in Markdown mode, restoring, moving and the trash end a running live session
+  cleanly (generations).
+- **Versions** of every save with their source, a diff of two versions, naming,
+  restoring as a new version. **Trash** instead of deleting; only admins delete for
+  good.
+- **Tags** system-wide (Administration → Tags, right `tag.manage`) and per space
+  (moderators, in the space's settings); the page tree filters by them.
+- **Attachments** (images inline, everything else as a download; SVG and HTML refused,
+  recognised by their content), **full-text search** (Ctrl+K, finds only what you may
+  read), **import and export** as a Markdown ZIP, every page singly as `.md`.
 
-Aus M3 Nachrichten:
+From M3 messaging:
 
-- **Kanäle** je Bereich (lesen und schreiben, wer den Bereich lesen darf; anlegen ab
-  Moderator), **Direktnachrichten** mit 2 bis 9 Personen, **Threads**, **Erwähnungen**
-  mit Personenauswahl, **Reaktionen**, Ungelesen-Zähler und Lesestand.
-- **Seiten-Diskussion** an jeder Wiki-Seite, mit grauen Systemmeldungen (angelegt,
-  veröffentlicht, verschoben, Papierkorb, Version wiederhergestellt), ausblendbar.
-- **Aktivität „Für mich“** (Erwähnungen und Antworten) mit Zähler in Seitenleiste und
-  Fenstertitel; die **Suche** findet auch Nachrichten, nur aus sichtbaren Gesprächen.
-- **Live-Zustellung** über Server-Sent Events (`/api/stream`), auch über mehrere
-  API-Knoten; ein **Worker** (`HERD_ROLE=worker`, in `all` enthalten) verteilt die
-  Ereignisse der Outbox.
-- **Einsicht in Direktnachrichten** für Administratoren: nur lesend, mit Begründung,
-  60 Minuten, im Audit, und die Teilnehmenden sehen, dass eingesehen wurde.
+- **Channels** per space (whoever may read the space reads and writes; created from
+  moderator up), **direct messages** with 2 to 9 people, **threads**, **mentions**
+  with a person picker, **reactions**, unread counters and read state.
+- **Page discussion** on every wiki page, with grey system entries (created,
+  published, moved, trash, version restored), which can be hidden.
+- **Activity "For me"** (mentions and replies) with a counter in the sidebar and the
+  window title; the **search** also finds messages, only from conversations you can see.
+- **Live delivery** over server-sent events (`/api/stream`), also across several API
+  nodes; a **worker** (`HERD_ROLE=worker`, included in `all`) distributes the events
+  of the outbox.
+- **Inspection of direct messages** for administrators: read only, with a reason,
+  60 minutes, in the audit, and the participants see that it was inspected.
 
-Aus M4 Tickets:
+From M4 tickets:
 
-- **Tickets** je Bereich mit Schlüssel (`HC-42`): Epic, Story, Aufgabe, Fehler in einer
-  Hierarchie von höchstens drei Ebenen, Priorität, Fälligkeit, zugewiesene Person
-  („Übernehmen“, „Abgeben“, zuweisen ab Moderator), Markdown-Beschreibung.
-- **Status-Workflow je Bereich** (Standard: Neu, In Arbeit, Zur Prüfung, Erledigt,
-  Verworfen; anlegen, umbenennen, ordnen, löschen mit Ersatz); was zählt, ist die
-  Kategorie des Status, nie sein Name.
-- **Ansichten:** Liste über alle sichtbaren Bereiche mit Filtern in der Adresse und
-  „Meine Tickets“ (mit Zähler in der Seitenleiste), **Board** je Bereich (ziehen, per
-  Tastatur oder über das Menü, live bei allen), **Epic-Übersicht** mit Fortschritt.
-- **Ticket-Diskussion** mit grauen Systemmeldungen je Änderung, ausblendbar;
-  Zuweisungen und Kommentare zu eigenen Tickets in der Aktivität. **Kanäle bleiben frei
-  von Ticketmeldungen:** Ein Schlüssel oder Link in einer Nachricht zeigt nur eine Karte,
-  die sich selbst aktualisiert, und nur, wer das Ticket sehen darf.
-- **Verknüpfte Seiten** (von beiden Seiten, auch über Bereichsgrenzen; sichtbar nur, wer
-  beide Enden sieht), **Tags** und **Suche** (Strg+K findet Tickets, auch über
-  `HC-42`).
+- **Tickets** per space with a key (`HC-42`): epic, story, task, bug in a hierarchy of
+  at most three levels, priority, due date, assigned person ("Take", "Let go",
+  assigning from moderator up), Markdown description.
+- **Status workflow per space** (default: Neu, In Arbeit, Zur Prüfung, Erledigt,
+  Verworfen; create, rename, order, delete with a replacement); what counts is the
+  status's category, never its name.
+- **Views:** a list across all visible spaces with filters in the address and
+  "My tickets" (with a counter in the sidebar), a **board** per space (drag, by
+  keyboard or through the menu, live for everyone), an **epic overview** with progress.
+- **Ticket discussion** with grey system entries for each change, which can be hidden;
+  assignments and comments on your own tickets in the activity. **Channels stay free
+  of ticket messages:** a key or link in a message only shows a card that updates
+  itself, and only to whoever may see the ticket.
+- **Linked pages** (from both sides, also across spaces; visible only to whoever sees
+  both ends), **tags** and **search** (Ctrl+K finds tickets, also by `HC-42`).
 
-Aus M4b Boards und Sprints:
+From M4b boards and sprints:
 
-- **Sprints je Bereich** (Reiter „Sprints“): anlegen, starten (höchstens einer läuft),
-  abschließen mit der Wahl, ob Unerledigtes in den nächsten Sprint oder zurück in den
-  Vorrat geht; die Bilanz (geplant, erledigt, übertragen) bleibt am Sprint. Der Wechsel
-  des Sprints steht als Systemmeldung in der Ticket-Diskussion, nie in einem Kanal.
-- **Vorrat** (Reiter „Vorrat“): Tickets ohne Sprint, mehrere auf einmal „in Sprint
-  legen“. Am Ticket das Feld „Sprint“.
-- **Mein Board** (Seitenleiste): alle mir zugewiesenen Tickets aller Bereiche, Spalten
-  nach Kategorie; Ziehen setzt den ersten Status dieser Kategorie im Bereich des Tickets.
-- **Daily-Ansicht:** das Board eines Bereichs „nach Person gruppiert“, voreingestellt
-  auf den laufenden Sprint, mit Hervorhebung dessen, was seit dem letzten Arbeitstag den
-  Status gewechselt hat; ein Klick auf eine Person filtert auf sie.
+- **Sprints per space** (tab "Sprints"): create, start (at most one runs), close with
+  the choice whether unfinished tickets go into the next sprint or back into the
+  backlog; the tally (planned, done, carried over) stays with the sprint. The change of
+  sprint appears as a system entry in the ticket discussion, never in a channel.
+- **Backlog** (tab "Backlog"): tickets without a sprint, several at once "Put into
+  sprint". On the ticket, the field "Sprint".
+- **My board** (sidebar): all tickets assigned to me in all spaces, columns by
+  category; dragging sets the first status of that category in the ticket's space.
+- **Daily view:** a space's board "Group by person", preset to the running sprint,
+  highlighting what changed status since the last working day; a click on a person
+  filters to her.
 
-Aus M5 (Tasks 1 bis 7) die KI-Grundlage:
+From M5 (Tasks 1 to 7) the AI foundation:
 
-- **KI-Verbindungen** zu Anbietern mit OpenAI-Protokoll (auch kompatible und lokale),
-  Schlüssel verschlüsselt oder als Verweis auf eine Umgebungsvariable, Verbindungstest,
-  Modellliste; ausgehende Aufrufe nur über eine SSRF-Sperre oder einen Proxy.
-- **Wer welches Modell nutzt**: Zuordnung je Person, Gruppe oder als Standard; daraus
-  das Recht `ai.use`. **Verbrauch** je Aufruf (Token, Kosten) nach Tag, Person, Agent,
-  Bereich oder Verbindung.
-- **KI-Richtlinie je Bereich** (alle, nur bestimmte Datenorte, keine KI) und
-  **KI-Sperre** für einzelne Seiten und Dateien.
+- **AI connections** to providers with the OpenAI protocol (also compatible and local
+  ones), keys encrypted or as a reference to an environment variable, connection test,
+  model list; outgoing calls only through an SSRF guard or a proxy.
+- **Who uses which model**: assignment per person, group or as the default; from it
+  the right `ai.use`. **Usage** per call (tokens, cost) by day, person, agent, space
+  or connection.
+- **AI policy per space** (all, only certain data locations, no AI) and an **AI lock**
+  for single pages and files.
 
-Aus M6 Agenten als Mitarbeiter:
+From M6 agents as colleagues:
 
-- **Agenten** mit Stufe (1 lesen, 2 vorschlagen, 3 intern schreiben) und
-  Werkzeugfreigaben je Werkzeug („wie die Stufe“, „nur nach Freigabe“, „gesperrt“);
-  sie sind Mitglied in Bereichen wie Personen und lesen nie mehr als die fragende
-  Person, ihr eigenes Mitglied-Sein und das Publikum des Ortes erlauben.
-- **Ansprechen**: Direktnachricht, `@`-Erwähnung in Kanal, Seiten- oder
-  Ticket-Diskussion (Antwort im Thread), **Ticket-Zuweisung** mit Übergabe an andere
-  Agenten; erledigt setzt immer ein Mensch.
-- **Freigaben und Rückfragen** als Karten im Gespräch, Liste „Freigaben“;
-  **Laufansicht** mit jedem Schritt, **Abbruch**; nach einem Absturz des Workers setzt
-  ein anderer den Lauf aus seinem Journal fort, ohne eine Wirkung doppelt auszuführen.
-- **Vorschläge** von Seiten und Skills mit Annehmen, Ablehnen und Zusammenführen;
-  **Skills** (SKILL.md, organisationsweit oder je Bereich, mit Versionen, Import und
-  Export); **Gedächtnis** je Agent und Bereich als normale Wiki-Seite; **persönliche
-  Agenten** je Person; alles, was ein Agent schreibt, trägt das KI-Kennzeichen.
+- **Agents** with a level (1 read, 2 propose, 3 write internally) and grants per tool
+  ("As the level", "Only after approval", "Blocked"); they are members of spaces like
+  people and never read more than the asking person, their own membership and the
+  audience of the place allow.
+- **Addressing them**: direct message, `@` mention in a channel, page or ticket
+  discussion (answer in the thread), **ticket assignment** with handover to other
+  agents; a person always sets done.
+- **Releases and questions** as cards in the conversation, list "Releases";
+  **run view** with every step, **cancel**; after a crash of the worker another one
+  continues the run from its journal without carrying out an effect twice.
+- **Proposals** of pages and skills with accepting, rejecting and merging;
+  **skills** (SKILL.md, organisation-wide or per space, with versions, import and
+  export); **memory** per agent and space as an ordinary wiki page; **personal
+  agents** per person; everything an agent writes carries the AI mark.
 
-Aus M7 Automatisierung:
+From M7 automation:
 
-- **Aufgaben**: Ein Agent arbeitet ohne Anstoß, einmalig zu einem Zeitpunkt,
-  wiederkehrend nach Zeitplan (in der Zeitzone der Aufgabe), als **Herzschlag** (meldet
-  sich nur, wenn es etwas zu sagen gibt) oder als **Ereignisregel** (etwa „Ticket
-  angelegt“, mit Ruhezeit und Ketten-Tiefe). Jede Aufgabe gehört einer Person und
-  einem Ort, schreibt einen Verlauf jedes Termins und pausiert nach wiederholten
-  Fehlschlägen; „Jetzt ausführen“, Pausieren und Übernehmen in der Oberfläche.
-- **Budgets** je Organisation, Person oder Agent (Token oder Euro je UTC-Tag); ein Lauf
-  über dem Budget endet mit dem Grund `budget`.
-- **Prüffrist** je Bereich: Seiten, die zu lange nicht geprüft wurden, tragen „Prüfung
-  fällig“; die Verantwortlichen bekommen eine Erinnerung.
+- **Automations**: an agent works without being asked, once at a point in time,
+  recurring on a schedule (in the automation's time zone), as a **heartbeat** (speaks
+  up only when there is something to say) or as an **event rule** (such as "ticket
+  created", with a quiet time and chain depth). Every automation belongs to a person
+  and a place, writes a log of every term and pauses after repeated failures; "Run
+  now", pausing and taking over in the interface.
+- **Budgets** per organisation, person or agent (tokens or euros per UTC day); a run
+  over the budget ends with the reason `budget`.
+- **Review interval** per space: pages not reviewed for too long carry "Review due";
+  those responsible get a reminder.
 
-Aus M8 die Öffnung über MCP:
+From M8 the opening over MCP:
 
-- **`/mcp` für externe KI-Clients** (Claude Code, Codex): persönliche Zugangstoken
-  (einmal angezeigt, nur gehasht gespeichert, mit Umfang und Ablauf), lesende und mit
-  `write` schreibende Werkzeuge, nie mehr als die Person darf, nie Entwürfe oder
-  KI-gesperrte Inhalte; was ein Token schreibt, trägt das KI-Kennzeichen.
-- **Externe Agenten** als Teammitglieder mit Agenten-Token: holen zugewiesene Tickets
-  ab und bringen sie bis „Zur Prüfung“.
-- **Externe MCP-Server** als Werkzeugquelle der eigenen Agenten: jedes Werkzeug einzeln
-  freigegeben (gesperrt, wenn der Server es ändert), schreibende nur mit Freigabe der
-  fragenden Person; **Konnektoren** (Token oder OAuth, geteilt oder persönlich) und ein
-  **Katalog** mit GitHub und GitLab, erweiterbar ohne Codeänderung.
+- **`/mcp` for external AI clients** (Claude Code, Codex): personal access tokens
+  (shown once, stored only hashed, with scope and expiry), reading tools and, with
+  `write`, writing tools, never more than the person may, never drafts or AI-locked
+  content; what a token writes carries the AI mark.
+- **External agents** as team members with agent tokens: they pick up assigned tickets
+  and bring them to "Zur Prüfung".
+- **External MCP servers** as a tool source for your own agents: each tool approved on
+  its own (blocked when the server changes it), writing ones only with the release of
+  the asking person; **connectors** (token or OAuth, shared or personal) and a
+  **catalogue** with GitHub and GitLab, extendable without a code change.
 
-Aus M9a der Betrieb in Produktion:
+From M9a operation in production:
 
-- **Sicherung** des ganzen Datenstands (Datenbank und Anhänge aus einem Snapshot) als
-  geprüftes Archiv, über die Kommandozeile (`python -m app.ops backup …`) und nach
-  Zeitplan (Compose-Dienst `backup`, CronJob im Chart) mit Aufbewahrung
-  (Großvater-Vater-Sohn), verschlüsselter Offsite-Kopie mit restic und Alarmen;
-  **Wiederherstellung** in eine leere Installation (`python -m app.ops restore …`), als
-  Probe durchgespielt; seit M9b auch **im laufenden Betrieb** (`restore apply …
-  --replace --confirm "<Organisation>"`): erst ein Sicherheitsarchiv, dann der
-  **Wartungsmodus** (die API antwortet 503, der Worker pausiert), der Tausch in einer
-  Transaktion (scheitert er, bleibt der alte Stand ganz), danach ist jede Person
-  abgemeldet. Inhaber erledigen das alles auch in **Verwaltung → Sicherung**: sichern auf
-  Knopfdruck, Archive herunter- und hochladen, gegen die Installation prüfen und
-  einspielen (Bestätigung mit dem Namen der Organisation, danach die Wartungsseite).
-- **Anmeldung über OpenID Connect**: Google als Vorlage (nur Client-ID und Secret
-  eintragen), jeder andere Anbieter mit Discovery (Keycloak, Entra ID …); Konten
-  verknüpfen im Profil. **Selbstregistrierung** für erlaubte Domains: das neue Konto
-  wartet, bis ein Admin es freigibt („ohne Freigabe kommt niemand ins System“), und hat
-  keine KI, bis ein Admin sie zuordnet.
-- **Härtung**: Der Collab-Prozess bekommt kurzlebige, an eine Seite gebundene
-  Berechtigungen statt des Sitzungs-Cookies; häufige und geleakte Passwörter werden
-  abgelehnt; Cookies unter https mit `__Host-`; Admins melden eine Person überall ab;
-  jede Tabelle hat eine Aufbewahrungsregel. Geprüft gegen OWASP ASVS 5.0 Stufe 2
-  ([`docs/SICHERHEIT.md`](docs/SICHERHEIT.md)).
-- **Chart** mit Autoskalierung (HPA) für API und Worker, PodDisruptionBudgets,
-  Sicherungs-CronJob und gemessenen Requests; **Lasttest** mit 200 Personen
-  ([Steckbrief](docs/STECKBRIEF.md#gemessen-lasttest-mit-200-personen-m9)).
+- **Backup** of the whole data (database and attachments from one snapshot) as a
+  verified archive, from the command line (`python -m app.ops backup …`) and on a
+  schedule (Compose service `backup`, CronJob in the chart) with retention
+  (grandfather-father-son), an encrypted offsite copy with restic and alerts;
+  **restore** into an empty installation (`python -m app.ops restore …`), played
+  through as a rehearsal; since M9b also **while running** (`restore apply …
+  --replace --confirm "<organisation>"`): first a safety archive, then **maintenance
+  mode** (the API answers 503, the worker pauses), the swap in one transaction (if it
+  fails, the old state stays whole), afterwards every person is signed out. Owners do
+  all of this in **Administration → Backup** too: back up at the press of a button,
+  download and upload archives, check them against the installation and restore them
+  (confirmation with the organisation's name, then the maintenance page).
+- **Sign-in over OpenID Connect**: Google as a template (enter only client ID and
+  secret), any other provider with discovery (Keycloak, Entra ID …); linking accounts
+  in the profile. **Self-registration** for allowed domains: the new account waits
+  until an admin approves it ("without approval nobody gets into the system"), and has
+  no AI until an admin assigns it.
+- **Hardening**: the collab process gets short-lived permissions bound to one page
+  instead of the session cookie; common and leaked passwords are refused; cookies under
+  https with `__Host-`; admins sign a person out everywhere; every table has a
+  retention rule. Checked against OWASP ASVS 5.0 level 2
+  ([`docs/SECURITY.md`](docs/SECURITY.md)).
+- **Chart** with autoscaling (HPA) for API and worker, PodDisruptionBudgets, the backup
+  CronJob and measured requests; **load test** with 200 people
+  ([fact sheet](docs/STECKBRIEF.md#gemessen-lasttest-mit-200-personen-m9) (German)).
 
-Aus M9b der Rest des Betriebs:
+From M9b the rest of operations:
 
-- **Anhänge in S3** (`HERD_STORAGE=s3`, eigener S3-Client, Umzug mit `python -m app.ops
-  storage copy --to s3`) und **mehrere Collab-Instanzen** (jede Seite in PostgreSQL an
-  eine gebunden, ohne Redis; ein Rollout schickt die Browser ohne Verlust auf eine andere
-  Instanz).
-- **Zweiter Faktor mit TOTP**, freiwillig für jedes Konto mit Passwort (QR-Code,
-  Wiederherstellungscodes, Zurücksetzen durch Admins); **„Angemeldete Geräte“** im
-  Profil (einzelne oder alle anderen abmelden); Sitzungen enden nach 24 Stunden ohne
-  Nutzung; erneute Anmeldung vor dem Verknüpfen eines Anbieters.
-- **Härtung nach ASVS J7 bis J14:** Schreibgrenze je Person und Minute, optionaler
-  Virenscan (clamd), TLS zur Datenbank, wechselbares internes Token, eigener Rückruf je
-  OAuth-App mit Prüfung von `iss`, optional getrennte Datenbankrollen.
+- **Attachments in S3** (`HERD_STORAGE=s3`, an S3 client of our own, moving with
+  `python -m app.ops storage copy --to s3`) and **several collab instances** (each page
+  bound to one in PostgreSQL, without Redis; a rollout sends the browsers to another
+  instance without loss).
+- **Second factor with TOTP**, optional for every account with a password (QR code,
+  recovery codes, reset by admins); **"Signed-in devices"** in the profile (sign out
+  single ones or all others); sessions end after 24 hours without use; signing in
+  again before linking a provider.
+- **Hardening after ASVS J7 to J14:** a write limit per person and minute, optional
+  virus scan (clamd), TLS to the database, a changeable internal token, a callback of
+  its own per OAuth app with a check of `iss`, optionally separate database roles.
 
-Aus M10 der Kalender (seit Version 1.1.0, siehe
-[`docs/RELEASE-1.1.0.md`](docs/RELEASE-1.1.0.md)):
+From M10 the calendar (since version 1.1.0, see
+[`docs/RELEASE-1.1.0.md`](docs/RELEASE-1.1.0.md) (German)):
 
-- **Kalender in jedem Bereich** (persönlich, Team, offen; bis 20 je Bereich) mit
-  denselben Rollen wie Wiki und Tickets: lesen ab Leser, Termine schreiben ab Autor,
-  Kalender anlegen, importieren und abonnieren ab Moderator. Je ein Standardkalender im
-  eigenen Bereich und in „Allgemein“. Die Seite **Kalender** zeigt Monat, Woche, Tag und
-  Agenda, per Tastatur bedienbar, in der Zeitzone der Person; dazu als Überlagerung
-  Fälligkeiten von Tickets, Sprints und die nächsten Termine von Aufgaben.
-- **Termine und Serien** (täglich bis jährlich, nach RFC 5545), ändern für „nur
-  diesen“, „diesen und folgende“ oder „alle“; **private Termine** zeigen anderen nur
-  „Belegt“. **Einladungen** an Personen, Agenten und Adressen mit Zusage, „vielleicht“
-  und Absage, in der Aktivität zu beantworten; Eingeladene sehen ihren Termin auch ohne
-  Zugang zum Bereich, sonst ist ein Termin eines Team-Bereichs für Außenstehende nicht
-  vorhanden. **Erinnerungen** in der Aktivität; **Verfügbarkeit** und **Terminsuche**
-  für bis zu 50 Personen, ohne je zu zeigen, womit jemand belegt ist.
-- **iCalendar:** Import und Export von `.ics`, **Feeds** eines Kalenders oder von
-  „Meine Termine“ für andere Kalenderprogramme (Abruf mit HTTP Basic und einem Token,
-  das einmal gezeigt wird) und **Abos** von `.ics`-Adressen als nur lesbare Kalender
-  (Feiertage, Vereinskalender).
-- **Verbundene Kalender:** Jede Person verbindet eigene Kalender bei **Google** (OAuth)
-  oder über **CalDAV** (etwa Nextcloud, mit App-Passwort), je Kalender in beide
-  Richtungen, nur lesend oder nur als Verfügbarkeit. Abgeglichen wird im Standard alle
-  fünf Minuten und gleich nach eigenen Änderungen; ändern sich beide Seiten, gilt der Stand des
-  Anbieters, und die eigene Fassung bleibt 30 Tage unter „Konflikte“ lesbar. Auf Wunsch
-  gehen Kopien der eigenen Einladungen in einen verbundenen Kalender; Einladungen an
-  Adressen von außen verschickt nur ein verbundener Google-Kalender, sonst gibt man die
-  `.ics` des Termins weiter. Abgleich und Feeds schaltet die Verwaltung ein (beide
-  Standard aus).
-- **Agenten und Kalender:** Agenten lesen Kalender im Rahmen ihrer Rechte und finden
-  freie Zeiten (`find_free_time`), die eigenen Termine der fragenden Person nur in der
-  Direktnachricht allein mit ihr; sie **schlagen Termine vor** (die Person nimmt an oder
-  lehnt ab), schreiben ab Stufe 3 direkt, wo der Bereich das zulässt, und laden Adressen
-  von außen nur mit Freigabe ein (Stufe 4). Termine, die ein Agent angelegt hat, tragen
-  das KI-Kennzeichen. Über `/mcp` lesen externe Clients Kalender, ohne Schreiben und
-  ohne Terminsuche.
-- **Admins** haben fremde Team- und persönliche Kalender nicht in ihren Listen; sie
-  erreichen sie nur über den Bereich, und das steht im Audit. Wer einen Kalender
-  archiviert, löscht seine Termine für alle, auch für Eingeladene.
-- **Betrieb:** keine Pflichteinstellung, drei Schleifen im Worker (Erinnerungen, Abos,
-  Abgleich), Metriken und vier Alarme, gemessen im
-  [Steckbrief](docs/STECKBRIEF.md#kalender-m10), vorgeführt in
+- **Calendars in every space** (personal, team, open; up to 20 per space) with the
+  same roles as wiki and tickets: reading from reader up, writing events from author
+  up, creating, importing and subscribing to calendars from moderator up. One default
+  calendar each in your own space and in "Allgemein". The page **Calendar** shows month,
+  week, day and agenda, usable by keyboard, in the person's time zone; as an overlay
+  also tickets' due dates, sprints and the next terms of automations.
+- **Events and series** (daily to yearly, after RFC 5545), changed for "This event
+  only", "This and all following" or "All events of the series"; **private events**
+  show others only "Busy". **Invitations** to people, agents and addresses with
+  accepting, "maybe" and declining, answerable in the activity; invitees see their
+  event even without access to the space, otherwise an event of a team space does not
+  exist for outsiders. **Reminders** in the activity; **availability** and **finding a
+  time** for up to 50 people, without ever showing what someone is busy with.
+- **iCalendar:** import and export of `.ics`, **feeds** of a calendar or of
+  "My events" for other calendar programs (fetched with HTTP Basic and a token that is
+  shown once) and **subscriptions** to `.ics` addresses as read-only calendars
+  (public holidays, club calendars).
+- **Connected calendars:** each person connects her own calendars at **Google** (OAuth)
+  or over **CalDAV** (such as Nextcloud, with an app password), per calendar in both
+  directions, read only or only as availability. By default the sync runs every five
+  minutes and right after your own changes; when both sides change, the provider's
+  state wins, and your own version stays readable for 30 days under "Conflicts". On
+  request, copies of your own invitations go into a connected calendar; invitations to
+  outside addresses are sent only by a connected Google calendar, otherwise you pass on
+  the event's `.ics`. The administration switches sync and feeds on (both off by
+  default).
+- **Agents and calendars:** agents read calendars within their rights and find free
+  times (`find_free_time`), the asking person's own events only in the direct message
+  alone with her; they **propose events** (the person accepts or declines), write
+  directly from level 3 where the space allows it, and invite outside addresses only
+  with a release (level 4). Events an agent created carry the AI mark. Over `/mcp`
+  external clients read calendars, without writing and without finding a time.
+- **Admins** do not have other people's team and personal calendars in their lists;
+  they reach them only through the space, and that is recorded in the audit. Whoever
+  archives a calendar deletes its events for everyone, invitees included.
+- **Operation:** no required setting, three loops in the worker (reminders,
+  subscriptions, sync), metrics and four alerts, measured in the
+  [fact sheet](docs/STECKBRIEF.md#kalender-m10), demonstrated in
   [Demo M10](docs/demo/m10.md).
 
-Aus M11 Google Drive und E-Mail (ebenfalls seit Version 1.1.0). Beides bindet Dienste
-Dritter nur als Client an: gespeichert sind Verbindungen, Verweise, Entwürfe und was
-jemand übernimmt; gelesen und gesucht wird bei jeder Anfrage beim Anbieter. Die
-Verwaltung schaltet Drive und Mail je einzeln ein (beide Standard aus) und richtet für
-Google eine App ein; eine IMAP-Verbindung braucht keine.
+From M11 Google Drive and e-mail (also since version 1.1.0). Both connect third-party
+services only as a client: what is stored are connections, links, drafts and whatever
+someone takes over; reading and searching ask the provider on every request. The
+administration switches Drive and mail on one by one (both off by default) and sets up
+an app for Google; an IMAP connection needs none.
 
-- **Google Drive** (nur lesend, auch geteilte Ablagen): eine Verbindung je Person (bis
-  3) oder je Team- oder offenem Bereich (eine, durch Moderierende). Dateien und Ordner
-  hängen als **Verweis** an Seiten, Tickets und Bereichen; wer das Ziel liest, sieht
-  Titel und Link, die Einzelheiten nur, wenn eine eigene Verbindung oder die des
-  Bereichs die Datei bei Google öffnet. **Suche** in den verwiesenen Ordnern, **als
-  Seite übernehmen** (Google Docs, Sheets, Slides, Markdown, Text, HTML; PDF und Office
-  erst mit Docling), eine **KI-Sperre** je Verweis.
-- **Postfächer** über **IMAP und SMTP** (mit App-Passwort; Microsoft-Postfächer gehen
-  nicht) oder **Gmail**: je Person bis 3 und je Team- oder offenem Bereich bis 3. Eine
-  schlichte **Ansicht** des Posteingangs zum Lesen, Suchen und Antworten (HTML nur als
-  Text, Anhänge nur als Download nach dem Virenscan), **Entwürfe** im System, Senden
-  nur aus der Adresse des Postfachs, ohne Anhänge und Bcc, mit Grenzen je Postfach.
-  Das System ändert nichts im Postfach außer dem Senden und der Kopie in „Gesendet“.
-- **Mail in Tickets:** eine Mail von Hand **als Ticket** oder **in einen Thread**
-  übernehmen; der **Eingang** eines Team-Postfachs (Schalter durch Moderierende, Standard
-  aus) macht aus jeder neuen Mail ein Ticket, gemeldet von „E-Mail-Eingang“, und hängt
-  Antworten in dessen Thread. Diese Tickets lesen alle Leser des Bereichs.
-- **Agenten mit Drive und Mail:** Sie lesen Drive-Verweise, suchen und lesen Dateien im
-  Rahmen ihrer Rechte und der KI-Richtlinie; sie lesen nur das **eigene Postfach** der
-  fragenden Person, wenn sie es geöffnet hat, und nur für sie allein (nie ein
-  Team-Postfach); Entwürfe schreiben sie ab Stufe 2, **gesendet wird nur nach Freigabe**
-  (Stufe 4). Wer Post von außen liest, trägt die Marke „von außen“: direkte
-  Schreibzugriffe warten dann auf Freigabe. `/mcp` bietet nichts aus Drive und Mail.
-- **Admins** sehen von persönlichen Verbindungen und Postfächern nur, dass es sie gibt,
-  und können sie trennen; den Inhalt lesen sie nie.
-- **Betrieb:** keine Pflichteinstellung, eine Schleife im Worker (Eingang der
-  Team-Postfächer), Metriken und fünf Alarme, gemessen im
-  [Steckbrief](docs/STECKBRIEF.md#e-mail-m11), vorgeführt in
-  [Demo M11](docs/demo/m11.md). Gegen echtes Google ist das noch nicht geprüft.
+- **Google Drive** (read only, shared drives too): one connection per person (up to 3)
+  or per team or open space (one, by moderators). Files and folders hang as a **link**
+  on pages, tickets and spaces; whoever reads the target sees title and link, the
+  details only when her own connection or the space's opens the file at Google.
+  **Search** in the linked folders, **take over as a page** (Google Docs, Sheets,
+  Slides, Markdown, text, HTML; PDF and Office only with Docling), an **AI lock** per
+  link.
+- **Mailboxes** over **IMAP and SMTP** (with an app password; Microsoft mailboxes do
+  not work) or **Gmail**: up to 3 per person and up to 3 per team or open space. A
+  plain **view** of the inbox for reading, searching and replying (HTML only as text,
+  attachments only as a download after the virus scan), **drafts** in the system,
+  sending only from the mailbox's address, without attachments and Bcc, with limits per
+  mailbox. The system changes nothing in the mailbox apart from sending and the copy in
+  "Sent".
+- **Mail in tickets:** take a mail over by hand **as a ticket** or **into a thread**;
+  the **intake** of a team mailbox (switched by moderators, off by default) turns every
+  new mail into a ticket, reported by "E-mail intake", and hangs replies into its
+  thread. All readers of the space read these tickets.
+- **Agents with Drive and mail:** they read Drive links, search and read files within
+  their rights and the AI policy; they read only the asking person's **own mailbox**,
+  when she has opened it to them, and only for her alone (never a team mailbox); they
+  write drafts from level 2, **sending happens only after release** (level 4). A run
+  that reads mail from outside carries the mark "from outside": direct writes then wait
+  for a release. `/mcp` offers nothing from Drive and mail.
+- **Admins** see of personal connections and mailboxes only that they exist, and can
+  disconnect them; they never read the content.
+- **Operation:** no required setting, one loop in the worker (intake of the team
+  mailboxes), metrics and five alerts, measured in the
+  [fact sheet](docs/STECKBRIEF.md#e-mail-m11), demonstrated in
+  [Demo M11](docs/demo/m11.md). It has not been checked against real Google yet.
 
-## Aufbau
+## Architecture
 
-Ein Bild der Teile und wohin sie verbinden:
+A picture of the parts and where they connect:
 
-![Überblick: Browser und Reverse-Proxy vor der API; API, Worker und Collab mit PostgreSQL, Dateien und Sicherungen; Modellanbieter, MCP, Google, IMAP/SMTP und OIDC nur über den Egress-Schutz](docs/architektur/ueberblick.svg)
+![Overview: browser and reverse proxy in front of the API; API, worker and collab with PostgreSQL, files and backups; model providers, MCP, Google, IMAP/SMTP and OIDC only through the egress guard](docs/architektur/ueberblick.svg)
 
-Im Code: Router → Service → Repository; Ereignisse gehen über die Outbox an die
-Handler des Workers und über NOTIFY und SSE in den Browser; nur `app/runtime/` spricht
-mit Pydantic AI.
+In the code: router → service → repository; events go through the outbox to the
+worker's handlers and through NOTIFY and SSE into the browser; only `app/runtime/`
+talks to Pydantic AI.
 
-![Schichten: Router, Service, Repository und PostgreSQL; Outbox, Worker-Handler, NOTIFY und SSE zurück zum Browser; die Laufschleife ruft Modelle nur über app/runtime/](docs/architektur/schichten.svg)
+![Layers: router, service, repository and PostgreSQL; outbox, worker handlers, NOTIFY and SSE back to the browser; the run loop calls models only through app/runtime/](docs/architektur/schichten.svg)
 
-Drive, Mail, Kalender und MCP: was bei uns liegt und was beim Anbieter bleibt.
+Drive, mail, calendar and MCP: what lies with us and what stays with the provider.
 
-![Integrationen: Drive-Dateien und Mails bleiben beim Anbieter und werden bei jedem Abruf gefragt, gespeichert werden nur Verknüpfungen und Übernommenes; Kalender werden gespiegelt; MCP-Ergebnisse stehen im Journal](docs/architektur/integrationen.svg)
+![Integrations: Drive files and mails stay with the provider and are asked on every request, only links and what was taken over are stored; calendars are mirrored; MCP results are in the journal](docs/architektur/integrationen.svg)
 
-Alle sieben Diagramme und wie sie entstehen: [`docs/architektur/README.md`](docs/architektur/README.md).
+All seven diagrams and how they are made: [`docs/architecture/README.md`](docs/architecture/README.md).
 
-## Dokumentation
+## Documentation
 
-Zum Einstieg: [`docs/BENUTZUNG.md`](docs/BENUTZUNG.md) (Rundgang für alle, die die App
-benutzen), [`docs/INSTALLATION.md`](docs/INSTALLATION.md) (welcher Installationsweg),
-[`docs/KONFIGURATION.md`](docs/KONFIGURATION.md) (jede Einstellung mit Standardwert) und
-[`docs/BETRIEB.md`](docs/BETRIEB.md) (Hinweise für den Betrieb, Freigaben und Updates).
+Every document below is also a website with search, in English and German:
+[janschachtschabel.github.io/to-herd-cats-ai-harness](https://janschachtschabel.github.io/to-herd-cats-ai-harness/) (built from these files by
+[`docs/site/build.py`](docs/site/build.py) on every change on `main`).
 
-Bedienung und Betrieb des Wikis: [`docs/WIKI.md`](docs/WIKI.md), der Nachrichten:
-[`docs/NACHRICHTEN.md`](docs/NACHRICHTEN.md), der Tickets:
-[`docs/TICKETS.md`](docs/TICKETS.md), des Kalenders (drei Teile: für Personen, für
-die Verwaltung und für den Betrieb, danach die Regeln zum Nachschlagen):
-[`docs/KALENDER.md`](docs/KALENDER.md), von Google Drive (Verbindungen, Verweise,
-Suche, Übernahme als Seite): [`docs/DRIVE.md`](docs/DRIVE.md), der Postfächer
-(IMAP und Gmail, Posteingang, Entwürfe, Senden, Übernahme, Eingang):
+To get started: [`docs/USAGE.md`](docs/USAGE.md) (a tour for everyone who uses the
+app), [`docs/TOUR.md`](docs/TOUR.md) (the app in 39 pictures), [`docs/INSTALLATION.md`](docs/INSTALLATION.md) (which installation path),
+[`docs/CONFIGURATION.md`](docs/CONFIGURATION.md) (every setting with its default) and
+[`docs/OPERATIONS.md`](docs/OPERATIONS.md) (notes for operations, releases and updates).
+
+Use and operation of the wiki: [`docs/WIKI.md`](docs/WIKI.md), of messaging:
+[`docs/MESSAGING.md`](docs/MESSAGING.md), of tickets:
+[`docs/TICKETS.md`](docs/TICKETS.md), of the calendar (three parts: for people, for
+the administration and for operations, then the rules for reference):
+[`docs/CALENDAR.md`](docs/CALENDAR.md), of Google Drive (connections, links, search,
+taking over as a page): [`docs/DRIVE.md`](docs/DRIVE.md), of the mailboxes
+(IMAP and Gmail, inbox, drafts, sending, taking over, intake):
 [`docs/MAIL.md`](docs/MAIL.md),
-der KI-Anbindung (Verbindungen, Schlüssel,
-Zuordnung, Verbrauch, Richtlinie): [`docs/KI.md`](docs/KI.md), der Agenten (Bedienung,
-Verwaltung, Worker, Metriken) und der Aufgaben: [`docs/AGENTEN.md`](docs/AGENTEN.md), von
-MCP (Token, `/mcp` mit Claude Code und Codex, externe Agenten, Server, Konnektoren,
-Katalog, Betrieb): [`docs/MCP.md`](docs/MCP.md), von Sicherung und Wiederherstellung:
-[`docs/SICHERUNG.md`](docs/SICHERUNG.md), der Anmeldung (Passwort, OIDC, Freigabe):
-[`docs/ANMELDUNG.md`](docs/ANMELDUNG.md), die Installation auf einem Hostinger-VPS:
-[`docs/HOSTINGER.md`](docs/HOSTINGER.md), die Sicherheitsprüfung:
-[`docs/SICHERHEIT.md`](docs/SICHERHEIT.md).
+of the AI connection (connections, keys,
+assignment, usage, policy): [`docs/AI.md`](docs/AI.md), of the agents (use,
+administration, worker, metrics) and the automations: [`docs/AI-AGENTS.md`](docs/AI-AGENTS.md), of
+MCP (tokens, `/mcp` with Claude Code and Codex, external agents, servers, connectors,
+catalogue, operation): [`docs/MCP.md`](docs/MCP.md), of backup and restore:
+[`docs/BACKUP.md`](docs/BACKUP.md), of sign-in (password, OIDC, approval):
+[`docs/SIGN-IN.md`](docs/SIGN-IN.md), the installation on a Hostinger VPS:
+[`docs/HOSTINGER.md`](docs/HOSTINGER.md), the security check:
+[`docs/SECURITY.md`](docs/SECURITY.md).
 
-Weitere Dokumente: [Steckbrief](docs/STECKBRIEF.md) (Betriebsdaten, gemessene
-Ressourcen), [Demo M1](docs/demo/m1.md), [Demo M2](docs/demo/m2.md),
+More documents: [fact sheet](docs/STECKBRIEF.md) (German) (operating data, measured
+resources), [Demo M1](docs/demo/m1.md), [Demo M2](docs/demo/m2.md),
 [Demo M3](docs/demo/m3.md), [Demo M4](docs/demo/m4.md), [Demo M6](docs/demo/m6.md),
 [Demo M7](docs/demo/m7.md), [Demo M8](docs/demo/m8.md), [Demo M9](docs/demo/m9.md), [Demo M10](docs/demo/m10.md),
-[Demo M11](docs/demo/m11.md),
-[Compose-Referenz](deploy/compose/README.md),
-[Helm-Chart](deploy/helm/to-herd-cats-ai/values.yaml).
+[Demo M11](docs/demo/m11.md) (the demos in German),
+[Compose reference](deploy/compose/README.md),
+[Helm chart](deploy/helm/to-herd-cats-ai/values.yaml).
 
-## Entwicklung
+## Development
 
-Voraussetzungen: Python 3.13 mit [`uv`](https://docs.astral.sh/uv/), Node 22 mit npm,
-PostgreSQL 16 oder neuer. Die Standard-URLs erwarten die Rolle `herd` (Passwort
-`herd`) auf `localhost:5433` mit den Datenbanken `herd` und `herd_test`.
+Requirements: Python 3.13 with [`uv`](https://docs.astral.sh/uv/), Node 22 with npm,
+PostgreSQL 16 or newer. The default URLs expect the role `herd` (password `herd`) on
+`localhost:5433` with the databases `herd` and `herd_test`.
 
 ```bash
 cd backend && uv sync
 cd backend && HERD_BOOTSTRAP_ADMIN_EMAIL=admin@example.com \
   HERD_BOOTSTRAP_ADMIN_PASSWORD=lantern-orbit-73-q HERD_LOG_FORMAT=text \
-  uv run python -m app.launch          # migriert, dann API auf :8080, Proben auf :9090
+  uv run python -m app.launch          # migrates, then API on :8080, probes on :9090
 
-cd frontend && npm ci && npm run dev   # Vite; leitet /api und /collab an http://localhost:8080 weiter
+cd frontend && npm ci && npm run dev   # Vite; forwards /api and /collab to http://localhost:8080
 ```
 
-`HERD_ROLE` wählt, was der Prozess tut: `all` (Standard: migrieren, dann bedienen),
-`api`, `migrate`, `worker` (der Verteiler der Outbox, die Läufe der Agenten, die
-fälligen Aufgaben und der
-interne Port 9090; mehrere Worker nebeneinander sind sicher) oder `collab` (nur der
-Live-Bearbeitungsprozess, `node collab/server.mjs`). `all` enthält den Worker. In
-`all` startet die API den Collab-Prozess als Kindprozess auf
-`127.0.0.1:${HERD_COLLAB_PORT}`, wenn `HERD_INTERNAL_TOKEN` gesetzt ist (dafür
-`cd collab && npm ci`); ohne Token bleibt die Live-Bearbeitung aus. Alle
-Einstellungen sind `HERD_*`-Variablen (`backend/app/core/config.py`); jede steht mit
-Standardwert in [`docs/KONFIGURATION.md`](docs/KONFIGURATION.md), die Zusammenhänge in
-den Dokumenten ihres Bereichs. Grundeinstellungen der Prozesse, die selten
-zu ändern sind:
+`HERD_ROLE` chooses what the process does: `all` (default: migrate, then serve),
+`api`, `migrate`, `worker` (the outbox's dispatcher, the agents' runs, the due
+automations and the internal port 9090; several workers side by side are safe) or
+`collab` (only the live-editing process, `node collab/server.mjs`). `all` includes the
+worker. In `all` the API starts the collab process as a child process on
+`127.0.0.1:${HERD_COLLAB_PORT}` when `HERD_INTERNAL_TOKEN` is set (for that,
+`cd collab && npm ci`); without a token live editing stays off. All settings are
+`HERD_*` variables (`backend/app/core/config.py`); each is listed with its default in
+[`docs/CONFIGURATION.md`](docs/CONFIGURATION.md), how they fit together in the
+documents of their area. Basic settings of the processes that rarely need changing:
 
-| Variable | Standard | Wirkung |
+| Variable | Default | Effect |
 |---|---|---|
-| `HERD_PUBLIC_PORT` | `8080` | Port der API und der Weboberfläche (`/api`, `/mcp`, `/collab`) |
-| `HERD_INTERNAL_PORT` | `9090` | Port für Proben (`/health`, `/ready`), Metriken (`/metrics`) und die Rückrufe des Collab-Prozesses (`/internal/*`); nie nach außen freigeben |
-| `HERD_BOOTSTRAP_ORG_NAME` | `Meine Organisation` | Name der Organisation, die der allererste Start aus der Umgebung anlegt (die Einrichtung im Browser fragt selbst danach; die Oberfläche ändert ihn danach nicht; `restore apply --replace` verlangt ihn als Bestätigung); ein Wort daraus darf nicht im Passwort der ersten Inhaberin stehen |
-| `HERD_SESSION_COOKIE_NAME` | `herd_session` | Name des Sitzungs-Cookies; über https mit dem Präfix `__Host-` ([`docs/ANMELDUNG.md`](docs/ANMELDUNG.md)) |
-| `HERD_COLLAB_API_URL` | `http://127.0.0.1:<HERD_INTERNAL_PORT>` | Wo der Collab-Prozess die API erreicht (ihren internen Port); nur für die Rolle `collab` in einem eigenen Container oder Pod nötig (Compose und Chart setzen sie) |
-| `HERD_COLLAB_SCRIPT` | `collab/server.mjs` des Quellstands (im Image `/app/collab/server.mjs`) | Das Skript, das `node` als Collab-Prozess startet; nur für eigene Pfade |
-| `HERD_COLLAB_ADVERTISE_URL` | in Rolle `all` `ws://127.0.0.1:<HERD_COLLAB_PORT>` | Wo die API eine Collab-Instanz erreicht (`ws://host:port`); Pflicht für die Rolle `collab` (ohne startet sie nicht; Chart: Pod-IP, Compose: Containername); in Rolle `all` setzt die App sie selbst ([`docs/WIKI.md`](docs/WIKI.md), „Mehrere Collab-Instanzen“) |
+| `HERD_PUBLIC_PORT` | `8080` | Port of the API and the web interface (`/api`, `/mcp`, `/collab`) |
+| `HERD_INTERNAL_PORT` | `9090` | Port for probes (`/health`, `/ready`), metrics (`/metrics`) and the collab process's callbacks (`/internal/*`); never expose it |
+| `HERD_BOOTSTRAP_ORG_NAME` | `Meine Organisation` | Name of the organisation that the very first start creates from the environment (the setup in the browser asks for it itself; the interface does not change it afterwards; `restore apply --replace` demands it as confirmation); no word of it may appear in the first owner's password |
+| `HERD_SESSION_COOKIE_NAME` | `herd_session` | Name of the session cookie; over https with the prefix `__Host-` ([`docs/SIGN-IN.md`](docs/SIGN-IN.md)) |
+| `HERD_COLLAB_API_URL` | `http://127.0.0.1:<HERD_INTERNAL_PORT>` | Where the collab process reaches the API (its internal port); needed only for the role `collab` in a container or pod of its own (Compose and the chart set it) |
+| `HERD_COLLAB_SCRIPT` | `collab/server.mjs` of the source tree (in the image `/app/collab/server.mjs`) | The script `node` starts as the collab process; only for paths of your own |
+| `HERD_COLLAB_ADVERTISE_URL` | in role `all` `ws://127.0.0.1:<HERD_COLLAB_PORT>` | Where the API reaches a collab instance (`ws://host:port`); required for the role `collab` (without it, it does not start; chart: the pod IP, Compose: the container name); in role `all` the app sets it itself ([`docs/WIKI.md`](docs/WIKI.md), "Several collab instances") |
 
-Nach Änderungen an der API `npm run generate:api` im Frontend ausführen.
+After changes to the API, run `npm run generate:api` in the frontend.
 
-Demodaten für eine frische Test-Installation (drei Personen, der Bereich „Team Nord“
-mit zwei Seiten, Kanäle mit Threads, Erwähnungen und Reaktionen, eine Direktnachricht,
-eine Seiten-Diskussion mit Systemmeldungen, dazu elf Tickets: ein Epic mit Stories,
-Aufgaben und einem Fehler in mehreren Status samt einem eigenen Status „Blockiert“,
-Zuweisungen, Tags, eine verknüpfte Seite, Kommentare und ein Ticket-Schlüssel im Kanal;
-drei Sprints: „Sprint 45“ abgeschlossen mit Bilanz, „Sprint 46“ laufend, „Sprint 47“
-geplant, und ein Vorrat; der Worker muss laufen). Das Kommando ist
-`backend/scripts/demo_seed.py`; die Bausteine der Demo liegen in `backend/app/demo/`
-(im Image, damit die Verwaltung sie später auch laden kann):
+Demo data for a fresh test installation (three people, the space "Team Nord" with two
+pages, channels with threads, mentions and reactions, a direct message, a page
+discussion with system entries, plus eleven tickets: an epic with stories, tasks and a
+bug in several statuses including a status of its own "Blockiert", assignments, tags,
+a linked page, comments and a ticket key in the channel; three sprints: "Sprint 45"
+closed with its tally, "Sprint 46" running, "Sprint 47" planned, and a backlog; the
+worker must run). The command is `backend/scripts/demo_seed.py`; the building blocks of
+the demo are in `backend/app/demo/` (in the image, so that the administration can load
+them later too):
 
 ```bash
 cd backend && HERD_DEMO_ADMIN_PASSWORD=lantern-orbit-73-q HERD_DEMO_PASSWORD=seed-people-pw-123 \
   uv run python -m scripts.demo_seed --base http://127.0.0.1:8080 --admin admin@example.com
 ```
 
-Mit einem Modell legt dasselbe Skript auch Agenten bei der Arbeit an (Hilda und Otto in
-„Team Nord“, ein Gespräch, ein Ticket bis „Zur Prüfung“, ein offener Vorschlag, eine
-Gedächtnisseite und eine wartende Freigabe): `HERD_DEMO_AI_KIND` schaltet das ein
-(`local`, `openai` oder `openai_compatible`, dazu `HERD_DEMO_AI_URL`; mit dem Stub
-außerdem `HERD_DEMO_AI_STUB`, damit die Demo seine Antworten vorgibt). Einzelheiten in
-`backend/app/demo/ai.py` (das Modell: `ai_model.py`). Mit `--mcp-stub <URL>`
-kommt ein MCP-Server auf dem MCP-Stub dazu, mit `--oidc-stub <Issuer>` ein
-Anmeldeanbieter „Demo-Anmeldung“ auf dem OIDC-Stub (`backend/tests/support/oidc_stub.py`;
-Selbstregistrierung für `demo.example`, Konten warten auf Freigabe). Dafür braucht die
-App `HERD_PUBLIC_URL`, den Host des Stubs in `HERD_OIDC_ALLOWED_HOSTS`, das Secret des
-Stubs als `HERD_OIDC_STUB_SECRET` und sein Zertifikat in `SSL_CERT_FILE`
-([Demo M9](docs/demo/m9.md)). Ohne diese Schalter erreicht die Demo kein fremdes Netz.
-Mit `--totp-file <Datei>` meldet sich Ben mit zweitem Faktor an: Das Skript richtet TOTP
-für ihn über die API ein und schreibt den Schlüssel (für eine Authenticator-App) und
-seine zehn Wiederherstellungscodes in die neue Datei (nur für ihre Besitzerin lesbar,
-Modus 0600; eine vorhandene Datei überschreibt es nie). Ausgegeben wird davon nichts.
-Kalender legt das Skript immer an (den Kalender „Team Nord“ mit einer Wochenrunde,
-einen Kick-off, einen ganztägigen Ausflug und Bens private Termine); mit
-`--calendar-stub <URL>` verbindet Anna außerdem den CalDAV-Stub der Tests
-(`python -m tests.support.caldav_stub_process`; die App braucht dessen Host in
-`HERD_CALENDAR_ALLOWED_HOSTS`, sein Zertifikat in `SSL_CERT_FILE` und
-`HERD_SECRET_KEY`), Einzelheiten in [Demo M10](docs/demo/m10.md).
-Mit `--drive-stub <URL>` (der OAuth-Stub der Tests) verbindet Anna „Team Nord“ mit dem
-Drive-Stub und hängt einen Ordner und ein Dokument an; mit `--mail-stub <URL>` (die
-Steuerung des Mail-Stubs, `python -m tests.support.mail_stub_process`) verbindet sie das
-Team-Postfach „Team Nord Post“ mit Eingang, eine Kundenmail kommt an, ein Angebot bleibt
-Entwurf. Beides nur gegen Stubs (echtes Google: Frage J1), Einzelheiten und nötige
-Einstellungen in [Demo M11](docs/demo/m11.md).
+With a model the same script also creates agents at work (Hilda and Otto in
+"Team Nord", a conversation, a ticket up to "Zur Prüfung", an open proposal, a memory
+page and a waiting release): `HERD_DEMO_AI_KIND` switches it on (`local`, `openai` or
+`openai_compatible`, plus `HERD_DEMO_AI_URL`; with the stub also `HERD_DEMO_AI_STUB`,
+so that the demo scripts its answers). Details in `backend/app/demo/ai.py` (the model:
+`ai_model.py`). With `--mcp-stub <URL>` an MCP server on the MCP stub is added, with
+`--oidc-stub <issuer>` a sign-in provider "Demo-Anmeldung" on the OIDC stub
+(`backend/tests/support/oidc_stub.py`; self-registration for `demo.example`, accounts
+wait for approval). For that the app needs `HERD_PUBLIC_URL`, the stub's host in
+`HERD_OIDC_ALLOWED_HOSTS`, the stub's secret as `HERD_OIDC_STUB_SECRET` and its
+certificate in `SSL_CERT_FILE` ([Demo M9](docs/demo/m9.md) (German)). Without these
+switches the demo reaches no outside network. With `--totp-file <file>` Ben signs in
+with a second factor: the script sets up TOTP for him through the API and writes the key
+(for an authenticator app) and his ten recovery codes into the new file (readable only
+by its owner, mode 0600; it never overwrites an existing file). None of it is printed.
+The script always creates calendars (the calendar "Team Nord" with a weekly meeting, a
+kick-off, an all-day outing and Ben's private events); with `--calendar-stub <URL>`
+Anna also connects the tests' CalDAV stub
+(`python -m tests.support.caldav_stub_process`; the app needs its host in
+`HERD_CALENDAR_ALLOWED_HOSTS`, its certificate in `SSL_CERT_FILE` and
+`HERD_SECRET_KEY`), details in [Demo M10](docs/demo/m10.md).
+With `--drive-stub <URL>` (the tests' OAuth stub) Anna connects "Team Nord" to the
+Drive stub and attaches a folder and a document; with `--mail-stub <URL>` (the mail
+stub's control, `python -m tests.support.mail_stub_process`) she connects the team
+mailbox "Team Nord Post" with its intake, a customer's mail arrives, an offer stays a
+draft. Both only against stubs (real Google: question J1), details and the settings
+needed in [Demo M11](docs/demo/m11.md).
 
-### KI ausprobieren
+### Trying AI
 
-Ohne echten Anbieter geht es mit dem Stub aus den Tests (`backend/tests/support/openai_stub.py`;
-Testcode, nicht im Image):
+Without a real provider it works with the stub from the tests
+(`backend/tests/support/openai_stub.py`; test code, not in the image):
 
 ```bash
 cd backend && uv run python -m tests.support.openai_stub --port 8099
 ```
 
-Dann in der App (Verwaltung → KI): eine Verbindung der Art `local` mit
-`http://127.0.0.1:8099/v1` einrichten (ohne Schlüssel), „Modelle abrufen“ oder das
-Modell `gpt-6-luna` eintragen, testen und unter der Zuordnung als „Standard der
-Organisation“ wählen. Danach unter
-Verwaltung → Agenten einen Agenten anlegen (aktiv, mit verantwortlicher Person) und ihm
-eine Direktnachricht schreiben; der Worker muss laufen (`HERD_ROLE=all` oder ein
-eigener `worker`). Der Stub antwortet „stub reply“; was er sagen oder welche Werkzeuge
-er aufrufen soll, legt `POST /_stub/script` fest ([`docs/KI.md`](docs/KI.md#testen-ohne-anbieter)).
-In Compose läuft der Stub nicht mit; die Verbindung braucht dort eine Adresse, unter der
-der App-Container den Stub erreicht (Stub mit `--host 0.0.0.0`). Diesen Weg hat hier
-niemand geprüft.
+Then in the app (Administration → AI): set up a connection of the kind `local` with
+`http://127.0.0.1:8099/v1` (without a key), "Fetch models" or enter the model
+`gpt-6-luna`, test it and choose it under the assignments as "Organisation standard".
+After that, under Administration → Agents create an agent (active, with a responsible
+person) and write it a direct message; the worker must run (`HERD_ROLE=all` or a
+`worker` of its own). The stub answers "stub reply"; what it should say or which tools
+it should call is set by `POST /_stub/script` ([`docs/AI.md`](docs/AI.md#testing-without-a-provider)).
+In Compose the stub does not run along; the connection there needs an address at which
+the app container reaches the stub (stub with `--host 0.0.0.0`). Nobody here has
+checked this path.
 
-Regeln für Beiträge: [`CLAUDE.md`](CLAUDE.md) (Schichten, `org_id`, Paginierung,
-Fehlerform, i18n, Lizenzen, Commit-Format). Neue Funktionen beginnen mit einem
-fehlschlagenden Test.
+Rules for contributions: [`CLAUDE.md`](CLAUDE.md) (layers, `org_id`, pagination,
+error shape, i18n, licences, commit format). New features begin with a failing test.
 
-## Prüfbefehle
+## Check commands
 
-Die Tests brauchen PostgreSQL (`HERD_TEST_DATABASE_URL`, Standard
-`postgresql+asyncpg://herd:herd@localhost:5433/herd_test`). Der Zwei-Knoten-Test der
-Live-Zustellung (`backend/tests/test_live_two_nodes.py`) legt eine Wegwerf-Datenbank an
-und braucht dafür CREATEDB für die Rolle `herd` (einmal als Superuser:
-`ALTER ROLE herd CREATEDB`; in der CI ist `herd` Superuser).
+The tests need PostgreSQL (`HERD_TEST_DATABASE_URL`, default
+`postgresql+asyncpg://herd:herd@localhost:5433/herd_test`). The two-node test of live
+delivery (`backend/tests/test_live_two_nodes.py`) creates a throwaway database and
+needs CREATEDB for the role `herd` for it (once as a superuser:
+`ALTER ROLE herd CREATEDB`; in CI `herd` is a superuser).
 
 ```bash
 cd backend && uv run pytest && uv run ruff check . && uv run ruff format --check . \
   && uv run mypy app scripts && uv run python -m scripts.check_migrations
 cd frontend && npm run lint && npm run typecheck && npm test && npm run build \
   && node scripts/check-i18n.mjs && npm run check:api
-cd collab && npm run lint && npm test && npm run test:integration   # Integration: echte API,
-                                       # Wegwerf-Datenbank (psql, uv nötig), zwei Yjs-Clients
+cd collab && npm run lint && npm test && npm run test:integration   # integration: real API,
+                                       # throwaway database (psql, uv needed), two Yjs clients
 cd e2e && npm ci && npx playwright install chromium && npx playwright test
-                                       # Browser: Live-Bearbeitung, Nachrichten, Tickets und Agenten mit zwei
-                                       # Personen in der echten App (Rolle all mit Worker,
-                                       # Wegwerf-Datenbank); vorher
-                                       # `npm run build` in frontend/. Ein vorhandenes Chromium
-                                       # nimmt PLAYWRIGHT_CHROMIUM_EXECUTABLE.
-docker build -t to-herd-cats-ai:local . && bash deploy/compose/smoke.sh   # endet mit SMOKE OK
-SMOKE_NODES=1 bash deploy/compose/smoke.sh   # zwei API-Knoten und Worker: Nachricht an A,
-                                       # live über /api/stream an B; beide Läufe legen
-                                       # ein Ticket an und warten auf die Systemmeldungen;
-                                       # zuletzt Demo-Daten auf A, Fortschritt auf B
-bash deploy/compose/load.sh            # Ressourcen und Laufzeiten für den Steckbrief
+                                       # browser: live editing, messaging, tickets and agents with two
+                                       # people in the real app (role all with worker,
+                                       # throwaway database); first
+                                       # `npm run build` in frontend/. An existing Chromium
+                                       # is taken from PLAYWRIGHT_CHROMIUM_EXECUTABLE.
+docker build -t to-herd-cats-ai:local . && bash deploy/compose/smoke.sh   # ends with SMOKE OK
+SMOKE_NODES=1 bash deploy/compose/smoke.sh   # two API nodes and a worker: message to A,
+                                       # live over /api/stream to B; both runs create
+                                       # a ticket and wait for the system entries;
+                                       # finally demo data on A, progress on B
+bash deploy/compose/load.sh            # resources and timings for the fact sheet
 ```
 
-Helm-Chart, Lizenzprüfung und Release stehen in `CLAUDE.md`. Die CI
-(`.github/workflows/ci.yml`) führt für jeden Pull Request, jeden Push auf `main` und
-(über `release.yml`) jedes Release-Tag alles davon aus, dazu `pip-audit`,
-`npm audit`, `kubeconform`, `promtool` und Trivy.
+Helm chart, licence check and release are in `CLAUDE.md`. CI
+(`.github/workflows/ci.yml`) runs all of it for every pull request, every push to
+`main` and (through `release.yml`) every release tag, plus `pip-audit`,
+`npm audit`, `kubeconform`, `promtool` and Trivy.
 
-## Lizenz
+## Licence
 
-Apache-2.0, siehe [`LICENSE`](LICENSE) und [`NOTICE`](NOTICE).
+Apache-2.0, see [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE).
 
-Die mitgelieferte Skill-Bibliothek (`backend/app/skill_library/`) ist aus
-[knowledge-work-plugins](https://github.com/anthropics/knowledge-work-plugins) von
-Anthropic abgeleitet, fest auf einem Commit, ebenfalls unter Apache-2.0. Jede Datei
-ist geändert und nennt am Ende ihre Quelle; die Liste mit Quellpfaden steht in
+The bundled skill library (`backend/app/skill_library/`) is derived from
+[knowledge-work-plugins](https://github.com/anthropics/knowledge-work-plugins) by
+Anthropic, pinned to one commit, also under Apache-2.0. Every file is changed and names
+its source at its end; the list with source paths is in
 [`backend/app/skill_library/NOTICE`](backend/app/skill_library/NOTICE).
-`backend/scripts/check_skill_library.py` prüft Lizenz, Herkunft und Prüfsummen (CI-Job
+`backend/scripts/check_skill_library.py` checks licence, origin and checksums (CI job
 `licenses`).

@@ -28,7 +28,7 @@ output, closed for good; the backend and UI reviews and their fix waves done; cl
 Task 7: docs, spec 12.8, Steckbrief, both release notes) are built after it and make
 **1.1.0**, prepared up to
 the tag: version 1.1.0 (pyproject, chart `version`/`appVersion`, the three
-`package.json`, the Dockerfile's `ARG VERSION`, the Hostinger default image tag `1.1`),
+`package.json`, the Dockerfile's `ARG VERSION`, the Hostinger default image tag `latest`),
 `backend/alembic/RELEASED` = `f9d5b3a7c1e4` (the head, the wizard's migration;
 `tests/support/releases.V1_1_0` names it too), release note
 `docs/RELEASE-1.1.0.md` (its end: Jan's steps, merge to `main`, green CI, `git tag v1.1.0
@@ -118,6 +118,20 @@ agents read the asker's own mailbox (M11 Task 18): `search_mail`, `read_mail`
 (level 1); agents draft mail and send it after release (M11 Task 19): `draft_mail`
 (level 2), `send_mail` (level 4, always released); the catalog has 37 tools.
 Planned, not present: embeddings, hybrid search, Docling conversion (M5 Tasks 8–11).
+Documents in two languages (plan `2026-12-18-zweisprachige-doku.md`): English is the
+default (`README.md`, `docs/*.md` with English names, the chart's `README.md`), each with
+a German copy (`README.de.md`, `docs/de/*.md`, the chart's `README.de.md`) linked by a
+switch line under the title; `tests/test_doc_languages.PAIRS` names every pair (a new
+document adds its pair, both switch lines and both into `test_doc_links`). Below, a
+document is named by its German file name where its German headings are meant: the
+English copy is `PAIRS`' key (`docs/KALENDER.md` → `docs/CALENDAR.md` and
+`docs/de/KALENDER.md`). A change of behaviour changes both copies. The documents are
+also a website (GitHub Pages, English at the root, German under `/de/`): `docs/site/build.py`
+(`SECTIONS`, one slug per pair, held to `PAIRS` by `tests/test_doc_site.py`; links between
+pages become slugs, links into the other language the other site, anything else a GitHub
+address) builds it with MkDocs Material from `docs/site/requirements.txt` (hashes;
+`requirements.in` names the one top package), run by `.github/workflows/pages.yml` (a pull
+request builds only, `main` publishes). A new document adds its `Page` there.
 Operations: `README.md` (what the app is, the three installation paths, first steps,
 the documents, development; final package Task 9), `docs/INSTALLATION.md` (Hostinger,
 Compose and Helm compared, the Hostinger and Compose guides; Helm in
@@ -177,8 +191,17 @@ the final package and the setup wizard, prepared up to the tag: versions, `RELEA
 the tag is Jan's; what lands before the tag goes into both notes).
 Demos per milestone in `docs/demo/m*.md` (each executed and logged); the walk through
 the whole app with the demo data in `docs/demo/final.md` (final package Task 12: its
-findings table, the Clara read probe), pictures for README and BENUTZUNG in
-`docs/bilder/` (at most twelve, taken from the walk).
+findings table, the Clara read probe). The tour in pictures (`docs/TOUR.md`,
+`docs/de/RUNDGANG.md`): `e2e/walk/tour.mjs` (`npm run tour`, `HERD_WALK_LANG` en|de,
+`HERD_WALK_PASSWORD` from the environment only) sets up a fresh installation through
+the wizard, loads the demo in that language and takes 39 stations as
+`e2e/tour-screens/<lang>/NN-<name>.png` (ignored; same names in both languages, the run
+fails on any finding); `node e2e/scripts/tour-images.mjs` turns them into
+`docs/images/tour/<lang>/NN-<name>.webp` (≤ 1,440 px, Chromium's encoder), which
+README, USAGE/BENUTZUNG and both tours show. A changed view is photographed again in
+both languages. The interface review against unslop (CC BY 4.0) is
+`docs/superpowers/reviews/2026-12-18-unslop.md`; counts in the sidebar use
+`features/shared/CountBadge`.
 
 ## Stack (present)
 
@@ -3293,8 +3316,13 @@ findings table, the Clara read probe), pictures for README and BENUTZUNG in
   store when `HERD_TEST_S3_ENDPOINT`, `HERD_TEST_S3_ACCESS_KEY_ID` and
   `HERD_TEST_S3_SECRET_ACCESS_KEY` are set (SeaweedFS, Apache-2.0, a test binary only).
 - Hostinger stack (M9b Task 19, Jan's rules `vorgaben/hostinger-docker.md`): the root
-  `docker-compose.yml` with `.env.example` (every variable empty, German comments) for
-  the Docker Manager's "Compose from URL": GHCR image, no build, no ports, no bind
+  `docker-compose.yml` with `.env.example` (every variable empty, English comments) for
+  the Docker Manager's "Compose from URL": GHCR image `${HERD_IMAGE_TAG:-latest}` (a
+  release pushes `X.Y.Z`, `X.Y` and, only when it is the highest version tag,
+  `latest`, so a redeploy pulls the newest; a tag pins), no build, no ports by default (the optional profiles `caddy`, its own https
+  on `HTTP_PORT`/`HTTPS_PORT` for `DOMAIN`, and `port`, a Caddy keeping the
+  proxy's `X-Forwarded-For` and adding its peer, the app on
+  `APP_BIND`:`APP_PORT`, chosen with `COMPOSE_PROFILES`, for a server without Traefik), no bind
   mounts, default network `${TRAEFIK_NETWORK:-herd-web}` (never `external`), Traefik
   labels (router/service `herd-app`), no anchors, tabs, nested variables or `$$`.
   `python -m app.stack init` (`app/stack/init.py`) generates the secrets once into the
@@ -3326,7 +3354,8 @@ findings table, the Clara read probe), pictures for README and BENUTZUNG in
   The image also carries the root `LICENSE` and `NOTICE` in `/app/` and Inter's OFL-1.1
   text as `/app/licenses/inter-OFL-1.1.txt` (review G5-9).
   `deploy/helm/scripts/check-chart-version.sh` also holds the root `docker-compose.yml`
-  image default and `.env.example` to the version's `X.Y` (review G5-1).
+  image default and `.env.example` to `latest` (plan zweisprachige Doku; before it the
+  version's `X.Y`, review G5-1).
 - The app's database role is never a superuser (review M9b F2-1): every shipped stack
   with its own PostgreSQL runs `python -m app.stack db-owner` (`app/stack/db_owner.py`)
   as the superuser before the app, on every start: role `herd_owner` (LOGIN only, an

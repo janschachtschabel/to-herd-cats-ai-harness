@@ -58,7 +58,7 @@
       "label": "Nachrichtenverlauf",
       "section": "Gespräch",
       "older": "Ältere Nachrichten laden",
-      "empty": "Noch keine Nachrichten. Schreib die erste!",
+      "empty": "Noch keine Nachrichten. Schreib die erste.",
       "new": "Neu",
       "arrived": "Neue Nachricht von {{author}}"
     },

@@ -14,7 +14,7 @@ export function SystemPage() {
     <div>
       <PageHeader title={t('system.title')} description={t('system.description')}>
         <p className="mt-2 text-sm text-muted-foreground">
-          <HelpLink doc="konfiguration">{t('system.docs')}</HelpLink>
+          <HelpLink doc="configuration">{t('system.docs')}</HelpLink>
           {info.data && (
             <span className="ml-3">{t('system.version', { version: info.data.version })}</span>
           )}

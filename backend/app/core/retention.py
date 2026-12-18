@@ -3,7 +3,7 @@
 
 - `Keep`: the rows stay until a person, an admin or a cascade from their parent removes
   them; the reason says why nothing removes them on a schedule. Deleting audit, usage
-  or run history is the operator's decision (`docs/SICHERUNG.md`).
+  or run history is the operator's decision (`docs/BACKUP.md`).
 - `Upkeep`: the worker's due loop removes rows `after` the time `since` names (for the
   generic expiry upkeep, `EXPIRY`, a column of the table); `by` names the code that
   does it (`module:attribute`, resolved by the test).
@@ -42,7 +42,7 @@ type Retention = Keep | Upkeep | Cleans
 
 _CONTENT = "content of the organisation; removed by its people (or the trash) and cascades"
 _SETTING = "configuration an admin changes or deletes"
-_PROOF = "evidence (spec 12.6); deleting it is the operator's decision (docs/SICHERUNG.md)"
+_PROOF = "evidence (spec 12.6); deleting it is the operator's decision (docs/BACKUP.md)"
 
 RETENTION: Mapping[str, Retention] = {
     # Identity and organisation (M1)

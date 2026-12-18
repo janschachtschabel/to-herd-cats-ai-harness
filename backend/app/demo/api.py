@@ -3,13 +3,23 @@ browser does."""
 
 import asyncio
 from collections.abc import Callable, Iterable
-from typing import Any
+from typing import Any, Literal
 
 import httpx
 
 # The write limit per person (HERD_WRITE_RATE_PER_MINUTE) answers 429 with Retry-After
 # when a script writes faster; it waits that long and sends again, a few times.
 LIMITED_TRIES = 5
+
+# The demo's language: every text a builder writes comes from its module's table of
+# these (German the default, as the CLI's and the tests'); people's names stay the same.
+Locale = Literal["de", "en"]
+LOCALES: tuple[Locale, ...] = ("de", "en")
+
+
+def locale_of(value: object) -> Locale:
+    """`en` for English, `de` for anything else (an unset or unknown locale)."""
+    return "en" if value == "en" else "de"
 
 
 class DemoFailed(Exception):

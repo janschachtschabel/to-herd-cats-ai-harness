@@ -106,10 +106,10 @@
         }
       },
       "documents": {
-        "benutzung": "Tour: using the app",
-        "anmeldung": "Sign-in, second factor and providers",
-        "sicherung": "Backup and restore",
-        "konfiguration": "The server's settings"
+        "usage": "Tour: using the app",
+        "signIn": "Sign-in, second factor and providers",
+        "backup": "Backup and restore",
+        "configuration": "The server's settings"
       }
     }
   },

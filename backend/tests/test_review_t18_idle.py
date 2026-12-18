@@ -7,7 +7,7 @@ query keys (`frontend/src/features/messaging/live.ts`: `message.created` refetch
 conversation is asked again every minute (`conversationQuery`, `refetchInterval`).
 Each of those is an ordinary request and counts as a use of the session, so in an
 organisation where anybody writes, an open tab never becomes idle, although
-`docs/ANMELDUNG.md` says an open tab does not count as use.
+`docs/SIGN-IN.md` says an open tab does not count as use.
 
 The fix (R18-1): the SPA marks requests sent while the tab saw no input for more than
 60 s with `X-Herd-Unattended: 1` (`frontend/src/lib/attention.ts`), and the server does

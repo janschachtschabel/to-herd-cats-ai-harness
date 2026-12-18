@@ -390,7 +390,7 @@ grep -Eq '^herd_automation_firings_total\{outcome="started"\} 1(\.0)?$' <<<"$met
 grep -Eq '^herd_calendar_reminders_total\{outcome="sent"\} 1(\.0)?$' <<<"$metrics" \
   || fail "$worker does not report exactly one sent reminder"
 
-# Backups (docs/SICHERUNG.md): one run in the service backup (as 10001, offsite off), the
+# Backups (docs/BACKUP.md): one run in the service backup (as 10001, offsite off), the
 # worker's gauge of it, and the archive restored into a second, empty database with the
 # attachments into the container's /tmp; the restored page and its file are there.
 uid="$("${compose[@]}" exec -T backup id -u | tr -d '\r')"
@@ -438,7 +438,7 @@ made="$("${compose[@]}" exec -T -e HERD_BACKUP_OFFSITE_REPOSITORY=/tmp/offsite \
   | python3 -c "import json, sys; sys.exit(0 if len(json.load(sys.stdin)) == 1 else 1)" \
   || fail "the restic repository holds no snapshot of the backup"
 
-# The demo across nodes (plan Schlusspaket Task 11; docs/SICHERUNG.md "Demo-Daten"): a
+# The demo across nodes (plan Schlusspaket Task 11; docs/BACKUP.md "Demo data"): a
 # stream on node B, the load asked on node A. The installation holds the smoke's content,
 # so it is not fresh: the typed word is needed and a backup comes first (the worker makes
 # it). The load runs in node A's process; its row in Postgres is what node B reads, and

@@ -1,6 +1,6 @@
 # Release on a tag vX.Y.Z: the tag must equal the pyproject and chart versions,
-# backend/alembic/RELEASED must name the migrations' head, all CI checks must pass, then the image (ghcr.io/<owner>/to-herd-cats-ai:X.Y.Z and
-# :X.Y) and the chart (oci://ghcr.io/<owner>/charts/to-herd-cats-ai) are published
+# backend/alembic/RELEASED must name the migrations' head, all CI checks must pass, then the image (ghcr.io/<owner>/to-herd-cats-ai:X.Y.Z,
+# :X.Y and :latest, the Hostinger stack's default) and the chart (oci://ghcr.io/<owner>/charts/to-herd-cats-ai) are published
 # with the default GITHUB_TOKEN. Finally both are pulled without credentials; new
 # GHCR packages are private until made public, so a failure there only warns.
 name: Release
@@ -69,9 +69,18 @@ jobs:
           docker build --build-arg "VERSION=$VERSION" \
             --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
             --label "org.opencontainers.image.revision=$GITHUB_SHA" \
-            -t "$IMAGE:$VERSION" -t "$IMAGE:$MINOR" .
+            -t "$IMAGE:$VERSION" -t "$IMAGE:$MINOR" -t "$IMAGE:latest" .
           docker push "$IMAGE:$VERSION"
           docker push "$IMAGE:$MINOR"
+          # latest only for the highest release: a later patch of an older line must not
+          # move the Hostinger stack's default back (it pulls latest on every deploy).
+          highest="$(git ls-remote --tags --refs origin 'refs/tags/v*' | sed 's#.*refs/tags/v##' \
+            | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)"
+          if [ "$highest" = "$VERSION" ]; then
+            docker push "$IMAGE:latest"
+          else
+            echo "::notice::v$VERSION is not the highest release (v$highest): latest stays"
+          fi
       - name: Package and push the chart
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

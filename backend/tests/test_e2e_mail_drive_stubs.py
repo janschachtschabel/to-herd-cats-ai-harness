@@ -6,7 +6,6 @@ certificate (`mail_stub_process.py`)."""
 
 import imaplib
 import smtplib
-import socket
 import ssl
 from collections.abc import AsyncIterator, Iterator
 from pathlib import Path
@@ -99,16 +98,12 @@ async def test_the_drive_stub_serves_its_seeded_files_and_takes_new_ones(
     assert (await drive.get("/_stub/log")).json() == {"requests": 1}
 
 
-def _free_port() -> int:
-    with socket.socket() as probe:
-        probe.bind(("127.0.0.1", 0))
-        return int(probe.getsockname()[1])
-
-
 @pytest.fixture
 def mailhost(tmp_path: Path) -> Iterator[tuple[mail_stub_process.Mailhost, ssl.SSLContext]]:
     cert, key = self_signed(tmp_path, ["localhost"])
-    host = mail_stub_process.start(_free_port(), _free_port(), str(cert), str(key))
+    # Port 0: the stubs take free ports themselves. A port probed beforehand could be
+    # taken meanwhile, even by the second stub's own first listener.
+    host = mail_stub_process.start(0, 0, str(cert), str(key))
     client = ssl.create_default_context(cafile=str(cert))
     yield host, client
     host.imap.stop()

@@ -9,7 +9,7 @@ composition of characters stays allowed (V6.2.5):
   `Passwords/Common-Credentials/Pwdb_top-1000000.txt`, MIT), lower-cased and without
   repeats, most frequent first. Compared without regard to case. The file is read only
   when a password is set (off the event loop) and never kept in memory.
-- Context words (documented in docs/SICHERHEIT.md): the product's names, the
+- Context words (documented in docs/SECURITY.md): the product's names, the
   organisation's name and the person's email (local part, domain label) and name; a
   word of four or more letters or digits may not appear in the password, compared
   without case, spaces or punctuation.
