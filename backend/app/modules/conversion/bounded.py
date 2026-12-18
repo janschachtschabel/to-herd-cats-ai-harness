@@ -11,9 +11,16 @@ event loop nor its GIL, and a crash ends only that child.
   `LC_ALL`: no `HERD_*` value, no secret) and reads the spooled file itself; its answer
   (`transport.py`) is read up to `answer_bytes(max_chars)`.
 - A child that is killed (CPU time), runs out of memory, exits otherwise than 0, runs
-  past its wall time (twice its CPU time), answers more than that or what `transport`
-  refuses: `TooCostly`, and nothing of it is kept. Only the outcome is logged
-  (`conversion.child_failed` with the exit status), never a byte of the file (U1)."""
+  past its wall time (`WALL_FACTOR` times its CPU time), answers more than that or what
+  `transport` refuses: `TooCostly`, and nothing of it is kept. So is everything else
+  that ends a child without an answer, though the file may be blameless: a spooled file
+  that is gone, a child killed from outside (the OOM killer, a signal at shutdown), an
+  interpreter that fails, a spawn that fails (`OSError`: no interpreter, no process or
+  pipe left; review M5 RA1-8). Task 3 records each as `conversion.too_costly`. Only
+  the outcome is logged (`conversion.child_failed` with the exit status), never a byte
+  of the file (U1).
+- A type the child's register does not hold (`registry.IN_A_CHILD`: Drive's Google
+  types are registered in process only) is `ValueError` before a child starts."""
 
 import asyncio
 import logging
@@ -24,7 +31,7 @@ from weakref import WeakKeyDictionary
 
 from app.core.slot_gate import SlotGate
 from app.modules.conversion import texts, transport
-from app.modules.conversion.registry import CONVERTERS, Markdown
+from app.modules.conversion.registry import IN_A_CHILD, Markdown
 
 logger = logging.getLogger(__name__)
 
@@ -33,6 +40,7 @@ MEMORY_BYTES = 1024 * 1024 * 1024  # the child's address space
 SLOTS = 2
 QUEUE = 8
 WAIT_SECONDS = 10.0
+WALL_FACTOR = 2  # the child's wall time: this many times its CPU time
 _READ = 64 * 1024
 # The directory `app` is imported from (the child runs `-m` with it as its first path).
 _ROOT = Path(__file__).resolve().parents[3]
@@ -89,25 +97,32 @@ async def _read_answer(stream: asyncio.StreamReader, limit: int) -> bytes:
     return b"".join(chunks)
 
 
+async def _spawn(args: list[str]) -> asyncio.subprocess.Process:
+    return await asyncio.create_subprocess_exec(
+        sys.executable,
+        "-E",
+        "-s",
+        "-m",
+        CHILD,
+        *args,
+        stdin=asyncio.subprocess.DEVNULL,
+        stdout=asyncio.subprocess.PIPE,
+        stderr=asyncio.subprocess.DEVNULL,
+        cwd=_ROOT,
+        env=_environment(),
+    )
+
+
 async def _run(args: list[str], cpu_seconds: int, limit: int) -> bytes:
     """The child's answer on stdout, under the gate and the limits."""
     async with gate().slot():
-        child = await asyncio.create_subprocess_exec(
-            sys.executable,
-            "-E",
-            "-s",
-            "-m",
-            CHILD,
-            *args,
-            stdin=asyncio.subprocess.DEVNULL,
-            stdout=asyncio.subprocess.PIPE,
-            stderr=asyncio.subprocess.DEVNULL,
-            cwd=_ROOT,
-            env=_environment(),
-        )
+        try:
+            child = await _spawn(args)
+        except OSError:  # no interpreter, no process left, no pipe
+            raise _failed(None) from None
         assert child.stdout is not None
         try:
-            async with asyncio.timeout(cpu_seconds * 2):
+            async with asyncio.timeout(cpu_seconds * WALL_FACTOR):
                 answer = await _read_answer(child.stdout, limit)
                 await child.wait()
         except (TimeoutError, TooCostly):
@@ -126,8 +141,8 @@ async def convert_bounded(
 ) -> Markdown:
     """The file at `path` (spooled, at most `HERD_CONVERT_MAX_BYTES`) as Markdown of at
     most `max_chars` characters, converted in a child under the limits."""
-    if mime not in CONVERTERS:
-        raise ValueError("no converter for this type")
+    if mime not in IN_A_CHILD:  # also a type only registered in process (Drive's)
+        raise ValueError("no converter for this type in a child")
     args = [str(cpu_seconds), str(MEMORY_BYTES), str(max_chars), mime, str(path)]
     answer = await _run(args, cpu_seconds, answer_bytes(max_chars))
     try:

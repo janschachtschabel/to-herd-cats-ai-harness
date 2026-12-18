@@ -8,7 +8,7 @@ import os
 import sys
 import time
 
-from app.modules.conversion import transport
+from app.modules.conversion import child, transport
 from app.modules.conversion.texts import Markdown
 
 
@@ -23,6 +23,13 @@ def main(argv: list[str]) -> int:
         answer = b"not json"
     elif how == "exit":
         return 3
+    elif how == "hang":  # past any wall time
+        time.sleep(30)
+        return 0
+    elif how == "allocate":  # beyond the address space, under the real child's limits
+        child._limit(argv[0], argv[1])
+        bytearray(2 * int(argv[1]))
+        answer = transport.dump(Markdown("unbegrenzt", False))
     elif how == "sleep":
         time.sleep(1.5)
         answer = transport.dump(Markdown("wach", False))

@@ -3,9 +3,12 @@
 
 It holds the files the app converts itself: `text/plain`, `text/markdown` (also
 `text/x-markdown`), `text/csv` (`tables.from_csv`) and `text/html` (through
-`core/html_text`). `drive/takeover.py` passes the same dict through and registers
-Google's own three types on import (`register`); Docling (plan M5 rest, part B) runs in
-a role of its own and never registers here. A type without a converter is never
+`core/html_text`): `IN_A_CHILD`, the types `conversion/bounded.py` hands to its child,
+which imports this module and nothing that registers more. `drive/takeover.py` passes
+the same dict through and registers Google's own three types on import (`register`):
+a converter registered so runs in process only, never under bounds (review M5 RA1-2),
+and `register` refuses a built-in type. Docling (plan M5 rest, part B) runs in a role of
+its own and never registers here. A type without a converter is never
 converted: no state, no error (decision 2)."""
 
 from collections.abc import Callable
@@ -13,7 +16,7 @@ from collections.abc import Callable
 from app.modules.conversion import tables, texts
 from app.modules.conversion.texts import Markdown
 
-__all__ = ["CONVERTERS", "Converter", "Markdown", "convertible_type", "register"]
+__all__ = ["CONVERTERS", "IN_A_CHILD", "Converter", "Markdown", "convertible_type", "register"]
 
 Converter = Callable[[bytes], Markdown]
 
@@ -24,10 +27,14 @@ CONVERTERS: dict[str, Converter] = {
     "text/csv": tables.from_csv,
     "text/html": texts.from_html,
 }
+IN_A_CHILD = frozenset(CONVERTERS)  # what the bounded child converts
 
 
 def register(mime: str, converter: Converter) -> None:
-    """A converter for files of `mime` (Drive: Google's own types)."""
+    """A converter for files of `mime` (Drive: Google's own types), run in process only:
+    `convert_bounded` never takes it (`IN_A_CHILD`). A built-in type is `ValueError`."""
+    if mime in IN_A_CHILD:
+        raise ValueError("a built-in type")
     CONVERTERS[mime] = converter
 
 
