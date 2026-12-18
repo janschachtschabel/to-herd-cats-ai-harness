@@ -3067,6 +3067,40 @@ findings table, the Clara read probe), pictures for README and BENUTZUNG in
     file's name and text in no log, outbox payload, metric label or audit but the
     upload's own). Loop tests on savepoints patch `conversion.AT_ONCE` to 1 (one
     connection takes one conversion at a time).
+  - The UI (plan M5 rest Task 6, decisions 8–10; no route, no migration;
+    `frontend/src/features/wiki/attachments/{conversion.ts,ConversionState,
+    MarkdownPreviewDialog,AsPageDialog,errors.test.ts}`): each attachment row says its
+    state in words beside an icon (`conversion.stateLabel`, a failure by
+    `failureKey`: `errors.conversion.<word>`, an unknown word `other`); the list asks
+    again while a row is `queued` (`conversion.pollingInterval`: `pollDelay`, `POLL_MS`
+    3 s doubling per answer to `LONGEST_POLL_MS` 60 s, nothing after a failed request
+    until an answer; no live event on a conversion's end; review RA6-5). „Vorschau“
+    (done only) mounts its body, and so `useAttachmentMarkdown` (`gcTime` 0), only
+    while open (nothing kept once closed, RA6-4) and shows it through
+    `MarkdownContent` with `localImagesOnly` (an image whose address is not of this
+    site is its alt text, `[Bild von außen]` without one, never loaded; never
+    rehype-raw; no wiki-link lookup, so `[[…]]`, mentions and ticket keys stay text)
+    and `headingIds={false}` (no ids that repeat the page's, RA6-9). „Neu umwandeln“
+    (failed, the page's edit right) posts the conversion's `version`; any answer
+    re-reads the list, a refusal worded by its own code (`RetryError`, never
+    `WikiError`'s page conflict, RA6-3). „Als Seite anlegen“ (done, offered for the
+    wiki's own space, `useWiki().space`, first, then the listed spaces, where she
+    makes pages: `features/shared/pageRights.makesPages`, which `drive/abilities`
+    re-exports; RA6-7): space, parent (`PageParentSelect`, the page in its own space;
+    the parent sent is the one shown, submit waits for the tree, a failed tree is said
+    and the top level sent, RA6-2), title (`titleFrom`, the last extension dropped),
+    whether the page will be locked, then a link to the page made; the mutation is
+    the dialog's (`useAttachmentAsPage(attachment, onMade)`), which cannot close
+    while it runs (RA6-6). Dialogs return the focus through
+    `features/shared/dialogFocus.useDialogFocus`. Every `attachment.*`/`conversion.*`
+    literal of `backend/app` is worded or on `NOT_ANSWERS` (`errors.test.ts`). Search:
+    the palette shows `file` hits (`SearchHitRow`: filename, „an „<page>““, space,
+    snippet), offers „Nur Dateien“ (`types=file`), and opens a hit's page through
+    `/go/page/$pageId?file=true` (`router/search.pageTargetSearch`: no discussion
+    opened). Tests `conversion.test.ts`, `Conversion.test.tsx`,
+    `MarkdownPreview.test.tsx`, `MarkdownPreview.review.test.tsx`, `AsPage.test.tsx`,
+    `AsPage.choice.test.tsx`, `CommandPalette.test.tsx`, `CommandPalette.files.test.tsx`,
+    the review's `review-ra6.test.tsx`.
 - Mail as pure functions (M11 Task 8, decisions 12, 13, 15; `modules/mail/mime/`, no
   network, no database): only `mime/` imports `email` (`scripts/check_licenses.py`
   excepted, with its reason), only `mail/wire/` will import `imaplib`/`smtplib`
