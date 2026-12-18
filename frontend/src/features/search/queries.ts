@@ -33,7 +33,8 @@ export function useSearch(q: string, spaceId: string | null) {
     getNextPageParam: (last) => last.next_cursor ?? undefined,
     enabled: q.trim() !== '',
   })
-  // Files are not asked for (`types`); their hits get a row of their own later.
+  // Files are not asked for (`types`); the filter only narrows the type until M5 rest
+  // Task 6 gives file hits a row of their own (review M5 RA5-7).
   const items: AnyHit[] = query.data?.pages.flatMap((page) => page.items.filter(shown)) ?? []
   return {
     items,

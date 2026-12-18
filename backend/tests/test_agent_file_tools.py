@@ -91,7 +91,9 @@ async def test_a_file_not_converted_answers_not_found_with_its_state(work: Work)
     ctx = await tool_context(work.bench)
     found = await file_tools.read_attachment(ctx, _args(body))
     assert found.text == f"{NOT_FOUND} The file is not converted (queued)."
-    assert not ctx.reads.attachments and not ctx.reads.pages
+    # noted before its state is told (review M5 RA5-1)
+    assert ctx.reads.attachments == {uuid.UUID(body["id"])}
+    assert ctx.reads.pages == {uuid.UUID(pid)} and found.spaces == frozenset({work.space.id})
 
 
 async def test_what_the_run_may_not_read_answers_like_an_unknown_id(work: Work) -> None:
