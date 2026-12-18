@@ -192,4 +192,12 @@ describe('the conversion of an attached file', () => {
     expect(choice).toHaveValue('space-1')
     expect([...choice.options].map((option) => option.text)).toEqual(['Vertrieb', 'Alle'])
   })
+
+  test('on a narrow screen the name has a line of its own; the rest wraps below (RA6-8)', async () => {
+    setup([makeAttachment({ filename: 'ein recht langer dateiname.md', conversion: done })])
+    const name = await screen.findByRole('link', { name: 'ein recht langer dateiname.md' })
+    // Below `sm` (390 px) the name takes the whole first line, so size, date,
+    // „Vorschau“ and the icons never squeeze it; from `sm` on it shares the line.
+    expect(name).toHaveClass('min-w-0', 'basis-full', 'truncate', 'sm:flex-1', 'sm:basis-0')
+  })
 })

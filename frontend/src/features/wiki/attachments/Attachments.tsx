@@ -77,7 +77,7 @@ export function Attachments({ page }: { page: WikiPage }) {
               <a
                 href={attachment.url}
                 download
-                className="min-w-0 flex-1 truncate font-medium hover:underline"
+                className="min-w-0 basis-full truncate font-medium hover:underline sm:flex-1 sm:basis-0"
               >
                 {attachment.filename}
               </a>
