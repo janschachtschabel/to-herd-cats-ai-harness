@@ -29,6 +29,7 @@ from app.modules.auth.sign_in_log import log_sign_in, log_sign_out
 from app.modules.auth.timing import session_clock
 from app.modules.orgs.models import Organization
 from app.modules.orgs.repository import OrganizationRepository
+from app.modules.setup.catch_up import when_waiting
 from app.modules.totp.challenges import open_challenge
 from app.modules.totp.repository import TotpRepository
 from app.modules.users.models import User
@@ -66,7 +67,10 @@ class AuthService:
 
     async def login(self, email: str, password: str, ip: str | None) -> Login:
         """A new session, or, for a person with TOTP, a sign-in waiting for the second
-        factor (`totp/sign_in.py`): the password alone opens no session then."""
+        factor (`totp/sign_in.py`): the password alone opens no session then. A process
+        that started before the migration first catches up (`setup/catch_up.py`, RS-1),
+        so the HERD_BOOTSTRAP_* owner signs in without a browser asking first."""
+        await when_waiting(self.session, self.settings)
         try:
             async with password_work():  # refused at once, before any query, when full
                 user = await self._login(email, password, ip)

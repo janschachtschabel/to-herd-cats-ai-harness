@@ -1016,7 +1016,10 @@ Seit dem 18.12.2026, Teil von 1.1.0. Keine neue Laufzeit-Abhängigkeit, keine ne
 Schleife, kein neuer Prozess; eine Tabelle mit einer Zeile (`installation_setup`,
 Migration `f9d5b3a7c1e4`) und die Einstellung `HERD_SETUP_ENABLED` (nur API).
 
-- **Laufzeit:** Nur die Einrichtungsrouten fragen danach, keine gewöhnliche Anfrage.
+- **Laufzeit:** Nur die Einrichtungsrouten fragen danach, keine gewöhnliche Anfrage
+  (die Anmeldung mit Passwort und der Start einer Anmeldung über einen Anbieter nur in
+  einem Prozess, der vor der Migration startete und noch wartet: sonst ein Merker im
+  Prozess).
   Ist die Einrichtung zu, merkt sich das jeder API-Prozess, und `GET /api/setup/status`
   (die Anmeldeseite fragt bei jedem Aufruf) antwortet ohne Datenbank; solange sie offen
   ist, mit zwei kleinen Abfragen (die Zeile, ob es eine Person gibt). Ein Prozess, der

@@ -18,8 +18,8 @@ from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
-from app.modules.orgs.service import ensure_bootstrap
-from app.modules.setup import state
+from app.modules.orgs.service import ensure_bootstrap, found_installation
+from app.modules.setup import catch_up, state
 from app.modules.setup.state import Standing
 from app.modules.users.models import User
 from tests.factories import MakeUser, login
@@ -156,14 +156,16 @@ async def test_an_empty_database_waits_and_the_variables_make_the_owner_once_mig
     assert me["user"]["email"] == "chefin@example.com"
 
 
-async def test_a_guessable_password_caught_up_makes_nobody_and_stays_closed(
+async def test_a_guessable_password_caught_up_makes_nobody_and_keeps_waiting(
     fresh: Fresh,
     client: AsyncClient,
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """A start after the migration would end with exit 4; a process already serving
-    makes nobody, logs `bootstrap.refused` and keeps the wizard shut."""
+    """Review RS-2: a start after the migration would end with exit 4; a process already
+    serving makes nobody, logs one error `bootstrap.refused` by its code (never the
+    password), and keeps waiting: each later call judges again, and people made
+    meanwhile close it."""
     app_settings = get_settings()
     monkeypatch.setattr(app_settings, "bootstrap_admin_email", "chefin@example.com")
     monkeypatch.setattr(app_settings, "bootstrap_admin_password", SecretStr("password1234"))
@@ -173,6 +175,59 @@ async def test_a_guessable_password_caught_up_makes_nobody_and_stays_closed(
     await _migrate(session, "installation_setup", "app_user")
     caplog.clear()
     assert (await client.get("/api/setup/status")).json() == {"open": False}
-    assert "bootstrap.refused" in caplog.text and "password1234" not in caplog.text
+    answer = await client.post(
+        "/api/auth/login",
+        json={"email": "chefin@example.com", "password": "password1234"},
+        headers=CSRF,
+    )
+    assert answer.status_code == 401
+    assert (await client.get("/api/setup/status")).json() == {"open": False}
+    refusals = [r for r in caplog.records if r.getMessage() == "bootstrap.refused"]
+    assert [(r.levelname, getattr(r, "reason", None)) for r in refusals] == [
+        ("ERROR", "auth.password_common")
+    ]
+    assert "password1234" not in caplog.text
     assert await _people(session) == 0
+    assert state.waiting() and not state.closed_for_good()
+
+    await found_installation(  # e.g. by a process of the release before
+        session,
+        org_name="Org",
+        email="jemand@example.com",
+        name="Jemand",
+        password="lantern-orbit-73-q",
+        marked=False,
+    )
+    assert (await client.get("/api/setup/status")).json() == {"open": False}
     assert not state.waiting() and state.closed_for_good()
+    assert await _people(session) == 1
+
+
+async def test_an_oidc_start_catches_up_too(
+    fresh: Fresh, client: AsyncClient, app_env: None
+) -> None:
+    """Review RS-1: an OIDC sign-in's start catches up as the password sign-in does."""
+    session = fresh.session
+    await _hide(session, "installation_setup", "app_user")
+    assert await ensure_bootstrap(session, settings_with(**ENV)) is Standing.WAITING
+    await _migrate(session, "installation_setup", "app_user")
+    answer = await client.get("/api/auth/oidc/nirgends/start")
+    assert answer.status_code == 302
+    assert await _people(session) == 1
+    assert not state.waiting()
+
+
+async def test_a_sign_in_while_not_waiting_never_catches_up(
+    fresh: Fresh, client: AsyncClient, make_user: MakeUser, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Review RS-1: once not waiting, the sign-in reads only the in-process flag."""
+
+    async def refuse(*_: object) -> None:
+        raise AssertionError("caught up while not waiting")
+
+    monkeypatch.setattr(catch_up, "catch_up", refuse)
+    await make_user(email="anna@example.com")
+    assert not state.waiting()
+    me = await login(client, "anna@example.com")
+    assert me["user"]["email"] == "anna@example.com"
+    assert (await client.get("/api/auth/oidc/nirgends/start")).status_code == 302

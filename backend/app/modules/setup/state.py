@@ -7,8 +7,9 @@ without setting it, so people close it too, and the next start sets the mark.
 
 "Closed" is final, so a process remembers it and asks the database no more; "open" is
 read again every time. A process that started before the migration (review SU-1)
-*waits*: closed while it waits, and the setup routes judge it afresh once the tables
-exist (`setup/catch_up.py`). `forget()` exists for tests only."""
+*waits*: closed while it waits, and the setup routes, the password sign-in and an OIDC
+sign-in's start judge it afresh once the tables exist (`setup/catch_up.py`). `forget()`
+exists for tests only."""
 
 from enum import StrEnum
 
@@ -28,6 +29,7 @@ class Standing(StrEnum):
 
 _closed = False
 _waiting = False
+_refused = False
 
 
 def closed_for_good() -> bool:
@@ -37,9 +39,10 @@ def closed_for_good() -> bool:
 
 def forget() -> None:
     """Tests only: a new database may be empty again."""
-    global _closed, _waiting
+    global _closed, _waiting, _refused
     _closed = False
     _waiting = False
+    _refused = False
 
 
 def waiting() -> bool:
@@ -50,6 +53,15 @@ def waiting() -> bool:
 def wait_for_migration() -> None:
     global _waiting
     _waiting = True
+
+
+def first_refusal() -> bool:
+    """True the first time a waiting process meets a guessable bootstrap password, so
+    it logs the refusal once however often it judges again (review RS-2)."""
+    global _refused
+    first = not _refused
+    _refused = True
+    return first
 
 
 def caught_up() -> None:

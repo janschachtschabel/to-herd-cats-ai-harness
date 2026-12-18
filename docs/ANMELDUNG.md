@@ -74,9 +74,16 @@ die neue Tabelle noch aus (ein Update), gibt es niemanden und stehen
 `HERD_BOOTSTRAP_ADMIN_*`, legt er die Inhaberin gleich an, wie es 1.0.0 tat. Sonst (eine
 leere Datenbank) holt er nach der Migration ohne Neustart nach, was ein späterer Start
 täte: Beim ersten Aufruf einer Einrichtungsroute (die Anmeldeseite fragt bei jedem
-Aufruf nach) legt er die Inhaberin aus der Umgebung an oder öffnet die Einrichtung und
-schreibt den Code einmal ins Protokoll (`setup.caught_up`). Gewöhnliche Anfragen lösen
-das nie aus.
+Aufruf nach), einer Anmeldung mit Passwort (auch über die API allein, etwa ein Skript)
+oder dem Start einer Anmeldung über einen Anbieter legt er die Inhaberin aus der
+Umgebung an oder öffnet die Einrichtung und schreibt den Code einmal ins Protokoll
+(`setup.caught_up`). Andere Anfragen lösen das nie aus, und wartet der Prozess nicht
+mehr, prüfen auch diese drei nichts. Ist `HERD_BOOTSTRAP_ADMIN_PASSWORD` dann leicht zu
+erraten, legt er niemanden an, schreibt einmal den Fehler `bootstrap.refused` mit dem
+Grund (`auth.password_common` oder `auth.password_context`, nie das Passwort) und
+wartet weiter; die Anmeldung bleibt 401, bis ein neues Passwort gesetzt und der Prozess
+neu gestartet ist (ein Start nach der Migration bricht dann mit Exit-Status 4 ab, wie
+oben).
 
 API: `GET /api/setup/status` (immer 200 `{"open": true|false}`, sonst nichts),
 `POST /api/setup/code` (`{code}`: 204, 403 `setup.code_invalid`, 429 `setup.limited`)
