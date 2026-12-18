@@ -8,7 +8,14 @@ from pathlib import Path
 import app
 
 CONVERSION = Path(app.__file__).parent / "modules/conversion"
-REFUSED = ("sqlalchemy", "app.core.db", "app.modules.drive", "app.modules.wiki", "fastapi")
+REFUSED = (
+    "sqlalchemy",
+    "app.core.db",
+    "app.core.config",
+    "app.modules.drive",
+    "app.modules.wiki",
+    "fastapi",
+)
 
 
 def _imports(path: Path) -> set[str]:
@@ -23,6 +30,6 @@ def _imports(path: Path) -> set[str]:
 
 def test_conversion_imports_no_database_and_no_drive() -> None:
     files = sorted(CONVERSION.glob("*.py"))
-    assert {p.name for p in files} >= {"registry.py", "texts.py", "tables.py"}
+    assert {p.name for p in files} >= {"registry.py", "texts.py", "tables.py", "child.py"}
     for path in files:
         assert not any(name.startswith(REFUSED) for name in _imports(path)), path
