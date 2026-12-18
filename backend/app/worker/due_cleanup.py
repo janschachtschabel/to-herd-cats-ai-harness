@@ -8,12 +8,14 @@ pass walks the calendar notifications), expired rows (`upkeep.py`), with the
 periods of `core/retention.py`, and the conversion rows text attachments of before
 the conversion lack (`wiki/conversion_repository.backfill`, plan M5 rest decision 5:
 at most every BACKFILL_EVERY_SECONDS one batch of BACKFILL_BATCH, oldest first, so
-old files come in slowly and never crowd new uploads out of the conversion loop).
+old files come in slowly and never crowd new uploads out of the conversion loop;
+by id from the last one queued, until a pass finds the rest, review M5 RA3-6).
 Each part runs whatever the others did; the first error is raised after the last
 (review G3-2). `DueLoop` takes it as a base class."""
 
 import logging
 import time
+import uuid
 from collections.abc import Awaitable, Callable
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -54,6 +56,8 @@ class DueCleanup:
     _last_cleanup: float | None
     _last_reminder_cleanup: float | None
     _last_backfill: float | None
+    _backfilled_to: uuid.UUID | None  # the last attachment the backfill queued
+    _backfill_done: bool  # a pass found fewer than a batch: nothing left before
 
     async def cleanup_if_due(self) -> tuple[int, int, int] | None:
         """`cleanup` at most every CLEANUP_EVERY_SECONDS; None when not yet."""
@@ -121,11 +125,20 @@ class DueCleanup:
 
     async def backfill_conversions(self) -> int:
         """Queue one batch of text attachments that have no conversion row yet (made
-        before conversions were kept), oldest first, due now; how many."""
+        before conversions were kept), oldest first, due now; how many. Each pass reads
+        on after the last one it queued, and once a pass finds fewer than a batch the
+        process stops looking (review M5 RA3-6: every later attachment gets its row
+        with its upload; a type newly converted comes with a release, so a restart)."""
+        if self._backfill_done:
+            return 0
         async with self.database.session_factory() as session, session.begin():
-            return await ConversionRepository(session).backfill(
-                sorted(CONVERTED), self.clock.now(), BACKFILL_BATCH
+            made = await ConversionRepository(session).backfill(
+                sorted(CONVERTED), self.clock.now(), BACKFILL_BATCH, after=self._backfilled_to
             )
+        if made:
+            self._backfilled_to = made[-1]
+        self._backfill_done = len(made) < BACKFILL_BATCH
+        return len(made)
 
     async def _batches(self, step: Callable[[AsyncSession], Awaitable[int]]) -> int:
         removed = 0

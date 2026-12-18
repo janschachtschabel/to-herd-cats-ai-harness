@@ -9,7 +9,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 
-from sqlalchemy import func, literal, or_, select
+from sqlalchemy import func, literal, or_, select, true
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -77,9 +77,13 @@ class ConversionRepository:
         ).one_or_none()
         return None if row is None else ToConvert(row[0], row[1], int(row[2]))
 
-    async def backfill(self, mimes: Sequence[str], now: datetime, limit: int) -> int:
-        """Rows for at most `limit` attachments of these types that have none (oldest
-        ids first), due at `now`; how many were made."""
+    async def backfill(
+        self, mimes: Sequence[str], now: datetime, limit: int, *, after: uuid.UUID | None = None
+    ) -> list[uuid.UUID]:
+        """Rows for at most `limit` attachments of these types that have none, by id
+        from after `after` on, due at `now`; the ids made, in order. Each attachment is
+        read `FOR KEY SHARE` (review M5 RA3-5): one being deleted meanwhile is waited
+        for and passed over, never a foreign-key error of the whole batch."""
         missing = (
             select(
                 Attachment.id,
@@ -89,12 +93,14 @@ class ConversionRepository:
             )
             .where(
                 Attachment.mime.in_(list(mimes)),
+                true() if after is None else Attachment.id > after,
                 ~select(AttachmentConversion.attachment_id)
                 .where(AttachmentConversion.attachment_id == Attachment.id)
                 .exists(),
             )
             .order_by(Attachment.id)
             .limit(limit)
+            .with_for_update(read=True, key_share=True, of=Attachment)
         )
         stmt = (
             insert(AttachmentConversion)
@@ -102,7 +108,7 @@ class ConversionRepository:
             .on_conflict_do_nothing()
             .returning(AttachmentConversion.attachment_id)
         )
-        return len((await self.session.execute(stmt)).all())
+        return sorted((await self.session.scalars(stmt)).all())
 
     async def backlog(self) -> int:
         count = await self.session.scalar(

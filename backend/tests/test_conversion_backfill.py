@@ -2,15 +2,19 @@
 task 3): the due loop's cleanup queues them, at most every BACKFILL_EVERY_SECONDS one
 batch of BACKFILL_BATCH, oldest first; a failure of that part stops no other part."""
 
+import asyncio
 import time
 import uuid
-from datetime import timedelta
+from collections.abc import Sequence
+from datetime import datetime, timedelta
+from typing import Any
 
 import pytest
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, text
 
 from app.core.models_base import utcnow
 from app.modules.wiki.conversion_models import AttachmentConversion, ConversionState
+from app.modules.wiki.conversion_repository import ConversionRepository
 from app.modules.wiki.models import Attachment
 from app.worker import due_cleanup
 from app.worker.due import DueLoop
@@ -126,3 +130,55 @@ async def test_a_failing_backfill_stops_no_other_part(
     assert ran == ["expiry"]
     failed = [r for r in caplog.records if r.getMessage() == "due.cleanup_part_failed"]
     assert [getattr(r, "part", None) for r in failed] == ["conversion_backfill"]
+
+
+async def test_a_pass_after_one_that_found_the_rest_reads_nothing(
+    real_db: RealDb, make_real_client: MakeRealClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Review M5 RA3-6: each pass reads on from the last attachment it queued, and once
+    one found fewer than a batch, this process never scans again (uploads get their row
+    with the upload; a new convertible type comes with a new release, a restart)."""
+    made = await _old_attachments(real_db, make_real_client, texts=250)
+    asked: list[uuid.UUID | None] = []
+    real = ConversionRepository.backfill
+
+    async def watched(
+        self: ConversionRepository, mimes: Sequence[str], now: datetime, limit: int, **kw: Any
+    ) -> list[uuid.UUID]:
+        asked.append(kw.get("after"))
+        return await real(self, mimes, now, limit, **kw)
+
+    monkeypatch.setattr(ConversionRepository, "backfill", watched)
+    loop = DueLoop(real_db.database, clock=SettableClock(utcnow()))
+    assert [await loop.backfill_conversions() for _ in range(4)] == [200, 50, 0, 0]
+    assert asked == [None, sorted(made)[199]]
+
+
+async def test_a_deletion_meanwhile_never_fails_the_batch(
+    real_db: RealDb, make_real_client: MakeRealClient
+) -> None:
+    """Review M5 RA3-5: an attachment deleted while the backfill reads it is passed
+    over, never an error of the whole batch."""
+    made = await _old_attachments(real_db, make_real_client, texts=3)
+    loop = DueLoop(real_db.database, clock=SettableClock(utcnow()))
+    async with real_db.database.session_factory() as deleting, deleting.begin():
+        await deleting.execute(delete(Attachment).where(Attachment.id == made[0]))
+        backfill = asyncio.ensure_future(loop.backfill_conversions())
+        await _waits_for_a_lock(real_db)
+    assert await backfill == 2
+    assert await _queued(real_db) == sorted(made[1:])
+
+
+async def _waits_for_a_lock(real_db: RealDb) -> None:
+    for _ in range(500):
+        async with real_db.database.session_factory() as session:
+            waiting = await session.scalar(
+                text(
+                    "SELECT count(*) FROM pg_stat_activity WHERE wait_event_type = 'Lock' "
+                    "AND datname = current_database()"
+                )
+            )
+        if waiting:
+            return
+        await asyncio.sleep(0.01)
+    raise AssertionError("the backfill never waited for the deletion")
