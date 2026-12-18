@@ -1,8 +1,10 @@
-"""A Drive file's text as a page's Markdown (plan M11 decision 10, task 6), pure: the
-converters `takeover.CONVERTERS` holds for text, Markdown and HTML (Google Slides come
-as text, Google Docs as Markdown). Each takes the bytes Google gave (UTF-8, a bad
-sequence as U+FFFD, a byte order mark dropped) and gives `Markdown(text, truncated)`
-of at most `MAX_CHARS` characters (a page's `MAX_CONTENT_CHARS`), cut at a line's end.
+"""A file's text as a page's Markdown (plan M11 decision 10, task 6; moved from `drive`
+by plan M5 rest, decision 1), pure: the converters `registry.CONVERTERS` holds for
+text, Markdown and HTML (Google Slides come as text, Google Docs as Markdown). Each
+takes the file's bytes (UTF-8, a bad sequence as U+FFFD, a byte order mark dropped) and
+gives `Markdown(text, truncated)` of at most `MAX_CHARS` characters (a page's
+`wiki.models.MAX_CONTENT_CHARS`, written here so the module imports no database
+model), cut at a line's end.
 
 - Markdown stays Markdown, cleaned (`html_writer.clean`: no NUL, no control character
   but tab and line feed, U+2028/2029 as line feeds), without reference definitions of
@@ -17,16 +19,17 @@ of at most `MAX_CHARS` characters (a page's `MAX_CONTENT_CHARS`), cut at a line'
   gone; no raw HTML leaves, `<` as an entity), never kept as markup."""
 
 import re
+from collections.abc import Iterator
 from typing import NamedTuple
 
 from app.core.html_text import to_markdown
 from app.core.html_writer import clean, markdown_text
-from app.modules.wiki.models import MAX_CONTENT_CHARS
 
-MAX_CHARS = MAX_CONTENT_CHARS
+MAX_CHARS = 200_000  # a page's `MAX_CONTENT_CHARS` (`tests/test_conversion_registry.py`)
 _DATA_REFERENCE = re.compile(r"^ {0,3}\[[^\]\n]{1,999}\]:[ \t]*<?data:", re.IGNORECASE)
 # What acts only at a line's start once inline marks are escaped: a list's bullet, a
 # setext underline or rule, an ordered list's number and delimiter.
+_BLANK_LINE = re.compile(r"\n[ \t]*\n")
 _LINE_START = re.compile(r"^(?:[-+=]|[0-9]+(?=[.)]))")
 
 
@@ -55,12 +58,30 @@ def from_markdown(data: bytes) -> Markdown:
 
 
 def from_text(data: bytes) -> Markdown:
+    """Paragraph by paragraph, stopping once more than `MAX_CHARS` are written: `cut`
+    keeps only the first `MAX_CHARS` and asks only whether there are more, so the
+    result is what writing every paragraph gives
+    (`tests/test_conversion_fixes.py`)."""
     text = clean(decoded(data).replace("\r\n", "\n").replace("\r", "\n"))
-    paragraphs = [p for p in re.split(r"\n[ \t]*\n", text) if p.strip()]
-    written = "\n\n".join(
-        "\\\n".join(_plain_line(line) for line in p.strip("\n").split("\n")) for p in paragraphs
-    )
-    return cut(written)
+    written: list[str] = []
+    size = -2  # no separator before the first paragraph
+    for p in _paragraphs(text):
+        if not p.strip():
+            continue
+        written.append("\\\n".join(_plain_line(line) for line in p.strip("\n").split("\n")))
+        size += 2 + len(written[-1])
+        if size > MAX_CHARS:
+            break
+    return cut("\n\n".join(written))
+
+
+def _paragraphs(text: str) -> Iterator[str]:
+    """`re.split(_BLANK_LINE, text)`, one piece at a time."""
+    start = 0
+    for blank in _BLANK_LINE.finditer(text):
+        yield text[start : blank.start()]
+        start = blank.end()
+    yield text[start:]
 
 
 def _plain_line(line: str) -> str:
