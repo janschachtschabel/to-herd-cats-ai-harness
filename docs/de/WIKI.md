@@ -236,9 +236,11 @@ ZIP) bekommen keinen Zustand.
   keine. Gesucht wird im Text, nie im Dateinamen; eine Datei erscheint nur, wo ihre
   Seite erscheinen würde (kein Entwurf ohne Bearbeitungsrecht, kein Papierkorb, kein
   fremder Bereich, mit `space_id` nur dieser). Erfasst wird der ganze Text, außer wenn
-  PostgreSQL ihn nicht in einen Suchindex fasst (über 1 MiB Wortformen, bei sehr
-  vielen verschiedenen kurzen Wörtern): dann nur sein Anfang, so viel hineinpasst, und
-  der Ausschnitt kommt aus diesem Anfang. Eine Suche nur mit ausgeschlossenen Wörtern
+  er nahe an das kommt, was PostgreSQL in einen Suchindex fasst (über 3/4 seiner 1 MiB
+  Wortformen, bei sehr vielen verschiedenen kurzen Wörtern; der Abstand bewahrt eine
+  Wiederherstellung unter einer anderen PostgreSQL-Version vor dem Scheitern): dann nur
+  sein Anfang, so viel innerhalb davon bleibt, und der Ausschnitt kommt aus diesem
+  Anfang. Eine Suche nur mit ausgeschlossenen Wörtern
   (`-wort`) findet keine Datei (der Suchindex könnte sie nicht bedienen); gewertet
   wird eine Datei erst, wenn feststeht, dass die Person sie sehen darf. Agenten lesen den Text mit `read_attachment`
   ([AGENTEN.md](AGENTEN.md#dateien-lesen-seit-m5-rest)).
