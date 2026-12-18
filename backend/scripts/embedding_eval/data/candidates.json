@@ -1,0 +1,86 @@
+{
+  "_comment": "Candidates of plan M5 rest, decision 14. Before a model is measured, read its model card at the revision measured, set its prefixes from the card, pin `revision` to the commit and set `card_checked` true. `measure.py` refuses an unchecked entry: a missing prefix silently worsens a model.",
+  "embedders": {
+    "m2v-qwen3-4b-256-edu": {
+      "repo": "JanSchachtschabel/m2v-qwen3-4b-256-edu",
+      "revision": null,
+      "library": "model2vec",
+      "query_prefix": "",
+      "document_template": "{text}",
+      "trust_remote_code": false,
+      "card_checked": false,
+      "static": true
+    },
+    "granite-embedding-97m-multilingual-r2": {
+      "repo": "ibm-granite/granite-embedding-97m-multilingual-r2",
+      "revision": null,
+      "library": "sentence-transformers",
+      "query_prefix": "",
+      "document_template": "{text}",
+      "trust_remote_code": false,
+      "card_checked": false,
+      "static": false
+    },
+    "granite-embedding-97m-multilingual-r2-onnx-int8": {
+      "repo": "ibm-granite/granite-embedding-97m-multilingual-r2",
+      "revision": null,
+      "library": "sentence-transformers",
+      "backend": "onnx",
+      "onnx_file": null,
+      "query_prefix": "",
+      "document_template": "{text}",
+      "trust_remote_code": false,
+      "card_checked": false,
+      "static": false
+    },
+    "embeddinggemma-2": {
+      "repo": "google/embeddinggemma-2",
+      "revision": null,
+      "library": "sentence-transformers",
+      "query_prefix": "task: search result | query: ",
+      "document_template": "title: {title} | text: {text}",
+      "trust_remote_code": false,
+      "card_checked": false,
+      "static": false
+    },
+    "snowflake-arctic-embed-m-v2.0": {
+      "repo": "Snowflake/snowflake-arctic-embed-m-v2.0",
+      "revision": null,
+      "library": "sentence-transformers",
+      "query_prefix": "query: ",
+      "document_template": "{text}",
+      "trust_remote_code": true,
+      "card_checked": false,
+      "static": false
+    },
+    "snowflake-arctic-embed-l-v2.0": {
+      "repo": "Snowflake/snowflake-arctic-embed-l-v2.0",
+      "revision": null,
+      "library": "sentence-transformers",
+      "query_prefix": "query: ",
+      "document_template": "{text}",
+      "trust_remote_code": false,
+      "card_checked": false,
+      "static": false,
+      "reference_only": true
+    }
+  },
+  "rerankers": {
+    "multilingual-reranker-small": {
+      "repo": "Horizon-Labs/multilingual-reranker-small",
+      "revision": null,
+      "backend": "onnx",
+      "onnx_file": "onnx/model_quantized.onnx",
+      "trust_remote_code": false,
+      "card_checked": false
+    },
+    "lupe-multilingual-reranker-base": {
+      "repo": "syntriq/lupe-multilingual-reranker-base",
+      "revision": null,
+      "backend": "onnx",
+      "onnx_file": null,
+      "trust_remote_code": false,
+      "card_checked": false
+    }
+  }
+}
