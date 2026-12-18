@@ -11,12 +11,17 @@ Each test fails at d6c9be1 and should pass once its finding is fixed.
 """
 
 from datetime import timedelta
+from pathlib import Path
 
 import pytest
 from httpx import AsyncClient
 
+from app.core.config import get_settings
 from app.core.models_base import utcnow
+from app.modules.conversion.bounded import TooCostly
+from app.modules.conversion.registry import Markdown
 from app.modules.wiki.conversion_models import AttachmentConversion, ConversionState
+from app.worker import conversion
 from app.worker.conversion import LEASE, ConversionLoop
 from tests.factories import login
 from tests.factories_conversion import conversion_of, team_page, uploaded
@@ -66,3 +71,32 @@ async def test_ra3_1_a_text_the_search_vector_refuses_does_not_stay_queued_for_e
     # Settled one way or the other (done with a vector that fits, or failed by a code):
     # never a row every worker takes again after each lease.
     assert row.state != ConversionState.QUEUED
+
+
+async def test_ra3_3_a_file_that_uses_its_cpu_time_up_fails_at_the_largest_setting(
+    real_db: RealDb,
+    make_real_client: MakeRealClient,
+    clock: SettableClock,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("HERD_CONVERT_CPU_SECONDS", "300")
+    get_settings.cache_clear()
+    owner = await _owner(real_db, make_real_client)
+    body = await uploaded(owner, await team_page(owner), "teuer.txt", b"Hallo\n")
+    asked: list[int] = []
+
+    async def burns_its_cpu_time(path: Path, mime: str, *, cpu_seconds: int) -> Markdown:
+        asked.append(cpu_seconds)
+        clock.advance(timedelta(seconds=cpu_seconds))  # killed by RLIMIT_CPU at the earliest
+        raise TooCostly
+
+    monkeypatch.setattr(conversion, "convert_bounded", burns_its_cpu_time)
+    loop = ConversionLoop(real_db.database, clock=clock, paused=lambda: False)
+    try:
+        await loop.round()
+        row = await _row(real_db, body["id"])
+        assert asked == [300]
+        assert row is not None
+        assert (row.state, row.error_code) == (ConversionState.FAILED, "conversion.too_costly")
+    finally:
+        get_settings.cache_clear()
