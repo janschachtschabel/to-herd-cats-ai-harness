@@ -13,6 +13,7 @@ from sqlalchemy import update
 
 from app.modules.agents.actor import Reads
 from app.modules.agents.journal import replay
+from app.modules.agents.past_runs_repository import event_reads
 from app.modules.agents.read_repository import ReadRepository
 from app.modules.agents.run_models import EventKind, RunEvent, StopReason
 from app.modules.agents.step_records import tool_content
@@ -212,3 +213,11 @@ def test_a_replay_restores_the_files_read() -> None:
     }
     reads = replay([RunEvent(kind=EventKind.TOOL_CALL, seq=1, content=noted)]).reads
     assert reads.attachments == {file_id} and reads.pages == {page_id}
+
+
+def test_past_runs_carry_the_files_read() -> None:
+    """`search_past_runs` judges a past run by what it read, its files too: one locked
+    since is no hit (`ReadRepository.now` on the whole run's reads)."""
+    file_id = uuid.uuid4()
+    noted = event_reads({"spaces": [], "read": {"attachments": [str(file_id)]}})
+    assert noted.attachments == {file_id}

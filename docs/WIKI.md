@@ -187,10 +187,17 @@ ZIP) bekommen keinen Zustand.
   ihrer Seite. Wer die Seite der Datei nicht liest (Entwurf ohne Bearbeitungsrecht,
   Papierkorb, fremder Bereich), bekommt dieselbe Antwort wie für eine unbekannte Datei;
   eine Verwalterin außerhalb des Bereichs erreicht sie wie den Download, protokolliert.
-- **Was es noch nicht gibt:** Die Suche und Agenten lesen den Text erst ab dem nächsten
-  Schritt (M5-Rest Task 5). Für die Suche wird der ganze Text erfasst,
-  außer wenn PostgreSQL ihn nicht in einen Suchindex fasst (über 1 MiB Wortformen, bei
-  sehr vielen verschiedenen kurzen Wörtern): dann nur sein Anfang, so viel hineinpasst.
+- **Suche und Agenten** (M5-Rest Task 5, bisher nur in der API, die Oberfläche folgt):
+  `GET /api/search` findet umgewandelte Dateien (`type` `file`: Datei-ID, Seite,
+  Dateiname, Bereich, Ausschnitt mit `⟦…⟧`) mit Seiten, Nachrichten und Tickets in
+  einer Rangfolge; `types=file` sucht nur Dateien, mit Schlagworten (`tag`) kommen
+  keine. Gesucht wird im Text, nie im Dateinamen; eine Datei erscheint nur, wo ihre
+  Seite erscheinen würde (kein Entwurf ohne Bearbeitungsrecht, kein Papierkorb, kein
+  fremder Bereich, mit `space_id` nur dieser). Erfasst wird der ganze Text, außer wenn
+  PostgreSQL ihn nicht in einen Suchindex fasst (über 1 MiB Wortformen, bei sehr
+  vielen verschiedenen kurzen Wörtern): dann nur sein Anfang, so viel hineinpasst, und
+  der Ausschnitt kommt aus diesem Anfang. Agenten lesen den Text mit `read_attachment`
+  ([AGENTEN.md](AGENTEN.md#dateien-lesen-seit-m5-rest)).
 - **Betrieb:** Die Einstellungen stehen in
   [KONFIGURATION.md](KONFIGURATION.md#dateien-und-anhänge), samt der Regel für den
   Speicher des Workers (Worker plus ein Kindprozess bei `HERD_CONVERT_MAX_BYTES`:

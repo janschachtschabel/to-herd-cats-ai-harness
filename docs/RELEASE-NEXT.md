@@ -68,6 +68,17 @@ ein Zurückbau braucht `contract_of` einer freigegebenen Revision
   Limit von mindestens 1Gi). Ein Worker ohne gemeinsamen Dateien-Speicher (S3, ohne
   `persistence`) bekommt ein `emptyDir` unter `/data` für die Kopie der Datei während
   der Umwandlung ([`KONFIGURATION.md`](KONFIGURATION.md#dateien-und-anhänge)).
+- **Suche und Agenten lesen Dateien** (M5 Rest Task 5, nur die API; die Oberfläche
+  folgt): `GET /api/search` findet auch umgewandelte Dateien (`type` `file`, mit Seite,
+  Dateiname und Ausschnitt; `types=file` allein), in einer Rangfolge und mit einem
+  Cursor über alle Arten; gesucht wird im Text der Datei, nie im Namen; eine Datei
+  erscheint nur, wo ihre Seite erscheinen würde, mit Schlagworten keine. Agenten
+  finden Dateien mit `search` und lesen ihren Text mit dem neuen Werkzeug
+  `read_attachment` (Stufe 1; der Katalog hat 38 Werkzeuge), nur wo der Lauf die Seite
+  lesen darf und weder Datei noch Seite für KI gesperrt sind; eine Sperre danach
+  beendet den Lauf. Auch über `/mcp` angeboten, nach den Regeln von `read_page`
+  ([`AGENTEN.md`](AGENTEN.md#dateien-lesen-seit-m5-rest),
+  [`MCP.md`](MCP.md#werkzeuge)).
 
 ## Einstellungen
 
