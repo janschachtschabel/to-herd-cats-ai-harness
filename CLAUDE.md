@@ -209,7 +209,7 @@ the whole app with the demo data in `docs/demo/final.md` (final package Task 12:
 findings table, the Clara read probe). The tour in pictures (`docs/TOUR.md`,
 `docs/de/RUNDGANG.md`): `e2e/walk/tour.mjs` (`npm run tour`, `HERD_WALK_LANG` en|de,
 `HERD_WALK_PASSWORD` from the environment only) sets up a fresh installation through
-the wizard, loads the demo in that language and takes 39 stations as
+the wizard, loads the demo in that language and takes 40 stations as
 `e2e/tour-screens/<lang>/NN-<name>.png` (ignored; same names in both languages, the run
 fails on any finding); `node e2e/scripts/tour-images.mjs` turns them into
 `docs/images/tour/<lang>/NN-<name>.webp` (≤ 1,440 px, Chromium's encoder), which
@@ -2807,6 +2807,16 @@ both languages. The interface review against unslop (CC BY 4.0) is
   people}.py`). The load test's calendar scenario: `deploy/compose/loadmix.py
   --scenario calendar` (`loadcalendar.py`, free/busy on every fifth turn to stay below
   its limit; `loadsetup.py --events N`).
+- Conversion measurement (M5 rest Task 7, Steckbrief „Gemessen: Umwandlung von Anhängen
+  (M5-Rest)“): `HERD_MEASURE_DATABASE_URL=… uv run python -m scripts.measure_conversion
+  --out run.json` (the same database rule as below): `FILES` 200 attachments of 200 KiB
+  (text, Markdown, CSV, HTML by turns, `file_of`) stored through
+  `AttachmentService.add` into a data directory the worker process reads, made due at
+  once and the outbox's channel notified; targets fixed in the file (`TARGETS`: ≤ 120 s,
+  the worker's RSS growth ≤ 50 MiB, a child ≤ 300 MiB, none failed; `misses`, exit 1),
+  the child's peak measured apart by `RUSAGE_CHILDREN` in a process whose only child it
+  is (`child_peak_mib`). Measured 18.12.2026: 25.5–26.2 s, growth 2–3 MiB, child
+  16.3 MiB, all met. Tests `test_measure_conversion.py`.
 - Mail measurements (M11 Task 23, Steckbrief „E-Mail (M11)“, `docs/MAIL.md` „Grenzen“):
   `HERD_MEASURE_DATABASE_URL=… uv run python -m scripts.measure_mail <command> --out
   run.json` (the URL never on the command line; a database whose name holds no
@@ -3762,7 +3772,15 @@ both languages. The interface review against unslop (CC BY 4.0) is
   second, so a mail never seems older than `intake_since`), the app with
   `HERD_MAIL_ALLOWED_HOSTS=localhost` and `HERD_MAIL_POLL_MINUTES=1`. No Gmail in the
   browser (the backend's Gmail stub proves it). `tests/test_e2e_mail_drive_stubs.py`
-  holds the two processes. The walk (final package Task 12, `e2e/walk/`, `npm run walk`
+  holds the two processes. Attachment conversion (M5 rest Task 7):
+  `attachments-convert.spec.mjs` (fixtures `e2e/fixtures/files/`: CSV, HTML with a
+  script, style and `javascript:` link, a whitespace-only text, a text for the search;
+  `helpers.uploadFixture` reads the upload's answer through `page.route` and
+  `route.fetch`, as Chromium may evict an upload's body, and `attachmentRow`): states,
+  previews (no script ran, no style), „Als Seite anlegen“, a viewer's sight and the
+  file search, an outsider finding nothing. The walk and the tour show the preview of
+  the demo's table (`team-nord-anhang-vorschau`, tour `40-attachment-preview`, taken
+  last so earlier numbers stay). The walk (final package Task 12, `e2e/walk/`, `npm run walk`
   with its own `walk.config.mjs` on the same `global-setup.mjs`): the owner loads the
   demo through the UI, then Anna, Ben and Clara walk every view (also English, dark,
   390 px) and each station is a full-page picture `NN-<area>-<view>.png` in
@@ -4015,7 +4033,10 @@ cd backend && HERD_DEMO_ADMIN_PASSWORD=… HERD_DEMO_PASSWORD=… \
   in `HERD_MCP_ALLOWED_HOSTS`), `mail.py` (only with `--mail-stub URL`, the mail
   stub's control: mail on, the team mailbox „Team Nord Post“ with its intake, a
   customer's mail delivered, an offer left as a draft; `HERD_MAIL_ALLOWED_HOSTS`),
-  `summary.py` (the seed's last line), `pages.py`, shared API helpers in
+  `summary.py` (the seed's last line), `pages.py` (also `attach_files`: Anna hangs a
+  CSV table and a text file at „Urlaub“/„Leave“, by the raw upload route, queued for
+  conversion; `Seeded.files`, the summary counts them; `tests/test_demo_files.py`),
+  shared API helpers in
   `api.py`) goes through the public API only; extend it and its test with each
   milestone. Tests import the builders as `from app.demo import tickets as
   demo_tickets` and the command's `main` from `scripts.demo_seed`.
