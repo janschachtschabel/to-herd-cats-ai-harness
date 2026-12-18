@@ -2698,6 +2698,16 @@
       "AttachmentOut": {
         "description": "`url` downloads it (`?inline=1` shows raster images in the page). `mime` is what\nthe content is, whatever the upload declared. `no_ai`: locked for AI (spec 11);\n`version` guards that lock.",
         "properties": {
+          "conversion": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConversionOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -2756,7 +2766,8 @@
           "created_at",
           "url",
           "no_ai",
-          "version"
+          "version",
+          "conversion"
         ],
         "title": "AttachmentOut",
         "type": "object"
@@ -5800,6 +5811,63 @@
         ],
         "title": "ConversationOut",
         "type": "object"
+      },
+      "ConversionOut": {
+        "description": "A file's conversion to Markdown (plan M5 rest, decision 8), never its text:\n`queued`, `done` (`truncated`: cut at the page's length, `converted_at`) or `failed`\n(`error_code`: `conversion.too_large|too_costly|empty|unavailable`). `version`\nguards \"Neu umwandeln\".",
+        "properties": {
+          "converted_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Converted At"
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "state": {
+            "$ref": "#/components/schemas/ConversionState"
+          },
+          "truncated": {
+            "title": "Truncated",
+            "type": "boolean"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "state",
+          "error_code",
+          "truncated",
+          "converted_at",
+          "version"
+        ],
+        "title": "ConversionOut",
+        "type": "object"
+      },
+      "ConversionState": {
+        "enum": [
+          "queued",
+          "done",
+          "failed"
+        ],
+        "title": "ConversionState",
+        "type": "string"
       },
       "CopyTargetIn": {
         "additionalProperties": false,

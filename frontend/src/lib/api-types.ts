@@ -7431,6 +7431,7 @@ export interface components {
          *     `version` guards that lock.
          */
         AttachmentOut: {
+            conversion: components["schemas"]["ConversionOut"] | null;
             /**
              * Created At
              * Format: date-time
@@ -8525,6 +8526,29 @@ export interface components {
             /** Version */
             version: number;
         };
+        /**
+         * ConversionOut
+         * @description A file's conversion to Markdown (plan M5 rest, decision 8), never its text:
+         *     `queued`, `done` (`truncated`: cut at the page's length, `converted_at`) or `failed`
+         *     (`error_code`: `conversion.too_large|too_costly|empty|unavailable`). `version`
+         *     guards "Neu umwandeln".
+         */
+        ConversionOut: {
+            /** Converted At */
+            converted_at: string | null;
+            /** Error Code */
+            error_code: string | null;
+            state: components["schemas"]["ConversionState"];
+            /** Truncated */
+            truncated: boolean;
+            /** Version */
+            version: number;
+        };
+        /**
+         * ConversionState
+         * @enum {string}
+         */
+        ConversionState: "queued" | "done" | "failed";
         /**
          * CopyTargetIn
          * @description Where the copies of her events go (decision 15): a `two_way` link of this
