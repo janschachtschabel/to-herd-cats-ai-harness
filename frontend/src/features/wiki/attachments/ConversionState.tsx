@@ -8,6 +8,7 @@ import { ErrorSmallPrint } from '@/features/shared/states'
 import { useSpaces } from '@/features/spaces/queries'
 import type { Attachment, WikiPage } from '@/lib/api'
 import { errorMessage } from '@/lib/errors'
+import { useWiki } from '../WikiContext'
 import { AsPageDialog } from './AsPageDialog'
 import { failureKey, stateLabel } from './conversion'
 import { MarkdownPreviewDialog } from './MarkdownPreviewDialog'
@@ -58,7 +59,11 @@ export function ConversionActions({
   const { t } = useTranslation()
   const [open, setOpen] = useState<Open>(null)
   const retry = useRetryConversion(page.id)
-  const pageSpaces = useSpaces().items.filter((space) => makesPages(space.my_role))
+  // The file's own space from the wiki (with `my_role`) first, so a long space list
+  // whose first page lacks it never hides it (RA6-7); then the listed ones.
+  const own = useWiki().space
+  const listed = useSpaces().items.filter((space) => space.id !== own.id)
+  const pageSpaces = [own, ...listed].filter((space) => makesPages(space.my_role))
   const state = attachment.conversion?.state
   if (!state) return null
   const name = attachment.filename

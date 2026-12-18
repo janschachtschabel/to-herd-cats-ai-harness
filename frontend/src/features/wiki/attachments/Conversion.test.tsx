@@ -175,4 +175,21 @@ describe('the conversion of an attached file', () => {
       await within(await row('b.md')).findByRole('button', { name: 'Aus b.md eine Seite anlegen' }),
     ).toBeInTheDocument()
   })
+
+  test('the file’s own space is offered first even when the space list lacks it', async () => {
+    const file = makeAttachment({ filename: 'b.md', conversion: done })
+    const other = makeSpace({ id: 'space-2', name: 'Alle', my_role: 'editor' })
+    const { view } = setup([file], 'editor', {
+      'GET /api/spaces': page([other]),
+      'GET /api/spaces/:id/pages/tree': page([]),
+    })
+    const { user } = await view
+    await user.click(
+      await within(await row('b.md')).findByRole('button', { name: 'Aus b.md eine Seite anlegen' }),
+    )
+    const dialog = await screen.findByRole('dialog', { name: 'Als Seite anlegen' })
+    const choice = within(dialog).getByLabelText('Bereich') as HTMLSelectElement
+    expect(choice).toHaveValue('space-1')
+    expect([...choice.options].map((option) => option.text)).toEqual(['Vertrieb', 'Alle'])
+  })
 })
