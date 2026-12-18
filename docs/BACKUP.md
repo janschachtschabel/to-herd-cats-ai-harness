@@ -289,7 +289,8 @@ nothing of it: every route under `/api/admin/demo` answers like an unknown archi
 **What is made:** three people with addresses under `demo.example` (Anna, Ben and
 Clara; the owner types their password in the dialog, the app's password rules apply),
 the team space "Team Nord" with pages, channels, a direct message, a page discussion,
-tickets, sprints and a calendar with a series, answers and a reminder. If an AI model
+two attachments on the page "Leave" (a table and a text file, which the worker converts to
+Markdown), tickets, sprints and a calendar with a series, answers and a reminder. If an AI model
 is assigned to everyone (the default assignment), two agents (Hilda and Otto) are added
 as members of "Team Nord", **without a run**, and both carry two skills from the shipped
 library ("documentation" and "meeting-briefing", adopted organisation-wide; if a skill
