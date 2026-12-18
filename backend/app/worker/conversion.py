@@ -168,10 +168,11 @@ class ConversionLoop(RoundLoop):
         if self.paused():  # maintenance began meanwhile: the lease runs out
             return None
         async with self.database.session_factory() as session, session.begin():
-            row = await conversion_outcome.held(session, attachment_id, until, version)
+            now = self.clock.now()
+            row = await conversion_outcome.held(session, attachment_id, until, version, now)
             if row is None:
                 return None
-            outcome = write(row, self.clock.now())
+            outcome = write(row, now)
             await session.flush()
         return outcome
 

@@ -1,8 +1,9 @@
 """What a conversion leaves on its row (plan M5 rest, decision 6), written in the
 conversion loop's last transaction, with the row locked.
 
-- Only the worker whose lease and claimed version are still the row's writes anything
-  (`held`): one that outlived its lease, a row queued again meanwhile ("Neu umwandeln":
+- Only the worker whose lease and claimed version are still the row's, and whose
+  lease has not run out by the loop's clock, writes anything (`held`): one that
+  outlived its lease (taken over or not), a row queued again meanwhile ("Neu umwandeln":
   its lease let go, its version raised) or a row gone with its attachment takes no
   result (as `calendars/subscription_outcome.held`).
 - `done`: the text, whether it was cut, when; `failed`: one of `CODES`, at once (a file
@@ -35,10 +36,16 @@ BUSY_WAIT = timedelta(minutes=1)
 
 
 async def held(
-    session: AsyncSession, attachment_id: uuid.UUID, lease: datetime, version: int
+    session: AsyncSession,
+    attachment_id: uuid.UUID,
+    lease: datetime,
+    version: int,
+    now: datetime,
 ) -> AttachmentConversion | None:
-    """The row locked, while it is still leased to `lease` at `version`; else None
-    (nothing to write)."""
+    """The row locked, while it is still leased to `lease` at `version` and the lease
+    runs; else None (nothing to write)."""
+    if lease <= now:
+        return None
     row = await ConversionRepository(session).get(attachment_id, lock=True)
     if row is None or row.leased_until != lease or row.version != version:
         return None
