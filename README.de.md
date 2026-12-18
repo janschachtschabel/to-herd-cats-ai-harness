@@ -325,17 +325,17 @@ Google eine App ein; eine IMAP-Verbindung braucht keine.
 
 Ein Bild der Teile und wohin sie verbinden:
 
-![Überblick: Browser und Reverse-Proxy vor der API; API, Worker und Collab mit PostgreSQL, Dateien und Sicherungen; Modellanbieter, MCP, Google, IMAP/SMTP und OIDC nur über den Egress-Schutz](docs/architektur/ueberblick.svg)
+![Überblick: Browser und Reverse-Proxy vor der API; API, Worker und Collab mit PostgreSQL, Dateien und Sicherungen; Modellanbieter, MCP, Google, IMAP/SMTP und OIDC nur über den Egress-Schutz](docs/architecture/overview.svg)
 
 Im Code: Router → Service → Repository; Ereignisse gehen über die Outbox an die
 Handler des Workers und über NOTIFY und SSE in den Browser; nur `app/runtime/` spricht
 mit Pydantic AI.
 
-![Schichten: Router, Service, Repository und PostgreSQL; Outbox, Worker-Handler, NOTIFY und SSE zurück zum Browser; die Laufschleife ruft Modelle nur über app/runtime/](docs/architektur/schichten.svg)
+![Schichten: Router, Service, Repository und PostgreSQL; Outbox, Worker-Handler, NOTIFY und SSE zurück zum Browser; die Laufschleife ruft Modelle nur über app/runtime/](docs/architecture/layers.svg)
 
 Drive, Mail, Kalender und MCP: was bei uns liegt und was beim Anbieter bleibt.
 
-![Integrationen: Drive-Dateien und Mails bleiben beim Anbieter und werden bei jedem Abruf gefragt, gespeichert werden nur Verknüpfungen und Übernommenes; Kalender werden gespiegelt; MCP-Ergebnisse stehen im Journal](docs/architektur/integrationen.svg)
+![Integrationen: Drive-Dateien und Mails bleiben beim Anbieter und werden bei jedem Abruf gefragt, gespeichert werden nur Verknüpfungen und Übernommenes; Kalender werden gespiegelt; MCP-Ergebnisse stehen im Journal](docs/architecture/integrations.svg)
 
 Alle sieben Diagramme und wie sie entstehen: [`docs/architektur/README.md`](docs/de/architektur/README.md).
 

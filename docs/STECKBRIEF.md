@@ -145,7 +145,7 @@ Hybride Suche, Embeddings und Docling (M5 Tasks 8 bis 11) folgen.
 
 ## Aufbau
 
-![Überblick: Browser und Reverse-Proxy vor der API; API, Worker und Collab mit PostgreSQL, Dateien und Sicherungen; Modellanbieter, MCP, Google, IMAP/SMTP und OIDC nur über den Egress-Schutz](architektur/ueberblick.svg)
+![Überblick: Browser und Reverse-Proxy vor der API; API, Worker und Collab mit PostgreSQL, Dateien und Sicherungen; Modellanbieter, MCP, Google, IMAP/SMTP und OIDC nur über den Egress-Schutz](architecture/overview.svg)
 
 Weitere Diagramme: [`architektur/README.md`](de/architektur/README.md).
 
@@ -1007,7 +1007,7 @@ keine neue Schleife im Worker.
   antwortenden Prozesses, keine Datenbank außer der Rechteprüfung.
 - **Dateigrenze:** kein Quelltext unter `backend/app`, `frontend/src` und `collab` über
   300 Zeilen (`tests/test_file_lengths.py`).
-- **Dokumentation:** sieben Architekturdiagramme (`docs/architektur/`), ein Rundgang
+- **Dokumentation:** sieben Architekturdiagramme (`docs/architecture/`, englisch beschriftet), ein Rundgang
   mit 81 Stationen ([`demo/final.md`](demo/final.md)), der Rundgang in Bildern mit je 39
   Bildern auf Englisch und Deutsch in `docs/images/tour/` ([`TOUR.md`](TOUR.md),
   [`de/RUNDGANG.md`](de/RUNDGANG.md)).

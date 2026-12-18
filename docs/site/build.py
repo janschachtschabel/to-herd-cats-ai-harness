@@ -90,7 +90,7 @@ SECTIONS: dict[str, tuple[str, list[Page]]] = {
 PAGES = [page for _, pages in SECTIONS.values() for page in pages]
 LANGS = ("en", "de")
 # Folders copied whole into both trees, so pictures keep their place.
-ASSETS = ("docs/images", "docs/architektur")
+ASSETS = ("docs/images", "docs/architecture")
 ASSET_SUFFIXES = {".png", ".svg", ".webp"}
 
 LINK = re.compile(r"(!?)\[((?:[^\[\]]|\[[^\]]*\])*)\]\(([^()\s]+)((?:\s+\"[^\"]*\")?)\)")

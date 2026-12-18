@@ -167,7 +167,9 @@ the interface, operation),
 the switch, the administration, the inbox, drafts and sending, taking mail over into
 tickets and threads, the intake of team mailboxes, where each is found in the
 interface, operation, limits),
-`docs/architektur/` (final package Task 10: seven diagrams, `src/<name>.json` for
+`docs/architecture/` (final package Task 10: seven diagrams, one set labelled in English
+(Jan, 18 Dec 2026; `docs/de/architektur/README.md` describes them in German),
+`src/<name>.json` for
 Archify at commit `694919b8b402137380e97b4f65f0f9ae244cf622`, used from a clone outside
 the repository, never a dependency; the light SVG from `export-svg.mjs` and a Chromium
 PNG ≤ 1,600 px wide, no HTML kept; how in its `README.md`; each source cites the files

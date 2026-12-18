@@ -33,7 +33,7 @@ What changes compared with 1.0.0: [`RELEASE-1.1.0.md`](RELEASE-1.1.0.md) (German
    backups, backs up at the press of a button, downloads and uploads archives, checks them
    and restores one ([below](#in-the-administration)).
 
-![Backup: back up, check, keep a good archive and copy it offsite, load demo data only afterwards; when restoring, first a safety archive, then maintenance, afterwards back in service or rolled back](architektur/sicherung.svg)
+![Backup: back up, check, keep a good archive and copy it offsite, load demo data only afterwards; when restoring, first a safety archive, then maintenance, afterwards back in service or rolled back](architecture/backup.svg)
 
 ## What is backed up
 

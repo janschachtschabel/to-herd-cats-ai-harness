@@ -2,9 +2,9 @@
   "schema_version": 1,
   "diagram_type": "dataflow",
   "meta": {
-    "title": "Integrationen: was gespeichert wird und was beim Anbieter bleibt",
-    "output": "integrationen.html",
-    "locale": "de",
+    "title": "Integrations: what is stored and what stays with the provider",
+    "output": "integrations.html",
+    "locale": "en",
     "quality_profile": "showcase",
     "repository": {
       "url": "https://github.com/janschachtschabel/to-herd-cats-ai-harness",
@@ -13,28 +13,28 @@
       "revision": "df96a39ceb21df2cdfe720fb2ca31a39b3cabf68"
     },
     "translations": {
-      "page.title": "{title} – Diagramm",
-      "legend.title": "Legende",
-      "diagram.description.dataflow": "Ein Datenflussdiagramm von to-herd-cats-ai, gezeichnet mit Archify.",
-      "legend.dataflow.emphasis": "Inhalt",
-      "legend.dataflow.security": "Zugang, Freigabe",
-      "legend.dataflow.dashed": "nur Auszug, Übernahme",
-      "legend.dataflow.database": "Speicher",
-      "legend.dataflow.default": "Datenfluss",
-      "node.focus": "{label} hervorheben",
-      "node.focus.detail": "{label} hervorheben, {detail}",
-      "node.context.dataflow": "Station im Datenfluss"
+      "page.title": "{title} – diagram",
+      "legend.title": "Legend",
+      "diagram.description.dataflow": "A data-flow diagram of to-herd-cats-ai, drawn with Archify.",
+      "legend.dataflow.emphasis": "content",
+      "legend.dataflow.security": "access, release",
+      "legend.dataflow.dashed": "excerpt only, take-over",
+      "legend.dataflow.database": "storage",
+      "legend.dataflow.default": "data flow",
+      "node.focus": "Focus {label}",
+      "node.focus.detail": "Focus {label}, {detail}",
+      "node.context.dataflow": "station in the data flow"
     }
   },
   "stages": [
     {
-      "label": "Beim Anbieter"
+      "label": "At the provider"
     },
     {
-      "label": "Bei jedem Abruf"
+      "label": "On every request"
     },
     {
-      "label": "Bei uns gespeichert"
+      "label": "Stored by us"
     }
   ],
   "nodes": [
@@ -42,10 +42,10 @@
       "id": "gdrive",
       "type": "external",
       "label": "Google Drive",
-      "sublabel": "Dateien, Ordner",
+      "sublabel": "files, folders",
       "stage": 0,
       "row": 0,
-      "tag": "bleibt dort",
+      "tag": "stays there",
       "sources": [
         {
           "path": "backend/app/modules/drive/search.py",
@@ -57,8 +57,8 @@
     {
       "id": "driveask",
       "type": "backend",
-      "label": "Ansehen, Suche",
-      "sublabel": "fragt Google live",
+      "label": "View, search",
+      "sublabel": "asks Google live",
       "stage": 1,
       "row": 0,
       "sources": [
@@ -77,11 +77,11 @@
     {
       "id": "drivestore",
       "type": "database",
-      "label": "Verknüpfung",
-      "sublabel": "Titel, Datei-ID",
+      "label": "Link",
+      "sublabel": "title, file id",
       "stage": 2,
       "row": 0,
-      "tag": "Seite als Kopie",
+      "tag": "page as a copy",
       "sources": [
         {
           "path": "backend/app/modules/drive/link_models.py",
@@ -98,11 +98,11 @@
     {
       "id": "mailbox",
       "type": "external",
-      "label": "Postfach",
+      "label": "Mailbox",
       "sublabel": "IMAP, SMTP, Gmail",
       "stage": 0,
       "row": 1,
-      "tag": "bleibt dort",
+      "tag": "stays there",
       "sources": [
         {
           "path": "backend/app/modules/mail/inbox.py",
@@ -114,8 +114,8 @@
     {
       "id": "mailask",
       "type": "backend",
-      "label": "Posteingang",
-      "sublabel": "liest jedes Mal",
+      "label": "Inbox",
+      "sublabel": "reads every time",
       "stage": 1,
       "row": 1,
       "sources": [
@@ -134,11 +134,11 @@
     {
       "id": "mailstore",
       "type": "database",
-      "label": "Übernommen",
-      "sublabel": "Ticket, Entwurf",
+      "label": "Taken over",
+      "sublabel": "ticket, draft",
       "stage": 2,
       "row": 1,
-      "tag": "Kopie",
+      "tag": "copy",
       "sources": [
         {
           "path": "backend/app/modules/mail/ref_models.py",
@@ -155,7 +155,7 @@
     {
       "id": "calremote",
       "type": "external",
-      "label": "Kalender",
+      "label": "Calendar",
       "sublabel": "Google, CalDAV, .ics",
       "stage": 0,
       "row": 2,
@@ -170,8 +170,8 @@
     {
       "id": "calsync",
       "type": "backend",
-      "label": "Abgleich",
-      "sublabel": "Worker, beide Wege",
+      "label": "Sync",
+      "sublabel": "worker, both ways",
       "stage": 1,
       "row": 2,
       "sources": [
@@ -190,11 +190,11 @@
     {
       "id": "calstore",
       "type": "database",
-      "label": "Termine",
-      "sublabel": "in eigenen Kalendern",
+      "label": "Events",
+      "sublabel": "in own calendars",
       "stage": 2,
       "row": 2,
-      "tag": "Spiegel",
+      "tag": "mirror",
       "sources": [
         {
           "path": "backend/app/modules/calendars/sync/pull.py",
@@ -206,8 +206,8 @@
     {
       "id": "mcpsrv",
       "type": "external",
-      "label": "MCP-Server",
-      "sublabel": "externe Werkzeuge",
+      "label": "MCP server",
+      "sublabel": "external tools",
       "stage": 0,
       "row": 3,
       "sources": [
@@ -221,8 +221,8 @@
     {
       "id": "mcpcall",
       "type": "security",
-      "label": "Werkzeugaufruf",
-      "sublabel": "nur freigegebene",
+      "label": "tool call",
+      "sublabel": "approved only",
       "stage": 1,
       "row": 3,
       "sources": [
@@ -237,7 +237,7 @@
       "id": "mcpstore",
       "type": "database",
       "label": "Journal",
-      "sublabel": "Ergebnis, Fingerabdruck",
+      "sublabel": "result, fingerprint",
       "stage": 2,
       "row": 3,
       "sources": [
@@ -258,49 +258,49 @@
     {
       "from": "gdrive",
       "to": "driveask",
-      "label": "Inhalt",
+      "label": "content",
       "variant": "emphasis"
     },
     {
       "from": "driveask",
       "to": "drivestore",
-      "label": "nur Titel",
+      "label": "title only",
       "variant": "dashed"
     },
     {
       "from": "mailbox",
       "to": "mailask",
-      "label": "Mails",
+      "label": "mails",
       "variant": "emphasis"
     },
     {
       "from": "mailask",
       "to": "mailstore",
-      "label": "Übernahme",
+      "label": "take-over",
       "variant": "dashed"
     },
     {
       "from": "calremote",
       "to": "calsync",
-      "label": "Änderungen",
+      "label": "changes",
       "variant": "emphasis"
     },
     {
       "from": "calsync",
       "to": "calstore",
-      "label": "gespiegelt",
+      "label": "mirrored",
       "variant": "emphasis"
     },
     {
       "from": "mcpcall",
       "to": "mcpsrv",
-      "label": "Aufruf",
+      "label": "call",
       "variant": "security"
     },
     {
       "from": "mcpcall",
       "to": "mcpstore",
-      "label": "Ergebnis"
+      "label": "result"
     }
   ]
 }

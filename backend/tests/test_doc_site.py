@@ -90,7 +90,7 @@ def test_each_language_carries_only_its_own_tour_pictures() -> None:
     picture = ROOT / "docs/images/tour/de/01-setup-code.webp"
     assert site._ours(picture, "de")
     assert not site._ours(picture, "en")
-    assert site._ours(ROOT / "docs/architektur/cluster.svg", "en")
+    assert site._ours(ROOT / "docs/architecture/cluster.svg", "en")
 
 
 def test_every_relative_link_of_every_page_finds_its_target() -> None:

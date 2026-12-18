@@ -27,12 +27,12 @@ have written in conversations is read by everyone as usual, with the AI mark.
 A run from the mention to the answer, with the checks before each call and the release
 it waits for:
 
-![Agent run: a mention creates a run, the worker takes it over, each step is checked before the model and tool call, a release makes it wait, effect and journal entry are written together, the answer is in the thread](architektur/agentenlauf.svg)
+![Agent run: a mention creates a run, the worker takes it over, each step is checked before the model and tool call, a release makes it wait, effect and journal entry are written together, the answer is in the thread](architecture/agent-run.svg)
 
 What agents read from Drive, mail, calendars and over MCP mostly stays with the
 provider:
 
-![Integrations: Drive files and mails stay with the provider and are asked on every fetch, only links and what was taken over are stored; calendars are mirrored; MCP results are in the journal](architektur/integrationen.svg)
+![Integrations: Drive files and mails stay with the provider and are asked on every fetch, only links and what was taken over are stored; calendars are mirrored; MCP results are in the journal](architecture/integrations.svg)
 
 ### What an agent is
 

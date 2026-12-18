@@ -2,7 +2,7 @@
 of the seven has its Archify source, an SVG and a PNG; every SVG is well-formed and holds
 no script, no foreignObject, no event attribute and no outside address; each is shown in
 a document of each language with alternative text (English and German, plan zweisprachige
-Doku, decision 5)."""
+Doku, decision 5). There is one set of pictures, labelled in English (Jan, 18 Dec 2026)."""
 
 import json
 import re
@@ -13,15 +13,15 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
-FOLDER = ROOT / "docs" / "architektur"
+FOLDER = ROOT / "docs" / "architecture"
 DIAGRAMS = {
-    "ueberblick": "architecture",
-    "schichten": "architecture",
+    "overview": "architecture",
+    "layers": "architecture",
     "hostinger": "architecture",
     "cluster": "architecture",
-    "agentenlauf": "sequence",
-    "integrationen": "dataflow",
-    "sicherung": "lifecycle",
+    "agent-run": "sequence",
+    "integrations": "dataflow",
+    "backup": "lifecycle",
 }
 TOOL = "https://github.com/tt-a1i/archify"
 TOOL_COMMIT = "694919b8b402137380e97b4f65f0f9ae244cf622"
@@ -62,7 +62,7 @@ def _svg(name: str) -> str:
 def test_each_diagram_has_its_source_and_both_images(name: str) -> None:
     source = json.loads((FOLDER / "src" / f"{name}.json").read_text(encoding="utf-8"))
     assert source["diagram_type"] == DIAGRAMS[name]
-    assert source["meta"]["locale"] == "de"
+    assert source["meta"]["locale"] == "en"
     png = (FOLDER / f"{name}.png").read_bytes()
     assert png[:8] == b"\x89PNG\r\n\x1a\n"
     width, _ = struct.unpack(">II", png[16:24])
@@ -75,7 +75,7 @@ def test_each_svg_is_inert(name: str) -> None:
     text = _svg(name)
     root = ET.fromstring(text)  # noqa: S314 - well-formed, our own file
     assert root.tag == "{http://www.w3.org/2000/svg}svg"
-    assert root.get("lang") == "de"
+    assert root.get("lang") == "en"
     assert "<script" not in text.lower()
     assert "foreignobject" not in text.lower()
     for element in root.iter():
@@ -99,7 +99,7 @@ def test_each_diagram_is_shown_with_alternative_text(documents: tuple[Path, ...]
     shown: dict[str, list[str]] = {}
     for document in documents:
         for alt, target in IMAGE.findall(document.read_text(encoding="utf-8")):
-            if match := re.search(r"architektur/(\w+)\.(?:svg|png)$", target):
+            if match := re.search(r"architecture/([\w-]+)\.(?:svg|png)$", target):
                 shown.setdefault(match.group(1), []).append(alt.strip())
     for name in DIAGRAMS:
         assert shown.get(name), f"{name} is shown in no document"

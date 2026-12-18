@@ -12,7 +12,7 @@ Every way uses the same image (`ghcr.io/janschachtschabel/to-herd-cats-ai`) and 
 same database (PostgreSQL). They differ in how much you set up yourself and how far the
 installation can grow.
 
-![Hostinger: Traefik in front of the service app, behind it the database db; init generates the secrets, db-owner hands over the database, backup backs up on a schedule into the volume backups](architektur/hostinger.svg)
+![Hostinger: Traefik in front of the service app, behind it the database db; init generates the secrets, db-owner hands over the database, backup backs up on a schedule into the volume backups](architecture/hostinger.svg)
 
 ## Choose your way
 
@@ -459,7 +459,7 @@ Everything else: [deploy/compose/README.md](../deploy/compose/README.md).
 The chart under `deploy/helm/to-herd-cats-ai` installs API, worker, the live-editing
 process, a migration job and, if wanted, a backup CronJob:
 
-![Cluster: ingress and service in front of the API pods with HPA and PDB, collab, worker, migration job, backup CronJob, PostgreSQL, secrets, network policies and ServiceMonitor](architektur/cluster.svg)
+![Cluster: ingress and service in front of the API pods with HPA and PDB, collab, worker, migration job, backup CronJob, PostgreSQL, secrets, network policies and ServiceMonitor](architecture/cluster.svg)
 
 ```bash
 helm install herd deploy/helm/to-herd-cats-ai \
