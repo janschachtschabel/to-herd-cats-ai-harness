@@ -9,7 +9,8 @@ periods of `core/retention.py`, and the conversion rows text attachments of befo
 the conversion lack (`wiki/conversion_repository.backfill`, plan M5 rest decision 5:
 at most every BACKFILL_EVERY_SECONDS one batch of BACKFILL_BATCH, oldest first, so
 old files come in slowly and never crowd new uploads out of the conversion loop).
-Each part runs whatever the others did; the first error is raised after the last (review G3-2). `DueLoop` takes it as a base class."""
+Each part runs whatever the others did; the first error is raised after the last
+(review G3-2). `DueLoop` takes it as a base class."""
 
 import logging
 import time
