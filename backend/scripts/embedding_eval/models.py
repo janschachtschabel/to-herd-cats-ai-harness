@@ -135,6 +135,10 @@ def _transformer_kwargs(entry: dict[str, Any]) -> dict[str, Any]:
     if entry.get("backend") == "onnx":
         kwargs["backend"] = "onnx"
         kwargs["model_kwargs"] = {"file_name": entry["onnx_file"]}
+    if entry.get("config_kwargs"):
+        kwargs["config_kwargs"] = dict(entry["config_kwargs"])
+    if entry.get("dtype"):
+        kwargs.setdefault("model_kwargs", {})["dtype"] = entry["dtype"]
     return kwargs
 
 
