@@ -395,3 +395,12 @@ async def test_a_claim_leases_for_the_settings_lease(
     monkeypatch.setattr(conversion, "convert_bounded", slow)
     await _loop(session, clock).round()
     assert leases == [clock.now() + timedelta(seconds=560)]
+
+
+def test_one_child_at_a_time_by_default() -> None:
+    """Review M5 RA3-4: the worker's memory holds the worker and one child at
+    HERD_CONVERT_MAX_BYTES (docs/KONFIGURATION.md): one row a round, one child slot."""
+    from app.modules.conversion import bounded
+
+    assert conversion.AT_ONCE == 1
+    assert bounded.SLOTS == 1

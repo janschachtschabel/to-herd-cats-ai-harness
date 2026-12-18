@@ -86,3 +86,22 @@ def test_the_chart_gives_each_to_the_worker_alone_with_the_codes_bounds(name: st
 def test_the_hostinger_stack_takes_none_of_them() -> None:
     text = (ROOT / "docker-compose.yml").read_text(encoding="utf-8")
     assert "HERD_CONVERT_" not in text
+
+
+@pytest.mark.parametrize(
+    ("path", "service"),
+    [
+        (COMPOSE / "compose.yml", "app"),
+        (COMPOSE / "compose.nodes.yml", "worker"),
+        (ROOT / "docker-compose.yml", "app"),
+    ],
+)
+def test_every_converting_service_spools_into_a_writable_data(path: Path, service: str) -> None:
+    """Review M5 RA3-2: the conversion loop spools each file to HERD_DATA_DIR/tmp on a
+    read-only root; every service that runs the worker (role all or worker) mounts a
+    writable /data, also with compose.s3.yml (which leaves the volumes alone)."""
+    services = yaml.safe_load(path.read_text(encoding="utf-8"))["services"]
+    mounts = [str(m) for m in services[service].get("volumes", [])]
+    assert any(m.split(":")[1:] == ["/data"] for m in mounts), mounts
+    s3 = yaml.safe_load((COMPOSE / "compose.s3.yml").read_text(encoding="utf-8"))["services"]
+    assert all("volumes" not in s3.get(name, {}) for name in ("app", "worker"))

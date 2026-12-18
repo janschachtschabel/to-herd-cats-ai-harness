@@ -64,7 +64,8 @@ Leerlauf-Timeouts und Größenlimits am Ingress siehe
 Seit M3 gehört dazu der Worker der Outbox: ein Deployment `<release>-worker`
 (`HERD_ROLE=worker`, nur Port 9090; `worker.replicas`, Standard 1, mehrere sind sicher;
 `worker.env` für eigene Variablen, `api.env` gilt dort nicht; `worker.resources`,
-voreingestellt Request 250m/256Mi, Limit 384Mi, gemessen im Lasttest) mit einem headless Service
+voreingestellt Request 250m/320Mi, Limit 512Mi: der Lasttest und ein Kindprozess der
+Umwandlung von Anhängen, siehe `convert.maxBytes`) mit einem headless Service
 `<release>-worker`, über den der ServiceMonitor seine Metriken holt. Mit
 `worker.replicas: 0` kommt nichts mehr live an; das meldet der Alarm `HerdWorkerAbsent`.
 Die PrometheusRule hat vier neue Alarme: `HerdOutboxBacklog` (das älteste offene

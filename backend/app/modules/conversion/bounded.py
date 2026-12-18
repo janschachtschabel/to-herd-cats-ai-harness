@@ -5,7 +5,9 @@ as `mail/mime_bounded.py` does for mails, so a hostile file binds neither the wo
 event loop nor its GIL, and a crash ends only that child.
 
 - The caller holds no transaction and no pooled connection meanwhile (U4); at most
-  `SLOTS` children run per process and event loop, `QUEUE` more callers wait at most
+  `SLOTS` (1: a child converting a file of 5 MiB peaks near 150 MiB, one of 25 MiB
+  near 700 MiB, and the worker's memory limit holds one beside the worker, review M5
+  RA3-4) children run per process and event loop, `QUEUE` more callers wait at most
   `WAIT_SECONDS` (`core/slot_gate.py`), else `Busy`.
 - The child gets an environment without the process's settings (only `PATH` and
   `LC_ALL`: no `HERD_*` value, no secret) and reads the spooled file itself; its answer
@@ -37,7 +39,7 @@ logger = logging.getLogger(__name__)
 
 CHILD = "app.modules.conversion.child"
 MEMORY_BYTES = 1024 * 1024 * 1024  # the child's address space
-SLOTS = 2
+SLOTS = 1  # one child per process: the worker's memory holds one (review M5 RA3-4)
 QUEUE = 8
 WAIT_SECONDS = 10.0
 WALL_FACTOR = 2  # the child's wall time: this many times its CPU time
