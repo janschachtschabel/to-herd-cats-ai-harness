@@ -130,7 +130,8 @@ propose and write events (Task 19): `propose_event` (level 2), `create_event`,
 Drive (M11 Task 17): `list_drive_links`, `search_drive`, `read_drive_file` (level 1);
 agents read the asker's own mailbox (M11 Task 18): `search_mail`, `read_mail`
 (level 1); agents draft mail and send it after release (M11 Task 19): `draft_mail`
-(level 2), `send_mail` (level 4, always released); the catalog has 37 tools.
+(level 2), `send_mail` (level 4, always released); agents read converted files (M5
+rest Task 5): `read_attachment` (level 1, also over `/mcp`); the catalog has 38 tools.
 Planned, not present: embeddings, hybrid search, Docling conversion (M5 Tasks 8–11).
 Operations: `README.md` (what the app is, the three installation paths, first steps,
 the documents, development; final package Task 9), `docs/INSTALLATION.md` (Hostinger,
@@ -1975,10 +1976,10 @@ findings table, the Clara read probe), pictures for README and BENUTZUNG in
     `space_id`; pages of 50 by `after`; Google never asked; `agents/toolbox/
     drive_tools.py`), `search_drive` (`query` 1–200; one Google page per request of
     `search_plan.lay_out`, ≤ 20 hits; `drive_search_tool.py`) and `read_drive_file`
-    (`link_id`, optional `file_id` below a linked folder, `part` 1–30; text by
+    (`link_id`, optional `file_id` below a linked folder, `part` 1–34; text by
     `takeover.text_of`, ≤ 200,000 characters in `skill_tools.split` parts that fit the
     loop's 8,000 cut with their header, each part read anew; `drive_read_tool.py`).
-    Names and titles shown quoted and cut to `drive_tools.NAME_CHARS` (200, `shown`),
+    Names and titles shown quoted and cut to `toolbox/shown.NAME_CHARS` (200, `shown`),
     types to `MIME_CHARS` (100); a link list or a search stops before `TEXT_CHARS`
     (7,000, `within`): the list names `after=` the last line shown, the search says it
     is truncated (review M11 R17-2). Results framed
@@ -2937,6 +2938,84 @@ findings table, the Clara read probe), pictures for README and BENUTZUNG in
     unseen attachment, 404 `attachment.not_convertible`, 409
     `attachment.conversion_version_conflict`/`attachment.conversion_state`) is
     Task 4's route.
+  - Preview, retry, page (Task 4, decision 8; no migration, no setting;
+    `wiki/{conversion_router,conversion_schemas,conversion_pages}.py`, router
+    `conversions` included with `COUNTED`, guard `session`): every route reaches the
+    file through `conversions.reach` (as the download: the attachment in
+    `visible_space_ids`, its page `PageReader.readable`; an admin outside the space by
+    its id, `space.admin_access` audited; else 404 `attachment.not_found` like an
+    unknown id, U2; `test_attachment_markdown_rights.py`, an agent actor too).
+    `GET /api/attachments/{id}/markdown` → `AttachmentMarkdownOut` (state, code,
+    truncated, `markdown` only when done, converted_at, version; `Cache-Control:
+    private, no-cache`; `ConversionService.markdown`, the text loaded through
+    `ConversionRepository.get(..., text=True)`); no row 404
+    `attachment.not_convertible`. `POST …/conversion` `{version}` →
+    `AttachmentOut` (`retry` returns the attachment with its row, review RA4-6;
+    audited `attachment.conversion_retried` with the page's id). `POST …/page` `{space_id, parent_id?, title?}` → 201 `AttachmentPageOut
+    {page, truncated}` (`AsPage.create`: `page.create` in the target, unseen 404
+    `space.not_found`, judged before the row; only `done`, else 409
+    `attachment.not_converted` with `details.state`; `PageService.create(...,
+    source=VersionSource.IMPORT, no_ai=attachment.no_ai or page.no_ai)`, a draft, no
+    page event, so no mention tells anyone; `no_ai` read after the target's tree lock
+    (`Siblings` passed on, review RA4-5) by `ConversionRepository.source_locked`: the
+    file or its page locked, or its space's AI policy `none` (fail closed, RA4-4);
+    title `title` or `title_from(filename)` (the last extension dropped),
+    `cleaned_title`: NFC, `BIDI_CONTROLS` dropped, C0/C1 controls and U+2028/2029 as
+    spaces, folded, ≤ 200 (ZWJ, ZWNJ, variation selectors and unassigned code points
+    stay, RA4-2), empty 422 `attachment.title_invalid`; each call a new page; audited
+    `attachment.taken_over` with `page_id`, `space_id`, `no_ai`; the new page's own
+    `page.created` names its path, as Drive's take-over's). Codes worded in
+    `locales/*/wiki.json` `errors.attachment.*`; tests `test_attachment_markdown.py`,
+    `test_attachment_as_page.py`, the private path's second case; factories
+    `converted`, `failed`; the review's proof `test_review_m5_task4.py`.
+  - A page's search vector always fits (review RA4-1, migration `c4e6a8b0d2f5` on
+    `b3d5f7a9c2e4`, `contract_of` the release: only `DROP EXPRESSION`): `page.search_tsv`
+    is no longer generated but written by the trigger `page_search_tsv` (function
+    `herd_page_search_tsv`, both in `ops/dump_toc.FUNCTIONS`/`TRIGGERS`) before every
+    insert and change of `title` or `content_md`: the same expression over as much of
+    the content as PostgreSQL's 1 MiB vector takes (the whole, else 3/4 of the
+    characters again on SQLSTATE 54000; the title always fits), so no page write
+    (create, save, import, a file's or Drive file's take-over) answers 500 for its
+    text's density. The model maps it as a plain deferred column with `FetchedValue`
+    (never written by the ORM); `tests/test_page_search_bound.py`.
+  - Search and agents (Task 5, decision 10, U2, U3; no migration, no setting):
+    `wiki/file_search.FileSearch(session).find(actor, q, *, space_id, after, limit,
+    within=None, ai_location=None) -> list[FileHit]` (SQL `file_search_repository.py`:
+    the text match in a `MATERIALIZED` CTE on `search_tsv` selecting ids only, so the
+    GIN index serves it whatever the rights estimate,
+    `test_file_search.test_the_search_uses_the_gin_index`; then `page_seen` as for
+    pages, `ai_readable(Attachment, …)` for AI, and only then `ts_rank_cd` on the
+    conversion joined again by its key (`_RANKED`): nothing she may not see is ranked,
+    review M5 RA5-2; a query without a positive term, `querytree(q) = 'T'`, matches no
+    file and reads no conversion, `test_file_search_fixes5.py`); the snippet
+    `ts_headline` over the searched prefix only, `left(markdown, search_chars)`, never
+    the name). `SearchService.search` adds kind `file` (`HitType`, `FileHitOut`: id,
+    page, filename, space, snippet, score) in the one ranking and cursor, none with
+    `tag`; `for_ai` returns `FileHit`s too, which `reading.search` names `- file
+    id=<attachment id> …` and notes as its page plus `Reads.attachments` (names and
+    titles of every hit through `agents/toolbox/shown.shown`, the lines stopped by
+    `shown.within` with a count of the hits left out, only the hits shown noted;
+    review M5 RA5-5). The tool
+    `read_attachment(attachment_id, part)` (`agents/toolbox/file_tools.py`, level 1
+    READ, `CallContext`, source `file`): `wiki/file_reading.for_ai` (the attachment
+    under `ai_readable` and its conversion in one statement,
+    `file_reading_repository.py`; then `PageReader.for_ai`; else 404 like an unknown
+    id, the tool `NOT_FOUND`; not `done`: `NOT_FOUND` + `The file is not converted
+    (<state>).`), ≤ 200,000 characters in `skill_tools.split` parts, `part` up to
+    `MAX_PARTS = skill_tools.most_parts(MAX_CHARS)` (34: every part `split` can make,
+    also `read_drive_file`'s, review M5 RA5-3), the header's names through `shown` so
+    head and part fit `MAX_TOOL_CHARS` (RA5-4); notes the space, the page and the
+    attachment as soon as `for_ai` found it, before its state or number of parts is
+    told (a `restricted` space ends the run `policy_blocked`, RA5-1;
+    `test_agent_file_tools_fixes5.py`, `test_review_m5_task5.py`). `Reads.attachments` is journaled `read.attachments`
+    (`step_records.tool_content(..., drive=Files)`, `drive_seen`/`drive_new` carry the
+    three sets), replayed (`journal.replay`), carried by `search_past_runs`
+    (`RunReads.attachments`), and `ReadRepository.now` blocks a run once one is gone or
+    locked for AI (`FileReadingRepository.open_count`; its page through `pages`).
+    `mcp_tools/exposed.READ_TOOLS` holds it (the rules of `read_page`). Tests
+    `test_file_search.py`, `test_agent_file_tools.py`,
+    `test_private_path_attachment_agents.py`, `test_private_path_mcp_files.py`. The
+    search UI asks `types=page,message,ticket` and drops file hits until Task 6.
   - The loop `ConversionLoop(RoundLoop)` (roles `worker` and `all`, `AT_ONCE` 1 and
     `conversion/bounded.SLOTS` 1: one child beside the worker, review M5 RA3-4; the
     lease `lease_for(settings)` = max(`LEASE` 5 min, `WALL_FACTOR` × CPU seconds +
@@ -4159,7 +4238,9 @@ cd backend && HERD_DEMO_ADMIN_PASSWORD=… HERD_DEMO_PASSWORD=… \
     failure answers the same 401 `token.invalid`; rights are resolved on every call.
   - `/mcp` answers like the REST API would for an unknown id: never drafts, `no_ai`
     content, spaces the policy for its data location excludes, or anything outside the
-    token's scope; no tool that needs a run or a release, no `assign_ticket`. Calendars
+    token's scope; no tool that needs a run or a release, no `assign_ticket`. A
+    converted file (`read_attachment`, M5 rest Task 5) only as its page is read there.
+    Calendars
     read only (decision 21: private busy, nothing she only attends, no `external`
     calendar, no `find_free_time`). Nothing of Drive or mail (M11 decision 24): no
     tool whose spec asks a provider (`ToolSpec.outside`) or lives in `drive_tools`/
