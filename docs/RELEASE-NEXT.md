@@ -21,6 +21,14 @@ ein Zurückbau braucht `contract_of` einer freigegebenen Revision
   deutschen Tabellenkalkulation mit Dezimalkommas richtig ankommt; eine gekürzte Zelle
   meldet die Seite als gekürzt) und von Agenten mit `read_drive_file` lesen
   ([`DRIVE.md`](DRIVE.md)).
+- **HTML-Dateien als Anhang** (M5 Rest Task 2, bestätigt von Jan am 18.12.2026): Eine
+  `.html`- oder `.htm`-Datei, deren Text ein HTML-Dokument öffnet, lässt sich an eine
+  Seite hängen (bisher 415). Sie wird nur heruntergeladen, nie angezeigt: ausgeliefert
+  als `application/octet-stream` mit `Content-Disposition: attachment`, `nosniff` und
+  einer CSP mit `sandbox`, auch mit `?inline=1`. HTML unter einem anderen Namen
+  (`bild.png`, `notiz.txt`) antwortet jetzt 415 `attachment.type_mismatch` statt
+  `attachment.type_not_allowed`; SVG und anderes Markup bleiben abgelehnt. Auch ein
+  Wiki-Import nimmt solche Dateien an ([`WIKI.md`](WIKI.md)).
 
 ## Einstellungen
 

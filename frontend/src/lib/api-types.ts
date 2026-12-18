@@ -4476,8 +4476,10 @@ export interface paths {
         /**
          * Upload Attachment
          * @description Upload a file (`page.edit`): PNG, JPEG, GIF, WebP, PDF, TXT, Markdown, CSV, JSON,
-         *     DOCX, XLSX, PPTX or ZIP, decided by the content; 415 otherwise or when the name's
-         *     extension does not fit it; 413 over the size limit.
+         *     HTML, DOCX, XLSX, PPTX or ZIP, decided by the content; 415 otherwise or when the
+         *     name's extension does not fit it; 413 over the size limit. HTML (a text that opens
+         *     an HTML document, named `.html`/`.htm`) is only ever downloaded: served as
+         *     `application/octet-stream`, never inline, with `nosniff` and a sandboxing CSP.
          */
         post: operations["upload_attachment_api_pages__page_id__attachments_post"];
         delete?: never;

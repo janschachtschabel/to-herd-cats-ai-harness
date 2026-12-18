@@ -91,8 +91,15 @@ zählt sie nicht mit.
   Bereichs-Tags (Einstellungen des Bereichs) nur dort. Name und Farbe sind änderbar;
   ein gelöschter Tag verschwindet von allen Seiten.
 - **Anhänge:** bis 25 MiB, erkannt am Inhalt: PNG, JPEG, GIF, WebP (inline angezeigt),
-  PDF, TXT, Markdown, CSV, JSON, DOCX, XLSX, PPTX, ZIP (als Download). SVG und HTML
-  werden abgelehnt, auch umbenannt. Ein Upload sendet das Ereignis
+  PDF, TXT, Markdown, CSV, JSON, HTML, DOCX, XLSX, PPTX, ZIP (als Download). HTML gilt
+  nur, wenn der Text nach BOM und Leerraum ein HTML-Dokument öffnet (`<!doctype html`,
+  `<html`, `<head` oder `<body`) und die Datei `.html` oder `.htm` heißt; unter einem
+  anderen Namen ist es ein Widerspruch (415 `attachment.type_mismatch`). Eine HTML-Datei
+  wird nie als HTML ausgeliefert und nie in der App angezeigt: immer als
+  `application/octet-stream` zum Speichern (`Content-Disposition: attachment`, auch mit
+  `?inline=1`), mit `nosniff` und einer CSP mit `sandbox`. SVG, XML und Text, der mit
+  anderem Markup beginnt (`<script`, `<iframe`, ein Kommentar), werden abgelehnt, auch
+  umbenannt. Ein Upload sendet das Ereignis
   `attachment.uploaded` (nur IDs; seit M7, für Ereignis-Regeln von Agenten,
   [`AGENTEN.md`](AGENTEN.md)); ein Import sendet keines. Gleiche Inhalte liegen nur
   einmal in der Ablage. Wird der letzte Anhang eines Inhalts gelöscht (auch mit dem

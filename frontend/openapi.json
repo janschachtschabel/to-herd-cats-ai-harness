@@ -39511,7 +39511,7 @@
         ]
       },
       "post": {
-        "description": "Upload a file (`page.edit`): PNG, JPEG, GIF, WebP, PDF, TXT, Markdown, CSV, JSON,\nDOCX, XLSX, PPTX or ZIP, decided by the content; 415 otherwise or when the name's\nextension does not fit it; 413 over the size limit.",
+        "description": "Upload a file (`page.edit`): PNG, JPEG, GIF, WebP, PDF, TXT, Markdown, CSV, JSON,\nHTML, DOCX, XLSX, PPTX or ZIP, decided by the content; 415 otherwise or when the\nname's extension does not fit it; 413 over the size limit. HTML (a text that opens\nan HTML document, named `.html`/`.htm`) is only ever downloaded: served as\n`application/octet-stream`, never inline, with `nosniff` and a sandboxing CSP.",
         "operationId": "upload_attachment_api_pages__page_id__attachments_post",
         "parameters": [
           {
