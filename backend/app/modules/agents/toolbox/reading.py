@@ -3,13 +3,15 @@ through the services with the run's actor (`agents/actor.py`), so the same right
 apply as for the person, narrowed to what the agent may read.
 
 What AI may not read is left out in the statement that applies the rights (spec 7.3,
-`ai/policy_filters.py`): `search` finds only pages and tickets in spaces whose policy
-lets the run's connection receive them, and no page locked for AI, so nothing else
-shows up even as a title or a snippet. `read_page` and `read_ticket` refuse spaces
-with policy `none` and pages locked for AI; content of a `restricted` space they do
-return, and the run stops with `policy_blocked` before its next model call if its
-connection may not receive it (the check in `step_host.py`). Whatever a tool could
-not find or may not read answers the same "not found".
+`ai/policy_filters.py`): `search` finds only pages, tickets and converted files (plan
+M5 rest, task 5) in spaces whose policy lets the run's connection receive them, and no
+page or file locked for AI, so nothing else shows up even as a title or a snippet; a
+file hit names its id for `read_attachment` and is noted like its page.
+`read_page` and `read_ticket` refuse spaces with policy `none` and pages locked for
+AI; content of a `restricted` space they do return, and the run stops with
+`policy_blocked` before its next model call if its connection may not receive it (the
+check in `step_host.py`). Whatever a tool could not find or may not read answers the
+same "not found".
 """
 
 import uuid
@@ -28,7 +30,8 @@ from app.modules.spaces.models import Space
 from app.modules.tickets.base import readable, view_of
 from app.modules.tickets.models import WorkItem, ticket_key
 from app.modules.tickets.repository import TicketRepository, TicketScope
-from app.modules.tickets.search import key_number
+from app.modules.tickets.search import TicketHit, key_number
+from app.modules.wiki.file_search import FileHit
 from app.modules.wiki.visibility import PageReader
 from app.runtime.loop import ToolResult
 
@@ -65,6 +68,13 @@ async def search(ctx: CallContext, args: SearchArgs) -> ToolResult:
             lines.append(
                 f"- page id={hit.id} title={hit.title!r} space={hit.space_name!r}\n  {hit.snippet}"
             )
+        elif isinstance(hit, FileHit):
+            ctx.reads.pages.add(hit.page_id)
+            ctx.reads.attachments.add(hit.id)
+            lines.append(
+                f"- file id={hit.id} name={hit.filename!r} page={hit.page_title!r} "
+                f"page_id={hit.page_id} space={hit.space_name!r}\n  {hit.snippet}"
+            )
         else:
             ctx.reads.tickets.add(hit.id)
             lines.append(
@@ -72,7 +82,7 @@ async def search(ctx: CallContext, args: SearchArgs) -> ToolResult:
                 f"kind={hit.kind} status={hit.status.name!r} space={hit.space_name!r}\n"
                 f"  {hit.snippet}"
             )
-    tickets = [hit.id for hit in hits if not isinstance(hit, SearchHit)]
+    tickets = [hit.id for hit in hits if isinstance(hit, TicketHit)]
     await outside_mark.mark_tickets(ctx.session, ctx.actor.org_id, ctx.reads, tickets)
     found = frozenset(hit.space_id for hit in hits)
     return ToolResult("search", "\n".join(lines) or NOT_FOUND, {"query": args.query}, found)

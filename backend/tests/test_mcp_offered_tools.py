@@ -62,6 +62,8 @@ def test_every_offered_tool_is_the_catalogs_own() -> None:
 
 def test_a_read_token_gets_reading_tools_only() -> None:
     assert tools_for(_token(TokenMode.READ)) == READ_TOOLS
+    # A converted file is internal content like a page (plan M5 rest, task 5).
+    assert "read_attachment" in {tool.name for tool in READ_TOOLS}
     assert all(tool.spec.effect == Effect.READ and tool.read_only for tool in READ_TOOLS)
 
 

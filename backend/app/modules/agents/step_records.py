@@ -41,6 +41,10 @@ async def progress(
     )
 
 
+Files = tuple[set[uuid.UUID], set[str], set[uuid.UUID]]
+"""The Drive links, the Drive file chains and the attachments a run read."""
+
+
 def reply_content(step: int, reply: Reply) -> dict[str, object]:
     return {
         "step": step,
@@ -65,13 +69,14 @@ def tool_content(
     personal: bool = False,
     own_spaces: set[uuid.UUID] | None = None,
     outside: bool = False,
-    drive: tuple[set[uuid.UUID], set[str]] = (set(), set()),
+    drive: Files | None = None,
 ) -> dict[str, object]:
     """`read`: the pages, tickets and drafts' spaces the call read (new to the run);
     `personal`: its result came through the asking person's own connector (or holds
     her own rows); `own_spaces`: the spaces of her own rows it read (new to the run);
     `outside`: it brought the run something from outside (`outside_mark.py`);
-    `drive`: the Drive links and file chains it read (new to the run, review G2-1)."""
+    `drive`: the Drive links, file chains and attachments it read (new to the run,
+    review G2-1, plan M5 rest task 5)."""
     noted: dict[str, object] = {
         "pages": sorted(str(p) for p in read[0]),
         "tickets": sorted(str(t) for t in read[1]),
@@ -83,10 +88,13 @@ def tool_content(
         noted["own_spaces"] = sorted(str(s) for s in own_spaces)
     if outside:
         noted["outside"] = True
-    if drive[0]:
-        noted["drive_links"] = sorted(str(link) for link in drive[0])
-    if drive[1]:
-        noted["drive_files"] = sorted(drive[1])
+    links, files, attachments = drive or (set(), set(), set())
+    if links:
+        noted["drive_links"] = sorted(str(link) for link in links)
+    if files:
+        noted["drive_files"] = sorted(files)
+    if attachments:
+        noted["attachments"] = sorted(str(a) for a in attachments)
     content: dict[str, object] = {
         "step": step,
         "call_id": call.id,
@@ -115,20 +123,23 @@ def snapshot(reads: Reads) -> Snapshot:
         reads.drafts,
         reads.own_spaces,
         reads.drive_links,
+        reads.attachments,
     )
     return tuple(set(s) for s in sets), reads.personal, reads.outside, set(reads.drive_files)
 
 
-def drive_seen(reads: Reads) -> tuple[set[uuid.UUID], set[str]]:
-    """The Drive links and files the run has read so far (a copy)."""
-    return set(reads.drive_links), set(reads.drive_files)
+def drive_seen(reads: Reads) -> Files:
+    """The Drive links, Drive files and attachments the run has read so far (a copy)."""
+    return set(reads.drive_links), set(reads.drive_files), set(reads.attachments)
 
 
-def drive_new(
-    reads: Reads, before: tuple[set[uuid.UUID], set[str]]
-) -> tuple[set[uuid.UUID], set[str]]:
+def drive_new(reads: Reads, before: Files) -> Files:
     """What a step added to them since `before`."""
-    return reads.drive_links - before[0], reads.drive_files - before[1]
+    return (
+        reads.drive_links - before[0],
+        reads.drive_files - before[1],
+        reads.attachments - before[2],
+    )
 
 
 def restore(reads: Reads, saved: Snapshot) -> None:
@@ -141,6 +152,7 @@ def restore(reads: Reads, saved: Snapshot) -> None:
         reads.drafts,
         reads.own_spaces,
         reads.drive_links,
+        reads.attachments,
     )
     for now, then in zip(sets, saved[0], strict=True):
         now.clear()

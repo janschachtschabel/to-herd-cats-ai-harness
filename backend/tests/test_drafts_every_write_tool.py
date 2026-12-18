@@ -36,6 +36,7 @@ Call = Callable[[Work, ToolContext], Awaitable[str]]
 UNCHECKED = {
     "search",
     "read_page",
+    "read_attachment",
     "read_ticket",
     "list_tree",
     "list_versions",
