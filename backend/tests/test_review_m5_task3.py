@@ -100,3 +100,58 @@ async def test_ra3_3_a_file_that_uses_its_cpu_time_up_fails_at_the_largest_setti
         assert (row.state, row.error_code) == (ConversionState.FAILED, "conversion.too_costly")
     finally:
         get_settings.cache_clear()
+
+
+# RA3-4: the loop runs `AT_ONCE` children beside the worker, inside the worker's
+# container. The chart limits that container to 384 MiB; a worker idles at 173 MiB
+# (docs/STECKBRIEF.md, „Worker-Speicher“), and one child converting an HTML file of the
+# default `HERD_CONVERT_MAX_BYTES` that is one long paragraph takes about 150 MiB. Two
+# such uploads converted at once pass the limit: the container is killed (the worker is
+# its largest process), their leases run out, and the same two files are taken together
+# again.
+WORKER_IDLE_MIB = 173
+
+_PEAK = (
+    "import resource, subprocess, sys;"
+    "done = subprocess.run([sys.executable, '-E', '-s', '-m', 'app.modules.conversion.child',"
+    " '20', str(1 << 30), '200000', 'text/html', sys.argv[1]],"
+    " stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL);"
+    "print(done.returncode, resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss // 1024)"
+)
+
+
+def _mib(quantity: str) -> int:
+    assert quantity.endswith("Mi"), quantity
+    return int(quantity[:-2])
+
+
+def test_ra3_4_two_conversions_fit_the_charts_worker_beside_the_worker(tmp_path: Path) -> None:
+    import subprocess
+    import sys
+
+    import yaml
+
+    from app.core.config_convert import ConvertSettings
+    from app.modules.conversion.bounded import _ROOT
+    from tests.support.conversion_hostile import html_one_line
+
+    limit = ConvertSettings.model_fields["convert_max_bytes"].default
+    file = tmp_path / "absatz.html"
+    file.write_bytes(html_one_line(limit))  # an ordinary shape: one long paragraph
+    out = subprocess.run(  # noqa: S603 - our own child, as `convert_bounded` starts it
+        [sys.executable, "-c", _PEAK, str(file)],
+        capture_output=True,
+        text=True,
+        cwd=_ROOT,
+        check=True,
+    ).stdout.split()
+    assert out[0] == "0"  # it converts; nothing fails here
+    child_mib = int(out[1])
+    values = yaml.safe_load(
+        (_ROOT.parent / "deploy/helm/to-herd-cats-ai/values.yaml").read_text(encoding="utf-8")
+    )
+    worker_limit = _mib(values["worker"]["resources"]["limits"]["memory"])
+    assert WORKER_IDLE_MIB + conversion.AT_ONCE * child_mib <= worker_limit, (
+        f"{WORKER_IDLE_MIB} MiB idle + {conversion.AT_ONCE} children of {child_mib} MiB "
+        f"> the chart's {worker_limit} MiB"
+    )
