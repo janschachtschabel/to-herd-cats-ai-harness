@@ -9,7 +9,10 @@ periods of `core/retention.py`, and the conversion rows text attachments of befo
 the conversion lack (`wiki/conversion_repository.backfill`, plan M5 rest decision 5:
 at most every BACKFILL_EVERY_SECONDS one batch of BACKFILL_BATCH, oldest first, so
 old files come in slowly and never crowd new uploads out of the conversion loop;
-by id from the last one queued, until a pass finds the rest, review M5 RA3-6).
+a walk reads on by id from the last one queued until a pass finds the rest, review
+M5 RA3-6; then a new walk begins from the start every BACKFILL_REWALK_SECONDS, and at
+once when maintenance ends, module review MA5-1: a 1.1.0 API during the rollout and a
+restored archive leave attachments without a row).
 Each part runs whatever the others did; the first error is raised after the last
 (review G3-2). `DueLoop` takes it as a base class."""
 
@@ -42,6 +45,7 @@ CLEANUP_BATCH = 1000
 CLEANUP_EVERY_SECONDS = 60.0
 REMINDER_CLEANUP_EVERY_SECONDS = 3600.0  # re-check M10a, nit A-6
 BACKFILL_EVERY_SECONDS = 600.0
+BACKFILL_REWALK_SECONDS = 3600.0  # a walk ended: the next begins this much later
 BACKFILL_BATCH = 200
 
 logger = logging.getLogger(__name__)
@@ -57,7 +61,7 @@ class DueCleanup:
     _last_reminder_cleanup: float | None
     _last_backfill: float | None
     _backfilled_to: uuid.UUID | None  # the last attachment the backfill queued
-    _backfill_done: bool  # a pass found fewer than a batch: nothing left before
+    _backfill_done: bool  # a pass found fewer than a batch: the walk ended
 
     async def cleanup_if_due(self) -> tuple[int, int, int] | None:
         """`cleanup` at most every CLEANUP_EVERY_SECONDS; None when not yet."""
@@ -72,7 +76,8 @@ class DueCleanup:
         if last is None or now - last >= REMINDER_CLEANUP_EVERY_SECONDS:
             self._last_reminder_cleanup = now
             await _part("reminder_notices", self.remove_reminder_notices(), errors, 0)
-        if self._last_backfill is None or now - self._last_backfill >= BACKFILL_EVERY_SECONDS:
+        every = BACKFILL_REWALK_SECONDS if self._backfill_done else BACKFILL_EVERY_SECONDS
+        if self._last_backfill is None or now - self._last_backfill >= every:
             self._last_backfill = now
             await _part("conversion_backfill", self.backfill_conversions(), errors, 0)
         expiry = run_upkeep(  # expiry at the wall time (`upkeep.py`)
@@ -125,12 +130,13 @@ class DueCleanup:
 
     async def backfill_conversions(self) -> int:
         """Queue one batch of text attachments that have no conversion row yet (made
-        before conversions were kept), oldest first, due now; how many. Each pass reads
-        on after the last one it queued, and once a pass finds fewer than a batch the
-        process stops looking (review M5 RA3-6: every later attachment gets its row
-        with its upload; a type newly converted comes with a release, so a restart)."""
+        before conversions were kept, by a 1.1.0 API during the rollout, or restored
+        from an older archive), oldest first, due now; how many. Each pass reads on
+        after the last one it queued (review M5 RA3-6); once a pass found fewer than a
+        batch the walk ended, and the next pass begins a new one from the start (module
+        review MA5-1; `cleanup_if_due` asks for it only every BACKFILL_REWALK_SECONDS)."""
         if self._backfill_done:
-            return 0
+            self.forget_backfill()
         async with self.database.session_factory() as session, session.begin():
             made = await ConversionRepository(session).backfill(
                 sorted(CONVERTED), self.clock.now(), BACKFILL_BATCH, after=self._backfilled_to
@@ -139,6 +145,18 @@ class DueCleanup:
             self._backfilled_to = made[-1]
         self._backfill_done = len(made) < BACKFILL_BATCH
         return len(made)
+
+    def forget_backfill(self) -> None:
+        """Begin the next walk from the start (MA5-1)."""
+        self._backfilled_to = None
+        self._backfill_done = False
+
+    def after_maintenance(self) -> None:
+        """Maintenance ended (a restore or replace may have put older attachments
+        back): a new walk from the start, at the next cleanup round (MA5-1)."""
+        self.forget_backfill()
+        self._last_backfill = None
+        self._last_cleanup = None
 
     async def _batches(self, step: Callable[[AsyncSession], Awaitable[int]]) -> int:
         removed = 0

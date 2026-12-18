@@ -167,7 +167,9 @@ ZIP) bekommen keinen Zustand.
   `conversion.error` (fünfmal ein unerwarteter Fehler). Listen von Anhängen nennen den
   Zustand (`conversion`), nie den Text. Anhänge von vor dem Update reiht die
   Aufräumrunde des Workers nach und nach ein (höchstens 200 alle zehn Minuten, bis
-  keiner mehr fehlt).
+  keiner mehr fehlt); danach prüft sie stündlich nach, und sofort, wenn eine Wartung
+  endet, sodass auch Dateien, die eine API von 1.1.0 während des Updates gespeichert
+  oder eine Wiederherstellung zurückgebracht hat, eingereiht werden.
 - **Wann:** Ein Upload weckt die Schleife des Workers sofort; Dateien eines Imports
   nimmt sie beim nächsten Blick (alle 15 Sekunden). Jeder Worker wandelt eine Datei
   zugleich um, in einem eigenen Kindprozess ohne Einstellungen und Geheimnisse; während

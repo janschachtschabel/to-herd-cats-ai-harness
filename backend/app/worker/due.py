@@ -9,7 +9,8 @@ part describes itself in its module:
 - the daily page review: `wiki/review_pass.py` (at most REVIEW_STEPS per round);
 - at most every CLEANUP_EVERY_SECONDS the cleanup: `due_cleanup.py`.
 
-In maintenance (`paused`, plan M9 decision 9) a round does nothing. The time comes from
+In maintenance (`paused`, plan M9 decision 9) a round does nothing; the first round
+after it begins the conversion backfill anew (module review M5 MA5-1). The time comes from
 a `Clock` (`app.core.clock`). The gauges are read every METRICS_SECONDS, the
 automations' (`automations/metrics.py`), then the calendar's (`calendars/gauges.py`),
 mail's, Drive's and the conversion's (`wiki/conversion_gauges.py`) in steps of their
@@ -91,6 +92,7 @@ class DueLoop(DueCleanup):
         self._last_backfill: float | None = None
         self._backfilled_to: uuid.UUID | None = None
         self._backfill_done = False
+        self._was_paused = False
         self.metrics = automation_metrics()  # only processes with a worker export these
         calendar_gauges()
         mail_gauges()
@@ -128,7 +130,11 @@ class DueLoop(DueCleanup):
         due, each whatever the others did; whether more may be due. The first error is
         raised once all had their turn. Nothing in maintenance."""
         if self.paused():
+            self._was_paused = True
             return False
+        if self._was_paused:  # maintenance ended: walk the backfill anew (MA5-1)
+            self._was_paused = False
+            self.after_maintenance()
         errors: list[Exception] = []
         fired = await _guarded(self.pass_once(), errors, 0)
         reminded = await _guarded(self.calendar.round(), errors, False)
