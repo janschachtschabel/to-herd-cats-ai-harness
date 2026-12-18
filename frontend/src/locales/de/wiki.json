@@ -62,7 +62,8 @@
       "missing": "Diese Seite gibt es noch nicht.",
       "create": "anlegen",
       "createNamed": "Seite „{{title}}“ anlegen",
-      "outsideImage": "[Bild von außen: {{alt}}]"
+      "outsideImage": "[Bild von außen: {{alt}}]",
+      "outsideImageUnnamed": "[Bild von außen]"
     },
     "actions": {
       "edit": "Bearbeiten",

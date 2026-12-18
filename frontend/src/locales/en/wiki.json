@@ -62,7 +62,8 @@
       "missing": "This page does not exist yet.",
       "create": "create",
       "createNamed": "Create page “{{title}}”",
-      "outsideImage": "[Image from elsewhere: {{alt}}]"
+      "outsideImage": "[Image from elsewhere: {{alt}}]",
+      "outsideImageUnnamed": "[Image from elsewhere]"
     },
     "actions": {
       "edit": "Edit",

@@ -66,7 +66,12 @@ function PreviewBody({ attachmentId, spaceId }: { attachmentId: string; spaceId:
           {t('wiki.attachments.conversion.previewTruncated')}
         </p>
       )}
-      <MarkdownContent spaceId={spaceId} markdown={shown.markdown} localImagesOnly />
+      <MarkdownContent
+        spaceId={spaceId}
+        markdown={shown.markdown}
+        localImagesOnly
+        headingIds={false}
+      />
     </>
   )
 }

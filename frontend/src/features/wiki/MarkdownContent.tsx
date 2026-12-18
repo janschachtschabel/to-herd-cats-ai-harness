@@ -32,7 +32,7 @@ function plainText(children: ReactNode): string {
   return ''
 }
 
-function heading(level: 1 | 2 | 3) {
+function heading(level: 1 | 2 | 3, withId: boolean) {
   const Tag = `h${level}` as const
   return function Heading({
     children,
@@ -40,7 +40,7 @@ function heading(level: 1 | 2 | 3) {
     ...rest
   }: ComponentPropsWithoutRef<typeof Tag> & { node?: unknown }) {
     return (
-      <Tag id={headingId(plainText(children))} {...rest}>
+      <Tag id={withId ? headingId(plainText(children)) : undefined} {...rest}>
         {children}
       </Tag>
     )
@@ -85,6 +85,10 @@ interface Props {
   /** Load only images of this app (a converted file's preview, plan M5 rest Review
    *  Focus 5): an image from another host shows as its words, never fetched. */
   localImagesOnly?: boolean
+  /** Headings carry ids for anchors (default). Off in a dialog over a page (a file's
+   *  preview), so its ids never repeat the page's and no anchor moves the page behind
+   *  it (RA6-9). */
+  headingIds?: boolean
 }
 
 /** A relative address (no scheme, not `//host`): served by this app. Read as the
@@ -103,13 +107,14 @@ export function MarkdownContent({
   lookup,
   onCreateMissing,
   localImagesOnly = false,
+  headingIds = true,
 }: Props) {
   const { t } = useTranslation()
   const source = lookup ? resolveWikiLinks(markdown, lookup) : markdown
   const components: Components = {
-    h1: heading(1),
-    h2: heading(2),
-    h3: heading(3),
+    h1: heading(1, headingIds),
+    h2: heading(2, headingIds),
+    h3: heading(3, headingIds),
     a: ({ href, children }) => {
       if (!href) return <span>{children}</span>
       if (href.startsWith(WIKI)) {
@@ -142,8 +147,8 @@ export function MarkdownContent({
       if (typeof src !== 'string' || !src) return null
       if (localImagesOnly && !isLocal(src))
         return (
-          <span className="wiki-outside-image">
-            {t('wiki.links.outsideImage', { alt: alt ?? '' })}
+          <span className="text-muted-foreground italic">
+            {alt ? t('wiki.links.outsideImage', { alt }) : t('wiki.links.outsideImageUnnamed')}
           </span>
         )
       return <img src={src} alt={alt ?? ''} />
