@@ -5,12 +5,14 @@ register and the reading of a file's text, which task 17's `read_drive_file` sha
   share (plan M5 rest, decision 1; `Converter`, `Markdown`, `register`,
   `convertible_type` passed through): a file's MIME type → bytes → `Markdown(text,
   truncated)`, pure, run here in a worker thread. This module registers Google Docs
-  (Google's export `text/markdown`), Google Sheets (export `text/csv`, the first sheet
-  as a table of at most 500 rows, `conversion/tables.py`) and Google Slides (export
-  `text/plain`) on import; the register holds files `text/markdown`, `text/plain`,
-  `text/csv` and `text/html` (`conversion/texts.py`). Google's own types are exported
-  as `EXPORTS` says, every other file read whole (`alt=media`). PDF and Office answer
-  422 `drive.conversion_unavailable`, as a folder does.
+  (Google's export `text/markdown`), Google Sheets (export `text/csv`, always
+  comma-separated, the first sheet as a table of at most 500 rows,
+  `conversion/tables.from_sheet`) and Google Slides (export `text/plain`) on import;
+  these three run in process only, never in the bounded child. The register holds
+  files `text/markdown`, `text/plain`, `text/csv` (its delimiter found,
+  `tables.from_csv`) and `text/html` (`conversion/texts.py`). Google's own types are
+  exported as `EXPORTS` says, every other file read whole (`alt=media`). PDF and
+  Office answer 422 `drive.conversion_unavailable`, as a folder does.
 - `text_of(client, file, max_bytes)`: what is not convertible is refused before
   anything is read; the export or the file's bytes at most `max_bytes`
   (`HERD_DRIVE_READ_MAX_BYTES`, 5 MiB; a size Google states beyond it is refused before
@@ -56,7 +58,7 @@ SLIDES = "application/vnd.google-apps.presentation"
 EXPORTS: dict[str, str] = {DOC: "text/markdown", SHEET: "text/csv", SLIDES: "text/plain"}
 
 register(DOC, texts.from_markdown)
-register(SHEET, tables.from_csv)
+register(SHEET, tables.from_sheet)
 register(SLIDES, texts.from_text)
 
 

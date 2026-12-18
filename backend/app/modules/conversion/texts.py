@@ -19,6 +19,7 @@ model), cut at a line's end.
   gone; no raw HTML leaves, `<` as an entity), never kept as markup."""
 
 import re
+from collections.abc import Iterator
 from typing import NamedTuple
 
 from app.core.html_text import to_markdown
@@ -28,6 +29,7 @@ MAX_CHARS = 200_000  # a page's `MAX_CONTENT_CHARS` (`tests/test_conversion_regi
 _DATA_REFERENCE = re.compile(r"^ {0,3}\[[^\]\n]{1,999}\]:[ \t]*<?data:", re.IGNORECASE)
 # What acts only at a line's start once inline marks are escaped: a list's bullet, a
 # setext underline or rule, an ordered list's number and delimiter.
+_BLANK_LINE = re.compile(r"\n[ \t]*\n")
 _LINE_START = re.compile(r"^(?:[-+=]|[0-9]+(?=[.)]))")
 
 
@@ -56,12 +58,30 @@ def from_markdown(data: bytes) -> Markdown:
 
 
 def from_text(data: bytes) -> Markdown:
+    """Paragraph by paragraph, stopping once more than `MAX_CHARS` are written: `cut`
+    keeps only the first `MAX_CHARS` and asks only whether there are more, so the
+    result is what writing every paragraph gives
+    (`tests/test_conversion_fixes.py`)."""
     text = clean(decoded(data).replace("\r\n", "\n").replace("\r", "\n"))
-    paragraphs = [p for p in re.split(r"\n[ \t]*\n", text) if p.strip()]
-    written = "\n\n".join(
-        "\\\n".join(_plain_line(line) for line in p.strip("\n").split("\n")) for p in paragraphs
-    )
-    return cut(written)
+    written: list[str] = []
+    size = -2  # no separator before the first paragraph
+    for p in _paragraphs(text):
+        if not p.strip():
+            continue
+        written.append("\\\n".join(_plain_line(line) for line in p.strip("\n").split("\n")))
+        size += 2 + len(written[-1])
+        if size > MAX_CHARS:
+            break
+    return cut("\n\n".join(written))
+
+
+def _paragraphs(text: str) -> Iterator[str]:
+    """`re.split(_BLANK_LINE, text)`, one piece at a time."""
+    start = 0
+    for blank in _BLANK_LINE.finditer(text):
+        yield text[start : blank.start()]
+        start = blank.end()
+    yield text[start:]
 
 
 def _plain_line(line: str) -> str:
