@@ -38,8 +38,10 @@ the release it was written after name `tests/support/releases.V1_0_0`, never `RE
 Acceptance (a) of M10 stands against the Google stub until Jan's real-Google check (J6),
 M11's against the Drive, Gmail, OAuth, IMAP and SMTP stubs until J1 (both named in the
 note as „gegen Stubs belegt, gegen Google offen“, decision 19). Next, after 1.1.0: M5
-Tasks 8–12 (embeddings, hybrid search, Docling, which registers in
-`drive/takeover.CONVERTERS`) are still open.
+Tasks 8–12 (file conversion, embeddings, hybrid search, Docling) in the plan
+`2026-12-18-m5-rest.md` (Task 1, one converter register under bounds in
+`modules/conversion`, built; Docling runs in a role of its own and never registers in
+the register, decision 12).
 Present: identity, groups, spaces, roles, `can()`, audit (M1); the wiki: pages and tree, Markdown and live editor (`collab/`
 process, generations), versions, trash, tags, attachments (`HERD_DATA_DIR`), full-text
 search, import/export (M2); messaging: event outbox and worker role, channels, direct
@@ -1858,22 +1860,19 @@ findings table, the Clara read probe), pictures for README and BENUTZUNG in
     `test_private_path_drive.py`; helpers `test_drive_browse.team_folder`,
     `test_drive_walk.tree`/`walk_requests`; the review's fixes `test_drive_fixes_r5.py`.
 - A Drive file as a page (M11 Task 6, decision 10, I1, I3, I5, I8; no migration;
-  `modules/drive/{takeover,taking_over,texts,tables,locks,takeover_router}.py`):
-  - `takeover.py`: `CONVERTERS` (MIME → `Converter`, bytes → `texts.Markdown(text,
-    truncated)`, pure, run in `asyncio.to_thread`), `EXPORTS` (Google's own types:
-    Docs `text/markdown`, Sheets `text/csv`, Slides `text/plain`; every other file
-    `alt=media`), `register(mime, converter)` (M5 Task 11's Docling, nothing else in
-    `drive` changes), `convertible`, `text_of(client, file, max_bytes)` (Task 17
-    shares it): a folder or an unregistered type 422 `drive.conversion_unavailable`
-    before anything is read; beyond `max_bytes`, or beyond Google's own export limit
-    (403 `exportSizeLimitExceeded`: `DriveClient.export` raises `TooLarge`, review M11
-    R6-3), 413 `drive.file_too_large` (`FileTooLarge`). `texts.py`: Markdown kept
-    (cleaned, `data:` reference definitions dropped), plain text escaped
-    (`core/html_writer.markdown_text`) with its paragraphs and hard breaks, a line's
-    leading `-`, `+` or `=` and a leading number's `.`/`)` escaped too (no list,
-    heading or rule, R6-2), HTML only through `html_text.to_markdown`; all
-    cut at a page's 200,000 characters (`truncated`). `tables.py`: CSV as one table,
-    ≤ 500 rows below its head, ≤ 50 columns, cells escaped (`|` too).
+  `modules/drive/{takeover,taking_over,locks,takeover_router}.py`, the converters in
+  `modules/conversion`, bullet „Converters“):
+  - `takeover.py`: `CONVERTERS` is `conversion/registry.CONVERTERS` (the same dict;
+    `Converter`, `Markdown`, `register`, `convertible_type` passed through; run here in
+    `asyncio.to_thread`), and registers Google's own three types on import; `EXPORTS`
+    (Docs `text/markdown`, Sheets `text/csv`, Slides `text/plain`; every other file
+    `alt=media`), `convertible`, `text_of(client, file, max_bytes)` (Task 17 shares
+    it): a folder or an unregistered type (PDF, Office) 422
+    `drive.conversion_unavailable` before anything is read; beyond `max_bytes`, or
+    beyond Google's own export limit (403 `exportSizeLimitExceeded`:
+    `DriveClient.export` raises `TooLarge`, review M11 R6-3), 413
+    `drive.file_too_large` (`FileTooLarge`). A CSV file from Drive converts as a table
+    too (M5 rest, decision 1), its delimiter found; a Sheets export always by `,`.
   - `taking_over.TakeOver.as_page(actor, link_id, *, space_id, parent_id, file_id)`
     (`POST /api/drive/links/{id}/page`, `COUNTED`, guard `session`, 201
     `DriveTakeOverOut`: `page`, `link`, `truncated`): `limit.count`, the link as every
@@ -2851,6 +2850,53 @@ findings table, the Clara read probe), pictures for README and BENUTZUNG in
   containers stay, RC8-5; a table row's cells judged by a count of inked pieces,
   never by joining the row, R8-5); `html_writer.markdown_text(value)` escapes plain
   text as `Writer` does (M11 Task 6: a Drive file's text, a table's cell).
+- Converters (plan M5 rest Task 1, decisions 1, 2, 7; no migration, no setting;
+  `modules/conversion/{registry,texts,tables,bounded,child,transport}.py`, pure: no SQL,
+  no network; `tests/test_conversion_imports.py` refuses SQLAlchemy, `app.core.db`,
+  `app.core.config`, `drive`, `wiki` and FastAPI there):
+  - `registry.py`: the one register `CONVERTERS` (MIME → `Converter`, bytes →
+    `Markdown(text, truncated)`), `register`, `convertible_type(mime, *,
+    is_folder=False)`; it holds `text/plain`, `text/markdown` (and `text/x-markdown`),
+    `text/csv` and `text/html`, frozen as `IN_A_CHILD` (what the bounded child
+    converts); `drive/takeover` adds Google's three types to the same dict, which run
+    in process only; `register` refuses a built-in type (`ValueError`; review M5
+    RA1-2). A type without a converter is never converted (no state, no error).
+  - `texts.py` (moved from `drive`, unchanged but `MAX_CHARS` = 200,000 written out,
+    a page's `MAX_CONTENT_CHARS`, checked by `test_conversion_registry.py`): Markdown
+    kept (cleaned, `data:` reference definitions dropped), plain text escaped
+    (`core/html_writer.markdown_text`) with its paragraphs and hard breaks, a line's
+    leading `-`, `+` or `=` and a leading number's `.`/`)` escaped too (no list,
+    heading or rule, review M11 R6-2; written paragraph by paragraph, stopping past
+    `MAX_CHARS` with the same result), HTML only through `html_text.to_markdown`; all
+    cut at 200,000 characters (`truncated`). `tables.py`: CSV as one table, ≤ 500 rows
+    below its head, ≤ 50 columns, cells escaped (`|` too), a cell beyond 1,000
+    characters cut and the table `truncated`; `from_csv` takes the delimiter (`,`,
+    `;`, tab) its first line holds most often outside quotes (`delimiter_of`, ≤
+    `SCAN_CHARS`; a tie the earlier), `from_sheet` (Google's export) always `,`
+    (review M5 RA1-7).
+  - `bounded.convert_bounded(path, mime, *, cpu_seconds, max_chars=texts.MAX_CHARS)`:
+    the converter in a child (`child.py`, `python -E -s -m`, args `CPU MEMORY MAX_CHARS
+    MIME PATH`, only `PATH` and `LC_ALL`, RLIMIT_CPU `cpu_seconds`, RLIMIT_AS 1 GiB,
+    wall time `WALL_FACTOR` (2) times the CPU time; it reads the spooled file itself),
+    the answer JSON `{text, truncated}` read up to `answer_bytes(max_chars)` (4 bytes a
+    character + 1 MiB); `transport.load` takes exactly what `dump` writes: an answer
+    not starting `{"text":` is refused before it is parsed, nesting beyond the JSON
+    reader's stack (`RecursionError`), NUL and a lone surrogate are refused too
+    (`TransportError`; review M5 RA1-1, RA1-3). Anything else, a kill, a non-zero
+    exit, the wall time or a failing spawn (`OSError`) `TooCostly` (log
+    `conversion.child_failed` with the exit status only): a missing spool file, a kill
+    from outside and a failing interpreter read so too, though the file may be
+    blameless (RA1-8); a type not in `IN_A_CHILD` (Drive's Google types too)
+    `ValueError` before a child starts. `gate()` is a `SlotGate` per event loop
+    (`SLOTS` 2, `QUEUE` 8, `WAIT_SECONDS` 10, else `Busy`); `TooCostly` and `Busy` are
+    plain exceptions for the worker's loop (Task 3). Tests
+    `test_conversion_{registry,bounded,hostile,imports,fixes}.py` (the import scan
+    resolves relative imports, and a real child's `sys.modules` holds no SQLAlchemy,
+    settings, database, Drive or wiki; wall time and address space end a stand-in
+    child); `tests/support/conversion_hostile.SHAPES` (19 shapes of 5 MiB, each < 15
+    million counted calls in process, `HERD_TEST_CONVERT_WALL=1` times them),
+    `tests/support/conversion_children.py` (stand-ins that misbehave, chosen by the
+    file's text).
 - Mail as pure functions (M11 Task 8, decisions 12, 13, 15; `modules/mail/mime/`, no
   network, no database): only `mime/` imports `email` (`scripts/check_licenses.py`
   excepted, with its reason), only `mail/wire/` will import `imaplib`/`smtplib`
