@@ -8,14 +8,16 @@
   },
   "search": {
     "title": "Search",
-    "description": "Searches every page and message you may read. Arrow keys choose, Enter opens.",
+    "description": "Searches every page, file, message and ticket you may read. Arrow keys choose, Enter opens.",
     "input": "Search term",
-    "placeholder": "Search pages and messages …",
-    "hint": "Type a term to find pages, messages and tickets.",
+    "placeholder": "Search pages, files and messages …",
+    "hint": "Type a term to find pages, files, messages and tickets.",
     "empty": "No results.",
     "results": "Results",
     "onlyHere": "Only in this space",
-    "shortcut": "Ctrl K"
+    "shortcut": "Ctrl K",
+    "onlyFiles": "Files only",
+    "fileOn": "on “{{page}}”"
   },
   "wiki": {
     "space": {
@@ -59,7 +61,9 @@
     "links": {
       "missing": "This page does not exist yet.",
       "create": "create",
-      "createNamed": "Create page “{{title}}”"
+      "createNamed": "Create page “{{title}}”",
+      "outsideImage": "[Image from elsewhere: {{alt}}]",
+      "outsideImageUnnamed": "[Image from elsewhere]"
     },
     "actions": {
       "edit": "Edit",
@@ -183,7 +187,39 @@
       "copied": "Copied",
       "deleteNamed": "Delete {{name}}",
       "deleteTitle": "Delete the attachment?",
-      "deleteText": "“{{name}}” is deleted. Links to it stop working."
+      "deleteText": "“{{name}}” is deleted. Links to it stop working.",
+      "conversion": {
+        "queued": "Being converted to Markdown …",
+        "done": "Available as Markdown",
+        "truncated": "Available as Markdown, shortened",
+        "failed": "Conversion failed",
+        "preview": "Preview",
+        "previewNamed": "Preview of {{name}}",
+        "previewTitle": "Preview: {{name}}",
+        "previewDescription": "The text taken from the file, as a page shows it. Images from elsewhere are not loaded.",
+        "previewTruncated": "The file was longer: the preview shows only its beginning.",
+        "notReady": "The file has not been converted yet.",
+        "retry": "Convert again",
+        "retryNamed": "Convert {{name}} again",
+        "asPage": "Create as page",
+        "asPageNamed": "Create a page from {{name}}",
+        "asPageTitle": "Create as page",
+        "asPageDescription": "The file’s text becomes a new draft. The file stays where it is.",
+        "space": "Space",
+        "parent": "Parent page",
+        "title": "Title",
+        "titleHelp": "Left empty: the file name without its extension.",
+        "willLock": "The file or its page is locked for AI: the new page will be too.",
+        "mayLock": "If the file, its page or its space is locked for AI, the new page will be too.",
+        "truncatedNote": "The file’s text was shortened: the new page holds only its beginning.",
+        "submit": "Create page",
+        "made": "The draft “{{title}}” has been created.",
+        "madeLocked": "It is locked for AI, like the file.",
+        "madeTruncated": "It holds only the beginning of the file.",
+        "openPage": "Open page",
+        "treeFailed": "The space’s pages could not be loaded: the page will be made at the top level.",
+        "reloaded": "The file’s state has changed meanwhile and was loaded again. Your input was kept."
+      }
     },
     "transfer": {
       "menu": "Import/Export",
@@ -345,11 +381,20 @@
       "not_converted": "The file has not been converted yet.",
       "conversion_state": "Only a failed conversion can be started again.",
       "conversion_version_conflict": "The conversion has changed in the meantime.",
-      "title_invalid": "The title is empty or invalid."
+      "title_invalid": "The title is empty or invalid.",
+      "version_conflict": "The attachment has changed meanwhile."
     },
     "import": {
       "too_large": "The archive is too large or holds too many files.",
       "invalid_zip": "This is not a valid ZIP file."
+    },
+    "conversion": {
+      "too_large": "The file is too large to convert.",
+      "too_costly": "Converting it took too much effort and was stopped.",
+      "empty": "The file holds no text.",
+      "unavailable": "The file storage could not be reached.",
+      "error": "An unexpected error stopped the conversion.",
+      "other": "The conversion failed."
     }
   }
 }

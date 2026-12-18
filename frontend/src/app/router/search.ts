@@ -24,6 +24,17 @@ export function messageSearch(search: Record<string, unknown>): MessageSearch {
   return { thread: id(search.thread), message: id(search.message) }
 }
 
+/** Where `/go/page/$pageId` leads: its discussion (at a message), or, with `file`,
+ *  the page alone. */
+export interface PageTargetSearch extends MessageSearch {
+  file?: true | undefined
+}
+
+export function pageTargetSearch(search: Record<string, unknown>): PageTargetSearch {
+  const file = search.file === true || search.file === 'true' ? true : undefined
+  return { ...messageSearch(search), file }
+}
+
 const PAGE_MODES: readonly PageMode[] = ['edit', 'live', 'versions']
 
 export interface PageSearch extends MessageSearch {

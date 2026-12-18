@@ -1,4 +1,4 @@
-import { FileText, Hash, MessageSquare, SquareKanban, UsersRound } from 'lucide-react'
+import { FileText, Hash, MessageSquare, Paperclip, SquareKanban, UsersRound } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { AgentBadge } from '@/features/agents/AgentBadge'
 import { StatusBadge } from '@/features/tickets/parts'
@@ -7,8 +7,8 @@ import { formatDateTime } from '@/lib/format'
 import { Highlight } from './Highlight'
 import type { AnyHit } from './queries'
 
-/** One hit of the palette: a page (title, space), a ticket (key, title, status, space)
- *  or a message (where, who, when). */
+/** One hit of the palette: a page (title, space), a converted file (name, its page,
+ *  space), a ticket (key, title, status, space) or a message (where, who, when). */
 export function SearchHitRow({ hit }: { hit: AnyHit }) {
   const { t, i18n } = useTranslation()
   if (hit.type === 'ticket') {
@@ -30,6 +30,27 @@ export function SearchHitRow({ hit }: { hit: AnyHit }) {
             </p>
           )}
         </div>
+      </>
+    )
+  }
+  if (hit.type === 'file') {
+    return (
+      <>
+        <div className="flex items-baseline justify-between gap-2">
+          <span className="flex min-w-0 items-center gap-1.5 font-medium">
+            <Paperclip className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
+            <span className="truncate">{hit.filename}</span>
+            <span className="truncate font-normal text-muted-foreground">
+              {t('search.fileOn', { page: hit.page_title })}
+            </span>
+          </span>
+          <span className="shrink-0 text-xs text-muted-foreground">{hit.space_name}</span>
+        </div>
+        {hit.snippet && (
+          <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">
+            <Highlight snippet={hit.snippet} />
+          </p>
+        )}
       </>
     )
   }
