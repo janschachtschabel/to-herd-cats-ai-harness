@@ -34,7 +34,7 @@ written before another worker may take the row.
 
 `AT_ONCE` is 1 (review M5 RA3-4): one child at a time beside the worker, whose memory
 limit must hold the worker and one child at `HERD_CONVERT_MAX_BYTES`
-(`docs/KONFIGURATION.md`).
+(`docs/CONFIGURATION.md`).
 
 The outbox's NOTIFY wakes the loop (`wake`, set by `Worker._woken`: an upload commits
 with `attachment.uploaded`); otherwise it looks every `POLL_SECONDS` (a wiki import
