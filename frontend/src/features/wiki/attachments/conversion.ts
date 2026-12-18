@@ -3,9 +3,12 @@ import type { Attachment, Schemas } from '@/lib/api'
 /** A file's conversion as the list carries it (never its text). */
 export type Conversion = Schemas['ConversionOut']
 
-/** How often the list asks again while a file still waits for the worker (no live
- *  event tells when a conversion ends, plan M5 rest decision 5). */
+/** How soon the list first asks again while a file still waits for the worker (no
+ *  live event tells when a conversion ends, plan M5 rest decision 5); each answer
+ *  that still holds a waiting file doubles the wait, up to `LONGEST_POLL_MS` (RA6-5: a
+ *  file may wait an hour through the worker's backoff, or for good without a worker). */
 export const POLL_MS = 3_000
+export const LONGEST_POLL_MS = 60_000
 
 /** The words of a conversion's state; none for a file that is not converted at all
  *  (plan M5 rest decision 2: an image or a PDF carries no state). */
@@ -30,9 +33,33 @@ export function failureKey(conversion: Conversion | null): string | null {
   return word && KNOWN.has(word) ? `errors.conversion.${word}` : 'errors.conversion.other'
 }
 
-/** Ask the list again every `POLL_MS` while any loaded file is queued. */
-export function pollDelay(attachments: readonly Attachment[]): number | false {
-  return attachments.some((a) => a.conversion?.state === 'queued') ? POLL_MS : false
+/** The wait before asking again: none unless a loaded file is queued; else `POLL_MS`
+ *  doubled for each answer (`polls`) since a file was first seen waiting. */
+export function pollDelay(attachments: readonly Attachment[], polls: number): number | false {
+  if (!attachments.some((a) => a.conversion?.state === 'queued')) return false
+  return Math.min(POLL_MS * 2 ** Math.min(polls, 16), LONGEST_POLL_MS)
+}
+
+interface Polled {
+  state: {
+    status: string
+    dataUpdateCount: number
+    data?: { pages: { items: readonly Attachment[] }[] }
+  }
+}
+
+/** A list's `refetchInterval`: `pollDelay` counted from the answer in which a file was
+ *  first seen waiting (forgotten once none waits); no asking after a failed request
+ *  until an answer comes again (a reload, „Erneut versuchen“, an invalidation). */
+export function pollingInterval(): (query: Polled) => number | false {
+  let since: number | null = null
+  return ({ state }) => {
+    if (state.status === 'error') return false
+    const items = state.data?.pages.flatMap((page) => page.items) ?? []
+    const delay = pollDelay(items, state.dataUpdateCount - (since ?? state.dataUpdateCount))
+    since = delay === false ? null : (since ?? state.dataUpdateCount)
+    return delay
+  }
 }
 
 const MAX_TITLE = 200

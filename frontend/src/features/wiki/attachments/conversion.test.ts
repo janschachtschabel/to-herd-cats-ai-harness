@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { makeAttachment } from '@/test/api'
-import { failureKey, pollDelay, stateLabel, titleFrom } from './conversion'
+import type { Attachment } from '@/lib/api'
+import { failureKey, pollDelay, pollingInterval, stateLabel, titleFrom } from './conversion'
 
 const at = '2026-12-18T10:00:00Z'
 
@@ -46,17 +47,35 @@ describe('a conversion in words', () => {
 })
 
 describe('asking again while a file converts', () => {
-  test('every 3 s while one is queued, else not', () => {
-    expect(pollDelay([])).toBe(false)
-    expect(pollDelay([makeAttachment(), makeAttachment({ conversion: conversion('done') })])).toBe(
-      false,
-    )
+  test('3 s while one is queued, doubling each answer up to 60 s, else not', () => {
+    expect(pollDelay([], 0)).toBe(false)
     expect(
-      pollDelay([
-        makeAttachment({ conversion: conversion('failed') }),
-        makeAttachment({ conversion: conversion('queued') }),
-      ]),
-    ).toBe(3_000)
+      pollDelay([makeAttachment(), makeAttachment({ conversion: conversion('done') })], 0),
+    ).toBe(false)
+    const waiting = [
+      makeAttachment({ conversion: conversion('failed') }),
+      makeAttachment({ conversion: conversion('queued') }),
+    ]
+    expect([0, 1, 2, 3, 4, 5, 9].map((polls) => pollDelay(waiting, polls))).toEqual([
+      3_000, 6_000, 12_000, 24_000, 48_000, 60_000, 60_000,
+    ])
+  })
+
+  test('the interval counts answers while files wait, starts over, and stops on a failure', () => {
+    const queued = [makeAttachment({ conversion: conversion('queued') })]
+    const done = [makeAttachment({ conversion: conversion('done') })]
+    const state = (items: Attachment[], count: number, status = 'success') => ({
+      state: { status, dataUpdateCount: count, data: { pages: [{ items }] } },
+    })
+    const interval = pollingInterval()
+    expect(interval(state(queued, 1))).toBe(3_000)
+    expect(interval(state(queued, 2))).toBe(6_000)
+    expect(interval(state(queued, 3))).toBe(12_000)
+    // A failed request: no more asking until an answer comes (a reload, a retry).
+    expect(interval(state(queued, 3, 'error'))).toBe(false)
+    expect(interval(state(queued, 4))).toBe(24_000)
+    expect(interval(state(done, 5))).toBe(false)
+    expect(interval(state(queued, 6))).toBe(3_000)
   })
 })
 

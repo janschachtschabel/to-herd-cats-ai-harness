@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
 import { api, unwrap, type Attachment, type Schemas } from '@/lib/api'
 import { pagedQuery, usePaged } from '@/lib/paging'
 import { invalidateTree } from '../queries'
-import { pollDelay } from './conversion'
+import { pollingInterval } from './conversion'
 
 export const attachmentsQuery = (pageId: string) =>
   pagedQuery(['wiki', 'attachments', pageId], async (cursor) =>
@@ -13,13 +14,11 @@ export const attachmentsQuery = (pageId: string) =>
     ),
   )
 
-/** The page's files; asked again every 3 s while one waits for its conversion. */
+/** The page's files; asked again while one waits for its conversion, from 3 s
+ *  doubling to 60 s, and not after a failed request (`pollingInterval`, RA6-5). */
 export function useAttachments(pageId: string) {
-  return usePaged({
-    ...attachmentsQuery(pageId),
-    refetchInterval: (query) =>
-      pollDelay(query.state.data?.pages.flatMap((page) => page.items) ?? []),
-  })
+  const [refetchInterval] = useState(pollingInterval)
+  return usePaged({ ...attachmentsQuery(pageId), refetchInterval })
 }
 
 /** The file is the raw request body; its name travels in `?filename=`. */
