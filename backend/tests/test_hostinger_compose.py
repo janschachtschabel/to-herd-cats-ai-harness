@@ -1,6 +1,6 @@
 """The root docker-compose.yml keeps to Jan's Hostinger rules (plan M9 task 19,
 /docs/HOSTINGER.md): a first deploy without any variable, no external network, no
-ports, no build or bind mounts, plain YAML for web editors, prefixed Traefik names,
+ports but those of the optional profile services, no build or bind mounts, plain YAML for web editors, prefixed Traefik names,
 secrets only through files. Static: no Docker needed (CI also runs the stack)."""
 
 import re
@@ -17,17 +17,15 @@ COMPOSE = ROOT / "docker-compose.yml"
 ENV_EXAMPLE = ROOT / ".env.example"
 
 
-def _minor_version() -> str:
-    """X.Y of the service version in pyproject: the tag a release publishes besides
-    X.Y.Z, so the stack's default must name it (review G5-1)."""
-    found = re.search(
-        r'(?m)^version = "(\d+)\.(\d+)\.\d+"', (ROOT / "backend/pyproject.toml").read_text()
-    )
-    assert found is not None
-    return f"{found.group(1)}.{found.group(2)}"
-
-
-IMAGE = f"ghcr.io/janschachtschabel/to-herd-cats-ai:${{HERD_IMAGE_TAG:-{_minor_version()}}}"
+# Every redeploy takes the newest release (Jan, 18 Dec 2026): `latest` by default, which
+# release.yml publishes besides X.Y.Z and X.Y; HERD_IMAGE_TAG pins another.
+IMAGE = "ghcr.io/janschachtschabel/to-herd-cats-ai:${HERD_IMAGE_TAG:-latest}"
+# Caddy for the optional profiles, pinned like the database.
+CADDY = "caddy:2@sha256:"
+# The optional services and their profile (COMPOSE_PROFILES in .env names them).
+PROFILED = {"caddy": ["caddy"], "port": ["port"]}
+# Read by Compose itself from .env, never interpolated in the YAML.
+COMPOSE_OWN = {"COMPOSE_PROFILES"}
 PREFIX = "herd-"
 # Services that run once per deploy and end with exit 0.
 ONE_SHOT = {"init", "db-owner"}
@@ -80,16 +78,60 @@ def test_every_variable_is_explained_and_empty_in_env_example(text: str) -> None
         before = lines[index - 1]
         assert before.startswith("#") or lines[index - 1].split("=", 1)[0] in assigned, name
     used = {name for name, _ in _VARIABLE.findall(text)}
-    assert used == set(assigned)
+    assert used | COMPOSE_OWN == set(assigned)
 
 
 def test_no_build_no_ports_and_one_image(services: dict[str, dict[str, Any]]) -> None:
     for name, service in services.items():
         assert "build" not in service, name
-        assert "ports" not in service, f"{name}: Traefik serves 80 and 443, nothing is published"
-        if name != "db":
+        if "profiles" not in service:
+            assert "ports" not in service, (
+                f"{name}: Traefik serves 80 and 443, nothing is published"
+            )
+        if name == "db":
+            assert "@sha256:" in service["image"]
+        elif name in PROFILED:
+            assert service["image"].startswith(CADDY), name
+        else:
             assert service["image"] == IMAGE, name
-    assert "@sha256:" in services["db"]["image"]
+
+
+def test_only_the_profile_services_publish_ports_and_only_when_asked(
+    services: dict[str, dict[str, Any]],
+) -> None:
+    """A first deploy (no .env, so no COMPOSE_PROFILES) starts no service with a port:
+    Hostinger's Traefik holds 80 and 443."""
+    profiled = {name: s["profiles"] for name, s in services.items() if "profiles" in s}
+    assert profiled == PROFILED
+    for name in PROFILED:
+        service = services[name]
+        assert service["depends_on"]["app"] == {"condition": "service_healthy"}, name
+        assert service["cap_drop"] == ["ALL"], name
+        assert "no-new-privileges:true" in service["security_opt"], name
+        assert service["read_only"] is True, name
+        command = service["command"]
+        assert command[:2] == ["caddy", "reverse-proxy"], name
+        assert command[command.index("--to") + 1] == "app:8080", name
+
+
+def test_caddy_serves_the_domain_with_https_on_ports_of_choice(
+    stack: dict[str, Any], services: dict[str, dict[str, Any]]
+) -> None:
+    caddy = services["caddy"]
+    assert caddy["command"][caddy["command"].index("--from") + 1] == "${DOMAIN:-localhost}"
+    assert caddy["ports"] == ["${HTTP_PORT:-80}:80", "${HTTPS_PORT:-443}:443"]
+    assert caddy["cap_add"] == ["NET_BIND_SERVICE"], "ports below 1024 without other rights"
+    certificates = {m.split(":", 1)[0] for m in caddy["volumes"]}
+    assert certificates == {"caddy-data", "caddy-config"} <= set(stack["volumes"])
+
+
+def test_port_publishes_the_app_as_http_on_localhost_by_default(
+    services: dict[str, dict[str, Any]],
+) -> None:
+    port = services["port"]
+    assert port["command"][port["command"].index("--from") + 1] == ":8080"
+    assert port["ports"] == ["${APP_BIND:-127.0.0.1}:${APP_PORT:-8080}:8080"]
+    assert "cap_add" not in port
 
 
 def test_only_named_volumes(stack: dict[str, Any], services: dict[str, dict[str, Any]]) -> None:
@@ -271,8 +313,8 @@ def test_the_app_shows_the_backup_services_plan(services: dict[str, dict[str, An
 
 # The setup wizard (plan Einrichtungsassistent, Task 5, invariant E4): the stack's first
 # owner is made in the browser with the code from the log of app; nothing new for it.
-SERVICES = {"init", "db", "db-owner", "app", "backup"}
-VOLUMES = {"db-data", "app-data", "backups", "secrets", "db-secret"}
+SERVICES = {"init", "db", "db-owner", "app", "backup", *PROFILED}
+VOLUMES = {"db-data", "app-data", "backups", "secrets", "db-secret", "caddy-data", "caddy-config"}
 
 
 def test_the_wizard_needs_no_variable(
@@ -293,4 +335,4 @@ def test_the_wizard_needs_no_variable(
             break
         above.append(line)
     comment = " ".join(above)
-    assert "/setup" in comment and "Einrichtung" in comment, comment
+    assert "/setup" in comment and "setup wizard" in comment, comment

@@ -63,7 +63,12 @@ legt Organisation und Inhaberin an. Wer lieber `ADMIN_EMAIL` und `ADMIN_PASSWORD
 fertige Image von GHCR, erzeugt alle Geheimnisse beim ersten Start selbst und bekommt
 HTTPS von Hostingers Traefik. Schritt für Schritt, die Felder der `.env`, DNS, Updates,
 Sicherungen und Diagnose: [`docs/HOSTINGER.md`](HOSTINGER.md). Derselbe Stack läuft
-auf jedem Server mit einem Traefik auf 80/443 (`docker compose up -d` im Hauptordner).
+auf jedem Server mit einem Traefik auf 80/443 (`docker compose up -d` im Hauptordner),
+und ohne Traefik mit `COMPOSE_PROFILES=caddy` (eigenes HTTPS auf `HTTP_PORT` und
+`HTTPS_PORT`) oder `COMPOSE_PROFILES=port` (die App als HTTP auf `APP_BIND:APP_PORT`
+für einen eigenen Proxy) in der `.env`
+([Ports](HOSTINGER.md#ports-ohne-hostingers-traefik)). Jede Bereitstellung holt das
+Image `latest` neu, also die neueste Freigabe; `HERD_IMAGE_TAG` hält eine Version fest.
 
 ## Docker Compose auf einem eigenen Server
 

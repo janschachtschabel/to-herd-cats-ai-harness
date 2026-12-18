@@ -6,7 +6,9 @@ G5-1: the Hostinger stack (root `docker-compose.yml`) runs the image tag
 `v1.1.0`). Nothing ties the stack's default to the version: the release gate
 (`check-chart-version.sh`, the first step of `release.yml`) lets `v1.1.0` through while
 the stack still defaults to `1.0`, a tag no release ever pushes, so the documented
-first deploy with an empty `.env` cannot pull its image.
+first deploy with an empty `.env` cannot pull its image. Since 18 Dec 2026 the default
+is `latest`, which every release publishes; the gate holds the stack and release.yml to
+it.
 """
 
 import re
@@ -22,6 +24,7 @@ FILES = (
     Path("backend/pyproject.toml"),
     Path("docker-compose.yml"),
     Path(".env.example"),
+    Path(".github/workflows/release.yml"),
 )
 
 
@@ -31,17 +34,6 @@ def _tree(tmp_path: Path) -> Path:
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(ROOT / file, target)
     return tmp_path
-
-
-def _bump(tree: Path, version: str) -> None:
-    """What Task 14 does: pyproject and the chart, nothing else."""
-    pyproject = tree / "backend/pyproject.toml"
-    pyproject.write_text(
-        re.sub(r'(?m)^version = "[^"]+"', f'version = "{version}"', pyproject.read_text(), count=1)
-    )
-    chart = tree / "deploy/helm/to-herd-cats-ai/Chart.yaml"
-    text = re.sub(r"(?m)^version: .*$", f"version: {version}", chart.read_text())
-    chart.write_text(re.sub(r"(?m)^appVersion: .*$", f'appVersion: "{version}"', text))
 
 
 def _gate(tree: Path, tag: str) -> subprocess.CompletedProcess[str]:
@@ -58,26 +50,39 @@ def test_the_gate_passes_the_tree_as_it_is(tmp_path: Path) -> None:
     assert _gate(tree, f"v{version.group(1)}").returncode == 0
 
 
-def test_a_release_whose_hostinger_default_tag_it_never_publishes_is_refused(
-    tmp_path: Path,
-) -> None:
+def test_a_stack_whose_default_tag_no_release_publishes_is_refused(tmp_path: Path) -> None:
+    """Since 18 Dec 2026 the stack defaults to `latest` (every redeploy takes the newest
+    release); a pinned default such as the old `1.0` that no release publishes again
+    is refused, in docker-compose.yml and in .env.example."""
     tree = _tree(tmp_path)
-    found = re.search(
-        r'(?m)^version = "(\d+)\.(\d+)\.\d+"', (tree / "backend/pyproject.toml").read_text()
+    compose = tree / "docker-compose.yml"
+    defaults = set(
+        re.findall(r"to-herd-cats-ai:\$\{HERD_IMAGE_TAG:-([^}]+)\}", compose.read_text())
     )
-    assert found is not None
-    major, minor = int(found.group(1)), int(found.group(2))
-    compose = (tree / "docker-compose.yml").read_text()
-    defaults = set(re.findall(r"to-herd-cats-ai:\$\{HERD_IMAGE_TAG:-([^}]+)\}", compose))
-    assert defaults == {f"{major}.{minor}"}  # the tree as it is agrees
-    bumped = f"{major}.{minor + 1}.0"
-    _bump(tree, bumped)  # the release publishes :X.Y+1.0 and :X.Y+1, never :X.Y
+    assert defaults == {"latest"}  # the tree as it is agrees
+    compose.write_text(compose.read_text().replace("HERD_IMAGE_TAG:-latest", "HERD_IMAGE_TAG:-1.0"))
+    env = tree / ".env.example"
+    env.write_text(env.read_text().replace("Empty: latest,", "Empty: 1.0,"))
 
-    result = _gate(tree, f"v{bumped}")
+    result = _gate(tree, "v" + _version(tree))
 
-    assert result.returncode != 0, (
-        f"release gate passed v{bumped} although docker-compose.yml still defaults to "
-        f"the image tag {major}.{minor}, which this release does not publish: " + result.stdout
-    )
+    assert result.returncode != 0, result.stdout
     assert "docker-compose.yml image default" in result.stderr
     assert ".env.example" in result.stderr
+
+
+def test_a_release_that_does_not_publish_latest_is_refused(tmp_path: Path) -> None:
+    tree = _tree(tmp_path)
+    release = tree / ".github/workflows/release.yml"
+    release.write_text(release.read_text().replace('docker push "$IMAGE:latest"', ""))
+
+    result = _gate(tree, "v" + _version(tree))
+
+    assert result.returncode != 0, result.stdout
+    assert "release.yml does not publish :latest" in result.stderr
+
+
+def _version(tree: Path) -> str:
+    found = re.search(r'(?m)^version = "([^"]+)"', (tree / "backend/pyproject.toml").read_text())
+    assert found is not None
+    return found.group(1)

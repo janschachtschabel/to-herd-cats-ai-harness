@@ -8,8 +8,11 @@ dieses Repositorys und ein paar Einträge in einer Einstellungsdatei. Keine
 Kommandozeile nötig, kein eigener Proxy, keine Zertifikate von Hand: HTTPS übernimmt
 der Traefik, den Hostinger auf dem VPS mitbringt.
 
-Wer selbst baut, eigene Ports braucht, Sicherungen außer Haus (restic) oder mehrere
-API-Knoten möchte, nimmt die Referenz unter [`deploy/compose/`](../../deploy/compose/README.md)
+Derselbe Stack läuft auch auf einem Server ohne Hostingers Traefik: Mit
+`COMPOSE_PROFILES` in der `.env` bringt er einen eigenen Caddy mit HTTPS auf Ports
+deiner Wahl mit oder gibt die App für deinen eigenen Proxy auf einem Port frei
+([Ports](#ports-ohne-hostingers-traefik)). Wer selbst baut, Sicherungen außer Haus
+(restic) oder mehrere API-Knoten möchte, nimmt die Referenz unter [`deploy/compose/`](../../deploy/compose/README.md)
 oder das Helm-Chart ([`deploy/helm/to-herd-cats-ai/README.md`](../../deploy/helm/to-herd-cats-ai/README.de.md)).
 Die drei Wege im Vergleich stehen in [INSTALLATION.md](INSTALLATION.md), jede
 Einstellung mit Standard und Wirkung in [KONFIGURATION.md](KONFIGURATION.md).
@@ -30,8 +33,8 @@ Einstellung mit Standard und Wirkung in [KONFIGURATION.md](KONFIGURATION.md).
 **Erst nach dem Tag `v1.1.0` (Stand 17.12.2026):** Das Image
 `ghcr.io/janschachtschabel/to-herd-cats-ai` erscheint mit der ersten veröffentlichten
 Freigabe, 1.1.0 (ein Tag `vX.Y.Z`, siehe [BETRIEB.md](BETRIEB.md#freigaben-und-updates)).
-Bis Jan sie getaggt hat, findet der Docker Manager kein Image zu `HERD_IMAGE_TAG`, und
-die Bereitstellung scheitert beim Holen. Was 1.1.0 enthält, steht in
+Bis Jan sie getaggt hat, findet der Docker Manager kein Image zu `HERD_IMAGE_TAG`
+(Standard `latest`), und die Bereitstellung scheitert beim Holen. Was 1.1.0 enthält, steht in
 [`RELEASE-1.1.0.md`](../RELEASE-1.1.0.md).
 
 ## Schritt für Schritt
@@ -181,7 +184,10 @@ Variable (siehe [den zweiten Weg](#der-zweite-weg-die-erste-person-aus-der-env))
 | `TRAEFIK_NETWORK` | Docker-Netz, über das Traefik die App erreicht; wird angelegt, wenn es fehlt. | `herd-web` |
 | `TRAEFIK_ENTRYPOINT` | Name des HTTPS-Entrypoints von Hostingers Traefik. | `websecure` |
 | `TRAEFIK_CERTRESOLVER` | Name des Zertifikat-Resolvers von Hostingers Traefik. | `letsencrypt` |
-| `HERD_IMAGE_TAG` | Version des Images (`ghcr.io/janschachtschabel/to-herd-cats-ai`): `1.1` folgt jeder `1.1.x` (jede Bereitstellung holt die neueste), `1.1.3` bleibt genau dort. | `1.1` |
+| `COMPOSE_PROFILES` | Nur für einen Server **ohne** Hostingers Traefik: `caddy` (eigenes HTTPS) oder `port` (die App als HTTP für deinen eigenen Proxy), siehe [Ports](#ports-ohne-hostingers-traefik). Compose liest diese Zeile selbst. | keiner: Traefik bedient die App, kein Port wird veröffentlicht |
+| `HTTP_PORT`, `HTTPS_PORT` | Mit `caddy`: die Ports des Servers für HTTP (leitet auf HTTPS um) und HTTPS. | `80`, `443` |
+| `APP_BIND`, `APP_PORT` | Mit `port`: Adresse und Port, auf denen die App als HTTP erreichbar ist. | `127.0.0.1`, `8080` |
+| `HERD_IMAGE_TAG` | Version des Images (`ghcr.io/janschachtschabel/to-herd-cats-ai`): leer `latest`, die neueste Freigabe (jede Bereitstellung holt sie neu); `1.1` folgt jeder `1.1.x`, `1.1.3` bleibt genau dort. | `latest` |
 | `HERD_BACKUP_SCHEDULE` | Wann gesichert wird, Cron mit fünf Feldern in UTC. | `30 2 * * *` (täglich 02:30 UTC) |
 | `HERD_BACKUP_KEEP_DAILY`, `…_WEEKLY`, `…_MONTHLY` | Wie viele Sicherungen bleiben (die neueste je Tag, Woche, Monat). | 7, 4, 6 |
 | `HERD_BACKUP_UPLOAD_MAX_BYTES` | Wie groß ein Archiv sein darf, das ein Inhaber unter Verwaltung → Sicherung hochlädt (Bytes). | 2147483648 (2 GiB) |
@@ -233,15 +239,37 @@ in der App ein; gespeichert werden sie verschlüsselt unter diesem `HERD_SECRET_
 | `backup` | Sicherungen nach `HERD_BACKUP_SCHEDULE` in das Volume `<projekt>_backups` |
 
 Kein Dienst belegt einen Port des VPS; Traefik erreicht die App über das Netz
-`herd-web` (Labels am Dienst `app`, Router und Dienst `herd-app`).
+`herd-web` (Labels am Dienst `app`, Router und Dienst `herd-app`). Die beiden
+Dienste `caddy` und `port` laufen nur, wenn `COMPOSE_PROFILES` sie nennt (nächster
+Abschnitt).
+
+## Ports ohne Hostingers Traefik
+
+Auf Hostinger bleibt `COMPOSE_PROFILES` leer: Hostingers Traefik hält die Ports 80 und
+443, und der Stack veröffentlicht keinen Port. Auf einem anderen Server ohne Traefik
+schaltet eine Zeile in der `.env` einen von zwei Diensten zu (beide nehmen das Image
+`caddy`, Apache-2.0, ohne Konfigurationsdatei):
+
+| `COMPOSE_PROFILES` | Was läuft | Werte |
+|---|---|---|
+| `caddy` | Caddy vor der App holt selbst ein Let's-Encrypt-Zertifikat für `DOMAIN` und bedient `https://DOMAIN`. Der DNS-Eintrag von `DOMAIN` muss auf den Server zeigen, und die Ports 80 und 443 müssen von außen erreichbar sein (sonst scheitert das Zertifikat; leitet ein Router andere Ports weiter, hier deren Nummern eintragen). Die Zertifikate bleiben im Volume `caddy-data`. | `HTTP_PORT` (80), `HTTPS_PORT` (443) |
+| `port` | Die App als einfaches HTTP auf `APP_BIND:APP_PORT`, für einen eigenen Reverse-Proxy (nginx, Apache, ein Tunnel), der `https://DOMAIN` bedient. Der Proxy muss WebSockets unter `/collab/` durchreichen und `/api/stream` ungepuffert mit einer Lesezeit von mindestens einer Stunde weitergeben ([`deploy/compose/README.md`](../../deploy/compose/README.md)). | `APP_BIND` (`127.0.0.1`: nur dieser Server), `APP_PORT` (8080) |
+
+`DOMAIN` bleibt in beiden Fällen Pflicht: Die App kennt sich als `https://DOMAIN`
+(Anmeldung, Live-Bearbeitung, Rücksprünge). `APP_BIND=0.0.0.0` macht die App ohne
+HTTPS im ganzen Netz erreichbar; die Anmeldung braucht HTTPS (sichere Cookies), außer
+im Browser auf demselben Rechner unter `http://localhost`. Nie `caddy`, solange ein
+anderer Proxy auf demselben Server 80 und 443 hält: Die Bereitstellung scheitert dann
+am belegten Port.
 
 ## Updates
 
 1. Vorher sichern (siehe unten): `docker compose exec backup python -m app.ops backup run`.
-2. Mit `HERD_IMAGE_TAG=1.1` (Standard): im Docker Manager beim Projekt neu bereitstellen
-   (oder in der Webkonsole `cd /docker/<projekt> && docker compose up -d`). Jede
-   Bereitstellung holt das Image neu (`pull_policy: always`), also die neueste `1.1.x`.
-   Für eine neue Hauptversion (z. B. `1.2`) den Wert in der `.env` ändern und neu
+2. Mit leerem `HERD_IMAGE_TAG` (Standard `latest`): im Docker Manager beim Projekt neu
+   bereitstellen (oder in der Webkonsole `cd /docker/<projekt> && docker compose up -d`).
+   Jede Bereitstellung holt das Image neu (`pull_policy: always`), also die neueste
+   Freigabe. Wer eine Version festhalten will, trägt sie ein: `1.1` holt nur noch
+   `1.1.x`, `1.1.0` bleibt genau dort; für eine neuere den Wert ändern und neu
    bereitstellen. Ist die Registry (GHCR) gerade nicht erreichbar, schlägt die
    Bereitstellung fehl; die laufende App bleibt dabei, wie sie ist. Später erneut
    versuchen.
