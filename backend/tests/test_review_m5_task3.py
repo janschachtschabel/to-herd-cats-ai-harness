@@ -78,8 +78,11 @@ async def test_ra3_3_a_file_that_uses_its_cpu_time_up_fails_at_the_largest_setti
     make_real_client: MakeRealClient,
     clock: SettableClock,
     monkeypatch: pytest.MonkeyPatch,
+    data_dir: Path,
 ) -> None:
     monkeypatch.setenv("HERD_CONVERT_CPU_SECONDS", "300")
+    # Fresh settings forget the fixture's directory: name it again, never `/data`.
+    monkeypatch.setenv("HERD_DATA_DIR", str(data_dir))
     get_settings.cache_clear()
     owner = await _owner(real_db, make_real_client)
     body = await uploaded(owner, await team_page(owner), "teuer.txt", b"Hallo\n")
