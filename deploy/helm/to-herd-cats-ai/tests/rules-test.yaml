@@ -1454,3 +1454,39 @@ tests:
       - eval_time: 60m
         alertname: HerdDriveAccountsFailing
         exp_alerts: []
+
+  # HerdConversionLagging: an attachment waits more than 15 minutes, for 15 minutes.
+  - name: HerdConversionLagging fires after 15 minutes beyond 15 minutes of waiting
+    interval: 1m
+    input_series:
+      # the lag grows by a minute a minute from minute 0: 900 s at minute 15
+      - series: 'herd_conversion_lag_seconds{namespace="herd", job="herd-worker", pod="herd-worker-a"}'
+        values: "0+60x60"
+      # a second worker reads the same value: one alert
+      - series: 'herd_conversion_lag_seconds{namespace="herd", job="herd-worker", pod="herd-worker-b"}'
+        values: "0+60x60"
+    alert_rule_test:
+      - eval_time: 25m
+        alertname: HerdConversionLagging
+        exp_alerts: []
+      - eval_time: 35m
+        alertname: HerdConversionLagging
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              namespace: herd
+              job: herd-worker
+            exp_annotations:
+              summary: "An attachment of herd/herd-worker has waited more than 15 minutes for its conversion"
+              description: "The workers' conversion loop does not keep up (2 files at once per worker, herd_conversion_backlog waiting) or its claim fails (conversion.round_failed in the workers' logs). Uploaded text files reach the search late. More worker replicas share the files; a lower HERD_CONVERT_CPU_SECONDS ends costly files sooner."
+
+  - name: HerdConversionLagging stays quiet while the loop keeps up or in maintenance
+    interval: 1m
+    input_series:
+      # taken every 5 minutes, then maintenance (0)
+      - series: 'herd_conversion_lag_seconds{namespace="herd", job="herd-worker", pod="herd-worker-a"}'
+        values: "0 60 120 180 240 0 60 120 180 240 0x50"
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: HerdConversionLagging
+        exp_alerts: []

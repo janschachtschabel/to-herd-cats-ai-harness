@@ -11,8 +11,9 @@ part describes itself in its module:
 
 In maintenance (`paused`, plan M9 decision 9) a round does nothing. The time comes from
 a `Clock` (`app.core.clock`). The gauges are read every METRICS_SECONDS, the
-automations' (`automations/metrics.py`) and then the calendar's (`calendars/gauges.py`)
-in steps of their own. Up to two database connections at a time; outside the worker's
+automations' (`automations/metrics.py`), then the calendar's (`calendars/gauges.py`),
+mail's, Drive's and the conversion's (`wiki/conversion_gauges.py`) in steps of their
+own. Up to two database connections at a time; outside the worker's
 readiness, like the run loop.
 """
 
@@ -35,6 +36,11 @@ from app.modules.calendars.gauges import (
 from app.modules.drive.gauges import drive_gauges, update_drive_gauges
 from app.modules.mail.gauges import mail_gauges, mail_lag_held, update_mail_gauges
 from app.modules.maintenance.cache import in_maintenance
+from app.modules.wiki.conversion_gauges import (
+    conversion_gauges,
+    conversion_lag_held,
+    update_conversion_gauges,
+)
 from app.modules.wiki.review_pass import Step, review_next
 from app.worker.calendar_due import CalendarDue
 from app.worker.due_cleanup import (
@@ -87,6 +93,7 @@ class DueLoop(DueCleanup):
         calendar_gauges()
         mail_gauges()
         drive_gauges()
+        conversion_gauges()
         self.calendar = CalendarDue(database, clock=clock, paused=paused)
 
     async def serve(self, stop: asyncio.Event) -> None:
@@ -207,15 +214,16 @@ class DueLoop(DueCleanup):
 
     async def update_metrics(self) -> None:
         """The gauges, read from the database at the loop's clock: the automations'
-        first, then the calendar's, then mail's and Drive's, each in its own step with
-        its own timeout, so a calendar query that fails or hangs never leaves
-        `herd_automations_*` stale
-        (review R21-2). A failed step is logged; the next round tries again."""
+        first, then the calendar's, then mail's, Drive's and the conversion's, each in
+        its own step with its own timeout, so a calendar query that fails or hangs
+        never leaves `herd_automations_*` stale (review R21-2). A failed step is
+        logged; the next round tries again."""
         now = self.clock.now()
         await _metered("automations.metrics_failed", self._automation_gauges(now))
         await _metered("calendar.metrics_failed", self._calendar_gauges(now))
         await _metered("mail.metrics_failed", self._mail_gauges(now))
         await _metered("drive.metrics_failed", self._drive_gauges())
+        await _metered("conversion.metrics_failed", self._conversion_gauges(now))
 
     async def _automation_gauges(self, now: datetime) -> None:
         async with self.database.session_factory() as session:
@@ -240,6 +248,13 @@ class DueLoop(DueCleanup):
             return
         async with self.database.session_factory() as session:
             await update_drive_gauges(session)
+
+    async def _conversion_gauges(self, now: datetime) -> None:
+        if self.paused():  # maintenance: the conversion loop waits on purpose
+            conversion_lag_held()
+            return
+        async with self.database.session_factory() as session:
+            await update_conversion_gauges(session, now)
 
 
 async def _metered(event: str, work: Awaitable[None]) -> None:

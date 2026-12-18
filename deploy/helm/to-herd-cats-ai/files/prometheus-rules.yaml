@@ -514,3 +514,19 @@ groups:
         annotations:
           summary: "Google Drive fails for {{ $labels.namespace }} ({{ $value | humanizePercentage }} of the requests in 30 minutes or of the connections)"
           description: "Requests to Google Drive fail, or most connections wait for a new consent; links show only their titles, searches and take-overs fail, agents read no files. herd_drive_calls_total names the outcome: timeout, unreachable, blocked or tls point at the way out (HERD_AI_EGRESS_PROXY; with networkPolicy.enabled networkPolicy.aiEgress for the API and the worker), not_authorized or many connections needing a consent at the Drive app (Verwaltung, Integrationen: its client secret, Google's consent screen), http_5xx at Google. The administration's overview of connections shows each one's state and last code."
+      # Conversion of attachments to Markdown (plan M5 rest, decision 11; docs/WIKI.md).
+      # Every worker reads from the database how long the longest waiting attachment the
+      # conversion loop could take now has been due (herd_conversion_lag_seconds; one
+      # being converted is not waiting). A worker converts 2 at a time, each within
+      # HERD_CONVERT_CPU_SECONDS; 15 minutes of waiting for 15 minutes means the workers
+      # do not keep up or claim nothing. In maintenance the gauge reads 0. With no worker
+      # at all the gauge is absent and HerdWorkerAbsent fires instead.
+      - alert: HerdConversionLagging
+        expr: |
+          max by (namespace, job) (herd_conversion_lag_seconds) > 900
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "An attachment of {{ $labels.namespace }}/{{ $labels.job }} has waited more than 15 minutes for its conversion"
+          description: "The workers' conversion loop does not keep up (2 files at once per worker, herd_conversion_backlog waiting) or its claim fails (conversion.round_failed in the workers' logs). Uploaded text files reach the search late. More worker replicas share the files; a lower HERD_CONVERT_CPU_SECONDS ends costly files sooner."
