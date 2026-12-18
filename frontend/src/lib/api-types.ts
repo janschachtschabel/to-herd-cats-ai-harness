@@ -8529,9 +8529,9 @@ export interface components {
         /**
          * ConversionOut
          * @description A file's conversion to Markdown (plan M5 rest, decision 8), never its text:
-         *     `queued`, `done` (`truncated`: cut at the page's length, `converted_at`) or `failed`
-         *     (`error_code`: `conversion.too_large|too_costly|empty|unavailable`). `version`
-         *     guards "Neu umwandeln".
+         *     `queued`, `done` (`truncated`: cut at the page's length) or `failed` (`error_code`:
+         *     `conversion.too_large|too_costly|empty|unavailable|error`); `converted_at`: when it
+         *     was done or failed. `version` guards "Neu umwandeln".
          */
         ConversionOut: {
             /** Converted At */

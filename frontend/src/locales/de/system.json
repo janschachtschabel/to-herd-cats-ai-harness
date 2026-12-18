@@ -147,7 +147,7 @@
       },
       "HERD_CONVERT_MAX_BYTES": {
         "label": "Größter umgewandelter Anhang",
-        "help": "Größere Textanhänge wandelt der Worker nicht in Markdown um; die Suche findet sie dann nicht."
+        "help": "Größere Textanhänge wandelt der Worker nicht in Markdown um; sie bleiben ohne Text, auch für die kommende Suche in Anhängen."
       },
       "HERD_CONVERT_CPU_SECONDS": {
         "label": "Rechenzeit je Umwandlung",

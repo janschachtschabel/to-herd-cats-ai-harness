@@ -147,7 +147,7 @@
       },
       "HERD_CONVERT_MAX_BYTES": {
         "label": "Largest attachment converted",
-        "help": "Larger text attachments are not converted to Markdown by the worker; search does not find them then."
+        "help": "Larger text attachments are not converted to Markdown by the worker; they stay without text, also for the coming search in attachments."
       },
       "HERD_CONVERT_CPU_SECONDS": {
         "label": "CPU time per conversion",

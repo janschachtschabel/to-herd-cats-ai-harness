@@ -2,14 +2,20 @@
 download, plan M5 rest decision 3, F-A confirmed by Jan on 18 Dec 2026).
 
 Binary formats by their magic bytes; Office files and ZIP by the archive's entries;
-text (TXT, Markdown, CSV, JSON) when it is all valid UTF-8 without NUL and does not
-begin like markup a browser would run (only the first bytes are looked at; nothing is
-parsed whole, JSON included: it is served as a download like any text). HTML is text
-whose first bytes after a BOM and white space open an HTML document (`<!doctype html`,
-`<html`, `<head`, `<body`, any case); it is never served as HTML (`served_mime`). Any
-other markup at the start (SVG, `<?xml`, `<script`, `<iframe`, a comment) stays
-refused. The file name's extension must then belong to what was found: a `bild.png`
-or `notiz.txt` that is HTML is a mismatch, and so is a PNG named `seite.html`.
+text when it is all valid UTF-8 without NUL. Of a text, the first `_MARKUP_WINDOW`
+(1,024) bytes after one UTF-8 BOM and ASCII white space are looked at, lower-cased
+(nothing is parsed whole, JSON included: it is served as a download like any text):
+HTML when they begin with `<!doctype` + white space + `html`, `<html`, `<head` or
+`<body`, the name ended by white space, `>` or `/`; else refused when any of the eight
+`_MARKUP` markers (`<html`, `<svg`, `<script`, `<!doctype`, `<?xml`, `<body`, `<head`,
+`<iframe`) appears anywhere in them (so SVG, XHTML with its `<?xml` prolog and a
+document behind a comment or a fragment are refused); else TXT, Markdown, CSV or JSON
+by the extension. This is no content filter: markup that opens no document, or comes
+after the window, is stored as text; the protection is the serving (`served_mime`:
+HTML never as HTML, text with `charset=utf-8`; every download `attachment`, `nosniff`,
+CSP `sandbox`), never the detection. The file name's extension must then belong to
+what was found: a `bild.png` or `notiz.txt` that is HTML is a mismatch, and so is a
+PNG named `seite.html` or a fragment (text) named `.html`.
 """
 
 import re

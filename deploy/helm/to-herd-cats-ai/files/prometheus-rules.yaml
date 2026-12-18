@@ -517,7 +517,7 @@ groups:
       # Conversion of attachments to Markdown (plan M5 rest, decision 11; docs/WIKI.md).
       # Every worker reads from the database how long the longest waiting attachment the
       # conversion loop could take now has been due (herd_conversion_lag_seconds; one
-      # being converted is not waiting). A worker converts 2 at a time, each within
+      # being converted is not waiting). A worker converts 1 at a time, within
       # HERD_CONVERT_CPU_SECONDS; 15 minutes of waiting for 15 minutes means the workers
       # do not keep up or claim nothing. In maintenance the gauge reads 0. With no worker
       # at all the gauge is absent and HerdWorkerAbsent fires instead.

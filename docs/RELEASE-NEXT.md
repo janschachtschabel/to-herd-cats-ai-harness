@@ -28,18 +28,31 @@ ein Zurückbau braucht `contract_of` einer freigegebenen Revision
   einer CSP mit `sandbox`, auch mit `?inline=1`. HTML unter einem anderen Namen
   (`bild.png`, `notiz.txt`) antwortet jetzt 415 `attachment.type_mismatch` statt
   `attachment.type_not_allowed`; SVG und anderes Markup bleiben abgelehnt. Auch ein
-  Wiki-Import nimmt solche Dateien an ([`WIKI.md`](WIKI.md)).
+  Wiki-Import nimmt solche Dateien an. Eine HTML-Datei muss ein ganzes Dokument in UTF-8
+  sein: XHTML mit `<?xml`-Vorspann, ein Kommentar vor dem Dokument und andere
+  Kodierungen (UTF-16, windows-1252 wie die „Webseite“-Exporte von Word und Outlook)
+  antworten 415 `attachment.type_not_allowed`, ein Bruchstück ohne `<html`, `<head`,
+  `<body` oder `<!doctype html` am Anfang 415 `attachment.type_mismatch`
+  ([`WIKI.md`](WIKI.md#versionen-papierkorb-tags-anhänge-suche)).
 - **Anhänge werden zu Markdown** (M5 Rest Task 3): Jeder Text-, Markdown-, CSV- und
   HTML-Anhang bekommt beim Hochladen (auch beim Wiki-Import) einen Zustand
   (`attachment_conversion`, Migration `b3d5f7a9c2e4`, nur erweiternd); eine eigene
-  Schleife des Workers wandelt ihn in einem Kindprozess um, höchstens zwei zugleich, und
+  Schleife des Workers wandelt ihn in einem Kindprozess um, einen zur Zeit, und
   hält den Text am Anhang (`queued`, `done`, `failed` mit `conversion.too_large`,
-  `too_costly`, `empty` oder `unavailable`). Listen von Anhängen nennen den Zustand
+  `too_costly`, `empty`, `unavailable` oder `error`; Fehler der Ablage und unerwartete
+  Fehler werden viermal wiederholt). Listen von Anhängen nennen den Zustand
   (`conversion`), nie den Text. Anhänge von vor dem Update reiht die Aufräumrunde des
   Workers nach und nach ein, höchstens 200 alle zehn Minuten. Neue Messwerte
   `herd_conversions_total{outcome}`, `herd_conversion_backlog`,
   `herd_conversion_lag_seconds` und der Alarm `HerdConversionLagging` (über 15 Minuten
-  Wartezeit, 15 Minuten lang). Vorschau, „Neu umwandeln“ und die Suche im Text folgen.
+  Wartezeit, 15 Minuten lang). Vorschau, „Neu umwandeln“ und die Suche im Text folgen
+  ([`WIKI.md`](WIKI.md#anhänge-als-markdown-seit-m5-rest)).
+- **Mehr Speicher für den Worker im Chart** (M5 Rest Task 3): Request 320Mi, Limit 512Mi
+  (bisher 256Mi/384Mi), damit neben dem Worker ein Kindprozess der Umwandlung Platz hat
+  (gemessen bis 151 MiB bei 5 MiB, bis 701 MiB bei 25 MiB `convert.maxBytes`; dann ein
+  Limit von mindestens 1Gi). Ein Worker ohne gemeinsamen Dateien-Speicher (S3, ohne
+  `persistence`) bekommt ein `emptyDir` unter `/data` für die Kopie der Datei während
+  der Umwandlung ([`KONFIGURATION.md`](KONFIGURATION.md#dateien-und-anhänge)).
 
 ## Einstellungen
 
