@@ -59,13 +59,19 @@ def thread_env(cores: int) -> dict[str, str]:
 
 
 def _memory() -> dict[str, int]:
-    """Resident set now and its peak, in KiB, from /proc."""
+    """Resident set now and its peak, in KiB: /proc on Linux, else psutil (Windows,
+    macOS; there the peak is the peak working set, or the resident set where none)."""
+    status = Path("/proc/self/status")
     found: dict[str, int] = {}
-    for line in Path("/proc/self/status").read_text().splitlines():
-        key, _, value = line.partition(":")
-        if key in ("VmRSS", "VmHWM"):
-            found[key] = int(value.split()[0])
-    return found
+    if status.exists():
+        for line in status.read_text().splitlines():
+            key, _, value = line.partition(":")
+            if key in ("VmRSS", "VmHWM"):
+                found[key] = int(value.split()[0])
+        return found
+    info = importlib.import_module("psutil").Process().memory_info()
+    peak = getattr(info, "peak_wset", None) or info.rss
+    return {"VmRSS": int(info.rss) // 1024, "VmHWM": int(peak) // 1024}
 
 
 def _versions() -> dict[str, str]:
@@ -169,7 +175,10 @@ class Reranker:
 
 
 def _pin(cores: int) -> None:
-    os.sched_setaffinity(0, set(range(cores)))
+    if hasattr(os, "sched_setaffinity"):
+        os.sched_setaffinity(0, set(range(cores)))
+    else:
+        importlib.import_module("psutil").Process().cpu_affinity(list(range(cores)))
     try:
         torch = importlib.import_module("torch")
     except ImportError:

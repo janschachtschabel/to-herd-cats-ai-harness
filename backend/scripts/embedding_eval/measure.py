@@ -26,8 +26,10 @@ import datetime as dt
 import importlib
 import json
 import os
+import platform
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -39,7 +41,7 @@ CANDIDATES = HERE / "data" / "candidates.json"
 RESULTS = HERE / "results"
 BACKEND = HERE.parents[1]
 RERANK_DEPTH = 50
-WORK = Path("/tmp/embedding-eval")  # noqa: S108 - a measuring machine's scratch, nothing secret
+WORK = Path(tempfile.gettempdir()) / "embedding-eval"
 DRY = "dry-run"
 DRY_ENTRY = {
     "library": DRY,
@@ -271,6 +273,11 @@ def run(
         "revision": model["revision"],
         "measured_at": _now(),
         "cpu_count": os.cpu_count(),
+        "machine": {
+            "system": platform.system(),
+            "processor": platform.processor(),
+            "python": platform.python_version(),
+        },
         "dataset": {
             "sources": len(sources),
             "chunks": len(chunks),

@@ -92,7 +92,7 @@ uv venv -p 3.13 /tmp/embed-venv
 # Torch für die CPU (sonst zieht PyPI die CUDA-Pakete mit):
 VIRTUAL_ENV=/tmp/embed-venv uv pip install torch --index-url https://download.pytorch.org/whl/cpu
 VIRTUAL_ENV=/tmp/embed-venv uv pip install numpy "psycopg[binary]" huggingface_hub \
-  model2vec "sentence-transformers[onnx]"
+  model2vec "sentence-transformers[onnx]" psutil
 
 # eine eigene Datenbank mit pgvector (der Name muss „measure“ enthalten)
 createdb herd_embedding_measure && psql -d herd_embedding_measure -c 'CREATE EXTENSION vector'
@@ -118,4 +118,10 @@ immer aus allen Fragen auf 4 Kernen); der Bericht nennt die Zahl. `--dry-run` er
 Modell durch einen Hash-Encoder, nur um die Skripte zu prüfen: seine Dateien tragen
 `"dry_run": true`, `report.py` lässt sie aus. Ergebnisse unter `results/` werden
 eingecheckt, Vektoren und Aufgaben der Kindprozesse bleiben unter `--work`
-(`/tmp/embedding-eval`).
+(`embedding-eval` im Temp-Verzeichnis des Systems).
+
+Unter Windows laufen die Skripte auch (ohne `/proc` und `sched_setaffinity`): Kerne
+werden dann über `psutil` gebunden, der Speicher über `psutil` gelesen (`peak_wset`).
+Postgres mit pgvector läuft dort am einfachsten in Docker
+(`pgvector/pgvector:pg16`) oder WSL2. Jeder Lauf schreibt System und Prozessor unter
+`machine` in seine Datei.
