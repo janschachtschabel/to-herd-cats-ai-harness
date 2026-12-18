@@ -54,7 +54,8 @@ def one_at_a_time(monkeypatch: pytest.MonkeyPatch) -> None:
 
 @pytest.fixture
 def clock() -> SettableClock:
-    return SettableClock(utcnow() + timedelta(seconds=1))
+    # An hour ahead: an upload made after this, on a slow machine too, is due to it.
+    return SettableClock(utcnow() + timedelta(hours=1))
 
 
 def _loop(session: AsyncSession, clock: SettableClock, **kw: Any) -> ConversionLoop:

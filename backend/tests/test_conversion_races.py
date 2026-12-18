@@ -48,7 +48,8 @@ async def _row(real_db: RealDb, attachment_id: str) -> AttachmentConversion | No
 
 @pytest.fixture
 def clock() -> SettableClock:
-    return SettableClock(utcnow() + timedelta(seconds=1))
+    # An hour ahead: an upload made after this, on a slow machine too, is due to it.
+    return SettableClock(utcnow() + timedelta(hours=1))
 
 
 @pytest.mark.parametrize("what", ["attachment", "page"])

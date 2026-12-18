@@ -59,7 +59,7 @@ async def test_a_files_name_and_text_reach_its_row_and_nothing_else(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     caplog.set_level(logging.DEBUG)
-    clock = SettableClock(utcnow() + timedelta(seconds=1))
+    clock = SettableClock(utcnow() + timedelta(hours=1))  # the uploads below are due to it
     page = await new_page(wiki.editor, wiki.space_id, "Personal")
     done = await uploaded(wiki.editor, page, NAME, TEXT.encode())
     costly = await uploaded(wiki.editor, page, f"2 {NAME}", TEXT.encode())
