@@ -79,7 +79,7 @@ async def test_c3_archiving_a_calendar_tells_the_people_invited_to_its_events(
 async def test_c4_a_change_of_a_calendar_itself_is_announced_live(
     make_client: Any, make_user: MakeUser, make_space: MakeSpace, session: AsyncSession
 ) -> None:
-    """M10c-C-4: `docs/KALENDER.md` says a calendar's change reloads the members'
+    """M10c-C-4: `docs/CALENDAR.md` says a calendar's change reloads the members'
     pages (`calendar.changed`), and the frontend invalidates the calendar lists on it,
     but only `calendar_event.*` and `calendar.emptied` are ever emitted: renaming,
     re-zoning or archiving a calendar (and making one) writes no outbox event at all,

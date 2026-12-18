@@ -1,5 +1,4 @@
-"""Re-encrypt the stored AI secrets under the current key (docs/KI.md, "Schlüssel
-wechseln"):
+"""Re-encrypt the stored AI secrets under the current key (docs/AI.md, "Keys"):
 
     HERD_SECRET_KEY=<new> HERD_SECRET_KEY_PREVIOUS=<old> \\
         uv run python -m scripts.rotate_secrets
@@ -9,7 +8,7 @@ and keys are never printed. Afterwards HERD_SECRET_KEY_PREVIOUS can be removed. 
 linked calendar account's identity digest (`calendar_account.identity_digest`, a keyed
 digest, not an `enc:` reference) is not rotated here: each round rewrites it under the
 new key while the old one is still the previous, and an account that did not sync
-meanwhile learns it anew at its next round (docs/KALENDER.md, "Google Kalender").
+meanwhile learns it anew at its next round (docs/CALENDAR.md, "Google Calendar").
 """
 
 import asyncio

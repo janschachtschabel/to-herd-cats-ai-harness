@@ -30,7 +30,7 @@ restore in between):
    files only the old state used (`core/storage_tombstones.py`: they go after the
    grace, unless used again), and maintenance off.
    If a step here fails, maintenance stays on (`restore.finish_failed`): the database
-   holds the archive, not yet ready to serve; `docs/SICHERUNG.md` says what to do.
+   holds the archive, not yet ready to serve; `docs/BACKUP.md` says what to do.
 
 `via` names who started it in the audit (`cli`, or `admin` for an owner in the
 administration, `modules/backups/replacing.py`); with `wait` false a schema lock held

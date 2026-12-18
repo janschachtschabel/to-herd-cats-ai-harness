@@ -78,9 +78,9 @@ describe('the system page', () => {
     await renderApp('/admin/system')
     expect(await screen.findByRole('heading', { name: 'System' })).toBeInTheDocument()
     expect(screen.getByText(/Geändert wird es nur in der Umgebung/)).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /docs\/KONFIGURATION\.md/ })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: /docs\/de\/KONFIGURATION\.md/ })).toHaveAttribute(
       'href',
-      expect.stringContaining('docs/KONFIGURATION.md'),
+      expect.stringContaining('docs/de/KONFIGURATION.md'),
     )
     const security = screen.getByRole('region', { name: 'Sicherheit' })
     const secret = within(security).getByRole('row', { name: /Geheimschlüssel/ })

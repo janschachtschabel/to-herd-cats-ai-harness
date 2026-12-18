@@ -81,6 +81,7 @@ from app.modules.totp.router import router as totp_router
 from app.modules.users.router import router as users_router
 from app.modules.wiki import router as wiki
 from app.modules.wiki.attachments_router import attachments, page_attachments
+from app.modules.wiki.conversion_router import conversions as attachment_conversions
 from app.modules.wiki.transfer_router import page_export, space_transfer
 from app.modules.wiki.versions_router import page_versions
 
@@ -109,6 +110,7 @@ def api_router() -> APIRouter:
     api.include_router(proposals.proposals, dependencies=COUNTED)
     api.include_router(page_attachments, dependencies=COUNTED)
     api.include_router(attachments, dependencies=COUNTED)
+    api.include_router(attachment_conversions, dependencies=COUNTED)
     api.include_router(space_transfer, dependencies=COUNTED)
     api.include_router(page_export)
     api.include_router(tags_router, dependencies=COUNTED)

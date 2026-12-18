@@ -32,7 +32,9 @@
       },
       "attachment": {
         "ai_lock_set": "Attachment AI lock set",
+        "conversion_retried": "Attachment conversion retried",
         "deleted": "Attachment deleted",
+        "taken_over": "Attachment made a page",
         "uploaded": "Attachment uploaded"
       },
       "automation": {

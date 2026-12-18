@@ -4,7 +4,7 @@ While the wizard is open, each start of an API process prints two lines on stdou
 German and English like `app.stack init`: where the wizard is and its code. Never
 through the logging (no JSON record, no OTLP export), never after the wizard closed,
 in no error, audit or answer: the one reasoned exception to "no secrets in logs"
-(`docs/SICHERHEIT.md`). The code opens nothing once someone exists."""
+(`docs/SECURITY.md`). The code opens nothing once someone exists."""
 
 import sys
 from collections.abc import Callable

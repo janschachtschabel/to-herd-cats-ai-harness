@@ -38,7 +38,7 @@ async def test_m10a_a_1_a_subscribed_event_makes_nobody_busy(
     session: AsyncSession,
     subscription_key: None,
 ) -> None:
-    """docs/KALENDER.md, CLAUDE.md and `subscription_import.py` say a subscription's
+    """docs/CALENDAR.md, CLAUDE.md and `subscription_import.py` say a subscription's
     events make nobody busy (the system organises them). Free/busy's first rule, every
     busy event of one's personal space, does not know the calendar's kind."""
     owner, asker = await make_user(), await make_user()

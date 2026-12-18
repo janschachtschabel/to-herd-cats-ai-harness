@@ -106,10 +106,10 @@
         }
       },
       "documents": {
-        "benutzung": "Rundgang: die App benutzen",
-        "anmeldung": "Anmeldung, zweiter Faktor und Anbieter",
-        "sicherung": "Sicherung und Wiederherstellung",
-        "konfiguration": "Einstellungen des Servers"
+        "usage": "Rundgang: die App benutzen",
+        "signIn": "Anmeldung, zweiter Faktor und Anbieter",
+        "backup": "Sicherung und Wiederherstellung",
+        "configuration": "Einstellungen des Servers"
       }
     }
   },

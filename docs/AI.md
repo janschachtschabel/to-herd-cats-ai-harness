@@ -1,0 +1,258 @@
+# AI foundation: connections, assignment, usage, budgets, policy
+
+**English** · [Deutsch](de/KI.md)
+
+Operating and administering the AI connection. Status: M5 Tasks 1 to 7 (with the
+corrections from module review 1), M6 and M7 (budgets). Hybrid search and embeddings
+(M5 Tasks 8 to 11) follow.
+
+Agents, runs, tools, releases, skills, memory and their operation (worker, metrics,
+alerts) are in [`AI-AGENTS.md`](AI-AGENTS.md). Since M8: access tokens and the endpoint
+`/mcp` for external AI clients, external MCP servers as a tool source, connectors (also
+OAuth) and the catalogue in [`MCP.md`](MCP.md).
+
+## Connections (`/api/ai/connections`, right `ai.manage`)
+
+A connection describes a provider that speaks the OpenAI protocol:
+
+| Field | Meaning |
+|---|---|
+| `kind` | `openai`, `openai_compatible`, `b_api` (the model name is a route name, never streaming), `local` (may use http and private addresses); cannot be changed |
+| `base_url` | e.g. `https://api.openai.com/v1`; without user data, query or fragment |
+| `secret` | `{"value": "sk-…"}` (stored encrypted) or `{"env": "HERD_AI_…"}`; `null` removes it. Answers show only `{"set": true, "kind": "enc"}` |
+| `models` | models offered; the first is the connection's default model |
+| `param_family` | `max_completion_tokens` (GPT-5/6) or `max_tokens` (older and open models) |
+| `extra_body` | additional fields per call (e.g. `reasoning_effort`); no reserved or secret-like keys |
+| `data_location` | `local`, `eu`, `external`; decides together with the space's AI policy |
+| `purpose` | `chat`, `embedding`, `both` |
+| `prices` | per model `{"input": "2.50", "output": "10"}` in currency per million tokens; without a price `cost` stays empty |
+| `max_concurrency`, `requests_per_minute` | limits for runs across all workers ([`AI-AGENTS.md`](AI-AGENTS.md#how-a-run-works)) |
+
+- **`b_api`: sign-in method unchecked** (question J4 to Jan, M9). As with all kinds, the
+  key goes as `Authorization: Bearer <key>`. Whether the b-api accepts it that way or
+  expects a header of its own has not been checked without access; until the answer,
+  Bearer applies. The connection kind is optional; `openai_compatible` with the same
+  address is the way out if the b-api speaks the OpenAI protocol with Bearer.
+- `POST /api/ai/connections/{id}/test` checks with a small call (a chat with 16 tokens
+  or an embedding) and answers with a state: `ok`, `unauthorized`,
+  `payment_required`, `forbidden`, `not_found`, `rate_limited`, `provider_error`,
+  `redirect`, `timeout`, `unreachable`, `blocked`, `invalid_response`,
+  `secret_unavailable`, `no_model`. No retry, no text from the provider.
+- `POST /api/ai/connections/{id}/models` reads the provider's model list (`version`
+  required); the default model stays first.
+- Deleting (`DELETE …?version=`) fails with 409 `ai.connection_in_use` while an
+  assignment or an agent uses the connection.
+- Switching off (`enabled: false`), a change of `models` or `purpose`, of the default
+  assignment or of the group assignments sends `access.changed` to the people
+  affected: their interface reloads `ai.use`.
+- While the provider is called, the server holds no database connection.
+
+## Keys
+
+- `HERD_SECRET_KEY` (at least 32 characters, `openssl rand -hex 32`): the key for `enc:`
+  values is derived from it with HKDF. Without it only `env:` references are possible
+  (422 `secrets.key_missing`).
+- `HERD_SECRET_KEY_PREVIOUS`: only during a key change. Procedure: the new value in
+  `HERD_SECRET_KEY`, the old one in `HERD_SECRET_KEY_PREVIOUS`, roll out,
+  `cd backend && uv run python -m scripts.rotate_secrets`, then remove
+  `HERD_SECRET_KEY_PREVIOUS`. The script re-encrypts all `enc:` values (of the AI
+  connections and the connectors, shared and personal, including OAuth tokens, OAuth
+  client secrets and the verifiers of open OAuth flows, see
+  [`MCP.md`](MCP.md#connectors), of the OIDC providers, of the TOTP secrets, see
+  [`SIGN-IN.md`](SIGN-IN.md#second-factor-totp), and of the addresses of calendar
+  subscriptions, see [`CALENDAR.md`](CALENDAR.md#subscriptions-icalendar-addresses)) in one
+  transaction (all or nothing) and names only their number. The image does not contain
+  `backend/scripts/`: start the change from a source checkout of the same release,
+  with the same database and both keys in the environment.
+- `env:` references may only name variables with the prefix `HERD_AI_`, so that no
+  database password and not the server key go to a provider; the app's own settings
+  with this prefix (`HERD_AI_EGRESS_PROXY`, `HERD_AI_CHECK_TIMEOUT_SECONDS`,
+  `HERD_AI_APPROVAL_HOURS`, `HERD_AI_PERSONAL_AGENTS_MAX`, and any further one in
+  future) are excluded.
+- Where the keys come from: Compose from the optional file `deploy/compose/ai.env`,
+  Helm from the Secret `ai.existingSecret` (to API and worker); details in
+  [`AI-AGENTS.md`](AI-AGENTS.md#environment-variables).
+- Keys never appear in answers, logs, audit entries or error messages; the providers'
+  error bodies are discarded.
+- `HERD_AI_CHECK_TIMEOUT_SECONDS` (default 20): time limit for the test and the model
+  list.
+
+## Outgoing calls (SSRF guard)
+
+`backend/app/core/egress.py` resolves the name when the connection is set up, checks
+every address and dials only checked addresses (TLS still on the name):
+
+- only `https`; the kind `local` may also use `http` and private addresses (RFC 1918,
+  loopback, ULA);
+- never: link-local, metadata addresses (169.254.169.254, 100.100.100.200,
+  168.63.129.16, fd00:ec2::254), multicast, `0.0.0.0/8`; embedded IPv4 addresses
+  (IPv4-mapped, 6to4, NAT64) count like the embedded address;
+- no redirects (state `redirect`), answers at most 2 MiB;
+- proxy variables of the environment (`HTTPS_PROXY`) are not honoured. Whoever reaches
+  providers only through a proxy sets `HERD_AI_EGRESS_PROXY`
+  (`http://[user:pass@]host:port` or `https://…`, set and trusted by operations): calls
+  to connections other than `local` then go through it with `CONNECT`. Names are then
+  resolved by the proxy, not by the server: only the scheme and targets written as an
+  address (address literals) are still checked here; what a name behind it reaches is
+  the proxy's responsibility. TLS stays end to end on the provider's name. `local`
+  connections never go through the proxy and are always checked here.
+
+## Who uses which model (`/api/ai/assignments`, `ai.manage`)
+
+Order: the person's assignment, else that of the first of their groups (by position),
+else the organisation's default assignment. A person can be given `no_ai` explicitly.
+Guests and deactivated people never have AI.
+
+From this follows the right **`ai.use`**: it is never stored but derived at every check.
+A switched-off connection, an embedding-only connection or a model the connection no
+longer offers gives no `ai.use` (and there is no falling back to the next assignment).
+`/api/auth/me` then names `ai.use` in `permissions` and the model name in `ai_model`;
+people without `ai.manage` learn nothing more about connections. All AI endpoints
+answer people without the required right with 404 `ai.not_found`.
+
+## Usage (`/api/ai/usage`)
+
+Every model call and every embedding batch is stored as a `usage_record` (person,
+agent, run, space, connection, model, tokens in/out/cached, duration, cost when a price
+is set; cached tokens count as input).
+
+- `GET /api/ai/usage?from=&to=&by=user|agent|space|connection&run_id=` (`ai.manage`):
+  sums per UTC day, without `by` only per day, with `by` also per person, agent, space
+  or connection (with names where known); paginated. Default: the last 30 days; at most
+  365 days (422 `ai.usage_period_invalid`). `cost` is empty when no call had a price;
+  `unpriced_calls` counts the calls without a price. Usage is booked to the model the
+  call went to (the agent's model at the start of the run).
+- `GET /api/ai/usage/me` (`ai.use`): one's own sums, without connection names.
+
+A run books its usage to the person who triggered it, the agent and the space of its
+place (channel, page or ticket thread; a direct message has no space), so that since M7
+`by=space` also shows the runs.
+
+Known under-counting (both rare, both only counting too little, never twice):
+
+- If a worker dies during a provider call or loses its lease, that call is paid for but
+  not booked; the next attempt books only its own calls.
+- If a step cannot be stored (such as a database error while writing `run_event`), the
+  run ends at once with `error`; the call's usage is booked afterwards in a transaction
+  of its own. If that fails too, this one call is missing. Characters the database
+  cannot store (NUL, lone surrogates) are removed by the server beforehand from the
+  model's text and arguments, so that this does not happen.
+
+## Budgets (`/api/ai/budgets`, `ai.manage`)
+
+A budget limits usage per **UTC day** (like the board's daily view): for the whole
+organisation, for a person or for an agent, at most one per scope. The limit is in
+tokens (in + out; cached tokens are part of the input) or in euros or in both; at least
+one must be set.
+
+- `GET /api/ai/budgets` (paginated): all budgets with `scope` (`organisation`, `user`,
+  `agent`), `subject_id` and `name` of the person or agent and the day's usage in
+  `today` (`tokens`, `cost` of the calls with a price, `unpriced_calls`;
+  `tokens_reached`: the token limit is reached, every call stops; `cost_reached`: the
+  euro limit is reached, calls with a price stop; `exhausted`: one of the two).
+- `GET /api/ai/budgets/agents` (paginated, by name): all agents of the organisation
+  (personal ones too) with only `id` and `name`, so that `ai.manage` can set an agent
+  budget without needing agent administration (`agent.manage`).
+- `PUT /api/ai/budgets/organisation`, `PUT /api/ai/budgets/users/{user_id}`,
+  `PUT /api/ai/budgets/agents/{agent_id}` with `{"tokens_per_day", "cost_per_day",
+  "version"}`: `version` `null` creates, otherwise the version read (409
+  `ai.budget_version_conflict` with `details.current_version`, also when two create at
+  once). Without a limit 422 `ai.budget_limit_missing`; tokens 1 to 10¹², euros greater
+  than 0 with at most two decimal places. An unknown person or an unknown agent: 404
+  `users.not_found` or `agent.not_found`.
+- `DELETE /api/ai/budgets/{id}?version=n` (404 `ai.budget_not_found`, 409 as above).
+- Setting and removing are in the audit (`ai_budget.set`, `ai_budget.removed`, with the
+  limits). Whoever does not have `ai.manage` gets 404 `ai.not_found` on every path.
+  When a person or an agent is deleted, their budget goes with them.
+
+**Effect.** Before **every** model call of a run, the step host checks the budgets of
+the organisation, the triggering person and the agent against the day's sums from
+`usage_record` (all calls of this scope, whatever the run; indexes by organisation,
+person or agent and time; one query sums every applicable level in one pass with
+`FILTER`, before the lock on the run's row, so that a long sum holds up neither a
+cancel nor the renewal of the lease). Every limit reached counts, so the narrowest
+wins. The check takes the day (UTC) from the clock (`core/clock.py`), as do the check
+of a due term and the booking of usage: all three reckon with the same day, also under
+the clock of the browser tests. If one is reached (usage ≥ limit), the run ends with
+the stop reason `budget`; the journal holds the scope as a detail (`user`, `agent` or
+`organisation`, with several the most specific), the conversation or thread the usual
+"run ended" note with `budget`; the system entry names the scope as `budget_scope`
+(`user`, `agent`, `organisation`; `null` on every other entry). A change of the budget
+applies from the next call, also in the middle of a run.
+
+- **Euros only with a price:** a euro limit sums only calls with a price set and
+  applies only to calls whose model has a price at the connection. Without a price only
+  the token limit counts (so a budget in euros alone does not stop an agent without a
+  price).
+- **One call over:** a call already sent is not cancelled. A run can therefore exceed a
+  limit by one call, several runs at once by one each; after that none makes another
+  call.
+- **Automations** (M7, [`AI-AGENTS.md`](AI-AGENTS.md#automations-agents-work-without-a-prompt-since-m7)):
+  a due term asks the same function
+  (`app/modules/ai/budgets.budget_exhausted`, for the owner and the agent of the
+  automation) and is skipped with `skipped_budget` instead of starting a run that would
+  stop at once. Automations have no budget of their own.
+- **Cost of the check** (fact sheet (German), local measurement with 100,000 usage rows
+  of the day): without a budget one query, about 1 ms per call; otherwise two (the
+  budgets, then one pass over the day): with budgets for person and agent about 5 ms
+  (before, with one query per level, 7 ms); with an organisation budget about 20 ms
+  (before 26 ms), because its sum reads every row of the day (review M7, finding 9;
+  measured after fix 1, 14.11.2026, with 200 people and 20 agents). The day's bounds
+  are values in the query, so that the plan knows the span. There is no daily sum as a
+  table of its own; it only pays off with clearly more calls a day and an organisation
+  budget.
+- **Metric:** `herd_budget_stops_total{scope}` counts the runs a budget ended
+  ([`AI-AGENTS.md`](AI-AGENTS.md#metrics-and-alerts)).
+- **Not in M7:** budgets per space or per month.
+
+## AI policy per space and AI lock
+
+Both are administration, not use: whoever manages or moderates the space sets the
+policy and the lock even without `ai.use` of their own (the interface then offers them
+too). Readers without AI see nothing of either.
+
+- `PATCH /api/spaces/{id}` (`space.manage`, with `version`): `ai_policy` is `any`
+  (default), `restricted` (only connections with a `data_location` in
+  `allowed_locations`, at least one location) or `none` (AI does not see the space, no
+  embeddings). `allowed_locations` only together with `ai_policy`, and only with
+  `restricted`.
+- `PUT /api/pages/{id}/ai-lock` and `PUT /api/attachments/{id}/ai-lock`
+  (`page.moderate`, body `{"no_ai": true, "version": n}`): locks a page or file for AI.
+  A file on a locked page counts as locked as well.
+- For a run that reads content from several spaces, the strictest of their policies
+  applies (`app/modules/ai/policy.py`); what AI may read is filtered by `ai_space_ids`
+  and `ai_readable` (`app/modules/ai/policy_filters.py`) in SQL, in the same query as
+  the rights.
+- Since M8 the same policy applies to two further targets with their own
+  `data_location` ([`MCP.md`](MCP.md)): an **external client over `/mcp`** (like a
+  connection with the organisation's data location for `/mcp`, default `external`;
+  spaces that exclude it, and everything with an AI lock, do not exist for the token)
+  and an **external MCP server** a run wants to call (the strictest policy of
+  everything read decides as before a model call; otherwise nothing is sent).
+
+## Agents
+
+Agents use these connections: an agent has a chat connection and a model, acts on
+behalf of a person with `ai.use`, and its usage is booked to her. Before every model
+call the strictest AI policy of the spaces the run has read applies (`policy_blocked`);
+pages with `no_ai` it never reads or writes. Everything else (creating agents, levels
+and tools, the audience rule, runs, releases, skills, memory, personal agents, worker
+operation, metrics and alerts) is in [`AI-AGENTS.md`](AI-AGENTS.md).
+
+## Testing without a provider
+
+`backend/tests/support/openai_stub.py` is a local provider for tests and e2e:
+`cd backend && uv run python -m tests.support.openai_stub --port 8099`, controlled through
+`/_stub/script`, `/_stub/log`, `/_stub/reset`.
+
+- It offers the models `gpt-6-luna`, `gpt-6-luna-mini` and `text-embedding-3-small`
+  and without a script answers with "stub reply". In the AI administration, create a
+  connection of the kind `local` with `base_url` `http://127.0.0.1:8099/v1` (without a
+  key), test it and choose it as the default assignment; then create an agent and send
+  it a direct message (a worker must run, e.g. `HERD_ROLE=all`).
+- `POST /_stub/script` with `{"replies": [{"content": "…"}, {"tool_calls": [{"name":
+  "search", "arguments": {"query": "…"}}]}]}` sets the next answers (one per model
+  call, across all runs), `{"delay": 1}` delays every answer, `{"failures": [429]}`
+  makes the next call fail. `GET /_stub/log` shows what a provider would have received
+  (with headers: for testing only).
+- The stub is test code, not part of the image.

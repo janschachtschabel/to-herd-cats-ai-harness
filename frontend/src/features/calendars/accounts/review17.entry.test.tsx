@@ -11,7 +11,7 @@ beforeEach(() => localStorage.clear())
 
 describe('review 17: the way to my accounts', () => {
   test('R17-7 with syncing off, an account I still hold can be reached from the calendar', async () => {
-    // `docs/KALENDER.md`: „Ist der Abgleich für sie aus, sieht sie ihre Konten weiter und
+    // `docs/de/KALENDER.md`: „Ist der Abgleich für sie aus, sieht sie ihre Konten weiter und
     // kann sie trennen oder anhalten“. The only way there needs `calendar.sync`.
     const me = makeMe([], { id: 'user-me', time_zone: 'Europe/Berlin' })
     const mine = makeSpace({ id: 'space-me', kind: 'personal', owner_user_id: 'user-me' })

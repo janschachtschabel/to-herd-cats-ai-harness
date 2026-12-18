@@ -21,7 +21,7 @@ table) and each entry judged:
 
 The restore then gets exactly the entries judged restorable (`--use-list`), from an
 in-memory file (no scratch file on disk). An entry's text is still the archive's: an
-uploaded archive is trusted like the operator's shell (docs/SICHERUNG.md); the other
+uploaded archive is trusted like the operator's shell (docs/BACKUP.md); the other
 layers are psql's `\\restrict` (`pgtools.restrict_capable`) and the swap's check that
 its transaction is still its own.
 """
@@ -44,6 +44,7 @@ FUNCTIONS = frozenset(
         "herd_conversation_kind_fixed",
         "herd_message_one_level_threads",
         "herd_message_system_only_in_threads",
+        "herd_page_search_tsv",
         "herd_space_default_ticket_statuses",
         "herd_work_item_hierarchy",
         "herd_work_item_same_space",
@@ -55,6 +56,7 @@ TRIGGERS = frozenset(
         "conversation_kind_fixed",
         "message_one_level_threads",
         "message_system_only_in_threads",
+        "page_search_tsv",
         "space_default_ticket_statuses",
         "work_item_hierarchy",
         "work_item_same_space",

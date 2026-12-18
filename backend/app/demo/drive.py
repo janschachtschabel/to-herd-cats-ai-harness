@@ -19,15 +19,16 @@ Real Google is not checked here (question J1).
 """
 
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from urllib.parse import parse_qsl, urlencode, urlsplit
 
 import httpx
 
-from app.demo.api import DemoFailed, call
+from app.demo.api import DemoFailed, Locale, call
 
 APP = "Google Drive (Stub)"
-LABEL = "Team Nord Drive"
+LABELS: dict[Locale, str] = {"de": "Team Nord Drive", "en": "Team North Drive"}
+LABEL = LABELS["de"]
 STUB_CLIENT_ID = "herd-client"  # the OAuth stub's fixed test client (tests/support/oauth_stub.py)
 STUB_CLIENT_SECRET = "client-SECRET-value-42"  # noqa: S105 -- the stub's, not a secret of anyone
 FOLDER = "fold-kranich"  # „Projekt Kranich“ in the Drive stub
@@ -43,6 +44,7 @@ class SeededDrive:
     app_id: str | None = None
     account_id: str | None = None
     link_ids: tuple[str, ...] = ()
+    label: str = field(default=LABEL, compare=False)  # the connection's, in its language
 
 
 def stub_authorize() -> Authorize:
@@ -95,13 +97,13 @@ async def _app(admin: httpx.AsyncClient, oauth_stub: str) -> str:
 
 
 async def _connect(
-    anna: httpx.AsyncClient, space_id: str, app_id: str, authorize: Authorize
+    anna: httpx.AsyncClient, space_id: str, app_id: str, authorize: Authorize, label: str
 ) -> str:
     started = await call(
         anna,
         "POST",
         f"/api/spaces/{space_id}/drive-account",
-        {"oauth_client_id": app_id, "label": LABEL},
+        {"oauth_client_id": app_id, "label": label},
     )
     url = started["authorization_url"]
     callback = urlsplit(dict(parse_qsl(urlsplit(url).query))["redirect_uri"]).path
@@ -112,11 +114,11 @@ async def _connect(
     return str(started["account"]["id"])
 
 
-def summary(seeded: SeededDrive) -> str:
-    """What the seed's last line says of Drive."""
+def summary(seeded: SeededDrive, space: str) -> str:
+    """What the seed's last line says of Drive (`space`: the team space's name)."""
     if seeded.account_id is None:
         return ""
-    return f", Drive for Team Nord ({len(seeded.link_ids)} links)"
+    return f", Drive for {space} ({len(seeded.link_ids)} links)"
 
 
 async def build(
@@ -127,6 +129,7 @@ async def build(
     epic_number: int,
     drive_stub: str | None,
     authorize: Authorize | None = None,
+    locale: Locale = "de",
 ) -> SeededDrive:
     """`drive_stub`: the OAuth stub's address for the Drive consent (none: no Drive);
     `authorize`: how the consent is given (the stub asked over the network unless
@@ -134,9 +137,10 @@ async def build(
     if drive_stub is None:
         return SeededDrive()
     await switch_on(admin, drive_enabled=True)
-    seeded = SeededDrive(app_id=await _app(admin, drive_stub))
+    seeded = SeededDrive(app_id=await _app(admin, drive_stub), label=LABELS[locale])
     assert seeded.app_id is not None
-    seeded.account_id = await _connect(anna, space_id, seeded.app_id, authorize or stub_authorize())
+    consent = authorize or stub_authorize()
+    seeded.account_id = await _connect(anna, space_id, seeded.app_id, consent, seeded.label)
     through = {"account_id": seeded.account_id}
     folder = await call(
         anna, "POST", f"/api/spaces/{space_id}/drive-links", through | {"file_id": FOLDER}

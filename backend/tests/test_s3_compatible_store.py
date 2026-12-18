@@ -1,7 +1,7 @@
 """The S3 client against a real S3-compatible store (plan M9 task 14), when one is
 named: `HERD_TEST_S3_ENDPOINT`, `HERD_TEST_S3_ACCESS_KEY_ID` and
 `HERD_TEST_S3_SECRET_ACCESS_KEY` (a local SeaweedFS, `weed server -s3`, docs/
-SICHERUNG.md); skipped otherwise. Each test works in a bucket of its own, created
+BACKUP.md); skipped otherwise. Each test works in a bucket of its own, created
 and emptied here. The stub (`tests/support/s3_stub.py`) covers the same behaviour in
 every run; this proves the stub's reading of the protocol on a real store."""
 

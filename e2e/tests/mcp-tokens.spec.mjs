@@ -17,6 +17,7 @@ const READ_TOOLS = [
   "list_events",
   "list_tree",
   "list_versions",
+  "read_attachment",
   "read_event",
   "read_page",
   "read_ticket",

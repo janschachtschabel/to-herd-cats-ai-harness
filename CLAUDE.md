@@ -28,7 +28,7 @@ output, closed for good; the backend and UI reviews and their fix waves done; cl
 Task 7: docs, spec 12.8, Steckbrief, both release notes) are built after it and make
 **1.1.0**, prepared up to
 the tag: version 1.1.0 (pyproject, chart `version`/`appVersion`, the three
-`package.json`, the Dockerfile's `ARG VERSION`, the Hostinger default image tag `1.1`),
+`package.json`, the Dockerfile's `ARG VERSION`, the Hostinger default image tag `latest`),
 `backend/alembic/RELEASED` = `f9d5b3a7c1e4` (the head, the wizard's migration;
 `tests/support/releases.V1_1_0` names it too), release note
 `docs/RELEASE-1.1.0.md` (its end: Jan's steps, merge to `main`, green CI, `git tag v1.1.0
@@ -130,8 +130,23 @@ propose and write events (Task 19): `propose_event` (level 2), `create_event`,
 Drive (M11 Task 17): `list_drive_links`, `search_drive`, `read_drive_file` (level 1);
 agents read the asker's own mailbox (M11 Task 18): `search_mail`, `read_mail`
 (level 1); agents draft mail and send it after release (M11 Task 19): `draft_mail`
-(level 2), `send_mail` (level 4, always released); the catalog has 37 tools.
+(level 2), `send_mail` (level 4, always released); agents read converted files (M5
+rest Task 5): `read_attachment` (level 1, also over `/mcp`); the catalog has 38 tools.
 Planned, not present: embeddings, hybrid search, Docling conversion (M5 Tasks 8–11).
+Documents in two languages (plan `2026-12-18-zweisprachige-doku.md`): English is the
+default (`README.md`, `docs/*.md` with English names, the chart's `README.md`), each with
+a German copy (`README.de.md`, `docs/de/*.md`, the chart's `README.de.md`) linked by a
+switch line under the title; `tests/test_doc_languages.PAIRS` names every pair (a new
+document adds its pair, both switch lines and both into `test_doc_links`). Below, a
+document is named by its German file name where its German headings are meant: the
+English copy is `PAIRS`' key (`docs/KALENDER.md` → `docs/CALENDAR.md` and
+`docs/de/KALENDER.md`). A change of behaviour changes both copies. The documents are
+also a website (GitHub Pages, English at the root, German under `/de/`): `docs/site/build.py`
+(`SECTIONS`, one slug per pair, held to `PAIRS` by `tests/test_doc_site.py`; links between
+pages become slugs, links into the other language the other site, anything else a GitHub
+address) builds it with MkDocs Material from `docs/site/requirements.txt` (hashes;
+`requirements.in` names the one top package), run by `.github/workflows/pages.yml` (a pull
+request builds only, `main` publishes). A new document adds its `Page` there.
 Operations: `README.md` (what the app is, the three installation paths, first steps,
 the documents, development; final package Task 9), `docs/INSTALLATION.md` (Hostinger,
 Compose and Helm compared, the Hostinger and Compose guides; Helm in
@@ -191,8 +206,17 @@ the final package and the setup wizard, prepared up to the tag: versions, `RELEA
 the tag is Jan's; what lands before the tag goes into both notes).
 Demos per milestone in `docs/demo/m*.md` (each executed and logged); the walk through
 the whole app with the demo data in `docs/demo/final.md` (final package Task 12: its
-findings table, the Clara read probe), pictures for README and BENUTZUNG in
-`docs/bilder/` (at most twelve, taken from the walk).
+findings table, the Clara read probe). The tour in pictures (`docs/TOUR.md`,
+`docs/de/RUNDGANG.md`): `e2e/walk/tour.mjs` (`npm run tour`, `HERD_WALK_LANG` en|de,
+`HERD_WALK_PASSWORD` from the environment only) sets up a fresh installation through
+the wizard, loads the demo in that language and takes 39 stations as
+`e2e/tour-screens/<lang>/NN-<name>.png` (ignored; same names in both languages, the run
+fails on any finding); `node e2e/scripts/tour-images.mjs` turns them into
+`docs/images/tour/<lang>/NN-<name>.webp` (≤ 1,440 px, Chromium's encoder), which
+README, USAGE/BENUTZUNG and both tours show. A changed view is photographed again in
+both languages. The interface review against unslop (CC BY 4.0) is
+`docs/superpowers/reviews/2026-12-18-unslop.md`; counts in the sidebar use
+`features/shared/CountBadge`.
 
 ## Stack (present)
 
@@ -1975,10 +1999,10 @@ findings table, the Clara read probe), pictures for README and BENUTZUNG in
     `space_id`; pages of 50 by `after`; Google never asked; `agents/toolbox/
     drive_tools.py`), `search_drive` (`query` 1–200; one Google page per request of
     `search_plan.lay_out`, ≤ 20 hits; `drive_search_tool.py`) and `read_drive_file`
-    (`link_id`, optional `file_id` below a linked folder, `part` 1–30; text by
+    (`link_id`, optional `file_id` below a linked folder, `part` 1–34; text by
     `takeover.text_of`, ≤ 200,000 characters in `skill_tools.split` parts that fit the
     loop's 8,000 cut with their header, each part read anew; `drive_read_tool.py`).
-    Names and titles shown quoted and cut to `drive_tools.NAME_CHARS` (200, `shown`),
+    Names and titles shown quoted and cut to `toolbox/shown.NAME_CHARS` (200, `shown`),
     types to `MIME_CHARS` (100); a link list or a search stops before `TEXT_CHARS`
     (7,000, `within`): the list names `after=` the last line shown, the search says it
     is truncated (review M11 R17-2). Results framed
@@ -2937,6 +2961,84 @@ findings table, the Clara read probe), pictures for README and BENUTZUNG in
     unseen attachment, 404 `attachment.not_convertible`, 409
     `attachment.conversion_version_conflict`/`attachment.conversion_state`) is
     Task 4's route.
+  - Preview, retry, page (Task 4, decision 8; no migration, no setting;
+    `wiki/{conversion_router,conversion_schemas,conversion_pages}.py`, router
+    `conversions` included with `COUNTED`, guard `session`): every route reaches the
+    file through `conversions.reach` (as the download: the attachment in
+    `visible_space_ids`, its page `PageReader.readable`; an admin outside the space by
+    its id, `space.admin_access` audited; else 404 `attachment.not_found` like an
+    unknown id, U2; `test_attachment_markdown_rights.py`, an agent actor too).
+    `GET /api/attachments/{id}/markdown` → `AttachmentMarkdownOut` (state, code,
+    truncated, `markdown` only when done, converted_at, version; `Cache-Control:
+    private, no-cache`; `ConversionService.markdown`, the text loaded through
+    `ConversionRepository.get(..., text=True)`); no row 404
+    `attachment.not_convertible`. `POST …/conversion` `{version}` →
+    `AttachmentOut` (`retry` returns the attachment with its row, review RA4-6;
+    audited `attachment.conversion_retried` with the page's id). `POST …/page` `{space_id, parent_id?, title?}` → 201 `AttachmentPageOut
+    {page, truncated}` (`AsPage.create`: `page.create` in the target, unseen 404
+    `space.not_found`, judged before the row; only `done`, else 409
+    `attachment.not_converted` with `details.state`; `PageService.create(...,
+    source=VersionSource.IMPORT, no_ai=attachment.no_ai or page.no_ai)`, a draft, no
+    page event, so no mention tells anyone; `no_ai` read after the target's tree lock
+    (`Siblings` passed on, review RA4-5) by `ConversionRepository.source_locked`: the
+    file or its page locked, or its space's AI policy `none` (fail closed, RA4-4);
+    title `title` or `title_from(filename)` (the last extension dropped),
+    `cleaned_title`: NFC, `BIDI_CONTROLS` dropped, C0/C1 controls and U+2028/2029 as
+    spaces, folded, ≤ 200 (ZWJ, ZWNJ, variation selectors and unassigned code points
+    stay, RA4-2), empty 422 `attachment.title_invalid`; each call a new page; audited
+    `attachment.taken_over` with `page_id`, `space_id`, `no_ai`; the new page's own
+    `page.created` names its path, as Drive's take-over's). Codes worded in
+    `locales/*/wiki.json` `errors.attachment.*`; tests `test_attachment_markdown.py`,
+    `test_attachment_as_page.py`, the private path's second case; factories
+    `converted`, `failed`; the review's proof `test_review_m5_task4.py`.
+  - A page's search vector always fits (review RA4-1, migration `c4e6a8b0d2f5` on
+    `b3d5f7a9c2e4`, `contract_of` the release: only `DROP EXPRESSION`): `page.search_tsv`
+    is no longer generated but written by the trigger `page_search_tsv` (function
+    `herd_page_search_tsv`, both in `ops/dump_toc.FUNCTIONS`/`TRIGGERS`) before every
+    insert and change of `title` or `content_md`: the same expression over as much of
+    the content as PostgreSQL's 1 MiB vector takes (the whole, else 3/4 of the
+    characters again on SQLSTATE 54000; the title always fits), so no page write
+    (create, save, import, a file's or Drive file's take-over) answers 500 for its
+    text's density. The model maps it as a plain deferred column with `FetchedValue`
+    (never written by the ORM); `tests/test_page_search_bound.py`.
+  - Search and agents (Task 5, decision 10, U2, U3; no migration, no setting):
+    `wiki/file_search.FileSearch(session).find(actor, q, *, space_id, after, limit,
+    within=None, ai_location=None) -> list[FileHit]` (SQL `file_search_repository.py`:
+    the text match in a `MATERIALIZED` CTE on `search_tsv` selecting ids only, so the
+    GIN index serves it whatever the rights estimate,
+    `test_file_search.test_the_search_uses_the_gin_index`; then `page_seen` as for
+    pages, `ai_readable(Attachment, …)` for AI, and only then `ts_rank_cd` on the
+    conversion joined again by its key (`_RANKED`): nothing she may not see is ranked,
+    review M5 RA5-2; a query without a positive term, `querytree(q) = 'T'`, matches no
+    file and reads no conversion, `test_file_search_fixes5.py`); the snippet
+    `ts_headline` over the searched prefix only, `left(markdown, search_chars)`, never
+    the name). `SearchService.search` adds kind `file` (`HitType`, `FileHitOut`: id,
+    page, filename, space, snippet, score) in the one ranking and cursor, none with
+    `tag`; `for_ai` returns `FileHit`s too, which `reading.search` names `- file
+    id=<attachment id> …` and notes as its page plus `Reads.attachments` (names and
+    titles of every hit through `agents/toolbox/shown.shown`, the lines stopped by
+    `shown.within` with a count of the hits left out, only the hits shown noted;
+    review M5 RA5-5). The tool
+    `read_attachment(attachment_id, part)` (`agents/toolbox/file_tools.py`, level 1
+    READ, `CallContext`, source `file`): `wiki/file_reading.for_ai` (the attachment
+    under `ai_readable` and its conversion in one statement,
+    `file_reading_repository.py`; then `PageReader.for_ai`; else 404 like an unknown
+    id, the tool `NOT_FOUND`; not `done`: `NOT_FOUND` + `The file is not converted
+    (<state>).`), ≤ 200,000 characters in `skill_tools.split` parts, `part` up to
+    `MAX_PARTS = skill_tools.most_parts(MAX_CHARS)` (34: every part `split` can make,
+    also `read_drive_file`'s, review M5 RA5-3), the header's names through `shown` so
+    head and part fit `MAX_TOOL_CHARS` (RA5-4); notes the space, the page and the
+    attachment as soon as `for_ai` found it, before its state or number of parts is
+    told (a `restricted` space ends the run `policy_blocked`, RA5-1;
+    `test_agent_file_tools_fixes5.py`, `test_review_m5_task5.py`). `Reads.attachments` is journaled `read.attachments`
+    (`step_records.tool_content(..., drive=Files)`, `drive_seen`/`drive_new` carry the
+    three sets), replayed (`journal.replay`), carried by `search_past_runs`
+    (`RunReads.attachments`), and `ReadRepository.now` blocks a run once one is gone or
+    locked for AI (`FileReadingRepository.open_count`; its page through `pages`).
+    `mcp_tools/exposed.READ_TOOLS` holds it (the rules of `read_page`). Tests
+    `test_file_search.py`, `test_agent_file_tools.py`,
+    `test_private_path_attachment_agents.py`, `test_private_path_mcp_files.py`. The
+    search UI asks `types=page,message,ticket` and drops file hits until Task 6.
   - The loop `ConversionLoop(RoundLoop)` (roles `worker` and `all`, `AT_ONCE` 1 and
     `conversion/bounded.SLOTS` 1: one child beside the worker, review M5 RA3-4; the
     lease `lease_for(settings)` = max(`LEASE` 5 min, `WALL_FACTOR` × CPU seconds +
@@ -2988,6 +3090,40 @@ findings table, the Clara read probe), pictures for README and BENUTZUNG in
     file's name and text in no log, outbox payload, metric label or audit but the
     upload's own). Loop tests on savepoints patch `conversion.AT_ONCE` to 1 (one
     connection takes one conversion at a time).
+  - The UI (plan M5 rest Task 6, decisions 8–10; no route, no migration;
+    `frontend/src/features/wiki/attachments/{conversion.ts,ConversionState,
+    MarkdownPreviewDialog,AsPageDialog,errors.test.ts}`): each attachment row says its
+    state in words beside an icon (`conversion.stateLabel`, a failure by
+    `failureKey`: `errors.conversion.<word>`, an unknown word `other`); the list asks
+    again while a row is `queued` (`conversion.pollingInterval`: `pollDelay`, `POLL_MS`
+    3 s doubling per answer to `LONGEST_POLL_MS` 60 s, nothing after a failed request
+    until an answer; no live event on a conversion's end; review RA6-5). „Vorschau“
+    (done only) mounts its body, and so `useAttachmentMarkdown` (`gcTime` 0), only
+    while open (nothing kept once closed, RA6-4) and shows it through
+    `MarkdownContent` with `localImagesOnly` (an image whose address is not of this
+    site is its alt text, `[Bild von außen]` without one, never loaded; never
+    rehype-raw; no wiki-link lookup, so `[[…]]`, mentions and ticket keys stay text)
+    and `headingIds={false}` (no ids that repeat the page's, RA6-9). „Neu umwandeln“
+    (failed, the page's edit right) posts the conversion's `version`; any answer
+    re-reads the list, a refusal worded by its own code (`RetryError`, never
+    `WikiError`'s page conflict, RA6-3). „Als Seite anlegen“ (done, offered for the
+    wiki's own space, `useWiki().space`, first, then the listed spaces, where she
+    makes pages: `features/shared/pageRights.makesPages`, which `drive/abilities`
+    re-exports; RA6-7): space, parent (`PageParentSelect`, the page in its own space;
+    the parent sent is the one shown, submit waits for the tree, a failed tree is said
+    and the top level sent, RA6-2), title (`titleFrom`, the last extension dropped),
+    whether the page will be locked, then a link to the page made; the mutation is
+    the dialog's (`useAttachmentAsPage(attachment, onMade)`), which cannot close
+    while it runs (RA6-6). Dialogs return the focus through
+    `features/shared/dialogFocus.useDialogFocus`. Every `attachment.*`/`conversion.*`
+    literal of `backend/app` is worded or on `NOT_ANSWERS` (`errors.test.ts`). Search:
+    the palette shows `file` hits (`SearchHitRow`: filename, „an „<page>““, space,
+    snippet), offers „Nur Dateien“ (`types=file`), and opens a hit's page through
+    `/go/page/$pageId?file=true` (`router/search.pageTargetSearch`: no discussion
+    opened). Tests `conversion.test.ts`, `Conversion.test.tsx`,
+    `MarkdownPreview.test.tsx`, `MarkdownPreview.review.test.tsx`, `AsPage.test.tsx`,
+    `AsPage.choice.test.tsx`, `CommandPalette.test.tsx`, `CommandPalette.files.test.tsx`,
+    the review's `review-ra6.test.tsx`.
 - Mail as pure functions (M11 Task 8, decisions 12, 13, 15; `modules/mail/mime/`, no
   network, no database): only `mime/` imports `email` (`scripts/check_licenses.py`
   excepted, with its reason), only `mail/wire/` will import `imaplib`/`smtplib`
@@ -3430,8 +3566,13 @@ findings table, the Clara read probe), pictures for README and BENUTZUNG in
   store when `HERD_TEST_S3_ENDPOINT`, `HERD_TEST_S3_ACCESS_KEY_ID` and
   `HERD_TEST_S3_SECRET_ACCESS_KEY` are set (SeaweedFS, Apache-2.0, a test binary only).
 - Hostinger stack (M9b Task 19, Jan's rules `vorgaben/hostinger-docker.md`): the root
-  `docker-compose.yml` with `.env.example` (every variable empty, German comments) for
-  the Docker Manager's "Compose from URL": GHCR image, no build, no ports, no bind
+  `docker-compose.yml` with `.env.example` (every variable empty, English comments) for
+  the Docker Manager's "Compose from URL": GHCR image `${HERD_IMAGE_TAG:-latest}` (a
+  release pushes `X.Y.Z`, `X.Y` and, only when it is the highest version tag,
+  `latest`, so a redeploy pulls the newest; a tag pins), no build, no ports by default (the optional profiles `caddy`, its own https
+  on `HTTP_PORT`/`HTTPS_PORT` for `DOMAIN`, and `port`, a Caddy keeping the
+  proxy's `X-Forwarded-For` and adding its peer, the app on
+  `APP_BIND`:`APP_PORT`, chosen with `COMPOSE_PROFILES`, for a server without Traefik), no bind
   mounts, default network `${TRAEFIK_NETWORK:-herd-web}` (never `external`), Traefik
   labels (router/service `herd-app`), no anchors, tabs, nested variables or `$$`.
   `python -m app.stack init` (`app/stack/init.py`) generates the secrets once into the
@@ -3463,7 +3604,8 @@ findings table, the Clara read probe), pictures for README and BENUTZUNG in
   The image also carries the root `LICENSE` and `NOTICE` in `/app/` and Inter's OFL-1.1
   text as `/app/licenses/inter-OFL-1.1.txt` (review G5-9).
   `deploy/helm/scripts/check-chart-version.sh` also holds the root `docker-compose.yml`
-  image default and `.env.example` to the version's `X.Y` (review G5-1).
+  image default and `.env.example` to `latest` (plan zweisprachige Doku; before it the
+  version's `X.Y`, review G5-1).
 - The app's database role is never a superuser (review M9b F2-1): every shipped stack
   with its own PostgreSQL runs `python -m app.stack db-owner` (`app/stack/db_owner.py`)
   as the superuser before the app, on every start: role `herd_owner` (LOGIN only, an
@@ -4159,7 +4301,9 @@ cd backend && HERD_DEMO_ADMIN_PASSWORD=… HERD_DEMO_PASSWORD=… \
     failure answers the same 401 `token.invalid`; rights are resolved on every call.
   - `/mcp` answers like the REST API would for an unknown id: never drafts, `no_ai`
     content, spaces the policy for its data location excludes, or anything outside the
-    token's scope; no tool that needs a run or a release, no `assign_ticket`. Calendars
+    token's scope; no tool that needs a run or a release, no `assign_ticket`. A
+    converted file (`read_attachment`, M5 rest Task 5) only as its page is read there.
+    Calendars
     read only (decision 21: private busy, nothing she only attends, no `external`
     calendar, no `find_free_time`). Nothing of Drive or mail (M11 decision 24): no
     tool whose spec asks a provider (`ToolSpec.outside`) or lives in `drive_tools`/

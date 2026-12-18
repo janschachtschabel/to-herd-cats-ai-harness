@@ -19,7 +19,7 @@ access still works (plan M10 task 16, decision 15, review R16-5, re-check RC16-1
 
 The account goes now whatever happens: what is not deleted then (a failure, the time,
 the limit, more than `AT_ONCE`, a provider this installation does not serve) stays at
-the provider, with its access gone (`docs/KALENDER.md`)."""
+the provider, with its access gone (`docs/CALENDAR.md`)."""
 
 import uuid
 from collections.abc import Awaitable, Callable, Sequence

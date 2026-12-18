@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router'
 import {
   Bot,
   CalendarCog,
+  Cpu,
   DatabaseBackup,
   Eye,
   History,
@@ -11,7 +12,6 @@ import {
   Search,
   Server,
   Shield,
-  Sparkles,
   Tags,
   UserRound,
   UsersRound,
@@ -21,6 +21,7 @@ import { useTranslation } from 'react-i18next'
 import { usePendingCount } from '@/features/admin/users/queries'
 import { useMe } from '@/features/auth/queries'
 import { useOpenSearch } from '@/features/search/SearchContext'
+import { CountBadge } from '@/features/shared/CountBadge'
 import { badgeCount } from '@/lib/format'
 import { navLinkActive, navLinkClass } from './navStyles'
 import { adminLinks, visibleSections, type AdminLink, type SectionId } from './nav'
@@ -37,7 +38,7 @@ const ADMIN_ICONS: Record<AdminLink['to'], typeof UserRound> = {
   '/admin/tags': Tags,
   '/admin/audit': History,
   '/admin/dm-inspect': Eye,
-  '/admin/ai': Sparkles,
+  '/admin/ai': Cpu,
   '/admin/agents': Bot,
   '/admin/skills': ScrollText,
   '/admin/calendar': CalendarCog,
@@ -53,10 +54,9 @@ function PendingBadge() {
   const count = usePendingCount(true)
   if (count === 0) return null
   return (
-    <span className="ml-auto inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-semibold text-primary-foreground tabular-nums">
-      <span aria-hidden>{badgeCount(count)}</span>
-      <span className="sr-only">{t('users.pending.navCount', { count })}</span>
-    </span>
+    <CountBadge className="ml-auto" label={t('users.pending.navCount', { count })}>
+      {badgeCount(count)}
+    </CountBadge>
   )
 }
 
@@ -116,7 +116,7 @@ function SearchSection() {
       <button type="button" className={navLinkClass + ' w-full'} onClick={openSearch}>
         <Search className="size-4 shrink-0" aria-hidden />
         <span className="flex-1 text-left">{t('nav.search')}</span>
-        <kbd className="rounded border border-sidebar-border px-1 text-[10px] text-sidebar-muted-foreground">
+        <kbd className="rounded border border-sidebar-border px-1 text-xs text-sidebar-muted-foreground">
           {t('search.shortcut')}
         </kbd>
       </button>

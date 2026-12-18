@@ -54,6 +54,7 @@ def replay(events: Iterable[RunEvent]) -> Replay:
             reads.outside |= read.get("outside") is True
             reads.drive_links |= _ids(read.get("drive_links"))  # review G2-1
             reads.drive_files |= _strings(read.get("drive_files"))
+            reads.attachments |= _ids(read.get("attachments"))  # plan M5 rest, task 5
         elif event.kind == EventKind.MARK:  # what its take-up gave it (take_up.py)
             read = content.get("read") or {}
             reads.spaces |= _ids(content.get("spaces"))

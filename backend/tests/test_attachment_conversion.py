@@ -158,7 +158,8 @@ async def test_retry_queues_a_failed_conversion_at_its_version(
     with pytest.raises(Conflict) as stale:
         await service.retry(editor, uuid.UUID(body["id"]), 2)
     assert stale.value.code == "attachment.conversion_version_conflict"
-    row = await service.retry(editor, uuid.UUID(body["id"]), 3)
+    attachment, row = await service.retry(editor, uuid.UUID(body["id"]), 3)
+    assert str(attachment.id) == body["id"]  # the router answers both (review M5 RA4-6)
     assert (row.state, row.error_code, row.attempts, row.version) == (
         ConversionState.QUEUED,
         None,

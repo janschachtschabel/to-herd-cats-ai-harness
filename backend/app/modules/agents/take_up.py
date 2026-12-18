@@ -68,7 +68,7 @@ def fact(reads: Reads, before: Snapshot, *, left_out: int, noted: int) -> dict[s
     """The `mark` event of what the take-up added to `reads` since `before` (the
     journal's), with the count of answers left out unless the journal noted it
     (`noted`); None when there is nothing new."""
-    (spaces, pages, _, drafts, own_spaces, _), personal, outside, _ = before
+    (spaces, pages, _, drafts, own_spaces, *_), personal, outside, _ = before
     read: dict[str, object] = {"personal": True} if reads.personal and not personal else {}
     if reads.outside and not outside:
         read["outside"] = True

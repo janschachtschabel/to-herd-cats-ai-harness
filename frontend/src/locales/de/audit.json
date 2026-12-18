@@ -32,7 +32,9 @@
       },
       "attachment": {
         "ai_lock_set": "Anhang für KI gesperrt oder freigegeben",
+        "conversion_retried": "Umwandlung eines Anhangs neu angestoßen",
         "deleted": "Anhang gelöscht",
+        "taken_over": "Anhang als Seite angelegt",
         "uploaded": "Anhang hochgeladen"
       },
       "automation": {

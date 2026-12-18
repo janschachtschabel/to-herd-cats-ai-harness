@@ -37,6 +37,7 @@ from typing import Any
 from app.modules.agents.models import EXTERNAL_MAX_LEVEL
 from app.modules.agents.toolbox import (
     calendar_reading,
+    file_tools,
     listing,
     message_tools,
     reading,
@@ -79,6 +80,7 @@ def _exposed(name: str, run: Runner) -> Exposed:
 READ_TOOLS: tuple[Exposed, ...] = (
     _exposed("search", reading.search),
     _exposed("read_page", reading.read_page),
+    _exposed("read_attachment", file_tools.read_attachment),
     _exposed("read_ticket", reading.read_ticket),
     _exposed("list_tree", listing.list_tree),
     _exposed("list_versions", listing.list_versions),

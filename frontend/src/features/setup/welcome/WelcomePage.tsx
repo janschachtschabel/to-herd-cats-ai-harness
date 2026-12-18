@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { Sparkles } from 'lucide-react'
+import { PackagePlus } from 'lucide-react'
 import { useRef, useState, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
@@ -13,7 +13,7 @@ import { useWelcomeData } from './queries'
 import { StepCard } from './StepCard'
 
 /** The documents the last card names, in the order a new owner reads them. */
-const DOCUMENTS: readonly DocName[] = ['benutzung', 'anmeldung', 'sicherung', 'konfiguration']
+const DOCUMENTS: readonly DocName[] = ['usage', 'signIn', 'backup', 'configuration']
 
 /** `/welcome` (plan Einrichtungsassistent, decision 12): the first owner's next steps,
  *  each a card with its state and the way to the page that does it. Every step may be
@@ -90,7 +90,7 @@ function DemoCard({
   return (
     <StepCard card={{ ...card, to: null }}>
       <Button size="sm" onClick={() => setOpen(true)}>
-        <Sparkles aria-hidden />
+        <PackagePlus aria-hidden />
         {t('backup.demo.open')}
       </Button>
       <DemoLoadDialog

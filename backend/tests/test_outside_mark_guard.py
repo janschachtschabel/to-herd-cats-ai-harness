@@ -20,6 +20,7 @@ MARKS = {  # their results show tickets, messages or mail
 }
 CARRIES_NONE = {  # why their results show no ticket's or message's words
     "read_page": "a page's text; it names no ticket (no tickets of a page are shown)",
+    "read_attachment": "a file's converted text (as a page's)",
     "list_tree": "page titles and paths",
     "list_versions": "a page's versions",
     "list_calendars": "calendars",
