@@ -67,8 +67,9 @@ async def upload_attachment(
     name's extension does not fit it; 413 over the size limit. HTML (a text that opens
     an HTML document, named `.html`/`.htm`) is only ever downloaded: served as
     `application/octet-stream`, never inline, with `nosniff` and a sandboxing CSP."""
-    attachment = await AttachmentService(session).upload(actor, page_id, filename, request.stream())
-    return AttachmentOut.of(attachment)
+    service = AttachmentService(session)
+    attachment = await service.upload(actor, page_id, filename, request.stream())
+    return await _out(service, attachment)
 
 
 @page_attachments.get("", response_model=Page[AttachmentOut])
@@ -78,9 +79,12 @@ async def list_attachments(
     actor: ActorDep,
     session: SessionDep,
 ) -> Page[AttachmentOut]:
-    page = await AttachmentService(session).list(actor, page_id, params)
+    service = AttachmentService(session)
+    page = await service.list(actor, page_id, params)
+    states = await service.conversions(page.items)
     return Page[AttachmentOut](
-        items=[AttachmentOut.of(a) for a in page.items], next_cursor=page.next_cursor
+        items=[AttachmentOut.of(a, states.get(a.id)) for a in page.items],
+        next_cursor=page.next_cursor,
     )
 
 
@@ -117,4 +121,9 @@ async def set_attachment_ai_lock(
     attachment = await AiLockService(session).set_attachment(
         actor, attachment_id, body.no_ai, body.version
     )
-    return AttachmentOut.of(attachment)
+    return await _out(AttachmentService(session), attachment)
+
+
+async def _out(service: AttachmentService, attachment: Attachment) -> AttachmentOut:
+    states = await service.conversions([attachment])
+    return AttachmentOut.of(attachment, states.get(attachment.id))

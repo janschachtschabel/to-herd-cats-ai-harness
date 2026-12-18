@@ -1,0 +1,101 @@
+"""A file's conversion to Markdown (plan M5 rest, decision 4): one row per attachment
+whose type the register converts in a child (`conversion/registry.IN_A_CHILD`), made
+with the attachment (`conversions.ConversionService.enqueue`) or by the due loop's
+backfill for older ones, and worked off by the worker's conversion loop
+(`worker/conversion.py`).
+
+`state` is `queued` (due at `next_attempt_at`), `done` (`markdown`, `truncated`,
+`converted_at`) or `failed` (`error_code`, one of `conversion_outcome.CODES`); the
+checks hold Markdown to `done` and a code to `failed`. `attempts` counts passing
+failures of the storage (the fifth fails it). `leased_until` and `version` serve
+`calendars/lease_repository.claim` (`id` is a synonym of `attachment_id`): a worker
+writes only at the lease and version it claimed. `markdown` and `search_tsv` (the
+generated full-text column, decision 9) are deferred: never loaded with lists. The row
+goes with its attachment (`ON DELETE CASCADE`); rights, lock and deletion are the
+attachment's."""
+
+import uuid
+from datetime import datetime
+from enum import StrEnum
+
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    ColumnElement,
+    Computed,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    UnaryExpression,
+    and_,
+    false,
+    text,
+)
+from sqlalchemy.dialects.postgresql import TSVECTOR
+from sqlalchemy.dialects.postgresql import UUID as PG_UUID
+from sqlalchemy.orm import Mapped, mapped_column, synonym
+
+from app.core.models_base import Base, OrgScoped
+
+MAX_CODE_CHARS = 64
+SEARCH_TSV_SQL = (
+    "to_tsvector('german'::regconfig, coalesce(markdown, '')) || "
+    "to_tsvector('simple'::regconfig, coalesce(markdown, ''))"
+)
+
+
+class ConversionState(StrEnum):
+    QUEUED = "queued"
+    DONE = "done"
+    FAILED = "failed"
+
+
+class AttachmentConversion(OrgScoped, Base):
+    __tablename__ = "attachment_conversion"
+    __table_args__ = (
+        CheckConstraint("state IN ('queued', 'done', 'failed')", name="state"),
+        CheckConstraint("(state = 'done') = (markdown IS NOT NULL)", name="markdown"),
+        CheckConstraint("(state = 'failed') = (error_code IS NOT NULL)", name="error_code"),
+        CheckConstraint("attempts >= 0", name="attempts"),
+        Index(
+            "ix_attachment_conversion_due",
+            "next_attempt_at",
+            postgresql_where=text("state = 'queued'"),
+        ),
+        Index("ix_attachment_conversion_search_tsv", "search_tsv", postgresql_using="gin"),
+    )
+
+    attachment_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("attachment.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    state: Mapped[ConversionState] = mapped_column(String(16), nullable=False)
+    error_code: Mapped[str | None] = mapped_column(String(MAX_CODE_CHARS))
+    markdown: Mapped[str | None] = mapped_column(Text, deferred=True)
+    truncated: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=false(), nullable=False
+    )
+    attempts: Mapped[int] = mapped_column(Integer, default=0, server_default="0", nullable=False)
+    next_attempt_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    leased_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    converted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    version: Mapped[int] = mapped_column(Integer, default=1, server_default="1", nullable=False)
+    # Read only by the search's SQL (task 5); deferred, never loaded with a row.
+    search_tsv: Mapped[str] = mapped_column(
+        TSVECTOR, Computed(SEARCH_TSV_SQL, persisted=True), deferred=True
+    )
+
+    id = synonym("attachment_id")  # what `lease_repository.claim` names
+
+    @classmethod
+    def due(cls, now: datetime) -> ColumnElement[bool]:
+        """Queued and its time come (the claim adds: no lease running)."""
+        return and_(cls.state == ConversionState.QUEUED.value, cls.next_attempt_at <= now)
+
+    @classmethod
+    def due_order(cls) -> UnaryExpression[datetime]:
+        return cls.next_attempt_at.asc()

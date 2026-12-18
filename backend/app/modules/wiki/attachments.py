@@ -17,7 +17,7 @@ import asyncio
 import builtins
 import unicodedata
 import uuid
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Mapping
 from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -34,6 +34,9 @@ from app.core.uploads import spool
 from app.modules.audit.recorder import record
 from app.modules.wiki import filetypes
 from app.modules.wiki.attachments_repository import AttachmentRepository
+from app.modules.wiki.conversion_models import AttachmentConversion
+from app.modules.wiki.conversion_repository import ConversionRepository
+from app.modules.wiki.conversions import ConversionService
 from app.modules.wiki.events import ATTACHMENT_UPLOADED
 from app.modules.wiki.models import MAX_FILENAME_CHARS, Attachment, Page
 from app.modules.wiki.visibility import PageReader
@@ -100,7 +103,8 @@ class AttachmentService:
         """Read `stream`, scan it (the optional virus scan, before anything is stored;
         `scanned`: an import's entry, whose whole archive was scanned), check the rights
         (again), store the file, within the caller's transaction (an import's entries
-        stay part of the import's one transaction)."""
+        stay part of the import's one transaction). A file the worker converts to
+        Markdown gets its conversion row `queued` here (`conversions.py`)."""
         name = clean_filename(filename)
         settings = get_settings()
         limit = settings.attachment_max_bytes
@@ -127,6 +131,7 @@ class AttachmentService:
                     uploaded_by_id=actor.principal.id,
                 )
             )
+            await ConversionService(self.session).enqueue(attachment)
         details = {"page_id": str(page.id), "filename": name, "size": attachment.size}
         await record(
             self.session, actor, "attachment.uploaded", "attachment", attachment.id, details
@@ -145,6 +150,12 @@ class AttachmentService:
         after = decode_id_cursor(params.cursor) if params.cursor else None
         rows = await self.repo(actor).page(page.id, after, params.limit + 1)
         return id_page(rows, params.limit, lambda a: a.id)
+
+    async def conversions(
+        self, attachments: builtins.list[Attachment]
+    ) -> Mapping[uuid.UUID, AttachmentConversion]:
+        """The conversion rows of attachments the caller has read (one query)."""
+        return await ConversionRepository(self.session).of_attachments([a.id for a in attachments])
 
     async def open(
         self, actor: Actor, attachment_id: uuid.UUID

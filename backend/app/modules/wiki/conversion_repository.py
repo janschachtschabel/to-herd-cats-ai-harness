@@ -1,0 +1,125 @@
+"""The SQL of attachments' conversions (plan M5 rest, task 3): a row made with its
+attachment, the states of a page's list in one query, what the worker's loop copies
+before it converts (`to_convert`), the row locked for its outcome, the backfill of
+older attachments and the gauges' counts (across every organisation: the worker acts
+for none; never a row's text)."""
+
+import uuid
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from datetime import datetime
+
+from sqlalchemy import func, literal, or_, select
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.modules.wiki.conversion_models import AttachmentConversion, ConversionState
+from app.modules.wiki.models import Attachment
+
+
+@dataclass(frozen=True, slots=True)
+class ToConvert:
+    """What a conversion reads, copied in a short transaction (plain values)."""
+
+    storage_key: str
+    mime: str
+    size: int
+
+
+class ConversionRepository:
+    def __init__(self, session: AsyncSession) -> None:
+        self.session = session
+
+    async def add(self, row: AttachmentConversion) -> None:
+        self.session.add(row)
+        await self.session.flush()
+
+    async def of_attachments(
+        self, attachment_ids: Sequence[uuid.UUID]
+    ) -> Mapping[uuid.UUID, AttachmentConversion]:
+        """The rows of these attachments (without their text), in one query."""
+        if not attachment_ids:
+            return {}
+        rows = await self.session.scalars(
+            select(AttachmentConversion).where(
+                AttachmentConversion.attachment_id.in_(list(attachment_ids))
+            )
+        )
+        return {row.attachment_id: row for row in rows}
+
+    async def get(
+        self, attachment_id: uuid.UUID, *, lock: bool = False
+    ) -> AttachmentConversion | None:
+        stmt = select(AttachmentConversion).where(
+            AttachmentConversion.attachment_id == attachment_id
+        )
+        if lock:
+            stmt = stmt.with_for_update().execution_options(populate_existing=True)
+        found: AttachmentConversion | None = await self.session.scalar(stmt)
+        return found
+
+    async def to_convert(
+        self, attachment_id: uuid.UUID, until: datetime, version: int
+    ) -> ToConvert | None:
+        """The attachment's file, only while the row is still leased to `until` at
+        `version` (nothing for a row changed or taken over since the claim)."""
+        row = (
+            await self.session.execute(
+                select(Attachment.storage_key, Attachment.mime, Attachment.size)
+                .join(AttachmentConversion, AttachmentConversion.attachment_id == Attachment.id)
+                .where(
+                    Attachment.id == attachment_id,
+                    AttachmentConversion.leased_until == until,
+                    AttachmentConversion.version == version,
+                    AttachmentConversion.state == ConversionState.QUEUED.value,
+                )
+            )
+        ).one_or_none()
+        return None if row is None else ToConvert(row[0], row[1], int(row[2]))
+
+    async def backfill(self, mimes: Sequence[str], now: datetime, limit: int) -> int:
+        """Rows for at most `limit` attachments of these types that have none (oldest
+        ids first), due at `now`; how many were made."""
+        missing = (
+            select(
+                Attachment.id,
+                Attachment.org_id,
+                literal(ConversionState.QUEUED.value),
+                literal(now),
+            )
+            .where(
+                Attachment.mime.in_(list(mimes)),
+                ~select(AttachmentConversion.attachment_id)
+                .where(AttachmentConversion.attachment_id == Attachment.id)
+                .exists(),
+            )
+            .order_by(Attachment.id)
+            .limit(limit)
+        )
+        stmt = (
+            insert(AttachmentConversion)
+            .from_select(["attachment_id", "org_id", "state", "next_attempt_at"], missing)
+            .on_conflict_do_nothing()
+            .returning(AttachmentConversion.attachment_id)
+        )
+        return len((await self.session.execute(stmt)).all())
+
+    async def backlog(self) -> int:
+        count = await self.session.scalar(
+            select(func.count()).where(AttachmentConversion.state == ConversionState.QUEUED.value)
+        )
+        return int(count or 0)
+
+    async def oldest_due(self, now: datetime) -> datetime | None:
+        """When the longest waiting row came due that a loop could claim now (due, no
+        lease running: as `lease_repository.claim` asks)."""
+        found: datetime | None = await self.session.scalar(
+            select(func.min(AttachmentConversion.next_attempt_at)).where(
+                AttachmentConversion.due(now),
+                or_(
+                    AttachmentConversion.leased_until.is_(None),
+                    AttachmentConversion.leased_until <= now,
+                ),
+            )
+        )
+        return found
