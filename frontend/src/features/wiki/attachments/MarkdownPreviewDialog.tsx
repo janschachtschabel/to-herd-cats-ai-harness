@@ -14,7 +14,9 @@ import { useAttachmentMarkdown } from './queries'
 
 /** „Vorschau“: a converted file's Markdown, asked only once opened, rendered as a page
  *  is (`MarkdownContent`: no raw HTML, safe links), but wiki links stay text (no
- *  lookup) and images load only from this app (plan M5 rest, Review Focus 5). */
+ *  lookup) and images load only from this app (plan M5 rest, Review Focus 5). The
+ *  body, and with it the query, lives only while open: closed, nothing of the text is
+ *  kept, and reopening asks anew (RA6-4). */
 export function MarkdownPreviewDialog({
   attachment,
   spaceId,
@@ -28,8 +30,6 @@ export function MarkdownPreviewDialog({
 }) {
   const { t } = useTranslation()
   const focus = useDialogFocus()
-  const text = useAttachmentMarkdown(attachment.id, { enabled: open })
-  const shown = text.data
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-3xl" {...focus}>
@@ -41,25 +41,32 @@ export function MarkdownPreviewDialog({
             {t('wiki.attachments.conversion.previewDescription')}
           </DialogDescription>
         </DialogHeader>
-        {text.isError ? (
-          <ErrorState error={text.error} onRetry={() => void text.refetch()} />
-        ) : !shown ? (
-          <LoadingState />
-        ) : shown.markdown === null ? (
-          <p role="status" className="text-sm">
-            {t('wiki.attachments.conversion.notReady')}
-          </p>
-        ) : (
-          <>
-            {shown.truncated && (
-              <p role="note" className="text-sm text-muted-foreground">
-                {t('wiki.attachments.conversion.previewTruncated')}
-              </p>
-            )}
-            <MarkdownContent spaceId={spaceId} markdown={shown.markdown} localImagesOnly />
-          </>
-        )}
+        {open && <PreviewBody attachmentId={attachment.id} spaceId={spaceId} />}
       </DialogContent>
     </Dialog>
+  )
+}
+
+function PreviewBody({ attachmentId, spaceId }: { attachmentId: string; spaceId: string }) {
+  const { t } = useTranslation()
+  const text = useAttachmentMarkdown(attachmentId)
+  const shown = text.data
+  return text.isError ? (
+    <ErrorState error={text.error} onRetry={() => void text.refetch()} />
+  ) : !shown ? (
+    <LoadingState />
+  ) : shown.markdown === null ? (
+    <p role="status" className="text-sm">
+      {t('wiki.attachments.conversion.notReady')}
+    </p>
+  ) : (
+    <>
+      {shown.truncated && (
+        <p role="note" className="text-sm text-muted-foreground">
+          {t('wiki.attachments.conversion.previewTruncated')}
+        </p>
+      )}
+      <MarkdownContent spaceId={spaceId} markdown={shown.markdown} localImagesOnly />
+    </>
   )
 }

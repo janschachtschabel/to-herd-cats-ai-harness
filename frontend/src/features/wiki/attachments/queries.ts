@@ -52,9 +52,9 @@ export function useDeleteAttachment(pageId: string) {
   })
 }
 
-/** A converted file's Markdown, asked only once its preview opens (`enabled`); never
- *  kept after it closes. */
-export function useAttachmentMarkdown(attachmentId: string, { enabled }: { enabled: boolean }) {
+/** A converted file's Markdown, asked by the preview's body, which is mounted only
+ *  while it is open; `gcTime` 0, so nothing is kept once it closes (RA6-4). */
+export function useAttachmentMarkdown(attachmentId: string) {
   return useQuery({
     queryKey: ['wiki', 'attachment-markdown', attachmentId],
     queryFn: async () =>
@@ -63,7 +63,6 @@ export function useAttachmentMarkdown(attachmentId: string, { enabled }: { enabl
           params: { path: { attachment_id: attachmentId } },
         }),
       ),
-    enabled,
     gcTime: 0,
   })
 }
