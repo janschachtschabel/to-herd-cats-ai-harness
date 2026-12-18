@@ -6,7 +6,8 @@
   state or settings change (connected, changed, checked, connected again, paused,
   resumed, let go, the intake's failures and pause), when the intake or a take-over
   writes a ref of it, and when a draft of a team mailbox is made, saved, sent or
-  discarded. Without an actor it is the system's.
+  discarded, or a draft of a person's mailbox by an agent's run (review M11 R19M-6:
+  her own tab did not make that change). Without an actor it is the system's.
 - `publish` (handler `mail_live`): a team mailbox's becomes one `mail.changed` for its
   space, for the members who read mail there (`mail.read`, never by admin power:
   `messaging/live_repository._holds`); a person's for her alone. A client reloads
@@ -57,12 +58,18 @@ async def draft_changed(
     mailbox_id: uuid.UUID,
     space_id: uuid.UUID | None,
     actor: Acting | None = None,
+    *,
+    owner_id: uuid.UUID | None = None,
 ) -> None:
     """A draft of the mailbox was made, saved, sent or discarded: announced for a team
-    mailbox only (a person's drafts are hers, her own tab made the change)."""
+    mailbox; for a person's only with `owner_id` (an agent's run made the change, her
+    own tab did not, review M11 R19M-6), to her alone."""
+    payload = {"mailbox_id": str(mailbox_id)}
     if space_id is None:
-        return
-    event = NewEvent(CHANGED, space_id, "mailbox", mailbox_id, {"mailbox_id": str(mailbox_id)})
+        if owner_id is None:
+            return
+        payload["user_id"] = str(owner_id)
+    event = NewEvent(CHANGED, space_id, "mailbox", mailbox_id, payload)
     acting = actor if actor is not None else EventActor(org_id, Principal.system())
     await emit_many(session, actor=acting, events=[event])
 

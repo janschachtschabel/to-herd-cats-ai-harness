@@ -7,6 +7,12 @@
   stuck mail are forgotten; due now, never before the provider's wait (`not_before`).
 - Off: no longer polled; what it made stays.
 
+`moved(box)`: a new IMAP host, port or user name (`mailbox_changes.update`, review M11b
+MB-5) is another inbox: the cursor, stuck and skipped mail are forgotten and, while the
+intake is on, it reads from the move on (`intake_since` now), as switching it on does;
+else a new server with the same UIDVALIDITY would hand every UID above the old cursor
+over, whatever its age.
+
 `due_again(box, now)`: what a moderator's change or a successful "Prüfen" leaves for
 the next poll: now, never before `not_before`, and no lease (`changed`: every change
 that raises `version` lets the lease go). The time comes from `CLOCK` (tests set it)."""
@@ -43,16 +49,33 @@ def switch(box: Mailbox, on: bool) -> bool:
     now = CLOCK.now()
     box.intake = on
     if on:
-        box.intake_since = now
-        box.poll_cursor = None
-        box.last_polled_at = None
+        _from(box, now)
         box.failures = 0
-        box.stuck_remote_id, box.stuck_tries = None, 0
-        box.poll_skipped = []
         due_again(box, now)
     else:
         box.next_poll_at = None
     return True
+
+
+def moved(box: Mailbox) -> None:
+    now = CLOCK.now()
+    if box.intake:
+        _from(box, now)
+    else:
+        _forget(box)
+    due_again(box, now)
+
+
+def _from(box: Mailbox, now: datetime) -> None:
+    box.intake_since = now
+    _forget(box)
+
+
+def _forget(box: Mailbox) -> None:
+    box.poll_cursor = None
+    box.last_polled_at = None
+    box.stuck_remote_id, box.stuck_tries = None, 0
+    box.poll_skipped = []
 
 
 def checked(box: Mailbox) -> None:

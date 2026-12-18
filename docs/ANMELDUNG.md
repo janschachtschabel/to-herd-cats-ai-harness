@@ -8,14 +8,95 @@ Vorlage, jeder andere Anbieter mit Discovery (Keycloak, Entra ID, Authentik …)
 „allgemein“. Optional legen sich Personen aus erlaubten Domains dabei selbst ein Konto
 an; es wartet, bis ein Admin es freigibt.
 
+## Die erste Person
+
+Das erste Konto ist die Inhaberin der Organisation (alle Rechte). Es entsteht nur,
+solange es in der Installation **noch niemanden** gibt, auf einem von drei Wegen:
+
+1. **Im Browser, über die Einrichtung** (der Weg des Hostinger-Stacks, seit 1.1.0): Wer
+   eine frische Installation öffnet, sieht statt der Anmeldung die Einrichtung unter
+   `/setup`, in Deutsch oder Englisch. Sie fragt nach dem **Einrichtungscode** und legt
+   dann Organisation (Name), Inhaberin (Name, E-Mail-Adresse, Passwort nach den Regeln
+   unten, mit Organisation, Name und Adresse als Kontext), deren Sprache und Zeitzone,
+   ihren persönlichen Bereich, „Allgemein“ und `#allgemein` an und meldet sie an; danach
+   führt die Seite „Erste Schritte“ (`/welcome`) zu den nächsten Einstellungen. Den Code
+   schreibt jeder API-Prozess bei jedem Start, solange die Einrichtung offen ist, auf
+   seine Standardausgabe, also ins Protokoll des Containers (Hostinger: Container `app`
+   → Logs; Compose: `docker compose logs app`; Kubernetes: `kubectl logs` eines
+   API-Pods):
+
+   ```
+   setup: Einrichtung offen / setup is open: https://wiki.example.org/setup
+   setup: Einrichtungscode / setup code: XXXXX-XXXXX-XXXXX-XXXXX
+   ```
+
+   Der Code ist auf allen Knoten und nach jedem Neustart derselbe (er wird aus
+   `HERD_SECRET_KEY` und einem Zufallswert der Datenbank abgeleitet, nicht
+   gespeichert). Groß- und Kleinschreibung, Leerzeichen und Striche zählen nicht.
+   Falsche Codes zählen je Absender-Adresse, höchstens
+   `HERD_LOGIN_IP_RATE_LIMIT_PER_MINUTE` (30) je Minute (429 `setup.limited`); hinter
+   einem Proxy stimmt die Adresse nur mit `HERD_FORWARDED_ALLOW_IPS`
+   ([BETRIEB.md](BETRIEB.md#betriebshinweise)). Schließen zwei Browser zugleich ab,
+   gewinnt einer, der andere hört „bereits abgeschlossen“ (409 `setup.completed`).
+2. **Beim Start aus der Umgebung:** `HERD_BOOTSTRAP_ADMIN_EMAIL` und
+   `HERD_BOOTSTRAP_ADMIN_PASSWORD` (Hostinger: `ADMIN_EMAIL`, `ADMIN_PASSWORD`; die
+   Organisation heißt nach `HERD_BOOTSTRAP_ORG_NAME`). Das Passwort muss die Regeln unten
+   erfüllen, mit dem Namen der Organisation und der Adresse als Kontext; sonst bricht
+   der Start mit `bootstrap refused` und Exit-Status 4 ab, ohne etwas anzulegen. Die
+   Compose-Referenz verlangt das Passwort, dort ist das der Weg.
+3. **Aus einer Sicherung:** Wer ein Archiv in eine leere Installation einspielt, bringt
+   die Personen mit ([SICHERUNG.md](SICHERUNG.md)).
+
+**Wann die Einrichtung offen ist:** genau dann, wenn es keine Person gibt (aktiv oder
+nicht), die Installation noch nie eingerichtet wurde, `HERD_SECRET_KEY` gesetzt ist und
+`HERD_SETUP_ENABLED` an ist (Standard). Ohne Schlüssel oder mit dem Schalter aus bleibt
+sie zu (Protokoll `setup.unavailable`), und nur der Weg aus der Umgebung bleibt.
+
+**Für immer zu:** Die erste Inhaberin, auf welchem Weg auch immer, schließt die
+Einrichtung in derselben Transaktion; die Installation merkt sich das in der Tabelle
+`installation_setup`. Danach antworten die schreibenden Einrichtungsrouten 404
+`setup.not_found`, auch nach einem Neustart und auch, wenn später jede Person gelöscht
+würde; `HERD_BOOTSTRAP_ADMIN_*` legen dann niemanden mehr an (Protokoll
+`setup.closed_without_people`, wenn sie gesetzt sind). Kein Start schreibt mehr einen
+Code. Eine Installation, die vor 1.1.0 schon Personen hatte, ist mit dem Update zu (die
+Migration setzt die Marke).
+
+**Beides gesetzt:** Stehen `HERD_BOOTSTRAP_ADMIN_*` beim Start und gibt es niemanden,
+entsteht die Inhaberin daraus; eine offene Einrichtung ist damit zu. Wer über die
+Umgebung einrichtet und die Zeit bis zum ersten Start ohne offene Einrichtung will,
+setzt `HERD_SETUP_ENABLED=false` (Compose, Chart `setup.enabled`; im Hostinger-Stack
+gibt es den Schalter nicht).
+
+**Start vor der Migration:** Startet ein API-Prozess, bevor die Datenbank migriert ist
+(Helm mit der mitgelieferten PostgreSQL), meldet er `setup.not_migrated` und bleibt
+nicht bereit, bis migriert ist. Gibt es schon Personen, ändert sich nichts. Steht nur
+die neue Tabelle noch aus (ein Update), gibt es niemanden und stehen
+`HERD_BOOTSTRAP_ADMIN_*`, legt er die Inhaberin gleich an, wie es 1.0.0 tat. Sonst (eine
+leere Datenbank) holt er nach der Migration ohne Neustart nach, was ein späterer Start
+täte: Beim ersten Aufruf einer Einrichtungsroute (die Anmeldeseite fragt bei jedem
+Aufruf nach), einer Anmeldung mit Passwort (auch über die API allein, etwa ein Skript)
+oder dem Start einer Anmeldung über einen Anbieter legt er die Inhaberin aus der
+Umgebung an oder öffnet die Einrichtung und schreibt den Code einmal ins Protokoll
+(`setup.caught_up`). Andere Anfragen lösen das nie aus, und wartet der Prozess nicht
+mehr, prüfen auch diese drei nichts. Ist `HERD_BOOTSTRAP_ADMIN_PASSWORD` dann leicht zu
+erraten, legt er niemanden an, schreibt einmal den Fehler `bootstrap.refused` mit dem
+Grund (`auth.password_common` oder `auth.password_context`, nie das Passwort) und
+wartet weiter; die Anmeldung bleibt 401, bis ein neues Passwort gesetzt und der Prozess
+neu gestartet ist (ein Start nach der Migration bricht dann mit Exit-Status 4 ab, wie
+oben).
+
+API: `GET /api/setup/status` (immer 200 `{"open": true|false}`, sonst nichts),
+`POST /api/setup/code` (`{code}`: 204, 403 `setup.code_invalid`, 429 `setup.limited`)
+und `POST /api/setup` (Code, Organisation, Name, Adresse, Passwort, Sprache, Zeitzone:
+201 mit dem Konto und dem Sitzungscookie, Audit `setup.completed`). Ist die Einrichtung
+zu, antworten beide POST 404 `setup.not_found`, bevor der Inhalt geprüft wird. Die
+Sicherheitsabwägung (der Code im Protokoll) steht in
+[SICHERHEIT.md](SICHERHEIT.md#einrichtung).
+
 ## Anmeldung mit Passwort
 
-Das erste Konto (Inhaberin) entsteht beim allerersten Start aus
-`HERD_BOOTSTRAP_ADMIN_EMAIL` und `HERD_BOOTSTRAP_ADMIN_PASSWORD` (das Passwort muss die
-Regeln unten erfüllen, mit dem Namen aus `HERD_BOOTSTRAP_ORG_NAME` und der Adresse als
-Kontext; sonst bricht der Start mit `bootstrap refused` und Exit-Status 4 ab, ohne
-etwas anzulegen); weitere legen Admins
-unter **Verwaltung → Personen** an. Es gibt keinen Selbstbedienungs-Reset: ein Admin
+Die erste Inhaberin entsteht wie [oben](#die-erste-person) beschrieben; weitere Konten
+legen Admins unter **Verwaltung → Personen** an. Es gibt keinen Selbstbedienungs-Reset: ein Admin
 setzt ein neues Passwort, dann enden alle Sitzungen der Person. Jede Person ändert ihr
 eigenes Passwort im Profil (mit dem alten).
 
@@ -68,7 +149,7 @@ eigenes Passwort im Profil (mit dem alten).
   einem Reverse Proxy muss die App https erkennen (`HERD_FORWARDED_ALLOW_IPS`), sonst
   fehlt das Präfix. **Nach dem Update auf M9 wird jede über https angemeldete Person
   einmal abgemeldet**, weil das alte Cookie ohne Präfix dort nicht mehr zählt
-  ([README](../README.md#freigaben-und-updates)).
+  ([BETRIEB.md](BETRIEB.md#freigaben-und-updates)).
 - **Zweiter Faktor:** freiwillig mit TOTP, auch für Owner und Admins (Jans Antwort J3),
   siehe [unten](#zweiter-faktor-totp). Niemand muss ihn einrichten; wer MFA für alle
   braucht, lässt die Personen nur über einen Anbieter mit Pflicht-MFA anmelden.
@@ -213,11 +294,11 @@ Schlüssel (in der URL, `a-z0-9-`), Name (auf dem Knopf), Issuer (https; das
 Discovery-Dokument unter `<Issuer>/.well-known/openid-configuration` muss genau
 diesen Issuer nennen), Client-ID, optional Client-Secret (ohne: öffentlicher Client,
 nur PKCE), Scopes (mit `openid`). Der Client meldet sich am Token-Endpunkt mit HTTP
-Basic an. **E-Mail vertrauen** (`trust_email`, Standard aus): nur einschalten, wenn
+Basic an. **„E-Mail-Adressen dieses Anbieters vertrauen“** (`trust_email`, Standard aus): nur einschalten, wenn
 der Anbieter für jede bestätigte Adresse, die er meldet, maßgeblich ist (eigenes
 Firmenverzeichnis, in dem niemand seine Adresse selbst ändern kann); dann verknüpft die
 erste Anmeldung ein bestehendes Konto mit derselben Adresse. **Selbstregistrierung**
-über einen allgemeinen Anbieter geht nur zusammen mit „E-Mail vertrauen“ (sonst 422
+über einen allgemeinen Anbieter geht nur zusammen mit diesem Schalter (sonst 422
 `oidc.signup_needs_trust`): Ein Anbieter, der für die Adressen nicht bürgt, darf
 auch keine neuen Konten unter ihnen anlegen. Sonst bekäme, wer dort `email_verified`
 für `chefin@firma.example` erreicht (ein Verzeichnis, in dem Personen ihr Profil selbst
@@ -233,11 +314,11 @@ Adresse, das ein Admin für das der Chefin halten könnte.
    `oidc.email_unverified`.
 3. Gibt es ein aktives Konto mit dieser E-Mail, wird es nur verknüpft, wenn der
    Anbieter für die Adresse maßgeblich ist (Google wie oben, ein allgemeiner nur mit
-   „E-Mail vertrauen“). Sonst `oidc.link_refused`: erst mit Passwort anmelden und im
+   „E-Mail-Adressen dieses Anbieters vertrauen“). Sonst `oidc.link_refused`: erst mit Passwort anmelden und im
    Profil unter **Verknüpfte Konten** verknüpfen. Ein Konto, das auf Freigabe wartet
    oder deaktiviert ist, wird nicht verknüpft (Codes wie in 1).
 4. Ohne Konto: Selbstregistrierung, wenn der Anbieter sie erlaubt **und** Domains
-   nennt und, bei einem allgemeinen Anbieter, „E-Mail vertrauen“ an ist
+   nennt und, bei einem allgemeinen Anbieter, „E-Mail-Adressen dieses Anbieters vertrauen“ an ist
    (`oidc.signup_closed` sonst). Die Domain der bestätigten E-Mail muss genau
    gelistet sein (klein geschrieben, ohne Subdomains, ohne Punkt am Ende); bei Google
    muss außerdem `hd` gleich dieser Domain sein (für `gmail.com` nur, wenn
@@ -287,7 +368,7 @@ Erwähnungen oder Auswahllisten. Audit: `user.self_registered` (durch die neue P
 - Andere Wege zu einem Konto sind schon Handlungen von Admins bzw. Betrieb und brauchen
   keine Freigabe: **Person anlegen** (Admin), der erste Owner aus `HERD_BOOTSTRAP_*`
   (nur solange es niemanden gibt), eine Wiederherstellung. Verknüpfen (Profil oder
-  „E-Mail vertrauen“) legt kein Konto an, sondern hängt es an ein bestehendes.
+  „E-Mail-Adressen dieses Anbieters vertrauen“) legt kein Konto an, sondern hängt es an ein bestehendes.
 
 ## Verknüpfen und lösen
 
@@ -354,7 +435,7 @@ Auf der Anmeldeseite (`/login?error=<code>`) bzw. im Profil (`/profile?link_erro
 | Code | Bedeutung |
 |---|---|
 | `oidc.link_refused` | Es gibt ein Konto mit dieser E-Mail, der Anbieter ist für sie nicht maßgeblich. Mit Passwort anmelden, im Profil verknüpfen. |
-| `oidc.signup_closed` | Kein Konto, Selbstregistrierung aus (oder ein allgemeiner Anbieter ohne „E-Mail vertrauen“). |
+| `oidc.signup_closed` | Kein Konto, Selbstregistrierung aus (oder ein allgemeiner Anbieter ohne „E-Mail-Adressen dieses Anbieters vertrauen“). |
 | `oidc.domain_not_allowed` | Die Domain ist nicht freigegeben (bei Google: oder `hd` passt nicht). |
 | `oidc.email_unverified` | Der Anbieter meldet keine bestätigte E-Mail. |
 | `oidc.account_pending` | Das Konto (selbst registriert) wartet auf Freigabe durch einen Admin. |

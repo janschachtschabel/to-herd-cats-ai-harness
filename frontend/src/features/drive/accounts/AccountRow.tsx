@@ -147,7 +147,7 @@ function RenameForm({
   }
   return (
     <form className="flex flex-col gap-2" onSubmit={submit}>
-      <Field label={t('drive.accounts.label')}>
+      <Field label={t('drive.accounts.label')} hint={t('drive.accounts.labelHint')}>
         {(props) => (
           <Input
             {...props}

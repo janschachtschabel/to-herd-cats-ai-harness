@@ -3,9 +3,11 @@ import { Link, useNavigate } from '@tanstack/react-router'
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
+import { useMe } from '@/features/auth/queries'
 import { spaceQuery } from '@/features/spaces/queries'
 import { EmptyState, ErrorState, LoadingState } from '@/features/shared/states'
 import { ApiError, type Conversation } from '@/lib/api'
+import { dmLabel } from '../display'
 import { useConversation, useForgetGone } from '../queries'
 import { ConversationHeader } from './ConversationHeader'
 import { ConversationPane } from './ConversationPane'
@@ -56,6 +58,7 @@ function OpenConversation({
   message?: string
 }) {
   const { t } = useTranslation()
+  const me = useMe()
   const navigate = useNavigate()
   const spaceId = conversation.space_id
   const space = useQuery({ ...spaceQuery(spaceId ?? ''), enabled: spaceId !== null })
@@ -77,7 +80,10 @@ function OpenConversation({
         highlight={message}
         emptyText={t('messaging.list.empty')}
         composerLabel={t('messaging.composer.label', {
-          name: conversation.kind === 'channel' ? `#${conversation.name}` : t('messaging.dm.short'),
+          name:
+            conversation.kind === 'channel'
+              ? `#${conversation.name}`
+              : dmLabel(t, conversation, me?.user.id),
         })}
       />
     </div>

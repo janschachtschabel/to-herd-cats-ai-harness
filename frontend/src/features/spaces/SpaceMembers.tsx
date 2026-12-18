@@ -1,4 +1,5 @@
 import { Bot, UserRound, UsersRound } from 'lucide-react'
+import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { NativeSelect } from '@/components/ui/native-select'
@@ -12,9 +13,12 @@ import {
 } from '@/components/ui/table'
 import { EmptyState, ErrorState, LoadingState, LoadMore } from '@/features/shared/states'
 import { SaveError } from '@/features/shared/forms'
+import { useMe } from '@/features/auth/queries'
 import type { SpaceMember, SpaceRole } from '@/lib/api'
 import { AddMemberForm } from './AddMemberForm'
 import { SPACE_ROLES } from './display'
+import { MemberQuestionDialog } from './MemberQuestionDialog'
+import { type MemberQuestion, roleQuestion } from './memberQuestions'
 import { useRemoveSpaceMember, useSetSpaceMember, useSpaceMembers } from './queries'
 
 function MemberName({ member }: { member: SpaceMember }) {
@@ -35,6 +39,23 @@ export function SpaceMembers({ spaceId, editable }: { spaceId: string; editable:
   const members = useSpaceMembers(spaceId)
   const setMember = useSetSpaceMember(spaceId)
   const remove = useRemoveSpaceMember(spaceId)
+  const me = useMe()
+  const rolesHint = useId()
+  const [question, setQuestion] = useState<MemberQuestion | null>(null)
+  const setRole = (member: SpaceMember, role: SpaceRole) =>
+    setMember.mutate(
+      { member_type: member.member_type as 'user' | 'group', member_id: member.member_id, role },
+      { onSuccess: () => setQuestion(null) },
+    )
+  const changeRole = (member: SpaceMember, role: SpaceRole) => {
+    const asked = roleQuestion(member, role, me?.user.id)
+    if (asked) setQuestion(asked)
+    else setRole(member, role)
+  }
+  const answer = (asked: MemberQuestion) => {
+    if (asked.kind === 'remove') remove.mutate(asked.member, { onSuccess: () => setQuestion(null) })
+    else setRole(asked.member, asked.role)
+  }
 
   if (members.isPending) return <LoadingState rows={2} />
   if (members.isError) {
@@ -43,6 +64,9 @@ export function SpaceMembers({ spaceId, editable }: { spaceId: string; editable:
 
   return (
     <div className="flex flex-col gap-4">
+      <p id={rolesHint} className="text-sm text-muted-foreground">
+        {t('spaces.members.rolesHint')}
+      </p>
       {members.items.length === 0 ? (
         <EmptyState text={t('spaces.members.empty')} />
       ) : (
@@ -68,15 +92,10 @@ export function SpaceMembers({ spaceId, editable }: { spaceId: string; editable:
                   {editable ? (
                     <NativeSelect
                       aria-label={t('spaces.members.roleOf', { name: member.name })}
+                      aria-describedby={rolesHint}
                       value={member.role}
                       disabled={setMember.isPending}
-                      onChange={(event) =>
-                        setMember.mutate({
-                          member_type: member.member_type as 'user' | 'group',
-                          member_id: member.member_id,
-                          role: event.target.value as SpaceRole,
-                        })
-                      }
+                      onChange={(event) => changeRole(member, event.target.value as SpaceRole)}
                     >
                       {SPACE_ROLES.map((role) => (
                         <option key={role} value={role}>
@@ -95,7 +114,7 @@ export function SpaceMembers({ spaceId, editable }: { spaceId: string; editable:
                       size="sm"
                       disabled={remove.isPending}
                       aria-label={t('spaces.members.removeNamed', { name: member.name })}
-                      onClick={() => remove.mutate(member)}
+                      onClick={() => setQuestion({ kind: 'remove', member })}
                     >
                       {t('actions.remove')}
                     </Button>
@@ -107,7 +126,14 @@ export function SpaceMembers({ spaceId, editable }: { spaceId: string; editable:
         </Table>
       )}
       <LoadMore hasMore={members.hasMore} loading={members.loadingMore} onLoad={members.loadMore} />
-      <SaveError error={setMember.error ?? remove.error} />
+      {!question && <SaveError error={setMember.error ?? remove.error} />}
+      <MemberQuestionDialog
+        question={question}
+        pending={setMember.isPending || remove.isPending}
+        error={question?.kind === 'remove' ? remove.error : setMember.error}
+        onConfirm={answer}
+        onClose={() => setQuestion(null)}
+      />
       {editable && (
         <AddMemberForm
           spaceId={spaceId}

@@ -20,10 +20,13 @@ export function ReviewIntervalFields({ form }: { form: UseFormReturn<Schemas['Sp
   return (
     <fieldset className="flex flex-col gap-2 rounded-lg border p-3">
       <legend className="px-1 text-sm font-medium">{t('spaces.review.title')}</legend>
-      <p className="text-xs text-muted-foreground">{t('spaces.review.hint')}</p>
+      <p id={`${toggleId}-hint`} className="text-xs text-muted-foreground">
+        {t('spaces.review.hint')}
+      </p>
       <div className="flex items-center gap-2">
         <input
           id={toggleId}
+          aria-describedby={`${toggleId}-hint`}
           type="checkbox"
           className="size-4 accent-primary"
           checked={on}

@@ -94,11 +94,18 @@ def fingerprint(tool: str, args: dict[str, Any], subjects: list[Subject]) -> str
 
 
 async def gate(
-    ctx: ToolContext, spec: ToolSpec, args: BaseModel, *, personal: bool = False
+    ctx: ToolContext,
+    spec: ToolSpec,
+    args: BaseModel,
+    *,
+    personal: bool = False,
+    settles: bool = True,
 ) -> ToolResult | Wait | Passed:
     """`Passed`: the tool may run now (and why); else what the call gets instead of
     running. `personal`: asked because the run carries the personal mark (its card
-    says so)."""
+    says so). `settles` False: a released call is not yet settled `ran` here; the
+    caller settles it once it knows (a sending tool after its `begin`, review M11
+    R19M-5: `settle_left`)."""
     assert ctx.call is not None
     repo = WaitedRepository(ctx.session, ctx.run.org_id)
     found = await repo.for_call(Approval, ctx.run.id, ctx.call.step, ctx.call.id)
@@ -134,7 +141,8 @@ async def gate(
                 ctx.session, ctx.actor, action, subject.space_id
             ):
                 raise Halt("rights_revoked")
-    await _settle(ctx, found, ApprovalOutcome.RAN)
+    if settles:
+        await _settle(ctx, found, ApprovalOutcome.RAN)
     return Passed.RELEASED
 
 
@@ -148,12 +156,22 @@ async def settle_timed_out(session: AsyncSession, run: RunRef, call: CallRef) ->
     """A released call whose step timed out (rolled back, `outcome` with it): `failed`,
     in the transaction that records the timeout as the call's result (module review
     M6 2, finding 7). Nothing for a call without a release."""
+    await settle_left(session, run, call, ApprovalOutcome.FAILED)
+
+
+async def settle_left(
+    session: AsyncSession, run: RunRef, call: CallRef, outcome: ApprovalOutcome
+) -> None:
+    """The call's release, if one is approved and not yet settled, settled `outcome`:
+    a timed-out step `failed`; a released call refused before it ran (the per-run cap,
+    the policy, its own checks, a sending tool's `begin`) `stale`, a sending tool's
+    whose `begin` passed `ran` (review M11 R19M-3, R19M-5). Nothing else."""
     repo = WaitedRepository(session, run.org_id)
     found = await repo.for_call(Approval, run.id, call.step, call.id)
     if found is None or found.state != ApprovalState.APPROVED or found.outcome is not None:
         return
     by = EventActor(run.org_id, Principal.agent(run.agent_id))
-    await settle(session, by, run, found, ApprovalOutcome.FAILED)
+    await settle(session, by, run, found, outcome)
 
 
 async def settle(

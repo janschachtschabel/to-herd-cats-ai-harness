@@ -19,6 +19,7 @@ from app.modules.agents.approvals.service import Shown
 from app.modules.agents.approvals.shown import PAGE_TOOLS
 from app.modules.agents.toolbox.base import Effect
 from app.modules.agents.toolbox.catalog import CATALOG
+from app.modules.mail import approval_view
 
 
 class ApprovalExternalOut(BaseModel):
@@ -27,6 +28,47 @@ class ApprovalExternalOut(BaseModel):
 
     server_id: uuid.UUID
     tool_id: uuid.UUID
+
+
+class ApprovalMailPersonOut(BaseModel):
+    name: str
+    address: str
+
+
+class ApprovalMailOut(BaseModel):
+    """What a waiting `send_mail` would send (plan M11 task 19), for the person asked:
+    the draft in exactly the version the release is bound to, from the mailbox (its
+    label and the address it sends from). `stale`: the draft or the mailbox changed
+    since (or she may no longer send from it): nothing else is shown, and releasing
+    would send nothing."""
+
+    stale: bool
+    mailbox_id: uuid.UUID | None = None
+    label: str | None = None
+    sender: str | None = None
+    to: list[ApprovalMailPersonOut] = []
+    cc: list[ApprovalMailPersonOut] = []
+    subject: str | None = None
+    text: str | None = None
+    reply: bool = False
+    reply_ticket: str | None = None  # the ticket's key whose mail it answers, if she reads it
+
+    @classmethod
+    def of(cls, shown: approval_view.Shown | approval_view.Stale) -> "ApprovalMailOut":
+        if isinstance(shown, approval_view.Stale):
+            return cls(stale=True)
+        return cls(
+            stale=False,
+            mailbox_id=shown.mailbox_id,
+            label=shown.label,
+            sender=shown.sender,
+            to=[ApprovalMailPersonOut(name=p.name, address=p.address) for p in shown.to],
+            cc=[ApprovalMailPersonOut(name=p.name, address=p.address) for p in shown.cc],
+            subject=shown.subject,
+            text=shown.text,
+            reply=shown.reply,
+            reply_ticket=shown.reply_ticket,
+        )
 
 
 class ApprovalOut(BaseModel):
@@ -48,7 +90,8 @@ class ApprovalOut(BaseModel):
     DM alone with her): what is released is written (or sent) where others can read
     it now or later (module review M8 2; M8 5, L2). `reads`: the call only reads (a
     catalog tool that writes nothing); under the mark its card says so instead of
-    that others can read what is released."""
+    that others can read what is released. `mail`: for a waiting `send_mail`, the
+    mail it would send, only for the person asked (`ApprovalMailOut`); else null."""
 
     id: uuid.UUID
     run_id: uuid.UUID
@@ -73,6 +116,7 @@ class ApprovalOut(BaseModel):
     version: int
     personal: bool = False
     reads: bool = False
+    mail: ApprovalMailOut | None = None
 
     @classmethod
     def of(cls, shown: Shown[Approval]) -> "ApprovalOut":
@@ -102,6 +146,7 @@ class ApprovalOut(BaseModel):
             version=a.version,
             personal=a.personal,
             reads=_reads(a.tool),
+            mail=ApprovalMailOut.of(shown.mail) if shown.mail is not None else None,
         )
 
 

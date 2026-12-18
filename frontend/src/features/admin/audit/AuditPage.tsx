@@ -20,7 +20,8 @@ import {
   PageHeader,
 } from '@/features/shared/states'
 import { formatDateTime } from '@/lib/format'
-import { AUDIT_ACTIONS, summarizeDetails, type DetailWords } from './describe'
+import { actionsByArea } from './actions'
+import { summarizeDetails, type DetailWords } from './describe'
 import { useAudit, type AuditFilter } from './queries'
 
 // Details whose values are enum members with their own translations.
@@ -43,13 +44,14 @@ export function AuditPage() {
       const prefix = DETAIL_VALUE_KEYS[key]
       return prefix ? t(`${prefix}.${value}`, { defaultValue: value }) : value
     },
+    flag: (on) => (on ? t('audit.values.on') : t('audit.values.off')),
   }
 
   return (
     <div>
       <PageHeader title={t('audit.title')} description={t('audit.description')} />
       <div className="mb-6 grid gap-3 sm:grid-cols-2">
-        <Field label={t('audit.filter.actor')}>
+        <Field label={t('audit.filter.actor')} hint={t('audit.filter.actorHint')}>
           {(props) => (
             <NativeSelect
               {...props}
@@ -65,7 +67,7 @@ export function AuditPage() {
             </NativeSelect>
           )}
         </Field>
-        <Field label={t('audit.filter.action')}>
+        <Field label={t('audit.filter.action')} hint={t('audit.filter.actionHint')}>
           {(props) => (
             <NativeSelect
               {...props}
@@ -73,10 +75,14 @@ export function AuditPage() {
               onChange={(e) => setFilter({ ...filter, action: e.target.value || undefined })}
             >
               <option value="">{t('audit.filter.anything')}</option>
-              {AUDIT_ACTIONS.map((action) => (
-                <option key={action} value={action}>
-                  {t(`audit.actions.${action}`)}
-                </option>
+              {actionsByArea().map((area) => (
+                <optgroup key={area.key} label={t(`audit.areas.${area.key}`)}>
+                  {area.actions.map((action) => (
+                    <option key={action} value={action}>
+                      {t(`audit.actions.${action}`)}
+                    </option>
+                  ))}
+                </optgroup>
               ))}
             </NativeSelect>
           )}

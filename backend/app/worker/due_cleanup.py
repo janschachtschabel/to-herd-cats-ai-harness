@@ -1,0 +1,128 @@
+"""The due loop's cleanup (`due.py`, plan M7 decision 1; split from it, review M11c
+RM11C-5): at most every CLEANUP_EVERY_SECONDS, in batches of the loop's
+`cleanup_batch` (one transaction each), the automations' log
+(`automations/upkeep_repository.py`), `/mcp`'s call rows (`mcp_tools/repository.py`),
+buried files (`core/storage_tombstones.py`), past reminder notifications
+(`calendars/reminder_upkeep.py`, at most every REMINDER_CLEANUP_EVERY_SECONDS: an empty
+pass walks the calendar notifications) and expired rows (`upkeep.py`), with the
+periods of `core/retention.py`. Each part runs whatever the others did; the first
+error is raised after the last (review G3-2). `DueLoop` takes it as a base class."""
+
+import logging
+import time
+from collections.abc import Awaitable, Callable
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.clock import Clock
+from app.core.db import Database
+from app.core.models_base import utcnow
+from app.core.retention import upkeep_after
+from app.core.storage import get_storage
+from app.core.storage_tombstones import remove_buried
+from app.modules.automations.upkeep_repository import UpkeepRepository
+from app.modules.calendars.reminder_upkeep import delete_reminders_before
+from app.modules.mcp_tools.repository import delete_calls_before
+from app.modules.wiki.attachment_files import blob_in_use
+from app.worker.upkeep import run_upkeep
+
+FIRING_RETENTION = upkeep_after("automation_firing")  # terms (with the events they took)
+EVENT_RETENTION = upkeep_after("automation_event")  # events a term took, after that term
+MCP_CALL_RETENTION = upkeep_after("mcp_call")  # `/mcp`'s call rows
+REMINDER_NOTICE_RETENTION = upkeep_after("notification")  # after a reminder's occurrence
+CLEANUP_BATCH = 1000
+CLEANUP_EVERY_SECONDS = 60.0
+REMINDER_CLEANUP_EVERY_SECONDS = 3600.0  # re-check M10a, nit A-6
+
+logger = logging.getLogger(__name__)
+
+
+class DueCleanup:
+    """The cleanup half of `DueLoop`; the loop sets these in its `__init__`."""
+
+    database: Database
+    clock: Clock
+    cleanup_batch: int
+    _last_cleanup: float | None
+    _last_reminder_cleanup: float | None
+
+    async def cleanup_if_due(self) -> tuple[int, int, int] | None:
+        """`cleanup` at most every CLEANUP_EVERY_SECONDS; None when not yet."""
+        now = time.monotonic()
+        if self._last_cleanup is not None and now - self._last_cleanup < CLEANUP_EVERY_SECONDS:
+            return None
+        self._last_cleanup = now
+        errors: list[Exception] = []
+        removed = await _part("log", self.cleanup(), errors, (0, 0, 0))
+        await _part("buried_files", self.remove_buried_files(), errors, 0)
+        last = self._last_reminder_cleanup
+        if last is None or now - last >= REMINDER_CLEANUP_EVERY_SECONDS:
+            self._last_reminder_cleanup = now
+            await _part("reminder_notices", self.remove_reminder_notices(), errors, 0)
+        expiry = run_upkeep(  # expiry at the wall time (`upkeep.py`)
+            self.database, wall=utcnow(), now=self.clock.now(), limit=self.cleanup_batch
+        )
+        await _part("expiry", expiry, errors, None)
+        if errors:  # each part had its turn; the first error is the round's (G3-2)
+            raise errors[0]
+        return removed
+
+    async def cleanup(self) -> tuple[int, int, int]:
+        """Remove what the log no longer needs, batch by batch (one transaction each):
+        events a term took more than EVENT_RETENTION ago, events waiting with a deleted
+        rule or (taken in more than EVENT_RETENTION ago) a paused one, then terms older
+        than FIRING_RETENTION; never what an open run may read, never what an active
+        rule still waits to fire. Then `/mcp`'s call rows older than MCP_CALL_RETENTION.
+        How many terms, events and call rows."""
+        now, limit = self.clock.now(), self.cleanup_batch
+        events = await self._batches(
+            lambda s: UpkeepRepository(s).delete_events_taken_before(now - EVENT_RETENTION, limit)
+        )
+        events += await self._batches(
+            lambda s: UpkeepRepository(s).delete_waiting_of_idle_rules(now - EVENT_RETENTION, limit)
+        )
+        terms = await self._batches(
+            lambda s: UpkeepRepository(s).delete_terms_before(now - FIRING_RETENTION, limit)
+        )
+        calls = await self._batches(
+            lambda s: delete_calls_before(s, now - MCP_CALL_RETENTION, limit)
+        )
+        return terms, events, calls
+
+    async def remove_buried_files(self) -> int:
+        """Remove the files of tombstones older than their grace that no attachment
+        uses again, batch by batch (one transaction each); how many files."""
+        storage, now, limit = get_storage(), self.clock.now(), self.cleanup_batch
+        files = 0
+        while True:
+            async with self.database.session_factory() as session, session.begin():
+                taken, removed = await remove_buried(session, storage, now, blob_in_use, limit)
+            files += removed
+            if taken < limit:
+                return files
+
+    async def remove_reminder_notices(self) -> int:
+        """Remove reminder notifications whose occurrence began more than
+        REMINDER_NOTICE_RETENTION ago, batch by batch; how many."""
+        cutoff = self.clock.now() - REMINDER_NOTICE_RETENTION
+        return await self._batches(lambda s: delete_reminders_before(s, cutoff, self.cleanup_batch))
+
+    async def _batches(self, step: Callable[[AsyncSession], Awaitable[int]]) -> int:
+        removed = 0
+        while True:
+            async with self.database.session_factory() as session, session.begin():
+                count = await step(session)
+            removed += count
+            if count < self.cleanup_batch:
+                return removed
+
+
+async def _part[T](name: str, work: Awaitable[T], errors: list[Exception], fallback: T) -> T:
+    """One part of the cleanup, whatever the others did (review G3-2): its error is
+    logged by the part's name and noted in `errors`, and `fallback` returned."""
+    try:
+        return await work
+    except Exception as exc:
+        logger.warning("due.cleanup_part_failed", extra={"part": name, "error": type(exc).__name__})
+        errors.append(exc)
+        return fallback

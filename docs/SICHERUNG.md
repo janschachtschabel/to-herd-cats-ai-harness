@@ -7,7 +7,7 @@ je Tabelle) und M9b (Abschluss 19.11.2026): der Wartungsmodus mit dem Einspielen
 Sicherung, nur Inhaber; [unten](#in-der-verwaltung)), Anhänge in S3
 ([unten](#anhänge-in-s3)), optional getrennte Datenbankrollen, und aus den Reviews die
 Schutzschichten beim Einspielen ([Was ein Archiv ausführen darf](#was-ein-archiv-ausführen-darf)).
-Was sich gegenüber 1.0.0 ändert: [`RELEASE-NEXT.md`](RELEASE-NEXT.md).
+Was sich gegenüber 1.0.0 ändert: [`RELEASE-1.1.0.md`](RELEASE-1.1.0.md).
 
 **Kurz für den Betrieb:**
 
@@ -31,6 +31,8 @@ Was sich gegenüber 1.0.0 ändert: [`RELEASE-NEXT.md`](RELEASE-NEXT.md).
    Sicherungen, sichert auf Knopfdruck, lädt Archive herunter und hoch, prüft sie und
    spielt eines ein ([unten](#in-der-verwaltung)).
 
+![Sicherung: sichern, prüfen, ein gutes Archiv aufbewahren und offsite kopieren, Demo-Daten erst danach laden; beim Einspielen erst ein Schutzarchiv, dann Wartung, danach wieder in Betrieb oder zurückgerollt](architektur/sicherung.svg)
+
 ## Was gesichert wird
 
 Ein Archiv enthält den **ganzen Datenstand** der Installation: die Datenbank als
@@ -52,6 +54,22 @@ aufbewahrte Konflikte, Vorschläge von Agenten. Ihre Fristen stehen unten unter
 CalDAV-Server hält, liegt dort und nicht im Archiv; nach einer Wiederherstellung
 gleicht der nächste Abgleich beide Seiten wieder ab (siehe „Ohne den Schlüssel“ für
 den Fall ohne `HERD_SECRET_KEY`).
+
+Aus Drive und Mail (M11) gehören dazu: die Verbindungen zu Google Drive
+(`drive_account`, die Google-Kennung nur als HMAC, die Token als `enc:` im Zugang)
+und ihre Verweise (`drive_link`: Datei-ID, Titel und Typ beim Anhängen, nie der
+Inhalt einer Datei; eine als Seite übernommene Datei ist eine Seite wie jede andere),
+die Postfächer (`mailbox`: Server, Benutzername, Adresse, Zustand, der Stand des
+Eingangs; das Passwort bzw. die Gmail-Token als `enc:` im Zugang), Entwürfe
+(`mail_draft`, mit Empfängern und Text), die Sendeversuche des Tageslimits
+(`mail_send_attempt`) und die Verweise übernommener Mails (`mail_ref`; der Text der
+Mail steht im Ticket bzw. in der Nachricht, die sie übernahm). Eine Mail selbst
+speichert das System nie: Sie liegt auf dem Mailserver bzw. bei Gmail, Dateien liegen
+bei Google, und beides ist nicht im Archiv. Nach einer Wiederherstellung holt der
+Eingang ab seinem gesicherten Stand, was seither ankam; eine schon übernommene Mail
+erkennt er an ihrem Verweis und übernimmt sie nicht doppelt. Ein Entwurf, der zur
+Zeit der Sicherung gerade gesendet wurde, steht danach als „Ausgang unbekannt“ und
+wird nur von Hand erneut gesendet.
 
 ## Archivformat 1
 
@@ -266,6 +284,111 @@ Die Seite zeigt dann die Sicherungen, aber keine Archive, und „Jetzt sichern�
 hinüberkopieren und sie als `backup.persistence.existingClaim` nennen. Die
 Upload-Grenze ist `backup.uploadMaxBytes` (nur die API-Pods).
 
+## Demo-Daten
+
+Unter **Verwaltung → Sicherung** lädt die Eigentümerin (Recht `backup.manage`) die
+Demo-Daten in die Installation, um die App mit Inhalt auszuprobieren. Wer das Recht
+nicht hat, erfährt nichts davon: Jede Route unter `/api/admin/demo` antwortet wie ein
+unbekanntes Archiv (404 `backup.not_found`), Admins eingeschlossen.
+
+**Was entsteht:** drei Personen mit Adressen unter `demo.example` (Anna, Ben und
+Clara; ihr Passwort tippt die Eigentümerin im Dialog, es gelten die Passwortregeln der
+App), der Teambereich „Team Nord“ mit Seiten, Kanälen, einer Direktnachricht, einer
+Seitendiskussion, Tickets, Sprints und einem Kalender mit einer Serie, Antworten und
+einer Erinnerung. Ist ein KI-Modell allen zugewiesen (die Standardzuweisung), kommen
+zwei Agenten (Hilda und Otto) als Mitglieder von „Team Nord“ dazu, **ohne Lauf**, und
+beide tragen zwei Skills aus der mitgelieferten Bibliothek („documentation“ und
+„meeting-briefing“, organisationsweit übernommen; gibt es schon einen Skill dieses
+Namens, wird er genommen, wie er ist, nie überschrieben); sonst zeigt das Ergebnis
+„Agenten übersprungen“. **Was nicht entsteht:** keine Agentenläufe, kein MCP-Token,
+keine Verbindung nach außen (OIDC, TOTP, Drive, Mail, CalDAV), kein Schalter wird
+umgelegt.
+
+**Wann geladen werden darf:**
+
+- Auf einer **frischen** Installation genügt das Passwort. Frisch heißt: kein
+  Ticket, keine Nachricht einer Person, kein Team- oder offener Bereich außer
+  „Allgemein“, keine Seite außerhalb persönlicher Bereiche, **keine Person außer der
+  ersten Eigentümerin und kein Agent**. KI-Verbindungen, Gruppen, Anmeldeanbieter,
+  Skills, Postfächer oder Kalendertermine zählen nicht mit. Ohne
+  Sicherungsverzeichnis wird eine frische Installation **ohne Sicherung** geladen:
+  Dann gibt es keinen automatischen Weg zurück, nur das Sperren der Demo-Personen.
+- Auf einer Installation, die schon lebt, nur mit dem getippten Wort `demo.example`
+  (sonst 422 `demo.confirm_required`) **und** einer Sicherung unmittelbar davor; ohne
+  Sicherungsverzeichnis (`HERD_BACKUP_DIR`) 409 `demo.backup_required`.
+- Nie, wenn die Demo schon da ist (eine Demo-Person existiert oder ein Laden ist
+  fertig: 409 `demo.exists`), während ein Laden läuft (409 `demo.running`; auch bei
+  einem Doppelklick und über mehrere API-Knoten: eine Zeile je Organisation
+  entscheidet) und nie in der Wartung (503).
+
+„Sicherungsverzeichnis da“ heißt: `HERD_BACKUP_DIR` (leer gesetzt gilt `/backups`)
+ist im API-Prozess vorhanden und beschreibbar. Im Chart mit der ReadWriteOnce-PVC, die
+es seit 1.0 anlegt, hängen die API-Pods das Verzeichnis nicht ein: Dort lädt nur eine
+frische Installation, ohne Sicherung; eine mit Inhalten antwortet 409
+`demo.backup_required`. **Verwaltung → System** zeigt beim Sicherungsordner
+„vorhanden“ oder „nicht vorhanden“.
+
+Ist ein Sicherungsverzeichnis da, sichert der Worker vor jedem Laden, auch auf einer
+frischen Installation; die Seite merkt sich das Archiv. Nimmt binnen 60 Sekunden kein
+Worker die Sicherung auf (niemand hält die Sperre `herd.backup`, der Auftrag steht
+noch), endet das Laden mit `demo.worker_missing`; wartet der Auftrag hinter einer
+anderen Sicherung, wartet das Laden mit. Läuft gerade eine Sicherung,
+antwortet das Laden 409 `backup.already_running` (später noch einmal versuchen).
+Misslingt die Sicherung, wird nichts geladen (`demo.backup_failed`).
+
+**Grenze: Sicherungen, die länger als 15 Minuten dauern.** Das Laden wartet höchstens
+15 Minuten auf die Sicherung davor. Braucht eine Sicherung länger (große Datenbank,
+viele Anhänge, langsamer Speicher), endet das Laden mit `demo.backup_failed`, obwohl
+die Sicherung danach gelingt und in der Liste steht; ein zweiter Versuch sichert
+erneut und endet genauso. Auf einer solchen Installation lassen sich die Demo-Daten
+nicht aus der Verwaltung laden. Was dann geht: die Demo in einer eigenen
+Probeinstallation laden (etwa der Probe aus
+[Wiederherstellen](#wiederherstellen-in-eine-leere-installation), eingespielt aus
+einem Archiv dieser Installation) oder auf einer frischen Installation ohne
+Sicherungsverzeichnis. Ein Laden, das länger als 60 Minuten `running` zeigt, gilt als
+abgebrochen (`interrupted`); die Aufgabe schreibt dann nichts mehr in seine Zeile,
+auch wenn sie noch arbeitet.
+
+**Der Ablauf:** Das Laden läuft im API-Prozess, der die Anfrage angenommen hat, über
+die öffentliche API derselben App (dieselben Rechte, Prüfungen, Audits und Ereignisse
+wie im Browser), höchstens eines je Prozess. Es handelt mit einer eigenen Sitzung der
+Eigentümerin (Gerät „Demo-Daten“), die am Ende beendet wird. Das Passwort der
+Demo-Personen steht nur im Speicher dieser Aufgabe und als Hash an den drei Konten,
+nie in einer Zeile, einem Log, Audit oder einer Antwort. Die Seite zeigt den Schritt
+(Personen, Seiten, Nachrichten, Tickets, Sprints, Kalender, Agenten). Zustände:
+
+| Zustand | Bedeutung |
+|---|---|
+| `running` | lädt gerade |
+| `done` | fertig; die drei Personen melden sich mit dem Passwort an |
+| `failed` | mit Code und Schritt abgebrochen: `demo.worker_missing` (kein Worker nahm binnen 60 s die Sicherung davor auf, oder er schrieb die Einträge der Seitendiskussion oder Aufgabe nicht binnen 60 s: läuft er?), `demo.backup_failed`, `demo.step_failed`, `demo.exists` |
+| `interrupted` (`demo.interrupted`) | der Prozess endete mitten im Laden (Neustart; sichtbar 60 Minuten nach dem Beginn), oder seither wurde ein Archiv eingespielt, das während des Ladens entstand |
+| `restored` | die Sicherung von davor wurde eingespielt (ihre Zeile steht noch beim Schritt „Sicherung“): von den Demo-Daten ist nichts geblieben; die Seite sagt „Stand vor den Demo-Daten wiederhergestellt“ |
+
+Was bis zum Abbruch entstand, bleibt. Nach `failed`, `interrupted` oder `restored` darf
+erneut geladen werden, solange keine Demo-Person existiert.
+
+**Die Wege zurück:** Ein gezieltes Löschen der Demo-Daten gibt es nicht.
+
+- **„Stand vor den Demo-Daten einspielen …“**: das Archiv der Sicherung davor über
+  „Einspielen …“ ([oben](#in-der-verwaltung)); alles, was seither geschah, geht dabei
+  verloren. Die Aufbewahrung lässt dieses Archiv stehen, auch wenn am selben Tag weitere
+  Sicherungen folgen; löscht man es von Hand, bietet die Seite den Weg nicht mehr an.
+- **„Demo-Personen sperren“** deaktiviert die aktiven Demo-Personen (ihre Sitzungen
+  enden; Audit `demo.people_locked` mit der Zahl); umkehrbar in der Personenverwaltung.
+  Ihre Inhalte bleiben.
+
+Audits: `demo.load_requested` (die Eigentümerin, ob frisch, die Kennung der
+Sicherung), `demo.loaded` bzw. `demo.load_failed` (Schritt und Code), beide als System.
+
+**Der Schalter:** `HERD_DEMO_ENABLED` (Standard `true`, nur die API). `false` nimmt
+die Möglichkeit ganz weg: Der Abschnitt fehlt, die Routen antworten 404
+`backup.not_found`. In beiden Compose-Dateien und im Chart (`demo.enabled`); der
+Hostinger-Stack reicht ihn nicht durch, dort gilt der Standard. Alle Einstellungen der
+Sicherung und der Demo-Daten stehen mit Standard und Wirkung in
+[KONFIGURATION.md](KONFIGURATION.md#sicherung) bzw.
+[KONFIGURATION.md](KONFIGURATION.md#demo-daten).
+
 ## Zeitplan, Aufbewahrung, Offsite
 
 Ein Lauf (`backup run`): Archiv schreiben → zurücklesen und prüfen → erst dann `ok` →
@@ -275,7 +398,7 @@ in `backup_run` sagt, welcher Teil scheiterte (`state`, `offsite_state` `off|ok|
 
 | Einstellung | Standard | Bedeutung |
 |---|---|---|
-| `HERD_BACKUP_SCHEDULE` | `30 2 * * *` | Termine von `backup schedule` (Cron, fünf Felder, UTC); im Chart hat der CronJob `backup.schedule` |
+| `HERD_BACKUP_SCHEDULE` | `30 2 * * *` | Termine von `backup schedule` (Cron, fünf Felder, UTC); im Chart hat der CronJob `backup.schedule`, und die API-Pods bekommen denselben Wert |
 | `HERD_BACKUP_KEEP_DAILY` | `7` | so viele Tage: je Tag das neueste Archiv |
 | `HERD_BACKUP_KEEP_WEEKLY` | `4` | danach so viele ISO-Wochen: je Woche das neueste |
 | `HERD_BACKUP_KEEP_MONTHLY` | `6` | danach so viele Monate: je Monat das neueste |
@@ -284,11 +407,22 @@ in `backup_run` sagt, welcher Teil scheiterte (`state`, `offsite_state` `off|ok|
 | `HERD_BACKUP_ALERT_AFTER_HOURS` | `26` | ab diesem Alter der letzten gelungenen Sicherung feuert `HerdBackupTooOld` (der Worker meldet den Wert als Metrik) |
 | `HERD_BACKUP_UPLOAD_MAX_BYTES` | `2147483648` (2 GiB) | größtes Archiv, das ein Inhaber in der Verwaltung hochlädt (API; im Chart `backup.uploadMaxBytes`) |
 
+**Was die Verwaltung davon zeigt:** **Verwaltung → Sicherung** zeigt den Zeitplan und die
+Aufbewahrung so, wie der API-Prozess sie liest; deshalb bekommen in Compose, im
+Hostinger-Stack und im Chart auch `app` bzw. die API-Pods `HERD_BACKUP_SCHEDULE` und die
+drei `HERD_BACKUP_KEEP_*` (mit denselben Werten wie der Sicherungsdienst). Ob eine Kopie
+außer Haus geht, liest nur der Sicherungsdienst (`backup` in Compose, der CronJob im
+Chart): Die Seite sagt, dass der Betrieb das dort einstellt, und behauptet nie „keine
+Kopie außer Haus“. **Verwaltung → System** nennt bei jeder Einstellung, wer sie liest,
+und zeigt Werte nur für das, was die API liest.
+
 **Aufbewahrung** (Großvater-Vater-Sohn, UTC): das neueste gelungene Archiv bleibt immer;
 dazu das neueste je Tag für die letzten 7 Tage mit Archiv, davor das neueste je
 ISO-Woche für 4 weitere Wochen, davor das neueste je Monat für 6 weitere Monate (mit den
 Standardwerten 17 Archive). Archive ohne lesbare Begleitdatei (von Hand abgelegt) rührt
-die Aufbewahrung nicht an.
+die Aufbewahrung nicht an, ebenso wenig das Archiv der Sicherung vor dem Laden der
+Demo-Daten: Es bleibt neben den 17, solange die Verwaltung es als Weg zurück nennt
+(Gesamt-Review G3-1; restic zählt es offsite wie jedes andere).
 
 **Offsite** (eingeschaltet mit `HERD_BACKUP_OFFSITE_REPOSITORY`): nach jeder gelungenen
 Sicherung `restic backup` von Archiv und Begleitdatei (Host und Tag `herd`), dann
@@ -327,7 +461,7 @@ eine neue Tabelle keine hat. Drei Arten:
   werden deaktiviert, nicht gelöscht; nur ein abgelehntes, nie aktives selbst
   registriertes Konto wird gelöscht ([`ANMELDUNG.md`](ANMELDUNG.md)). Nachweise bleiben ebenfalls: `audit_log`, `usage_record`, `run`/`run_event`
   (mit Rückfragen, Freigaben, Abbrüchen), `dm_inspection`, `backup_run` (eine Zeile je
-  Sicherung). Sie zu löschen ist eine Entscheidung des Betreibers (Aufbewahrungspflichten,
+  Sicherung), `demo_load` (eine Zeile je Organisation: ob die Demo-Daten geladen wurden). Sie zu löschen ist eine Entscheidung des Betreibers (Aufbewahrungspflichten,
   Datenschutz), nicht des Codes; wer kürzen will, löscht mit SQL in einem Wartungsfenster
   und sichert vorher.
 - **Fälligkeits-Schleife** (`Upkeep`, mit Frist): `automation_event` (7 Tage nach seinem
@@ -339,7 +473,8 @@ eine neue Tabelle keine hat. Drei Arten:
   Konflikte des Abgleichs (`calendar_sync_conflict`, 30 Tage), noch nicht gesendete
   Löschungen von Kopien (`calendar_remote_deletion`, 30 Tage) und Terminvorschläge von
   Agenten (`calendar_event_proposal`, 30 Tage nach ihrem Ablauf; offene verfallen nach
-  14 Tagen), `storage_tombstone` (48 h, dann
+  14 Tagen), aus Mail (M11) gesendete und verworfene Entwürfe (`mail_draft`, 30 Tage
+  danach) und Sendeversuche (`mail_send_attempt`, zwei Tage), `storage_tombstone` (48 h, dann
   die Datei, wenn sie unbenutzt ist; der Worker hängt dafür die Anhänge ein, in
   `compose.nodes.yml` das Volume `app-data`, im Chart die Anhänge-PVC, bei
   ReadWriteOnce neben einem API-Pod; auf ReadWriteOncePod bleiben solche Dateien

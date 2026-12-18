@@ -1,4 +1,4 @@
-"""The demo's second factor (scripts/demo_totp.py, M9b): only with `--totp-file` Ben
+"""The demo's second factor (app/demo/totp.py, M9b): only with `--totp-file` Ben
 sets up TOTP through the profile's API, and his key and recovery codes go into a new
 file only he may read; then password and code (or a recovery code) open his session.
 Without the file nobody has TOTP. An existing file is never overwritten."""
@@ -12,8 +12,8 @@ from typing import Any
 import pytest
 from httpx import AsyncClient
 
-from scripts import demo_totp
-from scripts.demo_api import DemoFailed
+from app.demo import totp as demo_totp
+from app.demo.api import DemoFailed
 from scripts.demo_seed import main
 from tests.factories import CSRF, PASSWORD, MakeUser, login
 from tests.support.clock import SettableClock

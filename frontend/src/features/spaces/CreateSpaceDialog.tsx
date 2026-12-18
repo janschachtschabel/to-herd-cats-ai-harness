@@ -1,3 +1,4 @@
+import { useId } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useNavigate } from '@tanstack/react-router'
 import { useForm, useWatch } from 'react-hook-form'
@@ -45,6 +46,7 @@ export function CreateSpaceDialog({
 
 function CreateSpaceForm({ onDone }: { onDone: () => void }) {
   const { t } = useTranslation()
+  const kindId = useId()
   const navigate = useNavigate()
   const create = useCreateSpace()
   const form = useForm<Values>({
@@ -67,6 +69,9 @@ function CreateSpaceForm({ onDone }: { onDone: () => void }) {
     <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-1.5 text-sm font-medium">{t('spaces.fields.kind')}</legend>
+        <p id={`${kindId}-fixed`} className="text-xs text-muted-foreground">
+          {t('spaces.kindFixed')}
+        </p>
         <div className="grid gap-2 sm:grid-cols-2">
           {CREATABLE.map((value) => (
             <label
@@ -81,11 +86,14 @@ function CreateSpaceForm({ onDone }: { onDone: () => void }) {
                   type="radio"
                   value={value}
                   {...form.register('kind')}
+                  aria-describedby={`${kindId}-${value} ${kindId}-fixed`}
                   className="accent-primary"
                 />
                 {t(`spaces.kinds.${value}.label`)}
               </span>
-              <span className="text-muted-foreground">{t(`spaces.kinds.${value}.hint`)}</span>
+              <span id={`${kindId}-${value}`} className="text-muted-foreground">
+                {t(`spaces.kinds.${value}.hint`)}
+              </span>
             </label>
           ))}
         </div>
@@ -94,7 +102,11 @@ function CreateSpaceForm({ onDone }: { onDone: () => void }) {
         <Field label={t('spaces.fields.name')} error={errors.name?.message}>
           {(props) => <Input {...props} autoFocus {...form.register('name')} />}
         </Field>
-        <Field label={t('spaces.fields.icon')} error={errors.icon?.message}>
+        <Field
+          label={t('spaces.fields.icon')}
+          hint={t('spaces.fields.iconHint')}
+          error={errors.icon?.message}
+        >
           {(props) => <Input {...props} {...form.register('icon', { setValueAs: blankToNull })} />}
         </Field>
       </div>

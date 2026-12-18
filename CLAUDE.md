@@ -9,28 +9,37 @@ M5 Tasks 1–7, M6, M7 and M8 (plans `docs/superpowers/plans/2026-11-12-m1-funda
 `2026-11-13-m4b-boards-sprints.md`, `2026-11-13-m5-ki-grundlage.md`,
 `2026-11-14-m6-agenten-als-mitarbeiter.md`, `2026-11-14-m7-automatisierung.md`,
 `2026-11-15-m8-oeffnung.md`) and M9a (`2026-11-15-m9-produktion.md`, Tasks 1–11 and 5b)
-are built and make v1.0.0 (version 1.0.0, `backend/alembic/RELEASED` = `9e4b6d2f8a17`,
-release note `docs/RELEASE-1.0.0.md`; the tag is not published: Jan tags only when the
-whole app is finished); M9b (Tasks 12 to 19, closed by Task 17: docs, Steckbrief, spec,
-demo `docs/demo/m9.md`) and M10, the calendar (Tasks 1–24, `2026-11-18-m10-kalender.md`,
+are built and made the never-tagged 1.0.0 (head `9e4b6d2f8a17`, release note
+`docs/RELEASE-1.0.0.md`; Jan tags only when the whole app is finished, and the one tag is
+`v1.1.0`, final package decision 18); M9b (Tasks 12 to 19, closed by Task 17: docs, Steckbrief, spec,
+demo `docs/demo/m9.md`), M10, the calendar (Tasks 1–24, `2026-11-18-m10-kalender.md`,
 demo `docs/demo/m10.md`; the M10a, M10b and M10c module reviews and the whole-M10 review,
-their fix waves and re-checks done; closed by Task 24: spec, README, Steckbrief) are built
-after it, collected for operators of 1.0.0 builds in `docs/RELEASE-NEXT.md` and prepared
-as `docs/RELEASE-1.1.0.md` (unreleased; versions and `RELEASED` unchanged until Jan's
-word). Acceptance (a) of M10 stands against the Google stub until Jan's real-Google check
-(J6). Next: M11 (`2026-12-03-m11-drive-und-mail.md`; Task 1, purposes `drive` and
-`mail`, space connectors, the password kind and the integration switches; Task 2, the
-Google REST core and Drive client; Task 3, Drive connections; Task 4, Drive links of
-pages, tickets and spaces; Task 5, Drive folders and the search; Task 6, a Drive file
-taken over as a page; Task 7, the Drive interface; Tasks 8, 9a–9c, 10, 11, 12, 13,
-14, 15a and 15b, mail as pure functions, the wire, IMAP, SMTP, Gmail, mailboxes, the
-inbox, drafts and sending, a mail taken over into a ticket or a thread, the system as
-reporter, mail messages and `mail_paused`, the intake of team mailboxes, built; Task 16,
-the mail interface, built; Task 17, agents reading Drive, built; Task 18, agents
-reading the asker's own mailbox and the outside mark, built; the M11a
-module review's fixes MA-1..MA-6 done)
-END
-and M5 Tasks 8–12.
+their fix waves and re-checks done; closed by Task 24: spec, README, Steckbrief) and M11,
+Google Drive and mail (Tasks 1–24, `2026-12-03-m11-drive-und-mail.md`, demo
+`docs/demo/m11.md`; the M11a, M11b and M11c module reviews and their fix waves done;
+closed by Task 24: spec, README, Steckbrief, both release notes) and the final package
+(Schlusspaket, `2026-12-17-schlusspaket.md`, Tasks 1–14: demo data loaded from the
+administration, the skill library, help texts and the system page, the settings
+reference, the documents, the architecture diagrams, deployment proven, the walk
+`docs/demo/final.md`, the module review and the whole-app review with their fix waves
+and re-checks; closed by Task 14) and the setup wizard (`2026-12-18-einrichtungsassistent.md`,
+Tasks 1–7: a fresh installation set up in the browser with a code from the start's
+output, closed for good; the backend and UI reviews and their fix waves done; closed by
+Task 7: docs, spec 12.8, Steckbrief, both release notes) are built after it and make
+**1.1.0**, prepared up to
+the tag: version 1.1.0 (pyproject, chart `version`/`appVersion`, the three
+`package.json`, the Dockerfile's `ARG VERSION`, the Hostinger default image tag `1.1`),
+`backend/alembic/RELEASED` = `f9d5b3a7c1e4` (the head, the wizard's migration;
+`tests/support/releases.V1_1_0` names it too), release note
+`docs/RELEASE-1.1.0.md` (its end: Jan's steps, merge to `main`, green CI, `git tag v1.1.0
+&& git push origin v1.1.0`); nobody but Jan tags or pushes. `docs/RELEASE-NEXT.md`
+collects what comes after 1.1.0. Tests that judge a migration of M9b to M11 against
+the release it was written after name `tests/support/releases.V1_0_0`, never `RELEASED`.
+Acceptance (a) of M10 stands against the Google stub until Jan's real-Google check (J6),
+M11's against the Drive, Gmail, OAuth, IMAP and SMTP stubs until J1 (both named in the
+note as „gegen Stubs belegt, gegen Google offen“, decision 19). Next, after 1.1.0: M5
+Tasks 8–12 (embeddings, hybrid search, Docling, which registers in
+`drive/takeover.CONVERTERS`) are still open.
 Present: identity, groups, spaces, roles, `can()`, audit (M1); the wiki: pages and tree, Markdown and live editor (`collab/`
 process, generations), versions, trash, tags, attachments (`HERD_DATA_DIR`), full-text
 search, import/export (M2); messaging: event outbox and worker role, channels, direct
@@ -48,7 +57,8 @@ Monday to Friday) (M4b); AI connections (OpenAI protocol, `env:`/`enc:` secrets,
 guard, optional egress proxy), model assignment and the derived `ai.use`, usage per
 call, AI policy per space and the `no_ai` lock, agents as principals with a run loop in
 the worker (M5 Tasks 1–7); agents as colleagues: levels 1–3 and a 22-tool catalog (26 since M10
-Task 18, 30 since Task 19, 33 since M11 Task 17, 35 since M11 Task 18) with
+Task 18, 30 since Task 19, 33 since M11 Task 17, 35 since M11 Task 18, 37 since M11
+Task 19) with
 per-agent grants, the read and write scope per place, mention/ticket/handover triggers,
 one open run per thread, approvals and questions, the run journal with replay after a
 lost worker, run view and cancel, page and skill proposals, skills (SKILL.md only),
@@ -105,9 +115,22 @@ propose and write events (Task 19): `propose_event` (level 2), `create_event`,
 `update_event` (level 3), `invite_external` (level 4, always released). Agents read
 Drive (M11 Task 17): `list_drive_links`, `search_drive`, `read_drive_file` (level 1);
 agents read the asker's own mailbox (M11 Task 18): `search_mail`, `read_mail`
-(level 1); the catalog has 35 tools.
+(level 1); agents draft mail and send it after release (M11 Task 19): `draft_mail`
+(level 2), `send_mail` (level 4, always released); the catalog has 37 tools.
 Planned, not present: embeddings, hybrid search, Docling conversion (M5 Tasks 8–11).
-Operations: `README.md` (Betriebshinweise),
+Operations: `README.md` (what the app is, the three installation paths, first steps,
+the documents, development; final package Task 9), `docs/INSTALLATION.md` (Hostinger,
+Compose and Helm compared, the Hostinger and Compose guides; Helm in
+`deploy/helm/to-herd-cats-ai/README.md`), `docs/BETRIEB.md` (Betriebshinweise and
+Freigaben und Updates, moved out of the README), `docs/KONFIGURATION.md` (one row per
+setting, `| \`HERD_NAME\` | Standard | gelesen von | Wirkung | Compose | Chart |
+Hostinger |`, under one heading per area whose anchor Task 8's help links and
+`/admin/system` name; `tests/test_settings_doc.py` holds it to `Settings`,
+`FILE_SECRETS`, the names collab, the stack, launch, demo, Compose and the chart read,
+their defaults and bounds and the three columns: a new setting adds its row),
+`docs/BENUTZUNG.md` (a short guide for people, one paragraph and a link per area;
+`tests/test_doc_links.py` checks every relative link and anchor of the README, `docs/`
+and the two deploy READMEs),
 `docs/STECKBRIEF.md` (update its measurements each milestone), `docs/WIKI.md` (wiki use
 and reverse-proxy operation), `docs/NACHRICHTEN.md` (messaging use, worker/outbox, SSE
 behind a proxy), `docs/TICKETS.md` (ticket use and operation, sprints and the new
@@ -125,29 +148,46 @@ external agents, servers, connectors, catalogue, operation, metrics and alerts),
 `docs/DRIVE.md` (Google Drive: connections per person and per space, states, the
 switch, the administration, Drive apps, links of pages, tickets and spaces, browsing
 folders and accounts, the search, taking a file over as a page, where each is found in
-the interface; grows
-with M11),
+the interface, operation),
 `docs/MAIL.md` (mailboxes: IMAP and Gmail per person and per space, check, states,
 the switch, the administration, the inbox, drafts and sending, taking mail over into
 tickets and threads, the intake of team mailboxes, where each is found in the
-interface; grows with M11),
-END
+interface, operation, limits),
+`docs/architektur/` (final package Task 10: seven diagrams, `src/<name>.json` for
+Archify at commit `694919b8b402137380e97b4f65f0f9ae244cf622`, used from a clone outside
+the repository, never a dependency; the light SVG from `export-svg.mjs` and a Chromium
+PNG ≤ 1,600 px wide, no HTML kept; how in its `README.md`; each source cites the files
+it draws from and the revision they were checked at; `tests/test_architecture_diagrams.py`
+holds every SVG inert (no script, foreignObject, event attribute, outside address or
+`@import`; Archify's and the font's licence notices in `<metadata>` and comments
+excepted) and each diagram shown with alternative text; a change of what a diagram
+draws is drawn again and its PNG looked at),
 `docs/SICHERUNG.md` (backup, restore, retention), `docs/HOSTINGER.md` (install on a
-Hostinger VPS, the simplest path), `docs/ANMELDUNG.md` (password and
-OIDC sign-in, approval), `docs/SICHERHEIT.md` (ASVS rows; `tests/test_security_doc.py`),
+Hostinger VPS, the simplest path: `DOMAIN`, then the setup wizard with the code from
+the container `app`'s log; `ADMIN_*` the second way), `docs/ANMELDUNG.md` („Die erste
+Person“: the wizard, the environment, a backup; when the wizard is open and closed for
+good; password and OIDC sign-in, approval), `docs/SICHERHEIT.md` (ASVS rows;
+`tests/test_security_doc.py`; „Einrichtung“: the code in the output as the one reasoned
+exception to no secrets in logs),
 `docs/RELEASE-<version>.md` (release notes, linked from the README; `docs/RELEASE-NEXT.md`
 collects what comes after the last one, task by task, until the next tag;
-`docs/RELEASE-1.1.0.md` is the note prepared from it for M9b and M10, not released:
-versions, `RELEASED` and the chart stay at 1.0.0 until Jan tags, and what is added to
-RELEASE-NEXT before then is carried into it).
-Demos per milestone in `docs/demo/m*.md` (each executed and logged).
+`docs/RELEASE-1.1.0.md` is the note of the first published release, M9b, M10, M11,
+the final package and the setup wizard, prepared up to the tag: versions, `RELEASED`
+(`f9d5b3a7c1e4`) and the chart are 1.1.0,
+the tag is Jan's; what lands before the tag goes into both notes).
+Demos per milestone in `docs/demo/m*.md` (each executed and logged); the walk through
+the whole app with the demo data in `docs/demo/final.md` (final package Task 12: its
+findings table, the Clara read probe), pictures for README and BENUTZUNG in
+`docs/bilder/` (at most twelve, taken from the walk).
 
 ## Stack (present)
 
 - Backend: Python 3.13, FastAPI, SQLAlchemy 2 async + asyncpg, Alembic, Pydantic v2,
   PostgreSQL only. Tooling: `uv`, `ruff`, `mypy` (strict), `pytest`.
 - Frontend (`frontend/`): React 19, TypeScript strict, Vite, Tailwind 4, shadcn/ui
-  (Radix), TanStack Router (code-based routes in `src/app/router`) and Query, i18next,
+  (Radix), TanStack Router (code-based routes in `src/app/router`; the administration
+  in `adminRoutes.tsx`, its AI, MCP, agent and skill pages in `adminAiRoutes.tsx`, both
+  under `adminBase.ts`'s `/admin`) and Query, i18next,
   react-hook-form + zod (schemas derived from `openapi.json`), next-themes. Tooling:
   `npm`, `oxlint`, `prettier`, `vitest` + Testing Library. Wiki view: react-markdown +
   remark-gfm (never rehype-raw); live editor: Tiptap 3, Yjs, `@hocuspocus/provider`.
@@ -213,7 +253,11 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
   `(automation_id, due_at)`; it also runs calendar reminders, `worker/calendar_due.py`,
   the wiki's review pass, `modules/wiki/review_pass.py`, the log's retention,
   `mcp_call`'s after 90 days and reminder notifications' 30 days after their
-  occurrence (`calendars/reminder_upkeep.py`); each part describes itself in its own module, `due.py`'s
+  occurrence (`calendars/reminder_upkeep.py`); the cleanup steps and their periods are
+  `worker/due_cleanup.py`, `DueCleanup`, a base of `DueLoop`, review M11c RM11C-5;
+  each part runs whatever the others did, a failure logged `due.cleanup_part_failed`
+  with the part and raised after the rest, review G3-2;
+  each part describes itself in its own module, `due.py`'s
   docstring only names them). Time comes from
   `core/clock.py`. Frontend `features/automations`.
 - Calendar time (M10 Task 2, `modules/calendars`, pure): `zones.py` (IANA names only;
@@ -1840,7 +1884,7 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
     (`locks.chain_of`: the file and every folder `below.above` meets walking up, ≤ 5
     `get`s), taken only when the linked folder is in it, never by `folder_ids` (404
     `drive.file_not_found`); `HERD_DRIVE_READ_MAX_BYTES` (`core/config_drive.py`, 5
-    MiB, API; Compose and chart in Task 21). One transaction after Google:
+    MiB, API and worker; chart `drive.readMaxBytes`). One transaction after Google:
     `PageService.create(..., source=VersionSource.IMPORT, no_ai=)` (a draft, no page
     events; `no_ai` new on `create`), locked when the chain is locked anywhere
     (`locks.locked_chain` → `LinkRepository.any_locked`: a link of any id of the chain
@@ -1914,46 +1958,84 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
     its own), `DriveLinks.test.tsx`, `AttachDialog.test.tsx`, `Accounts.test.tsx`,
     `TakeOver.test.tsx`, `DriveSearch.test.tsx`, `IntegrationSettings.test.tsx`.
 - Agents read Drive (M11 Task 17, decisions 21–23, I1–I5, I8; no migration, no route;
-  setting `HERD_DRIVE_MAX_READS_PER_RUN`, 30, 1–1,000, worker only, Compose/chart in
-  Task 21; `HERD_DRIVE_READ_MAX_BYTES` is read by the worker too):
+  setting `HERD_DRIVE_MAX_READS_PER_RUN`, 30, 1–1,000, worker only, chart
+  `drive.maxReadsPerRun`; `HERD_DRIVE_READ_MAX_BYTES` is read by the worker too):
   - Tools (level 1, READ): `list_drive_links` (exactly one of `ticket`, `page_id`,
     `space_id`; pages of 50 by `after`; Google never asked; `agents/toolbox/
     drive_tools.py`), `search_drive` (`query` 1–200; one Google page per request of
     `search_plan.lay_out`, ≤ 20 hits; `drive_search_tool.py`) and `read_drive_file`
     (`link_id`, optional `file_id` below a linked folder, `part` 1–30; text by
     `takeover.text_of`, ≤ 200,000 characters in `skill_tools.split` parts that fit the
-    loop's 8,000 cut, each part read anew; `drive_read_tool.py`). Results framed
+    loop's 8,000 cut with their header, each part read anew; `drive_read_tool.py`).
+    Names and titles shown quoted and cut to `drive_tools.NAME_CHARS` (200, `shown`),
+    types to `MIME_CHARS` (100); a link list or a search stops before `TEXT_CHARS`
+    (7,000, `within`): the list names `after=` the last line shown, the search says it
+    is truncated (review M11 R17-2). Results framed
     `<untrusted source="drive">`; not over `/mcp` (`test_mcp_offered_tools`).
   - Sight (`drive/agent_access.py`, plain values, `drive` never imports `agents`):
     `LinkRepository.agents_see` = `readable_links_sql(run actor)` ∧
     `for_agents_sql(org, location)`; anything else answers `NOT_FOUND` like an unknown
     id; `read_ticket`/`read_page` never name links. A file below a folder only when the
     folder is in its live chain (`locks.chain_of`), refused when `locks.locked_chain`;
-    a search hit dropped when the file or a parent is locked (`any_locked`).
+    a search hit likewise on its live chain up to its link's folder
+    (`agent_reading._chains` → `search_check.chain_to` on an `Up` per connection,
+    `CHAIN_CALLS` 40 `files.get`, `MAX_DEPTH` 5; unjudged: dropped, `truncated`;
+    `Found.chain`; review M11 R17-3: never the stored walks alone). What a run read
+    is noted in `Reads.drive_links` and `Reads.drive_files` (the live chain; journaled
+    `read.drive_links|drive_files`, replayed): `ReadRepository.now` blocks the run, and
+    `search_past_runs` its hits, once such a link is gone or a file of it is locked
+    for AI by `LinkRepository.any_locked` (review G2-1).
   - Connection (`AgentDrive.via`): the space's when `via_space`, active and the run
-    actor holds `drive.read` (`Reads.spaces` += the link's space); else the asking
+    actor holds `drive.read` (`Reads.spaces` += the link's space, and its target as
+    reading it would: `Reads.pages` += a page, so the host notes a draft as a draft,
+    `Reads.tickets` += a ticket; `drive_tools.note`, review M11 R17-1); else the asking
     person's own, only where `agents/own_things.person_of(ctx)` names her (alone with
     her, or `RunRef.own_automation`: an automation run that is no event rule's,
     `step_host.ref`) and she holds `drive.connect` (the attaching one if hers, else her
     oldest): `Reads.personal` and `own_spaces` += her personal space and the link's
-    space. Never another person's.
+    space, `Reads.drafts` += the space of a draft page it hangs on (never `pages`, so
+    the space stays hers, decision 21). Never another person's.
   - `ToolSpec.outside` (`OutsideTool(prepare, call, record, sends_words, family,
     limit)`, `Prepared.through_space_account`) → `agents/outside_step.call_outside`:
     first transaction (owned, granted, the cap by entries with `content.outside ==
-    family`, `READS_EXHAUSTED`; `sends_words` needs `policy_allows(EXTERNAL)` else
+    family`, `READS_EXHAUSTED`: tool calls that asked the provider, never its requests,
+    review M11 R17-4; `sends_words` needs `policy_allows(EXTERNAL)` else
     `POLICY_REFUSED`; `prepare`; a `confirm` grant, or under the personal mark a
     `sends_words` call through a space connection, goes through `approvals/gate`), the
     call with no transaction, then a second transaction that `record`s and writes the
-    entry (`step_two_phase.write_entry`) marked `outside`. Reading calls only: nothing
+    entry (`step_two_phase.write_entry`) marked `outside`. Reading calls: nothing
     is written before the call, so a lost worker asks again; a recorded entry replays.
+    A sending call (`OutsideTool.begin`, M11 Task 19's `send_mail`) keeps
+    `external_step`'s rule: it always goes through the gate, unreleased it is refused
+    (`UNRELEASED`), `begin` runs after the release in a savepoint of the first
+    transaction (a `ToolResult` rolls it back and is the result), and the entry written
+    then, committed before the call, is `OutsideTool.unknown` and alone carries the
+    family the cap counts (`exhausted` its refusal text); a lost worker replays it and
+    never sends twice, a second transaction that times out leaves it as the result, and
+    so does a send whose outcome's own record timed out (`call_outside` catches it
+    around `outside_sending.sent`: the model hears the mail may have gone out, never
+    the step's timed-out text, review M11c RM11C-3; the draft stays `sending` and reads
+    `unknown` once stale). A reading call whose record timed out after the provider
+    answered writes the timeout as its entry marked with its `family`
+    (`step_two_phase.write_timed_out`, its release settled `failed`), so the per-run cap
+    counts it (review G2-3).
+    The sending half lives in `agents/outside_sending.py` (review M11 R19M-1/3/5):
+    `begun` settles the release RAN only once `begin` succeeded (the gate is asked with
+    `settles=False`), STALE when `begin` refuses; `sent` shields the call and
+    `OutsideTool.settle` (its outcome written in a unit of its own right after the
+    call, before `owned` judges cancel, lease or deadline) and calls
+    `OutsideTool.settled` (metrics) after that commit; a call refused before or at the
+    gate settles an approved release STALE (`gate.settle_left`, also
+    `settle_timed_out`'s FAILED).
   - Tests: `tests/factories_agent_drive.py` (fixture `drive_bench`: the bench's agent a
     viewer of `linked_file`'s space, `d-team` through the space's connection, `MINE`
     through Alice's; `use`, `call`, `tool_events`; the egress resolver also takes
     addresses for the model's stub), `test_agent_drive_tools.py`,
-    `test_outside_step.py`, `test_private_path_drive_agents.py`.
+    `test_outside_step.py`, `test_private_path_drive_agents.py`, the review's
+    `test_review_m11_task17.py`.
 - Agents read mail (M11 Task 18, decisions 19 reading part and 20, J6, J7; migration
   `a9d4e2f6c8b1` on `e5b1c7d3f9a2`; setting `HERD_MAIL_MAX_READS_PER_RUN`, 50,
-  1–1,000, worker only, Compose/chart in Task 21; `mail/{ai_switch,agent_access,
+  1–1,000, worker only, chart `mail.maxReadsPerRun`; `mail/{ai_switch,agent_access,
   agent_repository,outside_hooks}.py`, `agents/outside_mark.py`,
   `agents/toolbox/mail_reading.py`):
   - `mailbox.ai_access` (default false, check `ck_mailbox_ai_access_personal`: only
@@ -1964,15 +2046,24 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
     location, own_person=await own_things.person_of(ctx))`; plain values, `mail` never
     imports `agents`): her own personal mailboxes with `ai_access`, only when the
     run's actor is her (`own_person`: alone with her or her own automation, never an
-    event rule), while she holds `mail.connect`, the row usable (state, provider,
+    event rule: `RunRef.event_rule`, from `step_host.ref`, makes `person_of` None
+    first, even alone with her, review R18-4), while she holds `mail.connect`, the row
+    usable (state, provider,
     connector, address) and her personal space's policy admits the run's location.
     **Never a team mailbox** (J6). Anything else `NOT_FOUND` like an unknown id.
   - Tools (level 1, READ, `OutsideTool` family `mail`, `limit` the setting, through
     `outside_step.py`): `search_mail(mailbox_id?, query)` (`sends_words`: refused
     `POLICY_REFUSED` unless the run's reads admit `external`; no id: the one open
-    mailbox, several listed, nothing asked; `HITS` 20) and `read_mail(mailbox_id,
-    remote_id, part)` (≤ `MAX_CHARS` 50,000 in parts, attachments by name only,
-    `message_id`/`reply_to` for Task 19). Prepare: `inbox.count` (her inbox limit,
+    mailbox, several listed, nothing asked, but the listing marks the run personal,
+    her personal space in `own_spaces`, journaled by `outside_step` on a prepare's
+    answer so a replay keeps it, review R18-3; `HITS` 20) and `read_mail(mailbox_id,
+    remote_id, part)` (≤ `MAX_CHARS` 50,000 in ≤ `MAX_PARTS` 12 parts, attachments by
+    name only, `message_id`/`reply_to` for Task 19; `toolbox/mail_view.parts_of`,
+    review R18-2: a head of ≤ 10 addresses a field and ≤ 20 attachments, then „+N
+    more“, names cut to 100, ≤ `HEAD_CHARS` 3,000, whole on part 1 only, later parts a
+    short head naming mail and part; parts sized by `skill_tools.split(..., first=)`
+    so head, part and frame fit `runtime/untrusted.MAX_TOOL_CHARS`, never cut by the
+    loop). Prepare: `inbox.count` (her inbox limit,
     120/10 min), `backoff.before_call`, the access; call with no transaction
     (`inbox.asking`, `inbox.read_for`); record: `backoff.after_call`, the mailbox
     found again, `Reads.personal`, her personal space in `own_spaces`,
@@ -1986,18 +2077,78 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
     thread, `search_past_runs` and carried answers (`PastRunRepository` reads it).
     `tickets`/`messaging` answer through hooks `mail` registers
     (`outside_tickets`, `outside_messages`; `mail_ref`). `toolbox/policy.watched(...,
-    outside=)` turns `allow` into `confirm` for level ≥ 3 and remote tools, as an
-    event rule's run; level 2 stays free; it never passes. Every reading tool that
-    names tickets or messages is in `tests/test_outside_mark_guard.py`.
+    outside=)` turns `allow` into `confirm` for every tool of effect `WRITE` whatever
+    its level (`create_ticket`, `comment_ticket`, `set_ticket_status`, `update_memory`,
+    `post_message` too), level ≥ 3 and remote tools; `PROPOSE` tools stay free (review
+    R18-1: stricter than an event rule's run, whose level-2 writes stay free); it
+    never passes. Every reading tool that names tickets or messages is in
+    `tests/test_outside_mark_guard.py`.
   - Tests: `tests/factories_agent_mail.py` (fixture `mail_bench`: Alice's IMAP mailbox
     opened, a stranger's mail; `MailBench.put`, `searches`, `ctx`, `own_automation`),
     `tests/factories_outside.py` (`outside_ticket`, `taken_into_thread`,
     `mail_message`), `test_agent_mail_tools.py`, `test_agent_mail_runs.py`,
     `test_private_path_mail_agents.py`, `test_mailbox_ai_access.py`,
-    `test_outside_mark.py`, `test_outside_mark_runs.py`, `test_outside_mark_guard.py`.
+    `test_outside_mark.py`, `test_outside_mark_runs.py`, `test_outside_mark_guard.py`,
+    `test_mail_view.py`, `test_agent_mail_fixes18.py` (R18-3, R18-4, the run view),
+    `test_agent_mail_gmail.py` (a run on Gmail, a refused token renewed), the review's
+    `test_review_m11_task18.py`, `test_review_m11_task18_mail.py`.
+- Agents draft and send mail (M11 Task 19, decisions 19 writing part, 20, 22; migration
+  `c5e7a9b1d3f6` on `a9d4e2f6c8b1`: `mail_draft.run_id`; setting
+  `HERD_MAIL_MAX_SENDS_PER_RUN`, 5, 1–100, worker only, chart `mail.maxSendsPerRun`; the
+  worker now reads `HERD_MAIL_SEND_PER_DAY` too; `agents/toolbox/{mail_writing,
+  mail_send_tool}.py`, `mail/approval_view.py`, `agents/approvals/shown.py`):
+  - Where a run writes: `AgentMail.sendable()` (`Sendable(mailbox_id, label)`, the label
+    by `activity_mail.shown_label`: never the address, whole or cut, R19M-2) and
+    `writable(id)`: her own mailboxes on the reading terms (`ai_access`,
+    `own_things.person_of`) and team mailboxes (`AgentMailRepository.team_mailboxes`:
+    member and AI-policy spaces) where the run's actor holds `mail.send` (its write
+    scope), usable and with an address. No reading tool takes these ids (J6).
+  - `draft_mail` (level 2, PROPOSE, subjects the mailbox at its `route_version`):
+    refused `POLICY_REFUSED` unless the reads admit `external`, `DRAFTS` after a draft
+    read; no `mailbox_id` and no `reply_to_ticket`: the sendable list by id and label,
+    nothing written (her own listed marks the run personal) and no release asked, even
+    on `confirm`: `draft_subjects` gives None for a listing or a refused target (review
+    M11c RM11C-1); `reply_to_ticket` takes the
+    mailbox and `In-Reply-To` from the ticket's oldest `mail_ref` (`mail.no_origin`,
+    `mail.mailbox_mismatch`), `DraftService.create(..., by=ctx.by, reply=Replying(...))`
+    (author the agent, `run_id`); a team mailbox passes `leaks_into` and, under the
+    personal mark, `effect`'s release; ≤ `MAX_DRAFTS` 10 a run
+    (`DraftRepository.of_run`, `mail.drafts_exhausted`). The result names the draft id
+    and version only.
+  - `send_mail` (level 4, WRITE, `floor=Grant.CONFIRM`, subjects the draft at its
+    `version` and the mailbox at its `route_version` in its space, a gone draft version
+    -1; `OutsideTool(prepare_send, call_send, record_send, sends_words, family
+    mail_send, limit=HERD_MAIL_MAX_SENDS_PER_RUN, begin=begin_send, unknown, exhausted)`):
+    a draft not `draft` is `mail.draft_not_open` before any card; after the release
+    `begin_send` is `sending.begin(..., by=None, route_version=)` (an `AppError` a tool
+    refusal; it passes `run=Authorship(agent, run id)`), `call_send`
+    `transmitting.transmit` (module-level import, patched by tests), `settle_send`
+    `sending.finish(..., by=None, run=)` (the `mail.sent` audit adds `run_id` and
+    `agent_id`, R19M-8), `settled_send` `metrics.sent` after its commit (R19M-7),
+    `record_send` only words the outcome. A personal mailbox's draft made or sent by a
+    run announces `mail.changed` to its person alone (`live.draft_changed(...,
+    owner_id=)`, payload `mailbox_id`, `user_id`; `MailboxRef.owner_id`; R19M-6).
+  - The release: `GET /api/approvals/{id}` gives the person asked a pending
+    `send_mail`'s `mail` (`ApprovalMailOut`: `stale`, sender, label, to, cc, subject,
+    text, `reply`, `reply_ticket`: the key of the ticket whose `mail_ref` the draft
+    answers when she reads it as a member, never a Message-ID, R19M-10;
+    `approval_view.for_draft(session, actor, draft_id, version, route_version)` →
+    `Shown | Stale`, stale when the draft, its state, its mailbox or the mailbox's
+    `route_version` moved or she may not send, `approval_view.may_send`, member rights
+    only, never admin power, R19M-4);
+    `ApprovalService.decide` refuses approving without `shown.may_release` (403
+    `approval.not_permitted`: her own mailbox only its owner with `mail.connect`, a
+    team one `mail.send`). Frontend `features/approvals/MailSubject.tsx` (stale: only a
+    note, `useReleasable` false); new tool codes are on `mail/errors.test.ts`'s
+    `NOT_ANSWERS`.
+  - Tests: `tests/factories_agent_mail_writing.py` (`draft_call`, `send_call`, `ask`,
+    `go_on`, `approval`, `decide`, `team_box`, `drafted`, `sent`),
+    `test_agent_mail_writing.py`, `test_agent_mail_drafting.py`,
+    `test_agent_mail_release.py`, the review's `test_review_m11_task19.py` and
+    `test_agent_mail_fixes19.py`; frontend `MailRelease.test.tsx`.
 - Mailboxes (M11 Task 11, decisions 3, 4, 11, 13; migration `e8b4d2f6a9c1`;
-  `modules/mail/{models,repository,endpoints,mailboxes,mailbox_changes,mailbox_rules,
-  access,checking,providers,ending,gmail_profile,gmail_consent,mailbox_router,
+  `modules/mail/{models,repository,endpoints,mailboxes,mailbox_changes,mailbox_check,
+  mailbox_rules,access,checking,providers,ending,gmail_profile,gmail_consent,mailbox_router,
   admin_router,schemas}.py`):
   - `mailbox`: `owner_id` XOR `space_id` (team or open space), `kind` imap|gmail,
     `address` (fixed once set: not in `MailboxChangeIn`; Gmail's comes with the
@@ -2058,8 +2209,10 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
     `connectors/moving.disconnect_client` locks the mailboxes before the connectors:
     usable ones `needs_reconnect`, `mail.access_lost`, version + 1). Telling people
     (`mail_paused`) is Task 15a. While a draft of the mailbox is `sending`, a new
-    route (`_checked_route`) and "Neu verbinden" (`_reconsent`) are 409
-    `mailbox.sending` (`mailbox_changes._not_sending`, Task 13).
+    route (`_checked_route`), "Neu verbinden" (`_reconsent`) and disconnecting (the
+    owner's, a moderator's and the admin's, `mailboxes.disconnect`/`admin_disconnect`,
+    review M11b MB-3) are 409 `mailbox.sending` (`mailbox_rules.not_sending`, at
+    `draft_reach.CLOCK`, Task 13).
   - Lock order: switch FOR SHARE → advisory lock → `mailbox` → connector.
   - Tests: `tests/factories_mailboxes.py` (`mailing`, `imap_body`, `connect_imap`,
     `row`, `audits`), `tests/factories_mailboxes_gmail.py` (`gmail_mailing`,
@@ -2067,7 +2220,9 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
     `test_mailboxes.py`, `test_mailbox_{access,admin,states,races,gmail,schema}.py`,
     `test_mail_endpoints.py`.
 - The inbox (M11 Task 12, decisions 2, 11–13, I5, I9, I11; migration `a3d7f1c9e5b2`;
-  setting `HERD_MAIL_TEXT_FETCH_BYTES`, 2 MiB, 64 KiB–8 MiB, API only;
+  setting `HERD_MAIL_TEXT_FETCH_BYTES`, 2 MiB, 64 KiB–8 MiB, API and worker (the
+  intake and the agents' tools read mail too; so do `HERD_MAIL_MAX_BYTES` and
+  `HERD_MAIL_PARSE_CPU_SECONDS`, review M11b MB-6);
   `modules/mail/{inbox,inbox_router,inbox_schemas,attachments,cursors,backoff,
   backoff_repository,metrics}.py`): nothing of a mail is stored; every request asks
   the provider.
@@ -2141,7 +2296,8 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
     `sending_at` lies `SEND_STALE` (2 min) back reads as `unknown`,
     `draft_models.state_at`), `sending_at`, `ended_at` (sent or discarded; rows go 30
     days after, `core/retention.py`), `last_code`, `mail_ref_id` (a reply from a ticket,
-    Task 14), `version`. No `run_id` yet (Task 19). `mail_send_attempt` (`mailbox_id`,
+    Task 14), `run_id` (the agent run that wrote it, M11 Task 19, migration
+    `c5e7a9b1d3f6`, partial index), `version`. `mail_send_attempt` (`mailbox_id`,
     `at`): one row per send begun, a resend's too; the daily limit counts them; two
     days kept (R13-3).
   - Routes (`draft_router.py`, `COUNTED`, guard `session`, `no-store`): `POST
@@ -2179,7 +2335,8 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
     `transmitting.transmit` (no transaction, through the gate: `Sent(copy_code)`,
     `Refused(code)` only for `SendRefused` and the gate's `mail.busy`, `Unknown` for
     `SendUnknown` and any other failure; the sent copy when `file_sent`, its failure
-    only `mail.sent_copy_failed`); `finish` (one transaction: `backoff.after_call`, a
+    only `mail.sent_copy_failed`); `finish` (`sending_finish.py`, re-exported as
+    `sending.finish`, which callers and tests use; one transaction: `backoff.after_call`, a
     refused sign-in `needs_reconnect`; the draft only while `sending` at `begin`'s
     version and not stale: sent (audit `mail.sent`, mailbox id and the count), failed,
     or unknown with the code; a stale one writes nothing). A route change and
@@ -2210,7 +2367,6 @@ Demos per milestone in `docs/demo/m*.md` (each executed and logged).
     `NO_SUBJECT` „(ohne Betreff)“), `as_ticket` (≤ 100,000: head „Von … am … UTC“,
     a mail without a known date „Von …“ alone (`headers.date_of` reads a Date whose UTC
     instant overflows or lies outside 1970–2399 as None, review R14-1),
-END
     `Hinweise:` with the reader's codes, the fence, `Anhänge:`), `as_message` (≤
     20,000, `Betreff:`); cut by bisection on the text with `CUT_NOTE` after the fence.
   - `TakeoverService` (`takeover.py`, `between=session.commit`): `as_ticket` judges
@@ -2284,7 +2440,7 @@ END
     `test_mail_messages.py`, `test_mail_paused_notices.py`,
     `test_private_path_mail_activity.py`; the review's fixes `test_drive_fixes_m11a.py`.
 - Mail intake (M11 Task 15b, decision 17, J8; migration `b6f2d8a4c1e7`; setting
-  `HERD_MAIL_POLL_MINUTES`, 5, 1–1,440, worker only, Compose/chart in Task 21;
+  `HERD_MAIL_POLL_MINUTES`, 5, 1–1,440, worker only, chart `mail.pollMinutes`;
   `modules/mail/{intake,intake_repository,intake_switch,outcome,poll_reading,polling,
   poll_work,gauges,gauge_repository}.py`, `worker/mail_poll.py`):
   - `mailbox.intake` (a space's only, check `ck_mailbox_intake_team`), `intake_since`,
@@ -2296,7 +2452,14 @@ END
     now at `intake_switch.CLOCK`, cursor, failures, stuck and skipped mail forgotten); a
     change and "Prüfen" make it due never before `not_before` (`intake_switch.due_again`),
     and every version raise of `mailbox_changes` lets the lease go
-    (`intake_switch.changed`, R15b-9). Resuming a mailbox sets `failures` 0.
+    (`intake_switch.changed`, R15b-9). Resuming a mailbox sets `failures` 0; so do
+    "Prüfen" and a fresh Gmail consent of one paused by `failures`
+    (`mailbox_check.settle`, `gmail_consent.connected`; review M11b MB-2), neither
+    clearing `mail.intake_limited` (`mailbox_check.forget_code`, MB-4). A new IMAP
+    host, port or user name (`mailbox_changes._ANOTHER_INBOX`) runs
+    `intake_switch.moved`: cursor, `last_polled_at`, stuck and skipped mail forgotten,
+    `intake_since` now while the intake is on (MB-5). A round waits for its slowest
+    mailbox (≤ `SHARE` each; MB-7, Task 23 measures 100 mailboxes).
   - Loop `MailPoll(db, clock=, paused=, settings=, providers=)` (`RoundLoop`): claim by
     `Mailbox.due`/`due_order` (`MAIL_AT_ONCE` 8, `LEASE` 10 min, kinds served);
     `polling.Poll.one` copies in a short transaction (`poll_reading.to_poll`), asks
@@ -2318,7 +2481,9 @@ END
   - `intake.take(session, box, mail, listed, *, raw, now)` → `Taken` own|duplicate|reply|
     ticket|id_reused|limited (lock order 4; reply through `mail_ref.message_id_hash` or
     `mail_draft.message_id` → `mail_ref_id` of this mailbox, only to a ticket of the
-    mailbox's space (R15b-4), `post_mail` with
+    mailbox's space (R15b-4; a ref on a message, `message_id_row`, through its
+    conversation's `work_item_id` when that is a `thread_ticket`,
+    `IntakeRepository.tickets_by_hash`, review M11b MB-1), `post_mail` with
     `client_id = uuid5(mailbox, identity:conversation)`, a ref on the message; a mail
     without a Message-ID, or with one another mail of the mailbox already has (ruling
     R14), keyed by `bytes_hash(raw)`, the SHA-256 of what `fetch_text` returned (R15b-2;
@@ -2338,6 +2503,46 @@ END
     `test_private_path_mail_intake.py`, `test_mail_intake_fixes.py`; the review's
     proofs `test_review_m11_task15b.py`, `_gmail.py`. `PrivateMail.words` hold letters
     only (no id or timestamp can contain one).
+- Drive and mail operation (M11 Task 21, decision 26; no migration, no route;
+  `docs/MAIL.md` and `docs/DRIVE.md` „Betrieb“):
+  - Metrics carry fixed words only (`tests/test_m11_metrics.py`): `drive/metrics.py`
+    `herd_drive_calls_total{op,outcome}` (counted in `DriveClient._call`: `op` `about`,
+    `get`, `list`, `export`, `download`; `outcome` `ok`, `missing` (403/404), `http_4xx`,
+    `http_5xx` or a known `google.<word>` without its prefix, else `failed`;
+    `metrics.outcome_of`); worker gauge `herd_drive_accounts{state}`
+    (`drive/gauges.drive_gauges()`, lazily registered, livemax; SQL in
+    `drive/gauge_repository.py`, a row without connector reads `needs_reconnect`), read
+    by `DueLoop.update_metrics` in a step of its own (`drive.metrics_failed`, skipped in
+    maintenance); `herd_mail_gate_waiting` (livesum): `core/slot_gate.SlotGate(...,
+    waiting=)` calls `waiting(+1)`/`(-1)` around a wait for a slot only (a free slot is
+    taken without counting), `mail/gate.py` passes `metrics.gate_waiting`.
+    `herd_mail_sends_total` and `herd_mail_intake_total` pre-create every outcome so
+    `increase()` sees the first. A new Drive or mail gauge goes into its `*_gauges()`,
+    which `scripts/check_alert_metrics.py` calls.
+  - Alerts (`files/prometheus-rules.yaml`, promtool cases in `tests/rules-test.yaml`):
+    `HerdMailPollLagging` (`herd_mail_poll_lag_seconds` > 1,800 for 10 min),
+    `HerdMailboxesFailing` (≥ 3 failing or ≥ half of active and failing, 30 min),
+    `HerdMailSendUnknown` (any `unknown` send in 24 h; only what a live process
+    settles: a send whose process was lost reads `unknown` on its draft uncounted,
+    said in MAIL.md and the alert, review M11c RM11C-2), `HerdMailIntakeSkipping` (any
+    skipped mail in an hour), `HerdDriveAccountsFailing` (over half of 30 minutes'
+    Drive calls failed, at least 10, not counting `missing`, `too_large`, `throttled`;
+    or ≥ half of active and to-reconnect accounts to reconnect, at least 3, held 30
+    min; for 15 min).
+  - Settings (decision 26, ruling MB-6): in `deploy/compose/compose.yml` (`app`) and
+    `compose.nodes.yml` (the API anchor the shared ones, the worker all) and the chart
+    (`drive.readMaxBytes`, `drive.maxReadsPerRun`, `mail.allowedHosts`, `mail.maxBytes`,
+    `mail.textFetchBytes`, `mail.parseCpuSeconds`, `mail.sendPerDay`, `mail.pollMinutes`,
+    `mail.maxReadsPerRun`, `mail.maxSendsPerRun`; helpers `herd.driveEnv`/`herd.mailEnv`
+    for API and worker, the per-run limits and the poll interval worker only, none in
+    collab or the migrate job); never in the Hostinger stack
+    (`tests/test_m11_settings_deploy.py`, also that chart defaults equal the code's).
+    `mail.egress` (default any address on TCP 993, 143, 465, 587; `[]` none) becomes a
+    NetworkPolicy `<fullname>-mail-egress` for API and worker under
+    `networkPolicy.enabled`; Gmail and Drive go through `networkPolicy.aiEgress`. Chart
+    rules `deploy/helm/scripts/chart-rules-integrations.sh`. A new Drive or mail setting
+    goes into both Compose files, the chart (values, schema, helper, chart rule) and that
+    test.
 - Mail UI (M11 Task 16; no route, no migration; `frontend/src/features/mail/{keys,
   abilities,queries,mutations,format}.ts`, `mailboxes/`, `inbox/`, `drafts/`,
   `takeover/`, `refs/`, `features/admin/integrations/{MailApps,MailAppDialog,
@@ -2380,7 +2585,6 @@ END
     `IntakeSwitch`, `MessageView`, `MessageList`, `MailPage`, `DraftEditor`,
     `MailRefs`, `MailAdmin`, `format`; `locales/i18n.test.tsx` renders `/mail`.
 - Gmail (M11 Task 10, decisions 11, 13, 15, I5, I7; no migration, no setting;
-END
   `modules/mail/gmail/{reaching,asking,mapping,reading,news,sending,provider,preset}.py`,
   `mail/{apps,app_router,outgoing}.py`): `GmailProvider` is `PROVIDERS["gmail"]`
   behind the same `MailProvider` as IMAP and passes `tests/mail_provider_contract.py`.
@@ -2453,6 +2657,99 @@ END
     `test_mail_gmail_sending.py`, `test_mail_gmail_mailboxes.py` (renewal needs
     `oauth_units`), `test_mail_apps.py`, `test_private_path_gmail.py`,
     `test_mail_gmail_fixes.py`, the review's `test_review_m11_task10.py`.
+- Setup wizard (plan `2026-12-18-einrichtungsassistent.md`, Tasks 1–2; migration
+  `f9d5b3a7c1e4` on `e7c3a1f5b9d2`, expand only; setting `HERD_SETUP_ENABLED`, `true`,
+  API; `modules/setup/{models,repository,state,code,schemas,service,router,notice,
+  catch_up}.py`; docs `ANMELDUNG.md#die-erste-person`, `SICHERHEIT.md#einrichtung`,
+  spec 12.8):
+  - `installation_setup`: one row (`id` 1), no `org_id` (the installation's, before any
+    organisation), `nonce` (16 random bytes), `completed_at`; retention `Keep`. The
+    migration writes it, completed when a person exists already. `state.is_open`: the
+    switch on, `HERD_SECRET_KEY` set, the row there and not completed, and no person;
+    once closed it is remembered per process (`state.forget` in tests, autouse fixture
+    `setup_forgotten`). `orgs/service.ensure_bootstrap` returns a `Standing`: people
+    complete the mark; a mark set without people makes nobody; the `HERD_BOOTSTRAP_*`
+    owner goes through `found_installation` (the one path that makes organisation, owner,
+    personal space, „Allgemein“ and `#allgemein`, and sets the mark); without switch or
+    key `UNAVAILABLE` (log `setup.unavailable`). A mark set without people while
+    `HERD_BOOTSTRAP_*` are set logs `setup.closed_without_people` (review SB-5). A start
+    before the migration (`SetupRepository.present(table)`, `to_regclass`) logs
+    `setup.not_migrated` (review SB-4) and reaches, without a restart, what a start after
+    it reaches (review SU-1): people there, the mark waits for the migration (closed in
+    memory); `app_user` there and nobody, the `HERD_BOOTSTRAP_*` owner is made at once
+    (`found_installation(..., marked=False)`, the migration sets the mark); else
+    `Standing.WAITING` (`state.wait_for_migration`, closed meanwhile). `SetupService.
+    is_open` (the setup routes), `AuthService.login` and the OIDC `FlowService.start`
+    (review RS-1: an API-only sign-in finds the `HERD_BOOTSTRAP_*` owner) call
+    `catch_up.when_waiting`, which reads only the in-process flag once not waiting (no
+    other request ever asks), else runs `catch_up.catch_up`: under a per-loop lock and
+    the advisory lock `bootstrap`, once `installation_setup` and `app_user` exist,
+    `ensure_bootstrap` again, committed, log `setup.caught_up`, and while open
+    `notice.announce_in` prints the two lines once; a refused `HERD_BOOTSTRAP_*`
+    password there is rolled back, logged once per process as the error
+    `bootstrap.refused` with its code (`state.first_refusal`), and the process keeps
+    waiting, judged again by the next such call (review RS-2; `_found_from_env` logs
+    nothing itself: `launch.bootstrap` and `catch_up` do) (`test_setup_unmigrated.py`,
+    `test_recheck_setup.py`).
+    `launch.serve` prints, while open, `notice.announce`'s two lines on stdout (never
+    through logging): the address `<HERD_PUBLIC_URL>/setup` (without the URL the path in
+    words, review SB-6) and the code (`setup: Einrichtungscode / setup code: …`, the line
+    the smokes and e2e read).
+  - The code (`code.setup_code`): Base32 of HMAC-SHA-256(HKDF(`HERD_SECRET_KEY`, info
+    `to-herd-cats-ai setup code v1`), nonce), 100 bits as `XXXXX-XXXXX-XXXXX-XXXXX`;
+    compared case-, space- and dash-blind in constant time. Only the nonce is stored.
+  - Routes (`router.py`, exempt from the write limit: anonymous, held by the failure
+    limiter): `GET /api/setup/status` (`public`, always 200 `{open}`), `POST
+    /api/setup/code` (204; 403 `setup.code_invalid`, counted by a `FailureLimiter` per
+    address `setup-code-fail-addr:<limit_key(address)>` at
+    `login_ip_rate_limit_per_minute`, 429 `setup.limited`) and `POST /api/setup` (the
+    code again, `SetupIn`: organisation and name stripped before their 1–120 is judged
+    (blanks only 422, review SB-1), address, password by the app's rules,
+    locale, zone; under the advisory lock `bootstrap` asked again, 409
+    `setup.completed`; 201 `MeOut` with her session, audited `setup.completed`
+    `{"via": "wizard"}`). Both POSTs carry the router dependency `setup_open`: closed,
+    404 `setup.not_found` before the body is validated (FastAPI decodes the JSON first:
+    text that is no JSON is 422, review SB-2; guard `setup` in `tests/route_table.py`).
+    Wrong codes count per client address: without the proxy in
+    `HERD_FORWARDED_ALLOW_IPS` that is the proxy's (`docs/BETRIEB.md`, review SB-3).
+    Code and password never in a row, log or answer
+    (`tests/test_private_path_setup.py`). Tests `tests/factories_setup.py` (`fresh`,
+    `settings_with`, `setup_body`, `code_of`), `test_setup_{migration,state,code,routes,
+    races,notice,unmigrated}.py`, the review's `test_review_setup_backend.py`.
+- Setup wizard in the browser (plan `2026-12-18-einrichtungsassistent.md`, Tasks 3–4;
+  no route, no migration; `frontend/src/features/setup/`, routes
+  `app/router/setupRoutes.tsx`, texts `locales/{de,en}/setup.json`):
+  - `/setup` (before the sign-in, `SetupPage`: `CodeStep` language at once through
+    `setLocale` and the code checked by `POST /api/setup/code`; `AccountStep`
+    organisation, name, address, password, zone through `ZoneOptions`, the browser's
+    first, checked by `form.accountProblems` against `bodySchema('SetupIn')`, the
+    password's length `form.PASSWORD_MIN` from `openapi.json`; `SummaryStep` then
+    `POST /api/setup`): each step focuses its heading (`tabIndex=-1`), the steps an
+    `<ol>` with `aria-current="step"`, every field with its help text. Code and password
+    live in the page's state alone (`autocomplete="off"`, mutations `gcTime` 0, no
+    storage); a 409 `setup.completed` or 404 `setup.not_found` shows „Die Einrichtung
+    ist bereits abgeschlossen“ with the way to `/login`. A refused account step focuses
+    its first wrong field (`form.FIELDS` order, review SU-2); the summary breaks only the
+    address anywhere (`[overflow-wrap:anywhere]`), other values by words (`break-words`,
+    SU-5).
+  - `queries.setupQuery` (`['setup','status']`): any failure reads as closed
+    (`answered: false`, asked again next visit); a closed answer is kept for good
+    (`staleTime` Infinity). `loginRoute.beforeLoad` asks it (`fetchQuery`) once nobody
+    is signed in and goes to `/setup` while open; `/setup` sends someone signed in to
+    `/spaces` and a closed or unreadable status to `/login`. The tests' `mockApi`
+    answers `GET /api/setup/status` `{open: false}` unless a test names its own.
+    Every `setup.*` literal of `backend/app` is worded (`features/setup/errors.test.ts`,
+    `NOT_ANSWERS` the log event `setup.unavailable`).
+  - After it, `/welcome` „Erste Schritte“ (`setup/welcome/`, behind the sign-in,
+    `backup.manage` only, else not found; also a card „Erste Schritte“ first in
+    `AdminHome`): `cards.cardsFor(me, data)` (pure; a card per step whose page's right
+    she holds: people `user.manage`, OIDC provider, second factor, AI connection
+    `ai.manage`, backup, demo (absent on 404), documents) with the state `open`, `done`
+    or `unavailable` read only from the existing lists (`welcome/queries.useWelcomeData`:
+    a second person, a provider, `enabled_at`, a connection, an archive, a demo load
+    `done`; no backend state, nothing stored), said in words beside an icon; each links
+    its page and its document (`HelpLink`, `docs.ts` now also `hostinger`,
+    `benutzung`); the demo card opens the backup page's `DemoLoadDialog` in place.
 - Heap: `app/core/heap.freeze_startup_heap` (gc.collect + gc.freeze) runs in
   `app.launch.serve` once the servers are built (api, all, worker): full collections no
   longer walk the start-up heap (200–300 ms each before); `scripts/measure_calendar.py`
@@ -2475,6 +2772,25 @@ END
   people}.py`). The load test's calendar scenario: `deploy/compose/loadmix.py
   --scenario calendar` (`loadcalendar.py`, free/busy on every fifth turn to stay below
   its limit; `loadsetup.py --events N`).
+- Mail measurements (M11 Task 23, Steckbrief „E-Mail (M11)“, `docs/MAIL.md` „Grenzen“):
+  `HERD_MEASURE_DATABASE_URL=… uv run python -m scripts.measure_mail <command> --out
+  run.json` (the URL never on the command line; a database whose name holds no
+  `measure` is refused unless `--own-database`; `child` needs no database) with `view`,
+  `memory`, `hanging`, `child`, `intake`, `intake_slow` (`measure_mail_view.py`,
+  `_child.py`, `_intake.py`; processes, people and mailboxes `measure_mail_app.py`,
+  `measure_mail_seed.py`, the API and worker through `measure_calendar_procs`), against
+  the IMAP stub as a process (`tests/support/imap_stub_process.py`: TLS with its own CA
+  in `SSL_CERT_FILE`, `--delay-ms` before each greeting, `--mode silent`, mails made of
+  a size, JSON `{port, ca}` on stdout). `measure_mail_report.py` judges the files
+  against targets fixed in it beforehand (`STUB_DELAY_MS` 200, `LATENCY_GATES`,
+  `MIN_CALLS`, `LIMITS`; exit 1 on a miss; tests `test_measure_mail_report.py`).
+  Measured 17.12.2026 (4 vCPU, shared): child p95 113–114 ms, memory +28–35 MiB,
+  intake 100 mailboxes 56–68 s (0.19–0.23 intervals) met; the view with 20 at once
+  (list p95 539–717 ms, 8 of 200 `mail.busy`: the gate's 8 slots and 4 waiting) and 8
+  hanging servers (they hold every slot for 15 s, 34 of 50 ordinary calls 429) missed,
+  remedies in the Steckbrief, not built; MB-7 (a poll round waits for its slowest):
+  8 slow servers stretch the pass to 524 s (1.75 intervals at 5 minutes). Gmail is not
+  measured.
 - Google REST (M11 Task 2, decisions 7–9, I5, I11; no migration, setting or route):
   - `core/google_transport.py` is the one transport to Google (the calendar's
     client and `core/google_api.py`): `send` through `core/egress.py` (`RULES`:
@@ -2600,7 +2916,8 @@ END
   RLIMIT_FSIZE), never through
   JSON; 2 children per process and event loop, 8 waiting ≤ 10 s, else 429
   `mail.busy`; any child failure 422 `mail.too_costly`. Settings in
-  `core/config_mail.py` (not yet in Compose or the chart: Task 21).
+  `core/config_mail.py` (in Compose and the chart since M11 Task 21, see „Drive and
+  mail operation“).
   `tests/test_mail_hostile.py` holds every shape of `tests/support/mail_hostile.py`
   (2 MiB) within 5 million counted Python calls (`HERD_TEST_MAIL_WALL=1` also times
   them); samples in `tests/data/mail/*.eml` (made up, no real people).
@@ -2703,7 +3020,8 @@ END
     (`imap_fetch._flags_only`).
   - The answer's words are read only by `wire/imap_lines.py` (pure, fixed bounds,
     else `mail.protocol`): `fetch_prefix`/`entries` (a FETCH line around its literal),
-    `special_use` (the `\Sent` folder for Task 9c; a line it cannot read is skipped,
+    `imap_folders.special_use` (`wire/imap_folders.py`, on `imap_lines`' reader: the
+    `\Sent` folder for Task 9c; a line it cannot read is skipped,
     beyond 500 lines or 1,000 characters the answer is refused), `number`,
     `search_uids`,
     `imap_date`.
@@ -2744,7 +3062,7 @@ END
     asked (the capabilities read again after AUTHENTICATE: by `imaplib` from 3.13.18,
     by `imap_session._capabilities_after_sign_in` before, review R9c-1; `LIST
     (SPECIAL-USE) "" "*"` with `LIST-EXTENDED`, else `LIST "" "*"`, within
-    `FOLDER_BYTES`), the folder by `imap_lines.special_use` alone (a name says
+    `FOLDER_BYTES`), the folder by `imap_folders.special_use` alone (a name says
     nothing; none: `False`); `APPEND {n}` with the name as a literal of the bytes the
     server listed, ` (\Seen) {m}` and the mail with CRLF line ends as the second
     literal (a bound method `_Literals.next`, as `imaplib` wants a literator); NO or
@@ -2774,6 +3092,100 @@ END
   (org-wide or per space, versions, import/export as SKILL.md or ZIP), assignment to
   agents, skill proposals (`sight.py` is the one visibility rule for routes and
   activity). Frontend `features/{ai,agents,runs,approvals,proposals,skills}`.
+- Skill library (final package Task 5, decisions 11, 13; S5): `backend/app/skill_library/`
+  holds 40 SKILL.md skills (`skills/<name>/SKILL.md`, ≤ 40, ≤ 6 per category of
+  `check_skill_library.CATEGORIES`) adapted from knowledge-work-plugins (Anthropic,
+  Apache-2.0) at the commit `manifest.yaml` pins (`source`; per skill `name` = folder =
+  head name, `category`, `path` in the source, `upstream_sha256`, `sha256`, `title` and
+  `summary` in de and en, written by hand), with `LICENSE` (the plugin folders'
+  `product-management/LICENSE` at that commit, without the root file's stray tail,
+  review RW1-6) and `NOTICE` (every file with its source path, „modified“); the root `NOTICE` names source and
+  commit. Never edit a SKILL.md by hand: `scripts/skill_library_adapt.py --from <clone>
+  --commit <sha> [--check]` derives every file, the hashes, the library's NOTICE and LICENSE
+  from a clone outside the repository (read as text only, `python -I`; its
+  `.git/HEAD` must name the commit): head reduced to name, description, `license`,
+  `metadata` (source, commit, path); the CONNECTORS.md note and `## Usage` dropped;
+  `~~` placeholders as neutral words (`REPLACEMENTS`); a „How It Works“ box's
+  STANDALONE and SUPERCHARGED parts dropped (`_BANNER`); the few sentences of `EDITS`
+  reworded (each must occur once; also web search and things done „automatically“,
+  review RW1-7); a closing origin comment naming `backend/app/skill_library/LICENSE`
+  and `NOTICE` by their place, so it holds once adopted or exported (RW1-5). Its content is untrusted
+  like any skill. `scripts/check_skill_library.py` (CI job `licenses`;
+  `tests/test_skill_library_files.py`) refuses an unlisted, missing or changed file, a
+  head beyond name/description/license/metadata, leftover `~~`, side-file links,
+  command arguments, slash commands, „Claude“, local settings, a connected-tools banner
+  or „Via web search“, a head `metadata` other than the manifest's source, commit and
+  path (RW1-4), a LICENSE whose whitespace-collapsed text is not `LICENSE_SHA256`
+  (RW1-2), a file without its origin comment, a NOTICE line missing and a source path outside the allowed plugin
+  folders (never `partner-built/`). Ruff never formats `app/skill_library/skills`
+  (`extend-exclude`: the hashes are the source's text).
+- Help and the system page (final package Task 8, A2; review
+  `docs/superpowers/reviews/2026-12-17-konfiguration-und-hilfe.md`, its rows ticked):
+  - `GET /api/admin/system` (`modules/system_info`, `audit.read`, else 404
+    `system.not_found`; guard `system` in `tests/route_table.py`, a read, not counted):
+    the version and the operator's settings in groups. `listing.py` names how each is
+    shown (`Show.VALUE` the value, `SET_ONLY` only whether it is set (every secret,
+    password, token, file-bound or URL-bound setting, S6), `ORIGIN` a URL's origin
+    alone, `PLACE` for `HERD_BACKUP_DIR`: `present`/`absent` by
+    `backups/place.backup_possible`); `SHOWN` and `EXEMPT` (with its reason) together
+    cover every `Settings` field (`tests/test_system_info.py`). A new setting goes into
+    one of them. Each row names its `reader` (`listing.READERS`: `worker`, `backup` (the
+    offsite pair), `migrate`; else `api`); the answering process gives a value only for
+    what it reads (`service._reads_here`: the API always, worker and migrate in role
+    `all` only, the backup service never), else `shown` `elsewhere` with no value and no
+    default (review RM-1, `tests/test_system_info_readers.py`); a URL whose port does
+    not read shows as `set`, never a 500 (RM-6). `tests/test_review_module_system.py`
+    holds every stack to it: what the page shows as an API value, the API service gets.
+  - Frontend: `/admin` is an overview (`features/admin/AdminHome.tsx`, a card per page
+    the person may open) and `/admin/system` (`features/admin/system/`, `audit.read`;
+    `BackupPlan` in the backup page reads it). Help components in
+    `features/shared/help/`: `FieldHelp`, `HelpSwitch`, `HelpCheck`, `HelpRadio` (a
+    control with its sentence through `aria-describedby`), `HelpLink`/`docs.ts` (a
+    document's place), `SwitchedOff` (Drive, mail or calendar sync off: who switches it
+    on, a link with the right); `features/shared/zones/` (`ZoneOptions`: the browser's
+    zone, common zones, all by region; profile and automations). A dialog closing gives the focus
+    back through `features/shared/focus.returnFocus` (its opener, else, once the opener
+    is gone with what it deleted, the page's heading `pageStart`, never scrolling;
+    whole-app review G4-2, re-check RC-G2).
+    `features/admin/help.test.tsx` opens every `/admin` route and fails for a form
+    control without a description (`NO_HELP_NEEDED` lists the exempt with a reason).
+  - Locales `help.json`, `system.json`, `audit.json` (action names and areas). The
+    audit filter groups actions by area (`features/admin/audit/actions.ts`,
+    `AUDIT_ACTIONS`); `tests/test_audit_action_names.py` scans the backend's
+    `record`/`record_system` calls and fails when the written actions and that list
+    differ. One word for a Google app's secret: „Client-Secret“. Automations outside
+    their pages are „Aufgaben für Agenten“.
+  - Asking first: removing a space member, giving „Verwalter“ and lowering one's own
+    role (`spaces/memberQuestions.ts`), locking a page for AI. Every space shows its
+    AI policy, agent write policy and review interval to its members (`SpaceRules`).
+    A connection's prices are set in its form (`ai/connections/form.ts`, `prices`).
+- Skill library API and UI (final package Task 6; no migration, no setting;
+  `modules/skills/{library,library_adoption,library_schemas,library_router}.py`):
+  `library.library()` reads the manifest and every SKILL.md once per process
+  (`functools.cache`; `Library.entries()` by name, `get`; `Entry` with its `Source`).
+  `library_adoption.LibraryService` answers each entry's state for the scope asked
+  (`space_id` or org-wide): `available`, `adopted` (a skill of that name whose
+  description and content equal the library's), `differs` (any other of that name)
+  or `archived`. Routes (`COUNTED`, guard `skill` in `route_table.py`; without
+  `ai.use` 404 `skill.not_found` like the skill routes, judged by the router's
+  dependency `skills/gates.SKILL_GATE` before path, query and body, as on the skill,
+  transfer and proposal routers (proposals by id `PROPOSAL_GATE`,
+  `skill_proposal.not_found`; review RM-11, `tests/test_skill_gate_first.py`); rights
+  `base.require_manage`):
+  `GET /api/skill-library` (`space_id`, `category`, paged by name), `GET …/{name}`
+  (content, source repository, commit, path, licence; unknown 404
+  `skill_library.not_found`), `POST …/adopt` (`names` 1–40, `space_id`): each an
+  ordinary skill through `SkillService` in a savepoint of its own, never over an
+  existing one (`skipped` with `exists`, `archived` or `unknown`), not assigned to any
+  agent, audited once `skill.library_adopted` (names, count skipped); `POST
+  …/{name}/refresh` (`skill_id`, `version`) writes the library's text as a new version
+  (409 `skill.version_conflict`, 422 `skill_library.name_mismatch`). Frontend
+  `features/skills/library/` („Aus Bibliothek …“ beside the import in a space's skills
+  and the admin page: grouped by category, a preview of the English text with source
+  and licence, adopt several, refresh one that differs). Tests
+  `test_skill_library.py`, `test_skill_library_sight.py`, `Library.test.tsx`,
+  `library/errors.test.ts`, e2e in `proposals-skills.spec.mjs`. The demo agents'
+  adoption of review skills (Task 6 Step 5) waits for Task 3.
 - Collab (`collab/`, Node 22, ESM): Hocuspocus server, talks only to the API's
   `/internal/collab/*` (internal token plus, per connection, a grant `herd_cg_…` bound
   to one page and generation, `wiki/collab_grants.py`; the session cookie never leaves
@@ -2842,7 +3254,13 @@ END
   never touched by retention. The API and worker need `HERD_BACKUP_DIR` mounted (the
   chart only on a shareable claim: ReadWriteMany or `backup.persistence.existingClaim`,
   `chart-rules-admin.sh`); `HERD_BACKUP_UPLOAD_MAX_BYTES` (`backup.uploadMaxBytes`, API
-  only). Frontend `features/backup`; a 503 `maintenance.active` on any request shows
+  only). The backup plan the page shows (`HERD_BACKUP_SCHEDULE`, `HERD_BACKUP_KEEP_*`)
+  goes to the API too (both Compose files, the Hostinger `app`, the chart's
+  `herd.backupPlanEnv` from `backup.schedule`/`backup.keep*` in `herd.apiOwnEnv`; review
+  RM-1); offsite is the backup service's alone and the plan says so. Whether a backup
+  can be made is `backups/place.backup_possible(settings)` (the directory there and
+  writable in this process; an empty `HERD_BACKUP_DIR` is `/backups`, review RM-3).
+  Frontend `features/backup`; a 503 `maintenance.active` on any request shows
   `features/shared/MaintenancePage.tsx` (`onMaintenance` in `lib/api.ts`), which polls
   `GET /api/maintenance` and reloads `/` once a fresh answer says it ended.
 - Maintenance (M9b, `modules/maintenance`): one row per org (`maintenance`); each
@@ -2882,13 +3300,33 @@ END
   `python -m app.stack init` (`app/stack/init.py`) generates the secrets once into the
   volumes `secrets`/`db-secret`, checks `DOMAIN` (bare lower-case host name with a dot,
   no IP address; exit 2, never corrected) and the one-time admin with the app's password
-  rules, skips missing values (exit 0) (the secrets: `secret_key`, `internal_token`,
+  rules, skips missing values (exit 0; without `ADMIN_PASSWORD` it names the setup
+  wizard at `https://DOMAIN/setup` „if nobody has been set up yet“, never a code, which
+  only the app derives; review SU-4) (the
+  secrets: `secret_key`, `internal_token`,
   `db_owner_password`, and `db_password` in `db-secret`); `python -m app.stack set-secret-key`
   (`app/stack/secret_key.py`) puts a saved key back from stdin. The app reads every
   secret through `HERD_*_FILE` (`core/config_files.py`); the image's services pull on
   every deploy (`pull_policy: always`) and none but init disables its check. Rules are
-  enforced by `tests/test_hostinger_compose.py`; CI runs
-  `deploy/scripts/hostinger-smoke.sh`. `deploy/compose/` stays the build/reference variant.
+  enforced by `tests/test_hostinger_compose.py` (final package Task 11: every rule of
+  Jan's list has its test, also one compose file in the root (no `compose.yml` or
+  override file), Hostinger's entrypoint and resolver with the image's public port, no
+  shell in an entrypoint or command, and the app's `HERD_BACKUP_SCHEDULE`/`KEEP_*` the
+  backup service's own variable and default; the setup wizard needs no variable,
+  service or volume, `test_the_wizard_needs_no_variable`); CI runs
+  `deploy/scripts/hostinger-smoke.sh`, which sets `DOMAIN` alone and makes the owner
+  through the setup wizard (status open, a wrong code 403, the code read from the log
+  of `app` and never printed, 201, then closed: 404, no code after a restart, admin
+  values set later make nobody), then loads the demo as
+  `docs/HOSTINGER.md` „Ausprobieren mit Demo-Daten“ walks the owner through it (fresh,
+  a backup first, `done` without agents, a demo person signs in). `deploy/compose/`
+  stays the build/reference variant. `tests/test_image_contents.py` reads the build
+  context as Docker reads `.dockerignore` (`app/demo`, `app/skill_library` with
+  `LICENSE`/`NOTICE` in, `scripts` and `tests` out); every smoke asks the image for them.
+  The image also carries the root `LICENSE` and `NOTICE` in `/app/` and Inter's OFL-1.1
+  text as `/app/licenses/inter-OFL-1.1.txt` (review G5-9).
+  `deploy/helm/scripts/check-chart-version.sh` also holds the root `docker-compose.yml`
+  image default and `.env.example` to the version's `X.Y` (review G5-1).
 - The app's database role is never a superuser (review M9b F2-1): every shipped stack
   with its own PostgreSQL runs `python -m app.stack db-owner` (`app/stack/db_owner.py`)
   as the superuser before the app, on every start: role `herd_owner` (LOGIN only, an
@@ -3009,7 +3447,8 @@ END
   started by `global-setup.mjs`; a CI job of its own. Helpers per area
   (`tests/helpers.mjs`, `messaging-helpers.mjs`, `live-typing-helpers.mjs`,
   `tickets-helpers.mjs`, `ai-helpers.mjs`, `agents-helpers.mjs`,
-  `automations-helpers.mjs`, `mcp-helpers.mjs`, `calendar-helpers.mjs`); wait on concrete
+  `automations-helpers.mjs`, `mcp-helpers.mjs`, `calendar-helpers.mjs`,
+  `drive-helpers.mjs`, `mail-helpers.mjs`); wait on concrete
   elements or responses (`openLive()` waits for the page's `/api/stream`), never fixed
   sleeps. The calendar (M10 Task 22): `calendar.spec.mjs` (a series with an invitation,
   the invitee's week and activity, an outsider and an admin outside the space, the
@@ -3028,7 +3467,39 @@ END
   OpenAI stub, the whole stub log and the page searched for the private titles). A
   spec's wall times are written with `inBerlin(day, "HH:MM")` (the offset that day has,
   never a fixed `+01:00`); `npm run check` (`node --test tests/*.check.mjs`, part of
-  `npm test` and a CI step) holds the agent spec to it in winter and summer.
+  `npm test` and a CI step) holds the agent spec to it in winter and summer. Drive and
+  mail (M11 Task 22, against stubs until J1): `drive.spec.mjs` (her own and the space's
+  connection through the OAuth stub's consent, a reader without access sees only the
+  title, a Google document as a page, `list_drive_links` through the OpenAI stub and
+  nothing once the space's policy is `none`) against
+  `tests.support.google_drive_stub_process` at public port + 11 (fixed files; the
+  launcher points Drive's client, identity and egress at it only with
+  `HERD_E2E_DRIVE_BASE`, `tests/support/e2e_drive.py`); `mail.spec.mjs` (a team
+  mailbox and its intake, a mail becoming a ticket, an HTML mail as text, one reply at
+  the SMTP stub) and `mail-agent.spec.mjs` (`draft_mail`, then `send_mail` waiting for
+  the release card, exactly one mail after it) against `tests.support.mail_stub_process`
+  (IMAP + 12, SMTP + 13, both TLS, one fixed user; plain-http control + 14:
+  `/_stub/mail`, `/_stub/sent`, `/_stub/reset`; INTERNALDATE rounded up to the next
+  second, so a mail never seems older than `intake_since`), the app with
+  `HERD_MAIL_ALLOWED_HOSTS=localhost` and `HERD_MAIL_POLL_MINUTES=1`. No Gmail in the
+  browser (the backend's Gmail stub proves it). `tests/test_e2e_mail_drive_stubs.py`
+  holds the two processes. The walk (final package Task 12, `e2e/walk/`, `npm run walk`
+  with its own `walk.config.mjs` on the same `global-setup.mjs`): the owner loads the
+  demo through the UI, then Anna, Ben and Clara walk every view (also English, dark,
+  390 px) and each station is a full-page picture `NN-<area>-<view>.png` in
+  `HERD_WALK_SCREENS` (default `e2e/walk-screens/`, ignored) beside
+  `walk-findings.json` (console errors, failed requests, a „not found“ where a view
+  should be: any fails the run); the people's password only from `HERD_WALK_PASSWORD`.
+  Chromium gets `LANG=de_DE.UTF-8` in its environment (date fields follow it, not
+  `--lang`); English is set through `PATCH /api/auth/me` `locale` (the profile wins
+  over localStorage). The setup wizard (plan Einrichtungsassistent Task 6, `e2e/setup/`,
+  `npm run setup-wizard`, a CI step after the suite): `setup.config.mjs` sets
+  `HERD_E2E_NO_OWNER=1`, so `global-setup.mjs` starts the app without
+  `HERD_BOOTSTRAP_ADMIN_*` and writes its stdout to `HERD_E2E_APP_LOG` (default
+  `app.log` in the scratch data directory), where `setup-helpers.codeFromLog` reads the
+  code; `setup-wizard.spec.mjs` walks a wrong code, English, the account, „First
+  steps“, the demo dialog (not loaded), the closed wizard and the old code's 404, with
+  no failed request but the expected ones (`setup-helpers.watch`).
 - Dependencies (runtime): only MIT, MIT-0, BSD-2-Clause, BSD-3-Clause, 0BSD, Apache-2.0,
   ISC, PostgreSQL, PSF-2.0, Python-2.0, MPL-2.0 (unmodified use), Unlicense, CC0-1.0,
   BlueOak-1.0.0 or OFL-1.1 (fonts). CI checks it (`backend/scripts/check_licenses.py`).
@@ -3037,10 +3508,15 @@ END
 
 1. Postgres only. No SQLite code paths. Tests run against a real Postgres (`herd_test`).
 2. `org_id` on every domain table; every query is scoped by the actor's org.
+   `installation_setup` (the installation's, before any organisation) has none, like
+   `rate_limit_hit`.
 3. Layers: `router → service → repository`. Routers validate and translate; services
    own rules; repositories own SQL. No SQL in services, no rules in routers, no
    business logic in React components.
-4. Files ≤ ~300 lines; split by responsibility.
+4. Files ≤ 300 lines; split by responsibility (`tests/test_file_lengths.py`: every
+   `.py`, `.ts`, `.tsx` and `.mjs` under `backend/app`, `frontend/src` and `collab`,
+   the generated `src/lib/api-types.ts` excepted; `backend/tests`, `backend/scripts`
+   and `e2e` are not held, final package decision 17).
 5. Every persisted field is read by a code path covered by a test. No fields "for later".
 6. Every list endpoint is paginated (`limit` ≤ 100, `cursor`); every write that can
    race uses a `version` column and answers 409 on conflict.
@@ -3098,7 +3574,9 @@ bash deploy/compose/smoke.sh                            # compose reference: bui
 SMOKE_NODES=1 bash deploy/compose/smoke.sh              # compose.nodes.yml: api-a, api-b, worker, collab-a, collab-b;
                                                         # message A → SSE B; two collab instances, a page bound
                                                         # (both modes also: a ticket's system entries from the worker
-                                                        # and a one-off automation fired exactly once by the due loop)
+                                                        # and a one-off automation fired exactly once by the due loop);
+                                                        # nodes last: the demo loaded on A (not fresh: the typed word,
+                                                        # a backup first), its backup.changed and its end read on B
 SMOKE_S3=1 bash deploy/compose/smoke.sh                 # compose.s3.yml (SeaweedFS): attachments in S3, restore, copy back
 bash deploy/compose/load.sh                             # docker stats idle/warm/load + latency (Steckbrief)
 # 200-person load test without Docker: deploy/compose/{loadsetup,loadmix,loadreport}.py,
@@ -3110,7 +3588,10 @@ bash deploy/compose/load.sh                             # docker stats idle/warm
 bash deploy/scripts/restore-rehearsal.sh                # backup A → restore into empty B → compare → replace
                                                         # running B (--replace) (PGHOST/PGPORT, REHEARSAL_PORT)
 bash deploy/scripts/hostinger-smoke.sh                  # root docker-compose.yml: config, empty first deploy,
-                                                        # values, host-network Traefik (image ghcr.io/…:$HOSTINGER_SMOKE_TAG)
+                                                        # DOMAIN alone, host-network Traefik, the owner made in the
+                                                        # setup wizard with the logged code (then closed for good),
+                                                        # the demo loaded and a demo person signed in
+                                                        # (image ghcr.io/…:$HOSTINGER_SMOKE_TAG)
 ```
 
 ```bash
@@ -3168,6 +3649,24 @@ cd backend && HERD_DEMO_ADMIN_PASSWORD=… HERD_DEMO_PASSWORD=… \
 - Message content never goes into logs, outbox payloads, `NOTIFY` payloads (< 4,000
   bytes) or metric labels; live events carry ids only. The same holds for ticket titles
   and descriptions: ticket events carry ids, field names and old/new ids or enum values.
+- Drive and mail (M11): nothing of a provider is mirrored; lists, reads and searches ask
+  it each time, with no transaction or pooled connection open while it answers (I5),
+  plain values across that phase (secrets `repr=False`). Imports: only `mail/mime/`
+  imports `email`, only `mail/wire/` `imaplib`/`smtplib`, only `core/html_text.py`
+  `html.parser` (`tests/test_mail_imports.py`); Google's APIs (Drive, Gmail, Calendar)
+  go only through `core/google_transport.py`, IMAP and SMTP only through
+  `core/egress_tcp.py`. Mail and
+  file content (subject, text, address, attachment, file or folder name, a link's title)
+  never goes into logs, audit, outbox, `NOTIFY`, metric labels or error texts: ids and
+  codes only; each new output path proves it in its own `tests/test_private_path_*.py`
+  (mail against `tests/factories_mail.private_mail`). A mailbox's access comes only from
+  `mail/access.for_use` (Drive: `attaching.usable`, `details.candidates`,
+  `search_plan.connections`, a run's `drive/agent_access`; never another person's
+  connection); a run reaches a
+  provider only through `ToolSpec.outside` (`OutsideTool`, `agents/outside_step.py`).
+  Lock order (plan M11): switch `FOR SHARE` → the advisory count lock → `drive_account`
+  or `mailbox` → connector; `mailbox` → `mail_draft`; `mailbox` → ticket → `mail_ref`;
+  target → `drive_link`.
 - Tickets: logic reads a status's category, never its name. A ticket one may not see
   answers exactly like a free number (404 `ticket.not_found`, same shape and time
   class); lists, board, counts and search filter visible spaces in SQL. Nothing about a
@@ -3215,16 +3714,107 @@ cd backend && HERD_DEMO_ADMIN_PASSWORD=… HERD_DEMO_PASSWORD=… \
   ids only, in `live.TYPES`, review M10c-C-4). Live delivery is
   `messaging/live_events.py` (shape), `live_publish.py` (outbox → NOTIFY) and
   `live_decode.py` (payload → `LiveEvent`).
-- Demo data: `backend/scripts/demo_seed.py` (+ `demo_tickets.py`, `demo_sprints.py`,
-  `demo_messaging.py`, `demo_ai.py`, `demo_ai_model.py`, `demo_automations.py`,
-  `demo_mcp.py`, `demo_oidc.py` (only with `--oidc-stub`), `demo_totp.py` (only with
+- Demo data: `backend/scripts/demo_seed.py` is the command only; the builders live in
+  the image, `backend/app/demo/` (final package Task 2; `app` never imports `scripts`,
+  and nothing in `app/demo` imports `app.modules`, `app.core.db` or SQLAlchemy but the
+  files `tests/test_demo_imports.MAY_REACH_THE_DATABASE` names): `build.py` (`seed`,
+  `Seeded`, `DemoExists`; `seed(..., admin=` a client signed in already, `parts=` a
+  subset of `PARTS`, `built_parts` drops a part whose `NEEDS` are left out, `automations`
+  needing `tickets` for its tag, review RW1-1; a lookup of what another part makes is
+  `api.first(..., missing)`, `DemoFailed` `demo.missing.<what>`, never a bare `next`
+  (`test_demo_parts.py`); the people
+  and „Team Nord“ always) (+ `tickets.py`, `sprints.py`,
+  `messaging.py`, `ai.py`, `ai_model.py`, `automations.py`,
+  `mcp.py`, `oidc.py` (only with `--oidc-stub`), `totp.py` (only with
   `--totp-file PATH`: Ben with TOTP, key and recovery codes in a new 0600 file),
-  `demo_calendar.py` (the team calendar „Team Nord“ with a series and its answers, a
+  `calendar.py` (the team calendar „Team Nord“ with a series and its answers, a
   reminder, a day out, a private appointment; with `--calendar-stub URL` only Anna's
   CalDAV account on that stub, its calendar „Arbeit“ linked both ways),
-  `demo_pages.py`, shared API helpers in
-  `demo_api.py`) goes through the public API only; extend it and its test with each
-  milestone.
+  `drive.py` (only with `--drive-stub URL`, the OAuth stub: Drive on, an app from
+  the template pointed at the stub, „Team Nord“ connected, a folder at the space and a
+  document at the epic; the installation needs `HERD_E2E_DRIVE_BASE` and the stub's host
+  in `HERD_MCP_ALLOWED_HOSTS`), `mail.py` (only with `--mail-stub URL`, the mail
+  stub's control: mail on, the team mailbox „Team Nord Post“ with its intake, a
+  customer's mail delivered, an offer left as a draft; `HERD_MAIL_ALLOWED_HOSTS`),
+  `summary.py` (the seed's last line), `pages.py`, shared API helpers in
+  `api.py`) goes through the public API only; extend it and its test with each
+  milestone. Tests import the builders as `from app.demo import tickets as
+  demo_tickets` and the command's `main` from `scripts.demo_seed`.
+- Loading the demo from the administration (final package Task 3; migration
+  `e7c3a1f5b9d2`; setting `HERD_DEMO_ENABLED`, `true`, API only, chart `demo.enabled`,
+  never in the Hostinger stack; `docs/SICHERUNG.md` „Demo-Daten“): routes `GET|POST
+  /api/admin/demo`, `POST …/lock-people` (`app/demo/router.py`, guard `backup`, exempt
+  from the write limit: an owner's action, one at a time); `backup.manage` only, anyone
+  else and the switch off 404 `backup.not_found`, judged by the router's dependency
+  `demo_guard` before a body is read (review RW2-1). `demo_load` (one row per org, unique
+  `uq_demo_load_org` decides two loads at once across API nodes: 409 `demo.running`;
+  `state` running|done|failed, `step`, `error_code`, `archive` of the backup before,
+  `agents` made|skipped; `Keep`). `service.DemoService.load`: guard, demo there (a
+  `done` row or one of the `@demo.example` people: 409 `demo.exists`; a failed or
+  interrupted row alone does not block), the people's password by the app's rules
+  (422 `demo.password_invalid` with `details.reason`), `standing.standing` (fresh: no
+  ticket, no person's message, no team/open space but „Allgemein“, no page outside
+  personal spaces, no person but the first owner, no agent; review RW2-6); not fresh needs `confirm == "demo.example"` (422
+  `demo.confirm_required`) and `backups/place.backup_possible` (409
+  `demo.backup_required`); wherever it holds a `BackupAdmin.request` always comes first
+  (review RM-3: never `backup_dir is not None`). Shown states derived from a `running`
+  row: `restored` (a `backup.restored` audit since it began while the row reads step
+  `backup`: the archive before was restored, nothing is left; review RM-9), else
+  `interrupted` (`demo.interrupted`: a restore since it began, or started over `STALE`
+  (60 min, beyond the backup's wait and the build; review RW2-3) ago). The runner writes
+  its row only while it is
+  `running` at the `started_at` its task began with, in its org
+  (`DemoRepository.change(org_id, load_id, started_at, …)`, a fenced UPDATE; else it
+  stops, log `demo.load_superseded`, no audit), and never once a restore happened since
+  it began (`DemoRepository.restored_since`, asked by `runner._change` before every
+  write: `note` raises `_Lost`, `_end` writes neither row nor audit; the page then reads
+  `restored`/`interrupted`; review G3-5). The archive before the load is the way back:
+  backup retention spares every archive a `demo_load` row names
+  (`demo/repository.demo_archives`, the one statement across organisations, read by
+  `ops/cli_run.run_backup` into `apply_retention(..., spared)`; at most one per
+  organisation, as each new load writes `archive` anew; review G3-1); a failing read
+  of it deletes nothing that run and still pushes offsite (`cli_run._spared` None, log
+  `backup.retention_skipped`, re-check RC-G3). `DemoView.archive` names it only while
+  the file is in `HERD_BACKUP_DIR` (`service._way_back`, an `OSError` counts as gone),
+  else `DemoNotice` offers no way back. `runner.DemoRunner` (on
+  `app.state.demo`, stopped in the lifespan; pattern `ReplaceRunner`, one per process)
+  runs in the API process: waits for the backup (`demo.backup_failed`; past
+  `TAKE_UP_SECONDS` (60) with the request still `running` and nobody holding the
+  backup lock at two looks in a row, `BackupRunRepository.backup_running` on
+  `pg_locks`, `demo.worker_missing`, review RM-5), opens the owner's own session
+  (`task_session.py`: device „Demo-Daten“, the owner through `DemoRepository.person`,
+  ended in `finally`; the people's sessions the build signs in with end at its end,
+  `api.sign_in`/`api.sign_out`, so no profile lists a device she never used; only
+  repositories of `app/demo` speak SQL,
+  `test_demo_imports.test_only_repositories_of_the_demo_speak_sql`, RM-10), calls `build.seed(...,
+  admin=, parts=UI_PARTS, on_part=)` (no stub, model, TOTP file or `from_env`:
+  `tests/test_demo_load_reach.py`, review RW1-10) through `httpx.ASGITransport` on the same app
+  (`https://demo-data`), then `idle_agents.build` (two agents without a run when a
+  default model is assigned, else `agents=skipped`; each carries the library skills
+  `idle_agents.REVIEW_SKILLS`, adopted org-wide through `/api/skill-library/adopt`,
+  one of that name already there taken as it is; RW2-4); codes `demo.worker_missing`
+  (`api.WorkerMissing`, the timelines not written in 60 s), `demo.step_failed`,
+  `demo.exists`; audits `demo.load_requested`, `demo.loaded`/`demo.load_failed`
+  (system), `demo.people_locked`; each change tells the owners through
+  `backups/live.tell_managers` (`backup.changed` with no run id).
+  The password lives only in the task's memory (`repr=False`) and as the people's
+  hashes (`tests/test_private_path_demo.py`). Tests `tests/factories_demo.py`
+  (`demo_bench` on `real_db` with an in-process worker, the installation fresh),
+  `test_demo_load*.py`, `test_review_wave2.py`. The UI (Task 4,
+  `frontend/src/features/backup/demo/`): `DemoSection` below the archives in
+  `BackupPage` (absent on 404), `useDemo` (key `['backups','demo']`, under
+  `backupKeys.all`, so `backup.changed` reloads it; polled while running),
+  `useLoadDemo` (`gcTime` 0; a 409 `demo.running` reloads and closes), `useLockDemoPeople`;
+  `afterLoad.useReloadAfterLoad` invalidates every query once a load the page watched
+  ends (the sidebar's spaces were read before „Team Nord“ existed);
+  `DemoLoadDialog` says what is made, what counts as fresh, the backup first or no way
+  back, the typed word only where not fresh; `DemoProgress` (`role="status"`, the step
+  by `steps.stepLabel`), `DemoNotice` (done, failed, interrupted, the way back through
+  `ReplaceDialog`; `restored` a neutral note without alert or way back), `DemoPeople`;
+  texts `backup.demo.*`, every backend `demo.*` code and every `_invalid(...)` reason
+  worded, the password's length named from `core/password_rule.PASSWORD_MIN_LENGTH`
+  (`demo/errors.test.ts`, `NOT_ANSWERS`). e2e `tests/demo-data.spec.mjs`
+  (`demo-helpers.mjs`).
 - Calendar event writes (M10 Task 3b, `modules/calendars`): `PATCH`/`DELETE
   /api/events/{id}` with `scope=all|this|following`, `occurrence` (the wall time in the
   series' zone, ISO without offset) and `version` (409 `event.version_conflict`). The
@@ -3359,7 +3949,7 @@ cd backend && HERD_DEMO_ADMIN_PASSWORD=… HERD_DEMO_PASSWORD=… \
   `event_reminder` notifications 30 days after `occurs_at`, in batches over the partial
   index `uq_notification_calendar_event_occurrence` (`core/retention.py` rule
   `notification`, `calendars/reminder_upkeep.py`, M10a-A-6; at most every
-  `due.REMINDER_CLEANUP_EVERY_SECONDS`, an hour: an empty pass walks the calendar
+  `due_cleanup.REMINDER_CLEANUP_EVERY_SECONDS`, an hour: an empty pass walks the calendar
   notifications). A firing that raises sets the reminder
   aside in its own transaction (`reminder_firing.set_aside`: 1 min doubling to 1 h by
   `fire_errors`, outcome `set_aside`; a successful firing resets it); a round that
@@ -3434,7 +4024,15 @@ cd backend && HERD_DEMO_ADMIN_PASSWORD=… HERD_DEMO_PASSWORD=… \
     content, spaces the policy for its data location excludes, or anything outside the
     token's scope; no tool that needs a run or a release, no `assign_ticket`. Calendars
     read only (decision 21: private busy, nothing she only attends, no `external`
-    calendar, no `find_free_time`).
+    calendar, no `find_free_time`). Nothing of Drive or mail (M11 decision 24): no
+    tool whose spec asks a provider (`ToolSpec.outside`) or lives in `drive_tools`/
+    `mail_writing` is offered to any token, and `read_ticket`/`read_page` name no Drive
+    link and no `mail_ref`. Proofs of M11's outputs (decisions 24, 25, Task 20):
+    `tests/test_private_path_m11_mcp.py` (also every route of `drive`, `mail` and
+    `integrations` in `route_table.py`, counted or exempt), `_search.py` (only what was
+    taken over, with its target's rights), `_notifications.py` (`deliver` runs the
+    worker's telling and live handlers by name; every live payload a name and ids only,
+    captured at `LiveEvent.payload`). A new M11 output adds its case there.
   - What an external server returns (results, descriptions, every word of a tool's
     schema) is untrusted, framed and cut; a model gets a schema's structure only
     (`mcp_servers/schema_view.py`); it never grants anything. A tool is callable only with its approved

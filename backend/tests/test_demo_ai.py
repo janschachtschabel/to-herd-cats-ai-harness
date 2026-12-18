@@ -1,4 +1,4 @@
-"""The demo's agents at work (scripts/demo_ai.py), with the OpenAI stub as the model:
+"""The demo's agents at work (app/demo/ai.py), with the OpenAI stub as the model:
 a connection and assignments, two agents with a skill, a conversation with an answer,
 a ticket worked up to review, an open page proposal, a pending approval and a memory
 page. The worker's runs run in the test's transaction (`work`), as in the agent
@@ -13,11 +13,11 @@ from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
 import app.modules.agents.router  # noqa: F401 -- registers the agent hooks
+from app.demo import ai as demo_ai
+from app.demo.build import seed
 from app.modules.agents.executor import Executor
 from app.modules.agents.executor_repository import claim
 from app.modules.users.models import User
-from scripts import demo_ai
-from scripts.demo_seed import seed
 from tests.factories import PASSWORD, login
 from tests.support.openai_stub import OpenAIStub
 from tests.test_demo_seed import DEMO_PASSWORD, _handle
@@ -107,7 +107,7 @@ async def test_connection_assignments_agents_and_skill(demo: dict[str, Any]) -> 
     assert skills["skills"][0]["id"] == made.skill_id
     members = await _get(admin, f"/api/spaces/{seeded.space_id}/members?limit=100")
     roles = {m["member_id"]: m["role"] for m in members["items"] if m["member_type"] == "agent"}
-    # The external agent of the MCP part (scripts/demo_mcp.py) is an editor too.
+    # The external agent of the MCP part (app/demo/mcp.py) is an editor too.
     pipeline = seeded.mcp.agent_id
     assert roles == {
         made.agents["hilda"]: "viewer",

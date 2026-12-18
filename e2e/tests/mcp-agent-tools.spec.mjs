@@ -31,7 +31,8 @@ import {
 
 test.describe.configure({ mode: "serial" });
 
-const DM_COMPOSER = "Nachricht an Direktnachricht";
+/** A direct message's composer is named after its people (the agent). */
+const DM_COMPOSER = /^Nachricht an [^#]/;
 const SERVER = "Werkbank-Tracker";
 let anna;
 let theo; // level 4: external write tools, always after a release

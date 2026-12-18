@@ -10,8 +10,10 @@
    answers `other_account` and drops the new tokens; the address never changes, a
    send's release binds it).
 3. `connected` (after the tokens are stored on the connector): the mailbox learns its
-   address at the first consent, turns `active` unless paused (the switch or the
-   person's standing decides), forgets the last code, and is audited `mail.connected`
+   address at the first consent, turns `active` unless the switch or the person's
+   standing paused it (a pause by failures ends, its failures forgotten and the intake
+   due again, as after "Prüfen": `mailbox_check.settle`, review M11b MB-2), forgets
+   the last code (never the intake's cap, R15b-8), and is audited `mail.connected`
    (ids, kind, ownership, never the address).
 """
 
@@ -25,7 +27,8 @@ from app.core.google_api import GoogleError
 from app.modules.audit.recorder import record
 from app.modules.mail import gmail_profile
 from app.modules.mail import live as mail_live
-from app.modules.mail.models import Mailbox, MailboxState
+from app.modules.mail.mailbox_check import RESTING, forget_code, settle
+from app.modules.mail.models import Mailbox
 from app.modules.mail.repository import MailboxRepository
 from app.modules.oauth.protocol import Tokens
 
@@ -71,9 +74,10 @@ async def connected(session: AsyncSession, actor: Actor, admitted: Admitted) -> 
     box = admitted.mailbox
     if box.address is None:
         box.address = admitted.address
-    if box.state != MailboxState.PAUSED:
-        box.state = MailboxState.ACTIVE.value
-    box.last_code = None
+    if box.pause_code in RESTING:
+        forget_code(box)  # the switch or her standing decides when it resumes
+    else:
+        settle(box, None)
     box.version += 1
     await session.flush()
     details: dict[str, object] = {

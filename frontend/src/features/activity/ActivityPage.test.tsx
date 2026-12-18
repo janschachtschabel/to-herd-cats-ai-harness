@@ -35,6 +35,15 @@ describe('activity', () => {
     expect(api.find('POST', `/api/activity/${entry.id}/read`)).toHaveLength(1)
   })
 
+  test('a done entry is marked by its badge and ground, its text at full contrast (G4-7)', async () => {
+    const entry = makeActivity({ done_at: '2026-11-20T10:00:00Z', read_at: '2026-11-20T10:00:00Z' })
+    mockApi({ ...shellRoutes(makeMe([])), 'GET /api/activity': page([entry]) })
+    await renderApp('/activity')
+    const item = (await screen.findByText('Erledigt')).closest('li')!
+    expect(item.className).not.toMatch(/opacity/)
+    expect(item.className).toMatch(/bg-muted/)
+  })
+
   test("an agent's release request carries the AI mark", async () => {
     const entry = makeActivity({
       reason: 'approval',
@@ -108,6 +117,23 @@ describe('activity', () => {
     await waitFor(() =>
       expect(router.state.location.pathname).toBe('/spaces/space-1/proposals/pr-1'),
     )
+  })
+
+  test('a mention in a page discussion says so in words', async () => {
+    const entry = makeActivity({
+      conversation: {
+        id: 'c-2',
+        kind: 'thread_page',
+        name: null,
+        space_id: 'space-1',
+        page_id: 'page-1',
+        ticket_number: null,
+      },
+    })
+    mockApi({ ...shellRoutes(makeMe([])), 'GET /api/activity': page([entry]) })
+    await renderApp('/activity')
+    const item = (await screen.findByText('Lea Löwe')).closest('li')!
+    expect(item).toHaveTextContent('hat dich in einer Seitendiskussion erwähnt')
   })
 
   test('nothing for me says so', async () => {

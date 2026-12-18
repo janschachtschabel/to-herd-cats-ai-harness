@@ -48,7 +48,7 @@ from app.core.google_api import (
 )
 from app.core.google_api import json_of as _json_of
 from app.core.google_transport import reason_of
-from app.modules.drive import ids
+from app.modules.drive import ids, metrics
 from app.modules.drive.ids import MAX_FOLDERS, InvalidId, InvalidQuery
 from app.modules.drive.remote import Listing, RemoteFile, from_json, listing_from
 
@@ -100,7 +100,9 @@ class DriveClient:
         """The `permissionId` of the account the access reaches (task 3: which Google
         account a consent reached); an answer without one in its fixed form is
         `google.invalid_answer`."""
-        answer = await self._call(f"{self.base}/about", {"fields": "user(permissionId)"}, 64_000)
+        answer = await self._call(
+            "about", f"{self.base}/about", {"fields": "user(permissionId)"}, 64_000
+        )
         found = _json_of(answer.body)
         user = found.get("user") if isinstance(found, dict) else None
         subject = user.get("permissionId") if isinstance(user, dict) else None
@@ -110,7 +112,9 @@ class DriveClient:
 
     async def get(self, file_id: str) -> RemoteFile | None:
         url = f"{self.base}/files/{ids.file_id(file_id)}"
-        answer = await self._call(url, {**ALL_DRIVES, "fields": FIELDS}, META_BYTES, (403, 404))
+        answer = await self._call(
+            "get", url, {**ALL_DRIVES, "fields": FIELDS}, META_BYTES, (403, 404)
+        )
         if answer.status in (403, 404):
             return None
         found = from_json(_json_of(answer.body))
@@ -180,7 +184,7 @@ class DriveClient:
         if _MIME.fullmatch(as_mime) is None:
             raise ValueError("not a MIME type")
         url = f"{self.base}/files/{ids.file_id(file.id)}/export"
-        answer = await self._call(url, {"mimeType": as_mime}, max_bytes, (403, 404))
+        answer = await self._call("export", url, {"mimeType": as_mime}, max_bytes, (403, 404))
         if answer.status == 403 and reason_of(_json_of(answer.body)) == EXPORT_LIMIT:
             raise TooLarge()  # Google's own export limit (review M11 R6-3; J1)
         return self._content(answer)
@@ -190,7 +194,9 @@ class DriveClient:
         if file.size is not None and file.size > max_bytes:
             raise TooLarge()
         url = f"{self.base}/files/{ids.file_id(file.id)}"
-        answer = await self._call(url, {**ALL_DRIVES, "alt": "media"}, max_bytes, (403, 404))
+        answer = await self._call(
+            "download", url, {**ALL_DRIVES, "alt": "media"}, max_bytes, (403, 404)
+        )
         return self._content(answer)
 
     async def _list(self, query: str, page: str | None) -> Listing | None:
@@ -203,7 +209,7 @@ class DriveClient:
         }
         if page is not None:
             params["pageToken"] = ids.page_token(page)
-        answer = await self._call(f"{self.base}/files", params, META_BYTES, (404,))
+        answer = await self._call("list", f"{self.base}/files", params, META_BYTES, (404,))
         if answer.status == 404:
             return None
         found = listing_from(_json_of(answer.body))
@@ -219,17 +225,25 @@ class DriveClient:
 
     async def _call(
         self,
+        op: str,
         url: str,
         params: dict[str, str],
         max_bytes: int,
         allow: tuple[int, ...] = (),
     ) -> Answer:
-        return await call(
-            self.access,
-            "GET",
-            url,
-            params=params,
-            max_bytes=max_bytes,
-            seconds=self.seconds,
-            allow=allow,
-        )
+        """One request, counted by `op` and its outcome (`metrics.py`, never an id)."""
+        try:
+            answer = await call(
+                self.access,
+                "GET",
+                url,
+                params=params,
+                max_bytes=max_bytes,
+                seconds=self.seconds,
+                allow=allow,
+            )
+        except GoogleError as failed:
+            metrics.call(op, metrics.outcome_of(failed.code))
+            raise
+        metrics.call(op, "missing" if answer.status in (403, 404) else "ok")
+        return answer

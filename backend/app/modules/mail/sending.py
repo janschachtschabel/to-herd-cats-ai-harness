@@ -20,14 +20,10 @@ sent from inside a transaction and nothing is sent twice on its own.
   before anything is sent.
 - `transmit` (`transmitting.py`, no transaction, through the gate): `Sent`, `Refused`
   (surely nothing went out) or `Unknown` (it may have gone); the sent copy.
-- `finish` (one transaction): the provider's answer for the mailbox first
-  (`backoff.after_call`; a refused sign-in turns it `needs_reconnect`), then the draft,
-  only while it is still `sending` at the version `begin` left and not stale
-  (`draft_models.stale`: a call that outlived `SEND_STALE` writes nothing, its draft
-  already counts as `unknown`): `sent` (`ended_at`, audited `mail.sent` with ids and
-  the count of recipients), `failed` with the code, or `unknown` with the code (it may
-  have gone: nobody sends it again on their own; `resend` is an explicit act with the
-  same `Message-ID`).
+- `finish` (`sending_finish.py`, one transaction): the provider's answer for the
+  mailbox first, then the draft (`sent`, `failed` or `unknown`) while it is still
+  `sending` at `begin`'s version and not stale. An `unknown` one may have gone: nobody
+  sends it again on their own; `resend` is an explicit act with the same `Message-ID`.
 Counted after the commit: `herd_mail_sends_total{outcome}`. Nothing of the mail goes
 into a log, the audit or a metric (I1)."""
 
@@ -39,13 +35,12 @@ from datetime import datetime, timedelta
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.access import Actor
+from app.core.authorship import Authorship
 from app.core.clock import Clock, WallClock
 from app.core.config import get_settings
 from app.core.errors import Conflict, NotFound, RateLimited, ValidationFailed
 from app.core.ratelimit import LONG, RateLimiter
-from app.modules.audit.recorder import record, record_system
 from app.modules.mail import backoff, draft_reach, metrics
-from app.modules.mail import live as mail_live
 from app.modules.mail.access import USABLE, connector_of, of_mailbox, ref_of
 from app.modules.mail.attempt_repository import AttemptRepository
 from app.modules.mail.draft_models import EDITABLE, RESENDABLE, DraftState, MailDraft, stale
@@ -56,17 +51,13 @@ from app.modules.mail.mime.headers import Address
 from app.modules.mail.mime.writing import InvalidOutgoing, compose, envelope
 from app.modules.mail.models import Mailbox
 from app.modules.mail.provider import (
-    AUTH_FAILED,
-    BUSY,
-    RECIPIENT_REFUSED,
-    SEND_REFUSED,
     Access,
-    MailFailed,
-    NotAuthorized,
 )
 from app.modules.mail.providers import PROVIDERS
 from app.modules.mail.repository import MailboxRepository
-from app.modules.mail.transmitting import Outcome, Refused, Sendable, Sent, transmit, word_of
+from app.modules.mail.sending_finish import announce
+from app.modules.mail.sending_finish import finish as finish  # re-exported: `sending.finish`
+from app.modules.mail.transmitting import Sendable, transmit, word_of
 
 SEND_LIMIT = 10
 SEND_WINDOW = timedelta(minutes=10)
@@ -75,8 +66,6 @@ LIMITED = "mail.send_limited"
 STALE = "mail.draft_stale"
 MISSING = "mail.recipients_missing"
 LIMIT_CLOCK: Clock = WallClock()  # rate limits go by the wall time
-# Refusals about the mail, not the mailbox: the server answered.
-_ANSWERED = frozenset({RECIPIENT_REFUSED, SEND_REFUSED, BUSY})
 
 
 class Stale(Conflict):
@@ -93,6 +82,7 @@ async def begin(
     by: Actor | None,
     route_version: int | None = None,
     again: bool = False,
+    run: Authorship | None = None,
 ) -> Sendable:
     box, draft = await _locked(session, org_id, draft_id, by)
     if route_version is not None and route_version != box.route_version:
@@ -110,7 +100,7 @@ async def begin(
     draft.last_code = None
     draft.version += 1
     await AttemptRepository(session, org_id).add(box.id, now)
-    await mail_live.draft_changed(session, org_id, box.id, box.space_id, by)
+    await announce(session, org_id, ref_of(box), by, run)
     person = by.principal.id if by is not None else None
     return Sendable(
         draft.id,
@@ -198,63 +188,6 @@ def _refuse(retry_after: int) -> None:
     refused = RateLimited(code=LIMITED)
     refused.retry_after = retry_after
     raise refused
-
-
-def _for_mailbox(outcome: Outcome) -> MailFailed | None:
-    if isinstance(outcome, Sent) or outcome.code in _ANSWERED:
-        return None
-    if outcome.code == AUTH_FAILED:
-        return NotAuthorized()
-    return MailFailed(outcome.code)
-
-
-async def finish(
-    session: AsyncSession,
-    org_id: uuid.UUID,
-    sendable: Sendable,
-    outcome: Outcome,
-    *,
-    by: Actor | None,
-) -> MailDraft | None:
-    """The outcome written (see the module); the draft as it then stands."""
-    if not (isinstance(outcome, Refused) and outcome.code == BUSY):
-        await backoff.after_call(
-            session,
-            sendable.ref.id,
-            _for_mailbox(outcome),
-            draft_reach.CLOCK.now(),
-            route_version=sendable.ref.route_version,
-            began=sendable.began,
-        )
-    draft = await DraftRepository(session, org_id).get(sendable.draft_id, lock=True)
-    now = draft_reach.CLOCK.now()
-    if (
-        draft is None
-        or draft.state != DraftState.SENDING
-        or draft.version != sendable.version
-        or stale(draft, now)
-    ):
-        return draft  # resent, discarded or gone meanwhile, or stale: nothing is written
-    if isinstance(outcome, Sent):
-        draft.state = DraftState.SENT.value
-        draft.ended_at = now
-        draft.last_code = outcome.copy_code
-        details = {"mailbox_id": str(draft.mailbox_id), "recipients": len(sendable.recipients)}
-        if by is not None:
-            await record(session, by, "mail.sent", "mail_draft", draft.id, details)
-        else:
-            await record_system(session, org_id, "mail.sent", "mail_draft", draft.id, details)
-    elif isinstance(outcome, Refused):
-        draft.state = DraftState.FAILED.value
-        draft.last_code = outcome.code
-    else:
-        draft.state = DraftState.UNKNOWN.value  # it may have gone
-        draft.last_code = outcome.code
-    draft.version += 1
-    await session.flush()
-    ref = sendable.ref
-    await mail_live.draft_changed(session, org_id, ref.id, ref.space_id, by)
-    return draft
 
 
 async def send(

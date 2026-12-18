@@ -92,6 +92,12 @@ ship without a decision on who may call it. Guards:
   (`test_mail_takeover.py`).
 - `backup`: `backup.manage` (owners only); everyone else, admins included, gets 404
   `backup.not_found`, as for an unknown archive (plan M9 task 13).
+- `system`: `audit.read` (owners and admins); everyone else gets 404
+  `system.not_found` (plan Schlusspaket Task 8: the operator's settings).
+- `setup`: no session; the setup wizard's two writes, open only while nobody exists
+  (and the switch and `HERD_SECRET_KEY` hold); otherwise 404 `setup.not_found` before
+  the body is validated (plan Einrichtungsassistent; text that is no JSON is 422 first,
+  as FastAPI decodes it before any dependency, review SB-2). Its status is `public`.
 Every unsafe method also needs the CSRF header (→ 403 `auth.csrf`).
 """
 
@@ -115,6 +121,9 @@ ROUTES: list[tuple[str, str, str]] = [
     ("POST", "/api/auth/me/totp/recovery-codes", "session"),
     ("GET", "/api/auth/providers", "public"),
     ("GET", "/api/maintenance", "public"),  # also in maintenance (plan M9 decision 9)
+    ("GET", "/api/setup/status", "public"),
+    ("POST", "/api/setup/code", "setup"),
+    ("POST", "/api/setup", "setup"),
     ("GET", "/api/auth/oidc/{key}/start", "public"),
     ("GET", "/api/auth/oidc/{key}/callback", "public"),
     ("GET", "/api/auth/me/identities", "session"),
@@ -483,6 +492,10 @@ ROUTES: list[tuple[str, str, str]] = [
     ("POST", "/api/skills/{skill_id}/versions/{number}/restore", "skill"),
     ("POST", "/api/skills/import", "skill"),
     ("GET", "/api/skills/{skill_id}/export", "skill"),
+    ("GET", "/api/skill-library", "skill"),
+    ("GET", "/api/skill-library/{name}", "skill"),
+    ("POST", "/api/skill-library/adopt", "skill"),
+    ("POST", "/api/skill-library/{name}/refresh", "skill"),
     ("GET", "/api/skill-proposals", "skill"),
     ("GET", "/api/skill-proposals/{proposal_id}", "skill_proposal"),
     ("POST", "/api/skill-proposals/{proposal_id}/accept", "skill_proposal"),
@@ -508,6 +521,10 @@ ROUTES: list[tuple[str, str, str]] = [
     ("GET", "/api/backups/archives/{name}", "backup"),
     ("POST", "/api/backups/archives/{name}/check", "backup"),
     ("POST", "/api/backups/archives/{name}/replace", "backup"),
+    ("GET", "/api/admin/demo", "backup"),
+    ("POST", "/api/admin/demo", "backup"),
+    ("POST", "/api/admin/demo/lock-people", "backup"),
+    ("GET", "/api/admin/system", "system"),
 ]
 
 
@@ -602,6 +619,7 @@ def concrete(
 BODIES: dict[tuple[str, str], dict[str, object]] = {
     ("PATCH", "/api/spaces/{space_id}"): {"name": "X", "version": 1},
     ("POST", "/api/backups/archives/{name}/replace"): {"confirm": "X"},
+    ("POST", "/api/admin/demo"): {"people_password": "X"},
     ("PUT", "/api/spaces/{space_id}/members"): {
         "member_type": "user",
         "member_id": str(uuid7()),
@@ -786,6 +804,11 @@ BODIES: dict[tuple[str, str], dict[str, object]] = {
     ("POST", "/api/skills/{skill_id}/archive"): {"version": 1},
     ("POST", "/api/skills/{skill_id}/unarchive"): {"version": 1},
     ("POST", "/api/skills/{skill_id}/versions/{number}/restore"): {"version": 1},
+    ("POST", "/api/skill-library/adopt"): {"names": ["competitive-brief"]},
+    ("POST", "/api/skill-library/{name}/refresh"): {
+        "skill_id": "0190f0f0-0000-7000-8000-000000000000",
+        "version": 1,
+    },
     ("POST", "/api/approvals/{approval_id}/decide"): {"decision": "approve", "version": 1},
     ("POST", "/api/questions/{question_id}/answer"): {"text": "x", "version": 1},
     ("POST", "/api/automations"): {

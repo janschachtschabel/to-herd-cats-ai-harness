@@ -5,7 +5,7 @@
 # attachments in S3 with its egress, existing claims, Ingress with TLS, NetworkPolicy,
 # monitoring and tracing.
 image:
-  tag: "1.0.0"
+  tag: "1.1.0"
   digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
 imagePullSecrets:
   - name: regcred
@@ -88,6 +88,34 @@ calendar:
   allowedHosts: [calendar.intern.example, 10.20.0.0/16]
   subscriptionMinutes: 30
   syncMinutes: 10
+drive:
+  readMaxBytes: 10485760
+  maxReadsPerRun: 20
+mail:
+  allowedHosts: [mail.intern.example, 10.30.0.0/16]
+  maxBytes: 20971520
+  textFetchBytes: 1048576
+  parseCpuSeconds: 15
+  sendPerDay: 100
+  pollMinutes: 10
+  maxReadsPerRun: 40
+  maxSendsPerRun: 3
+  egress:
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16]
+      ports:
+        - port: 993
+          protocol: TCP
+        - port: 587
+          protocol: TCP
+    - to:
+        - ipBlock:
+            cidr: 10.30.0.0/16
+      ports:
+        - port: 2525
+          protocol: TCP
 backup:
   schedule: "15 1 * * *"
   alertAfterHours: 25

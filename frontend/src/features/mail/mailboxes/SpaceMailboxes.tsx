@@ -1,6 +1,7 @@
 import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useMe } from '@/features/auth/queries'
+import { SwitchedOff } from '@/features/shared/help/SwitchedOff'
 import { ErrorState, LoadingState } from '@/features/shared/states'
 import type { Space } from '@/lib/api'
 import { mailAbilities, mailboxAbilities } from '../abilities'
@@ -34,7 +35,10 @@ export function SpaceMailboxes({ space }: { space: Space }) {
       ) : mailboxes.isError ? (
         <ErrorState error={mailboxes.error} onRetry={() => void mailboxes.refetch()} />
       ) : ours.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{t('mail.mailboxes.space.none')}</p>
+        <>
+          <p className="text-sm text-muted-foreground">{t('mail.mailboxes.space.none')}</p>
+          {!abilities.connect && <SwitchedOff area="mail" />}
+        </>
       ) : (
         <ul className="flex flex-col divide-y rounded-md border">
           {ours.map((box) => (

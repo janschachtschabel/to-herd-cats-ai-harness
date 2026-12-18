@@ -8,7 +8,11 @@ der Traefik, den Hostinger auf dem VPS mitbringt.
 
 Wer selbst baut, eigene Ports braucht, Sicherungen außer Haus (restic) oder mehrere
 API-Knoten möchte, nimmt die Referenz unter [`deploy/compose/`](../deploy/compose/README.md)
-oder das Helm-Chart (README, „Kubernetes mit Helm“).
+oder das Helm-Chart ([`deploy/helm/to-herd-cats-ai/README.md`](../deploy/helm/to-herd-cats-ai/README.md)).
+Die drei Wege im Vergleich stehen in [INSTALLATION.md](INSTALLATION.md), jede
+Einstellung mit Standard und Wirkung in [KONFIGURATION.md](KONFIGURATION.md).
+
+![Hostinger: Traefik vor dem Dienst app, dahinter die Datenbank db; init erzeugt die Geheimnisse, db-owner übergibt die Datenbank, backup sichert nach Zeitplan in das Volume backups](architektur/hostinger.svg)
 
 ## Was du brauchst
 
@@ -18,14 +22,15 @@ oder das Helm-Chart (README, „Kubernetes mit Helm“).
 - Einen Namen für die App: eine eigene (Sub-)Domain wie `wiki.meine-firma.de`, deren
   DNS du ändern kannst, **oder** den Hostnamen des VPS (`srvNNNNNN.hstgr.cloud`, steht
   im hPanel beim VPS). Der hat schon DNS und bekommt ebenfalls ein Zertifikat.
-- Eine E-Mail-Adresse und ein Passwort für die erste Person (die Inhaberin).
+- Eine E-Mail-Adresse und ein Passwort für die erste Person (die Inhaberin). Du gibst
+  sie im Browser ein, im Einrichtungsassistenten; in die `.env` gehören sie nicht.
 
-**Noch nicht freigegeben (Stand 19.11.2026):** Das Image
-`ghcr.io/janschachtschabel/to-herd-cats-ai` erscheint erst mit der ersten
-veröffentlichten Freigabe (ein Tag `vX.Y.Z`, siehe README, „Freigaben und Updates“).
-Bis dahin findet der Docker Manager kein Image zu `HERD_IMAGE_TAG`, und die
-Bereitstellung scheitert beim Holen. Was die nächste Freigabe gegenüber 1.0.0 ändert,
-steht in [`RELEASE-NEXT.md`](RELEASE-NEXT.md).
+**Erst nach dem Tag `v1.1.0` (Stand 17.12.2026):** Das Image
+`ghcr.io/janschachtschabel/to-herd-cats-ai` erscheint mit der ersten veröffentlichten
+Freigabe, 1.1.0 (ein Tag `vX.Y.Z`, siehe [BETRIEB.md](BETRIEB.md#freigaben-und-updates)).
+Bis Jan sie getaggt hat, findet der Docker Manager kein Image zu `HERD_IMAGE_TAG`, und
+die Bereitstellung scheitert beim Holen. Was 1.1.0 enthält, steht in
+[`RELEASE-1.1.0.md`](RELEASE-1.1.0.md).
 
 ## Schritt für Schritt
 
@@ -45,23 +50,16 @@ eigene Volumes; Domain und erste Person überspringt er, solange sie fehlen. Dan
 `db-owner` die Datenbankrolle der App an. Es laufen `db`, `app` und `backup`; `init` und
 `db-owner` stehen auf „beendet“ (Exit 0) – das ist richtig so.
 
-### 2. `.env` ausfüllen und neu bereitstellen
+### 2. `DOMAIN` eintragen und neu bereitstellen
 
 Im Docker Manager beim Projekt **Bearbeiten** → `.env`:
 
 ```
 DOMAIN=wiki.meine-firma.de
-ADMIN_EMAIL=chefin@meine-firma.de
-ADMIN_PASSWORD='ein langes eigenes Passwort'
 ```
 
-- `DOMAIN` klein geschrieben, ohne `https://`.
-- Das Passwort **in einfachen Anführungszeichen** `'…'`. Nur so kommt es genau so an,
-  wie du es getippt hast. Ohne Anführungszeichen schneidet Docker Compose es still ab:
-  ab ` #` (Leerzeichen und Raute) gilt der Rest als Kommentar, und ein `$` wird als
-  Variable gelesen. Aus `Gruene Wiese #7` würde `Gruene Wiese`, und mit diesem
-  verkürzten Passwort entstünde die erste Person. Ein `'` darf im Passwort selbst
-  nicht vorkommen.
+`DOMAIN` klein geschrieben, ohne `https://`. Die beiden Felder `ADMIN_EMAIL` und
+`ADMIN_PASSWORD` bleiben leer: Die erste Person legst du in Schritt 4 im Browser an.
 
 Dann **erneut bereitstellen**. `init` prüft die Werte zuerst. Ist etwas falsch,
 schlägt die Bereitstellung fehl und das Protokoll von `init` sagt, was (siehe
@@ -82,18 +80,75 @@ Prüfen: `https://wiki.meine-firma.de` öffnen. Eine Seite „404 page not found
 Zertifikat „TRAEFIK DEFAULT CERT“ heißt: DNS wirkt noch nicht, oder `DOMAIN` passt
 nicht (siehe Diagnose).
 
-### 4. Anmelden und das Einmal-Passwort wieder leeren
+### 4. Im Browser einrichten
 
-Mit `ADMIN_EMAIL` und `ADMIN_PASSWORD` anmelden. Diese erste Person entsteht nur, solange
-es noch niemanden gibt; ein späteres Ändern der beiden Werte legt niemanden mehr an.
+`https://wiki.meine-firma.de` öffnen. Solange es in der Installation noch niemanden gibt,
+zeigt sie statt der Anmeldung die **Einrichtung** (`/setup`), in Deutsch oder Englisch:
+
+1. **Sprache und Einrichtungscode.** Den Code liest du im Protokoll des Containers `app`:
+   im Docker Manager beim Projekt → Container `app` → **Logs** (oder in der Webkonsole
+   `cd /docker/<projekt> && docker compose logs app | grep "setup code"`). Die Zeile
+   lautet `setup: Einrichtungscode / setup code: XXXXX-XXXXX-XXXXX-XXXXX`; darüber steht
+   `setup: Einrichtung offen / setup is open: https://wiki.meine-firma.de/setup`. Groß-
+   und Kleinschreibung, Leerzeichen und Striche zählen beim Eintippen nicht.
+2. **Organisation und Konto:** Name der Organisation, dein Name, deine E-Mail-Adresse,
+   dein Passwort (mindestens 10 Zeichen, nicht auf der Liste geleakter Passwörter, ohne
+   deinen Namen, deine Adresse oder die Organisation) und deine Zeitzone.
+3. **Zusammenfassung** → „Einrichten“. Die App legt die Organisation, dich als
+   Inhaberin, deinen persönlichen Bereich und den Bereich „Allgemein“ an und meldet dich
+   an.
+
+Danach ist die Einrichtung **für immer geschlossen**: `/setup` führt zur Anmeldung,
+der Code gilt nicht mehr und steht in keinem späteren Protokoll. Jeder Neustart vorher
+zeigt denselben Code noch einmal; wer ihn nicht hat, kommt nicht hinein (falsche Codes
+zählen je Absender-Adresse, höchstens 30 je Minute).
+
+Du landest auf **„Erste Schritte“**: Personen einladen, Anmeldung über einen Anbieter,
+zweiter Faktor, KI-Verbindung, Sicherung, Demo-Daten, jeweils mit einem Knopf zur Seite,
+die es erledigt; jede Karte kannst du überspringen und später über Verwaltung → „Erste
+Schritte“ wieder öffnen. Weitere Personen legst du unter Verwaltung → Personen →
+„Person anlegen“ an. Wer erst einmal mit Beispielinhalt ausprobieren will:
+[Ausprobieren mit Demo-Daten](#ausprobieren-mit-demo-daten).
+
+**Kein Code im Protokoll?** Dann ist die Einrichtung zu, und das ist richtig, sobald es
+eine Person gibt (auch eine, die `ADMIN_*` angelegt hat). Steht im Protokoll
+`setup.unavailable` mit `secret_key_missing`, fehlt der Schlüssel der App: `init` hat
+ihn nicht erzeugen können (siehe [Diagnose](#diagnose)). Die Seite zeigt die Anmeldung
+und nicht die Einrichtung, solange die App die Einrichtung für zu hält.
+
+**Wer zuerst kommt:** Die Einrichtung ist offen, bis jemand den Code eingibt und
+abschließt. Den Code hat nur, wer das Protokoll lesen kann; schließe die Einrichtung
+trotzdem bald nach dem Bereitstellen ab.
+
+### Der zweite Weg: die erste Person aus der `.env`
+
+Statt im Browser kann die erste Person auch beim Start entstehen, ganz ohne
+Einrichtung:
+
+```
+ADMIN_EMAIL=chefin@meine-firma.de
+ADMIN_PASSWORD='ein langes eigenes Passwort'
+```
+
+- Das Passwort **in einfachen Anführungszeichen** `'…'`. Nur so kommt es genau so an,
+  wie du es getippt hast. Ohne Anführungszeichen schneidet Docker Compose es still ab:
+  ab ` #` (Leerzeichen und Raute) gilt der Rest als Kommentar, und ein `$` wird als
+  Variable gelesen. Aus `Gruene Wiese #7` würde `Gruene Wiese`, und mit diesem
+  verkürzten Passwort entstünde die erste Person. Ein `'` darf im Passwort selbst
+  nicht vorkommen.
+- Erneut bereitstellen und mit `ADMIN_EMAIL` und `ADMIN_PASSWORD` anmelden. Diese erste
+  Person entsteht nur, solange es noch niemanden gibt; ein späteres Ändern der beiden
+  Werte legt niemanden mehr an.
+- **Beides zugleich:** Stehen die beiden Werte beim Start in der `.env` und gibt es noch
+  niemanden, entsteht die Person daraus, und die Einrichtung im Browser ist damit
+  geschlossen (auch eine schon offene). Hat jemand die Einrichtung im Browser
+  abgeschlossen, bewirken die Werte nichts mehr.
 
 Danach:
 
 1. Das Passwort in der App ändern (Menü oben rechts → „Profil und Einstellungen“).
 2. In der `.env` `ADMIN_PASSWORD=` wieder **leeren** (die E-Mail darf stehen bleiben)
    und neu bereitstellen. `init` leert dann auch die Kopie des Passworts im Volume.
-
-Weitere Personen legst du in der App an (Verwaltung → Personen → „Person anlegen“).
 
 **Ausgesperrt, gleich nach der Installation?** Klappt die Anmeldung mit dem Passwort
 nicht (z. B. weil es ohne Anführungszeichen abgeschnitten wurde), hilft ein neues
@@ -105,26 +160,26 @@ cd /docker/<projekt>
 docker compose down -v      # löscht ALLE Daten dieses Projekts: Datenbank, Anhänge, Sicherungen, Schlüssel
 ```
 
-Dann die `.env` richtig ausfüllen (Passwort in `'…'`) und im Docker Manager erneut
-bereitstellen (oder `docker compose up -d`). Hat die Installation schon Inhalte,
-**nicht** so vorgehen: `down -v` würde sie löschen.
+Dann im Docker Manager erneut bereitstellen (oder `docker compose up -d`) und die
+Einrichtung im Browser nehmen, oder die `.env` richtig ausfüllen (Passwort in `'…'`).
+Hat die Installation schon Inhalte, **nicht** so vorgehen: `down -v` würde sie löschen.
 
 ## Die Felder der `.env`
 
 Alle Felder dürfen leer sein; leer gilt der genannte Standard. Die Werte stehen ohne
 Anführungszeichen, **außer `ADMIN_PASSWORD`**: das in einfache Anführungszeichen
 setzen (`ADMIN_PASSWORD='…'`), sonst schneidet Compose es bei ` #` ab und liest `$` als
-Variable (siehe Schritt 2).
+Variable (siehe [den zweiten Weg](#der-zweite-weg-die-erste-person-aus-der-env)).
 
 | Feld | Bedeutung | Leer |
 |---|---|---|
 | `DOMAIN` | Der Name der App, **nur der Hostname** und **klein geschrieben**: `wiki.meine-firma.de`, nicht `https://wiki.meine-firma.de` oder `Wiki.Meine-Firma.de`, ohne `/` am Ende, ohne Port. Keine IP-Adresse und kein Name ohne Punkt (dafür gibt es kein Zertifikat). Ein Name mit Umlauten steht in der `xn--`-Form (aus `müller.de` wird `xn--mller-kva.de`; `init` nennt sie dir). Daraus werden die Traefik-Regel und die öffentliche Adresse der App (`https://<DOMAIN>`, nötig für die Live-Bearbeitung, die Anmeldung über OIDC und OAuth-Konnektoren). | App läuft, ist von außen nicht erreichbar |
-| `ADMIN_EMAIL` | E-Mail der ersten Person (Inhaberin, alle Rechte). | keine erste Person |
-| `ADMIN_PASSWORD` | Ihr erstes Passwort, **in einfachen Anführungszeichen** (`'…'`, ohne `'` darin): 10 bis 200 Zeichen, nicht auf der Liste geleakter Passwörter, ohne Wörter aus der E-Mail-Adresse oder dem Produktnamen. Nach der ersten Anmeldung leeren. | keine erste Person |
+| `ADMIN_EMAIL` | E-Mail der ersten Person (Inhaberin, alle Rechte), nur für den [zweiten Weg](#der-zweite-weg-die-erste-person-aus-der-env). | die erste Person entsteht im Browser ([Schritt 4](#4-im-browser-einrichten)) |
+| `ADMIN_PASSWORD` | Ihr erstes Passwort, **in einfachen Anführungszeichen** (`'…'`, ohne `'` darin): 10 bis 200 Zeichen, nicht auf der Liste geleakter Passwörter, ohne Wörter aus der E-Mail-Adresse oder dem Produktnamen. Nach der ersten Anmeldung leeren. | die erste Person entsteht im Browser |
 | `TRAEFIK_NETWORK` | Docker-Netz, über das Traefik die App erreicht; wird angelegt, wenn es fehlt. | `herd-web` |
 | `TRAEFIK_ENTRYPOINT` | Name des HTTPS-Entrypoints von Hostingers Traefik. | `websecure` |
 | `TRAEFIK_CERTRESOLVER` | Name des Zertifikat-Resolvers von Hostingers Traefik. | `letsencrypt` |
-| `HERD_IMAGE_TAG` | Version des Images (`ghcr.io/janschachtschabel/to-herd-cats-ai`): `1.0` folgt jeder `1.0.x` (jede Bereitstellung holt die neueste), `1.0.3` bleibt genau dort. | `1.0` |
+| `HERD_IMAGE_TAG` | Version des Images (`ghcr.io/janschachtschabel/to-herd-cats-ai`): `1.1` folgt jeder `1.1.x` (jede Bereitstellung holt die neueste), `1.1.3` bleibt genau dort. | `1.1` |
 | `HERD_BACKUP_SCHEDULE` | Wann gesichert wird, Cron mit fünf Feldern in UTC. | `30 2 * * *` (täglich 02:30 UTC) |
 | `HERD_BACKUP_KEEP_DAILY`, `…_WEEKLY`, `…_MONTHLY` | Wie viele Sicherungen bleiben (die neueste je Tag, Woche, Monat). | 7, 4, 6 |
 | `HERD_BACKUP_UPLOAD_MAX_BYTES` | Wie groß ein Archiv sein darf, das ein Inhaber unter Verwaltung → Sicherung hochlädt (Bytes). | 2147483648 (2 GiB) |
@@ -172,7 +227,7 @@ in der App ein; gespeichert werden sie verschlüsselt unter diesem `HERD_SECRET_
 | `init` | einmal je Bereitstellung: Geheimnisse erzeugen (nur beim ersten Mal), `DOMAIN` und die Einmal-Werte prüfen; endet mit Exit 0 |
 | `db-owner` | einmal je Bereitstellung, nach `init` und `db`: legt die Datenbankrolle der App `herd_owner` an (Besitzerin der Datenbank, kein Superuser) und übergibt ihr die Datenbank und alles darin; endet mit Exit 0 |
 | `db` | PostgreSQL 17 mit pgvector; nur im internen Netz des Projekts |
-| `app` | die ganze App in einem Container (`HERD_ROLE=all`): beim Start die Migrationen, dann API und Oberfläche, Worker (Benachrichtigungen, Agenten, Automationen) und die Live-Bearbeitung (unter `/collab` über die API) |
+| `app` | die ganze App in einem Container (`HERD_ROLE=all`): beim Start die Migrationen, dann API und Oberfläche, Worker (Benachrichtigungen, Agenten, Automationen) und die Live-Bearbeitung (unter `/collab` über die API); solange es niemanden gibt, schreibt er bei jedem Start den Einrichtungscode in sein Protokoll |
 | `backup` | Sicherungen nach `HERD_BACKUP_SCHEDULE` in das Volume `<projekt>_backups` |
 
 Kein Dienst belegt einen Port des VPS; Traefik erreicht die App über das Netz
@@ -181,19 +236,23 @@ Kein Dienst belegt einen Port des VPS; Traefik erreicht die App über das Netz
 ## Updates
 
 1. Vorher sichern (siehe unten): `docker compose exec backup python -m app.ops backup run`.
-2. Mit `HERD_IMAGE_TAG=1.0` (Standard): im Docker Manager beim Projekt neu bereitstellen
+2. Mit `HERD_IMAGE_TAG=1.1` (Standard): im Docker Manager beim Projekt neu bereitstellen
    (oder in der Webkonsole `cd /docker/<projekt> && docker compose up -d`). Jede
-   Bereitstellung holt das Image neu (`pull_policy: always`), also die neueste `1.0.x`.
-   Für eine neue Hauptversion (z. B. `1.1`) den Wert in der `.env` ändern und neu
+   Bereitstellung holt das Image neu (`pull_policy: always`), also die neueste `1.1.x`.
+   Für eine neue Hauptversion (z. B. `1.2`) den Wert in der `.env` ändern und neu
    bereitstellen. Ist die Registry (GHCR) gerade nicht erreichbar, schlägt die
    Bereitstellung fehl; die laufende App bleibt dabei, wie sie ist. Später erneut
    versuchen.
 3. Die App migriert beim Start selbst. Zurück auf eine ältere Version nur mit der
-   Sicherung aus Schritt 1 (README, „Freigaben und Updates“).
+   Sicherung aus Schritt 1 ([BETRIEB.md](BETRIEB.md#freigaben-und-updates)).
    Ein Stack von 1.0.0, in dem die App noch als Superuser verbunden war, zieht dabei
    ohne Schritt von Hand um: `init` erzeugt `db_owner_password`, `db-owner` legt
    `herd_owner` an und übergibt ihr alles, die App verbindet sich danach als
    `herd_owner`.
+4. Die Einrichtung im Browser bleibt bei einem Update zu, sobald es eine Person gibt:
+   Die Migration merkt sich das, kein Start schreibt einen Code, die Anmeldung ist wie
+   zuvor. Nur ein Stack, in dem es noch niemanden gibt, zeigt nach dem Update die
+   Einrichtung ([Schritt 4](#4-im-browser-einrichten)).
 
 ## Sicherungen
 
@@ -377,8 +436,12 @@ und `backup` dann schon angehalten, und sie bleiben gestoppt, bis der Wert in de
 | `db-owner: cannot reach herd on db:5432 as herd: …` (Exit 1) | Die Datenbank antwortete nicht binnen 60 Sekunden, oder ihr Passwort im Volume `db-secret` passt nicht mehr zum Datenbank-Volume. Erneut bereitstellen; hilft das nicht, `docker compose logs db` lesen. |
 | `/secrets/secret_key: Permission denied. The stack's secret files must be files of user 10001 …` (Exit 1) | Die Schlüsseldatei wurde von Hand (als root) ins Volume gelegt. Mit `docker compose run --rm --no-deps init set-secret-key` neu schreiben (siehe [Wiederherstellen](#wiederherstellen)), dann neu bereitstellen. |
 
-Hinweise (Exit 0): `DOMAIN is empty: skipped` und `ADMIN_PASSWORD is empty: no one-time
-admin (skipped)` sind beim ersten Start richtig.
+Hinweise (Exit 0): `DOMAIN is empty: skipped` ist beim ersten Start richtig.
+`ADMIN_PASSWORD is empty: the setup wizard at https://<DOMAIN>/setup makes the first
+person if nobody has been set up yet (code: log of app)` steht bei jeder Bereitstellung
+ohne `ADMIN_PASSWORD`, auch auf einer längst eingerichteten Installation: `init` läuft vor
+der Datenbank und weiß nicht, ob schon jemand eingerichtet ist. Ist das geschehen, ist
+der Assistent zu und die Zeile ohne Bedeutung.
 
 Häufige Fälle:
 
@@ -386,11 +449,13 @@ Häufige Fälle:
   `DOMAIN` passt nicht zur aufgerufenen Adresse, oder Entrypoint/Resolver heißen in
   `/docker/traefik/docker-compose.yml` anders (dann `TRAEFIK_ENTRYPOINT` bzw.
   `TRAEFIK_CERTRESOLVER` setzen). Das Traefik-Protokoll nennt den Grund.
-- **Anmeldung klappt nicht:** `docker compose logs app | grep bootstrap`.
-  `bootstrap.skipped` heißt: Beim Start fehlten E-Mail oder Passwort; `.env` ausfüllen
-  und neu bereitstellen. Gibt es schon eine Person, legt der Start niemanden mehr an.
-  Stand das Passwort ohne Anführungszeichen in der `.env`, wurde es womöglich
-  abgeschnitten: siehe „Ausgesperrt, gleich nach der Installation?“ in Schritt 4.
+- **Anmeldung klappt nicht:** `docker compose logs app | grep -E "bootstrap|setup"`.
+  Steht dort die Zeile `setup code`, gibt es noch niemanden: `https://<DOMAIN>` öffnen
+  und einrichten ([Schritt 4](#4-im-browser-einrichten)). Gibt es schon eine Person,
+  legt weder der Start noch die Einrichtung jemanden an. Stand das Passwort des
+  [zweiten Wegs](#der-zweite-weg-die-erste-person-aus-der-env) ohne Anführungszeichen
+  in der `.env`, wurde es womöglich abgeschnitten: siehe „Ausgesperrt, gleich nach der
+  Installation?“ dort.
 - **Live-Bearbeitung verbindet nicht:** `DOMAIN` muss genau der Name sein, unter dem
   die App im Browser geöffnet wird (klein geschrieben).
 - **Die App ist nach einer Änderung der `.env` weg:** `docker compose ps -a` zeigt
@@ -429,6 +494,14 @@ denn `init` hat `HERD_SECRET_KEY` erzeugt und die öffentliche Adresse ergibt si
   Schlüssel wäre ein Wert in der `.env`, und der Dienst `backup` hat keinen Weg nach
   draußen. Dafür die Referenz unter `deploy/compose/` (`compose.s3.yml`) oder das
   Chart nehmen.
+- Einen Wechsel des Schlüssels `HERD_SECRET_KEY` bietet dieser Stack nicht an: Das
+  Werkzeug dafür (`scripts.rotate_secrets`, [BETRIEB.md](BETRIEB.md)) ist nicht im
+  Image, braucht `HERD_SECRET_KEY_PREVIOUS` und einen Weg zur Datenbank, und beides hat
+  dieser Stack nicht. Ist der Schlüssel bekannt geworden, bleibt hier nur, einen neuen
+  mit `set-secret-key` zu schreiben und danach alles neu einzurichten, was unter dem
+  alten verschlüsselt lag (KI-Schlüssel, Client-Secrets, verbundene Konten, zweite
+  Faktoren: diese Werte sind dann unlesbar), oder auf die Referenz unter
+  `deploy/compose/` zu wechseln (Gesamt-Review G5-8).
 - Die Schutzschichten aus M9b sind mit ihren Standardwerten an und lassen sich in diesem
   Stack nicht einstellen: Sitzungen enden nach 24 Stunden ohne Nutzung
   (`HERD_SESSION_IDLE_HOURS`), je Person höchstens 120 Schreibvorgänge und 30 Uploads
@@ -436,10 +509,75 @@ denn `init` hat `HERD_SECRET_KEY` erzeugt und die öffentliche Adresse ergibt si
   Gegenstück bleiben: der Virenscan (`HERD_CLAMAV_ADDRESS`), TLS zur Datenbank
   (`HERD_DATABASE_SSLMODE`; die Datenbank liegt hier im internen Netz des Projekts) und
   getrennte Datenbankrollen (`HERD_MIGRATE_DATABASE_URL`). Wer sie braucht, nimmt die
-  Referenz unter `deploy/compose/` oder das Chart (README, Betriebshinweise).
+  Referenz unter `deploy/compose/` oder das Chart ([INSTALLATION.md](INSTALLATION.md)).
 - Sehr große Uploads (bis 25 MB je Anhang, 100 MB je Import) über eine langsame
   Leitung können an Zeitgrenzen von Hostingers Traefik scheitern; dessen Einstellungen
   gehören zu `/docker/traefik`, nicht zu diesem Stack.
 - Die Compose-Datei ist für Web-Editoren schlicht gehalten (keine Tabs, Anker oder
   verschachtelten Variablen); `backend/tests/test_hostinger_compose.py` prüft das und
   die übrigen Regeln, die CI startet den Stack (`deploy/scripts/hostinger-smoke.sh`).
+
+## Ausprobieren mit Demo-Daten
+
+Wer die App erst einmal mit Inhalt sehen will, lädt nach Schritt 4 die Demo-Daten:
+drei Personen und den Bereich „Team Nord“ mit Seiten, Kanälen, Nachrichten, Aufgaben,
+Sprints und einem Kalender. Das geht nur für die Inhaberin (die erste Person, aus der
+Einrichtung oder aus `ADMIN_EMAIL`), in der App, ohne Webkonsole (auch über die Karte
+„Demo-Daten“ der „Ersten Schritte“):
+
+1. Als Inhaberin anmelden, **Verwaltung → Sicherung** öffnen.
+2. Im Abschnitt „Demo-Daten“ auf **„Demo-Daten laden …“** klicken.
+3. Ein Passwort für die drei Demo-Personen eintippen (mindestens 10 Zeichen; es gilt
+   für alle drei und wird nirgends gespeichert außer als Hash an den Konten) und
+   **„Demo-Daten laden“** klicken.
+
+Auf einer frischen Installation (noch keine Aufgabe, keine Nachricht, kein weiterer
+Bereich, keine weitere Person) reicht das. Hat die Installation schon Inhalte, verlangt
+der Dialog zusätzlich das Wort `demo.example` zur Bestätigung; die Demo-Daten kommen
+dann zu den vorhandenen dazu.
+
+**Was dabei passiert:** Zuerst sichert die App die Installation in das Volume
+`<projekt>_backups` (dieser Stack hat eines; das Archiv erscheint auch unter
+`docker compose exec backup python -m app.ops backup list`). Danach legt sie Personen und
+Inhalte an; die Seite zeigt den Schritt (Sicherung, Personen, Seiten, Nachrichten,
+Aufgaben, Sprints, Kalender, Agenten). Das dauert einige Minuten. Die Arbeit macht der
+Dienst `app` selbst (Rolle `all`: API und Worker in einem Container); es muss nichts
+zusätzlich gestartet werden.
+
+**Danach anmelden** mit dem eben getippten Passwort:
+
+| Person | Anmeldung | Rolle in „Team Nord“ |
+|---|---|---|
+| Anna Nord | `anna.nord@demo.example` | Moderator |
+| Ben Berg | `ben.berg@demo.example` | Autor |
+| Clara Klein | `clara.klein@demo.example` | Leser |
+
+Die Adressen unter `demo.example` empfangen keine Post; das ist Absicht. Zwei Agenten
+(Hilda und Otto, ohne Lauf, mit zwei Skills aus der mitgelieferten Bibliothek) entstehen
+nur, wenn vorher ein KI-Modell allen zugewiesen wurde (Verwaltung → KI → Zuordnung,
+„Standard der Organisation“); sonst sagt die
+Seite „Agenten übersprungen“. Agentenläufe, Verbindungen nach außen oder umgelegte
+Schalter gibt es nicht.
+
+**Wieder loswerden:** Ein gezieltes Löschen der Demo-Daten gibt es nicht. Auf derselben
+Seite stehen zwei Wege:
+
+- **„Stand vor den Demo-Daten einspielen …“** spielt die Sicherung von eben ein; alles,
+  was seither in der Installation geschah, geht dabei verloren.
+- **„Demo-Personen sperren“** sperrt Anna, Ben und Clara (ihre Inhalte bleiben; in
+  Verwaltung → Personen wieder entsperrbar).
+
+**Wenn es hakt:**
+
+- Bricht das Laden mit „kein Worker“ (`demo.worker_missing`) ab, läuft der Worker im
+  Dienst `app` nicht richtig: `docker compose logs --tail 50 app` zeigt, warum. Was bis
+  dahin entstand, bleibt; die Seite bietet die Sicherung von davor an.
+- Zeigt die Seite länger als eine Stunde „lädt“, wurde der Dienst `app` mitten im Laden
+  neu gestartet (etwa durch ein erneutes Bereitstellen); danach heißt es „unterbrochen“.
+- Ausschalten lässt sich die Möglichkeit in diesem Stack nicht (`HERD_DEMO_ENABLED`
+  steht nicht in der `.env`); sie ist nur für die Inhaberin sichtbar. Wer sie
+  abschalten will, nimmt die Referenz unter `deploy/compose/` oder das Chart.
+
+Alle Regeln im Einzelnen (wann geladen werden darf, Zustände, Codes) stehen in
+[`SICHERUNG.md`](SICHERUNG.md#demo-daten). Die CI spielt genau diesen Ablauf auf dem
+Stack durch (`deploy/scripts/hostinger-smoke.sh`).

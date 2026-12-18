@@ -60,7 +60,7 @@ from app.modules.agents.scope import PlaceKind, place_of
 from app.modules.agents.toolbox.base import NOT_FOUND, ToolContext
 from app.modules.ai.policy import ANY, connection_allowed, strictest
 from app.modules.ai.policy_filters import ai_space_ids
-from app.modules.messaging.service import ConversationService
+from app.modules.messaging.conversation_service import ConversationService
 from app.modules.spaces.models import Space
 from app.runtime.loop import ToolResult
 
@@ -121,6 +121,8 @@ async def search_past_runs(ctx: ToolContext, args: SearchPastRunsArgs) -> ToolRe
         ctx.reads.pages |= noted.pages
         ctx.reads.tickets |= noted.tickets
         ctx.reads.drafts |= noted.drafts
+        ctx.reads.drive_links |= whole.drive_links  # a lock since blocks it here too (G2-1)
+        ctx.reads.drive_files |= whole.drive_files
         ctx.reads.own_spaces |= whole.spaces | whole.own_spaces  # its run's, the policy
         mark = (PERSONAL_LINE if personal else "") + (OUTSIDE_LINE if whole.outside else "")
         lines.append(mark + _line(hit, args.query))
@@ -148,7 +150,14 @@ class _Checker:
         if not await self._sees(hit.conversation_id):
             return None
         repo = ReadRepository(ctx.session, ctx.run.org_id)
-        now = await repo.now(Reads(pages=set(whole.pages), tickets=set(whole.tickets)))
+        now = await repo.now(
+            Reads(
+                pages=set(whole.pages),
+                tickets=set(whole.tickets),
+                drive_links=set(whole.drive_links),
+                drive_files=set(whole.drive_files),
+            )
+        )
         if now.blocked or not await may_read_drafts(ctx.session, ctx.actor, noted.drafts):
             return None
         spaces = noted.spaces | now.spaces

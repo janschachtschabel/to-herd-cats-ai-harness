@@ -140,6 +140,25 @@ async def test_an_umlaut_domain_is_refused_with_its_ace_form(dirs: tuple[Path, P
     assert "xn--" in out and "wiki.xn--mller-kva.de" in out
 
 
+async def test_without_an_admin_password_it_names_the_wizard_never_a_code(
+    dirs: tuple[Path, Path],
+) -> None:
+    """Plan Einrichtungsassistent, Task 5: init runs before the database and never knows
+    the code (the app derives it); it says where the first person is made instead, and
+    that this holds only while nobody was set up (review SU-4: every later deploy of an
+    installed system without ADMIN_PASSWORD reads it too)."""
+    code, out = await _init(dirs, DOMAIN="wiki.example.org")
+    assert code == 0
+    assert (
+        "ADMIN_PASSWORD is empty: the setup wizard at https://wiki.example.org/setup makes "
+        "the first person if nobody has been set up yet (code: log of app)"
+    ) in out
+    assert "setup code:" not in out
+    code, out = await _init(dirs)
+    assert code == 0
+    assert "the setup wizard at https://<DOMAIN>/setup makes the first person" in out
+
+
 async def test_the_admin_password_is_written_for_the_app_and_emptied_once_cleared(
     dirs: tuple[Path, Path],
 ) -> None:

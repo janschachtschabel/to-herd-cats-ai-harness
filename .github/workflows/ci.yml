@@ -29,15 +29,16 @@ jobs:
   backend:
     runs-on: ubuntu-24.04
     # The suite (about 4,500 tests) needed 47 minutes on one database (run
-    # 45782874386), so it runs in three shards, each on its own service database:
-    # shard n takes every third test file (sorted by name) from the n-th on. The
+    # 45782874386), so it runs in four shards, each on its own service database:
+    # shard n takes every fourth test file (sorted by name) from the n-th on (three
+    # shards reached the limit at 1.1.0, run 50198013223). The
     # static checks, the catalogue and pip-audit run in shard 0 alone. The limit
     # only catches a hang.
     timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
-        shard: [0, 1, 2]
+        shard: [0, 1, 2, 3]
     services:
       postgres:
         image: pgvector/pgvector:pg17@sha256:7d0a41464797aeb9862dfdc0bbf1526b82cfd324cdd8036df19e3545f4a9ccb8
@@ -92,10 +93,10 @@ jobs:
       - name: Released migrations only expand (alembic/RELEASED)
         if: matrix.shard == 0
         run: uv run python -m scripts.check_migrations
-      - name: pytest, shard ${{ matrix.shard }} of 3
+      - name: pytest, shard ${{ matrix.shard }} of 4
         run: |
           files=$(find tests -maxdepth 1 -name 'test_*.py' | LC_ALL=C sort \
-            | awk -v shard="${{ matrix.shard }}" '(NR - 1) % 3 == shard')
+            | awk -v shard="${{ matrix.shard }}" '(NR - 1) % 4 == shard')
           test -n "$files"
           # shellcheck disable=SC2086
           uv run pytest -q --durations=20 $files
@@ -261,7 +262,8 @@ jobs:
   # (role all: API and collab process) on a scratch database, two browser contexts.
   e2e:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    # the suite takes about 19 minutes, the setup wizard's own run a minute more
+    timeout-minutes: 30
     services:
       postgres:
         image: pgvector/pgvector:pg17@sha256:7d0a41464797aeb9862dfdc0bbf1526b82cfd324cdd8036df19e3545f4a9ccb8
@@ -312,6 +314,12 @@ jobs:
       - run: npx playwright install --with-deps chromium
         working-directory: e2e
       - run: npx playwright test
+        working-directory: e2e
+        env:
+          HERD_E2E_ADMIN_URL: postgresql://herd:herd@localhost:5433/herd_test
+      # A fresh installation set up through the wizard (plan Einrichtungsassistent,
+      # Task 6): its own config and scratch database, nobody in it at the start.
+      - run: npm run setup-wizard
         working-directory: e2e
         env:
           HERD_E2E_ADMIN_URL: postgresql://herd:herd@localhost:5433/herd_test
@@ -382,8 +390,10 @@ jobs:
           SMOKE_SKIP_BUILD: "1"
       # The Hostinger stack (root docker-compose.yml, docs/HOSTINGER.md) with the image
       # built above: `docker compose config -q` without .env and with .env.example, a
-      # first deploy with that empty .env, a refused https:// DOMAIN, then DOMAIN and the
-      # one-time admin through a Traefik in the host's network (secrets unchanged).
+      # first deploy with that empty .env, a refused https:// DOMAIN, then DOMAIN alone
+      # through a Traefik in the host's network (secrets unchanged): the setup wizard with
+      # the code from the log of app makes the owner and closes for good, admin values set
+      # later make nobody.
       - name: Hostinger stack (config, empty first deploy, values, Traefik)
         run: |
           docker tag to-herd-cats-ai:local ghcr.io/janschachtschabel/to-herd-cats-ai:ci
@@ -424,3 +434,5 @@ jobs:
         run: uv run python scripts/check_licenses.py npm ../collab/package-lock.json
       - name: Browser test dependencies (e2e/package-lock.json)
         run: uv run python scripts/check_licenses.py npm ../e2e/package-lock.json
+      - name: Skill library (licence, origin, hashes)
+        run: uv run python scripts/check_skill_library.py

@@ -93,6 +93,16 @@ class SkillRepository:
             stmt = stmt.where(Skill.id != besides)
         return await self.session.scalar(stmt.limit(1)) is not None
 
+    async def of_names(self, space_id: uuid.UUID | None, names: Collection[str]) -> list[Skill]:
+        """The scope's skills of these names, any state (names are unique per scope)."""
+        if not names:
+            return []
+        same_scope = Skill.space_id.is_(None) if space_id is None else Skill.space_id == space_id
+        stmt = select(Skill).where(
+            Skill.org_id == self.scope.org_id, same_scope, Skill.name.in_(list(names))
+        )
+        return list(await self.session.scalars(stmt.execution_options(populate_existing=True)))
+
     # --- versions ------------------------------------------------------------------
 
     async def add_version(self, skill: Skill, author: Principal) -> SkillVersion:

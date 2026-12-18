@@ -1,9 +1,12 @@
+import { useId } from 'react'
 import type { UseFormReturn } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/native-select'
 import { Textarea } from '@/components/ui/textarea'
 import { Field } from '@/features/shared/forms'
+import { FieldHelp } from '@/features/shared/help/FieldHelp'
+import { HelpCheck } from '@/features/shared/help/HelpCheck'
 import { CONNECTION_KINDS, DATA_LOCATIONS, PARAM_FAMILIES, PURPOSES } from '../display'
 import type { ConnectionValues, SecretMode } from './form'
 
@@ -19,6 +22,7 @@ export function ConnectionFields({
   secretSet?: boolean
 }) {
   const { t } = useTranslation()
+  const id = useId()
   const errors = form.formState.errors
   const mode = form.watch('secretMode')
   const modes: SecretMode[] = creating ? ['value', 'env', 'none'] : ['keep', 'value', 'env', 'none']
@@ -57,10 +61,16 @@ export function ConnectionFields({
             {secretSet ? t('ai.connections.secretStored') : t('ai.connections.secretMissing')}
           </p>
         )}
+        <FieldHelp id={`${id}-secret-hint`}>{t('ai.connections.secretModeHint')}</FieldHelp>
         <div className="flex flex-wrap gap-x-4 gap-y-1">
           {modes.map((value) => (
             <label key={value} className="inline-flex items-center gap-1.5 text-sm">
-              <input type="radio" value={value} {...form.register('secretMode')} />
+              <input
+                type="radio"
+                value={value}
+                aria-describedby={`${id}-secret-hint`}
+                {...form.register('secretMode')}
+              />
               {t(`ai.connections.secretModes.${value}`)}
             </label>
           ))}
@@ -101,6 +111,13 @@ export function ConnectionFields({
       >
         {(props) => <Textarea {...props} rows={3} {...form.register('models')} />}
       </Field>
+      <Field
+        label={t('ai.connections.fields.prices')}
+        hint={t('ai.connections.pricesHint')}
+        error={errors.prices?.message}
+      >
+        {(props) => <Textarea {...props} rows={2} {...form.register('prices')} />}
+      </Field>
       <div className="grid gap-4 sm:grid-cols-3">
         <Field
           label={t('ai.connections.fields.dataLocation')}
@@ -116,7 +133,7 @@ export function ConnectionFields({
             </NativeSelect>
           )}
         </Field>
-        <Field label={t('ai.connections.fields.purpose')}>
+        <Field label={t('ai.connections.fields.purpose')} hint={t('ai.connections.purposeHint')}>
           {(props) => (
             <NativeSelect {...props} {...form.register('purpose')}>
               {PURPOSES.map((purpose) => (
@@ -127,7 +144,10 @@ export function ConnectionFields({
             </NativeSelect>
           )}
         </Field>
-        <Field label={t('ai.connections.fields.paramFamily')}>
+        <Field
+          label={t('ai.connections.fields.paramFamily')}
+          hint={t('ai.connections.paramFamilyHint')}
+        >
           {(props) => (
             <NativeSelect {...props} {...form.register('param_family')}>
               {creating && <option value="">{t('ai.connections.paramFamilyAuto')}</option>}
@@ -143,6 +163,7 @@ export function ConnectionFields({
       <div className="grid gap-4 sm:grid-cols-2">
         <Field
           label={t('ai.connections.fields.maxConcurrency')}
+          hint={t('ai.connections.maxConcurrencyHint')}
           error={errors.max_concurrency?.message}
         >
           {(props) => (
@@ -156,6 +177,7 @@ export function ConnectionFields({
         </Field>
         <Field
           label={t('ai.connections.fields.requestsPerMinute')}
+          hint={t('ai.connections.requestsPerMinuteHint')}
           error={errors.requests_per_minute?.message}
         >
           {(props) => (
@@ -168,10 +190,11 @@ export function ConnectionFields({
           )}
         </Field>
       </div>
-      <label className="inline-flex items-center gap-2 text-sm">
-        <input type="checkbox" {...form.register('enabled')} />
-        {t('ai.connections.fields.enabled')}
-      </label>
+      <HelpCheck
+        label={t('ai.connections.fields.enabled')}
+        help={t('ai.connections.enabledHint')}
+        {...form.register('enabled')}
+      />
     </>
   )
 }

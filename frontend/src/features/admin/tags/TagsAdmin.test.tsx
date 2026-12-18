@@ -38,7 +38,7 @@ describe('system-wide tags', () => {
         return { status: 204 }
       },
     })
-    const { user } = await renderApp('/admin')
+    const { user } = await renderApp('/admin/tags')
     expect(await screen.findByRole('heading', { name: 'Tags', level: 1 })).toBeInTheDocument()
     expect(await screen.findByText('Noch keine systemweiten Tags.')).toBeInTheDocument()
     expect(api.find('GET', '/api/tags')[0]?.query.get('system')).toBe('true')

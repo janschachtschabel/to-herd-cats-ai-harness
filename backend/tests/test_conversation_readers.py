@@ -5,10 +5,11 @@ and conversations (channels, DMs, page threads: published, draft, in the trash; 
 threads) holds them to the same answers."""
 
 import itertools
+from dataclasses import replace
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.actor import Actor
+from app.core.actor import Actor, ReadScope
 from app.core.permissions import SpaceRole
 from app.core.principal import Principal, SystemRole
 from app.modules.groups.repository import GroupRepository
@@ -129,3 +130,23 @@ async def test_both_ways_of_asking_agree(
         {names[u] for u in seen["team"]},
         {names[u] for u in seen["offen"]},
     ]
+
+
+async def test_a_scope_without_drafts_sees_no_draft_pages_thread(
+    session: AsyncSession, make_user, make_space, owner_user: User
+) -> None:
+    """A read scope that keeps an editor to published pages (`ReadScope.drafts` false)
+    sees a draft page's thread no more than the draft itself (`draft_space_ids`,
+    review G1-2)."""
+    editor = await make_user()
+    team = await make_space(SpaceKind.TEAM, members=[(editor, SpaceRole.EDITOR)])
+    owner = await _actor(session, owner_user)
+    draft = await PageService(session).create(owner, team.id, None, "Entwurf")
+    thread = await ThreadService(session).for_page(owner, draft.id)
+    person = await _actor(session, editor)
+    reader = ConversationReader(session)
+    roles = {team.id: SpaceRole.EDITOR}
+    with_drafts = replace(person, read_scope=ReadScope.of(roles))
+    without = replace(person, read_scope=ReadScope.of(roles, drafts=False))
+    assert await reader.repo(with_drafts).visible(thread.id) is not None
+    assert await reader.repo(without).visible(thread.id) is None

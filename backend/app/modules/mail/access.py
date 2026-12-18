@@ -56,11 +56,18 @@ class MailboxRef:
     space_id: uuid.UUID | None
     personal: bool
     route_version: int = 1  # the route the access was read for (task 12's backoff)
+    owner_id: uuid.UUID | None = None  # a person's mailbox's person (R19M-6)
 
 
 def ref_of(box: Mailbox) -> MailboxRef:
     return MailboxRef(
-        box.id, box.kind, box.address, box.space_id, box.owner_id is not None, box.route_version
+        box.id,
+        box.kind,
+        box.address,
+        box.space_id,
+        box.owner_id is not None,
+        box.route_version,
+        box.owner_id,
     )
 
 

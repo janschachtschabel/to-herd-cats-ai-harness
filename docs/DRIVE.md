@@ -1,13 +1,14 @@
 # Google Drive
 
 Mit Google Drive verbinden Personen ihre eigene Ablage oder die eines Bereichs, damit
-später Dateien an Seiten, Aufgaben und Bereichen verwiesen und gelesen werden können.
-Diese Datei wächst mit M11 mit; bisher gebaut sind die Grundlagen (Task 1: Zugänge,
-Rechte, Schalter), der nur lesende Drive-Client (Task 2), die **Verbindungen**
-(Task 3), die **Verweise** an Seiten, Aufgaben und Bereichen (Task 4) und das
-**Blättern in Ordnern und die Suche** (Task 5), die **Übernahme als Seite**
-(Task 6), die **Oberfläche** dafür (Task 7) und **Agenten, die Drive lesen**
-(Task 17).
+Dateien an Seiten, Aufgaben und Bereichen verwiesen und gelesen werden können. Gebaut
+mit M11 (abgeschlossen am 17.12.2026, gegen echtes Google noch nicht geprüft, Frage J1):
+die Grundlagen (Task 1: Zugänge, Rechte, Schalter), der nur lesende Drive-Client
+(Task 2), die **Verbindungen** (Task 3), die **Verweise** an Seiten, Aufgaben und
+Bereichen (Task 4), das **Blättern in Ordnern und die Suche** (Task 5), die
+**Übernahme als Seite** (Task 6), die **Oberfläche** dafür (Task 7), **Agenten, die
+Drive lesen** (Task 17), und der Betrieb (Task 21). Vorgeführt in
+[`demo/m11.md`](demo/m11.md).
 
 ## Für Personen
 
@@ -195,10 +196,30 @@ Oberfläche `frontend/src/features/drive/` und `features/admin/integrations/`; A
   25 MiB), das meiste einer Datei, das eine Übernahme als Seite liest (Googles Export
   oder die Datei, entpackt gezählt; eine Größe, die Google nennt, wird vorher
   verglichen); seit Task 17 liest sie auch der Worker für `read_drive_file`. Dazu
-  `HERD_DRIVE_MAX_READS_PER_RUN` (Worker, Standard 30, 1 bis 1.000): so oft fragt ein
-  Lauf eines Agenten Google höchstens. Beide noch in keiner Compose-Datei und nicht im
-  Chart (M11 Task 21); der Worker erreicht Google wie die API über den Egress-Schutz
-  (`HERD_AI_EGRESS_PROXY`, mit `networkPolicy.enabled` über `networkPolicy.aiEgress`).
+  `HERD_DRIVE_MAX_READS_PER_RUN` (Worker, Standard 30, 1 bis 1.000): so viele Aufrufe
+  von `search_drive` und `read_drive_file`, die Google gefragt haben, macht ein Lauf
+  eines Agenten höchstens; gezählt werden Werkzeugaufrufe, nicht Anfragen an Google
+  (eine Suche stellt mehrere, Prüfung M11 R17-4). Beide stehen in den Compose-Dateien
+  (API und Worker bzw. nur Worker) und im Chart (`drive.readMaxBytes`,
+  `drive.maxReadsPerRun`); im Hostinger-Stack gelten die Standards. Der Worker erreicht
+  Google wie die API über den Egress-Schutz (`HERD_AI_EGRESS_PROXY`, mit
+  `networkPolicy.enabled` über `networkPolicy.aiEgress`).
+- Rückruf-Adressen: Jede Google-App hat ihre eigene
+  (`https://<Domain>/api/ai/oauth/<App-ID>/callback`). Wer Kalender, Drive und Gmail
+  anbindet, trägt bei Google alle drei ein (die der Kalender-, der Drive- und der
+  Mail-App); siehe [`MAIL.md`](MAIL.md#für-die-verwaltung). Ob Google die App vorher
+  prüfen muss, ist mit echtem Google noch zu bestätigen (J1).
+- Metriken: `herd_drive_calls_total{op,outcome}` (API und Worker; `op` `about`, `get`,
+  `list`, `export`, `download`; `outcome` `ok`, `missing` (403/404: die Datei ist für
+  diese Verbindung nicht da), `http_4xx`, `http_5xx` oder Googles Code ohne `google.`,
+  etwa `timeout`, `throttled`, `not_authorized`, `too_large`) und der Messwert
+  `herd_drive_accounts{state}` (Worker, aus der Datenbank: `active`,
+  `needs_reconnect`, auch eine Verbindung ohne Zugang, `paused`). Nie eine Datei-ID,
+  ein Name oder ein Konto in einem Label.
+- Alarm `HerdDriveAccountsFailing` (Chart, `metrics.prometheusRule.enabled`): mehr als
+  die Hälfte der Anfragen an Google in 30 Minuten scheiterte (mindestens 10; `missing`,
+  `too_large` und `throttled` zählen nicht) oder mindestens die Hälfte der Verbindungen
+  steht auf *neu verbinden* (mindestens 3, eine halbe Stunde lang); 15 Minuten lang.
 - Die Identität eines Google-Kontos wird nur als HMAC unter
   `HERD_SECRET_KEY` gespeichert (mit dem Fingerabdruck des Schlüssels; nach einem
   Schlüsselwechsel gilt auch `HERD_SECRET_KEY_PREVIOUS`, ein unbekannter Schlüssel lernt
@@ -415,8 +436,17 @@ Oberfläche `frontend/src/features/drive/` und `features/admin/integrations/`; A
   oder ihrer eigenen Aufgabe (`agents/own_things.py`), mit persönlicher Marke. Eine
   Datei unter einem Ordner nur, wenn der Ordner in ihrer Kette bei Google liegt
   (`locks.chain_of`), und nicht, wenn die Kette irgendwo gesperrt ist
-  (`locks.locked_chain`); ein Suchtreffer nicht, wenn die Datei oder ein Elternordner
-  gesperrt ist. Text nach `takeover.text_of` bis `HERD_DRIVE_READ_MAX_BYTES`, dem Modell
-  höchstens 200.000 Zeichen. Google wird zwischen zwei Transaktionen gefragt
-  (`agents/outside_step.py`); höchstens `HERD_DRIVE_MAX_READS_PER_RUN` Aufrufe je Lauf.
+  (`locks.locked_chain`); ein Suchtreffer ebenso nicht, wenn seine Kette bei Google bis
+  zum verwiesenen Ordner gesperrt ist (`search_check.chain_to`, höchstens 40
+  `files.get` je Verbindung und Suche; ein Treffer, dessen Kette das nicht klärt, fällt
+  weg und die Antwort sagt, dass nicht alles durchsucht wurde; Prüfung M11 R17-3: nie
+  nur nach den gespeicherten Durchläufen). Was ein Lauf über einen Verweis liest,
+  vermerkt dessen Ziel wie das Lesen des Ziels selbst: eine Seite wie `read_page` (ein
+  Entwurf als Entwurf, der dann bei seinen Bearbeitenden bleibt), ein Ticket wie
+  `read_ticket` (R17-1). Text nach `takeover.text_of` bis `HERD_DRIVE_READ_MAX_BYTES`,
+  dem Modell höchstens 200.000 Zeichen in Teilen, die mit ihrer Kopfzeile (Name auf
+  200 Zeichen gekürzt) in den Schnitt der Schleife passen; Listen enden eine Seite vor
+  diesem Schnitt (R17-2). Google wird zwischen zwei Transaktionen gefragt
+  (`agents/outside_step.py`); höchstens `HERD_DRIVE_MAX_READS_PER_RUN`
+  Werkzeugaufrufe je Lauf, die Google gefragt haben (nicht Anfragen an Google).
   Nicht über `/mcp`.

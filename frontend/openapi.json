@@ -2180,8 +2180,128 @@
         "title": "ApprovalExternalOut",
         "type": "object"
       },
+      "ApprovalMailOut": {
+        "description": "What a waiting `send_mail` would send (plan M11 task 19), for the person asked:\nthe draft in exactly the version the release is bound to, from the mailbox (its\nlabel and the address it sends from). `stale`: the draft or the mailbox changed\nsince (or she may no longer send from it): nothing else is shown, and releasing\nwould send nothing.",
+        "properties": {
+          "cc": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ApprovalMailPersonOut"
+            },
+            "title": "Cc",
+            "type": "array"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "mailbox_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mailbox Id"
+          },
+          "reply": {
+            "default": false,
+            "title": "Reply",
+            "type": "boolean"
+          },
+          "reply_ticket": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reply Ticket"
+          },
+          "sender": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sender"
+          },
+          "stale": {
+            "title": "Stale",
+            "type": "boolean"
+          },
+          "subject": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subject"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          },
+          "to": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ApprovalMailPersonOut"
+            },
+            "title": "To",
+            "type": "array"
+          }
+        },
+        "required": [
+          "stale"
+        ],
+        "title": "ApprovalMailOut",
+        "type": "object"
+      },
+      "ApprovalMailPersonOut": {
+        "properties": {
+          "address": {
+            "title": "Address",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "address"
+        ],
+        "title": "ApprovalMailPersonOut",
+        "type": "object"
+      },
       "ApprovalOut": {
-        "description": "A tool call waiting for (or given) a person's release. `summary`: the tool and\nwhat the system resolved of the call's arguments (a ticket's key, a status's name,\nthe ids of what it changes; never a text the model chose), or for an external\ntool its server and tool; only for the person asked (null for others, module\nreview M8 5, L1). `args`: the call's arguments, only for the person asked\n(null for others). `diff_url`: for a page's new content, where that person reads\nthe diff against the page as it is now (`GET`), instead of the text. `step` and\n`call_id`: the call it waits for, as the run's journal names it (the step a run\nlink points at). `outcome`: what became of the call once released: `ran`, or\n`stale` (what it would change had changed, so nothing ran); null before.\n`reason`: the person's reason for a rejection, and `args`, only for the person\nasked; for everyone else both are null and `redacted` is true (as in the run\nview, review M6 finding 6). `external`: for a call of an external tool (it sends\n`args` to that server once released), else null. `personal`: asked because the\nrun carries the asker's personal mark (every release then but a message into its\nDM alone with her): what is released is written (or sent) where others can read\nit now or later (module review M8 2; M8 5, L2). `reads`: the call only reads (a\ncatalog tool that writes nothing); under the mark its card says so instead of\nthat others can read what is released.",
+        "description": "A tool call waiting for (or given) a person's release. `summary`: the tool and\nwhat the system resolved of the call's arguments (a ticket's key, a status's name,\nthe ids of what it changes; never a text the model chose), or for an external\ntool its server and tool; only for the person asked (null for others, module\nreview M8 5, L1). `args`: the call's arguments, only for the person asked\n(null for others). `diff_url`: for a page's new content, where that person reads\nthe diff against the page as it is now (`GET`), instead of the text. `step` and\n`call_id`: the call it waits for, as the run's journal names it (the step a run\nlink points at). `outcome`: what became of the call once released: `ran`, or\n`stale` (what it would change had changed, so nothing ran); null before.\n`reason`: the person's reason for a rejection, and `args`, only for the person\nasked; for everyone else both are null and `redacted` is true (as in the run\nview, review M6 finding 6). `external`: for a call of an external tool (it sends\n`args` to that server once released), else null. `personal`: asked because the\nrun carries the asker's personal mark (every release then but a message into its\nDM alone with her): what is released is written (or sent) where others can read\nit now or later (module review M8 2; M8 5, L2). `reads`: the call only reads (a\ncatalog tool that writes nothing); under the mark its card says so instead of\nthat others can read what is released. `mail`: for a waiting `send_mail`, the\nmail it would send, only for the person asked (`ApprovalMailOut`); else null.",
         "properties": {
           "addressed_to": {
             "format": "uuid",
@@ -2268,6 +2388,16 @@
             "format": "uuid",
             "title": "Id",
             "type": "string"
+          },
+          "mail": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ApprovalMailOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "message_id": {
             "anyOf": [
@@ -5992,6 +6122,201 @@
         ],
         "title": "Delivery",
         "type": "string"
+      },
+      "DemoAgents": {
+        "enum": [
+          "made",
+          "skipped"
+        ],
+        "title": "DemoAgents",
+        "type": "string"
+      },
+      "DemoLoadIn": {
+        "additionalProperties": false,
+        "description": "`people_password`: the three demo people's password (the app's password rules;\n422 `demo.password_invalid` with the rule in `details.reason`). `confirm`: the\ntyped word `demo.example`, needed where the installation is not fresh.",
+        "properties": {
+          "confirm": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirm"
+          },
+          "people_password": {
+            "format": "password",
+            "maxLength": 200,
+            "title": "People Password",
+            "type": "string",
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "people_password"
+        ],
+        "title": "DemoLoadIn",
+        "type": "object"
+      },
+      "DemoLoadOut": {
+        "description": "The load: `interrupted` is a `running` one whose process ended (begun more than\n60 minutes ago, or a backup was restored since it began); `restored` one whose\nbackup before it was restored (a restore since it began while its row still reads\nthe step `backup`: nothing of the demo is left, review RM-9). `step`: the part under\nway or where it stopped (`backup`, `people`, `pages`, `messaging`, `tickets`,\n`sprints`, `calendar`, `agents`); `archive`: the backup made before it.",
+        "properties": {
+          "agents": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DemoAgents"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "archive": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Archive"
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "requested_by": {
+            "$ref": "#/components/schemas/PersonRefOut"
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "running",
+              "done",
+              "failed",
+              "interrupted",
+              "restored"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "step": {
+            "title": "Step",
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "step",
+          "started_at",
+          "finished_at",
+          "error_code",
+          "archive",
+          "agents",
+          "requested_by"
+        ],
+        "title": "DemoLoadOut",
+        "type": "object"
+      },
+      "DemoOut": {
+        "description": "`fresh`: the installation holds no content of its own yet (decision 4);\n`backup_possible`: HERD_BACKUP_DIR is set; `people`: the demo people that exist.",
+        "properties": {
+          "backup_possible": {
+            "title": "Backup Possible",
+            "type": "boolean"
+          },
+          "enabled": {
+            "const": true,
+            "default": true,
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "fresh": {
+            "title": "Fresh",
+            "type": "boolean"
+          },
+          "load": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DemoLoadOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "people": {
+            "items": {
+              "$ref": "#/components/schemas/DemoPersonOut"
+            },
+            "title": "People",
+            "type": "array"
+          }
+        },
+        "required": [
+          "fresh",
+          "backup_possible",
+          "load",
+          "people"
+        ],
+        "title": "DemoOut",
+        "type": "object"
+      },
+      "DemoPersonOut": {
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "email",
+          "active"
+        ],
+        "title": "DemoPersonOut",
+        "type": "object"
       },
       "DiffOut": {
         "description": "Line by line from `from_number` to `to_number`; a changed line is a `delete`\nfollowed by an `insert`.",
@@ -10050,6 +10375,336 @@
           "stop_reason"
         ],
         "title": "LastRunOut",
+        "type": "object"
+      },
+      "LibraryAdoptIn": {
+        "additionalProperties": false,
+        "description": "`space_id`: the space to adopt into; none: organisation-wide.",
+        "properties": {
+          "names": {
+            "items": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 40,
+            "minItems": 1,
+            "title": "Names",
+            "type": "array"
+          },
+          "space_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Space Id"
+          }
+        },
+        "required": [
+          "names"
+        ],
+        "title": "LibraryAdoptIn",
+        "type": "object"
+      },
+      "LibraryAdoptOut": {
+        "properties": {
+          "adopted": {
+            "items": {
+              "$ref": "#/components/schemas/LibraryAdoptedOut"
+            },
+            "title": "Adopted",
+            "type": "array"
+          },
+          "skipped": {
+            "items": {
+              "$ref": "#/components/schemas/LibrarySkippedOut"
+            },
+            "title": "Skipped",
+            "type": "array"
+          }
+        },
+        "required": [
+          "adopted",
+          "skipped"
+        ],
+        "title": "LibraryAdoptOut",
+        "type": "object"
+      },
+      "LibraryAdoptedOut": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "skill_id": {
+            "format": "uuid",
+            "title": "Skill Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "skill_id"
+        ],
+        "title": "LibraryAdoptedOut",
+        "type": "object"
+      },
+      "LibraryEntryDetailOut": {
+        "description": "With the skill's instructions (`content`, Markdown, English) and its source.",
+        "properties": {
+          "category": {
+            "enum": [
+              "product",
+              "support",
+              "marketing",
+              "sales",
+              "data",
+              "people",
+              "operations",
+              "engineering",
+              "design",
+              "finance",
+              "legal",
+              "productivity"
+            ],
+            "title": "Category",
+            "type": "string"
+          },
+          "content": {
+            "title": "Content",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "skill_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skill Id"
+          },
+          "skill_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skill Version"
+          },
+          "source": {
+            "$ref": "#/components/schemas/LibrarySourceOut"
+          },
+          "state": {
+            "$ref": "#/components/schemas/LibraryState"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/LibraryTextOut"
+          },
+          "title": {
+            "$ref": "#/components/schemas/LibraryTextOut"
+          }
+        },
+        "required": [
+          "name",
+          "category",
+          "title",
+          "summary",
+          "description",
+          "state",
+          "skill_id",
+          "skill_version",
+          "content",
+          "source"
+        ],
+        "title": "LibraryEntryDetailOut",
+        "type": "object"
+      },
+      "LibraryEntryOut": {
+        "description": "`state` against the target's skills: `available` (none of the name), `adopted`\n(an active one with the library's texts), `differs` (an active one with other\ntexts), `archived` (an archived one); `skill_id`/`skill_version` name that skill.",
+        "properties": {
+          "category": {
+            "enum": [
+              "product",
+              "support",
+              "marketing",
+              "sales",
+              "data",
+              "people",
+              "operations",
+              "engineering",
+              "design",
+              "finance",
+              "legal",
+              "productivity"
+            ],
+            "title": "Category",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "skill_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skill Id"
+          },
+          "skill_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skill Version"
+          },
+          "state": {
+            "$ref": "#/components/schemas/LibraryState"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/LibraryTextOut"
+          },
+          "title": {
+            "$ref": "#/components/schemas/LibraryTextOut"
+          }
+        },
+        "required": [
+          "name",
+          "category",
+          "title",
+          "summary",
+          "description",
+          "state",
+          "skill_id",
+          "skill_version"
+        ],
+        "title": "LibraryEntryOut",
+        "type": "object"
+      },
+      "LibraryRefreshIn": {
+        "additionalProperties": false,
+        "properties": {
+          "skill_id": {
+            "format": "uuid",
+            "title": "Skill Id",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "skill_id",
+          "version"
+        ],
+        "title": "LibraryRefreshIn",
+        "type": "object"
+      },
+      "LibrarySkippedOut": {
+        "description": "`reason`: exists (the target has an active skill of the name), archived (an\narchived one), unknown (no such entry in the library).",
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/SkipReason"
+          }
+        },
+        "required": [
+          "name",
+          "reason"
+        ],
+        "title": "LibrarySkippedOut",
+        "type": "object"
+      },
+      "LibrarySourceOut": {
+        "properties": {
+          "commit": {
+            "title": "Commit",
+            "type": "string"
+          },
+          "license": {
+            "title": "License",
+            "type": "string"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "repository": {
+            "title": "Repository",
+            "type": "string"
+          }
+        },
+        "required": [
+          "repository",
+          "commit",
+          "path",
+          "license"
+        ],
+        "title": "LibrarySourceOut",
+        "type": "object"
+      },
+      "LibraryState": {
+        "enum": [
+          "available",
+          "adopted",
+          "differs",
+          "archived"
+        ],
+        "title": "LibraryState",
+        "type": "string"
+      },
+      "LibraryTextOut": {
+        "properties": {
+          "de": {
+            "title": "De",
+            "type": "string"
+          },
+          "en": {
+            "title": "En",
+            "type": "string"
+          }
+        },
+        "required": [
+          "de",
+          "en"
+        ],
+        "title": "LibraryTextOut",
         "type": "object"
       },
       "LinkCreate": {
@@ -14324,6 +14979,33 @@
         "title": "Page[InspectableDmOut]",
         "type": "object"
       },
+      "Page_LibraryEntryOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/LibraryEntryOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "Page[LibraryEntryOut]",
+        "type": "object"
+      },
       "Page_LinkOut_": {
         "properties": {
           "items": {
@@ -15515,6 +16197,25 @@
           "name"
         ],
         "title": "PersonOut",
+        "type": "object"
+      },
+      "PersonRefOut": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "PersonRefOut",
         "type": "object"
       },
       "PersonalAgentsIn": {
@@ -18275,6 +18976,185 @@
         "title": "SessionLimitsOut",
         "type": "object"
       },
+      "SettingGroupOut": {
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "settings": {
+            "items": {
+              "$ref": "#/components/schemas/SettingOut"
+            },
+            "title": "Settings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "key",
+          "settings"
+        ],
+        "title": "SettingGroupOut",
+        "type": "object"
+      },
+      "SettingOut": {
+        "properties": {
+          "default": {
+            "title": "Default",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "reader": {
+            "enum": [
+              "api",
+              "worker",
+              "backup",
+              "migrate"
+            ],
+            "title": "Reader",
+            "type": "string"
+          },
+          "shown": {
+            "enum": [
+              "value",
+              "set",
+              "unset",
+              "present",
+              "absent",
+              "elsewhere"
+            ],
+            "title": "Shown",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "name",
+          "value",
+          "shown",
+          "default",
+          "reader"
+        ],
+        "title": "SettingOut",
+        "type": "object"
+      },
+      "SetupCodeIn": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Code",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "title": "SetupCodeIn",
+        "type": "object"
+      },
+      "SetupIn": {
+        "additionalProperties": false,
+        "description": "The organisation and its first owner, with her language and zone.",
+        "properties": {
+          "code": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Code",
+            "type": "string"
+          },
+          "email": {
+            "format": "email",
+            "title": "Email",
+            "type": "string"
+          },
+          "locale": {
+            "default": "de",
+            "enum": [
+              "de",
+              "en"
+            ],
+            "title": "Locale",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "org_name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Org Name",
+            "type": "string"
+          },
+          "password": {
+            "maxLength": 200,
+            "minLength": 10,
+            "title": "Password",
+            "type": "string"
+          },
+          "time_zone": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time Zone"
+          }
+        },
+        "required": [
+          "code",
+          "org_name",
+          "name",
+          "email",
+          "password"
+        ],
+        "title": "SetupIn",
+        "type": "object"
+      },
+      "SetupStatusOut": {
+        "description": "Whether the wizard is open; nothing else, ever.",
+        "properties": {
+          "open": {
+            "title": "Open",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "open"
+        ],
+        "title": "SetupStatusOut",
+        "type": "object"
+      },
       "SignupDecisionIn": {
         "additionalProperties": false,
         "description": "Approve or reject a waiting account: the version the client read (409).",
@@ -19161,6 +20041,15 @@
         ],
         "title": "SkillVersionOut",
         "type": "object"
+      },
+      "SkipReason": {
+        "enum": [
+          "exists",
+          "archived",
+          "unknown"
+        ],
+        "title": "SkipReason",
+        "type": "string"
       },
       "SkippedOut": {
         "description": "`path`: the entry's name in the archive. `reason`: unsafe_path, not_markdown,\nexists, duplicate, too_deep, too_large, invalid_text, unreadable, no_page, or why an\nattachment was refused (type_not_allowed, type_mismatch, filename_invalid).",
@@ -20194,6 +21083,27 @@
           "new"
         ],
         "title": "SystemEntryOut",
+        "type": "object"
+      },
+      "SystemInfoOut": {
+        "properties": {
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/SettingGroupOut"
+            },
+            "title": "Groups",
+            "type": "array"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "groups"
+        ],
+        "title": "SystemInfoOut",
         "type": "object"
       },
       "SystemRole": {
@@ -22697,7 +23607,7 @@
   },
   "info": {
     "title": "to-herd-cats-ai",
-    "version": "1.0.0"
+    "version": "1.1.0"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -23376,6 +24286,90 @@
         "summary": "Update Calendar App",
         "tags": [
           "calendar sync"
+        ]
+      }
+    },
+    "/api/admin/demo": {
+      "get": {
+        "description": "Whether the demo is there, under way or failed, and whether loading it needs\nthe typed word and a backup first (`fresh`).",
+        "operationId": "demo_state_api_admin_demo_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DemoOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Demo State",
+        "tags": [
+          "demo"
+        ]
+      },
+      "post": {
+        "description": "Load the demo: a backup first where one can be made, then the people, \u201eTeam\nNord\u201c and its content through the public API; `backup.changed` tells each step.\n409 `demo.running`, `demo.exists`, `demo.backup_required`, `backup.already_running`;\n422 `demo.password_invalid`, `demo.confirm_required`.",
+        "operationId": "load_demo_api_admin_demo_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DemoLoadIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DemoLoadOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Load Demo",
+        "tags": [
+          "demo"
+        ]
+      }
+    },
+    "/api/admin/demo/lock-people": {
+      "post": {
+        "description": "Deactivate the demo people (their sessions end); idempotent.",
+        "operationId": "lock_demo_people_api_admin_demo_lock_people_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DemoOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Lock Demo People",
+        "tags": [
+          "demo"
         ]
       }
     },
@@ -24977,6 +25971,27 @@
         "summary": "Check Provider",
         "tags": [
           "oidc"
+        ]
+      }
+    },
+    "/api/admin/system": {
+      "get": {
+        "operationId": "get_system_info_api_admin_system_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SystemInfoOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get System Info",
+        "tags": [
+          "system"
         ]
       }
     },
@@ -40119,6 +41134,374 @@
         "summary": "Search",
         "tags": [
           "search"
+        ]
+      }
+    },
+    "/api/setup": {
+      "post": {
+        "description": "The organisation, its first owner and her session (the cookie); the wizard is\nclosed for good. 409 `setup.completed` when someone else finished first.",
+        "operationId": "complete_setup_api_setup_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetupIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Complete Setup",
+        "tags": [
+          "setup"
+        ]
+      }
+    },
+    "/api/setup/code": {
+      "post": {
+        "description": "204 when the code is right (the first step), 403 `setup.code_invalid`, 429\n`setup.limited`.",
+        "operationId": "check_setup_code_api_setup_code_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetupCodeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Check Setup Code",
+        "tags": [
+          "setup"
+        ]
+      }
+    },
+    "/api/setup/status": {
+      "get": {
+        "operationId": "setup_status_api_setup_status_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SetupStatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Setup Status",
+        "tags": [
+          "setup"
+        ]
+      }
+    },
+    "/api/skill-library": {
+      "get": {
+        "description": "The shipped skills by name, each with its state against the target's skills.",
+        "operationId": "list_library_api_skill_library_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "description": "the target space; none: organisation",
+            "in": "query",
+            "name": "space_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "the target space; none: organisation",
+              "title": "Space Id"
+            }
+          },
+          {
+            "description": "only this category",
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "product",
+                    "support",
+                    "marketing",
+                    "sales",
+                    "data",
+                    "people",
+                    "operations",
+                    "engineering",
+                    "design",
+                    "finance",
+                    "legal",
+                    "productivity"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "only this category",
+              "title": "Category"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_LibraryEntryOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Library",
+        "tags": [
+          "skills"
+        ]
+      }
+    },
+    "/api/skill-library/adopt": {
+      "post": {
+        "description": "Each named skill made in the target by the caller (version 1, not assigned);\na name the target holds is never overwritten. Each name is reported.",
+        "operationId": "adopt_from_library_api_skill_library_adopt_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LibraryAdoptIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryAdoptOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Adopt From Library",
+        "tags": [
+          "skills"
+        ]
+      }
+    },
+    "/api/skill-library/{name}": {
+      "get": {
+        "description": "One shipped skill with its text, source and licence; 404\n`skill_library.not_found` for a name the library lacks.",
+        "operationId": "get_library_entry_api_skill_library__name__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "title": "Name",
+              "type": "string"
+            }
+          },
+          {
+            "description": "the target space; none: organisation",
+            "in": "query",
+            "name": "space_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "the target space; none: organisation",
+              "title": "Space Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryEntryDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Library Entry",
+        "tags": [
+          "skills"
+        ]
+      }
+    },
+    "/api/skill-library/{name}/refresh": {
+      "post": {
+        "description": "The skill's description and content set to the library's (a new version) at\nits `version` (409 `skill.version_conflict`); 422 `skill_library.name_mismatch`\nfor a skill of another name.",
+        "operationId": "refresh_from_library_api_skill_library__name__refresh_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "title": "Name",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LibraryRefreshIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SkillDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Refresh From Library",
+        "tags": [
+          "skills"
         ]
       }
     },

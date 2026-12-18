@@ -13,6 +13,8 @@ import {
 import { SaveError } from '@/features/shared/forms'
 import { EmptyState, ErrorState, LoadingState, LoadMore } from '@/features/shared/states'
 import { formatBytes, formatDateTime } from '@/lib/format'
+import { useSystemInfo } from '@/features/admin/system/queries'
+import { settingOf } from './plan'
 import { archiveDownloadUrl, useArchives, useUploadArchive } from './queries'
 
 /** The archives in the backups directory: download, check, upload one from elsewhere. */
@@ -27,6 +29,7 @@ export function ArchivesSection({
   const archives = useArchives()
   const upload = useUploadArchive()
   const input = useRef<HTMLInputElement>(null)
+  const max = settingOf(useSystemInfo().data, 'HERD_BACKUP_UPLOAD_MAX_BYTES')?.value
 
   return (
     <section aria-labelledby="backup-archives" className="mt-10">
@@ -36,6 +39,11 @@ export function ArchivesSection({
             {t('backup.archives.title')}
           </h2>
           <p className="text-sm text-muted-foreground">{t('backup.archives.description')}</p>
+          <p id="backup-upload-hint" className="text-xs text-muted-foreground">
+            {typeof max === 'number'
+              ? t('backup.archives.uploadHint', { max: formatBytes(max, i18n.language) })
+              : t('backup.archives.uploadHintPlain')}
+          </p>
         </div>
         <Button
           variant="outline"
@@ -50,6 +58,7 @@ export function ArchivesSection({
           type="file"
           accept=".tar,application/x-tar"
           aria-label={t('backup.archives.file')}
+          aria-describedby="backup-upload-hint"
           className="sr-only"
           tabIndex={-1}
           onChange={(event) => {

@@ -1,0 +1,445 @@
+source:
+  repository: https://github.com/anthropics/knowledge-work-plugins
+  commit: f25a35d97b8f776bae5361a19172c4d23b7694d6
+  license: Apache-2.0
+skills:
+- name: competitive-brief
+  category: product
+  path: product-management/skills/competitive-brief/SKILL.md
+  upstream_sha256: 720916695f99a70e723be02d0123908c9c968ce56e1ffdeeb423014587017cd2
+  sha256: 200bb93d06f98c40fe5a3b36325ac63606332ed2e1f239e079acc2a23c1803eb
+  title:
+    de: Wettbewerbsanalyse
+    en: Competitive brief
+  summary:
+    de: Vergleicht Wettbewerber nach Funktionen, Positionierung, Stärken und Schwächen und leitet Folgen für die eigene Produktstrategie ab.
+    en: Compares competitors by features, positioning, strengths and weaknesses and draws the consequences for your own product strategy.
+- name: write-spec
+  category: product
+  path: product-management/skills/write-spec/SKILL.md
+  upstream_sha256: ca6670913878b4ac4582727562bfced5271492a5a800d934f68c9e7bc1cd4dcc
+  sha256: 312dcbb377f20258c3bd790ed8437d8e6b1048c4882ad4e72a7e9b48c575ba7b
+  title:
+    de: Spezifikation schreiben
+    en: Write a specification
+  summary:
+    de: Schreibt eine Anforderungsspezifikation mit Problem, Zielen, Nicht-Zielen, User Stories, priorisierten Anforderungen und Erfolgsmessung.
+    en: Writes a requirements specification with problem, goals, non-goals, user stories, prioritised requirements and success metrics.
+- name: roadmap-update
+  category: product
+  path: product-management/skills/roadmap-update/SKILL.md
+  upstream_sha256: bdb121e290b590d60b94bca84d1700a8803c78db9f68f2a28fd04ccfe8aceb9e
+  sha256: 14385c867136e1c243e2dc8a77e6d4e9df1a4646d7f4f08fb1a0f43576a692db
+  title:
+    de: Roadmap pflegen
+    en: Update a roadmap
+  summary:
+    de: 'Legt eine Roadmap an oder aktualisiert sie: Einträge, Status, Priorisierung mit RICE oder MoSCoW, Abhängigkeiten und Kapazität.'
+    en: 'Creates or updates a roadmap: items, status, prioritisation with RICE or MoSCoW, dependencies and capacity.'
+- name: sprint-planning
+  category: product
+  path: product-management/skills/sprint-planning/SKILL.md
+  upstream_sha256: c078d3f838c783e9ab53ca1a4b4c04dcd7930a55a995731b8c020cd656cb1edd
+  sha256: 6364495c2f8b892658c36f246664f9c64ee10bc5440fa9aaac9e6e03a8813875
+  title:
+    de: Sprint planen
+    en: Plan a sprint
+  summary:
+    de: Plant einen Sprint mit Ziel, Kapazität des Teams, priorisiertem Backlog, Risiken und Definition of Done.
+    en: Plans a sprint with a goal, the team's capacity, a prioritised backlog, risks and a definition of done.
+- name: stakeholder-update
+  category: product
+  path: product-management/skills/stakeholder-update/SKILL.md
+  upstream_sha256: bcdb8ee95dc34d025dcc3d98e7435c4dca45930581b3b7a8707f8770dd364e79
+  sha256: e3a55015c4dd9ae989a970c7ca2093f98946956c5236dc4b6b210ec669979c36
+  title:
+    de: Statusbericht für Beteiligte
+    en: Stakeholder update
+  summary:
+    de: Schreibt ein Update passend zur Zielgruppe, von der Geschäftsleitung bis zum Kundenkreis, mit Ampelstatus, Risiken und klaren Bitten.
+    en: Writes an update fitted to its audience, from leadership to customers, with a traffic-light status, risks and clear asks.
+- name: synthesize-research
+  category: product
+  path: product-management/skills/synthesize-research/SKILL.md
+  upstream_sha256: ae98c11102545c911a1ea5d8527be0e08a3db8e53327f2865f0db19bbb2d7e9c
+  sha256: c088c78bdedcc5e87cd8f78af531f3f811dce9b71a5396506ca56bf0b03b181f
+  title:
+    de: Forschung auswerten
+    en: Synthesise research
+  summary:
+    de: Fasst Interviews, Umfragen und Rückmeldungen zu Themen, Erkenntnissen mit Belegen, Personas und Empfehlungen zusammen.
+    en: Turns interviews, surveys and feedback into themes, findings with evidence, personas and recommendations.
+- name: ticket-triage
+  category: support
+  path: customer-support/skills/ticket-triage/SKILL.md
+  upstream_sha256: d0e5e95443e358ad2a74811b196071d10807ca95aa20351ab5760feeecee1294
+  sha256: 7b79fa097ab00332d9437e080b628d2f0a13f5cbddf3198388dc4957ab997c0e
+  title:
+    de: Anfrage einordnen
+    en: Triage a support request
+  summary:
+    de: Ordnet eine eingehende Kundenanfrage nach Kategorie und Priorität ein, prüft auf Dubletten, schlägt die Weiterleitung und eine erste Antwort vor.
+    en: Sorts an incoming customer request by category and priority, checks for duplicates and suggests routing and a first reply.
+- name: draft-response
+  category: support
+  path: customer-support/skills/draft-response/SKILL.md
+  upstream_sha256: 1a201228b75a98fc3b5d45090cb7443d50df204b2ee748bfc8970790a64f0026
+  sha256: a43112087bcfbf54308fc6d0b3dca420f30820db5cc2020203cdd3b8af25892e
+  title:
+    de: Kundenantwort entwerfen
+    en: Draft a customer reply
+  summary:
+    de: Entwirft eine Antwort an Kundschaft passend zu Lage, Beziehung und Kanal, mit Hinweisen, was vor dem Senden zu prüfen ist.
+    en: Drafts a reply to a customer fitted to the situation, relationship and channel, with notes on what to check before sending.
+- name: kb-article
+  category: support
+  path: customer-support/skills/kb-article/SKILL.md
+  upstream_sha256: cfc300f5ecc5128910a8ff04514d565a45ca9178bf1dc2a40cc40e2ce4db9292
+  sha256: 9ea908b55271a9be9410f28d568ca02d8f189d982b5ee8d9ac05d0728a440977
+  title:
+    de: Wissensartikel schreiben
+    en: Write a knowledge base article
+  summary:
+    de: 'Macht aus einer gelösten Anfrage einen auffindbaren Hilfeartikel: Anleitung, Fehlerbehebung, FAQ oder bekanntes Problem.'
+    en: 'Turns a resolved request into a findable help article: how-to, troubleshooting, FAQ or known issue.'
+- name: customer-escalation
+  category: support
+  path: customer-support/skills/customer-escalation/SKILL.md
+  upstream_sha256: 90c33574a41371e8e116aaf40237141adcd6075ef8bcb9de993de2b543867b3e
+  sha256: f8885f60800d89dc9e3d5764448b8d2011224ff7899aecddce56647246f556b3
+  title:
+    de: Eskalation vorbereiten
+    en: Prepare an escalation
+  summary:
+    de: Bündelt ein Kundenproblem zu einer Eskalation mit Auswirkung, Reproduktionsschritten, Ziel-Team und Nachverfolgung.
+    en: Packages a customer issue into an escalation with impact, reproduction steps, the target team and follow-up.
+- name: content-creation
+  category: marketing
+  path: marketing/skills/content-creation/SKILL.md
+  upstream_sha256: 17f0bfd536502a91c760accaa1ae6c0c76c3812973571729664133e282c5dded
+  sha256: 8523334c55319564a4d00cfa7f417a011e8f0ec1597fb2a41a8f3c87b1f8e0f9
+  title:
+    de: Leitfaden Marketinginhalte
+    en: Marketing content guide
+  summary:
+    de: Vorlagen und Regeln für Blog, soziale Medien, Newsletter, Landingpage, Pressemitteilung und Fallstudie, mit SEO und Handlungsaufrufen.
+    en: Templates and rules for blog, social media, newsletter, landing page, press release and case study, with SEO and calls to action.
+- name: draft-content
+  category: marketing
+  path: marketing/skills/draft-content/SKILL.md
+  upstream_sha256: 0bfe029dcc039ff71a76b0fec3c5d900fba0e447eb9dcd505ab25b14be3577fd
+  sha256: 04bf2a2cde1f0365c59ed769ce182c153e635643d2ba4605dbed142c9c8f3269
+  title:
+    de: Marketingtext entwerfen
+    en: Draft marketing content
+  summary:
+    de: Entwirft einen Marketingtext nach Art, Zielgruppe, Kernbotschaften und Ton, mit SEO-Hinweisen und Vorschlägen für nächste Schritte.
+    en: Drafts a piece of marketing content by type, audience, key messages and tone, with SEO notes and suggested next steps.
+- name: campaign-plan
+  category: marketing
+  path: marketing/skills/campaign-plan/SKILL.md
+  upstream_sha256: f0b146074b64ee0fd52f7864e30191eab83878c8c1e3e7cf24754e13c7dbfad3
+  sha256: 2af2057b33475dd442936092a376e7f9c0e7da68a7082bd57c2701341b65c852
+  title:
+    de: Kampagne planen
+    en: Plan a campaign
+  summary:
+    de: Erstellt ein Kampagnen-Briefing mit Ziel, Zielgruppe, Botschaften, Kanälen, Redaktionsplan, Budget und Kennzahlen.
+    en: Creates a campaign brief with goal, audience, messages, channels, content calendar, budget and metrics.
+- name: brand-review
+  category: marketing
+  path: marketing/skills/brand-review/SKILL.md
+  upstream_sha256: 759f29397a908c32521080247292a4e1c52ac01643bea70ccd6e807e86c1fa4b
+  sha256: 94cbc15d8232a276ebbac6b7c40007e855aec05539eab8bb6db422c4c17cb2e0
+  title:
+    de: Markenprüfung
+    en: Brand review
+  summary:
+    de: Prüft Inhalte gegen Markenstimme, Stilregeln und Botschaften, markiert Abweichungen und rechtlich heikle Aussagen und schlägt Fassungen vor.
+    en: Checks content against brand voice, style rules and messaging, flags deviations and legally risky claims and suggests revisions.
+- name: sql-queries
+  category: data
+  path: data/skills/sql-queries/SKILL.md
+  upstream_sha256: dbd5a5e2d563d83ca6d4d033206f285f503296eabff4a35545cdb4cb5302bd9a
+  sha256: 7855417d09ca4ec81502f78e8d6b0363e650dfdfbbda7eddf3537da86febd65d
+  title:
+    de: SQL-Nachschlagewerk
+    en: SQL reference
+  summary:
+    de: Hinweise für korrektes, schnelles und lesbares SQL in den gängigen Dialekten, mit Mustern für Fenster, Kohorten, Trichter und Dubletten.
+    en: Guidance for correct, fast and readable SQL across common dialects, with patterns for windows, cohorts, funnels and duplicates.
+- name: write-query
+  category: data
+  path: data/skills/write-query/SKILL.md
+  upstream_sha256: 4c7ef791db1f23504c457cc52de0d8855d26f176d5acf037260deb1b98e5e34e
+  sha256: 5393590a6727fad3c0c8cf23c1361e0714620df6bd48b9dc1b40e5e135700349
+  title:
+    de: SQL-Abfrage schreiben
+    en: Write an SQL query
+  summary:
+    de: Schreibt aus einer Beschreibung eine SQL-Abfrage für den gewählten Dialekt, erklärt ihre Teile und nennt Hinweise zur Leistung.
+    en: Writes an SQL query from a description for the chosen dialect, explains its parts and adds notes on performance.
+- name: statistical-analysis
+  category: data
+  path: data/skills/statistical-analysis/SKILL.md
+  upstream_sha256: 91a15cfc144efffcd622b09827362a73993a3ff30e3a78114801832477c9f8a0
+  sha256: 487b61082f3ad372f8dcbc8ddfcb25bbf2fa30f8fb933b77790e4dc37e481fff
+  title:
+    de: Statistische Auswertung
+    en: Statistical analysis
+  summary:
+    de: Beschreibende Statistik, Trends, Ausreißer und Hypothesentests, mit Warnungen vor typischen Fehlschlüssen.
+    en: Descriptive statistics, trends, outliers and hypothesis tests, with warnings about common fallacies.
+- name: validate-data
+  category: data
+  path: data/skills/validate-data/SKILL.md
+  upstream_sha256: 1e424822043480375b80aef9416227b1c8083af749ca536568716265f79ca54b
+  sha256: f0b83d15df33be57afe1eee53bb4a0e7c87aa59a8d2f062cb845af750b663c0a
+  title:
+    de: Analyse vor dem Teilen prüfen
+    en: Check an analysis before sharing
+  summary:
+    de: Prüft eine Auswertung auf Methode, Rechenfehler, Verzerrungen und Darstellung und gibt eine Einschätzung, ob sie geteilt werden kann.
+    en: Checks an analysis for method, calculation errors, biases and presentation and judges whether it is ready to share.
+- name: interview-prep
+  category: people
+  path: human-resources/skills/interview-prep/SKILL.md
+  upstream_sha256: c687311babdeccf086aa5f6d86dcbfc3a9d1b8bb7124f072450ffa4315d98c4c
+  sha256: 2c772eea591ea0438890749eef6f6de9d1b3cbebc3e816d7b268334b1d0fd3c2
+  title:
+    de: Vorstellungsgespräch vorbereiten
+    en: Prepare an interview
+  summary:
+    de: Erstellt einen strukturierten Gesprächsleitfaden mit Kompetenzen, Fragen, Bewertungsbogen und Vorlage für die Nachbesprechung.
+    en: Creates a structured interview kit with competencies, questions, a scorecard and a debrief template.
+- name: performance-review
+  category: people
+  path: human-resources/skills/performance-review/SKILL.md
+  upstream_sha256: a34e3f49e7c8619f07fd218cb2b6a6d57572dd7a0a78c72977dcd1739578e588
+  sha256: 70af67827ce88913674825c55c46c59a844c85dd5cdaf734ca7cb69f0e14cf05
+  title:
+    de: Mitarbeitergespräch vorbereiten
+    en: Prepare a performance review
+  summary:
+    de: Vorlagen für Selbsteinschätzung, Beurteilung durch die Führungskraft und Kalibrierung, mit Hinweisen für gutes Feedback.
+    en: Templates for self-assessment, manager review and calibration, with guidance on good feedback.
+- name: onboarding
+  category: people
+  path: human-resources/skills/onboarding/SKILL.md
+  upstream_sha256: c9210cdd00f8c2998a01c6d1310a8742aafa82a5861fb7c1c18686b72a56da97
+  sha256: 42f186c5baddf15a77154721a8790ad0ffb95f60d267f4d686a52b395cc5857a
+  title:
+    de: Einarbeitung planen
+    en: Plan onboarding
+  summary:
+    de: 'Plant die Einarbeitung einer neuen Person: Vorbereitung, erster Tag, erste Woche, Ziele für 30, 60 und 90 Tage und Ansprechpersonen.'
+    en: 'Plans onboarding for a new team member: preparation, first day, first week, 30-, 60- and 90-day goals and contacts.'
+- name: policy-lookup
+  category: people
+  path: human-resources/skills/policy-lookup/SKILL.md
+  upstream_sha256: 5fc79b5e81922431b5665d33552dcce7de499e2680b4a81720cb4e2a68015edf
+  sha256: 238f16491e5a4c30a19c627490d2ad7125470b2b075a5967a36c4c382d7e2e90
+  title:
+    de: Richtlinie nachschlagen
+    en: Look up a policy
+  summary:
+    de: Beantwortet Fragen zu Richtlinien und Leistungen in einfacher Sprache, mit Zitat, Quelle und Ansprechperson für Sonderfälle.
+    en: Answers questions about policies and benefits in plain language, with the quoted text, its source and a contact for special cases.
+- name: process-doc
+  category: operations
+  path: operations/skills/process-doc/SKILL.md
+  upstream_sha256: fceeeddb363e813ba831f9f2de1adb4c7e45ad179366bbb9ea9e40377abe96a9
+  sha256: 3dfcba6cb11d0e9a2f8f54285be83e2d281d235293afbeb441f4a354dce33a9e
+  title:
+    de: Prozess dokumentieren
+    en: Document a process
+  summary:
+    de: Beschreibt einen Ablauf als Standardvorgehen mit Zweck, Rollen (RACI), Schritten, Ausnahmen und Kennzahlen.
+    en: Writes up a process as a standard operating procedure with purpose, roles (RACI), steps, exceptions and metrics.
+- name: runbook
+  category: operations
+  path: operations/skills/runbook/SKILL.md
+  upstream_sha256: c5c3eaa4c22fff96ec7239ce67eb3e100661b20a2818749e2f7ee21787233185
+  sha256: c9a102a9ddd4efe966a5efaae8508cc0cfc8a90030a3ed8e1925497bb3bc51e5
+  title:
+    de: Betriebsanleitung schreiben
+    en: Write a runbook
+  summary:
+    de: Schreibt eine Schritt-für-Schritt-Anleitung für eine wiederkehrende Aufgabe, mit erwarteten Ergebnissen, Fehlerbehebung, Rückweg und Eskalation.
+    en: Writes a step-by-step guide for a recurring task, with expected results, troubleshooting, rollback and escalation.
+- name: status-report
+  category: operations
+  path: operations/skills/status-report/SKILL.md
+  upstream_sha256: 8c3a21075294a5c5b7a1a7930613e53f0afbdbc12cf9e05d4bd08e6950c0a0d9
+  sha256: bb0be8434a137d62486ec034200945619ab6338dd6744203cdbf368c4786a4f7
+  title:
+    de: Statusbericht
+    en: Status report
+  summary:
+    de: Erstellt einen Statusbericht mit Kennzahlen, Erfolgen, laufenden Arbeiten, Risiken, offenen Entscheidungen und Prioritäten.
+    en: Creates a status report with metrics, wins, work in progress, risks, open decisions and priorities.
+- name: risk-assessment
+  category: operations
+  path: operations/skills/risk-assessment/SKILL.md
+  upstream_sha256: 82e29810a762c396a56f92bbd5c5afd252f7a07c6be69a246c28f7b82c4086d9
+  sha256: 51a855f4d175103863c02dd13ba924fd8bdc885c95a588a1726929cf2fae3b8e
+  title:
+    de: Risiken bewerten
+    en: Assess risks
+  summary:
+    de: Erfasst betriebliche Risiken nach Wahrscheinlichkeit und Auswirkung und führt sie mit Maßnahmen und Verantwortlichen in einem Register.
+    en: Records operational risks by likelihood and impact and keeps them in a register with mitigations and owners.
+- name: code-review
+  category: engineering
+  path: engineering/skills/code-review/SKILL.md
+  upstream_sha256: 6303932f1b301c614a6f5a0099cd87a19e1cd1b7cbfa1a1e11e996edbca6426b
+  sha256: f0c7baf21e1144230d6f9b5e154b06abfe58c270c4a600d3f7e4ba413376bffe
+  title:
+    de: Code-Review
+    en: Code review
+  summary:
+    de: Prüft Codeänderungen auf Sicherheit, Leistung, Korrektheit und Wartbarkeit und gibt Befunde mit Schweregrad und Vorschlägen.
+    en: Reviews code changes for security, performance, correctness and maintainability, with findings by severity and suggestions.
+- name: debug
+  category: engineering
+  path: engineering/skills/debug/SKILL.md
+  upstream_sha256: e50bb92cbcb2715139f3a3cb9ff282a8f0f9ae794f8f35d81338654e2601d32a
+  sha256: b351b6db016dc8786e8997576b1151cbaf5ae346d47d94ed93baab1490a53fb5
+  title:
+    de: Fehler systematisch suchen
+    en: Debug systematically
+  summary:
+    de: 'Führt durch die Fehlersuche: nachstellen, eingrenzen, Ursache finden, beheben und künftige Fehler verhindern.'
+    en: 'Guides a debugging session: reproduce, isolate, find the root cause, fix it and prevent it from returning.'
+- name: incident-response
+  category: engineering
+  path: engineering/skills/incident-response/SKILL.md
+  upstream_sha256: 9eaa7a974c90395ac7116e82710f74546f38e69f735d78f684ee13fd79646e9a
+  sha256: d148381b953fe55d4d2fbb83618269c2efe1f173ef29ea437a88f142fa2841be
+  title:
+    de: Störung bearbeiten
+    en: Handle an incident
+  summary:
+    de: Begleitet eine Störung von der Einstufung über Statusmeldungen bis zur schuldfreien Nachbetrachtung mit Maßnahmen.
+    en: Takes an incident from triage through status updates to a blameless postmortem with actions.
+- name: architecture
+  category: engineering
+  path: engineering/skills/architecture/SKILL.md
+  upstream_sha256: de7db3170a3ae1a894c70ef6cb555fe15618ed9b9674d20895eda3d2a0a5f9a2
+  sha256: d26022e65a66b3d50e9258190e3962b404014d3dd5fcda46fa46e5d3a292ffa2
+  title:
+    de: Architekturentscheidung
+    en: Architecture decision
+  summary:
+    de: Hält eine Architekturentscheidung als ADR fest oder bewertet einen Entwurf, mit Optionen, Abwägungen und Folgen.
+    en: Records an architecture decision as an ADR or evaluates a design, with options, trade-offs and consequences.
+- name: documentation
+  category: engineering
+  path: engineering/skills/documentation/SKILL.md
+  upstream_sha256: 1d469418f786a05be83d2a05f04d68788aeed584d13863a650f5ad73c6c4cf50
+  sha256: 64d971bec5aadffa249661d1a677a60b43a5a4e8faab2c9c74876f2f646d7bc8
+  title:
+    de: Technische Dokumentation
+    en: Technical documentation
+  summary:
+    de: Gliederungen und Grundsätze für README, API-Dokumentation, Betriebsanleitung, Architekturdokument und Einarbeitungsleitfaden.
+    en: Outlines and principles for READMEs, API docs, runbooks, architecture documents and onboarding guides.
+- name: testing-strategy
+  category: engineering
+  path: engineering/skills/testing-strategy/SKILL.md
+  upstream_sha256: 5c5e95830754bbdd838213fa05fc8f07523f591fd558fd3c86031ffd479f7a9e
+  sha256: 1562745072725f8cdf1c393d1c3780068937e1892fe806bbefd2d190ac429761
+  title:
+    de: Teststrategie
+    en: Testing strategy
+  summary:
+    de: Entwirft eine Teststrategie mit Testarten je Bereich, Abdeckungszielen und Beispielfällen und benennt Lücken.
+    en: Designs a testing strategy with test types per area, coverage targets and example cases, and names the gaps.
+- name: ux-copy
+  category: design
+  path: design/skills/ux-copy/SKILL.md
+  upstream_sha256: d46a00a62ec637e9ca9d5f7823ea3e0a4ec26dffc53bb5035f59b48ebfcdcde7
+  sha256: 844ccbbf62255746c3239e3de2bd0fc23f1e0c404ecfedcbbb5fc7cbe00e6690
+  title:
+    de: Oberflächentexte
+    en: Interface copy
+  summary:
+    de: 'Schreibt oder prüft Texte einer Oberfläche: Schaltflächen, Fehlermeldungen, leere Zustände, Bestätigungen, mit Alternativen und Begründung.'
+    en: 'Writes or reviews interface copy: buttons, error messages, empty states and confirmations, with alternatives and rationale.'
+- name: accessibility-review
+  category: design
+  path: design/skills/accessibility-review/SKILL.md
+  upstream_sha256: ef42982af0d51238dda2ab16d08626712891bdd41864876c32d1e7b13fb3124f
+  sha256: 5555fb195f9e333335dc18eb8adb09fd0c44e5e1fc337b77a262bb8cc804b789
+  title:
+    de: Barrierefreiheit prüfen
+    en: Accessibility review
+  summary:
+    de: 'Prüft einen Entwurf oder eine Seite gegen WCAG 2.1 AA: Kontrast, Tastatur, Screenreader, mit priorisierten Korrekturen.'
+    en: 'Audits a design or page against WCAG 2.1 AA: contrast, keyboard and screen reader, with prioritised fixes.'
+- name: user-research
+  category: design
+  path: design/skills/user-research/SKILL.md
+  upstream_sha256: fa18fc13d0f44aa869102962ef9466417ade726d659465195a40fbcf08cee156
+  sha256: 479b90a0b75d3c843ceee1673b7b113518d7c345bcf1bfeb1da0bb0e55ccdc2d
+  title:
+    de: Nutzerforschung
+    en: User research
+  summary:
+    de: 'Hilft Nutzerforschung zu planen, durchzuführen und auszuwerten: Methoden, Gesprächsleitfaden und Auswertungsrahmen.'
+    en: 'Helps plan, run and analyse user research: methods, an interview guide and analysis frameworks.'
+- name: variance-analysis
+  category: finance
+  path: finance/skills/variance-analysis/SKILL.md
+  upstream_sha256: 467db7de3fb118550d013409254e2d4a9f87385a661e154655bf3431919b0ba1
+  sha256: 690a629194a92ce5da6ee4d5fe73d373389f7a1767d2bd7779fa8741f657d749
+  title:
+    de: Abweichungsanalyse
+    en: Variance analysis
+  summary:
+    de: Zerlegt Abweichungen zwischen Plan, Prognose und Ist, setzt Wesentlichkeitsschwellen und schreibt Erklärungen mit Brückendarstellung.
+    en: Breaks down variances between budget, forecast and actuals, sets materiality thresholds and writes explanations with a bridge.
+- name: close-management
+  category: finance
+  path: finance/skills/close-management/SKILL.md
+  upstream_sha256: 6c2df93bcd15eddf65017445fa44f3eb0b16a755711a5e0602d73ca595e73732
+  sha256: 488da2f27a9a45cec78ac5c1c64c2f06fa4cca8bd4be4ed2ac52bc138a256d20
+  title:
+    de: Monatsabschluss steuern
+    en: Manage the month-end close
+  summary:
+    de: Checkliste, Reihenfolge und Abhängigkeiten des Monatsabschlusses, mit Statusverfolgung und Ideen für einen schnelleren Abschluss.
+    en: Checklist, sequence and dependencies of the month-end close, with status tracking and ideas for a faster close.
+- name: legal-risk-assessment
+  category: legal
+  path: legal/skills/legal-risk-assessment/SKILL.md
+  upstream_sha256: 9f7985e3a98ac8419b52067cdaa1b72f754fa38c20489e7f0bf9de36347d4d89
+  sha256: 637f5f79810b29670500941d30051a0200d8b84b139a3e89e0d887fee9545c22
+  title:
+    de: Rechtliche Risiken bewerten
+    en: Assess legal risks
+  summary:
+    de: Bewertet rechtliche Risiken nach Schwere und Wahrscheinlichkeit, empfiehlt Maßnahmen und sagt, wann externer Rat nötig ist.
+    en: Rates legal risks by severity and likelihood, recommends actions and says when outside counsel is needed.
+- name: compliance-check
+  category: legal
+  path: legal/skills/compliance-check/SKILL.md
+  upstream_sha256: 8dff8ebe7eda9ad5e38f3faf1016a7fc1eeba65bcdb7f5ae45ea507824bbc1c2
+  sha256: 45a0bbc13d80b6d5ddc0924412c5f18a11b40cb9ffa3a551d4fa85ec304d5bba
+  title:
+    de: Compliance prüfen
+    en: Compliance check
+  summary:
+    de: Prüft ein Vorhaben auf Datenschutz- und andere Vorgaben, mit Anforderungen, Risiken, nötigen Freigaben und Prüflisten.
+    en: Checks a plan against privacy and other rules, with requirements, risks, the sign-offs needed and checklists.
+- name: meeting-briefing
+  category: legal
+  path: legal/skills/meeting-briefing/SKILL.md
+  upstream_sha256: 4d19bc2ddb2138d1b306b150c5d0900ce0a398d5ab690b8eba8101ef33d98baa
+  sha256: ef34b0590f27347a6d5e9fc80298325a6e4ed131cffaa9854af1cdde023d4de3
+  title:
+    de: Besprechung vorbereiten
+    en: Meeting briefing
+  summary:
+    de: 'Bereitet eine Besprechung mit rechtlichem Bezug vor: Teilnehmende, Hintergrund, offene Punkte, Gesprächspunkte und Aufgaben danach.'
+    en: 'Prepares a meeting with legal relevance: participants, background, open issues, talking points and follow-up actions.'

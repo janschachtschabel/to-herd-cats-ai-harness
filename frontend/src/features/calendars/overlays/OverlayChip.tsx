@@ -12,7 +12,8 @@ const ICON = { tickets: Ticket, sprints: IterationCcw, automations: CalendarCloc
 /** One overlay (plan M10 decision 16) as a link to what it shows: the ticket, the
  *  space's sprints, the automation. Drawn apart from events (dashed outline, an icon,
  *  no calendar tone); its name starts with its visible text and says what it is.
- *  `line`: a day of the month or the all-day row; `row`: a line of the agenda. */
+ *  `line`: a day of the month or the all-day row; `row`: a line of the agenda, where a
+ *  sprint stands once and names its days. */
 export function OverlayChip({
   overlay,
   zone,
@@ -32,12 +33,16 @@ export function OverlayChip({
         new Date(overlay.at),
       )
     : null
+  const days =
+    overlay.kind === 'sprints' && variant === 'row'
+      ? ` · ${formatDays(overlay.starts_on, overlay.ends_on, locale)}`
+      : ''
   const shown =
     overlay.kind === 'tickets'
       ? `${overlay.ref} ${overlay.title}`
-      : (time ? `${time} ` : '') + overlay.title
+      : (time ? `${time} ` : '') + overlay.title + days
   const what =
-    overlay.kind === 'sprints'
+    overlay.kind === 'sprints' && !days
       ? t('calendar.overlays.sprintOn', {
           days: formatDays(overlay.starts_on, overlay.ends_on, locale),
         })

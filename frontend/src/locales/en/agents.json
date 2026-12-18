@@ -16,9 +16,9 @@
       },
       "explain": {
         "1": "Reads pages, tickets and the conversation, and answers. Changes nothing.",
-        "2": "Reads like level 1, proposes changes to pages, proposes events, comments and creates tickets. A person accepts proposals.",
+        "2": "Reads like level 1, proposes changes to pages, proposes events, drafts e-mails, comments and creates tickets. A person accepts proposals; a draft is not sent.",
         "3": "Like level 2, writes pages and events directly (only in spaces that allow it), hands tickets on and writes messages in conversations it is a member of.",
-        "4": "Like level 3, and may also use writing tools of external servers and invite outside addresses to events in a calendar linked with Google. Every such call waits for the asking person to release exactly these arguments."
+        "4": "Like level 3, and may also use writing tools of external servers, invite outside addresses to events in a calendar linked with Google and send e-mail drafts. Every such call waits for the asking person to release exactly these arguments or exactly this e-mail."
       },
       "withheld": "Only an admin gives higher levels.",
       "save": "Save level"
@@ -84,7 +84,9 @@
         "propose_event": "Propose an event",
         "create_event": "Create an event",
         "update_event": "Change an event",
-        "invite_external": "Invite outside addresses"
+        "invite_external": "Invite outside addresses",
+        "draft_mail": "Draft an e-mail",
+        "send_mail": "Send an e-mail"
       },
       "external": {
         "group": "External tools · {{server}}",
@@ -103,7 +105,7 @@
     },
     "spaces": {
       "title": "Spaces",
-      "hint": "The agent works here with the role shown. Members are added in a space's settings.",
+      "hint": "Here the agent works with the role named. It becomes a member in a space's settings (space → Members).",
       "listLabel": "Spaces of the agent",
       "empty": "In no space yet. It still reads open spaces."
     },

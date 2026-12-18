@@ -212,6 +212,18 @@ class BackupRunRepository:
         )
         return found is not None
 
+    async def backup_running(self) -> bool:
+        """Whether some process holds the backup lock in this database (a backup runs,
+        a worker's take-up of a request among them); read from `pg_locks`, never
+        taken (review RM-5)."""
+        query = text(
+            "SELECT EXISTS (SELECT 1 FROM pg_locks WHERE locktype = 'advisory'"
+            " AND granted AND objsubid = 1"
+            " AND database = (SELECT oid FROM pg_database WHERE datname = current_database())"
+            " AND ((classid::bigint << 32) | objid::bigint) = hashtextextended(:lock, 0))"
+        )
+        return bool(await self.session.scalar(query, {"lock": BACKUP_LOCK}))
+
     async def oldest_request(self, since: datetime) -> uuid.UUID | None:
         """The oldest administrator's request made since `since` still waiting (or
         whose worker died: it is taken up again), over every organisation."""

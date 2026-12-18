@@ -21,19 +21,24 @@
   `mail.unknown_discarded` with ids only). An ended draft goes 30 days after it ended
   (`core/retention.py`).
 - `list`: the mailbox's drafts but the discarded, newest first, paged by id.
+- An agent's run (task 19, `agents/toolbox/mail_writing.py`) makes one through
+  `create(..., by=, reply=)`: written for the agent (`author_type` `agent`, its run in
+  `run_id`), with the run's actor's rights; a reply names its ids (`Replying`, from
+  the mail the run read or the ticket's ref) without reading the mailbox.
 Rights: `draft_reach.py`. Nothing of a draft's content is audited, logged or put in an
 event."""
 
 import uuid
 from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
 from datetime import datetime
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.access import Actor
+from app.core.authorship import Authorship, acting
 from app.core.errors import Conflict, ValidationFailed
 from app.core.pagination import Page, PageParams, decode_id_cursor, id_page
-from app.core.principal import PrincipalType
 from app.modules.audit.recorder import record
 from app.modules.mail import draft_reach
 from app.modules.mail import live as mail_live
@@ -62,6 +67,16 @@ def wrong_state(draft: MailDraft, now: datetime) -> Conflict:
     return Conflict(code=STATE, details={"state": state_at(draft, now).value})
 
 
+@dataclass(frozen=True, slots=True)
+class Replying:
+    """What a new draft answers, named without reading the mailbox (an agent's reply,
+    task 19): the mail's `Message-ID` (checked as `compose` writes it) and the ticket's
+    ref it was taken over as."""
+
+    in_reply_to: str | None
+    mail_ref_id: uuid.UUID | None = None
+
+
 def _addresses(people: list[DraftPerson]) -> list[Address]:
     return [Address(person.name, person.address) for person in people]
 
@@ -73,12 +88,31 @@ class DraftService:
         self.session = session
         self.between = between or session.commit
 
-    async def create(self, actor: Actor, mailbox_id: uuid.UUID, data: DraftIn) -> MailDraft:
+    async def create(
+        self,
+        actor: Actor,
+        mailbox_id: uuid.UUID,
+        data: DraftIn,
+        *,
+        by: Authorship | None = None,
+        reply: Replying | None = None,
+    ) -> MailDraft:
+        """A new mail; `by`: written for an agent's run (task 19), `reply`: what it
+        answers (its `References` the one id)."""
         await mailbox_for(self.session, actor, mailbox_id)
+        answers = reply.in_reply_to if reply is not None else None
         draft = checked(
-            outgoing(_addresses(data.to), _addresses(data.cc), data.subject, data.text, None, ())
+            outgoing(
+                _addresses(data.to),
+                _addresses(data.cc),
+                data.subject,
+                data.text,
+                answers,
+                (answers,) if answers else (),
+            )
         )
-        return await self._made(actor, mailbox_id, draft, None)
+        ref_id = reply.mail_ref_id if reply is not None else None
+        return await self._made(actor, mailbox_id, draft, None, ref_id, by=by)
 
     async def reply(
         self,
@@ -109,6 +143,8 @@ class DraftService:
         draft: Outgoing,
         thread: str | None,
         mail_ref_id: uuid.UUID | None = None,
+        *,
+        by: Authorship | None = None,
     ) -> MailDraft:
         box = await mailbox_for(self.session, actor, mailbox_id, lock=True)
         if box.address is None:
@@ -120,11 +156,12 @@ class DraftService:
             message_id = new_message_id(box.address.rpartition("@")[2])
         except InvalidOutgoing as refused:
             raise ValidationFailed(code=refused.code) from None
+        author = by.principal if by is not None else actor.principal
         row = MailDraft(
             org_id=actor.org_id,
             mailbox_id=box.id,
-            author_type=PrincipalType.USER.value,
-            author_id=actor.principal.id,
+            author_type=author.type.value,
+            author_id=author.id,
             to=stored(draft.to),
             cc=stored(draft.cc),
             subject=draft.subject,
@@ -135,9 +172,14 @@ class DraftService:
             message_id=message_id,
             state=DraftState.DRAFT.value,
             mail_ref_id=mail_ref_id,
+            run_id=by.run_id if by is not None else None,
         )
         made = await drafts.add(row)
-        await mail_live.draft_changed(self.session, actor.org_id, box.id, box.space_id, actor)
+        who = acting(actor, by)
+        owner = box.owner_id if by is not None and by.run_id is not None else None
+        await mail_live.draft_changed(
+            self.session, actor.org_id, box.id, box.space_id, who, owner_id=owner
+        )
         return made
 
     async def get(self, actor: Actor, draft_id: uuid.UUID) -> MailDraft:

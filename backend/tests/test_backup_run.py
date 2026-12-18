@@ -276,3 +276,28 @@ async def test_backup_gauges_are_zero_before_the_first_backup(real_db: RealDb) -
     assert _gauge("herd_backup_last_success_timestamp_seconds") == 0
     assert _gauge("herd_backup_last_bytes") == 0
     assert _gauge("herd_backup_alert_after_seconds") == 26 * 3600
+
+
+async def test_a_failing_read_of_the_demo_archive_neither_skips_offsite_nor_deletes(
+    real_db: RealDb, settings: Settings, restic: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Re-check RC-G3: reading `demo_load` after a good archive may fail (a blip, a
+    database not yet migrated); the run still pushes offsite and records it, and the
+    local retention deletes nothing, as it cannot know which archive to spare."""
+    one = settings.model_copy(
+        update={"backup_keep_daily": 1, "backup_keep_weekly": 0, "backup_keep_monthly": 0}
+    )
+    at = FIRST + timedelta(days=1)
+    clock = SettableClock(at)
+    assert (await run_backup(one, clock, trigger=BackupTrigger.SCHEDULE)).state == "ok"
+    clock.advance(timedelta(days=1))
+
+    async def broken(_session: object) -> set[str]:
+        raise RuntimeError("database not there")
+
+    monkeypatch.setattr("app.ops.cli_run.demo_archives", broken)
+    outcome = await run_backup(one, clock, trigger=BackupTrigger.SCHEDULE)
+    assert (outcome.state, outcome.offsite) == (BackupState.OK, OffsiteState.OK)
+    assert len(list(one.backup_dir.glob("*.tar"))) == 2
+    runs = await _runs(real_db)
+    assert [r.offsite_state for r in runs] == ["ok", "ok"]

@@ -1,0 +1,375 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Schichten und Ereignisse",
+    "output": "schichten.html",
+    "locale": "de",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/janschachtschabel/to-herd-cats-ai-harness",
+      "provider": "github",
+      "link_mode": "local-only",
+      "revision": "df96a39ceb21df2cdfe720fb2ca31a39b3cabf68"
+    },
+    "translations": {
+      "page.title": "{title} – Diagramm",
+      "legend.title": "Legende",
+      "diagram.description.architecture": "Ein Architekturdiagramm von to-herd-cats-ai, gezeichnet mit Archify.",
+      "legend.architecture.frontend": "Oberfläche",
+      "legend.architecture.backend": "Prozess",
+      "legend.architecture.database": "Speicher",
+      "legend.architecture.cloud": "Plattform",
+      "legend.architecture.security": "Schutz",
+      "legend.architecture.messagebus": "Ereignisse",
+      "legend.architecture.external": "Außerhalb",
+      "node.focus": "{label} hervorheben",
+      "node.focus.detail": "{label} hervorheben, {detail}",
+      "node.context.architecture": "Baustein"
+    }
+  },
+  "components": [
+    {
+      "id": "browser",
+      "type": "frontend",
+      "label": "Browser",
+      "sublabel": "eine EventSource je Tab",
+      "pos": [
+        40,
+        40
+      ],
+      "size": [
+        170,
+        62
+      ],
+      "sources": [
+        {
+          "path": "frontend/src/lib/live.ts",
+          "line": 3,
+          "end_line": 4
+        }
+      ]
+    },
+    {
+      "id": "router",
+      "type": "backend",
+      "label": "Router (API)",
+      "sublabel": "prüft, übersetzt",
+      "pos": [
+        300,
+        40
+      ],
+      "size": [
+        170,
+        62
+      ],
+      "sources": [
+        {
+          "path": "backend/app/modules/spaces/router.py",
+          "line": 21,
+          "end_line": 53
+        }
+      ]
+    },
+    {
+      "id": "service",
+      "type": "backend",
+      "label": "Service",
+      "sublabel": "Regeln, Rechte",
+      "pos": [
+        590,
+        40
+      ],
+      "size": [
+        170,
+        62
+      ],
+      "sources": [
+        {
+          "path": "backend/app/modules/spaces/service.py",
+          "line": 40,
+          "end_line": 40
+        }
+      ]
+    },
+    {
+      "id": "repository",
+      "type": "backend",
+      "label": "Repository",
+      "sublabel": "einziger Ort für SQL",
+      "pos": [
+        850,
+        40
+      ],
+      "size": [
+        170,
+        62
+      ],
+      "sources": [
+        {
+          "path": "backend/app/modules/spaces/repository.py",
+          "line": 49,
+          "end_line": 49
+        }
+      ]
+    },
+    {
+      "id": "db",
+      "type": "database",
+      "label": "PostgreSQL",
+      "sublabel": "Tabellen",
+      "pos": [
+        1110,
+        40
+      ],
+      "size": [
+        170,
+        62
+      ],
+      "sources": [
+        {
+          "path": "backend/app/core/db.py",
+          "line": 1,
+          "end_line": 1
+        }
+      ]
+    },
+    {
+      "id": "outbox",
+      "type": "messagebus",
+      "label": "Outbox",
+      "sublabel": "event_outbox, nur IDs",
+      "pos": [
+        590,
+        210
+      ],
+      "size": [
+        170,
+        62
+      ],
+      "sources": [
+        {
+          "path": "backend/app/core/outbox.py",
+          "line": 1,
+          "end_line": 14
+        }
+      ]
+    },
+    {
+      "id": "dispatcher",
+      "type": "backend",
+      "label": "Dispatcher (Worker)",
+      "sublabel": "eine Spur je Handler",
+      "pos": [
+        590,
+        380
+      ],
+      "size": [
+        170,
+        62
+      ],
+      "sources": [
+        {
+          "path": "backend/app/worker/dispatcher.py",
+          "line": 1,
+          "end_line": 6
+        },
+        {
+          "path": "backend/app/worker/main.py",
+          "line": 1,
+          "end_line": 10
+        }
+      ]
+    },
+    {
+      "id": "handler",
+      "type": "backend",
+      "label": "Handler (Worker)",
+      "sublabel": "mindestens einmal",
+      "pos": [
+        340,
+        380
+      ],
+      "size": [
+        170,
+        62
+      ],
+      "sources": [
+        {
+          "path": "backend/app/worker/registry.py",
+          "line": 43,
+          "end_line": 61
+        },
+        {
+          "path": "backend/app/modules/messaging/live_publish.py",
+          "line": 1,
+          "end_line": 2
+        }
+      ]
+    },
+    {
+      "id": "livehub",
+      "type": "backend",
+      "label": "Live-Hub (API)",
+      "sublabel": "LISTEN, Rechte je Stapel",
+      "pos": [
+        40,
+        380
+      ],
+      "size": [
+        170,
+        62
+      ],
+      "sources": [
+        {
+          "path": "backend/app/modules/messaging/live.py",
+          "line": 1,
+          "end_line": 10
+        },
+        {
+          "path": "backend/app/core/listen.py",
+          "line": 1,
+          "end_line": 2
+        }
+      ]
+    },
+    {
+      "id": "runloop",
+      "type": "backend",
+      "label": "Laufschleife (Worker)",
+      "sublabel": "Läufe der Agenten",
+      "pos": [
+        850,
+        210
+      ],
+      "size": [
+        170,
+        62
+      ],
+      "sources": [
+        {
+          "path": "backend/app/worker/runs.py",
+          "line": 1,
+          "end_line": 8
+        }
+      ]
+    },
+    {
+      "id": "runtime",
+      "type": "security",
+      "label": "app/runtime/",
+      "sublabel": "einziger Ort für Pydantic AI",
+      "pos": [
+        850,
+        380
+      ],
+      "size": [
+        190,
+        62
+      ],
+      "sources": [
+        {
+          "path": "backend/app/runtime/loop.py",
+          "line": 1,
+          "end_line": 8
+        },
+        {
+          "path": "backend/tests/test_runtime_imports.py",
+          "line": 1,
+          "end_line": 2
+        }
+      ]
+    },
+    {
+      "id": "models",
+      "type": "external",
+      "label": "Modellanbieter",
+      "sublabel": "über den Ausgangsschutz",
+      "pos": [
+        1160,
+        380
+      ],
+      "size": [
+        170,
+        62
+      ],
+      "sources": [
+        {
+          "path": "backend/app/core/egress.py",
+          "line": 20,
+          "end_line": 22
+        }
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "from": "browser",
+      "to": "router",
+      "label": "HTTP /api",
+      "variant": "emphasis"
+    },
+    {
+      "from": "router",
+      "to": "service",
+      "label": "ruft",
+      "variant": "emphasis"
+    },
+    {
+      "from": "service",
+      "to": "repository",
+      "label": "ruft",
+      "variant": "emphasis"
+    },
+    {
+      "from": "repository",
+      "to": "db",
+      "label": "SQL",
+      "variant": "emphasis"
+    },
+    {
+      "from": "service",
+      "to": "outbox",
+      "label": "emit(), gleiche Transaktion"
+    },
+    {
+      "from": "outbox",
+      "to": "dispatcher",
+      "label": "NOTIFY herd_outbox",
+      "variant": "dashed"
+    },
+    {
+      "from": "dispatcher",
+      "to": "handler",
+      "label": "Ereignis"
+    },
+    {
+      "from": "handler",
+      "to": "livehub",
+      "label": "NOTIFY herd_live",
+      "variant": "dashed"
+    },
+    {
+      "from": "livehub",
+      "to": "browser",
+      "label": "SSE /api/stream, nur IDs",
+      "variant": "dashed"
+    },
+    {
+      "from": "runloop",
+      "to": "service",
+      "label": "Werkzeuge"
+    },
+    {
+      "from": "runloop",
+      "to": "runtime",
+      "label": "ein Schritt"
+    },
+    {
+      "from": "runtime",
+      "to": "models",
+      "label": "model_request",
+      "variant": "security"
+    }
+  ]
+}

@@ -14,6 +14,9 @@ export interface ConnectionValues {
   secretEnv: string
   /** One model per line (or separated by commas); the first is the standard model. */
   models: string
+  /** One model per line with its price per million tokens in euros, input then output:
+   *  `gpt-6 2,50 10` (Task 7's K9). Empty: no prices, usage shows no costs. */
+  prices: string
   data_location: DataLocation
   purpose: Purpose
   /** Empty: the backend picks the family that fits the kind (creation only). */
@@ -32,6 +35,7 @@ export function newConnectionValues(): ConnectionValues {
     secretValue: '',
     secretEnv: '',
     models: '',
+    prices: '',
     data_location: 'external',
     purpose: 'chat',
     param_family: '',
@@ -50,6 +54,7 @@ export function connectionValues(connection: Connection): ConnectionValues {
     secretValue: '',
     secretEnv: '',
     models: connection.models.join('\n'),
+    prices: pricesText(connection.prices),
     data_location: connection.data_location,
     purpose: connection.purpose,
     param_family: connection.param_family,
@@ -64,6 +69,30 @@ export function parseModels(text: string): string[] {
     .split(/[\n,]/)
     .map((model) => model.trim())
     .filter((model) => model !== '')
+}
+
+/** The stored prices as the field shows them, one model per line. */
+export function pricesText(prices: Connection['prices']): string {
+  return Object.entries(prices)
+    .map(([model, price]) => `${model} ${price.input} ${price.output}`)
+    .join('\n')
+}
+
+/** The field's lines as prices; a decimal comma counts as a point. A line that is not
+ *  `<model> <input> <output>` keeps its words as the price, which the server refuses
+ *  for that model (422 on `prices`), so nothing typed is lost silently. */
+export function parsePrices(text: string): Record<string, Schemas['Price-Input']> {
+  const prices: Record<string, Schemas['Price-Input']> = {}
+  for (const line of text.split('\n')) {
+    const [model, input = '', output = '', ...rest] = line.trim().split(/\s+/)
+    if (!model) continue
+    const amount = (word: string) => word.replace(',', '.')
+    prices[model] = {
+      input: amount(input) || line.trim(),
+      output: rest.length > 0 ? line.trim() : amount(output) || line.trim(),
+    }
+  }
+  return prices
 }
 
 function secretOf(values: ConnectionValues): Schemas['SecretIn'] | null | undefined {
@@ -93,6 +122,7 @@ export function createBody(values: ConnectionValues): Schemas['ConnectionCreate'
     base_url: values.base_url.trim() || null,
     ...(secret !== undefined && { secret }),
     models: models.length > 0 ? models : null,
+    prices: parsePrices(values.prices),
     data_location: values.data_location,
     purpose: values.purpose,
     param_family: values.param_family || null,
@@ -108,6 +138,7 @@ export function updateBody(values: ConnectionValues, version: number): Schemas['
     base_url: values.base_url.trim(),
     ...(secret !== undefined && { secret }),
     models: parseModels(values.models),
+    prices: parsePrices(values.prices),
     data_location: values.data_location,
     purpose: values.purpose,
     ...(values.param_family && { param_family: values.param_family }),
@@ -121,5 +152,6 @@ export function updateBody(values: ConnectionValues, version: number): Schemas['
 export function fieldOf(path: string): string {
   if (path.startsWith('secret')) return path.endsWith('env') ? 'secretEnv' : 'secretValue'
   if (path.startsWith('models')) return 'models'
+  if (path.startsWith('prices')) return 'prices'
   return path.split('.')[0] ?? path
 }

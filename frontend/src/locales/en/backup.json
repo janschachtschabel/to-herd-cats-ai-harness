@@ -75,7 +75,7 @@
       "files": "Files",
       "fileCount": "{{count}} ({{size}})",
       "createdAt": "Created on {{at}}.",
-      "key": "Key (HERD_SECRET_KEY)",
+      "key": "Secret key (HERD_SECRET_KEY)",
       "keys": {
         "match": "fits",
         "mismatch": "does not fit",
@@ -157,6 +157,64 @@
         "failed": "The backup failed.",
         "already_running": "A backup was running; try again afterwards."
       }
+    },
+    "demo": {
+      "title": "Demo data",
+      "description": "Fills the installation with sample content to try it out: three people and the space “Team Nord”.",
+      "more": "Learn more",
+      "open": "Load demo data …",
+      "lock": "Lock demo people",
+      "lockHint": "Afterwards Anna, Ben and Clara can no longer sign in; their content stays.",
+      "replace": "Restore the state before the demo data …",
+      "wayBack": "A backup was made before loading: {{name}}. Restoring it replaces everything in the installation with that state.",
+      "done": "This installation holds demo data (done on {{at}}).",
+      "failed": "Loading stopped at the step “{{step}}”: {{reason}} What was made until then stays.",
+      "interrupted": "Loading was interrupted (at the step “{{step}}”): the process ended, or an archive was restored since. What was made until then stays.",
+      "restored": "State before the demo data restored: the backup made before the load was restored, nothing of the demo data is left.",
+      "agents": {
+        "made": "Two agents (Hilda and Otto) are members of “Team Nord”, without a run.",
+        "skipped": "Agents skipped: no AI model is assigned to everyone."
+      },
+      "people": {
+        "title": "Demo people",
+        "active": "can sign in",
+        "locked": "locked"
+      },
+      "progress": {
+        "title": "The demo data are being loaded.",
+        "step": "Step: {{step}} ({{n}} of {{of}})",
+        "started": "Started on {{at}} by {{name}}."
+      },
+      "steps": {
+        "backup": "Backup",
+        "people": "People",
+        "pages": "Pages",
+        "messaging": "Messages",
+        "tickets": "Tickets",
+        "sprints": "Sprints",
+        "calendar": "Calendar",
+        "agents": "Agents"
+      },
+      "dialog": {
+        "title": "Load demo data",
+        "text": "Loading takes a few minutes and goes through the API as in the browser; the page shows the step.",
+        "made": "What is made:",
+        "people": "three people who sign in with the password below:",
+        "space": "the space “Team Nord” with pages, channels, messages, tickets, sprints and a calendar",
+        "agents": "two agents with two skills from the library, if an AI model is assigned to everyone",
+        "notMade": "No connection to the outside, no agent runs, no switch is turned.",
+        "fresh": "This installation counts as fresh: no ticket, no message by a person, no team or open space besides “Allgemein”, no page outside personal spaces, no person besides the first owner and no agent. AI connections, groups, skills and calendar events do not count.",
+        "notFresh": "Fresh would mean: no ticket, no message by a person, no team or open space besides “Allgemein”, no page outside personal spaces, no person besides the first owner and no agent. This installation already holds content; the demo data are added to it.",
+        "noWayBack": "No backup directory is set up: loading runs without a backup, and there is no automatic way back, only locking the demo people.",
+        "backupFirst": "The installation is backed up first; with that archive you get back to the state before the demo data.",
+        "backupMissing": "Without a backup directory that exists and is writable (HERD_BACKUP_DIR), no demo data can be loaded into an installation with content: there would be no way back.",
+        "password": "Password of the demo people",
+        "passwordHelp": "At least 10 characters; applies to all three people, and the sign-in's password rules apply. It is stored nowhere but as a hash on the accounts.",
+        "confirm": "Type {{word}} to confirm",
+        "confirmHelp": "Needed because the installation already holds content: the demo data mix in with it.",
+        "submit": "Load demo data",
+        "starting": "Starting …"
+      }
     }
   },
   "errors": {
@@ -172,6 +230,17 @@
     },
     "restore": {
       "superuser_refused": "The app connects to the database with a superuser role; the administration does not restore then. Run the app with a role without superuser rights, or restore on the command line (docs/SICHERUNG.md)."
+    },
+    "demo": {
+      "backup_failed": "The backup before loading failed; nothing was loaded.",
+      "backup_required": "Without a backup directory that exists and is writable (HERD_BACKUP_DIR), no demo data can be loaded into an installation with content.",
+      "confirm_required": "Type demo.example to confirm.",
+      "exists": "The demo data are already there.",
+      "interrupted": "Loading was interrupted.",
+      "password_invalid": "This password does not meet the password rules.",
+      "running": "Demo data are being loaded right now.",
+      "step_failed": "The app refused a step.",
+      "worker_missing": "Is the worker running? It did not take up the backup before or write the entries, each within 60 seconds."
     }
   }
 }

@@ -18,7 +18,10 @@ export function BudgetsPage() {
   const budgets = useBudgets()
   return (
     <div>
-      <PageHeader title={t('ai.title')} description={t('ai.budgets.description')} />
+      <PageHeader
+        title={t('ai.pageTitle', { tab: t('ai.tabs.budgets') })}
+        description={t('ai.budgets.description')}
+      />
       <AiAdminTabs />
       <div className="flex max-w-3xl flex-col gap-6">
         <p className="rounded-lg border bg-muted/40 p-3 text-sm">{t('ai.budgets.currencyNote')}</p>

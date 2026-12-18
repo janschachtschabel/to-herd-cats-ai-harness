@@ -47,6 +47,8 @@ CARRIES_NONE = {  # why their results show no ticket's or message's words
     "create_event": "its own event",
     "update_event": "its own change",
     "invite_external": "its own invitation",
+    "draft_mail": "the id of its own draft, or the ids and labels of mailboxes",
+    "send_mail": "the outcome of its own send",
 }
 
 

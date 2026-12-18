@@ -142,7 +142,7 @@ describe('a direct message with an agent', () => {
       },
     })
     const { user } = await renderApp(`/c/${dm.id}`)
-    const box = await screen.findByRole('combobox', { name: 'Nachricht an Direktnachricht' })
+    const box = await screen.findByRole('combobox', { name: 'Nachricht an Hilda' })
     await user.type(box, 'Hallo Hilda{Enter}')
     expect(
       await screen.findByText(/Dieser Agent ist pausiert und antwortet gerade nicht/),
@@ -173,7 +173,7 @@ describe('a direct message with an agent', () => {
       'GET /api/runs/:id': run,
     })
     const { user } = await renderApp(`/c/${dm.id}`)
-    const box = await screen.findByRole('combobox', { name: 'Nachricht an Direktnachricht' })
+    const box = await screen.findByRole('combobox', { name: 'Nachricht an Hilda' })
     await user.type(box, 'Wie viele Urlaubstage?{Enter}')
     const card = await screen.findByRole('status', { name: 'Hilda arbeitet' })
     expect(within(card).getByText('Hilda arbeitet … (Schritt 3)')).toBeInTheDocument()

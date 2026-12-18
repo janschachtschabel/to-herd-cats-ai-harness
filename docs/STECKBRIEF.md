@@ -1,14 +1,19 @@
 # Steckbrief to-herd-cats-ai
 
-Stand: M10 (Kalender; gebaut nach Version 1.0.0, 03.12.2026, beschrieben in
-[`KALENDER.md`](KALENDER.md)) auf M9 (Produktion) ganz: M9a (Sicherung und
+Stand: Version 1.1.0 (18.12.2026, vorbereitet bis zum Tag; Freigabehinweis
+[`RELEASE-1.1.0.md`](RELEASE-1.1.0.md)): die Einrichtung im Browser (18.12.2026) und das
+Schlusspaket (Demo-Daten aus der Verwaltung, Skill-Bibliothek, Hilfe und Systemseite,
+Architektur, Rundgang) auf M11 (Google Drive und
+E-Mail; gebaut nach Version 1.0.0, 17.12.2026, beschrieben
+in [`DRIVE.md`](DRIVE.md) und [`MAIL.md`](MAIL.md)) auf M10 (Kalender, 03.12.2026,
+[`KALENDER.md`](KALENDER.md)) und M9 (Produktion) ganz: M9a (Sicherung und
 Wiederherstellung, Anmeldung über OIDC mit Freigabe, Collab-Berechtigungen, volles
 Chart, ASVS-Prüfung, Lasttest) und M9b
 (Einspielen im Betrieb und in der Verwaltung, S3, mehrere Collab-Instanzen, TOTP, die
 ASVS-Lücken J7–J14, Hostinger-Stack), auf Meilenstein 8 (Öffnung: MCP), M7
 (Automatisierung), M6 (Agenten als Mitarbeiter) und M5 Tasks 1 bis 7 (KI-Grundlage),
-19.11.2026, Version 1.0.0 (nicht veröffentlicht; was seitdem dazukam:
-[`RELEASE-NEXT.md`](RELEASE-NEXT.md)). Der Steckbrief wird mit jedem Meilenstein aktualisiert
+19.11.2026, Version 1.0.0 (nie veröffentlicht; die erste veröffentlichte ist 1.1.0,
+was danach kommt: [`RELEASE-NEXT.md`](RELEASE-NEXT.md)). Der Steckbrief wird mit jedem Meilenstein aktualisiert
 (Spezifikation 12.7). Die Messwerte aus M2 (Image, Compose, `docker stats`) bleiben
 stehen. Ohne Docker, an Prozessen auf der Maschine, sind gemessen: die Nachrichten aus
 M3, die Tickets aus M4, die Sprints und Boards aus M4b, die Agenten aus M6, die
@@ -29,7 +34,9 @@ mit zwei Collab-Instanzen und Sicherung und Wiederherstellung mit S3
 ([Kalender](#kalender-m10-entfaltung)) und aus Task 23 (03.12.2026) der Kalender
 mit Einladungen und Abgleich: Wochenansicht und „Meine Termine“, Verfügbarkeit, Erinnerungen mit drei
 Workern, Abgleich von 200 CalDAV-Konten und Import
-([Kalender (M10)](#kalender-m10)). Was nicht gemessen ist, steht unter
+([Kalender (M10)](#kalender-m10)) und aus M11 (Task 23, 17.12.2026) die E-Mail:
+Posteingang mit 20 Personen, Speicher bei Downloads, das Lesekind, hängende Server
+und der Eingang von 100 Postfächern ([E-Mail (M11)](#e-mail-m11)). Was nicht gemessen ist, steht unter
 [Nicht gemessen](#nicht-gemessen-hier-nicht-möglich-oder-nicht-gemacht).
 
 ## Kurzbeschreibung
@@ -57,7 +64,7 @@ ausgehende Aufrufe hinter einer SSRF-Sperre), Zuordnung von Modellen zu Personen
 Gruppen, Verbrauch je Aufruf, KI-Richtlinie je Bereich und KI-Sperre für Seiten,
 Agenten mit Direktnachricht und Laufschleife im Worker. **Vorhanden (M6):** Agenten als
 Mitarbeiter: Stufen 1 bis 3 mit Werkzeugfreigaben (damals 22 Werkzeuge; seit M10 hat
-der Katalog 30), Erwähnung in Kanal
+der Katalog 30, seit M11 37), Erwähnung in Kanal
 und Thread, Ticket-Zuweisung und Übergabe, Freigaben und Rückfragen, Laufansicht und
 Abbruch, Wiederaufnahme nach Absturz aus dem Journal, Seiten- und Skill-Vorschläge,
 Skills (SKILL.md), Gedächtnis je Bereich, persönliche Agenten. **Vorhanden (M7):**
@@ -105,7 +112,26 @@ Agenten (lesen, freie Zeiten finden, vorschlagen, schreiben, Adressen von außen
 Freigabe auf Stufe 4; der Katalog hat damit 30 Werkzeuge), davon drei lesende über
 `/mcp`; Metriken und vier Alarme. Der Abgleich mit Google ist nur gegen einen Stub
 geprüft ([Nicht gemessen](#nicht-gemessen-hier-nicht-möglich-oder-nicht-gemacht)).
-Hybride Suche und Embeddings (M5 Tasks 8 bis 11) folgen.
+**Vorhanden (M11, nach Version 1.0.0; [`DRIVE.md`](DRIVE.md), [`MAIL.md`](MAIL.md)):**
+Google Drive und Postfächer als Dienste Dritter, nur als Client angebunden und nichts
+gespiegelt; je ein Schalter der Organisation (Standard aus) und eigene Google-Apps für
+Drive und Gmail; Zugänge eines Bereichs neben persönlichen, IMAP-Passwörter nur
+verschlüsselt. Drive (nur lesend): Verbindungen je Person und je Bereich, Verweise auf
+Dateien und Ordner an Seiten, Tickets und Bereichen (Einzelheiten nur, wenn eine
+Verbindung die Datei bei Google öffnet), Suche in verwiesenen Ordnern, Übernahme als
+Seite (Google Docs, Sheets, Slides, Markdown, Text, HTML), KI-Sperre je Verweis. Mail:
+Postfächer über IMAP und SMTP oder Gmail je Person und je Bereich, eine schlichte
+Ansicht zum Lesen, Suchen und Antworten (HTML nur als Text, gelesen in einem
+Kindprozess unter Grenzen), Entwürfe und Senden nur aus der Adresse des Postfachs,
+Übernahme einer Mail in ein Ticket oder einen Thread, der Eingang eines Team-Postfachs
+macht aus jeder neuen Mail ein Ticket und hängt Antworten an. Sieben Werkzeuge für
+Agenten (der Katalog hat damit 37): Drive-Verweise listen, suchen und lesen, das eigene
+Postfach der fragenden Person suchen und lesen (nie ein Team-Postfach), Entwürfe auf
+Stufe 2 und Senden nur mit Freigabe auf Stufe 4; die Marke „von außen“ hält direkte
+Schreibzugriffe eines Laufs an, der Post von außen gelesen hat; nichts davon über
+`/mcp`. Metriken und fünf Alarme. Drive und Gmail sind nur gegen Stubs geprüft
+([Nicht gemessen](#nicht-gemessen-hier-nicht-möglich-oder-nicht-gemacht)).
+Hybride Suche, Embeddings und Docling (M5 Tasks 8 bis 11) folgen.
 
 | | |
 |---|---|
@@ -116,6 +142,12 @@ Hybride Suche und Embeddings (M5 Tasks 8 bis 11) folgen.
 | Ports | 8080 öffentlich (API, SPA, WebSocket `/collab/`, Server-Sent Events `/api/stream`, MCP `/mcp`); 9090 intern (`/health`, `/ready`, `/metrics`, `/internal/*`); 1234 Collab-Prozess (nur von der API erreichbar; mit mehreren Instanzen meldet jede ihre Adresse in `HERD_COLLAB_ADVERTISE_URL`) |
 | Speicher | PostgreSQL (alle Daten, auch Seiten, Versionen, Yjs-Stände); Volume `/data` (`HERD_DATA_DIR`) für Anhänge und temporäre Dateien von Upload, Import und Export; seit M9 ein Volume für Sicherungsarchive (`HERD_BACKUP_DIR`, Standard `/backups`; seit M9b auch an API und Worker für die Verwaltung); seit M9b statt `/data` für Anhänge wahlweise ein S3-kompatibler Speicher (`HERD_STORAGE=s3`, `HERD_S3_*`) |
 | Lizenz | Apache-2.0 |
+
+## Aufbau
+
+![Überblick: Browser und Reverse-Proxy vor der API; API, Worker und Collab mit PostgreSQL, Dateien und Sicherungen; Modellanbieter, MCP, Google, IMAP/SMTP und OIDC nur über den Egress-Schutz](architektur/ueberblick.svg)
+
+Weitere Diagramme: [`architektur/README.md`](architektur/README.md).
 
 ## Funktionen mit Laufzeit und Kosten
 
@@ -869,6 +901,135 @@ Lauf (344 ms): Sie wartet in der Schlange eines Prozesses hinter den übrigen An
 (eine Event-Loop, wie unter [MCP (M8)](#mcp-m8) beschrieben); ihr Median liegt bei
 81 ms. Mehr API-Prozesse teilen sich diese Last.
 
+### E-Mail (M11)
+
+**Lokale Messung** ohne Docker (Plan M11, Task 23), 17.12.2026. Die Rohläufe nennen
+den ausgecheckten Stand: `child-1` und `memory-1` `4fccc81`, alle übrigen `95e32f6`.
+Zwischen beiden (und bis `836e0ee`, das nur die Skripte des Eingangs ändert) ist die
+Anwendung (`backend/app`) dieselbe; es unterscheiden sich nur die Skripte von Task 23
+und der Stub als Prozess, die zum Teil noch nicht eingecheckt waren, als gemessen
+wurde. Die ersten Läufe von `view` und `hanging` sind nicht aufbewahrt und nicht
+gewertet: `hanging` wurde mit 8 hängenden Servern neu aufgesetzt, `view` danach
+ebenfalls wiederholt (sein erster Lauf verfehlte das Ziel genauso: p95 579 ms, 8-mal
+429); gewertet sind `view-2`/`view-3` und `hanging-2`/`hanging-3`.
+`backend/scripts/measure_mail.py`
+mit den Unterbefehlen `view`, `memory`, `hanging`, `child`, `intake` und
+`intake_slow`, ausgewertet mit `measure_mail_report.py`. Die Ziele stehen vor dem
+Lauf fest im Skript (`LATENCY_GATES`, `LIMITS`, `MIN_CALLS`; Tests
+`tests/test_measure_mail_report.py`); ein verfehltes Ziel lässt den Bericht mit 1
+enden. Die API und der Worker laufen als eigene Prozesse
+(`measure_calendar_procs.start_worker`, `HERD_ROLE=api` bzw. `worker`) gegen eine
+eigene Datenbank auf dem lokalen PostgreSQL 16.15 (Python 3.13.18); die Adresse kommt
+nur aus `HERD_MEASURE_DATABASE_URL`, ihr Name muss `measure` enthalten (sonst
+`--own-database`). Die Postfächer sind IMAP-Postfächer auf dem IMAP-Stub der Tests als
+eigenem Prozess (`tests/support/imap_stub_process.py`, TLS mit eigener CA, je
+Verbindung **200 ms Verzögerung** vor der Begrüßung, `STUB_DELAY_MS`); jeder Aufruf
+öffnet eine eigene Verbindung (Anmeldung, `EXAMINE`, Befehle). Gmail ist nicht
+gemessen. Die Maschine (4 vCPU Intel Xeon @ 2,30 GHz, 15 GiB) teilten andere Arbeiten
+mit Testläufen; das Lastmittel (1 min) vor und nach jedem Lauf reichte von 0,7 bis
+14,3. Jede Messung lief zweimal; angegeben ist die Spanne.
+
+| Ziel (vorher festgelegt) | Gemessen | Urteil |
+|---|---|---|
+| Posteingang (50 Einträge) und eine Mail lesen, 20 Personen zugleich: p95 ≤ Verzögerung + 300 ms = 500 ms, keine Absage | Liste p95 **539–717 ms**, je Lauf 8 von 200 mit 429 `mail.busy`; Lesen p95 478–578 ms (192 je Lauf) | **verfehlt** |
+| API-Speicher bei 8 Aufrufen zugleich mit Downloads aus 25-MiB-Mails: RSS wächst ≤ 150 MiB | +28–35 MiB (245 → 274–280 MiB), keine Absage; die Lesekinder zusammen höchstens 201 MiB | erfüllt |
+| 2 MiB im Kindprozess lesen: p95 ≤ 1.000 ms, Kind ≤ 256 MiB | p95 **113–114 ms** (p50 96–100), Kind 26 MiB | erfüllt |
+| Eingang, 100 Postfächer mit je 5 neuen Mails: Verzug < 2 Abfrageabstände | erster Durchgang 56–68 s, Verzug 0,19–0,23 Abstände (5 min), 500 Tickets | erfüllt |
+| dasselbe mit 8 langsamen Servern (MB-7) | erster Durchgang **524 s**, Verzug 1,74–1,75 Abstände, 500 Tickets | erfüllt, knapp |
+| 8 hängende Server neben 50 gewöhnlichen Aufrufen: die gewöhnlichen p95 ≤ 500 ms, keine Absage | 34 von 50 mit 429 `mail.busy`, p95 **10,1 s** | **verfehlt** |
+
+**Ansicht (`view`).** 20 Personen mit je einem eigenen Postfach (60 Mails) beginnen
+zugleich, dann je 10 Runden aus Liste (50 Einträge) und einer gelesenen Mail mit 0,5
+bis 2 s Pause. Der gleichzeitige Start ist das Problem: Das Tor der Mail-Aufrufe hat
+8 Plätze und 4 Wartende je Prozess (`mail/gate.py`), die übrigen 8 der ersten Runde
+bekommen sofort 429; die Wartenden warten bis eine Runde frei wird (bis rund 1 s).
+Ohne die ersten 20 Antworten liegt die Liste bei p95 378–457 ms, das Lesen bei
+478–578 ms (es enthält den Start des Lesekinds, rund 100 ms; der höhere Wert im Lauf
+mit Lastmittel 6,7, der niedrigere bei 14: die Last der anderen Arbeiten schwankte). Lesen zählt je Lauf nur 192 Aufrufe,
+weil eine abgesagte erste Liste keine Mail zum Lesen hat.
+
+**Speicher (`memory`).** Ein Postfach mit 10 Mails von 24,65 MiB (darin ein Anhang von
+18 MiB), nach einem Aufwärmaufruf 5 Runden mit je 4 Anhang-Downloads, 2 gelesenen
+Mails (2 MiB Text) und 2 Listen zugleich (8 Aufrufe). Der Download läuft über eine
+Datei (`fetch_to`, dann das Kind schneidet den Teil aus), darum wächst die API kaum;
+ein Download dauert p95 2,6–2,9 s.
+
+**Hängende Server (`hanging`).** 8 Personen fragen je ein Postfach auf einem Server,
+der die Verbindung annimmt und nie antwortet; 1 s später fragen 10 andere Personen je
+5-mal ihr gewöhnliches Postfach. Die 8 hängenden Aufrufe halten alle 8 Plätze des Tors,
+bis die Befehlsfrist (`COMMAND_SECONDS`, 15 s) sie mit 502 beendet (15,2–15,3 s). In
+dieser Zeit wird jeder gewöhnliche Aufruf abgesagt: 30 sofort, 4 nach 10 s Warten in
+der Schlange; erst die 16 Aufrufe danach gelingen (p50 rund 330 ms).
+
+**Eingang (`intake`, `intake_slow`).** 100 Teampostfächer mit Eingang (3 je
+Teambereich), je 5 neue Mails, ein Worker mit `HERD_MAIL_POLL_MINUTES=5`, alle sofort
+fällig. Gemessen wird der Verzug der Messgröße `herd_mail_poll_lag_seconds` (das
+älteste fällige Postfach) alle 0,5 s, bis 500 Tickets geschrieben und alle 100
+abgefragt sind. Höchstens 18 Verbindungen zur Datenbank (Worker mit allen Schleifen
+und Messprozess zusammen), Worker-RSS rund 251 MiB. Mit
+8 langsamen Servern (10 s je Verbindung; ein Abruf braucht rund 6 Aufrufe und damit
+seinen ganzen Anteil `SHARE` von 60 s) wartet jede Runde von 8 Postfächern auf ihr
+langsamstes (MB-7: `MailPoll` sammelt die Runde mit `gather`): Der Durchgang dauert
+statt rund einer Minute rund 9 Minuten, obwohl 92 Postfächer schnell sind. Bei 5
+Minuten Abstand bleibt das unter zwei Abständen; mit 1 bis 4 Minuten Abstand oder mehr
+langsamen Servern wäre das Ziel verfehlt.
+
+**Abhilfen (nicht gebaut).**
+- Ansicht: zuerst die im Plan genannte Zwischenablage der Köpfe je Sitzung (nur Kopf
+  und Liste, nie Inhalte), die eine Liste ohne Verbindung beantwortet; dazu eine
+  längere Warteschlange im Tor (heute 4: 20 Personen zugleich bekommen 8 Absagen).
+- Hängende Server: eine kürzere Frist für Verbindung und Begrüßung (etwa 5 s statt
+  15 s), eine Grenze je Server-Host neben der je Postfach, oder mehr Plätze (ein
+  wartender Thread kostet wenig).
+- Eingang (MB-7): einen Platz neu belegen, sobald ein Abruf endet, statt auf die ganze
+  Runde zu warten.
+
+### Demo-Daten, Skill-Bibliothek und Hilfe (Schlusspaket)
+
+Seit dem Schlusspaket (17.12.2026, Version 1.1.0). Keine neue Laufzeit-Abhängigkeit,
+keine neue Schleife im Worker.
+
+- **Demo-Daten aus der Verwaltung:** eine Aufgabe im API-Prozess, höchstens eine je
+  Prozess und eine je Organisation (die Zeile `demo_load` entscheidet über API-Knoten
+  hinweg). Sie ruft die eigene API im selben Prozess auf (`httpx.ASGITransport`), legt
+  drei Personen, „Team Nord“ mit Seiten, Nachrichten, Aufgaben, Sprints und Kalender
+  und, mit Modell, zwei Agenten ohne Lauf an. Vorher eine Sicherung, wo der
+  Sicherungsordner da ist (der Worker macht sie; ohne Worker endet das Laden nach
+  60 s mit `demo.worker_missing`). Gemessen (Task 11, ohne Docker, eine frische
+  Installation): rund 8 s vom Klick bis „fertig“; die Hostinger-Probe der CI wartet bis
+  600 s. Kosten: keine Agentenläufe, keine Verbindung nach außen. Eine Zeile je
+  Organisation, das gesparte Archiv vor dem Laden höchstens eines je Organisation neben
+  der Aufbewahrungsregel.
+- **Skill-Bibliothek:** 40 Dateien `SKILL.md` im Image (zusammen 327 KB, mit Manifest,
+  `LICENSE` und `NOTICE` 616 KB), einmal je Prozess gelesen; übernommen wird über den
+  Skill-Dienst, nichts läuft von selbst.
+- **Systemseite** (`GET /api/admin/system`): liest nur die Einstellungen des
+  antwortenden Prozesses, keine Datenbank außer der Rechteprüfung.
+- **Dateigrenze:** kein Quelltext unter `backend/app`, `frontend/src` und `collab` über
+  300 Zeilen (`tests/test_file_lengths.py`).
+- **Dokumentation:** sieben Architekturdiagramme (`docs/architektur/`), ein Rundgang
+  mit 81 Stationen ([`demo/final.md`](demo/final.md)), neun Bilder in `docs/bilder/`.
+
+### Einrichtung im Browser (1.1.0)
+
+Seit dem 18.12.2026, Teil von 1.1.0. Keine neue Laufzeit-Abhängigkeit, keine neue
+Schleife, kein neuer Prozess; eine Tabelle mit einer Zeile (`installation_setup`,
+Migration `f9d5b3a7c1e4`) und die Einstellung `HERD_SETUP_ENABLED` (nur API).
+
+- **Laufzeit:** Nur die Einrichtungsrouten fragen danach, keine gewöhnliche Anfrage
+  (die Anmeldung mit Passwort und der Start einer Anmeldung über einen Anbieter nur in
+  einem Prozess, der vor der Migration startete und noch wartet: sonst ein Merker im
+  Prozess).
+  Ist die Einrichtung zu, merkt sich das jeder API-Prozess, und `GET /api/setup/status`
+  (die Anmeldeseite fragt bei jedem Aufruf) antwortet ohne Datenbank; solange sie offen
+  ist, mit zwei kleinen Abfragen (die Zeile, ob es eine Person gibt). Ein Prozess, der
+  vor der Migration startete, prüft dort zusätzlich mit `to_regclass`, bis die Tabellen
+  da sind. Der Abschluss legt Organisation, Inhaberin,
+  „Allgemein“ und die Sitzung in einer Transaktion an, wie der Start aus der Umgebung.
+- **Kosten:** keine Verbindung nach außen; falsche Codes zählen in der Tabelle der
+  Grenzen (`rate_limit_hit`) wie Anmeldeversuche. Gemessen ist nichts eigenes: die
+  Einrichtung läuft einmal im Leben einer Installation.
+
 ## Abhängigkeiten
 
 | Dienst | Pflicht | Hinweis |
@@ -890,12 +1051,17 @@ Lauf (344 ms): Sie wartet in der Schlange eines Prozesses hinter den übrigen An
 | MCP-Clients (seit M8) | nein | eingehend auf `/mcp` (Port 8080, Bearer-Token); nichts davon nötig für den Betrieb |
 | Kalenderdienste (seit M10) | nein | Abos von `.ics`-Adressen (Worker), Google Calendar (API: OAuth und Kalenderliste; Worker: Abgleich) und CalDAV-Server (API: Suche und Prüfung beim Verbinden; Worker: Abgleich); ausgehend nur https über die SSRF-Sperre oder `HERD_AI_EGRESS_PROXY`, private oder `http://`-Hosts nur aus `HERD_CALENDAR_ALLOWED_HOSTS` (direkt, nicht über den Proxy); Chart: `networkPolicy.aiEgress`. Ohne sie läuft alles außer Abos und verknüpften Kalendern |
 | Kalenderprogramme (seit M10) | nein | eingehend `GET /api/calendar/feeds/{id}.ics` (Port 8080, HTTP Basic mit dem Token des Feeds) |
+| Google Drive und Gmail (seit M11) | nein | ausgehend von API (Zustimmung, Verweise, Ordner, Suche, Übernahme; Posteingang, Senden über Gmail) und Worker (Werkzeuge der Agenten, Eingang von Gmail-Postfächern), nur https zu Googles Adressen, über die SSRF-Sperre oder `HERD_AI_EGRESS_PROXY`; Chart: `networkPolicy.aiEgress`. Je eine Google-App für Drive und für Gmail (Rückruf-Adresse je App). Ohne sie läuft alles außer Drive und Gmail |
+| Mailserver über IMAP und SMTP (seit M11) | nein | ausgehend von API (Prüfen, Posteingang, Senden) und Worker (Eingang der Team-Postfächer, Werkzeuge der Agenten) direkt über TCP mit TLS (`core/egress_tcp.py`), nur auf 993, 143, 465 und 587 und nie zu privaten Adressen, außer `HERD_MAIL_ALLOWED_HOSTS` nennt den Host; nie über den KI-Proxy; Chart: `mail.egress` (NetworkPolicy `<fullname>-mail-egress`). Microsoft 365 und Outlook.com gehen nicht (kein IMAP-Passwort). Ohne sie läuft alles außer IMAP-Postfächern |
 
 Keine ausgehenden Verbindungen zu Dritten außer zu angelegten KI-Verbindungen (siehe
 [`KI.md`](KI.md#ausgehende-aufrufe-ssrf-sperre)), seit M8 zu angelegten MCP-Servern
 und OAuth-Anbietern ([`MCP.md`](MCP.md#betrieb)) und seit M10 zu den Adressen von
-Kalender-Abos und verknüpften Kalendern ([`KALENDER.md`](KALENDER.md)), keine
-Drittanbieter-Anfragen im Browser.
+Kalender-Abos und verknüpften Kalendern ([`KALENDER.md`](KALENDER.md)), seit M11 zu
+Google Drive, Gmail und den Mailservern verbundener Postfächer
+([`DRIVE.md`](DRIVE.md#betrieb), [`MAIL.md`](MAIL.md#betrieb)); keine
+Drittanbieter-Anfragen im Browser (der Link „Bei Google öffnen“ ist ein gewöhnlicher
+Link, den die Person selbst öffnet).
 Die API-Dokumentation `/api/docs` (Swagger UI, lädt ihre Skripte von einem CDN) gibt
 es deshalb nur außerhalb von `HERD_ENVIRONMENT=production`; das Image setzt
 `production`. Das OpenAPI-Dokument `/api/openapi.json` bleibt immer erreichbar.
@@ -1028,6 +1194,16 @@ des Abgleichs nach 30 Tagen. Dazu zwei eigene Schleifen jedes Workers, beide all
 alle `HERD_CALENDAR_SUBSCRIPTION_MINUTES`, Standard 60, nach Fehlern 5 min doppelnd)
 und der **Abgleich verknüpfter Kalender** (Google, CalDAV; bis 4 Konten zugleich, jedes
 alle `HERD_CALENDAR_SYNC_MINUTES`, Standard 5, nach Fehlern 1 min doppelnd bis 1 h).
+
+Seit M11 (E-Mail, [`MAIL.md`](MAIL.md#betrieb)): eine dritte eigene Schleife jedes
+Workers, der **Eingang der Team-Postfächer** (`worker/mail_poll.py`, alle 15 s, ohne
+Pause weiter, solange alle Plätze belegt waren; Leases wie oben): bis 8 Postfächer mit
+eingeschaltetem Eingang zugleich, jedes alle `HERD_MAIL_POLL_MINUTES` (Standard 5), je
+Abruf höchstens 60 s und 50 Mails, nach Fehlern 5 min doppelnd bis zum längeren von
+Abstand und 1 h, nach fünf Fehlern in Folge angehalten; eine Runde wartet auf ihr
+langsamstes Postfach (gemessen in [E-Mail (M11)](#e-mail-m11)). In der Wartung ruht
+sie. Die Aufbewahrung löscht gesendete und verworfene Entwürfe 30 Tage nach ihrem Ende
+und die Sendeversuche (für die Tagesgrenze) nach 2 Tagen. Drive hat keine Schleife.
 
 ## Ressourcen
 
@@ -1634,6 +1810,17 @@ zurück.
   wäre, die Serien nicht auf jeder Seite neu zu entfalten: Eine Serie, die schon auf
   Seite 1 angesetzt war, setzt Seite 2 heute wieder vom Fensteranfang an
   (`expansion.effective` je Seite); rund 60 % der Zeit einer Seite ist Entfaltung.
+- **E-Mail (M11):** Gmail (nur als Tests gegen den Stub); echte IMAP- und
+  SMTP-Server und ihre Latenz (gemessen: der Stub mit fester Verzögerung); das Senden
+  unter Last; mehrere API-Prozesse (das Tor gilt je Prozess) und mehrere Worker beim
+  Eingang; CPU und Speicher der Datenbank; Agenten, die Mail lesen. Offen sind die
+  Ansicht mit 20 Personen zugleich und die hängenden Server
+  ([E-Mail (M11)](#e-mail-m11)).
+- **Google Drive (M11):** nichts gemessen. Drive speichert keine Inhalte und hat keine
+  Schleife; jede Ansicht, Suche und Übernahme fragt Google, begrenzt je Person (60
+  Anfragen in 10 Minuten), je Suche (8 Anfragen) und je Datei
+  (`HERD_DRIVE_READ_MAX_BYTES`). Echtes Google (Latenz, Quoten) wartet auf den
+  OAuth-Client (J1); geprüft ist nur gegen den Stub.
 
 ### Empfehlung Request und Limit
 
@@ -1731,8 +1918,8 @@ Die bekannten Grenzen (mitgeliefertes PostgreSQL, Migrations-Job, `/ready` und
 expand/contract, kube-state-metrics, NetworkPolicy, amd64, Trivy, CI-Werkzeuge, CSP,
 Datenbank-Passwort, Anmeldelast, seit M2: internes Token, Live-Bearbeitung und
 WebSocket hinter einem Ingress, `/data` und ReadWriteMany, Größen von Anfragen,
-Anhängen und Importen) stehen im README unter
-[Betriebshinweise](../README.md#betriebshinweise), die Bedienung und der Betrieb des
+Anhängen und Importen) stehen in
+[`BETRIEB.md`](BETRIEB.md#betriebshinweise), die Bedienung und der Betrieb des
 Wikis in [`WIKI.md`](WIKI.md), der Nachrichten (Worker, Outbox, SSE hinter einem Proxy)
 in [`NACHRICHTEN.md`](NACHRICHTEN.md), der KI-Anbindung in [`KI.md`](KI.md), der Agenten
 (Worker, Läufe, Alarme, Rolling Update) in [`AGENTEN.md`](AGENTEN.md), von MCP
@@ -1785,6 +1972,15 @@ in [`NACHRICHTEN.md`](NACHRICHTEN.md), der KI-Anbindung in [`KI.md`](KI.md), der
 | `herd_calendar_sync_lag_seconds` | Gauge (nur mit Worker, alle 10 s) | Wartezeit des ältesten fälligen Kontos, das ein Worker nehmen könnte |
 | `herd_calendar_accounts{provider,state}` | Gauge (nur mit Worker, alle 10 s) | verbundene Konten je Anbieter und Zustand: `active`, `needs_reconnect`, `failing`, `paused` |
 | `herd_calendar_links_too_large` | Gauge (nur mit Worker, alle 10 s) | verknüpfte Kalender, die zu groß sind und nicht mehr gelesen werden |
+| `herd_drive_calls_total{op,outcome}` | Zähler (API und Worker) | Anfragen an Google Drive (`op` `about`, `get`, `list`, `export`, `download`; `outcome` `ok`, `missing`, `http_4xx`, `http_5xx` oder Googles Code ohne `google.`) |
+| `herd_drive_accounts{state}` | Gauge (nur mit Worker, alle 10 s) | Drive-Verbindungen je Zustand: `active`, `needs_reconnect`, `paused` |
+| `herd_mail_provider_calls_total{provider,op,outcome}` | Zähler (API und Worker) | Aufrufe eines Mailservers (`provider` `imap`/`gmail`; `op` `list`, `search`, `fetch_text`, `fetch_to`, `send`, `file_sent`, `news`; `outcome` `ok`, `busy` oder der Code ohne `mail.`) |
+| `herd_mail_parse_total{outcome}` | Zähler (API und Worker) | Mails, die ein Lesekind las: `read`, `partial`, `head`, `attachment`, `attachment_missing`, `too_costly`, `busy` |
+| `herd_mail_sends_total{outcome}` | Zähler (API und Worker) | Sendungen: `sent`, `failed`, `unknown`, `limited` |
+| `herd_mail_intake_total{outcome}` | Zähler (nur mit Worker) | was der Eingang mit einer Mail tat: `ticket`, `reply`, `own`, `duplicate`, `id_reused`, `limited`, `skipped`, `failed`, `paused`, `throttled`, `busy` |
+| `herd_mailboxes{state}` | Gauge (nur mit Worker, alle 10 s) | Postfächer je Zustand: `active`, `failing`, `needs_reconnect`, `paused` |
+| `herd_mail_poll_lag_seconds` | Gauge (nur mit Worker, alle 10 s) | Wartezeit des ältesten fälligen Team-Postfachs mit Eingang, das kein Worker nimmt (in der Wartung 0) |
+| `herd_mail_gate_waiting` | Gauge (API und Worker, Summe) | Aufrufe, die auf einen Platz im Tor zu den Mailservern warten |
 
 Alarme in der PrometheusRule des Charts: `HerdOutboxBacklog` (ältestes offenes
 Ereignis älter als 5 Minuten, kritisch), `HerdOutboxFailed` (Zahl der aufgegebenen
@@ -1818,12 +2014,25 @@ Erinnerung wartet über 5 Minuten, 5 Minuten lang) und
 `HerdCalendarSubscriptionsFailing` (mehr als die Hälfte der Abrufe von Abos in einer
 Stunde, mindestens 10, gescheitert, 15 Minuten lang); einzelne Abos und Konten melden
 sich außerdem den Betroffenen in der Aktivität ([`KALENDER.md`](KALENDER.md#betrieb)).
+Seit M11 für Drive und Mail, je als Warnung: `HerdMailPollLagging` (ein Team-Postfach
+wartet über 30 Minuten auf den Eingang, 10 Minuten lang), `HerdMailboxesFailing`
+(mindestens 3 Postfächer `failing` oder mindestens die Hälfte der laufenden, 30 Minuten
+lang), `HerdMailSendUnknown` (in 24 Stunden ein Senden mit unklarem Ausgang),
+`HerdMailIntakeSkipping` (der Eingang übersprang in der letzten Stunde eine Mail) und
+`HerdDriveAccountsFailing` (mehr als die Hälfte der Anfragen an Google in 30 Minuten,
+mindestens 10, gescheitert, oder mindestens die Hälfte der Verbindungen, mindestens 3,
+seit 30 Minuten „neu verbinden“; 15 Minuten lang); Postfächer und Verbindungen melden
+sich außerdem der Besitzerin oder den Moderierenden in der Aktivität
+([`MAIL.md`](MAIL.md#betrieb), [`DRIVE.md`](DRIVE.md#betrieb)). Mail- und Dateiinhalte,
+Adressen und Namen stehen nie in Labels.
 Alle mit promtool-Tests (`tests/rules-test.yaml`). Nachrichteninhalte stehen nie in Labels.
 
-## Tests (Stand M9b; ältere Zeilen zum Vergleich)
+## Tests (Stand 1.1.0; ältere Zeilen zum Vergleich)
 
 | Paket | Tests | Stand |
 |---|---|---|
+| Alles vor der Freigabe 1.1.0 (Schlusspaket Task 14) | Backend in zwölf Teilen auf zwei eigenen Datenbanken; Frontend 1.419 in 270 Dateien; Collab 287 und Integration 2; Browser 114 | 17.12.2026, lokal (Protokoll im Bericht zu Task 14): Backend 6.725 grün, 80 übersprungen, 1 Warnung; 2 rot (`test_backup_code_texts.py`, de und en: das neue Protokollwort `backup.retention_skipped`, behoben), 1 Fehler beim Abbau (`test_restore_checks.py`, geteilte Sandbox, die Datei allein grün). Frontend 1.419 grün; Collab 285 grün, 2 rot (die bekannten Heap-Tests im Container), Integration 2 grün; Browser 113 grün, 1 rot (`mail.spec.mjs`, ein Locator traf zwei Status, behoben, danach `mail` und `mail-agent` 7 grün), 14,0 min. ruff, ruff format, mypy (strict, 1.136 Dateien), `check_migrations` (auch `--require-released-head`), Lizenzen, `pip-audit`, `npm audit`, promtool und `check_values.py` sauber. Nicht hier: Helm, kubeconform, Image, Smokes, Trivy, Probe mit Ersetzen (die Rolle darf keine Rollen anlegen) |
+| Backend und Browser, M11 Task 22 | Backend in zwei Teilen auf eigenen Datenbanken; Browser 107 in der ganzen Suite | 17.12.2026, lokal (Protokoll in [`demo/m11.md`](demo/m11.md)): Backend 3.323 grün, 27 übersprungen und 3.174 grün, 53 übersprungen, je ein Fehler beim Abbau durch die geteilte Datenbank der Sandbox (beide Dateien allein grün); Browser 107 grün, 24,1 min. Nicht in der CI gelaufen; die Fixes des Reviews M11c kamen danach |
 | Alle Jobs der CI, M9b | Lauf 44428037881 auf `94e4c3a` (GitHub Actions) | 19.11.2026: alle grün. Backend 3.174 grün, 5 übersprungen, 1 Warnung, 37:42 min; Frontend 664 in 122 Dateien; Collab 288 (286 grün, 2 übersprungen: die Integration läuft eigens) und Integration 2 grün; Browser 76 grün, 11,0 min; dazu `restore` (Probe mit Ersetzen), Image mit `smoke.sh` (einfach, `SMOKE_NODES=1`, `SMOKE_S3=1`), Hostinger-Stack, Trivy, Chart und Lizenzen. Hier lokal nicht neu gezählt |
 | Backend (`pytest`, echtes PostgreSQL), Fix-Welle M9a | 2.832 (mit dem Test gegen echtes restic 0.18.1) | 16.11.2026: 2.832 grün, 1 Warnung (SADeprecationWarning); 41:14 min. ruff, ruff format, mypy (strict, 561 Dateien) sauber, `check_migrations` grün |
 | Frontend (`vitest`), Fix-Welle M9a | 633 in 113 Dateien | 16.11.2026: 633 grün im ersten Lauf |

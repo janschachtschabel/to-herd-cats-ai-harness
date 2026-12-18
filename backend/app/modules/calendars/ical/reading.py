@@ -32,6 +32,7 @@ from app.modules.calendars.ical.drafts import (
     OverrideDraft,
     Status,
 )
+from app.modules.calendars.ical.frame import Frame
 from app.modules.calendars.ical.problems import Skip
 from app.modules.calendars.ical.reading_instances import instances
 from app.modules.calendars.ical.reading_series import occurrences, read_series
@@ -106,7 +107,7 @@ def parse(data: bytes, *, default_zone: str, limit: int, budget: Budget | None =
             continue
         notes: Counter[str] = Counter()
         try:
-            frame = times.Frame.of(default_zone, resolver, group.parts(), budget)
+            frame = Frame.of(default_zone, resolver, group.parts(), budget)
             if group.master is None:  # occurrences without their series (R7b-1)
                 alone = instances(uid, group.overrides, frame, notes)
                 if not alone:  # every occurrence skipped: left out whole (RC8b-2)
@@ -154,7 +155,7 @@ def _broken(part: lines.Component) -> int:
     return count
 
 
-def _draft(uid: str, group: _Group, frame: times.Frame, notes: Counter[str]) -> EventDraft:
+def _draft(uid: str, group: _Group, frame: Frame, notes: Counter[str]) -> EventDraft:
     master = group.master
     assert master is not None  # orphaned overrides are counted by `parse`
     begin, series = read_series(master, frame, notes, single=False)
@@ -196,7 +197,7 @@ def _recurrence_ids(
     parts: list[lines.Component],
     begin: times.Start,
     series: Series,
-    frame: times.Frame,
+    frame: Frame,
     notes: Counter[str],
 ) -> list[datetime | None]:
     """Each override's recurrence id as the series names it, or None (counted): the
@@ -228,7 +229,7 @@ def _recurrence_ids(
 
 
 def _override(
-    part: lines.Component, recurrence_id: datetime, frame: times.Frame, notes: Counter[str]
+    part: lines.Component, recurrence_id: datetime, frame: Frame, notes: Counter[str]
 ) -> OverrideDraft | None:
     if content.status(part) is Status.CANCELLED:
         return None

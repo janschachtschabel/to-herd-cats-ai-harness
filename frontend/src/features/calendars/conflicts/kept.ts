@@ -1,4 +1,5 @@
 import type { TFunction } from 'i18next'
+import { knownZone } from '@/features/automations/zoned'
 import { ruleWords } from '../recurrence/words'
 import { moved, num, occurrenceName, type Part, str, walls, whenOf } from './keptTimes'
 
@@ -71,7 +72,7 @@ function seriesRows(event: Part, lang: string, t: TFunction): KeptRow[] {
   const anchor = {
     day: start.slice(0, 10),
     allDay,
-    zone: str(event.zone) ?? 'UTC',
+    zone: knownZone(str(event.zone), 'UTC'),
     time: start.slice(11, 16),
   }
   const rule = ruleWords(str(event.rule), rdates, anchor, lang, t)

@@ -21,6 +21,10 @@ import deTotp from '@/locales/de/totp.json'
 import deSecurity from '@/locales/de/security.json'
 import deExternal from '@/locales/de/external.json'
 import deWiki from '@/locales/de/wiki.json'
+import deSystem from '@/locales/de/system.json'
+import deAudit from '@/locales/de/audit.json'
+import deHelp from '@/locales/de/help.json'
+import deSetup from '@/locales/de/setup.json'
 import enAgents from '@/locales/en/agents.json'
 import enBackup from '@/locales/en/backup.json'
 import enCalendars from '@/locales/en/calendars.json'
@@ -42,6 +46,10 @@ import enTotp from '@/locales/en/totp.json'
 import enSecurity from '@/locales/en/security.json'
 import enExternal from '@/locales/en/external.json'
 import enWiki from '@/locales/en/wiki.json'
+import enSystem from '@/locales/en/system.json'
+import enAudit from '@/locales/en/audit.json'
+import enHelp from '@/locales/en/help.json'
+import enSetup from '@/locales/en/setup.json'
 
 export const SUPPORTED_LOCALES = ['de', 'en'] as const
 export type Locale = (typeof SUPPORTED_LOCALES)[number]
@@ -64,7 +72,8 @@ type Tree = { [key: string]: string | Tree }
  *  `tickets.json`, `ai.json`, `agents.json`, `skills.json`, `proposals.json`,
  *  `runs.json`, `approvals.json`, `automations.json`, `mcp.json`, `tokens.json`, `external.json`,
  *  `signin.json`, `backup.json`, `totp.json`, `security.json`, `calendars.json`,
- *  `drive.json`, `mail.json`): groups
+ *  `drive.json`, `mail.json`, `system.json`, `help.json`, `audit.json`, `setup.json`):
+ *  groups
  *  such as `errors` are merged key by key. */
 export function mergeResources(...trees: Tree[]): Tree {
   const out: Tree = {}
@@ -103,6 +112,10 @@ void i18n.use(initReactI18next).init({
         deCalendars,
         deDrive,
         deMail,
+        deSystem,
+        deHelp,
+        deAudit,
+        deSetup,
       ),
     },
     en: {
@@ -128,6 +141,10 @@ void i18n.use(initReactI18next).init({
         enCalendars,
         enDrive,
         enMail,
+        enSystem,
+        enHelp,
+        enAudit,
+        enSetup,
       ),
     },
   },

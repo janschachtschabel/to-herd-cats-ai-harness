@@ -23,6 +23,16 @@ Wer keine hat, sieht keine Agenten zur Auswahl, keine Läufe und keine KI-Menüs
 Agenten in Gesprächen geschrieben haben, liest jede und jeder normal, mit dem
 KI-Kennzeichen.
 
+Ein Lauf von der Erwähnung bis zur Antwort, mit den Prüfungen vor jedem Aufruf und
+der Freigabe, auf die er wartet:
+
+![Agentenlauf: eine Erwähnung legt einen Lauf an, der Worker übernimmt ihn, jeder Schritt wird vor dem Modell- und Werkzeugaufruf geprüft, eine Freigabe lässt ihn warten, Wirkung und Journaleintrag werden zusammen geschrieben, die Antwort steht im Thread](architektur/agentenlauf.svg)
+
+Was Agenten aus Drive, Mail, Kalendern und über MCP lesen, liegt zum größten Teil beim
+Anbieter:
+
+![Integrationen: Drive-Dateien und Mails bleiben beim Anbieter und werden bei jedem Abruf gefragt, gespeichert werden nur Verknüpfungen und Übernommenes; Kalender werden gespiegelt; MCP-Ergebnisse stehen im Journal](architektur/integrationen.svg)
+
 ### Was ein Agent ist
 
 Ein Agent hat einen Namen, eine Kurzvorstellung, Anweisungen (darin auch seine
@@ -144,6 +154,16 @@ Verwaltung; Moderatoren eines Bereichs pflegen dessen Skills, organisationsweite
 Admins. Versionen, Wiederherstellen, Import (SKILL.md oder ZIP) und Export gibt es dort. Mit
 einem Virenscanner (`HERD_CLAMAV_ADDRESS`, [`WIKI.md`](WIKI.md)) wird ein Import vor dem
 Speichern geprüft (Fund 422 `attachment.rejected_by_scan`).
+
+Mitgeliefert ist eine **Skill-Bibliothek** mit rund 40 Skills für typische Aufgaben
+(Produkt, Kundenservice, Marketing, Daten, Personal, Betrieb, Technik, Gestaltung,
+Finanzen, Recht). Wer die Skills eines Bereichs oder der
+Organisation pflegt, öffnet sie dort mit **Aus Bibliothek …**, liest jeden Skill vorher
+(die Anweisungen sind englisch, Titel und Kurztext deutsch) und übernimmt ausgewählte.
+Übernommene Skills sind gewöhnliche Skills des Bereichs oder der Organisation und
+**keinem Agenten zugewiesen**; das bleibt ein eigener Schritt in der Ansicht des Agenten.
+Nichts aus der Bibliothek entsteht von selbst. Einzelheiten:
+[Skill-Bibliothek](#skill-bibliothek-apiskill-library).
 
 ### Gedächtnis
 
@@ -359,8 +379,9 @@ Neue Agenten haben Stufe 2; Agenten aus M5 wurden bei der Migration Stufe 1. Ein
 ändert ohnehin nur, wer `agent.manage` hat, und persönliche Agenten bleiben bei 2;
 `max_level` in `GET /api/agents/{id}/tools` nennt die höchste Stufe, die man selbst
 geben darf. Stufe 4 (extern handeln, seit M8) öffnet die schreibenden Werkzeuge externer
-MCP-Server (siehe „Externe Werkzeuge“) und seit M10 `invite_external` (siehe „Kalender
-schreiben“), immer nur mit Freigabe.
+MCP-Server (siehe „Externe Werkzeuge“), seit M10 `invite_external` (siehe „Kalender
+schreiben“) und seit M11 `send_mail` (siehe „Mail entwerfen und senden“), immer nur mit
+Freigabe. Persönliche Agenten bleiben bei Stufe 2 und bekommen keines davon angeboten.
 
 Die Stufe ist eine **Voreinstellung**: Jedes Werkzeug ab seiner Mindeststufe steht auf
 `allow`, darunter auf `block`. Je Werkzeug kann ein Eintrag (`allow`, `confirm`,
@@ -400,6 +421,8 @@ oder `confirm` an und prüft die Freigabe vor jedem Aufruf neu (entzogen:
 | `propose_event` | 2 | vorschlagen | Termin der fragenden Person vorschlagen (seit M10, siehe „Kalender schreiben“) |
 | `create_event`, `update_event` | 3 | schreiben | Termin anlegen, ändern; nur bei `agent_write_policy = direct`, im eigenen Kalender der Person nur allein mit ihr und nach Freigabe (seit M10) |
 | `invite_external` | 4 | schreiben | Adressen zu ihrem Termin in einem in beide Richtungen mit Google abgeglichenen Kalender einladen; immer mit Freigabe (seit M10) |
+| `draft_mail` | 2 | vorschlagen | Entwurf einer Mail in einem Postfach, aus dem die Person senden darf; sendet nichts (seit M11, siehe „Mail entwerfen und senden“) |
+| `send_mail` | 4 | schreiben | sendet einen Entwurf, immer erst nach der Freigabe genau dieser Mail (seit M11) |
 | `ext_…` (externes Werkzeug, `read`) | 2 | lesen | Aufruf eines externen MCP-Werkzeugs; nur mit Eintrag |
 | `ext_…` (externes Werkzeug, `write`) | 4 | schreiben | Aufruf eines externen MCP-Werkzeugs; nur mit Eintrag, immer mit Freigabe |
 
@@ -567,14 +590,18 @@ der richtigen ID; `read_ticket` und `read_page` nennen Drive-Verweise nie.
 
 Gelesen wird über die Verbindung des Bereichs, wenn der Verweis über sie angehängt
 wurde und der Lauf dort `drive.read` hat; der Bereich gilt dann als gelesen
-(`reads.spaces`, wie nach einer gelesenen Seite). Sonst nur über die **eigene
+(`reads.spaces`, wie nach einer gelesenen Seite), und das Ziel des Verweises wie nach
+seinem eigenen Lesen: die Seite wie mit `read_page`, ein Entwurf als Entwurf (eine
+Datei an einem Entwurf bleibt bei dessen Bearbeitenden), das Ticket wie mit
+`read_ticket` (Prüfung M11 R17-1; auch für einen Suchtreffer, nach dem Verweis, den
+er nennt). Sonst nur über die **eigene
 Verbindung der fragenden Person**, und nur, wo der Lauf allein für sie arbeitet: in
 ihrer Direktnachricht allein mit dem Agenten oder in einer ihrer eigenen Aufgaben
 (einmalig, wiederkehrend, Heartbeat), nie im Lauf einer Ereignisregel und nie in der
 Aufgabe einer anderen Person. Was darüber kommt, setzt die persönliche Marke
 (`read.personal`) und vermerkt ihren persönlichen Bereich und den Bereich des Verweises
-als ihre (`read.own_spaces`): Die strengste Richtlinie zählt sie, jedes Schreiben
-anderswohin wartet auf ihre Freigabe (in einer Aufgabe in einem Kanal bleibt auch die
+als ihre (`read.own_spaces`; ein Entwurf, an dem der Verweis hängt, als Entwurf): Die
+strengste Richtlinie zählt sie, jedes Schreiben anderswohin wartet auf ihre Freigabe (in einer Aufgabe in einem Kanal bleibt auch die
 Antwort dort zurück, `policy_blocked`).
 
 `search_drive` schickt Worte des Modells nach außen: nur, wenn die Richtlinie von allem,
@@ -589,7 +616,7 @@ Transaktion offen. Lesen lässt sich wiederholen: Stirbt der Worker, bevor die A
 eingetragen ist, fragt der wieder aufgenommene Lauf noch einmal; ein eingetragener
 Aufruf wird nie wiederholt. Ein Lauf fragt Google höchstens
 `HERD_DRIVE_MAX_READS_PER_RUN` Mal (Standard 30, je Werkzeugaufruf, der Google
-gefragt hat); der nächste Aufruf antwortet `drive.reads_exhausted: …`. Fehler kommen als
+gefragt hat, nicht je Anfrage an Google: eine Suche stellt mehrere, Prüfung M11 R17-4); der nächste Aufruf antwortet `drive.reads_exhausted: …`. Fehler kommen als
 Codes (`Refused: <Code>`, etwa `Refused: drive.file_not_found`), nie mit Googles Text;
 eine Verbindung, die Google ablehnt, meldet sich wie bei den Personen
 (`drive_reconnect`). Titel, Namen und Texte kommen gerahmt (`<untrusted source="drive">`).
@@ -606,8 +633,14 @@ Zwei lesende Werkzeuge der Stufe 1 (Plan M11 Task 18, Entscheidungen 19 und 20;
   Suche des Postfachs (IMAP `TEXT` im letzten Jahr, Gmail als eine Phrase), höchstens
   20 Treffer mit `remote_id`, `message_id`, Absender, Datum, Betreff.
 - **`read_mail`** (`mailbox_id`, `remote_id`, `part`): Kopf (auch `message_id` und
-  `reply_to`, für die Antwort eines Entwurfs), höchstens 50.000 Zeichen Text in Teilen
-  zu etwa 7.000, Anhänge nur mit Namen, Typ und Größe, Hinweise des Lesers als Codes.
+  `reply_to`, für die Antwort eines Entwurfs), höchstens 50.000 Zeichen Text in
+  höchstens 12 Teilen, Anhänge nur mit Namen, Typ und Größe, Hinweise des Lesers als
+  Codes (`agents/toolbox/mail_view.py`). Der Kopf ist begrenzt: je Feld höchstens 10
+  Adressen, dann „+N more“, Namen auf 100 Zeichen gekürzt, höchstens 20 Anhänge, dann
+  „+N more“, der ganze Kopf höchstens 3.000 Zeichen. Den vollen Kopf trägt nur Teil 1,
+  jeder weitere Teil einen kurzen Kopf mit Mail und Teil. Die Teile sind so bemessen,
+  dass Kopf, Teil und Rahmen in die 8.000 Zeichen eines Werkzeugergebnisses passen: der
+  Lauf schneidet nie Text ab, den kein Teil zeigt.
 
 Es gibt sie nur für das **eigene Postfach der fragenden Person**, das sie für ihre
 Agenten geöffnet hat (`mailbox.ai_access`, im Profil, Standard aus), nur in ihrer
@@ -615,9 +648,14 @@ Direktnachricht allein mit dem Agenten oder in ihrer eigenen Aufgabe (nie im Lau
 Ereignisregel, nie in der Aufgabe einer anderen Person), solange die KI-Richtlinie
 ihres persönlichen Bereichs den Datenort des Laufs zulässt. **Ein Team-Postfach gibt
 es für Agenten nie**; seine Post erreicht sie nur als Tickets und Nachrichten, die
-übernommen wurden. Alles andere antwortet wie eine unbekannte ID. Was gelesen wurde,
-setzt die persönliche Marke (`read.personal`), vermerkt ihren persönlichen Bereich
-(`read.own_spaces`) und setzt die Marke „von außen“. `search_mail` schickt Worte des
+übernommen wurden. Alles andere antwortet wie eine unbekannte ID; der Lauf einer
+Ereignisregel sieht ihr Postfach nie, auch nicht allein mit ihr (`RunRef.event_rule`,
+`own_things.person_of`). Was gelesen wurde, setzt die persönliche Marke
+(`read.personal`), vermerkt ihren persönlichen Bereich (`read.own_spaces`) und setzt die
+Marke „von außen“. Schon die Antwort von `search_mail`, die ihre Postfächer aufzählt
+(mehr als eines geöffnet, keines genannt), setzt die persönliche Marke und vermerkt
+ihren persönlichen Bereich, im Protokoll, so dass ein wieder aufgenommener Lauf sie
+behält. `search_mail` schickt Worte des
 Modells nach außen: nur, wenn die Richtlinie von allem Gelesenen den Datenort
 `external` zulässt (sonst `policy_blocked: …`, nichts gefragt); `read_mail` schickt
 keine. Beide fragen den Mailserver zwischen zwei Transaktionen wie die Drive-Werkzeuge,
@@ -636,11 +674,93 @@ Elternticket; ein Ticket aus einer Mail nennt `origin: an e-mail from outside`),
 `search` und `search_tickets`, `read_conversation` (Zeilen mit `(from outside)`), das
 Gesprächsfenster (eine solche Nachricht als „an e-mail from outside“), die Aufnahme im
 Thread eines solchen Tickets, `search_past_runs` und die Antworten markierter Läufe.
-Von da an behandelt der Lauf seine Werkzeuge wie der Lauf einer Ereignisregel: was
-direkt schreibt (Stufe 3) oder nach außen geht und `allow` ist, wird `confirm` (die
-fragende Person, in einer Aufgabe ihr Eigentümer, gibt jeden Aufruf frei); Vorschläge
-(Stufe 2) bleiben frei. Die Marke vergeht im Lauf nie. Der Preis: In einem Bereich,
+Ist der Eingang eines Team-Postfachs an, kommen solche Tickets von selbst in den
+Bereich: Jeder Lauf, der sie liest, ist dann markiert ([`MAIL.md`](MAIL.md)).
+Von da an wartet **jedes schreibende Werkzeug, gleich welcher Stufe**, auf die Freigabe:
+was schreibt (Wirkung `WRITE`, auch der Stufe 2 wie `create_ticket`,
+`comment_ticket`, `set_ticket_status`, `update_memory`, `post_message`) oder nach
+außen geht (Stufe 4, externe Werkzeuge) und `allow` ist, wird `confirm` (die fragende
+Person, in einer Aufgabe ihr Eigentümer, gibt jeden Aufruf frei;
+`toolbox/policy.watched(..., outside=True)`). Vorschläge (Wirkung `PROPOSE`, etwa
+`propose_new_page`, `propose_page_change`, `propose_event`) bleiben frei, ebenso das
+Lesen. Strenger als der Lauf einer Ereignisregel, der Stufe-2-Schreiben frei lässt: so
+wäscht kein Ticket und kein Kommentar die Worte eines Fremden zu Inhalt ohne Marke. Die Marke vergeht im Lauf nie. Der Preis: In einem Bereich,
 dessen Team-Postfach Tickets anlegt, ist fast jeder Lauf markiert, der Tickets ansieht.
+
+#### Mail entwerfen und senden (seit M11)
+
+Zwei Werkzeuge (Plan M11 Task 19, Entscheidungen 19, 20 und 22;
+`agents/toolbox/mail_writing.py`, `mail_send_tool.py`; welche Postfächer es gibt:
+`mail/agent_access.AgentMail.sendable()`):
+
+- **`draft_mail`** (Stufe 2, `vorschlagen`; `mailbox_id`, `to`, `cc`, `subject`,
+  `text`, wahlweise `in_reply_to` oder `reply_to_ticket`): legt einen Entwurf an, wie
+  ihn eine Person anlegt (`mail_draft.run_id` nennt den Lauf, Verfasser ist der Agent),
+  und sendet nichts. Das Ergebnis nennt nur die ID und Version des Entwurfs, nie
+  Postfach oder Adresse. Ohne `mailbox_id` und ohne `reply_to_ticket` schreibt es nichts
+  und nennt die Postfächer, aus denen die Person senden darf, nur mit ID und
+  Bezeichnung (ist ihr eigenes darunter, setzt das die persönliche Marke); auch mit
+  `draft_mail` auf „bestätigen“ fragt dieser Aufruf keine Freigabe an, er schreibt ja
+  nichts (ebenso wenig ein Aufruf, dessen Postfach oder Ticket abgelehnt wird); eine
+  Bezeichnung, die die Adresse ist, ganz oder gekürzt, erscheint als „(no label)“, nie
+  die Adresse (dieselbe Regel wie in der Aktivität). Postfächer
+  sind ihr **eigenes**, unter den Bedingungen des Lesens (für ihre Agenten geöffnet, nur
+  wo der Lauf allein für sie arbeitet), und **Team-Postfächer** im Schreibbereich des
+  Laufs, in denen sie `mail.send` hat und deren Bereich die KI-Richtlinie zulässt; ein
+  Team-Postfach unterliegt der Leck-Regel und unter der persönlichen Marke ihrer
+  Freigabe. Diese IDs nimmt kein lesendes Werkzeug: `search_mail` und `read_mail`
+  antworten auf ein Team-Postfach wie auf eine unbekannte ID. `reply_to_ticket` (ein
+  Ticket, das der Lauf lesen darf und das aus einer Mail entstand) nimmt das Postfach
+  aus der ältesten Übernahme des Tickets und setzt `In-Reply-To` und den Bezug; ein
+  anderes genanntes Postfach ist `mail.mailbox_mismatch`, ein Ticket ohne Mail oder
+  ohne Postfach `mail.no_origin`. Höchstens 10 Entwürfe je Lauf
+  (`mail.drafts_exhausted`).
+- **`send_mail`** (Stufe 4, `schreiben`, nie lockerer als „Nur nach Freigabe“: auch mit
+  `allow` und in einer Aufgabe, dort gibt die Eigentümerin frei; `draft_id`): ein
+  Entwurf, der nicht offen ist, ist ein Werkzeugfehler vor jeder Karte
+  (`mail.draft_not_open`). Die Freigabe bindet den Entwurf in seiner `version` und die
+  `route_version` seines Postfachs: Die Karte zeigt der gefragten Person (und nur ihr)
+  Absender, Empfänger, Betreff und den ganzen Text genau dieser Version
+  (`mail/approval_view.for_draft`, `GET /api/approvals/{id}` als `mail`); anderen nur
+  den Namen des Werkzeugs. Ändert sich der Entwurf oder der Server, das Passwort oder
+  der Zugang des Postfachs, ist die Freigabe veraltet: die Karte zeigt nichts davon,
+  bietet nur „Ablehnen“, und nichts wird gesendet. Freigeben darf bei einem eigenen
+  Postfach nur seine Person, solange sie Mail verbinden darf, bei einem Team-Postfach
+  nur, wer dort als Mitglied `mail.send` hat, nie aus Admin-Macht: eine Administratorin
+  außerhalb des Bereichs sieht die Mail nicht und darf nicht freigeben (403
+  `approval.not_permitted`). Antwortet der Entwurf auf eine Mail, sagt die Karte das;
+  stammt er aus der Übernahme eines Tickets, das die Person liest, nennt sie dessen
+  Schlüssel (`reply_ticket`), nie die Message-ID. Nach der Freigabe
+  beginnt das Senden wie das einer Person (`mail/sending.py`: Zustand `sending`, die
+  Grenzen des Postfachs, ein Versuch gezählt) und wird im Protokoll des Laufs als
+  „Ausgang unbekannt“ vermerkt, **bevor** die Mail hinausgeht; dann geht sie über
+  SMTP oder Gmail ohne offene Transaktion hinaus. Ein Worker, der dabei verloren geht,
+  sendet nie ein zweites Mal: der wieder aufgenommene Lauf liest
+  `mail.send_outcome_unknown` und sagt es der Person, die es im Postfach selbst erneut
+  senden kann. Was der Anbieter antwortet (gesendet, abgelehnt, unbekannt), wird
+  gleich nach dem Aufruf in einer eigenen Transaktion am Entwurf vermerkt, mit Metrik
+  (nach dem Commit gezählt) und Audit, bevor der Lauf geprüft wird: auch ein
+  abgebrochener Lauf, einer, dessen Lease ein anderer Worker übernahm, oder einer über
+  seiner Frist lässt keinen Entwurf in `sending` zurück. Läuft nur dieser Vermerk in
+  eine Zeitgrenze der Datenbank (gesperrte Zeilen), bleibt der Entwurf in `sending`
+  und gilt nach zwei Minuten als „unbekannt“; das Modell liest dann ebenfalls
+  `mail.send_outcome_unknown` (die Mail ist womöglich hinausgegangen, nicht noch einmal
+  entwerfen oder senden), nie „nichts wurde behalten, später erneut versuchen“. Die
+  Freigabe gilt erst als „ausgeführt“, wenn das Senden begonnen hat; lehnt das
+  Postfach den Beginn ab (etwa die Tagesgrenze) oder endet der Aufruf vor oder an der
+  Freigabe, gilt sie als „veraltet“. Höchstens `HERD_MAIL_MAX_SENDS_PER_RUN` Sendungen je Lauf
+  (`mail.sends_exhausted`); jede begonnene zählt, auch eine, die das Postfach dann
+  ablehnt. Das Audit `mail.sent` trägt das System als Handelnden und nennt Lauf und
+  Agent (`run_id`, `agent_id`, nur IDs). Entwurf und Senden im eigenen Postfach der
+  Person melden der Ansicht live `mail.changed`, nur ihr und nur mit IDs.
+  Angeboten wird `send_mail` nur einem Agenten der Organisation auf Stufe 4, dem es
+  gewährt ist; persönliche Agenten enden bei Stufe 2 und bekommen es nie.
+
+Beide schicken Worte des Modells nach außen: nur, wenn die Richtlinie von allem
+Gelesenen den Datenort `external` zulässt (sonst `policy_blocked: …`; Entscheidung 22).
+Unter der Marke „von außen“ bleibt `draft_mail` frei (ein Vorschlag), `send_mail` wartet
+ohnehin. Über `/mcp` gibt es beide nicht. In der Laufansicht und im Ergebnis stehen nur
+IDs und Codes, im Protokoll, Ausgang und in Metriken nie Inhalt der Mail.
 
 #### Externe Werkzeuge (seit M8)
 
@@ -648,7 +768,7 @@ Freigegebene Werkzeuge externer MCP-Server ([`MCP.md`](MCP.md#externe-mcp-server
 erscheinen in derselben Liste, nach dem Katalog, mit `external` (Server-ID und -Name,
 Werkzeug-ID und -Name, `usable`, `left_out`). Die Liste hat keine Seiten, sondern eine feste
 Obergrenze: sie ist ein Dokument mit der Version des Agenten, das `PUT` als Ganzes
-ersetzt, und Seiten würden das teilen. Gezeigt werden die 30 Werkzeuge des Katalogs, die
+ersetzt, und Seiten würden das teilen. Gezeigt werden die 37 Werkzeuge des Katalogs, die
 freigegebenen externen Werkzeuge (höchstens 200 je Organisation, siehe
 [`MCP.md`](MCP.md#externe-mcp-server)) und Werkzeuge mit Eintrag (höchstens 100 je
 `PUT`); gelesen werden in SQL nur diese. Ihr Name im Lauf und in den Einträgen ist
@@ -762,6 +882,7 @@ das Modell sieht:
 | `comment_ticket`, `set_ticket_status`, `create_ticket`, `link_ticket_page`, `assign_ticket` | abgelehnt |
 | `propose_skill`, `update_memory` | abgelehnt |
 | `propose_event`, `create_event`, `update_event`, `invite_external` | abgelehnt |
+| `draft_mail`, `send_mail` | abgelehnt (eine Mail lesen andere; auch im eigenen Postfach) |
 
 Das eigene Gespräch des Laufs ist ausgenommen, weil dessen Publikum die Antwort
 ohnehin liest: die Person allein (sie durfte den Entwurf lesen) oder der Thread eines
@@ -1073,7 +1194,9 @@ holt er mit `load_skill`.
   eingeschlossen).
 - **Rechte:** Skills gibt es nur für Personen mit `ai.use` oder `skill.manage`; für
   alle anderen antwortet jeder Skill-Pfad 404 `skill.not_found` wie für eine
-  unbekannte ID. Organisationsweite Skills lesen alle mit `ai.use`, Skills eines
+  unbekannte ID, geprüft vor Pfad, Abfrage und Inhalt der Anfrage (auch eine
+  fehlerhafte Anfrage nennt ihnen kein Feld; die Vorschläge nach ID antworten
+  `skill_proposal.not_found`). Organisationsweite Skills lesen alle mit `ai.use`, Skills eines
   Bereichs alle, die den Bereich lesen. Organisationsweite Skills verwaltet, wer
   `skill.manage` hat (Admins), Skills eines Bereichs die Moderatoren des Bereichs
   (`page.moderate`) oder `skill.manage`; wer einen Skill sieht, aber nicht verwalten
@@ -1135,6 +1258,37 @@ holt er mit `load_skill`.
 - Ein Skill ist Anleitung der Organisation, für den Lauf aber Daten: Er kann kein
   Werkzeug freischalten, keine Stufe ändern und nichts freigeben; das entscheidet der
   Host vor jedem Aufruf (getestet mit einem Skill, der genau das behauptet).
+
+#### Skill-Bibliothek (`/api/skill-library`)
+
+Die Bibliothek liegt im Image (`backend/app/skill_library/`: `manifest.yaml`, je Skill
+eine `SKILL.md`, `LICENSE`, `NOTICE`). Ihre Texte sind ausgewählte und angepasste Skills
+aus `anthropics/knowledge-work-plugins` (Apache-2.0, fester Commit; jede Datei nennt am
+Ende Quelle, Commit, Pfad und dass sie geändert wurde). Die Bibliothek wird einmal je
+Prozess gelesen und nie geschrieben.
+
+- **Lesen** `GET /api/skill-library?space_id=&category=` (nach Name, seitenweise) und
+  `GET /api/skill-library/{name}` (mit Text, Quelle und Lizenz): wer die Skills des
+  Ziels verwaltet (organisationsweit `skill.manage`, ein Bereich `page.moderate` dort mit
+  KI). Je Eintrag sein Zustand gegenüber den Skills des Ziels, beim Lesen verglichen,
+  nirgends gespeichert: `available` (kein Skill dieses Namens), `adopted` (ein aktiver
+  mit Beschreibung und Text der Bibliothek), `differs` (ein aktiver mit anderem Text),
+  `archived` (ein archivierter). Ein unbekannter Name ist 404 `skill_library.not_found`.
+- **Übernehmen** `POST /api/skill-library/adopt` (`names` 1–40, `space_id` oder keine):
+  jeder Skill ein gewöhnliches Anlegen durch die Person (Autorin sie, Version 1, Audit
+  `skill.created`), je Skill ein Savepoint; ein Name, den das Ziel schon trägt, wird
+  **nie überschrieben** (`skipped` mit `exists` oder `archived`), ein unbekannter mit
+  `unknown`. Zusätzlich ein Audit `skill.library_adopted` (Ziel, Namen, Zahl der
+  übersprungenen). Zugewiesen wird nichts.
+- **Auf Bibliotheksstand bringen** `POST /api/skill-library/{name}/refresh`
+  (`skill_id`, `version`): Beschreibung und Text des Skills werden die der Bibliothek,
+  als neue Version (409 `skill.version_conflict` bei alter Version, 422
+  `skill_library.name_mismatch` für einen Skill anderen Namens; Audit `skill.updated`).
+- Ohne `ai.use` und `skill.manage` antworten alle vier Routen 404 `skill.not_found` wie
+  jede Skill-Route, auch auf eine fehlerhafte Anfrage; ein Bereich, den man nicht lesen kann, 404 `space.not_found`; ein
+  Moderator liest die Bibliothek für seinen Bereich, nicht organisationsweit (403).
+- Ein übernommener Skill ist so wenig vertrauenswürdig wie jeder andere: gerahmt als
+  `<untrusted …>`, er gibt keine Rechte und keine Werkzeuge.
 
 #### Skill-Vorschläge (`propose_skill`, `/api/skill-proposals`)
 
@@ -1216,7 +1370,8 @@ zusammengeführten Text ausdrücklich. Endpunkte und Codes in
   eine neue an. Zwei Agenten mit gleichem Namen teilen sich den Ordner, die zweite
   Seite heißt dann `gedaechtnis-2`.
 - **`update_memory(space_id, content)`** (Stufe 2, schreibend, direkt erlaubt, auch
-  wenn der Bereich Änderungen von Agenten nur als Vorschlag annimmt): ersetzt den
+  wenn der Bereich Änderungen von Agenten nur als Vorschlag annimmt; unter der Marke
+  „von außen“ wartet es wie jedes schreibende Werkzeug auf die Freigabe): ersetzt den
   ganzen Text. Das erste Mal legt es die fehlenden Ordner und die Seite an,
   veröffentlicht (unter der Baumsperre des Bereichs), danach eine neue Version. Jede
   Version trägt Quelle `agent`, den Agenten als Urheber und die `run_id` (KI-Kennzeichen
@@ -1426,6 +1581,11 @@ Fälligkeits-Schleife ruft nie das Netz. Einzelheiten:
   `herd_automation_terms_set_aside_total`. Ebenso übergeht der Prüfdurchlauf einen
   Bereich, dessen Schritt scheitert, für den Rest der Runde (`wiki.review_step_failed`).
   Feuern, Prüfdurchlauf und Aufräumen laufen in jeder Runde, was die anderen auch tun.
+  Ebenso laufen die Teile des Aufräumens (Protokoll, begrabene Dateien, alte
+  Erinnerungen, abgelaufene Zeilen) jeder für sich: Scheitert einer (etwa ein Speicher,
+  der eine Datei nicht löschen lässt), kommen die übrigen trotzdem dran; im Log
+  `due.cleanup_part_failed` mit dem Teil (`log`, `buried_files`, `reminder_notices`,
+  `expiry`) und dem Fehlertyp (Gesamt-Review G3-2).
 - Bis zu zwei Datenbankverbindungen (Feuern, Gauges); Fehler im Log als
   `automations.pass_failed` bzw. `automations.metrics_failed` (nur der Fehlertyp).
 
@@ -1746,7 +1906,13 @@ Ein Lauf arbeitet im Worker (`backend/app/worker/runs.py`,
   Zustand einer Seite. Wird eine gelesene Seite später für KI gesperrt (`no_ai`), in
   den Papierkorb gelegt oder in einen strengeren Bereich verschoben, endet der Lauf,
   der sie las, aber eine spätere Antwort mit ihrem Inhalt bleibt im Verlauf, solange
-  der Bereich von damals die Verbindung zulässt. Antworten, die vor diesem Stand von
+  der Bereich von damals die Verbindung zulässt. Für eine Drive-Datei gilt dasselbe
+  (Gesamt-Review G2-1): Ein Lauf vermerkt den Verweis, über den er las, und die Kette
+  der Datei (`read.drive_links`, `read.drive_files`); ist der Verweis seither gelöscht
+  oder für KI gesperrt (auch über seine Seite) oder ein Glied der Kette irgendwo
+  gesperrt, endet der Lauf vor dem nächsten Modellaufruf mit `policy_blocked`, und
+  `search_past_runs` findet nichts mehr aus diesem Lauf; Google wird dafür nicht
+  gefragt. Antworten, die vor diesem Stand von
   Läufen geschrieben wurden, denen Gedächtnis gegeben war, tragen dessen Bereiche
   nicht: Ihr Journal hält keine Übernahme (nur, was ihre Werkzeuge lasen).
 - Ist die Nachricht, die einen Lauf ausgelöst hat, gelöscht, bevor er beginnt (keine
@@ -2023,7 +2189,8 @@ erst nach der Freigabe einer Person:
 | Werkzeugergebnis im Prompt | 8.000 Zeichen (im Journal vollständig) |
 | externes Werkzeug | Aufruf 60 s (und die Laufzeit des Laufs), Antwort höchstens 512 KiB, Beschreibung im Prompt 1.000 Zeichen; höchstens `HERD_MCP_MAX_CALLS_PER_RUN` gesendete Aufrufe je Lauf (Standard 20, 1 bis 500) |
 | Drive | höchstens `HERD_DRIVE_MAX_READS_PER_RUN` Aufrufe je Lauf, die Google fragen (Standard 30); je Datei 200.000 Zeichen in Teilen zu 7.000; je Suche 20 Treffer |
-| Mail | höchstens `HERD_MAIL_MAX_READS_PER_RUN` Aufrufe je Lauf, die ein Postfach fragen (Standard 50); je Mail 50.000 Zeichen in Teilen zu 7.000; je Suche 20 Treffer |
+| Mail | höchstens `HERD_MAIL_MAX_READS_PER_RUN` Aufrufe je Lauf, die ein Postfach fragen (Standard 50); je Mail 50.000 Zeichen in höchstens 12 Teilen, jeder mit Kopf in 8.000 Zeichen; je Suche 20 Treffer |
+| Mail schreiben | höchstens 10 Entwürfe je Lauf (`draft_mail`); höchstens `HERD_MAIL_MAX_SENDS_PER_RUN` Sendungen je Lauf (Standard 5, 1 bis 100; jede begonnene zählt, auch eine abgelehnte); dazu die Grenzen des Postfachs (`HERD_MAIL_SEND_PER_DAY` in 24 Stunden, 10 in zehn Minuten) |
 | Skill-Text je `load_skill` | 7.000 Zeichen je Teil, Skill höchstens 50.000 |
 | Skills im Kontext | 25, Beschreibung je 300 Zeichen |
 | Gedächtnis | 8.000 Zeichen je Seite, 4.000 Zeichen zusammen im Kontext |
@@ -2047,8 +2214,11 @@ erst nach der Freigabe einer Person:
 | `HERD_AI_CHECK_TIMEOUT_SECONDS` | 20 | API | Zeitlimit für Verbindungstest und Modellliste |
 | `HERD_MCP_ALLOWED_HOSTS` | leer | API, Worker | private Hosts, auf denen externe MCP-Server laufen dürfen (Hostnamen oder private Netze, kommagetrennt; [`MCP.md`](MCP.md#externe-mcp-server)) |
 | `HERD_MCP_CATALOG_DIR` | leer | API | Verzeichnis mit eigenen Katalog-Vorlagen der Installation (`*.yaml`, zusätzlich zu GitHub und GitLab; Chart `mcp.catalogConfigMap`; [`MCP.md`](MCP.md#katalog)) |
-| `HERD_DRIVE_MAX_READS_PER_RUN` | 30 | Worker | Aufrufe von `search_drive` und `read_drive_file` je Lauf, die Google fragen (1 bis 1.000); der nächste fragt nicht (Compose und Chart: M11 Task 21) |
-| `HERD_DRIVE_READ_MAX_BYTES` | 5 MiB | API, Worker | das meiste einer Drive-Datei, das gelesen wird (Übernahme als Seite, `read_drive_file`; Compose und Chart: M11 Task 21) |
+| `HERD_DRIVE_MAX_READS_PER_RUN` | 30 | Worker | Aufrufe von `search_drive` und `read_drive_file` je Lauf, die Google fragen (1 bis 1.000); der nächste fragt nicht (Chart `drive.maxReadsPerRun`) |
+| `HERD_DRIVE_READ_MAX_BYTES` | 5 MiB | API, Worker | das meiste einer Drive-Datei, das gelesen wird (Übernahme als Seite, `read_drive_file`; Chart `drive.readMaxBytes`) |
+| `HERD_MAIL_MAX_READS_PER_RUN` | 50 | Worker | Aufrufe von `search_mail` und `read_mail` je Lauf, die ein Postfach fragen (1 bis 1.000; Chart `mail.maxReadsPerRun`) |
+| `HERD_MAIL_MAX_SENDS_PER_RUN` | 5 | Worker | Sendungen von `send_mail` je Lauf (1 bis 100; Chart `mail.maxSendsPerRun`) |
+| `HERD_MAIL_MAX_BYTES`, `HERD_MAIL_TEXT_FETCH_BYTES`, `HERD_MAIL_PARSE_CPU_SECONDS`, `HERD_MAIL_SEND_PER_DAY`, `HERD_MAIL_ALLOWED_HOSTS` | siehe [`MAIL.md`](MAIL.md#betrieb) | API, Worker | wie der Posteingang Mails liest und sendet; der Worker liest sie für die Werkzeuge der Agenten und den Eingang gleich (Chart `mail.*`) |
 | `HERD_MCP_MAX_CALLS_PER_RUN` | 20 | Worker | gesendete Aufrufe externer Werkzeuge je Lauf (1 bis 500); der nächste wird nicht gesendet (Chart `mcp.maxCallsPerRun`) |
 | `HERD_MCP_RATE_PER_MINUTE` | 120 | API | Aufrufe je Zugangstoken und Minute an `/mcp` (Chart `mcp.ratePerMinute`; [`MCP.md`](MCP.md#betrieb)) |
 | `HERD_WRITE_RATE_PER_MINUTE` | 120 | API, Worker | Schreibvorgänge je Person und je Agent und Minute; ein Agent hat seinen eigenen Zähler, ein schreibendes Werkzeug darüber meldet `rate.limited` und schreibt nichts (Chart `writeLimit.perMinute`; [`SICHERHEIT.md`](SICHERHEIT.md)) |
@@ -2091,6 +2261,7 @@ liest jeder Worker alle 10 s, Labels sind nur Aufzählungswerte, nie Inhalte.
 | `herd_calendar_sync_events_total{kind}` | Zähler | Entscheidungen des Abgleichs je Termin beim Lesen und Senden, je Art: `pulled`, `pushed`, `too_old`, `too_large`, `full_read`, `skipped` (mit `skipped_*` je Grund), `link_refused`, die Spiegelkopien (`copy`, `copy_withdrawn`, `copy_no_longer_due`, `copy_declined`, `copy_decline_later`, `copy_decline_refused`, `remote_deletion_refused`, `remote_deletion_waiting`), seit der Modulprüfung M10b `skipped_foreign_copy` und die Codes eines vom Anbieter abgelehnten Objekts (etwa `calendar_sync.copy_id_taken`, `calendar_sync.resource_unmergeable`) u. a.; nie Inhalte ([`KALENDER.md`](KALENDER.md#abgleich-verbundener-kalender-kern), [Spiegelkopien](KALENDER.md#spiegelkopien-und-einladungen-über-den-abgleich)) |
 | `herd_calendar_reminder_lag_seconds`, `herd_calendar_sync_lag_seconds` | Gauge | wie lange die am längsten wartende Erinnerung bzw. das am längsten wartende Konto, das ein Worker nehmen könnte, schon fällig ist (0 ohne); aus der Datenbank (seit M10 Task 21) |
 | `herd_calendar_accounts{provider,state}`, `herd_calendar_links_too_large` | Gauge | verbundene Konten je Anbieter und Zustand (`active`, `needs_reconnect`, `failing`, `paused`) und zu große verknüpfte Kalender; aus der Datenbank (seit M10 Task 21) |
+| `herd_drive_calls_total{op,outcome}`, `herd_mail_provider_calls_total{provider,op,outcome}` | Zähler | Anfragen an Google Drive bzw. an Mailserver und Gmail, auch aus den Werkzeugen der Agenten (seit M11; [`DRIVE.md`](DRIVE.md#betrieb), [`MAIL.md`](MAIL.md#betrieb)) |
 | `herd_wiki_review_reminders_total` | Zähler | Seiten, deren Prüffrist der tägliche Durchlauf dieses Workers gemeldet hat ([`WIKI.md`](WIKI.md#prüffrist-veraltete-seiten-seit-m7)) |
 | `herd_wiki_review_spaces_unchecked` | Gauge | Bereiche mit Prüffrist, die der Durchlauf heute (UTC) noch nicht gesehen hat; tagsüber 0 |
 | `herd_external_tool_calls_total{outcome,effect}` | Zähler | Aufrufe externer MCP-Werkzeuge in Läufen dieses Workers (seit M8), gezählt nach dem Commit ihres Schritts, je Ergebnis (`ok`, `error`: das Werkzeug meldet selbst einen Fehler, `refused`: nicht gesendet wegen einer Regel, `limited`: Grenze des Laufs, `failed`, `timeout`, `unknown`: gesendet, Ergebnis nicht festgehalten, auch wenn die Laufzeit den Aufruf abschnitt) und Wirkung (`read`, `write`); nie Server, Werkzeug oder Argumente |
@@ -2271,6 +2442,13 @@ bleiben in der Laufliste).
   Ticket) bis zu 72 Stunden; Erwähnungen dort antworten so lange „Lauf wartet“.
 - Wird ein Werkzeug während des Wartens gesperrt, bietet die Wiederaufnahme es nicht
   mehr an; der eingespielte Aufruf läuft nicht, der Lauf kann aber zu Ende kommen.
+- **Ein Werkzeugschritt, der in eine Zeitgrenze der Datenbank läuft** (Sperre oder
+  Anweisung), wird zurückgerollt und als Zeitüberschreitung verbucht; was das Werkzeug
+  vorher im Speicher als gelesen vermerkt hatte, bleibt dort stehen (Gesamt-Review
+  G2-2). Liest ein späterer Aufruf dasselbe, vermerkt das Journal es nicht noch einmal.
+  Solange der Lauf im selben Worker weiterläuft, gelten die Vermerke; nach einem
+  verlorenen Worker kann einer fehlen (etwa die Entwurfsmarke). Selten (eine Zeitgrenze
+  zwischen dem Lesen und dem Festschreiben), darum belassen.
 - Ein Lauf, der vor einer geänderten Zuordnung seiner Besitzerin begann, arbeitet mit
   der alten Verbindung zu Ende, zählt für `max_concurrency` aber schon bei der neuen
   (die Zählung liest die Verbindung, die jetzt am Agenten steht).

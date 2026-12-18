@@ -19,7 +19,9 @@ docs/HOSTINGER.md). Every other service waits until it has ended with exit 0.
   (length, breached list, context words), so that the app never refuses it at its
   start; the password goes into `--secrets` for HERD_BOOTSTRAP_ADMIN_PASSWORD_FILE,
   and that file is emptied once the password is cleared in `.env`.
-- Missing values (no DOMAIN, no admin password) are skipped with a note: exit 0.
+- Missing values (no DOMAIN, no admin password) are skipped with a note: exit 0. Without
+  an admin password the first person is made in the setup wizard at https://DOMAIN/setup
+  with the code the app prints in its own log (plan Einrichtungsassistent).
 
 Output names variables and files, never a secret.
 """
@@ -82,7 +84,14 @@ async def run_init(
     if password:
         say("one-time admin ready: created at the app's start if nobody exists yet")
     else:
-        say("ADMIN_PASSWORD is empty: no one-time admin (skipped)")
+        # The wizard's code is derived by the app from the key and its database
+        # (`modules/setup`); init runs before both and never knows or names it, nor
+        # whether someone was set up already (review SU-4: the line says "if").
+        where = f"https://{domain or '<DOMAIN>'}/setup"
+        say(
+            f"ADMIN_PASSWORD is empty: the setup wizard at {where} makes the first person"
+            " if nobody has been set up yet (code: log of app)"
+        )
     return 0
 
 

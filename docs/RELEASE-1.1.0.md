@@ -1,51 +1,53 @@
-# to-herd-cats-ai 1.1.0 (vorbereitet, nicht veröffentlicht)
+# to-herd-cats-ai 1.1.0
 
-**Diese Notiz ist vorbereitet. Eine Freigabe ist sie nicht.** Version und Tag setzt
-nur Jan:
+**Vorbereitet bis vor den Tag.** 1.1.0 ist die erste veröffentlichte Freigabe; den Tag
+`v1.1.0` setzt nur Jan (die Schritte stehen am Ende, [„Übergabe an Jan“](#übergabe-an-jan)):
 
-- `backend/pyproject.toml`, `version` und `appVersion` des Charts stehen weiter auf
-  **1.0.0**. Es gibt kein Image und kein Chart mit der Nummer 1.1.0.
-- `backend/alembic/RELEASED` nennt weiter `9e4b6d2f8a17`. Erst beim Taggen wird die
-  Datei auf den dann aktuellen Head gesetzt (heute `d6e1a3f7b9c2`); `release.yml` bricht
-  ab, wenn sie es nicht ist (README, „Freigaben und Updates“).
-- Auch der Tag `v1.0.0` ist nie veröffentlicht worden: Jan hat am 18.11.2026
-  entschieden, dass getaggt wird, wenn die ganze App fertig ist. Der Stand 1.0.0 wurde
-  nach Wissen des Projekts nirgends betrieben, nur in Entwicklung und Tests gebaut. Die
-  Hinweise unten beschreiben, was ein selbst gebauter Stand von 1.0.0 beim Wechsel
+- `backend/pyproject.toml`, `version` und `appVersion` des Charts, die drei
+  `package.json` und der Standard des Images im Hostinger-Stack (`1.1`) stehen auf
+  **1.1.0**; `backend/alembic/RELEASED` nennt den Head `f9d5b3a7c1e4` (die Migration
+  der Einrichtung im Browser, die nach dem Schlusspaket in 1.1.0 kam)
+  (`check_migrations --require-released-head` und `check-chart-version.sh v1.1.0` sind
+  grün). Image und Chart mit dieser Nummer erscheinen erst, wenn der Tag gesetzt ist.
+- Den Tag `v1.0.0` gibt es nicht: Jan hat am 18.11.2026 entschieden, dass getaggt wird,
+  wenn die ganze App fertig ist, und dass es nur einen Tag gibt, `v1.1.0` (Schlusspaket
+  Entscheidung 18; 1.1.0 und nicht 2.0.0, weil seit 1.0.0 nichts Unverträgliches
+  dazukam). Der Stand 1.0.0 ([`RELEASE-1.0.0.md`](RELEASE-1.0.0.md)) wurde nach Wissen
+  des Projekts nirgends betrieben, nur in Entwicklung und Tests gebaut. „Aktualisieren
+  von 1.0.0“ unten beschreibt, was ein selbst gebauter Stand von 1.0.0 beim Wechsel
   träfe.
 - Die Notiz ist aus [`RELEASE-NEXT.md`](RELEASE-NEXT.md) gebaut, die jede Aufgabe
-  einzeln nachführt. Dort stehen die Einzelheiten je Aufgabe; hier steht, was der
-  Betrieb wissen muss. Kommt bis zum Tag noch etwas dazu, wird es dort gesammelt und
-  hier nachgetragen.
+  einzeln nachführte (ihre Fassung bis 1.1.0 steht in der Geschichte des Repositorys);
+  hier steht, was Betrieb und Personen wissen müssen. `RELEASE-NEXT.md` sammelt ab jetzt,
+  was nach 1.1.0 kommt.
 
 Die Notiz beschreibt, was nach [`RELEASE-1.0.0.md`](RELEASE-1.0.0.md) (Alembic-Revision
-`9e4b6d2f8a17`) dazugekommen ist: der zweite Teil von M9 (M9b: Betrieb und Sicherheit)
-und M10, der Kalender.
+`9e4b6d2f8a17`) dazugekommen ist: der zweite Teil von M9 (M9b: Betrieb und Sicherheit),
+M10, der Kalender, M11, Google Drive und E-Mail, und das Schlusspaket (Demo-Daten aus der
+Verwaltung, Skill-Bibliothek, Systemseite und Hilfetexte, Referenz der Einstellungen,
+Architekturdiagramme, das Gesamt-Review der App) und die Einrichtung im Browser.
 
-## Zwei Dinge vorweg
+## Gegen Stubs belegt, gegen Google offen
 
-- **Abnahme (a) von M10 ist nur gegen einen Google-Stub belegt.** Die Abnahme von M10
-  verlangt: „Ein Serientermin mit Einladung erscheint bei allen Eingeladenen und im
-  verbundenen Google Kalender“. Der erste Teil ist durch Backend- und Browsertests
-  belegt. Der zweite Teil, der verbundene Google Kalender, ist bisher nur gegen einen
-  Stub belegt, der Googles Antworten nachbildet, nicht gegen echtes Google. Die Probe
-  mit einem echten Google-Konto steht aus, bis Jan sie mit einem OAuth-Client von
-  Google gemacht hat (Frage J6); sie wird dann in [`demo/m10.md`](demo/m10.md)
-  nachgetragen. Bis dahin gilt der Abgleich mit Google als ungeprüft gegen den echten
-  Dienst.
-- **Erst alle Pods aktualisieren, dann den Kalender nutzen.** Die Migrationen sind
-  rückwärtsverträglich: Ein API-Pod von 1.0.0 läuft gegen die neue Datenbank weiter,
-  bis er ersetzt ist. Er kennt aber die neuen Gründe von Benachrichtigungen nicht
-  (`invitation`, `invite_reply`, `event_reminder`, `event_proposal`, `calendar_sync`,
-  `calendar_paused` aus M10 und `totp_locked` aus M9b). Hat eine Person eine solche
-  Benachrichtigung, kann ein älterer Pod ihre Aktivität nicht anzeigen: Er antwortet
-  mit einem Fehler 500. Während eines rollenden Updates von 1.0.0 also erst alle
-  API-Pods ersetzen, und erst danach einladen, Erinnerungen setzen, Kalender verbinden
-  oder TOTP einschalten. Nach dem Update gibt es noch keine Termine, und Abgleich und
-  Feeds sind ausgeschaltet; wer wartet, bis alle Pods neu sind, trifft die Lücke
-  nicht. Ab
-  diesem Stand lässt die Aktivität Gründe aus, die sie nicht kennt, damit ein späterer
-  Stand neben ihm laufen kann.
+Diese Abnahmen halten die Freigabe nicht auf (Schlusspaket Entscheidung 19); sie
+brauchen Jans Konten und stehen seit M10 als seine Prüfung.
+
+- **J6, Kalender (Abnahme (a) von M10):** „Ein Serientermin mit Einladung erscheint bei
+  allen Eingeladenen und im verbundenen Google Kalender“. Der erste Teil ist durch
+  Backend- und Browsertests belegt, der zweite, der verbundene Google Kalender, nur
+  gegen einen Stub, der Googles Antworten nachbildet. Die Probe mit einem echten
+  Google-Konto und einem OAuth-Client von Google steht aus und wird in
+  [`demo/m10.md`](demo/m10.md) nachgetragen. Bis dahin gilt der Abgleich mit Google
+  als ungeprüft gegen den echten Dienst.
+- **J1, Google Drive und Gmail (Abnahme von M11):** nur gegen Stubs geprüft
+  ([`demo/m11.md`](demo/m11.md)); IMAP und SMTP gegen Stubs der Tests und im Browser
+  gegen einen Mail-Stub, nicht gegen einen echten Mailserver. Offen bleibt auch, ob
+  Google die Apps für `drive.readonly` und `gmail.readonly` außerhalb des eigenen
+  Workspace prüfen muss, und dass Google den Widerruf eines abgelehnten Zugangs als
+  Widerruf des ganzen Zugangs von Konto und App behandelt (wir widerrufen dann nicht,
+  wir vergessen nur).
+- CalDAV ist gegen einen Stub und in der CI gegen Radicale geprüft; die Probe von Hand
+  gegen Nextcloud steht aus.
 
 ## Was 1.1.0 enthält
 
@@ -77,7 +79,7 @@ und M10, der Kalender.
   Profil, erneute Anmeldung vor dem Verknüpfen eines Anbieters, Schreibgrenze je
   Person und Minute, optionaler Virenscan (clamd), TLS zur Datenbank, wechselbares
   internes Token, Rückruf je OAuth-App mit Prüfung von `iss`, optional getrennte
-  Datenbankrollen. ASVS 5.0: 197 erfüllt, 52 nicht anwendbar, 4 Lücken als
+  Datenbankrollen. ASVS 5.0: 198 erfüllt, 51 nicht anwendbar, 4 Lücken als
   dokumentierte Abweichungen ([`SICHERHEIT.md`](SICHERHEIT.md)).
 - **Kein Superuser mehr für die App:** Jeder mitgelieferte Stack mit eigenem
   PostgreSQL verbindet App, Migration und Sicherung als `herd_owner` (nur `LOGIN`).
@@ -119,9 +121,191 @@ Bedienung, Verwaltung und Betrieb: [`KALENDER.md`](KALENDER.md); gemessen im
   Kalender verbinden“ und „Feeds für andere Kalender-Apps“ (beide im Standard aus),
   den Google-Apps und einer Übersicht der verbundenen Konten ohne Inhalte.
 
-## Hinweise zum Update
+### Google Drive und E-Mail (M11)
 
-Vorher sichern (README, „Update einer Installation“). Dann in dieser Reihenfolge:
+Bedienung, Verwaltung und Betrieb: [`DRIVE.md`](DRIVE.md) und [`MAIL.md`](MAIL.md);
+gemessen im [Steckbrief](STECKBRIEF.md#e-mail-m11); vorgeführt in
+[`demo/m11.md`](demo/m11.md). Beides bindet Dienste Dritter nur als Client an:
+gespeichert sind Verbindungen, Verweise, Entwürfe und was jemand übernimmt; gelesen
+und gesucht wird bei jeder Anfrage beim Anbieter.
+
+- **Zwei Schalter der Organisation** unter Verwaltung → Integrationen, Drive und Mail,
+  beide im Standard aus; je Zweck eigene Google-Apps (Drive: `drive.readonly`; Gmail:
+  `gmail.readonly` und `gmail.send`), jede mit ihrer eigenen Rückrufadresse.
+- **Google Drive** (nur lesend): Verbindungen je Person (bis 3) und je Team- oder
+  offenem Bereich (eine, durch die Moderation). Dateien und Ordner hängen als Verweis
+  an Seiten, Aufgaben und Bereichen; wer das Ziel liest, sieht Titel und Link, mehr nur,
+  wenn eine Verbindung die Datei bei Google öffnet. Suche in verwiesenen Ordnern, „Als
+  Seite übernehmen“ (Google Docs, Sheets, Slides, Markdown, Text, HTML), KI-Sperre je
+  Verweis.
+- **Postfächer** über IMAP und SMTP (Passwort, meist ein App-Passwort) oder Gmail, je
+  Person bis 3 und je Team- oder offenem Bereich bis 3: eine schlichte Ansicht des
+  Posteingangs (lesen, suchen, antworten; HTML nur als Text; Anhänge nur als Download
+  nach dem Virenscan), Entwürfe und Senden aus der Adresse des Postfachs (ohne
+  Anhänge, ohne Bcc; 10 in 10 Minuten und `HERD_MAIL_SEND_PER_DAY` am Tag je Postfach).
+  Das System ändert im Postfach nichts außer dem Senden und der Kopie in „Gesendet“.
+- **Mail in Aufgaben:** eine Mail von Hand als Aufgabe oder in einen Faden übernehmen;
+  der **Eingang** eines Team-Postfachs (Schalter der Moderation, Standard aus) macht aus
+  jeder neuen Mail eine Aufgabe, gemeldet von „E-Mail-Eingang“, und hängt Antworten als
+  Nachricht der Art `mail` an ihren Faden (höchstens 60 je Postfach und Stunde).
+- **Agenten:** sieben neue Werkzeuge (`list_drive_links`, `search_drive`,
+  `read_drive_file`, `search_mail`, `read_mail` auf Stufe 1, `draft_mail` auf Stufe 2,
+  `send_mail` auf Stufe 4, immer mit Freigabe); der Katalog hat damit 37. Agenten lesen
+  nur das eigene Postfach der fragenden Person, wenn sie es geöffnet hat, nie ein
+  Team-Postfach. Die Marke „von außen“ lässt direkte Schreibzugriffe eines Laufs, der
+  Post von außen gelesen hat, auf Freigabe warten
+  ([`AGENTEN.md`](AGENTEN.md#mail-entwerfen-und-senden-seit-m11)). Über `/mcp` gibt es
+  nichts aus Drive und Mail.
+- **Admins** sehen von persönlichen Verbindungen und Postfächern nur, dass es sie gibt
+  (Verwaltung → Integrationen), und können sie trennen; den Inhalt lesen sie nie.
+
+### Demo-Daten (Schlusspaket)
+
+- **Demo-Daten aus der Verwaltung:** Die Eigentümerin lädt unter Verwaltung →
+  Sicherung drei Demo-Personen (`…@demo.example`, ihr Passwort tippt sie im Dialog)
+  und den Bereich „Team Nord“ mit Seiten, Nachrichten, Aufgaben, Sprints und Kalender;
+  ist ein Modell zugewiesen, zwei Agenten ohne Lauf. Nichts geht nach außen. Auf einer
+  Installation, die schon lebt, nur mit getipptem `demo.example` und einer Sicherung
+  davor; zurück über das Archiv von davor oder „Demo-Personen sperren“. Betreiber
+  nehmen die Möglichkeit mit `HERD_DEMO_ENABLED=false` weg
+  ([`SICHERUNG.md`](SICHERUNG.md#demo-daten)).
+- **In der Oberfläche:** Der Abschnitt „Demo-Daten“ unter Verwaltung → Sicherung sagt
+  vor dem Laden, was entsteht, was als frisch gilt (keine Aufgabe, keine Nachricht
+  einer Person, kein weiterer Bereich, keine Seite außerhalb persönlicher Bereiche,
+  keine Person außer der ersten Eigentümerin, kein Agent) und ob vorher gesichert
+  wird; ohne vorhandenen, beschreibbaren Sicherungsordner (`HERD_BACKUP_DIR`; im Chart
+  mit der ReadWriteOnce-PVC hängt die API ihn nicht ein) gibt es auf einer frischen
+  Installation keinen automatischen Weg zurück, und eine mit Inhalten lädt nicht. Danach zeigt er den Schritt, die drei Konten, „Demo-Personen
+  sperren“ und den Weg zurück zum Archiv von davor. Die beiden Demo-Agenten tragen je
+  zwei Skills aus der mitgelieferten Skill-Bibliothek.
+- **Auf Hostinger ausprobieren:** [`HOSTINGER.md`](HOSTINGER.md#ausprobieren-mit-demo-daten)
+  führt durch das Laden (drei Klicks und ein Passwort, vorher gesichert) und die drei
+  Anmeldungen; die CI spielt genau das auf dem Hostinger-Stack durch, und über zwei
+  API-Knoten mit dem Fortschritt auf dem zweiten.
+
+### Einrichtung im Browser
+
+- **Eine frische Installation richtet man im Browser ein:** Gibt es noch niemanden,
+  zeigt die Adresse statt der Anmeldung die Einrichtung unter `/setup` (Deutsch oder
+  Englisch). Sie fragt nach dem **Einrichtungscode**, den jeder API-Prozess beim Start
+  in seine Ausgabe schreibt (zwei Zeilen `setup:`, auf Hostinger im Protokoll des
+  Containers `app`), legt die Organisation und das Konto der ersten Inhaberin an und
+  meldet sie an; danach führt „Erste Schritte“ (`/welcome`, auch aus der Übersicht der
+  Verwaltung) zu Personen, Anmeldung über Anbieter, zweitem Faktor, KI, Sicherung,
+  Demo-Daten und den Anleitungen ([`ANMELDUNG.md`](ANMELDUNG.md#die-erste-person)).
+- **Der Hostinger-Stack braucht dafür nur noch die Domain:** `ADMIN_EMAIL` und
+  `ADMIN_PASSWORD` dürfen leer bleiben ([`HOSTINGER.md`](HOSTINGER.md)). Der Weg aus der
+  Umgebung (`HERD_BOOTSTRAP_ADMIN_*`, auf Hostinger `ADMIN_*`) bleibt; ist er gesetzt,
+  entsteht die Inhaberin beim Start, und die Einrichtung ist zu.
+- **Sicherheit:** Der Code sind 100 Bit aus `HERD_SECRET_KEY`, falsche Codes zählen je
+  Client-Adresse wie die Anmeldung, und mit der ersten Person ist die Einrichtung für
+  immer zu, auch wenn später jede Person gelöscht wird
+  ([`SICHERHEIT.md`](SICHERHEIT.md#einrichtung)). `HERD_SETUP_ENABLED=false` nimmt den
+  Weg weg (Compose, Chart `setup.enabled`).
+
+### Hilfe und Dokumentation (Schlusspaket)
+
+- **Verwaltung:** `/admin` ist eine Übersicht der Bereiche, die man verwalten darf;
+  jedes Feld und jeder Schalter erklärt sich mit einem Hilfetext. Verwaltung → System
+  zeigt die Einstellungen des Betreibers (Geheimnisse und Adressen mit Zugangsdaten nur
+  als „gesetzt“; 34 nicht, etwa Dateipfade von Geheimnissen, Ports und was nur Tests
+  oder der erste Start lesen) und bei
+  jeder, wer sie liest; einen Wert nur für das, was die API liest, sonst „wird im Worker
+  eingestellt“ usw.
+- **Dokumente:** [`KONFIGURATION.md`](KONFIGURATION.md) (jede Einstellung an einer
+  Stelle), [`INSTALLATION.md`](INSTALLATION.md), [`BENUTZUNG.md`](BENUTZUNG.md) und
+  [`BETRIEB.md`](BETRIEB.md); die README ist neu geordnet.
+
+### Skill-Bibliothek (Schlusspaket)
+
+- **40 mitgelieferte Skills** für Produkt, Support, Marketing, Vertrieb, Daten,
+  Personal, Betrieb, Technik, Gestaltung, Finanzen, Recht und Produktivität, als
+  angepasste Kopie aus `anthropics/knowledge-work-plugins` (Apache-2.0, fest auf einem
+  Commit; nur Anthropics eigene Plugin-Ordner, nie `partner-built/`). Die Texte bleiben
+  englisch (sie sind Anweisungen an ein Modell), Titel und Kurzbeschreibung gibt es
+  deutsch und englisch. **Herkunft und Lizenz:** `backend/app/skill_library/LICENSE`
+  und `NOTICE` (jede Datei mit Quellpfad, „geändert“), am Ende jeder Datei ein
+  Herkunftsvermerk, die Wurzel-`NOTICE` und der README-Abschnitt „Lizenz“; die Ansicht
+  nennt Quelle, Commit, Pfad und Lizenz. Eine Prüfung in der CI (Job `licenses`) lehnt
+  jede Abweichung vom Manifest ab.
+- **Übernehmen statt Anlegen:** Unter Skills (im Bereich und in der Verwaltung) öffnet
+  **Aus Bibliothek …** die Bibliothek nach Kategorien; wer die Skills dort pflegt,
+  übernimmt ausgewählte als gewöhnliche Skills (Autorin sie, Version 1, Audit
+  `skill.library_adopted`). Nichts entsteht oder wird zugewiesen von selbst, ein
+  vorhandener Name wird nie überschrieben; einen abweichenden bringt „Auf den Stand der
+  Bibliothek bringen“ ausdrücklich und mit Version zurück. Inhalt der Bibliothek ist so
+  wenig vertrauenswürdig wie jeder andere Skill. Neue Routen `/api/skill-library…`,
+  keine Migration, keine Einstellung
+  ([`AGENTEN.md`](AGENTEN.md#skill-bibliothek-apiskill-library)).
+
+### Architektur und Rundgang (Schlusspaket)
+
+- **Sieben Architekturdiagramme** in [`docs/architektur/`](architektur/README.md)
+  (Überblick, Schichten, Agentenlauf, Integrationen, Sicherung, Cluster, Hostinger), je
+  als SVG und PNG, gezeichnet mit Archify (Apache-2.0, nur Werkzeug, nie im Image); die
+  README zeigt drei davon. Jede Quelle nennt die Dateien, aus denen sie gezeichnet ist;
+  ein Test hält jedes SVG ohne Skript und ohne Adressen nach außen.
+- **Rundgang mit den Demo-Daten** ([`demo/final.md`](demo/final.md)): die Eigentümerin
+  lädt die Demo aus der Verwaltung, dann gehen drei Personen durch jede Ansicht (auch
+  englisch, dunkel und 390 Pixel breit). Was er fand, ist behoben, unter anderem: eine
+  wiederhergestellte Fassung einer Seite heißt nicht mehr `restore:1`, Drive wird nur
+  angeboten, wenn es eingeschaltet ist, die Agenda nennt einen Sprint einmal, das
+  Protokoll nennt das System beim Namen statt `principals.system`, das Eingabefeld einer
+  Direktnachricht nennt ihre Personen, lange Titel brechen auf dem Telefon richtig um.
+
+### Korrekturen aus dem Gesamt-Review (Schlusspaket)
+
+Für Personen:
+
+- Ein Fehler, den keine Seite abfängt, zeigt eine deutsche Meldung mit „Erneut
+  versuchen“ statt eines englischen Absturzbildschirms (G4-1).
+- Löscht eine Bestätigung das, was sie geöffnet hat, geht der Fokus auf die Überschrift
+  der Seite statt ins Leere, ohne die Seite dorthin zu rollen (G4-2, RC-G2).
+- Eine Seite mit einem kaputten Wiki-Verweis stürzt nicht mehr ab; der Verweis zeigt sich
+  als fehlende Seite (G4-3).
+- Eigene Erwähnungen im dunklen Modus, erledigte Einträge der Aktivität und Nachrichten,
+  die noch gesendet werden, haben genug Kontrast (G4-4, G4-7).
+- Eine einmalige Automation, ein Kalenderkonflikt oder ein Terminvorschlag in einer
+  Zeitzone, die der Browser nicht kennt, öffnet in einer bekannten statt mit einem
+  Fehler (G4-5).
+- Ein Agentenlauf oder ein Zugangstoken, dessen Umfang keine Entwürfe zulässt, liest
+  die Diskussion einer Entwurfsseite nicht mehr (G1-2).
+- Eine Drive-Datei, deren Verweis nach dem Lesen für KI gesperrt (oder gelöscht) wird,
+  erreicht kein Modell mehr: Der Lauf endet vor dem nächsten Modellaufruf mit
+  `policy_blocked`, und `search_past_runs` findet nichts mehr aus ihm (G2-1). Läufe vor
+  1.1.0 vermerken den Verweis nicht.
+
+Für den Betrieb:
+
+- Die Aufbewahrung der Sicherungen lässt das Archiv vor dem Laden der Demo-Daten
+  stehen, den Weg zurück, den die Seite anbietet; fehlt die Datei, bietet sie ihn nicht
+  mehr an (G3-1). Lässt sich nicht lesen, welches Archiv das ist (etwa eine Datenbank,
+  die noch nicht migriert ist), löscht die Aufbewahrung dieses Mal nichts, und die
+  Kopie außer Haus läuft trotzdem (Log `backup.retention_skipped`, RC-G3).
+- Scheitert ein Teil des Aufräumens im Worker, laufen die übrigen trotzdem (Log
+  `due.cleanup_part_failed`, G3-2).
+- Wird eine Sicherung zurückgespielt, während Demo-Daten laden, schreibt der Ladevorgang
+  nichts mehr in die zurückgespielte Datenbank; der Abschnitt zeigt „wiederhergestellt“
+  (G3-5).
+- Ein Lesezugriff eines Agenten auf Drive oder ein Postfach, dessen Eintrag an einer
+  Zeitgrenze der Datenbank scheiterte, zählt gegen die Grenze je Lauf (G2-3).
+- Das Update einer Compose-Installation baut das Image aus den Quellen der Freigabe
+  (`git checkout v1.1.0`, `docker compose up -d --build --wait`); `docker compose pull`
+  allein ließ die alte Version laufen (G5-2).
+- Die Freigabeprüfung (`check-chart-version.sh`) verlangt, dass der Hostinger-Stack das
+  `X.Y` der Version als Standard nennt; mit 1.1.0 ist das `1.1` (G5-1).
+- Das Image trägt `LICENSE` und `NOTICE` unter `/app/` und die Lizenz der Schrift Inter
+  (OFL-1.1) unter `/app/licenses/` (G5-9).
+- Es migriert immer nur ein Prozess zugleich; zwei gleichzeitige `alembic upgrade`
+  enden im Deadlock beim Indexbau (G3-3, [`BETRIEB.md`](BETRIEB.md#freigaben-und-updates)).
+- Admins sehen in Suche und Ticketlisten auch Inhalte fremder Team-Bereiche, ohne
+  Audit; das ist eine Entscheidung seit M1, jetzt in [`BETRIEB.md`](BETRIEB.md) und
+  [`SICHERHEIT.md`](SICHERHEIT.md) beschrieben (G1-1). Der Hostinger-Stack bietet
+  keinen Wechsel von `HERD_SECRET_KEY` (G5-8, [`HOSTINGER.md`](HOSTINGER.md#grenzen)).
+
+## Aktualisieren von 1.0.0
+
+Vorher sichern ([`BETRIEB.md`](BETRIEB.md#freigaben-und-updates), „Update einer Installation“). Dann in dieser Reihenfolge:
 
 1. **Vor dem Update prüfen**, was unter „Was sich am Verhalten ändert“ und
    „Einstellungen“ steht; besonders die Rückrufadressen der OAuth-Apps, eigene
@@ -129,17 +313,45 @@ Vorher sichern (README, „Update einer Installation“). Dann in dieser Reihenf
 2. **Migrieren.** Wie bei jedem Update läuft die Migration vor den neuen Prozessen
    (Compose: beim Start; Chart: der Migrations-Job). Mit eigenem PostgreSQL legt
    `db-owner` dabei die Rolle `herd_owner` an (unten).
-3. **Alle Prozesse ersetzen:** API, Worker und Collab gehören zur selben Version.
-   Erst wenn kein API-Pod von 1.0.0 mehr läuft, den Kalender nutzen („Zwei Dinge
-   vorweg“).
-4. **Danach, wer will:** In der Verwaltung unter „Kalender-Einstellungen“ den Abgleich
+3. **Alle Prozesse ersetzen:** API, Worker und Collab gehören zur selben Version
+   (getrennte Worker zuerst).
+4. **Erst wenn kein Prozess von 1.0.0 mehr läuft, nutzen, was neu ist:** Kalender,
+   TOTP, Drive und Mail (unten „Einschränkungen während des Wechsels“).
+5. **Danach, wer will:** In der Verwaltung unter „Kalender-Einstellungen“ den Abgleich
    und die Feeds einschalten, für Google eine Google-App einrichten
-   ([`KALENDER.md`](KALENDER.md#für-die-verwaltung-eine-google-app-einrichten)).
+   ([`KALENDER.md`](KALENDER.md#für-die-verwaltung-eine-google-app-einrichten)); unter
+   „Integrationen“ Drive und Mail einschalten und für Drive und Gmail je eine Google-App
+   anlegen ([`DRIVE.md`](DRIVE.md), [`MAIL.md`](MAIL.md)).
+
+### Einschränkungen während des Wechsels
+
+- **Erst alle Pods aktualisieren, dann den Kalender nutzen.** Die Migrationen sind
+  rückwärtsverträglich: Ein API-Pod von 1.0.0 läuft gegen die neue Datenbank weiter,
+  bis er ersetzt ist. Er kennt aber die neuen Gründe von Benachrichtigungen nicht
+  (`invitation`, `invite_reply`, `event_reminder`, `event_proposal`, `calendar_sync`,
+  `calendar_paused` aus M10 und `totp_locked` aus M9b). Hat eine Person eine solche Benachrichtigung, kann ein älterer Pod ihre
+  Aktivität nicht anzeigen: Er antwortet mit einem Fehler 500. Während eines rollenden
+  Updates von 1.0.0 also erst alle API-Pods ersetzen, und erst danach einladen,
+  Erinnerungen setzen, Kalender verbinden oder TOTP einschalten. Nach dem Update gibt
+  es noch keine Termine, und Abgleich und Feeds sind ausgeschaltet; wer wartet, bis alle
+  Pods neu sind, trifft die Lücke nicht. Ab diesem Stand lässt die Aktivität Gründe aus,
+  die sie nicht kennt, damit ein späterer Stand neben ihm laufen kann.
+- **Drive und Mail erst einschalten, wenn alle Prozesse neu sind** (API **und** Worker;
+  Einschränkung R1-1 aus dem Review von M11 Task 1): Ein Prozess von 1.0.0 kennt die
+  Zugänge eines Bereichs und die Passwort-Zugänge nicht (seine Listen der Zugänge
+  antworten dann mit 500), ein Worker von 1.0.0 lässt die Ereignisse von Drive und Mail
+  fallen und kennt den Eingang und die neuen Werkzeuge nicht. Beide Schalter stehen nach
+  dem Update auf aus.
+- **Vor einem Zurückgehen auf 1.0.0** (R1-1) beide Schalter ausschalten und alle Zugänge
+  von Bereichen und mit Passwort trennen, oder unter `b5d9e3a7c1f4` zurückmigrieren (das
+  löscht diese Zeilen; unter `f1c5a9e3d7b4` auch jede Mail-Nachricht und jede vom System
+  gemeldete Aufgabe). Nicht auf 1.0.0 zurückgehen, sobald jemand TOTP eingeschaltet hat
+  (unten).
 
 ### Migrationen
 
-Sechsundzwanzig neue Revisionen nach `9e4b6d2f8a17`, alle erweiternd (neue Tabellen,
-neue Spalten, neue Indizes); der Head ist `d6e1a3f7b9c2`.
+Dreiundvierzig neue Revisionen nach `9e4b6d2f8a17`, alle erweiternd (neue Tabellen,
+neue Spalten, neue Indizes); der Head ist `f9d5b3a7c1e4`.
 
 | Revision | Was sie bringt |
 |---|---|
@@ -167,8 +379,25 @@ neue Spalten, neue Indizes); der Head ist `d6e1a3f7b9c2`.
 | `b8d4f2a6c1e3` | Ziel für Einladungen, Kopien, gemerkte Löschungen beim Anbieter |
 | `c3f7a9e1d5b8` | der zuletzt gelesene Text eines CalDAV-Termins |
 | `d6e1a3f7b9c2` | Vorschläge von Agenten, KI-Kennzeichen und `copy_out` am Termin; Ziel einer Benachrichtigung um den Vorschlag (`contract_of` `9e4b6d2f8a17`) |
+| `b5d9e3a7c1f4` | Zwecke `drive` und `mail`, Zugänge eines Bereichs (`connector.space_id`), Passwort-Zugänge; die Schalter `integration_setting` (`contract_of` `9e4b6d2f8a17`) |
+| `c7e2a4f9d1b3` | Drive-Verbindungen; Grund `drive_reconnect` mit seinem Ziel (`contract_of` `9e4b6d2f8a17`) |
+| `d8f3b1a6c4e9` | Drive-Verweise |
+| `e8b4d2f6a9c1` | Postfächer |
+| `f2a6c8e4b1d7` | eingelesene Unterordner eines verwiesenen Ordners |
+| `a3d7f1c9e5b2` | Pause eines Postfachs nach Zeitüberschreitungen |
+| `b9e4c2a7d5f1` | Entwürfe |
+| `c4f8a2d6e1b9` | Zustand `unknown` eines Entwurfs, Sendeversuche für die Tagesgrenze (`contract_of` `9e4b6d2f8a17`) |
+| `d7a3f9c1b5e2` | übernommene Mails (`mail_ref`) |
+| `f1c5a9e3d7b4` | Meldender `system`, Nachrichtenart `mail`, Grund `mail_paused` mit seinem Ziel; die Prüfungen erst `NOT VALID` (`contract_of` `9e4b6d2f8a17`) |
+| `b6f2d8a4c1e7` | Eingang der Team-Postfächer |
+| `c2e8a4f6b9d3` | Suchindex über Nachrichten von Personen und Mails, **gebaut mit `CONCURRENTLY`** außerhalb der Transaktion der Migration; validiert die Prüfungen aus `f1c5a9e3d7b4` |
+| `e5b1c7d3f9a2` | ein Index der Übernahmen, übersprungene Mails eines Abrufs |
+| `a9d4e2f6c8b1` | `mailbox.ai_access` (Standard aus) |
+| `c5e7a9b1d3f6` | der Lauf eines Entwurfs (`mail_draft.run_id`) |
+| `e7c3a1f5b9d2` | ob die Demo-Daten geladen wurden (`demo_load`, eine Zeile je Organisation) |
+| `f9d5b3a7c1e4` | die Einrichtung im Browser (`installation_setup`, eine Zeile für die Installation); eine Installation mit Personen ist ab der Migration abgeschlossen, also ohne Wirkung und ohne Handgriff |
 
-Sieben davon ersetzen Bedingungen und tragen darum `contract_of` (in der Tabelle
+Elf davon ersetzen Bedingungen und tragen darum `contract_of` (in der Tabelle
 genannt). Sie erweitern nur, was erlaubt ist: Jede Zeile, die vorher galt, gilt weiter,
 und der alte Code schreibt weiter nur erlaubte Werte. `scripts/check_migrations.py`
 prüft das gegen `RELEASED`.
@@ -204,6 +433,18 @@ nicht anders gesagt:
 | `HERD_CALENDAR_ALLOWED_HOSTS` | leer | API und Worker: private Hosts (Namen oder CIDR, kommagetrennt), die ein Abo oder ein CalDAV-Konto nennen darf; ein CalDAV-Server darunter auch über `http://` | `calendar.allowedHosts` |
 | `HERD_CALENDAR_SUBSCRIPTION_MINUTES` | `60` | nur Worker: Minuten zwischen zwei Abrufen eines Abos (15 bis 1.440) | `calendar.subscriptionMinutes` |
 | `HERD_CALENDAR_SYNC_MINUTES` | `5` | nur Worker: Minuten zwischen zwei Abgleichen eines verbundenen Kontos (1 bis 1.440) | `calendar.syncMinutes` |
+| `HERD_DRIVE_READ_MAX_BYTES` | `5242880` (5 MiB) | API und (seit M11 Task 17) Worker: das meiste einer Drive-Datei, das für eine Übernahme als Seite oder von `read_drive_file` gelesen wird (Googles Export oder die Datei, entpackt gezählt; 64 KiB bis 25 MiB, darüber 413 `drive.file_too_large`) | `drive.readMaxBytes` |
+| `HERD_DRIVE_MAX_READS_PER_RUN` | `30` | nur Worker: so viele Aufrufe von `search_drive` und `read_drive_file`, die Google gefragt haben, macht ein Lauf eines Agenten höchstens (Werkzeugaufrufe, nicht Anfragen an Google) (1 bis 1.000; danach `drive.reads_exhausted`, M11 Task 17) | `drive.maxReadsPerRun` |
+| `HERD_MAIL_MAX_READS_PER_RUN` | `50` | nur Worker: so oft fragt ein Lauf eines Agenten ein Postfach mit `search_mail` und `read_mail` höchstens (1 bis 1.000; danach `mail.reads_exhausted`, M11 Task 18) | `mail.maxReadsPerRun` |
+| `HERD_MAIL_MAX_BYTES` | `26214400` (25 MiB) | größter Anhang, den der Kindprozess aus einer Mail herausschreibt, und größte Mail (1 MiB bis 30 MiB: bis dahin liest der Kindprozess jede Mail, die er annimmt, auch eine aus lauter kurzen Zeilen, in seinen CPU-Sekunden und seinem Speicher; gemessen höchstens gut 3 CPU-Sekunden und 180 MiB bei 30 MiB); seit M11 Task 12 auch die größte Mail, die API und Worker lesen und deren Anhang die API lädt (darüber 422 `mail.too_large`) | `mail.maxBytes` |
+| `HERD_MAIL_PARSE_CPU_SECONDS` | `10` | CPU-Sekunden des Kindprozesses, der eine Mail liest oder einen Anhang herausschreibt (1 bis 300, darüber 422 `mail.too_costly`); API und Worker lesen sie seit M11 Task 12 bzw. 15b beim Lesen einer Mail | `mail.parseCpuSeconds` |
+| `HERD_MAIL_TEXT_FETCH_BYTES` | `2097152` (2 MiB) | API und Worker: so viel einer Mail wird geholt, um sie zu zeigen (64 KiB bis 8 MiB); eine größere erscheint gekürzt, ihre Anhänge vielleicht nicht alle (M11 Task 12) | `mail.textFetchBytes` |
+| `HERD_MAIL_SEND_PER_DAY` | `200` | API und (seit M11 Task 19) Worker: so viele Mails sendet ein Postfach in 24 Stunden, von Personen und Agenten zusammen (1 bis 10.000; darüber 429 `mail.send_limited`); daneben fest 10 in 10 Minuten (M11 Task 13) | `mail.sendPerDay` |
+| `HERD_MAIL_MAX_SENDS_PER_RUN` | `5` | nur Worker: so viele Mails sendet ein Lauf eines Agenten mit `send_mail` höchstens (1 bis 100; danach `mail.sends_exhausted`, M11 Task 19) | `mail.maxSendsPerRun` |
+| `HERD_MAIL_POLL_MINUTES` | `5` | nur Worker: Minuten zwischen zwei Abrufen eines Team-Postfachs mit eingeschaltetem Eingang (1 bis 1.440; M11 Task 15b) | `mail.pollMinutes` |
+| `HERD_MAIL_ALLOWED_HOSTS` | leer | API und Worker: Mailserver im eigenen Netz oder auf einem anderen Port als 993, 143, 465 und 587 (Namen oder private Netze in CIDR, kommagetrennt), die ein IMAP- oder SMTP-Host sein oder auflösen darf; leer: nur öffentliche Adressen auf diesen vier Ports. Metadaten- und Link-local-Adressen nie. IMAP und SMTP gehen nicht über `HERD_AI_EGRESS_PROXY`; die API liest sie seit M11 Task 11 beim Verbinden, Ändern und Prüfen eines Postfachs | `mail.allowedHosts`, `mail.egress` |
+| `HERD_DEMO_ENABLED` | `true` | nur API: ob die Eigentümerin unter Verwaltung → Sicherung die Demo-Daten laden darf; `false`: der Abschnitt fehlt, die Routen antworten 404 (Schlusspaket Task 3) | `demo.enabled` |
+| `HERD_SETUP_ENABLED` | `true` | nur API: ob eine Installation ohne Person im Browser eingerichtet werden kann (braucht `HERD_SECRET_KEY`); nach der Einrichtung ohne Wirkung. Nicht im Hostinger-Stack, dort immer an | `setup.enabled` |
 
 - **Entfernt: `HERD_COLLAB_URL`.** Die API wählt die Collab-Instanz je Seite aus den
   angemeldeten Instanzen. Wer Collab-Prozesse selbst startet, setzt bei jedem
@@ -220,7 +461,17 @@ nicht anders gesagt:
   Jede Person mit dem Recht, Kalender zu verbinden, darf einen dort gelisteten Host als
   CalDAV-Server nennen, lesend und schreibend, auch über `http`
   ([`SICHERHEIT.md`](SICHERHEIT.md)).
-- Ein leerer Wert von `HERD_DATABASE_PASSWORD_FILE` gilt jetzt als nicht gesetzt.
+- **Drive und Mail brauchen keine Pflichteinstellung.** Sie nutzen `HERD_SECRET_KEY`
+  (ohne ihn keine Verbindung und kein Postfach) und `HERD_PUBLIC_URL` (Rückrufadressen
+  der Google-Apps). Die Grenzen des Lesens und Sendens, `HERD_MAIL_ALLOWED_HOSTS` und
+  `HERD_DRIVE_READ_MAX_BYTES` brauchen API **und** Worker mit denselben Werten, den
+  Abstand des Eingangs und die Grenzen je Lauf nur der Worker; Collab liest keine.
+- Ein leerer Wert von `HERD_DATABASE_PASSWORD_FILE` gilt jetzt als nicht gesetzt,
+  ein leerer Wert von `HERD_BACKUP_DIR` als `/backups`.
+- **Die API bekommt jetzt auch `HERD_BACKUP_SCHEDULE` und die drei `HERD_BACKUP_KEEP_*`**
+  (beide Compose-Dateien, der Hostinger-Stack, im Chart aus `backup.schedule` und
+  `backup.keep*`), damit Verwaltung → Sicherung den Plan zeigt, der gilt. Wer eigene
+  Manifeste pflegt, gibt sie der API mit denselben Werten wie dem Sicherungsdienst.
 - Der Hostinger-Stack reicht von den neuen Einstellungen nur
   `HERD_BACKUP_UPLOAD_MAX_BYTES` durch; für die übrigen gelten dort die Standards
   ([`HOSTINGER.md`](HOSTINGER.md#kalender)).
@@ -230,6 +481,11 @@ nicht anders gesagt:
 - **Ausgehende Verbindungen:** Für Abos, Google und CalDAV brauchen Worker und API
   den Weg nach außen (oder zum Proxy). Im Chart mit `networkPolicy.enabled` gibt
   `networkPolicy.aiEgress` ihn frei.
+- **Mailserver:** API und Worker erreichen IMAP und SMTP direkt über TCP auf 993, 143,
+  465 und 587, nie über `HERD_AI_EGRESS_PROXY`; private Adressen und andere Ports nur,
+  wenn `HERD_MAIL_ALLOWED_HOSTS` sie nennt. Im Chart mit `networkPolicy.enabled` gibt
+  `mail.egress` diese Ports frei (eine eigene NetworkPolicy; eng fassen oder `[]`).
+  Google Drive und Gmail gehen wie der Kalender über `networkPolicy.aiEgress`.
 - **Feeds:** Ein Reverse-Proxy vor der App muss den Kopf `Authorization` an
   `/api/calendar/feeds/…` durchreichen.
 - **Große Importe:** Ein Import bis zur Grenze kann länger dauern als die übliche
@@ -265,7 +521,43 @@ Vier neue Alarme in der PrometheusRule des Charts, je als Warnung:
 gescheiterte Abruf eines Abos schreibt eine Logzeile mit ID und Code
 (`calendar.sync_round_failed`, `calendar.fetch_round_failed`).
 
+Neu aus M11, ebenso ohne Inhalte (nie eine Adresse, ein Betreff, ein Datei- oder
+Ordnername, ein Host):
+
+| Metrik | Wo | Bedeutung |
+|---|---|---|
+| `herd_drive_calls_total{op,outcome}` | API, Worker | Anfragen an Google Drive |
+| `herd_drive_accounts{state}` | Worker | Drive-Verbindungen je Zustand |
+| `herd_mail_provider_calls_total{provider,op,outcome}` | API, Worker | Aufrufe eines Mailservers bzw. von Gmail |
+| `herd_mail_parse_total{outcome}` | API, Worker | Mails, die ein Lesekind las |
+| `herd_mail_sends_total{outcome}` | API, Worker | Sendungen: `sent`, `failed`, `unknown`, `limited` |
+| `herd_mail_intake_total{outcome}` | Worker | was der Eingang mit einer Mail tat |
+| `herd_mailboxes{state}` | Worker | Postfächer je Zustand |
+| `herd_mail_poll_lag_seconds` | Worker | wie lange das älteste fällige Team-Postfach mit Eingang wartet |
+| `herd_mail_gate_waiting` | API, Worker | Aufrufe, die auf einen Platz im Tor zu den Mailservern warten |
+
+Fünf neue Alarme, je als Warnung: `HerdMailPollLagging`, `HerdMailboxesFailing`,
+`HerdMailSendUnknown`, `HerdMailIntakeSkipping` und `HerdDriveAccountsFailing`
+([`MAIL.md`](MAIL.md#betrieb), [`DRIVE.md`](DRIVE.md#betrieb)).
+
 ### Was sich am Verhalten ändert
+
+Aus der Einrichtung im Browser:
+
+- **Für eine bestehende Installation ändert sich nichts.** Hat sie Personen, ist die
+  Einrichtung ab der Migration abgeschlossen; `/setup` sagt „bereits abgeschlossen“ und
+  führt zur Anmeldung, kein Start schreibt einen Code. Der Hostinger-Dienst `init`
+  sagt, wenn `ADMIN_PASSWORD` leer ist, die Einrichtung lege die erste Person an, „if
+  nobody has been set up yet“: auf einer eingerichteten Installation ist das kein
+  Auftrag.
+- **Startet ein API-Prozess vor der Migration** (Chart mit mitgeliefertem PostgreSQL:
+  der Migrations-Job läuft neben den Pods), bleibt er ohne Neustart richtig: Sobald die
+  Tabellen da sind, legt er beim ersten Aufruf einer Einrichtungsroute, einer Anmeldung
+  mit Passwort (auch über die API allein) oder des Starts einer Anmeldung über einen
+  Anbieter die Inhaberin aus der Umgebung an oder öffnet die Einrichtung und schreibt
+  den Code einmal in seine Ausgabe (`setup.caught_up`). Ein leicht zu erratendes
+  `HERD_BOOTSTRAP_ADMIN_PASSWORD` legt niemanden an: einmal der Fehler
+  `bootstrap.refused`, der Prozess wartet weiter.
 
 Aus M9b:
 
@@ -354,11 +646,36 @@ Aus M10:
   Wiederherstellung ohne den alten `HERD_SECRET_KEY`), muss neu verbunden werden. Ohne
   `HERD_SECRET_KEY` scheitert jeder Abgleich.
 
+Aus M11:
+
+- **Drive und Mail sind aus, bis die Verwaltung sie einschaltet**, und erst danach
+  verbinden Personen und Moderierende Ablagen und Postfächer. Ein Postfach liest kein
+  Agent, bis seine Person es ihren Agenten öffnet (Standard aus).
+- **Agenten bekommen sieben neue Werkzeuge**, `send_mail` immer nur mit Freigabe; wer
+  sie einem Agenten nicht geben will, sperrt sie unter „Werkzeugfreigaben“.
+- **Die Marke „von außen“:** Ein Lauf, der eine Mail, eine aus einer Mail entstandene
+  Aufgabe oder eine Nachricht der Art `mail` liest, wartet für jedes direkte Schreiben
+  (Aufgaben anlegen, kommentieren, Status setzen, Gedächtnis, Nachrichten, Seiten) auf
+  Freigabe. In einem Bereich mit eingeschaltetem Eingang trifft das fast jeden Lauf,
+  der Aufgaben liest; der Schalter des Eingangs sagt es.
+- **Die Aufgaben des Eingangs lesen alle Leser des Bereichs**, auch wenn das Postfach
+  selbst erst ab der Rolle Autor lesbar ist; in einem offenen Bereich jede Person.
+- **Schon ausgestellte Zugangstoken** bekommen nichts aus Drive und Mail: `/mcp` bietet
+  davon nichts, und `read_ticket`/`read_page` nennen dort weder Drive-Verweise noch die
+  Mail einer Aufgabe.
+- **Neue Gründe in der Aktivität:** `drive_reconnect` und `mail_paused` (eine
+  Verbindung oder ein Postfach muss neu verbunden werden, ein Postfach wurde angehalten,
+  sein Eingang erreichte die Stundengrenze), an die Besitzerin oder die Moderierenden.
+- **Viele zugleich:** Je Prozess fragen höchstens 8 Aufrufe zugleich Mailserver, 4
+  warten; wer keinen Platz bekommt, erhält 429 `mail.busy` (unten).
+
 ## Bekannte Grenzen
 
-- **Echtes Google ist nicht geprüft** (oben, Frage J6). Solange die Google-App einer
-  Organisation bei Google auf „Testen“ steht, beendet Google außerdem jeden Zugang
-  nach sieben Tagen; die Prüfung der App durch Google gehört zu M11.
+- **Echtes Google ist nicht geprüft** (oben, Fragen J6 und J1): weder der Abgleich der
+  Kalender noch Drive noch Gmail. Solange die Google-App einer Organisation bei Google
+  auf „Testen“ steht, beendet Google außerdem jeden Zugang nach sieben Tagen; ob Google
+  die Apps für `drive.readonly` und `gmail.readonly` prüfen muss (außerhalb des eigenen
+  Workspace), ist offen (J1).
 - **Nextcloud von Hand nicht geprüft.** CalDAV ist gegen einen Stub und in der CI
   gegen Radicale geprüft; die Probe von Hand gegen Nextcloud steht aus
   ([`demo/m10.md`](demo/m10.md)).
@@ -370,18 +687,37 @@ Aus M10:
 - **Was der Kalender nicht kann**, jeweils mit Grund in
   [`KALENDER.md`](KALENDER.md#was-es-noch-nicht-gibt): eine unterlegene Fassung
   zurückschreiben; CalDAV-Server ohne `sync-collection`; Einladungen über CalDAV oder
-  als eigene E-Mail verschicken (kommt mit M11); Termine mit der Maus verschieben;
+  als eigene E-Mail verschicken (auch M11 bringt das nicht); Termine mit der Maus verschieben;
   über `/mcp` freie Zeiten suchen oder schreiben; Push von Google (Änderungen von dort
   kommen nach höchstens `HERD_CALENDAR_SYNC_MINUTES`); Microsoft 365; Räume und
   Ressourcen; geteilte Verbindungen eines Teams.
 - **Beim Trennen eines Kontos** werden höchstens 50 Kopien von Einladungen sofort beim
   Anbieter gelöscht; was darüber hinausgeht, bleibt dort.
 - **Noch nicht enthalten aus M5:** Embeddings, hybride Suche, Docling (M5 Tasks 8 bis
-  11). M11 (Google Drive und E-Mail) ist geplant.
+  11). Aus Drive werden darum PDF und Office noch nicht als Seite übernommen.
+- **Was Drive und Mail nicht können**, mit Grund in [`DRIVE.md`](DRIVE.md) und
+  [`MAIL.md`](MAIL.md): Microsoft-Postfächer (Microsoft 365, Outlook.com) und IMAP über
+  OAuth; Ordner, Markierungen, ausgehende Anhänge und Bcc in der Ansicht; Mails,
+  Drive-Inhalte oder Titel von Verweisen in der internen Suche; einzeln verwiesene
+  Dateien im Inhalt durchsuchen; ein Team-Postfach durch Agenten lesen; andere Ablagen
+  als Google Drive.
+- **Mail unter Last verfehlt zwei Ziele** (gemessen, [Steckbrief](STECKBRIEF.md#e-mail-m11)):
+  20 Personen, die zugleich ihre Mail öffnen, bekamen 8 von 200 Mal 429 `mail.busy`;
+  8 hängende Mailserver halten alle Plätze eines Prozesses 15 Sekunden. Eine Runde
+  des Eingangs wartet auf ihr langsamstes Postfach. Die Abhilfen stehen im Steckbrief,
+  gebaut ist keine. Google Drive und Gmail sind nicht gemessen.
 - **Nicht ausgeführt in der Entwicklungsumgebung** (kein Docker, kein Cluster):
   `smoke.sh` mit `SMOKE_NODES=1` und `SMOKE_S3=1`, die Abläufe zum Einspielen in
   Compose und Kubernetes, Collab-Instanzen als eigene Pods, getrennte Rollen in einem
-  echten Deployment. Diese Prüfungen stehen in der CI.
+  echten Deployment; vor diesem Hinweis auch das Image, die drei Smokes, Helm
+  (`lint`, `template` mit kubeconform, die Chart-Regeln), Trivy und die Probe mit
+  Ersetzen (`restore-rehearsal.sh`: die Rolle der Entwicklungsumgebung darf keine
+  Rollen anlegen). promtool lief hier. Diese Prüfungen stehen in der CI.
+- **Zwei kleine Grenzen der Oberfläche aus der Nachprüfung:** Schließt eine Bestätigung
+  in einem anderen offenen Dialog und ist das, was sie öffnete, weg, geht der Fokus auf
+  die Überschrift der Seite hinter dem Dialog statt in den Dialog (RC-G1). Eine
+  einmalige Automation in einer Zeitzone, die der Browser nicht kennt, zeigt ihren
+  Termin in der Zone der Person unter dem Namen der gespeicherten Zone (RC-G4).
 - Hochgeladene Archive löscht die Oberfläche nicht, und die Aufbewahrung räumt sie
   nicht auf.
 - Mit mehreren API-Pods läuft „Einspielen“ in dem Pod, der die Anfrage annahm; wird er
@@ -390,4 +726,30 @@ Aus M10:
 - Die vier übrigen ASVS-Lücken sind dokumentierte Abweichungen: V5.4.3 ohne
   eingestellten Scanner, V6.3.3 (TOTP ist freiwillig), V12.3.3 und V12.3.4 (TLS
   zwischen API und Collab-Prozess).
+- **Die Einrichtung beginnt auf Deutsch**, gleich welche Sprache der Browser hat; die
+  Sprache ist ihr erstes Feld. Der Rundgang (`e2e/walk/`) besucht weder `/setup` noch
+  „Erste Schritte“; beide prüft `e2e/setup/setup-wizard.spec.mjs` (`npm run setup-wizard`).
 - Gemessen und nicht gemessen: [`STECKBRIEF.md`](STECKBRIEF.md).
+
+## Übergabe an Jan
+
+Getaggt und veröffentlicht wird nur von Jan; die Ausführenden haben weder gepusht noch
+getaggt. Die Schritte:
+
+1. Den Zweig prüfen und nach `main` mischen.
+2. Die CI auf `main` grün abwarten (alle Jobs, auch Image, die drei Smokes, Helm,
+   kubeconform, die Chart-Regeln, Trivy und die Probe mit Ersetzen, die in der
+   Entwicklungsumgebung nicht liefen).
+3. Taggen und den Tag schieben:
+
+   ```bash
+   git tag v1.1.0 && git push origin v1.1.0
+   ```
+
+   `release.yml` veröffentlicht `ghcr.io/<owner>/to-herd-cats-ai:1.1.0` und `:1.1` und
+   das Chart als OCI unter `ghcr.io/<owner>/charts`. Es bricht ab, bevor etwas
+   veröffentlicht wird, wenn Tag, `pyproject.toml`, Chart-`version`/`appVersion`, der
+   Hostinger-Standard `1.1` oder `RELEASED` (`f9d5b3a7c1e4`) nicht zusammenpassen.
+4. Danach sammelt [`RELEASE-NEXT.md`](RELEASE-NEXT.md), was nach 1.1.0 kommt; die
+   Abnahmen gegen echtes Google (J6, J1) werden in [`demo/m10.md`](demo/m10.md) und
+   [`demo/m11.md`](demo/m11.md) nachgetragen, wenn Jan sie gemacht hat.

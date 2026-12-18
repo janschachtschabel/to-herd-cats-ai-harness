@@ -11,7 +11,9 @@ import {
   PageHeader,
 } from '@/features/shared/states'
 import { ArchivesSection } from './ArchivesSection'
+import { BackupPlan } from './BackupPlan'
 import { CheckView } from './CheckView'
+import { DemoSection } from './demo/DemoSection'
 import { useBackupRuns, useCheckArchive, useStartBackup } from './queries'
 import { ReplaceDialog } from './ReplaceDialog'
 import { RestoreNotice } from './RestoreNotice'
@@ -19,7 +21,8 @@ import { RunsTable } from './RunsTable'
 
 /** Backups of the whole installation (plan M9 task 13, `backup.manage`: owners only):
  *  the backups with "Jetzt sichern", the archives with download, upload and check, and
- *  restoring an archive in place of everything. The lists follow `backup.changed`. */
+ *  restoring an archive in place of everything; the demo data below the archives. The lists
+ *  follow `backup.changed`. */
 export function BackupPage() {
   const { t } = useTranslation()
   const runs = useBackupRuns()
@@ -46,6 +49,8 @@ export function BackupPage() {
           </Button>
         }
       />
+      <p className="-mt-2 mb-4 text-xs text-muted-foreground">{t('backup.workerHint')}</p>
+      <BackupPlan />
       <RestoreNotice started={started} />
       {start.isError && <SaveError error={start.error} />}
 
@@ -75,6 +80,8 @@ export function BackupPage() {
       {check.data && !check.isPending && (
         <CheckView check={check.data} onReplace={() => setReplacing(check.data.archive_name)} />
       )}
+
+      <DemoSection onReplace={setReplacing} />
 
       <aside className="mt-10 flex gap-3 rounded-lg border bg-muted/40 p-4 text-sm">
         <FolderDown className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />

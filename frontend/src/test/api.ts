@@ -28,14 +28,21 @@ export interface Reply {
 
 type Handler = (call: Call, params: Record<string, string>) => unknown
 
+/** Answers every test gets unless it names its own: an installed system (the sign-in
+ *  page asks whether the setup wizard is open, plan Einrichtungsassistent). */
+const DEFAULTS: Record<string, Handler | object> = {
+  'GET /api/setup/status': { open: false },
+}
+
 /**
  * Answers the app's fetches from `routes`, keyed "METHOD /api/path/:param". A handler
  * (or the route's plain value) is a Reply ({status, body}) or just the body (status
  * 200). Unmatched requests get
  * 404 `test.unmatched`. All calls are recorded.
  */
-export function mockApi(routes: Record<string, Handler | object>) {
+export function mockApi(given: Record<string, Handler | object>) {
   const calls: Call[] = []
+  const routes = { ...DEFAULTS, ...given }
   const table = Object.entries(routes).map(([key, handler]) => {
     const [method, pattern] = key.split(' ') as [string, string]
     const names: string[] = []

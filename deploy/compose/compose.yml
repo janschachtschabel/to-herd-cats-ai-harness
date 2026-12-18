@@ -151,6 +151,19 @@ services:
       # archive may be this large (bytes, default 2 GiB; a proxy in front needs as much).
       HERD_BACKUP_ALERT_AFTER_HOURS: ${HERD_BACKUP_ALERT_AFTER_HOURS:-26}
       HERD_BACKUP_UPLOAD_MAX_BYTES: ${HERD_BACKUP_UPLOAD_MAX_BYTES:-2147483648}
+      # The backup service's plan, read here only to show it (Verwaltung → Sicherung and
+      # System): the same values as the service backup below.
+      HERD_BACKUP_SCHEDULE: ${HERD_BACKUP_SCHEDULE:-30 2 * * *}
+      HERD_BACKUP_KEEP_DAILY: ${HERD_BACKUP_KEEP_DAILY:-7}
+      HERD_BACKUP_KEEP_WEEKLY: ${HERD_BACKUP_KEEP_WEEKLY:-4}
+      HERD_BACKUP_KEEP_MONTHLY: ${HERD_BACKUP_KEEP_MONTHLY:-6}
+      # Whether an owner may load the demo data under Verwaltung → Sicherung (true/false;
+      # docs/SICHERUNG.md, „Demo-Daten“).
+      HERD_DEMO_ENABLED: ${HERD_DEMO_ENABLED:-true}
+      # Whether a fresh installation (nobody exists yet) may be set up in the browser at
+      # /setup with the code from this container's log (true/false; docs/ANMELDUNG.md).
+      # Here the first owner comes from HERD_BOOTSTRAP_ADMIN_*, so it never opens.
+      HERD_SETUP_ENABLED: ${HERD_SETUP_ENABLED:-true}
       # Calendar imports and subscriptions (docs/KALENDER.md): the largest .ics file
       # (bytes, 5 MiB; a subscription's answer counted unpacked) and the CPU seconds the
       # child process reading it may take; private hosts (names or CIDR, comma
@@ -162,6 +175,24 @@ services:
       HERD_CALENDAR_ALLOWED_HOSTS: ${HERD_CALENDAR_ALLOWED_HOSTS:-}
       HERD_CALENDAR_SUBSCRIPTION_MINUTES: ${HERD_CALENDAR_SUBSCRIPTION_MINUTES:-60}
       HERD_CALENDAR_SYNC_MINUTES: ${HERD_CALENDAR_SYNC_MINUTES:-5}
+      # Google Drive (docs/DRIVE.md): the most of a file read (bytes, 5 MiB; a page made
+      # from it, an agent's read_drive_file); Drive calls one agent run may make.
+      HERD_DRIVE_READ_MAX_BYTES: ${HERD_DRIVE_READ_MAX_BYTES:-5242880}
+      HERD_DRIVE_MAX_READS_PER_RUN: ${HERD_DRIVE_MAX_READS_PER_RUN:-30}
+      # E-mail (docs/MAIL.md): mail servers in your own network or on other ports than
+      # 993, 143, 465 and 587 (names or CIDR, comma separated; empty: public ones on those
+      # ports only); the largest mail read and attachment (bytes, 25 MiB, at most 30 MiB);
+      # how much of a mail is fetched to show it (2 MiB); CPU seconds of the child that
+      # reads one; mails one mailbox sends in 24 hours; minutes between two polls of a
+      # team mailbox's intake; mailbox calls and sends one agent run may make.
+      HERD_MAIL_ALLOWED_HOSTS: ${HERD_MAIL_ALLOWED_HOSTS:-}
+      HERD_MAIL_MAX_BYTES: ${HERD_MAIL_MAX_BYTES:-26214400}
+      HERD_MAIL_TEXT_FETCH_BYTES: ${HERD_MAIL_TEXT_FETCH_BYTES:-2097152}
+      HERD_MAIL_PARSE_CPU_SECONDS: ${HERD_MAIL_PARSE_CPU_SECONDS:-10}
+      HERD_MAIL_SEND_PER_DAY: ${HERD_MAIL_SEND_PER_DAY:-200}
+      HERD_MAIL_POLL_MINUTES: ${HERD_MAIL_POLL_MINUTES:-5}
+      HERD_MAIL_MAX_READS_PER_RUN: ${HERD_MAIL_MAX_READS_PER_RUN:-50}
+      HERD_MAIL_MAX_SENDS_PER_RUN: ${HERD_MAIL_MAX_SENDS_PER_RUN:-5}
       # Sign-in through OIDC (docs/ANMELDUNG.md): private hosts (names or CIDR, comma
       # separated) an identity provider may run on (empty: public ones only); starts
       # and callbacks per client address and minute. HERD_PUBLIC_URL must be set.

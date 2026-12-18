@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Smoke test of the compose reference: build, start, log in, check probes and user,
+# Smoke test of the compose reference: build, start, log in (the setup wizard closed, no
+# setup code in any log), check probes and user,
 # create a page with an attachment (the files volume), open its live-editing
 # WebSocket with and without the session cookie, receive a posted message over the
 # live stream (/api/stream: outbox, worker, NOTIFY, SSE), create a ticket and change its
@@ -17,7 +18,11 @@
 #   SMOKE_NODES=1 bash deploy/compose/smoke.sh        (compose.nodes.yml: two API nodes,
 #       a worker, two collab instances and a migration run in place of role all; the
 #       message is posted on node A and must arrive on a stream of node B,
-#       SMOKE_PORT_B=18081 by default)
+#       SMOKE_PORT_B=18081 by default; at the end the demo is loaded on node A, into an
+#       installation that is no longer fresh, and its progress arrives as backup.changed
+#       on a stream of node B, which also reads the load's end; a demo person signs in)
+# Every mode first asks the image for the final package: the demo's builders and the
+# skill library with its LICENSE and NOTICE.
 #   SMOKE_S3=1 bash deploy/compose/smoke.sh           (compose.s3.yml: attachments in
 #       SeaweedFS; the file must not reach /data, `storage check` passes, the restore puts
 #       the files under another prefix and `storage copy --to local` reads them back)
@@ -102,6 +107,17 @@ for url in "$base" "$base_b"; do
   [[ $code == 200 ]] || fail "$url/api/auth/me answered $code"
 done
 
+# The first owner came from HERD_BOOTSTRAP_ADMIN_* (plan Einrichtungsassistent, Task 5):
+# the setup wizard is closed on every node, and no start printed a setup code.
+for url in "$base" "$base_b"; do
+  status="$(curl -s -H 'X-Requested-With: herd' "$url/api/setup/status")"
+  [[ "$(python3 -c 'import json, sys; print(json.loads(sys.argv[1]))' "$status" 2>/dev/null)" \
+    == "{'open': False}" ]] || fail "$url/api/setup/status answered $status"
+done
+if grep -q 'setup code' <<<"$("${compose[@]}" logs --no-color "${servers[@]}")"; then
+  fail "a start printed a setup code although the first owner came from the environment"
+fi
+
 # Every process of the app answers /ready on its internal port (a worker only while its
 # loop reaches the database) and runs as 10001.
 for service in "${servers[@]}"; do
@@ -111,6 +127,14 @@ for service in "${servers[@]}"; do
   uid="$("${compose[@]}" exec -T "$service" id -u | tr -d '\r')"
   [[ $uid == 10001 ]] || fail "$service runs as uid $uid"
 done
+
+# The image holds the final package (plan Schlusspaket Task 11): the demo's builders and
+# its load, the skill library with its licence and notice; never `scripts`.
+"${compose[@]}" exec -T "$node_a" python -c \
+  "import importlib.util, app.demo.build, app.demo.runner; from app.modules.skills.library import library; assert library().entries(); assert importlib.util.find_spec('scripts') is None" \
+  || fail "the image lacks the demo or the skill library, or carries scripts"
+"${compose[@]}" exec -T "$node_a" sh -c 'test -s /app/app/skill_library/NOTICE && test -s /app/app/skill_library/LICENSE && test -s /app/LICENSE && test -s /app/NOTICE && test -s /app/licenses/inter-OFL-1.1.txt' \
+  || fail "the image lacks a LICENSE or NOTICE (its own, the skill library's or the font's)"
 
 # Only the API nodes publish a port, and only 8080.
 ports="$("${compose[@]}" ps "$node_a" --format '{{.Ports}}')"
@@ -413,5 +437,75 @@ made="$("${compose[@]}" exec -T -e HERD_BACKUP_OFFSITE_REPOSITORY=/tmp/offsite \
   backup restic snapshots --tag herd --json \
   | python3 -c "import json, sys; sys.exit(0 if len(json.load(sys.stdin)) == 1 else 1)" \
   || fail "the restic repository holds no snapshot of the backup"
+
+# The demo across nodes (plan Schlusspaket Task 11; docs/SICHERUNG.md "Demo-Daten"): a
+# stream on node B, the load asked on node A. The installation holds the smoke's content,
+# so it is not fresh: the typed word is needed and a backup comes first (the worker makes
+# it). The load runs in node A's process; its row in Postgres is what node B reads, and
+# its steps reach node B's stream as backup.changed without a run id. A model is
+# assigned to everyone (above), so the two agents come with the library's skills.
+if [[ ${SMOKE_NODES:-0} == 1 ]]; then
+  demo="$(api "$base/api/admin/demo")"
+  [[ "$(json 'd["fresh"], d["backup_possible"], d["load"]' "$demo" 2>/dev/null)" == "False True None" ]] \
+    || fail "node A's demo section answered $demo"
+  stream="$work/demo-stream"
+  curl -sN -b "$jar" --max-time 600 "$base_b/api/stream" >"$stream" 2>/dev/null &
+  stream_pid=$!
+  for _ in $(seq 50); do grep -q '^retry: ' "$stream" && break; sleep 0.2; done
+  grep -q '^retry: ' "$stream" || fail "the live stream on $base_b did not open"
+  people_password="$(openssl rand -hex 12)"
+  refused="$(api -X POST "$base/api/admin/demo" --data "{\"people_password\": \"$people_password\"}")"
+  [[ "$(json 'd["error"]["code"]' "$refused" 2>/dev/null)" == demo.confirm_required ]] \
+    || fail "loading the demo into a used installation without the typed word answered $refused"
+  started_load="$(api -X POST "$base/api/admin/demo" \
+    --data "{\"people_password\": \"$people_password\", \"confirm\": \"demo.example\"}")"
+  [[ "$(json 'd["state"]' "$started_load" 2>/dev/null)" == running ]] \
+    || fail "loading the demo on $base answered $started_load"
+  state=running
+  for _ in $(seq 1 300); do
+    demo="$(api "$base_b/api/admin/demo")"
+    state="$(json 'd["load"]["state"]' "$demo" 2>/dev/null || echo unreadable)"
+    [[ $state != running ]] && break
+    sleep 2
+  done
+  [[ $state == done ]] \
+    || fail "the demo load read on $base_b ended $state: $(json '(d["load"] or {}).get("step"), (d["load"] or {}).get("error_code")' "$demo" 2>/dev/null)"
+  [[ "$(json 'd["load"]["agents"]' "$demo")" == made ]] \
+    || fail "the demo made no agents though a model is assigned: $demo"
+  archive="$(json 'd["load"]["archive"]' "$demo")"
+  [[ $archive == herd-*.tar ]] || fail "the demo load names no backup before it: $archive"
+  "${compose[@]}" exec -T backup test -s "/backups/$archive" \
+    || fail "the backup before the demo is not in the volume: $archive"
+  told() {
+    python3 - "$stream" <<'PY'
+import json
+import sys
+
+frames = open(sys.argv[1], encoding="utf-8").read().split("\n\n")
+told = 0
+for frame in frames:
+    fields = dict(line.split(": ", 1) for line in frame.splitlines() if ": " in line)
+    if fields.get("event") == "backup.changed" and json.loads(fields["data"])["backup_id"] is None:
+        told += 1
+print(told)
+PY
+  }
+  for _ in $(seq 50); do (( $(told) >= 3 )) && break; sleep 0.2; done
+  (( $(told) >= 3 )) || fail "node B's stream heard the demo's progress $(told) times, not at least 3"
+  kill "$stream_pid" 2>/dev/null || true
+  stream_pid=""
+  agents="$(api "$base_b/api/agents?limit=100")"
+  [[ "$(json '" ".join(sorted(a["name"] for a in d["items"] if a["name"] in ("Hilda", "Otto")))' "$agents" 2>/dev/null)" == "Hilda Otto" ]] \
+    || fail "the demo's agents are not listed on $base_b: $agents"
+  ben="$work/ben"
+  code=$(curl -s -o /dev/null -w '%{http_code}' -c "$ben" -X POST "$base_b/api/auth/login" \
+    -H 'Content-Type: application/json' -H 'X-Requested-With: herd' \
+    --data "{\"email\": \"ben.berg@demo.example\", \"password\": \"$people_password\"}")
+  [[ $code == 200 ]] || fail "a demo person cannot sign in on $base_b ($code)"
+  spaces="$(curl -s -b "$ben" "$base_b/api/spaces?limit=100")"
+  [[ "$(json 'any(s["name"] == "Team Nord" for s in d["items"])' "$spaces" 2>/dev/null)" == True ]] \
+    || fail "the demo person does not see Team Nord: $spaces"
+  echo "demo ok: loaded on $base after a backup ($archive), progress and end seen on $base_b"
+fi
 
 echo "SMOKE OK"

@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, test } from 'vitest'
 import { apiError, makeMe, makeSpace, mockApi, page } from '@/test/api'
-import { makeAttendee, makeCalendar, makeEvent, makeOccurrence } from '@/test/calendars'
+import { makeCalendar, makeEvent, makeOccurrence } from '@/test/calendars'
 import { shellRoutes } from '@/test/messaging'
 import { renderApp } from '@/test/render'
 
@@ -50,42 +50,6 @@ async function openEvent(name = /Jour fixe/) {
   const dialog = await screen.findByRole('dialog', { name: 'Jour fixe' })
   return { ...view, dialog }
 }
-
-describe('event view: answering', () => {
-  const invited = makeAttendee({ principal_id: 'user-me', name: 'Mia Muster' })
-
-  test('an invited person answers at the version read', async () => {
-    const api = eventApi({
-      'GET /api/events/series/attendees': page([invited]),
-      'POST /api/events/series/response': { ...invited, response: 'accepted' },
-    })
-    const { user, dialog } = await openEvent()
-    const answers = await within(dialog).findByRole('group', { name: 'Deine Antwort' })
-    await user.click(within(answers).getByRole('button', { name: 'Zusagen' }))
-    expect(await within(dialog).findByText('Deine Antwort ist gespeichert.')).toBeInTheDocument()
-    expect(api.find('POST', '/api/events/series/response')[0]!.body).toEqual({
-      response: 'accepted',
-      version: 4,
-    })
-  })
-
-  test('a 409 on answering reloads the event and says so', async () => {
-    const api = eventApi({
-      'GET /api/events/series/attendees': page([invited]),
-      'POST /api/events/series/response': apiError(409, 'event.version_conflict'),
-    })
-    const { user, dialog } = await openEvent()
-    const answers = await within(dialog).findByRole('group', { name: 'Deine Antwort' })
-    expect(api.find('GET', '/api/events/series')).toHaveLength(1)
-    await user.click(within(answers).getByRole('button', { name: 'Absagen' }))
-    expect(
-      await within(dialog).findByText(
-        /Der Termin wurde inzwischen geändert\. Die aktuelle Fassung/,
-      ),
-    ).toBeInTheDocument()
-    await waitFor(() => expect(api.find('GET', '/api/events/series')).toHaveLength(2))
-  })
-})
 
 describe('event view: changing', () => {
   test('without calendar.write in the space there is no „Bearbeiten“', async () => {

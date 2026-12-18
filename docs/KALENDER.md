@@ -767,7 +767,7 @@ sie sich die Arbeit, ohne dass etwas doppelt geschieht.
   Erinnerung geht nie verloren und nie doppelt hinaus.
 - **Wartungsmodus:** Alle drei Teile halten an und setzen danach von selbst fort;
   die Alarme für Verspätungen schweigen solange.
-- **Datenbankverbindungen:** Die README-Rechnung („Autoskalierung und
+- **Datenbankverbindungen:** Die Rechnung in [`BETRIEB.md`](BETRIEB.md#betriebshinweise) („Autoskalierung und
   Datenbankverbindungen“: höchstens 16 je Pod) gilt unverändert; `max_connections`
   muss für den Kalender nicht steigen. Er nimmt seine Verbindungen aus demselben Pool
   des Workers (5, unter Last bis 15): in der Spitze bis zu 3 für Abos und 5 für den
@@ -876,7 +876,8 @@ Nach Entscheidung 23 des Plans gehört nicht zu M10, jeweils mit Grund:
 - **Von Anfang an nicht:** Gespräche an einem Termin; Termine in der globalen Suche
   (im Kalender gibt es die Titelsuche); Räume und Ressourcen; Stellvertretung für
   persönliche Kalender (geteilt wird über Team-Kalender); Aufgaben (`VTODO`) und
-  Journale; eigener Mailversand von Einladungen (kommt mit M11); Push-Benachrichtigungen
+  Journale; eigener Mailversand von Einladungen (auch M11 bringt ihn nicht: Postfächer
+  versenden keine Einladungen zu Terminen); Push-Benachrichtigungen
   von Google (Änderungen von dort kommen nach höchstens `HERD_CALENDAR_SYNC_MINUTES`);
   geteilte Team-Verbindungen zu externen Kalendern (Team-Kalender abonnieren eine
   `.ics`); Microsoft 365 (über CalDAV nicht erreichbar); Läufe von Agenten, die ein
@@ -885,7 +886,8 @@ Nach Entscheidung 23 des Plans gehört nicht zu M10, jeweils mit Grund:
 - **Google im Status „Testen“:** Solange die Google-App der Organisation nicht
   veröffentlicht ist, beendet Google jeden Zugang nach sieben Tagen; das Konto steht
   dann auf „Muss neu verbunden werden“ (siehe „Für die Verwaltung: eine Google-App
-  einrichten“). Daran ändert M10 nichts; die Prüfung der App durch Google gehört zu M11.
+  einrichten“). Daran ändern M10 und M11 nichts; ob Google die App prüfen muss, ist mit
+  echtem Google zu klären (M11, Frage J1).
   Die Probe gegen ein echtes Google-Konto steht noch aus (Frage J6); geprüft ist der
   Weg gegen einen Stub, der Googles Antworten nachbildet.
 

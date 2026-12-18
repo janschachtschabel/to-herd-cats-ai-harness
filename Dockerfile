@@ -14,7 +14,7 @@
 
 ARG PYTHON_IMAGE=python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
 ARG NODE_IMAGE=node:22-slim@sha256:e9f565d32859f0cbfb52125eafe8be39390f24dac302dc3cdf566e8ba3ab21ee
-ARG GO_IMAGE=golang:1.27.4-trixie@sha256:f18c3d73a184fb0582828510722e723b63a93f7188d11dd223d9be6f6880e65d
+ARG GO_IMAGE=golang:1.27.5-trixie@sha256:0927a69e8e51ee2a7c8a9eebd81faf0dc9b363f3192a7e84f8c9b41635565f3c
 
 # --- frontend: the SPA as static files --------------------------------------------
 FROM ${NODE_IMAGE} AS frontend
@@ -64,7 +64,7 @@ ADD --checksum=sha256:eae1d3aa50c48fb23b8cbdf4e369d0910dfc538566bfd09df89a774aa8
 # built with go1.26.4; Trivy fails the image on them), so restic is built here: the
 # release's source archive (checksum from its SHA256SUMS) with deploy/restic/go.mod and
 # go.sum, which are the release's own with the modules Trivy flagged raised to fixed
-# versions (`go get github.com/klauspost/compress@v1.20.2 golang.org/x/net@v0.62.0
+# versions (`go get github.com/klauspost/compress@v1.20.2 golang.org/x/net@v0.64.0
 # google.golang.org/grpc@v1.83.2 && go mod tidy` in the unpacked source; go.sum checks
 # every module), the official build's tags and flags, without self-update.
 # Cross-compiled on the build platform (CGO_ENABLED=0), -trimpath for a reproducible
@@ -86,7 +86,7 @@ COPY --from=restic /restic /restic
 # --- runtime -------------------------------------------------------------------------
 FROM ${PYTHON_IMAGE}
 ARG TARGETARCH
-ARG VERSION=1.0.0
+ARG VERSION=1.1.0
 LABEL org.opencontainers.image.title="to-herd-cats-ai" \
       org.opencontainers.image.version="${VERSION}" \
       org.opencontainers.image.licenses="Apache-2.0"
@@ -118,6 +118,9 @@ COPY --from=python /app /app
 COPY --from=frontend /src/frontend/dist /app/static
 COPY --from=collab /usr/local/bin/node /usr/local/bin/node
 COPY --from=collab /src/collab /app/collab
+# The product's licence and notices, and the bundled font's licence (review G5-9).
+COPY LICENSE NOTICE /app/
+COPY --from=frontend /src/frontend/node_modules/@fontsource-variable/inter/LICENSE /app/licenses/inter-OFL-1.1.txt
 # The files volume (attachments): owned by the app user, so that a fresh named volume
 # mounted here (docker copies the directory's owner into it) is writable.
 # The same for the Hostinger stack's secret volumes (docker-compose.yml in the repo's

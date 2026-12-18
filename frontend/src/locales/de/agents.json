@@ -16,9 +16,9 @@
       },
       "explain": {
         "1": "Liest Seiten, Tickets und das Gespräch und antwortet. Ändert nichts.",
-        "2": "Liest wie Stufe 1, schlägt Änderungen an Seiten vor, schlägt Termine vor, kommentiert und legt Tickets an. Vorschläge nimmt ein Mensch an.",
+        "2": "Liest wie Stufe 1, schlägt Änderungen an Seiten vor, schlägt Termine vor, entwirft E-Mails, kommentiert und legt Tickets an. Vorschläge nimmt ein Mensch an; ein Entwurf wird nicht gesendet.",
         "3": "Wie Stufe 2, schreibt Seiten und Termine direkt (nur in Bereichen, die das erlauben), übergibt Tickets und schreibt Nachrichten in Gespräche, in denen er Mitglied ist.",
-        "4": "Wie Stufe 3, darf zusätzlich schreibende Werkzeuge externer Server nutzen und Adressen außerhalb zu Terminen in einem mit Google verbundenen Kalender einladen. Jeder solche Aufruf wartet auf die Freigabe der fragenden Person über genau diese Argumente."
+        "4": "Wie Stufe 3, darf zusätzlich schreibende Werkzeuge externer Server nutzen, Adressen außerhalb zu Terminen in einem mit Google verbundenen Kalender einladen und E-Mail-Entwürfe senden. Jeder solche Aufruf wartet auf die Freigabe der fragenden Person über genau diese Argumente bzw. genau diese E-Mail."
       },
       "withheld": "Höhere Stufen vergibt nur ein Admin.",
       "save": "Stufe speichern"
@@ -84,7 +84,9 @@
         "propose_event": "Termin vorschlagen",
         "create_event": "Termin anlegen",
         "update_event": "Termin ändern",
-        "invite_external": "Externe Adressen einladen"
+        "invite_external": "Externe Adressen einladen",
+        "draft_mail": "E-Mail entwerfen",
+        "send_mail": "E-Mail senden"
       },
       "external": {
         "group": "Externe Werkzeuge · {{server}}",
@@ -103,7 +105,7 @@
     },
     "spaces": {
       "title": "Bereiche",
-      "hint": "Hier arbeitet der Agent mit der genannten Rolle. Mitglieder fügt man in den Einstellungen eines Bereichs hinzu.",
+      "hint": "Hier arbeitet der Agent mit der genannten Rolle. Mitglied wird er in den Einstellungen eines Bereichs (Bereich → Mitglieder).",
       "listLabel": "Bereiche des Agenten",
       "empty": "Noch in keinem Bereich. Offene Bereiche liest er trotzdem."
     },

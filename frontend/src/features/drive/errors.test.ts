@@ -32,6 +32,8 @@ const NOT_ANSWERS = new Set([
   'integrations.settings_set',
   // Live event name (`messaging/live_events.py`).
   'drive.changed',
+  // Log event of the worker's gauges (`worker/due.py`).
+  'drive.metrics_failed',
   // A prefix Gmail's mapping compares with (`mail/gmail/mapping.py`); the family
   // `google.http_<status>` is worded with its status (`lib/errors.ts`).
   'google.http_5',

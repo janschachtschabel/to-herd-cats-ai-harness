@@ -115,7 +115,10 @@ export function CatalogPage() {
   const [installing, setInstalling] = useState<CatalogEntry | null>(null)
   return (
     <div>
-      <PageHeader title={t('ai.title')} description={t('mcp.catalog.description')} />
+      <PageHeader
+        title={t('ai.pageTitle', { tab: t('ai.tabs.catalog') })}
+        description={t('mcp.catalog.description')}
+      />
       <AiAdminTabs />
       <div className="flex flex-col gap-6">
         <Problems />

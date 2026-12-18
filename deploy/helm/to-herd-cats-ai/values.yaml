@@ -126,6 +126,45 @@ calendar:
   subscriptionMinutes: 60
   syncMinutes: 5
 
+## @section Google Drive (M11; docs/DRIVE.md)
+
+## @param drive.readMaxBytes The most of a Google Drive file read, in bytes, 65536 to 26214400 (HERD_DRIVE_READ_MAX_BYTES; API and worker; default 5 MiB): a file taken over as a page, an agent's read_drive_file. Beyond: 413 drive.file_too_large. Google is reached like the AI providers, through HERD_AI_EGRESS_PROXY or, with networkPolicy.enabled, networkPolicy.aiEgress (https to www.googleapis.com and oauth2.googleapis.com) for the API and the worker
+## @param drive.maxReadsPerRun Drive tool calls that ask Google (search_drive, read_drive_file) one agent run may make, 1 to 1000 (HERD_DRIVE_MAX_READS_PER_RUN; worker); the next answers drive.reads_exhausted
+drive:
+  readMaxBytes: 5242880
+  maxReadsPerRun: 30
+
+## @section E-mail (M11; docs/MAIL.md)
+
+## @param mail.allowedHosts Mail servers in your own network or on ports other than 993, 143 (IMAP), 465 and 587 (SMTP): exact host names or private networks in CIDR form (HERD_MAIL_ALLOWED_HOSTS; API and worker). Empty: public addresses on those four ports only. Link-local and metadata addresses stay refused. IMAP and SMTP never go through HERD_AI_EGRESS_PROXY; with networkPolicy.enabled, mail.egress must let the pods reach them (other ports than the four need a rule of their own)
+## @param mail.maxBytes Largest mail read whole and largest attachment, in bytes, 1048576 to 31457280 (HERD_MAIL_MAX_BYTES; API and worker; default 25 MiB). Beyond: 422 mail.too_large. An attachment is spooled to /data/tmp while it is cut out (docs/MAIL.md, room per API pod)
+## @param mail.textFetchBytes How much of a mail is fetched to show it, in bytes, 65536 to 8388608 (HERD_MAIL_TEXT_FETCH_BYTES; API and worker; default 2 MiB); a larger mail is shown cut
+## @param mail.parseCpuSeconds CPU seconds of the child process that reads one mail or cuts out an attachment, 1 to 300 (HERD_MAIL_PARSE_CPU_SECONDS; API and worker). Beyond: 422 mail.too_costly
+## @param mail.sendPerDay Mails one mailbox sends in 24 hours, people and agents together, 1 to 10000 (HERD_MAIL_SEND_PER_DAY; API and worker); beside it a fixed 10 in 10 minutes. Beyond: 429 mail.send_limited
+## @param mail.pollMinutes Minutes between two polls of a team mailbox whose intake is on, 1 to 1440 (HERD_MAIL_POLL_MINUTES; worker)
+## @param mail.maxReadsPerRun Mailbox calls (search_mail, read_mail) one agent run may make, 1 to 1000 (HERD_MAIL_MAX_READS_PER_RUN; worker); the next answers mail.reads_exhausted
+## @param mail.maxSendsPerRun Mails one agent run may send (send_mail, each after its release), 1 to 100 (HERD_MAIL_MAX_SENDS_PER_RUN; worker); the next answers mail.sends_exhausted
+## @param mail.egress Egress rules (NetworkPolicyEgressRule list) of the API and worker pods to the mail servers, with networkPolicy.enabled. Default: TCP 993, 143, 465 and 587 to any address (the app itself refuses private ones not in mail.allowedHosts); narrow it to your providers' ranges, add a rule for a server on another port, or set [] to reach no mail server. Gmail goes over https like Drive (networkPolicy.aiEgress)
+mail:
+  allowedHosts: []
+  maxBytes: 26214400
+  textFetchBytes: 2097152
+  parseCpuSeconds: 10
+  sendPerDay: 200
+  pollMinutes: 5
+  maxReadsPerRun: 50
+  maxSendsPerRun: 5
+  egress:
+    - ports:
+        - port: 993
+          protocol: TCP
+        - port: 143
+          protocol: TCP
+        - port: 465
+          protocol: TCP
+        - port: 587
+          protocol: TCP
+
 ## @section Write limit (M9b; docs/SICHERHEIT.md)
 
 ## @param writeLimit.perMinute Writes to content (pages, messages, reactions, tickets, proposals, tags) one person, or one agent on its own count, may make per minute, counted in PostgreSQL across all pods, 1 to 100000 (HERD_WRITE_RATE_PER_MINUTE; API and worker). Beyond: 429 rate.limited with Retry-After; an agent's tool is refused and writes nothing
@@ -219,6 +258,18 @@ backup:
   offsite:
     existingSecret: ""
     egress: []
+
+## @section Demo data (final package; docs/SICHERUNG.md)
+
+## @param demo.enabled Whether an owner may load the demo data under Verwaltung → Sicherung (HERD_DEMO_ENABLED, API pods): three demo people, the team space „Team Nord“ with pages, messages, tickets, sprints and a calendar, through the app's own API in the API pod that takes the request. Off: the section is gone and its routes answer 404
+demo:
+  enabled: true
+
+## @section Setup wizard (docs/ANMELDUNG.md)
+
+## @param setup.enabled Whether a fresh installation, with nobody in it yet, may be set up in the browser at /setup (HERD_SETUP_ENABLED, API pods): the organisation and its first owner, with the one-time code an API pod prints in its log (kubectl logs) while the wizard is open; needs HERD_SECRET_KEY (ai.existingSecret), without it it stays closed. It never opens once anyone exists or the first owner came from the bootstrap values, and closes for good when she is made. Off: only the bootstrap values make her
+setup:
+  enabled: true
 
 ## @section Disruptions
 
@@ -324,7 +375,7 @@ ingress:
 ## @param networkPolicy.publicFrom Peers allowed on the public port 8080 (NetworkPolicyPeer list, e.g. the ingress controller's namespace); empty: everyone
 ## @param networkPolicy.internalFrom Peers allowed on the internal port 9090 and on the collab process's port 1234 for its /metrics (probes are kubelet traffic; list e.g. the Prometheus namespace); empty: no one
 ## @param networkPolicy.egress Extra egress rules (NetworkPolicyEgressRule list), e.g. to an external database or OTLP collector; DNS and the bundled PostgreSQL are always allowed
-## @param networkPolicy.aiEgress Egress rules (NetworkPolicyEgressRule list) for the API and worker pods only, to the AI providers of your connections or to the proxy in HERD_AI_EGRESS_PROXY (then only the proxy). Empty: with networkPolicy.enabled no provider is reachable (connection tests answer `timeout` or `unreachable`, runs stop with `error`); see the example below
+## @param networkPolicy.aiEgress Egress rules (NetworkPolicyEgressRule list) for the API and worker pods only, to the AI providers of your connections or to the proxy in HERD_AI_EGRESS_PROXY (then only the proxy). Google (Calendar, Drive, Gmail) and calendar subscriptions take the same way, from both the API and the worker (the worker syncs calendars, polls Gmail mailboxes and runs agents reading Drive and mail); IMAP and SMTP do not (mail.egress). Empty: with networkPolicy.enabled no provider is reachable (connection tests answer `timeout` or `unreachable`, runs stop with `error`); see the example below
 networkPolicy:
   enabled: false
   publicFrom: []
@@ -343,7 +394,7 @@ networkPolicy:
 ## @param metrics.serviceMonitor.enabled Create a ServiceMonitor (Prometheus Operator)
 ## @param metrics.serviceMonitor.interval Scrape interval
 ## @param metrics.serviceMonitor.labels Extra labels, e.g. the selector of your Prometheus
-## @param metrics.prometheusRule.enabled Create a PrometheusRule with HerdNotReady (needs kube-state-metrics), HerdHigh5xx, HerdOutboxBacklog, HerdOutboxFailed, HerdWorkerStalled and HerdWorkerAbsent (the last four need the API and worker pods scraped with the chart's Service names as jobs: metrics.serviceMonitor or an equivalent scrape), for agent runs HerdRunsStuck, HerdRunsQueued and HerdRunsFailing, for automations HerdAutomationsLagging and HerdAutomationsFailing (all from the worker's metrics), and for MCP HerdExternalToolsFailing (worker), HerdOAuthRefreshFailing (API and worker), HerdMcpAuthFailures and HerdMcpCatalogProblems (API pods), and for backups HerdBackupTooOld, HerdBackupFailing, HerdOffsiteBackupFailing and HerdBackupNeverRan (worker)
+## @param metrics.prometheusRule.enabled Create a PrometheusRule with HerdNotReady (needs kube-state-metrics), HerdHigh5xx, HerdOutboxBacklog, HerdOutboxFailed, HerdWorkerStalled and HerdWorkerAbsent (the last four need the API and worker pods scraped with the chart's Service names as jobs: metrics.serviceMonitor or an equivalent scrape), for agent runs HerdRunsStuck, HerdRunsQueued and HerdRunsFailing, for automations HerdAutomationsLagging and HerdAutomationsFailing (all from the worker's metrics), and for MCP HerdExternalToolsFailing (worker), HerdOAuthRefreshFailing (API and worker), HerdMcpAuthFailures and HerdMcpCatalogProblems (API pods), and for backups HerdBackupTooOld, HerdBackupFailing, HerdOffsiteBackupFailing and HerdBackupNeverRan (worker), and for e-mail and Google Drive HerdMailPollLagging, HerdMailboxesFailing and HerdMailIntakeSkipping (worker), HerdMailSendUnknown and HerdDriveAccountsFailing (API and worker)
 ## @param metrics.prometheusRule.labels Extra labels, e.g. the rule selector of your Prometheus
 metrics:
   serviceMonitor:

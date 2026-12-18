@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { EmptyState, ErrorState, LoadingState, PageHeader } from '@/features/shared/states'
@@ -24,14 +25,24 @@ export function AssignmentsPage() {
   const failed = overview.error ?? groups.error ?? connections.error
   return (
     <div>
-      <PageHeader title={t('ai.title')} description={t('ai.assignments.description')} />
+      <PageHeader
+        title={t('ai.pageTitle', { tab: t('ai.tabs.assignments') })}
+        description={t('ai.assignments.description')}
+      />
       <AiAdminTabs />
       {failed ? (
         <ErrorState error={failed} onRetry={reload} />
       ) : !overview.data || groups.isPending || connections.isPending ? (
         <LoadingState />
       ) : connections.items.length === 0 ? (
-        <EmptyState text={t('ai.connections.empty')} />
+        <EmptyState text={t('ai.assignments.noConnection')}>
+          <Link
+            to="/admin/ai"
+            className="text-sm font-medium text-primary underline-offset-4 hover:underline"
+          >
+            {t('ai.toConnections')}
+          </Link>
+        </EmptyState>
       ) : (
         <div className="flex max-w-3xl flex-col gap-8">
           <DefaultAssignment

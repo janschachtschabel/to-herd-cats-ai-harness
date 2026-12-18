@@ -10,7 +10,7 @@ from sqlalchemy import select
 from app.core.retention import RETENTION, Upkeep, upkeep_after
 from app.modules.messaging.notification_models import Notification, NotificationReason
 from app.modules.users.models import User
-from app.worker import due
+from app.worker import due_cleanup
 from app.worker.due import REMINDER_NOTICE_RETENTION, DueLoop
 from tests.real_db import RealDb
 from tests.support.clock import SettableClock
@@ -71,7 +71,7 @@ async def test_the_reminder_cleanup_runs_at_most_hourly(
     """Re-check M10a (nit A-6): an empty pass walks the calendar notifications, so it
     runs at most every REMINDER_CLEANUP_EVERY_SECONDS, not with every minute's cleanup."""
     seconds = [1000.0]
-    monkeypatch.setattr(due.time, "monotonic", lambda: seconds[0])
+    monkeypatch.setattr(due_cleanup.time, "monotonic", lambda: seconds[0])
     passes: list[float] = []
 
     async def counted(self: DueLoop) -> int:

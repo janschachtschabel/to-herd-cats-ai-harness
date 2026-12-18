@@ -1,7 +1,7 @@
 """Review of M11 task 1 (`.superpowers/sdd/m11/review-task-1.md`, rulings-1.md).
 
 R1-1 was ruled "document": its two tests state, as facts, what 1.0.0's statements meet
-(the rollback rules in `docs/RELEASE-NEXT.md` and `docs/MCP.md` rest on them). R1-2 to
+(the rollback rules in `docs/RELEASE-1.1.0.md` and `docs/MCP.md` rest on them). R1-2 to
 R1-4 were fixed; their tests prove the fixes."""
 
 import uuid

@@ -1,0 +1,59 @@
+Skill library of to-herd-cats-ai
+
+The skills in this folder are adapted from knowledge-work-plugins by Anthropic,
+https://github.com/anthropics/knowledge-work-plugins,
+commit f25a35d97b8f776bae5361a19172c4d23b7694d6,
+licensed under the Apache License, Version 2.0. LICENSE in this folder is that
+repository's product-management/LICENSE at the same commit. That repository
+ships no NOTICE file.
+
+Every file below was modified for to-herd-cats-ai (by backend/scripts/
+skill_library_adapt.py): the head reduced to name and description plus licence and
+source; the note on CONNECTORS.md and the section on invoking a slash command and its
+arguments removed; the parts of a "How It Works" box advertising connected tools
+removed; connector placeholders replaced by neutral words; a few sentences that name
+a slash command, a local settings file, another assistant, a skill not shipped here,
+web search or something done automatically reworded; a closing comment naming the
+source, this licence and this notice added. The text is otherwise the source's.
+
+Files (shipped path, source path at the commit above):
+  skills/competitive-brief/SKILL.md <- product-management/skills/competitive-brief/SKILL.md (modified)
+  skills/write-spec/SKILL.md <- product-management/skills/write-spec/SKILL.md (modified)
+  skills/roadmap-update/SKILL.md <- product-management/skills/roadmap-update/SKILL.md (modified)
+  skills/sprint-planning/SKILL.md <- product-management/skills/sprint-planning/SKILL.md (modified)
+  skills/stakeholder-update/SKILL.md <- product-management/skills/stakeholder-update/SKILL.md (modified)
+  skills/synthesize-research/SKILL.md <- product-management/skills/synthesize-research/SKILL.md (modified)
+  skills/ticket-triage/SKILL.md <- customer-support/skills/ticket-triage/SKILL.md (modified)
+  skills/draft-response/SKILL.md <- customer-support/skills/draft-response/SKILL.md (modified)
+  skills/kb-article/SKILL.md <- customer-support/skills/kb-article/SKILL.md (modified)
+  skills/customer-escalation/SKILL.md <- customer-support/skills/customer-escalation/SKILL.md (modified)
+  skills/content-creation/SKILL.md <- marketing/skills/content-creation/SKILL.md (modified)
+  skills/draft-content/SKILL.md <- marketing/skills/draft-content/SKILL.md (modified)
+  skills/campaign-plan/SKILL.md <- marketing/skills/campaign-plan/SKILL.md (modified)
+  skills/brand-review/SKILL.md <- marketing/skills/brand-review/SKILL.md (modified)
+  skills/sql-queries/SKILL.md <- data/skills/sql-queries/SKILL.md (modified)
+  skills/write-query/SKILL.md <- data/skills/write-query/SKILL.md (modified)
+  skills/statistical-analysis/SKILL.md <- data/skills/statistical-analysis/SKILL.md (modified)
+  skills/validate-data/SKILL.md <- data/skills/validate-data/SKILL.md (modified)
+  skills/interview-prep/SKILL.md <- human-resources/skills/interview-prep/SKILL.md (modified)
+  skills/performance-review/SKILL.md <- human-resources/skills/performance-review/SKILL.md (modified)
+  skills/onboarding/SKILL.md <- human-resources/skills/onboarding/SKILL.md (modified)
+  skills/policy-lookup/SKILL.md <- human-resources/skills/policy-lookup/SKILL.md (modified)
+  skills/process-doc/SKILL.md <- operations/skills/process-doc/SKILL.md (modified)
+  skills/runbook/SKILL.md <- operations/skills/runbook/SKILL.md (modified)
+  skills/status-report/SKILL.md <- operations/skills/status-report/SKILL.md (modified)
+  skills/risk-assessment/SKILL.md <- operations/skills/risk-assessment/SKILL.md (modified)
+  skills/code-review/SKILL.md <- engineering/skills/code-review/SKILL.md (modified)
+  skills/debug/SKILL.md <- engineering/skills/debug/SKILL.md (modified)
+  skills/incident-response/SKILL.md <- engineering/skills/incident-response/SKILL.md (modified)
+  skills/architecture/SKILL.md <- engineering/skills/architecture/SKILL.md (modified)
+  skills/documentation/SKILL.md <- engineering/skills/documentation/SKILL.md (modified)
+  skills/testing-strategy/SKILL.md <- engineering/skills/testing-strategy/SKILL.md (modified)
+  skills/ux-copy/SKILL.md <- design/skills/ux-copy/SKILL.md (modified)
+  skills/accessibility-review/SKILL.md <- design/skills/accessibility-review/SKILL.md (modified)
+  skills/user-research/SKILL.md <- design/skills/user-research/SKILL.md (modified)
+  skills/variance-analysis/SKILL.md <- finance/skills/variance-analysis/SKILL.md (modified)
+  skills/close-management/SKILL.md <- finance/skills/close-management/SKILL.md (modified)
+  skills/legal-risk-assessment/SKILL.md <- legal/skills/legal-risk-assessment/SKILL.md (modified)
+  skills/compliance-check/SKILL.md <- legal/skills/compliance-check/SKILL.md (modified)
+  skills/meeting-briefing/SKILL.md <- legal/skills/meeting-briefing/SKILL.md (modified)

@@ -1,4 +1,4 @@
-"""Changing a mailbox, "Neu verbinden" and "Prüfen" (plan M11 decision 3, task 11).
+"""Changing a mailbox and "Neu verbinden" (plan M11 decision 3, task 11).
 
 - `update`: a label or the sent copy (`file_sent`) is written at `version`. A new route
   (user name, password, or a host, port or security of either server) is checked at
@@ -9,22 +9,17 @@
   row, M11's lock order), `route_version` raised (a release of a send binds it, task
   13; while a send is running, a draft `sending` and not stale, the change, "Neu
   verbinden" too, is refused with 409 `mailbox.sending`, review R13-1),
-  a pause by failures and a refusal of the credentials cleared.
+  a pause by failures and a refusal of the credentials cleared; a new IMAP host, port
+  or user name is another inbox, which the intake reads from the move on
+  (`intake_switch.moved`, review M11b MB-5).
   `address` is no field: another address is another mailbox. `intake` (a space's
   mailbox, task 15b) is switched by `intake_switch.py`. Audited `mail.changed` (field
   names).
 - `reconnect` keeps the row (decision 3): an IMAP mailbox with its password (checked
   first), a Gmail one by a new consent (`oauth_client_id` only when its access went,
   else 422 `mailbox.app_required`); `route_version` rises.
-- `check` ("Prüfen", `mail.moderate` for a space's): asks the servers with the stored
-  access. Success resumes a mailbox paused by failures or refused before; a refusal
-  of the credentials turns it `needs_reconnect`; any other failure is only noted
-  (`last_code`). `version` rises only when the state changes. Like connecting, it
-  needs `mail.connect` (the switch on, the person held FOR SHARE before the row, at
-  the start and again before the write; review R11-2): while mail is off nothing is
-  asked or resumed (403). A mailbox the switch or a deactivation paused is not asked
-  (409 `mailbox.paused`), nor one without its access (409 `mailbox.needs_reconnect`).
-  A route changed meanwhile writes nothing.
+- "Prüfen" is `mailbox_check.py`, which also holds what a check's outcome leaves
+  (`settle`), as a new route leaves it here.
 - `reconnect` holds the switch before it locks the row, for both kinds (M11's lock
   order: switch → mailbox → connector; review R11-4)."""
 
@@ -35,21 +30,21 @@ from pydantic import SecretStr
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.access import Action, Actor
-from app.core.errors import Conflict, ValidationFailed
+from app.core.errors import ValidationFailed
 from app.modules.audit.recorder import record
 from app.modules.connectors import reach
 from app.modules.connectors.credentials import password_ref
 from app.modules.connectors.models import Purpose
 from app.modules.connectors.repository import delete_connectors
-from app.modules.mail import access, checking, draft_reach, endpoints, intake_switch, notifications
+from app.modules.mail import access, checking, draft_reach, endpoints, intake_switch
 from app.modules.mail import live as mail_live
 from app.modules.mail.ai_switch import switch_ai
-from app.modules.mail.draft_models import SEND_STALE
-from app.modules.mail.draft_repository import DraftRepository
+from app.modules.mail.mailbox_check import reach_moderated, settle
 from app.modules.mail.mailbox_rules import (
     Between,
     hold_switch,
     lock_reached,
+    not_sending,
     reach_locked,
     user_name,
 )
@@ -61,10 +56,9 @@ from app.modules.mail.mailboxes import (
     scope_of,
     store_password,
 )
-from app.modules.mail.models import Mailbox, MailboxKind, MailboxState, PauseCode
-from app.modules.mail.provider import Access, Endpoint, MailFailed, NotAuthorized
+from app.modules.mail.models import Mailbox, MailboxKind
+from app.modules.mail.provider import Access, Endpoint
 from app.modules.mail.providers import provider_for
-from app.modules.mail.repository import MailboxRepository
 from app.modules.mail.schemas import MailboxChangeIn, MailboxReconnectIn
 from app.modules.oauth.flow import FlowService
 
@@ -78,31 +72,15 @@ _ROUTE = (
     "smtp_port",
     "smtp_security",
 )
-_RESTING = frozenset({PauseCode.SWITCH_OFF, PauseCode.USER_DEACTIVATED})
+
+
+# A new server or account is another inbox: the intake reads it from the move on.
+_ANOTHER_INBOX = ("imap_host", "imap_port", "username")
 
 
 async def _not_sending(session: AsyncSession, box: Mailbox) -> None:
-    """A new route only while no send is running (a `sending` draft not yet stale; its
-    row is locked: a send begins under the same lock, M11's lock order 3)."""
-    since = draft_reach.CLOCK.now() - SEND_STALE
-    if await DraftRepository(session, box.org_id).any_sending(box.id, since):
-        raise Conflict(code="mailbox.sending")
-
-
-def _settle(box: Mailbox, failed: MailFailed | None) -> bool:
-    """The state a check's outcome leaves; True when it changed (version + 1)."""
-    if box.pause_code in _RESTING:
-        return False
-    before = (box.state, box.pause_code)
-    if failed is None:
-        box.state, box.pause_code, box.last_code = MailboxState.ACTIVE.value, None, None
-        intake_switch.checked(box)  # the intake's failures forgotten, due again
-    elif isinstance(failed, NotAuthorized):
-        box.state, box.pause_code = MailboxState.NEEDS_RECONNECT.value, None
-        box.last_code = failed.code
-    else:
-        box.last_code = failed.code
-    return (box.state, box.pause_code) != before
+    """A new route only while no send is running (`mailbox_rules.not_sending`)."""
+    await not_sending(session, box, draft_reach.CLOCK.now())
 
 
 def _route_values(wanted: dict[str, Any]) -> dict[str, Any]:
@@ -128,11 +106,6 @@ class MailboxChanges:
     def __init__(self, session: AsyncSession, *, between: Between | None = None) -> None:
         self.session = session
         self.between: Between = between or session.commit
-
-    async def _reach(self, actor: Actor, mailbox_id: uuid.UUID) -> None:
-        """404 for a mailbox she may not moderate, before anything is held."""
-        repo = MailboxRepository(self.session, actor.org_id)
-        await access.reached(self.session, actor, await repo.get(mailbox_id), Action.MAIL_MODERATE)
 
     async def _route_checked(self, actor: Actor, given: Access, box_id: uuid.UUID) -> None:
         """The check limit, the transaction ended, the servers asked; a failure is
@@ -189,7 +162,9 @@ class MailboxChanges:
             return box
         if rerouted:
             box.route_version += 1
-            _settle(box, None)
+            settle(box, None)
+        if any(name in changed for name in _ANOTHER_INBOX):
+            intake_switch.moved(box)  # review M11b MB-5
         box.version += 1
         intake_switch.changed(box)
         await self.session.flush()
@@ -237,7 +212,7 @@ class MailboxChanges:
         mailbox_id: uuid.UUID,
         data: MailboxReconnectIn,
     ) -> Started:
-        await self._reach(actor, mailbox_id)
+        await reach_moderated(self.session, actor, mailbox_id)
         await hold_switch(self.session, actor)  # before the row: M11's lock order (R11-4)
         box = await lock_reached(self.session, actor, mailbox_id, version=data.version)
         if box.kind == MailboxKind.GMAIL:
@@ -249,7 +224,7 @@ class MailboxChanges:
         box.route_version += 1
         box.version += 1
         intake_switch.changed(box)
-        _settle(box, None)
+        settle(box, None)
         await self.session.flush()
         details = {**hosts_of(box), "again": True}
         await record(self.session, actor, CONNECTED, "mailbox", box.id, details)
@@ -279,32 +254,3 @@ class MailboxChanges:
             actor, session_id, scope_of(box), box.connector_id, purpose=Purpose.MAIL
         )
         return Started(box, url)
-
-    async def check(self, actor: Actor, mailbox_id: uuid.UUID) -> Mailbox:
-        await self._reach(actor, mailbox_id)
-        await hold_switch(self.session, actor)  # mail off: nothing is asked (R11-2)
-        box = await lock_reached(self.session, actor, mailbox_id)
-        if box.pause_code in _RESTING:
-            raise Conflict(code="mailbox.paused", details={"pause_code": box.pause_code})
-        provider = provider_for(box.kind)
-        connector = await access.connector_of(self.session, box)
-        if connector is None:
-            raise Conflict(code="mailbox.needs_reconnect")
-        given = await access.of_mailbox(self.session, box, connector)
-        seen = (box.route_version, box.connector_id)
-        await checking.count(self.session, actor)
-        await self.between()
-        failed = await checking.ask(provider, given, box.id, actor)
-        await hold_switch(self.session, actor)  # switched off meanwhile: nothing written
-        box = await reach_locked(self.session, actor, mailbox_id, Action.MAIL_MODERATE)
-        if box.pause_code in _RESTING or (box.route_version, box.connector_id) != seen:
-            return box  # another route meanwhile: this answer is not its
-        usable = box.state in access.USABLE
-        if _settle(box, failed):
-            box.version += 1
-            intake_switch.changed(box)
-        await self.session.flush()
-        if usable and isinstance(failed, NotAuthorized):  # refused now: told (task 15a)
-            await notifications.paused(self.session, box, failed.code)
-        await mail_live.changed(self.session, box, actor)
-        return box

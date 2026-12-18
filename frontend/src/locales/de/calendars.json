@@ -246,7 +246,7 @@
     "showAll": "Alle meine Kalender",
     "zone": {
       "shown": "Zeiten in {{zone}}.",
-      "differs": "Dieser Browser steht auf {{zone}}.",
+      "differs": "Dieser Browser steht auf {{zone}}; deine Zeitzone steht im Profil (oben rechts unter deinem Namen).",
       "change": "Im Profil ändern"
     },
     "views": {
@@ -703,9 +703,9 @@
     "admin": {
       "pageTitle": "Kalender-Einstellungen",
       "title": "Abgleich und Feeds",
-      "hint": "Beides ist zunächst aus, weil dabei Termine das Haus verlassen. Jede Änderung steht im Audit.",
+      "hint": "Beides ist zunächst aus, weil dabei Termine das Haus verlassen. Jede Änderung steht im Protokoll.",
       "sync": "Eigene Kalender verbinden",
-      "syncHint": "Personen (außer Gästen) dürfen ihre externen Kalender verbinden. Ausschalten hält jede Verbindung an; gelöscht wird nichts.",
+      "syncHint": "Personen (außer Gästen) dürfen ihre externen Kalender verbinden; sie finden es im Kalender unter „Kalender verwalten“ → „Verbundene Kalender“. Ausschalten hält jede Verbindung an; gelöscht wird nichts.",
       "feeds": "Feeds für andere Kalender-Apps",
       "feedsHint": "Personen (außer Gästen) dürfen Feeds ihrer Kalender anlegen, die andere Apps mit einem Passwort abrufen. Ausschalten beendet jeden Feed für immer.",
       "feedsOffTitle": "Feeds ausschalten?",
@@ -723,22 +723,22 @@
         "removeText": "Solange ein Konto die App nutzt, lehnt der Kalender das ab. Neue Konten lassen sich über sie nicht mehr verbinden.",
         "remove": "Entfernen",
         "dialogTitle": "Google-App anlegen",
-        "dialogDescription": "Client-ID und Clientschlüssel stehen in der Google Cloud Console beim OAuth-Client (Typ „Webanwendung“). Der Schlüssel wird verschlüsselt gespeichert und nie wieder angezeigt.",
+        "dialogDescription": "Client-ID und Client-Secret stehen in der Google Cloud Console beim OAuth-Client (Typ „Webanwendung“). Das Secret wird verschlüsselt gespeichert und nie wieder angezeigt. Die Rückruf-Adresse für die Google Cloud Console erscheint nach dem Anlegen in der Liste.",
         "name": "Name",
         "nameHint": "So sehen Personen die App, wenn es mehrere gibt.",
         "clientIdLabel": "Client-ID",
-        "secret": "Clientschlüssel",
+        "secret": "Client-Secret",
         "required": "Bitte ausfüllen.",
         "submit": "Anlegen",
-        "inUse": "Verbundene Konten nutzen diese App noch. Entfernen lässt sie sich erst, wenn ihre Personen sie unter „Verbundene Kalender“ getrennt haben; einen falschen Clientschlüssel änderst du mit „Ändern …“.",
+        "inUse": "Verbundene Konten nutzen diese App noch. Entfernen lässt sie sich erst, wenn ihre Personen sie unter „Verbundene Kalender“ getrennt haben; ein falsches Client-Secret änderst du mit „Ändern …“.",
         "editItem": "Ändern …",
         "editTitle": "„{{name}}“ ändern",
-        "editDescription": "Etwa einen falsch eingetragenen oder bei Google erneuerten Clientschlüssel. Die Konten, die über die App verbunden sind, bleiben verbunden.",
-        "newSecret": "Neuer Clientschlüssel",
+        "editDescription": "Etwa ein falsch eingetragenes oder bei Google erneuertes Client-Secret. Die Konten, die über die App verbunden sind, bleiben verbunden.",
+        "newSecret": "Neues Client-Secret",
         "newSecretHint": "Leer lassen, um den bisherigen zu behalten. Er wird verschlüsselt gespeichert und nie wieder angezeigt.",
         "save": "Speichern",
-        "inUseCount_one": "Ein verbundenes Konto nutzt diese App noch. Entfernen lässt sie sich erst, wenn seine Person es unter „Verbundene Kalender“ getrennt hat; einen falschen Clientschlüssel änderst du mit „Ändern …“.",
-        "inUseCount_other": "{{count}} verbundene Konten nutzen diese App noch. Entfernen lässt sie sich erst, wenn ihre Personen sie unter „Verbundene Kalender“ getrennt haben; einen falschen Clientschlüssel änderst du mit „Ändern …“."
+        "inUseCount_one": "Ein verbundenes Konto nutzt diese App noch. Entfernen lässt sie sich erst, wenn seine Person es unter „Verbundene Kalender“ getrennt hat; ein falsches Client-Secret änderst du mit „Ändern …“.",
+        "inUseCount_other": "{{count}} verbundene Konten nutzen diese App noch. Entfernen lässt sie sich erst, wenn ihre Personen sie unter „Verbundene Kalender“ getrennt haben; ein falsches Client-Secret änderst du mit „Ändern …“."
       },
       "overview": {
         "title": "Verbundene Konten",
@@ -761,8 +761,7 @@
       "connect": "Konto verbinden",
       "connectTitle": "Kalenderkonto verbinden",
       "connectDescription": "Wähle, wo deine Kalender liegen. Welche Kalender abgeglichen werden, wählst du danach.",
-      "unavailable": "Das Verbinden externer Kalender ist für dich nicht eingeschaltet.",
-      "syncOff": "Der Abgleich ist für dich gerade nicht eingeschaltet. Deine Konten bleiben stehen; du kannst sie trennen.",
+      "syncOff": "Der Abgleich ist für dich gerade nicht eingeschaltet. Deine Konten bleiben stehen; du kannst sie trennen. Einschalten kann die Verwaltung unter Kalender-Einstellungen.",
       "empty": "Noch kein Kalenderkonto verbunden.",
       "privacy": "Abgeglichene Termine liegen in deinem persönlichen Bereich. Ein Admin kann deinen persönlichen Bereich öffnen und sieht dann auch diese Termine. Bei „Nur Verfügbarkeit“ liegen keine Inhalte hier, nur die Zeiten, in denen du belegt bist.",
       "provider": "Wo liegen deine Kalender?",
@@ -882,7 +881,8 @@
         "disconnect": "Trennen",
         "unlink": "Lösen"
       },
-      "linkUnnamed": "Verknüpfter Kalender"
+      "linkUnnamed": "Verknüpfter Kalender",
+      "modesHint": "In beide Richtungen: Änderungen gehen hin und zurück. Nur lesen: Termine kommen von dort und lassen sich hier nicht ändern. Nur Verfügbarkeit: nur belegte Zeiten, ohne Titel und Inhalt."
     },
     "conflicts": {
       "title": "Konflikte beim Abgleich",

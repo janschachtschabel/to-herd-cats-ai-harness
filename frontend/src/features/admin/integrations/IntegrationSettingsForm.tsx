@@ -1,8 +1,9 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useId, useState, type FormEvent, type ReactNode } from 'react'
+import { useId, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { SaveError } from '@/features/shared/forms'
+import { HelpSwitch } from '@/features/shared/help/HelpSwitch'
 import {
   integrationSettingsQuery,
   settingsBody,
@@ -63,14 +64,20 @@ export function IntegrationSettingsForm({
         </h2>
         <p className="text-sm text-muted-foreground">{t('drive.admin.switchesHint')}</p>
       </div>
-      <Switch checked={shown.drive_enabled} disabled={!mayDrive} onChange={toggle('drive_enabled')}>
-        <span className="font-medium">{t('drive.admin.drive')}</span>
-        <span className="block text-xs text-muted-foreground">{t('drive.admin.driveHint')}</span>
-      </Switch>
-      <Switch checked={shown.mail_enabled} disabled={!mayMail} onChange={toggle('mail_enabled')}>
-        <span className="font-medium">{t('drive.admin.mail')}</span>
-        <span className="block text-xs text-muted-foreground">{t('drive.admin.mailHint')}</span>
-      </Switch>
+      <HelpSwitch
+        checked={shown.drive_enabled}
+        disabled={!mayDrive}
+        onChange={toggle('drive_enabled')}
+        label={t('drive.admin.drive')}
+        help={t('drive.admin.driveHint')}
+      />
+      <HelpSwitch
+        checked={shown.mail_enabled}
+        disabled={!mayMail}
+        onChange={toggle('mail_enabled')}
+        label={t('drive.admin.mail')}
+        help={t('drive.admin.mailHint')}
+      />
       <SaveError error={save.error} onReload={() => void reload()} />
       <div>
         <Button type="submit" size="sm" disabled={save.isPending || !changed}>
@@ -78,30 +85,5 @@ export function IntegrationSettingsForm({
         </Button>
       </div>
     </form>
-  )
-}
-
-function Switch({
-  checked,
-  disabled,
-  onChange,
-  children,
-}: {
-  checked: boolean
-  disabled: boolean
-  onChange: (on: boolean) => void
-  children: ReactNode
-}) {
-  return (
-    <label className="flex items-start gap-2 text-sm">
-      <input
-        type="checkbox"
-        className="mt-0.5 size-4 accent-primary"
-        checked={checked}
-        disabled={disabled}
-        onChange={(event) => onChange(event.target.checked)}
-      />
-      <span>{children}</span>
-    </label>
   )
 }

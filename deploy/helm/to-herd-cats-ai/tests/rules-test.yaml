@@ -1211,3 +1211,246 @@ tests:
             exp_annotations:
               summary: "Most google calendar syncs of herd/herd-worker fail (66.67% of the rounds in 30 minutes or of the accounts)"
               description: "Linked calendar accounts fail their rounds; changes go neither way. Each failed round logs calendar.sync_round_failed with the account id and its code (calendar.sync_failed besides, with the error class, for an unexpected error); the administration's overview (Verwaltung, Kalender-Einstellungen, Verbundene Konten) shows each account's state and last code. calendar_sync.timeout, unreachable, blocked or tls point at the way out (HERD_AI_EGRESS_PROXY; with networkPolicy.enabled networkPolicy.aiEgress; a private CalDAV server must be named in calendar.allowedHosts), calendar_sync.secret_key_missing at HERD_SECRET_KEY, calendar_sync.http_<n> at the provider."
+
+  # HerdMailPollLagging: a team mailbox waits more than 30 minutes, for 10 minutes.
+  - name: HerdMailPollLagging fires after 10 minutes beyond 30 minutes of waiting
+    interval: 1m
+    input_series:
+      # the lag grows by a minute a minute from minute 0: 1800 s at minute 30
+      - series: 'herd_mail_poll_lag_seconds{namespace="herd", job="herd-worker", pod="herd-worker-a"}'
+        values: "0+60x60"
+      # a second worker reads the same value: one alert
+      - series: 'herd_mail_poll_lag_seconds{namespace="herd", job="herd-worker", pod="herd-worker-b"}'
+        values: "0+60x60"
+    alert_rule_test:
+      - eval_time: 35m
+        alertname: HerdMailPollLagging
+        exp_alerts: []
+      - eval_time: 45m
+        alertname: HerdMailPollLagging
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              namespace: herd
+              job: herd-worker
+            exp_annotations:
+              summary: "A team mailbox of herd/herd-worker has waited more than 30 minutes for its intake"
+              description: "The workers' intake loop does not keep up (8 mailboxes at once per worker; a slow mail server holds a round up to 60 seconds) or its claim fails (mail.intake_round_failed in the workers' logs). Mails to team mailboxes become tickets late. More worker replicas share the mailboxes; a longer HERD_MAIL_POLL_MINUTES lowers the load."
+
+  - name: HerdMailPollLagging stays quiet while polls keep up or in maintenance
+    interval: 1m
+    input_series:
+      # polled every 5 minutes, then maintenance (0)
+      - series: 'herd_mail_poll_lag_seconds{namespace="herd", job="herd-worker", pod="herd-worker-a"}'
+        values: "0 60 120 180 240 0 60 120 180 240 0x50"
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: HerdMailPollLagging
+        exp_alerts: []
+
+  # HerdMailboxesFailing: at least 3 failing, or at least half of the usable ones, for
+  # 30 minutes.
+  - name: HerdMailboxesFailing fires when three mailboxes fail for half an hour
+    interval: 1m
+    input_series:
+      - series: 'herd_mailboxes{namespace="herd", job="herd-worker", pod="herd-worker-a", state="failing"}'
+        values: "0x5 3x40"
+      - series: 'herd_mailboxes{namespace="herd", job="herd-worker", pod="herd-worker-a", state="active"}'
+        values: "20x45"
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: HerdMailboxesFailing
+        exp_alerts: []
+      - eval_time: 40m
+        alertname: HerdMailboxesFailing
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              namespace: herd
+              job: herd-worker
+            exp_annotations:
+              summary: "Team mailboxes of herd/herd-worker fail their intake"
+              description: "Polls of team mailboxes fail; after five failures in a row a mailbox pauses and its moderators are told. The workers log mail.intake_poll_failed with the mailbox id and its code; the administration's overview (Verwaltung, Integrationen, Postfächer) shows each mailbox's state and last code. mail.timeout, unreachable, blocked or tls point at the way out (with networkPolicy.enabled mail.egress for IMAP, networkPolicy.aiEgress or HERD_AI_EGRESS_PROXY for Gmail; a server in your own network or on another port must be named in mail.allowedHosts), mail.auth_failed at the mailbox's access (it then needs reconnecting), mail.protocol at the server."
+
+  - name: HerdMailboxesFailing fires when the one mailbox of a small installation fails
+    interval: 1m
+    input_series:
+      - series: 'herd_mailboxes{namespace="herd", job="herd-worker", pod="herd-worker-a", state="failing"}'
+        values: "1x40"
+      - series: 'herd_mailboxes{namespace="herd", job="herd-worker", pod="herd-worker-a", state="active"}'
+        values: "1x40"
+    alert_rule_test:
+      - eval_time: 35m
+        alertname: HerdMailboxesFailing
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              namespace: herd
+              job: herd-worker
+            exp_annotations:
+              summary: "Team mailboxes of herd/herd-worker fail their intake"
+              description: "Polls of team mailboxes fail; after five failures in a row a mailbox pauses and its moderators are told. The workers log mail.intake_poll_failed with the mailbox id and its code; the administration's overview (Verwaltung, Integrationen, Postfächer) shows each mailbox's state and last code. mail.timeout, unreachable, blocked or tls point at the way out (with networkPolicy.enabled mail.egress for IMAP, networkPolicy.aiEgress or HERD_AI_EGRESS_PROXY for Gmail; a server in your own network or on another port must be named in mail.allowedHosts), mail.auth_failed at the mailbox's access (it then needs reconnecting), mail.protocol at the server."
+
+  - name: HerdMailboxesFailing stays quiet for one broken mailbox among many, and for a short failure
+    interval: 1m
+    input_series:
+      - series: 'herd_mailboxes{namespace="herd", job="herd-worker", pod="herd-worker-a", state="failing"}'
+        values: "1x60"
+      - series: 'herd_mailboxes{namespace="herd", job="herd-worker", pod="herd-worker-a", state="active"}'
+        values: "9x60"
+      - series: 'herd_mailboxes{namespace="other", job="herd-worker", pod="herd-worker-a", state="failing"}'
+        values: "0x5 4x20 0x35"
+      - series: 'herd_mailboxes{namespace="other", job="herd-worker", pod="herd-worker-a", state="active"}'
+        values: "10x60"
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: HerdMailboxesFailing
+        exp_alerts: []
+
+  # HerdMailSendUnknown: one unknown send in 24 hours fires at once.
+  - name: HerdMailSendUnknown fires at once and clears a day later
+    interval: 10m
+    input_series:
+      # the outcome exists at 0 from the start (metrics.py), one unknown at minute 60
+      - series: 'herd_mail_sends_total{namespace="herd", job="herd-api", pod="herd-api-a", outcome="unknown"}'
+        values: "0x5 1x200"
+      - series: 'herd_mail_sends_total{namespace="herd", job="herd-api", pod="herd-api-a", outcome="sent"}'
+        values: "0+3x205"
+    alert_rule_test:
+      - eval_time: 50m
+        alertname: HerdMailSendUnknown
+        exp_alerts: []
+      - eval_time: 70m
+        alertname: HerdMailSendUnknown
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              namespace: herd
+              job: herd-api
+            exp_annotations:
+              summary: "A mail send of herd/herd-api ended without knowing whether the mail went out"
+              description: "The mail server did not confirm a mail whose text had begun to go out (timeout, cut connection, an unreadable answer). Its draft stands as unknown: the person (or, for an agent's send_mail, the asker) decides whether to send it again or discard it; a second send carries the same Message-ID. Many of them point at the SMTP server or the way out to it (mail.egress; the clocks of API nodes and workers must agree, docs/MAIL.md). It does not count a send whose process was lost between beginning it and recording its outcome (an API pod or worker that died, or a record that timed out): such a draft also reads unknown in the mail view two minutes later, without this alert; look at drafts left in sending or unknown there."
+      - eval_time: 26h
+        alertname: HerdMailSendUnknown
+        exp_alerts: []
+
+  - name: HerdMailSendUnknown stays quiet while every send is known
+    interval: 10m
+    input_series:
+      - series: 'herd_mail_sends_total{namespace="herd", job="herd-api", pod="herd-api-a", outcome="unknown"}'
+        values: "0x50"
+      - series: 'herd_mail_sends_total{namespace="herd", job="herd-api", pod="herd-api-a", outcome="failed"}'
+        values: "0+1x50"
+    alert_rule_test:
+      - eval_time: 8h
+        alertname: HerdMailSendUnknown
+        exp_alerts: []
+
+  # HerdMailIntakeSkipping: a skipped mail within an hour fires at once.
+  - name: HerdMailIntakeSkipping fires at once and clears an hour later
+    interval: 5m
+    input_series:
+      - series: 'herd_mail_intake_total{namespace="herd", job="herd-worker", pod="herd-worker-a", outcome="skipped"}'
+        values: "0x6 1x30"
+      - series: 'herd_mail_intake_total{namespace="herd", job="herd-worker", pod="herd-worker-a", outcome="ticket"}'
+        values: "0+2x36"
+    alert_rule_test:
+      - eval_time: 25m
+        alertname: HerdMailIntakeSkipping
+        exp_alerts: []
+      - eval_time: 40m
+        alertname: HerdMailIntakeSkipping
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              namespace: herd
+              job: herd-worker
+            exp_annotations:
+              summary: "The intake of herd/herd-worker skipped a mail"
+              description: "A mail of a team mailbox could not be taken over and was left behind; it stays in the mailbox and became no ticket. The workers log mail.intake_skipped with the mailbox id (never anything of the mail). Someone with the mailbox reads it in the inbox and takes it over by hand (In Ticket übernehmen)."
+      - eval_time: 150m
+        alertname: HerdMailIntakeSkipping
+        exp_alerts: []
+
+  - name: HerdMailIntakeSkipping stays quiet while every mail is taken
+    interval: 5m
+    input_series:
+      - series: 'herd_mail_intake_total{namespace="herd", job="herd-worker", pod="herd-worker-a", outcome="skipped"}'
+        values: "0x30"
+      - series: 'herd_mail_intake_total{namespace="herd", job="herd-worker", pod="herd-worker-a", outcome="duplicate"}'
+        values: "0+4x30"
+    alert_rule_test:
+      - eval_time: 120m
+        alertname: HerdMailIntakeSkipping
+        exp_alerts: []
+
+  # HerdDriveAccountsFailing: over half of 30 minutes' Drive requests failed (at least
+  # 10), or at least half of the connections not paused wait for a consent (at least 3)
+  # for 30 minutes; for 15 minutes.
+  - name: HerdDriveAccountsFailing fires when most Drive requests fail
+    interval: 1m
+    input_series:
+      # the API and the worker both fail: two jobs, one installation
+      - series: 'herd_drive_calls_total{namespace="herd", job="herd-api", pod="herd-api-a", op="get", outcome="timeout"}'
+        values: "0+1x60"
+      - series: 'herd_drive_calls_total{namespace="herd", job="herd-worker", pod="herd-worker-a", op="list", outcome="unreachable"}'
+        values: "0+1x60"
+      - series: 'herd_drive_calls_total{namespace="herd", job="herd-api", pod="herd-api-a", op="get", outcome="ok"}'
+        values: "0+1x60"
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: HerdDriveAccountsFailing
+        exp_alerts: []
+      - eval_time: 30m
+        alertname: HerdDriveAccountsFailing
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              namespace: herd
+            exp_annotations:
+              summary: "Google Drive fails for herd (66.67% of the requests in 30 minutes or of the connections)"
+              description: "Requests to Google Drive fail, or most connections wait for a new consent; links show only their titles, searches and take-overs fail, agents read no files. herd_drive_calls_total names the outcome: timeout, unreachable, blocked or tls point at the way out (HERD_AI_EGRESS_PROXY; with networkPolicy.enabled networkPolicy.aiEgress for the API and the worker), not_authorized or many connections needing a consent at the Drive app (Verwaltung, Integrationen: its client secret, Google's consent screen), http_5xx at Google. The administration's overview of connections shows each one's state and last code."
+
+  - name: HerdDriveAccountsFailing fires while most connections wait for a consent
+    interval: 1m
+    input_series:
+      - series: 'herd_drive_accounts{namespace="herd", job="herd-worker", pod="herd-worker-a", state="needs_reconnect"}'
+        values: "0x5 4x80"
+      - series: 'herd_drive_accounts{namespace="herd", job="herd-worker", pod="herd-worker-a", state="active"}'
+        values: "5x5 1x80"
+      - series: 'herd_drive_accounts{namespace="herd", job="herd-worker", pod="herd-worker-a", state="paused"}'
+        values: "10x85"
+    alert_rule_test:
+      - eval_time: 40m
+        alertname: HerdDriveAccountsFailing
+        exp_alerts: []
+      - eval_time: 55m
+        alertname: HerdDriveAccountsFailing
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              namespace: herd
+            exp_annotations:
+              summary: "Google Drive fails for herd (80% of the requests in 30 minutes or of the connections)"
+              description: "Requests to Google Drive fail, or most connections wait for a new consent; links show only their titles, searches and take-overs fail, agents read no files. herd_drive_calls_total names the outcome: timeout, unreachable, blocked or tls point at the way out (HERD_AI_EGRESS_PROXY; with networkPolicy.enabled networkPolicy.aiEgress for the API and the worker), not_authorized or many connections needing a consent at the Drive app (Verwaltung, Integrationen: its client secret, Google's consent screen), http_5xx at Google. The administration's overview of connections shows each one's state and last code."
+
+  - name: HerdDriveAccountsFailing stays quiet for missing files, waits and a few failures
+    interval: 1m
+    input_series:
+      - series: 'herd_drive_calls_total{namespace="herd", job="herd-api", pod="herd-api-a", op="get", outcome="missing"}'
+        values: "0+5x60"
+      - series: 'herd_drive_calls_total{namespace="herd", job="herd-api", pod="herd-api-a", op="list", outcome="throttled"}'
+        values: "0+5x60"
+      - series: 'herd_drive_calls_total{namespace="herd", job="herd-api", pod="herd-api-a", op="get", outcome="timeout"}'
+        values: "0x30 1x30"
+      - series: 'herd_drive_calls_total{namespace="herd", job="herd-api", pod="herd-api-a", op="get", outcome="ok"}'
+        values: "0+1x60"
+      # two connections wait for a consent, one is active: too few
+      - series: 'herd_drive_accounts{namespace="herd", job="herd-worker", pod="herd-worker-a", state="needs_reconnect"}'
+        values: "2x60"
+      - series: 'herd_drive_accounts{namespace="herd", job="herd-worker", pod="herd-worker-a", state="active"}'
+        values: "1x60"
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: HerdDriveAccountsFailing
+        exp_alerts: []

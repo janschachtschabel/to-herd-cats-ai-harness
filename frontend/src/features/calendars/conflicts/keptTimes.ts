@@ -1,5 +1,5 @@
 import type { TFunction } from 'i18next'
-import { isoToZoned } from '@/features/automations/zoned'
+import { isoToZoned, knownZone } from '@/features/automations/zoned'
 import { formatDateTime, formatDay } from '@/lib/format'
 
 /** One part of a kept version (`calendar_sync/canonical.kept`), as plain data. */
@@ -73,7 +73,7 @@ export function whenOf(part: Part, lang: string, zone: string, t: TFunction): st
 export function moved(id: string, series: Part, part: Part): boolean {
   const at = str(part.at)
   if (at) {
-    const zone = str(series.zone) ?? 'UTC'
+    const zone = knownZone(str(series.zone), 'UTC')
     const there = isoToZoned(at, zone)
     return (
       `${there.date}T${there.time}` !== id.slice(0, 16) || num(part.seconds) !== num(series.seconds)

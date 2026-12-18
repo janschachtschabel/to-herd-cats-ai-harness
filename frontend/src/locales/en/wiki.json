@@ -1,5 +1,6 @@
 {
   "activity": {
+    "pageDiscussionWhere": "a page discussion",
     "proposalWhere": "a space (a new page)",
     "reasons": {
       "proposal": "submitted or decided a proposal for a page ({{where}})"
@@ -131,6 +132,7 @@
       "actions": "Actions",
       "number": "Version {{number}}",
       "unknownAuthor": "Unknown",
+      "restoredFrom": "Brings back version {{number}}",
       "source": {
         "human": "Edited",
         "import": "Imported",

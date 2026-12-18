@@ -98,6 +98,38 @@
         "syncMinutes": {"type": "integer", "minimum": 1, "maximum": 1440, "description": "HERD_CALENDAR_SYNC_MINUTES (worker): minutes between two syncs of a linked calendar account"}
       }
     },
+    "drive": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Google Drive settings (M11)",
+      "properties": {
+        "readMaxBytes": {"type": "integer", "minimum": 65536, "maximum": 26214400, "description": "HERD_DRIVE_READ_MAX_BYTES (API and worker): the most of a Drive file read (a page made from it, read_drive_file)"},
+        "maxReadsPerRun": {"type": "integer", "minimum": 1, "maximum": 1000, "description": "HERD_DRIVE_MAX_READS_PER_RUN (worker): Drive tool calls asking Google one agent run may make"}
+      },
+      "required": ["readMaxBytes", "maxReadsPerRun"]
+    },
+    "mail": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "E-mail settings (M11)",
+      "properties": {
+        "allowedHosts": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {"type": "string", "pattern": "^[A-Za-z0-9.:/-]+$", "minLength": 1, "maxLength": 253},
+          "description": "HERD_MAIL_ALLOWED_HOSTS (API and worker): host names or private networks (CIDR) an IMAP or SMTP server may be or resolve to, also on ports other than 993, 143, 465 and 587"
+        },
+        "maxBytes": {"type": "integer", "minimum": 1048576, "maximum": 31457280, "description": "HERD_MAIL_MAX_BYTES (API and worker): largest mail read whole and largest attachment"},
+        "textFetchBytes": {"type": "integer", "minimum": 65536, "maximum": 8388608, "description": "HERD_MAIL_TEXT_FETCH_BYTES (API and worker): how much of a mail is fetched to show it"},
+        "parseCpuSeconds": {"type": "integer", "minimum": 1, "maximum": 300, "description": "HERD_MAIL_PARSE_CPU_SECONDS (API and worker): CPU seconds of the child that reads one mail"},
+        "sendPerDay": {"type": "integer", "minimum": 1, "maximum": 10000, "description": "HERD_MAIL_SEND_PER_DAY (API and worker): mails one mailbox sends in 24 hours"},
+        "pollMinutes": {"type": "integer", "minimum": 1, "maximum": 1440, "description": "HERD_MAIL_POLL_MINUTES (worker): minutes between two polls of a team mailbox's intake"},
+        "maxReadsPerRun": {"type": "integer", "minimum": 1, "maximum": 1000, "description": "HERD_MAIL_MAX_READS_PER_RUN (worker): mailbox calls one agent run may make"},
+        "maxSendsPerRun": {"type": "integer", "minimum": 1, "maximum": 100, "description": "HERD_MAIL_MAX_SENDS_PER_RUN (worker): mails one agent run may send"},
+        "egress": {"type": "array", "description": "NetworkPolicyEgressRules of the API and worker pods to the mail servers (IMAP, SMTP), with networkPolicy.enabled", "items": {"type": "object"}}
+      },
+      "required": ["allowedHosts", "maxBytes", "textFetchBytes", "parseCpuSeconds", "sendPerDay", "pollMinutes", "maxReadsPerRun", "maxSendsPerRun", "egress"]
+    },
     "writeLimit": {
       "type": "object",
       "additionalProperties": false,
@@ -312,6 +344,24 @@
       },
       "required": ["allowedHosts", "ratePerMinute", "existingSecret", "egress"],
       "description": "Sign-in through OIDC providers"
+    },
+    "demo": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The demo data in the administration (final package)",
+      "properties": {
+        "enabled": {"type": "boolean", "description": "HERD_DEMO_ENABLED (API): whether an owner may load the demo data"}
+      },
+      "required": ["enabled"]
+    },
+    "setup": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The setup wizard of a fresh installation (docs/ANMELDUNG.md)",
+      "properties": {
+        "enabled": {"type": "boolean", "description": "HERD_SETUP_ENABLED (API): whether a fresh installation may be set up in the browser"}
+      },
+      "required": ["enabled"]
     },
     "podDisruptionBudget": {
       "type": "object",
@@ -572,5 +622,5 @@
       "description": "OpenTelemetry"
     }
   },
-  "required": ["image", "imagePullSecrets", "api", "worker", "ai", "mcp", "oidc", "calendar", "writeLimit", "virusScan", "publicUrl", "persistence", "s3", "backup", "podDisruptionBudget", "collab", "secrets", "database", "postgresql", "ingress", "networkPolicy", "metrics", "tracing"]
+  "required": ["image", "imagePullSecrets", "api", "worker", "ai", "mcp", "oidc", "calendar", "writeLimit", "virusScan", "publicUrl", "persistence", "s3", "backup", "demo", "setup", "podDisruptionBudget", "collab", "secrets", "database", "postgresql", "ingress", "networkPolicy", "metrics", "tracing"]
 }

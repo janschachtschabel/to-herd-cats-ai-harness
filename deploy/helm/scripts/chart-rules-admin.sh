@@ -21,6 +21,37 @@ grep -A1 -- "- name: HERD_BACKUP_UPLOAD_MAX_BYTES" <<<"$(doc Deployment t-to-her
   | grep -q 'value: "5368709120"' || fail "backup.uploadMaxBytes is not passed on (or not as an integer)"
 if out=$(render --set backup.uploadMaxBytes=0); then fail "backup.uploadMaxBytes=0 rendered"; fi
 
+# The demo's load (final package, decision 9): HERD_DEMO_ENABLED reaches the API pods
+# alone, true by default, false when demo.enabled is off.
+out=$(render)
+grep -A1 -- "- name: HERD_DEMO_ENABLED" <<<"$(doc Deployment t-to-herd-cats-ai-api "$out")" \
+  | grep -q 'value: "true"' || fail "the API lacks HERD_DEMO_ENABLED (true by default)"
+for name in worker collab; do
+  grep -q "HERD_DEMO_ENABLED" <<<"$(doc Deployment "t-to-herd-cats-ai-$name" "$out")" \
+    && fail "the $name gets HERD_DEMO_ENABLED"
+done
+grep -A1 -- "- name: HERD_DEMO_ENABLED" \
+  <<<"$(doc Deployment t-to-herd-cats-ai-api "$(render --set demo.enabled=false)")" \
+  | grep -q 'value: "false"' || fail "demo.enabled=false is not passed on"
+
+# The setup wizard (plan Einrichtungsassistent, decision 13): HERD_SETUP_ENABLED reaches
+# the API pods alone, true by default, "false" (a string) when setup.enabled is off; no
+# other workload gets it.
+out=$(render)
+grep -A1 -- "- name: HERD_SETUP_ENABLED" <<<"$(doc Deployment t-to-herd-cats-ai-api "$out")" \
+  | grep -q 'value: "true"' || fail "the API lacks HERD_SETUP_ENABLED (true by default)"
+for name in worker collab; do
+  grep -q "HERD_SETUP_ENABLED" <<<"$(doc Deployment "t-to-herd-cats-ai-$name" "$out")" \
+    && fail "the $name gets HERD_SETUP_ENABLED"
+done
+for kind_name in "CronJob t-to-herd-cats-ai-backup" "Job t-to-herd-cats-ai-migrate"; do
+  # shellcheck disable=SC2086
+  grep -q "HERD_SETUP_ENABLED" <<<"$(doc $kind_name "$out")" && fail "the ${kind_name%% *} gets HERD_SETUP_ENABLED"
+done
+grep -A1 -- "- name: HERD_SETUP_ENABLED" \
+  <<<"$(doc Deployment t-to-herd-cats-ai-api "$(render --set setup.enabled=false)")" \
+  | grep -q 'value: "false"' || fail "setup.enabled=false is not passed on"
+
 # Calendar imports and subscriptions (plan M10 Tasks 7b, 8b): size and CPU limits and
 # the private hosts reach the API and the worker (which fetches and reads
 # subscriptions), the interval the worker alone; collab gets none.

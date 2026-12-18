@@ -6,6 +6,8 @@ from app.modules.agents.toolbox import (
     calendar_write_args,
     calendar_writing,
     conversation,
+    mail_send_tool,
+    mail_writing,
     memory_tools,
     message_tools,
     questions,
@@ -13,7 +15,8 @@ from app.modules.agents.toolbox import (
     ticket_tools,
     wiki_tools,
 )
-from app.modules.agents.toolbox.base import Effect, Grant, ToolSpec
+from app.modules.agents.toolbox.base import Effect, Grant, OutsideTool, ToolSpec
+from app.modules.agents.toolbox.drive_tools import outside_only
 
 READ = Effect.READ
 PROPOSE = Effect.PROPOSE
@@ -85,6 +88,19 @@ ACTING: tuple[ToolSpec, ...] = (
         PROPOSE,
         calendar_writing.calendar_subjects,
         Action.CALENDAR_READ,
+    ),
+    ToolSpec(
+        "draft_mail",
+        "Write a draft mail (nothing is sent): in a mailbox by its id, or as a reply to a "
+        "ticket made of a mail (reply_to_ticket: its key; the mailbox is the mail's), or "
+        "answering a mail you read (in_reply_to: its message_id). Without either you get "
+        "the mailboxes you may write to. Returns the draft's id.",
+        mail_writing.DraftMailArgs,
+        mail_writing.draft_mail,
+        2,
+        PROPOSE,
+        mail_writing.draft_subjects,
+        Action.MAIL_SEND,
     ),
     ToolSpec(
         "update_memory",
@@ -214,5 +230,31 @@ ACTING: tuple[ToolSpec, ...] = (
         calendar_writing.event_subjects,
         Action.CALENDAR_WRITE,
         floor=Grant.CONFIRM,
+    ),
+    ToolSpec(
+        "send_mail",
+        "Send a draft mail (by its id, as draft_mail returned it) from its mailbox. "
+        "Always waits for the person's release of exactly that draft; changed since, "
+        "it is not sent.",
+        mail_send_tool.SendMailArgs,
+        outside_only,
+        4,
+        WRITE,
+        mail_send_tool.send_subjects,
+        Action.MAIL_SEND,
+        floor=Grant.CONFIRM,
+        outside=OutsideTool(
+            mail_send_tool.prepare_send,
+            mail_send_tool.call_send,
+            mail_send_tool.record_send,
+            sends_words=True,
+            family=mail_send_tool.FAMILY,
+            limit=mail_send_tool.sends_limit,
+            begin=mail_send_tool.begin_send,
+            unknown=mail_send_tool.UNKNOWN,
+            exhausted=mail_send_tool.EXHAUSTED,
+            settle=mail_send_tool.settle_send,
+            settled=mail_send_tool.settled_send,
+        ),
     ),
 )

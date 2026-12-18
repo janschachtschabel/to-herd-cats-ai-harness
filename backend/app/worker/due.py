@@ -7,12 +7,7 @@ part describes itself in its module:
 - due automations: `automations/firing.py` (at most BATCH per round);
 - due reminders: `calendar_due.py`;
 - the daily page review: `wiki/review_pass.py` (at most REVIEW_STEPS per round);
-- at most every CLEANUP_EVERY_SECONDS the cleanup, in batches of CLEANUP_BATCH: the
-  automations' log (`automations/upkeep_repository.py`), `/mcp`'s call rows
-  (`mcp_tools/repository.py`), buried files (`core/storage_tombstones.py`), past
-  reminder notifications (`calendars/reminder_upkeep.py`, at most every
-  REMINDER_CLEANUP_EVERY_SECONDS: an empty pass walks the calendar notifications) and
-  expired rows (`upkeep.py`), with the periods of `core/retention.py`.
+- at most every CLEANUP_EVERY_SECONDS the cleanup: `due_cleanup.py`.
 
 In maintenance (`paused`, plan M9 decision 9) a round does nothing. The time comes from
 a `Clock` (`app.core.clock`). The gauges are read every METRICS_SECONDS, the
@@ -23,54 +18,56 @@ readiness, like the run loop.
 
 import asyncio
 import logging
-import time
 import uuid
 from collections.abc import Awaitable, Callable
 from contextlib import suppress
 from datetime import datetime
 
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from app.core.clock import SYSTEM_CLOCK, Clock
 from app.core.db import Database
-from app.core.models_base import utcnow
-from app.core.retention import upkeep_after
-from app.core.storage import get_storage
-from app.core.storage_tombstones import remove_buried
 from app.modules.automations.firing import Fired, fire_next, set_aside
 from app.modules.automations.metrics import automation_metrics, update_automation_gauges
-from app.modules.automations.upkeep_repository import UpkeepRepository
 from app.modules.calendars.gauges import (
     calendar_gauges,
     calendar_lags_held,
     update_calendar_gauges,
 )
-from app.modules.calendars.reminder_upkeep import delete_reminders_before
+from app.modules.drive.gauges import drive_gauges, update_drive_gauges
 from app.modules.mail.gauges import mail_gauges, mail_lag_held, update_mail_gauges
 from app.modules.maintenance.cache import in_maintenance
-from app.modules.mcp_tools.repository import delete_calls_before
-from app.modules.wiki.attachment_files import blob_in_use
 from app.modules.wiki.review_pass import Step, review_next
 from app.worker.calendar_due import CalendarDue
-from app.worker.upkeep import run_upkeep
+from app.worker.due_cleanup import (
+    CLEANUP_BATCH,
+    CLEANUP_EVERY_SECONDS,
+    EVENT_RETENTION,
+    FIRING_RETENTION,
+    MCP_CALL_RETENTION,
+    REMINDER_CLEANUP_EVERY_SECONDS,
+    REMINDER_NOTICE_RETENTION,
+    DueCleanup,
+)
 
 logger = logging.getLogger(__name__)
+__all__ = [
+    "CLEANUP_BATCH",
+    "CLEANUP_EVERY_SECONDS",
+    "EVENT_RETENTION",
+    "FIRING_RETENTION",
+    "MCP_CALL_RETENTION",
+    "REMINDER_CLEANUP_EVERY_SECONDS",
+    "REMINDER_NOTICE_RETENTION",
+    "DueLoop",
+]
 
 POLL_SECONDS = 5.0
 BATCH = 50
 REVIEW_STEPS = 20
 MAX_ERROR_WAIT_SECONDS = 30.0
 METRICS_SECONDS = 10.0
-FIRING_RETENTION = upkeep_after("automation_firing")  # terms (with the events they took)
-EVENT_RETENTION = upkeep_after("automation_event")  # events a term took, after that term
-MCP_CALL_RETENTION = upkeep_after("mcp_call")  # `/mcp`'s call rows
-REMINDER_NOTICE_RETENTION = upkeep_after("notification")  # after a reminder's occurrence
-CLEANUP_BATCH = 1000
-CLEANUP_EVERY_SECONDS = 60.0
-REMINDER_CLEANUP_EVERY_SECONDS = 3600.0  # re-check M10a, nit A-6
 
 
-class DueLoop:
+class DueLoop(DueCleanup):
     def __init__(
         self,
         database: Database,
@@ -88,6 +85,7 @@ class DueLoop:
         self.metrics = automation_metrics()  # only processes with a worker export these
         calendar_gauges()
         mail_gauges()
+        drive_gauges()
         self.calendar = CalendarDue(database, clock=clock, paused=paused)
 
     async def serve(self, stop: asyncio.Event) -> None:
@@ -200,72 +198,6 @@ class DueLoop:
             self.metrics.firings.labels(outcome=found.label).inc()
         return found
 
-    async def cleanup_if_due(self) -> tuple[int, int, int] | None:
-        """`cleanup` at most every CLEANUP_EVERY_SECONDS; None when not yet."""
-        now = time.monotonic()
-        if self._last_cleanup is not None and now - self._last_cleanup < CLEANUP_EVERY_SECONDS:
-            return None
-        self._last_cleanup = now
-        removed = await self.cleanup()
-        await self.remove_buried_files()
-        last = self._last_reminder_cleanup
-        if last is None or now - last >= REMINDER_CLEANUP_EVERY_SECONDS:
-            self._last_reminder_cleanup = now
-            await self.remove_reminder_notices()
-        await run_upkeep(  # expiry at the wall time (`upkeep.py`)
-            self.database, wall=utcnow(), now=self.clock.now(), limit=self.cleanup_batch
-        )
-        return removed
-
-    async def cleanup(self) -> tuple[int, int, int]:
-        """Remove what the log no longer needs, batch by batch (one transaction each):
-        events a term took more than EVENT_RETENTION ago, events waiting with a deleted
-        rule or (taken in more than EVENT_RETENTION ago) a paused one, then terms older
-        than FIRING_RETENTION; never what an open run may read, never what an active
-        rule still waits to fire. Then `/mcp`'s call rows older than MCP_CALL_RETENTION.
-        How many terms, events and call rows."""
-        now, limit = self.clock.now(), self.cleanup_batch
-        events = await self._batches(
-            lambda s: UpkeepRepository(s).delete_events_taken_before(now - EVENT_RETENTION, limit)
-        )
-        events += await self._batches(
-            lambda s: UpkeepRepository(s).delete_waiting_of_idle_rules(now - EVENT_RETENTION, limit)
-        )
-        terms = await self._batches(
-            lambda s: UpkeepRepository(s).delete_terms_before(now - FIRING_RETENTION, limit)
-        )
-        calls = await self._batches(
-            lambda s: delete_calls_before(s, now - MCP_CALL_RETENTION, limit)
-        )
-        return terms, events, calls
-
-    async def remove_buried_files(self) -> int:
-        """Remove the files of tombstones older than their grace that no attachment
-        uses again, batch by batch (one transaction each); how many files."""
-        storage, now, limit = get_storage(), self.clock.now(), self.cleanup_batch
-        files = 0
-        while True:
-            async with self.database.session_factory() as session, session.begin():
-                taken, removed = await remove_buried(session, storage, now, blob_in_use, limit)
-            files += removed
-            if taken < limit:
-                return files
-
-    async def remove_reminder_notices(self) -> int:
-        """Remove reminder notifications whose occurrence began more than
-        REMINDER_NOTICE_RETENTION ago, batch by batch; how many."""
-        cutoff = self.clock.now() - REMINDER_NOTICE_RETENTION
-        return await self._batches(lambda s: delete_reminders_before(s, cutoff, self.cleanup_batch))
-
-    async def _batches(self, step: Callable[[AsyncSession], Awaitable[int]]) -> int:
-        removed = 0
-        while True:
-            async with self.database.session_factory() as session, session.begin():
-                count = await step(session)
-            removed += count
-            if count < self.cleanup_batch:
-                return removed
-
     async def _metrics_loop(self, stop: asyncio.Event) -> None:
         while not stop.is_set():
             await self.update_metrics()
@@ -274,13 +206,15 @@ class DueLoop:
 
     async def update_metrics(self) -> None:
         """The gauges, read from the database at the loop's clock: the automations'
-        first, then the calendar's, then mail's, each in its own step with its own timeout, so a
-        calendar query that fails or hangs never leaves `herd_automations_*` stale
+        first, then the calendar's, then mail's and Drive's, each in its own step with
+        its own timeout, so a calendar query that fails or hangs never leaves
+        `herd_automations_*` stale
         (review R21-2). A failed step is logged; the next round tries again."""
         now = self.clock.now()
         await _metered("automations.metrics_failed", self._automation_gauges(now))
         await _metered("calendar.metrics_failed", self._calendar_gauges(now))
         await _metered("mail.metrics_failed", self._mail_gauges(now))
+        await _metered("drive.metrics_failed", self._drive_gauges())
 
     async def _automation_gauges(self, now: datetime) -> None:
         async with self.database.session_factory() as session:
@@ -299,6 +233,12 @@ class DueLoop:
             return
         async with self.database.session_factory() as session:
             await update_mail_gauges(session, now)
+
+    async def _drive_gauges(self) -> None:
+        if self.paused():  # maintenance: the counts keep their last values
+            return
+        async with self.database.session_factory() as session:
+            await update_drive_gauges(session)
 
 
 async def _metered(event: str, work: Awaitable[None]) -> None:

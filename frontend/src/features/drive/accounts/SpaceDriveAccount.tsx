@@ -1,6 +1,7 @@
 import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useMe } from '@/features/auth/queries'
+import { SwitchedOff } from '@/features/shared/help/SwitchedOff'
 import { ErrorState, LoadingState } from '@/features/shared/states'
 import type { Space } from '@/lib/api'
 import { driveAbilities } from '../abilities'
@@ -46,6 +47,7 @@ export function SpaceDriveAccount({ space }: { space: Space }) {
         <>
           <p className="text-sm text-muted-foreground">{t('drive.space.none')}</p>
           {abilities.moderate && abilities.connect && <ConnectDrive spaceId={space.id} />}
+          {!abilities.connect && <SwitchedOff area="drive" />}
         </>
       )}
       <DriveLinks

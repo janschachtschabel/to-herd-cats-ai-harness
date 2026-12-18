@@ -13,6 +13,16 @@ function urlTransform(url: string): string {
   return url.startsWith(WIKI) || url.startsWith(MISSING) ? url : safeUrl(url)
 }
 
+/** The address's rest decoded, or null when it holds a percent escape that is no UTF-8
+ *  (anyone can type `[x](wiki:%FF)`; review G4-3: it must never break the page). */
+function decoded(rest: string): string | null {
+  try {
+    return decodeURIComponent(rest)
+  } catch {
+    return null
+  }
+}
+
 function plainText(children: ReactNode): string {
   if (typeof children === 'string') return children
   if (Array.isArray(children)) return children.map(plainText).join('')
@@ -85,7 +95,9 @@ export function MarkdownContent({ spaceId, markdown, lookup, onCreateMissing }: 
     a: ({ href, children }) => {
       if (!href) return <span>{children}</span>
       if (href.startsWith(WIKI)) {
-        const path = decodeURIComponent(href.slice(WIKI.length))
+        const path = decoded(href.slice(WIKI.length))
+        // A malformed address leads nowhere: shown like a link to a missing page.
+        if (path === null) return <MissingLink title={href}>{children}</MissingLink>
         return (
           <Link to="/spaces/$spaceId/p/$" params={{ spaceId, _splat: path }}>
             {children}
@@ -93,7 +105,8 @@ export function MarkdownContent({ spaceId, markdown, lookup, onCreateMissing }: 
         )
       }
       if (href.startsWith(MISSING)) {
-        const title = decodeURIComponent(href.slice(MISSING.length))
+        const title = decoded(href.slice(MISSING.length))
+        if (title === null) return <MissingLink title={href}>{children}</MissingLink>
         return (
           <MissingLink title={title} onCreate={onCreateMissing}>
             {children}

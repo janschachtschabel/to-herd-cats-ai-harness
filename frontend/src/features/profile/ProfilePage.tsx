@@ -1,7 +1,9 @@
+import { Link } from '@tanstack/react-router'
 import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Label } from '@/components/ui/label'
 import { NativeSelect } from '@/components/ui/native-select'
+import { useMe } from '@/features/auth/queries'
 import { PageHeader } from '@/features/shared/states'
 import { MyUsage } from '@/features/ai/usage/MyUsage'
 import { DriveAccounts } from '@/features/drive/accounts/DriveAccounts'
@@ -20,9 +22,24 @@ export function ProfilePage({ linked, linkError }: { linked?: string; linkError?
   const { t, i18n } = useTranslation()
   const changeLocale = useChangeLocale()
   const languageId = useId()
+  const me = useMe()
+  const mayRename = me?.permissions.includes('user.manage') ?? false
   return (
     <div className="max-w-xl">
       <PageHeader title={t('profile.title')} description={t('profile.description')} />
+      {me && (
+        <p className="mb-6 text-sm text-muted-foreground">
+          {t('profile.nameWhere', { name: me.user.name })}{' '}
+          {mayRename && (
+            <Link
+              to="/admin/users"
+              className="font-medium text-primary underline-offset-4 hover:underline"
+            >
+              {t('profile.renameLink')}
+            </Link>
+          )}
+        </p>
+      )}
       <section className="flex flex-col gap-2">
         <Label htmlFor={languageId}>{t('profile.language')}</Label>
         <NativeSelect

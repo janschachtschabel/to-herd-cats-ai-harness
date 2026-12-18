@@ -7,6 +7,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { DirectoryCombobox } from '@/features/directory/DirectoryCombobox'
 import { Field } from '@/features/shared/forms'
 import type { DirectoryEntry } from '@/lib/api'
+import { HelpRadio } from '@/features/shared/help/HelpRadio'
 import { AGENT_STATUSES } from '../display'
 import { EXTERNAL_LEVELS, type ExternalValues } from './form'
 
@@ -64,20 +65,13 @@ export function ExternalAgentFields({
         <fieldset className="flex flex-col gap-2">
           <legend className="mb-1 text-sm font-medium">{t('agents.level.title')}</legend>
           {EXTERNAL_LEVELS.map((level) => (
-            <label key={level} className="flex items-start gap-2 text-sm">
-              <input
-                type="radio"
-                value={String(level)}
-                className="mt-1 accent-primary"
-                {...form.register('level')}
-              />
-              <span>
-                <span className="font-medium">{t(`agents.level.names.${level}`)}</span>
-                <span className="block text-xs text-muted-foreground">
-                  {t(`agents.external.levels.${level}`)}
-                </span>
-              </span>
-            </label>
+            <HelpRadio
+              key={level}
+              value={String(level)}
+              {...form.register('level')}
+              label={t(`agents.level.names.${level}`)}
+              help={t(`agents.external.levels.${level}`)}
+            />
           ))}
         </fieldset>
       )}

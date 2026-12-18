@@ -20,11 +20,15 @@ for workload in "$worker" "$migrate" "$cron" "$collab"; do
 done
 grep -A1 -- "- secretRef:" <<<"$api" | grep -q "name: herd-oidc$" || fail "the API lacks the OIDC client secrets"
 
-# Backups: retention and directory reach the backup job alone, the alert's limit the
+# Backups: retention and directory reach the backup job, and the API for the plan its
+# backup page shows (review RM-1; the directory only on a shareable claim,
+# chart-rules-admin.sh), never the worker, migration or collab; the alert's limit the
 # worker alone (it exports the gauges); the offsite Secret only the backup job.
-for workload in "$api" "$worker" "$migrate" "$collab"; do
-  grep -q "HERD_BACKUP_KEEP_\|HERD_BACKUP_DIR\|herd-offsite" <<<"$workload" && fail "a pod other than the backup job gets its settings"
+for workload in "$worker" "$migrate" "$collab"; do
+  grep -q "HERD_BACKUP_KEEP_\|HERD_BACKUP_DIR\|herd-offsite" <<<"$workload" && fail "a pod other than the backup job and the API gets its settings"
 done
+grep -q "herd-offsite" <<<"$api" && fail "the API gets the offsite Secret"
+grep -q "HERD_BACKUP_KEEP_DAILY" <<<"$api" || fail "the API lacks the backup plan (RM-1)"
 for workload in "$api" "$cron" "$migrate" "$collab"; do
   grep -q "HERD_BACKUP_ALERT_AFTER_HOURS" <<<"$workload" && fail "a pod other than the worker gets the backup alert's limit"
 done

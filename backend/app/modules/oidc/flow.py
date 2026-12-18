@@ -53,6 +53,7 @@ from app.modules.oidc.models import OidcFlow, OidcProvider
 from app.modules.oidc.providers import extra_parameters
 from app.modules.oidc.repository import FlowRepository, IdentityRepository, ProviderRepository
 from app.modules.orgs.repository import OrganizationRepository
+from app.modules.setup.catch_up import when_waiting
 from app.modules.totp.challenges import open_challenge
 from app.modules.totp.repository import TotpRepository
 
@@ -135,7 +136,9 @@ class FlowService:
         reauth: bool = False,
     ) -> Started:
         """The provider's address for a sign-in, a link (`link_session`) or a sign-in
-        meant as the proof before linking (`reauth`, `fresh.py`)."""
+        meant as the proof before linking (`reauth`, `fresh.py`). A process that started
+        before the migration first catches up (`setup/catch_up.py`, RS-1)."""
+        await when_waiting(self.session, self.settings)
         if not await self._limit(ip):
             raise RateLimited(code="oidc.rate_limited")
         _, provider = await self._provider(key)

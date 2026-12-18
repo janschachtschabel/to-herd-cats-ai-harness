@@ -1,0 +1,280 @@
+{
+  "audit": {
+    "actions": {
+      "access_token": {
+        "created": "Zugangstoken angelegt",
+        "revoked": "Zugangstoken widerrufen"
+      },
+      "agent": {
+        "admin_access": "Persönlichen Agenten als Administrator geöffnet",
+        "created": "Agent angelegt",
+        "deleted": "Agent gelöscht",
+        "skills_changed": "Skills eines Agenten geändert",
+        "tools_changed": "Werkzeuge eines Agenten geändert",
+        "updated": "Agent geändert"
+      },
+      "ai_assignment": {
+        "default_set": "Standard-KI-Zuordnung gesetzt",
+        "groups_set": "KI-Zuordnung von Gruppen gesetzt",
+        "personal_agents_set": "Persönliche Agenten erlaubt oder verboten",
+        "user_removed": "KI-Zuordnung einer Person entfernt",
+        "user_set": "KI-Zuordnung einer Person gesetzt"
+      },
+      "ai_budget": {
+        "removed": "KI-Budget entfernt",
+        "set": "KI-Budget gesetzt"
+      },
+      "ai_connection": {
+        "created": "KI-Verbindung angelegt",
+        "deleted": "KI-Verbindung gelöscht",
+        "models_listed": "Modelle einer KI-Verbindung abgefragt",
+        "updated": "KI-Verbindung geändert"
+      },
+      "attachment": {
+        "ai_lock_set": "Anhang für KI gesperrt oder freigegeben",
+        "deleted": "Anhang gelöscht",
+        "uploaded": "Anhang hochgeladen"
+      },
+      "automation": {
+        "created": "Aufgabe für Agenten angelegt",
+        "deleted": "Aufgabe für Agenten gelöscht",
+        "paused": "Aufgabe für Agenten angehalten",
+        "resumed": "Aufgabe für Agenten fortgesetzt",
+        "run_now": "Aufgabe für Agenten sofort ausgeführt",
+        "taken_over": "Aufgabe für Agenten übernommen",
+        "updated": "Aufgabe für Agenten geändert"
+      },
+      "backup": {
+        "checked": "Archiv geprüft",
+        "created": "Sicherung erstellt",
+        "downloaded": "Archiv heruntergeladen",
+        "requested": "Sicherung angefordert",
+        "restore_failed": "Einspielen gescheitert",
+        "restore_requested": "Einspielen angefordert",
+        "restored": "Sicherung eingespielt",
+        "uploaded": "Archiv hochgeladen"
+      },
+      "calendar": {
+        "account_connected": "Kalenderkonto verbunden",
+        "account_disconnected": "Kalenderkonto getrennt",
+        "account_identity_relearned": "Kalenderkonto neu erkannt",
+        "account_paused": "Kalenderkonto angehalten",
+        "account_resumed": "Kalenderkonto fortgesetzt",
+        "admin_write": "Termin als Administrator geändert",
+        "copy_target_set": "Ziel für Einladungen gesetzt",
+        "imported": "Kalender importiert",
+        "link_changed": "Kalenderverknüpfung geändert",
+        "linked": "Kalender verknüpft",
+        "private_read": "Privaten Termin als Administrator gelesen",
+        "settings_set": "Kalender-Einstellungen geändert",
+        "subscribed": "Kalender abonniert",
+        "subscription_changed": "Kalender-Abo geändert",
+        "sync_paused": "Kalender-Abgleich angehalten",
+        "sync_resumed": "Kalender-Abgleich fortgesetzt",
+        "unlinked": "Kalenderverknüpfung gelöst",
+        "unsubscribed": "Kalender-Abo beendet"
+      },
+      "calendar_feed": {
+        "created": "Kalender-Feed angelegt",
+        "ended": "Kalender-Feeds beendet",
+        "revoked": "Kalender-Feed widerrufen"
+      },
+      "channel": {
+        "archived": "Kanal archiviert",
+        "created": "Kanal angelegt",
+        "unarchived": "Kanal wiederhergestellt",
+        "updated": "Kanal geändert"
+      },
+      "connector": {
+        "connected": "Konnektor verbunden",
+        "created": "Konnektor angelegt",
+        "deleted": "Konnektor gelöscht",
+        "disconnected": "Konnektor getrennt",
+        "secret_set": "Geheimnis eines Konnektors gesetzt",
+        "updated": "Konnektor geändert"
+      },
+      "conversation": {
+        "fresh_start": "Unterhaltung mit Agent neu begonnen"
+      },
+      "demo": {
+        "load_failed": "Laden der Beispieldaten gescheitert",
+        "load_requested": "Beispieldaten angefordert",
+        "loaded": "Beispieldaten geladen",
+        "people_locked": "Beispielpersonen gesperrt"
+      },
+      "drive": {
+        "account_identity_relearned": "Drive-Verbindung neu erkannt",
+        "connected": "Google Drive verbunden",
+        "disconnected": "Google Drive getrennt",
+        "link_locked": "Drive-Verknüpfung für KI gesperrt oder freigegeben",
+        "paused": "Drive-Verbindungen angehalten",
+        "renamed": "Drive-Verbindung umbenannt",
+        "resumed": "Drive-Verbindungen fortgesetzt",
+        "taken_over": "Drive-Datei als Seite übernommen"
+      },
+      "integrations": {
+        "settings_set": "Integrationen ein- oder ausgeschaltet"
+      },
+      "mail": {
+        "changed": "Postfach geändert",
+        "connected": "Postfach verbunden",
+        "disconnected": "Postfach getrennt",
+        "paused": "Postfächer angehalten",
+        "resumed": "Postfächer fortgesetzt",
+        "sent": "Mail gesendet",
+        "taken_over": "Mail übernommen",
+        "unknown_discarded": "Unklar gesendete Mail verworfen"
+      },
+      "maintenance": {
+        "ended": "Wartung beendet",
+        "started": "Wartung begonnen"
+      },
+      "mcp": {
+        "settings_set": "MCP-Zugang geändert",
+        "write_call": "Schreibendes Werkzeug über MCP aufgerufen"
+      },
+      "mcp_server": {
+        "created": "MCP-Server angelegt",
+        "deleted": "MCP-Server gelöscht",
+        "refreshed": "Werkzeuge eines MCP-Servers neu gelesen",
+        "updated": "MCP-Server geändert"
+      },
+      "mcp_tool": {
+        "approved": "MCP-Werkzeug freigegeben",
+        "blocked": "MCP-Werkzeug gesperrt",
+        "classified": "MCP-Werkzeug eingestuft"
+      },
+      "oauth_client": {
+        "created": "OAuth-App angelegt",
+        "deleted": "OAuth-App gelöscht",
+        "updated": "OAuth-App geändert"
+      },
+      "oidc_provider": {
+        "created": "Anmeldeanbieter angelegt",
+        "deleted": "Anmeldeanbieter gelöscht",
+        "updated": "Anmeldeanbieter geändert"
+      },
+      "page": {
+        "ai_lock_set": "Seite für KI gesperrt oder freigegeben",
+        "created": "Seite angelegt",
+        "moved": "Seite verschoben",
+        "published": "Seite veröffentlicht",
+        "purged": "Seite endgültig gelöscht",
+        "restored": "Seite aus dem Papierkorb geholt",
+        "reviewed": "Seite geprüft",
+        "tags_set": "Tags einer Seite gesetzt",
+        "trashed": "Seite in den Papierkorb gelegt",
+        "version_restored": "Ältere Fassung einer Seite wiederhergestellt"
+      },
+      "proposal": {
+        "accepted": "Vorschlag angenommen",
+        "rejected": "Vorschlag abgelehnt"
+      },
+      "setup": {
+        "completed": "Einrichtung abgeschlossen"
+      },
+      "skill": {
+        "archived": "Skill archiviert",
+        "created": "Skill angelegt",
+        "imported": "Skill importiert",
+        "library_adopted": "Skill aus der Bibliothek übernommen",
+        "restored": "Ältere Fassung eines Skills wiederhergestellt",
+        "unarchived": "Skill wiederhergestellt",
+        "updated": "Skill geändert"
+      },
+      "space": {
+        "imported": "Bereich importiert"
+      },
+      "sprint": {
+        "closed": "Sprint abgeschlossen",
+        "created": "Sprint angelegt",
+        "started": "Sprint gestartet"
+      },
+      "tag": {
+        "created": "Tag angelegt",
+        "deleted": "Tag gelöscht",
+        "updated": "Tag geändert"
+      },
+      "ticket": {
+        "assigned": "Ticket zugewiesen",
+        "cancelled": "Ticket abgebrochen",
+        "created": "Ticket angelegt",
+        "tags_set": "Tags eines Tickets gesetzt"
+      },
+      "ticket_status": {
+        "created": "Ticket-Status angelegt",
+        "deleted": "Ticket-Status gelöscht",
+        "updated": "Ticket-Status geändert"
+      },
+      "user": {
+        "identity_linked": "Anmeldekonto verknüpft",
+        "identity_unlinked": "Anmeldekonto gelöst",
+        "self_registered": "Selbst registriert",
+        "signup_approved": "Registrierung freigegeben",
+        "signup_rejected": "Registrierung abgelehnt",
+        "totp_disabled": "Zweiter Faktor ausgeschaltet",
+        "totp_enabled": "Zweiter Faktor eingeschaltet",
+        "totp_locked": "Zweiter Faktor gesperrt",
+        "totp_recovery_codes_renewed": "Wiederherstellungscodes erneuert",
+        "totp_reset": "Zweiter Faktor zurückgesetzt"
+      }
+    },
+    "areas": {
+      "people": "Personen und Anmeldung",
+      "spaces": "Bereiche, Seiten und Tickets",
+      "messages": "Nachrichten",
+      "ai": "KI und Agenten",
+      "mcp": "MCP und Zugänge",
+      "calendar": "Kalender",
+      "drive": "Google Drive",
+      "mail": "E-Mail",
+      "operation": "Betrieb"
+    },
+    "filter": {
+      "actorHint": "Zeigt nur, was diese Person getan hat.",
+      "actionHint": "Jede Aktion, die die App protokolliert, nach Gebieten geordnet."
+    },
+    "values": {
+      "on": "an",
+      "off": "aus"
+    },
+    "detailKeys": {
+      "changes": "Änderungen",
+      "fields": "Felder",
+      "space_id": "Bereich (ID)",
+      "calendar_id": "Kalender (ID)",
+      "link_id": "Verknüpfung (ID)",
+      "status_id": "Status (ID)",
+      "session_id": "Sitzung (ID)",
+      "scope": "Gilt für",
+      "via": "Über",
+      "enabled": "Eingeschaltet",
+      "others": "Andere",
+      "no_ai": "Für KI gesperrt",
+      "pages": "Seiten",
+      "change": "Änderung",
+      "number": "Nummer",
+      "move_open_to": "Offene Tickets nach",
+      "created": "Neu",
+      "updated": "Geändert",
+      "unchanged": "Unverändert",
+      "skipped": "Übersprungen",
+      "from": "Von",
+      "to": "Nach",
+      "mode": "Modus",
+      "count": "Anzahl",
+      "time_zone": "Zeitzone",
+      "sync_enabled": "Eigene Kalender verbinden",
+      "feeds_enabled": "Feeds",
+      "drive_enabled": "Google Drive",
+      "mail_enabled": "E-Mail",
+      "tokens_enabled": "Zugangstoken",
+      "level": "Stufe",
+      "archive": "Archiv",
+      "provider": "Anbieter",
+      "user_id": "Person (ID)",
+      "agent_id": "Agent (ID)",
+      "mailbox_id": "Postfach (ID)"
+    }
+  }
+}

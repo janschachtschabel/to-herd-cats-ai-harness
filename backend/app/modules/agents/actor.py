@@ -47,7 +47,12 @@ class Reads:
     who may read (`still_visible`, the leak rule): the personal mark governs that.
     `outside`: it holds something a stranger may have written (a mail, a ticket or a
     message from one: `outside_mark.py`, journaled `read.outside`); from then on its
-    direct writes and outward calls wait for a release (`toolbox/policy.watched`)."""
+    direct writes and outward calls wait for a release (`toolbox/policy.watched`).
+    `drive_links`, `drive_files`: the Drive links whose file (or a file below them) it
+    read and that file's chain of ids (`toolbox/drive_tools.note`, journaled
+    `read.drive_links`/`read.drive_files`): a link gone or locked for AI since, or a
+    file of the chain locked anywhere, blocks it as a page locked since does
+    (`ReadRepository.now`, review G2-1; no Google call)."""
 
     spaces: set[uuid.UUID] = field(default_factory=set)
     pages: set[uuid.UUID] = field(default_factory=set)
@@ -56,6 +61,8 @@ class Reads:
     personal: bool = False
     own_spaces: set[uuid.UUID] = field(default_factory=set)
     outside: bool = False
+    drive_links: set[uuid.UUID] = field(default_factory=set)
+    drive_files: set[str] = field(default_factory=set)
 
 
 async def run_actor(

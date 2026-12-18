@@ -1,0 +1,181 @@
+{
+  "nav": {
+    "system": "System"
+  },
+  "adminHome": {
+    "title": "Verwaltung",
+    "description": "Hier richtest du die App für alle ein. Du siehst nur die Bereiche, für die du ein Recht hast.",
+    "cards": {
+      "users": "Wer sich anmelden kann, mit welcher Rolle; neue Konten freigeben, Personen sperren.",
+      "sign-in": "Anmeldung mit Google oder einem anderen Anbieter und ob sich Personen selbst registrieren dürfen.",
+      "groups": "Personen zu Gruppen bündeln, um sie gemeinsam in Bereiche aufzunehmen.",
+      "tags": "Schlagwörter, die überall in der Organisation gelten.",
+      "audit": "Wer wann was in der Verwaltung und an Rechten geändert hat.",
+      "dm-inspect": "In begründeten Fällen Direktnachrichten einsehen; jede Einsicht wird protokolliert und den Beteiligten gezeigt.",
+      "ai": "KI-Anbieter verbinden, Modelle zuordnen, Verbrauch und Budgets, MCP-Zugang und fremde Werkzeuge.",
+      "agents": "KI-Kollegen anlegen, ihre Stufe, Werkzeuge und Skills festlegen.",
+      "skills": "Anleitungen für Agenten anlegen, importieren und aus der Bibliothek übernehmen.",
+      "calendar": "Ob Personen eigene Kalender verbinden und Feeds anlegen dürfen; Google-Apps und verbundene Konten.",
+      "integrations": "Google Drive und E-Mail-Postfächer ein- oder ausschalten, ihre Google-Apps und alle Verbindungen.",
+      "backup": "Sicherungen anlegen, prüfen und einspielen; Demo-Daten laden.",
+      "system": "Was der Betrieb auf dem Server eingestellt hat: Adresse, Speicher, Sicherungsplan, Grenzen (nur zum Ansehen)."
+    }
+  },
+  "calendar": {
+    "admin": {
+      "pageDescription": "Ob Personen ihre Google- oder CalDAV-Kalender verbinden und Feeds für andere Kalender-Apps anlegen dürfen, dazu die Google-Apps und der Zustand aller verbundenen Konten."
+    }
+  },
+  "drive": {
+    "admin": {
+      "pageDescription": "Google Drive und E-Mail-Postfächer: ob Personen und Bereiche sie verbinden dürfen, die Google-Apps dafür und alle bestehenden Verbindungen."
+    }
+  },
+  "groups": {
+    "fallbackDescription": "Personen dieser Gruppe; die Gruppe wirkt in den Bereichen, deren Mitglied sie ist.",
+    "members": {
+      "addHint": "Wer in der Gruppe ist, hat in jedem Bereich, dessen Mitglied die Gruppe ist, die Rolle der Gruppe."
+    }
+  },
+  "backup": {
+    "workerHint": "Die Sicherung macht der Hintergrunddienst (Worker); läuft er nicht, bleibt sie auf „wartet“.",
+    "plan": {
+      "title": "Plan der automatischen Sicherung",
+      "daily": "Automatisch gesichert wird täglich um {{at}} Uhr (UTC).",
+      "cron": "Automatisch gesichert wird nach dem Zeitplan „{{cron}}“ (cron, UTC).",
+      "keep": "Es bleiben die Archive der letzten {{daily}} Tage, {{weekly}} Wochen und {{monthly}} Monate; ältere löscht der Worker. Hochgeladene Archive bleiben.",
+      "offsite": "Ob eine Kopie jedes Archivs an einen zweiten Ort (Offsite, restic) geht, stellt der Betrieb beim Sicherungsdienst ein (HERD_BACKUP_OFFSITE_REPOSITORY); diese Seite sieht es nicht."
+    },
+    "archives": {
+      "uploadHint": "Ein .tar-Archiv dieser Software, höchstens {{max}}.",
+      "uploadHintPlain": "Ein .tar-Archiv dieser Software."
+    },
+    "check": {
+      "keyHint": "Ohne den passenden Schlüssel wären gespeicherte Zugänge (KI-Schlüssel, Verbindungen) unlesbar."
+    }
+  },
+  "ai": {
+    "budgets": {
+      "scopeHint": "Die ganze Organisation: eine Grenze für alle zusammen. Eine Person oder ein Agent: nur für sie. Ist eine Grenze des Tages erreicht, ruft niemand, den sie betrifft, bis Mitternacht (UTC) ein Modell auf."
+    },
+    "pageTitle": "KI: {{tab}}",
+    "toConnections": "Zu den KI-Verbindungen",
+    "assignments": {
+      "noConnection": "Noch keine Verbindung eingerichtet. Lege zuerst unter „Verbindungen“ eine an; ohne Verbindung hat niemand KI."
+    },
+    "connections": {
+      "fields": {
+        "prices": "Preise (Euro je Million Tokens)"
+      },
+      "pricesHint": "Je Zeile ein Modell, sein Preis für die Eingabe und für die Ausgabe, etwa „gpt-6 2,50 10“. Nur Aufrufe mit Preis zählen in Kosten und Euro-Budgets. Leer: keine Kosten.",
+      "purposeHint": "Chat: Agenten antworten damit. Embedding: für die Suche nach Bedeutung (kommt in einer späteren Version; heute ohne Wirkung).",
+      "paramFamilyHint": "Wie die Höchstlänge einer Antwort an den Anbieter geht. Lass „Automatisch“ stehen, außer die Prüfung meldet einen Fehler zu max_tokens.",
+      "maxConcurrencyHint": "Wie viele Agentenläufe diese Verbindung zugleich nutzen dürfen; weitere warten, bis einer fertig ist.",
+      "requestsPerMinuteHint": "Höchstens so viele Modellaufrufe je Minute; darüber wartet ein Lauf. Setze sie unter das Limit deines Anbieters.",
+      "enabledHint": "Aus: Niemand nutzt diese Verbindung; Personen und Agenten, denen sie zugeordnet ist, haben keine KI, bis du sie einschaltest.",
+      "secretModeHint": "„Umgebungsvariable“ nur, wenn der Betrieb den Schlüssel auf dem Server hinterlegt hat. Sonst: Schlüssel eingeben."
+    },
+    "usage": {},
+    "policy": {
+      "locationsHint": "Extern: Anbieter außerhalb der EU · EU: Anbieter, der Daten nur in der EU verarbeitet · Lokal: im eigenen Haus."
+    }
+  },
+  "dmInspect": {
+    "personHint": "Du siehst danach, mit wem sie Direktnachrichten schreibt; jedes Öffnen steht im Protokoll."
+  },
+  "agents": {
+    "admin": {
+      "fallbackDescription": "Was dieser Agent kann, wo er arbeitet und welche Skills er hat."
+    },
+    "fields": {
+      "modelHint": "Mit diesem Modell arbeitet der Agent für jede Person, die ihn fragt. Sein Verbrauch zählt für das Budget der Organisation und des Agenten.",
+      "maxStepsHint": "Ein Schritt ist ein Modellaufruf mit seinen Werkzeugen. Am Limit endet der Lauf und sagt es.",
+      "maxRuntimeHint": "So lange darf ein Lauf am Stück arbeiten; danach endet er und sagt es. Wartet er auf eine Freigabe oder Antwort, zählt die Zeit danach neu."
+    }
+  },
+  "mcp": {
+    "servers": {
+      "enabledHint": "Aus: Kein Agent ruft Werkzeuge dieses Servers auf; die Freigaben bleiben.",
+      "connectorHint": "Ein gespeicherter Zugang (Token oder Anmeldung), angelegt unter „Konnektoren“."
+    }
+  },
+  "spaces": {
+    "kindFixed": "Die Art lässt sich später nicht ändern."
+  },
+  "tokens": {
+    "scope": {
+      "hint": "Das Token liest und schreibt nur in diesen Bereichen, und dort nie mehr, als du selbst darfst."
+    }
+  },
+  "skills": {
+    "scope": {
+      "sharedSpaces": "Team- und offene Bereiche",
+      "personalSpaces": "Persönliche Bereiche",
+      "personal": "Persönlich: {{name}}",
+      "targetHint": "Organisationsweit: jeder Agent kann ihn bekommen. Bereich: nur Agenten, die in diesem Bereich arbeiten."
+    },
+    "assignWhere": "Zugewiesen wird beim Agenten: Verwaltung → Agenten → ein Agent → Stufe, Werkzeuge, Skills."
+  },
+  "profile": {
+    "nameWhere": "Dein Name: {{name}}. Deinen Namen ändert die Verwaltung unter Personen.",
+    "renameLink": "Namen ändern"
+  },
+  "users": {
+    "fields": {
+      "roleHint": "Eigentümer: alles, auch Sicherungen. Administrator: verwaltet Personen, Gruppen und Einstellungen; fremde Bereiche öffnet er nur ausdrücklich, und das steht im Protokoll. Mitglied: arbeitet in seinen Bereichen. Gast: nur in Bereichen, in die er eingeladen ist, ohne eigene Verbindungen und Zugangstoken."
+    },
+    "edit": {
+      "toGuest": "Als Gast enden ihre Kalender-Feeds sofort (sie kommen nicht zurück), ihr Kalender-Abgleich ruht, und sie kann keine Zugangstoken und Verbindungen mehr nutzen."
+    }
+  },
+  "oidcAdmin": {
+    "form": {
+      "issuerHint": "Die Adresse des Anbieters, unter der er sich beschreibt (OpenID Connect Discovery), etwa https://login.example.com/realms/firma. Steht in der Anleitung des Anbieters.",
+      "clientIdHint": "Vergibt der Anbieter, wenn du dort diese App registrierst.",
+      "scopesHint": "Welche Angaben die App anfordert; Standard: openid email profile. Nur ändern, wenn der Anbieter es verlangt.",
+      "secretEnvHint": "Nur, wenn der Betrieb das Secret auf dem Server hinterlegt hat: der Name der Variablen, beginnend mit HERD_OIDC_.",
+      "enabledHint": "Aus: Der Knopf verschwindet von der Anmeldeseite; wer kein Passwort hat, kann sich bis zum Einschalten nicht anmelden."
+    }
+  },
+  "help": {
+    "googleApp": {
+      "nameHint": "So sehen Personen die App, wenn es mehrere gibt.",
+      "clientIdHint": "Endet auf „.apps.googleusercontent.com“; steht in der Google Cloud Console beim OAuth-Client.",
+      "secretHint": "Steht beim selben OAuth-Client. Wird verschlüsselt gespeichert und nie wieder angezeigt."
+    },
+    "switchedOff": {
+      "drive": "Google Drive ist in dieser Installation ausgeschaltet (oder für Gäste nicht freigegeben).",
+      "mail": "E-Mail ist in dieser Installation ausgeschaltet (oder für Gäste nicht freigegeben).",
+      "calendarSync": "Das Verbinden externer Kalender ist für dich nicht eingeschaltet.",
+      "who": {
+        "drive": "Einschalten kann die Verwaltung unter Integrationen.",
+        "mail": "Einschalten kann die Verwaltung unter Integrationen.",
+        "calendarSync": "Einschalten kann die Verwaltung unter Kalender-Einstellungen."
+      },
+      "turnOn": {
+        "drive": "Unter Integrationen einschalten",
+        "mail": "Unter Integrationen einschalten",
+        "calendarSync": "Unter Kalender-Einstellungen einschalten"
+      }
+    },
+    "zones": {
+      "browser": "Dieser Browser",
+      "browserZone": "Zeitzone dieses Browsers ({{zone}})",
+      "common": "Häufig",
+      "regions": {
+        "Europe": "Europa",
+        "America": "Amerika",
+        "Africa": "Afrika",
+        "Asia": "Asien",
+        "Australia": "Australien",
+        "Pacific": "Pazifik",
+        "Atlantic": "Atlantik",
+        "Indian": "Indischer Ozean",
+        "Antarctica": "Antarktis",
+        "Arctic": "Arktis",
+        "other": "Weitere"
+      },
+      "automationHint": "In dieser Zeitzone gilt die Uhrzeit, auch bei Sommer- und Winterzeit."
+    }
+  }
+}

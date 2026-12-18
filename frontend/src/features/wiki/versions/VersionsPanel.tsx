@@ -14,6 +14,7 @@ import { formatDateTime } from '@/lib/format'
 import { useWiki } from '../WikiContext'
 import { WikiError } from '../WikiError'
 import { DiffView } from './DiffView'
+import { SummaryLine } from './SummaryLine'
 import { useRestoreVersion, useVersions } from './queries'
 import { VersionLabelDialog } from './VersionLabelDialog'
 
@@ -96,9 +97,7 @@ export function VersionsPanel({ page }: { page: WikiPage }) {
                       {v.via_token && <ViaToken name={v.via_token} />}
                     </div>
                     {v.ai && v.run_id && <VisibleRunLink runId={v.run_id} />}
-                    {v.change_summary && (
-                      <p className="text-muted-foreground">{v.change_summary}</p>
-                    )}
+                    <SummaryLine source={v.source} summary={v.change_summary} />
                   </td>
                   <td className="py-2 pr-2">
                     <div>{v.author.name ?? t('wiki.versions.unknownAuthor')}</div>

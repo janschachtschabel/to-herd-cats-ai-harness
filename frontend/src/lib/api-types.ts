@@ -204,6 +204,54 @@ export interface paths {
         patch: operations["update_calendar_app_api_admin_calendar_oauth_clients__client_id__patch"];
         trace?: never;
     };
+    "/api/admin/demo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Demo State
+         * @description Whether the demo is there, under way or failed, and whether loading it needs
+         *     the typed word and a backup first (`fresh`).
+         */
+        get: operations["demo_state_api_admin_demo_get"];
+        put?: never;
+        /**
+         * Load Demo
+         * @description Load the demo: a backup first where one can be made, then the people, „Team
+         *     Nord“ and its content through the public API; `backup.changed` tells each step.
+         *     409 `demo.running`, `demo.exists`, `demo.backup_required`, `backup.already_running`;
+         *     422 `demo.password_invalid`, `demo.confirm_required`.
+         */
+        post: operations["load_demo_api_admin_demo_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/demo/lock-people": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Lock Demo People
+         * @description Deactivate the demo people (their sessions end); idempotent.
+         */
+        post: operations["lock_demo_people_api_admin_demo_lock_people_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/dm-inspect": {
         parameters: {
             query?: never;
@@ -574,6 +622,23 @@ export interface paths {
          * @description Discovery and the JWKS, fetched now through the egress guard; a fixed code.
          */
         post: operations["check_provider_api_admin_oidc_providers__provider_id__check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/system": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get System Info */
+        get: operations["get_system_info_api_admin_system_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4859,6 +4924,149 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Complete Setup
+         * @description The organisation, its first owner and her session (the cookie); the wizard is
+         *     closed for good. 409 `setup.completed` when someone else finished first.
+         */
+        post: operations["complete_setup_api_setup_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/setup/code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check Setup Code
+         * @description 204 when the code is right (the first step), 403 `setup.code_invalid`, 429
+         *     `setup.limited`.
+         */
+        post: operations["check_setup_code_api_setup_code_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/setup/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Setup Status */
+        get: operations["setup_status_api_setup_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/skill-library": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Library
+         * @description The shipped skills by name, each with its state against the target's skills.
+         */
+        get: operations["list_library_api_skill_library_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/skill-library/adopt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Adopt From Library
+         * @description Each named skill made in the target by the caller (version 1, not assigned);
+         *     a name the target holds is never overwritten. Each name is reported.
+         */
+        post: operations["adopt_from_library_api_skill_library_adopt_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/skill-library/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Library Entry
+         * @description One shipped skill with its text, source and licence; 404
+         *     `skill_library.not_found` for a name the library lacks.
+         */
+        get: operations["get_library_entry_api_skill_library__name__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/skill-library/{name}/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Refresh From Library
+         * @description The skill's description and content set to the library's (a new version) at
+         *     its `version` (409 `skill.version_conflict`); 422 `skill_library.name_mismatch`
+         *     for a skill of another name.
+         */
+        post: operations["refresh_from_library_api_skill_library__name__refresh_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/skill-proposals": {
         parameters: {
             query?: never;
@@ -6997,6 +7205,52 @@ export interface components {
             tool_id: string;
         };
         /**
+         * ApprovalMailOut
+         * @description What a waiting `send_mail` would send (plan M11 task 19), for the person asked:
+         *     the draft in exactly the version the release is bound to, from the mailbox (its
+         *     label and the address it sends from). `stale`: the draft or the mailbox changed
+         *     since (or she may no longer send from it): nothing else is shown, and releasing
+         *     would send nothing.
+         */
+        ApprovalMailOut: {
+            /**
+             * Cc
+             * @default []
+             */
+            cc?: components["schemas"]["ApprovalMailPersonOut"][];
+            /** Label */
+            label?: string | null;
+            /** Mailbox Id */
+            mailbox_id?: string | null;
+            /**
+             * Reply
+             * @default false
+             */
+            reply?: boolean;
+            /** Reply Ticket */
+            reply_ticket?: string | null;
+            /** Sender */
+            sender?: string | null;
+            /** Stale */
+            stale: boolean;
+            /** Subject */
+            subject?: string | null;
+            /** Text */
+            text?: string | null;
+            /**
+             * To
+             * @default []
+             */
+            to?: components["schemas"]["ApprovalMailPersonOut"][];
+        };
+        /** ApprovalMailPersonOut */
+        ApprovalMailPersonOut: {
+            /** Address */
+            address: string;
+            /** Name */
+            name: string;
+        };
+        /**
          * ApprovalOut
          * @description A tool call waiting for (or given) a person's release. `summary`: the tool and
          *     what the system resolved of the call's arguments (a ticket's key, a status's name,
@@ -7016,7 +7270,8 @@ export interface components {
          *     DM alone with her): what is released is written (or sent) where others can read
          *     it now or later (module review M8 2; M8 5, L2). `reads`: the call only reads (a
          *     catalog tool that writes nothing); under the mark its card says so instead of
-         *     that others can read what is released.
+         *     that others can read what is released. `mail`: for a waiting `send_mail`, the
+         *     mail it would send, only for the person asked (`ApprovalMailOut`); else null.
          */
         ApprovalOut: {
             /**
@@ -7057,6 +7312,7 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            mail?: components["schemas"]["ApprovalMailOut"] | null;
             /** Message Id */
             message_id: string | null;
             outcome: components["schemas"]["ApprovalOutcome"] | null;
@@ -8403,6 +8659,91 @@ export interface components {
          * @enum {string}
          */
         Delivery: "internal" | "provider" | "pending" | "not_sent";
+        /**
+         * DemoAgents
+         * @enum {string}
+         */
+        DemoAgents: "made" | "skipped";
+        /**
+         * DemoLoadIn
+         * @description `people_password`: the three demo people's password (the app's password rules;
+         *     422 `demo.password_invalid` with the rule in `details.reason`). `confirm`: the
+         *     typed word `demo.example`, needed where the installation is not fresh.
+         */
+        DemoLoadIn: {
+            /** Confirm */
+            confirm?: string | null;
+            /**
+             * People Password
+             * Format: password
+             */
+            people_password: string;
+        };
+        /**
+         * DemoLoadOut
+         * @description The load: `interrupted` is a `running` one whose process ended (begun more than
+         *     60 minutes ago, or a backup was restored since it began); `restored` one whose
+         *     backup before it was restored (a restore since it began while its row still reads
+         *     the step `backup`: nothing of the demo is left, review RM-9). `step`: the part under
+         *     way or where it stopped (`backup`, `people`, `pages`, `messaging`, `tickets`,
+         *     `sprints`, `calendar`, `agents`); `archive`: the backup made before it.
+         */
+        DemoLoadOut: {
+            agents: components["schemas"]["DemoAgents"] | null;
+            /** Archive */
+            archive: string | null;
+            /** Error Code */
+            error_code: string | null;
+            /** Finished At */
+            finished_at: string | null;
+            requested_by: components["schemas"]["PersonRefOut"];
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "running" | "done" | "failed" | "interrupted" | "restored";
+            /** Step */
+            step: string;
+        };
+        /**
+         * DemoOut
+         * @description `fresh`: the installation holds no content of its own yet (decision 4);
+         *     `backup_possible`: HERD_BACKUP_DIR is set; `people`: the demo people that exist.
+         */
+        DemoOut: {
+            /** Backup Possible */
+            backup_possible: boolean;
+            /**
+             * Enabled
+             * @default true
+             * @constant
+             */
+            enabled?: true;
+            /** Fresh */
+            fresh: boolean;
+            load: components["schemas"]["DemoLoadOut"] | null;
+            /** People */
+            people: components["schemas"]["DemoPersonOut"][];
+        };
+        /** DemoPersonOut */
+        DemoPersonOut: {
+            /** Active */
+            active: boolean;
+            /** Email */
+            email: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+        };
         /**
          * DiffOut
          * @description Line by line from `from_number` to `to_number`; a changed line is a `delete`
@@ -10010,6 +10351,125 @@ export interface components {
             stop_reason: components["schemas"]["StopReason"] | null;
         };
         /**
+         * LibraryAdoptIn
+         * @description `space_id`: the space to adopt into; none: organisation-wide.
+         */
+        LibraryAdoptIn: {
+            /** Names */
+            names: string[];
+            /** Space Id */
+            space_id?: string | null;
+        };
+        /** LibraryAdoptOut */
+        LibraryAdoptOut: {
+            /** Adopted */
+            adopted: components["schemas"]["LibraryAdoptedOut"][];
+            /** Skipped */
+            skipped: components["schemas"]["LibrarySkippedOut"][];
+        };
+        /** LibraryAdoptedOut */
+        LibraryAdoptedOut: {
+            /** Name */
+            name: string;
+            /**
+             * Skill Id
+             * Format: uuid
+             */
+            skill_id: string;
+        };
+        /**
+         * LibraryEntryDetailOut
+         * @description With the skill's instructions (`content`, Markdown, English) and its source.
+         */
+        LibraryEntryDetailOut: {
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "product" | "support" | "marketing" | "sales" | "data" | "people" | "operations" | "engineering" | "design" | "finance" | "legal" | "productivity";
+            /** Content */
+            content: string;
+            /** Description */
+            description: string;
+            /** Name */
+            name: string;
+            /** Skill Id */
+            skill_id: string | null;
+            /** Skill Version */
+            skill_version: number | null;
+            source: components["schemas"]["LibrarySourceOut"];
+            state: components["schemas"]["LibraryState"];
+            summary: components["schemas"]["LibraryTextOut"];
+            title: components["schemas"]["LibraryTextOut"];
+        };
+        /**
+         * LibraryEntryOut
+         * @description `state` against the target's skills: `available` (none of the name), `adopted`
+         *     (an active one with the library's texts), `differs` (an active one with other
+         *     texts), `archived` (an archived one); `skill_id`/`skill_version` name that skill.
+         */
+        LibraryEntryOut: {
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "product" | "support" | "marketing" | "sales" | "data" | "people" | "operations" | "engineering" | "design" | "finance" | "legal" | "productivity";
+            /** Description */
+            description: string;
+            /** Name */
+            name: string;
+            /** Skill Id */
+            skill_id: string | null;
+            /** Skill Version */
+            skill_version: number | null;
+            state: components["schemas"]["LibraryState"];
+            summary: components["schemas"]["LibraryTextOut"];
+            title: components["schemas"]["LibraryTextOut"];
+        };
+        /** LibraryRefreshIn */
+        LibraryRefreshIn: {
+            /**
+             * Skill Id
+             * Format: uuid
+             */
+            skill_id: string;
+            /** Version */
+            version: number;
+        };
+        /**
+         * LibrarySkippedOut
+         * @description `reason`: exists (the target has an active skill of the name), archived (an
+         *     archived one), unknown (no such entry in the library).
+         */
+        LibrarySkippedOut: {
+            /** Name */
+            name: string;
+            reason: components["schemas"]["SkipReason"];
+        };
+        /** LibrarySourceOut */
+        LibrarySourceOut: {
+            /** Commit */
+            commit: string;
+            /** License */
+            license: string;
+            /** Path */
+            path: string;
+            /** Repository */
+            repository: string;
+        };
+        /**
+         * LibraryState
+         * @enum {string}
+         */
+        LibraryState: "available" | "adopted" | "differs" | "archived";
+        /** LibraryTextOut */
+        LibraryTextOut: {
+            /** De */
+            de: string;
+            /** En */
+            en: string;
+        };
+        /**
          * LinkCreate
          * @description Mirror a remote calendar into a new `external` calendar of one's personal space
          *     (counts toward its 20 calendars). A remote calendar the provider lets be read only
@@ -11533,6 +11993,13 @@ export interface components {
             /** Next Cursor */
             next_cursor?: string | null;
         };
+        /** Page[LibraryEntryOut] */
+        Page_LibraryEntryOut_: {
+            /** Items */
+            items: components["schemas"]["LibraryEntryOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
         /** Page[LinkOut] */
         Page_LinkOut_: {
             /** Items */
@@ -11891,6 +12358,16 @@ export interface components {
             /** Name */
             name: string | null;
             type: components["schemas"]["PrincipalType"];
+        };
+        /** PersonRefOut */
+        PersonRefOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
         };
         /**
          * PersonalAgentsIn
@@ -12902,6 +13379,72 @@ export interface components {
             /** Ttl Hours */
             ttl_hours: number;
         };
+        /** SettingGroupOut */
+        SettingGroupOut: {
+            /** Key */
+            key: string;
+            /** Settings */
+            settings: components["schemas"]["SettingOut"][];
+        };
+        /** SettingOut */
+        SettingOut: {
+            /** Default */
+            default: boolean;
+            /** Name */
+            name: string;
+            /**
+             * Reader
+             * @enum {string}
+             */
+            reader: "api" | "worker" | "backup" | "migrate";
+            /**
+             * Shown
+             * @enum {string}
+             */
+            shown: "value" | "set" | "unset" | "present" | "absent" | "elsewhere";
+            /** Value */
+            value: string | number | boolean | null;
+        };
+        /** SetupCodeIn */
+        SetupCodeIn: {
+            /** Code */
+            code: string;
+        };
+        /**
+         * SetupIn
+         * @description The organisation and its first owner, with her language and zone.
+         */
+        SetupIn: {
+            /** Code */
+            code: string;
+            /**
+             * Email
+             * Format: email
+             */
+            email: string;
+            /**
+             * Locale
+             * @default de
+             * @enum {string}
+             */
+            locale?: "de" | "en";
+            /** Name */
+            name: string;
+            /** Org Name */
+            org_name: string;
+            /** Password */
+            password: string;
+            /** Time Zone */
+            time_zone?: string | null;
+        };
+        /**
+         * SetupStatusOut
+         * @description Whether the wizard is open; nothing else, ever.
+         */
+        SetupStatusOut: {
+            /** Open */
+            open: boolean;
+        };
         /**
          * SignupDecisionIn
          * @description Approve or reject a waiting account: the version the client read (409).
@@ -13235,6 +13778,11 @@ export interface components {
             /** Number */
             number: number;
         };
+        /**
+         * SkipReason
+         * @enum {string}
+         */
+        SkipReason: "exists" | "archived" | "unknown";
         /**
          * SkippedOut
          * @description `path`: the entry's name in the archive. `reason`: unsafe_path, not_markdown,
@@ -13646,6 +14194,13 @@ export interface components {
             run_id?: string | null;
             /** Stop Detail */
             stop_detail?: "personal_connector" | null;
+        };
+        /** SystemInfoOut */
+        SystemInfoOut: {
+            /** Groups */
+            groups: components["schemas"]["SettingGroupOut"][];
+            /** Version */
+            version: string;
         };
         /**
          * SystemRole
@@ -15075,6 +15630,79 @@ export interface operations {
             };
         };
     };
+    demo_state_api_admin_demo_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DemoOut"];
+                };
+            };
+        };
+    };
+    load_demo_api_admin_demo_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DemoLoadIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DemoLoadOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lock_demo_people_api_admin_demo_lock_people_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DemoOut"];
+                };
+            };
+        };
+    };
     find_dms_api_admin_dm_inspect_get: {
         parameters: {
             query: {
@@ -16122,6 +16750,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_system_info_api_admin_system_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SystemInfoOut"];
                 };
             };
         };
@@ -25308,6 +25956,228 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SearchResults"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    complete_setup_api_setup_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetupIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    check_setup_code_api_setup_code_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetupCodeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    setup_status_api_setup_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SetupStatusOut"];
+                };
+            };
+        };
+    };
+    list_library_api_skill_library_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+                /** @description the target space; none: organisation */
+                space_id?: string | null;
+                /** @description only this category */
+                category?: ("product" | "support" | "marketing" | "sales" | "data" | "people" | "operations" | "engineering" | "design" | "finance" | "legal" | "productivity") | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_LibraryEntryOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adopt_from_library_api_skill_library_adopt_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LibraryAdoptIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryAdoptOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_library_entry_api_skill_library__name__get: {
+        parameters: {
+            query?: {
+                /** @description the target space; none: organisation */
+                space_id?: string | null;
+            };
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryEntryDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    refresh_from_library_api_skill_library__name__refresh_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LibraryRefreshIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SkillDetailOut"];
                 };
             };
             /** @description Validation Error */

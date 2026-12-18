@@ -35,7 +35,7 @@ import { useTrashPage } from './trash/queries'
 import { useWiki } from './WikiContext'
 import { WikiError } from './WikiError'
 
-type Open = 'rename' | 'move' | 'trash' | null
+type Open = 'rename' | 'move' | 'trash' | 'aiLock' | null
 
 /** What one may do with the page; each action shown only with the right for it. */
 export function PageActions({ page }: { page: WikiPage }) {
@@ -118,7 +118,9 @@ export function PageActions({ page }: { page: WikiPage }) {
             {canLockAi && (
               <>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem onSelect={() => aiLock.mutate(!page.no_ai)}>
+                <DropdownMenuItem
+                  onSelect={() => (page.no_ai ? aiLock.mutate(false) : setOpen('aiLock'))}
+                >
                   {page.no_ai ? <Bot aria-hidden /> : <BotOff aria-hidden />}
                   {page.no_ai ? t('ai.lock.unlockPage') : t('ai.lock.lockPage')}
                 </DropdownMenuItem>
@@ -137,12 +139,25 @@ export function PageActions({ page }: { page: WikiPage }) {
         </DropdownMenu>
       </div>
       <WikiError error={publish.error} />
-      <WikiError error={aiLock.error} />
+      {open !== 'aiLock' && <WikiError error={aiLock.error} />}
       {abilities.edit && (
         <>
           <RenamePageDialog page={page} open={open === 'rename'} onOpenChange={close} />
           <MovePageDialog page={page} open={open === 'move'} onOpenChange={close} />
         </>
+      )}
+      {canLockAi && (
+        <ConfirmDialog
+          open={open === 'aiLock'}
+          title={t('ai.lock.confirmTitle')}
+          text={t('ai.lock.confirmText')}
+          confirmLabel={t('ai.lock.lockPage')}
+          pending={aiLock.isPending}
+          error={aiLock.error}
+          errorView={<WikiError error={aiLock.error} />}
+          onOpenChange={close}
+          onConfirm={() => aiLock.mutate(true, { onSuccess: () => setOpen(null) })}
+        />
       )}
       {abilities.trash && (
         <ConfirmDialog

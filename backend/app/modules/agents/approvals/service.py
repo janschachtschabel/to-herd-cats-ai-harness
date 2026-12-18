@@ -9,7 +9,8 @@ addressed to.
 Who decides or answers: only that person (403 `approval.not_addressed`,
 `question.not_addressed` for others who see it), and for an approval only while they
 may do it themselves now: the tool's action (`ToolSpec.action`) in each object's
-space, with their own rights (403 `approval.not_permitted`). A personal release is
+space, with their own rights (403 `approval.not_permitted`; a mail from a person's
+own mailbox only its owner, `shown.may_release`). A personal release is
 approved only while its card can show its content in full (409
 `approval.not_shown_in_full`, `shown.py`).
 
@@ -42,12 +43,13 @@ from app.modules.agents.approvals.models import (
     RunQuestion,
 )
 from app.modules.agents.approvals.repository import WaitedRepository
-from app.modules.agents.approvals.shown import PAGE_TOOLS, shown_in_full
+from app.modules.agents.approvals.shown import PAGE_TOOLS, mail_of, may_release, shown_in_full
 from app.modules.agents.control_repository import ControlRepository
 from app.modules.agents.run_models import Run, RunState
 from app.modules.agents.runs import RunService
 from app.modules.agents.toolbox import external
 from app.modules.agents.toolbox.catalog import CATALOG
+from app.modules.mail import approval_view
 from app.modules.proposals import rules
 from app.modules.wiki import diffing
 from app.modules.wiki.visibility import PageReader
@@ -60,6 +62,7 @@ class Shown[T]:
     row: T
     run: Run
     addressed: bool  # the caller is the person it asks
+    mail: approval_view.Shown | approval_view.Stale | None = None  # a `send_mail`'s mail
 
 
 class ApprovalService:
@@ -67,7 +70,12 @@ class ApprovalService:
         self.session = session
 
     async def get(self, actor: Actor, approval_id: uuid.UUID) -> Shown[Approval]:
-        return await _shown(self.session, actor, Approval, approval_id, "approval")
+        """The approval; for the person asked, a waiting `send_mail`'s mail (task 19)."""
+        shown = await _shown(self.session, actor, Approval, approval_id, "approval")
+        if not shown.addressed:
+            return shown
+        mail = await mail_of(self.session, actor, shown.row)
+        return Shown(shown.row, shown.run, True, mail)
 
     async def mine(
         self, actor: Actor, state: ApprovalState | None, params: PageParams
@@ -117,6 +125,8 @@ class ApprovalService:
                 space_id = subject.get("space_id")
                 if space_id and not await can(self.session, actor, action, uuid.UUID(space_id)):
                     raise Forbidden(code="approval.not_permitted")
+        if approve and not await may_release(self.session, actor, approval):
+            raise Forbidden(code="approval.not_permitted")  # a mail: her mailbox alone
         if (
             approve
             and approval.personal

@@ -1,38 +1,29 @@
-/** The actions the backend writes (Task 8), for the filter and their labels. */
-export const AUDIT_ACTIONS = [
-  'user.created',
-  'user.updated',
-  'user.password_changed',
-  'user.signed_out',
-  'user.session_ended',
-  'user.deactivated',
-  'user.reactivated',
-  'group.created',
-  'group.updated',
-  'group.deleted',
-  'group.member_added',
-  'group.member_removed',
-  'space.created',
-  'space.updated',
-  'space.member_set',
-  'space.member_removed',
-  'space.admin_access',
-  'dm.admin_lookup',
-  'dm.admin_access',
-  'message.moderated',
-] as const
-
 /** How names and values of details are shown; the identity by default. */
 export interface DetailWords {
   key: (key: string) => string
   value: (key: string, value: string) => string
+  /** A switch's value (`true`/`false`), e.g. „an“/„aus“. */
+  flag?: (on: boolean) => string
 }
 
 const AS_IS: DetailWords = { key: (key) => key, value: (_key, value) => value }
 
+function isChange(value: object): value is { from?: unknown; to?: unknown } {
+  const keys = Object.keys(value)
+  return keys.length > 0 && keys.every((key) => key === 'from' || key === 'to')
+}
+
+/** One value: a switch in words, a change `{from, to}` as `from → to`, a list joined,
+ *  any other object as JSON (Task 7's A3). */
 function show(key: string, value: unknown, words: DetailWords): string {
   if (value === null || value === undefined) return '–'
-  return typeof value === 'object' ? JSON.stringify(value) : words.value(key, String(value))
+  if (typeof value === 'boolean') return words.flag ? words.flag(value) : String(value)
+  if (Array.isArray(value)) return value.map((item) => show(key, item, words)).join(', ') || '–'
+  if (typeof value === 'object') {
+    if (isChange(value)) return `${show(key, value.from, words)} → ${show(key, value.to, words)}`
+    return JSON.stringify(value)
+  }
+  return words.value(key, String(value))
 }
 
 /** An entry's details as one short line, e.g. `name: A → B, role: editor`. Ids of

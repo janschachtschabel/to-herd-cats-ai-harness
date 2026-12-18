@@ -79,11 +79,31 @@ x-api-env: &api-env
   HERD_OIDC_RATE_PER_MINUTE: ${HERD_OIDC_RATE_PER_MINUTE:-30}
   # The administration's archive uploads (docs/SICHERUNG.md), in bytes.
   HERD_BACKUP_UPLOAD_MAX_BYTES: ${HERD_BACKUP_UPLOAD_MAX_BYTES:-2147483648}
+  # The backup service's plan, read here only to show it (Verwaltung → Sicherung, System).
+  HERD_BACKUP_SCHEDULE: ${HERD_BACKUP_SCHEDULE:-30 2 * * *}
+  HERD_BACKUP_KEEP_DAILY: ${HERD_BACKUP_KEEP_DAILY:-7}
+  HERD_BACKUP_KEEP_WEEKLY: ${HERD_BACKUP_KEEP_WEEKLY:-4}
+  HERD_BACKUP_KEEP_MONTHLY: ${HERD_BACKUP_KEEP_MONTHLY:-6}
+  # Whether an owner may load the demo data (docs/SICHERUNG.md, „Demo-Daten“).
+  HERD_DEMO_ENABLED: ${HERD_DEMO_ENABLED:-true}
+  # Whether a fresh installation may be set up in the browser at /setup (docs/ANMELDUNG.md);
+  # here the first owner comes from HERD_BOOTSTRAP_ADMIN_*, so it never opens.
+  HERD_SETUP_ENABLED: ${HERD_SETUP_ENABLED:-true}
   # Calendar imports (docs/KALENDER.md): largest .ics file in bytes, CPU seconds to read it;
   # private hosts a subscription's address may name (checked when it is given).
   HERD_CALENDAR_IMPORT_MAX_BYTES: ${HERD_CALENDAR_IMPORT_MAX_BYTES:-5242880}
   HERD_CALENDAR_PARSE_CPU_SECONDS: ${HERD_CALENDAR_PARSE_CPU_SECONDS:-20}
   HERD_CALENDAR_ALLOWED_HOSTS: ${HERD_CALENDAR_ALLOWED_HOSTS:-}
+  # Google Drive (docs/DRIVE.md): the most of a file a page is made from, in bytes.
+  HERD_DRIVE_READ_MAX_BYTES: ${HERD_DRIVE_READ_MAX_BYTES:-5242880}
+  # E-mail (docs/MAIL.md): private or other-port mail servers (names or CIDR), the largest
+  # mail and attachment, how much of a mail is fetched to show it, the reader's CPU
+  # seconds, sends per mailbox and 24 hours. The worker takes the same values.
+  HERD_MAIL_ALLOWED_HOSTS: ${HERD_MAIL_ALLOWED_HOSTS:-}
+  HERD_MAIL_MAX_BYTES: ${HERD_MAIL_MAX_BYTES:-26214400}
+  HERD_MAIL_TEXT_FETCH_BYTES: ${HERD_MAIL_TEXT_FETCH_BYTES:-2097152}
+  HERD_MAIL_PARSE_CPU_SECONDS: ${HERD_MAIL_PARSE_CPU_SECONDS:-10}
+  HERD_MAIL_SEND_PER_DAY: ${HERD_MAIL_SEND_PER_DAY:-200}
 
 # AI keys for the processes that call providers: the API nodes (connection tests, model
 # lists) and the worker (agent runs). See compose.yml.
@@ -203,6 +223,22 @@ services:
       HERD_CALENDAR_ALLOWED_HOSTS: ${HERD_CALENDAR_ALLOWED_HOSTS:-}
       HERD_CALENDAR_SUBSCRIPTION_MINUTES: ${HERD_CALENDAR_SUBSCRIPTION_MINUTES:-60}
       HERD_CALENDAR_SYNC_MINUTES: ${HERD_CALENDAR_SYNC_MINUTES:-5}
+      # Google Drive (docs/DRIVE.md): agents read files (read_drive_file) with the API's
+      # limit, at most HERD_DRIVE_MAX_READS_PER_RUN Drive calls a run.
+      HERD_DRIVE_READ_MAX_BYTES: ${HERD_DRIVE_READ_MAX_BYTES:-5242880}
+      HERD_DRIVE_MAX_READS_PER_RUN: ${HERD_DRIVE_MAX_READS_PER_RUN:-30}
+      # E-mail (docs/MAIL.md): the intake of team mailboxes polls every
+      # HERD_MAIL_POLL_MINUTES and reads mails as the API does; agents read and send
+      # (at most HERD_MAIL_MAX_READS_PER_RUN and HERD_MAIL_MAX_SENDS_PER_RUN a run) within
+      # the mailbox's HERD_MAIL_SEND_PER_DAY. Same values as the API's.
+      HERD_MAIL_ALLOWED_HOSTS: ${HERD_MAIL_ALLOWED_HOSTS:-}
+      HERD_MAIL_MAX_BYTES: ${HERD_MAIL_MAX_BYTES:-26214400}
+      HERD_MAIL_TEXT_FETCH_BYTES: ${HERD_MAIL_TEXT_FETCH_BYTES:-2097152}
+      HERD_MAIL_PARSE_CPU_SECONDS: ${HERD_MAIL_PARSE_CPU_SECONDS:-10}
+      HERD_MAIL_SEND_PER_DAY: ${HERD_MAIL_SEND_PER_DAY:-200}
+      HERD_MAIL_POLL_MINUTES: ${HERD_MAIL_POLL_MINUTES:-5}
+      HERD_MAIL_MAX_READS_PER_RUN: ${HERD_MAIL_MAX_READS_PER_RUN:-50}
+      HERD_MAIL_MAX_SENDS_PER_RUN: ${HERD_MAIL_MAX_SENDS_PER_RUN:-5}
       # Mirror copies carry the address of their event here (docs/KALENDER.md).
       HERD_PUBLIC_URL: ${HERD_PUBLIC_URL:-}
     env_file: *ai-keys

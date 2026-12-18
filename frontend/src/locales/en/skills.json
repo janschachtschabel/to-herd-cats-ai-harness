@@ -74,7 +74,7 @@
       "description": "A SKILL.md, or a ZIP of skill folders (one SKILL.md per folder).",
       "safe": "Nothing in a skill is run: only the text of the SKILL.md is taken.",
       "file": "File (SKILL.md or ZIP)",
-      "fileHint": "At most 10 MB.",
+      "fileHint": "A SKILL.md or a ZIP file with folders that each hold a SKILL.md; at most 10 MB. Existing names are not overwritten.",
       "submit": "Import",
       "created_one": "{{count}} skill created",
       "created_other": "{{count}} skills created",
@@ -131,6 +131,56 @@
         "takeProposed": "Take the proposal",
         "submit": "Accept this text"
       }
+    },
+    "library": {
+      "open": "From library …",
+      "title": "Skill library",
+      "description": "Skills shipped for agents. The skills you pick are made here as your own skills; assigning them stays a manual step.",
+      "safe": "A skill is only text with instructions. It gives an agent no rights and no tools; nothing in it is run.",
+      "empty": "The library is empty.",
+      "preview": "View",
+      "previewOf": "View {{title}}",
+      "back": "Back to the list",
+      "english": "The instructions are in English: they address the language model.",
+      "source": "Licence {{license}}, adapted from {{path}} (as of {{commit}}).",
+      "sourceLink": "Source",
+      "adopt_one": "Adopt {{count}} skill",
+      "adopt_other": "Adopt {{count}} skills",
+      "adopted_one": "{{count}} skill adopted.",
+      "adopted_other": "{{count}} skills adopted.",
+      "skipped_one": "{{count}} not adopted:",
+      "skipped_other": "{{count}} not adopted:",
+      "assignHint": "Adopted skills are not assigned to any agent yet. Assign them in the agent's view.",
+      "differs": "A skill of this name with other text exists here.",
+      "refresh": "Bring to the library's state …",
+      "refreshQuestion": "The existing skill's description and instructions are replaced by the library's (as a new version; the old one stays in the version list).",
+      "refreshConfirm": "Yes, bring to the library's state",
+      "refreshed": "The skill now matches the library.",
+      "state": {
+        "available": "available",
+        "adopted": "adopted",
+        "differs": "differs",
+        "archived": "archived"
+      },
+      "reasons": {
+        "exists": "A skill of this name exists here already; it stays unchanged.",
+        "archived": "An archived skill carries this name; it stays unchanged.",
+        "unknown": "The library has no such skill."
+      },
+      "categories": {
+        "product": "Product",
+        "support": "Customer support",
+        "marketing": "Marketing",
+        "sales": "Sales",
+        "data": "Data",
+        "people": "People",
+        "operations": "Operations",
+        "engineering": "Engineering",
+        "design": "Design",
+        "finance": "Finance",
+        "legal": "Legal",
+        "productivity": "Productivity"
+      }
     }
   },
   "errors": {
@@ -152,6 +202,10 @@
       "no_change": "The proposal changes nothing in the skill.",
       "invalid_reason": "The reason is missing or too long (at most 300 characters).",
       "bad_author": "Only an agent or the acting person can make this proposal."
+    },
+    "skill_library": {
+      "not_found": "The library has no such skill.",
+      "name_mismatch": "The skill's name differs from the library entry's."
     }
   }
 }

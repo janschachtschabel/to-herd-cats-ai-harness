@@ -1,6 +1,7 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { api, unwrap, type Schemas } from '@/lib/api'
 import { retryCalendar } from '../queries'
+import { FREE_SLOTS_ROOT, FREEBUSY_ROOT } from '../keys'
 
 export type FreeSlotsIn = Omit<Schemas['FreeSlotsIn'], 'cursor'>
 
@@ -31,7 +32,7 @@ const freeBusyKey = (
   exceptEvent: LeftOut | undefined,
 ) =>
   [
-    'calendar-freebusy',
+    FREEBUSY_ROOT,
     people,
     from,
     to,
@@ -74,7 +75,7 @@ export function useFreeBusy(
  *  each `round` (a press of the button) asks afresh, and nothing is kept after. */
 export function useFreeSlots(input: FreeSlotsIn | null, round = 0) {
   return useInfiniteQuery({
-    queryKey: ['calendar-free-slots', input, round] as const,
+    queryKey: [FREE_SLOTS_ROOT, input, round] as const,
     queryFn: async ({ pageParam }) =>
       unwrap(
         await api.POST('/api/calendar/free-slots', {

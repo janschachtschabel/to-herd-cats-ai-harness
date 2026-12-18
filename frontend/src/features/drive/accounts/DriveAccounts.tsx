@@ -1,6 +1,7 @@
 import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useMe } from '@/features/auth/queries'
+import { SwitchedOff } from '@/features/shared/help/SwitchedOff'
 import { ErrorState, LoadingState } from '@/features/shared/states'
 import { driveAbilities } from '../abilities'
 import { useDriveAccounts, type DriveAccount } from '../queries'
@@ -25,7 +26,17 @@ export function DriveAccounts() {
   const abilities = driveAbilities(useMe(), null)
   const accounts = useDriveAccounts()
   const mine = (accounts.data ?? []).filter((account) => account.ownership === 'person')
-  if (!abilities.connect && mine.length === 0) return null
+  if (!abilities.connect && mine.length === 0) {
+    // Texts elsewhere send people here; say why there is nothing (review row P4).
+    return (
+      <section aria-labelledby={`${id}-title`} className="mt-8 flex flex-col gap-3 border-t pt-6">
+        <h2 id={`${id}-title`} className="text-base font-semibold">
+          {t('drive.accounts.title')}
+        </h2>
+        <SwitchedOff area="drive" />
+      </section>
+    )
+  }
   return (
     <section aria-labelledby={`${id}-title`} className="mt-8 flex flex-col gap-3 border-t pt-6">
       <div>

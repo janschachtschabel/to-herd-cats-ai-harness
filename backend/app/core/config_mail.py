@@ -30,14 +30,18 @@ class MailSettings(BaseSettings):
     # mail is `mail.too_costly` (API and worker).
     mail_parse_cpu_seconds: int = Field(default=10, ge=1, le=300)
     # Mails one mailbox may send in 24 hours (task 13, decision 15), counted from the
-    # moment each send began (`mail_draft.sending_at`: unknown outcomes count too),
-    # beside the fixed 10 in 10 minutes; beyond either 429 `mail.send_limited` (API).
+    # moment each send began (`mail_send_attempt`: unknown outcomes and resends count
+    # too), beside the fixed 10 in 10 minutes; beyond either 429 `mail.send_limited`
+    # (API; since task 19 the worker too, for an agent's `send_mail`).
     mail_send_per_day: int = Field(default=200, ge=1, le=10_000)
     # Task 15b (worker): how often a team mailbox with the intake on is asked for news.
     mail_poll_minutes: int = Field(default=5, ge=1, le=1_440)
     # Task 18 (worker): how often one agent's run may ask a mailbox (`search_mail`,
     # `read_mail` together); then the run reads no more mail.
     mail_max_reads_per_run: int = Field(default=50, ge=1, le=1_000)
+    # Task 19 (worker): how many mails one agent's run may send (`send_mail`, each
+    # after the person's release); then it sends no more.
+    mail_max_sends_per_run: int = Field(default=5, ge=1, le=100)
     # Mail servers inside the company network, or on a port other than 993, 143, 465
     # and 587: host names or private networks (CIDR), comma separated, that an IMAP or
     # SMTP host may be or resolve to (`core/egress_tcp.py`, `core/egress_allowance.py`);

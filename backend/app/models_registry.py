@@ -4,6 +4,7 @@ from app.core.models_base import Base
 from app.core.outbox import EventDelivery, EventOutbox
 from app.core.ratelimit import RateLimitHit
 from app.core.storage_tombstone_repository import StorageTombstone
+from app.demo.models import DemoLoad
 from app.modules.agents.approvals.models import Approval, RunQuestion
 from app.modules.agents.memory_models import AgentMemory
 from app.modules.agents.models import Agent, AgentTool
@@ -44,10 +45,10 @@ from app.modules.mail.ref_models import MailRef
 from app.modules.maintenance.models import Maintenance
 from app.modules.mcp_servers.models import McpServer, McpServerTool
 from app.modules.mcp_tools.models import McpCall
+from app.modules.messaging.inspection_models import DmInspection
 from app.modules.messaging.models import (
     Conversation,
     ConversationParticipant,
-    DmInspection,
     Message,
 )
 from app.modules.messaging.notification_models import Notification
@@ -56,6 +57,7 @@ from app.modules.oauth.models import OAuthClient, OAuthFlow
 from app.modules.oidc.models import OidcFlow, OidcProvider, UserIdentity
 from app.modules.orgs.models import Organization
 from app.modules.proposals.models import PageProposal
+from app.modules.setup.models import InstallationSetup
 from app.modules.skills.models import AgentSkill, Skill, SkillVersion
 from app.modules.skills.proposal_models import SkillProposal
 from app.modules.spaces.models import Space, SpaceMember
@@ -80,6 +82,7 @@ from app.modules.wiki.models import Attachment, Page, PageVersion
 
 __all__ = [
     "BackupRun",
+    "DemoLoad",
     "Maintenance",
     "StorageTombstone",
     "AccessToken",
@@ -153,6 +156,7 @@ __all__ = [
     "PageCollabState",
     "SkillProposal",
     "PageProposal",
+    "InstallationSetup",
     "PageVersion",
     "RateLimitHit",
     "Reaction",

@@ -1,6 +1,8 @@
+import { useId } from 'react'
 import type { UseFormReturn } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
+import { HelpRadio } from '@/features/shared/help/HelpRadio'
 import type { TokenValues } from './form'
 
 /** The spaces one may limit a token to: those its owner reads (an external agent: its
@@ -27,20 +29,13 @@ export function ModeFields({
     <fieldset className="flex flex-col gap-2">
       <legend className="mb-1 text-sm font-medium">{t('tokens.fields.mode')}</legend>
       {MODES.map((mode) => (
-        <label key={mode} className="flex items-start gap-2 text-sm">
-          <input
-            type="radio"
-            value={mode}
-            className="mt-1 accent-primary"
-            {...form.register('mode')}
-          />
-          <span>
-            <span className="font-medium">{t(`tokens.modes.${mode}`)}</span>
-            <span className="block text-xs text-muted-foreground">
-              {t(forAgent ? `tokens.modes.agentExplain.${mode}` : `tokens.modes.explain.${mode}`)}
-            </span>
-          </span>
-        </label>
+        <HelpRadio
+          key={mode}
+          value={mode}
+          {...form.register('mode')}
+          label={t(`tokens.modes.${mode}`)}
+          help={t(forAgent ? `tokens.modes.agentExplain.${mode}` : `tokens.modes.explain.${mode}`)}
+        />
       ))}
     </fieldset>
   )
@@ -57,6 +52,7 @@ export function ScopeFields({
   forAgent: boolean
 }) {
   const { t } = useTranslation()
+  const scopeId = useId()
   const scope = form.watch('scope')
   const chosen = form.watch('space_ids')
   const error = form.formState.errors.space_ids
@@ -67,12 +63,27 @@ export function ScopeFields({
   return (
     <fieldset className="flex flex-col gap-2">
       <legend className="mb-1 text-sm font-medium">{t('tokens.fields.scope')}</legend>
+      <p id={`${scopeId}-hint`} className="text-xs text-muted-foreground">
+        {t('tokens.scope.hint')}
+      </p>
       <label className="flex items-center gap-2 text-sm">
-        <input type="radio" value="all" className="accent-primary" {...form.register('scope')} />
+        <input
+          type="radio"
+          value="all"
+          className="accent-primary"
+          aria-describedby={`${scopeId}-hint`}
+          {...form.register('scope')}
+        />
         {forAgent ? t('tokens.scope.allAgent') : t('tokens.scope.all')}
       </label>
       <label className="flex items-center gap-2 text-sm">
-        <input type="radio" value="chosen" className="accent-primary" {...form.register('scope')} />
+        <input
+          type="radio"
+          value="chosen"
+          className="accent-primary"
+          aria-describedby={`${scopeId}-hint`}
+          {...form.register('scope')}
+        />
         {t('tokens.scope.chosen')}
       </label>
       {scope === 'chosen' && (

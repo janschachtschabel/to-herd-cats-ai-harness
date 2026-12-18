@@ -125,10 +125,10 @@ spec:
 {{- end }}
 ---
 # The worker: out only DNS and the database (the bundled PostgreSQL or, through
-# networkPolicy.egress, an external one), and AI providers through the policy of
-# networkPolicy.aiEgress; in only 9090 from internalFrom (metrics; the probes are
-# kubelet traffic). It never talks to the API or the collab process: live
-# updates reach the API pods through PostgreSQL (NOTIFY).
+# networkPolicy.egress, an external one), AI providers and Google through the policy of
+# networkPolicy.aiEgress and mail servers through mail.egress; in only 9090 from
+# internalFrom (metrics; the probes are kubelet traffic). It never talks to the API or
+# the collab process: live updates reach the API pods through PostgreSQL (NOTIFY).
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -223,6 +223,31 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: {{ include "herd.fullname" $ }}-ai-egress
+  labels:
+    {{- include "herd.labels" $ | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "herd.selectorLabels" $ | nindent 6 }}
+    matchExpressions:
+      - key: app.kubernetes.io/component
+        operator: In
+        values: [api, worker]
+  policyTypes: [Egress]
+  egress:
+    {{- toYaml . | nindent 4 }}
+{{- end }}
+{{- with .Values.mail.egress }}
+---
+# Mail servers (IMAP 993/143, SMTP 465/587; docs/MAIL.md): the API pods connect, check,
+# read and send, the worker polls team mailboxes and runs agents that read and send.
+# IMAP and SMTP never go through HERD_AI_EGRESS_PROXY, so networkPolicy.aiEgress does not
+# cover them (Gmail does: it is https). Empty, it is not rendered and no mail server is
+# reachable.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "herd.fullname" $ }}-mail-egress
   labels:
     {{- include "herd.labels" $ | nindent 4 }}
 spec:

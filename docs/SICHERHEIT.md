@@ -12,11 +12,11 @@ Anforderung der Stufen 1 und 2 hat unten eine Zeile; die Stufe 3 ist nicht gepr�
   Lizenz CC BY-SA 4.0. Die Spalte „Thema“ ist eine eigene deutsche Kurzfassung, nicht der
   Wortlaut; maßgeblich ist der Text des Standards zur jeweiligen Nummer.
 - Umfang: 345 Anforderungen, davon 253 in den Stufen 1 und 2 (70 L1, 183 L2).
-- Ergebnis: **197 erfüllt**, **52 nicht anwendbar**, **4 Lücke** (L1: 61 erfüllt,
-  9 nicht anwendbar, 0 Lücke; L2: 136 erfüllt, 43 nicht anwendbar, 4 Lücke). Mit
+- Ergebnis: **198 erfüllt**, **51 nicht anwendbar**, **4 Lücke** (L1: 61 erfüllt,
+  9 nicht anwendbar, 0 Lücke; L2: 137 erfüllt, 42 nicht anwendbar, 4 Lücke). Mit
   M9b Task 16 (TOTP) sind V6.4.4 und V6.5.1 bis V6.5.5 erfüllt, mit M9b Task 18
   V2.4.1, V7.3.1, V7.5.1, V7.5.2, V10.2.2, V12.3.1, V13.2.1 und V13.2.2, mit M10
-  Task 15 (CalDAV) V1.5.1. Die vier
+  Task 15 (CalDAV) V1.5.1, mit M11 (Mail) V1.3.11, das vorher nicht anwendbar war. Die vier
   übrigen Lücken sind dokumentierte Abweichungen (unten).
 - `backend/tests/test_security_doc.py` prüft, dass diese Liste jede Nummer genau einmal
   enthält, nur die drei Status nutzt und jede Lücke ihrer Frage (J3, J7 bis J14) und
@@ -94,7 +94,9 @@ Doku.
 **J8 – Eigene Sitzungen sehen und beenden (V7.5.2). Gebaut, M9b Task 18.**
 *Entscheidung:* bauen, im Profil: Liste der eigenen Sitzungen (Gerätehinweis aus dem
 gekürzten User-Agent, Anmeldezeit, letzte Nutzung aus J7) mit „Abmelden“ je Sitzung und
-„Alle anderen abmelden“; `GET/DELETE /api/auth/me/sessions` (paginiert, Audit).
+„Alle anderen abmelden“; `GET /api/auth/me/sessions` (paginiert),
+`DELETE /api/auth/me/sessions/{session_id}` und
+`POST /api/auth/me/sessions/sign-out-others` (beide mit Audit).
 
 **J9 – Erneute Anmeldung vor sensiblen Änderungen (V7.5.1). Gebaut, M9b Task 18.**
 *Entscheidung:* bauen. Vor dem Verknüpfen einer neuen OIDC-Identität im Profil fragt die
@@ -209,6 +211,12 @@ Hinweise:
   Eine Abfrage eines vollständigen Leak-Bestands (Have I Been Pwned, k-Anonymität) wäre
   ein Aufruf nach außen bei jedem Passwortwechsel und ist bewusst nicht eingebaut; über
   OIDC angemeldete Personen betrifft das nicht.
+- **H2 – Administratoren und Listen.** Das Öffnen eines fremden Team- oder persönlichen
+  Bereichs beim Namen wird vermerkt (`space.admin_access`), Listen über alle Bereiche
+  nicht: Die globale Suche ohne `space_id` und `GET /api/tickets` zeigen einer
+  Administratorin Inhalte solcher Bereiche ohne Audit-Eintrag (Entscheidung seit M1,
+  `tests/test_audit.py::test_admin_access_is_not_audited_for_lists`; Gesamt-Review
+  G1-1, [`BETRIEB.md`](BETRIEB.md#betriebshinweise)).
 
 ## Vertrauensbereich Collab-Prozess
 
@@ -312,7 +320,8 @@ Das Sitzungs-Cookie nehmen nur die öffentliche API (mit `/api/stream`) und das 
 (kein Cookie, eine Ablehnung ist immer dieselbe 401 ohne Körper), der interne Port nur
 das interne Token. Es gibt keine
 Standardkonten: das erste Konto entsteht nur aus `HERD_BOOTSTRAP_ADMIN_EMAIL` und
-`HERD_BOOTSTRAP_ADMIN_PASSWORD`.
+`HERD_BOOTSTRAP_ADMIN_PASSWORD` oder über die [Einrichtung](#einrichtung) mit dem
+Einrichtungscode, solange es keine Person gibt.
 
 **Schutz gegen Raten.** Je Client-Adresse (IPv6 je /64) höchstens 30 Versuche je Minute,
 je Adresse und E-Mail 5 Fehlversuche; gezählt in PostgreSQL über alle Knoten, ein
@@ -352,6 +361,46 @@ mit dem JWKS des Anbieters geprüft (nur RS256 und ES256), dazu `iss`, `aud`, `a
 `exp`, `iat`, `nbf` und `nonce`. Die App wertet `acr` und `amr` nicht aus und verlangt
 für keine Funktion eine bestimmte Stärke: eine OIDC-Anmeldung zählt wie ein Faktor; ob
 der Anbieter einen zweiten Faktor verlangt, entscheidet seine Verwaltung.
+
+### Einrichtung
+
+Eine frische Installation ohne Person öffnet unter `/setup` die Einrichtung
+([`ANMELDUNG.md`](ANMELDUNG.md#die-erste-person)). Sie ist der einzige Weg ohne
+Anmeldung, der ein Konto anlegt, und so gesichert:
+
+- **Code statt offener Tür.** Wer die Adresse zuerst erreicht, kommt ohne den
+  Einrichtungscode nicht weiter. Der Code sind die ersten 100 Bit von
+  HMAC-SHA-256 unter einem Schlüssel, den HKDF aus `HERD_SECRET_KEY` ableitet, über eine
+  zufällige Nonce in `installation_setup`; weder die Datenbank noch eine Sicherung
+  enthält etwas, das die Einrichtung öffnet. Verglichen wird in konstanter Zeit
+  (`setup/code.py`). Ohne `HERD_SECRET_KEY` bleibt die Einrichtung zu.
+- **Raten.** Falsche Codes zählen je Client-Adresse (IPv6 je /64) wie die Anmeldung,
+  `HERD_LOGIN_IP_RATE_LIMIT_PER_MINUTE` je Minute, gezählt in PostgreSQL über alle
+  Knoten (429 `setup.limited`). Bei 100 Bit trägt das auch ohne Grenze über alle
+  Adressen. Hinter einem Proxy zählt die Adresse nur richtig, wenn
+  `HERD_FORWARDED_ALLOW_IPS` ihn nennt ([`BETRIEB.md`](BETRIEB.md#betriebshinweise)).
+- **Der Code in der Ausgabe** ist eine begründete Ausnahme von „keine Geheimnisse in
+  Protokollen“: Jeder Start eines API-Prozesses schreibt, solange die Einrichtung offen
+  ist, zwei Zeilen `setup:` auf stdout, nie über das Logging (kein JSON-Eintrag, kein
+  OTLP-Export), in keinen Fehler, kein Audit und keine Antwort (`setup/notice.py`). Nur
+  wer den Server betreibt, liest diese Ausgabe, und der Code gilt nur bis zum Abschluss.
+  Wer die Ausgabe der Container vor der Einrichtung an einen fremden Dienst
+  weiterleitet, gibt ihn dorthin weiter: dann vorher einrichten oder die erste Person
+  aus der Umgebung anlegen und `HERD_SETUP_ENABLED=false` setzen.
+- **Für immer zu.** Mit der ersten Person (Einrichtung oder Umgebung) merkt sich die
+  Installation den Abschluss; danach antworten die schreibenden Einrichtungsrouten 404
+  `setup.not_found` vor jeder Prüfung des Inhalts, auch wenn später jede Person gelöscht
+  wird. Zwei gleichzeitige Abschlüsse: einer gewinnt, der andere hört 409
+  `setup.completed`. Ein Start vor der Migration öffnet nichts, bis die Tabellen da
+  sind; dann holt der Prozess beim ersten Aufruf einer Einrichtungsroute, einer
+  Anmeldung mit Passwort oder des Starts einer Anmeldung über einen Anbieter nach, was
+  ein Start danach täte (`setup.caught_up`, unter derselben Sperre); ein leicht zu
+  erratendes Passwort aus der Umgebung legt niemanden an, und er wartet weiter.
+- Die neue Inhaberin durchläuft dieselben Passwortregeln wie jedes Konto; der Abschluss
+  wird auditiert (`setup.completed`) und öffnet ihre Sitzung über dieselbe Übergabe wie
+  die Anmeldung (`auth/handover.py`).
+- Belegt in `tests/test_setup_code.py`, `test_setup_routes.py`, `test_setup_races.py`,
+  `test_setup_notice.py`, `test_setup_unmigrated.py` und `test_private_path_setup.py`.
 
 ## Sitzungen
 
@@ -422,12 +471,16 @@ von einem Admin zurücksetzen).
 | Worker | Adressen der Kalender-Abos | https über `core/egress.py` (optional über `HERD_AI_EGRESS_PROXY`) | keine; ein Schlüssel steckt allenfalls in der gespeicherten Adresse |
 | Worker (Abgleich), API (Kalender eines Kontos auflisten und verknüpfen) | Google Calendar API | https über `core/egress.py` (optional über `HERD_AI_EGRESS_PROXY`), keine Weiterleitungen | OAuth-Zugriffstoken der Person, nur an die Ursprünge ihres Zugangs (`calendar_sync.origin_refused` sonst, nichts gesendet) |
 | Worker (Abgleich), API (Suche, Verbinden, Kalender eines Kontos) | CalDAV-Server, die Personen nennen | https über `core/egress.py` (optional über `HERD_AI_EGRESS_PROXY`); `http://` nur zu einem Host aus `HERD_CALENDAR_ALLOWED_HOSTS`; höchstens 3 Weiterleitungen, jede neu geprüft | HTTP Basic mit dem App-Passwort der Person, nur an die bestätigten Ursprünge (`calendar_sync.href_outside` sonst, nichts gesendet); die Suche über `/.well-known/caldav` ohne Zugangsdaten |
+| API, Worker (Werkzeuge der Agenten) | Google Drive API, Gmail API | https über `core/egress.py` (optional über `HERD_AI_EGRESS_PROXY`), keine Weiterleitungen | OAuth-Zugriffstoken der Verbindung, nur an die Ursprünge ihres Zugangs (`google.origin_refused` sonst, nichts gesendet) |
+| API, Worker (Eingang, Werkzeuge der Agenten) | IMAP- und SMTP-Server der Postfächer | TCP über `core/egress_tcp.py` (nie über den Proxy), TLS oder STARTTLS; nur Ports 993, 143, 465, 587 und öffentliche Adressen, außer für Hosts aus `HERD_MAIL_ALLOWED_HOSTS`; im Chart `mail.egress` | Benutzername und Passwort des Postfachs als `AUTH PLAIN`, nur im verschlüsselten Kanal |
 | Worker | restic-Repository | Protokoll des Repositorys | `HERD_BACKUP_OFFSITE_PASSWORD` und Zugangsdaten des Speichers |
 | alle Prozesse | OTLP-Collector (optional) | `OTEL_EXPORTER_OTLP_ENDPOINT` | nach Betrieb |
 
 Ziele nach außen trägt die Verwaltung ein, mit zwei Ausnahmen aus dem Kalender:
 Moderatoren eines Bereichs tragen die Adressen ihrer Abos ein, und jede Person mit
 `calendar.sync` nennt den CalDAV-Server ihres Kontos (höchstens 30 solche Anfragen in
+10 Minuten); seit M11 nennen Personen und Moderatoren eines Bereichs die IMAP- und
+SMTP-Server ihrer Postfächer (geprüft wie oben, höchstens 10 Prüfungen je Person in
 10 Minuten). Die Egress-Sperre lässt nur https zu öffentlichen Adressen zu (private
 nur aus `HERD_MCP_ALLOWED_HOSTS`, `HERD_OIDC_ALLOWED_HOSTS` bzw.
 `HERD_CALENDAR_ALLOWED_HOSTS`, Metadaten-Adressen nie) und folgt keinen
@@ -439,8 +492,8 @@ Prüfung.
 | Klasse | Beispiele | Schutz |
 |---|---|---|
 | Anmeldegeheimnisse | Passwörter, Sitzungs-, Zugangs-, Feed- und Collab-Token, internes Token, `HERD_SECRET_KEY` | Nur Hash gespeichert (argon2id bzw. SHA-256) oder nur in der Umgebung; nie in Protokollen, URLs, Fehlern oder dem Audit; Zugangs- und Feed-Token einmal angezeigt |
-| Zugangsdaten Dritter | KI-Schlüssel, Client-Secrets, Token der Konnektoren; im Kalender die Adressen der Abos, CalDAV-App-Passwörter und Google-Token der Kalenderzugänge, Clientschlüssel der Google-Apps | `enc:` (Fernet) oder `env:`-Verweis; Klartext nur im Moment des Aufrufs und nur an den eingetragenen Ursprung; von einem Abo zeigt die App nur den Host, von einem Konto nie die Kennung (nur eine HMAC-Prüfsumme, `calendar_account.identity_digest`) |
-| Inhalte | Seiten, Nachrichten und DMs, Tickets, Anhänge, Läufe, Skills, Gedächtnis | Je Organisation, Rechte in SQL gefiltert; nie in Protokollen, Outbox, `NOTIFY` oder Metriken; an KI nur nach Richtlinie und `no_ai`; Admin-Einsicht in DMs nur auditiert; Sicherungen im Volume unverschlüsselt (Datenträger des Betriebs), offsite verschlüsselt |
+| Zugangsdaten Dritter | KI-Schlüssel, Client-Secrets, Token der Konnektoren; im Kalender die Adressen der Abos, CalDAV-App-Passwörter und Google-Token der Kalenderzugänge, Clientschlüssel der Google-Apps; seit M11 Passwörter der Postfächer und Google-Token für Drive und Gmail | `enc:` (Fernet) oder `env:`-Verweis; Klartext nur im Moment des Aufrufs und nur an den eingetragenen Ursprung; von einem Abo zeigt die App nur den Host, von einem Konto nie die Kennung (nur eine HMAC-Prüfsumme, `calendar_account.identity_digest`) |
+| Inhalte | Seiten, Nachrichten und DMs, Tickets, Anhänge, Läufe, Skills, Gedächtnis; seit M11 Mails (nie gespeichert, nur übernommene als Ticket oder Nachricht und Entwürfe) und Titel von Drive-Verweisen | Je Organisation, Rechte in SQL gefiltert; nie in Protokollen, Outbox, `NOTIFY` oder Metriken; an KI nur nach Richtlinie und `no_ai`; Admin-Einsicht in DMs nur auditiert; Sicherungen im Volume unverschlüsselt (Datenträger des Betriebs), offsite verschlüsselt |
 | Personenbezogene Stammdaten | Name, E-Mail, Rollen, OIDC-Subjekt, Adressen im Audit | Je Organisation; Protokolle nennen nur IDs; Aufbewahrung nach dem Katalog `core/retention.py` |
 | Betriebsdaten | Protokolle, Metriken, Traces | Nur IDs, Codes, Zahlen, Routen-Vorlagen; Pfade mit `code`/`state` sind vom Tracing ausgenommen |
 
@@ -503,17 +556,17 @@ Abmelden überall), steht zusätzlich im Audit-Log der Organisation (Datenbank, 
 | V1.2 | V1.2.7 | L2 | XPath-Injektion | nicht anwendbar | Kein XPath; XML (CalDAV, S3) wird als Baum gelesen, nie mit Ausdrücken aus Eingaben abgefragt. |
 | V1.2 | V1.2.8 | L2 | LaTeX-Injektion | nicht anwendbar | Kein LaTeX-Prozessor. |
 | V1.2 | V1.2.9 | L2 | Sonderzeichen in regulären Ausdrücken | erfüllt | Reguläre Ausdrücke werden nur aus Konstanten gebaut (`frontend/src/features/tickets/refs.ts`); Nutzereingaben gehen in Postgres-Volltextsuche (`websearch_to_tsquery`) oder LIKE mit Escape, nie in einen Regex. |
-| V1.3 | V1.3.1 | L1 | HTML aus WYSIWYG-Editoren | erfüllt | Der Live-Editor kennt nur das Schema `collab/schema.mjs` (ProseMirror verwirft alles andere, auch eingefügtes HTML: `collab/tables.mjs`), gespeichert wird Markdown; angezeigt ohne rohes HTML (react-markdown ohne rehype-raw). |
+| V1.3 | V1.3.1 | L1 | HTML aus WYSIWYG-Editoren | erfüllt | Der Live-Editor kennt nur das Schema `collab/schema.mjs` (ProseMirror verwirft alles andere, auch eingefügtes HTML: `collab/tables.mjs`), gespeichert wird Markdown; angezeigt ohne rohes HTML (react-markdown ohne rehype-raw). HTML aus Mails und Drive-Dateien (seit M11) wird nie als HTML weitergegeben: `core/html_text.py` macht daraus Text oder maskiertes Markdown (Skripte, Stile, Formulare, Medien samt Inhalt verworfen, Links nur `https`, `http`, `mailto`, Knoten und Tiefe gezählt). `tests/test_html_text.py`, `tests/test_mail_hostile.py`. |
 | V1.3 | V1.3.2 | L1 | Kein eval | erfüllt | Kein `eval`/`new Function` (zod `jitless`, CSP ohne `unsafe-eval`: `web/spa.py`, `tests/test_spa.py::test_csp_starts_from_self_and_forbids_framing`). |
 | V1.3 | V1.3.3 | L2 | Daten für gefährliche Ziele bereinigen | erfüllt | Längen- und Musterprüfung aller Eingaben (Pydantic-Schemas), NUL-Sperre (`core/nul_guard.py`), Argumentlisten für Kindprozesse, Egress-Prüfung für URLs. |
 | V1.3 | V1.3.4 | L2 | SVG-Inhalte | erfüllt | SVG und HTML werden als Anhang abgelehnt (`modules/wiki/filetypes.py`, `_MARKUP`; `docs/WIKI.md` Anhänge); `tests/test_wiki_filetypes.py`, `tests/test_wiki_attachments.py`. |
 | V1.3 | V1.3.5 | L2 | Markdown und andere Skriptsprachen | erfüllt | Markdown ohne rohes HTML und mit Link-Filter (`MarkdownContent.tsx`, `MessageMarkdown.tsx` und Tests); kein CSS/XSL/BBCode von Nutzern. |
-| V1.3 | V1.3.6 | L2 | SSRF | erfüllt | Jeder Aufruf nach außen (KI, MCP, OAuth, OIDC, Kalender-Abos, verknüpfte Kalender: Google und CalDAV) geht über `core/egress.py`: https, nur öffentliche Adressen (private nur per `HERD_MCP_ALLOWED_HOSTS`/`HERD_OIDC_ALLOWED_HOSTS`/`HERD_CALENDAR_ALLOWED_HOSTS`), Auflösung beim Verbinden geprüft, keine Weiterleitungen (Abos und CalDAV: höchstens drei, jede wie die erste geprüft; CalDAV-Zugangsdaten nur an die bestätigten Ursprünge, `caldav/hrefs.within`); Google nur an die Ursprünge des Zugangs. Ausnahme: CalDAV darf einen in `HERD_CALENDAR_ALLOWED_HOSTS` gelisteten Host auch über `http` erreichen (siehe V12.3.1). `tests/test_egress.py`, `test_egress_allowance.py`, `test_mcp_egress.py`, `test_calendar_subscription_fetch.py`, `test_caldav_hrefs.py`, `test_caldav_discovery.py`, `test_caldav_provider.py`, `test_google_provider.py`. |
+| V1.3 | V1.3.6 | L2 | SSRF | erfüllt | Jeder Aufruf nach außen (KI, MCP, OAuth, OIDC, Kalender-Abos, verknüpfte Kalender: Google und CalDAV) geht über `core/egress.py`: https, nur öffentliche Adressen (private nur per `HERD_MCP_ALLOWED_HOSTS`/`HERD_OIDC_ALLOWED_HOSTS`/`HERD_CALENDAR_ALLOWED_HOSTS`), Auflösung beim Verbinden geprüft, keine Weiterleitungen (Abos und CalDAV: höchstens drei, jede wie die erste geprüft; CalDAV-Zugangsdaten nur an die bestätigten Ursprünge, `caldav/hrefs.within`); Google (Kalender, Drive, Gmail) nur an die Ursprünge des Zugangs. IMAP und SMTP (seit M11) über `core/egress_tcp.py`: jede Adresse der Auflösung geprüft, genau die geprüfte gewählt, nur die Ports 993, 143, 465 und 587 und keine privaten Adressen, außer für einen in `HERD_MAIL_ALLOWED_HOSTS` gelisteten Host. Ausnahme: CalDAV darf einen in `HERD_CALENDAR_ALLOWED_HOSTS` gelisteten Host auch über `http` erreichen (siehe V12.3.1). `tests/test_egress_tcp.py::test_a_private_address_is_never_dialled`, `test_only_mail_ports_unless_the_host_is_allowed`, `tests/test_drive_client.py`, `tests/test_google_api.py`, `tests/test_egress.py`, `test_egress_allowance.py`, `test_mcp_egress.py`, `test_calendar_subscription_fetch.py`, `test_caldav_hrefs.py`, `test_caldav_discovery.py`, `test_caldav_provider.py`, `test_google_provider.py`. |
 | V1.3 | V1.3.7 | L2 | Template-Injektion | nicht anwendbar | Keine Template-Engine; Texte für Modelle werden als Daten gerahmt (`app/runtime/untrusted.py`), nicht als Vorlage ausgewertet. |
 | V1.3 | V1.3.8 | L2 | JNDI | nicht anwendbar | Kein Java/JNDI. |
 | V1.3 | V1.3.9 | L2 | Memcache | nicht anwendbar | Kein Memcache (Zustand nur in Postgres, ADR 0007). |
 | V1.3 | V1.3.10 | L2 | Formatstrings | erfüllt | Protokolle mit festen Nachrichten und `extra`-Feldern; keine Formatstrings aus Eingaben; i18next interpoliert nur benannte Werte, React kodiert. |
-| V1.3 | V1.3.11 | L2 | SMTP/IMAP-Injektion | nicht anwendbar | Die App versendet und liest keine E-Mails. |
+| V1.3 | V1.3.11 | L2 | SMTP/IMAP-Injektion | erfüllt | Seit M11 liest die App Postfächer (IMAP, Gmail) und sendet Entwürfe (SMTP, Gmail). Kopfzeilen schreibt nur `mail/mime/writing.compose`: ein Zeilenumbruch oder Steuerzeichen in einer Kopfzeile ist `mail.header_invalid`, Adressen nur als ASCII ohne `=?`, Namen und Betreff mit `=?` als eigene kodierte Wörter. SMTP spricht `MAIL`, `RCPT` und `DATA` Schritt für Schritt, der Umschlag sind genau die geprüften Empfänger (`wire/smtp_send.envelope`, `mail/outgoing.py`), der Text mit CRLF und verdoppelten führenden Punkten; IMAP-Befehle tragen Suchtexte und Ordnernamen nur als Literale, Kennungen nur in festen Formen (`mail/remote_ids.py`). `tests/test_mail_writing.py::test_a_line_break_in_a_header_is_refused`, `tests/test_mail_drafts.py::test_a_line_break_in_a_header_is_refused`, `tests/test_mail_imap.py::test_a_remote_id_with_a_line_break_is_refused`, `tests/test_mail_smtp.py::test_exactly_the_given_recipients_and_the_mailboxs_sender_reach_the_server`. |
 | V1.4 | V1.4.1 | L2 | Speichersichere Strings | nicht anwendbar | Kein eigener nativer Code (Python, TypeScript). |
 | V1.4 | V1.4.2 | L2 | Ganzzahlüberläufe | erfüllt | Zahlen mit Grenzen in den Schemas (`ge`/`le`, z. B. `limit` ≤ 100, Generation ≤ 9 Ziffern in `web/collab_proxy.py`); Python-Ganzzahlen laufen nicht über. |
 | V1.4 | V1.4.3 | L2 | Freigabe von Speicher | nicht anwendbar | Speicherverwaltung durch Python/Node; kein eigener nativer Code. |
@@ -526,7 +579,7 @@ Abmelden überall), steht zusätzlich im Audit-Log der Organisation (Datenbank, 
 |---|---|---|---|---|---|
 | V2.1 | V2.1.1 | L1 | Eingaberegeln dokumentiert | erfüllt | Das OpenAPI-Dokument (`frontend/openapi.json`, geprüft mit `npm run check:api`) beschreibt jedes Feld mit Typ, Länge, Muster und Grenzen; Abschnitt „Eingaben und Grenzen“. |
 | V2.1 | V2.1.2 | L2 | Zusammenhänge kombinierter Daten dokumentiert | erfüllt | Spezifikation und Bedienungsdokus (Ticket-Hierarchie, Sprint gehört zum Bereich, Statuskategorien: `docs/TICKETS.md`; Bereichsrollen: `docs/WIKI.md`). |
-| V2.1 | V2.1.3 | L2 | Grenzen der Geschäftslogik dokumentiert | erfüllt | Abschnitt „Eingaben und Grenzen“ dieses Dokuments, Einstellungen in `README.md`, `docs/AGENTEN.md`, `docs/MCP.md`, `docs/STECKBRIEF.md`. |
+| V2.1 | V2.1.3 | L2 | Grenzen der Geschäftslogik dokumentiert | erfüllt | Abschnitt „Eingaben und Grenzen“ dieses Dokuments, Einstellungen in `docs/KONFIGURATION.md`, `docs/AGENTEN.md`, `docs/MCP.md`, `docs/STECKBRIEF.md`. |
 | V2.2 | V2.2.1 | L1 | Positive Prüfung aller Eingaben | erfüllt | Jede Route nimmt Pydantic-Schemas mit Typ, Länge, Muster, Aufzählung (`extra="forbid"` bei Änderungen); `tests/test_errors.py`, `tests/test_nul_input.py`, `tests/test_hostile_cursors.py`. Im Frontend lassen die Routen nur geprüfte Suchparameter durch (`frontend/src/app/router/search.ts`, `search.test.ts`). |
 | V2.2 | V2.2.2 | L1 | Prüfung auf vertrauenswürdiger Schicht | erfüllt | Prüfung in Schemas und Services des Backends; das Frontend leitet seine zod-Schemas nur aus `openapi.json` ab (Bequemlichkeit, keine Sicherheitsgrenze). |
 | V2.2 | V2.2.3 | L2 | Kombinationen plausibel | erfüllt | Services prüfen Zusammenhänge (Sprint gehört zum Bereich per Fremdschlüssel `(sprint_id, space_id)`, Hierarchie, Generation der Live-Bearbeitung); z. B. `tests/test_sprints*.py`, `tests/test_collab_grants.py`. |
@@ -587,7 +640,7 @@ Abmelden überall), steht zusätzlich im Audit-Log der Organisation (Datenbank, 
 | V5.3 | V5.3.2 | L1 | Pfade nicht aus Dateinamen | erfüllt | Speicherschlüssel `attachments/<org_id>/<sha256>` (`core/storage.py`); der Name ist nur Metadatum. SPA-Pfade ohne `..`/Symlinks (`web/spa.py`, `tests/test_spa.py`). |
 | V5.4 | V5.4.1 | L2 | Dateiname im Content-Disposition | erfüllt | Immer `Content-Disposition` mit dem gespeicherten Namen (`core/downloads.content_disposition`); Namen aus der Anfrage werden ignoriert. |
 | V5.4 | V5.4.2 | L2 | Dateinamen kodiert (RFC 6266) | erfüllt | ASCII-Ersatz ohne Anführungszeichen und Steuerzeichen plus `filename*=UTF-8''…` (`core/downloads.py`). |
-| V5.4 | V5.4.3 | L2 | Virenscan | Lücke | Optional gebaut (M9b Task 18, J11): mit `HERD_CLAMAV_ADDRESS` prüft ein `clamd` des Betriebs Anhänge, Wiki- und Skill-Importe vor dem Speichern, fail closed, ohne offene Datenbankverbindung während des Scans; hochgeladene Sicherungsarchive (nur Owner, Datenbankabzug) bleiben ungeprüft (`core/virus_scan.py`; `tests/test_virus_scan.py::test_an_infected_upload_is_refused`, `test_an_unreachable_scanner_refuses_uploads_when_configured`; `tests/test_virus_scan_connection.py`). Standard aus: ohne eingestellten Scanner dokumentierte Abweichung (Entscheidung des Betriebs). |
+| V5.4 | V5.4.3 | L2 | Virenscan | Lücke | Optional gebaut (M9b Task 18, J11): mit `HERD_CLAMAV_ADDRESS` prüft ein `clamd` des Betriebs Anhänge, Wiki- und Skill-Importe vor dem Speichern, fail closed, ohne offene Datenbankverbindung während des Scans; seit M11 auch jeden Anhang einer Mail, bevor er heruntergeladen wird (`mail/attachments.py`, `tests/test_mail_inbox.py::test_an_attachment_is_spooled_cut_by_the_child_scanned_and_always_a_download`); hochgeladene Sicherungsarchive (nur Owner, Datenbankabzug) bleiben ungeprüft (`core/virus_scan.py`; `tests/test_virus_scan.py::test_an_infected_upload_is_refused`, `test_an_unreachable_scanner_refuses_uploads_when_configured`; `tests/test_virus_scan_connection.py`). Standard aus: ohne eingestellten Scanner dokumentierte Abweichung (Entscheidung des Betriebs). |
 
 ### V6 Authentication
 
@@ -609,7 +662,7 @@ Abmelden überall), steht zusätzlich im Audit-Log der Organisation (Datenbank, 
 | V6.2 | V6.2.11 | L2 | Kontextwörter verhindern | erfüllt | Produkt, Organisation, E-Mail (lokaler Teil, Domain), Name (`core/password_check.context_words`); auch für das Passwort der ersten Inhaberin aus `HERD_BOOTSTRAP_ADMIN_PASSWORD` (sonst bricht der Start ab). `tests/test_password_guessing.py::test_a_guessable_new_password_is_refused`, `tests/test_bootstrap_password.py`. |
 | V6.2 | V6.2.12 | L2 | Gegen geleakte Passwörter prüfen | erfüllt | Die Liste aus V6.2.4 stammt aus Leak-Sammlungen (Top-Million von Pwdb-Public). Nicht abgefragt wird ein vollständiger Leak-Bestand (etwa Have I Been Pwned per k-Anonymität): das wäre ein Aufruf nach außen bei jedem Passwortwechsel (Hinweis H1). |
 | V6.3 | V6.3.1 | L1 | Schutz gegen Credential Stuffing umgesetzt | erfüllt | `auth/service.py` (Grenzen je Adresse und je Adresse+Konto, Dummy-Hash bei unbekannten Konten), OIDC je Adresse. `tests/test_login_limits.py`, `tests/test_auth.py::test_login_is_rate_limited`. Der zweite Faktor: 5 falsche Codes je Minute, 10 in 24 Stunden sperren ihn für eine Stunde (`totp/factor.py`). `tests/test_totp_lock.py`. |
-| V6.3 | V6.3.2 | L1 | Keine Standardkonten | erfüllt | Das erste Konto entsteht nur aus `HERD_BOOTSTRAP_ADMIN_EMAIL`/`_PASSWORD` (Compose verlangt beide, kein Standardwert). `tests/test_auth.py::test_bootstrap_without_credentials_creates_nothing`. |
+| V6.3 | V6.3.2 | L1 | Keine Standardkonten | erfüllt | Das erste Konto entsteht nur aus `HERD_BOOTSTRAP_ADMIN_EMAIL`/`_PASSWORD` (Compose verlangt das Passwort, kein Standardwert) oder, solange es niemanden gibt, über die [Einrichtung](#einrichtung) mit dem Einrichtungscode (100 Bit aus `HERD_SECRET_KEY`, falsche Codes je Adresse begrenzt, danach für immer zu). `tests/test_auth.py::test_bootstrap_without_credentials_creates_nothing`, `tests/test_setup_routes.py::test_the_31st_wrong_code_from_one_address_is_429`, `::test_after_the_completion_both_posts_are_404`. |
 | V6.3 | V6.3.3 | L2 | Mehr-Faktor-Anmeldung | Lücke | TOTP gibt es für jede Person mit Passwort (M9b Task 16, `totp/`), aber freiwillig: Jans Antwort J3 (nur optional, auch für Owner und Admins). Über OIDC leistet den zweiten Faktor der Anbieter. Dokumentierte Abweichung. |
 | V6.3 | V6.3.4 | L2 | Keine undokumentierten Wege, gleiche Stärke | erfüllt | Abschnitt „Anmeldung“ nennt alle Wege; `/mcp` nimmt nur Zugangstoken, der Abruf eines Feeds nur sein Feed-Token, `/internal` nur das interne Token, alles andere nur die Sitzung. Wer TOTP eingeschaltet hat, gibt den Code nach dem Passwort und nach einem OIDC-Anbieter, und für jedes neue Zugangstoken und jeden neuen Feed (`totp/gate.py`). Ein Feed-Token zählt Fehlversuche wie die Anmeldung und antwortet auf jede Ablehnung gleich (`calendars/feed_auth.py`). `tests/test_totp_oidc.py`, `tests/test_totp_tokens.py`, `tests/test_calendar_feeds.py`, `tests/test_calendar_feed_fetch.py`. |
 | V6.4 | V6.4.1 | L1 | Erstpasswörter | nicht anwendbar | Das System erzeugt keine Erstpasswörter oder Aktivierungscodes (Admins setzen ein Passwort, oder die Person meldet sich über OIDC an). |
@@ -738,7 +791,7 @@ Abmelden überall), steht zusätzlich im Audit-Log der Organisation (Datenbank, 
 | V12.1 | V12.1.3 | L2 | mTLS-Clientzertifikate | nicht anwendbar | Keine Anmeldung mit Clientzertifikaten. |
 | V12.2 | V12.2.1 | L1 | TLS zu allen externen Diensten | nicht anwendbar | Wie V12.1.1, liegt beim Betrieb (B1). Die App setzt HSTS und verlangt für OIDC eine https-Adresse. |
 | V12.2 | V12.2.2 | L1 | Öffentlich vertraute Zertifikate | nicht anwendbar | Wie V12.1.1, liegt beim Betrieb (B1). |
-| V12.3 | V12.3.1 | L2 | Verschlüsselt zu Datenbank und Diensten | erfüllt | Ausgehende Aufrufe der App (KI, MCP, OIDC, OAuth, restic, Kalender-Abos, Google) nur über https; CalDAV ebenso, außer zu einem Host, den der Betrieb selbst in `HERD_CALENDAR_ALLOWED_HOSTS` einträgt (ein Kalenderserver im eigenen Netz ohne TLS): dorthin darf `http://` gehen, mit dem Passwort der Person als `Basic` (`caldav/hrefs.py`, `origin_not_https` für jeden anderen Host). Das ist eine bewusste Entscheidung des Betriebs, ohne Eintrag gibt es sie nicht; empfohlen bleibt https auch intern (`docs/KALENDER.md`, „Betrieb“; `tests/test_caldav_hrefs.py`); zur Datenbank TLS nach `HERD_DATABASE_SSLMODE` und `HERD_DATABASE_SSLROOTCERT` für asyncpg und `pg_dump`/`pg_restore` (`core/db_tls.py`, `ops/pgtools.py`; Chart `database.sslMode`, `database.caSecret`, empfohlen `verify-full`; M9b Task 18, J12 a). `tests/test_database_tls.py::test_sslmode_reaches_asyncpg_and_pg_dump`. |
+| V12.3 | V12.3.1 | L2 | Verschlüsselt zu Datenbank und Diensten | erfüllt | Ausgehende Aufrufe der App (KI, MCP, OIDC, OAuth, restic, Kalender-Abos, Google mit Kalender, Drive und Gmail) nur über https; IMAP und SMTP nur mit TLS von Anfang an oder STARTTLS, Namen und Zertifikat immer geprüft (`core/egress_tcp.tls`, ein loser Kontext ist ein Fehler; `tests/test_egress_tcp.py::test_tls_refuses_a_context_that_does_not_check_names`), angemeldet nur mit `PLAIN` im verschlüsselten Kanal; CalDAV ebenso, außer zu einem Host, den der Betrieb selbst in `HERD_CALENDAR_ALLOWED_HOSTS` einträgt (ein Kalenderserver im eigenen Netz ohne TLS): dorthin darf `http://` gehen, mit dem Passwort der Person als `Basic` (`caldav/hrefs.py`, `origin_not_https` für jeden anderen Host). Das ist eine bewusste Entscheidung des Betriebs, ohne Eintrag gibt es sie nicht; empfohlen bleibt https auch intern (`docs/KALENDER.md`, „Betrieb“; `tests/test_caldav_hrefs.py`); zur Datenbank TLS nach `HERD_DATABASE_SSLMODE` und `HERD_DATABASE_SSLROOTCERT` für asyncpg und `pg_dump`/`pg_restore` (`core/db_tls.py`, `ops/pgtools.py`; Chart `database.sslMode`, `database.caSecret`, empfohlen `verify-full`; M9b Task 18, J12 a). `tests/test_database_tls.py::test_sslmode_reaches_asyncpg_and_pg_dump`. |
 | V12.3 | V12.3.2 | L2 | TLS-Clients prüfen Zertifikate | erfüllt | httpx mit Zertifikatsprüfung, auch bei gepinnter Adresse (`core/egress.py`). `tests/test_egress.py::test_tls_to_a_pinned_address_still_verifies_the_name`. |
 | V12.3 | V12.3.3 | L2 | TLS zwischen internen HTTP-Diensten | Lücke | API ↔ Collab-Prozess (WebSocket und interne API, Port 9090) laufen im Cluster unverschlüsselt; geschützt nur durch NetworkPolicy und das interne Token. J12 (b): Abweichung, Betriebsvoraussetzung Mesh mit mTLS oder NetworkPolicy. |
 | V12.3 | V12.3.4 | L2 | Vertraute Zertifikate intern | Lücke | Folgt aus V12.3.3. J12 (b): Abweichung. |
@@ -753,7 +806,7 @@ Abmelden überall), steht zusätzlich im Audit-Log der Organisation (Datenbank, 
 | V13.2 | V13.2.3 | L2 | Keine Standard-Zugangsdaten | erfüllt | Compose verlangt `POSTGRES_PASSWORD` und das Bootstrap-Passwort ohne Standardwert (`deploy/compose/compose.yml`); `HERD_INTERNAL_TOKEN` mindestens 32 Zeichen (`tests/test_config.py`). |
 | V13.2 | V13.2.4 | L2 | Allowlist für Ziele nach außen | erfüllt | Nach außen nur zu Zielen, die Admins eintragen (KI-Verbindungen, MCP-Server, OIDC-Anbieter, OAuth-Clients) oder Moderatoren als Kalender-Abo, oder die jede Person mit `calendar.sync` (jede aktive Nicht-Gast-Person, solange der Abgleich eingeschaltet ist) für ihr CalDAV-Konto nennt (Suche ohne Zugangsdaten, Verbinden und die Runden mit PROPFIND, REPORT, GET, PUT und DELETE; höchstens 30 solche Anfragen in 10 Minuten, `sync/remote_limit.py`), und nur an öffentliche Adressen (private nur per Allowlist; ein Eintrag in `HERD_CALENDAR_ALLOWED_HOSTS` gilt für Abos und CalDAV zugleich): `core/egress.py`, `core/egress_allowance.py`; im Chart zusätzlich NetworkPolicy-Egress. |
 | V13.2 | V13.2.5 | L2 | Server mit Allowlist | erfüllt | Wie V13.2.4; Dateien nur unter `HERD_DATA_DIR`, SPA nur aus `HERD_STATIC_DIR`. |
-| V13.3 | V13.3.1 | L2 | Geheimnisverwaltung | erfüllt | Geheimnisse aus der Umgebung bzw. Kubernetes-Secrets (`existingSecret`, `HERD_DATABASE_PASSWORD_FILE`), gespeicherte als `enc:` unter `HERD_SECRET_KEY`; nichts im Code oder Image (`.dockerignore`). `tests/test_secrets.py`, `tests/test_config.py`. |
+| V13.3 | V13.3.1 | L2 | Geheimnisverwaltung | erfüllt | Geheimnisse aus der Umgebung bzw. Kubernetes-Secrets (`existingSecret`, `HERD_DATABASE_PASSWORD_FILE`), gespeicherte als `enc:` unter `HERD_SECRET_KEY` (seit M11 auch IMAP/SMTP-Passwörter und die Google-Token von Drive und Gmail; Seiten-Zeiger von Drive und Mail mit einem davon abgeleiteten Schlüssel versiegelt); nichts im Code oder Image (`.dockerignore`). `tests/test_secrets.py`, `tests/test_config.py`. |
 | V13.3 | V13.3.2 | L2 | Geringste Rechte für Geheimnisse | erfüllt | `env:`-Verweise nur auf `HERD_AI_*`/`HERD_OIDC_*`, ohne die eigenen Einstellungen (`core/secrets.py`); der Collab-Prozess bekommt nur das interne Token, restic nur seine eigene Umgebung (`app/ops`). `tests/test_secrets.py::test_env_references_are_limited_to_the_ai_prefix`. |
 | V13.4 | V13.4.1 | L1 | Keine Versionsverwaltungsdaten | erfüllt | Das Image enthält nur freigegebene Pfade (`.dockerignore` mit `*` und Ausnahmen), kein `.git`. |
 | V13.4 | V13.4.2 | L2 | Kein Debug-Modus | erfüllt | FastAPI ohne `debug`, keine Swagger UI in Produktion (`web/public.py`, `tests/test_errors.py::test_swagger_ui_is_not_served_in_production`), Fehler ohne Stacktrace (V16.5.1). |

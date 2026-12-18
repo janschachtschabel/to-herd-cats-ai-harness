@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router'
 import { Globe, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -50,7 +51,13 @@ export function AgentsPage() {
       />
       {noConnection && (
         <p className="mb-4 rounded-md border border-dashed p-3 text-sm text-muted-foreground">
-          {t('agents.noConnection')}
+          {t('agents.noConnection')}{' '}
+          <Link
+            to="/admin/ai"
+            className="font-medium text-primary underline-offset-4 hover:underline"
+          >
+            {t('ai.toConnections')}
+          </Link>
         </p>
       )}
       {agents.isPending ? (

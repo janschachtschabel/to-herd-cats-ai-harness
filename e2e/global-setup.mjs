@@ -56,13 +56,33 @@
 // points the app's Google provider at it (HERD_E2E_GOOGLE_BASE,
 // `tests/support/e2e_google.py`); the consent itself goes through the OAuth stub
 // (public port + 6) with a calendar app of the spec's (tests/calendar-google.spec.mjs).
+//
+// Drive and mail (plan M11 task 22): the Drive stub of the backend tests runs as a
+// process (public port + 11, the same certificate,
+// `tests.support.google_drive_stub_process`) with its seeded files (the folder
+// „Projekt Kranich“ with the Google document „Angebot Kranich“); the launcher points the
+// app's Drive client at it (HERD_E2E_DRIVE_BASE, `tests/support/e2e_drive.py`), and the
+// consent goes through the OAuth stub with a Drive app of the spec's
+// (tests/drive-helpers.mjs). The IMAP and SMTP stubs run as one process
+// (`tests.support.mail_stub_process`: IMAP on public port + 12, SMTP on + 13, both TLS
+// with the same certificate, one fixed user; plain-http control on + 14: put a mail
+// into the inbox, read what was sent); HERD_MAIL_ALLOWED_HOSTS=localhost lets the app
+// reach them on these ports (tests/mail-helpers.mjs).
+//
+// A fresh installation (plan Einrichtungsassistent, Task 6): with HERD_E2E_NO_OWNER=1
+// the app starts without HERD_BOOTSTRAP_ADMIN_*, so nobody exists and the setup wizard
+// is open (`setup/setup.config.mjs` sets it). The app's stdout then goes to the file
+// HERD_E2E_APP_LOG (default `app.log` in the scratch data directory, removed with it;
+// the variable is set for the test workers), where the start writes the setup code.
 import { execFileSync, spawn } from "node:child_process";
 import { createServer } from "node:http";
 import { createServer as createTlsServer, get as httpsGet } from "node:https";
 import {
+  closeSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
+  openSync,
   readFileSync,
   renameSync,
   rmSync,
@@ -216,6 +236,9 @@ export default async function globalSetup() {
   // archives the app's worker writes there.
   const backupDir = mkdtempSync(join(tmpdir(), "herd-e2e-backups-"));
   process.env.HERD_E2E_BACKUP_DIR = backupDir;
+  const noOwner = process.env.HERD_E2E_NO_OWNER === "1";
+  const appLog = process.env.HERD_E2E_APP_LOG || (noOwner ? join(dataDir, "app.log") : "");
+  if (appLog) process.env.HERD_E2E_APP_LOG = appLog;
   const appEnv = {
     ...process.env,
     HERD_ROLE: "all",
@@ -225,8 +248,8 @@ export default async function globalSetup() {
     HERD_INTERNAL_PORT: String(port + 1),
     HERD_COLLAB_PORT: String(port + 2),
     HERD_INTERNAL_TOKEN: "e2e-".padEnd(48, "x"),
-    HERD_BOOTSTRAP_ADMIN_EMAIL: OWNER.email,
-    HERD_BOOTSTRAP_ADMIN_PASSWORD: OWNER.password,
+    HERD_BOOTSTRAP_ADMIN_EMAIL: noOwner ? "" : OWNER.email,
+    HERD_BOOTSTRAP_ADMIN_PASSWORD: noOwner ? "" : OWNER.password,
     HERD_STATIC_DIR: DIST,
     HERD_DATA_DIR: dataDir,
     HERD_BACKUP_DIR: backupDir,
@@ -240,6 +263,9 @@ export default async function globalSetup() {
     HERD_OIDC_ALLOWED_HOSTS: "localhost",
     HERD_CALENDAR_ALLOWED_HOSTS: "localhost",
     HERD_E2E_GOOGLE_BASE: `https://localhost:${port + 10}/calendar/v3`,
+    HERD_E2E_DRIVE_BASE: `https://localhost:${port + 11}/drive/v3`,
+    HERD_MAIL_ALLOWED_HOSTS: "localhost",
+    HERD_MAIL_POLL_MINUTES: "1",
     HERD_OIDC_STUB_SECRET: "oidc-SECRET-value-7",
     // Every person of every spec signs in from the one address 127.0.0.1, and the
     // limit per client address (30 attempts a minute, the second step of a TOTP
@@ -256,12 +282,15 @@ export default async function globalSetup() {
     SSL_CERT_FILE: tls.cert,
   };
   const startApp = () => {
+    const shown = process.env.HERD_E2E_VERBOSE ? "inherit" : "ignore";
+    const out = appLog ? openSync(appLog, "a") : shown;
     const child = spawn("uv", ["run", "--no-sync", "python", "-m", "tests.support.e2e_clock"], {
       cwd: BACKEND,
-      stdio: process.env.HERD_E2E_VERBOSE ? "inherit" : "ignore",
+      stdio: ["ignore", out, shown],
       env: appEnv,
       detached: true, // a process group of its own: the restart kills all of it
     });
+    if (typeof out === "number") closeSync(out); // the child holds its own copy
     return { child, exited: new Promise((resolve) => child.once("exit", resolve)) };
   };
   const killGroup = (child, signal) => {
@@ -354,6 +383,32 @@ export default async function globalSetup() {
   const oidcStub = tlsStub("tests.support.oidc_stub", port + 7);
   const caldavStub = tlsStub("tests.support.caldav_stub_process", port + 9);
   const googleStub = tlsStub("tests.support.google_calendar_stub_process", port + 10);
+  const driveStub = tlsStub("tests.support.google_drive_stub_process", port + 11);
+  const mailStub = (() => {
+    const child = spawn(
+      "uv",
+      [
+        "run",
+        "--no-sync",
+        "python",
+        "-m",
+        "tests.support.mail_stub_process",
+        "--imap-port",
+        String(port + 12),
+        "--smtp-port",
+        String(port + 13),
+        "--control-port",
+        String(port + 14),
+        "--certfile",
+        tls.cert,
+        "--keyfile",
+        tls.key,
+      ],
+      { cwd: BACKEND, stdio: process.env.HERD_E2E_VERBOSE ? "inherit" : "ignore" },
+    );
+    return { child, exited: new Promise((resolve) => child.once("exit", resolve)) };
+  })();
+  const stubs = [mcpStub, oauthStub, oidcStub, caldavStub, googleStub, driveStub, mailStub];
   const teardown = async () => {
     control.closeAllConnections();
     await new Promise((resolve) => control.close(resolve));
@@ -362,16 +417,12 @@ export default async function globalSetup() {
     await restarting;
     if (app.child.exitCode === null) killGroup(app.child, "SIGTERM");
     if (stub.exitCode === null) stub.kill("SIGTERM");
-    for (const { child } of [mcpStub, oauthStub, oidcStub, caldavStub, googleStub]) {
+    for (const { child } of stubs) {
       if (child.exitCode === null) child.kill("SIGTERM");
     }
     await app.exited;
     await stubExited;
-    await mcpStub.exited;
-    await oauthStub.exited;
-    await oidcStub.exited;
-    await caldavStub.exited;
-    await googleStub.exited;
+    for (const { exited } of stubs) await exited;
     process.removeListener("exit", orphanGuard);
     psql(adminUrl, `DROP DATABASE IF EXISTS ${database} WITH (FORCE)`);
     rmSync(dataDir, { recursive: true, force: true });
@@ -386,6 +437,8 @@ export default async function globalSetup() {
     await readyTls(`https://localhost:${port + 7}/_stub/log`, ca, Date.now() + 90_000);
     await readyTls(`https://localhost:${port + 9}/_stub/log`, ca, Date.now() + 90_000);
     await readyTls(`https://localhost:${port + 10}/_stub/log`, ca, Date.now() + 90_000);
+    await readyTls(`https://localhost:${port + 11}/_stub/log`, ca, Date.now() + 90_000);
+    await ready(`http://127.0.0.1:${port + 14}/_stub/log`, Date.now() + 90_000);
   } catch (error) {
     await teardown();
     throw error;

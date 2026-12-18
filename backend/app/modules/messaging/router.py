@@ -9,6 +9,7 @@ from app.core.pagination import Page, PageParams
 from app.modules.auth.deps import ActorDep, SessionDep
 from app.modules.messaging.agent_hooks import RunStart
 from app.modules.messaging.channels import ChannelService
+from app.modules.messaging.conversation_service import ConversationService
 from app.modules.messaging.message_schemas import (
     AgentRunOut,
     MessageCreate,
@@ -24,7 +25,7 @@ from app.modules.messaging.schemas import (
     ConversationOut,
     ExpectedVersion,
 )
-from app.modules.messaging.service import ConversationService, MessageService
+from app.modules.messaging.service import MessageService
 from app.modules.messaging.threads import ThreadService
 from app.modules.messaging.views import message_views
 

@@ -22,11 +22,11 @@ from sqlalchemy.orm import QueryableAttribute
 
 from app.core.principal import Principal, PrincipalType
 from app.modules.messaging.agent_hooks import agent_hooks
+from app.modules.messaging.inspection_models import DmInspection
 from app.modules.messaging.models import (
     Conversation,
     ConversationKind,
     ConversationParticipant,
-    DmInspection,
     Message,
 )
 from app.modules.messaging.repository import ConversationScope, takes_part, visible_conversations

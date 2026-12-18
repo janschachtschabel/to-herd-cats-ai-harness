@@ -36,7 +36,7 @@ class ConversationScope:
     principal: Principal  # whose view it is
     space_ids: Select[uuid.UUID]  # the spaces the actor may read (SQL)
     post_space_ids: Select[uuid.UUID]  # the spaces where it holds `channel.post` (SQL)
-    edit_space_ids: Select[uuid.UUID]  # the spaces where it holds `page.edit` (SQL)
+    edit_space_ids: Select[uuid.UUID]  # where it sees drafts: `page.edit`, its scope allowing
     ticket_space_ids: Select[uuid.UUID]  # the spaces where it holds `ticket.read` (SQL)
 
 

@@ -5,7 +5,7 @@
     "with": "Anmelden mit {{name}}",
     "failed": "Die Anmeldung hat nicht geklappt.",
     "errors": {
-      "link_refused": "Zu dieser E-Mail-Adresse gibt es schon ein Konto. Melde dich mit deinem Passwort an und verknüpfe das Konto dann in deinem Profil.",
+      "link_refused": "Zu dieser E-Mail-Adresse gibt es schon ein Konto. Melde dich mit deinem Passwort an und verknüpfe das Konto dann in deinem Profil (oben rechts unter deinem Namen).",
       "signup_closed": "Für dieses Konto gibt es hier keinen Zugang. Bitte wende dich an die Verwaltung.",
       "domain_not_allowed": "Konten dieser Domain können sich hier nicht selbst registrieren.",
       "email_unverified": "Der Anbieter hat keine bestätigte E-Mail-Adresse übermittelt.",

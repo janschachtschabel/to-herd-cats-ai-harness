@@ -10,6 +10,7 @@ from fastapi import APIRouter, Query
 
 from app.core.pagination import Page, PageParams
 from app.modules.auth.deps import ActorDep, SessionDep
+from app.modules.skills.gates import PROPOSAL_GATE, SKILL_GATE
 from app.modules.skills.proposal_decisions import FinalText, SkillProposalDecisions
 from app.modules.skills.proposal_models import SkillProposal, SkillProposalState
 from app.modules.skills.proposal_repository import SkillProposalFilter
@@ -33,7 +34,7 @@ async def _detail(
     return SkillProposalDetailOut.detail(proposal, shown, skill, number)
 
 
-@skill_proposals.get("", response_model=Page[SkillProposalOut])
+@skill_proposals.get("", response_model=Page[SkillProposalOut], dependencies=SKILL_GATE)
 async def list_skill_proposals(
     params: Annotated[PageParams, Query()],
     actor: ActorDep,
@@ -54,7 +55,9 @@ async def list_skill_proposals(
     )
 
 
-@skill_proposals.get("/{proposal_id}", response_model=SkillProposalDetailOut)
+@skill_proposals.get(
+    "/{proposal_id}", response_model=SkillProposalDetailOut, dependencies=PROPOSAL_GATE
+)
 async def get_skill_proposal(
     proposal_id: uuid.UUID, actor: ActorDep, session: SessionDep
 ) -> SkillProposalDetailOut:
@@ -62,7 +65,9 @@ async def get_skill_proposal(
     return await _detail(service, actor, await service.get(actor, proposal_id))
 
 
-@skill_proposals.post("/{proposal_id}/accept", response_model=SkillProposalDetailOut)
+@skill_proposals.post(
+    "/{proposal_id}/accept", response_model=SkillProposalDetailOut, dependencies=PROPOSAL_GATE
+)
 async def accept_skill_proposal(
     proposal_id: uuid.UUID, body: SkillProposalAccept, actor: ActorDep, session: SessionDep
 ) -> SkillProposalDetailOut:
@@ -76,7 +81,9 @@ async def accept_skill_proposal(
     return await _detail(SkillProposalService(session), actor, decided)
 
 
-@skill_proposals.post("/{proposal_id}/reject", response_model=SkillProposalDetailOut)
+@skill_proposals.post(
+    "/{proposal_id}/reject", response_model=SkillProposalDetailOut, dependencies=PROPOSAL_GATE
+)
 async def reject_skill_proposal(
     proposal_id: uuid.UUID, body: SkillProposalReject, actor: ActorDep, session: SessionDep
 ) -> SkillProposalDetailOut:

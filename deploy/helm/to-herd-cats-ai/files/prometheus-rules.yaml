@@ -414,3 +414,103 @@ groups:
         annotations:
           summary: "Most calendar subscription fetches of {{ $labels.namespace }}/{{ $labels.job }} fail ({{ $value | humanizePercentage }} in an hour)"
           description: "Fetches of .ics addresses fail; after five failures in a row a subscription pauses and its moderators are told. Each subscription keeps its code (Abo verwalten shows the host and the reason): subscription.timeout, unreachable, blocked or tls point at the way out (HERD_AI_EGRESS_PROXY; with networkPolicy.enabled networkPolicy.aiEgress; a private host must be named in calendar.allowedHosts), subscription.http_<n> at the sources. Each failed fetch logs calendar.fetch_round_failed with the subscription id and its code (calendar.fetch_failed besides, with the error class, for an unexpected error). Once the sources have paused the alert resolves; they stay paused until a moderator resumes each."
+      # E-mail (plan M11 task 21; docs/MAIL.md, "Betrieb"). Every worker reads from the
+      # database how long the longest waiting team mailbox whose intake is on has been due
+      # to be polled without a worker taking it (herd_mail_poll_lag_seconds; a mailbox in
+      # a running poll is not waiting). A worker polls up to 8 mailboxes at once, each at
+      # most 60 seconds a round; 30 minutes of waiting for 10 minutes means the workers
+      # do not keep up or claim nothing. In maintenance the gauge reads 0 (the intake
+      # waits on purpose). With no worker at all the gauge is absent and HerdWorkerAbsent
+      # fires instead.
+      - alert: HerdMailPollLagging
+        expr: |
+          max by (namespace, job) (herd_mail_poll_lag_seconds) > 1800
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "A team mailbox of {{ $labels.namespace }}/{{ $labels.job }} has waited more than 30 minutes for its intake"
+          description: "The workers' intake loop does not keep up (8 mailboxes at once per worker; a slow mail server holds a round up to 60 seconds) or its claim fails (mail.intake_round_failed in the workers' logs). Mails to team mailboxes become tickets late. More worker replicas share the mailboxes; a longer HERD_MAIL_POLL_MINUTES lowers the load."
+      # Every worker reads the mailboxes by state from the database (herd_mailboxes). A
+      # mailbox is failing after a failed poll of its intake (it pauses itself at the
+      # fifth failure in a row and its moderators are told). At least 3 failing at once,
+      # or at least half of the usable ones (active or failing), for 30 minutes: the mail
+      # servers or the way out to them fail, not one mailbox. One broken mailbox of a
+      # larger installation fires nothing (its moderators see it in their activity).
+      - alert: HerdMailboxesFailing
+        expr: |
+          max by (namespace, job) (herd_mailboxes{state="failing"}) >= 3
+          or
+          (
+            max by (namespace, job) (herd_mailboxes{state="failing"})
+              / sum by (namespace, job) (max by (namespace, job, state) (herd_mailboxes{state=~"active|failing"}))
+          ) >= 0.5
+        for: 30m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Team mailboxes of {{ $labels.namespace }}/{{ $labels.job }} fail their intake"
+          description: "Polls of team mailboxes fail; after five failures in a row a mailbox pauses and its moderators are told. The workers log mail.intake_poll_failed with the mailbox id and its code; the administration's overview (Verwaltung, Integrationen, Postfächer) shows each mailbox's state and last code. mail.timeout, unreachable, blocked or tls point at the way out (with networkPolicy.enabled mail.egress for IMAP, networkPolicy.aiEgress or HERD_AI_EGRESS_PROXY for Gmail; a server in your own network or on another port must be named in mail.allowedHosts), mail.auth_failed at the mailbox's access (it then needs reconnecting), mail.protocol at the server."
+      # The API pods and the workers count every send of a draft by outcome
+      # (herd_mail_sends_total). unknown: the connection broke after the mail's text began
+      # to go out, so it may have been sent or not; nobody sends it again on their own,
+      # a person decides (Erneut senden or Verwerfen). One in 24 hours fires at once and
+      # resolves a day later: look at the draft and the mail server. Only a process that
+      # records the outcome counts it: a send whose API pod or worker was lost between
+      # begin and finish (or whose record timed out) reads unknown on the draft by
+      # SEND_STALE but is never counted here (review M11c RM11C-2, docs/MAIL.md).
+      - alert: HerdMailSendUnknown
+        expr: |
+          sum by (namespace, job) (increase(herd_mail_sends_total{outcome="unknown"}[24h])) > 0
+        labels:
+          severity: warning
+        annotations:
+          summary: "A mail send of {{ $labels.namespace }}/{{ $labels.job }} ended without knowing whether the mail went out"
+          description: "The mail server did not confirm a mail whose text had begun to go out (timeout, cut connection, an unreadable answer). Its draft stands as unknown: the person (or, for an agent's send_mail, the asker) decides whether to send it again or discard it; a second send carries the same Message-ID. Many of them point at the SMTP server or the way out to it (mail.egress; the clocks of API nodes and workers must agree, docs/MAIL.md). It does not count a send whose process was lost between beginning it and recording its outcome (an API pod or worker that died, or a record that timed out): such a draft also reads unknown in the mail view two minutes later, without this alert; look at drafts left in sending or unknown there."
+      # Every worker counts what its intake made of a mail (herd_mail_intake_total).
+      # skipped: one mail failed three times for its own sake (its fetch, its reading or
+      # its write) and the intake went on without it, so it is in the mailbox but became
+      # no ticket. Any in an hour fires at once and resolves an hour later.
+      - alert: HerdMailIntakeSkipping
+        expr: |
+          sum by (namespace, job) (increase(herd_mail_intake_total{outcome="skipped"}[1h])) > 0
+        labels:
+          severity: warning
+        annotations:
+          summary: "The intake of {{ $labels.namespace }}/{{ $labels.job }} skipped a mail"
+          description: "A mail of a team mailbox could not be taken over and was left behind; it stays in the mailbox and became no ticket. The workers log mail.intake_skipped with the mailbox id (never anything of the mail). Someone with the mailbox reads it in the inbox and takes it over by hand (In Ticket übernehmen)."
+      # Drive (plan M11 task 21; docs/DRIVE.md, "Betrieb"). Two branches:
+      # - the onset: the API pods and the workers count their requests to Google Drive
+      #   by operation and outcome (herd_drive_calls_total); over half of 30 minutes'
+      #   requests of an installation failed, at least 10 of them. A file Google does not
+      #   show (missing), one too large and Google's request to wait (throttled) are no
+      #   failures;
+      # - the lasting state: every worker reads the connections by state from the
+      #   database (herd_drive_accounts); at least half of the connections not paused
+      #   wait for a new consent (needs_reconnect), at least 3 of them, for 30 minutes in
+      #   a row (the subquery): the Drive app's credentials or Google refuse them all.
+      - alert: HerdDriveAccountsFailing
+        expr: |
+          (
+            (
+              sum by (namespace) (increase(herd_drive_calls_total{outcome!~"ok|missing|too_large|throttled"}[30m]))
+                / sum by (namespace) (increase(herd_drive_calls_total[30m]))
+            ) > 0.5
+            and
+            sum by (namespace) (increase(herd_drive_calls_total{outcome!~"ok|missing|too_large|throttled"}[30m])) >= 10
+          )
+          or
+          (
+            min_over_time((
+              max by (namespace) (herd_drive_accounts{state="needs_reconnect"})
+                / sum by (namespace) (max by (namespace, state) (herd_drive_accounts{state=~"active|needs_reconnect"}))
+            )[30m:1m]) >= 0.5
+            and
+            min_over_time((max by (namespace) (herd_drive_accounts{state="needs_reconnect"}))[30m:1m]) >= 3
+          )
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Google Drive fails for {{ $labels.namespace }} ({{ $value | humanizePercentage }} of the requests in 30 minutes or of the connections)"
+          description: "Requests to Google Drive fail, or most connections wait for a new consent; links show only their titles, searches and take-overs fail, agents read no files. herd_drive_calls_total names the outcome: timeout, unreachable, blocked or tls point at the way out (HERD_AI_EGRESS_PROXY; with networkPolicy.enabled networkPolicy.aiEgress for the API and the worker), not_authorized or many connections needing a consent at the Drive app (Verwaltung, Integrationen: its client secret, Google's consent screen), http_5xx at Google. The administration's overview of connections shows each one's state and last code."
