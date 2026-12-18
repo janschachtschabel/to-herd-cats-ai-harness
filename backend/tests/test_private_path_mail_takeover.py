@@ -65,7 +65,8 @@ async def test_the_ticket_event_carries_ids_only(
     taken_over = [a for a in audits if a.action == "mail.taken_over"]
     assert len(taken_over) == 2
     for audit in taken_over:
-        assert remote not in json.dumps(audit.details)  # not even where it lies
+        # quoted: a short IMAP id such as "7-1" may occur inside a random UUID
+        assert json.dumps(remote) not in json.dumps(audit.details)
         assert set(audit.details) == {"mailbox_id", "space_id", "ticket_id", "message_id"}
 
 
@@ -76,5 +77,6 @@ async def test_who_reads_only_the_ticket_learns_nothing_of_the_mailbox(
     taken = await take_ticket(people.bob, taking.box, remote, taking.space.id)
     r = await people.carol.get(refs_url(taken["ticket_number"]))
     text = r.text
-    assert taking.box.id not in text and remote not in text
+    assert taking.box.id not in text
+    assert json.dumps(remote) not in text  # quoted, as in a UUID "7-1" may occur
     assert r.headers["cache-control"] == "no-store"

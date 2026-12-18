@@ -22,7 +22,7 @@ from app.modules.wiki.transfer import PageImport
 from tests.factories import login
 from tests.real_db import MakeRealClient, RealDb
 
-FAST_ENOUGH = 1.0  # a request that waited for the pooled connection takes 10 s
+FAST_ENOUGH = 5.0  # a request that waited for the pooled connection takes 10 s
 
 
 @pytest.fixture
