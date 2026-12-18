@@ -34,7 +34,8 @@ PASSWORD = "stub-mail-password"  # noqa: S105 -- the stub's fixed test access
 
 
 def _serve_at(stub: LineStub, port: int, context: ssl.SSLContext, name: str) -> None:
-    """The stub on 127.0.0.1:`port` with `context`, in place of its own port and CA."""
+    """The stub on 127.0.0.1:`port` (0: any free one) with `context`, in place of its
+    own port and CA."""
     stub.names = (name,)
     stub.server_context = context
     stub._listener.close()  # noqa: SLF001 -- the stub's port, chosen here instead
@@ -44,7 +45,7 @@ def _serve_at(stub: LineStub, port: int, context: ssl.SSLContext, name: str) -> 
     listener.listen(32)
     listener.settimeout(0.2)
     stub._listener = listener  # noqa: SLF001
-    stub.port = port
+    stub.port = int(listener.getsockname()[1])
 
 
 class Mailhost:
