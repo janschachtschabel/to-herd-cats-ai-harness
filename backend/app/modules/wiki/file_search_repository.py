@@ -7,8 +7,10 @@ trash, a draft only where it sees drafts); for an agent's tool also only what AI
 read (`ai/policy_filters.ai_readable`: the space's policy admits the location, neither
 the file nor its page locked). A file matches when the query matches the
 `search_tsv` of its conversion, which covers only the text's first `search_chars`
-characters (review M5 RA3-1); the snippet is taken from that same prefix, so nothing
-beyond what was searched is quoted. The file name is not searched. Ties go by id.
+characters (review M5 RA3-1); only files that passed the sight are ranked, and a
+query without a positive term finds none (RA5-2); the snippet is taken from that
+same prefix, so nothing beyond what was searched is quoted. The file name is not
+searched. Ties go by id.
 """
 
 import uuid
@@ -17,6 +19,7 @@ from dataclasses import dataclass
 from sqlalchemy import ColumnElement, Float, Select, and_, cast, func, literal, or_, select
 from sqlalchemy.dialects.postgresql import REGCONFIG
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 
 from app.modules.ai.models import DataLocation
 from app.modules.ai.policy_filters import ai_readable
@@ -32,6 +35,8 @@ _HEADLINE = (
 )
 _GERMAN = cast(literal("german"), REGCONFIG)
 _SIMPLE = cast(literal("simple"), REGCONFIG)
+# the conversion again, joined by its key for the files that passed the sight (RA5-2)
+_RANKED = aliased(AttachmentConversion, name="ranked_conversion")
 
 
 @dataclass(frozen=True, slots=True)
@@ -70,21 +75,30 @@ class FileSearchRepository:
     ) -> Select[tuple[uuid.UUID, float]]:
         """The matching files the scope sees, with their score (unordered); with
         `ai`, only those AI may read at that location. The text match runs first, as
-        a materialised step on its own table (so its GIN index serves it whatever
-        the planner guesses of the rights), and the page's sight is joined to it."""
+        a materialised step on its own table that selects ids only (so its GIN index
+        serves it whatever the planner guesses of the rights); the page's sight is
+        joined to it, and only the files that passed are ranked (review M5 RA5-2: no
+        work, and so no time, for what she may not see). A query with no positive
+        term (`-wort` alone) matches nothing here: the index could not serve it, and
+        every conversion would be read."""
         query = _query(q)
         conversion = AttachmentConversion
-        score: ColumnElement[float] = cast(func.ts_rank_cd(conversion.search_tsv, query), Float)
         matched = (
-            select(conversion.attachment_id.label("id"), score.label("score"))
-            .where(conversion.org_id == self.scope.org_id, conversion.search_tsv.op("@@")(query))
+            select(conversion.attachment_id.label("id"))
+            .where(
+                conversion.org_id == self.scope.org_id,
+                func.querytree(query) != "T",
+                conversion.search_tsv.op("@@")(query),
+            )
             .cte("matched")
             .prefix_with("MATERIALIZED")
         )
+        score: ColumnElement[float] = cast(func.ts_rank_cd(_RANKED.search_tsv, query), Float)
         stmt = (
-            select(matched.c.id, matched.c.score)
+            select(matched.c.id, score.label("score"))
             .join(Attachment, Attachment.id == matched.c.id)
             .join(Page, Page.id == Attachment.page_id)
+            .join(_RANKED, _RANKED.attachment_id == matched.c.id)
             .where(
                 Attachment.org_id == self.scope.org_id,
                 page_seen(self.scope.org_id, self.scope.readable, self.scope.drafts),
