@@ -132,10 +132,37 @@ login() {
 # The app's log since its current container started (a restart's own lines only).
 app_log() { docker logs --since "$(started)" "$("${compose[@]}" ps -q app)" 2>&1; }
 
-# The setup wizard's status through Traefik: True or False.
+# Wait until Traefik routes https://$domain to the app's current container: the app's
+# own 401 on /api/auth/me. Right after a restart or redeploy Traefik answers its
+# plain-text "404 page not found" until its docker provider has seen the new container
+# (and 502 while it still names the old one), though the container is already healthy.
+wait_routed() {
+  local code=""
+  for _ in $(seq 1 60); do
+    code="$(curl -sk --resolve "$domain:$port:127.0.0.1" -o /dev/null -w '%{http_code}' \
+      "https://$domain:$port/api/auth/me" || true)"
+    [[ $code == 401 ]] && return 0
+    sleep 1
+  done
+  fail "Traefik does not route https://$domain to the app (/api/auth/me answered ${code:-nothing})"
+}
+
+# The setup wizard's status through Traefik: True or False. JSON is read only from a 200
+# (asked again for up to 30 s, so a router not yet in place never reaches the parser).
 setup_open() {
-  json 'd["open"]' "$(curl -sk --resolve "$domain:$port:127.0.0.1" \
-    -H 'X-Requested-With: herd' "https://$domain:$port/api/setup/status")"
+  local answer="" status="" body=""
+  for _ in $(seq 1 30); do
+    answer="$(curl -sk --resolve "$domain:$port:127.0.0.1" -w '\n%{http_code}' \
+      -H 'X-Requested-With: herd' "https://$domain:$port/api/setup/status" || true)"
+    status="${answer##*$'\n'}"
+    body="${answer%$'\n'*}"
+    [[ $status == 200 ]] && break
+    sleep 1
+  done
+  [[ $status == 200 ]] \
+    || fail "/api/setup/status through Traefik answered ${status:-nothing}: ${body:0:200}"
+  json 'd["open"]' "$body" 2>/dev/null \
+    || fail "/api/setup/status through Traefik answered 200 without its JSON: ${body:0:200}"
 }
 
 # POST the JSON $2 to /api/setup$1 into a jar of its own ($work/setup-jar, copied to the
@@ -237,13 +264,7 @@ docker run -d --name "$traefik" --network host \
   --certificatesresolvers.letsencrypt.acme.storage=/tmp/acme.json \
   --certificatesresolvers.letsencrypt.acme.httpchallenge.entrypoint=web \
   --certificatesresolvers.letsencrypt.acme.caserver=https://127.0.0.1:1/directory >/dev/null
-for _ in $(seq 1 60); do
-  code="$(curl -sk --resolve "$domain:$port:127.0.0.1" -o /dev/null -w '%{http_code}' \
-    "https://$domain:$port/api/auth/me" || true)"
-  [[ $code == 401 ]] && break
-  sleep 1
-done
-[[ $code == 401 ]] || fail "Traefik did not route https://$domain to the app (got $code)"
+wait_routed
 spa="$(curl -sk --resolve "$domain:$port:127.0.0.1" "https://$domain:$port/setup")" \
   || fail "https://$domain/setup did not answer through Traefik"
 grep -q 'id="root"' <<<"$spa" || fail "the SPA is not served through Traefik"
@@ -309,6 +330,7 @@ echo "backup ok: healthy, a good backup with its manifest in the volume"
 before="$(started)"
 "${compose[@]}" restart app
 wait_app "$before"
+wait_routed
 if grep -q 'setup code' <<<"$(app_log)"; then fail "a restart after the setup printed a setup code"; fi
 [[ "$(setup_open)" == False ]] || fail "the setup wizard opened again after a restart"
 echo "wizard ok: closed after a restart, no code in its log"
@@ -319,6 +341,7 @@ sed -i -e 's|^ADMIN_EMAIL=.*$|ADMIN_EMAIL=andere@example.org|' \
 before="$(started)"
 "${compose[@]}" up -d --pull never
 wait_app "$before"
+wait_routed
 check_states
 if grep -q 'setup code' <<<"$(app_log)"; then
   fail "a start with admin values after the setup printed a setup code"
@@ -338,6 +361,7 @@ sed -i -e 's|^ADMIN_EMAIL=.*$|ADMIN_EMAIL=|' -e 's|^ADMIN_PASSWORD=.*$|ADMIN_PAS
 before="$(started)"
 "${compose[@]}" up -d --pull never
 wait_app "$before"
+wait_routed
 check_states
 "${compose[@]}" exec -T app sh -c 'test -f /secrets/bootstrap_admin_password && test ! -s /secrets/bootstrap_admin_password' \
   || fail "the bootstrap password file is not empty"
