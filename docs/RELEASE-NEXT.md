@@ -12,7 +12,12 @@ ein Zurückbau braucht `contract_of` einer freigegebenen Revision
 
 ## Was neu ist
 
-Noch nichts.
+- **Ein Register der Umwandler** (M5 Rest Task 1): Text, Markdown, CSV und HTML werden
+  an einer Stelle zu Markdown (`backend/app/modules/conversion/`), für Drive und bald
+  für Anhänge; eine Umwandlung kann in einem Kindprozess unter einer CPU- und
+  Speichergrenze laufen. Sichtbar: Eine CSV-Datei aus Drive lässt sich jetzt als Seite
+  übernehmen (als Tabelle, wie ein Google Sheet) und von Agenten mit `read_drive_file`
+  lesen ([`DRIVE.md`](DRIVE.md)).
 
 ## Einstellungen
 
