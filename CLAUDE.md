@@ -22,10 +22,15 @@ closed by Task 24: spec, README, Steckbrief, both release notes) and the final p
 administration, the skill library, help texts and the system page, the settings
 reference, the documents, the architecture diagrams, deployment proven, the walk
 `docs/demo/final.md`, the module review and the whole-app review with their fix waves
-and re-checks; closed by Task 14) are built after it and make **1.1.0**, prepared up to
+and re-checks; closed by Task 14) and the setup wizard (`2026-12-18-einrichtungsassistent.md`,
+Tasks 1–7: a fresh installation set up in the browser with a code from the start's
+output, closed for good; the backend and UI reviews and their fix waves done; closed by
+Task 7: docs, spec 12.8, Steckbrief, both release notes) are built after it and make
+**1.1.0**, prepared up to
 the tag: version 1.1.0 (pyproject, chart `version`/`appVersion`, the three
 `package.json`, the Dockerfile's `ARG VERSION`, the Hostinger default image tag `1.1`),
-`backend/alembic/RELEASED` = `e7c3a1f5b9d2` (the head), release note
+`backend/alembic/RELEASED` = `f9d5b3a7c1e4` (the head, the wizard's migration;
+`tests/support/releases.V1_1_0` names it too), release note
 `docs/RELEASE-1.1.0.md` (its end: Jan's steps, merge to `main`, green CI, `git tag v1.1.0
 && git push origin v1.1.0`); nobody but Jan tags or pushes. `docs/RELEASE-NEXT.md`
 collects what comes after 1.1.0. Tests that judge a migration of M9b to M11 against
@@ -158,12 +163,17 @@ holds every SVG inert (no script, foreignObject, event attribute, outside addres
 excepted) and each diagram shown with alternative text; a change of what a diagram
 draws is drawn again and its PNG looked at),
 `docs/SICHERUNG.md` (backup, restore, retention), `docs/HOSTINGER.md` (install on a
-Hostinger VPS, the simplest path), `docs/ANMELDUNG.md` (password and
-OIDC sign-in, approval), `docs/SICHERHEIT.md` (ASVS rows; `tests/test_security_doc.py`),
+Hostinger VPS, the simplest path: `DOMAIN`, then the setup wizard with the code from
+the container `app`'s log; `ADMIN_*` the second way), `docs/ANMELDUNG.md` („Die erste
+Person“: the wizard, the environment, a backup; when the wizard is open and closed for
+good; password and OIDC sign-in, approval), `docs/SICHERHEIT.md` (ASVS rows;
+`tests/test_security_doc.py`; „Einrichtung“: the code in the output as the one reasoned
+exception to no secrets in logs),
 `docs/RELEASE-<version>.md` (release notes, linked from the README; `docs/RELEASE-NEXT.md`
 collects what comes after the last one, task by task, until the next tag;
-`docs/RELEASE-1.1.0.md` is the note of the first published release, M9b, M10, M11 and
-the final package, prepared up to the tag: versions, `RELEASED` and the chart are 1.1.0,
+`docs/RELEASE-1.1.0.md` is the note of the first published release, M9b, M10, M11,
+the final package and the setup wizard, prepared up to the tag: versions, `RELEASED`
+(`f9d5b3a7c1e4`) and the chart are 1.1.0,
 the tag is Jan's; what lands before the tag goes into both notes).
 Demos per milestone in `docs/demo/m*.md` (each executed and logged); the walk through
 the whole app with the demo data in `docs/demo/final.md` (final package Task 12: its
@@ -2649,7 +2659,9 @@ findings table, the Clara read probe), pictures for README and BENUTZUNG in
     `test_mail_gmail_fixes.py`, the review's `test_review_m11_task10.py`.
 - Setup wizard (plan `2026-12-18-einrichtungsassistent.md`, Tasks 1–2; migration
   `f9d5b3a7c1e4` on `e7c3a1f5b9d2`, expand only; setting `HERD_SETUP_ENABLED`, `true`,
-  API; `modules/setup/{models,repository,state,code,schemas,service,router,notice}.py`):
+  API; `modules/setup/{models,repository,state,code,schemas,service,router,notice,
+  catch_up}.py`; docs `ANMELDUNG.md#die-erste-person`, `SICHERHEIT.md#einrichtung`,
+  spec 12.8):
   - `installation_setup`: one row (`id` 1), no `org_id` (the installation's, before any
     organisation), `nonce` (16 random bytes), `completed_at`; retention `Keep`. The
     migration writes it, completed when a person exists already. `state.is_open`: the
@@ -2660,9 +2672,19 @@ findings table, the Clara read probe), pictures for README and BENUTZUNG in
     owner goes through `found_installation` (the one path that makes organisation, owner,
     personal space, „Allgemein“ and `#allgemein`, and sets the mark); without switch or
     key `UNAVAILABLE` (log `setup.unavailable`). A mark set without people while
-    `HERD_BOOTSTRAP_*` are set logs `setup.closed_without_people` (review SB-5); a start
-    before the migration (`SetupRepository.present`, `to_regclass`) makes nothing, logs
-    `setup.not_migrated` and stays closed in that process (review SB-4).
+    `HERD_BOOTSTRAP_*` are set logs `setup.closed_without_people` (review SB-5). A start
+    before the migration (`SetupRepository.present(table)`, `to_regclass`) logs
+    `setup.not_migrated` (review SB-4) and reaches, without a restart, what a start after
+    it reaches (review SU-1): people there, the mark waits for the migration (closed in
+    memory); `app_user` there and nobody, the `HERD_BOOTSTRAP_*` owner is made at once
+    (`found_installation(..., marked=False)`, the migration sets the mark); else
+    `Standing.WAITING` (`state.wait_for_migration`, closed meanwhile). `SetupService.
+    is_open` (the setup routes alone, never an ordinary request) then runs
+    `catch_up.catch_up`: under a per-loop lock and the advisory lock `bootstrap`, once
+    `installation_setup` and `app_user` exist, `ensure_bootstrap` again, committed, log
+    `setup.caught_up`, and while open `notice.announce_in` prints the two lines once; a
+    refused `HERD_BOOTSTRAP_*` password there is rolled back, logged
+    `bootstrap.refused` and leaves it closed (`test_setup_unmigrated.py`).
     `launch.serve` prints, while open, `notice.announce`'s two lines on stdout (never
     through logging): the address `<HERD_PUBLIC_URL>/setup` (without the URL the path in
     words, review SB-6) and the code (`setup: Einrichtungscode / setup code: …`, the line
@@ -2700,7 +2722,10 @@ findings table, the Clara read probe), pictures for README and BENUTZUNG in
     `<ol>` with `aria-current="step"`, every field with its help text. Code and password
     live in the page's state alone (`autocomplete="off"`, mutations `gcTime` 0, no
     storage); a 409 `setup.completed` or 404 `setup.not_found` shows „Die Einrichtung
-    ist bereits abgeschlossen“ with the way to `/login`.
+    ist bereits abgeschlossen“ with the way to `/login`. A refused account step focuses
+    its first wrong field (`form.FIELDS` order, review SU-2); the summary breaks only the
+    address anywhere (`[overflow-wrap:anywhere]`), other values by words (`break-words`,
+    SU-5).
   - `queries.setupQuery` (`['setup','status']`): any failure reads as closed
     (`answered: false`, asked again next visit); a closed answer is kept for good
     (`staleTime` Infinity). `loginRoute.beforeLoad` asks it (`fetchQuery`) once nobody
@@ -3270,7 +3295,8 @@ findings table, the Clara read probe), pictures for README and BENUTZUNG in
   volumes `secrets`/`db-secret`, checks `DOMAIN` (bare lower-case host name with a dot,
   no IP address; exit 2, never corrected) and the one-time admin with the app's password
   rules, skips missing values (exit 0; without `ADMIN_PASSWORD` it names the setup
-  wizard at `https://DOMAIN/setup`, never a code, which only the app derives) (the
+  wizard at `https://DOMAIN/setup` „if nobody has been set up yet“, never a code, which
+  only the app derives; review SU-4) (the
   secrets: `secret_key`, `internal_token`,
   `db_owner_password`, and `db_password` in `db-secret`); `python -m app.stack set-secret-key`
   (`app/stack/secret_key.py`) puts a saved key back from stdin. The app reads every
@@ -3476,6 +3502,8 @@ findings table, the Clara read probe), pictures for README and BENUTZUNG in
 
 1. Postgres only. No SQLite code paths. Tests run against a real Postgres (`herd_test`).
 2. `org_id` on every domain table; every query is scoped by the actor's org.
+   `installation_setup` (the installation's, before any organisation) has none, like
+   `rate_limit_hit`.
 3. Layers: `router → service → repository`. Routers validate and translate; services
    own rules; repositories own SQL. No SQL in services, no rules in routers, no
    business logic in React components.
