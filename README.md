@@ -20,7 +20,7 @@ Drei Wege führen zu einer laufenden Installation. Welcher zu Ihnen passt, erkl�
 
 | Weg | Passt für | Anleitung |
 |---|---|---|
-| **Hostinger-VPS** | den einfachsten Start: Domain, E-Mail-Adresse und Kennwort eintragen, keine Kommandozeile | [`docs/HOSTINGER.md`](docs/HOSTINGER.md) |
+| **Hostinger-VPS** | den einfachsten Start: Domain eintragen, dann im Browser einrichten, keine Kommandozeile | [`docs/HOSTINGER.md`](docs/HOSTINGER.md) |
 | **Docker Compose** | einen eigenen Server mit Docker | [`docs/INSTALLATION.md`](docs/INSTALLATION.md#docker-compose-auf-einem-eigenen-server) |
 | **Helm** | einen Kubernetes-Cluster | [Chart-README](deploy/helm/to-herd-cats-ai/README.md) |
 
@@ -30,10 +30,16 @@ Alle Einstellungen mit Standardwert stehen in
 
 ## Erste Schritte nach der Installation
 
-1. **Anmelden.** Öffnen Sie die Adresse der Installation und melden Sie sich mit der
-   ersten Inhaberin an (Hostinger: `ADMIN_EMAIL` und `ADMIN_PASSWORD`; Compose und
-   Helm: `HERD_BOOTSTRAP_ADMIN_EMAIL` und `HERD_BOOTSTRAP_ADMIN_PASSWORD`). Ändern Sie
-   das Kennwort danach im Menü oben rechts unter „Profil und Einstellungen“.
+1. **Einrichten oder anmelden.** Öffnen Sie die Adresse der Installation. Gibt es noch
+   niemanden, zeigt sie die **Einrichtung**: Einrichtungscode aus der Ausgabe des
+   Containers `app` (Hostinger) bzw. des API-Prozesses eingeben, Organisation und
+   eigenes Konto anlegen, danach sind Sie angemeldet; ihre letzte Seite „Erste
+   Schritte“ führt zu den Demo-Daten und den Anleitungen
+   ([`docs/ANMELDUNG.md`](docs/ANMELDUNG.md#die-erste-person)). Wurde die erste
+   Inhaberin über die Umgebung angelegt (Hostinger: `ADMIN_EMAIL` und `ADMIN_PASSWORD`;
+   Compose und Helm: `HERD_BOOTSTRAP_ADMIN_EMAIL` und `HERD_BOOTSTRAP_ADMIN_PASSWORD`),
+   melden Sie sich mit ihr an und ändern das Kennwort danach im Menü oben rechts unter
+   „Profil und Einstellungen“.
 2. **Demo-Daten laden (nur zum Ausprobieren).** Unter **Verwaltung → Sicherung** legt
    „Demo-Daten“ drei Beispielpersonen und den Bereich „Team Nord“ mit Seiten,
    Nachrichten, Aufgaben und Kalender an
@@ -396,7 +402,7 @@ zu ändern sind:
 |---|---|---|
 | `HERD_PUBLIC_PORT` | `8080` | Port der API und der Weboberfläche (`/api`, `/mcp`, `/collab`) |
 | `HERD_INTERNAL_PORT` | `9090` | Port für Proben (`/health`, `/ready`), Metriken (`/metrics`) und die Rückrufe des Collab-Prozesses (`/internal/*`); nie nach außen freigeben |
-| `HERD_BOOTSTRAP_ORG_NAME` | `Meine Organisation` | Name der Organisation, die der allererste Start anlegt (die Oberfläche ändert ihn nicht; `restore apply --replace` verlangt ihn als Bestätigung); ein Wort daraus darf nicht im Passwort der ersten Inhaberin stehen |
+| `HERD_BOOTSTRAP_ORG_NAME` | `Meine Organisation` | Name der Organisation, die der allererste Start aus der Umgebung anlegt (die Einrichtung im Browser fragt selbst danach; die Oberfläche ändert ihn danach nicht; `restore apply --replace` verlangt ihn als Bestätigung); ein Wort daraus darf nicht im Passwort der ersten Inhaberin stehen |
 | `HERD_SESSION_COOKIE_NAME` | `herd_session` | Name des Sitzungs-Cookies; über https mit dem Präfix `__Host-` ([`docs/ANMELDUNG.md`](docs/ANMELDUNG.md)) |
 | `HERD_COLLAB_API_URL` | `http://127.0.0.1:<HERD_INTERNAL_PORT>` | Wo der Collab-Prozess die API erreicht (ihren internen Port); nur für die Rolle `collab` in einem eigenen Container oder Pod nötig (Compose und Chart setzen sie) |
 | `HERD_COLLAB_SCRIPT` | `collab/server.mjs` des Quellstands (im Image `/app/collab/server.mjs`) | Das Skript, das `node` als Collab-Prozess startet; nur für eigene Pfade |

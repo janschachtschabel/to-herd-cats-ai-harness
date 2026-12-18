@@ -157,14 +157,15 @@ Jedes Geheimnis lässt sich als Wert oder, besser, als Datei angeben (`…_FILE`
 
 ## Erster Start
 
-Was beim allerersten Start angelegt wird, solange es noch niemanden gibt.
+Was beim allerersten Start angelegt wird, solange es noch niemanden gibt; sonst legt
+die Einrichtung im Browser die erste Person an ([Die erste Person](ANMELDUNG.md#die-erste-person)).
 
 | Name | Standard | gelesen von | Wirkung | Compose | Chart | Hostinger |
 |---|---|---|---|---|---|---|
-| `HERD_BOOTSTRAP_ADMIN_EMAIL` | leer | API (Start) | E-Mail-Adresse der ersten Inhaberin; leer: niemand wird angelegt. | ja | `secrets.existingSecret` | ja (fest: aus `ADMIN_EMAIL`) |
+| `HERD_BOOTSTRAP_ADMIN_EMAIL` | leer | API (Start) | E-Mail-Adresse der ersten Inhaberin; leer: niemand wird angelegt (dann richtet man im Browser ein). Gesetzt, legt der Start sie an, und die Einrichtung im Browser ist zu. | ja | `secrets.existingSecret` | ja (fest: aus `ADMIN_EMAIL`) |
 | `HERD_BOOTSTRAP_ADMIN_PASSWORD` | leer; 10 bis 200 Zeichen | API (Start) | Kennwort der ersten Inhaberin; es muss die Kennwortregeln erfüllen, sonst bricht der Start ab (Ende-Code 4). | ja | `secrets.existingSecret` | – |
 | `HERD_BOOTSTRAP_ADMIN_PASSWORD_FILE` | leer | API (Start) | Datei mit dem Kennwort der ersten Inhaberin; eine leere Datei ist erlaubt. | – | – | ja (fest: aus `ADMIN_PASSWORD`) |
-| `HERD_BOOTSTRAP_ORG_NAME` | `Meine Organisation` | API (Start) | Name der Organisation, die beim ersten Start entsteht; später in der Verwaltung änderbar. | – | über `api.env` | – |
+| `HERD_BOOTSTRAP_ORG_NAME` | `Meine Organisation` | API (Start) | Name der Organisation, die der erste Start aus der Umgebung anlegt (die Einrichtung im Browser fragt selbst danach); keine Oberfläche ändert ihn später. | – | über `api.env` | – |
 | `HERD_SETUP_ENABLED` | `true` | API | Ob eine frische Installation, in der es noch niemanden gibt, im Browser unter `/setup` eingerichtet werden kann (mit dem Einrichtungscode aus dem Protokoll des Containers `app`; braucht `HERD_SECRET_KEY`); aus: nur über `HERD_BOOTSTRAP_ADMIN_*`. Nach der Einrichtung ohne Wirkung. Falsche Codes zählen je Client-Adresse; ohne den Proxy in `HERD_FORWARDED_ALLOW_IPS` ist das die des Proxys ([Betrieb](BETRIEB.md#betriebshinweise)). | ja | `setup.enabled` | – |
 
 ## Anmeldung und Sitzungen

@@ -320,7 +320,8 @@ Das Sitzungs-Cookie nehmen nur die öffentliche API (mit `/api/stream`) und das 
 (kein Cookie, eine Ablehnung ist immer dieselbe 401 ohne Körper), der interne Port nur
 das interne Token. Es gibt keine
 Standardkonten: das erste Konto entsteht nur aus `HERD_BOOTSTRAP_ADMIN_EMAIL` und
-`HERD_BOOTSTRAP_ADMIN_PASSWORD`.
+`HERD_BOOTSTRAP_ADMIN_PASSWORD` oder über die [Einrichtung](#einrichtung) mit dem
+Einrichtungscode, solange es keine Person gibt.
 
 **Schutz gegen Raten.** Je Client-Adresse (IPv6 je /64) höchstens 30 Versuche je Minute,
 je Adresse und E-Mail 5 Fehlversuche; gezählt in PostgreSQL über alle Knoten, ein
@@ -360,6 +361,44 @@ mit dem JWKS des Anbieters geprüft (nur RS256 und ES256), dazu `iss`, `aud`, `a
 `exp`, `iat`, `nbf` und `nonce`. Die App wertet `acr` und `amr` nicht aus und verlangt
 für keine Funktion eine bestimmte Stärke: eine OIDC-Anmeldung zählt wie ein Faktor; ob
 der Anbieter einen zweiten Faktor verlangt, entscheidet seine Verwaltung.
+
+### Einrichtung
+
+Eine frische Installation ohne Person öffnet unter `/setup` die Einrichtung
+([`ANMELDUNG.md`](ANMELDUNG.md#die-erste-person)). Sie ist der einzige Weg ohne
+Anmeldung, der ein Konto anlegt, und so gesichert:
+
+- **Code statt offener Tür.** Wer die Adresse zuerst erreicht, kommt ohne den
+  Einrichtungscode nicht weiter. Der Code sind die ersten 100 Bit von
+  HMAC-SHA-256 unter einem Schlüssel, den HKDF aus `HERD_SECRET_KEY` ableitet, über eine
+  zufällige Nonce in `installation_setup`; weder die Datenbank noch eine Sicherung
+  enthält etwas, das die Einrichtung öffnet. Verglichen wird in konstanter Zeit
+  (`setup/code.py`). Ohne `HERD_SECRET_KEY` bleibt die Einrichtung zu.
+- **Raten.** Falsche Codes zählen je Client-Adresse (IPv6 je /64) wie die Anmeldung,
+  `HERD_LOGIN_IP_RATE_LIMIT_PER_MINUTE` je Minute, gezählt in PostgreSQL über alle
+  Knoten (429 `setup.limited`). Bei 100 Bit trägt das auch ohne Grenze über alle
+  Adressen. Hinter einem Proxy zählt die Adresse nur richtig, wenn
+  `HERD_FORWARDED_ALLOW_IPS` ihn nennt ([`BETRIEB.md`](BETRIEB.md#betriebshinweise)).
+- **Der Code in der Ausgabe** ist eine begründete Ausnahme von „keine Geheimnisse in
+  Protokollen“: Jeder Start eines API-Prozesses schreibt, solange die Einrichtung offen
+  ist, zwei Zeilen `setup:` auf stdout, nie über das Logging (kein JSON-Eintrag, kein
+  OTLP-Export), in keinen Fehler, kein Audit und keine Antwort (`setup/notice.py`). Nur
+  wer den Server betreibt, liest diese Ausgabe, und der Code gilt nur bis zum Abschluss.
+  Wer die Ausgabe der Container vor der Einrichtung an einen fremden Dienst
+  weiterleitet, gibt ihn dorthin weiter: dann vorher einrichten oder die erste Person
+  aus der Umgebung anlegen und `HERD_SETUP_ENABLED=false` setzen.
+- **Für immer zu.** Mit der ersten Person (Einrichtung oder Umgebung) merkt sich die
+  Installation den Abschluss; danach antworten die schreibenden Einrichtungsrouten 404
+  `setup.not_found` vor jeder Prüfung des Inhalts, auch wenn später jede Person gelöscht
+  wird. Zwei gleichzeitige Abschlüsse: einer gewinnt, der andere hört 409
+  `setup.completed`. Ein Start vor der Migration öffnet nichts, bis die Tabellen da
+  sind; dann holt der Prozess beim ersten Aufruf einer Einrichtungsroute nach, was ein
+  Start danach täte (`setup.caught_up`, unter derselben Sperre).
+- Die neue Inhaberin durchläuft dieselben Passwortregeln wie jedes Konto; der Abschluss
+  wird auditiert (`setup.completed`) und öffnet ihre Sitzung über dieselbe Übergabe wie
+  die Anmeldung (`auth/handover.py`).
+- Belegt in `tests/test_setup_code.py`, `test_setup_routes.py`, `test_setup_races.py`,
+  `test_setup_notice.py`, `test_setup_unmigrated.py` und `test_private_path_setup.py`.
 
 ## Sitzungen
 
@@ -621,7 +660,7 @@ Abmelden überall), steht zusätzlich im Audit-Log der Organisation (Datenbank, 
 | V6.2 | V6.2.11 | L2 | Kontextwörter verhindern | erfüllt | Produkt, Organisation, E-Mail (lokaler Teil, Domain), Name (`core/password_check.context_words`); auch für das Passwort der ersten Inhaberin aus `HERD_BOOTSTRAP_ADMIN_PASSWORD` (sonst bricht der Start ab). `tests/test_password_guessing.py::test_a_guessable_new_password_is_refused`, `tests/test_bootstrap_password.py`. |
 | V6.2 | V6.2.12 | L2 | Gegen geleakte Passwörter prüfen | erfüllt | Die Liste aus V6.2.4 stammt aus Leak-Sammlungen (Top-Million von Pwdb-Public). Nicht abgefragt wird ein vollständiger Leak-Bestand (etwa Have I Been Pwned per k-Anonymität): das wäre ein Aufruf nach außen bei jedem Passwortwechsel (Hinweis H1). |
 | V6.3 | V6.3.1 | L1 | Schutz gegen Credential Stuffing umgesetzt | erfüllt | `auth/service.py` (Grenzen je Adresse und je Adresse+Konto, Dummy-Hash bei unbekannten Konten), OIDC je Adresse. `tests/test_login_limits.py`, `tests/test_auth.py::test_login_is_rate_limited`. Der zweite Faktor: 5 falsche Codes je Minute, 10 in 24 Stunden sperren ihn für eine Stunde (`totp/factor.py`). `tests/test_totp_lock.py`. |
-| V6.3 | V6.3.2 | L1 | Keine Standardkonten | erfüllt | Das erste Konto entsteht nur aus `HERD_BOOTSTRAP_ADMIN_EMAIL`/`_PASSWORD` (Compose verlangt beide, kein Standardwert). `tests/test_auth.py::test_bootstrap_without_credentials_creates_nothing`. |
+| V6.3 | V6.3.2 | L1 | Keine Standardkonten | erfüllt | Das erste Konto entsteht nur aus `HERD_BOOTSTRAP_ADMIN_EMAIL`/`_PASSWORD` (Compose verlangt das Passwort, kein Standardwert) oder, solange es niemanden gibt, über die [Einrichtung](#einrichtung) mit dem Einrichtungscode (100 Bit aus `HERD_SECRET_KEY`, falsche Codes je Adresse begrenzt, danach für immer zu). `tests/test_auth.py::test_bootstrap_without_credentials_creates_nothing`, `tests/test_setup_routes.py::test_the_31st_wrong_code_from_one_address_is_429`, `::test_after_the_completion_both_posts_are_404`. |
 | V6.3 | V6.3.3 | L2 | Mehr-Faktor-Anmeldung | Lücke | TOTP gibt es für jede Person mit Passwort (M9b Task 16, `totp/`), aber freiwillig: Jans Antwort J3 (nur optional, auch für Owner und Admins). Über OIDC leistet den zweiten Faktor der Anbieter. Dokumentierte Abweichung. |
 | V6.3 | V6.3.4 | L2 | Keine undokumentierten Wege, gleiche Stärke | erfüllt | Abschnitt „Anmeldung“ nennt alle Wege; `/mcp` nimmt nur Zugangstoken, der Abruf eines Feeds nur sein Feed-Token, `/internal` nur das interne Token, alles andere nur die Sitzung. Wer TOTP eingeschaltet hat, gibt den Code nach dem Passwort und nach einem OIDC-Anbieter, und für jedes neue Zugangstoken und jeden neuen Feed (`totp/gate.py`). Ein Feed-Token zählt Fehlversuche wie die Anmeldung und antwortet auf jede Ablehnung gleich (`calendars/feed_auth.py`). `tests/test_totp_oidc.py`, `tests/test_totp_tokens.py`, `tests/test_calendar_feeds.py`, `tests/test_calendar_feed_fetch.py`. |
 | V6.4 | V6.4.1 | L1 | Erstpasswörter | nicht anwendbar | Das System erzeugt keine Erstpasswörter oder Aktivierungscodes (Admins setzen ein Passwort, oder die Person meldet sich über OIDC an). |

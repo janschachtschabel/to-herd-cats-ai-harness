@@ -1,8 +1,9 @@
 # Steckbrief to-herd-cats-ai
 
-Stand: Version 1.1.0 (17.12.2026, vorbereitet bis zum Tag; Freigabehinweis
-[`RELEASE-1.1.0.md`](RELEASE-1.1.0.md)): das Schlusspaket (Demo-Daten aus der Verwaltung,
-Skill-Bibliothek, Hilfe und Systemseite, Architektur, Rundgang) auf M11 (Google Drive und
+Stand: Version 1.1.0 (18.12.2026, vorbereitet bis zum Tag; Freigabehinweis
+[`RELEASE-1.1.0.md`](RELEASE-1.1.0.md)): die Einrichtung im Browser (18.12.2026) und das
+Schlusspaket (Demo-Daten aus der Verwaltung, Skill-Bibliothek, Hilfe und Systemseite,
+Architektur, Rundgang) auf M11 (Google Drive und
 E-Mail; gebaut nach Version 1.0.0, 17.12.2026, beschrieben
 in [`DRIVE.md`](DRIVE.md) und [`MAIL.md`](MAIL.md)) auf M10 (Kalender, 03.12.2026,
 [`KALENDER.md`](KALENDER.md)) und M9 (Produktion) ganz: M9a (Sicherung und
@@ -1008,6 +1009,23 @@ keine neue Schleife im Worker.
   300 Zeilen (`tests/test_file_lengths.py`).
 - **Dokumentation:** sieben Architekturdiagramme (`docs/architektur/`), ein Rundgang
   mit 81 Stationen ([`demo/final.md`](demo/final.md)), neun Bilder in `docs/bilder/`.
+
+### Einrichtung im Browser (1.1.0)
+
+Seit dem 18.12.2026, Teil von 1.1.0. Keine neue Laufzeit-Abhängigkeit, keine neue
+Schleife, kein neuer Prozess; eine Tabelle mit einer Zeile (`installation_setup`,
+Migration `f9d5b3a7c1e4`) und die Einstellung `HERD_SETUP_ENABLED` (nur API).
+
+- **Laufzeit:** Nur die Einrichtungsrouten fragen danach, keine gewöhnliche Anfrage.
+  Ist die Einrichtung zu, merkt sich das jeder API-Prozess, und `GET /api/setup/status`
+  (die Anmeldeseite fragt bei jedem Aufruf) antwortet ohne Datenbank; solange sie offen
+  ist, mit zwei kleinen Abfragen (die Zeile, ob es eine Person gibt). Ein Prozess, der
+  vor der Migration startete, prüft dort zusätzlich mit `to_regclass`, bis die Tabellen
+  da sind. Der Abschluss legt Organisation, Inhaberin,
+  „Allgemein“ und die Sitzung in einer Transaktion an, wie der Start aus der Umgebung.
+- **Kosten:** keine Verbindung nach außen; falsche Codes zählen in der Tabelle der
+  Grenzen (`rate_limit_hit`) wie Anmeldeversuche. Gemessen ist nichts eigenes: die
+  Einrichtung läuft einmal im Leben einer Installation.
 
 ## Abhängigkeiten
 

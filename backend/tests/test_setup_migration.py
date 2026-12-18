@@ -1,6 +1,6 @@
 """The migration of the setup wizard (plan Einrichtungsassistent, decision 3): one row of
 `installation_setup`, marked completed exactly when a person exists, so an installation
-of 1.0.0 or 1.1.0 that has people is closed the moment it is migrated. Run on rows
+of 1.0.0, or a 1.1.0 build before the wizard, that has people is closed the moment it is migrated. Run on rows
 written before it, inside a transaction rolled back afterwards."""
 
 import io

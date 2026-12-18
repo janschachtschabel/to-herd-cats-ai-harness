@@ -22,7 +22,8 @@ Einstellung mit Standard und Wirkung in [KONFIGURATION.md](KONFIGURATION.md).
 - Einen Namen für die App: eine eigene (Sub-)Domain wie `wiki.meine-firma.de`, deren
   DNS du ändern kannst, **oder** den Hostnamen des VPS (`srvNNNNNN.hstgr.cloud`, steht
   im hPanel beim VPS). Der hat schon DNS und bekommt ebenfalls ein Zertifikat.
-- Eine E-Mail-Adresse und ein Passwort für die erste Person (die Inhaberin).
+- Eine E-Mail-Adresse und ein Passwort für die erste Person (die Inhaberin). Du gibst
+  sie im Browser ein, im Einrichtungsassistenten; in die `.env` gehören sie nicht.
 
 **Erst nach dem Tag `v1.1.0` (Stand 17.12.2026):** Das Image
 `ghcr.io/janschachtschabel/to-herd-cats-ai` erscheint mit der ersten veröffentlichten
@@ -49,23 +50,16 @@ eigene Volumes; Domain und erste Person überspringt er, solange sie fehlen. Dan
 `db-owner` die Datenbankrolle der App an. Es laufen `db`, `app` und `backup`; `init` und
 `db-owner` stehen auf „beendet“ (Exit 0) – das ist richtig so.
 
-### 2. `.env` ausfüllen und neu bereitstellen
+### 2. `DOMAIN` eintragen und neu bereitstellen
 
 Im Docker Manager beim Projekt **Bearbeiten** → `.env`:
 
 ```
 DOMAIN=wiki.meine-firma.de
-ADMIN_EMAIL=chefin@meine-firma.de
-ADMIN_PASSWORD='ein langes eigenes Passwort'
 ```
 
-- `DOMAIN` klein geschrieben, ohne `https://`.
-- Das Passwort **in einfachen Anführungszeichen** `'…'`. Nur so kommt es genau so an,
-  wie du es getippt hast. Ohne Anführungszeichen schneidet Docker Compose es still ab:
-  ab ` #` (Leerzeichen und Raute) gilt der Rest als Kommentar, und ein `$` wird als
-  Variable gelesen. Aus `Gruene Wiese #7` würde `Gruene Wiese`, und mit diesem
-  verkürzten Passwort entstünde die erste Person. Ein `'` darf im Passwort selbst
-  nicht vorkommen.
+`DOMAIN` klein geschrieben, ohne `https://`. Die beiden Felder `ADMIN_EMAIL` und
+`ADMIN_PASSWORD` bleiben leer: Die erste Person legst du in Schritt 4 im Browser an.
 
 Dann **erneut bereitstellen**. `init` prüft die Werte zuerst. Ist etwas falsch,
 schlägt die Bereitstellung fehl und das Protokoll von `init` sagt, was (siehe
@@ -86,20 +80,75 @@ Prüfen: `https://wiki.meine-firma.de` öffnen. Eine Seite „404 page not found
 Zertifikat „TRAEFIK DEFAULT CERT“ heißt: DNS wirkt noch nicht, oder `DOMAIN` passt
 nicht (siehe Diagnose).
 
-### 4. Anmelden und das Einmal-Passwort wieder leeren
+### 4. Im Browser einrichten
 
-Mit `ADMIN_EMAIL` und `ADMIN_PASSWORD` anmelden. Diese erste Person entsteht nur, solange
-es noch niemanden gibt; ein späteres Ändern der beiden Werte legt niemanden mehr an.
+`https://wiki.meine-firma.de` öffnen. Solange es in der Installation noch niemanden gibt,
+zeigt sie statt der Anmeldung die **Einrichtung** (`/setup`), in Deutsch oder Englisch:
+
+1. **Sprache und Einrichtungscode.** Den Code liest du im Protokoll des Containers `app`:
+   im Docker Manager beim Projekt → Container `app` → **Logs** (oder in der Webkonsole
+   `cd /docker/<projekt> && docker compose logs app | grep "setup code"`). Die Zeile
+   lautet `setup: Einrichtungscode / setup code: XXXXX-XXXXX-XXXXX-XXXXX`; darüber steht
+   `setup: Einrichtung offen / setup is open: https://wiki.meine-firma.de/setup`. Groß-
+   und Kleinschreibung, Leerzeichen und Striche zählen beim Eintippen nicht.
+2. **Organisation und Konto:** Name der Organisation, dein Name, deine E-Mail-Adresse,
+   dein Passwort (mindestens 10 Zeichen, nicht auf der Liste geleakter Passwörter, ohne
+   deinen Namen, deine Adresse oder die Organisation) und deine Zeitzone.
+3. **Zusammenfassung** → „Einrichten“. Die App legt die Organisation, dich als
+   Inhaberin, deinen persönlichen Bereich und den Bereich „Allgemein“ an und meldet dich
+   an.
+
+Danach ist die Einrichtung **für immer geschlossen**: `/setup` führt zur Anmeldung,
+der Code gilt nicht mehr und steht in keinem späteren Protokoll. Jeder Neustart vorher
+zeigt denselben Code noch einmal; wer ihn nicht hat, kommt nicht hinein (falsche Codes
+zählen je Absender-Adresse, höchstens 30 je Minute).
+
+Du landest auf **„Erste Schritte“**: Personen einladen, Anmeldung über einen Anbieter,
+zweiter Faktor, KI-Verbindung, Sicherung, Demo-Daten, jeweils mit einem Knopf zur Seite,
+die es erledigt; jede Karte kannst du überspringen und später über Verwaltung → „Erste
+Schritte“ wieder öffnen. Weitere Personen legst du unter Verwaltung → Personen →
+„Person anlegen“ an. Wer erst einmal mit Beispielinhalt ausprobieren will:
+[Ausprobieren mit Demo-Daten](#ausprobieren-mit-demo-daten).
+
+**Kein Code im Protokoll?** Dann ist die Einrichtung zu, und das ist richtig, sobald es
+eine Person gibt (auch eine, die `ADMIN_*` angelegt hat). Steht im Protokoll
+`setup.unavailable` mit `secret_key_missing`, fehlt der Schlüssel der App: `init` hat
+ihn nicht erzeugen können (siehe [Diagnose](#diagnose)). Die Seite zeigt die Anmeldung
+und nicht die Einrichtung, solange die App die Einrichtung für zu hält.
+
+**Wer zuerst kommt:** Die Einrichtung ist offen, bis jemand den Code eingibt und
+abschließt. Den Code hat nur, wer das Protokoll lesen kann; schließe die Einrichtung
+trotzdem bald nach dem Bereitstellen ab.
+
+### Der zweite Weg: die erste Person aus der `.env`
+
+Statt im Browser kann die erste Person auch beim Start entstehen, ganz ohne
+Einrichtung:
+
+```
+ADMIN_EMAIL=chefin@meine-firma.de
+ADMIN_PASSWORD='ein langes eigenes Passwort'
+```
+
+- Das Passwort **in einfachen Anführungszeichen** `'…'`. Nur so kommt es genau so an,
+  wie du es getippt hast. Ohne Anführungszeichen schneidet Docker Compose es still ab:
+  ab ` #` (Leerzeichen und Raute) gilt der Rest als Kommentar, und ein `$` wird als
+  Variable gelesen. Aus `Gruene Wiese #7` würde `Gruene Wiese`, und mit diesem
+  verkürzten Passwort entstünde die erste Person. Ein `'` darf im Passwort selbst
+  nicht vorkommen.
+- Erneut bereitstellen und mit `ADMIN_EMAIL` und `ADMIN_PASSWORD` anmelden. Diese erste
+  Person entsteht nur, solange es noch niemanden gibt; ein späteres Ändern der beiden
+  Werte legt niemanden mehr an.
+- **Beides zugleich:** Stehen die beiden Werte beim Start in der `.env` und gibt es noch
+  niemanden, entsteht die Person daraus, und die Einrichtung im Browser ist damit
+  geschlossen (auch eine schon offene). Hat jemand die Einrichtung im Browser
+  abgeschlossen, bewirken die Werte nichts mehr.
 
 Danach:
 
 1. Das Passwort in der App ändern (Menü oben rechts → „Profil und Einstellungen“).
 2. In der `.env` `ADMIN_PASSWORD=` wieder **leeren** (die E-Mail darf stehen bleiben)
    und neu bereitstellen. `init` leert dann auch die Kopie des Passworts im Volume.
-
-Weitere Personen legst du in der App an (Verwaltung → Personen → „Person anlegen“). Wer
-erst einmal mit Beispielinhalt ausprobieren will: [Ausprobieren mit
-Demo-Daten](#ausprobieren-mit-demo-daten).
 
 **Ausgesperrt, gleich nach der Installation?** Klappt die Anmeldung mit dem Passwort
 nicht (z. B. weil es ohne Anführungszeichen abgeschnitten wurde), hilft ein neues
@@ -111,22 +160,22 @@ cd /docker/<projekt>
 docker compose down -v      # löscht ALLE Daten dieses Projekts: Datenbank, Anhänge, Sicherungen, Schlüssel
 ```
 
-Dann die `.env` richtig ausfüllen (Passwort in `'…'`) und im Docker Manager erneut
-bereitstellen (oder `docker compose up -d`). Hat die Installation schon Inhalte,
-**nicht** so vorgehen: `down -v` würde sie löschen.
+Dann im Docker Manager erneut bereitstellen (oder `docker compose up -d`) und die
+Einrichtung im Browser nehmen, oder die `.env` richtig ausfüllen (Passwort in `'…'`).
+Hat die Installation schon Inhalte, **nicht** so vorgehen: `down -v` würde sie löschen.
 
 ## Die Felder der `.env`
 
 Alle Felder dürfen leer sein; leer gilt der genannte Standard. Die Werte stehen ohne
 Anführungszeichen, **außer `ADMIN_PASSWORD`**: das in einfache Anführungszeichen
 setzen (`ADMIN_PASSWORD='…'`), sonst schneidet Compose es bei ` #` ab und liest `$` als
-Variable (siehe Schritt 2).
+Variable (siehe [den zweiten Weg](#der-zweite-weg-die-erste-person-aus-der-env)).
 
 | Feld | Bedeutung | Leer |
 |---|---|---|
 | `DOMAIN` | Der Name der App, **nur der Hostname** und **klein geschrieben**: `wiki.meine-firma.de`, nicht `https://wiki.meine-firma.de` oder `Wiki.Meine-Firma.de`, ohne `/` am Ende, ohne Port. Keine IP-Adresse und kein Name ohne Punkt (dafür gibt es kein Zertifikat). Ein Name mit Umlauten steht in der `xn--`-Form (aus `müller.de` wird `xn--mller-kva.de`; `init` nennt sie dir). Daraus werden die Traefik-Regel und die öffentliche Adresse der App (`https://<DOMAIN>`, nötig für die Live-Bearbeitung, die Anmeldung über OIDC und OAuth-Konnektoren). | App läuft, ist von außen nicht erreichbar |
-| `ADMIN_EMAIL` | E-Mail der ersten Person (Inhaberin, alle Rechte). | keine erste Person |
-| `ADMIN_PASSWORD` | Ihr erstes Passwort, **in einfachen Anführungszeichen** (`'…'`, ohne `'` darin): 10 bis 200 Zeichen, nicht auf der Liste geleakter Passwörter, ohne Wörter aus der E-Mail-Adresse oder dem Produktnamen. Nach der ersten Anmeldung leeren. | keine erste Person |
+| `ADMIN_EMAIL` | E-Mail der ersten Person (Inhaberin, alle Rechte), nur für den [zweiten Weg](#der-zweite-weg-die-erste-person-aus-der-env). | die erste Person entsteht im Browser ([Schritt 4](#4-im-browser-einrichten)) |
+| `ADMIN_PASSWORD` | Ihr erstes Passwort, **in einfachen Anführungszeichen** (`'…'`, ohne `'` darin): 10 bis 200 Zeichen, nicht auf der Liste geleakter Passwörter, ohne Wörter aus der E-Mail-Adresse oder dem Produktnamen. Nach der ersten Anmeldung leeren. | die erste Person entsteht im Browser |
 | `TRAEFIK_NETWORK` | Docker-Netz, über das Traefik die App erreicht; wird angelegt, wenn es fehlt. | `herd-web` |
 | `TRAEFIK_ENTRYPOINT` | Name des HTTPS-Entrypoints von Hostingers Traefik. | `websecure` |
 | `TRAEFIK_CERTRESOLVER` | Name des Zertifikat-Resolvers von Hostingers Traefik. | `letsencrypt` |
@@ -178,7 +227,7 @@ in der App ein; gespeichert werden sie verschlüsselt unter diesem `HERD_SECRET_
 | `init` | einmal je Bereitstellung: Geheimnisse erzeugen (nur beim ersten Mal), `DOMAIN` und die Einmal-Werte prüfen; endet mit Exit 0 |
 | `db-owner` | einmal je Bereitstellung, nach `init` und `db`: legt die Datenbankrolle der App `herd_owner` an (Besitzerin der Datenbank, kein Superuser) und übergibt ihr die Datenbank und alles darin; endet mit Exit 0 |
 | `db` | PostgreSQL 17 mit pgvector; nur im internen Netz des Projekts |
-| `app` | die ganze App in einem Container (`HERD_ROLE=all`): beim Start die Migrationen, dann API und Oberfläche, Worker (Benachrichtigungen, Agenten, Automationen) und die Live-Bearbeitung (unter `/collab` über die API) |
+| `app` | die ganze App in einem Container (`HERD_ROLE=all`): beim Start die Migrationen, dann API und Oberfläche, Worker (Benachrichtigungen, Agenten, Automationen) und die Live-Bearbeitung (unter `/collab` über die API); solange es niemanden gibt, schreibt er bei jedem Start den Einrichtungscode in sein Protokoll |
 | `backup` | Sicherungen nach `HERD_BACKUP_SCHEDULE` in das Volume `<projekt>_backups` |
 
 Kein Dienst belegt einen Port des VPS; Traefik erreicht die App über das Netz
@@ -200,6 +249,10 @@ Kein Dienst belegt einen Port des VPS; Traefik erreicht die App über das Netz
    ohne Schritt von Hand um: `init` erzeugt `db_owner_password`, `db-owner` legt
    `herd_owner` an und übergibt ihr alles, die App verbindet sich danach als
    `herd_owner`.
+4. Die Einrichtung im Browser bleibt bei einem Update zu, sobald es eine Person gibt:
+   Die Migration merkt sich das, kein Start schreibt einen Code, die Anmeldung ist wie
+   zuvor. Nur ein Stack, in dem es noch niemanden gibt, zeigt nach dem Update die
+   Einrichtung ([Schritt 4](#4-im-browser-einrichten)).
 
 ## Sicherungen
 
@@ -396,11 +449,13 @@ Häufige Fälle:
   `DOMAIN` passt nicht zur aufgerufenen Adresse, oder Entrypoint/Resolver heißen in
   `/docker/traefik/docker-compose.yml` anders (dann `TRAEFIK_ENTRYPOINT` bzw.
   `TRAEFIK_CERTRESOLVER` setzen). Das Traefik-Protokoll nennt den Grund.
-- **Anmeldung klappt nicht:** `docker compose logs app | grep bootstrap`.
-  `bootstrap.skipped` heißt: Beim Start fehlten E-Mail oder Passwort; `.env` ausfüllen
-  und neu bereitstellen. Gibt es schon eine Person, legt der Start niemanden mehr an.
-  Stand das Passwort ohne Anführungszeichen in der `.env`, wurde es womöglich
-  abgeschnitten: siehe „Ausgesperrt, gleich nach der Installation?“ in Schritt 4.
+- **Anmeldung klappt nicht:** `docker compose logs app | grep -E "bootstrap|setup"`.
+  Steht dort die Zeile `setup code`, gibt es noch niemanden: `https://<DOMAIN>` öffnen
+  und einrichten ([Schritt 4](#4-im-browser-einrichten)). Gibt es schon eine Person,
+  legt weder der Start noch die Einrichtung jemanden an. Stand das Passwort des
+  [zweiten Wegs](#der-zweite-weg-die-erste-person-aus-der-env) ohne Anführungszeichen
+  in der `.env`, wurde es womöglich abgeschnitten: siehe „Ausgesperrt, gleich nach der
+  Installation?“ dort.
 - **Live-Bearbeitung verbindet nicht:** `DOMAIN` muss genau der Name sein, unter dem
   die App im Browser geöffnet wird (klein geschrieben).
 - **Die App ist nach einer Änderung der `.env` weg:** `docker compose ps -a` zeigt
@@ -466,8 +521,9 @@ denn `init` hat `HERD_SECRET_KEY` erzeugt und die öffentliche Adresse ergibt si
 
 Wer die App erst einmal mit Inhalt sehen will, lädt nach Schritt 4 die Demo-Daten:
 drei Personen und den Bereich „Team Nord“ mit Seiten, Kanälen, Nachrichten, Aufgaben,
-Sprints und einem Kalender. Das geht nur für die Inhaberin (die erste Person aus
-`ADMIN_EMAIL`), in der App, ohne Webkonsole:
+Sprints und einem Kalender. Das geht nur für die Inhaberin (die erste Person, aus der
+Einrichtung oder aus `ADMIN_EMAIL`), in der App, ohne Webkonsole (auch über die Karte
+„Demo-Daten“ der „Ersten Schritte“):
 
 1. Als Inhaberin anmelden, **Verwaltung → Sicherung** öffnen.
 2. Im Abschnitt „Demo-Daten“ auf **„Demo-Daten laden …“** klicken.

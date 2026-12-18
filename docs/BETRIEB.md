@@ -170,14 +170,17 @@ in [`docs/SICHERHEIT.md`](SICHERHEIT.md).
 - **Migrations-Job**: Nur mit externer Datenbank ist er ein Helm-Hook
   (`pre-install,pre-upgrade`). Mit dem mitgelieferten PostgreSQL ist er ein normaler
   Job je Release-Revision, weil der Hook vor der Datenbank liefe; bis er fertig ist,
-  starten die API-Pods neu.
+  sind die API-Pods nicht bereit (einer, der die Datenbank noch nicht erreicht, startet
+  neu). Ein Pod, der vor der Migration startete, legt danach ohne Neustart die erste
+  Inhaberin aus der Umgebung an oder öffnet die Einrichtung
+  ([`ANMELDUNG.md`](ANMELDUNG.md#die-erste-person)).
 - **Migrationen und `/ready`**: Ein Pod ist bereit, wenn die Datenbank auf dem Head
   seines Codes steht oder auf einer Revision, die sein Code nicht kennt (eine neuere
   Version hat vorab migriert). Nicht bereit ist er ohne Revision oder bei einer
   bekannten älteren. Deshalb müssen Migrationen mit der vorherigen Version verträglich
   sein: erst erweitern, frühestens eine Version später zurückbauen.
   `backend/alembic/RELEASED` nennt die Revision der letzten Freigabe (seit 1.1.0
-  `e7c3a1f5b9d2`, vorher `9e4b6d2f8a17`; beim Taggen auf den Head setzen, `release.yml` prüft es). `scripts/check_migrations.py` (CI-Job
+  `f9d5b3a7c1e4`, vorher `9e4b6d2f8a17`; beim Taggen auf den Head setzen, `release.yml` prüft es). `scripts/check_migrations.py` (CI-Job
   `backend`) lehnt in jeder späteren Revision Löschen, Umbenennen und Typwechsel ab
   (`drop_*`, `rename_table`, `alter_column(type_=…/new_column_name=…)`, `op.execute`
   mit `DROP`/`RENAME`), außer die Revision erklärt `contract_of = "<Revision>"` und
@@ -532,7 +535,7 @@ Getaggt wird nur auf Jans Wort. Der Stand 1.0.0 ([`docs/RELEASE-1.0.0.md`](RELEA
 wurde nie getaggt: Jan hat am 18.11.2026 entschieden, dass der Tag erst kommt, wenn die
 ganze App fertig ist. Die erste veröffentlichte Freigabe ist darum **1.1.0**
 ([`docs/RELEASE-1.1.0.md`](RELEASE-1.1.0.md), Schlusspaket Entscheidung 18): Versionen,
-Chart, der Hostinger-Standard `1.1` und `RELEASED` (`e7c3a1f5b9d2`) stehen schon darauf;
+Chart, der Hostinger-Standard `1.1` und `RELEASED` (`f9d5b3a7c1e4`) stehen schon darauf;
 der Tag `v1.1.0` fehlt noch, und bis er gesetzt ist, gibt es kein Image und kein Chart
 in der Registry (also auch nicht für den Hostinger-Stack). Die Schritte für Jan stehen
 am Ende der Notiz. Was nach 1.1.0 dazukommt, sammelt
