@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.outbox import EventOutbox
 from app.modules.audit.models import AuditLog
 from app.modules.messaging.notification_models import Notification
+from app.modules.wiki.conversion_pages import cleaned_title
 from app.modules.wiki.models import Page, PageVersion
 from tests.factories_conversion import converted, uploaded
 from tests.factories_wiki import Wiki, new_page, publish
@@ -75,6 +76,35 @@ async def test_the_title_drops_only_the_last_extension(
     _, body = await _file(wiki, session, name=name)
     r = await _as_page(wiki, body)
     assert r.status_code == 201 and r.json()["page"]["title"] == title
+
+
+@pytest.mark.parametrize(
+    ("raw", "title"),
+    [
+        (
+            "\U0001f468\u200d\U0001f469\u200d\U0001f467 Familie",
+            "\U0001f468\u200d\U0001f469\u200d\U0001f467 Familie",
+        ),
+        (
+            "\u0645\u06cc\u200c\u062e\u0648\u0627\u0647\u0645",
+            "\u0645\u06cc\u200c\u062e\u0648\u0627\u0647\u0645",
+        ),
+        ("\u2764\ufe0f Liebe", "\u2764\ufe0f Liebe"),
+        ("\U0001fae9 neu", "\U0001fae9 neu"),  # beyond Python's Unicode data: kept
+        ("a\u202eb\u2066c\u2069\u200ed\u200f\u061ce", "abcde"),
+        ("eins\u2028zwei\u2029drei\x00vier\x85fünf\tsechs", "eins zwei drei vier fünf sechs"),
+    ],
+)
+def test_the_title_drops_only_controls_bidi_marks_and_separators(raw: str, title: str) -> None:
+    """Review M5 RA4-2: joiners, non-joiners, variation selectors and new emoji stay."""
+    assert cleaned_title(raw) == title
+
+
+async def test_a_family_emoji_file_keeps_its_name(wiki: Wiki, session: AsyncSession) -> None:
+    family = "\U0001f468\u200d\U0001f469\u200d\U0001f467"
+    _, body = await _file(wiki, session, name=f"{family}.md")
+    r = await _as_page(wiki, body)
+    assert r.status_code == 201 and r.json()["page"]["title"] == family
 
 
 async def test_two_calls_make_two_pages(wiki: Wiki, session: AsyncSession) -> None:

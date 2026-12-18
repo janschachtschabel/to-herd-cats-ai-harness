@@ -9,8 +9,9 @@ made a draft page, a copy at that moment; the file stays where it is.
 - The page: `PageService.create` as a draft with an import's version
   (`VersionSource.IMPORT`: no page event, so no mention or reference in the text
   tells anyone), titled by `title` or the file's name without its last extension
-  (format characters such as bidi marks dropped, controls as spaces, white space folded, at most 200
-  characters; nothing left 422 `attachment.title_invalid`), locked for AI when the
+  (bidi controls dropped, C0/C1 controls and line or paragraph separators as spaces,
+  white space folded, at most 200 characters; joiners, variation selectors and emoji
+  kept; nothing left 422 `attachment.title_invalid`), locked for AI when the
   file or its page is (the lock follows the content, as M11 I8). Two calls make two
   pages (the slug gets a suffix).
 - Audit `attachment.taken_over` on the attachment: the new page's id, its space and
@@ -40,14 +41,31 @@ def title_from(filename: str) -> str:
     return stem if dot and stem else filename
 
 
+# Bidi controls (embeddings, overrides, isolates, marks): dropped (review M5 RA4-2).
+BIDI_CONTROLS = frozenset(
+    [chr(c) for c in range(0x202A, 0x202F)]
+    + [chr(c) for c in range(0x2066, 0x206A)]
+    + ["\u200e", "\u200f", "\u061c"]
+)
+# Line and paragraph separators, besides the C0/C1 controls: read as a space.
+_BREAKS = frozenset({"\u2028", "\u2029"})
+
+
+def _kept(c: str) -> str:
+    if c in BIDI_CONTROLS:
+        return ""
+    if c in _BREAKS or unicodedata.category(c) == "Cc":
+        return " "
+    return c
+
+
 def cleaned_title(raw: str) -> str:
-    """NFC; format characters (bidi marks, zero widths) dropped; controls and line or
-    paragraph separators as spaces; white space folded; at most 200 characters."""
-    kept = (
-        "" if unicodedata.category(c) == "Cf" else " " if unicodedata.category(c)[0] in "CZ" else c
-        for c in unicodedata.normalize("NFC", raw)
-    )
-    title = " ".join("".join(kept).split())[:MAX_TITLE_CHARS].strip()
+    """NFC; bidi controls dropped; C0/C1 controls and line or paragraph separators as
+    spaces; white space folded; at most 200 characters. Everything else stays: zero
+    width joiners and non-joiners (an emoji family, Persian spelling), variation
+    selectors and characters newer than Python's Unicode data (review M5 RA4-2)."""
+    kept = "".join(_kept(c) for c in unicodedata.normalize("NFC", raw))
+    title = " ".join(kept.split())[:MAX_TITLE_CHARS].strip()
     if not title:
         raise ValidationFailed(code="attachment.title_invalid")
     return title
