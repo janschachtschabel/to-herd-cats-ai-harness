@@ -102,4 +102,19 @@ out=$(render --set networkPolicy.enabled=true --set-json 'mail.egress=[]')
 [[ -z $(doc NetworkPolicy t-to-herd-cats-ai-mail-egress "$out") ]] || fail "an empty mail.egress renders a policy"
 out=$(render)
 grep -q "^kind: NetworkPolicy" <<<"$out" && fail "mail.egress renders a policy without networkPolicy.enabled"
+# Review M5 rest task 3, RA3-2 (proof; fails until fixed): the conversion loop spools
+# each file to HERD_DATA_DIR/tmp (/data/tmp) on a read-only root filesystem, so every
+# worker needs a writable /data, also where the files are not local (s3.enabled, no
+# persistence): as the API pod has one for its uploads.
+for where in "s3" "none"; do
+  case $where in
+    s3) out=$(render --set s3.enabled=true --set s3.existingSecret=herd-s3 \
+          --set s3.endpoint=http://seaweedfs.storage.svc:8333 --set s3.bucket=herd) ;;
+    none) out=$(render --set persistence.enabled=false --set backup.enabled=false) ;;
+  esac
+  worker=$(doc Deployment t-to-herd-cats-ai-worker "$out")
+  grep -q "readOnlyRootFilesystem: true" <<<"$worker" || fail "the worker's root is writable ($where)"
+  grep -q "mountPath: /data$" <<<"$worker" \
+    || fail "the worker converts attachments but has no writable /data for its spool files ($where)"
+done
 true
