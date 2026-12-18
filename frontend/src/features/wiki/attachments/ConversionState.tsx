@@ -1,11 +1,13 @@
 import { CircleAlert, FileCheck, FileText, Loader2, RefreshCw } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { makesPages } from '@/features/shared/pageRights'
+import { ErrorSmallPrint } from '@/features/shared/states'
 import { useSpaces } from '@/features/spaces/queries'
 import type { Attachment, WikiPage } from '@/lib/api'
-import { WikiError } from '../WikiError'
+import { errorMessage } from '@/lib/errors'
 import { AsPageDialog } from './AsPageDialog'
 import { failureKey, stateLabel } from './conversion'
 import { MarkdownPreviewDialog } from './MarkdownPreviewDialog'
@@ -97,7 +99,7 @@ export function ConversionActions({
       )}
       {retry.error ? (
         <div className="basis-full">
-          <WikiError error={retry.error} />
+          <RetryError error={retry.error} />
         </div>
       ) : null}
       <MarkdownPreviewDialog
@@ -116,5 +118,20 @@ export function ConversionActions({
         />
       )}
     </>
+  )
+}
+
+/** A refused „Neu umwandeln“ in its own code's words: a 409 is the conversion's
+ *  (`attachment.conversion_version_conflict`, `attachment.conversion_state`), never the
+ *  page's „changed meanwhile“ (RA6-3); the list is read again either way. */
+function RetryError({ error }: { error: unknown }) {
+  const { t } = useTranslation()
+  return (
+    <Alert variant="destructive">
+      <AlertDescription>
+        <p className="font-medium text-destructive">{errorMessage(t, error)}</p>
+        <ErrorSmallPrint error={error} />
+      </AlertDescription>
+    </Alert>
   )
 }
