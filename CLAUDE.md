@@ -41,7 +41,19 @@ note as „gegen Stubs belegt, gegen Google offen“, decision 19). Next, after 
 Tasks 8–12 (file conversion, embeddings, hybrid search, Docling) in the plan
 `2026-12-18-m5-rest.md` (Task 1, one converter register under bounds in
 `modules/conversion`, built; Docling runs in a role of its own and never registers in
-the register, decision 12).
+the register, decision 12; Task 2, HTML files as download-only wiki attachments, built:
+`wiki/filetypes.HTML` only for UTF-8 text without NUL whose first 1,024 bytes after one
+BOM and ASCII white space begin with `<!doctype html`, `<html`, `<head` or `<body`
+(any case, the name ended by white space, `>` or `/`) and named `.html`/`.htm`, else
+415 `attachment.type_mismatch`; text that does not begin so but holds one of the eight
+`_MARKUP` markers (`<html`, `<svg`, `<script`, `<!doctype`, `<?xml`, `<body`, `<head`,
+`<iframe`) anywhere in those bytes, and any file that is not UTF-8 without NUL, is 415
+`attachment.type_not_allowed` (so XHTML with `<?xml`, a document behind a comment and
+UTF-16 or windows-1252 HTML are refused, review RA2-3); the detection is no content
+filter: every download's type comes from `filetypes.served_mime` (text with
+`charset=utf-8`, the known binary types as they are, HTML and anything else
+`application/octet-stream`), never inline but raster images, always `nosniff` and CSP
+`sandbox`; `tests/test_attachment_html.py`; F-A confirmed by Jan, 18.12.2026).
 Present: identity, groups, spaces, roles, `can()`, audit (M1); the wiki: pages and tree, Markdown and live editor (`collab/`
 process, generations), versions, trash, tags, attachments (`HERD_DATA_DIR`), full-text
 search, import/export (M2); messaging: event outbox and worker role, channels, direct
@@ -2897,6 +2909,85 @@ findings table, the Clara read probe), pictures for README and BENUTZUNG in
     million counted calls in process, `HERD_TEST_CONVERT_WALL=1` times them),
     `tests/support/conversion_children.py` (stand-ins that misbehave, chosen by the
     file's text).
+- Attachments converted (plan M5 rest Task 3, decisions 4–7, 11; migration
+  `b3d5f7a9c2e4` on `f9d5b3a7c1e4`, expand only; settings `HERD_CONVERT_MAX_BYTES`
+  (5 MiB, 64 KiB–25 MiB) and `HERD_CONVERT_CPU_SECONDS` (20, 1–300), worker only,
+  `core/config_convert.py`, chart `convert.maxBytes`/`convert.cpuSeconds` through
+  `herd.convertEnv` in `herd.workerOwnEnv`, both Compose files' worker, never the
+  Hostinger stack; `wiki/{conversion_models,conversion_repository,conversions,
+  conversion_outcome,conversion_metrics,conversion_gauges}.py`, `worker/conversion.py`):
+  - `attachment_conversion` (one row per attachment, `attachment_id` PK, FK cascade,
+    so it goes with its attachment and its page's purge; `org_id`; `state`
+    queued|done|failed; `error_code` only when failed, `markdown` (deferred, never in
+    a list) only when done, both by checks; `truncated`, `attempts`,
+    `next_attempt_at`, `leased_until`, `converted_at` (when done or failed),
+    `version`; a generated `search_tsv` over the text's first `search_chars`
+    characters with its GIN index for Task 5 (review M5 RA3-1: PostgreSQL refuses a
+    vector over 1 MiB of lexemes, which 200,000 characters of distinct short words
+    pass; `conversion_outcome.done` writes in a savepoint and, refused with SQLSTATE
+    54000, again with 3/4 of the characters, down to none; `test_conversion_search_fit.py`);
+    `id` a synonym of `attachment_id` for `lease_repository.claim`, `due_order` by
+    `next_attempt_at` then `attachment_id` (`claim` takes a tuple); retention `Keep`).
+    `AttachmentService.add` calls `ConversionService.enqueue` in its transaction for a
+    type of `conversion/registry.IN_A_CHILD` (`conversions.CONVERTED`), the wiki
+    import too; `AttachmentOut.conversion` (`ConversionOut`: state, code, truncated,
+    converted_at, version; null without a row), read for a page's list in one
+    statement (`AttachmentService.conversions`). `ConversionService.retry(actor, id,
+    version)` (only from `failed`, `page.edit`, 404 `attachment.not_found` like an
+    unseen attachment, 404 `attachment.not_convertible`, 409
+    `attachment.conversion_version_conflict`/`attachment.conversion_state`) is
+    Task 4's route.
+  - The loop `ConversionLoop(RoundLoop)` (roles `worker` and `all`, `AT_ONCE` 1 and
+    `conversion/bounded.SLOTS` 1: one child beside the worker, review M5 RA3-4; the
+    lease `lease_for(settings)` = max(`LEASE` 5 min, `WALL_FACTOR` × CPU seconds +
+    `LEASE_MARGIN` 60 s), so an outcome is written before another worker may take
+    the row, RA3-3; `POLL_SECONDS` 15, woken by the outbox's NOTIFY through
+    `Worker._woken` → `wake`, which `RoundLoop` waits on beside `stop`; paused in
+    maintenance and asked again before each write): `to_convert` in a short
+    transaction (only at the claimed lease and version), a file beyond
+    `HERD_CONVERT_MAX_BYTES` failed by its size before it is read, else spooled from
+    `Storage.open` into `core/spool` (`HERD_DATA_DIR/tmp`: the chart gives a worker
+    without the files claim an emptyDir at `/data` of 2 × `convert.maxBytes` + 32 MiB,
+    RA3-2; counted, beyond the limit `too_large`) and
+    `convert_bounded` with no transaction or pooled connection; the outcome in one
+    transaction through `conversion_outcome.held` (the row locked, its lease and
+    version still the claim's and the lease not run out by the loop's clock, else
+    nothing is written): `done` (blank text `conversion.empty`), `failed(row, code,
+    *, now)` (`conversion.too_large|too_costly|empty|unavailable|error`), `again`
+    (the storage failed: due after 1 min doubling to 1 h, the fifth `unavailable`;
+    any other exception of a conversion or its write, logged `conversion.unexpected`
+    with its class, the same way, the fifth `conversion.error`, RA3-1: no row is
+    taken for ever, a failing one moves behind the others), `released`
+    (`Busy`: due in a minute, nothing counted, version kept); each but `released`
+    raises `version` and lets the lease go. Counted after the commit:
+    `herd_conversions_total{outcome}` (`done`, `too_large`, `too_costly`, `empty`,
+    `unavailable`, `error`, `retried`, all made at import). Woken tests
+    `test_conversion_wake.py` (RA3-8). Races proved on `real_db`
+    (`test_conversion_races.py`): a deletion meanwhile, „Neu umwandeln“ after a lease
+    taken over, two loops, an expired lease.
+  - Backfill: `DueCleanup.backfill_conversions` (part `conversion_backfill`, at most
+    every `BACKFILL_EVERY_SECONDS` 600 one batch of `BACKFILL_BATCH` 200 by
+    attachment id after the last one it queued, `INSERT … SELECT … FOR KEY SHARE OF
+    attachment … ON CONFLICT DO NOTHING`: a deletion meanwhile is waited for and
+    passed over, RA3-5), whatever the other parts did; once a pass finds fewer than a
+    batch the process stops looking (RA3-6).
+  - Gauges (`conversion_gauges()`, lazily registered, livemax, in
+    `scripts/check_alert_metrics.py`): `herd_conversion_backlog`,
+    `herd_conversion_lag_seconds` (the oldest due row a claim could take; 0 in
+    maintenance, `conversion_lag_held`), read by `DueLoop.update_metrics` in a step
+    of their own (`conversion.metrics_failed`). Alert `HerdConversionLagging` (lag >
+    15 min for 15 min, promtool cases in `tests/rules-test.yaml`). The system page
+    lists both settings under `storage`, read by the worker. The chart's worker:
+    request 320Mi, limit 512Mi; its memory limit must hold the worker and one child
+    at `HERD_CONVERT_MAX_BYTES` (measured 151 MiB at 5 MiB, 701 MiB at 25 MiB;
+    `docs/KONFIGURATION.md`, `chart-rules-scaling.sh`). `docs/WIKI.md` „Anhänge als
+    Markdown“.
+  - Tests `tests/factories_conversion.py` (`uploaded`, `conversion_of`, `team_page`),
+    `test_attachment_conversion{,_schema}.py`, `test_conversion_{loop,races,backfill,
+    metrics,settings_deploy}.py`, `test_private_path_attachment_conversion.py` (a
+    file's name and text in no log, outbox payload, metric label or audit but the
+    upload's own). Loop tests on savepoints patch `conversion.AT_ONCE` to 1 (one
+    connection takes one conversion at a time).
 - Mail as pure functions (M11 Task 8, decisions 12, 13, 15; `modules/mail/mime/`, no
   network, no database): only `mime/` imports `email` (`scripts/check_licenses.py`
   excepted, with its reason), only `mail/wire/` will import `imaplib`/`smtplib`
