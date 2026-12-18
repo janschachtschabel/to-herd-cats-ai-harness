@@ -2,8 +2,8 @@
 
 - `api`: bootstrap (organisation and first owner, if nobody exists; else, while nobody
   exists, the setup wizard's address and code on stdout; started before the migration,
-  the setup routes judge it afresh once the schema is there, review SU-1), then the
-  public and the internal app, two uvicorn servers in one event loop.
+  the setup routes and the sign-in judge it afresh once the schema is there, reviews
+  SU-1, RS-1), then the public and the internal app, two uvicorn servers in one loop.
 - `migrate`: `alembic upgrade head`, then exit (the cluster's one-off job).
 - `all`: migrate first, then as `api` (single container, docker compose), and, when
   HERD_INTERNAL_TOKEN is set, the collab process (`node collab/server.mjs`) as a child

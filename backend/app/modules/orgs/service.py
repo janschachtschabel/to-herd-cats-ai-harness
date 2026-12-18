@@ -96,9 +96,13 @@ async def ensure_bootstrap(session: AsyncSession, settings: Settings) -> Standin
     an advisory lock. The caller commits.
 
     Started before the migration (reviews SB-4, SU-1; warning `setup.not_migrated`): with
-    people, closed; with nobody and HERD_BOOTSTRAP_* the owner is made as by the release
-    before (the migration then sets the mark); else `WAITING`, judged afresh by the
-    setup routes once the tables exist (`setup/catch_up.py`), with no restart.
+    people, closed; with nobody and HERD_BOOTSTRAP_* the owner is made at once when only
+    the wizard's table is missing (the migration then sets the mark); on a schema still
+    at the release before, making her writes columns it lacks, so the start fails and
+    the process comes back until the migration ran (review RS-3); with no table at all,
+    or nobody and no variables, `WAITING`, judged afresh once the tables exist by the
+    setup routes, the password sign-in and an OIDC sign-in's start
+    (`setup/catch_up.py`), with no restart.
     """
     await advisory_xact_lock(session, "bootstrap")
     setup = SetupRepository(session)
@@ -153,6 +157,7 @@ async def _found_from_env(
             marked=marked,
         )
     except ValidationFailed as refused:
-        logger.error("bootstrap.refused", extra={"reason": refused.code})
+        # Logged by the caller: a start ends (`launch.bootstrap`), a waiting process
+        # says it once (`setup/catch_up.py`).
         raise BootstrapRefused(refused.code) from None
     logger.info("bootstrap.created", extra={"org_id": str(owner.org_id), "user_id": str(owner.id)})

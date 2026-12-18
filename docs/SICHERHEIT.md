@@ -392,8 +392,10 @@ Anmeldung, der ein Konto anlegt, und so gesichert:
   `setup.not_found` vor jeder Prüfung des Inhalts, auch wenn später jede Person gelöscht
   wird. Zwei gleichzeitige Abschlüsse: einer gewinnt, der andere hört 409
   `setup.completed`. Ein Start vor der Migration öffnet nichts, bis die Tabellen da
-  sind; dann holt der Prozess beim ersten Aufruf einer Einrichtungsroute nach, was ein
-  Start danach täte (`setup.caught_up`, unter derselben Sperre).
+  sind; dann holt der Prozess beim ersten Aufruf einer Einrichtungsroute, einer
+  Anmeldung mit Passwort oder des Starts einer Anmeldung über einen Anbieter nach, was
+  ein Start danach täte (`setup.caught_up`, unter derselben Sperre); ein leicht zu
+  erratendes Passwort aus der Umgebung legt niemanden an, und er wartet weiter.
 - Die neue Inhaberin durchläuft dieselben Passwortregeln wie jedes Konto; der Abschluss
   wird auditiert (`setup.completed`) und öffnet ihre Sitzung über dieselbe Übergabe wie
   die Anmeldung (`auth/handover.py`).

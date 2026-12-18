@@ -552,9 +552,12 @@ Aus der Einrichtung im Browser:
   Auftrag.
 - **Startet ein API-Prozess vor der Migration** (Chart mit mitgeliefertem PostgreSQL:
   der Migrations-Job läuft neben den Pods), bleibt er ohne Neustart richtig: Sobald die
-  Tabellen da sind, legt er beim ersten Aufruf einer Einrichtungsroute die Inhaberin aus
-  der Umgebung an oder öffnet die Einrichtung und schreibt den Code einmal in seine
-  Ausgabe (`setup.caught_up`).
+  Tabellen da sind, legt er beim ersten Aufruf einer Einrichtungsroute, einer Anmeldung
+  mit Passwort (auch über die API allein) oder des Starts einer Anmeldung über einen
+  Anbieter die Inhaberin aus der Umgebung an oder öffnet die Einrichtung und schreibt
+  den Code einmal in seine Ausgabe (`setup.caught_up`). Ein leicht zu erratendes
+  `HERD_BOOTSTRAP_ADMIN_PASSWORD` legt niemanden an: einmal der Fehler
+  `bootstrap.refused`, der Prozess wartet weiter.
 
 Aus M9b:
 

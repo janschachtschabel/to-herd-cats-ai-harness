@@ -127,7 +127,8 @@ Einrichtungscode schreibt jeder API-Pod beim Start in sein Protokoll
 derselbe. `setup.enabled: false` nimmt diesen Weg weg. Startet ein API-Pod vor dem
 Migrations-Job (mit der mitgelieferten PostgreSQL), holt er Inhaberin oder Einrichtung
 nach, sobald die Datenbank migriert ist, ohne Neustart: beim ersten Aufruf der
-Anmeldeseite, der dann auch den Code ins Protokoll schreibt.
+Anmeldeseite (der dann auch den Code ins Protokoll schreibt), einer Anmeldung mit
+Passwort über die API oder dem Start einer Anmeldung über einen Anbieter.
 
 ## Nach der Installation
 
