@@ -170,9 +170,25 @@ ZIP) bekommen keinen Zustand.
   die Datei als `failed`; eine fehlschlagende Datei rückt dabei hinter die anderen, hält
   also keine auf. Sind alle Plätze für Kindprozesse belegt, kommt die Datei nach einer
   Minute wieder dran, ohne Fehlversuch.
+- **Vorschau, „Neu umwandeln“, „Als Seite anlegen“** (M5-Rest Task 4, bisher nur in
+  der API, die Oberfläche folgt): Wer die Seite einer Datei liest, bekommt mit `GET
+  /api/attachments/{id}/markdown` Zustand und, sobald umgewandelt, den Text (eine Datei
+  ohne Umwandlung: 404 `attachment.not_convertible`). Mit dem Bearbeitungsrecht der
+  Seite stößt `POST /api/attachments/{id}/conversion` (`version`) eine fehlgeschlagene
+  Umwandlung neu an (sonst 409 `attachment.conversion_state` oder
+  `attachment.conversion_version_conflict`). `POST /api/attachments/{id}/page`
+  (`space_id`, optional `parent_id`, `title`) legt aus dem umgewandelten Text einen
+  Entwurf an, wo sie Seiten anlegen darf (unsichtbarer Bereich: 404 `space.not_found`;
+  noch nicht umgewandelt: 409 `attachment.not_converted`): Titel ist `title` oder der
+  Dateiname ohne letzte Endung (Steuer- und Richtungszeichen entfernt, höchstens 200
+  Zeichen; leer 422 `attachment.title_invalid`); gesperrt für KI, wenn die Datei oder
+  ihre Seite gesperrt ist; die Version zählt als Import, Erwähnungen im Text
+  benachrichtigen niemanden. Jeder Aufruf legt eine neue Seite an; die Datei bleibt an
+  ihrer Seite. Wer die Seite der Datei nicht liest (Entwurf ohne Bearbeitungsrecht,
+  Papierkorb, fremder Bereich), bekommt dieselbe Antwort wie für eine unbekannte Datei;
+  eine Verwalterin außerhalb des Bereichs erreicht sie wie den Download, protokolliert.
 - **Was es noch nicht gibt:** Die Suche und Agenten lesen den Text erst ab dem nächsten
-  Schritt (M5-Rest Task 5); Vorschau und „Neu umwandeln“ folgen ebenfalls. Bis dahin
-  ist der Zustand nur in der API zu sehen. Für die Suche wird der ganze Text erfasst,
+  Schritt (M5-Rest Task 5). Für die Suche wird der ganze Text erfasst,
   außer wenn PostgreSQL ihn nicht in einen Suchindex fasst (über 1 MiB Wortformen, bei
   sehr vielen verschiedenen kurzen Wörtern): dann nur sein Anfang, so viel hineinpasst.
 - **Betrieb:** Die Einstellungen stehen in

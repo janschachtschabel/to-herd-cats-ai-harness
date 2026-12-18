@@ -47,6 +47,21 @@ ein Zurückbau braucht `contract_of` einer freigegebenen Revision
   `herd_conversion_lag_seconds` und der Alarm `HerdConversionLagging` (über 15 Minuten
   Wartezeit, 15 Minuten lang). Vorschau, „Neu umwandeln“ und die Suche im Text folgen
   ([`WIKI.md`](WIKI.md#anhänge-als-markdown-seit-m5-rest)).
+- **Vorschau, neu umwandeln, als Seite anlegen** (M5 Rest Task 4, nur die API; die
+  Oberfläche folgt): `GET /api/attachments/{id}/markdown` gibt Zustand und, sobald
+  umgewandelt, den Markdown-Text einer Datei (`Cache-Control: private, no-cache`; eine
+  Datei ohne Umwandlung 404 `attachment.not_convertible`); `POST
+  /api/attachments/{id}/conversion` mit `version` stößt eine fehlgeschlagene Umwandlung
+  neu an (Bearbeitungsrecht der Seite; sonst 409 `attachment.conversion_state` bzw.
+  `attachment.conversion_version_conflict`; Audit `attachment.conversion_retried`);
+  `POST /api/attachments/{id}/page` mit `space_id`, optional `parent_id` und `title`
+  legt aus dem Text einen Entwurf an (Recht, Seiten im Zielbereich anzulegen; nur
+  umgewandelt, sonst 409 `attachment.not_converted`; Titel sonst der Dateiname ohne
+  Endung, leer 422 `attachment.title_invalid`; für KI gesperrt, wenn die Datei oder
+  ihre Seite es ist; keine Benachrichtigung aus dem Text; Audit
+  `attachment.taken_over`). Wer die Seite einer Datei nicht liest, bekommt überall
+  dieselbe Antwort wie für eine unbekannte Datei; beide Schreibrouten zählen gegen die
+  Schreibgrenze.
 - **Mehr Speicher für den Worker im Chart** (M5 Rest Task 3): Request 320Mi, Limit 512Mi
   (bisher 256Mi/384Mi), damit neben dem Worker ein Kindprozess der Umwandlung Platz hat
   (gemessen bis 151 MiB bei 5 MiB, bis 701 MiB bei 25 MiB `convert.maxBytes`; dann ein
