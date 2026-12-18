@@ -2959,7 +2959,11 @@ both languages. The interface review against unslop (CC BY 4.0) is
     characters with its GIN index for Task 5 (review M5 RA3-1: PostgreSQL refuses a
     vector over 1 MiB of lexemes, which 200,000 characters of distinct short words
     pass; `conversion_outcome.done` writes in a savepoint and, refused with SQLSTATE
-    54000, again with 3/4 of the characters, down to none; `test_conversion_search_fit.py`);
+    54000, again with 3/4 of the characters, down to none, and so while the stored
+    vector exceeds `conversion_outcome.SEARCH_BYTES`, 786,432 as PostgreSQL counts it,
+    `ConversionRepository.search_bytes`: the column is generated, so a restore reckons
+    it again, maybe under another stemmer, module review MA5-5;
+    `test_conversion_search_fit.py`);
     `id` a synonym of `attachment_id` for `lease_repository.claim`, `due_order` by
     `next_attempt_at` then `attachment_id` (`claim` takes a tuple); retention `Keep`).
     `AttachmentService.add` calls `ConversionService.enqueue` in its transaction for a
@@ -3010,7 +3014,9 @@ both languages. The interface review against unslop (CC BY 4.0) is
     characters again on SQLSTATE 54000; the title always fits), so no page write
     (create, save, import, a file's or Drive file's take-over) answers 500 for its
     text's density. The model maps it as a plain deferred column with `FetchedValue`
-    (never written by the ORM); `tests/test_page_search_bound.py`.
+    (never written by the ORM); `tests/test_page_search_bound.py`. Going below
+    re-creates the generated column over `left(content_md, DOWN_CHARS)` (100,000; at
+    most 8 lexeme bytes a character), so such a page never stops the downgrade (MA5-4).
   - Search and agents (Task 5, decision 10, U2, U3; no migration, no setting):
     `wiki/file_search.FileSearch(session).find(actor, q, *, space_id, after, limit,
     within=None, ai_location=None) -> list[FileHit]` (SQL `file_search_repository.py`:
@@ -3082,7 +3088,12 @@ both languages. The interface review against unslop (CC BY 4.0) is
     attachment id after the last one it queued, `INSERT … SELECT … FOR KEY SHARE OF
     attachment … ON CONFLICT DO NOTHING`: a deletion meanwhile is waited for and
     passed over, RA3-5), whatever the other parts did; once a pass finds fewer than a
-    batch the process stops looking (RA3-6).
+    batch the walk ended (RA3-6) and the next pass begins a new one from the start,
+    asked only every `BACKFILL_REWALK_SECONDS` (3,600); the first round after
+    maintenance forgets cursor, flag and last pass (`DueCleanup.after_maintenance`), so
+    a 1.1.0 API's uploads during the rollout and a restored archive's files get rows
+    (module review MA5-1). Alert text and `AT_ONCE` agree
+    (`test_conversion_metrics`, MA5-2).
   - Gauges (`conversion_gauges()`, lazily registered, livemax, in
     `scripts/check_alert_metrics.py`): `herd_conversion_backlog`,
     `herd_conversion_lag_seconds` (the oldest due row a claim could take; 0 in
@@ -3092,7 +3103,9 @@ both languages. The interface review against unslop (CC BY 4.0) is
     lists both settings under `storage`, read by the worker. The chart's worker:
     request 320Mi, limit 512Mi; its memory limit must hold the worker and one child
     at `HERD_CONVERT_MAX_BYTES` (measured 151 MiB at 5 MiB, 701 MiB at 25 MiB;
-    `docs/KONFIGURATION.md`, `chart-rules-scaling.sh`). `docs/WIKI.md` „Anhänge als
+    `docs/CONFIGURATION.md`, `chart-rules-scaling.sh`; `tests/test_doc_pointers.py`
+    refuses the old name in code, values and the deploy READMEs, MA5-3).
+    `docs/WIKI.md` „Anhänge als
     Markdown“.
   - Tests `tests/factories_conversion.py` (`uploaded`, `conversion_of`, `team_page`),
     `test_attachment_conversion{,_schema}.py`, `test_conversion_{loop,races,backfill,
