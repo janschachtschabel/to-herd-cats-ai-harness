@@ -17,6 +17,10 @@ Modell nutzt, Verbrauch, KI-Richtlinie je Bereich und KI-Sperre) steht in
 Agenten an Tickets: [`TICKETS.md`](TICKETS.md#zuweisung), Erwähnungen in Kanälen:
 [`NACHRICHTEN.md`](NACHRICHTEN.md).
 
+![Die Agenten Hilda und Otto in der Verwaltung, mit Stufe, Modell und Zustand](../images/tour/de/31-agents.webp)
+
+![Die Agentin Hilda: ihre Stufe der Selbstständigkeit und darunter jedes Werkzeug mit dem, was es darf](../images/tour/de/32-agent.webp)
+
 ## Bedienung
 
 Alles in diesem Teil sieht nur, wer KI nutzen darf (`ai.use`: eine Zuordnung zu einem

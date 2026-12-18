@@ -8,6 +8,8 @@ bis zum Schlusspaket in der README. Jede Einstellung mit Standardwert steht in
 [KONFIGURATION.md](KONFIGURATION.md), die Installationswege in
 [INSTALLATION.md](INSTALLATION.md).
 
+![Die Übersicht der Verwaltung: eine Karte für jeden Bereich, den eine Person öffnen darf](../images/tour/de/34-administration.webp)
+
 ## Betriebshinweise
 
 Bekannte Grenzen und bewusste Entscheidungen aus M1 bis M11. Wer betreibt, sollte sie

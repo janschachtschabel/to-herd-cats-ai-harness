@@ -35,6 +35,8 @@ What changes compared with 1.0.0: [`RELEASE-1.1.0.md`](RELEASE-1.1.0.md) (German
 
 ![Backup: back up, check, keep a good archive and copy it offsite, load demo data only afterwards; when restoring, first a safety archive, then maintenance, afterwards back in service or rolled back](architecture/backup.svg)
 
+![Administration → Backup after loading the demo data: the backup made before it and the three demo people](images/tour/en/05-demo-loaded.webp)
+
 ## What is backed up
 
 An archive holds the **whole data** of the installation: the database as

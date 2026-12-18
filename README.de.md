@@ -9,6 +9,9 @@ Menschen. Die Spezifikation steht in
 
 ![Das Board des Bereichs „Team Nord“ aus den Demo-Daten: Tickets in den Spalten Neu, In Arbeit, Blockiert und Zur Prüfung](docs/images/tour/de/15-board.webp)
 
+Was die App kann, auf einer Seite: [`docs/FUNKTIONEN.md`](docs/de/FUNKTIONEN.md); die
+ganze App in 39 Bildern: [`docs/RUNDGANG.md`](docs/de/RUNDGANG.md).
+
 **Version 1.1.0**, die erste veröffentlichte Freigabe (vorbereitet; den Tag `v1.1.0`
 setzt nur Jan): was sie enthält, das Aktualisieren von einem 1.0.0-Build und bekannte
 Grenzen in [`docs/RELEASE-1.1.0.md`](docs/RELEASE-1.1.0.md); der Stand 1.0.0, nie
@@ -346,7 +349,7 @@ Alle Dokumente unten gibt es auch als Website mit Suche, auf Deutsch und Englisc
 [`docs/site/build.py`](docs/site/build.py) bei jeder Änderung auf `main`).
 
 Zum Einstieg: [`docs/BENUTZUNG.md`](docs/de/BENUTZUNG.md) (Rundgang für alle, die die App
-benutzen), [`docs/RUNDGANG.md`](docs/de/RUNDGANG.md) (die App in 39 Bildern), [`docs/INSTALLATION.md`](docs/de/INSTALLATION.md) (welcher Installationsweg),
+benutzen), [`docs/FUNKTIONEN.md`](docs/de/FUNKTIONEN.md) (was die App kann, auf einer Seite), [`docs/RUNDGANG.md`](docs/de/RUNDGANG.md) (die App in 39 Bildern), [`docs/INSTALLATION.md`](docs/de/INSTALLATION.md) (welcher Installationsweg),
 [`docs/KONFIGURATION.md`](docs/de/KONFIGURATION.md) (jede Einstellung mit Standardwert) und
 [`docs/BETRIEB.md`](docs/de/BETRIEB.md) (Hinweise für den Betrieb, Freigaben und Updates).
 

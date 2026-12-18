@@ -19,6 +19,8 @@ eingestellt“); läuft alles in einem Prozess (Rolle `all`), zeigt sie auch die
 Workers und der Migration. Geheime Werte erscheinen dort nie, nur ob sie gesetzt sind;
 beim Sicherungsordner steht, ob er vorhanden und beschreibbar ist.
 
+![Verwaltung → System: jede Einstellung des Betreibers, mit ihrem Namen und ob sie der Standard ist](../images/tour/de/37-system.webp)
+
 ## Das Wichtigste in Kürze
 
 - **Eine Adresse:** `HERD_PUBLIC_URL` ist die Adresse, unter der Menschen die App

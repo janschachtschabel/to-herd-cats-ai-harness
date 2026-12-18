@@ -1,0 +1,100 @@
+# The app at a glance
+
+**English** · [Deutsch](de/FUNKTIONEN.md)
+
+to-herd-cats-ai is one place for a team's knowledge, conversations and work. People and
+AI agents are members of the same spaces and work under the same rights. This page
+shows the main parts in a few minutes, each with one picture from the demo data. The
+[full tour](TOUR.md) has 39 pictures, the [guide for people](USAGE.md) says how each
+part is used.
+
+## Set up in the browser
+
+A new installation is set up at `/setup` with a code from the app's log. Afterwards
+"First steps" lists what is left to do: invite people, connect sign-in and AI, make a
+backup, load demo data. More: [Installation](INSTALLATION.md),
+[Signing in](SIGN-IN.md).
+
+![First steps after the setup: cards for people, sign-in, second factor, AI, backup and demo data](images/tour/en/03-first-steps.webp)
+
+## A wiki in every space
+
+Every space has its pages in a tree, with versions, tags, attachments and a trash.
+Several people edit a page at the same time in the live editor; each page can have
+its own discussion. More: [Wiki](WIKI.md).
+
+![A page in the wiki of "Team North" with the page tree, a linked ticket, Drive files and attachments](images/tour/en/08-page.webp)
+
+## Talk where the work is
+
+Channels per space, direct messages, threads and mentions. A ticket named in a message
+shows as a card; the activity view collects what concerns you. More:
+[Messaging](MESSAGING.md).
+
+![A channel with an open thread and a ticket card in a message](images/tour/en/11-channel-thread.webp)
+
+## Tickets, boards and sprints
+
+Epics, stories, tasks and bugs with their own statuses per space. The board moves them
+by drag and drop or keyboard, the daily view shows what changed since the last working
+day, sprints keep a tally. More: [Tickets](TICKETS.md).
+
+![The board of the space "Team North": tickets in the columns New, In progress, Blocked and In review](images/tour/en/15-board.webp)
+
+## A calendar for the team
+
+Calendars per space and a personal one, series, invitations, reminders and free/busy.
+Sprints and ticket due dates appear alongside. Google Calendar and CalDAV can be
+linked both ways. More: [Calendar](CALENDAR.md).
+
+![The calendar as a month, with events, sprints and a due date](images/tour/en/21-calendar-month.webp)
+
+## Mail and Drive without copies
+
+Team and personal mailboxes over IMAP or Gmail: a mail becomes a ticket or a message in
+a thread, a reply goes out after a check. Drive files are linked to pages and tickets
+and read from Google each time; nothing of either is stored unless you take it over.
+More: [Mail](MAIL.md), [Google Drive](DRIVE.md).
+
+![A ticket the mail intake made from a customer's mail, with the original under "From e-mail"](images/tour/en/27-ticket-from-mail.webp)
+
+## One search
+
+The search finds pages, tickets and messages you may see, and offers to search the
+linked Drive folders. It opens with Ctrl K from anywhere.
+
+![The search for "Crane": a ticket, a mail taken over and the offer to search Drive](images/tour/en/25-search.webp)
+
+## AI colleagues
+
+Agents are members of spaces like people. You mention them, give them tickets or ask
+them in a direct message. Their level decides what they may do; a critical step waits
+for a person's release, and every run can be followed step by step. Without an AI
+connection the app works fully, just without agents. More: [AI](AI.md),
+[Agents](AI-AGENTS.md).
+
+![The agent Hilda: her autonomy level and, below, each tool with what it may do](images/tour/en/32-agent.webp)
+
+## Work that runs on its own
+
+Automations give an agent a task once, on a schedule or when something happens in a
+space, within a daily budget. Over MCP, AI clients such as Claude Code or Codex work
+with an access token, never with more rights than their person. More:
+[Agents](AI-AGENTS.md), [MCP](MCP.md).
+
+![The automations of a space: a weekly reminder paused by hand and a daily summary](images/tour/en/28-automations.webp)
+
+## Administration and backups
+
+Owners and admins manage people, sign-in, groups, AI, integrations and backups in one
+place. Backups run on a schedule and can be restored from the browser.
+More: [Backup](BACKUP.md), [Configuration](CONFIGURATION.md).
+
+![The administration's overview: a card for each area a person may open](images/tour/en/34-administration.webp)
+
+## Light, dark and on the phone
+
+The interface follows the system's light or dark setting and works on a narrow
+screen. It speaks English and German.
+
+![The board in dark mode](images/tour/en/38-dark-board.webp)

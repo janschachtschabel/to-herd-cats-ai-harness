@@ -19,6 +19,10 @@ Einstellung mit Standard und Wirkung in [KONFIGURATION.md](KONFIGURATION.md).
 
 ![Hostinger: Traefik vor dem Dienst app, dahinter die Datenbank db; init erzeugt die Geheimnisse, db-owner übergibt die Datenbank, backup sichert nach Zeitplan in das Volume backups](../architecture/hostinger.svg)
 
+![Nach dem ersten Deploy: der Einrichtungsassistent fragt nach dem Code aus dem Log des Containers app](../images/tour/de/01-setup-code.webp)
+
+![„Erste Schritte“ nach der Einrichtung: Personen, Anmeldung, zweiter Faktor, KI, Sicherung und Demo-Daten](../images/tour/de/03-first-steps.webp)
+
 ## Was du brauchst
 
 - Einen Hostinger-VPS mit dem **Docker Manager** (Betriebssystem-Vorlage „Docker“).

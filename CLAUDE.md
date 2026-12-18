@@ -200,7 +200,9 @@ the wizard, loads the demo in that language and takes 39 stations as
 `e2e/tour-screens/<lang>/NN-<name>.png` (ignored; same names in both languages, the run
 fails on any finding); `node e2e/scripts/tour-images.mjs` turns them into
 `docs/images/tour/<lang>/NN-<name>.webp` (≤ 1,440 px, Chromium's encoder), which
-README, USAGE/BENUTZUNG and both tours show. A changed view is photographed again in
+README, USAGE/BENUTZUNG, both tours, every topic document (a picture or two
+before its first section) and the short tour `docs/FEATURES.md`/`docs/de/FUNKTIONEN.md`
+(the app at a glance) show. A changed view is photographed again in
 both languages. The interface review against unslop (CC BY 4.0) is
 `docs/superpowers/reviews/2026-12-18-unslop.md`; counts in the sidebar use
 `features/shared/CountBadge`.

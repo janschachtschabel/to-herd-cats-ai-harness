@@ -9,6 +9,9 @@ people. The specification is in
 
 ![The board of the space "Team North" from the demo data: tickets in the columns New, In progress, Blocked and In review](docs/images/tour/en/15-board.webp)
 
+What the app can do, on one page: [`docs/FEATURES.md`](docs/FEATURES.md); the whole
+app in 39 pictures: [`docs/TOUR.md`](docs/TOUR.md).
+
 **Version 1.1.0**, the first published release (prepared; only Jan sets the tag
 `v1.1.0`): what it contains, updating from a 1.0.0 build and known limits in
 [`docs/RELEASE-1.1.0.md`](docs/RELEASE-1.1.0.md) (German); the state 1.0.0, never
@@ -344,7 +347,7 @@ Every document below is also a website with search, in English and German:
 [`docs/site/build.py`](docs/site/build.py) on every change on `main`).
 
 To get started: [`docs/USAGE.md`](docs/USAGE.md) (a tour for everyone who uses the
-app), [`docs/TOUR.md`](docs/TOUR.md) (the app in 39 pictures), [`docs/INSTALLATION.md`](docs/INSTALLATION.md) (which installation path),
+app), [`docs/FEATURES.md`](docs/FEATURES.md) (what the app can do, on one page), [`docs/TOUR.md`](docs/TOUR.md) (the app in 39 pictures), [`docs/INSTALLATION.md`](docs/INSTALLATION.md) (which installation path),
 [`docs/CONFIGURATION.md`](docs/CONFIGURATION.md) (every setting with its default) and
 [`docs/OPERATIONS.md`](docs/OPERATIONS.md) (notes for operations, releases and updates).
 

@@ -19,6 +19,10 @@ its default and effect is in [CONFIGURATION.md](CONFIGURATION.md).
 
 ![Hostinger: Traefik in front of the service app, behind it the database db; init generates the secrets, db-owner hands over the database, backup backs up on a schedule into the volume backups](architecture/hostinger.svg)
 
+![After the first deploy: the setup wizard asks for the code from the log of the container app](images/tour/en/01-setup-code.webp)
+
+!["First steps" after the setup: people, sign-in, second factor, AI, backup and demo data](images/tour/en/03-first-steps.webp)
+
 ## What you need
 
 - A Hostinger VPS with the **Docker Manager** (operating system template "Docker").

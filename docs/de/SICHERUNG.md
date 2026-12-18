@@ -35,6 +35,8 @@ Was sich gegenüber 1.0.0 ändert: [`RELEASE-1.1.0.md`](../RELEASE-1.1.0.md).
 
 ![Sicherung: sichern, prüfen, ein gutes Archiv aufbewahren und offsite kopieren, Demo-Daten erst danach laden; beim Einspielen erst ein Schutzarchiv, dann Wartung, danach wieder in Betrieb oder zurückgerollt](../architecture/backup.svg)
 
+![Verwaltung → Sicherung nach dem Laden der Demo-Daten: die Sicherung davor und die drei Demo-Personen](../images/tour/de/05-demo-loaded.webp)
+
 ## Was gesichert wird
 
 Ein Archiv enthält den **ganzen Datenstand** der Installation: die Datenbank als

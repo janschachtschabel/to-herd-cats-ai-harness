@@ -22,6 +22,8 @@ Operation (reverse proxy, settings, limits, metrics and alerts) is under
 [`AI-AGENTS.md`](AI-AGENTS.md), AI connections and policy: [`AI.md`](AI.md), tickets:
 [`TICKETS.md`](TICKETS.md).
 
+![The profile's access tokens, with which an AI client such as Claude Code or Codex works over MCP](images/tour/en/30-access-tokens.webp)
+
 ## Access tokens
 
 External AI clients (Claude Code, Codex) sign in at the endpoint `/mcp` with a

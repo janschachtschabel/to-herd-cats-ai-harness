@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[2]
 # English → German, from the repository's root.
 PAIRS = {
     "README.md": "README.de.md",
+    "docs/FEATURES.md": "docs/de/FUNKTIONEN.md",
     "docs/INSTALLATION.md": "docs/de/INSTALLATION.md",
     "docs/HOSTINGER.md": "docs/de/HOSTINGER.md",
     "docs/USAGE.md": "docs/de/BENUTZUNG.md",

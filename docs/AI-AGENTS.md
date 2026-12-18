@@ -17,6 +17,10 @@ usage, AI policy per space and the AI lock) is described in
 agents on tickets: [`TICKETS.md`](TICKETS.md#assignment), mentions in channels:
 [`MESSAGING.md`](MESSAGING.md).
 
+![The agents Hilda and Otto in the administration, with level, model and state](images/tour/en/31-agents.webp)
+
+![The agent Hilda: her autonomy level and, below, each tool with what it may do](images/tour/en/32-agent.webp)
+
 ## Use
 
 Everything in this part is visible only to those who may use AI (`ai.use`: an

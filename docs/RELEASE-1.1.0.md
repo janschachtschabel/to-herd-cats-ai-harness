@@ -223,7 +223,12 @@ und gesucht wird bei jeder Anfrage beim Anbieter.
   Sprache der Person.
 - **Rundgang in Bildern:** [`TOUR.md`](TOUR.md) und [`RUNDGANG.md`](de/RUNDGANG.md)
   zeigen je 39 Ansichten, aufgenommen in einer frischen Installation (`npm run tour` in
-  `e2e/`); README und Anleitung nutzen diese Bilder, `docs/bilder/` ist entfernt.
+  `e2e/`); README, Anleitung und jedes Themendokument nutzen diese Bilder,
+  `docs/bilder/` ist entfernt. Die kurze Fassung: [`FEATURES.md`](FEATURES.md) und
+  [`FUNKTIONEN.md`](de/FUNKTIONEN.md), die App auf einen Blick.
+- **Architekturgrafiken einmal, englisch beschriftet:** `docs/architecture/` ersetzt
+  `docs/architektur/`; die deutsche Beschreibung steht in
+  [`de/architektur/README.md`](de/architektur/README.md).
 - **Dokumentation als Website:** GitHub Pages, englisch unter
   https://janschachtschabel.github.io/to-herd-cats-ai-harness/, deutsch unter `/de/`, gebaut von
   `docs/site/build.py` (MkDocs Material, Werkzeuge mit Hashes gepinnt in

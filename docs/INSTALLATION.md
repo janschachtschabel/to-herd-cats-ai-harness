@@ -14,6 +14,8 @@ installation can grow.
 
 ![Hostinger: Traefik in front of the service app, behind it the database db; init generates the secrets, db-owner hands over the database, backup backs up on a schedule into the volume backups](architecture/hostinger.svg)
 
+![The setup wizard's second step: the organisation and the first owner's account](images/tour/en/02-setup-account.webp)
+
 ## Choose your way
 
 | Way | For whom | What it needs | Guide |

@@ -10,6 +10,10 @@ template, any other provider with discovery (Keycloak, Entra ID, Authentik …) 
 "generic". Optionally, people from allowed domains create an account for themselves on the way;
 it waits until an admin approves it.
 
+![The setup wizard's first step: the language and the setup code from the container's log](images/tour/en/01-setup-code.webp)
+
+![The profile: language, time zone, password, two-factor sign-in and the signed-in devices](images/tour/en/29-profile.webp)
+
 ## The first person
 
 The first account is the organisation's owner (all rights). It comes into being only

@@ -10,6 +10,10 @@ Vorlage, jeder andere Anbieter mit Discovery (Keycloak, Entra ID, Authentik …)
 „allgemein“. Optional legen sich Personen aus erlaubten Domains dabei selbst ein Konto
 an; es wartet, bis ein Admin es freigibt.
 
+![Der erste Schritt des Einrichtungsassistenten: die Sprache und der Einrichtungscode aus dem Log des Containers](../images/tour/de/01-setup-code.webp)
+
+![Das Profil: Sprache, Zeitzone, Passwort, Anmeldung mit zweitem Faktor und die angemeldeten Geräte](../images/tour/de/29-profile.webp)
+
 ## Die erste Person
 
 Das erste Konto ist die Inhaberin der Organisation (alle Rechte). Es entsteht nur,

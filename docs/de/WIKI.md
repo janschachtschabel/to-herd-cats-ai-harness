@@ -8,6 +8,10 @@ Live-Editors Grenzen hat und wie die Live-Bearbeitung hinter einem Reverse Proxy
 betrieben wird. Die Regeln selbst stehen in der Spezifikation (Abschnitte 9, 10
 „Tags“, 11 „Suche“).
 
+![Eine Seite im Wiki von „Team Nord“ mit Seitenbaum, verknüpftem Ticket, Drive-Dateien und Anhängen](../images/tour/de/08-page.webp)
+
+![Dieselbe Seite im Live-Editor: eine Werkzeugleiste zum Formatieren, automatisch gespeichert und für alle sichtbar, die gleichzeitig bearbeiten](../images/tour/de/09-page-live-editing.webp)
+
 ## Bedienung
 
 ### Rechte

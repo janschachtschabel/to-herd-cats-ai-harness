@@ -15,6 +15,8 @@ einrichten und wie weit die Installation wachsen kann.
 
 ![Hostinger: Traefik vor dem Dienst app, dahinter die Datenbank db; init erzeugt die Geheimnisse, db-owner übergibt die Datenbank, backup sichert nach Zeitplan in das Volume backups](../architecture/hostinger.svg)
 
+![Der zweite Schritt des Einrichtungsassistenten: die Organisation und das Konto der ersten Eigentümerin](../images/tour/de/02-setup-account.webp)
+
 ## Welcher Weg passt?
 
 | Weg | Für wen | Was Sie brauchen | Anleitung |
