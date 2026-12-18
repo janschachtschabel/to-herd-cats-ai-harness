@@ -568,17 +568,25 @@ Ein lesendes Werkzeug der Stufe 1 (Plan `2026-12-18-m5-rest.md`, Task 5, Entsche
   im Text der Datei (nur in dem Anfang, den der Suchindex fasst), nie im Dateinamen;
   eine Datei erscheint nur, wo ihre Seite erscheinen würde (Rechte, Entwürfe wie bei
   Seiten, Richtlinie für die Verbindung), nie gesperrt (`no_ai` an der Datei oder
-  ihrer Seite).
-- **`read_attachment`** (`attachment_id` aus einem Treffer, `part` 1 bis 30): der
+  ihrer Seite). Namen und Titel stehen in Anführungszeichen, auf 200 Zeichen gekürzt;
+  die Treffer enden, bevor das Ergebnis den Schnitt des Laufs (8.000 Zeichen)
+  erreicht, und eine Zeile nennt, wie viele nicht gezeigt sind (notiert wird nur, was
+  gezeigt ist). Eine Suche nur mit ausgeschlossenen Wörtern (`-wort`) findet keine
+  Datei.
+- **`read_attachment`** (`attachment_id` aus einem Treffer, `part` 1 bis 34): der
   Markdown-Text der Datei, höchstens 200.000 Zeichen, in Teilen wie `read_drive_file`
-  (je höchstens 7.000 Zeichen; der Kopf nennt Dateiname, Seite und den nächsten Teil),
+  (je höchstens 7.000 Zeichen, an einem Zeilenende auch etwas weniger, daher bis zu
+  34 Teile, jeder abrufbar; der Kopf nennt Dateiname und Seite, gekürzt wie bei
+  `search`, und den nächsten Teil, und passt mit dem Teil immer in den Schnitt),
   gerahmt als `<untrusted source="file">`. Lesbar nur, wenn der Lauf die Seite lesen
   dürfte (`PageReader.for_ai`) **und** KI die Datei lesen darf (`ai_readable`: Bereich
   nicht `none`, weder Datei noch Seite gesperrt); sonst dieselbe Antwort wie für eine
   unbekannte ID. Eine Datei ohne fertige Umwandlung antwortet ebenso, mit ihrem Zustand
   („The file is not converted (queued)“). In einem `restricted`-Bereich liefert es den
   Text wie `read_page`; der Lauf endet dann vor dem nächsten Modellaufruf mit
-  `policy_blocked`, wenn die Verbindung ihn nicht empfangen darf.
+  `policy_blocked`, wenn die Verbindung ihn nicht empfangen darf. Das gilt auch für
+  den Zustand einer nicht umgewandelten Datei und die Zahl ihrer Teile: notiert wird,
+  sobald die Datei gefunden ist (Review M5 RA5-1).
 - Notiert wie `read_page`: der Bereich, die Seite (ein Entwurf als Entwurf) und die
   Datei (`Reads.attachments`, im Journal `read.attachments`, beim Fortsetzen wieder
   gelesen, auch in `search_past_runs`). Wird die Datei oder ihre Seite danach für KI
@@ -604,7 +612,7 @@ Verbindung er liest, `agents/toolbox/drive_tools.py`, `drive_search_tool.py`,
   20 Treffer, je mit `link_id` und `file_id` für `read_drive_file`. Einzeln verknüpfte
   Dateien durchsucht Drive nicht (wie die Suche der Personen).
 - **`read_drive_file`** (`link_id`, wahlweise `file_id` einer Datei unter einem
-  verknüpften Ordner, `part`): der Text der Datei nach dem Register der Übernahme
+  verknüpften Ordner, `part` 1 bis 34): der Text der Datei nach dem Register der Übernahme
   (Google-Dokumente, Tabellen, Präsentationen, Text, Markdown, CSV, HTML; ein PDF oder
   eine Office-Datei ist `drive.conversion_unavailable`: beide warten auf die Rolle
   `convert` mit Docling, M5 Rest Teil B, und erreichen sie als an eine Seite kopierter

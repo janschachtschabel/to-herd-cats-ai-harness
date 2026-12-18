@@ -207,7 +207,9 @@ ZIP) bekommen keinen Zustand.
   fremder Bereich, mit `space_id` nur dieser). Erfasst wird der ganze Text, außer wenn
   PostgreSQL ihn nicht in einen Suchindex fasst (über 1 MiB Wortformen, bei sehr
   vielen verschiedenen kurzen Wörtern): dann nur sein Anfang, so viel hineinpasst, und
-  der Ausschnitt kommt aus diesem Anfang. Agenten lesen den Text mit `read_attachment`
+  der Ausschnitt kommt aus diesem Anfang. Eine Suche nur mit ausgeschlossenen Wörtern
+  (`-wort`) findet keine Datei (der Suchindex könnte sie nicht bedienen); gewertet
+  wird eine Datei erst, wenn feststeht, dass die Person sie sehen darf. Agenten lesen den Text mit `read_attachment`
   ([AGENTEN.md](AGENTEN.md#dateien-lesen-seit-m5-rest)).
 - **Betrieb:** Die Einstellungen stehen in
   [KONFIGURATION.md](KONFIGURATION.md#dateien-und-anhänge), samt der Regel für den
