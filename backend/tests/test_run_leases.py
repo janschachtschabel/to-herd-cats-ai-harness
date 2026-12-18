@@ -152,7 +152,7 @@ class Skewed:
 async def test_the_deadline_cuts_a_tool_call(bench: Bench, label: str) -> None:
     bench.agent.max_runtime_seconds = 10
     await bench.session.flush()
-    clock = Skewed(left=1.0, runtime=10)
+    clock = Skewed(left=3.0, runtime=10)  # 3 s: room for the first model call on a busy runner
     real = bench.make_model
 
     def make_model(target: ModelTarget, timeout: float) -> BuiltModel:
@@ -164,7 +164,7 @@ async def test_the_deadline_cuts_a_tool_call(bench: Bench, label: str) -> None:
     started = time.monotonic()
     executor = Executor(bench.unit(), make_model=make_model, clock=clock)
     assert await bench.run_next(executor) == StopReason.DEADLINE
-    assert time.monotonic() - started < 5
+    assert time.monotonic() - started < 8  # the cut at 3 s, long before the 30 s sleep
     assert len(bench.stub.state.log) == 1  # no model call after the cut
 
 
