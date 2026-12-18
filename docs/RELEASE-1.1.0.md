@@ -3,9 +3,8 @@
 **Vorbereitet bis vor den Tag.** 1.1.0 ist die erste veröffentlichte Freigabe; den Tag
 `v1.1.0` setzt nur Jan (die Schritte stehen am Ende, [„Übergabe an Jan“](#übergabe-an-jan)):
 
-- `backend/pyproject.toml`, `version` und `appVersion` des Charts, die drei
-  `package.json` und der Standard des Images im Hostinger-Stack (`1.1`) stehen auf
-  **1.1.0**; `backend/alembic/RELEASED` nennt den Head `f9d5b3a7c1e4` (die Migration
+- `backend/pyproject.toml`, `version` und `appVersion` des Charts und die drei
+  `package.json` stehen auf **1.1.0**, der Hostinger-Stack nennt als Image `latest`; `backend/alembic/RELEASED` nennt den Head `f9d5b3a7c1e4` (die Migration
   der Einrichtung im Browser, die nach dem Schlusspaket in 1.1.0 kam)
   (`check_migrations --require-released-head` und `check-chart-version.sh v1.1.0` sind
   grün). Image und Chart mit dieser Nummer erscheinen erst, wenn der Tag gesetzt ist.
@@ -216,6 +215,27 @@ und gesucht wird bei jeder Anfrage beim Anbieter.
   Stelle), [`INSTALLATION.md`](de/INSTALLATION.md), [`BENUTZUNG.md`](de/BENUTZUNG.md) und
   [`BETRIEB.md`](de/BETRIEB.md); die README ist neu geordnet.
 
+### Zweisprachige Dokumente, Rundgang und Hostinger-Stack (nach dem Assistenten)
+
+- **Englisch als Standard:** `README.md` und die Dokumente unter `docs/` sind englisch,
+  jedes mit einer deutschen Kopie (`README.de.md`, `docs/de/`), verlinkt über eine
+  Sprachzeile unter dem Titel; die Hilfelinks der App führen zum Dokument in der
+  Sprache der Person.
+- **Rundgang in Bildern:** [`TOUR.md`](TOUR.md) und [`RUNDGANG.md`](de/RUNDGANG.md)
+  zeigen je 39 Ansichten, aufgenommen in einer frischen Installation (`npm run tour` in
+  `e2e/`); README und Anleitung nutzen diese Bilder, `docs/bilder/` ist entfernt.
+- **Demo-Daten auf Englisch oder Deutsch:** geladen aus der Verwaltung in der Sprache
+  der Inhaberin, auf der Kommandozeile mit `--locale`.
+- **Hostinger-Stack:** das Image `latest` als Standard (`HERD_IMAGE_TAG` hält eine
+  Version fest), dazu die Profile `caddy` (eigenes https auf `HTTP_PORT`/`HTTPS_PORT`)
+  und `port` (die App auf `APP_BIND`:`APP_PORT`) für Server ohne Traefik;
+  `.env.example` ist englisch kommentiert
+  ([`HOSTINGER.md`](de/HOSTINGER.md)).
+- **Oberfläche:** nach einer Prüfung gegen „unslop“ einheitliche Zähler in der
+  Seitenleiste, Abschnittsüberschriften ohne Großbuchstaben, keine Schrift unter 12 px,
+  ruhigere Übergänge
+  ([Bericht](superpowers/reviews/2026-12-18-unslop.md)).
+
 ### Skill-Bibliothek (Schlusspaket)
 
 - **40 mitgelieferte Skills** für Produkt, Support, Marketing, Vertrieb, Daten,
@@ -292,8 +312,9 @@ Für den Betrieb:
 - Das Update einer Compose-Installation baut das Image aus den Quellen der Freigabe
   (`git checkout v1.1.0`, `docker compose up -d --build --wait`); `docker compose pull`
   allein ließ die alte Version laufen (G5-2).
-- Die Freigabeprüfung (`check-chart-version.sh`) verlangt, dass der Hostinger-Stack das
-  `X.Y` der Version als Standard nennt; mit 1.1.0 ist das `1.1` (G5-1).
+- Die Freigabeprüfung (`check-chart-version.sh`) verlangt, dass der Hostinger-Stack einen
+  Standard nennt, den die Freigabe veröffentlicht (G5-1); seit der zweisprachigen Doku
+  ist das `latest`, sodass ein erneutes Bereitstellen die neueste Freigabe holt.
 - Das Image trägt `LICENSE` und `NOTICE` unter `/app/` und die Lizenz der Schrift Inter
   (OFL-1.1) unter `/app/licenses/` (G5-9).
 - Es migriert immer nur ein Prozess zugleich; zwei gleichzeitige `alembic upgrade`
@@ -746,10 +767,10 @@ getaggt. Die Schritte:
    git tag v1.1.0 && git push origin v1.1.0
    ```
 
-   `release.yml` veröffentlicht `ghcr.io/<owner>/to-herd-cats-ai:1.1.0` und `:1.1` und
-   das Chart als OCI unter `ghcr.io/<owner>/charts`. Es bricht ab, bevor etwas
-   veröffentlicht wird, wenn Tag, `pyproject.toml`, Chart-`version`/`appVersion`, der
-   Hostinger-Standard `1.1` oder `RELEASED` (`f9d5b3a7c1e4`) nicht zusammenpassen.
+   `release.yml` veröffentlicht `ghcr.io/<owner>/to-herd-cats-ai:1.1.0`, `:1.1` und
+   `:latest` und das Chart als OCI unter `ghcr.io/<owner>/charts`. Es bricht ab, bevor
+   etwas veröffentlicht wird, wenn Tag, `pyproject.toml`, Chart-`version`/`appVersion`,
+   der Hostinger-Standard `latest` oder `RELEASED` (`f9d5b3a7c1e4`) nicht zusammenpassen.
 4. Danach sammelt [`RELEASE-NEXT.md`](RELEASE-NEXT.md), was nach 1.1.0 kommt; die
    Abnahmen gegen echtes Google (J6, J1) werden in [`demo/m10.md`](demo/m10.md) und
    [`demo/m11.md`](demo/m11.md) nachgetragen, wenn Jan sie gemacht hat.

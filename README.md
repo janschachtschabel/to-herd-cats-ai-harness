@@ -7,7 +7,7 @@ conversation in channels, and AI agents as team members with the same rights as
 people. The specification is in
 [`docs/superpowers/specs/2026-11-12-to-herd-cats-ai-design.md`](docs/superpowers/specs/2026-11-12-to-herd-cats-ai-design.md) (German).
 
-![The board of the space "Team Nord" from the demo data: tickets in the columns Neu, In Arbeit, Blockiert and Zur Prüfung](docs/bilder/tickets-board.png)
+![The board of the space "Team North" from the demo data: tickets in the columns New, In progress, Blocked and In review](docs/images/tour/en/15-board.webp)
 
 **Version 1.1.0**, the first published release (prepared; only Jan sets the tag
 `v1.1.0`): what it contains, updating from a 1.0.0 build and known limits in
@@ -47,7 +47,7 @@ Every setting with its default is in
    ([`docs/BACKUP.md`](docs/BACKUP.md#demo-data)). On an installation with real data,
    leave this out.
 
-   ![The section "Demo data" under Administration → Backup after loading: the backup before it and the three demo people](docs/bilder/sicherung-demo-fertig.png)
+   ![The section "Demo data" under Administration → Backup after loading: the backup before it and the three demo people](docs/images/tour/en/05-demo-loaded.webp)
 3. **Add the first person.** Under **Administration → People** you add colleagues with
    name, e-mail address, password and role ("Add person"), groups under
    **Administration → Groups**. You create a space for a team in the sidebar under
@@ -340,7 +340,7 @@ All seven diagrams and how they are made: [`docs/architecture/README.md`](docs/a
 ## Documentation
 
 To get started: [`docs/USAGE.md`](docs/USAGE.md) (a tour for everyone who uses the
-app), [`docs/INSTALLATION.md`](docs/INSTALLATION.md) (which installation path),
+app), [`docs/TOUR.md`](docs/TOUR.md) (the app in 39 pictures), [`docs/INSTALLATION.md`](docs/INSTALLATION.md) (which installation path),
 [`docs/CONFIGURATION.md`](docs/CONFIGURATION.md) (every setting with its default) and
 [`docs/OPERATIONS.md`](docs/OPERATIONS.md) (notes for operations, releases and updates).
 

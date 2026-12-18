@@ -160,7 +160,7 @@
     },
     "demo": {
       "title": "Demo data",
-      "description": "Fills the installation with sample content to try it out: three people and the space “Team Nord”.",
+      "description": "Fills the installation with sample content to try it out: three people and the space “Team North”.",
       "more": "Learn more",
       "open": "Load demo data …",
       "lock": "Lock demo people",
@@ -172,7 +172,7 @@
       "interrupted": "Loading was interrupted (at the step “{{step}}”): the process ended, or an archive was restored since. What was made until then stays.",
       "restored": "State before the demo data restored: the backup made before the load was restored, nothing of the demo data is left.",
       "agents": {
-        "made": "Two agents (Hilda and Otto) are members of “Team Nord”, without a run.",
+        "made": "Two agents (Hilda and Otto) are members of “Team North”, without a run.",
         "skipped": "Agents skipped: no AI model is assigned to everyone."
       },
       "people": {
@@ -200,7 +200,7 @@
         "text": "Loading takes a few minutes and goes through the API as in the browser; the page shows the step.",
         "made": "What is made:",
         "people": "three people who sign in with the password below:",
-        "space": "the space “Team Nord” with pages, channels, messages, tickets, sprints and a calendar",
+        "space": "the space “Team North” with pages, channels, messages, tickets, sprints and a calendar",
         "agents": "two agents with two skills from the library, if an AI model is assigned to everyone",
         "notMade": "No connection to the outside, no agent runs, no switch is turned.",
         "fresh": "This installation counts as fresh: no ticket, no message by a person, no team or open space besides “Allgemein”, no page outside personal spaces, no person besides the first owner and no agent. AI connections, groups, skills and calendar events do not count.",

@@ -12,7 +12,15 @@ ein Zurückbau braucht `contract_of` einer freigegebenen Revision
 
 ## Was neu ist
 
-Noch nichts.
+Was vor dem Tag `v1.1.0` kam, steht auch in
+[`RELEASE-1.1.0.md`](RELEASE-1.1.0.md#zweisprachige-dokumente-rundgang-und-hostinger-stack-nach-dem-assistenten):
+
+- Dokumente auf Englisch mit deutscher Kopie, der Rundgang in Bildern
+  ([`TOUR.md`](TOUR.md), [`RUNDGANG.md`](de/RUNDGANG.md)), Demo-Daten auf Englisch
+  oder Deutsch.
+- Hostinger-Stack: Image `latest` als Standard, Profile `caddy` und `port`.
+- Oberfläche nach der Prüfung gegen „unslop“ geglättet
+  ([Bericht](superpowers/reviews/2026-12-18-unslop.md)).
 
 ## Einstellungen
 
@@ -24,4 +32,11 @@ Keine.
 
 ## Bekannte Grenzen
 
-Wie in [`RELEASE-1.1.0.md`](RELEASE-1.1.0.md#bekannte-grenzen).
+Wie in [`RELEASE-1.1.0.md`](RELEASE-1.1.0.md#bekannte-grenzen), dazu:
+
+- Ein Ticket aus dem E-Mail-Eingang beginnt seine Beschreibung immer deutsch („Von …
+  am …“), auch in einer englischen Installation; ebenso heißen der offene Bereich
+  „Allgemein“ und sein Kanal `#allgemein` immer so.
+- Die Monatsansicht des Kalenders zeigt einen laufenden Sprint an jedem Tag als eigenen
+  Eintrag; ein durchgehender Balken wäre ruhiger (Vorschlag aus der Prüfung gegen
+  „unslop“).

@@ -11,6 +11,7 @@ On the left is the **sidebar**: at the top "Activity", "Channels" and "Direct", 
 that under "Work" tickets, calendar and (if set up) e-mail, then your spaces. **Ctrl+K**
 opens the search and the command palette from anywhere. You reach your profile
 (language, time zone, password, second factor) through the menu at the top right.
+Every view in a picture: [the tour in pictures](TOUR.md).
 
 ## Spaces
 
@@ -29,7 +30,7 @@ once published, all readers of the space see it. Every save is a **version** tha
 compare and restore; what is deleted ends up in the trash. With `[[Title]]` you link to
 another page. More in [WIKI.md](WIKI.md#use).
 
-![A page in the wiki of "Team Nord" with the page tree, a linked ticket and attachments](bilder/team-nord-seite.png)
+![A page in the wiki of "Team North" with the page tree, a linked ticket, Drive files and attachments](images/tour/en/08-page.webp)
 
 ## Messages
 
@@ -39,9 +40,9 @@ with `@Name` and react with a symbol. Every page and every ticket has a discussi
 own. Under **Activity** you find what concerns you: mentions, replies, invitations and
 reminders. More in [MESSAGING.md](MESSAGING.md#use).
 
-![A channel with an open thread and a ticket card in a message](bilder/kanal-mit-thread.png)
+![A channel with an open thread and a ticket card in a message](images/tour/en/11-channel-thread.webp)
 
-![The activity: mentions, replies, comments and an answer to an invitation](bilder/aktivitaet.png)
+![The activity: mentions, replies, comments and an answer to an invitation](images/tour/en/13-activity.webp)
 
 ## Tickets
 
@@ -51,7 +52,7 @@ statuses as columns, an overview of the **epics**, **sprints** and a **backlog**
 ticket can have sub-tickets and be linked to pages. More in
 [TICKETS.md](TICKETS.md#use).
 
-![A ticket with status, assignment, due date, sprint and comments](bilder/ticket-mit-thread.png)
+![A ticket with status, assignment, due date, sprint, tags and an attached Drive folder](images/tour/en/19-ticket.webp)
 
 ## Calendar
 
@@ -62,9 +63,9 @@ reminded. The search for a time shows when everyone is free. You can connect you
 calendar or a CalDAV calendar. More in
 [CALENDAR.md](CALENDAR.md#for-people-using-the-calendar).
 
-![The calendar as a month, with events, sprints and a due date](bilder/kalender-monat.png)
+![The calendar as a month, with events, sprints and a due date](images/tour/en/21-calendar-month.webp)
 
-![An event of a series with invitees, their answers and a reminder](bilder/kalender-termin.png)
+![An event of a series with invitees, their answers and a reminder](images/tour/en/23-calendar-event.webp)
 
 ## AI colleagues
 
@@ -75,7 +76,7 @@ proposes changes or writes itself. Whatever goes outside (an e-mail, a call to a
 outside service) waits for your **release**. Automations have agents work at fixed
 times. More in [AI-AGENTS.md](AI-AGENTS.md#use).
 
-![The agents Hilda and Otto in the administration, with level and model](bilder/agenten-liste.png)
+![The agents Hilda and Otto in the administration, with level, model and state](images/tour/en/31-agents.webp)
 
 ## Mailbox
 

@@ -7,7 +7,7 @@ Austausch in Kanälen, und KI-Agenten als Teammitglieder mit denselben Rechten w
 Menschen. Die Spezifikation steht in
 [`docs/superpowers/specs/2026-11-12-to-herd-cats-ai-design.md`](docs/superpowers/specs/2026-11-12-to-herd-cats-ai-design.md).
 
-![Das Board des Bereichs „Team Nord“ aus den Demo-Daten: Tickets in den Spalten Neu, In Arbeit, Blockiert und Zur Prüfung](docs/bilder/tickets-board.png)
+![Das Board des Bereichs „Team Nord“ aus den Demo-Daten: Tickets in den Spalten Neu, In Arbeit, Blockiert und Zur Prüfung](docs/images/tour/de/15-board.webp)
 
 **Version 1.1.0**, die erste veröffentlichte Freigabe (vorbereitet; den Tag `v1.1.0`
 setzt nur Jan): was sie enthält, das Aktualisieren von einem 1.0.0-Build und bekannte
@@ -48,7 +48,7 @@ Alle Einstellungen mit Standardwert stehen in
    ([`docs/SICHERUNG.md`](docs/de/SICHERUNG.md#demo-daten)). Auf einer Installation mit
    echten Daten lassen Sie das weg.
 
-   ![Der Abschnitt „Demo-Daten“ unter Verwaltung → Sicherung nach dem Laden: die Sicherung davor und die drei Demo-Personen](docs/bilder/sicherung-demo-fertig.png)
+   ![Der Abschnitt „Demo-Daten“ unter Verwaltung → Sicherung nach dem Laden: die Sicherung davor und die drei Demo-Personen](docs/images/tour/de/05-demo-loaded.webp)
 3. **Die erste Person anlegen.** Unter **Verwaltung → Personen** legen Sie Kolleginnen
    und Kollegen mit Name, E-Mail-Adresse, Kennwort und Rolle an („Person anlegen“),
    Gruppen unter **Verwaltung → Gruppen**. Einen Bereich für ein Team legen Sie in der
@@ -342,7 +342,7 @@ Alle sieben Diagramme und wie sie entstehen: [`docs/architektur/README.md`](docs
 ## Dokumentation
 
 Zum Einstieg: [`docs/BENUTZUNG.md`](docs/de/BENUTZUNG.md) (Rundgang für alle, die die App
-benutzen), [`docs/INSTALLATION.md`](docs/de/INSTALLATION.md) (welcher Installationsweg),
+benutzen), [`docs/RUNDGANG.md`](docs/de/RUNDGANG.md) (die App in 39 Bildern), [`docs/INSTALLATION.md`](docs/de/INSTALLATION.md) (welcher Installationsweg),
 [`docs/KONFIGURATION.md`](docs/de/KONFIGURATION.md) (jede Einstellung mit Standardwert) und
 [`docs/BETRIEB.md`](docs/de/BETRIEB.md) (Hinweise für den Betrieb, Freigaben und Updates).
 

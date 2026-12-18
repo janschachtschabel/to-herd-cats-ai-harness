@@ -11,6 +11,7 @@ Links steht die **Seitenleiste**: oben „Aktivität“, „Kanäle“ und „Di
 darunter unter „Arbeit“ Aufgaben, Kalender und (falls eingerichtet) E-Mail, dann deine
 Bereiche. **Strg+K** öffnet die Suche und die Befehlspalette von überall. Dein Profil
 (Sprache, Zeitzone, Kennwort, zweiter Faktor) erreichst du über das Menü oben rechts.
+Jede Ansicht als Bild: [der Rundgang in Bildern](RUNDGANG.md).
 
 ## Bereiche
 
@@ -31,7 +32,7 @@ Jede Speicherung ist eine **Version**, die du vergleichen und wiederherstellen k
 Gelöschtes landet im Papierkorb. Mit `[[Titel]]` verlinkst du eine andere Seite. Mehr
 in [WIKI.md](WIKI.md#bedienung).
 
-![Eine Seite im Wiki von „Team Nord“ mit Seitenbaum, verknüpftem Ticket und Anhängen](../bilder/team-nord-seite.png)
+![Eine Seite im Wiki von „Team Nord“ mit Seitenbaum, verknüpftem Ticket, Drive-Dateien und Anhängen](../images/tour/de/08-page.webp)
 
 ## Nachrichten
 
@@ -42,9 +43,9 @@ Jede Seite und jede Aufgabe hat eine eigene Diskussion. Unter **Aktivität** fin
 was dich betrifft: Erwähnungen, Antworten, Einladungen und Erinnerungen. Mehr in
 [NACHRICHTEN.md](NACHRICHTEN.md#bedienung).
 
-![Ein Kanal mit geöffnetem Thread und einer Ticketkarte in einer Nachricht](../bilder/kanal-mit-thread.png)
+![Ein Kanal mit geöffnetem Thread und einer Ticketkarte in einer Nachricht](../images/tour/de/11-channel-thread.webp)
 
-![Die Aktivität: Erwähnungen, Antworten, Kommentare und eine Antwort auf eine Einladung](../bilder/aktivitaet.png)
+![Die Aktivität: Erwähnungen, Antworten, Kommentare und eine Antwort auf eine Einladung](../images/tour/de/13-activity.webp)
 
 ## Aufgaben
 
@@ -55,7 +56,7 @@ eine Übersicht der **Epics**, **Sprints** und einen **Vorrat**. Eine Aufgabe ka
 Unteraufgaben haben und mit Seiten verknüpft sein. Mehr in
 [TICKETS.md](TICKETS.md#bedienung).
 
-![Ein Ticket mit Status, Zuweisung, Fälligkeit, Sprint und Kommentaren](../bilder/ticket-mit-thread.png)
+![Ein Ticket mit Status, Zuweisung, Fälligkeit, Sprint, Tags und einem Drive-Ordner](../images/tour/de/19-ticket.webp)
 
 ## Kalender
 
@@ -66,9 +67,9 @@ Zusage, Vielleicht oder Absage und lässt dich erinnern. Die Terminsuche zeigt, 
 alle Zeit haben. Deinen Google-Kalender oder einen CalDAV-Kalender kannst du
 verbinden. Mehr in [KALENDER.md](KALENDER.md#für-personen-den-kalender-benutzen).
 
-![Der Kalender als Monat, mit Terminen, Sprints und einer Fälligkeit](../bilder/kalender-monat.png)
+![Der Kalender als Monat, mit Terminen, Sprints und einer Fälligkeit](../images/tour/de/21-calendar-month.webp)
 
-![Ein Termin einer Serie mit Eingeladenen, ihren Antworten und einer Erinnerung](../bilder/kalender-termin.png)
+![Ein Termin einer Serie mit Eingeladenen, ihren Antworten und einer Erinnerung](../images/tour/de/23-calendar-event.webp)
 
 ## KI-Kollegen
 
@@ -80,7 +81,7 @@ Stufe liest er nur, schlägt Änderungen vor oder schreibt selbst. Was nach auß
 Automationen lassen Agenten zu festen Zeiten arbeiten. Mehr in
 [AGENTEN.md](AGENTEN.md#bedienung).
 
-![Die Agenten Hilda und Otto in der Verwaltung, mit Stufe und Modell](../bilder/agenten-liste.png)
+![Die Agenten Hilda und Otto in der Verwaltung, mit Stufe, Modell und Zustand](../images/tour/de/31-agents.webp)
 
 ## Postfach
 

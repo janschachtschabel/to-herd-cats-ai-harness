@@ -15,6 +15,7 @@ PAIRS = {
     "docs/INSTALLATION.md": "docs/de/INSTALLATION.md",
     "docs/HOSTINGER.md": "docs/de/HOSTINGER.md",
     "docs/USAGE.md": "docs/de/BENUTZUNG.md",
+    "docs/TOUR.md": "docs/de/RUNDGANG.md",
     "docs/SIGN-IN.md": "docs/de/ANMELDUNG.md",
     "docs/CONFIGURATION.md": "docs/de/KONFIGURATION.md",
     "docs/OPERATIONS.md": "docs/de/BETRIEB.md",

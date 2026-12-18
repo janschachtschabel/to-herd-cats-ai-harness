@@ -1008,7 +1008,9 @@ keine neue Schleife im Worker.
 - **Dateigrenze:** kein Quelltext unter `backend/app`, `frontend/src` und `collab` über
   300 Zeilen (`tests/test_file_lengths.py`).
 - **Dokumentation:** sieben Architekturdiagramme (`docs/architektur/`), ein Rundgang
-  mit 81 Stationen ([`demo/final.md`](demo/final.md)), neun Bilder in `docs/bilder/`.
+  mit 81 Stationen ([`demo/final.md`](demo/final.md)), der Rundgang in Bildern mit je 39
+  Bildern auf Englisch und Deutsch in `docs/images/tour/` ([`TOUR.md`](TOUR.md),
+  [`de/RUNDGANG.md`](de/RUNDGANG.md)).
 
 ### Einrichtung im Browser (1.1.0)
 
