@@ -11,14 +11,15 @@ The client secret is never in this script: the provider names it as
 host in `HERD_OIDC_ALLOWED_HOSTS` and the stub's certificate trusted (`SSL_CERT_FILE`).
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import httpx
 
-from app.demo.api import DemoFailed, call
+from app.demo.api import DemoFailed, Locale, call
 
 KEY = "demo-anmeldung"
-NAME = "Demo-Anmeldung"
+NAMES: dict[Locale, str] = {"de": "Demo-Anmeldung", "en": "Demo sign-in"}
+NAME = NAMES["de"]
 DOMAIN = "demo.example"
 CLIENT_ID = "herd-oidc-client"  # the stub's registered client
 SECRET_ENV = "HERD_OIDC_STUB_SECRET"  # noqa: S105 -- a variable's name, not a secret
@@ -27,9 +28,10 @@ SECRET_ENV = "HERD_OIDC_STUB_SECRET"  # noqa: S105 -- a variable's name, not a s
 @dataclass
 class SeededOidc:
     provider_id: str | None = None
+    name: str = field(default=NAME, compare=False)  # the provider's, in its language
 
 
-async def stub_provider(admin: httpx.AsyncClient, url: str) -> str:
+async def stub_provider(admin: httpx.AsyncClient, url: str, name: str = NAME) -> str:
     """The provider on the stub at `url` (its issuer); fails unless "Prüfen" passes."""
     provider = await call(
         admin,
@@ -38,7 +40,7 @@ async def stub_provider(admin: httpx.AsyncClient, url: str) -> str:
         {
             "kind": "generic",
             "key": KEY,
-            "name": NAME,
+            "name": name,
             "issuer": url.rstrip("/"),
             "client_id": CLIENT_ID,
             "client_secret": {"env": SECRET_ENV},
@@ -51,12 +53,14 @@ async def stub_provider(admin: httpx.AsyncClient, url: str) -> str:
     provider_id = str(provider["id"])
     check = await call(admin, "POST", f"/api/admin/oidc-providers/{provider_id}/check")
     if not check["ok"]:
-        raise DemoFailed(f"checking {NAME}: {check['code']}")
+        raise DemoFailed(f"checking {name}: {check['code']}")
     return provider_id
 
 
-async def build(admin: httpx.AsyncClient, *, oidc_stub: str | None) -> SeededOidc:
-    seeded = SeededOidc()
+async def build(
+    admin: httpx.AsyncClient, *, oidc_stub: str | None, locale: Locale = "de"
+) -> SeededOidc:
+    seeded = SeededOidc(name=NAMES[locale])
     if oidc_stub is not None:
-        seeded.provider_id = await stub_provider(admin, oidc_stub)
+        seeded.provider_id = await stub_provider(admin, oidc_stub, seeded.name)
     return seeded

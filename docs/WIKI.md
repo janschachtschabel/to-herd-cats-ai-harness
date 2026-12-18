@@ -1,723 +1,692 @@
-# Wiki: Bedienung und Betrieb
+# Wiki: use and operation
 
-Das Wiki ist seit Meilenstein 2 in jedem Bereich vorhanden. Diese Seite beschreibt, wer
-was darf, wie die beiden Editoren zusammenspielen, wo die Markdown-Abbildung des
-Live-Editors Grenzen hat und wie die Live-Bearbeitung hinter einem Reverse Proxy
-betrieben wird. Die Regeln selbst stehen in der Spezifikation (Abschnitte 9, 10
-„Tags“, 11 „Suche“).
+**English** · [Deutsch](de/WIKI.md)
 
-## Bedienung
+The wiki has been part of every space since milestone 2. This page describes who may
+do what, how the two editors work together, where the live editor's mapping to Markdown
+has limits, and how live editing is run behind a reverse proxy. The rules themselves
+are in the specification (sections 9, 10 "Tags", 11 "Search").
 
-### Rechte
+## Use
 
-Was jemand sieht, entscheidet die Rolle im Bereich (`my_role`); die API prüft jede
-Aktion noch einmal.
+### Rights
 
-| Rolle im Bereich | darf |
+What someone sees is decided by their role in the space (`my_role`); the API checks
+every action again.
+
+| Role in the space | may |
 |---|---|
-| Leser (`viewer`) | veröffentlichte Seiten in ihrer aktuellen Fassung lesen, exportieren, suchen (keine Versionsgeschichte) |
-| Autor (`editor`) | dazu Seiten anlegen, bearbeiten (Markdown und live), umbenennen, verschieben, Tags setzen, Anhänge hochladen; Versionen ansehen, vergleichen, benennen und wiederherstellen; Entwürfe aller sehen, eigene veröffentlichen |
-| Moderator (`moderator`) | dazu fremde Entwürfe veröffentlichen, Seiten in den Papierkorb legen und wiederherstellen, Tags des Bereichs verwalten, Vorschläge annehmen und ablehnen |
-| Verwalter (`admin`) | dazu Mitglieder, Einstellungen, Import |
+| Reader (`viewer`) | read published pages in their current version, export, search (no version history) |
+| Author (`editor`) | in addition create pages, edit them (Markdown and live), rename, move, set tags, upload attachments; view, compare, name and restore versions; see everyone's drafts, publish their own |
+| Moderator (`moderator`) | in addition publish other people's drafts, move pages to the trash and restore them, manage the space's tags, accept and reject proposals |
+| Manager (`admin`) | in addition members, settings, import |
 
-Systemweit: Endgültiges Löschen aus dem Papierkorb (`page.purge`) und systemweite Tags
-(`tag.manage`) haben nur Inhaber und Administratoren. Bereiche, die jemand nicht sehen
-darf, und Seiten darin gibt es für ihn nicht: Die API antwortet mit 404, die Suche
-zählt sie nicht mit.
+System-wide: deleting from the trash for good (`page.purge`) and system-wide tags
+(`tag.manage`) are for owners and administrators only. Spaces someone may not see, and
+the pages in them, do not exist for that person: the API answers 404, and search does
+not count them.
 
-### Seiten und Baum
+### Pages and tree
 
-- Links steht der Seitenbaum. Pfeiltasten bewegen, Rechts/Links klappen auf und zu,
-  Pos1/Ende springen, Eingabe öffnet. Verschieben und Sortieren geht über „Weitere
-  Aktionen“ → „Verschieben“ (Ziel und Stelle); Ziehen mit der Maus gibt es nicht.
-- „Nach Tag filtern“ über dem Baum zeigt nur die Seiten mit diesem Tag; ein Klick auf
-  einen Tag an einer Seite tut dasselbe.
-- Eine neue Seite ist ein Entwurf. Veröffentlichen geht nur, wenn die übergeordnete
-  Seite veröffentlicht ist; eine veröffentlichte Seite lässt sich nicht unter einen
-  Entwurf verschieben.
-- `[[Titel]]` verlinkt eine andere Seite des Bereichs nach ihrem Titel. Gibt es sie
-  nicht, ist der Link als fehlend markiert, und wer Seiten anlegen darf, kann sie von
-  dort anlegen.
-- Höchstens 16 Ebenen, 200.000 Zeichen Markdown je Seite.
+- The page tree is on the left. Arrow keys move, Right/Left expand and collapse,
+  Home/End jump, Enter opens. Moving and reordering go through "More actions" → "Move"
+  (target and position); there is no dragging with the mouse.
+- "Filter by tag" above the tree shows only the pages with that tag; clicking a tag on
+  a page does the same.
+- A new page is a draft. It can only be published when its parent page is published;
+  a published page cannot be moved below a draft.
+- `[[Title]]` links another page of the space by its title. If it does not exist, the
+  link is marked as missing, and whoever may create pages can create it from there.
+- At most 16 levels, 200,000 characters of Markdown per page.
 
-### Zwei Editoren
+### Two editors
 
-- **Bearbeiten** öffnet den Markdown-Editor mit Vorschau daneben. Speichern mit
-  Strg+S, optional mit Änderungstext. Hat jemand anderes dazwischen gespeichert, fragt
-  ein Dialog: die eigene Fassung auf den aktuellen Stand setzen und erneut speichern,
-  oder verwerfen.
-- **Gemeinsam bearbeiten** öffnet den Live-Editor: Alle, die die Seite so geöffnet
-  haben, sehen die Änderungen der anderen sofort, dazu Namen und Cursor (Name und
-  Farbe setzt der Server aus der Anmeldung; niemand kann sich als jemand anderes
-  ausgeben oder den Eintrag eines anderen überschreiben). Gespeichert
-  wird automatisch (höchstens alle 2 s, spätestens nach 10 s); die Statusanzeige zeigt
-  „Synchronisiert“, „Speichert …“ oder „Getrennt“. **Fertig** speichert sofort und
-  zeigt danach die Seite so, wie der Server sie hat; kann der Server das nicht
-  bestätigen (z. B. API kurz weg), bleibt der Editor offen und sagt das. Leser bekommen
-  diese Schaltfläche nicht. Der Collab-Prozess bestätigt jeder Verbindung jeden
-  gespeicherten Stand; solange eine eigene Änderung nicht in einem bestätigten Stand
-  steckt, wird beim Verlassen erst gespeichert: Wer innerhalb der App weitergeht (Link,
-  Seitenbaum, Zurück), dessen Änderungen speichert der Editor sofort, und gefragt wird
-  nur, wenn der Server das nicht bestätigt. Die Frage sagt, warum: Änderungen nicht
-  beim Server angekommen (Verbindung unterbrochen), Stand lässt sich nicht speichern
-  (Hinweis), oder Speichern nicht bestätigt. Neu laden und Tab schließen können nicht
-  warten; der Browser fragt dann mit seiner eigenen Meldung, solange eine Änderung
-  nicht bestätigt ist (was beim Server angekommen ist, speichert er beim Trennen
-  trotzdem). Ohne eigene Änderung fragt nichts, auch nicht während „Verbindet …“ oder
-  des ersten Abgleichs. „Fertig“ wartet auf die Bestätigung.
-- **Generationen:** Speichern im Markdown-Editor, Wiederherstellen einer Version,
-  Verschieben und Papierkorb beenden eine laufende Live-Sitzung. Die offenen
-  Live-Editoren melden „Die Seite wurde außerhalb der Live-Sitzung geändert“, laden den
-  neuen Stand und arbeiten in einer neuen Sitzung weiter. Wer dabei einen anderen Text
-  hatte, kann ihn als Markdown kopieren. Ein alter Live-Stand überschreibt den neuen
-  nie; bis die offenen Editoren das Ende bemerken, vergehen bis zu 5 s.
-- Verliert jemand während der Live-Bearbeitung das Schreibrecht (Rolle, Deaktivierung,
-  Abmeldung durch einen Administrator), wird seine Verbindung getrennt und sein Editor
-  schreibgeschützt; seine ungespeicherten Eingaben werden verworfen. Eine normale
-  Abmeldung oder abgelaufene Sitzung ist kein Rechteentzug: Was die Person getippt hat,
-  wird zuerst gespeichert, dann endet nur ihre Verbindung.
+- **Edit** opens the Markdown editor with a preview beside it. Save with Ctrl+S,
+  optionally with a change note. If someone else saved in the meantime, a dialog asks:
+  bring your own version up to date and save again, or discard it.
+- **Edit together** opens the live editor: everyone who has the page open this way
+  sees the others' changes at once, along with names and cursors (the server sets name
+  and colour from the sign-in; nobody can pose as someone else or overwrite someone
+  else's entry). Saving is automatic (at most every 2 s, at the latest after 10 s); the
+  status shows "Synchronised", "Saving …" or "Disconnected". **Done** saves at once and
+  then shows the page as the server has it; if the server cannot confirm that (e.g.
+  the API is briefly away), the editor stays open and says so. Readers do not get this
+  button. The collab process confirms every saved state to every connection; as long
+  as one of your own changes is not part of a confirmed state, leaving saves first:
+  if you move on within the app (link, page tree, Back), the editor saves your changes
+  at once, and you are only asked if the server does not confirm it. The question says
+  why: changes did not reach the server (connection lost), the state cannot be saved
+  (notice), or saving was not confirmed. Reloading and closing the tab cannot wait;
+  the browser then asks with its own message as long as a change is not confirmed
+  (what reached the server is saved when the connection ends anyway). Without a change
+  of your own nothing asks, not even during "Connecting …" or the first sync. "Done"
+  waits for the confirmation.
+- **Generations:** saving in the Markdown editor, restoring a version, moving and the
+  trash end a running live session. The open live editors report "The page was changed
+  outside the live session", load the new state and carry on in a new session. Anyone
+  who had a different text at that moment can copy it as Markdown. An old live state
+  never overwrites the new one; it takes up to 5 s for the open editors to notice the
+  end.
+- If someone loses the right to write during live editing (role, deactivation, being
+  signed out by an administrator), their connection is closed and their editor becomes
+  read-only; their unsaved input is discarded. A normal sign-out or an expired session
+  is not a loss of rights: what the person typed is saved first, then only their
+  connection ends.
 
-### Versionen, Papierkorb, Tags, Anhänge, Suche
+### Versions, trash, tags, attachments, search
 
-- **Versionen:** Jede Speicherung ist eine Version mit Person, Zeit und Quelle
-  (`human`, `collab`, `import`, `restore`, `agent`). Live-Speicherungen derselben Sitzung werden
-  über 60 s zu einer Version zusammengefasst. Zwei Versionen lassen sich vergleichen
-  (bis 20.000 Zeilen), benennen und wiederherstellen (als neue Version). Die
-  Versionsgeschichte sieht nur, wer die Seite bearbeiten darf; Leser sehen nur die
-  aktuelle veröffentlichte Fassung, nie Entwurfsstände oder deren Autoren.
-- **Papierkorb:** In den Papierkorb gelegte Seiten nehmen ihre Unterseiten mit;
-  Wiederherstellen setzt sie ans Ende ihrer Geschwister.
-- **Tags:** Systemweite Tags (Verwaltung → Tags) gibt es in allen Bereichen,
-  Bereichs-Tags (Einstellungen des Bereichs) nur dort. Name und Farbe sind änderbar;
-  ein gelöschter Tag verschwindet von allen Seiten.
-- **Anhänge:** bis 25 MiB, erkannt am Inhalt: PNG, JPEG, GIF, WebP (inline angezeigt),
-  PDF, TXT, Markdown, CSV, JSON, HTML, DOCX, XLSX, PPTX, ZIP (als Download). Als Text
-  gilt nur gültiges UTF-8 ohne NUL. Die Regel für HTML: Der Text beginnt nach höchstens
-  einem BOM und Leerraum mit `<!doctype html`, `<html`, `<head` oder `<body` (Groß- und
-  Kleinschreibung gleich, der Name endet mit Leerraum, `>` oder `/`), und die Datei
-  heißt `.html` oder `.htm`; unter einem anderen Namen ist es ein Widerspruch (415
-  `attachment.type_mismatch`). Beginnt der Text nicht so, steht aber in den ersten
-  1.024 Byte danach eine der Marken `<html`, `<svg`, `<script`, `<!doctype`, `<?xml`,
-  `<body`, `<head` oder `<iframe`, wird die Datei abgelehnt (415
-  `attachment.type_not_allowed`), unter jedem Namen; so bleibt SVG draußen. Eine
-  HTML-Datei muss also ein ganzes Dokument in UTF-8 sein: kein XHTML mit
-  `<?xml`-Vorspann und kein Kommentar vor dem Dokument (415
-  `attachment.type_not_allowed`, wenn darin oder danach eine Marke steht), keine andere
-  Kodierung (UTF-16 oder windows-1252, wie die „Webseite“-Exporte von Word und Outlook:
-  415 `attachment.type_not_allowed`); ein Bruchstück wie `<p>…` unter `.html` ist Text
-  mit falscher Endung (415 `attachment.type_mismatch`). Die Erkennung ist kein
-  Inhaltsfilter: Markup, das kein Dokument öffnet, und Markup nach den ersten 1.024 Byte
-  wird als Text gespeichert. Schutz gibt die Auslieferung: Eine HTML-Datei wird nie als
-  HTML ausgeliefert und nie in der App angezeigt, immer als `application/octet-stream`
-  zum Speichern (`Content-Disposition: attachment`, auch mit `?inline=1`), Text als
-  `text/…; charset=utf-8`, alles mit `nosniff` und einer CSP mit `sandbox`. Ein Upload
-  sendet das Ereignis
-  `attachment.uploaded` (nur IDs; seit M7, für Ereignis-Regeln von Agenten,
-  [`AGENTEN.md`](AGENTEN.md)); ein Import sendet keines. Gleiche Inhalte liegen nur
-  einmal in der Ablage. Wird der letzte Anhang eines Inhalts gelöscht (auch mit dem
-  endgültigen Löschen einer Seite), bleibt die Datei noch 48 Stunden liegen (ein
-  Grabstein, `storage_tombstone`); danach entfernt sie der Worker, wenn sie nicht
-  wieder benutzt wird. So findet eine laufende Sicherung jede Datei ihres
-  Datenbank-Stands (M9).
-- **Virenscan (optional, seit M9b):** Mit `HERD_CLAMAV_ADDRESS` (`host:port` eines
-  `clamd`, den der Betrieb selbst betreibt; Chart `virusScan.clamavAddress`) prüft die
-  App jeden Anhang, jeden Wiki-Import (das ganze Archiv) und jeden Skill-Import vor dem
-  Speichern; während des Scans hält die Anfrage keine Datenbankverbindung. Hochgeladene
-  Sicherungsarchive prüft er nicht ([`SICHERUNG.md`](SICHERUNG.md)). Ein Fund lehnt
-  mit 422 `attachment.rejected_by_scan` ab („Die Datei wurde vom Virenscan
-  abgelehnt.“). Ist der Scanner nicht erreichbar, antwortet er mit einem Fehler oder
-  braucht er länger als 120 s, wird nichts gespeichert: 503
-  `attachment.scan_unavailable` (fail closed). `clamd`s `StreamMaxLength` muss
-  mindestens so groß sein wie die Import-Grenze (100 MiB), sonst lehnt er große Dateien
-  mit einem Fehler ab. Die Metrik `herd_virus_scans_total{outcome}` (`clean`, `found`,
-  `failed`) zählt die Ergebnisse; Namen oder Inhalte landen nie in Logs oder Metriken.
-  Leer (Standard) prüft nichts. Ein Beispiel-Dienst steht auskommentiert in
-  `deploy/compose/compose.yml`.
-- **Suche:** Strg+K (oder „Suche“ in der Seitenleiste) durchsucht Titel und Inhalt
-  aller Seiten, die man lesen darf, optional nur im aktuellen Bereich. Entwürfe findet
-  nur, wer sie sehen darf. Erfasst wird der ganze Inhalt, außer wenn PostgreSQL ihn
-  nicht in einen Suchindex fasst (über 1 MiB Wortformen, etwa sehr viele verschiedene
-  Wörter aus seltenen Schriftzeichen): dann der Titel und vom Inhalt so viel vom Anfang,
-  wie hineinpasst (der Trigger `page_search_tsv`, seit M5-Rest). Die Seite wird in jedem
-  Fall gespeichert.
-- **Import und Export:** „Import/Export“ im Kopf des Bereichs. Export als ZIP mit einer
-  `.md` je Seite (Front Matter `title`, `status`, `tags`) und den Anhängen; Import
-  desselben Formats (Verwalter des Bereichs, bis 100 MiB, 2.000 Einträge). Jede Seite
-  lässt sich auch einzeln als `.md` herunterladen.
-- **Versionen von Agenten:** Schreibt ein Agent (oder wird sein Vorschlag angenommen),
-  hat die Version die Quelle `agent`, den Agenten als Autor, den Lauf (`run_id`) und
-  das KI-Kennzeichen (`ai`); die Person, mit deren Rechten der Lauf schrieb, steht
-  nicht in der Version.
+- **Versions:** every save is a version with person, time and source (`human`,
+  `collab`, `import`, `restore`, `agent`). Live saves of the same session are merged
+  into one version over 60 s. Two versions can be compared (up to 20,000 lines), named
+  and restored (as a new version). Only those who may edit the page see the version
+  history; readers see only the current published version, never draft states or
+  their authors.
+- **Trash:** pages moved to the trash take their subpages with them; restoring puts
+  them at the end of their siblings.
+- **Tags:** system-wide tags (Administration → Tags) exist in every space, space tags
+  (the space's settings) only there. Name and colour can be changed; a deleted tag
+  disappears from all pages.
+- **Attachments:** up to 25 MiB, recognised by their content: PNG, JPEG, GIF, WebP
+  (shown inline), PDF, TXT, Markdown, CSV, JSON, HTML, DOCX, XLSX, PPTX, ZIP (as a
+  download). Only valid UTF-8 without NUL counts as text. The rule for HTML: after at
+  most one BOM and white space the text begins with `<!doctype html`, `<html`, `<head`
+  or `<body` (case ignored, the name ending in white space, `>` or `/`), and the file is
+  called `.html` or `.htm`; under any other name that is a contradiction (415
+  `attachment.type_mismatch`). If the text does not begin so but one of the marks
+  `<html`, `<svg`, `<script`, `<!doctype`, `<?xml`, `<body`, `<head` or `<iframe` stands
+  in its first 1,024 bytes after that, the file is refused (415
+  `attachment.type_not_allowed`) under any name; this keeps SVG out. An HTML file must
+  therefore be a whole document in UTF-8: no XHTML with an `<?xml` preamble and no
+  comment before the document (415 `attachment.type_not_allowed` when a mark stands in
+  it or after it), no other encoding (UTF-16 or windows-1252, like the "web page"
+  exports of Word and Outlook: 415 `attachment.type_not_allowed`); a fragment such as
+  `<p>…` under `.html` is text with the wrong extension (415
+  `attachment.type_mismatch`). The detection is no content filter: markup that opens no
+  document, and markup after the first 1,024 bytes, is stored as text. The protection
+  lies in how files are served: an HTML file is never served as HTML and never shown in
+  the app, always as `application/octet-stream` to save (`Content-Disposition:
+  attachment`, also with `?inline=1`), text as `text/…; charset=utf-8`, everything with
+  `nosniff` and a CSP with `sandbox`. An upload sends the event
+  `attachment.uploaded` (ids only; since M7, for agents' event rules,
+  [`AI-AGENTS.md`](AI-AGENTS.md)); an import sends none. Identical content is stored
+  only once. When the last attachment of a content is deleted (also when a page is
+  deleted for good), the file stays for another 48 hours (a tombstone,
+  `storage_tombstone`); after that the worker removes it unless it is used again. This
+  way a running backup finds every file of its database state (M9).
+- **Virus scan (optional, since M9b):** with `HERD_CLAMAV_ADDRESS` (`host:port` of a
+  `clamd` that the operator runs; chart `virusScan.clamavAddress`) the app checks every
+  attachment, every wiki import (the whole archive) and every skill import before
+  storing it; during the scan the request holds no database connection. It does not
+  check uploaded backup archives ([`BACKUP.md`](BACKUP.md)). A find is refused with 422
+  `attachment.rejected_by_scan` ("The file was rejected by the virus scan."). If the
+  scanner cannot be reached, answers with an error or takes longer than 120 s, nothing
+  is stored: 503 `attachment.scan_unavailable` (fail closed). `clamd`'s
+  `StreamMaxLength` must be at least as large as the import limit (100 MiB), otherwise
+  it refuses large files with an error. The metric `herd_virus_scans_total{outcome}`
+  (`clean`, `found`, `failed`) counts the results; names or content never end up in
+  logs or metrics. Empty (the default) checks nothing. An example service is in
+  `deploy/compose/compose.yml`, commented out.
+- **Search:** Ctrl+K (or "Search" in the sidebar) searches the titles and content of
+  all pages you may read, optionally only in the current space. Drafts are found only
+  by those who may see them. The whole content is indexed, except when PostgreSQL
+  cannot fit it into a search index (over 1 MiB of word forms, such as very many
+  different words in rare scripts): then the title and as much of the content's
+  beginning as fits (the trigger `page_search_tsv`, since M5 rest). The page is saved
+  in any case.
+- **Import and export:** "Import/Export" in the space's header. Export as a ZIP with
+  one `.md` per page (front matter `title`, `status`, `tags`) and the attachments;
+  import of the same format (space managers, up to 100 MiB, 2,000 entries). Every page
+  can also be downloaded on its own as `.md`.
+- **Versions by agents:** when an agent writes (or its proposal is accepted), the
+  version has the source `agent`, the agent as author, the run (`run_id`) and the AI
+  mark (`ai`); the person with whose rights the run wrote is not in the version.
 
-### Anhänge als Markdown (seit M5-Rest)
+### Attachments as Markdown (since M5 rest)
 
-Der Worker wandelt Text-, Markdown-, CSV- und HTML-Anhänge in Markdown um, damit später
-die Suche und Agenten ihren Text lesen können. Andere Anhänge (Bilder, PDF, Office,
-ZIP) bekommen keinen Zustand.
+The worker converts text, Markdown, CSV and HTML attachments to Markdown, so that the
+search and agents can read their text. Other attachments (images, PDF, Office, ZIP) get
+no state.
 
-- **Zustand:** Jeder solche Anhang bekommt beim Hochladen (auch beim Wiki-Import) einen
-  Zustand: `queued` (wartet), `done` (Text gespeichert, höchstens 200.000 Zeichen;
-  länger: gekürzt, `truncated`) oder `failed` mit einem Code: `conversion.too_large`
-  (größer als `HERD_CONVERT_MAX_BYTES`, 5 MiB), `conversion.too_costly` (die Umwandlung
-  brauchte mehr als `HERD_CONVERT_CPU_SECONDS` Rechenzeit, zweimal so viel Laufzeit oder
-  1 GiB Adressraum, oder ihr Prozess endete anders), `conversion.empty` (kein Text),
-  `conversion.unavailable` (die Ablage war fünfmal nicht lesbar) oder
-  `conversion.error` (fünfmal ein unerwarteter Fehler). Listen von Anhängen nennen den
-  Zustand (`conversion`), nie den Text. Anhänge von vor dem Update reiht die
-  Aufräumrunde des Workers nach und nach ein (höchstens 200 alle zehn Minuten, bis
-  keiner mehr fehlt).
-- **Wann:** Ein Upload weckt die Schleife des Workers sofort; Dateien eines Imports
-  nimmt sie beim nächsten Blick (alle 15 Sekunden). Jeder Worker wandelt eine Datei
-  zugleich um, in einem eigenen Kindprozess ohne Einstellungen und Geheimnisse; während
-  er läuft, hält der Worker keine Datenbankverbindung. Ein Fehler der Ablage und jeder
-  unerwartete Fehler werden nach 1, 2, 4 und 8 Minuten wiederholt, der fünfte beendet
-  die Datei als `failed`; eine fehlschlagende Datei rückt dabei hinter die anderen, hält
-  also keine auf. Sind alle Plätze für Kindprozesse belegt, kommt die Datei nach einer
-  Minute wieder dran, ohne Fehlversuch.
-- **In der Oberfläche** (M5-Rest Task 6): Die Anhangsliste einer Seite nennt bei
-  jeder solchen Datei ihren Zustand in Worten neben einem Zeichen („Wird in Markdown
-  umgewandelt …“, „Als Markdown verfügbar“, „… gekürzt“, „Umwandlung fehlgeschlagen“
-  mit dem Grund: zu groß, zu aufwendig, kein Text, Ablage nicht erreichbar); solange
-  eine Datei wartet, fragt die Liste nach, zuerst nach drei Sekunden, dann jedes Mal
-  doppelt so lange bis höchstens einmal in der Minute; nach einer fehlgeschlagenen
-  Abfrage fragt sie nicht weiter, bis „Erneut versuchen“ oder ein Neuladen wieder eine
-  Antwort bringt. Fertige Dateien bieten
-  **Vorschau** (der Text wird erst beim Öffnen geladen und wie eine Seite gezeigt, aber
-  ohne rohes HTML, ohne `javascript:`-Links, ohne Bilder von anderen Hosts, die nur als
-  „[Bild von außen: …]“ erscheinen, ohne Alternativtext als „[Bild von außen]“, ohne
-  Sprungmarken an den Überschriften und ohne aufgelöste Wiki-Links oder Erwähnungen;
-  geschlossen bleibt nichts vom Text im Browser, erneut geöffnet wird er neu geladen)
-  und, wer in einem Bereich Seiten anlegen darf, **Als Seite anlegen** (Bereich,
-  Elternseite und Titel, vorbelegt mit dem Bereich und der Seite der Datei und dem
-  Dateinamen ohne Endung; der Bereich der Datei steht immer zuerst zur Wahl; angelegt
-  wird unter der Elternseite, die das Feld zeigt: solange die Seiten des Bereichs
-  laden, wartet die Schaltfläche, und lassen sie sich nicht laden, sagt der Dialog das
-  und legt die Seite auf der obersten Ebene an; leer gelassen nimmt der Server den
-  Dateinamen; der Dialog sagt vorher, ob die neue Seite für KI gesperrt wird und ob der
-  Text gekürzt ist, lässt sich während des Anlegens nicht schließen und sagt danach,
-  was angelegt wurde, mit „Seite öffnen“). Mit dem Bearbeitungsrecht der Seite bietet
-  eine fehlgeschlagene Datei **Neu umwandeln**. Eine Ablehnung steht in Worten da (ein
-  409 beim Neu-Umwandeln mit dem Grund der Umwandlung); ein 409 lädt die Liste neu und
-  behält die Eingaben. Auf schmalen Bildschirmen steht der Dateiname in einer eigenen
-  Zeile, Größe, Datum und Schaltflächen darunter.
-- **Vorschau, „Neu umwandeln“, „Als Seite anlegen“** (M5-Rest Task 4, die API): Wer die Seite einer Datei liest, bekommt mit `GET
-  /api/attachments/{id}/markdown` Zustand und, sobald umgewandelt, den Text (eine Datei
-  ohne Umwandlung: 404 `attachment.not_convertible`). Mit dem Bearbeitungsrecht der
-  Seite stößt `POST /api/attachments/{id}/conversion` (`version`) eine fehlgeschlagene
-  Umwandlung neu an (sonst 409 `attachment.conversion_state` oder
-  `attachment.conversion_version_conflict`). `POST /api/attachments/{id}/page`
-  (`space_id`, optional `parent_id`, `title`) legt aus dem umgewandelten Text einen
-  Entwurf an, wo sie Seiten anlegen darf (unsichtbarer Bereich: 404 `space.not_found`;
-  noch nicht umgewandelt: 409 `attachment.not_converted`): Titel ist `title` oder der
-  Dateiname ohne letzte Endung (Richtungszeichen entfernt, Steuerzeichen und
-  Zeilentrenner als Leerzeichen; Verbinder wie in Emoji-Familien oder im Persischen,
-  Varianten-Selektoren und neue Emoji bleiben; höchstens 200 Zeichen; leer 422
-  `attachment.title_invalid`); gesperrt für KI, wenn die Datei oder ihre Seite gesperrt
-  ist oder die KI-Richtlinie ihres Bereichs `none` ist (die Sperre folgt dem Inhalt,
-  im Zweifel gesperrt; gelesen, nachdem der Zielbereich für Seitenänderungen gesperrt
-  ist); die Version zählt als Import, Erwähnungen im Text benachrichtigen niemanden.
-  Jeder Aufruf legt eine neue Seite an; die Datei bleibt an ihrer Seite. Das
-  Protokoll nennt bei `attachment.taken_over` nur Kennungen und die Sperre; der
-  Eintrag `page.created` der neuen Seite nennt wie bei jeder Seite ihren Pfad, und
-  dessen Kürzel kommt aus dem Titel, also meist aus dem Dateinamen (wie bei der
-  Übernahme einer Drive-Datei). Wer die Seite der Datei nicht liest (Entwurf ohne Bearbeitungsrecht,
-  Papierkorb, fremder Bereich), bekommt dieselbe Antwort wie für eine unbekannte Datei;
-  eine Verwalterin außerhalb des Bereichs erreicht sie wie den Download, protokolliert.
-- **Suche und Agenten** (M5-Rest Task 5; in der Suche mit Strg+K seit Task 6: eine
-  Dateizeile nennt Dateiname, Seite, Bereich und Ausschnitt und öffnet die Seite der
-  Datei, „Nur Dateien“ sucht nur in Dateien):
-  `GET /api/search` findet umgewandelte Dateien (`type` `file`: Datei-ID, Seite,
-  Dateiname, Bereich, Ausschnitt mit `⟦…⟧`) mit Seiten, Nachrichten und Tickets in
-  einer Rangfolge; `types=file` sucht nur Dateien, mit Schlagworten (`tag`) kommen
-  keine. Gesucht wird im Text, nie im Dateinamen; eine Datei erscheint nur, wo ihre
-  Seite erscheinen würde (kein Entwurf ohne Bearbeitungsrecht, kein Papierkorb, kein
-  fremder Bereich, mit `space_id` nur dieser). Erfasst wird der ganze Text, außer wenn
-  PostgreSQL ihn nicht in einen Suchindex fasst (über 1 MiB Wortformen, bei sehr
-  vielen verschiedenen kurzen Wörtern): dann nur sein Anfang, so viel hineinpasst, und
-  der Ausschnitt kommt aus diesem Anfang. Eine Suche nur mit ausgeschlossenen Wörtern
-  (`-wort`) findet keine Datei (der Suchindex könnte sie nicht bedienen); gewertet
-  wird eine Datei erst, wenn feststeht, dass die Person sie sehen darf. Agenten lesen den Text mit `read_attachment`
-  ([AGENTEN.md](AGENTEN.md#dateien-lesen-seit-m5-rest)).
-- **Betrieb:** Die Einstellungen stehen in
-  [KONFIGURATION.md](KONFIGURATION.md#dateien-und-anhänge), samt der Regel für den
-  Speicher des Workers (Worker plus ein Kindprozess bei `HERD_CONVERT_MAX_BYTES`:
-  gemessen 151 MiB bei 5 MiB, 701 MiB bei 25 MiB). Die Datei wird während der
-  Umwandlung nach `HERD_DATA_DIR/tmp` kopiert; im Chart hat der Worker dafür ohne
-  gemeinsamen Dateien-Speicher ein `emptyDir` unter `/data`. Mit lokaler Ablage auf
-  einem `ReadWriteOncePod`-Speicher kann der Worker die Dateien nicht lesen: ihre
-  Umwandlungen enden als `conversion.unavailable` (dafür `ReadWriteMany` oder S3).
-  Messwerte: `herd_conversions_total{outcome}` (`done`, `too_large`, `too_costly`,
-  `empty`, `unavailable`, `error`, `retried`), `herd_conversion_backlog` (wartende
-  Dateien), `herd_conversion_lag_seconds` (wie lange die am längsten wartende schon
-  fällig ist); der Alarm `HerdConversionLagging` meldet über 15 Minuten Wartezeit,
-  15 Minuten lang. Unerwartete Fehler schreibt das Log als `conversion.unexpected` (nur
-  die Fehlerklasse), nie Name oder Inhalt einer Datei.
+- **State:** Every such attachment gets a state when it is uploaded (also in a wiki
+  import): `queued` (waiting), `done` (text stored, at most 200,000 characters; longer:
+  cut, `truncated`) or `failed` with a code: `conversion.too_large` (larger than
+  `HERD_CONVERT_MAX_BYTES`, 5 MiB), `conversion.too_costly` (the conversion needed more
+  than `HERD_CONVERT_CPU_SECONDS` of CPU time, twice that in run time or 1 GiB of
+  address space, or its process ended otherwise), `conversion.empty` (no text),
+  `conversion.unavailable` (the storage could not be read five times) or
+  `conversion.error` (an unexpected error five times). Lists of attachments name the
+  state (`conversion`), never the text. Attachments from before the update are queued
+  bit by bit by the worker's cleanup round (at most 200 every ten minutes, until none
+  is left).
+- **When:** An upload wakes the worker's loop at once; files of an import are taken at
+  its next look (every 15 seconds). Each worker converts one file at a time, in a child
+  process of its own without settings or secrets; while it runs, the worker holds no
+  database connection. A storage error and every unexpected error are retried after 1,
+  2, 4 and 8 minutes, the fifth ends the file as `failed`; a failing file moves behind
+  the others meanwhile, so it holds none up. When all slots for child processes are
+  taken, the file comes up again after a minute, without counting as a failure.
+- **In the interface** (M5 rest Task 6): A page's attachment list names the state of
+  each such file in words beside a sign ("Being converted to Markdown …", "Available as
+  Markdown", "… truncated", "Conversion failed" with the reason: too large, too costly,
+  no text, storage unreachable); while a file waits, the list asks again, first after
+  three seconds, then each time twice as long up to at most once a minute; after a
+  failed request it does not ask again until "Try again" or a reload brings an answer.
+  Finished files offer **Preview** (the text is loaded only when opened and shown like a
+  page, but without raw HTML, without `javascript:` links, without images from other
+  hosts, which appear only as "[Image from outside: …]", without alternative text as
+  "[Image from outside]", without anchors on the headings and without resolved wiki
+  links or mentions; once closed nothing of the text stays in the browser, opened again
+  it is loaded anew) and, for whoever may create pages in a space, **Create as page**
+  (space, parent page and title, prefilled with the file's space and page and the file
+  name without its extension; the file's space is always offered first; the page is
+  created under the parent page the field shows: while the space's pages load, the
+  button waits, and if they cannot be loaded, the dialog says so and creates the page at
+  the top level; left empty, the server takes the file name; the dialog says
+  beforehand whether the new page will be locked for AI and whether the text is cut,
+  cannot be closed while creating and says afterwards what was created, with "Open
+  page"). With the page's edit right a failed file offers **Convert again**. A refusal
+  is shown in words (a 409 on converting again with the conversion's reason); a 409
+  reloads the list and keeps the input. On narrow screens the file name stands in a
+  line of its own, size, date and buttons below it.
+- **Preview, "Convert again", "Create as page"** (M5 rest Task 4, the API): Whoever
+  reads a file's page gets its state with `GET /api/attachments/{id}/markdown` and,
+  once converted, the text (a file without conversion: 404
+  `attachment.not_convertible`). With the page's edit right `POST
+  /api/attachments/{id}/conversion` (`version`) starts a failed conversion again (else
+  409 `attachment.conversion_state` or `attachment.conversion_version_conflict`). `POST
+  /api/attachments/{id}/page` (`space_id`, optional `parent_id`, `title`) makes a draft
+  from the converted text where she may create pages (an unseen space: 404
+  `space.not_found`; not converted yet: 409 `attachment.not_converted`): the title is
+  `title` or the file name without its last extension (direction marks removed,
+  control characters and line separators as spaces; joiners as in emoji families or in
+  Persian, variation selectors and new emoji stay; at most 200 characters; empty 422
+  `attachment.title_invalid`); locked for AI when the file or its page is locked or its
+  space's AI policy is `none` (the lock follows the content, locked when in doubt; read
+  after the target space is locked for page changes); the version counts as an import,
+  mentions in the text notify nobody. Every call creates a new page; the file stays on
+  its page. The audit names only ids and the lock for `attachment.taken_over`; the new
+  page's entry `page.created` names its path as for every page, and its slug comes from
+  the title, so mostly from the file name (as when taking over a Drive file). Whoever
+  does not read the file's page (a draft without the edit right, the trash, another
+  space) gets the same answer as for an unknown file; an admin outside the space reaches
+  it like the download, audited.
+- **Search and agents** (M5 rest Task 5; in the Ctrl+K search since Task 6: a file line
+  names file name, page, space and excerpt and opens the file's page, "Files only"
+  searches only in files): `GET /api/search` finds converted files (`type` `file`: file
+  id, page, file name, space, excerpt with `⟦…⟧`) with pages, messages and tickets in one
+  ranking; `types=file` searches only files, with tags (`tag`) none come. The text is
+  searched, never the file name; a file appears only where its page would appear (no
+  draft without the edit right, no trash, no other space, with `space_id` only that
+  one). The whole text is indexed, except when PostgreSQL cannot fit it into a search
+  index (over 1 MiB of word forms, with very many different short words): then only its
+  beginning, as much as fits, and the excerpt comes from that beginning. A search with
+  only excluded words (`-word`) finds no file (the search index could not serve it); a
+  file is ranked only once it is settled that the person may see it. Agents read the
+  text with `read_attachment`
+  ([AI-AGENTS.md](AI-AGENTS.md#reading-files-since-m5-rest)).
+- **Operation:** The settings are in
+  [CONFIGURATION.md](CONFIGURATION.md#files-and-attachments), together with the rule
+  for the worker's memory (worker plus one child process at `HERD_CONVERT_MAX_BYTES`:
+  measured 151 MiB at 5 MiB, 701 MiB at 25 MiB). During the conversion the file is
+  copied to `HERD_DATA_DIR/tmp`; in the chart the worker has an `emptyDir` under `/data`
+  for it when there is no shared file storage. With local storage on a
+  `ReadWriteOncePod` volume the worker cannot read the files: their conversions end as
+  `conversion.unavailable` (use `ReadWriteMany` or S3 instead). Metrics:
+  `herd_conversions_total{outcome}` (`done`, `too_large`, `too_costly`, `empty`,
+  `unavailable`, `error`, `retried`), `herd_conversion_backlog` (waiting files),
+  `herd_conversion_lag_seconds` (how long the longest waiting one has been due); the
+  alert `HerdConversionLagging` fires above 15 minutes of waiting, for 15 minutes.
+  Unexpected errors are logged as `conversion.unexpected` (only the error class), never
+  a file's name or content.
 
-### Vorschläge (seit M6)
+### Proposals (since M6)
 
-Agenten schreiben Seiten zunächst nicht selbst, sondern schlagen Änderungen vor. Ein
-Vorschlag ist entweder eine **Änderung** einer Seite (vorgeschlagener Inhalt, bezogen
-auf den Stand der Seite, als er entstand: Basisversion) oder eine **neue Seite** unter
-einer Seite oder auf oberster Ebene (Titel und Inhalt). Dazu kommt immer eine kurze
-Begründung, die beim Annehmen zum Änderungstext der Version wird.
+Agents do not write pages themselves at first; they propose changes. A proposal is
+either a **change** to a page (the proposed content, based on the page's state when it
+was made: the base version) or a **new page** below a page or at the top level (title
+and content). It always comes with a short reason, which becomes the version's change
+note when it is accepted.
 
-- **Wer sieht Vorschläge:** wer im Bereich Seiten bearbeiten darf (ab `editor`).
-  Leser sehen sie nicht: Ein Vorschlag zeigt unveröffentlichten Inhalt und den
-  früheren Stand der Seite, wie Entwürfe und Versionen. Vorschläge zu Seiten im
-  Papierkorb sind ausgeblendet. Die Liste je Bereich (`GET
-  /api/spaces/{id}/proposals`, Filter `state`) zeigt die neuesten zuerst, ein
-  Vorschlag (`GET /api/proposals/{id}`) zeigt den Unterschied zur Basis und, wenn die
-  Seite inzwischen geändert wurde, ihren aktuellen Inhalt und den Drei-Wege-Abgleich.
-- **Wer entscheidet:** Moderatoren (`page.moderate`) nehmen an oder lehnen ab (mit
-  optionaler Begründung); ein Agent entscheidet nie, auch nicht über eigene Vorschläge.
-  Jede Entscheidung nennt die `version` des Vorschlags (veraltet: 409).
-- **Annehmen** schreibt die Seite wie Speichern im Markdown-Editor: eine neue Version
-  (Quelle `agent` bei Vorschlägen von Agenten), eine neue Generation (offene
-  Live-Editoren laden neu). Nie in eine Seite im Papierkorb, nie in eine Seite mit
-  KI-Sperre, wenn ein Agent den Vorschlag gemacht hat (409 `proposal.page_no_ai`). Eine
-  neue Seite entsteht als Entwurf unter ihrer übergeordneten Seite, die noch existieren
-  muss (409 `proposal.parent_gone`).
-- **Seite inzwischen geändert:** Dann wird nichts übernommen. Die Antwort 409
-  `proposal.base_outdated` enthält den Drei-Wege-Abgleich (Basis, Vorschlag, aktueller
-  Stand; zeilenweise): bei sauberem Abgleich den zusammengeführten Text, sonst die
-  Konfliktstellen. Übernommen wird erst, wenn der Moderator den Text ausdrücklich
-  bestätigt (erneut annehmen mit `merged_content` und der aktuellen `page_version` der
-  Seite). Hat sich die Seite bis dahin wieder geändert, kommt erneut 409. Texte über
-  20.000 Zeilen (zusammen) werden nicht verglichen (`too_large`).
-- **Mitteilungen:** Neue Vorschläge erscheinen in der Aktivität der Moderatoren des
-  Bereichs (über ihre Mitgliedschaft, direkt oder über eine Gruppe; Administratoren ohne
-  Mitgliedschaft nicht), Entscheidungen in der Aktivität einer Person, die selbst
-  vorgeschlagen hat. Der Thread der Seite (bei neuen Seiten: der übergeordneten Seite)
-  bekommt je Vorschlag und Entscheidung einen Systemeintrag ohne Inhalt. Neue Seiten auf
-  oberster Ebene haben keinen solchen Thread: Sie stehen nur in der Liste des Bereichs.
-  Live geht jede Änderung als `proposal.changed` (nur Bereich und Vorschlag) an alle,
-  die im Bereich Seiten bearbeiten dürfen. In Kanälen erscheint nichts.
-- **Einstellung „Schreiben durch Agenten“** (`agent_write_policy`, Einstellungen des
-  Bereichs, `space.manage`): `propose` (Voreinstellung, Agenten schlagen vor) oder
-  `direct` (Agenten auf Stufe 3 dürfen Seiten mit `update_page` direkt schreiben). Die
-  Gedächtnisseite eines Agenten schreibt er in beiden Fällen selbst
-  (`update_memory`). Agenten, Stufen und Werkzeuge:
-  [`AGENTEN.md`](AGENTEN.md#stufen-und-werkzeugfreigaben).
+- **Who sees proposals:** whoever may edit pages in the space (from `editor` up).
+  Readers do not see them: a proposal shows unpublished content and the page's earlier
+  state, like drafts and versions. Proposals for pages in the trash are hidden. The
+  list per space (`GET /api/spaces/{id}/proposals`, filter `state`) shows the newest
+  first; a proposal (`GET /api/proposals/{id}`) shows the difference from the base
+  and, if the page was changed meanwhile, its current content and the three-way merge.
+- **Who decides:** moderators (`page.moderate`) accept or reject (with an optional
+  reason); an agent never decides, not even about its own proposals. Every decision
+  names the proposal's `version` (outdated: 409).
+- **Accepting** writes the page like saving in the Markdown editor: a new version
+  (source `agent` for proposals by agents), a new generation (open live editors
+  reload). Never into a page in the trash, never into a page locked for AI if an agent
+  made the proposal (409 `proposal.page_no_ai`). A new page is created as a draft below
+  its parent page, which must still exist (409 `proposal.parent_gone`).
+- **Page changed meanwhile:** then nothing is taken over. The answer 409
+  `proposal.base_outdated` holds the three-way merge (base, proposal, current state;
+  line by line): the merged text if the merge is clean, otherwise the conflicts. It is
+  taken over only once the moderator confirms the text explicitly (accept again with
+  `merged_content` and the page's current `page_version`). If the page has changed
+  again by then, 409 comes again. Texts over 20,000 lines (together) are not compared
+  (`too_large`).
+- **Notices:** new proposals appear in the activity of the space's moderators
+  (through their membership, direct or through a group; administrators without a
+  membership do not get them), decisions in the activity of a person who made the
+  proposal themselves. The page's thread (for new pages: the parent page's) gets a
+  system entry without content for each proposal and decision. New pages at the top
+  level have no such thread: they appear only in the space's list. Every change goes
+  live as `proposal.changed` (only space and proposal) to everyone who may edit pages
+  in the space. Nothing appears in channels.
+- **Setting "How agents change pages"** (`agent_write_policy`, the space's settings,
+  `space.manage`): `propose` (the default, agents propose) or `direct` (level 3 agents
+  may write pages directly with `update_page`). An agent writes its own memory page
+  itself in both cases (`update_memory`). Agents, levels and tools:
+  [`AI-AGENTS.md`](AI-AGENTS.md#levels-and-tool-grants).
 
-Vorschläge von Menschen (`human_review`) gibt es noch nicht; der Dienst nimmt sie an,
-eine Oberfläche oder Route dafür nicht.
+Proposals by people (`human_review`) do not exist yet; the service accepts them, but
+there is no interface or route for them.
 
-### Prüffrist: veraltete Seiten (seit M7)
+### Review interval: outdated pages (since M7)
 
-Ein Bereich kann eine **Prüffrist** haben (`review_interval_days`, 7 bis 730 Tage;
-Voreinstellung: aus). Sie wird in den Einstellungen des Bereichs gesetzt (`PATCH
-/api/spaces/{id}` mit der `version` des Bereichs, veraltet: 409; nur wer den Bereich
-verwaltet, `space.manage`; `null` schaltet sie aus). Die Änderung steht im
-Prüfprotokoll (`space.updated`).
+A space can have a **review interval** (`review_interval_days`, 7 to 730 days;
+default: off). It is set in the space's settings (`PATCH /api/spaces/{id}` with the
+space's `version`, outdated: 409; only whoever manages the space, `space.manage`;
+`null` switches it off). The change is in the audit log (`space.updated`).
 
-- **Geprüft** ist eine Seite, wenn sie veröffentlicht wird und wenn jemand, der sie
-  bearbeiten darf (`page.edit`), sie **als geprüft markiert** (`POST
-  /api/pages/{id}/reviewed`, Prüfprotokoll `page.reviewed`). Das Markieren ändert die
-  Seite nicht: keine neue Version, `version` und `updated_at` bleiben, es braucht
-  keine `version`. Entwürfe lassen sich nicht markieren (409 `page.not_published`);
-  eine Seite, die man nicht sieht, antwortet 404 `page.not_found`. Seiten, die vor M7
-  veröffentlicht wurden, gelten als zuletzt bei ihrer Veröffentlichung geprüft.
-- **Fällig** ist eine veröffentlichte Seite außerhalb des Papierkorbs, wenn seit ihrer
-  letzten Prüfung die Frist vergangen ist, gezählt in ganzen UTC-Tagen: am Tag D
-  geprüft, bei 30 Tagen fällig ab 0 Uhr UTC am Tag D + 30, gleich zu welcher Uhrzeit.
-  Nie fällig sind Entwürfe, Seiten im Papierkorb, Seiten in Bereichen ohne Frist und
-  das Gedächtnis von Agenten (die Gedächtnisseiten und die Ordner `_agenten/…`).
-- **Anzeige:** Eine fällige Seite trägt das Kennzeichen „Prüfung fällig“ (an der Seite
-  und im Seitenbaum) und nennt, wann sie zuletzt geprüft wurde; wer sie bearbeiten darf,
-  sieht „Als geprüft markieren“. Der Seitenbaum hat den Filter „Nur Seiten mit fälliger
-  Prüfung“. In der API hat jede Seite `reviewed_at` und `review_due`, die Einträge des
-  Seitenbaums `review_due`; der Baum filtert mit `?review_due=true` (paginiert wie der
-  Baum, nur was man sieht).
-- **Täglicher Durchlauf im Worker:** Die Fälligkeits-Schleife des Workers (dieselbe,
-  die Aufgaben auslöst, alle 5 Sekunden) geht einmal je UTC-Tag durch jeden Bereich mit
-  Frist und meldet jede fällige Seite **einmal je Frist** mit dem Ereignis
-  `page.review_due` (nur IDs). Bleibt eine Meldung unbeantwortet, kommt die nächste
-  erst nach einer weiteren Frist; Markieren oder Veröffentlichen setzt die Uhr zurück.
-  Ein Bereich wird immer nur von einem Worker bearbeitet (Sperre auf der Zeile des
-  Bereichs, andere Worker überspringen ihn), in Schritten von höchstens 100 Seiten je
-  Transaktion; erst nach dem letzten Schritt ist er für den Tag erledigt
-  (`space.review_checked_on`). **Höchstens 20 Seiten je Bereich und Tag** werden
-  gemeldet, die am längsten nicht geprüften zuerst; die übrigen folgen an den nächsten
-  Tagen. Wer einem Bereich mit vielen alten Seiten zum ersten Mal eine Frist gibt,
-  bekommt also nicht alle Meldungen auf einmal; der Filter des Seitenbaums zeigt
-  trotzdem sofort jede fällige Seite. Scheitert der Schritt eines Bereichs, übergeht
-  der Worker ihn für den Rest der Runde und versucht es in der nächsten wieder. Das gilt bei beliebig vielen Worker-Replikas genau
-  einmal. Wird die Frist geändert, schaut der nächste Durchlauf sofort wieder hin: Eine
-  kürzere Frist macht Seiten noch am selben Tag fällig.
-- **Mitteilung:** Zu jedem `page.review_due` bekommt der Thread der Seite einen
-  Systemeintrag „Prüfung fällig“ ohne Inhalt, und die Moderatoren des Bereichs (über
-  ihre Mitgliedschaft, direkt oder über eine Gruppe; Administratoren ohne Mitgliedschaft
-  nicht) bekommen einen Eintrag in ihrer Aktivität (Grund `review_due`), nur wenn sie
-  die Seite sehen. Ist die Seite inzwischen geprüft oder im Papierkorb, entsteht nichts.
-  In Kanälen erscheint nichts. Ereignis-Regeln für Agenten können auf `page.review_due`
-  reagieren ([`AGENTEN.md`](AGENTEN.md#aufgaben-agenten-arbeiten-ohne-anstoß-seit-m7)),
-  etwa um eine fällige Seite zusammenzufassen oder zu prüfen; der Agent liest sie mit
-  seinen eigenen Rechten.
-- **Betrieb:** `herd_wiki_review_reminders_total` zählt die gemeldeten Seiten,
-  `herd_wiki_review_spaces_unchecked` die Bereiche, die der Durchlauf heute noch nicht
-  gesehen hat (tagsüber 0; bleibt die Zahl stehen, läuft kein Worker oder der Durchlauf
-  scheitert: `automations.pass_failed` im Log). Gemessen (Steckbrief, lokal): 10.000
-  fällige Seiten in 10 Bereichen meldet ein Worker in rund 6 s; die Einträge und
-  Aktivitäten dazu arbeitet die Outbox in knapp 3 Minuten ab.
-- **Rolling Update:** Ein Pod des vorigen Release, der eine Aktivität mit Grund
-  `review_due` liest, scheitert daran, bis er ersetzt ist (wie bei anderen neuen
-  Gründen eines Release).
+- A page counts as **reviewed** when it is published and when someone who may edit it
+  (`page.edit`) **marks it as reviewed** (`POST /api/pages/{id}/reviewed`, audit log
+  `page.reviewed`). Marking does not change the page: no new version, `version` and
+  `updated_at` stay, and it needs no `version`. Drafts cannot be marked (409
+  `page.not_published`); a page you cannot see answers 404 `page.not_found`. Pages
+  published before M7 count as last reviewed when they were published.
+- A published page outside the trash is **due** when the interval has passed since its
+  last review, counted in whole UTC days: reviewed on day D, with 30 days it is due
+  from 0:00 UTC on day D + 30, whatever the time of day. Never due are drafts, pages in
+  the trash, pages in spaces without an interval and agents' memory (the memory pages
+  and the folders `_agenten/…`).
+- **Display:** a due page carries the mark "Review due" (on the page and in the page
+  tree) and says when it was last reviewed; whoever may edit it sees "Mark as
+  reviewed". The page tree has the filter "Only pages whose review is due". In the API
+  every page has `reviewed_at` and `review_due`, the page tree's entries
+  `review_due`; the tree filters with `?review_due=true` (paginated like the tree,
+  only what you see).
+- **Daily pass in the worker:** the worker's due loop (the same one that fires
+  automations, every 5 seconds) goes through every space with an interval once per UTC
+  day and reports each due page **once per interval** with the event `page.review_due`
+  (ids only). If a report goes unanswered, the next one comes only after another
+  interval; marking or publishing resets the clock. A space is only ever worked on by
+  one worker (a lock on the space's row, other workers skip it), in steps of at most
+  100 pages per transaction; only after the last step is it done for the day
+  (`space.review_checked_on`). **At most 20 pages per space and day** are reported,
+  those unreviewed the longest first; the rest follow on the next days. Whoever gives a
+  space with many old pages an interval for the first time therefore does not get all
+  the reports at once; the page tree's filter still shows every due page at once. If
+  the step for a space fails, the worker skips it for the rest of the round and tries
+  again in the next one. This holds exactly once with any number of worker replicas.
+  When the interval changes, the next pass looks again at once: a shorter interval
+  makes pages due on the same day.
+- **Notice:** for each `page.review_due` the page's thread gets a system entry "Review
+  due" without content, and the space's moderators (through their membership, direct
+  or through a group; administrators without a membership do not) get an entry in
+  their activity (reason `review_due`), only if they see the page. If the page has
+  been reviewed meanwhile or is in the trash, nothing is created. Nothing appears in
+  channels. Agents' event rules can react to `page.review_due`
+  ([`AI-AGENTS.md`](AI-AGENTS.md#automations-agents-work-without-a-prompt-since-m7)), for
+  example to summarise or check a due page; the agent reads it with its own rights.
+- **Operation:** `herd_wiki_review_reminders_total` counts the reported pages,
+  `herd_wiki_review_spaces_unchecked` the spaces the pass has not seen yet today (0
+  during the day; if the number stays, no worker is running or the pass fails:
+  `automations.pass_failed` in the log). Measured (fact sheet, locally): a worker
+  reports 10,000 due pages in 10 spaces in about 6 s; the outbox works off the entries
+  and activity entries for them in just under 3 minutes.
+- **Rolling update:** a pod of the previous release that reads an activity entry with
+  the reason `review_due` fails on it until it is replaced (as with other new reasons
+  of a release).
 
-## Grenzen der Markdown-Abbildung im Live-Editor
+## Limits of the Markdown mapping in the live editor
 
-Markdown ist das gespeicherte Format; der Live-Editor arbeitet auf einem Dokumentbaum
-(Tiptap/Yjs), den der Collab-Prozess beim Speichern wieder in Markdown schreibt. Der
-Markdown-Editor speichert genau, was dasteht. Im Live-Editor gilt:
+Markdown is the stored format; the live editor works on a document tree (Tiptap/Yjs),
+which the collab process writes back into Markdown when saving. The Markdown editor
+saves exactly what is there. In the live editor:
 
-- **Darstellbar und bearbeitbar:** Überschriften, Absätze, fett, kursiv,
-  durchgestrichen, Inline-Code, Links (nur `http`, `https`, `mailto` und relative
-  Ziele), Bilder, Aufzählungen, nummerierte Listen, Aufgabenlisten (auch
-  verschachtelt), Zitate, Codeblöcke, Tabellen, Trennlinien, Wiki-Links `[[Titel]]`.
-- **Links beim Tippen:** Zum Link wird beim Tippen oder Einfügen nur, was mit
-  `http://`, `https://` oder `www.` beginnt, wie die Seitenansicht es verlinkt;
-  Dateinamen und Wörter mit Punkt (`README.md`, `app.py`, `example.com`) bleiben Text.
-  Einen Link nimmt die Schaltfläche „Link entfernen“ der Werkzeugleiste wieder weg (der
-  Text bleibt); aus dem Text erreicht man sie mit Umschalt+Tab.
-- **Unverändert durchgereicht:** Was der Editor nicht darstellen kann (rohes HTML,
-  Referenzlinks, Fußnoten, verlinkte Bilder und Ähnliches), erscheint dort als
-  Codeblock und wird beim Speichern genau so zurückgeschrieben, wie es kam. Ebenso jeder
-  Block, den der Editor sonst anders zurückschreiben würde, als er gemeint war.
-- **Umgeschrieben, aber gleichbedeutend:** Nach einer Live-Speicherung kann das Markdown
-  anders aussehen als vorher: Tabellen stehen kompakt (eine Leerstelle um jede Zelle,
-  kein Auffüllen auf Spaltenbreite), Listen- und Hervorhebungszeichen werden
-  vereinheitlicht (`*` → `-` bei Listen, `*kursiv*` → `_kursiv_`, `__fett__` →
-  `**fett**`; folgt eine Liste direkt auf eine andere, nimmt sie das andere Zeichen,
-  damit es zwei bleiben), Setext- werden ATX-Überschriften, eingerückter Code wird zum
-  Codeblock mit Zäunen, lockere Listen werden eng, wo der Inhalt das zulässt, benannte
-  Zeichen wie `&copy;` stehen als Zeichen (`©`), Adressen im Text als `<https://…>` bzw.
-  `<name@example.org>`, Zeichen mit Markdown-Bedeutung im Text werden maskiert (aus
-  `[x]` wird `\[x\]`, Wiki-Links ausgenommen). Die Seitenansicht zeigt danach dasselbe;
-  der Diff der Versionen zeigt die Schreibweise als Änderung, aber erst, wenn jemand
-  live etwas geändert hat.
-- **Wiki-Links** `[[Titel]]` gelten nur im Text, wie die Seitenansicht sie liest: in
-  Code, Codeblöcken und in Link-Texten sind sie keine. Ein `(` direkt nach `]]` wird
-  maskiert, damit kein Link daraus wird.
-- **Tabellen** sind, wie GFM sie kennt: Zellen halten eine Zeile Text (Markdown hat
-  keine Zeilenumbrüche in Zellen), Enter, Umschalt+Enter und Strg+Enter fügen dort
-  nichts ein. Wird in eine Zelle mehr als eine Zeile eingefügt (Text, Absätze, Zeilen
-  oder Spalten einer Tabellenkalkulation), kommt alles in diese Zelle, Zeilen und
-  Tabulatoren durch je ein Leerzeichen getrennt; die Tabelle bleibt eine. Die erste Zeile ist die Kopfzeile. Jede Zeile ist so breit wie die
-  breiteste: eine kürzere bekommt leere Zellen am Ende, und hat eine Zeile mehr Zellen
-  als die Kopfzeile, bekommt die Kopfzeile leere Zellen am Ende (jede Zelle bleibt über
-  ihrer Überschrift; die Seitenansicht zeigte die überzähligen Zellen nicht).
-  Verbundene Zellen gibt es nicht: eine eingefügte Tabelle mit `colspan`/`rowspan` wird
-  vorher aufgeteilt, der Inhalt steht in der ersten Zelle. Eine Spalte hat eine
-  Ausrichtung, die ihrer Kopfzelle; eine mit Tab angefügte Zeile übernimmt sie.
-- **Bilder** stehen im Text wie in Markdown; `![Alt](adresse)` getippt wird zum Bild.
-  Wie Links nur mit `http`-, `https`- und relativen Adressen, wie die Seitenansicht sie
-  zeigt: ein eingefügtes oder getipptes Bild aus `blob:`, `file:` oder `data:` nimmt der
-  Editor nicht an, und ein solches Bild im gespeicherten Markdown erscheint als
-  Codeblock (die Seitenansicht zeigt es nicht). Schickt ein anderer Client trotzdem ein
-  solches Bild in den gemeinsamen Stand, lädt der Editor es nicht (er zeigt nur die
-  Stelle), und speichern lässt sich dieser Stand nicht.
-- **Speicherprüfung:** Vor jeder Live-Speicherung liest der Collab-Prozess das Markdown,
-  das er schreiben will, wieder ein und vergleicht es mit dem Dokument im Editor;
-  außerdem muss es die Prüfung beim Öffnen (unten) bestehen. Fällt eine der beiden
-  durch, wird dieser Stand nicht gespeichert: das zuletzt gespeicherte Markdown bleibt,
-  `herd_collab_saves_total{result="unrepresentable"}` zählt mit, und alle im Editor
-  sehen einen Hinweis („Der aktuelle Stand lässt sich so nicht als Markdown
-  speichern …“), die Sitzung läuft weiter. Der Hinweis nennt die Art der Ursache
-  (würde als Markdown anders gelesen; ließe sich live nicht wieder öffnen; Aufbau
-  ungültig) und, soweit die Prüfung es weiß, den Block (Nummer und Textanfang): den
-  ersten, der auch allein durchfällt, sonst die ersten zwei Nachbarn, die nur zusammen
-  durchfallen. Bei „würde anders gelesen“ nennt er, wenn bekannt, die Art (Code mit
-  Backslash in einer Tabellenzelle; eine Adresse, die die Seite anders verlinkt; eine
-  Liste, die als anderer Block gelesen würde) mit einem passenden Beispiel, sonst keins.
-  Wer den Editor so verlässt, wird gefragt.
-  Sobald ein späterer Stand gespeichert ist, verschwindet der Hinweis. Bekannter Fall:
-  Code in einer Tabellenzelle mit einem Backslash direkt vor `|` (GFM liest `\|` dort
-  als maskierten Strich und `\\|` als Zellenende; kein Markdown sagt das). Geprüft
-  wird das mit erzeugten Dokumenten (`collab/test/generative.test.mjs`, 2.000 je Lauf;
-  ein Lauf über 20.000 fand nach den Korrekturen keinen weiteren Fall).
-- **Sicherheitsnetz:** Bevor eine Seite live geöffnet wird, liest der Collab-Prozess
-  ihr Markdown mit demselben Parser wie die Seitenansicht (micromark mit GFM), wandelt
-  es in den Editor und zurück und vergleicht beide Syntaxbäume (Leerraum innerhalb von
-  Text und eng/locker bei Listen zählen nicht). Weichen sie ab, wird der betroffene
-  Block als Codeblock unverändert durchgereicht; geht auch das nicht, öffnet der
-  Live-Editor die Seite nicht (Close-Code 4422) und bietet den Markdown-Editor an. Das
-  betrifft nur Ausgefallenes, etwa einen eingerückten Codeblock direkt vor einer mit 0
-  beginnenden nummerierten Liste aus HTML. Als Codeblock bleiben unter anderem
-  nummerierte Aufgabenlisten (`1. [ ] …`), die der Editor nicht kennt, und Listen, die
-  Aufgaben und gewöhnliche Punkte mischen (`- [ ] eins` / `- zwei`): Der Editor hat
-  dafür zwei Listenarten, aus einer Liste würden zwei. Eine Listenart mit wahlweisem
-  Kästchen würde das beheben, ist aber eine Änderung am gespeicherten Live-Format und
-  steht noch aus. Ebenso bleiben fettgedruckte oder verlinkte Bilder Codeblöcke.
-- **Öffnen ohne Ändern ändert nichts:** Wer den Live-Editor öffnet und ohne Eingabe
-  wieder schließt, erzeugt weder eine Version noch ein anderes Markdown. Auch eine
-  Änderung, die wieder zurückgenommen wurde, lässt das gespeicherte Markdown, wie es war.
-  Dafür lässt der Collab-Prozess den Editor des Browsers ohne Oberfläche über das
-  Dokument laufen, bevor er es ausliefert (`collab/settle.mjs`): was dessen Erweiterungen
-  beim Laden ändern würden (Tabellen ausgleichen, Adressen verlinken …), steckt schon im
-  ausgelieferten Dokument, sofern es die Bedeutung nicht ändert; sonst wird der Block
-  ein Codeblock bzw. ein gespeicherter Live-Stand nicht geöffnet (4422). Als letztes Netz
-  schickt der Browser keine Änderung, die nicht aus einer Eingabe stammt (Tastatur,
-  Einfügen, Ziehen, Werkzeugleiste): Ändert sein Editor das Dokument trotzdem von
-  selbst, beendet er die Sitzung mit dem Hinweis, dass er die Seite nicht unverändert
-  darstellen kann, und meldet das (`herd_collab_load_mutations_total`, soll 0 sein).
-- **Leerraum:** Mehrere Leerzeichen, Leerzeichen am Zeilenanfang und leere Absätze zeigt
-  der Editor, die Seitenansicht nicht: Markdown fasst sie zusammen, und die
-  Speicherprüfung vergleicht, was die Seitenansicht zeigt.
-- **Adressen ohne Leerzeichen danach:** Eine Adresse, die direkt am Ende eines Absatzes,
-  mitten in einem Wort oder mit einem Satzzeichen direkt danach getippt wird
-  (`(https://example.org/x).`), und eine E-Mail-Adresse sind im Editor Text, auf der
-  Seite aber ein Link (GFM verlinkt sie). Beim nächsten Öffnen zeigt auch der Editor den Link, und die
-  nächste Speicherung schreibt `<https://…>`. Markdown kann „nicht verlinkt“ dort nicht
-  ausdrücken (`collab/autolink.mjs`).
-- **Nicht vorhanden:** Unterstreichen (kein Markdown dafür), eigene Größen oder
-  Farben, eingebettete Inhalte.
-- Ein Live-Zustand hat höchstens 5 MiB und 200.000 Zeichen Markdown, ein
-  WebSocket-Frame höchstens einen ganzen Zustand (5 MiB + 64 KiB: wer einer Seite
-  beitritt, bekommt den Zustand in einer Nachricht; die API reicht genau so viel durch
-  wie der Collab-Prozess annimmt, beide aus derselben Zustandsgrenze). Eine Seite, deren
-  Zustand schon beim Öffnen darüber läge, öffnet der Live-Editor nicht (4413). Nahe der Grenze misst der Collab-Prozess vor jeder
-  Änderung genau, wie groß die Seite damit würde (höchstens einmal je Sekunde und
-  Seite; eine weitere Änderung in derselben Sekunde wartet bis zur nächsten Messung);
-  eine Änderung darüber wird abgelehnt, nur für die Person, die sie geschickt hat
-  (4413), die anderen arbeiten weiter. Größere Seiten bearbeitet man im
-  Markdown-Editor; der Live-Editor sagt das dann.
-- **Große Seiten:** Das Öffnen und die Speicherprüfung einer Seite von 200.000 Zeichen
-  dauern einige Sekunden. Sie laufen in eigenen Threads des Collab-Prozesses
-  (`HERD_COLLAB_CHECK_WORKERS`, Standard 1), damit alle anderen Live-Seiten
-  währenddessen flüssig bleiben; bereits geprüfte Blöcke werden nicht erneut geprüft.
-  Ein Thread prüft eine Seite nach der anderen; wartende Prüfungen kommen nach Größe
-  dran, die kleinste zuerst, damit eine kleine Seite nicht hinter großen wartet. Eine
-  große Prüfung wird höchstens viermal überholt, dann ist sie dran (sie wartet also nie
-  endlos). Jeder dieser Threads hat höchstens 192 MB Heap (im Speicherlimit
-  eingeplant, siehe „Speicher des Collab-Prozesses“). Braucht eine Prüfung mehr, endet
-  nur diese Prüfung, und sie wird nicht wiederholt: Die Seite ist dann zu groß für die
-  Live-Bearbeitung (4413, Markdown-Editor), bzw. ein solcher Stand wird nicht
-  gespeichert und alle sehen den Hinweis (Ursache unbekannt). Der Thread wird ersetzt,
-  und die Prüfungen, die auf ihn warteten, laufen auf dem neuen; andere Seiten merken
-  davon nur die Wartezeit. Jeder weitere Thread braucht bis zu rund 250 MB mehr.
-- **Zeitlimit der Prüfung:** Eine Prüfung darf höchstens
-  `HERD_COLLAB_CHECK_TIMEOUT_SECONDS` dauern (Standard 10). Danach wird ihr Thread
-  beendet und ersetzt, wie beim Speichermangel: Beim Öffnen ist die Seite „zu groß oder
-  zu aufwendig“ für die Live-Bearbeitung (4413, Markdown-Editor, nichts gespeichert,
-  dieselbe Seite wird danach sofort abgelehnt, ohne neue Prüfung); beim Speichern wird
-  der Stand nicht gespeichert, und alle sehen den Hinweis „Prüfung hat zu lange
-  gedauert“. Die Prüfungen, die warteten, laufen auf dem neuen Thread; eine kleine Seite
-  wartet so höchstens das Zeitlimit und den Start eines Threads (gemessen: Limit + rund
-  0,3 s). Solange die Seite einer Verbindung noch geöffnet wird, schließt der
-  Collab-Prozess sie nicht wegen des Handshake-Timeouts (10 s), höchstens zwei Zeitlimits
-  länger. Aufwendig sind vor allem sehr viele Hervorhebungen in einem einzigen Absatz:
-  Der Markdown-Parser (micromark, wie in der Seitenansicht) braucht dafür Zeit, die mit
-  ihrer Zahl quadratisch wächst (40.000 `*a*` in einem Absatz: rund 8 s je Lesen, das
-  Öffnen liest die Seite mehrmals).
-- **Speicher des Collab-Prozesses:** Eine live geöffnete Seite kostet den
-  Collab-Prozess ein Vielfaches ihres gespeicherten Umfangs. Gemessen (RSS, ein
-  Prüf-Thread, 1 bis 12 Seiten zugleich geöffnet): 190.000 Zeichen Text rund 18 MB je
-  Seite, 5.000 Tabellenzellen rund 25 MB, 9.600 Zellen rund 45 MB; dazu einmal der
-  Prozess mit leerem Prüf-Thread (rund 130 MB) und der Prüf-Thread nach einer großen
-  Prüfung (bis rund 250 MB, sein Heap ist auf 192 MB begrenzt). Der Collab-Prozess
-  schätzt je geladener Seite 0,5 MB + 30 × Bytes des Live-Zustands + 3 KB je
-  Tabellenzelle (etwas über dem Gemessenen; vor dem Laden aus dem gespeicherten Zustand
-  oder 4 Bytes je Markdown-Zeichen + 100 je Zelle) und lädt keine weitere Seite, wenn
-  die Summe `HERD_COLLAB_MEMORY_BUDGET_MB` (Standard 400) überschritte: Wer sie dann
-  öffnet, sieht „Der Live-Editor ist gerade ausgelastet … Versuche es gleich noch
-  einmal, oder bearbeite die Seite im Markdown-Editor“ (Close-Code 4507; der Browser
-  verbindet sich nicht von selbst neu, „Neu laden“ und der Markdown-Editor werden
-  angeboten; gespeichert wird nichts). Die erste Seite wird immer geladen. Verlässt die
-  letzte Person eine Seite, wird sie entladen, sobald gespeichert ist, und ihre
-  Schätzung freigegeben. Metriken am Port des
-  Collab-Prozesses (`/metrics`, im Chart über den ServiceMonitor; in Rolle `all` am
-  internen Port 9090 der App mit ausgegeben): `herd_collab_memory_estimate_bytes`,
-  `herd_collab_memory_budget_bytes`, `herd_collab_memory_refusals_total`,
-  `herd_collab_documents`.
-  **Faustregel für das Speicherlimit:** Limit ≥ (130 MB + 250 MB × Prüf-Threads +
-  Budget) / 0,8. Mit den Standards (ein Thread, Budget 400) sind das 975 MB: Chart und
-  `compose.nodes.yml` setzen 1Gi. Wer das Budget erhöht, erhöht das Limit mit.
-  In Rolle `all` (Compose mit einem Container) ist der Collab-Prozess ein Kindprozess;
-  endet er (etwa weil der Kernel ihn wegen Speichermangels beendet), beendet sich die
-  ganze App mit Code 3, und der Orchestrator (`restart: unless-stopped`, Kubernetes)
-  startet sie neu. Das ist gewollt: Ohne Collab-Prozess wäre die Live-Bearbeitung
-  still aus.
-- **Tabellenzellen:** Die Tabellen einer Seite dürfen live zusammen höchstens 5.000
-  Zellen haben (jede Zelle kostet im Live-Zustand rund hundert Bytes und im Speicher des
-  Collab-Prozesses rund 1,5 KB, solange die Seite offen ist; die Prüfung sehr großer
-  Tabellen sprengte den Thread, und wenige offene Seiten mit 9.600 Zellen brachten den
-  Prozess über 512 MiB). Größere Tabellen bearbeitet man als Markdown-Quelltext im
-  Markdown-Editor. Gezählt wird vor jeder Prüfung, ohne
-  Thread: Eine Seite darüber öffnet der Live-Editor nicht (4413, „zu groß“, mit dem
-  Angebot des Markdown-Editors); ein Stand darüber wird nicht gespeichert, alle sehen
-  „zu groß für die Live-Bearbeitung“ mit dem betroffenen Block, und die Sitzung läuft
-  weiter, damit man Zeilen wieder herausnehmen kann. Im Markdown-Editor gilt nur die
-  Grenze von 200.000 Zeichen.
-- **Abmelden:** Eine offene Live-Verbindung endet mit der nächsten Prüfung, also bis zu
-  5 s nach dem Abmelden; was in diesen Sekunden noch ankommt, wird unter dem Namen der
-  Person gespeichert. Sie hatte das Recht dazu (sonst wäre es ein Rechteentzug und
-  würde verworfen); das ist so entschieden (Prüfung M2, S9).
+- **Shown and editable:** headings, paragraphs, bold, italic, strikethrough, inline
+  code, links (only `http`, `https`, `mailto` and relative targets), images, bullet
+  lists, numbered lists, task lists (nested too), quotes, code blocks, tables,
+  horizontal rules, wiki links `[[Title]]`.
+- **Links while typing:** only what starts with `http://`, `https://` or `www.`
+  becomes a link when typed or pasted, as the page view links it; file names and words
+  with a dot (`README.md`, `app.py`, `example.com`) stay text. The toolbar's "Remove
+  link" button takes a link away again (the text stays); from the text you reach it
+  with Shift+Tab.
+- **Passed through unchanged:** what the editor cannot show (raw HTML, reference
+  links, footnotes, linked images and the like) appears there as a code block and is
+  written back on saving exactly as it came. The same goes for every block that the
+  editor would otherwise write back differently from what was meant.
+- **Rewritten, but with the same meaning:** after a live save the Markdown can look
+  different from before: tables are compact (one space around each cell, no padding
+  to column width), list and emphasis markers are made uniform (`*` → `-` for lists,
+  `*italic*` → `_italic_`, `__bold__` → `**bold**`; if a list directly follows
+  another, it takes the other marker so they stay two), Setext headings become ATX
+  headings, indented code becomes a fenced code block, loose lists become tight where
+  the content allows, named characters such as `&copy;` appear as the character
+  (`©`), addresses in text as `<https://…>` or `<name@example.org>`, characters with a
+  Markdown meaning in text are escaped (`[x]` becomes `\[x\]`, wiki links excepted).
+  The page view then shows the same; the version diff shows the spelling as a change,
+  but only once someone has changed something live.
+- **Wiki links** `[[Title]]` count only in text, as the page view reads them: in code,
+  code blocks and link texts they are none. A `(` right after `]]` is escaped so that
+  it does not become a link.
+- **Tables** are as GFM knows them: cells hold one line of text (Markdown has no line
+  breaks in cells), Enter, Shift+Enter and Ctrl+Enter insert nothing there. If more
+  than one line is pasted into a cell (text, paragraphs, rows or columns of a
+  spreadsheet), everything goes into that cell, lines and tabs each separated by one
+  space; the table stays one table. The first row is the header row. Every row is as
+  wide as the widest: a shorter one gets empty cells at the end, and if a row has more
+  cells than the header row, the header row gets empty cells at the end (each cell
+  stays below its heading; the page view did not show the surplus cells). There are no
+  merged cells: a pasted table with `colspan`/`rowspan` is split first, the content is
+  in the first cell. A column has one alignment, that of its header cell; a row added
+  with Tab takes it over.
+- **Images** appear in the text as in Markdown; typing `![Alt](address)` makes an
+  image. Like links, only with `http`, `https` and relative addresses, as the page
+  view shows them: the editor does not accept a pasted or typed image from `blob:`,
+  `file:` or `data:`, and such an image in the stored Markdown appears as a code block
+  (the page view does not show it). If another client still sends such an image into
+  the shared state, the editor does not load it (it only shows the spot), and that
+  state cannot be saved.
+- **Save check:** before every live save the collab process reads the Markdown it is
+  about to write back in and compares it with the document in the editor; it also has
+  to pass the check on opening (below). If either fails, that state is not saved: the
+  last saved Markdown stays, `herd_collab_saves_total{result="unrepresentable"}`
+  counts it, and everyone in the editor sees a notice ("The current state cannot be
+  saved as Markdown like this …"); the session carries on. The notice names the kind
+  of cause (would read differently as Markdown; could not be opened live again;
+  structure invalid) and, as far as the check knows it, the block (number and start of
+  its text): the first that also fails on its own, otherwise the first two neighbours
+  that fail only together. For "would read differently" it names, if known, the kind
+  (code with a backslash in a table cell; an address the page links differently; a
+  list that would be read as another block) with a matching example, otherwise none.
+  Anyone who leaves the editor in this state is asked. As soon as a later state is
+  saved, the notice disappears. Known case: code in a table cell with a backslash
+  right before `|` (GFM reads `\|` there as an escaped bar and `\\|` as the end of the
+  cell; no Markdown says this). This is checked with generated documents
+  (`collab/test/generative.test.mjs`, 2,000 per run; a run over 20,000 found no
+  further case after the fixes).
+- **Safety net:** before a page is opened live, the collab process reads its Markdown
+  with the same parser as the page view (micromark with GFM), converts it into the
+  editor and back and compares both syntax trees (whitespace within text and
+  tight/loose for lists do not count). If they differ, the affected block is passed
+  through unchanged as a code block; if that does not work either, the live editor
+  does not open the page (close code 4422) and offers the Markdown editor. This only
+  affects unusual things, such as an indented code block right before a numbered list
+  starting at 0 made from HTML. Among other things, numbered task lists
+  (`1. [ ] …`), which the editor does not know, and lists that mix tasks and ordinary
+  items (`- [ ] one` / `- two`) stay code blocks: the editor has two kinds of list for
+  them, so one list would become two. A kind of list with an optional checkbox would
+  fix that, but it is a change to the stored live format and is still to come. Bold or
+  linked images likewise stay code blocks.
+- **Opening without changing changes nothing:** whoever opens the live editor and
+  closes it again without input creates neither a version nor different Markdown. A
+  change that was undone again also leaves the stored Markdown as it was. For this the
+  collab process runs the browser's editor without an interface over the document
+  before delivering it (`collab/settle.mjs`): what its extensions would change on
+  loading (evening out tables, linking addresses …) is already in the delivered
+  document, provided it does not change the meaning; otherwise the block becomes a
+  code block, or a stored live state is not opened (4422). As the last net, the browser
+  sends no change that does not come from input (keyboard, paste, drag, toolbar): if
+  its editor still changes the document by itself, it ends the session with the notice
+  that it cannot show the page unchanged, and reports it
+  (`herd_collab_load_mutations_total`, should be 0).
+- **Whitespace:** several spaces, spaces at the start of a line and empty paragraphs
+  are shown by the editor, not by the page view: Markdown collapses them, and the save
+  check compares what the page view shows.
+- **Addresses without a space after them:** an address typed right at the end of a
+  paragraph, in the middle of a word or with a punctuation mark right after it
+  (`(https://example.org/x).`), and an e-mail address are text in the editor but a
+  link on the page (GFM links them). The next time it is opened, the editor shows the
+  link too, and the next save writes `<https://…>`. Markdown cannot express "not
+  linked" there (`collab/autolink.mjs`).
+- **Not available:** underline (there is no Markdown for it), custom sizes or colours,
+  embedded content.
+- A live state holds at most 5 MiB and 200,000 characters of Markdown, a WebSocket
+  frame at most a whole state (5 MiB + 64 KiB: whoever joins a page gets the state in
+  one message; the API passes through exactly as much as the collab process accepts,
+  both from the same state limit). The live editor does not open a page whose state
+  would already be above it on opening (4413). Near the limit the collab process
+  measures before each change exactly how large the page would become with it (at most
+  once per second and page; another change in the same second waits for the next
+  measurement); a change above it is refused, only for the person who sent it (4413),
+  the others carry on. Larger pages are edited in the Markdown editor; the live editor
+  then says so.
+- **Large pages:** opening a page of 200,000 characters and checking it on saving take
+  a few seconds. They run in threads of their own in the collab process
+  (`HERD_COLLAB_CHECK_WORKERS`, default 1), so all other live pages stay fluid
+  meanwhile; blocks already checked are not checked again. A thread checks one page
+  after the other; waiting checks take their turn by size, the smallest first, so a
+  small page does not wait behind large ones. A large check is overtaken at most four
+  times, then it is its turn (so it never waits endlessly). Each of these threads has
+  at most 192 MB of heap (planned into the memory limit, see "Memory of the collab
+  process"). If a check needs more, only that check ends, and it is not repeated: the
+  page is then too large for live editing (4413, Markdown editor), or such a state is
+  not saved and everyone sees the notice (cause unknown). The thread is replaced, and
+  the checks that were waiting for it run on the new one; other pages notice only the
+  wait. Each further thread needs up to about 250 MB more.
+- **Time limit of the check:** a check may take at most
+  `HERD_COLLAB_CHECK_TIMEOUT_SECONDS` (default 10). After that its thread is ended and
+  replaced, as when memory runs out: on opening, the page is "too large or too heavy"
+  for live editing (4413, Markdown editor, nothing saved, the same page is then refused
+  at once without a new check); on saving, the state is not saved, and everyone sees
+  the notice that checking took too long. The checks that were waiting run on the new
+  thread; a small page thus waits at most the time limit and the start of a thread
+  (measured: limit + about 0.3 s). While a connection's page is still being opened, the
+  collab process does not close it for the handshake timeout (10 s), at most two time
+  limits longer. Heavy are above all very many emphases in a single paragraph: the
+  Markdown parser (micromark, as in the page view) needs time for them that grows with
+  the square of their number (40,000 `*a*` in one paragraph: about 8 s per read, and
+  opening reads the page several times).
+- **Memory of the collab process:** a page opened live costs the collab process a
+  multiple of its stored size. Measured (RSS, one check thread, 1 to 12 pages open at
+  once): 190,000 characters of text about 18 MB per page, 5,000 table cells about
+  25 MB, 9,600 cells about 45 MB; plus, once, the process with an empty check thread
+  (about 130 MB) and the check thread after a large check (up to about 250 MB, its heap
+  is limited to 192 MB). The collab process estimates per loaded page 0.5 MB + 30 ×
+  bytes of the live state + 3 KB per table cell (somewhat above what was measured;
+  before loading, from the stored state or 4 bytes per Markdown character + 100 per
+  cell) and loads no further page if the sum would exceed
+  `HERD_COLLAB_MEMORY_BUDGET_MB` (default 400): whoever opens one then sees "The live
+  editor is busy right now … Try again shortly, or edit the page in the Markdown
+  editor" (close code 4507; the browser does not reconnect by itself, "Reload" and the
+  Markdown editor are offered; nothing is saved). The first page is always loaded. When
+  the last person leaves a page, it is unloaded as soon as it is saved, and its
+  estimate is released. Metrics at the collab process's port (`/metrics`, in the chart
+  through the ServiceMonitor; in role `all` also given out at the app's internal port
+  9090): `herd_collab_memory_estimate_bytes`, `herd_collab_memory_budget_bytes`,
+  `herd_collab_memory_refusals_total`, `herd_collab_documents`.
+  **Rule of thumb for the memory limit:** limit ≥ (130 MB + 250 MB × check threads +
+  budget) / 0.8. With the defaults (one thread, budget 400) that is 975 MB: the chart
+  and `compose.nodes.yml` set 1Gi. Whoever raises the budget raises the limit with it.
+  In role `all` (Compose with one container) the collab process is a child process; if
+  it ends (for instance because the kernel ends it for lack of memory), the whole app
+  exits with code 3, and the orchestrator (`restart: unless-stopped`, Kubernetes)
+  starts it again. This is intended: without the collab process, live editing would
+  silently be off.
+- **Table cells:** the tables of a page may have at most 5,000 cells together live
+  (each cell costs about a hundred bytes in the live state and about 1.5 KB in the
+  collab process's memory while the page is open; checking very large tables blew up
+  the thread, and a few open pages with 9,600 cells took the process above 512 MiB).
+  Larger tables are edited as Markdown source in the Markdown editor. They are counted
+  before every check, without a thread: the live editor does not open a page above
+  this (4413, "too large", offering the Markdown editor); a state above it is not
+  saved, everyone sees "too large for live editing" with the affected block, and the
+  session carries on so that rows can be taken out again. In the Markdown editor only
+  the limit of 200,000 characters applies.
+- **Signing out:** an open live connection ends with the next check, that is up to
+  5 s after signing out; what still arrives in those seconds is saved under the
+  person's name. They had the right to do so (otherwise it would be a loss of rights
+  and be discarded); this was decided so (review M2, S9).
 
-## Berechtigungen des Collab-Prozesses
+## Permissions of the collab process
 
-Das Sitzungs-Cookie verlässt die API nicht (seit M9, R14). Nach ihren Prüfungen stellt
-die API für jede Live-Verbindung eine eigene, kurzlebige Berechtigung aus
-(`herd_cg_…`, 256 Bit Zufall) und reicht nur sie dem Collab-Prozess weiter
-(`Authorization: Bearer`). Sie gilt für genau eine Seite und eine Generation:
+The session cookie does not leave the API (since M9, R14). After its checks, the API
+issues a short-lived permission of its own for each live connection (`herd_cg_…`, 256
+random bits) and passes only that to the collab process (`Authorization: Bearer`). It
+is valid for exactly one page and one generation:
 
-- **Was sie erlaubt:** Laden, Speichern und Prüfen dieser Seite in dieser Generation
-  über die interne API, als die Person, deren Anmeldung sie ausgestellt bekam, und nur,
-  solange diese die Seite bearbeiten darf. Für eine andere Seite oder eine andere
-  Generation wird sie nicht gefunden. Ein kompromittierter Collab-Prozess erreicht so
-  nur die Seiten, die gerade offen sind, und keine Anmeldung; mit einer erfundenen oder
-  fremden Berechtigung beendet er auch keine Generation.
-- **Ablauf:** zehn Minuten; jede Prüfung des offenen Dokuments (alle 5 s) verlängert
-  sie. Läuft sie ab (etwa weil die API länger als zehn Minuten nicht erreichbar war),
-  wird die Verbindung mit 4403 getrennt und der Editor verbindet sich nicht von selbst
-  neu („Neu laden“).
-- **Abmelden** ist weiterhin kein Rechteentzug: Neue Verbindungen nimmt die
-  Berechtigung nicht mehr an, aber was die Person getippt hat, wird unter ihrem Namen
-  gespeichert (bis die beendete Anmeldung nach einer Stunde aufgeräumt ist).
-- **Mit der Anmeldung:** Wird eine Anmeldung gelöscht (Abmeldung durch einen
-  Administrator, Deaktivierung, Passwortänderung, eine Stunde nach Abmeldung oder
-  Ablauf), verliert jede ihrer Berechtigungen sofort jede Wirkung. Die Zeile bleibt
-  noch bis eine Stunde nach dem Ablauf stehen, nur damit die Prüfung erkennt, dass
-  ungespeicherte Änderungen über sie kamen, und die Generation beendet. Abgelaufene
-  Berechtigungen räumt die API beim Ausstellen neuer in Stapeln auf.
-- **Nach einer Wiederherstellung** gilt keine Berechtigung mehr (der Schritt nach dem
-  Einspielen löscht sie mit den Sitzungen).
-- Gespeichert wird nur der SHA-256 (`collab_grant`). Die Berechtigung steht in keinem
-  Log, keiner URL, keinem Audit-Eintrag und keiner Fehlermeldung; die interne API
-  nimmt sie beim Laden im Kopf `X-Herd-Grant`, sonst im Rumpf.
-- Die Grenzen je Anmeldung (3 Verbindungen je Seite, 10 insgesamt) zählt der
-  Collab-Prozess über eine undurchsichtige Kennung der Anmeldung (`session_ref`), die
-  ihm die API zur Berechtigung nennt; mit ihr kann er nichts tun.
-- Es gibt keine Übergangsschicht für ältere Collab-Prozesse: API und Collab-Prozess
-  kommen aus demselben Image und werden zusammen ausgerollt; ein Collab-Prozess, der
-  noch Cookies erwartet, lehnt jede Verbindung mit 4401 ab, bis er ersetzt ist.
+- **What it allows:** loading, saving and checking this page in this generation
+  through the internal API, as the person whose sign-in it was issued for, and only as
+  long as that person may edit the page. For another page or another generation it is
+  not found. A compromised collab process thus reaches only the pages that are open
+  right now, and no sign-in; with a made-up or someone else's permission it cannot end
+  a generation either.
+- **Expiry:** ten minutes; every check of the open document (every 5 s) extends it. If
+  it expires (for instance because the API could not be reached for more than ten
+  minutes), the connection is closed with 4403 and the editor does not reconnect by
+  itself ("Reload").
+- **Signing out** is still not a loss of rights: the permission no longer accepts new
+  connections, but what the person typed is saved under their name (until the ended
+  sign-in is cleaned up after one hour).
+- **With the sign-in:** when a sign-in is deleted (signed out by an administrator,
+  deactivation, password change, one hour after signing out or expiry), each of its
+  permissions loses all effect at once. The row stays until one hour after expiry,
+  only so that the check recognises that unsaved changes came through it, and ends the
+  generation. The API cleans up expired permissions in batches when issuing new ones.
+- **After a restore** no permission is valid any more (the step after restoring
+  deletes them along with the sessions).
+- Only the SHA-256 is stored (`collab_grant`). The permission appears in no log, URL,
+  audit entry or error message; the internal API takes it in the header `X-Herd-Grant`
+  when loading, otherwise in the body.
+- The limits per sign-in (3 connections per page, 10 in all) are counted by the collab
+  process through an opaque identifier of the sign-in (`session_ref`) that the API
+  gives it with the permission; it can do nothing with it.
+- There is no transition layer for older collab processes: API and collab process come
+  from the same image and are rolled out together; a collab process that still
+  expects cookies refuses every connection with 4401 until it is replaced.
 
-### Internes Token wechseln
+### Changing the internal token
 
-Der Collab-Prozess weist sich bei der internen API zusätzlich mit `HERD_INTERNAL_TOKEN`
-aus. Es lässt sich ohne Ausfall wechseln (seit M9b): Die API nimmt während des Wechsels
-auch `HERD_INTERNAL_TOKEN_PREVIOUS`, der Collab-Prozess sendet immer nur
-`HERD_INTERNAL_TOKEN`.
+The collab process also identifies itself to the internal API with
+`HERD_INTERNAL_TOKEN`. It can be changed without an outage (since M9b): during the
+change the API also takes `HERD_INTERNAL_TOKEN_PREVIOUS`, while the collab process only
+ever sends `HERD_INTERNAL_TOKEN`.
 
-1. Neues Token erzeugen (`openssl rand -hex 32`). Bei der API das alte als
-   `HERD_INTERNAL_TOKEN_PREVIOUS` (oder `…_PREVIOUS_FILE`) und das neue als
-   `HERD_INTERNAL_TOKEN` setzen und die API-Prozesse neu starten; sie nehmen beide.
-2. Die Collab-Prozesse mit dem neuen `HERD_INTERNAL_TOKEN` neu starten.
-3. `HERD_INTERNAL_TOKEN_PREVIOUS` entfernen und die API-Prozesse noch einmal neu
-   starten; das alte Token gilt dann nicht mehr.
+1. Generate a new token (`openssl rand -hex 32`). For the API, set the old one as
+   `HERD_INTERNAL_TOKEN_PREVIOUS` (or `…_PREVIOUS_FILE`) and the new one as
+   `HERD_INTERNAL_TOKEN` and restart the API processes; they take both.
+2. Restart the collab processes with the new `HERD_INTERNAL_TOKEN`.
+3. Remove `HERD_INTERNAL_TOKEN_PREVIOUS` and restart the API processes once more; the
+   old token is then no longer valid.
 
-Im Chart steht das Token im Secret `collab.internalToken.existingSecret` (oder dem
-erzeugten `<release>-internal-token`) unter `token`; für den Wechsel kommt das alte unter
-den Schlüssel `previous` (optional, nur die API-Pods lesen ihn), dann folgen ein Neustart
-der API- und der Collab-Pods (`kubectl rollout restart`) und das Entfernen von
-`previous`. In Rolle `all` (Compose) startet der eine Prozess beide Seiten zugleich neu;
-dort genügt es, das Token zu ersetzen.
+In the chart the token is in the Secret `collab.internalToken.existingSecret` (or the
+generated `<release>-internal-token`) under `token`; for the change the old one goes
+under the key `previous` (optional, only the API pods read it), followed by a restart
+of the API and collab pods (`kubectl rollout restart`) and the removal of `previous`.
+In role `all` (Compose) the one process restarts both sides at once; there it is
+enough to replace the token.
 
-## Mehrere Collab-Instanzen (seit M9b)
+## Several collab instances (since M9b)
 
-Der Collab-Prozess hält das Live-Dokument einer Seite im Speicher. Damit mehrere
-Collab-Prozesse nebeneinander laufen können (Chart `collab.replicas`, Compose
-`compose.nodes.yml` mit `collab-a` und `collab-b`), wird **jede Seite in PostgreSQL an
-genau eine Instanz gebunden** (Plan M9, Entscheidung 17; ohne Redis):
+The collab process holds a page's live document in memory. So that several collab
+processes can run side by side (chart `collab.replicas`, Compose `compose.nodes.yml`
+with `collab-a` and `collab-b`), **each page is bound to exactly one instance in
+PostgreSQL** (plan M9, decision 17; without Redis):
 
-- **Anmelden:** Jede Instanz wählt beim Start eine eigene Kennung und meldet sich alle
-  5 s bei der internen API (`POST /internal/collab/instances`) mit der Adresse, unter der
-  die API sie erreicht: `HERD_COLLAB_ADVERTISE_URL` (`ws://host:port`, ohne Pfad; Pflicht,
-  ohne sie startet der Prozess nicht). In Rolle `all` setzt die App selbst
-  `ws://127.0.0.1:<HERD_COLLAB_PORT>` (eine Instanz, der Kindprozess); das Chart nimmt
-  die Pod-IP (`ws://$(HERD_COLLAB_POD_IP):1234`, Downward-API); in Compose der Name des
-  Containers. Eine Instanz, die 15 s schweigt, gilt als weg (gemessen an der Uhr des
-  Datenbankservers, so dass API-Knoten mit abweichender Uhr sich einig sind); nach einer Stunde Schweigen
-  räumt die Fälligkeits-Schleife ihre Zeile auf (`collab_instance`).
-- **Binden:** Das Relay der API schickt jede Verbindung einer Seite an ihre Besitzerin
-  (`collab_page_owner`). Hat die Seite keine gültige Besitzerin (Bindung abgelaufen oder
-  Instanz weg), bindet es sie an die lebende, nicht auslaufende Instanz mit den
-  wenigsten Seiten und erhöht dabei die `epoch` der Seite atomar. Die Bindung gilt 30 s
-  und wird mit jedem Aufruf der Besitzerin verlängert (die Prüfung jedes offenen
-  Dokuments alle 5 s). So landen alle Bearbeitenden einer Seite in einer Instanz, und die
-  Speicherlogik (Generationen, Rechte je Sitzung, Zusammenfassen der Versionen) bleibt,
-  wie sie ist.
-- **Schutz vor zwei Schreibenden:** Laden, Speichern und Prüfen nennen die Instanz,
-  Speichern und Prüfen dazu die `epoch`, mit der sie die Seite geladen hat. Wer nicht
-  (mehr) Besitzerin ist, bekommt 409 `collab.not_owner`, verwirft das Dokument und
-  schließt seine Verbindungen mit 4409; die Browser holen die Seite neu und verbinden sich
-  über das Relay mit der neuen Besitzerin. Der gespeicherte Inhalt der neuen Besitzerin
-  bleibt; was in der alten Instanz seit ihrer letzten Speicherung getippt wurde (höchstens
-  etwa 10 s), geht verloren. Das passiert nur, wenn eine Instanz 30 s lang die API nicht
-  erreicht hat oder 15 s lang als tot galt, während sie noch lief.
-- **Auslaufen (SIGTERM):** Eine Instanz, die beendet wird (Rollout, Knoten leeren,
-  `docker compose stop`), meldet sich als auslaufend (keine neuen Seiten mehr), speichert
-  alle offenen Dokumente, schließt die Verbindungen mit 1012 und gibt dann ihre Seiten
-  frei (`DELETE /internal/collab/instances/<id>`). Die Browser verbinden sich von selbst
-  neu und landen auf einer anderen Instanz, ohne Verlust; bis zur Freigabe (meist unter
-  einer Sekunde) bekommen sie 4502 und versuchen es weiter. Das Chart rollt bei
-  `collab.replicas` ≥ 2 je einen Pod (`maxSurge` 1, `maxUnavailable` 0) und legt ein
-  PodDisruptionBudget an; mit einer Replika bleibt es bei `Recreate`. Wird eine Instanz
-  hart beendet (SIGKILL, Absturz), sind ihre Seiten frei, sobald ihr letzter Herzschlag
-  15 s alt ist, also 10 bis 15 s nach dem Absturz; dazu kommt die Wartezeit des
-  Browsers bis zum nächsten Verbindungsversuch. Was sie nicht mehr speichern konnte, ist
-  verloren (wie bisher beim einen Collab-Prozess). Vorgeführt ([`demo/m9.md`](demo/m9.md),
-  Abschluss M9b): nach SIGTERM die Seite nach 1,1 s auf der anderen Instanz, nach
-  SIGKILL nach 11,7 s und in einem Probelauf nach 17,7 s; Messung mit 40 Editoren im
-  [Steckbrief](STECKBRIEF.md).
-- **Keine Instanz:** Meldet sich keine lebende Instanz (etwa kurz nach dem Start, bevor
-  der Collab-Prozess sich angemeldet hat), schließt das Relay mit 4502
-  `collab.unavailable`; der Editor versucht es weiter.
-- **Wartungsmodus:** Während des Einspielens eines Archivs nimmt die interne API weder
-  Anmeldungen noch Freigaben von Instanzen an (503 `maintenance.active`; auch der
-  Herzschlag schreibt in die Datenbank, die gerade ersetzt wird). Die Instanzen laufen
-  weiter, gelten nach 15 s als weg und melden sich nach dem Wartungsmodus innerhalb von
-  5 s wieder an; bis dahin schließt das Relay mit 4502, und der Editor versucht es weiter.
-- **Bemessung:** Jede Instanz hat ihr eigenes Speicherbudget
-  (`HERD_COLLAB_MEMORY_BUDGET_MB`) und Limit (Faustregel oben). Die Instanzen teilen sich
-  die Seiten, nicht die Bearbeitenden einer Seite: Eine einzelne sehr gefragte Seite
-  liegt immer in einer Instanz.
-- **Aktualisieren von 1.0.0:** Ein Collab-Prozess von 1.0.0 nennt keine Instanz. Die
-  API bedient ihn wie bisher, solange keine Instanz die Seite besitzt (so gehen seine
-  letzten Speicherungen beim Beenden nicht verloren); sobald eine neue Instanz die Seite
-  besitzt, gilt er als veraltete Besitzerin (409). Er meldet sich nicht an, also leitet
-  das Relay keine neuen Verbindungen zu ihm: Bis der neue Collab-Prozess läuft, sehen
-  Browser kurz „Getrennt – neuer Versuch …“.
-- **Nur über IPv4 geprüft:** Die Adresse aus der Pod-IP ist eine IPv4-Adresse; ein
-  reiner IPv6-Cluster braucht eine Adresse in eckigen Klammern, die das Chart heute
-  nicht bildet.
-- Metrik: `herd_collab_saves_total{result="not_owner"}` zählt abgewiesene Speicherungen
-  einer veralteten Besitzerin; `herd_collab_documents` je Instanz zeigt die Verteilung.
+- **Announcing:** each instance chooses an identifier of its own at start and
+  announces itself every 5 s to the internal API (`POST /internal/collab/instances`)
+  with the address under which the API reaches it: `HERD_COLLAB_ADVERTISE_URL`
+  (`ws://host:port`, without a path; required, without it the process does not start).
+  In role `all` the app itself sets `ws://127.0.0.1:<HERD_COLLAB_PORT>` (one instance,
+  the child process); the chart takes the pod IP (`ws://$(HERD_COLLAB_POD_IP):1234`,
+  Downward API); in Compose the container's name. An instance that is silent for 15 s
+  counts as gone (measured by the database server's clock, so that API nodes with
+  differing clocks agree); after one hour of silence the due loop cleans up its row
+  (`collab_instance`).
+- **Binding:** the API's relay sends every connection of a page to its owner
+  (`collab_page_owner`). If the page has no valid owner (binding expired or instance
+  gone), it binds it to the live, non-draining instance with the fewest pages and
+  raises the page's `epoch` atomically. The binding is valid for 30 s and is extended
+  with each call of the owner (the check of every open document every 5 s). This way
+  all editors of a page end up in one instance, and the saving logic (generations,
+  rights per session, merging of versions) stays as it is.
+- **Protection against two writers:** loading, saving and checking name the instance,
+  saving and checking also the `epoch` with which it loaded the page. Whoever is not
+  (or no longer) the owner gets 409 `collab.not_owner`, discards the document and
+  closes its connections with 4409; the browsers fetch the page again and connect
+  through the relay to the new owner. The new owner's saved content stays; what was
+  typed in the old instance since its last save (at most about 10 s) is lost. This
+  happens only if an instance could not reach the API for 30 s or counted as dead for
+  15 s while it was still running.
+- **Draining (SIGTERM):** an instance that is being stopped (rollout, draining a node,
+  `docker compose stop`) reports itself as draining (no new pages), saves all open
+  documents, closes the connections with 1012 and then releases its pages
+  (`DELETE /internal/collab/instances/<id>`). The browsers reconnect by themselves and
+  end up on another instance, without loss; until the release (usually under a
+  second) they get 4502 and keep trying. With `collab.replicas` ≥ 2 the chart rolls one
+  pod at a time (`maxSurge` 1, `maxUnavailable` 0) and creates a
+  PodDisruptionBudget; with one replica it stays at `Recreate`. If an instance is ended
+  hard (SIGKILL, crash), its pages are free as soon as its last heartbeat is 15 s old,
+  that is 10 to 15 s after the crash; add the browser's wait until its next connection
+  attempt. What it could not save any more is lost (as before with the one collab
+  process). Demonstrated ([`demo/m9.md`](demo/m9.md) (German), end of M9b): after
+  SIGTERM the page was on the other instance after 1.1 s, after SIGKILL after 11.7 s
+  and in a trial run after 17.7 s; measurement with 40 editors in the
+  [fact sheet](STECKBRIEF.md) (German).
+- **No instance:** if no live instance has announced itself (for instance shortly after
+  the start, before the collab process has announced itself), the relay closes with
+  4502 `collab.unavailable`; the editor keeps trying.
+- **Maintenance mode:** while an archive is being restored, the internal API accepts
+  neither announcements nor releases of instances (503 `maintenance.active`; the
+  heartbeat also writes into the database that is being replaced). The instances keep
+  running, count as gone after 15 s and announce themselves again within 5 s after
+  maintenance mode; until then the relay closes with 4502, and the editor keeps trying.
+- **Sizing:** each instance has its own memory budget (`HERD_COLLAB_MEMORY_BUDGET_MB`)
+  and limit (rule of thumb above). The instances share the pages, not the editors of
+  one page: a single page in high demand always lies in one instance.
+- **Updating from 1.0.0:** a collab process of 1.0.0 names no instance. The API serves
+  it as before as long as no instance owns the page (so its last saves on shutdown are
+  not lost); as soon as a new instance owns the page, it counts as an outdated owner
+  (409). It does not announce itself, so the relay sends no new connections to it:
+  until the new collab process runs, browsers briefly see "Disconnected – retrying …".
+- **Only checked over IPv4:** the address from the pod IP is an IPv4 address; a pure
+  IPv6 cluster needs an address in square brackets, which the chart does not build
+  today.
+- Metric: `herd_collab_saves_total{result="not_owner"}` counts refused saves of an
+  outdated owner; `herd_collab_documents` per instance shows the distribution.
 
-## Betrieb hinter einem Reverse Proxy
+## Operation behind a reverse proxy
 
-Die Live-Bearbeitung ist ein WebSocket auf `/collab/<seiten-id>?generation=<n>` am
-öffentlichen Port (8080) der API, also am selben Host und Service wie alles andere. Die
-API prüft Origin, Sitzungs-Cookie, Rechte und Generation und reicht erst dann an den
-Collab-Prozess weiter (siehe „Berechtigungen des Collab-Prozesses“). Daraus folgt für
-Proxy und Ingress:
+Live editing is a WebSocket on `/collab/<page-id>?generation=<n>` at the API's public
+port (8080), that is on the same host and service as everything else. The API checks
+the origin, session cookie, rights and generation and only then passes it on to the
+collab process (see "Permissions of the collab process"). For proxy and ingress this
+means:
 
-1. **Upgrade durchreichen** (`Upgrade`- und `Connection`-Header, HTTP/1.1 zum
-   Backend). Ein eigener Pfad für `/collab` ist nicht nötig.
-2. **Origin:** `HERD_PUBLIC_URL` auf die Adresse setzen, unter der Browser die App
-   öffnen (`https://wiki.example`). Ohne den Wert muss die Origin zum `Host` passen,
-   den die App sieht; schreibt der Proxy den Host um, scheitert jede Live-Verbindung
-   mit HTTP 403. Das Chart nimmt ohne `publicUrl` den ersten Ingress-Host.
-3. **Leerlauf:** Die API schickt alle 20 s einen WebSocket-Ping. Jedes
-   Leerlauf-Timeout ab 30 s genügt. Ein Limit für die gesamte Dauer einer Verbindung
-   (GKE) beendet dagegen auch aktive Sitzungen: Der Editor verbindet sich dann neu,
-   ohne Datenverlust, aber mit kurzem „Getrennt“.
-   Leerlaufende HTTP-Verbindungen (Keep-Alive) hält die App `HERD_KEEP_ALIVE_SECONDS`
-   lang offen (Standard 150, erlaubt 5 bis 3600; ein anderer Wert ist ein Startfehler).
-   Regel: **länger als das Leerlauf-Timeout des Proxys zu seinen Upstreams.** Ein
-   Proxy, der Verbindungen zur App wiederverwendet, muss sie früher schließen als die
-   App, sonst trifft eine Anfrage gelegentlich eine Verbindung, die die App gerade
-   schließt (502 vom Proxy). Ab Werk passen mit 150 s nginx und ALB (60 s), Traefik
-   (90 s) und Caddy (120 s). Google-Load-Balancer halten Backend-Verbindungen 600 s:
-   dort etwa `HERD_KEEP_ALIVE_SECONDS=620`; wer das Leerlauf-Timeout eines ALB
-   hochsetzt, setzt den Wert darüber.
-4. **Größen:** Anhänge bis 25 MiB, Importe bis 100 MiB; der Proxy muss das
-   durchlassen (sonst 413 vom Proxy). Alle anderen Anfragen höchstens 1 MiB.
-5. **Client-Adresse und Schema:** `HERD_FORWARDED_ALLOW_IPS` auf die Adresse des
-   Proxys setzen (Audit, Anmeldelimits, `Secure`-Cookie bei https).
+1. **Pass the upgrade through** (`Upgrade` and `Connection` headers, HTTP/1.1 to the
+   backend). A path of its own for `/collab` is not needed.
+2. **Origin:** set `HERD_PUBLIC_URL` to the address under which browsers open the app
+   (`https://wiki.example`). Without that value the origin must match the `Host` the
+   app sees; if the proxy rewrites the host, every live connection fails with HTTP
+   403. Without `publicUrl` the chart takes the first ingress host.
+3. **Idle:** the API sends a WebSocket ping every 20 s. Any idle timeout from 30 s up
+   is enough. A limit on the whole duration of a connection (GKE), on the other hand,
+   also ends active sessions: the editor then reconnects, without data loss, but with
+   a brief "Disconnected".
+   The app keeps idle HTTP connections (keep-alive) open for `HERD_KEEP_ALIVE_SECONDS`
+   (default 150, allowed 5 to 3600; another value is a start error). Rule: **longer
+   than the proxy's idle timeout towards its upstreams.** A proxy that reuses
+   connections to the app must close them earlier than the app, otherwise a request
+   occasionally hits a connection the app is just closing (502 from the proxy). Out of
+   the box, 150 s fits nginx and ALB (60 s), Traefik (90 s) and Caddy (120 s). Google
+   load balancers keep backend connections for 600 s: there use about
+   `HERD_KEEP_ALIVE_SECONDS=620`; whoever raises an ALB's idle timeout sets the value
+   above it.
+4. **Sizes:** attachments up to 25 MiB, imports up to 100 MiB; the proxy must let that
+   through (otherwise 413 from the proxy). All other requests at most 1 MiB.
+5. **Client address and scheme:** set `HERD_FORWARDED_ALLOW_IPS` to the proxy's
+   address (audit, sign-in limits, `Secure` cookie with https).
 
-Die folgenden Beispiele folgen den Dokumentationen der jeweiligen Controller; in diesem
-Projekt geprüft sind nur der direkte Zugriff, Compose und `helm template`.
+The following examples follow the documentation of the respective controllers; in this
+project only direct access, Compose and `helm template` are tested.
 
-**ingress-nginx** (Upgrade ohne Einstellung; `proxy-read-timeout` 60 s passt):
+**ingress-nginx** (upgrade without a setting; `proxy-read-timeout` 60 s fits):
 
 ```yaml
 ingress:
@@ -727,28 +696,26 @@ ingress:
     nginx.ingress.kubernetes.io/proxy-body-size: 100m
 ```
 
-**Traefik:** WebSocket ohne Einstellung. Größenlimits setzt Traefik ab Werk keine;
-wer eine Buffering-Middleware nutzt, stellt `maxRequestBodyBytes` auf mindestens
-104857600.
+**Traefik:** WebSocket without a setting. Traefik sets no size limits out of the box;
+whoever uses a buffering middleware sets `maxRequestBodyBytes` to at least 104857600.
 
-**HAProxy** (haproxy-ingress, HAProxy Kubernetes Ingress Controller): Für WebSockets
-gilt `timeout tunnel` (nicht `timeout client`/`server`); mindestens 30 s, üblich 1 h.
+**HAProxy** (haproxy-ingress, HAProxy Kubernetes Ingress Controller): for WebSockets
+`timeout tunnel` applies (not `timeout client`/`server`); at least 30 s, 1 h is common.
 
-**AWS Load Balancer Controller (ALB):** Leerlauf-Timeout 60 s ab Werk, passt. Größer
-nur bei Bedarf:
+**AWS Load Balancer Controller (ALB):** idle timeout 60 s out of the box, fits. Larger
+only if needed:
 
 ```yaml
 annotations:
   alb.ingress.kubernetes.io/load-balancer-attributes: idle_timeout.timeout_seconds=120
 ```
 
-**GKE-Ingress (GCLB):** `timeoutSec` der BackendConfig begrenzt die gesamte Dauer
-einer WebSocket-Verbindung (Standard 30 s). Eine BackendConfig mit `timeoutSec: 3600`
-anlegen und am Service `<release>` mit der Annotation `cloud.google.com/backend-config`
-verknüpfen (das Chart hat dafür keinen eigenen Wert; der Service lässt sich nachträglich
-annotieren).
+**GKE Ingress (GCLB):** the BackendConfig's `timeoutSec` limits the whole duration of a
+WebSocket connection (default 30 s). Create a BackendConfig with `timeoutSec: 3600` and
+link it to the Service `<release>` with the annotation `cloud.google.com/backend-config`
+(the chart has no value of its own for this; the Service can be annotated afterwards).
 
-**nginx vor Compose:**
+**nginx in front of Compose:**
 
 ```nginx
 location / {
@@ -764,40 +731,40 @@ location / {
 }
 ```
 
-Dazu in `.env`: `HERD_PUBLIC_URL=https://wiki.example`, `HERD_FORWARDED_ALLOW_IPS` auf
-die Adresse des nginx, `HERD_COOKIE_SECURE=true`.
+In addition, in `.env`: `HERD_PUBLIC_URL=https://wiki.example`,
+`HERD_FORWARDED_ALLOW_IPS` set to the nginx's address, `HERD_COOKIE_SECURE=true`.
 
-### Woran man Probleme erkennt
+### How to recognise problems
 
-- Der Live-Editor bleibt bei „Verbindet …“ oder „Getrennt – neuer Versuch …“: Das
-  Upgrade kommt nicht durch, oder der Collab-Prozess läuft nicht (`/health` auf Port
-  1234 im Collab-Pod; in Compose ein Kindprozess der App). Endet der Aufbau dreimal in
-  Folge mit 1011 (Serverfehler, etwa eine Nachricht, die ein Proxy dazwischen nicht
-  durchlässt), hört der Editor auf und bietet den Markdown-Editor an („bricht beim
-  Laden immer wieder mit einem Serverfehler ab“). Ohne `HERD_INTERNAL_TOKEN`
-  meldet der Editor, dass die Live-Bearbeitung ausgeschaltet ist.
-- Im Browser HTTP 403 beim WebSocket: Origin passt nicht zu `HERD_PUBLIC_URL` bzw. zum
-  Host.
-- Close-Codes (in den Entwicklerwerkzeugen des Browsers): 4401 Sitzung ungültig, 4403
-  kein Schreibrecht (oder die Berechtigung der Verbindung ist abgelaufen), 4404 Seite nicht sichtbar, 4409 Generation beendet, 4413 Zustand
-  zu groß, 4422 Seite nicht verlustfrei live bearbeitbar, 4429 zu viele Verbindungen
-  (je Anmeldung 3 je Seite und 10 insgesamt, je Person 20 über alle Anmeldungen, nie
-  mehr als ein Viertel aller), 4507 Live-Editor ausgelastet (Speicherbudget des
-  Collab-Prozesses, siehe oben), 4408/4504 Verbindungsaufbau zu langsam oder 15 Minuten
-  nichts gesendet (der Browser verbindet sich neu),
-  4502/4503 keine Collab-Instanz erreichbar (der Browser versucht es weiter) bzw.
-  Live-Bearbeitung aus; 4503 mit Grund `maintenance` bzw. `maintenance.active`: die
-  Installation ist im Wartungsmodus (Einspielen eines Archivs,
-  [`SICHERUNG.md`](SICHERUNG.md#einspielen-in-eine-laufende-installation-wartungsmodus)),
-  das Dokument wird ungespeichert verworfen. 4409 kommt auch, wenn eine andere
-  Collab-Instanz die Seite übernommen hat (siehe „Mehrere Collab-Instanzen“).
-- Metriken auf Port 9090: `herd_collab_connections` (offene Verbindungen),
-  `herd_collab_saves_total{result}` (Speicherungen: `saved`, `generation_ended`,
-  `revoked`, `too_large`, `not_owner`, `refused`, `unrepresentable`: ein Stand, der sich nicht als
-  Markdown speichern ließ), `herd_collab_load_mutations_total` (Editoren im Browser,
-  die ein gerade geladenes Dokument von selbst geändert hätten und deshalb beendet
-  wurden; jeder Wert über 0 ist ein Fehler im Editor). Am Port 1234 des
-  Collab-Prozesses (`/metrics`; in Rolle `all` mit auf 9090): das Speicherbudget
+- The live editor stays at "Connecting …" or "Disconnected – retrying …": the upgrade
+  does not get through, or the collab process is not running (`/health` on port 1234
+  in the collab pod; in Compose a child process of the app). If setting up ends with
+  1011 three times in a row (server error, for instance a message a proxy in between
+  does not let through), the editor stops and offers the Markdown editor ("keeps
+  failing with a server error while loading"). Without `HERD_INTERNAL_TOKEN` the editor
+  reports that live editing is turned off.
+- HTTP 403 on the WebSocket in the browser: the origin does not match
+  `HERD_PUBLIC_URL` or the host.
+- Close codes (in the browser's developer tools): 4401 session invalid, 4403 no right
+  to write (or the connection's permission has expired), 4404 page not visible, 4409
+  generation ended, 4413 state too large, 4422 page cannot be edited live without
+  loss, 4429 too many connections (per sign-in 3 per page and 10 in all, per person 20
+  across all sign-ins, never more than a quarter of all), 4507 live editor busy (the
+  collab process's memory budget, see above), 4408/4504 connection setup too slow or
+  nothing sent for 15 minutes (the browser reconnects), 4502/4503 no collab instance
+  reachable (the browser keeps trying) or live editing off; 4503 with the reason
+  `maintenance` or `maintenance.active`: the installation is in maintenance mode
+  (restoring an archive,
+  [`BACKUP.md`](BACKUP.md#restoring-into-a-running-installation-maintenance-mode)), and
+  the document is discarded unsaved. 4409 also comes when another collab instance has
+  taken over the page (see "Several collab instances").
+- Metrics on port 9090: `herd_collab_connections` (open connections),
+  `herd_collab_saves_total{result}` (saves: `saved`, `generation_ended`, `revoked`,
+  `too_large`, `not_owner`, `refused`, `unrepresentable`: a state that could not be
+  saved as Markdown), `herd_collab_load_mutations_total` (editors in the browser that
+  would have changed a just-loaded document by themselves and were therefore ended;
+  any value above 0 is a bug in the editor). At port 1234 of the collab process
+  (`/metrics`; in role `all` also on 9090): the memory budget
   (`herd_collab_memory_estimate_bytes`, `…_budget_bytes`, `…_refusals_total`,
-  `herd_collab_documents`). Steigen die Ablehnungen, ist das Budget zu klein für die
-  Nutzung: Budget und Speicherlimit gemeinsam erhöhen (Faustregel oben).
+  `herd_collab_documents`). If the refusals rise, the budget is too small for the use:
+  raise budget and memory limit together (rule of thumb above).

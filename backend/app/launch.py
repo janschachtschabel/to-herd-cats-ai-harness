@@ -222,7 +222,7 @@ async def bootstrap(settings: Settings) -> Standing:
         except BootstrapRefused as refused:
             logger.error(
                 "bootstrap refused: HERD_BOOTSTRAP_ADMIN_PASSWORD is easy to guess (%s);"
-                " choose another one (docs/ANMELDUNG.md) and start again",
+                " choose another one (docs/SIGN-IN.md) and start again",
                 refused.code,
             )
             raise SystemExit(BOOTSTRAP_EXIT_CODE) from None

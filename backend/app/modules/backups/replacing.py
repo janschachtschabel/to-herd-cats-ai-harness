@@ -11,7 +11,7 @@ schema lock decides (`restore.already_running`). While it runs the whole install
 maintenance (this process's API too), everyone is signed out at the end. When the
 process stops, the replace is cancelled: before the swap committed that leaves the old
 state whole (`replace._replace`); after it, maintenance stays on
-(`python -m app.ops maintenance off`, docs/SICHERUNG.md).
+(`python -m app.ops maintenance off`, docs/BACKUP.md).
 
 A replace that is refused or fails before maintenance began leaves an audit entry
 `backup.restore_failed` (system, the archive, the first code, `via` admin, as the

@@ -235,7 +235,7 @@ groups:
         annotations:
           summary: "{{ $value }} catalogue files of {{ $labels.namespace }}/{{ $labels.job }} are skipped"
           description: "The AI administration lists them under Catalogue, problems (GET /api/ai/mcp-catalog/problems); the log entries mcp.catalog_problem name the file and what is wrong, never its content. Check the files with uv run python -m scripts.check_mcp_catalog <dir> and fix the ConfigMap (mcp.catalogConfigMap)."
-      # Backups (plan M9, docs/SICHERUNG.md). A backup job is short-lived and cannot be
+      # Backups (plan M9, docs/BACKUP.md). A backup job is short-lived and cannot be
       # scraped; every worker reads the last runs from backup_run every 10 s and exports
       # them as timestamps (0: none yet). HERD_BACKUP_ALERT_AFTER_HOURS (backup.alertAfterHours,
       # 26 by default) comes as herd_backup_alert_after_seconds, so this file stays fixed.
@@ -319,7 +319,7 @@ groups:
         annotations:
           summary: "Autoscaler {{ $labels.namespace }}/{{ $labels.horizontalpodautoscaler }} has run at its maximum for 30 minutes"
           description: "Its pods stay busy at autoscaling.maxReplicas (api or worker). Raise maxReplicas only while the database has room for 16 more connections per pod (docs/STECKBRIEF.md, Clusterfähigkeit); otherwise look at what keeps the CPU busy or give the pods a larger CPU request."
-      # Calendar (plan M10 task 21; docs/KALENDER.md, "Betrieb: Alarme"). Two branches,
+      # Calendar (plan M10 task 21; docs/CALENDAR.md, "Operation: Alerts"). Two branches,
       # one alert per provider:
       # - the onset: every worker counts the sync rounds it ran by provider and outcome
       #   (herd_calendar_sync_rounds_total); most rounds of one provider in 30 minutes

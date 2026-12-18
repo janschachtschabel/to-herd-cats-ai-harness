@@ -102,7 +102,7 @@ async def test_disconnecting_past_the_limit_asks_nothing_and_still_disconnects(
         await service.disconnect(await person(session, anna), at.account_id, keep_events=True)
         await session.commit()
     assert google_egress.state.requests("DELETE") == []
-    assert rid in masters_in(google_egress, at.remote)  # stays (docs/KALENDER.md)
+    assert rid in masters_in(google_egress, at.remote)  # stays (docs/CALENDAR.md)
     async with real_db.database.session_factory() as session:
         assert await session.get(CalendarAccount, at.account_id) is None
 
@@ -129,7 +129,7 @@ async def test_disconnecting_waits_on_the_access_no_longer_than_the_call_limit(
         async with asyncio.timeout(10):
             await service.disconnect(await person(session, anna), at.account_id, keep_events=True)
         await session.commit()
-    assert rid in masters_in(google_egress, at.remote)  # stays (docs/KALENDER.md)
+    assert rid in masters_in(google_egress, at.remote)  # stays (docs/CALENDAR.md)
     async with real_db.database.session_factory() as session:
         assert await session.get(CalendarAccount, at.account_id) is None
 

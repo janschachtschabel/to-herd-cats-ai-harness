@@ -1,4 +1,4 @@
-"""Re-encrypting stored secrets under the current `HERD_SECRET_KEY` (docs/KI.md):
+"""Re-encrypting stored secrets under the current `HERD_SECRET_KEY` (docs/AI.md):
 with the old key in `HERD_SECRET_KEY_PREVIOUS`, every `enc:` reference (AI
 connections; connectors, shared and personal, with their OAuth access and refresh
 tokens; OAuth client secrets; open OAuth flows' verifiers; OIDC providers' client

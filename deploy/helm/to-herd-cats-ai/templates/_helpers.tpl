@@ -292,7 +292,7 @@ accepts it beside the current one; the collab process sends only the current one
 {{ include "herd.mcpServersEnv" . }}
 {{- end -}}
 
-{{/* Calendar imports and subscriptions (docs/KALENDER.md), API and worker: the file's
+{{/* Calendar imports and subscriptions (docs/CALENDAR.md), API and worker: the file's
 size and the CPU time of reading it, the private hosts a subscription may name. */}}
 {{- define "herd.calendarEnv" -}}
 - name: HERD_CALENDAR_IMPORT_MAX_BYTES
@@ -346,13 +346,13 @@ Sicherung and System): its schedule and the retention, the CronJob's own values.
   value: {{ .Values.backup.keepMonthly | quote }}
 {{- end -}}
 
-{{/* The demo's load from the administration (docs/SICHERUNG.md): the API pods alone. */}}
+{{/* The demo's load from the administration (docs/BACKUP.md): the API pods alone. */}}
 {{- define "herd.demoApiEnv" -}}
 - name: HERD_DEMO_ENABLED
   value: {{ .Values.demo.enabled | quote }}
 {{- end -}}
 
-{{/* The setup wizard of a fresh installation (docs/ANMELDUNG.md): the API pods alone. */}}
+{{/* The setup wizard of a fresh installation (docs/SIGN-IN.md): the API pods alone. */}}
 {{- define "herd.setupApiEnv" -}}
 - name: HERD_SETUP_ENABLED
   value: {{ .Values.setup.enabled | quote }}
@@ -362,7 +362,7 @@ Sicherung and System): its schedule and the retention, the CronJob's own values.
 {{- define "herd.apiOwnEnv" -}}
 {{ include "herd.env" (dict "root" . "role" "api") }}
 {{ include "herd.aiApiEnv" . }}
-# The administration's archive uploads (docs/SICHERUNG.md).
+# The administration's archive uploads (docs/BACKUP.md).
 - name: HERD_BACKUP_UPLOAD_MAX_BYTES
   value: {{ .Values.backup.uploadMaxBytes | int64 | quote }}
 {{ include "herd.backupPlanEnv" . }}
@@ -402,14 +402,14 @@ Sicherung and System): its schedule and the retention, the CronJob's own values.
 {{- with include "herd.s3Env" . }}
 {{ . }}
 {{- end }}
-# The backups' gauges (docs/SICHERUNG.md): HerdBackupTooOld's limit.
+# The backups' gauges (docs/BACKUP.md): HerdBackupTooOld's limit.
 - name: HERD_BACKUP_ALERT_AFTER_HOURS
   value: {{ .Values.backup.alertAfterHours | quote }}
-# Calendar subscriptions (docs/KALENDER.md): fetched and read by the worker.
+# Calendar subscriptions (docs/CALENDAR.md): fetched and read by the worker.
 {{ include "herd.calendarEnv" . }}
 - name: HERD_CALENDAR_SUBSCRIPTION_MINUTES
   value: {{ .Values.calendar.subscriptionMinutes | int64 | quote }}
-# Linked calendars (docs/KALENDER.md): synced by the worker.
+# Linked calendars (docs/CALENDAR.md): synced by the worker.
 - name: HERD_CALENDAR_SYNC_MINUTES
   value: {{ .Values.calendar.syncMinutes | int64 | quote }}
 # Google Drive (docs/DRIVE.md): agents read files (read_drive_file).
@@ -427,7 +427,7 @@ Sicherung and System): its schedule and the retention, the CronJob's own values.
 - name: HERD_MAIL_MAX_SENDS_PER_RUN
   value: {{ .Values.mail.maxSendsPerRun | int64 | quote }}
 {{- if include "herd.publicUrl" . }}
-# Mirror copies carry the address of their event here (docs/KALENDER.md).
+# Mirror copies carry the address of their event here (docs/CALENDAR.md).
 {{ include "herd.publicUrlEnv" . }}
 {{- end }}
 {{- end -}}

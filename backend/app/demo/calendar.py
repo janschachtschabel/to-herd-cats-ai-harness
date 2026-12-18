@@ -18,18 +18,57 @@ links its calendar „Arbeit“ both ways. The installation needs the stub's hos
 `HERD_SECRET_KEY` (the app password is stored `enc:`).
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
 import httpx
 
-from app.demo.api import DemoFailed, call, first
+from app.demo.api import DemoFailed, Locale, call, first
 
-NAME = "Team Nord"
+
+@dataclass(frozen=True)
+class CalendarTexts:
+    name: str
+    weekly: str
+    kick_off: str
+    room: str
+    kick_off_text: str
+    day_out: str
+    doctor: str  # Ben's private appointment in the team calendar
+    dentist: str  # in his own
+    outside: str  # the outside guest's name
+
+
+TEXTS: dict[Locale, CalendarTexts] = {
+    "de": CalendarTexts(
+        name="Team Nord",
+        weekly="Wochenrunde",
+        kick_off="Kick-off Projekt Kranich",
+        room="Raum Elbe",
+        kick_off_text="Ziele, Rollen und die ersten zwei Wochen.",
+        day_out="Betriebsausflug",
+        doctor="Arzttermin",
+        dentist="Zahnarzt",
+        outside="Kundin Kerstin",
+    ),
+    "en": CalendarTexts(
+        name="Team North",
+        weekly="Weekly meeting",
+        kick_off="Kick-off Project Crane",
+        room="Room Elbe",
+        kick_off_text="Goals, roles and the first two weeks.",
+        day_out="Company outing",
+        doctor="Doctor's appointment",
+        dentist="Dentist",
+        outside="Kerstin, customer",
+    ),
+}
+NAME = TEXTS["de"].name
 ZONE = "Europe/Berlin"
-OUTSIDE = {"type": "email", "email": "kerstin@kunde.example", "name": "Kundin Kerstin"}
+OUTSIDE_EMAIL = "kerstin@kunde.example"
+OUTSIDE = {"type": "email", "email": OUTSIDE_EMAIL, "name": TEXTS["de"].outside}
 STUB_USER = "user"  # the CalDAV stub's fixed test access (tests/support/caldav_stub.py)
 STUB_PASSWORD = "app-password"  # noqa: S105 -- the stub's, not a secret of anyone
 STUB_CALENDAR = "Arbeit"
@@ -43,6 +82,7 @@ class SeededCalendar:
     kick_off_id: str = ""
     account_id: str | None = None
     link_id: str | None = None
+    name: str = field(default=NAME, compare=False)  # the team calendar's, in its language
 
 
 def next_monday(today: date) -> date:
@@ -82,13 +122,18 @@ async def _personal_calendar(client: httpx.AsyncClient) -> str:
 
 
 async def _series(
-    people: dict[str, httpx.AsyncClient], calendar_id: str, monday: date, ids: dict[str, str]
+    people: dict[str, httpx.AsyncClient],
+    calendar_id: str,
+    monday: date,
+    ids: dict[str, str],
+    texts: CalendarTexts,
 ) -> str:
     anna, ben, clara = people["anna"], people["ben"], people["clara"]
     series = await _timed(
-        anna, calendar_id, monday, ("09:30", "10:00"), title="Wochenrunde", rrule="FREQ=WEEKLY"
+        anna, calendar_id, monday, ("09:30", "10:00"), title=texts.weekly, rrule="FREQ=WEEKLY"
     )
-    invited = [{"type": "user", "id": ids["ben"]}, {"type": "user", "id": ids["clara"]}, OUTSIDE]
+    outside = {"type": "email", "email": OUTSIDE_EMAIL, "name": texts.outside}
+    invited = [{"type": "user", "id": ids["ben"]}, {"type": "user", "id": ids["clara"]}, outside]
     path = f"/api/events/{series['id']}"
     set_out = await call(
         anna, "PUT", f"{path}/attendees", {"version": series["version"], "attendees": invited}
@@ -133,7 +178,7 @@ async def _connect_stub(
 
 def summary(seeded: SeededCalendar, calendar_stub: str | None) -> str:
     """What the seed's last line says of the calendars."""
-    said = f", calendar {NAME} (week of {seeded.week})"
+    said = f", calendar {seeded.name} (week of {seeded.week})"
     if seeded.account_id:
         said += f", Anna's CalDAV account on {calendar_stub} ({STUB_CALENDAR} linked)"
     return said
@@ -147,41 +192,46 @@ async def build(
     ids: dict[str, str],
     calendar_stub: str | None,
     today: date | None = None,
+    locale: Locale = "de",
 ) -> SeededCalendar:
+    texts = TEXTS[locale]
     monday = next_monday(today or datetime.now(UTC).date())
     anna, ben, clara = people["anna"], people["ben"], people["clara"]
     calendar = await call(
         anna,
         "POST",
         f"/api/spaces/{space_id}/calendars",
-        {"name": NAME, "color": "teal", "time_zone": ZONE},
+        {"name": texts.name, "color": "teal", "time_zone": ZONE},
     )
-    seeded = SeededCalendar(calendar_id=str(calendar["id"]), week=monday.isoformat())
-    seeded.series_id = await _series(people, seeded.calendar_id, monday, ids)
+    seeded = SeededCalendar(
+        calendar_id=str(calendar["id"]), week=monday.isoformat(), name=texts.name
+    )
+    seeded.series_id = await _series(people, seeded.calendar_id, monday, ids, texts)
     wednesday, thursday, friday = (monday + timedelta(days=n) for n in (2, 3, 4))
     kick_off = await _timed(
         anna,
         seeded.calendar_id,
         wednesday,
         ("14:00", "15:30"),
-        title="Kick-off Projekt Kranich",
-        location="Raum Elbe",
-        description="Ziele, Rollen und die ersten zwei Wochen.",
+        title=texts.kick_off,
+        location=texts.room,
+        description=texts.kick_off_text,
     )
     seeded.kick_off_id = str(kick_off["id"])
     reminders = {"minutes": [24 * 60], "version": kick_off["version"]}
     await call(clara, "PUT", f"/api/events/{seeded.kick_off_id}/reminders", reminders)
     day_out = {"all_day": True, "first_day": friday.isoformat(), "last_day": friday.isoformat()}
-    await _event(anna, seeded.calendar_id, {"title": "Betriebsausflug"} | day_out)
+    await _event(anna, seeded.calendar_id, {"title": texts.day_out} | day_out)
     await _timed(
         ben,
         seeded.calendar_id,
         thursday,
         ("08:00", "09:00"),
-        title="Arzttermin",
+        title=texts.doctor,
         visibility="private",
     )
-    await _timed(ben, await _personal_calendar(ben), thursday, ("16:00", "17:00"), title="Zahnarzt")
+    own = await _personal_calendar(ben)
+    await _timed(ben, own, thursday, ("16:00", "17:00"), title=texts.dentist)
     if calendar_stub is not None:
         await _connect_stub(admin, anna, calendar_stub, seeded)
     return seeded

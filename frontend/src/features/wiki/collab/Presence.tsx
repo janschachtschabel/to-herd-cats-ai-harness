@@ -21,7 +21,7 @@ export function Presence({ peers }: { peers: Peer[] }) {
         <li
           key={peer.clientId}
           title={peer.name}
-          className="flex size-7 items-center justify-center rounded-full border-2 border-background text-[11px] font-semibold text-white"
+          className="flex size-7 items-center justify-center rounded-full border-2 border-background text-xs font-medium text-white"
           style={{ backgroundColor: peer.color }}
         >
           <span aria-hidden>{initials(peer.name)}</span>

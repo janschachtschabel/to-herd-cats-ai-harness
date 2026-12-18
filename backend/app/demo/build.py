@@ -1,7 +1,9 @@
 """The demo's content (`scripts/demo_seed.py` is the command; in the image since the
 final package's Task 2, so the administration can load it too): the people, the team
-space „Team Nord“ and each area's builder in order (`seed`), through the public API
-only. `Seeded` holds what was made; `PARTS` names what a caller may leave out."""
+space „Team Nord“ („Team North“ in English) and each area's builder in order (`seed`),
+through the public API only, in one language (`Locale`: every builder's texts come from
+its module's table; the people's names are the same in both). `Seeded` holds what was
+made; `PARTS` names what a caller may leave out (`parts.py`)."""
 
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
@@ -19,10 +21,14 @@ from app.demo import messaging as demo_messaging
 from app.demo import oidc as demo_oidc
 from app.demo import pages as demo_pages
 from app.demo import sprints as demo_sprints
+from app.demo import ticket_texts
 from app.demo import tickets as demo_tickets
 from app.demo import totp as demo_totp
-from app.demo.api import DemoFailed, call, sign_in, sign_out
+from app.demo.api import DemoFailed, Locale, call, sign_in, sign_out
+from app.demo.parts import ALL_PARTS, NEEDS, PARTS, SPACE, built_parts
 from app.demo.tickets import SeededTickets
+
+__all__ = ["ALL_PARTS", "NEEDS", "PARTS", "PEOPLE", "DemoExists", "Seeded", "built_parts", "seed"]
 
 Connect = Callable[[], Awaitable[httpx.AsyncClient]]
 Step = Callable[[str], Awaitable[None]]
@@ -39,53 +45,13 @@ PEOPLE = {
 }
 
 
-# The parts in the order they are built; each needs the parts `NEEDS` names (built
-# before it): messages hang on a page, tickets link a page and a channel, the agents
-# read pages, the automations post into channels, Drive links the epic.
-PARTS = (
-    "pages",
-    "messaging",
-    "tickets",
-    "sprints",
-    "ai",
-    "automations",
-    "mcp",
-    "oidc",
-    "calendar",
-    "drive",
-    "mail",
-    "totp",
-)
-ALL_PARTS = frozenset(PARTS)
-NEEDS: dict[str, frozenset[str]] = {
-    "messaging": frozenset({"pages"}),
-    "tickets": frozenset({"pages", "messaging"}),
-    "sprints": frozenset({"tickets"}),
-    "ai": frozenset({"pages"}),
-    "automations": frozenset({"ai", "messaging", "tickets"}),
-    "drive": frozenset({"tickets"}),
-}
-
-
-def built_parts(parts: frozenset[str]) -> frozenset[str]:
-    """The parts `seed` builds of those asked for: each only with every part it needs
-    (`ValueError` for a name not in `PARTS`)."""
-    unknown = parts - ALL_PARTS
-    if unknown:
-        raise ValueError(f"unknown demo part: {', '.join(sorted(unknown))}")
-    built: set[str] = set()
-    for part in PARTS:
-        if part in parts and NEEDS.get(part, frozenset()) <= built:
-            built.add(part)
-    return frozenset(built)
-
-
 class DemoExists(Exception):
     """The demo people exist already: the demo ran on this installation before."""
 
 
 @dataclass
 class Seeded:
+    locale: Locale = "de"
     space_id: str = ""
     page_id: str = ""
     handbook_id: str = ""
@@ -107,7 +73,13 @@ class Seeded:
 
 async def _people(admin: httpx.AsyncClient, password: str, seeded: Seeded) -> None:
     for key, (name, email, _role) in PEOPLE.items():
-        body = {"name": name, "email": email, "password": password, "system_role": "member"}
+        body = {
+            "name": name,
+            "email": email,
+            "password": password,
+            "system_role": "member",
+            "locale": seeded.locale,
+        }
         response = await admin.post("/api/admin/users", json=body)
         if response.status_code == 409:
             raise DemoExists(email)
@@ -117,7 +89,8 @@ async def _people(admin: httpx.AsyncClient, password: str, seeded: Seeded) -> No
 
 
 async def _space(admin: httpx.AsyncClient, seeded: Seeded) -> None:
-    space = await call(admin, "POST", "/api/spaces", {"name": "Team Nord", "kind": "team"})
+    body = {"name": SPACE[seeded.locale], "kind": "team"}
+    space = await call(admin, "POST", "/api/spaces", body)
     seeded.space_id = str(space["id"])
     for key, (_name, _email, role) in PEOPLE.items():
         member = {"member_type": "user", "member_id": seeded.ids[key], "role": role}
@@ -143,6 +116,7 @@ async def seed(
     drive_authorize: demo_drive.Authorize | None = None,
     mail_stub: demo_mail.MailStub | None = None,
     on_part: Step | None = None,
+    locale: Locale = "de",
 ) -> Seeded:
     """Creates the demo. `connect()` gives a new client (own cookies, CSRF header) of
     the installation; `admin`: a client signed in as an admin already (none: one signed
@@ -158,10 +132,11 @@ async def seed(
     (none: no Drive; `drive_authorize` gives the consent, the stub asked over the network
     unless named); `mail_stub`: the mail stub for the team mailbox (none: no mail);
     `on_part`: awaited with `"people"` first, then with each part's name before it is
-    built (the administration's load notes how far it came)."""
+    built (the administration's load notes how far it came); `locale`: the language of
+    everything it writes, and the people's."""
     built = built_parts(parts)
     step = on_part or _no_step
-    seeded = Seeded()
+    seeded = Seeded(locale=locale)
     if admin is None:
         admin = await sign_in(await connect(), admin_email, admin_password)
     await step("people")
@@ -185,14 +160,20 @@ async def seed(
                 space_id=seeded.space_id,
                 with_agents=seeded.ai is not None,
                 mcp_stub=mcp_stub,
+                locale=locale,
             )
         if "oidc" in built:
             await step("oidc")
-            seeded.oidc = await demo_oidc.build(admin, oidc_stub=oidc_stub)
+            seeded.oidc = await demo_oidc.build(admin, oidc_stub=oidc_stub, locale=locale)
         if "calendar" in built:
             await step("calendar")
             seeded.calendar = await demo_calendar.build(
-                admin, people, space_id=seeded.space_id, ids=seeded.ids, calendar_stub=calendar_stub
+                admin,
+                people,
+                space_id=seeded.space_id,
+                ids=seeded.ids,
+                calendar_stub=calendar_stub,
+                locale=locale,
             )
         if "drive" in built:
             await step("drive")
@@ -200,14 +181,15 @@ async def seed(
                 admin,
                 people["anna"],
                 space_id=seeded.space_id,
-                epic_number=seeded.tickets.numbers[demo_tickets.EPIC],
+                epic_number=seeded.tickets.numbers[ticket_texts.TEXTS[locale].epic],
                 drive_stub=drive_stub,
                 authorize=drive_authorize,
+                locale=locale,
             )
         if "mail" in built:
             await step("mail")
             seeded.mail = await demo_mail.build(
-                admin, people["anna"], space_id=seeded.space_id, stub=mail_stub
+                admin, people["anna"], space_id=seeded.space_id, stub=mail_stub, locale=locale
             )
         if "totp" in built:
             await step("totp")
@@ -234,15 +216,18 @@ async def _content(
     wait_seconds: float,
 ) -> None:
     """Pages, messages, tickets and sprints, each as `built` says."""
+    locale = seeded.locale
     if "pages" in built:
         await step("pages")
-        seeded.handbook_id, seeded.page_id = await demo_pages.build(people["anna"], seeded.space_id)
+        seeded.handbook_id, seeded.page_id = await demo_pages.build(
+            people["anna"], seeded.space_id, locale=locale
+        )
     if "messaging" in built:
         await step("messaging")
-        await demo_messaging.channels(people, seeded)
-        await demo_messaging.direct_message(people, seeded)
+        await demo_messaging.channels(people, seeded, locale=locale)
+        await demo_messaging.direct_message(people, seeded, locale=locale)
         await settle()
-        await demo_messaging.discussion(people, seeded, wait_seconds)
+        await demo_messaging.discussion(people, seeded, wait_seconds, locale=locale)
     if "tickets" not in built:
         return
     await step("tickets")
@@ -252,15 +237,21 @@ async def _content(
         space_id=seeded.space_id,
         page_id=seeded.page_id,
         ids=seeded.ids,
-        channel_id=seeded.channels["projekt-kranich"],
+        channel_id=seeded.channels[demo_messaging.TEXTS[locale].project],
+        locale=locale,
     )
     if "sprints" in built:
         await step("sprints")
         seeded.sprints = await demo_sprints.build(
-            people, space_id=seeded.space_id, seeded=seeded.tickets
+            people, space_id=seeded.space_id, seeded=seeded.tickets, locale=locale
         )
     await demo_tickets.comment(
-        people, seeded.tickets, seeded.ids, settle=settle, wait_seconds=wait_seconds
+        people,
+        seeded.tickets,
+        seeded.ids,
+        settle=settle,
+        wait_seconds=wait_seconds,
+        locale=locale,
     )
 
 
@@ -283,6 +274,7 @@ async def _agents(
         handbook_id=seeded.handbook_id,
         leave_id=seeded.page_id,
         wait_seconds=wait_seconds,
+        locale=seeded.locale,
     )
     if "automations" in built:
         seeded.automations = await demo_automations.build(
@@ -293,4 +285,5 @@ async def _agents(
             space_id=seeded.space_id,
             channels=seeded.channels,
             wait_seconds=wait_seconds,
+            locale=seeded.locale,
         )

@@ -1,0 +1,217 @@
+# Rundgang in Bildern
+
+[English](../TOUR.md) · **Deutsch**
+
+Dieser Rundgang zeigt die App so, wie sie nach einer frischen Installation aussieht:
+Die Inhaberin richtet sie im Browser ein, lädt die Demo-Daten und verbindet ein
+Team-Postfach und Google Drive. Danach gehen Anna, Moderatorin im Bereich „Team Nord“,
+und die Inhaberin Olga durch die Ansichten. Jedes Bild hat ein Skript in der echten App
+aufgenommen; es zeigt also, was du bekommst. Was jeder Teil im Einzelnen tut, steht in
+[der Anleitung für Personen](BENUTZUNG.md) und den Dokumenten, auf die sie verweist.
+
+Die Bilder auf Englisch stehen im [englischen Rundgang](../TOUR.md).
+
+- [Einrichten](#einrichten)
+- [Das Wiki](#das-wiki)
+- [Nachrichten](#nachrichten)
+- [Tickets, Boards und Sprints](#tickets-boards-und-sprints)
+- [Der Kalender](#der-kalender)
+- [Suche und E-Mail](#suche-und-e-mail)
+- [Aufgaben für Agenten, Profil und Zugangstoken](#aufgaben-für-agenten-profil-und-zugangstoken)
+- [Agenten und Verwaltung](#agenten-und-verwaltung)
+- [Dunkles Design und das Telefon](#dunkles-design-und-das-telefon)
+- [Wie die Bilder entstehen](#wie-die-bilder-entstehen)
+
+## Einrichten
+
+Eine frische Installation öffnet den Einrichtungsassistenten unter `/setup`. Du wählst
+die Sprache und gibst den Einrichtungscode ein, den die App beim Start in ihr Protokoll
+schreibt ([Anmeldung](ANMELDUNG.md#die-erste-person)).
+
+![Der erste Schritt des Einrichtungsassistenten: die Sprache (Deutsch oder English) und der Einrichtungscode](../images/tour/de/01-setup-code.webp)
+
+Danach kommen die Organisation und das erste Konto. Das Passwort folgt den Regeln der
+App; die Zeitzone ist die des Browsers, wenn du nichts anderes wählst.
+
+![Der zweite Schritt: Name der Organisation, dein Name, E-Mail-Adresse, Passwort und Zeitzone](../images/tour/de/02-setup-account.webp)
+
+Nach der Einrichtung zeigt „Erste Schritte“, was die Installation für ein Team
+bereit macht: Personen einladen, Anmeldung über einen Anbieter, ein zweiter Faktor,
+eine KI-Verbindung, eine Sicherung und die Demo-Daten. Jede Karte verweist auf ihre
+Seite und ihr Dokument.
+
+![Die Seite „Erste Schritte“ mit einer Karte je Schritt, jede als offen oder erledigt markiert](../images/tour/de/03-first-steps.webp)
+
+Die Demo-Daten lädst du unter Verwaltung → Sicherung. Der Dialog sagt, was angelegt
+wird und dass vorher gesichert wird, sodass du zurück kannst.
+
+![Der Dialog „Demo-Daten laden“: was angelegt wird, was als frische Installation gilt, und das Passwort der Demo-Personen](../images/tour/de/04-demo-dialog.webp)
+
+Danach nennt der Abschnitt die Sicherung von vorher und die drei Demo-Personen.
+
+![Die Sicherungsseite nach dem Laden: die Sicherung davor, die Archive und der Abschnitt „Demo-Daten“](../images/tour/de/05-demo-loaded.webp)
+
+## Das Wiki
+
+Bereiche enthalten Seiten, Tickets, Kanäle und Kalender. Offene Bereiche kann jede
+Person lesen, Team-Bereiche nur ihre Mitglieder, und jede Person hat einen eigenen
+Bereich ([Wiki](WIKI.md)).
+
+![Die Liste der Bereiche: Allgemein als offener Bereich, Team Nord als Team-Bereich und der eigene Bereich](../images/tour/de/06-spaces.webp)
+
+![Das Wiki von Team Nord mit dem Seitenbaum: das Handbuch und seine Seite „Urlaub“](../images/tour/de/07-space-wiki.webp)
+
+Eine Seite zeigt ihren Text, die mit ihr verknüpften Tickets, Drive-Dateien und
+Anhänge.
+
+![Die Seite „Urlaub“ mit einem verknüpften Fehler-Ticket und den Abschnitten für Drive-Dateien und Anhänge](../images/tour/de/08-page.webp)
+
+„Gemeinsam bearbeiten“ öffnet den Live-Editor. Alle, die die Seite bearbeiten, sehen
+die Änderungen sofort, und sie werden von selbst gespeichert.
+
+![Der Live-Editor auf der Seite „Urlaub“ mit Werkzeugleiste und dem Hinweis „Synchronisiert“](../images/tour/de/09-page-live-editing.webp)
+
+Neben jeder Seite steht ihre Diskussion, mit der Geschichte der Seite als
+Systemeinträgen.
+
+![Die Seite mit geöffneter Diskussion: Systemeinträge und Bens Frage an Anna](../images/tour/de/10-page-discussion.webp)
+
+## Nachrichten
+
+Kanäle gehören zu einem Bereich; Antworten gehen in einen Thread, damit der Kanal
+lesbar bleibt. Ein in einer Nachricht genanntes Ticket erscheint als Karte
+([Nachrichten](NACHRICHTEN.md)).
+
+![Der Kanal #projekt-kranich mit geöffnetem Thread und einer Ticketkarte in einer Nachricht](../images/tour/de/11-channel-thread.webp)
+
+![Eine Direktnachricht zwischen Anna und Ben, mit der Linie, die Neues markiert](../images/tour/de/12-direct-message.webp)
+
+Die Aktivität sammelt, was dich betrifft: Erwähnungen, Antworten, Kommentare zu deinen
+Tickets und Antworten auf Einladungen.
+
+![Die Aktivität mit Erwähnungen, Antworten, einem Kommentar und einer Antwort auf eine Einladung](../images/tour/de/13-activity.webp)
+
+## Tickets, Boards und Sprints
+
+Tickets sind je Organisation nummeriert (`HC-1`, `HC-2`, …) und sind Epics, Storys,
+Aufgaben oder Fehler ([Tickets](TICKETS.md)).
+
+![Die Liste aller Tickets mit Filtern für Status, Bereich, Art, Priorität und Tags](../images/tour/de/14-tickets.webp)
+
+![Das Board von Team Nord mit den Spalten Neu, In Arbeit, Blockiert und Zur Prüfung](../images/tour/de/15-board.webp)
+
+Die Tagesansicht gruppiert das Board nach Person und markiert, was seit dem letzten
+Arbeitstag den Status gewechselt hat.
+
+![Das Board nach Personen gruppiert, die seit dem letzten Arbeitstag geänderten Tickets hervorgehoben](../images/tour/de/16-daily-view.webp)
+
+![Die Sprints von Team Nord: einer aktiv, einer geplant, einer abgeschlossen mit seiner Bilanz](../images/tour/de/17-sprints.webp)
+
+![Das Epic „Projekt Kranich“ mit seinem Fortschrittsbalken](../images/tour/de/18-epics.webp)
+
+Ein Ticket hat rechts seine Felder und darunter seinen Thread. Hier hängt ein
+Drive-Ordner daran.
+
+![Das Ticket „Zahlen für das erste Quartal sammeln“ mit Status, Zuweisung, Fälligkeit, Sprint, Tags und einem Drive-Ordner](../images/tour/de/19-ticket.webp)
+
+„Mein Board“ zeigt, was dir zugewiesen ist, aus allen Bereichen.
+
+![Mein Board: die Anna zugewiesenen Tickets nach Statuskategorie](../images/tour/de/20-my-board.webp)
+
+## Der Kalender
+
+Jeder Bereich hat Kalender. Die Kalenderseite zeigt außerdem Sprints, Fälligkeiten von
+Tickets und Termine von Aufgaben für Agenten ([Kalender](KALENDER.md)).
+
+![Der Kalender als Monat mit Terminen, Sprints und einer Fälligkeit](../images/tour/de/21-calendar-month.webp)
+
+![Derselbe Kalender als Woche mit Uhrzeiten](../images/tour/de/22-calendar-week.webp)
+
+![Ein Termin einer wöchentlichen Serie mit den Eingeladenen, ihren Antworten und einer Erinnerung](../images/tour/de/23-calendar-event.webp)
+
+Kalender von Google oder einem CalDAV-Server (Nextcloud, iCloud, Fastmail) lassen sich
+verknüpfen und abgleichen.
+
+![Die Seite „Verbundene Kalender“, noch ohne Konto](../images/tour/de/24-connected-calendars.webp)
+
+## Suche und E-Mail
+
+Strg+K öffnet die Suche von überall. Sie findet Seiten, Tickets und Nachrichten, die du
+sehen darfst, und bietet die Suche in Drive an.
+
+![Die Suche mit den Treffern für „Kranich“: das Epic, ein Ticket und das Angebot, in Drive zu suchen](../images/tour/de/25-search.webp)
+
+Postfächer werden jedes Mal beim Server gelesen; von einer Mail wird nichts gespeichert
+([E-Mail](MAIL.md)).
+
+![Das Team-Postfach mit der geöffneten Mail einer Kundin und den Knöpfen zum Antworten und zum Übernehmen in ein Ticket](../images/tour/de/26-mail.webp)
+
+Ein Team-Postfach mit eingeschaltetem Eingang macht aus neuer Mail Tickets.
+
+![Das Ticket aus der Mail der Kundin, mit der Mail als zitierter Beschreibung und dem Abschnitt „Aus E-Mail“](../images/tour/de/27-ticket-from-mail.webp)
+
+## Aufgaben für Agenten, Profil und Zugangstoken
+
+Aufgaben geben einem Agenten etwas nach Zeitplan oder auf ein Ereignis hin zu tun: hier
+eine tägliche Zusammenfassung und eine wöchentliche Erinnerung, von Hand pausiert
+([Agenten](AGENTEN.md)).
+
+![Die Aufgaben von Team Nord: eine von Hand pausiert, eine aktiv mit ihrem nächsten Termin](../images/tour/de/28-automations.webp)
+
+![Das Profil mit Sprache, Zeitzone, Passwort und Anmeldung mit zweitem Faktor](../images/tour/de/29-profile.webp)
+
+Mit einem Zugangstoken arbeitet ein KI-Programm wie Claude Code oder Codex über MCP in
+deinem Namen, nie mit mehr Rechten als du ([MCP](MCP.md)).
+
+![Die Seite „Zugangstoken“ mit dem Knopf, eines anzulegen](../images/tour/de/30-access-tokens.webp)
+
+## Agenten und Verwaltung
+
+Agenten sind Mitglieder im Team: Sie antworten in Direktnachrichten und handeln im
+Rahmen ihrer Stufe und ihrer Werkzeuge.
+
+![Die Agenten Hilda und Otto mit Stufe, Modell und Zustand](../images/tour/de/31-agents.webp)
+
+![Der Agent Hilda: ihre Stufe und je Werkzeug, ob es erlaubt ist](../images/tour/de/32-agent.webp)
+
+Die Skill-Bibliothek liefert Anleitungen für Agenten mit, die eine Verwaltung übernehmen
+kann.
+
+![Die Skill-Bibliothek nach Kategorien, mit einem Knopf zur Vorschau je Skill](../images/tour/de/33-skill-library.webp)
+
+![Die Übersicht der Verwaltung mit einer Karte je Bereich](../images/tour/de/34-administration.webp)
+
+![Integrationen: die Schalter für Google Drive und E-Mail, die Google-Apps und die Verbindungen](../images/tour/de/35-integrations.webp)
+
+![KI-Verbindungen: die Stub-Verbindung mit ihrem Modell und den Reitern für Zuweisungen, Verbrauch und Budgets](../images/tour/de/36-ai-connections.webp)
+
+Die Systemseite zeigt die Einstellungen des Servers, nur zum Lesen; bei Geheimnissen
+nur, ob sie gesetzt sind ([Konfiguration](KONFIGURATION.md)).
+
+![Die Systemseite mit der Version und den Einstellungen nach Bereich](../images/tour/de/37-system.webp)
+
+## Dunkles Design und das Telefon
+
+![Das Board im dunklen Design](../images/tour/de/38-dark-board.webp)
+
+![Der Kanal #projekt-kranich auf einem Telefon, 390 Pixel breit](../images/tour/de/39-phone-channel.webp)
+
+## Wie die Bilder entstehen
+
+Das Skript `e2e/walk/tour.mjs` richtet eine frische Installation mit dem Assistenten
+ein, lädt die Demo-Daten in einer Sprache, verbindet die Stubs für Mail und Drive und
+nimmt je Station ein Bild auf. `e2e/scripts/tour-images.mjs` macht daraus die
+WebP-Dateien dieser Seite.
+
+```bash
+cd frontend && npm run build
+cd ../e2e && npm ci
+HERD_WALK_LANG=en HERD_WALK_PASSWORD='<mindestens 10 Zeichen>' npm run tour
+HERD_WALK_LANG=de HERD_WALK_PASSWORD='<mindestens 10 Zeichen>' npm run tour
+node scripts/tour-images.mjs
+```
+
+Das Passwort ist das der Demo-Personen und wird nirgends gespeichert. Mit einem schon
+installierten Chromium setzt du `PLAYWRIGHT_CHROMIUM_EXECUTABLE`. Der Lauf scheitert,
+wenn eine Ansicht einen Fehler meldet, eine Anfrage scheitert oder eine Seite „nicht
+gefunden“ zeigt.

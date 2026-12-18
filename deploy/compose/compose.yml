@@ -9,18 +9,18 @@
 # The app never connects as the bundled PostgreSQL's superuser `herd`: the service
 # db-owner makes the role herd_owner (owner of the database and its schema, no
 # superuser) before the app on every start and generates its password once into the
-# volume secrets (docs/SICHERUNG.md, "Was ein Archiv ausführen darf").
+# volume secrets (docs/BACKUP.md, "What an archive may run").
 # Secrets come from .env next to this file (see .env.example), the AI keys from the
 # optional ai.env (see ai.env.example; agent runs work in the same process). Only the public port
 # 8080 is published; 9090 (probes, metrics, the collab process's internal API) and
 # the collab port stay inside. Attachments live on the volume app-data (/data), or
 # with HERD_STORAGE=s3 in an S3-compatible store (compose.s3.yml runs SeaweedFS).
-# The service backup makes the backups (docs/SICHERUNG.md): on HERD_BACKUP_SCHEDULE
+# The service backup makes the backups (docs/BACKUP.md): on HERD_BACKUP_SCHEDULE
 # into the volume backups (/backups), with retention and, with the optional
 # backup.env (see backup.env.example), a restic copy offsite.
 name: to-herd-cats-ai
 
-# Where attachments live (docs/SICHERUNG.md, "Anhänge in S3"): `local` (the volume
+# Where attachments live (docs/BACKUP.md, "Attachments in S3"): `local` (the volume
 # app-data) or `s3`. For s3 set the endpoint (scheme://host[:port]), the bucket and its
 # keys in .env; keys go under HERD_S3_PREFIX inside the bucket. Moving existing files:
 # `docker compose exec app python -m app.ops storage copy --to s3`.
@@ -99,7 +99,7 @@ services:
       # setting; the bundled db speaks no TLS (same host, no network in between).
       HERD_DATABASE_SSLMODE: ${HERD_DATABASE_SSLMODE:-}
       HERD_DATABASE_SSLROOTCERT: ${HERD_DATABASE_SSLROOTCERT:-}
-      # Separate database roles (docs/SICHERUNG.md; compose.roles.yml sets them up):
+      # Separate database roles (docs/BACKUP.md; compose.roles.yml sets them up):
       # the schema owner for migrations, backups and restores, and the role of
       # HERD_DATABASE_URL that gets data rights only. Empty: one role, as by default.
       HERD_MIGRATE_DATABASE_URL: ${HERD_MIGRATE_DATABASE_URL:-}
@@ -117,7 +117,7 @@ services:
       HERD_COOKIE_SECURE: ${HERD_COOKIE_SECURE:-false}
       HERD_FORWARDED_ALLOW_IPS: ${HERD_FORWARDED_ALLOW_IPS:-127.0.0.1}
       # A login session ends after this many hours without a request (0: no idle
-      # limit; it still ends after 7 days). docs/ANMELDUNG.md.
+      # limit; it still ends after 7 days). docs/SIGN-IN.md.
       HERD_SESSION_IDLE_HOURS: ${HERD_SESSION_IDLE_HOURS:-24}
       # Writes per person (and per agent) and minute, uploads apart; beyond: 429.
       HERD_WRITE_RATE_PER_MINUTE: ${HERD_WRITE_RATE_PER_MINUTE:-120}
@@ -127,7 +127,7 @@ services:
       # fails closed: a scanner that cannot answer refuses uploads (503).
       HERD_CLAMAV_ADDRESS: ${HERD_CLAMAV_ADDRESS:-}
       HERD_LOG_LEVEL: ${HERD_LOG_LEVEL:-INFO}
-      # AI and agents (docs/AGENTEN.md): test call timeout, personal agents and
+      # AI and agents (docs/AI-AGENTS.md): test call timeout, personal agents and
       # automations per person, hours a run waits for a release or an answer, runs at
       # once, a run's lease.
       HERD_AI_CHECK_TIMEOUT_SECONDS: ${HERD_AI_CHECK_TIMEOUT_SECONDS:-20}
@@ -145,7 +145,7 @@ services:
       HERD_MCP_ALLOWED_HOSTS: ${HERD_MCP_ALLOWED_HOSTS:-}
       HERD_MCP_CATALOG_DIR: ${HERD_MCP_CATALOG_DIR:-}
       HERD_MCP_MAX_CALLS_PER_RUN: ${HERD_MCP_MAX_CALLS_PER_RUN:-20}
-      # Backups (docs/SICHERUNG.md): the worker exports the age of the last good backup
+      # Backups (docs/BACKUP.md): the worker exports the age of the last good backup
       # at which HerdBackupTooOld fires, in hours. The administration's page (owners)
       # lists, makes, checks and restores archives on the volume backups; an uploaded
       # archive may be this large (bytes, default 2 GiB; a proxy in front needs as much).
@@ -158,13 +158,13 @@ services:
       HERD_BACKUP_KEEP_WEEKLY: ${HERD_BACKUP_KEEP_WEEKLY:-4}
       HERD_BACKUP_KEEP_MONTHLY: ${HERD_BACKUP_KEEP_MONTHLY:-6}
       # Whether an owner may load the demo data under Verwaltung → Sicherung (true/false;
-      # docs/SICHERUNG.md, „Demo-Daten“).
+      # docs/BACKUP.md, "Demo data").
       HERD_DEMO_ENABLED: ${HERD_DEMO_ENABLED:-true}
       # Whether a fresh installation (nobody exists yet) may be set up in the browser at
-      # /setup with the code from this container's log (true/false; docs/ANMELDUNG.md).
+      # /setup with the code from this container's log (true/false; docs/SIGN-IN.md).
       # Here the first owner comes from HERD_BOOTSTRAP_ADMIN_*, so it never opens.
       HERD_SETUP_ENABLED: ${HERD_SETUP_ENABLED:-true}
-      # Calendar imports and subscriptions (docs/KALENDER.md): the largest .ics file
+      # Calendar imports and subscriptions (docs/CALENDAR.md): the largest .ics file
       # (bytes, 5 MiB; a subscription's answer counted unpacked) and the CPU seconds the
       # child process reading it may take; private hosts (names or CIDR, comma
       # separated) a subscription's address may name (empty: public ones only); minutes
@@ -197,7 +197,7 @@ services:
       HERD_MAIL_POLL_MINUTES: ${HERD_MAIL_POLL_MINUTES:-5}
       HERD_MAIL_MAX_READS_PER_RUN: ${HERD_MAIL_MAX_READS_PER_RUN:-50}
       HERD_MAIL_MAX_SENDS_PER_RUN: ${HERD_MAIL_MAX_SENDS_PER_RUN:-5}
-      # Sign-in through OIDC (docs/ANMELDUNG.md): private hosts (names or CIDR, comma
+      # Sign-in through OIDC (docs/SIGN-IN.md): private hosts (names or CIDR, comma
       # separated) an identity provider may run on (empty: public ones only); starts
       # and callbacks per client address and minute. HERD_PUBLIC_URL must be set.
       HERD_OIDC_ALLOWED_HOSTS: ${HERD_OIDC_ALLOWED_HOSTS:-}
@@ -225,7 +225,7 @@ services:
     stop_grace_period: 30s
     restart: unless-stopped
 
-  # Backups (plan M9, docs/SICHERUNG.md): `python -m app.ops backup schedule` makes an
+  # Backups (plan M9, docs/BACKUP.md): `python -m app.ops backup schedule` makes an
   # archive (database dump and attachments) on HERD_BACKUP_SCHEDULE (cron, UTC), checks
   # it, keeps the newest of the last days, weeks and months on the volume backups, and
   # with HERD_BACKUP_OFFSITE_REPOSITORY (in backup.env) copies it with restic. It reads

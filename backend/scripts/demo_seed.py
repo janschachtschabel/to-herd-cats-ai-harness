@@ -21,14 +21,17 @@ with `--drive-stub URL` only, Drive switched on, a Drive app on the OAuth stub a
 „Team Nord“ connected, a folder at the space and a document at the epic; mail (M11,
 app/demo/mail.py): with `--mail-stub URL` only, the team mailbox „Team Nord Post“ on
 the mail stub whose control routes answer at URL, its intake on, a customer's mail
-arriving and a draft. The content is built by app/demo/build.py (`seed`), in the image
-since the final package's Task 2; this file is only the command.
+arriving and a draft. `--locale en` builds it in English („Team North“, „Handbook“,
+„Leave“, #team-north; the people's names stay), German by default. The content is
+built by app/demo/build.py (`seed`), in the image since the final package's Task 2;
+this file is only the command.
 
     cd backend && HERD_DEMO_ADMIN_PASSWORD=… HERD_DEMO_PASSWORD=… \\
         uv run python -m scripts.demo_seed --base http://127.0.0.1:8080 --admin admin@example.com \\
         [--mcp-stub https://localhost:8098/mcp] [--oidc-stub https://localhost:8100] \
         [--totp-file ben-totp.txt] [--calendar-stub https://localhost:8109] \
-        [--drive-stub https://localhost:8106] [--mail-stub http://127.0.0.1:8114]
+        [--drive-stub https://localhost:8106] [--mail-stub http://127.0.0.1:8114] \
+        [--locale en]
 
 `HERD_DEMO_ADMIN_PASSWORD` is the admin's password, `HERD_DEMO_PASSWORD` (at least 10
 characters) becomes the demo people's password. Passwords are read from the
@@ -49,7 +52,7 @@ import httpx
 from app.demo import ai as demo_ai
 from app.demo import mail as demo_mail
 from app.demo import summary as demo_summary
-from app.demo.api import DemoFailed
+from app.demo.api import LOCALES, DemoFailed, Locale
 from app.demo.build import DemoExists, seed
 
 
@@ -62,6 +65,7 @@ async def _main(
     calendar_stub: str | None = None,
     drive_stub: str | None = None,
     mail_stub: str | None = None,
+    locale: Locale = "de",
 ) -> int:
     admin_password = os.environ.get("HERD_DEMO_ADMIN_PASSWORD", "")
     people_password = os.environ.get("HERD_DEMO_PASSWORD", "")
@@ -93,6 +97,7 @@ async def _main(
             calendar_stub=calendar_stub,
             drive_stub=drive_stub,
             mail_stub=await demo_mail.stub_at(mail_stub) if mail_stub else None,
+            locale=locale,
         )
     except DemoExists as exists:
         print(f"demo data present already ({exists}); nothing changed")
@@ -130,6 +135,12 @@ def main(argv: list[str] | None = None) -> int:
         help="the mail stub's control address for the team mailbox; none: no mail",
     )
     parser.add_argument(
+        "--locale",
+        choices=LOCALES,
+        default="de",
+        help="the language of the demo's content and its people; default de",
+    )
+    parser.add_argument(
         "--totp-file",
         type=Path,
         help="a new file for Ben's TOTP key and recovery codes; none: none",
@@ -148,6 +159,7 @@ def main(argv: list[str] | None = None) -> int:
             args.calendar_stub,
             args.drive_stub,
             args.mail_stub,
+            args.locale,
         )
     )
 

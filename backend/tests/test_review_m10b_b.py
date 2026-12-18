@@ -55,7 +55,7 @@ def test_b3_the_worker_of_the_node_setups_knows_the_public_url() -> None:
     """M10b-B-3: a copy's link to its event (`copies.reference`) is made where copies
     are sent and marked: in the worker. `compose.nodes.yml` and the chart give
     `HERD_PUBLIC_URL` to the API and collab only, so with a separate worker no copy
-    ever carries the link, whatever `docs/KALENDER.md` ("Betrieb": Chart `publicUrl`)
+    ever carries the link, whatever `docs/CALENDAR.md` ("Operation": chart `publicUrl`)
     says."""
     from pathlib import Path
 

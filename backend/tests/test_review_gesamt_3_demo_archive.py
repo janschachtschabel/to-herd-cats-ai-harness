@@ -1,5 +1,5 @@
 """Whole-app review, angle 3, finding G3-1: the archive made before a demo load is the
-only way back (plan Schlusspaket decision 5; `docs/SICHERUNG.md` „Die Wege zurück“),
+only way back (plan Schlusspaket decision 5; `docs/BACKUP.md` "The ways back"),
 and the page names it as such. The next good backup of the same UTC day removes it
 (`ops/retention.py` keeps the newest archive of a day), while `GET /api/admin/demo`
 goes on offering it. Whatever the page names as the way back must be there."""

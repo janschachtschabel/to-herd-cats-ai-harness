@@ -1,535 +1,522 @@
-# Tickets: Bedienung und Betrieb
+# Tickets: use and operation
 
-Tickets gibt es seit Meilenstein 4, Sprints, Vorrat, „Mein Board“ und die Daily-Ansicht
-seit M4b. Diese Seite beschreibt Arten und Hierarchie, den Status-Workflow je Bereich,
-wer was darf, Zuweisung, die Diskussion eines Tickets mit ihren Systemmeldungen, Karten
-in Kanälen, Seitenverknüpfungen, Tags, Board, Sprints und die neuen Boards, Suche,
-Grenzen und den Betrieb (Worker, Ereignisse, Kapazität). Die Regeln selbst stehen in der
-Spezifikation (Abschnitte 5.3, 6.2, 10, 11) und in den Plänen M4
-(`docs/superpowers/plans/2026-11-13-m4-tickets.md`) und M4b
-(`docs/superpowers/plans/2026-11-13-m4b-boards-sprints.md`), jeweils unter
-„Entscheidungen“.
+**English** · [Deutsch](de/TICKETS.md)
 
-## Bedienung
+Tickets have existed since milestone 4, sprints, the backlog, "My board" and the daily
+view since M4b. This page describes kinds and hierarchy, the status workflow per space,
+who may do what, assignment, a ticket's discussion with its system messages, cards in
+channels, page links, tags, the board, sprints and the new boards, search, limits and
+operation (worker, events, capacity). The rules themselves are in the specification
+(sections 5.3, 6.2, 10, 11) and in the plans M4
+(`docs/superpowers/plans/2026-11-13-m4-tickets.md` (German)) and M4b
+(`docs/superpowers/plans/2026-11-13-m4b-boards-sprints.md` (German)), each under
+"Entscheidungen".
 
-### Wo Tickets stehen
+## Use
 
-- **Seitenleiste, „Arbeit“ → „Tickets“** mit Zähler: wie viele unerledigte Tickets
-  einem selbst zugewiesen sind (Status der Kategorien offen, in Arbeit, zur Prüfung;
-  über 99 zeigt er „99+“). Darunter **„Mein Board“** (`/my-board`, siehe unten).
-- **Liste `/tickets`:** zuerst „Meine Tickets“ (mir zugewiesen, nicht erledigt), daneben
-  „Alle Tickets“ aller Bereiche, die man sehen darf. Filter: Status (nicht erledigt oder
-  alle), Bereich, Art, Priorität, Tag (sobald ein Bereich gewählt ist), Text (Titel und
-  Beschreibung); Sortierung nach letzter Änderung, Fälligkeit, Priorität oder Nummer.
-  Die Filter stehen in der Adresse, ein Link zeigt also dieselbe Auswahl.
-- **Ein Ticket `/tickets/<Nummer>`:** Titel und Beschreibung (Markdown), rechts die
-  Felder (Status, zugewiesen an, Priorität, Art, Fälligkeit, Sprint, übergeordnetes
-  Ticket, Tags, verknüpfte Seiten), darunter die untergeordneten Tickets mit Fortschritt und die
-  Diskussion.
-- **Je Bereich** neben „Wiki“ die Reiter **„Board“** (die Status des Bereichs als
-  Spalten; mit „Nach Person gruppieren“ die Daily-Ansicht), **„Epics“** (jedes Epic mit
-  Fortschrittsbalken, aufklappbar mit seinen Kindern), **„Sprints“** und **„Vorrat“**.
-  Sie erscheinen nur, wer Tickets des Bereichs lesen darf.
-- **„Neues Ticket“** in der Liste (öffnet danach das Ticket), auf dem Board (das Board
-  bleibt offen) und in der Epic-Übersicht („Neues Epic“). Ein neues Ticket steht im
-  ersten Status der Kategorie `open`. Ein Titel genügt; alles andere lässt sich später
-  ergänzen.
+### Where tickets are
 
-Jedes Ticket hat einen Schlüssel aus dem festen Präfix `HC` und seiner Nummer
-(`HC-42`). Nummern sind je Organisation fortlaufend, nicht je Bereich; Adressen nutzen
-nur die Nummer (`/tickets/42`).
+- **Sidebar, "Work" → "Tickets"** with a counter: how many unfinished tickets are
+  assigned to you (statuses of the categories open, in progress, in review; above 99
+  it shows "99+"). Below it **"My board"** (`/my-board`, see below).
+- **List `/tickets`:** first "My tickets" (assigned to me, not done), beside it "All
+  tickets" of all spaces you may see. Filters: status (not done or all), space, kind,
+  priority, tag (once a space is chosen), text (title and description); sorting by last
+  change, due date, priority or number. The filters are in the address, so a link shows
+  the same selection.
+- **A ticket `/tickets/<number>`:** title and description (Markdown), on the right the
+  fields (status, assigned to, priority, kind, due date, sprint, parent ticket, tags,
+  linked pages), below them the child tickets with progress and the discussion.
+- **Per space**, beside "Wiki", the tabs **"Board"** (the space's statuses as columns;
+  with "Group by person" the daily view), **"Epics"** (each epic with a progress bar,
+  expandable with its children), **"Sprints"** and **"Backlog"**. They appear only for
+  those who may read the space's tickets.
+- **"New ticket"** in the list (then opens the ticket), on the board (the board stays
+  open) and in the epic overview ("New epic"). A new ticket is in the first status of
+  the category `open`. A title is enough; everything else can be added later.
 
-### Arten und Hierarchie
+Every ticket has a key made of the fixed prefix `HC` and its number (`HC-42`). Numbers
+run per organisation, not per space; addresses use only the number (`/tickets/42`).
 
-| Art | Oberfläche | darf untergeordnet sein unter |
+### Kinds and hierarchy
+
+| Kind | Interface | may be a child of |
 |---|---|---|
-| `epic` | Epic | nichts (immer oben) |
-| `story` | Story | einem Epic |
-| `task` | Aufgabe | einem Epic oder einer Story |
-| `bug` | Fehler | einem Epic oder einer Story |
+| `epic` | Epic | nothing (always at the top) |
+| `story` | Story | an epic |
+| `task` | Task | an epic or a story |
+| `bug` | Bug | an epic or a story |
 
-Damit ist die Tiefe höchstens drei (Epic → Story → Aufgabe) und ein Kreis unmöglich.
-Übergeordnetes und untergeordnetes Ticket liegen immer im selben Bereich. Eine Art lässt
-sich nur ändern, wenn sie zu den über- und untergeordneten Tickets passt (sonst „Diese
-Art passt nicht …“, 422 `ticket.kind_invalid`). Diese Regeln hält auch die Datenbank
-(Trigger `work_item_hierarchy`, Review M4 P7), gleich wer schreibt: kein Ticket unter
-sich selbst, das übergeordnete im selben Bereich und von einer Art, die darüber stehen
-darf, und keine Änderung von Art oder Bereich, nach der die Kinder nicht mehr passen.
-Ein Epic zeigt, wie viele seiner direkten Kinder in jeder Kategorie stehen.
+So the depth is at most three (epic → story → task) and a cycle is impossible. Parent
+and child ticket are always in the same space. A kind can only be changed if it fits
+the parent and child tickets (otherwise "This kind does not fit …", 422
+`ticket.kind_invalid`). The database holds these rules too (trigger
+`work_item_hierarchy`, review M4 P7), whoever writes: no ticket below itself, the parent
+in the same space and of a kind that may stand above, and no change of kind or space
+after which the children no longer fit. An epic shows how many of its direct children
+are in each category.
 
-### Status je Bereich
+### Statuses per space
 
-Jeder Bereich hat seinen eigenen Workflow: eine geordnete Liste von Status mit Name und
-**Kategorie**. Neue Bereiche bekommen fünf Standardstatus:
+Every space has its own workflow: an ordered list of statuses with a name and a
+**category**. New spaces get five default statuses:
 
-| Status | Kategorie | zählt als |
+| Status | Category | counts as |
 |---|---|---|
-| Neu | `open` | offen |
-| In Arbeit | `active` | in Arbeit |
-| Zur Prüfung | `review` | zur Prüfung |
-| Erledigt | `done` | erledigt |
-| Verworfen | `cancelled` | verworfen |
+| Neu | `open` | open |
+| In Arbeit | `active` | in progress |
+| Zur Prüfung | `review` | in review |
+| Erledigt | `done` | done |
+| Verworfen | `cancelled` | cancelled |
 
-- Was das System mit einem Status anfängt („Meine Tickets“, Zähler, Fortschritt, Filter
-  „nicht erledigt“), hängt **nur an der Kategorie**, nie am Namen. Umbenennen ist also
-  folgenlos.
-- Verwalten im Bereich unter **Einstellungen → Ticket-Status** (Verwalter des Bereichs,
-  `space.manage`): anlegen, umbenennen, Kategorie ändern, nach oben und unten
-  verschieben, löschen. Die Reihenfolge ist die der Board-Spalten.
-- Höchstens 20 Status je Bereich; Name 1 bis 40 Zeichen, je Bereich eindeutig ohne
-  Rücksicht auf Groß- und Kleinschreibung.
-- Es gibt immer mindestens einen Status der Kategorie `open` und einen der Kategorie
-  `done`; was das verletzen würde, lehnt die API ab (`ticket_status.category_required`).
-  Diese Regel hält nur der Dienst, nicht die Datenbank (sie gilt für die Menge der
-  Status eines Bereichs, nicht für eine Zeile; Review M4 P7): Wer an der API vorbei in
-  die Datenbank schreibt, kann den letzten `done`-Status löschen, solange kein Ticket ihn
-  nutzt. Bis ein Verwalter wieder einen anlegt, lässt sich dann kein Ticket erledigen.
-- Ein Status mit Tickets wird nur mit Ersatz gelöscht: Seine Tickets wechseln in den
-  gewählten Status, jedes mit einer Systemmeldung in seiner Diskussion.
-- Die Standardnamen sind Deutsch (Organisationen haben noch keine Sprache) und danach
-  gewöhnliche Daten. Jeder Statuswechsel ist frei: Es gibt keine erlaubten oder
-  verbotenen Übergänge.
+- What the system does with a status ("My tickets", counters, progress, the filter
+  "not done") depends **only on the category**, never on the name. Renaming has no
+  consequences.
+- Managed in the space under **Settings → Ticket statuses** (space managers,
+  `space.manage`): create, rename, change the category, move up and down, delete. The
+  order is that of the board columns.
+- At most 20 statuses per space; name 1 to 40 characters, unique per space regardless
+  of upper and lower case.
+- There is always at least one status of the category `open` and one of the category
+  `done`; the API refuses what would violate this (`ticket_status.category_required`).
+  Only the service holds this rule, not the database (it applies to the set of a
+  space's statuses, not to one row; review M4 P7): whoever writes into the database
+  past the API can delete the last `done` status as long as no ticket uses it. Until a
+  manager creates one again, no ticket can then be set to done.
+- A status with tickets is only deleted with a replacement: its tickets move to the
+  chosen status, each with a system message in its discussion.
+- The default names are German (organisations have no language yet) and are ordinary
+  data after that. Every status change is free: there are no allowed or forbidden
+  transitions.
 
-### Wer was darf
+### Who may do what
 
-Rechte im Bereich (Rollen aus Spezifikation 5.3; die Oberfläche bietet nur an, was die
-eigene Rolle im Bereich erlaubt):
+Rights in the space (roles from specification 5.3; the interface offers only what your
+own role in the space allows):
 
-| Was | Recht | ab Rolle |
+| What | Right | from role |
 |---|---|---|
-| Tickets, ihre Diskussion, Status, Board und Epics sehen | `ticket.read` | Leser |
-| in der Diskussion schreiben, antworten, reagieren | `channel.post` | Leser |
-| Tickets anlegen | `ticket.create` | Autor |
-| Titel, Beschreibung, Status, Priorität, Art, Fälligkeit, übergeordnetes Ticket, Tags, Seitenverknüpfungen ändern | `ticket.edit` | Autor |
-| ein nicht zugewiesenes Ticket übernehmen, die eigene Zuweisung abgeben | `ticket.edit` | Autor |
-| jemand anderem zuweisen, eine fremde Zuweisung lösen oder ändern | `ticket.assign` | Moderator |
-| Sprints, Vorrat und die Daily-Ansicht sehen | `ticket.read` | Leser |
-| ein Ticket in einen Sprint oder in den Vorrat legen | `ticket.edit` | Autor |
-| Sprints anlegen, ändern, starten, abschließen | `ticket.assign` | Moderator |
-| Status des Bereichs verwalten | `space.manage` | Verwalter |
+| see tickets, their discussion, statuses, board and epics | `ticket.read` | Reader |
+| write, reply and react in the discussion | `channel.post` | Reader |
+| create tickets | `ticket.create` | Author |
+| change title, description, status, priority, kind, due date, parent ticket, tags, page links | `ticket.edit` | Author |
+| take an unassigned ticket, let go of your own assignment | `ticket.edit` | Author |
+| assign to someone else, remove or change someone else's assignment | `ticket.assign` | Moderator |
+| see sprints, the backlog and the daily view | `ticket.read` | Reader |
+| put a ticket into a sprint or the backlog | `ticket.edit` | Author |
+| create, change, start, close sprints | `ticket.assign` | Moderator |
+| manage the space's statuses | `space.manage` | Manager |
 
-Wer ein Ticket nicht sehen darf, für den gibt es es nicht: Die API antwortet auf die
-Nummer, die Diskussion, die verknüpften Seiten und jede Änderung mit 404
-`ticket.not_found`, genau wie bei einer Nummer, die nie vergeben wurde (gleiche Antwort,
-gleiche Laufzeitklasse; gemessen in `docs/demo/m4.md`). Listen, Board, Epics, Zähler,
-Suche, Aktivität und Live-Ereignisse nennen es nicht. Wer aus einem Bereich entfernt
-wird, verliert seine Tickets sofort, auch Benachrichtigungen und Live-Ereignisse dazu;
-eine bestehende Zuweisung an diese Person bleibt als Name stehen, gibt ihr aber keinen
-Zugang. Ein Ticket kann nicht gelöscht werden: Man setzt es auf einen Status der
-Kategorie `cancelled` („Verworfen“). Zwischen Bereichen verschieben lässt es sich nicht.
+For someone who may not see a ticket, it does not exist: the API answers the number,
+the discussion, the linked pages and every change with 404 `ticket.not_found`, exactly
+as for a number that was never given out (the same answer, the same response time
+class; measured in `docs/demo/m4.md` (German)). Lists, board, epics, counters, search,
+the activity view and live events do not name it. Whoever is removed from a space loses
+its tickets at once, along with notifications and live events about them; an existing
+assignment to that person stays as a name but gives them no access. A ticket cannot be
+deleted: you set it to a status of the category `cancelled` ("Verworfen"). It cannot
+be moved between spaces.
 
-### Zuweisung
+### Assignment
 
-- Zugewiesen werden Personen, die die Tickets des Bereichs lesen dürfen, und (seit M6)
-  Agenten (`assignee: {"type": "agent", "id": …}`): nur wer selbst `ai.use` hat, nur
-  aktive Agenten (kein Entwurf), die Mitglied des Bereichs mit mindestens Rolle
-  `editor` sind, persönliche Agenten nur durch ihre Eigentümerin oder ihren Eigentümer. Alles andere beantwortet die API gleich mit 422
-  `ticket.assignee_invalid`, ob es die Person oder den Agenten gibt oder nicht. Ein
-  Agent kann auch der meldende sein (`reporter.type = "agent"`, über sein Werkzeug
-  `create_ticket`); Zeitleiste und Ereignisse nennen ihn dann mit dem Lauf (`run_id`).
-- Die Zuweisung an einen Agenten startet seinen Lauf am Ticket (Ort: der Ticket-Thread,
-  Fragende: wer zugewiesen hat; seine Antwort ist ein Kommentar dort; ein Lauf je
-  Ticket). Kann er nicht starten, bleibt das Ticket zugewiesen und der Thread nennt
-  den Grund (`run.refused`); die verantwortliche Person des Agenten erfährt es in
-  ihrer Aktivität. Einzelheiten und Übergaben zwischen Agenten:
-  [`AGENTEN.md`](AGENTEN.md#auslöser-erwähnung-ticket-zuweisung-übergabe). In Kanäle und Direktnachrichten schreibt auch ein solcher Lauf nichts.
-- Ein **externer Agent** (seit M8) bekommt keinen Lauf: Das Ticket **wartet auf
-  Abholung** (`awaiting_pickup: true` in Liste und Ansicht, solange sein Status offen
-  ist), ohne Hinweis im Thread. Der Agent übernimmt es über `/mcp` (`claim_ticket`:
-  zugewiesen und in den ersten Status „in Arbeit“, mit `version`; ein Werkzeugfehler
-  `ticket.taken`, wenn es schon jemand anderem gehört) und bringt es höchstens bis
-  „Zur Prüfung“ ([`MCP.md`](MCP.md#ticket-abholung)).
-- **„Übernehmen“** weist ein nicht zugewiesenes Ticket sich selbst zu, **„Abgeben“**
-  löst die eigene Zuweisung (beides mit `ticket.edit`). **„Jemandem zuweisen“** (mit
-  `ticket.assign`) öffnet eine Personenauswahl mit genau den Personen, die den Bereich
-  lesen dürfen (`GET /api/directory?space_id=…`).
-- Wer von jemand anderem ein Ticket zugewiesen bekommt, findet es in der **Aktivität**
-  („anna hat dir HC-42 zugewiesen“, Grund `assignment`); wer es sich selbst nimmt, nicht.
-  Zuweisen und Lösen stehen im Audit (`ticket.assigned`).
+- Tickets are assigned to people who may read the space's tickets and (since M6) to
+  agents (`assignee: {"type": "agent", "id": …}`): only by someone who has `ai.use`
+  themselves, only active agents (no draft) that are members of the space with at
+  least the role `editor`, personal agents only by their owner. The API answers
+  everything else the same with 422 `ticket.assignee_invalid`, whether the person or
+  agent exists or not. An agent can also be the reporter (`reporter.type = "agent"`,
+  through its tool `create_ticket`); timeline and events then name it with the run
+  (`run_id`).
+- Assigning to an agent starts its run on the ticket (place: the ticket thread, asker:
+  whoever assigned it; its answer is a comment there; one run per ticket). If it cannot
+  start, the ticket stays assigned and the thread names the reason (`run.refused`); the
+  agent's responsible person learns of it in their activity view. Details and hand-overs
+  between agents:
+  [`AI-AGENTS.md`](AI-AGENTS.md#triggers-mention-ticket-assignment-handover). Such a
+  run writes nothing into channels and direct messages either.
+- An **external agent** (since M8) gets no run: the ticket **waits for pick-up**
+  (`awaiting_pickup: true` in list and view, as long as its status is open), without a
+  notice in the thread. The agent takes it over through `/mcp` (`claim_ticket`:
+  assigned and moved into the first "in progress" status, with `version`; a tool error
+  `ticket.taken` if it already belongs to someone else) and brings it at most to "In
+  review" ([`MCP.md`](MCP.md#ticket-pick-up)).
+- **"Take"** assigns an unassigned ticket to yourself, **"Let go"** removes your own
+  assignment (both with `ticket.edit`). **"Assign to someone"** (with
+  `ticket.assign`) opens a person picker with exactly the people who may read the
+  space (`GET /api/directory?space_id=…`).
+- Whoever is assigned a ticket by someone else finds it in the **activity view**
+  ("anna assigned HC-42 to you", reason `assignment`); whoever takes it themselves does
+  not. Assigning and removing are recorded in the audit (`ticket.assigned`).
 
-### Diskussion und Systemmeldungen
+### Discussion and system messages
 
-Jedes Ticket hat genau eine Diskussion, angelegt mit dem Ticket. Sie sieht, wer das
-Ticket sieht; schreiben darf, wer im Bereich schreiben darf. Kommentare sind gewöhnliche
-Nachrichten (Markdown, Threads, Erwähnungen, Reaktionen, Bearbeiten, Löschen; siehe
-[`docs/NACHRICHTEN.md`](NACHRICHTEN.md)).
+Every ticket has exactly one discussion, created with the ticket. Whoever sees the
+ticket sees it; whoever may write in the space may write in it. Comments are ordinary
+messages (Markdown, threads, mentions, reactions, editing, deleting; see
+[`docs/MESSAGING.md`](MESSAGING.md)).
 
-Grau darin steht, was mit dem Ticket geschah; diese Systemmeldungen schreibt der Worker,
-**eine je geänderte Eigenschaft**: angelegt, Status, zugewiesen oder gelöst, Priorität,
-Art, übergeordnetes Ticket, Fälligkeit, Sprint („hat das Ticket von Sprint 46 nach
-Sprint 47 verschoben“, auch beim Abschluss eines Sprints), Titel, Beschreibung, Seite
-verknüpft oder gelöst. Status-, Personen-, Ticket-, Sprint- und Seitennamen löst die API beim Lesen auf (ein
-gelöschter Status heißt „einem gelöschten Status“; eine Seite, die die lesende Person
-nicht sehen darf, erscheint ohne Titel und ohne Kennung). Titel und Beschreibung werden
-nur genannt („hat den Titel geändert“), nie wiedergegeben. Tags ändern keine
-Systemmeldung. Auf eine Systemmeldung antwortet niemand (422 `message.bad_parent`).
+In grey it shows what happened to the ticket; the worker writes these system messages,
+**one per changed property**: created, status, assigned or unassigned, priority, kind,
+parent ticket, due date, sprint ("moved the ticket from Sprint 46 to Sprint 47", also
+when a sprint is closed), title, description, page linked or unlinked. The API resolves
+status, person, ticket, sprint and page names when reading (a deleted status is called
+"a deleted status"; a page the reading person may not see appears without title and
+without id). Title and description are only named ("changed the title"), never
+reproduced. Tags change no system message. Nobody replies to a system message (422
+`message.bad_parent`).
 
-**„Systemmeldungen ausblenden“** über der Diskussion blendet die grauen Zeilen aus; die
-Kommentare bleiben (`GET /api/conversations/{id}/messages?include_system=false`).
+**"Hide system messages"** above the discussion hides the grey lines; the comments
+stay (`GET /api/conversations/{id}/messages?include_system=false`).
 
-**Aus Mails (M11):** Eine Aufgabe kann das System selbst melden (der Mail-Eingang;
-Meldender „E-Mail-Eingang“, in Ausgaben `reporter.type` `system`), und eine Mail kann
-als Nachricht der Art `mail` in der Diskussion stehen: grau markiert „E-Mail“, der
-Text als Zitat in einem Codeblock, ohne Erwähnungen oder Aufgabenkarten. Sie
-benachrichtigt Zuständige und Meldende wie ein Kommentar; löschen kann sie, wer
-moderiert, bearbeiten niemand. Mehr in [`docs/MAIL.md`](MAIL.md).
+**From mails (M11):** the system itself can report a ticket (the mail intake; reporter
+"E-mail intake", in outputs `reporter.type` `system`), and a mail can stand in the
+discussion as a message of the kind `mail`: marked in grey "Mail", the text as a quote
+in a code block, without mentions or ticket cards. It notifies assignees and reporters
+like a comment; whoever moderates can delete it, nobody can edit it. More in
+[`docs/MAIL.md`](MAIL.md).
 
-Benachrichtigungen aus der Diskussion: Erwähnungen und Antworten wie überall; dazu
-bekommen die zugewiesene und die meldende Person jeden neuen Kommentar anderer in ihre
-Aktivität (Grund `ticket_comment`), nicht zusätzlich zu einer Erwähnung oder Antwort und
-nie für eigene Kommentare. Systemmeldungen benachrichtigen niemanden, außer der
-Zuweisung.
+Notifications from the discussion: mentions and replies as everywhere; in addition the
+assigned and the reporting person get every new comment by others in their activity
+view (reason `ticket_comment`), not in addition to a mention or reply and never for
+their own comments. System messages notify nobody, except the assignment.
 
-### Kanäle bleiben frei von Ticketmeldungen
+### Channels stay free of ticket messages
 
-Kein Ticket schreibt etwas in einen Kanal oder eine Direktnachricht, weder beim Anlegen
-noch bei einer Änderung (Abnahme M4, ausgeführt in `docs/demo/m4.md` und im
-Browser-Test `e2e/tests/tickets-quiet.spec.mjs`). Wer ein Ticket in einem Kanal zeigen
-will, nennt es:
+No ticket writes anything into a channel or a direct message, neither when created nor
+when changed (acceptance M4, carried out in `docs/demo/m4.md` (German) and in the
+browser test `e2e/tests/tickets-quiet.spec.mjs`). Whoever wants to show a ticket in a
+channel names it:
 
-- Steht in einer Nachricht ein Schlüssel (`HC-42`) oder ein Link auf ein Ticket
-  (`/tickets/42`, auch mit Adresse davor), zeigt der Browser darunter eine **Karte**
-  mit Schlüssel, Titel, Status, Priorität und zugewiesener Person. Höchstens drei Karten
-  je Nachricht; Text in Code (`` `HC-42` `` oder Codeblock) zählt nicht.
-- Die Karte lädt jeder Browser selbst über die Ticket-API und hält sie über die
-  Live-Ereignisse aktuell. Wer das Ticket nicht sehen darf, bekommt 404 und sieht nur den
-  Text. Der Server schreibt dafür nichts in den Kanal; es gibt keine eigene Nachrichtenart.
+- If a message holds a key (`HC-42`) or a link to a ticket (`/tickets/42`, also with an
+  address in front), the browser shows a **card** below it with key, title, status,
+  priority and assigned person. At most three cards per message; text in code
+  (`` `HC-42` `` or a code block) does not count.
+- Every browser loads the card itself through the ticket API and keeps it up to date
+  through the live events. Whoever may not see the ticket gets 404 and sees only the
+  text. The server writes nothing into the channel for this; there is no message kind of
+  its own.
 
-### Seiten verknüpfen
+### Linking pages
 
-- Am Ticket unter „Verknüpfte Seiten“ (+) sucht man eine Seite nach Titel oder Inhalt
-  und verknüpft sie; an einer Wiki-Seite steht unten „Verknüpfte Tickets“ mit „Ticket
-  verknüpfen“ (Suche nach Schlüssel oder Titel). Beide Richtungen nutzen dieselbe
-  Verknüpfung, beide lösen sie wieder.
-- Verknüpfen und Lösen brauchen `ticket.edit` am Ticket und Sicht auf die Seite. Seiten
-  anderer Bereiche sind erlaubt.
-- Eine Verknüpfung sieht nur, wer **beide Enden** sehen darf; gefiltert wird in der
-  Datenbankabfrage. Eine Seite im Papierkorb behält ihre Verknüpfungen, zeigt sie aber
-  nicht; wiederhergestellt sind sie zurück, endgültig gelöscht sind sie weg.
-- Höchstens 50 Seiten je Ticket (422 `ticket.too_many_pages`); die Grenze zählt auch
-  Verknüpfungen zu Seiten, die man selbst nicht sieht.
-- Verknüpfen und Lösen schreiben eine Systemmeldung, kein Audit.
+- On the ticket, under "Linked pages" (+), you search for a page by title or content and
+  link it; at the bottom of a wiki page there is "Linked tickets" with "Link a ticket"
+  (search by key or title). Both directions use the same link, and both can remove it
+  again.
+- Linking and unlinking need `ticket.edit` on the ticket and sight of the page. Pages
+  of other spaces are allowed.
+- Only those who may see **both ends** see a link; filtering happens in the database
+  query. A page in the trash keeps its links but does not show them; once restored they
+  are back, once deleted for good they are gone.
+- At most 50 pages per ticket (422 `ticket.too_many_pages`); the limit also counts
+  links to pages you yourself do not see.
+- Linking and unlinking write a system message, no audit.
 
 ### Tags
 
-Tickets tragen systemweite Tags und Tags ihres Bereichs (dieselben wie die Seiten,
-Verwaltung wie in [`docs/WIKI.md`](WIKI.md)), höchstens 20 je Ticket, am Ticket unter
-„Tags“ ändern (`ticket.edit`). Die Liste und das Board filtern danach (in der Liste
-müssen alle gewählten Tags passen). Ein gelöschter Tag verschwindet von allen Tickets.
-Tags ändern die Version des Tickets und stehen im Audit (`ticket.tags_set`).
+Tickets carry system-wide tags and tags of their space (the same as pages, managed as
+in [`docs/WIKI.md`](WIKI.md)), at most 20 per ticket, changed on the ticket under "Tags"
+(`ticket.edit`). The list and the board filter by them (in the list all chosen tags
+must match). A deleted tag disappears from all tickets. Tags change the ticket's version
+and are recorded in the audit (`ticket.tags_set`).
 
 ### Board
 
-- Die Spalten sind die Status des Bereichs in ihrer Reihenfolge, je mit Anzahl. Jede
-  Spalte lädt zuerst 50 Karten, „Mehr laden“ den Rest.
-- In einer Spalte gilt eine **feste Reihenfolge**: Priorität (dringend zuerst),
-  Fälligkeit (früheste zuerst, ohne Datum zuletzt), Nummer. Von Hand sortieren lässt sich
-  nicht.
-- Filter: nur meine, Art, Tag, Epic (das Epic mit Kindern und Enkeln).
-- Eine Karte wechselt die Spalte auf drei gleichwertigen Wegen: mit der Maus ziehen; per
-  Tastatur am Griff „HC-42 verschieben“ (Leertaste hebt an, Pfeil links/rechts wählt die
-  Spalte, Leertaste legt ab, Escape bricht ab; ein Bildschirmleser hört jeden Schritt);
-  oder über das Menü „Status von HC-42 ändern“. Der Fokus bleibt danach an der Karte.
-- Die Karte springt sofort; lehnt der Server ab, springt sie zurück, und das Board sagt
-  warum. Hat jemand das Ticket inzwischen geändert (409), lädt das Board neu: „Das
-  Ticket wurde inzwischen geändert und ist wieder an seinem Platz …“.
-- Änderungen anderer erscheinen live auf dem Board, in Listen, am Ticket und an Karten
-  in Kanälen. Ein Ticket-Ereignis lädt nur die Ansichten seines Bereichs, das Ticket
-  selbst und Listen über alle Bereiche neu, gesammelt über 250 ms.
-- Oben wählt **„Sprint“**, welche Tickets das Board zeigt: alle, den Vorrat (ohne
-  Sprint) oder einen Sprint.
+- The columns are the space's statuses in their order, each with a count. Each column
+  first loads 50 cards, "Load more" the rest.
+- Within a column a **fixed order** applies: priority (urgent first), due date
+  (earliest first, without a date last), number. Sorting by hand is not possible.
+- Filters: only mine, kind, tag, epic (the epic with its children and grandchildren).
+- A card changes column in three equivalent ways: dragging with the mouse; by keyboard
+  on the handle "Move HC-42" (Space picks it up, arrow left/right chooses the column,
+  Space drops it, Escape cancels; a screen reader hears every step); or through the
+  menu "Change status of HC-42". The focus stays on the card afterwards.
+- The card jumps at once; if the server refuses, it jumps back, and the board says why.
+  If someone has changed the ticket meanwhile (409), the board reloads: "The ticket was
+  changed in the meantime and is back in its place …".
+- Other people's changes appear live on the board, in lists, on the ticket and on cards
+  in channels. A ticket event reloads only the views of its space, the ticket itself and
+  lists across all spaces, collected over 250 ms.
+- At the top, **"Sprint"** chooses which tickets the board shows: all, the backlog
+  (without a sprint) or one sprint.
 
 ### Sprints (M4b)
 
-Ein Bereich ist ein Team; ein Sprint gehört zu genau einem Bereich und bündelt dessen
-Tickets für einen Zeitraum. Reiter **„Sprints“**: der laufende Sprint zuerst, dann die
-geplanten (frühester Beginn zuerst), dann die abgeschlossenen (zuletzt beendete zuerst).
-Jeder Sprint zeigt Name, Zustand, Zeitraum und Ziel; aufgeklappt seine Tickets.
+A space is a team; a sprint belongs to exactly one space and bundles its tickets for a
+period. Tab **"Sprints"**: the running sprint first, then the planned ones (earliest
+start first), then the closed ones (most recently ended first). Each sprint shows name,
+state, period and goal; expanded, its tickets.
 
-- **Anlegen** („Neuer Sprint“): Name (1 bis 80 Zeichen), Ziel (ein Satz, höchstens 500
-  Zeichen), Beginn und Ende als Datum (das Ende nicht vor dem Beginn, beide zwischen
-  2000-01-01 und 2100-12-31, sonst 422 `sprint.dates_invalid`; die Datenbank hält den
-  Zeitraum mit einem CHECK). Ein neuer Sprint ist **geplant**. Name, Ziel und Zeitraum
-  ändert `PATCH /api/sprints/{id}`; die Oberfläche bietet das noch nicht an.
-- **Starten:** Je Bereich läuft **höchstens ein Sprint**. Läuft schon einer, steht am
-  geplanten „Starten geht, sobald … abgeschlossen ist“; die API antwortet 409
-  `sprint.active_exists`. Das hält ein eindeutiger Teilindex der Datenbank, auch wenn
-  zwei Personen im selben Augenblick starten.
-- **Abschließen** (nur ein laufender Sprint): Der Dialog fragt, wohin die
-  **unerledigten** Tickets gehen (Kategorie nicht `done` oder `cancelled`): in den
-  nächsten geplanten Sprint (der mit dem frühesten Beginn; ohne geplanten Sprint geht
-  das nicht, 422 `sprint.next_missing`) oder zurück in den Vorrat. Erledigte und
-  verworfene bleiben im abgeschlossenen Sprint. Der Abschluss ist eine Transaktion.
-- **Bilanz:** Beim Abschluss hält der Sprint drei Zahlen fest und zeigt sie danach:
-  *geplant* (alle Tickets, die er beim Abschluss hielt), *erledigt* (Kategorie `done`)
-  und *übertragen* (die verschobenen). Verworfene zählen nur unter „geplant“. Die
-  Bilanz ändert sich später nicht mehr.
-- Ein abgeschlossener Sprint ändert sich nicht mehr (409 `sprint.state_invalid`) und
-  nimmt keine Tickets mehr auf. Seine Tickets lassen sich aber herausnehmen.
-- **Wieder geöffnet:** Kommt ein Ticket eines abgeschlossenen Sprints später in eine
-  unerledigte Kategorie (über das Feld „Status“, „Mein Board“, das Löschen seines Status
-  mit einem unerledigten Ersatz oder weil sein Status die Kategorie wechselt), **geht es
-  in derselben Änderung zurück in den Vorrat**: ein Ereignis `ticket.updated` mit den
-  Feldern `status` und `sprint` (beim Kategoriewechsel des Status nur `sprint`), je ein
-  Eintrag in der Diskussion. So zeigen Vorrat und Daily-Ansicht es wieder; ein
-  abgeschlossener Sprint hält nur Erledigtes und Verworfenes. Die Bilanz bleibt, wie sie
-  beim Abschluss war.
-- Am Ticket wählt das Feld **„Sprint“** einen laufenden oder geplanten Sprint des
-  eigenen Bereichs oder „Kein Sprint (Vorrat)“. Ein Sprint eines anderen Bereichs, ein
-  abgeschlossener oder ein unbekannter ergeben dieselbe Antwort, 422
-  `ticket.sprint_invalid`; die Datenbank hält per Fremdschlüssel, dass der Sprint eines
-  Tickets zu dessen Bereich gehört. Das Ticket selbst nennt seinen Sprint (`sprint`: Id,
-  Name, Zustand), auch wenn der Bereich mehr als 100 Sprints hat; Listenzeilen tragen
-  nur `sprint_id`.
-- Löschen lässt sich ein Sprint nicht. Wer die Sprints eines Bereichs nicht sehen darf,
-  bekommt für den Bereich 404 `space.not_found` und für einen Sprint 404
-  `sprint.not_found`, wie für einen, den es nicht gibt.
+- **Creating** ("New sprint"): name (1 to 80 characters), goal (one sentence, at most
+  500 characters), start and end as dates (the end not before the start, both between
+  2000-01-01 and 2100-12-31, otherwise 422 `sprint.dates_invalid`; the database holds
+  the period with a CHECK). A new sprint is **planned**. `PATCH /api/sprints/{id}`
+  changes name, goal and period; the interface does not offer that yet.
+- **Starting:** per space **at most one sprint** runs. If one is already running, the
+  planned one shows "Can start once … is closed"; the API answers 409
+  `sprint.active_exists`. A unique partial index of the database holds this, even if
+  two people start at the same moment.
+- **Closing** (only a running sprint): the dialog asks where the **unfinished** tickets
+  go (category not `done` or `cancelled`): into the next planned sprint (the one with
+  the earliest start; without a planned sprint this is not possible, 422
+  `sprint.next_missing`) or back into the backlog. Done and cancelled ones stay in the
+  closed sprint. Closing is one transaction.
+- **Tally:** on closing, the sprint records three numbers and shows them afterwards:
+  *planned* (all tickets it held at closing), *done* (category `done`) and *carried
+  over* (those moved). Cancelled ones count only under "planned". The tally does not
+  change later.
+- A closed sprint no longer changes (409 `sprint.state_invalid`) and takes no more
+  tickets. Its tickets can still be taken out, though.
+- **Reopened:** if a ticket of a closed sprint later gets into an unfinished category
+  (through the field "Status", "My board", the deletion of its status with an
+  unfinished replacement, or because its status changes category), **it goes back into
+  the backlog in the same change**: one event `ticket.updated` with the fields `status`
+  and `sprint` (when the status changes category, only `sprint`), one entry each in the
+  discussion. This way backlog and daily view show it again; a closed sprint holds only
+  what is done and cancelled. The tally stays as it was at closing.
+- On the ticket the field **"Sprint"** chooses a running or planned sprint of the
+  ticket's own space or "No sprint (backlog)". A sprint of another space, a closed one
+  or an unknown one give the same answer, 422 `ticket.sprint_invalid`; the database
+  holds by foreign key that a ticket's sprint belongs to its space. The ticket itself
+  names its sprint (`sprint`: id, name, state), even if the space has more than 100
+  sprints; list rows carry only `sprint_id`.
+- A sprint cannot be deleted. Whoever may not see a space's sprints gets 404
+  `space.not_found` for the space and 404 `sprint.not_found` for a sprint, as for one
+  that does not exist.
 
-### Vorrat (M4b)
+### Backlog (M4b)
 
-Reiter **„Vorrat“**: die unerledigten Tickets des Bereichs ohne Sprint, sortiert nach
-Priorität, Fälligkeit, Nummer (wie das Board; eine Handsortierung gibt es nicht).
-Ankreuzen (einzeln oder „Alle auswählen“, mit der Tastatur wie mit der Maus), oben den
-**Ziel-Sprint** wählen (der laufende zuerst, dann die geplanten) und **„In Sprint legen
-(n)“**. Jedes Ticket wird mit der Version gelegt, die der Vorrat gelesen hat; wer es
-inzwischen geändert hat, dessen Ticket bleibt im Vorrat, und der Vorrat sagt es und lädt
-neu. Gibt es weder einen laufenden noch einen geplanten Sprint, bietet der Vorrat an,
-einen anzulegen.
+Tab **"Backlog"**: the space's unfinished tickets without a sprint, sorted by priority,
+due date, number (like the board; there is no sorting by hand). Tick them (one by one or
+"Select all", with the keyboard as with the mouse), choose the **target sprint** at the
+top (the running one first, then the planned ones) and **"Put into sprint (n)"**. Each
+ticket is put in with the version the backlog read; if someone changed it meanwhile,
+that ticket stays in the backlog, and the backlog says so and reloads. If there is
+neither a running nor a planned sprint, the backlog offers to create one.
 
-### Mein Board (M4b)
+### My board (M4b)
 
-`/my-board`: alle mir zugewiesenen Tickets aus allen Bereichen, die ich sehen darf. Weil
-jeder Bereich eigene Status hat, sind die Spalten hier die **Kategorien**: Offen, In
-Arbeit, Zur Prüfung, Erledigt. „Erledigt“ zeigt nur, was in den letzten 14 Tagen in
-einen `done`-Status kam; Verworfenes erscheint nicht. Jede Karte nennt Bereich und
-Status; jede Spalte lädt 50 Karten, „Mehr laden“ den Rest.
+`/my-board`: all tickets assigned to me from all spaces I may see. Because every space
+has its own statuses, the columns here are the **categories**: Open, In progress, In
+review, Done. "Done" shows only what came into a `done` status in the last 14 days;
+cancelled tickets do not appear. Every card names space and status; every column loads
+50 cards, "Load more" the rest.
 
-- Eine Karte wechselt die Spalte wie auf dem Board auf drei Wegen (ziehen, Tastatur am
-  Griff, Menü „Spalte von HC-42 ändern“). Gesetzt wird der **erste Status dieser
-  Kategorie im Bereich des Tickets** (in der Reihenfolge des Bereichs), nie ein Status
-  eines anderen Bereichs. Hat der Bereich keinen Status der Kategorie, bleibt das Ticket
-  stehen, und das Board sagt es („Team Birne hat keinen Status der Kategorie Zur
-  Prüfung …“, 422 `ticket.category_empty`). Die Änderung braucht `ticket.edit` im
-  Bereich des Tickets und nennt seine Version (409 wie überall).
-- Ein Board **einer anderen Person** über ihre Bereiche hinweg gibt es nicht: Es verriete,
-  in welchen Bereichen sie arbeitet. Wer mehrere Teams überblickt, nutzt die Liste mit
-  dem Filter „Zugewiesen an“ oder die Daily-Ansicht je Bereich.
-- Verliert man den Zugang zu einem Bereich, verschwinden dessen Tickets sofort von
-  „Mein Board“ (gefiltert in der Datenbankabfrage, wie alle Zähler).
+- A card changes column as on the board in three ways (dragging, keyboard on the
+  handle, menu "Change the column of HC-42"). What is set is the **first status of this
+  category in the ticket's space** (in the space's order), never a status of another
+  space. If the space has no status of the category, the ticket stays where it is, and
+  the board says so ("Team Birne has no status of the category In review …", 422
+  `ticket.category_empty`). The change needs `ticket.edit` in the ticket's space and
+  names its version (409 as everywhere).
+- There is no board of **another person** across their spaces: it would reveal which
+  spaces they work in. Whoever oversees several teams uses the list with the filter
+  "Assigned to" or the daily view per space.
+- If you lose access to a space, its tickets disappear from "My board" at once
+  (filtered in the database query, like all counters).
 
-### Daily-Ansicht (M4b)
+### Daily view (M4b)
 
-Auf dem Board des Bereichs schaltet **„Nach Person gruppieren“** auf die Ansicht für das
-Daily: eine **Zeile je zugewiesener Person** (nach Name), am Ende „Nicht zugewiesen“;
-die Spalten bleiben die Status des Bereichs. Voreingestellt ist der **laufende Sprint**,
-falls es einen gibt; die Sprint-Auswahl, Art, Tags, Epic und „Nur meine“ gelten weiter.
-Gruppierung und Filter stehen in der Adresse (`?group=assignee&sprint=…&assignee=…`):
-Neu laden und ein geteilter Link zeigen dieselbe Ansicht.
+On the space's board, **"Group by person"** switches to the view for the daily: **one
+row per assigned person** (by name), at the end "Unassigned"; the columns stay the
+space's statuses. The default is the **running sprint**, if there is one; the sprint
+choice, kind, tags, epic and "Only mine" still apply. Grouping and filters are in the
+address (`?group=assignee&sprint=…&assignee=…`): reloading and a shared link show the
+same view.
 
-- Jede Zeile nennt, wie viele Tickets die Person hier hat und wie viele davon sich seit
-  dem letzten Arbeitstag geändert haben; jede Zelle ihre Anzahl, die Zahl der geänderten
-  und die ersten 20 Karten („Mehr laden“ für den Rest der Zelle).
-- **Hervorgehoben** („Geändert“, farbiger Rand) ist jedes Ticket, dessen Status seit
-  **0 Uhr UTC des letzten Arbeitstags** gewechselt hat oder das seitdem neu ist.
-  Arbeitstage sind **Montag bis Freitag**, ohne Feiertage: dienstags bis freitags gilt
-  „seit gestern 0 Uhr“, samstags, sonntags und montags „seit Freitag 0 Uhr“. Die Zeit
-  kommt aus der Spalte `status_changed_at`, die ein Trigger bei jedem Statuswechsel setzt
-  (gleich, wer schreibt); sie stimmt mit den Systemmeldungen „hat den Status … gesetzt“
-  überein. Organisationen haben noch keine Zeitzone; über der Ansicht steht deshalb, ab
-  wann gezählt wird („seit Freitag, 13.11. (0 Uhr UTC)“).
-- Ein **Klick auf eine Person** filtert auf sie („Gefiltert auf Ben.“, „Alle Personen
-  zeigen“ hebt es auf); ebenso „Nicht zugewiesen“.
-- Den Status einer Karte ändert hier das Menü an der Karte (Ziehen gibt es nur im
-  ungruppierten Board).
-- **Höchstens 100 Personenzeilen** je Aufruf. Haben mehr Personen Tickets in der
-  Auswahl, zeigt die Ansicht die ersten 100 nach Namen und sagt, dass Sprint, Art oder
-  Tag die Auswahl eingrenzen. Personen und Tickets, die man nicht sehen darf, zählen
-  nirgends mit.
+- Each row says how many tickets the person has here and how many of them changed since
+  the last working day; each cell its count, the number changed and the first 20 cards
+  ("Load more" for the rest of the cell).
+- **Highlighted** ("Changed", coloured edge) is every ticket whose status changed since
+  **0:00 UTC of the last working day** or that is new since then. Working days are
+  **Monday to Friday**, without public holidays: Tuesday to Friday it is "since
+  yesterday 0:00", Saturday, Sunday and Monday "since Friday 0:00". The time comes from
+  the column `status_changed_at`, which a trigger sets on every status change (whoever
+  writes); it matches the system messages "changed the status …". Organisations have
+  no time zone yet; the view therefore says above it from when it counts ("since
+  Friday, 13.11. (midnight UTC)").
+- **Clicking a person** filters to them ("Filtered to Ben.", "Show everyone" lifts it);
+  likewise "Unassigned".
+- Here the menu on the card changes a card's status (dragging exists only on the
+  ungrouped board).
+- **At most 100 person rows** per request. If more people have tickets in the
+  selection, the view shows the first 100 by name and says that sprint, kind or tag
+  narrow the selection. People and tickets you may not see count nowhere.
 
-### Gleichzeitig ändern
+### Changing at the same time
 
-Jede Änderung nennt die Version, die man gelesen hat; hat jemand anderes inzwischen
-gespeichert, antwortet die API mit 409 `ticket.version_conflict`. Am Ticket heißt das
-„Jemand hat diesen Eintrag inzwischen geändert …“ mit „Aktuelle Fassung laden“; der
-eigene Text im Titel- oder Beschreibungsfeld bleibt dabei stehen und lässt sich danach
-speichern. Verknüpfungen von Seiten tragen keine Version (sie sind eine Menge: zweimal
-verknüpfen ist einmal verknüpft).
+Every change names the version you read; if someone else has saved meanwhile, the API
+answers 409 `ticket.version_conflict`. On the ticket this reads "Someone changed this
+entry in the meantime …" with "Load current version"; your own text in the title or
+description field stays and can be saved afterwards. Page links carry no version (they
+are a set: linking twice is linking once).
 
-### Suche
+### Search
 
-Strg+K findet Seiten, Nachrichten und Tickets zusammen (`GET /api/search`, Typ
-`ticket`: Treffer mit Schlüssel, Titel, Status, Bereich und Ausschnitt aus der
-Beschreibung). Eine Eingabe wie `HC-42`, `hc-42` oder `42` stellt das sichtbare Ticket
-mit dieser Nummer an den Anfang. Gesucht wird in Titel und Beschreibung (Deutsch und
-ohne Sprachregeln), nur in Bereichen, deren Tickets man lesen darf, im selben
-SQL-Ausdruck. Die Ticket-Liste hat dazu ihr eigenes Textfeld.
+Ctrl+K finds pages, messages and tickets together (`GET /api/search`, type `ticket`:
+hits with key, title, status, space and an excerpt from the description). An input
+such as `HC-42`, `hc-42` or `42` puts the visible ticket with that number first. Title
+and description are searched (German and without language rules), only in spaces whose
+tickets you may read, in the same SQL expression. The ticket list has its own text
+field for this as well.
 
-### Über `/mcp` (seit M8)
+### Over `/mcp` (since M8)
 
-Externe KI-Clients (Claude Code, Codex) lesen Tickets mit einem Zugangstoken über
-`/mcp` (`read_ticket`, `search_tickets`, `search`) und legen mit einem `write`-Token an,
-kommentieren, verknüpfen Seiten und setzen den Status höchstens bis zur Kategorie
-„Prüfung“; „erledigt“ und „verworfen“ setzt immer ein Mensch. Es gelten die Rechte der
-Person, der Umfang des Tokens und die KI-Richtlinie; ein unsichtbares Ticket antwortet
-wie ein unbekanntes. Was ein Token schreibt, trägt seinen Namen (`via_token`) am Ticket
-und an den Systemeinträgen des Threads. Einrichten, Werkzeuge und Grenzen:
-[`MCP.md`](MCP.md#der-endpunkt-mcp).
+External AI clients (Claude Code, Codex) read tickets with an access token over `/mcp`
+(`read_ticket`, `search_tickets`, `search`) and, with a `write` token, create, comment,
+link pages and set the status at most up to the category "In review"; "done" and
+"cancelled" are always set by a person. The person's rights, the token's scope and the
+AI policy apply; an invisible ticket answers like an unknown one. What a token writes
+carries its name (`via_token`) on the ticket and on the thread's system entries. Setup,
+tools and limits: [`MCP.md`](MCP.md#the-endpoint-mcp).
 
-### Grenzen
+### Limits
 
-| Was | Grenze |
+| What | Limit |
 |---|---|
-| Titel | 1 bis 200 Zeichen |
-| Beschreibung | höchstens 100.000 Zeichen Markdown (derselbe sichere Renderer wie bei Nachrichten) |
-| Status je Bereich | höchstens 20, Name 1 bis 40 Zeichen |
-| Tags je Ticket | höchstens 20 |
-| verknüpfte Seiten je Ticket | höchstens 50 |
-| Listen | `limit` höchstens 100, weiter mit `cursor`; Board je Spalte ebenso |
-| Hierarchie | höchstens drei Ebenen (Epic, Story, Aufgabe oder Fehler) |
-| Karten je Nachricht | höchstens drei |
-| Sprint | Name 1 bis 80 Zeichen, Ziel höchstens 500; je Bereich höchstens ein laufender |
-| Daily-Ansicht | höchstens 100 Personenzeilen, je Zelle zuerst 20 Karten (`limit` höchstens 20, sonst 422) |
-| Mein Board | je Spalte zuerst 50 Karten; „Erledigt“ nur die letzten 14 Tage |
+| Title | 1 to 200 characters |
+| Description | at most 100,000 characters of Markdown (the same safe renderer as for messages) |
+| Statuses per space | at most 20, name 1 to 40 characters |
+| Tags per ticket | at most 20 |
+| Linked pages per ticket | at most 50 |
+| Lists | `limit` at most 100, onward with `cursor`; the board per column likewise |
+| Hierarchy | at most three levels (epic, story, task or bug) |
+| Cards per message | at most three |
+| Sprint | name 1 to 80 characters, goal at most 500; at most one running per space |
+| Daily view | at most 100 person rows, per cell first 20 cards (`limit` at most 20, otherwise 422) |
+| My board | per column first 50 cards; "Done" only the last 14 days |
 
-### Bekannte Grenzen
+### Known limits
 
-- **Verknüpfte Seiten zählen auch unsichtbare** (Review M4 P6): Die Grenze von 50
-  Seiten je Ticket gilt für alle Verknüpfungen. Wer nur einen Teil der Seiten sehen
-  darf, bekommt beim Verknüpfen 422 `ticket.too_many_pages`, obwohl die Liste weniger
-  zeigt, und erfährt so, wie viele Verknüpfungen er nicht sieht. Das verrät keine Seite
-  (Titel und IDs unsichtbarer Seiten erscheinen nirgends, auch nicht in den
-  Systemmeldungen), nur ihre Anzahl; die Diskussion zeigt die unbenannten Einträge
-  „Seite verknüpft“ ohnehin.
-- **Liste und Board lesen alle sichtbaren Tickets des Bereichs** (Review M4 P8): Die
-  Standardsortierung der Liste (`updated`), `due` und `priority` sowie die Zähler und
-  die Spalten des Boards gehen je Aufruf über alle Tickets der sichtbaren Bereiche und
-  sortieren dann (gemessen bei 12.006 Tickets in einem Bereich: Liste 23–46 ms, Board
-  51–64 ms im Median, 3 bis 7 Abfragen je Aufruf). Nur `sort=number`, `parent`, die
-  Suche nach dem Schlüssel und die Volltextsuche nutzen einen Index für Reihenfolge oder
-  Treffer. Der Aufwand wächst linear; bei etwa zehnmal so vielen Tickets je Bereich
-  braucht die Liste einen Index je Sortierung und das Board eine günstigere erste Seite.
+- **Linked pages also count invisible ones** (review M4 P6): the limit of 50 pages per
+  ticket applies to all links. Whoever may see only some of the pages gets 422
+  `ticket.too_many_pages` when linking, although the list shows fewer, and so learns
+  how many links they do not see. This reveals no page (titles and ids of invisible
+  pages appear nowhere, not even in the system messages), only their number; the
+  discussion shows the unnamed entries "linked a page" anyway.
+- **List and board read all visible tickets of the space** (review M4 P8): the list's
+  default sorting (`updated`), `due` and `priority` as well as the counters and the
+  board's columns go over all tickets of the visible spaces on every request and then
+  sort (measured with 12,006 tickets in one space: list 23–46 ms, board 51–64 ms
+  median, 3 to 7 queries per request). Only `sort=number`, `parent`, the search by key
+  and full-text search use an index for order or hits. The effort grows linearly; with
+  about ten times as many tickets per space the list needs an index per sorting and the
+  board a cheaper first page.
 
-- **Ein wieder geöffnetes Ticket geht in den Vorrat, nicht in den laufenden Sprint**:
-  Wer es im laufenden Sprint haben will, legt es dort hinein.
-- **Die Daily-Ansicht ist groß:** Sie liefert je Zelle die ersten 20 Karten aller
-  Personen auf einmal. Bei 21 Personen und 3.000 Tickets im Sprint sind das 1,4 MB und
-  rund 0,2 s je Aufruf, unter zehn gleichzeitigen Aufrufen gut 2 s
-  ([Steckbrief](STECKBRIEF.md#sprints-und-boards-m4b)). Jedes Ticket-Ereignis des
-  Bereichs lädt sie bei allen neu, die sie offen haben. Die Karten tragen keine
-  Beschreibung (die Datenbank liefert sie dafür nicht); die API sendet JSON ungepackt,
-  ein Proxy mit gzip verkleinert die Antwort deutlich.
-- **„Seit dem letzten Arbeitstag“ in UTC, Montag bis Freitag:** Ohne Zeitzone der
-  Organisation beginnt der Tag um 0 Uhr UTC (in Deutschland 1 oder 2 Uhr), Feiertage
-  kennt die Regel nicht.
+- **A reopened ticket goes into the backlog, not into the running sprint**: whoever
+  wants it in the running sprint puts it there.
+- **The daily view is large:** it delivers the first 20 cards per cell for all people
+  at once. With 21 people and 3,000 tickets in the sprint that is 1.4 MB and about
+  0.2 s per request, a good 2 s under ten simultaneous requests
+  ([fact sheet](STECKBRIEF.md#sprints-und-boards-m4b) (German)). Every ticket event of
+  the space reloads it for everyone who has it open. The cards carry no description
+  (the database does not deliver it for this); the API sends JSON uncompressed, a proxy
+  with gzip makes the response much smaller.
+- **"Since the last working day" in UTC, Monday to Friday:** without an organisation
+  time zone the day begins at 0:00 UTC (1 or 2 a.m. in Germany), and the rule knows no
+  public holidays.
 
-### Was es noch nicht gibt
+### What does not exist yet
 
-- Agenten als Zugewiesene, Abnahmekriterien als Pflichtabschnitt, die Sperre von
-  `done`/`cancelled` für Agenten und den Verbrauch je Ticket (M6); Tags als Auslöser
-  (M7); die Abholung von Tickets durch externe Agenten (M8).
-- Zu Sprints (M4b): Schätzung oder Aufwandspunkte, eine Burndown-Kurve, ein Kalender,
-  Sprints über mehrere Bereiche, Löschen eines Sprints, Ändern von Name und Zeitraum in
-  der Oberfläche (die API kann es), ein bereichsübergreifendes Board einer anderen Person.
-- Ein einstellbares Präfix (fest `HC`), Nummern je Bereich, Verschieben zwischen
-  Bereichen, endgültiges Löschen, Handsortierung, erlaubte Statusübergänge,
-  Beobachterlisten, Anhänge an Tickets, Vorlagen, Massenbearbeitung, Benachrichtigung
-  per E-Mail.
-- Eine eigene Ticket-Ansicht je Bereich in der Seitenleiste gibt es nicht; Board und
-  Epics sind Reiter des Bereichs, die Liste filtert nach Bereich.
+- Agents as assignees, acceptance criteria as a required section, the lock on
+  `done`/`cancelled` for agents and usage per ticket (M6); tags as triggers (M7); the
+  pick-up of tickets by external agents (M8).
+- For sprints (M4b): estimates or story points, a burndown chart, a calendar, sprints
+  across several spaces, deleting a sprint, changing name and period in the interface
+  (the API can do it), a cross-space board of another person.
+- A configurable prefix (fixed `HC`), numbers per space, moving between spaces,
+  deleting for good, sorting by hand, allowed status transitions, watcher lists,
+  attachments on tickets, templates, bulk editing, notification by e-mail.
+- There is no ticket view of its own per space in the sidebar; board and epics are tabs
+  of the space, and the list filters by space.
 
-## Betrieb
+## Operation
 
-### Ereignisse und Worker
+### Events and worker
 
-Jede Änderung an einem Ticket schreibt in ihrer Transaktion genau ein Ereignis in die
-Outbox: `ticket.created` oder `ticket.updated`. Es trägt nur Kennungen: das Ticket, seine
-Diskussion, die Namen der geänderten Felder und für Status, Zuweisung, Priorität, Art,
-übergeordnetes Ticket, Fälligkeit und Seite den alten und neuen Wert als ID,
-Aufzählungswert oder Datum; nie Titel oder Beschreibung. Der Worker verteilt es an drei
-Handler:
+Every change to a ticket writes exactly one event into the outbox in its transaction:
+`ticket.created` or `ticket.updated`. It carries only ids: the ticket, its discussion,
+the names of the changed fields and, for status, assignment, priority, kind, parent
+ticket, due date and page, the old and new value as an id, enum value or date; never
+title or description. The worker distributes it to three handlers:
 
-| Handler | tut |
+| Handler | does |
 |---|---|
-| `ticket_timeline` | schreibt die Systemmeldungen in die Diskussion (je Feld eine, idempotent über eine aus Ereignis und Feld abgeleitete `client_id`) |
-| `notify_on_ticket` | schreibt die Benachrichtigung `assignment` |
-| `publish_live` | sendet `ticket.created`/`ticket.updated` (nur IDs) an alle Verbindungen, deren Person Tickets des Bereichs sehen darf |
+| `ticket_timeline` | writes the system messages into the discussion (one per field, idempotent through a `client_id` derived from event and field) |
+| `notify_on_ticket` | writes the notification `assignment` |
+| `publish_live` | sends `ticket.created`/`ticket.updated` (ids only) to all connections whose person may see the space's tickets |
 
-Jede Systemmeldung ist ihrerseits ein `message.created`-Ereignis (Live-Zustellung,
-`notify_on_message`). Ein angelegtes Ticket mit Zuweisung ergibt also drei Ereignisse.
+Each system message is in turn a `message.created` event (live delivery,
+`notify_on_message`). A ticket created with an assignment therefore produces three
+events.
 
-**Sprints (M4b):** Anlegen, Ändern, Starten und Abschließen schreiben je ein Ereignis
-`sprint.created`, `sprint.updated`, `sprint.started` oder `sprint.closed` (nur Kennungen
-und Feldnamen); `publish_live` sendet daraus `sprint.changed` mit `space_id` und
-`sprint_id` an alle Verbindungen, deren Person Tickets des Bereichs sehen darf. Der
-Wechsel des Sprints eines Tickets ist ein gewöhnliches `ticket.updated` mit dem Feld
-`sprint` (alte und neue Sprint-ID). **Das Abschließen** verschiebt alle unerledigten
-Tickets in einer Transaktion und schreibt dabei **ein `ticket.updated` je verschobenem
-Ticket** (und daraus je eine Systemmeldung, also ein `message.created`). Die Handler
-arbeiten in eigenen Bahnen: Die Systemmeldungen eines großen Abschlusses halten
-Erwähnungen, Benachrichtigungen und Live-Ereignisse anderer Handler nicht auf. Gemessen
-(siehe [`docs/STECKBRIEF.md`](STECKBRIEF.md#sprints-und-boards-m4b)): Ein Abschluss mit
-1.782 verschobenen Tickets dauerte 2,9 s (seit der Nachbesserung schreibt er die
-Ereignisse in einem INSERT: 2.000 verschobene Tickets 0,2 s statt 3,1 s, im Test
-gemessen); ein Worker hatte die rund 3.570 Ereignisse
-8,5 s danach verteilt. Eine Erwähnung kam in dieser Zeit nach 0,2 s an, die erste
-Systemmeldung eines gleichzeitig angelegten Tickets erst nach knapp 8 s (dieselbe Bahn).
-Ohne laufenden Worker geht nichts verloren, aber Systemmeldungen, Zuweisungs-
-Benachrichtigungen und Live-Aktualisierungen bleiben aus, bis er läuft. Die Metrik
-`herd_outbox_dispatch_total{handler="ticket_timeline",result="ok"}` zeigt, dass er
-Tickets verarbeitet; `smoke.sh` prüft genau das (Ticket anlegen, Status ändern, beide
-Systemmeldungen in der Diskussion).
+**Sprints (M4b):** creating, changing, starting and closing each write one event
+`sprint.created`, `sprint.updated`, `sprint.started` or `sprint.closed` (only ids and
+field names); from it `publish_live` sends `sprint.changed` with `space_id` and
+`sprint_id` to all connections whose person may see the space's tickets. Changing a
+ticket's sprint is an ordinary `ticket.updated` with the field `sprint` (old and new
+sprint id). **Closing** moves all unfinished tickets in one transaction and writes **one
+`ticket.updated` per moved ticket** (and from it one system message each, that is one
+`message.created`). The handlers work in lanes of their own: the system messages of a
+large closing do not hold up mentions, notifications and live events of other handlers.
+Measured (see [`docs/STECKBRIEF.md`](STECKBRIEF.md#sprints-und-boards-m4b) (German)): a
+closing with 1,782 moved tickets took 2.9 s (since the fix it writes the events in one
+INSERT: 2,000 moved tickets in 0.2 s instead of 3.1 s, measured in the test); one worker
+had distributed the roughly 3,570 events 8.5 s later. A mention arrived after 0.2 s
+during this time, the first system message of a ticket created at the same time only
+after almost 8 s (the same lane). Without a running worker nothing is lost, but system
+messages, assignment notifications and live updates do not appear until it runs. The
+metric `herd_outbox_dispatch_total{handler="ticket_timeline",result="ok"}` shows that
+it processes tickets; `smoke.sh` checks exactly that (create a ticket, change the
+status, both system messages in the discussion).
 
-**Kapazität** (gemessen, siehe [`docs/STECKBRIEF.md`](STECKBRIEF.md#tickets-m4)):
-Seit jeder Handler eine eigene Bahn hat (Review M4 P3), schafft ein eigener
-Worker-Prozess hier gut 400 Ereignisse je Sekunde (vorher rund 90), zwei rund 700. Das ist mehr, als die API an Anlagen erzeugt (60 Tickets je Sekunde ergeben gut
-130 Ereignisse). Hängt ein Handler (etwa an einer Sperre), arbeiten die anderen weiter.
-In `HERD_ROLE=all` teilen sich API und Worker einen Prozess und dessen CPU; dort holt
-der Worker unter Dauerlast langsamer auf (`herd_outbox_pending`, Alarm
-`HerdOutboxBacklog`).
+**Capacity** (measured, see [`docs/STECKBRIEF.md`](STECKBRIEF.md#tickets-m4) (German)):
+since every handler has a lane of its own (review M4 P3), a worker process of its own
+manages a good 400 events per second here (before, about 90), two about 700. That is
+more than the API produces in creations (60 tickets per second give a good 130 events).
+If one handler hangs (for instance on a lock), the others carry on. In `HERD_ROLE=all`
+API and worker share one process and its CPU; there the worker catches up more slowly
+under sustained load (`herd_outbox_pending`, alert `HerdOutboxBacklog`).
 
-### Daten und Migrationen
+### Data and migrations
 
-- Tabellen: `work_item` (die Tickets, mit `search_tsv`), `ticket_status`,
-  `ticket_counter` (eine Zeile je Organisation; zwei gleichzeitige Anlagen warten kurz
-  aufeinander, Nummern werden nie doppelt vergeben), `ticket_page_link`; die
-  Diskussion ist ein Gespräch der Art `thread_ticket`, Tags stehen in `tagging`.
-- Die Migrationen von M4 erweitern nur (der Code von M3 läuft gegen das Schema von M4).
-  Die fünf Standardstatus legt ein Trigger beim Anlegen eines Bereichs an, auch wenn der
-  Bereich von einer älteren Version angelegt wird; die Migration hat sie für bestehende
-  Bereiche nachgetragen.
-- Ein Trigger hält übergeordnetes Ticket und Status im Bereich des Tickets, ein zweiter
-  (`work_item_hierarchy`, Review M4 P7) die Hierarchie: kein Ticket unter sich selbst,
-  nur erlaubte Arten übereinander, keine Änderung von Art oder Bereich, zu der die
-  Kinder nicht passen (SQLSTATE `23514`, Meldungen `work_item_parent_self`,
+- Tables: `work_item` (the tickets, with `search_tsv`), `ticket_status`,
+  `ticket_counter` (one row per organisation; two simultaneous creations wait briefly
+  for each other, numbers are never given out twice), `ticket_page_link`; the
+  discussion is a conversation of the kind `thread_ticket`, tags are in `tagging`.
+- The migrations of M4 only expand (the code of M3 runs against the schema of M4). A
+  trigger creates the five default statuses when a space is created, even if an older
+  version creates the space; the migration added them for existing spaces.
+- One trigger keeps the parent ticket and status within the ticket's space, a second
+  (`work_item_hierarchy`, review M4 P7) the hierarchy: no ticket below itself, only
+  allowed kinds above each other, no change of kind or space that the children do not
+  fit (SQLSTATE `23514`, messages `work_item_parent_self`,
   `work_item_parent_other_space`, `work_item_parent_kind`,
-  `work_item_children_do_not_fit`). Er liest das übergeordnete Ticket `FOR SHARE`, wie
-  der Dienst.
+  `work_item_children_do_not_fit`). It reads the parent ticket `FOR SHARE`, as the
+  service does.
 - Audit: `ticket.created`, `ticket.assigned`, `ticket.cancelled`, `ticket.tags_set`,
-  `ticket_status.created`, `ticket_status.updated`, `ticket_status.deleted`. Andere
-  Feldänderungen stehen in der Diskussion, nicht im Audit.
-- Neue Einstellungen (`HERD_*`) bringt M4 nicht mit.
-- **M4b** fügt zwei Migrationen hinzu, beide nur erweiternd (der Code von M4 läuft gegen
-  das neue Schema): Tabelle `sprint` mit dem eindeutigen Teilindex
-  `uq_sprint_space_id_active` (höchstens ein aktiver Sprint je Bereich) und der Bedingung,
-  dass nur und immer ein abgeschlossener Sprint eine Bilanz hat; `work_item.sprint_id`
-  mit dem Fremdschlüssel `(sprint_id, space_id)` auf den Sprint desselben Bereichs;
-  `work_item.status_changed_at`, gesetzt vom Trigger `work_item_status_changed_at` bei
-  jedem Wechsel von `status_id` (auch durch ältere Versionen und beim Löschen eines
-  Status mit Ersatz), für bestehende Tickets aus der letzten Systemmeldung zum Status
-  nachgetragen. Sperren: erst Sprints, dann Tickets; der Abschluss eines Sprints nimmt
-  dazwischen die Status-Sperre des Bereichs (Sprint → Status des Bereichs → Tickets), die
-  auch das Löschen eines Status hält, damit beide nie gleichzeitig Tickets sperren. Ein
-  Deadlock der Datenbank (40P01) würde als 500 beantwortet; eine Zuordnung auf eine
-  wiederholbare Antwort gibt es nicht. Audit: `sprint.created`,
-  `sprint.started`, `sprint.closed` (mit Ziel der unerledigten Tickets und Bilanz).
-  Keine neuen Einstellungen.
+  `ticket_status.created`, `ticket_status.updated`, `ticket_status.deleted`. Other field
+  changes are in the discussion, not in the audit.
+- M4 brings no new settings (`HERD_*`).
+- **M4b** adds two migrations, both only expanding (the code of M4 runs against the new
+  schema): table `sprint` with the unique partial index `uq_sprint_space_id_active` (at
+  most one active sprint per space) and the condition that only and always a closed
+  sprint has a tally; `work_item.sprint_id` with the foreign key `(sprint_id, space_id)`
+  to the sprint of the same space; `work_item.status_changed_at`, set by the trigger
+  `work_item_status_changed_at` on every change of `status_id` (also by older versions
+  and when a status is deleted with a replacement), filled in for existing tickets from
+  the last system message about the status. Locks: first sprints, then tickets; closing
+  a sprint takes the space's status lock in between (sprint → the space's statuses →
+  tickets), which deleting a status also holds, so that both never lock tickets at the
+  same time. A database deadlock (40P01) would be answered as 500; there is no mapping
+  to a retryable answer. Audit: `sprint.created`, `sprint.started`, `sprint.closed`
+  (with the destination of the unfinished tickets and the tally). No new settings.
 
-### Woran man Probleme erkennt
+### How to recognise problems
 
-- Ein Ticket ohne Systemmeldungen in der Diskussion: Der Worker läuft nicht oder hängt
-  zurück (`herd_outbox_pending`, `herd_outbox_oldest_pending_seconds`, `/ready` des
-  Workers).
-- 409 `ticket.version_conflict` häufen sich: mehrere Personen oder Skripte ändern
-  dieselben Tickets; Skripte sollten vor jeder Änderung neu lesen.
-- 422 `ticket.assignee_invalid` beim Zuweisen: Die Person darf den Bereich nicht lesen
-  (oder es gibt sie nicht; die API unterscheidet das absichtlich nicht).
+- A ticket without system messages in the discussion: the worker is not running or is
+  falling behind (`herd_outbox_pending`, `herd_outbox_oldest_pending_seconds`, the
+  worker's `/ready`).
+- 409 `ticket.version_conflict` piles up: several people or scripts change the same
+  tickets; scripts should read again before every change.
+- 422 `ticket.assignee_invalid` when assigning: the person may not read the space (or
+  does not exist; the API deliberately does not distinguish this).

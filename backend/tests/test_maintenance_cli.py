@@ -1,5 +1,5 @@
 """`python -m app.ops maintenance status|off` (plan M9 task 12): the way out when a
-replace stopped after the swap and left maintenance on (`docs/SICHERUNG.md`)."""
+replace stopped after the swap and left maintenance on (`docs/BACKUP.md`)."""
 
 from datetime import UTC, datetime
 

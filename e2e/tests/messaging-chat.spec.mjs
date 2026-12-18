@@ -39,7 +39,7 @@ test("two people in a channel see each other's messages, reactions and replies l
   const room = await channel(anna, space.id, "projekt");
   const a = await openLive(anna, `/c/${room.id}`);
   const b = await openLive(ben, `/c/${room.id}`);
-  await expect(b.getByText("Noch keine Nachrichten. Schreib die erste!")).toBeVisible();
+  await expect(b.getByText("Noch keine Nachrichten. Schreib die erste.")).toBeVisible();
 
   await send(a, "Nachricht an #projekt", "Hallo Ben, der Plan steht.");
   const fromAnna = message(b, "anna", "Hallo Ben, der Plan steht.");

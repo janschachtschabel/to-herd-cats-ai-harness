@@ -1,0 +1,85 @@
+# The documentation website on GitHub Pages (plan zweisprachige Doku, decision 10):
+# English at the site's root, German under /de/, built from the repository's Markdown by
+# docs/site/build.py with the pinned tools of docs/site/requirements.txt. A pull request
+# that touches the documents builds the site only; a push to main also publishes it.
+# Pages must be set to "GitHub Actions" in the repository's settings (Settings → Pages →
+# Source). Actions are pinned by commit, as in ci.yml.
+name: Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "README.md"
+      - "README.de.md"
+      - "docs/**"
+      - "deploy/helm/to-herd-cats-ai/README.md"
+      - "deploy/helm/to-herd-cats-ai/README.de.md"
+      - ".github/workflows/pages.yml"
+  pull_request:
+    paths:
+      - "README.md"
+      - "README.de.md"
+      - "docs/**"
+      - "deploy/helm/to-herd-cats-ai/README.md"
+      - "deploy/helm/to-herd-cats-ai/README.de.md"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Install the site's tools (pinned with hashes)
+        run: python -m pip install --require-hashes --no-deps -r docs/site/requirements.txt
+      - name: Build the site
+        env:
+          NO_MKDOCS_2_WARNING: "1"
+        run: python docs/site/build.py --out _site
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: _site
+
+  deploy:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      # Until Pages publishes from Actions, the site is built but not published, with a
+      # warning instead of a failed run.
+      - id: enabled
+        name: Ask whether Pages publishes from GitHub Actions
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          kind="$(gh api "repos/${GITHUB_REPOSITORY}/pages" --jq .build_type 2>/dev/null || true)"
+          if [ "$kind" = "workflow" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::GitHub Pages is not set to GitHub Actions (Settings, Pages, Source): the site was built, not published."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          fi
+      - id: deployment
+        if: steps.enabled.outputs.ready == 'true'
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

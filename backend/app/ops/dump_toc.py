@@ -21,7 +21,7 @@ table) and each entry judged:
 
 The restore then gets exactly the entries judged restorable (`--use-list`), from an
 in-memory file (no scratch file on disk). An entry's text is still the archive's: an
-uploaded archive is trusted like the operator's shell (docs/SICHERUNG.md); the other
+uploaded archive is trusted like the operator's shell (docs/BACKUP.md); the other
 layers are psql's `\\restrict` (`pgtools.restrict_capable`) and the swap's check that
 its transaction is still its own.
 """

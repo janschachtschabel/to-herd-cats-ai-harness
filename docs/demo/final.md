@@ -109,6 +109,8 @@ Vitest-Tests (262 Dateien, 1.399 Tests), `build`; die Browsertests der berührte
 
 ## Bilder in den Dokumenten
 
-Neun Bilder aus Lauf 10 liegen in `docs/bilder/` und stehen in `README.md` (das Board,
+Neun Bilder aus Lauf 10 lagen in `docs/bilder/` und standen in `README.md` (das Board,
 die geladenen Demo-Daten) und `docs/BENUTZUNG.md` (Seite, Kanal, Aktivität, Ticket,
-Kalender, Termin, Agenten).
+Kalender, Termin, Agenten). Seit dem Rundgang in Bildern (Plan zweisprachige Doku,
+Task 8) zeigen beide Dokumente dessen Bilder aus `docs/images/tour/`; `docs/bilder/` ist
+entfernt.
