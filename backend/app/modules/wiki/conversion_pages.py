@@ -12,8 +12,9 @@ made a draft page, a copy at that moment; the file stays where it is.
   (bidi controls dropped, C0/C1 controls and line or paragraph separators as spaces,
   white space folded, at most 200 characters; joiners, variation selectors and emoji
   kept; nothing left 422 `attachment.title_invalid`), locked for AI when the
-  file or its page is (the lock follows the content, as M11 I8). Two calls make two
-  pages (the slug gets a suffix).
+  file or its page is or its space's AI policy is `none` (the lock follows the
+  content, as M11 I8; fail closed, review M5 RA4-4), read after the target's tree
+  lock (RA4-5). Two calls make two pages (the slug gets a suffix).
 - Audit `attachment.taken_over` on the attachment: the new page's id, its space and
   the lock; never the file's name or text (U1). The page's own `page.created` audit
   names its path, as for every page."""
@@ -30,6 +31,7 @@ from app.modules.wiki.conversion_models import ConversionState
 from app.modules.wiki.conversions import ConversionService, reach
 from app.modules.wiki.models import MAX_TITLE_CHARS, Page, VersionSource
 from app.modules.wiki.service import PageService
+from app.modules.wiki.siblings import Siblings
 
 TAKEN_OVER = "attachment.taken_over"
 
@@ -85,21 +87,27 @@ class AsPage:
         title: str | None,
     ) -> tuple[Page, bool]:
         """The new draft and whether it holds less than the file (`truncated`)."""
-        attachment, source = await reach(self.session, actor, attachment_id)
+        attachment, _ = await reach(self.session, actor, attachment_id)
         await require(self.session, actor, Action.PAGE_CREATE, space_id)
         named = cleaned_title(title if title is not None else title_from(attachment.filename))
         conversions = ConversionService(self.session)
         row = await conversions.row(attachment_id, text=True)
         if row.state != ConversionState.DONE or row.markdown is None:
             raise Conflict(code="attachment.not_converted", details={"state": row.state})
-        locked = attachment.no_ai or source.no_ai
-        page = await PageService(self.session).create(
+        pages = PageService(self.session)
+        siblings = Siblings()
+        await siblings.lock(pages.repo(actor), space_id)
+        # Read after the tree lock, as committed now (review M5 RA4-5); fail closed:
+        # the file, its page or its space's policy (RA4-4).
+        locked = await conversions.rows.source_locked(attachment.id)
+        page = await pages.create(
             actor,
             space_id,
             parent_id,
             named,
             row.markdown,
             source=VersionSource.IMPORT,
+            siblings=siblings,
             no_ai=locked,
         )
         details = {"page_id": str(page.id), "space_id": str(space_id), "no_ai": locked}
