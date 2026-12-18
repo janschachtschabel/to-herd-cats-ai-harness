@@ -14,9 +14,9 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import undefer
 
-from app.modules.wiki.conversion_models import AttachmentConversion, ConversionState
 from app.modules.ai.models import AiPolicy
 from app.modules.spaces.models import Space
+from app.modules.wiki.conversion_models import AttachmentConversion, ConversionState
 from app.modules.wiki.models import Attachment, Page
 
 
