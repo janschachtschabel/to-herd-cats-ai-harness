@@ -10,9 +10,10 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
-from app.modules.drive import tables, takeover
+from app.modules.conversion import tables
+from app.modules.drive import takeover
 from app.modules.drive.client import DriveClient
-from app.modules.drive.texts import Markdown
+from app.modules.conversion.texts import Markdown
 from app.modules.spaces.models import SpaceKind, SpaceRole
 from tests.factories_dms import People
 from tests.factories_drive import LINKS, LinkedFile, linked_file, target_links
@@ -193,8 +194,9 @@ async def test_a_pdf_answers_conversion_unavailable_until_a_converter_is_registe
     r = await take(people, link, linked_file.space.id)
     assert (r.status_code, r.json()["error"]["code"]) == (422, "drive.conversion_unavailable")
     assert len(drive_google.state.requests()) == before  # judged before Google is asked
-    monkeypatch.setattr(takeover, "CONVERTERS", dict(takeover.CONVERTERS))
-    takeover.register("application/pdf", lambda data: Markdown(f"{len(data)} Bytes", False))
+    # the shared register (plan M5 rest, decision 1), given back after the test
+    converter = lambda data: Markdown(f"{len(data)} Bytes", False)  # noqa: E731
+    monkeypatch.setitem(takeover.CONVERTERS, "application/pdf", converter)
     r = await take(people, link, linked_file.space.id)
     assert r.status_code == 201, r.text
     assert r.json()["page"]["content_md"] == "11 Bytes"

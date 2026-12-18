@@ -1,8 +1,10 @@
-"""A Drive file's text as a page's Markdown (plan M11 decision 10, task 6), pure: the
-converters `takeover.CONVERTERS` holds for text, Markdown and HTML (Google Slides come
-as text, Google Docs as Markdown). Each takes the bytes Google gave (UTF-8, a bad
-sequence as U+FFFD, a byte order mark dropped) and gives `Markdown(text, truncated)`
-of at most `MAX_CHARS` characters (a page's `MAX_CONTENT_CHARS`), cut at a line's end.
+"""A file's text as a page's Markdown (plan M11 decision 10, task 6; moved from `drive`
+by plan M5 rest, decision 1), pure: the converters `registry.CONVERTERS` holds for
+text, Markdown and HTML (Google Slides come as text, Google Docs as Markdown). Each
+takes the file's bytes (UTF-8, a bad sequence as U+FFFD, a byte order mark dropped) and
+gives `Markdown(text, truncated)` of at most `MAX_CHARS` characters (a page's
+`wiki.models.MAX_CONTENT_CHARS`, written here so the module imports no database
+model), cut at a line's end.
 
 - Markdown stays Markdown, cleaned (`html_writer.clean`: no NUL, no control character
   but tab and line feed, U+2028/2029 as line feeds), without reference definitions of
@@ -21,9 +23,8 @@ from typing import NamedTuple
 
 from app.core.html_text import to_markdown
 from app.core.html_writer import clean, markdown_text
-from app.modules.wiki.models import MAX_CONTENT_CHARS
 
-MAX_CHARS = MAX_CONTENT_CHARS
+MAX_CHARS = 200_000  # a page's `MAX_CONTENT_CHARS` (`tests/test_conversion_registry.py`)
 _DATA_REFERENCE = re.compile(r"^ {0,3}\[[^\]\n]{1,999}\]:[ \t]*<?data:", re.IGNORECASE)
 # What acts only at a line's start once inline marks are escaped: a list's bullet, a
 # setext underline or rule, an ordered list's number and delimiter.

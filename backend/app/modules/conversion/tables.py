@@ -1,5 +1,6 @@
-"""A spreadsheet as a page's table (plan M11 decision 10, task 6), pure: Google's CSV
-export of a Sheets file (its first sheet) as one Markdown table, the first row its
+"""A spreadsheet as a page's table (plan M11 decision 10, task 6; moved from `drive` by
+plan M5 rest, decision 1), pure: a CSV file or Google's CSV export of a Sheets file
+(its first sheet) as one Markdown table, the first row its
 head, at most `MAX_ROWS` (500) rows below it and `MAX_COLUMNS` (50) columns; each cell
 cleaned and escaped (`html_writer.markdown_text`: `|` too), a line break in a cell a
 space. More rows or columns, a field beyond the reader's size or text the CSV reader
@@ -9,7 +10,7 @@ import csv
 import io
 
 from app.core.html_writer import markdown_text
-from app.modules.drive.texts import Markdown, cut, decoded
+from app.modules.conversion.texts import Markdown, cut, decoded
 
 MAX_ROWS = 500
 MAX_COLUMNS = 50
