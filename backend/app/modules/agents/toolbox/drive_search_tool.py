@@ -23,9 +23,8 @@ from app.modules.agents.toolbox.drive_tools import (
     drive_of,
     mime_of,
     note,
-    shown,
-    within,
 )
+from app.modules.agents.toolbox.shown import shown, within
 from app.modules.drive import agent_reading, ids, locks
 from app.modules.drive.agent_access import MAX_LINKS, Via
 from app.modules.drive.agent_reading import Searched

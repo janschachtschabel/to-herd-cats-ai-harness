@@ -4979,8 +4979,8 @@ export interface paths {
         };
         /**
          * Search
-         * @description Pages, messages and tickets the caller may see, best first; empty `q` gives an
-         *     empty list. Tags narrow to pages and tickets.
+         * @description Pages, messages, tickets and converted files the caller may see, best first;
+         *     empty `q` gives an empty list. Tags narrow to pages and tickets.
          */
         get: operations["search_api_search_get"];
         put?: never;
@@ -9977,6 +9977,44 @@ export interface components {
             tools_major: number | null;
         };
         /**
+         * FileHitOut
+         * @description A converted file on a page (`id`: the attachment's; it opens on `page_id`).
+         *     Seen exactly as its page; `snippet` (from the file's text, never its name) and
+         *     `score` as for pages.
+         */
+        FileHitOut: {
+            /** Filename */
+            filename: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Page Id
+             * Format: uuid
+             */
+            page_id: string;
+            /** Page Title */
+            page_title: string;
+            /** Score */
+            score: number;
+            /** Snippet */
+            snippet: string;
+            /**
+             * Space Id
+             * Format: uuid
+             */
+            space_id: string;
+            /** Space Name */
+            space_name: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "file";
+        };
+        /**
          * FiringOut
          * @description One term of the log: how it went, the run it started, whether a heartbeat's
          *     run answered `HEARTBEAT_OK` (nothing delivered).
@@ -13368,7 +13406,7 @@ export interface components {
          */
         SearchResults: {
             /** Items */
-            items: (components["schemas"]["PageHitOut"] | components["schemas"]["MessageHitOut"] | components["schemas"]["TicketHitOut"])[];
+            items: (components["schemas"]["PageHitOut"] | components["schemas"]["MessageHitOut"] | components["schemas"]["TicketHitOut"] | components["schemas"]["FileHitOut"])[];
             /** Next Cursor */
             next_cursor?: string | null;
         };
@@ -26184,7 +26222,7 @@ export interface operations {
                 space_id?: string | null;
                 /** @description only with every tag */
                 tag?: string[] | null;
-                /** @description what to find: page, message, ticket (comma-separated) */
+                /** @description what to find: page, message, ticket, file (comma-separated) */
                 types?: string;
             };
             header?: never;

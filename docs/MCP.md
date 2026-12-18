@@ -219,8 +219,9 @@ Mit jedem Token (lesend):
 
 | Werkzeug | Was es tut |
 |---|---|
-| `search` | Volltextsuche in Seiten und Tickets |
+| `search` | Volltextsuche in Seiten, Tickets und umgewandelten Dateien |
 | `read_page` | eine Seite (Markdown) nach ID |
+| `read_attachment` | den Text einer umgewandelten Datei an einer Seite nach ID, in Teilen (seit M5 Rest; wie `read_page`: nie an einem Entwurf, nie gesperrt, nur in den Bereichen des Tokens) |
 | `read_ticket` | ein Ticket nach Schlüssel (`HC-12`) |
 | `list_tree` | ohne `space_id` die lesbaren Bereiche, mit `space_id` dessen Seitenbaum |
 | `list_versions` | die Versionen einer Seite (ohne Inhalt; braucht wie für Personen `page.edit`, also ein `write`-Token) |

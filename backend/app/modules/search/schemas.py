@@ -12,6 +12,7 @@ from app.modules.search.service import AnyHit, SearchHit
 from app.modules.tickets.models import TicketKind, ticket_key
 from app.modules.tickets.schemas import StatusRef
 from app.modules.tickets.search import TicketHit
+from app.modules.wiki.file_search import FileHit
 
 
 class PageHitOut(BaseModel):
@@ -134,14 +135,47 @@ class TicketHitOut(BaseModel):
         )
 
 
-SearchHitOut = Annotated[PageHitOut | MessageHitOut | TicketHitOut, Field(discriminator="type")]
+class FileHitOut(BaseModel):
+    """A converted file on a page (`id`: the attachment's; it opens on `page_id`).
+    Seen exactly as its page; `snippet` (from the file's text, never its name) and
+    `score` as for pages."""
+
+    type: Literal["file"]
+    id: uuid.UUID
+    page_id: uuid.UUID
+    page_title: str
+    filename: str
+    space_id: uuid.UUID
+    space_name: str
+    snippet: str
+    score: float
+
+    @classmethod
+    def of(cls, hit: FileHit) -> "FileHitOut":
+        return cls(
+            type="file",
+            id=hit.id,
+            page_id=hit.page_id,
+            page_title=hit.page_title,
+            filename=hit.filename,
+            space_id=hit.space_id,
+            space_name=hit.space_name,
+            snippet=hit.snippet,
+            score=hit.score,
+        )
+
+
+AnyHitOut = PageHitOut | MessageHitOut | TicketHitOut | FileHitOut
+SearchHitOut = Annotated[AnyHitOut, Field(discriminator="type")]
 
 
 class SearchResults(Page[SearchHitOut]):
     """A page of hits of every kind, told apart by `type`."""
 
 
-def hit_out(hit: AnyHit) -> PageHitOut | MessageHitOut | TicketHitOut:
+def hit_out(hit: AnyHit) -> AnyHitOut:
+    if isinstance(hit, FileHit):
+        return FileHitOut.of(hit)
     if isinstance(hit, SearchHit):
         return PageHitOut.of(hit)
     if isinstance(hit, TicketHit):

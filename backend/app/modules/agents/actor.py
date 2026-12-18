@@ -52,7 +52,10 @@ class Reads:
     read and that file's chain of ids (`toolbox/drive_tools.note`, journaled
     `read.drive_links`/`read.drive_files`): a link gone or locked for AI since, or a
     file of the chain locked anywhere, blocks it as a page locked since does
-    (`ReadRepository.now`, review G2-1; no Google call)."""
+    (`ReadRepository.now`, review G2-1; no Google call).
+    `attachments`: the attachments whose converted text it read (`read_attachment`,
+    journaled `read.attachments`; their pages are in `pages`): one gone or locked for AI
+    since blocks it as a page does (plan M5 rest, task 5, U3)."""
 
     spaces: set[uuid.UUID] = field(default_factory=set)
     pages: set[uuid.UUID] = field(default_factory=set)
@@ -63,6 +66,7 @@ class Reads:
     outside: bool = False
     drive_links: set[uuid.UUID] = field(default_factory=set)
     drive_files: set[str] = field(default_factory=set)
+    attachments: set[uuid.UUID] = field(default_factory=set)
 
 
 async def run_actor(

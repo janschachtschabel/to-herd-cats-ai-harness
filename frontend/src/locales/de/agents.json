@@ -52,6 +52,7 @@
       "names": {
         "search": "Suchen",
         "read_page": "Seite lesen",
+        "read_attachment": "Datei lesen",
         "read_ticket": "Ticket lesen",
         "list_tree": "Seitenbaum ansehen",
         "list_versions": "Versionen ansehen",

@@ -394,8 +394,9 @@ oder `confirm` an und prüft die Freigabe vor jedem Aufruf neu (entzogen:
 
 | Werkzeug | Stufe | Wirkung | Was es tut |
 |---|---|---|---|
-| `search` | 1 | lesen | Volltext über Seiten und Tickets |
+| `search` | 1 | lesen | Volltext über Seiten, Tickets und umgewandelte Dateien (Dateien seit M5 Rest) |
 | `read_page`, `read_ticket` | 1 | lesen | eine Seite, ein Ticket |
+| `read_attachment` | 1 | lesen | Text einer umgewandelten Datei an einer Seite, in Teilen (seit M5 Rest, siehe „Dateien lesen“) |
 | `list_tree` | 1 | lesen | lesbare Bereiche; Seiten eines Bereichs nach Pfad (ohne Inhalt) |
 | `list_versions` | 1 | lesen | Versionen einer Seite (ohne Inhalt; nur mit `page.edit`) |
 | `search_tickets` | 1 | lesen | Tickets nach Text und Filtern |
@@ -557,6 +558,45 @@ angefasst (`event.private`), und was er nicht sieht, ist unbekannt.
   Kalenderschreibung, die ihre Freigabe braucht, fragt in `writing.effect`, bevor sie
   irgendetwas schreibt.
 
+#### Dateien lesen (seit M5 Rest)
+
+Ein lesendes Werkzeug der Stufe 1 (Plan `2026-12-18-m5-rest.md`, Task 5, Entscheidung
+10; `agents/toolbox/file_tools.py`, `wiki/file_reading.py`):
+
+- **`search`** findet auch Dateien an Seiten, deren Umwandlung fertig ist (eine Zeile
+  `- file id=<Datei-ID> name=… page=… page_id=… space=…` mit Ausschnitt). Gesucht wird
+  im Text der Datei (nur in dem Anfang, den der Suchindex fasst), nie im Dateinamen;
+  eine Datei erscheint nur, wo ihre Seite erscheinen würde (Rechte, Entwürfe wie bei
+  Seiten, Richtlinie für die Verbindung), nie gesperrt (`no_ai` an der Datei oder
+  ihrer Seite). Namen und Titel stehen in Anführungszeichen, auf 200 Zeichen gekürzt;
+  die Treffer enden, bevor das Ergebnis den Schnitt des Laufs (8.000 Zeichen)
+  erreicht, und eine Zeile nennt, wie viele nicht gezeigt sind (notiert wird nur, was
+  gezeigt ist). Eine Suche nur mit ausgeschlossenen Wörtern (`-wort`) findet keine
+  Datei.
+- **`read_attachment`** (`attachment_id` aus einem Treffer, `part` 1 bis 34): der
+  Markdown-Text der Datei, höchstens 200.000 Zeichen, in Teilen wie `read_drive_file`
+  (je höchstens 7.000 Zeichen, an einem Zeilenende auch etwas weniger, daher bis zu
+  34 Teile, jeder abrufbar; der Kopf nennt Dateiname und Seite, gekürzt wie bei
+  `search`, und den nächsten Teil, und passt mit dem Teil immer in den Schnitt),
+  gerahmt als `<untrusted source="file">`. Lesbar nur, wenn der Lauf die Seite lesen
+  dürfte (`PageReader.for_ai`) **und** KI die Datei lesen darf (`ai_readable`: Bereich
+  nicht `none`, weder Datei noch Seite gesperrt); sonst dieselbe Antwort wie für eine
+  unbekannte ID. Eine Datei ohne fertige Umwandlung antwortet ebenso, mit ihrem Zustand
+  („The file is not converted (queued)“). In einem `restricted`-Bereich liefert es den
+  Text wie `read_page`; der Lauf endet dann vor dem nächsten Modellaufruf mit
+  `policy_blocked`, wenn die Verbindung ihn nicht empfangen darf. Das gilt auch für
+  den Zustand einer nicht umgewandelten Datei und die Zahl ihrer Teile: notiert wird,
+  sobald die Datei gefunden ist (Review M5 RA5-1).
+- Notiert wie `read_page`: der Bereich, die Seite (ein Entwurf als Entwurf) und die
+  Datei (`Reads.attachments`, im Journal `read.attachments`, beim Fortsetzen wieder
+  gelesen, auch in `search_past_runs`). Wird die Datei oder ihre Seite danach für KI
+  gesperrt, gelöscht oder die Seite in den Papierkorb gelegt, endet der Lauf vor dem
+  nächsten Modellaufruf (`ReadRepository.now`), und frühere Läufe, die sie lasen, sind
+  kein Treffer von `search_past_runs` mehr.
+- Über `/mcp` auch angeboten ([`MCP.md`](MCP.md#werkzeuge)), nach den Regeln von
+  `read_page`. Nachweise: `tests/test_agent_file_tools.py`,
+  `tests/test_private_path_attachment_agents.py`, `tests/test_private_path_mcp_files.py`.
+
 #### Drive lesen (seit M11)
 
 Drei lesende Werkzeuge der Stufe 1 (Plan M11 Task 17, Entscheidungen 21 bis 23;
@@ -572,7 +612,7 @@ Verbindung er liest, `agents/toolbox/drive_tools.py`, `drive_search_tool.py`,
   20 Treffer, je mit `link_id` und `file_id` für `read_drive_file`. Einzeln verknüpfte
   Dateien durchsucht Drive nicht (wie die Suche der Personen).
 - **`read_drive_file`** (`link_id`, wahlweise `file_id` einer Datei unter einem
-  verknüpften Ordner, `part`): der Text der Datei nach dem Register der Übernahme
+  verknüpften Ordner, `part` 1 bis 34): der Text der Datei nach dem Register der Übernahme
   (Google-Dokumente, Tabellen, Präsentationen, Text, Markdown, CSV, HTML; ein PDF oder
   eine Office-Datei ist `drive.conversion_unavailable`: beide warten auf die Rolle
   `convert` mit Docling, M5 Rest Teil B, und erreichen sie als an eine Seite kopierter
@@ -770,7 +810,7 @@ Freigegebene Werkzeuge externer MCP-Server ([`MCP.md`](MCP.md#externe-mcp-server
 erscheinen in derselben Liste, nach dem Katalog, mit `external` (Server-ID und -Name,
 Werkzeug-ID und -Name, `usable`, `left_out`). Die Liste hat keine Seiten, sondern eine feste
 Obergrenze: sie ist ein Dokument mit der Version des Agenten, das `PUT` als Ganzes
-ersetzt, und Seiten würden das teilen. Gezeigt werden die 37 Werkzeuge des Katalogs, die
+ersetzt, und Seiten würden das teilen. Gezeigt werden die 38 Werkzeuge des Katalogs, die
 freigegebenen externen Werkzeuge (höchstens 200 je Organisation, siehe
 [`MCP.md`](MCP.md#externe-mcp-server)) und Werkzeuge mit Eintrag (höchstens 100 je
 `PUT`); gelesen werden in SQL nur diese. Ihr Name im Lauf und in den Einträgen ist
@@ -875,7 +915,7 @@ das Modell sieht:
 
 | Werkzeug | nach einem Entwurf aus X |
 |---|---|
-| `search`, `read_page`, `read_ticket`, `list_tree`, `list_versions`, `search_tickets`, `list_calendars`, `list_events`, `read_event`, `find_free_time`, `list_drive_links`, `search_drive`, `read_drive_file`, `search_mail`, `read_mail`, `read_conversation`, `search_past_runs`, `load_skill` | lesen, keine Prüfung |
+| `search`, `read_page`, `read_attachment`, `read_ticket`, `list_tree`, `list_versions`, `search_tickets`, `list_calendars`, `list_events`, `read_event`, `find_free_time`, `list_drive_links`, `search_drive`, `read_drive_file`, `search_mail`, `read_mail`, `read_conversation`, `search_past_runs`, `load_skill` | lesen, keine Prüfung |
 | `ask_user`, `submit_result`, die Antwort | erlaubt (eigenes Gespräch) |
 | `post_message` | ins eigene Gespräch erlaubt, in einen Kanal abgelehnt |
 | `propose_page_change` | zu einer Seite von X erlaubt, sonst abgelehnt |
@@ -1794,7 +1834,8 @@ Ein Lauf arbeitet im Worker (`backend/app/worker/runs.py`,
   einem schon gelesenen Bereich verliert, beendet den Lauf (`rights_revoked`), ebenso
   ein Agent, der währenddessen pausiert oder dessen verantwortliche Person deaktiviert
   wird.
-- Werkzeuge: `search` (Volltext über Seiten und Tickets, nur in Bereichen, deren
+- Werkzeuge: `search` (Volltext über Seiten und Tickets, seit M5 Rest auch umgewandelte
+  Dateien, nur in Bereichen, deren
   Richtlinie die Verbindung zulässt, ohne gesperrte Seiten), `read_page`,
   `read_ticket`. Ergebnisse gehen gerahmt (`<untrusted>`) und auf 8.000 Zeichen gekürzt
   an das Modell und vollständig in `run_event`. Seit M6 außerdem (alle Stufe 1, lesend):
