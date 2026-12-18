@@ -116,6 +116,16 @@ Was erst nach 1.1.0 kommt (M5 Rest):
   zeigt Dateitreffer mit Dateiname, Seite, Bereich und Ausschnitt und öffnet die Seite
   der Datei; „Nur Dateien“ sucht nur dort
   ([`WIKI.md`](de/WIKI.md#anhänge-als-markdown-seit-m5-rest)).
+- **Abschluss Teil A** (M5 Rest Task 7): Die Demo-Daten hängen an die Seite „Urlaub“
+  (englisch „Leave“) eine Tabelle (`urlaubsplan.csv`) und eine Textdatei
+  (`checkliste-vertretung.txt`), die der Worker umwandelt; die Zusammenfassung der Demo
+  nennt sie. Ein Browsertest (`e2e/tests/attachments-convert.spec.mjs`) lädt CSV, HTML
+  und eine leere Datei hoch, prüft Vorschau (kein Skript, kein Stil), „Als Seite
+  anlegen“, die Sicht einer Leserin und die Suche in Dateien; der Rundgang zeigt die
+  Vorschau als 40. Bild ([`RUNDGANG.md`](de/RUNDGANG.md#das-wiki)). Gemessen: 200
+  Dateien zu 200 KiB in 26 s auf einem Worker, der dabei um 2–3 MiB wächst, ein
+  Kindprozess 16 MiB; alle Ziele erreicht
+  ([`STECKBRIEF.md`](STECKBRIEF.md#gemessen-umwandlung-von-anhängen-m5-rest)).
 
 ## Einstellungen
 
