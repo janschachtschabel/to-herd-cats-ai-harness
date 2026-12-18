@@ -2679,12 +2679,18 @@ findings table, the Clara read probe), pictures for README and BENUTZUNG in
     memory); `app_user` there and nobody, the `HERD_BOOTSTRAP_*` owner is made at once
     (`found_installation(..., marked=False)`, the migration sets the mark); else
     `Standing.WAITING` (`state.wait_for_migration`, closed meanwhile). `SetupService.
-    is_open` (the setup routes alone, never an ordinary request) then runs
-    `catch_up.catch_up`: under a per-loop lock and the advisory lock `bootstrap`, once
-    `installation_setup` and `app_user` exist, `ensure_bootstrap` again, committed, log
-    `setup.caught_up`, and while open `notice.announce_in` prints the two lines once; a
-    refused `HERD_BOOTSTRAP_*` password there is rolled back, logged
-    `bootstrap.refused` and leaves it closed (`test_setup_unmigrated.py`).
+    is_open` (the setup routes), `AuthService.login` and the OIDC `FlowService.start`
+    (review RS-1: an API-only sign-in finds the `HERD_BOOTSTRAP_*` owner) call
+    `catch_up.when_waiting`, which reads only the in-process flag once not waiting (no
+    other request ever asks), else runs `catch_up.catch_up`: under a per-loop lock and
+    the advisory lock `bootstrap`, once `installation_setup` and `app_user` exist,
+    `ensure_bootstrap` again, committed, log `setup.caught_up`, and while open
+    `notice.announce_in` prints the two lines once; a refused `HERD_BOOTSTRAP_*`
+    password there is rolled back, logged once per process as the error
+    `bootstrap.refused` with its code (`state.first_refusal`), and the process keeps
+    waiting, judged again by the next such call (review RS-2; `_found_from_env` logs
+    nothing itself: `launch.bootstrap` and `catch_up` do) (`test_setup_unmigrated.py`,
+    `test_recheck_setup.py`).
     `launch.serve` prints, while open, `notice.announce`'s two lines on stdout (never
     through logging): the address `<HERD_PUBLIC_URL>/setup` (without the URL the path in
     words, review SB-6) and the code (`setup: Einrichtungscode / setup code: …`, the line
