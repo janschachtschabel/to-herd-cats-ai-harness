@@ -29,15 +29,16 @@ jobs:
   backend:
     runs-on: ubuntu-24.04
     # The suite (about 4,500 tests) needed 47 minutes on one database (run
-    # 45782874386), so it runs in three shards, each on its own service database:
-    # shard n takes every third test file (sorted by name) from the n-th on. The
+    # 45782874386), so it runs in four shards, each on its own service database:
+    # shard n takes every fourth test file (sorted by name) from the n-th on (three
+    # shards reached the limit at 1.1.0, run 50198013223). The
     # static checks, the catalogue and pip-audit run in shard 0 alone. The limit
     # only catches a hang.
     timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
-        shard: [0, 1, 2]
+        shard: [0, 1, 2, 3]
     services:
       postgres:
         image: pgvector/pgvector:pg17@sha256:7d0a41464797aeb9862dfdc0bbf1526b82cfd324cdd8036df19e3545f4a9ccb8
@@ -92,10 +93,10 @@ jobs:
       - name: Released migrations only expand (alembic/RELEASED)
         if: matrix.shard == 0
         run: uv run python -m scripts.check_migrations
-      - name: pytest, shard ${{ matrix.shard }} of 3
+      - name: pytest, shard ${{ matrix.shard }} of 4
         run: |
           files=$(find tests -maxdepth 1 -name 'test_*.py' | LC_ALL=C sort \
-            | awk -v shard="${{ matrix.shard }}" '(NR - 1) % 3 == shard')
+            | awk -v shard="${{ matrix.shard }}" '(NR - 1) % 4 == shard')
           test -n "$files"
           # shellcheck disable=SC2086
           uv run pytest -q --durations=20 $files
