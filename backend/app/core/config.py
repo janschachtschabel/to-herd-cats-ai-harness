@@ -11,6 +11,7 @@ from sqlalchemy.engine import URL, make_url
 
 from app.core.config_auth import AuthSettings
 from app.core.config_calendar import CalendarSettings
+from app.core.config_convert import ConvertSettings
 from app.core.config_database import DatabaseSettings
 from app.core.config_demo import DemoSettings
 from app.core.config_drive import DriveSettings
@@ -37,6 +38,7 @@ class Settings(
     CalendarSettings,
     MailSettings,
     DriveSettings,
+    ConvertSettings,
     DemoSettings,
     SetupSettings,
     BaseSettings,

@@ -360,7 +360,12 @@ in [`docs/SICHERHEIT.md`](SICHERHEIT.md).
   (nicht `TMPDIR`, das in Compose ein `tmpfs` im Arbeitsspeicher ist). Die Dateien sind
   namenlos oder sofort gelöscht; was trotzdem liegen bleibt, entfernt der Start, sobald
   es älter als 24 Stunden ist. Erlaubt sind PNG, JPEG, GIF, WebP, PDF, TXT, Markdown, CSV,
-  JSON, DOCX, XLSX, PPTX und ZIP, erkannt am Inhalt; SVG und HTML werden abgelehnt.
+  JSON, HTML, DOCX, XLSX, PPTX und ZIP, erkannt am Inhalt; SVG wird abgelehnt, HTML nur
+  als Download ausgeliefert (`application/octet-stream`, nie angezeigt; die Regel in
+  [WIKI.md](WIKI.md#versionen-papierkorb-tags-anhänge-suche)). Der Worker wandelt
+  Text-, Markdown-, CSV- und HTML-Anhänge in Markdown um und schreibt sie dafür kurz
+  nach `HERD_DATA_DIR/tmp`; im Chart hat er dort ohne gemeinsamen Dateien-Speicher ein
+  eigenes `emptyDir` ([WIKI.md](WIKI.md#anhänge-als-markdown-seit-m5-rest)).
   Eine Datei wird erst gelöscht, nachdem die Transaktion, die ihren letzten Anhang
   gelöscht hat, abgeschlossen ist; scheitert das Löschen danach, bleibt die Datei
   ungenutzt liegen (nie ein Anhang ohne Datei).

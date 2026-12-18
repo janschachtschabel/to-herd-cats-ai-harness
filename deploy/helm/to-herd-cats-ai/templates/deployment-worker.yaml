@@ -11,6 +11,11 @@
 # after their grace (core/storage_tombstones.py): with local storage the worker mounts the
 # files claim at /data (beside an API pod on a ReadWriteOnce claim; on ReadWriteOncePod,
 # which only the API pod can mount, those files stay); with s3.enabled it uses the store.
+# The conversion loop spools each attachment to /data/tmp on the read-only root (review
+# M5 RA3-2): without the files claim the worker gets an emptyDir at /data, sized for two
+# files of convert.maxBytes and 32 MiB besides. On ReadWriteOncePod without S3 the
+# worker cannot read the files: their conversions end conversion.unavailable
+# (docs/WIKI.md); use ReadWriteMany or s3.enabled.
 {{- $files := and .Values.persistence.enabled (not .Values.s3.enabled) }}
 {{- $modes := .Values.persistence.accessModes }}
 {{- $created := not .Values.persistence.existingClaim }}
@@ -105,21 +110,22 @@ spec:
             {{- include "herd.containerSecurityContext" . | nindent 12 }}
           volumeMounts:
             {{- include "herd.volumeMounts" . | nindent 12 }}
-            {{- if $files }}
             - name: data
               mountPath: /data
-            {{- end }}
             {{- with include "herd.s3VolumeMount" . }}{{ . | nindent 12 }}{{- end }}
             {{- with include "herd.backupsVolumeMount" . }}{{ . | nindent 12 }}{{- end }}
       volumes:
         {{- include "herd.volumes" . | nindent 8 }}
         {{- with include "herd.s3Volume" . }}{{ . | nindent 8 }}{{- end }}
         {{- with include "herd.backupsVolume" . }}{{ . | nindent 8 }}{{- end }}
-        {{- if $files }}
         - name: data
+          {{- if $files }}
           persistentVolumeClaim:
             claimName: {{ .Values.persistence.existingClaim | default (printf "%s-data" (include "herd.fullname" .)) }}
-        {{- end }}
+          {{- else }}
+          emptyDir:
+            sizeLimit: {{ add (mul 2 (int64 .Values.convert.maxBytes)) 33554432 }}
+          {{- end }}
 ---
 # The worker's internal port, for the metrics scrape only (headless: nothing else
 # connects to it). The ServiceMonitor selects it by app.kubernetes.io/endpoint.

@@ -91,8 +91,8 @@ Helm-Chart und CI. Aus M2 ein Wiki in jedem Bereich:
   nur Admins.
 - **Tags** systemweit (Verwaltung → Tags, Recht `tag.manage`) und je Bereich
   (Moderatoren, in den Einstellungen des Bereichs); der Seitenbaum filtert danach.
-- **Anhänge** (Bilder inline, alles andere als Download; SVG und HTML abgelehnt, am
-  Inhalt erkannt), **Volltextsuche** (Strg+K, findet nur, was man lesen darf),
+- **Anhänge** (Bilder inline, alles andere als Download; HTML nur als Download, SVG
+  abgelehnt, am Inhalt erkannt), **Volltextsuche** (Strg+K, findet nur, was man lesen darf),
   **Import und Export** als Markdown-ZIP, jede Seite einzeln als `.md`.
 
 Aus M3 Nachrichten:

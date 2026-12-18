@@ -78,6 +78,8 @@ _LIST: list[tuple[str, list[tuple[str, Show]]]] = [
             ("HERD_S3_PREFIX", V),
             ("HERD_S3_ACCESS_KEY_ID", S),
             ("HERD_S3_SECRET_ACCESS_KEY", S),
+            ("HERD_CONVERT_MAX_BYTES", V),
+            ("HERD_CONVERT_CPU_SECONDS", V),
         ],
     ),
     (
@@ -167,6 +169,8 @@ READERS: dict[str, Reader] = {
     "HERD_MAIL_MAX_READS_PER_RUN": _W,
     "HERD_MAIL_MAX_SENDS_PER_RUN": _W,
     "HERD_DRIVE_MAX_READS_PER_RUN": _W,
+    "HERD_CONVERT_MAX_BYTES": _W,
+    "HERD_CONVERT_CPU_SECONDS": _W,
 }
 
 GROUPS: list[tuple[str, list[str]]] = [(key, [n for n, _ in items]) for key, items in _LIST]

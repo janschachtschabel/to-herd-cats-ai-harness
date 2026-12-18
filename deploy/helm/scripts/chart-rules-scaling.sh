@@ -117,8 +117,9 @@ grep -A2 "limits:" <<<"$api" | grep -q "memory: 512Mi" || fail "the API's memory
 grep -A2 "limits:" <<<"$api" | grep -q "cpu:" && fail "the API has a CPU limit (throttling costs latency)"
 worker=$(resources Deployment t-to-herd-cats-ai-worker)
 grep -A2 "requests:" <<<"$worker" | grep -q "cpu: 250m" || fail "the worker's CPU request is not the measured 250m"
-grep -A2 "requests:" <<<"$worker" | grep -q "memory: 256Mi" || fail "the worker's memory request is not the measured 256Mi"
-grep -A2 "limits:" <<<"$worker" | grep -q "memory: 384Mi" || fail "the worker's memory limit is not 384Mi"
+grep -A2 "requests:" <<<"$worker" | grep -q "memory: 320Mi" || fail "the worker's memory request is not 320Mi"
+# Review M5 RA3-4: the worker and one conversion child at convert.maxBytes (5 MiB: 151 MiB).
+grep -A2 "limits:" <<<"$worker" | grep -q "memory: 512Mi" || fail "the worker's memory limit is not 512Mi"
 db=$(resources StatefulSet t-to-herd-cats-ai-postgresql)
 grep -A2 "requests:" <<<"$db" | grep -q "cpu: 250m" || fail "the bundled PostgreSQL's CPU request is not the measured 250m"
 

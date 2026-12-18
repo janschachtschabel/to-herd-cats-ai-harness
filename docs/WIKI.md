@@ -91,8 +91,27 @@ zählt sie nicht mit.
   Bereichs-Tags (Einstellungen des Bereichs) nur dort. Name und Farbe sind änderbar;
   ein gelöschter Tag verschwindet von allen Seiten.
 - **Anhänge:** bis 25 MiB, erkannt am Inhalt: PNG, JPEG, GIF, WebP (inline angezeigt),
-  PDF, TXT, Markdown, CSV, JSON, DOCX, XLSX, PPTX, ZIP (als Download). SVG und HTML
-  werden abgelehnt, auch umbenannt. Ein Upload sendet das Ereignis
+  PDF, TXT, Markdown, CSV, JSON, HTML, DOCX, XLSX, PPTX, ZIP (als Download). Als Text
+  gilt nur gültiges UTF-8 ohne NUL. Die Regel für HTML: Der Text beginnt nach höchstens
+  einem BOM und Leerraum mit `<!doctype html`, `<html`, `<head` oder `<body` (Groß- und
+  Kleinschreibung gleich, der Name endet mit Leerraum, `>` oder `/`), und die Datei
+  heißt `.html` oder `.htm`; unter einem anderen Namen ist es ein Widerspruch (415
+  `attachment.type_mismatch`). Beginnt der Text nicht so, steht aber in den ersten
+  1.024 Byte danach eine der Marken `<html`, `<svg`, `<script`, `<!doctype`, `<?xml`,
+  `<body`, `<head` oder `<iframe`, wird die Datei abgelehnt (415
+  `attachment.type_not_allowed`), unter jedem Namen; so bleibt SVG draußen. Eine
+  HTML-Datei muss also ein ganzes Dokument in UTF-8 sein: kein XHTML mit
+  `<?xml`-Vorspann und kein Kommentar vor dem Dokument (415
+  `attachment.type_not_allowed`, wenn darin oder danach eine Marke steht), keine andere
+  Kodierung (UTF-16 oder windows-1252, wie die „Webseite“-Exporte von Word und Outlook:
+  415 `attachment.type_not_allowed`); ein Bruchstück wie `<p>…` unter `.html` ist Text
+  mit falscher Endung (415 `attachment.type_mismatch`). Die Erkennung ist kein
+  Inhaltsfilter: Markup, das kein Dokument öffnet, und Markup nach den ersten 1.024 Byte
+  wird als Text gespeichert. Schutz gibt die Auslieferung: Eine HTML-Datei wird nie als
+  HTML ausgeliefert und nie in der App angezeigt, immer als `application/octet-stream`
+  zum Speichern (`Content-Disposition: attachment`, auch mit `?inline=1`), Text als
+  `text/…; charset=utf-8`, alles mit `nosniff` und einer CSP mit `sandbox`. Ein Upload
+  sendet das Ereignis
   `attachment.uploaded` (nur IDs; seit M7, für Ereignis-Regeln von Agenten,
   [`AGENTEN.md`](AGENTEN.md)); ein Import sendet keines. Gleiche Inhalte liegen nur
   einmal in der Ablage. Wird der letzte Anhang eines Inhalts gelöscht (auch mit dem
@@ -125,6 +144,51 @@ zählt sie nicht mit.
   hat die Version die Quelle `agent`, den Agenten als Autor, den Lauf (`run_id`) und
   das KI-Kennzeichen (`ai`); die Person, mit deren Rechten der Lauf schrieb, steht
   nicht in der Version.
+
+### Anhänge als Markdown (seit M5-Rest)
+
+Der Worker wandelt Text-, Markdown-, CSV- und HTML-Anhänge in Markdown um, damit später
+die Suche und Agenten ihren Text lesen können. Andere Anhänge (Bilder, PDF, Office,
+ZIP) bekommen keinen Zustand.
+
+- **Zustand:** Jeder solche Anhang bekommt beim Hochladen (auch beim Wiki-Import) einen
+  Zustand: `queued` (wartet), `done` (Text gespeichert, höchstens 200.000 Zeichen;
+  länger: gekürzt, `truncated`) oder `failed` mit einem Code: `conversion.too_large`
+  (größer als `HERD_CONVERT_MAX_BYTES`, 5 MiB), `conversion.too_costly` (die Umwandlung
+  brauchte mehr als `HERD_CONVERT_CPU_SECONDS` Rechenzeit, zweimal so viel Laufzeit oder
+  1 GiB Adressraum, oder ihr Prozess endete anders), `conversion.empty` (kein Text),
+  `conversion.unavailable` (die Ablage war fünfmal nicht lesbar) oder
+  `conversion.error` (fünfmal ein unerwarteter Fehler). Listen von Anhängen nennen den
+  Zustand (`conversion`), nie den Text. Anhänge von vor dem Update reiht die
+  Aufräumrunde des Workers nach und nach ein (höchstens 200 alle zehn Minuten, bis
+  keiner mehr fehlt).
+- **Wann:** Ein Upload weckt die Schleife des Workers sofort; Dateien eines Imports
+  nimmt sie beim nächsten Blick (alle 15 Sekunden). Jeder Worker wandelt eine Datei
+  zugleich um, in einem eigenen Kindprozess ohne Einstellungen und Geheimnisse; während
+  er läuft, hält der Worker keine Datenbankverbindung. Ein Fehler der Ablage und jeder
+  unerwartete Fehler werden nach 1, 2, 4 und 8 Minuten wiederholt, der fünfte beendet
+  die Datei als `failed`; eine fehlschlagende Datei rückt dabei hinter die anderen, hält
+  also keine auf. Sind alle Plätze für Kindprozesse belegt, kommt die Datei nach einer
+  Minute wieder dran, ohne Fehlversuch.
+- **Was es noch nicht gibt:** Die Suche und Agenten lesen den Text erst ab dem nächsten
+  Schritt (M5-Rest Task 5); Vorschau und „Neu umwandeln“ folgen ebenfalls. Bis dahin
+  ist der Zustand nur in der API zu sehen. Für die Suche wird der ganze Text erfasst,
+  außer wenn PostgreSQL ihn nicht in einen Suchindex fasst (über 1 MiB Wortformen, bei
+  sehr vielen verschiedenen kurzen Wörtern): dann nur sein Anfang, so viel hineinpasst.
+- **Betrieb:** Die Einstellungen stehen in
+  [KONFIGURATION.md](KONFIGURATION.md#dateien-und-anhänge), samt der Regel für den
+  Speicher des Workers (Worker plus ein Kindprozess bei `HERD_CONVERT_MAX_BYTES`:
+  gemessen 151 MiB bei 5 MiB, 701 MiB bei 25 MiB). Die Datei wird während der
+  Umwandlung nach `HERD_DATA_DIR/tmp` kopiert; im Chart hat der Worker dafür ohne
+  gemeinsamen Dateien-Speicher ein `emptyDir` unter `/data`. Mit lokaler Ablage auf
+  einem `ReadWriteOncePod`-Speicher kann der Worker die Dateien nicht lesen: ihre
+  Umwandlungen enden als `conversion.unavailable` (dafür `ReadWriteMany` oder S3).
+  Messwerte: `herd_conversions_total{outcome}` (`done`, `too_large`, `too_costly`,
+  `empty`, `unavailable`, `error`, `retried`), `herd_conversion_backlog` (wartende
+  Dateien), `herd_conversion_lag_seconds` (wie lange die am längsten wartende schon
+  fällig ist); der Alarm `HerdConversionLagging` meldet über 15 Minuten Wartezeit,
+  15 Minuten lang. Unerwartete Fehler schreibt das Log als `conversion.unexpected` (nur
+  die Fehlerklasse), nie Name oder Inhalt einer Datei.
 
 ### Vorschläge (seit M6)
 

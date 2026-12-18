@@ -2698,6 +2698,16 @@
       "AttachmentOut": {
         "description": "`url` downloads it (`?inline=1` shows raster images in the page). `mime` is what\nthe content is, whatever the upload declared. `no_ai`: locked for AI (spec 11);\n`version` guards that lock.",
         "properties": {
+          "conversion": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConversionOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -2756,7 +2766,8 @@
           "created_at",
           "url",
           "no_ai",
-          "version"
+          "version",
+          "conversion"
         ],
         "title": "AttachmentOut",
         "type": "object"
@@ -5800,6 +5811,63 @@
         ],
         "title": "ConversationOut",
         "type": "object"
+      },
+      "ConversionOut": {
+        "description": "A file's conversion to Markdown (plan M5 rest, decision 8), never its text:\n`queued`, `done` (`truncated`: cut at the page's length) or `failed` (`error_code`:\n`conversion.too_large|too_costly|empty|unavailable|error`); `converted_at`: when it\nwas done or failed. `version` guards \"Neu umwandeln\".",
+        "properties": {
+          "converted_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Converted At"
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "state": {
+            "$ref": "#/components/schemas/ConversionState"
+          },
+          "truncated": {
+            "title": "Truncated",
+            "type": "boolean"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "state",
+          "error_code",
+          "truncated",
+          "converted_at",
+          "version"
+        ],
+        "title": "ConversionOut",
+        "type": "object"
+      },
+      "ConversionState": {
+        "enum": [
+          "queued",
+          "done",
+          "failed"
+        ],
+        "title": "ConversionState",
+        "type": "string"
       },
       "CopyTargetIn": {
         "additionalProperties": false,
@@ -39511,7 +39579,7 @@
         ]
       },
       "post": {
-        "description": "Upload a file (`page.edit`): PNG, JPEG, GIF, WebP, PDF, TXT, Markdown, CSV, JSON,\nDOCX, XLSX, PPTX or ZIP, decided by the content; 415 otherwise or when the name's\nextension does not fit it; 413 over the size limit.",
+        "description": "Upload a file (`page.edit`): PNG, JPEG, GIF, WebP, PDF, TXT, Markdown, CSV, JSON,\nHTML, DOCX, XLSX, PPTX or ZIP, decided by the content; 415 otherwise or when the\nname's extension does not fit it; 413 over the size limit. HTML (a text that opens\nan HTML document, named `.html`/`.htm`) is only ever downloaded: served as\n`application/octet-stream`, never inline, with `nosniff` and a sandboxing CSP.",
         "operationId": "upload_attachment_api_pages__page_id__attachments_post",
         "parameters": [
           {

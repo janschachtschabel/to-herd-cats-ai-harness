@@ -279,8 +279,14 @@ in der Transaktion seines Schritts; Metrik `herd_rate_limited_total{area}`.
 
 Hochgeladen werden Anhänge (Wiki, Nachrichten, Tickets), Wiki-Importe (ZIP) und Skills
 (SKILL.md oder ZIP). Der Typ wird am Inhalt erkannt (Magic Bytes, Office-Formate an den
-ZIP-Einträgen, Text als gültiges UTF-8) und muss zur Endung passen; HTML, SVG und
-ausführbare Formate werden abgelehnt. Archive werden vor dem Entpacken an ihrem
+ZIP-Einträgen, Text als gültiges UTF-8) und muss zur Endung passen; SVG und
+ausführbare Formate werden abgelehnt. HTML-Dateien (seit M5 Rest Task 2, Frage F-A,
+bestätigt von Jan am 18.12.2026) sind als Anhang erlaubt, aber nur zum Herunterladen: Der
+Text muss ein HTML-Dokument öffnen und `.html`/`.htm` heißen, und ausgeliefert wird er
+immer als `application/octet-stream` mit `Content-Disposition: attachment` (auch mit
+`?inline=1`), `nosniff` und `sandbox` in der CSP, so dass er im Ursprung der App nie
+ausgeführt wird (`filetypes.served_mime`; `tests/test_attachment_html.py`); die
+Oberfläche verlinkt ihn nur als Download und zeigt ihn nie an. Archive werden vor dem Entpacken an ihrem
 Verzeichnis geprüft (Anzahl, entpackte Größe, kein Zip64, keine Pfade nach oben).
 Gespeichert wird inhaltsadressiert (`attachments/<org_id>/<sha256>` unter
 `HERD_DATA_DIR`), der Dateiname ist nur Metadatum. Ausgeliefert wird jede Datei mit
@@ -559,7 +565,7 @@ Abmelden überall), steht zusätzlich im Audit-Log der Organisation (Datenbank, 
 | V1.3 | V1.3.1 | L1 | HTML aus WYSIWYG-Editoren | erfüllt | Der Live-Editor kennt nur das Schema `collab/schema.mjs` (ProseMirror verwirft alles andere, auch eingefügtes HTML: `collab/tables.mjs`), gespeichert wird Markdown; angezeigt ohne rohes HTML (react-markdown ohne rehype-raw). HTML aus Mails und Drive-Dateien (seit M11) wird nie als HTML weitergegeben: `core/html_text.py` macht daraus Text oder maskiertes Markdown (Skripte, Stile, Formulare, Medien samt Inhalt verworfen, Links nur `https`, `http`, `mailto`, Knoten und Tiefe gezählt). `tests/test_html_text.py`, `tests/test_mail_hostile.py`. |
 | V1.3 | V1.3.2 | L1 | Kein eval | erfüllt | Kein `eval`/`new Function` (zod `jitless`, CSP ohne `unsafe-eval`: `web/spa.py`, `tests/test_spa.py::test_csp_starts_from_self_and_forbids_framing`). |
 | V1.3 | V1.3.3 | L2 | Daten für gefährliche Ziele bereinigen | erfüllt | Längen- und Musterprüfung aller Eingaben (Pydantic-Schemas), NUL-Sperre (`core/nul_guard.py`), Argumentlisten für Kindprozesse, Egress-Prüfung für URLs. |
-| V1.3 | V1.3.4 | L2 | SVG-Inhalte | erfüllt | SVG und HTML werden als Anhang abgelehnt (`modules/wiki/filetypes.py`, `_MARKUP`; `docs/WIKI.md` Anhänge); `tests/test_wiki_filetypes.py`, `tests/test_wiki_attachments.py`. |
+| V1.3 | V1.3.4 | L2 | SVG-Inhalte | erfüllt | SVG wird als Anhang abgelehnt (`modules/wiki/filetypes.py`, `_MARKUP`; `docs/WIKI.md` Anhänge); HTML ist seit M5 Rest Task 2 nur als Download erlaubt und wird nie als HTML ausgeliefert (`application/octet-stream`, `attachment`, `nosniff`, CSP `sandbox`; `filetypes.served_mime`). `tests/test_wiki_filetypes.py`, `tests/test_wiki_attachments.py`, `tests/test_attachment_html.py`. |
 | V1.3 | V1.3.5 | L2 | Markdown und andere Skriptsprachen | erfüllt | Markdown ohne rohes HTML und mit Link-Filter (`MarkdownContent.tsx`, `MessageMarkdown.tsx` und Tests); kein CSS/XSL/BBCode von Nutzern. |
 | V1.3 | V1.3.6 | L2 | SSRF | erfüllt | Jeder Aufruf nach außen (KI, MCP, OAuth, OIDC, Kalender-Abos, verknüpfte Kalender: Google und CalDAV) geht über `core/egress.py`: https, nur öffentliche Adressen (private nur per `HERD_MCP_ALLOWED_HOSTS`/`HERD_OIDC_ALLOWED_HOSTS`/`HERD_CALENDAR_ALLOWED_HOSTS`), Auflösung beim Verbinden geprüft, keine Weiterleitungen (Abos und CalDAV: höchstens drei, jede wie die erste geprüft; CalDAV-Zugangsdaten nur an die bestätigten Ursprünge, `caldav/hrefs.within`); Google (Kalender, Drive, Gmail) nur an die Ursprünge des Zugangs. IMAP und SMTP (seit M11) über `core/egress_tcp.py`: jede Adresse der Auflösung geprüft, genau die geprüfte gewählt, nur die Ports 993, 143, 465 und 587 und keine privaten Adressen, außer für einen in `HERD_MAIL_ALLOWED_HOSTS` gelisteten Host. Ausnahme: CalDAV darf einen in `HERD_CALENDAR_ALLOWED_HOSTS` gelisteten Host auch über `http` erreichen (siehe V12.3.1). `tests/test_egress_tcp.py::test_a_private_address_is_never_dialled`, `test_only_mail_ports_unless_the_host_is_allowed`, `tests/test_drive_client.py`, `tests/test_google_api.py`, `tests/test_egress.py`, `test_egress_allowance.py`, `test_mcp_egress.py`, `test_calendar_subscription_fetch.py`, `test_caldav_hrefs.py`, `test_caldav_discovery.py`, `test_caldav_provider.py`, `test_google_provider.py`. |
 | V1.3 | V1.3.7 | L2 | Template-Injektion | nicht anwendbar | Keine Template-Engine; Texte für Modelle werden als Daten gerahmt (`app/runtime/untrusted.py`), nicht als Vorlage ausgewertet. |
@@ -617,7 +623,7 @@ Abmelden überall), steht zusätzlich im Audit-Log der Organisation (Datenbank, 
 
 | Kapitel | Nummer | Stufe | Thema | Status | Beleg |
 |---|---|---|---|---|---|
-| V4.1 | V4.1.1 | L1 | Content-Type mit Zeichensatz | erfüllt | JSON als `application/json` (UTF-8 laut RFC 8259), HTML/Text mit `charset=utf-8` (Starlette), Downloads mit dem erkannten Typ und `nosniff`. |
+| V4.1 | V4.1.1 | L1 | Content-Type mit Zeichensatz | erfüllt | JSON als `application/json` (UTF-8 laut RFC 8259), HTML/Text mit `charset=utf-8` (Starlette), Downloads mit dem erkannten Typ (Text mit `charset=utf-8`; HTML und alles Unbekannte als `application/octet-stream`) und `nosniff`. |
 | V4.1 | V4.1.2 | L2 | http→https nur für Browser-Endpunkte | nicht anwendbar | Die App leitet nie um; TLS und Umleitung macht der Ingress (Betriebsvoraussetzung B1: Umleitung nur für die Oberfläche, nicht für `/api` und `/mcp`). |
 | V4.1 | V4.1.3 | L2 | Kopfzeilen von Zwischenstationen nicht fälschbar | erfüllt | `X-Forwarded-For/-Proto` gelten nur von `HERD_FORWARDED_ALLOW_IPS` (Standard `127.0.0.1`, uvicorn `forwarded_allow_ips`); keine anderen Identitäts-Kopfzeilen. `README.md` Betriebshinweise. |
 | V4.2 | V4.2.1 | L2 | Request Smuggling | erfüllt | Nachrichtengrenzen bestimmt der HTTP-Parser von uvicorn (h11/httptools nach RFC 9112); vor der App steht der Ingress. Kein eigener Parser, kein eigener Test. |

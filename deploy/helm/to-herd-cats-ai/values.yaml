@@ -53,7 +53,7 @@ api:
 ## @param worker.autoscaling.minReplicas Fewest worker pods (at least 1; from 2 a PodDisruptionBudget keeps one up during drains)
 ## @param worker.autoscaling.maxReplicas Most worker pods (each holds up to 16 database connections)
 ## @param worker.autoscaling.targetCPUUtilizationPercentage Average CPU use, in percent of worker.resources.requests.cpu, the autoscaler aims at (1 to 100)
-## @param worker.resources Resource requests and limits of the worker container; the defaults come from the load test (docs/STECKBRIEF.md). More HERD_RUN_CONCURRENCY needs more memory
+## @param worker.resources Resource requests and limits of the worker container; the defaults come from the load test (docs/STECKBRIEF.md). More HERD_RUN_CONCURRENCY needs more memory. The memory limit must hold the worker and one child converting an attachment of convert.maxBytes (about 150 MiB at the default 5 MiB, 700 MiB at 25 MiB; docs/KONFIGURATION.md)
 ## @param worker.env Extra environment variables of the worker (name: value), e.g. HERD_LOG_LEVEL (api.env does not apply here); the same refusals as api.env
 worker:
   replicas: 1
@@ -65,9 +65,9 @@ worker:
   resources:
     requests:
       cpu: 250m
-      memory: 256Mi
+      memory: 320Mi
     limits:
-      memory: 384Mi
+      memory: 512Mi
   env: {}
 
 ## @section AI and agents (M5, M6; docs/KI.md, docs/AGENTEN.md)
@@ -133,6 +133,14 @@ calendar:
 drive:
   readMaxBytes: 5242880
   maxReadsPerRun: 30
+
+## @section Attachments converted to Markdown (M5; docs/WIKI.md)
+
+## @param convert.maxBytes Largest attachment the worker converts to Markdown, in bytes, 65536 to 26214400 (HERD_CONVERT_MAX_BYTES; worker; default 5 MiB). Beyond: the conversion fails as conversion.too_large. The file is spooled to /data/tmp while it is converted (the files claim, else an emptyDir of twice this and 32 MiB). The worker's memory limit must hold one child converting a file of this size: about 150 MiB at 5 MiB, 700 MiB at 25 MiB (worker.resources)
+## @param convert.cpuSeconds CPU seconds of the child process that converts one attachment, 1 to 300 (HERD_CONVERT_CPU_SECONDS; worker; its wall time is twice that). Beyond: conversion.too_costly
+convert:
+  maxBytes: 5242880
+  cpuSeconds: 20
 
 ## @section E-mail (M11; docs/MAIL.md)
 

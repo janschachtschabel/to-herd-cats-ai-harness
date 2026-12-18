@@ -4476,8 +4476,10 @@ export interface paths {
         /**
          * Upload Attachment
          * @description Upload a file (`page.edit`): PNG, JPEG, GIF, WebP, PDF, TXT, Markdown, CSV, JSON,
-         *     DOCX, XLSX, PPTX or ZIP, decided by the content; 415 otherwise or when the name's
-         *     extension does not fit it; 413 over the size limit.
+         *     HTML, DOCX, XLSX, PPTX or ZIP, decided by the content; 415 otherwise or when the
+         *     name's extension does not fit it; 413 over the size limit. HTML (a text that opens
+         *     an HTML document, named `.html`/`.htm`) is only ever downloaded: served as
+         *     `application/octet-stream`, never inline, with `nosniff` and a sandboxing CSP.
          */
         post: operations["upload_attachment_api_pages__page_id__attachments_post"];
         delete?: never;
@@ -7429,6 +7431,7 @@ export interface components {
          *     `version` guards that lock.
          */
         AttachmentOut: {
+            conversion: components["schemas"]["ConversionOut"] | null;
             /**
              * Created At
              * Format: date-time
@@ -8523,6 +8526,29 @@ export interface components {
             /** Version */
             version: number;
         };
+        /**
+         * ConversionOut
+         * @description A file's conversion to Markdown (plan M5 rest, decision 8), never its text:
+         *     `queued`, `done` (`truncated`: cut at the page's length) or `failed` (`error_code`:
+         *     `conversion.too_large|too_costly|empty|unavailable|error`); `converted_at`: when it
+         *     was done or failed. `version` guards "Neu umwandeln".
+         */
+        ConversionOut: {
+            /** Converted At */
+            converted_at: string | null;
+            /** Error Code */
+            error_code: string | null;
+            state: components["schemas"]["ConversionState"];
+            /** Truncated */
+            truncated: boolean;
+            /** Version */
+            version: number;
+        };
+        /**
+         * ConversionState
+         * @enum {string}
+         */
+        ConversionState: "queued" | "done" | "failed";
         /**
          * CopyTargetIn
          * @description Where the copies of her events go (decision 15): a `two_way` link of this

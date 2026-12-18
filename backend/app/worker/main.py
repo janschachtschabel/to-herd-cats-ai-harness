@@ -35,7 +35,9 @@ calendars are synced by another (`calendar_sync.py`, task 13b): up to
 the providers of `PROVIDERS` (Google since task 14, CalDAV since task 15). Team
 mailboxes whose intake is on are polled by a loop of their own (`mail_poll.py`, plan
 M11 task 15b): up to `mail_poll.MAIL_AT_ONCE` + 1 connections, none while a server
-answers.
+answers. Attachments are converted to Markdown by a loop of its own (`conversion.py`,
+plan M5 rest task 3), also outside `ready`, woken by the outbox's NOTIFY: up to
+`conversion.AT_ONCE` + 1 connections, none while a child converts.
 
 In maintenance (plan M9 decision 9) the loops pause: the process's maintenance cache
 (`modules/maintenance/cache.py`), which the worker runs, tells them; a paused pass
@@ -58,6 +60,7 @@ from app.modules.backups.metrics import update_backup_metrics
 from app.modules.maintenance.cache import maintenance_cache
 from app.worker.calendar_fetch import CalendarFetch
 from app.worker.calendar_sync import PROVIDERS, CalendarSync
+from app.worker.conversion import ConversionLoop
 from app.worker.dispatcher import Dispatcher
 from app.worker.due import DueLoop
 from app.worker.mail_poll import MailPoll
@@ -94,6 +97,7 @@ class Worker:
         fetching: CalendarFetch | None = None,
         syncing: CalendarSync | None = None,
         mailing: MailPoll | None = None,
+        converting: ConversionLoop | None = None,
     ) -> None:
         self.dispatcher = dispatcher
         self.runs = runs
@@ -102,6 +106,7 @@ class Worker:
         self.fetching = fetching
         self.syncing = syncing
         self.mailing = mailing
+        self.converting = converting
         self.metrics = worker_metrics()  # only processes with a worker export these
         self._running = False
         self._stop = asyncio.Event()
@@ -155,6 +160,9 @@ class Worker:
         fetching = asyncio.create_task(self.fetching.serve(self._stop)) if self.fetching else None
         syncing = asyncio.create_task(self.syncing.serve(self._stop)) if self.syncing else None
         mailing = asyncio.create_task(self.mailing.serve(self._stop)) if self.mailing else None
+        converting = (
+            asyncio.create_task(self.converting.serve(self._stop)) if self.converting else None
+        )
         loops = [asyncio.create_task(self._loop(ROUTER, self._route_pass))]
         for handler in self.dispatcher.handlers:
             loops.append(asyncio.create_task(self._loop(handler.name, self._lane_pass(handler))))
@@ -169,7 +177,7 @@ class Worker:
                 task.cancel()
             extra = [
                 task
-                for task in (running, firing, backing, fetching, syncing, mailing)
+                for task in (running, firing, backing, fetching, syncing, mailing, converting)
                 if task is not None
             ]
             for task in (listening, metering, *loops, *extra):
@@ -180,6 +188,8 @@ class Worker:
         self._loops[ROUTER].wake.set()
         if self.runs is not None:
             self.runs.wake.set()
+        if self.converting is not None:
+            self.converting.wake.set()
 
     async def _loop(self, name: str, one_pass: Callable[[], Awaitable[None]]) -> None:
         loop, failures = self._loops[name], 0
@@ -260,4 +270,5 @@ def create_worker(database: Database) -> Worker:
         CalendarFetch(database),
         CalendarSync(database, providers=PROVIDERS),
         MailPoll(database),
+        ConversionLoop(database),
     )

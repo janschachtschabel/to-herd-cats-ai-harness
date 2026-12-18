@@ -1,13 +1,24 @@
-"""What an uploaded file is, decided by its content (spec 9: no SVG, no HTML).
+"""What an uploaded file is, decided by its content (spec 9: no SVG; HTML only as a
+download, plan M5 rest decision 3, F-A confirmed by Jan on 18 Dec 2026).
 
 Binary formats by their magic bytes; Office files and ZIP by the archive's entries;
-text (TXT, Markdown, CSV, JSON) when it is all valid UTF-8 without NUL and does not
-begin like markup a browser would run (only the first bytes are looked at; nothing is
-parsed whole, JSON included: it is served as a download like any text). The file
-name's extension must then belong to what was found: a `bild.png` that is HTML is
-refused as HTML, and a PNG named `seite.html` is refused as a mismatch.
+text when it is all valid UTF-8 without NUL. Of a text, the first `_MARKUP_WINDOW`
+(1,024) bytes after one UTF-8 BOM and ASCII white space are looked at, lower-cased
+(nothing is parsed whole, JSON included: it is served as a download like any text):
+HTML when they begin with `<!doctype` + white space + `html`, `<html`, `<head` or
+`<body`, the name ended by white space, `>` or `/`; else refused when any of the eight
+`_MARKUP` markers (`<html`, `<svg`, `<script`, `<!doctype`, `<?xml`, `<body`, `<head`,
+`<iframe`) appears anywhere in them (so SVG, XHTML with its `<?xml` prolog and a
+document behind a comment or a fragment are refused); else TXT, Markdown, CSV or JSON
+by the extension. This is no content filter: markup that opens no document, or comes
+after the window, is stored as text; the protection is the serving (`served_mime`:
+HTML never as HTML, text with `charset=utf-8`; every download `attachment`, `nosniff`,
+CSP `sandbox`), never the detection. The file name's extension must then belong to
+what was found: a `bild.png` or `notiz.txt` that is HTML is a mismatch, and so is a
+PNG named `seite.html` or a fragment (text) named `.html`.
 """
 
+import re
 from dataclasses import dataclass
 from typing import IO
 
@@ -44,18 +55,34 @@ TEXT = _t("text/plain", "txt")
 MARKDOWN = _t("text/markdown", "md", "markdown")
 CSV = _t("text/csv", "csv")
 JSON = _t("application/json", "json")
+HTML = _t("text/html", "html", "htm")
 TEXT_TYPES = (TEXT, MARKDOWN, CSV, JSON)
+# What a download may name as its type; anything else goes out as bytes to save
+# (HTML included: opened from the app's origin it could run).
+_SERVED_AS_IS = frozenset(t.mime for t in (PNG, JPEG, GIF, WEBP, PDF, ZIP, DOCX, XLSX, PPTX, JSON))
+_SERVED_AS_TEXT = frozenset(t.mime for t in (TEXT, MARKDOWN, CSV))
 
 _ZIP_MAGIC = (b"PK\x03\x04", b"PK\x05\x06")
 _OFFICE = {"word/": DOCX, "xl/": XLSX, "ppt/": PPTX}
 # Markup a browser would render or run, at the start of a text file.
 _MARKUP = (b"<html", b"<svg", b"<script", b"<!doctype", b"<?xml", b"<body", b"<head", b"<iframe")
 _MARKUP_WINDOW = 1024
+# The opening of an HTML document, its name ended (`<header>` is no `<head`).
+_HTML_START = re.compile(rb"(?:<!doctype\s+html|<html|<head|<body)[\s>/]")
 
 
 def extension_of(filename: str) -> str:
     _, dot, ext = filename.rpartition(".")
     return ext.lower() if dot else ""
+
+
+def served_mime(mime: str) -> str:
+    """The `Content-Type` a stored attachment of type `mime` is downloaded with."""
+    if mime in _SERVED_AS_TEXT:
+        return f"{mime}; charset=utf-8"
+    if mime in _SERVED_AS_IS:
+        return mime
+    return "application/octet-stream"
 
 
 def detect(head: bytes, is_text: bool, file: IO[bytes], filename: str) -> FileType:
@@ -108,6 +135,8 @@ def _archive(file: IO[bytes]) -> FileType | None:
 
 def _text(head: bytes, filename: str) -> FileType | None:
     start = head.removeprefix(b"\xef\xbb\xbf").lstrip()[:_MARKUP_WINDOW].lower()
+    if _HTML_START.match(start):
+        return HTML
     if any(marker in start for marker in _MARKUP):
         return None
     ext = extension_of(filename)

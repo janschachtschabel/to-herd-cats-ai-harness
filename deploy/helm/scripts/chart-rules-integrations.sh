@@ -1,4 +1,5 @@
-# Chart rules for Google Drive and e-mail (plan M11 Task 21, decision 26): the settings
+# Chart rules for Google Drive and e-mail (plan M11 Task 21, decision 26) and for the
+# conversion of attachments (plan M5 rest, decision 11: the worker alone): the settings
 # the API and the worker both read reach both with one value, the worker's own (the
 # intake's interval, an agent run's caps) the worker alone, collab and the migration job
 # none; with networkPolicy.enabled the API and the worker reach the mail ports through a
@@ -14,7 +15,7 @@ both=(
 )
 worker_only=(
   "HERD_DRIVE_MAX_READS_PER_RUN:30" "HERD_MAIL_POLL_MINUTES:5" "HERD_MAIL_MAX_READS_PER_RUN:50"
-  "HERD_MAIL_MAX_SENDS_PER_RUN:5"
+  "HERD_MAIL_MAX_SENDS_PER_RUN:5" "HERD_CONVERT_MAX_BYTES:5242880" "HERD_CONVERT_CPU_SECONDS:20"
 )
 for pair in "${both[@]}"; do
   name=${pair%%:*} value=${pair#*:}
@@ -31,15 +32,16 @@ for pair in "${worker_only[@]}"; do
     || fail "the worker lacks $name (\"$value\" by default)"
   grep -q "$name" <<<"$api" && fail "the API gets $name"
 done
-grep -q "HERD_MAIL_\|HERD_DRIVE_" <<<"$(doc Deployment t-to-herd-cats-ai-collab "$out")" \
-  && fail "collab gets mail or Drive settings"
-grep -q "HERD_MAIL_\|HERD_DRIVE_" <<<"$(doc Job t-to-herd-cats-ai-migrate "$out")$(doc Job t-to-herd-cats-ai-migrate-1 "$out")" \
+grep -q "HERD_MAIL_\|HERD_DRIVE_\|HERD_CONVERT_" <<<"$(doc Deployment t-to-herd-cats-ai-collab "$out")" \
+  && fail "collab gets mail, Drive or conversion settings"
+grep -q "HERD_MAIL_\|HERD_DRIVE_\|HERD_CONVERT_" <<<"$(doc Job t-to-herd-cats-ai-migrate "$out")$(doc Job t-to-herd-cats-ai-migrate-1 "$out")" \
   && fail "the migration job gets mail or Drive settings"
 
 out=$(render --set drive.readMaxBytes=10485760 --set drive.maxReadsPerRun=7 \
   --set 'mail.allowedHosts={mail.intern.example,10.30.0.0/16}' --set mail.maxBytes=20971520 \
   --set mail.textFetchBytes=1048576 --set mail.parseCpuSeconds=15 --set mail.sendPerDay=100 \
-  --set mail.pollMinutes=10 --set mail.maxReadsPerRun=40 --set mail.maxSendsPerRun=3)
+  --set mail.pollMinutes=10 --set mail.maxReadsPerRun=40 --set mail.maxSendsPerRun=3 \
+  --set convert.maxBytes=10485760 --set convert.cpuSeconds=30)
 api=$(doc Deployment t-to-herd-cats-ai-api "$out")
 worker=$(doc Deployment t-to-herd-cats-ai-worker "$out")
 for pod_env in "$api" "$worker"; do
@@ -64,6 +66,12 @@ grep -A1 -- "- name: HERD_MAIL_MAX_READS_PER_RUN" <<<"$worker" | grep -q 'value:
   || fail "mail.maxReadsPerRun is not passed on"
 grep -A1 -- "- name: HERD_MAIL_MAX_SENDS_PER_RUN" <<<"$worker" | grep -q 'value: "3"' \
   || fail "mail.maxSendsPerRun is not passed on"
+grep -A1 -- "- name: HERD_CONVERT_MAX_BYTES" <<<"$worker" | grep -q 'value: "10485760"' \
+  || fail "convert.maxBytes is not passed on"
+grep -A1 -- "- name: HERD_CONVERT_CPU_SECONDS" <<<"$worker" | grep -q 'value: "30"' \
+  || fail "convert.cpuSeconds is not passed on"
+if out=$(render --set convert.maxBytes=1024); then fail "convert.maxBytes=1024 rendered"; fi
+if out=$(render --set convert.cpuSeconds=301); then fail "convert.cpuSeconds=301 rendered"; fi
 if out=$(render --set drive.readMaxBytes=1024); then fail "drive.readMaxBytes=1024 rendered"; fi
 if out=$(render --set drive.maxReadsPerRun=0); then fail "drive.maxReadsPerRun=0 rendered"; fi
 if out=$(render --set mail.maxBytes=41943040); then fail "mail.maxBytes=40 MiB rendered"; fi
@@ -94,4 +102,27 @@ out=$(render --set networkPolicy.enabled=true --set-json 'mail.egress=[]')
 [[ -z $(doc NetworkPolicy t-to-herd-cats-ai-mail-egress "$out") ]] || fail "an empty mail.egress renders a policy"
 out=$(render)
 grep -q "^kind: NetworkPolicy" <<<"$out" && fail "mail.egress renders a policy without networkPolicy.enabled"
+# Review M5 rest task 3, RA3-2 (proof; fails until fixed): the conversion loop spools
+# each file to HERD_DATA_DIR/tmp (/data/tmp) on a read-only root filesystem, so every
+# worker needs a writable /data, also where the files are not local (s3.enabled, no
+# persistence): as the API pod has one for its uploads.
+for where in "s3" "none"; do
+  case $where in
+    s3) out=$(render --set s3.enabled=true --set s3.existingSecret=herd-s3 \
+          --set s3.endpoint=http://seaweedfs.storage.svc:8333 --set s3.bucket=herd) ;;
+    none) out=$(render --set persistence.enabled=false --set backup.enabled=false) ;;
+  esac
+  worker=$(doc Deployment t-to-herd-cats-ai-worker "$out")
+  grep -q "readOnlyRootFilesystem: true" <<<"$worker" || fail "the worker's root is writable ($where)"
+  grep -q "mountPath: /data$" <<<"$worker" \
+    || fail "the worker converts attachments but has no writable /data for its spool files ($where)"
+  grep -q "sizeLimit: 44040192$" <<<"$worker" \
+    || fail "the worker's spool emptyDir is not twice convert.maxBytes and 32 MiB ($where)"
+done
+worker=$(doc Deployment t-to-herd-cats-ai-worker "$(render --set persistence.enabled=false \
+  --set backup.enabled=false --set convert.maxBytes=26214400)")
+grep -q "sizeLimit: 85983232$" <<<"$worker" || fail "the spool emptyDir does not follow convert.maxBytes"
+worker=$(doc Deployment t-to-herd-cats-ai-worker "$(render --set 'persistence.accessModes={ReadWriteMany}')")
+grep -q "claimName: t-to-herd-cats-ai-data" <<<"$worker" || fail "a shared files claim is no longer the worker's /data"
+grep -q "emptyDir" <<<"$worker" && grep -q "sizeLimit" <<<"$worker" && fail "the worker has a spool emptyDir beside its files claim"
 true
