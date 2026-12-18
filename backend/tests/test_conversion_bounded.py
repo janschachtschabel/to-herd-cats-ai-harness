@@ -14,7 +14,6 @@ import pytest
 
 from app.modules.conversion import bounded, transport
 from app.modules.conversion.registry import CONVERTERS, Markdown
-from tests.support import conversion_hostile
 
 SAMPLES = {
     "text/plain": b"Erste Zeile\n- kein Punkt\n\nZweiter Absatz",
@@ -55,13 +54,15 @@ async def test_a_type_without_a_converter_is_refused_before_a_child_starts(
 
 
 async def test_a_child_beyond_its_cpu_time_is_too_costly(
-    tmp_path: Path, caplog: pytest.LogCaptureFixture
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    mime, build = conversion_hostile.SHAPES["text_short_lines"]  # seconds of CPU
-    path = _file(tmp_path, build(conversion_hostile.SIZE))
+    # A stand-in that burns CPU under the real child's limits: no shape whose cost
+    # depends on how fast the runner is (CI's were too fast for one second).
+    monkeypatch.setattr(bounded, "CHILD", "tests.support.conversion_children")
+    path = _file(tmp_path, b"burn")
     with caplog.at_level(logging.WARNING, logger=bounded.__name__):
         with pytest.raises(bounded.TooCostly):
-            await bounded.convert_bounded(path, mime, cpu_seconds=1)
+            await bounded.convert_bounded(path, "text/plain", cpu_seconds=1)
     [record] = [r for r in caplog.records if r.getMessage() == "conversion.child_failed"]
     assert record.returncode == -signal.SIGXCPU  # the CPU limit, not the wall time
 
