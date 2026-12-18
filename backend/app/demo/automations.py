@@ -25,17 +25,59 @@ from typing import Any
 
 import httpx
 
+from app.demo import messaging as demo_messaging
+from app.demo import ticket_texts
 from app.demo.ai_model import Ai
-from app.demo.api import DemoFailed, call, first
+from app.demo.api import DemoFailed, Locale, call, first
 
 Clients = dict[str, httpx.AsyncClient]
 ZONE = "Europe/Berlin"
-SUMMARY = (
-    "Gestern in Team Nord: eine neue Seite „Urlaub“, zwei Tickets in Arbeit, keine offene Frage."
-)
-CHECKLIST = """- Gibt es neue Fragen zum Urlaub im Handbuch?
-- Steht in #team-nord eine Frage ohne Antwort?"""
 REVIEW_DAYS = 90
+
+
+@dataclass(frozen=True)
+class AutomationTexts:
+    summarise: str  # the daily summary's instruction
+    summary: str  # the answer of its run now
+    checklist: str  # the heartbeat's
+    check_tickets: str  # the event rule's
+    reminder: str  # the paused weekly one's
+
+
+TEXTS: dict[Locale, AutomationTexts] = {
+    "de": AutomationTexts(
+        summarise=(
+            "Fasse zusammen, was gestern in Team Nord geschah: neue Seiten, Tickets, offene Fragen."
+        ),
+        summary=(
+            "Gestern in Team Nord: eine neue Seite „Urlaub“, zwei Tickets in Arbeit, "
+            "keine offene Frage."
+        ),
+        checklist="""- Gibt es neue Fragen zum Urlaub im Handbuch?
+- Steht in #team-nord eine Frage ohne Antwort?""",
+        check_tickets=(
+            "Prüfe jedes neue Kranich-Ticket: Fehlt eine Beschreibung oder ein Termin, frag nach."
+        ),
+        reminder="Erinnere mich an die Zeiterfassung der Woche.",
+    ),
+    "en": AutomationTexts(
+        summarise=(
+            "Summarise what happened in Team North yesterday: new pages, tickets, open questions."
+        ),
+        summary=(
+            "Yesterday in Team North: a new page “Leave”, two tickets in progress, "
+            "no open question."
+        ),
+        checklist="""- Are there new questions on leave in the handbook?
+- Is there a question without an answer in #team-north?""",
+        check_tickets=(
+            "Check every new Crane ticket: if a description or a due date is missing, ask."
+        ),
+        reminder="Remind me to log the week's working hours.",
+    ),
+}
+SUMMARY = TEXTS["de"].summary
+CHECKLIST = TEXTS["de"].checklist
 
 
 @dataclass
@@ -94,19 +136,20 @@ async def build(
     space_id: str,
     channels: dict[str, str],
     wait_seconds: float = 60,
+    locale: Locale = "de",
 ) -> SeededAutomations:
+    texts, names = TEXTS[locale], demo_messaging.TEXTS[locale]
     made = SeededAutomations()
     anna, ben = people["anna"], people["ben"]
     hilda, otto = agents["hilda"], agents["otto"]
     await _budgets(admin, otto, made)
 
-    team = {"type": "channel", "conversation_id": channels["team-nord"]}
+    team = {"type": "channel", "conversation_id": channels[names.team]}
     weekdays = {"kind": "recurring", "cron": "0 8 * * 1-5", "time_zone": ZONE}
-    summary = (
-        "Fasse zusammen, was gestern in Team Nord geschah: neue Seiten, Tickets, offene Fragen."
+    made.ids["summary"] = await _make(anna, otto, team, texts.summarise, weekdays)
+    made.runs["summary"] = await _run_now(
+        anna, made.ids["summary"], ai, texts.summary, wait_seconds
     )
-    made.ids["summary"] = await _make(anna, otto, team, summary, weekdays)
-    made.runs["summary"] = await _run_now(anna, made.ids["summary"], ai, SUMMARY, wait_seconds)
 
     beat = {
         "kind": "heartbeat",
@@ -116,26 +159,25 @@ async def build(
         "active_until": "18:00",
         "time_zone": ZONE,
     }
-    made.ids["heartbeat"] = await _make(ben, hilda, {"type": "dm"}, CHECKLIST, beat)
+    made.ids["heartbeat"] = await _make(ben, hilda, {"type": "dm"}, texts.checklist, beat)
     made.runs["heartbeat"] = await _run_now(
         ben, made.ids["heartbeat"], ai, "HEARTBEAT_OK", wait_seconds
     )
 
     tags = (await call(admin, "GET", f"/api/tags?space_id={space_id}&limit=100"))["items"]
-    kranich = first(tags, lambda t: t["name"] == "kranich", "tag_kranich")["id"]
+    tag = ticket_texts.TEXTS[locale].crane
+    crane = first(tags, lambda t: t["name"] == tag, "tag_kranich")["id"]
     rule = {
         "kind": "event",
         "event_type": "ticket.created",
         "quiet_seconds": 300,
-        "filter_tag_id": kranich,
+        "filter_tag_id": crane,
     }
-    place = {"type": "channel", "conversation_id": channels["projekt-kranich"]}
-    text = "Prüfe jedes neue Kranich-Ticket: Fehlt eine Beschreibung oder ein Termin, frag nach."
-    made.ids["rule"] = await _make(admin, otto, place, text, rule)
+    place = {"type": "channel", "conversation_id": channels[names.project]}
+    made.ids["rule"] = await _make(admin, otto, place, texts.check_tickets, rule)
 
     friday = {"kind": "recurring", "cron": "0 16 * * 5", "time_zone": ZONE}
-    reminder = "Erinnere mich an die Zeiterfassung der Woche."
-    made.ids["paused"] = await _make(anna, otto, {"type": "dm"}, reminder, friday)
+    made.ids["paused"] = await _make(anna, otto, {"type": "dm"}, texts.reminder, friday)
     path = f"/api/automations/{made.ids['paused']}"
     version = (await call(anna, "GET", path))["version"]
     await call(anna, "POST", f"{path}/pause", {"version": version})

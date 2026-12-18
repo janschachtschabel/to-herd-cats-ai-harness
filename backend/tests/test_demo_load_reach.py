@@ -17,9 +17,10 @@ LOAD_FILES = ("runner.py", "service.py", "router.py", "idle_agents.py", "standin
 COMMAND_ONLY = frozenset({"ai", "automations", "mcp", "oidc", "drive", "mail", "totp"})
 # Builders that open clients of their own, read `HERD_DEMO_AI_*` or write a file.
 STUB_MODULES = frozenset({"ai", "ai_model", "automations", "mcp", "oidc", "drive", "mail", "totp"})
-# What `seed` may be given by the load: nothing that names a stub, model or file.
+# What `seed` may be given by the load: nothing that names a stub, model or file (the
+# owner's language does not).
 SEED_KEYWORDS = frozenset(
-    {"admin", "people_password", "settle", "wait_seconds", "parts", "on_part"}
+    {"admin", "people_password", "settle", "wait_seconds", "parts", "on_part", "locale"}
 )
 
 

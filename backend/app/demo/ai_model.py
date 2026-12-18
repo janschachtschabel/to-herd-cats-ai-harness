@@ -41,8 +41,8 @@ class Ai:
     script: Script | None = None
     work: Callable[[], Awaitable[None]] = _nothing
 
-    def connection_body(self) -> dict[str, Any]:
-        body: dict[str, Any] = {"name": "Demo-Modell", "kind": self.kind, "models": [self.model]}
+    def connection_body(self, name: str = "Demo-Modell") -> dict[str, Any]:
+        body: dict[str, Any] = {"name": name, "kind": self.kind, "models": [self.model]}
         if self.base_url:
             body["base_url"] = self.base_url
         if self.key_env:
