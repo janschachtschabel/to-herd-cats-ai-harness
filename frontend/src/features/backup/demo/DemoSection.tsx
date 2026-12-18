@@ -45,7 +45,7 @@ export function DemoSection({ onReplace }: { onReplace: (archive: string) => voi
       </h2>
       <p className="mb-3 text-sm text-muted-foreground">
         {t('backup.demo.description')}{' '}
-        <HelpLink doc="sicherung" anchor="demo-daten">
+        <HelpLink doc="backup" anchor="demoData">
           {t('backup.demo.more')}
         </HelpLink>
       </p>

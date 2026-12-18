@@ -110,11 +110,11 @@ describe('the first steps page', () => {
         .map((link) => link.getAttribute('href'))
     expect(links('Personen einladen')).toEqual([
       '/admin/users',
-      expect.stringContaining('docs/ANMELDUNG.md'),
+      expect.stringContaining('docs/de/ANMELDUNG.md#anmeldung-mit-passwort'),
     ])
     expect(links('Anmeldung über einen Anbieter')).toEqual([
       '/admin/sign-in',
-      expect.stringContaining('docs/ANMELDUNG.md#selbstregistrierung-und-freigabe'),
+      expect.stringContaining('docs/de/ANMELDUNG.md#selbstregistrierung-und-freigabe'),
     ])
     expect(links('Zweiter Faktor')[0]).toBe('/profile')
     expect(links('KI-Verbindung')[0]).toBe('/admin/ai')

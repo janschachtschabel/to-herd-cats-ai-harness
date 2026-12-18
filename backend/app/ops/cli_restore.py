@@ -44,7 +44,7 @@ def add_commands(areas: Any) -> None:
         "--allow-superuser",
         action="store_true",
         help="with --replace: run the archive's dump although the database role is a "
-        "superuser (it may then run programs on the database host; docs/SICHERUNG.md)",
+        "superuser (it may then run programs on the database host; docs/BACKUP.md)",
     )
     apply.set_defaults(handler=_apply)
 

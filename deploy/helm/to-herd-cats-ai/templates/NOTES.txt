@@ -25,7 +25,7 @@ Live editing: the collab process runs as {{ include "herd.fullname" . }}-collab 
 {{- end }}
 Files (attachments): {{ if .Values.persistence.enabled }}{{ .Values.persistence.existingClaim | default (printf "%s-data" (include "herd.fullname" .)) }} on /data (kept on uninstall){{ else }}an emptyDir per API pod: files are lost with the pod (persistence.enabled=false){{ end }}.
 {{- if .Values.backup.enabled }}
-Backups: CronJob {{ include "herd.fullname" . }}-backup at "{{ .Values.backup.schedule }}" (UTC) onto {{ .Values.backup.persistence.existingClaim | default (printf "%s-backups" (include "herd.fullname" .)) }}{{ if .Values.backup.offsite.existingSecret }}, copied offsite with restic{{ else }}; no offsite copy (backup.offsite.existingSecret){{ end }}. See docs/SICHERUNG.md.
+Backups: CronJob {{ include "herd.fullname" . }}-backup at "{{ .Values.backup.schedule }}" (UTC) onto {{ .Values.backup.persistence.existingClaim | default (printf "%s-backups" (include "herd.fullname" .)) }}{{ if .Values.backup.offsite.existingSecret }}, copied offsite with restic{{ else }}; no offsite copy (backup.offsite.existingSecret){{ end }}. See docs/BACKUP.md.
 {{- end }}
 {{- if .Values.postgresql.enabled }}
 
@@ -43,15 +43,15 @@ with "bootstrap refused" (exit status 4) and create nothing.
 {{- if not .Values.ai.existingSecret }}
 
 ai.existingSecret is empty: connections cannot store AI keys encrypted (HERD_SECRET_KEY),
-and provider keys (env:HERD_AI_<NAME>) have no Secret to come from. See docs/KI.md.
+and provider keys (env:HERD_AI_<NAME>) have no Secret to come from. See docs/AI.md.
 {{- end }}
 {{- if and .Values.networkPolicy.enabled (not .Values.oidc.egress) }}
 
 oidc.egress is empty: with the NetworkPolicy the API pods reach no OIDC provider (sign-in
-through Google or another provider answers provider_unreachable). See docs/ANMELDUNG.md.
+through Google or another provider answers provider_unreachable). See docs/SIGN-IN.md.
 {{- end }}
 {{- if and .Values.networkPolicy.enabled (not .Values.networkPolicy.aiEgress) }}
 
 networkPolicy.aiEgress is empty: the API and worker pods reach no AI provider (connection
-tests answer "timeout" or "unreachable", agent runs stop with "error"). See docs/AGENTEN.md.
+tests answer "timeout" or "unreachable", agent runs stop with "error"). See docs/AI-AGENTS.md.
 {{- end }}

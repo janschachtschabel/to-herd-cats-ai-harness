@@ -1,4 +1,4 @@
-# Separate database roles over compose.yml (plan M9 task 18, J14; docs/SICHERUNG.md,
+# Separate database roles over compose.yml (plan M9 task 18, J14; docs/BACKUP.md,
 # "Getrennte Datenbankrollen"):
 #   docker compose -f compose.yml -f compose.roles.yml up -d
 # The role herd_owner (compose.yml's db-owner: owner of the database and its schema, no

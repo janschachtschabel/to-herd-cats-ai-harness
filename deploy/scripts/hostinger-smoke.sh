@@ -24,7 +24,7 @@
 #     sign in), the owner still can; ADMIN_PASSWORD cleared, `up -d`: the password file is
 #     empty again, the secrets stay the same. That the admin values make the first owner
 #     on an empty installation the backend tests and deploy/compose/smoke.sh hold.
-#  6. The demo (docs/HOSTINGER.md, "Ausprobieren mit Demo-Daten"): the installation counts
+#  6. The demo (docs/HOSTINGER.md, "Trying it out with demo data"): the installation counts
 #     as fresh and has a backup directory, the owner loads the demo through
 #     /api/admin/demo with a password for its people, a backup is made first (its archive
 #     lands in the volume), the load ends `done` without agents (no model assigned), and

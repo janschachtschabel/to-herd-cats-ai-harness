@@ -1,5 +1,5 @@
 import { hasPermission } from '@/features/auth/queries'
-import type { DocName } from '@/features/shared/help/docs'
+import type { AnchorName, DocName } from '@/features/shared/help/docs'
 import type { Me, Permission, Schemas } from '@/lib/api'
 
 /** A step's state, read from what exists; nothing marks a step done by hand (plan
@@ -17,7 +17,7 @@ export interface Card {
   state: CardState
   to: CardPage | null
   doc: DocName
-  anchor?: string
+  anchor?: AnchorName
 }
 
 /** What the page has read, each undefined until it has (an open step then). */
@@ -37,7 +37,7 @@ interface Rule {
   needs?: Permission
   to: CardPage | null
   doc: DocName
-  anchor?: string
+  anchor?: AnchorName
   state: (data: WelcomeData) => CardState | null
 }
 
@@ -56,49 +56,49 @@ const RULES: readonly Rule[] = [
     name: 'people',
     needs: 'user.manage',
     to: '/admin/users',
-    doc: 'anmeldung',
-    anchor: 'anmeldung-mit-passwort',
+    doc: 'signIn',
+    anchor: 'passwordSignIn',
     state: (data) => atLeast(data.people, 2),
   },
   {
     name: 'signIn',
     needs: 'user.manage',
     to: '/admin/sign-in',
-    doc: 'anmeldung',
-    anchor: 'selbstregistrierung-und-freigabe',
+    doc: 'signIn',
+    anchor: 'selfRegistration',
     state: (data) => atLeast(data.providers, 1),
   },
   {
     name: 'secondFactor',
     to: '/profile',
-    doc: 'anmeldung',
-    anchor: 'zweiter-faktor-totp',
+    doc: 'signIn',
+    anchor: 'secondFactor',
     state: ({ totp }) => (totp?.enabled_at ? 'done' : totp?.unavailable ? 'unavailable' : 'open'),
   },
   {
     name: 'ai',
     needs: 'ai.manage',
     to: '/admin/ai',
-    doc: 'ki',
+    doc: 'ai',
     state: (data) => atLeast(data.connections, 1),
   },
   {
     name: 'backup',
     needs: 'backup.manage',
     to: '/admin/backup',
-    doc: 'sicherung',
-    anchor: 'in-der-verwaltung',
+    doc: 'backup',
+    anchor: 'backupAdministration',
     state: (data) => atLeast(data.archives, 1),
   },
   {
     name: 'demo',
     needs: 'backup.manage',
     to: '/admin/backup',
-    doc: 'sicherung',
-    anchor: 'demo-daten',
+    doc: 'backup',
+    anchor: 'demoData',
     state: (data) => demoState(data.demo),
   },
-  { name: 'documents', to: null, doc: 'benutzung', state: () => 'open' },
+  { name: 'documents', to: null, doc: 'usage', state: () => 'open' },
 ]
 
 /** The cards `me` gets, in order, each with its state (pure). */

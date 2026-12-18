@@ -550,11 +550,10 @@ am Ende der Notiz. Was nach 1.1.0 dazukommt, sammelt
    trägt. `release.yml` setzt es nicht, prüft es aber: Nennt die Datei am Tag nicht den
    einen Head (`python -m scripts.check_migrations --require-released-head`), bricht die
    Freigabe ab, bevor etwas veröffentlicht wird.
-2. Versionen anheben (pyproject, `Chart.yaml` `version` und `appVersion`, bei einer
-   neuen Haupt- oder Nebenversion auch den Standard `${HERD_IMAGE_TAG:-X.Y}` in
-   `docker-compose.yml`, „Leer: X.Y“ in `.env.example` und die Stellen in
-   [`HOSTINGER.md`](HOSTINGER.md) und [`KONFIGURATION.md`](KONFIGURATION.md)), alle
-   Prüfbefehle grün, dann taggen.
+2. Versionen anheben (pyproject, `Chart.yaml` `version` und `appVersion`), alle
+   Prüfbefehle grün, dann taggen. Der Hostinger-Stack folgt von selbst: Sein Standard
+   ist `${HERD_IMAGE_TAG:-latest}`, und `release.yml` schiebt jede Freigabe auch als
+   `latest`.
 
 **Migrationsregel:** Ab einer Freigabe sind Migrationen nur erweiternd, damit ein Pod
 der vorigen Version mit dem neuen Schema weiterläuft (`/ready` bleibt bereit, wenn die

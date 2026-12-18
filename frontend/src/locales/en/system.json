@@ -2,7 +2,7 @@
   "system": {
     "title": "System",
     "description": "What the operator configured for this installation. It is changed only in the server's environment; this page only shows it.",
-    "docs": "Every setting explained: docs/KONFIGURATION.md",
+    "docs": "Every setting explained: docs/CONFIGURATION.md",
     "version": "Version {{version}}",
     "set": "set",
     "unset": "not set",

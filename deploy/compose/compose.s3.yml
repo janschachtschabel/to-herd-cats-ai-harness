@@ -1,4 +1,4 @@
-# Attachments in S3 (plan M9 decision 18, docs/SICHERUNG.md "Anhänge in S3"): SeaweedFS
+# Attachments in S3 (plan M9 decision 18, docs/BACKUP.md "Attachments in S3"): SeaweedFS
 # (Apache-2.0) as the S3-compatible store, on top of compose.yml:
 #
 #   docker compose -f compose.yml -f compose.s3.yml up -d --build --wait

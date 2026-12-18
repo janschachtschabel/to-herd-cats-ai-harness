@@ -1,7 +1,8 @@
 """The architecture diagrams of the documentation (plan Schlusspaket, Task 10, S8): each
 of the seven has its Archify source, an SVG and a PNG; every SVG is well-formed and holds
 no script, no foreignObject, no event attribute and no outside address; each is shown in
-a document with alternative text."""
+a document of each language with alternative text (English and German, plan zweisprachige
+Doku, decision 5)."""
 
 import json
 import re
@@ -24,7 +25,25 @@ DIAGRAMS = {
 }
 TOOL = "https://github.com/tt-a1i/archify"
 TOOL_COMMIT = "694919b8b402137380e97b4f65f0f9ae244cf622"
-DOCUMENTS = (ROOT / "README.md", *sorted((ROOT / "docs").glob("*.md")))
+GERMAN_ONLY = ("STECKBRIEF.md", "RELEASE-")
+ENGLISH_DOCUMENTS = (
+    ROOT / "README.md",
+    *sorted(path for path in (ROOT / "docs").glob("*.md") if not path.name.startswith(GERMAN_ONLY)),
+    ROOT / "docs" / "architecture" / "README.md",
+)
+GERMAN_DOCUMENTS = (
+    ROOT / "README.de.md",
+    *sorted((ROOT / "docs" / "de").glob("*.md")),
+    *sorted(path for path in (ROOT / "docs").glob("*.md") if path.name.startswith(GERMAN_ONLY)),
+    ROOT / "docs" / "de" / "architektur" / "README.md",
+)
+LANGUAGES = pytest.mark.parametrize(
+    "documents", [ENGLISH_DOCUMENTS, GERMAN_DOCUMENTS], ids=["en", "de"]
+)
+READMES = (
+    ROOT / "docs" / "architecture" / "README.md",
+    ROOT / "docs" / "de" / "architektur" / "README.md",
+)
 # A namespace declaration, also inside a data: URI of the CSS (`xmlns='…'`).
 NAMESPACE = re.compile(r"""xmlns(?::[\w-]+)?=(["'])http://www\.w3\.org/[^"']*\1""")
 XML_COMMENT = re.compile(r"<!--.*?-->", re.S)
@@ -75,9 +94,10 @@ def test_each_svg_is_inert(name: str) -> None:
     assert "@import" not in live
 
 
-def test_each_diagram_is_shown_with_alternative_text() -> None:
+@LANGUAGES
+def test_each_diagram_is_shown_with_alternative_text(documents: tuple[Path, ...]) -> None:
     shown: dict[str, list[str]] = {}
-    for document in DOCUMENTS:
+    for document in documents:
         for alt, target in IMAGE.findall(document.read_text(encoding="utf-8")):
             if match := re.search(r"architektur/(\w+)\.(?:svg|png)$", target):
                 shown.setdefault(match.group(1), []).append(alt.strip())
@@ -87,8 +107,7 @@ def test_each_diagram_is_shown_with_alternative_text() -> None:
 
 
 def test_the_tool_and_its_commit_are_named() -> None:
-    readme = (FOLDER / "README.md").read_text(encoding="utf-8")
-    notice = (ROOT / "NOTICE").read_text(encoding="utf-8")
-    for text in (readme, notice):
+    texts = [path.read_text(encoding="utf-8") for path in (*READMES, ROOT / "NOTICE")]
+    for text in texts:
         assert TOOL in text
         assert TOOL_COMMIT in text

@@ -15,6 +15,9 @@ const collabDir = path.resolve(import.meta.dirname, '../collab')
 // Tests read the backend's source as text (the calendar's error codes,
 // `features/calendars/errors.test.ts`); the dev server never serves it.
 const backendApp = path.resolve(import.meta.dirname, '../backend/app')
+// … and the documents, whose headings the help links' anchors must name
+// (`features/shared/help/docs.test.ts`).
+const docsDir = path.resolve(import.meta.dirname, '../docs')
 const SHARED = [
   '@tiptap/core',
   '@tiptap/pm',
@@ -45,7 +48,7 @@ export default defineConfig({
   },
   server: {
     port: 5173,
-    fs: { allow: ['.', collabDir, ...(process.env.VITEST ? [backendApp] : [])] },
+    fs: { allow: ['.', collabDir, ...(process.env.VITEST ? [backendApp, docsDir] : [])] },
     proxy: { '/api': { target: apiTarget }, '/collab': { target: apiTarget, ws: true } },
   },
   test: {

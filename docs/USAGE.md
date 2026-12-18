@@ -1,0 +1,95 @@
+# A tour: using the app
+
+**English** · [Deutsch](de/BENUTZUNG.md)
+
+This tour is for everyone who is new to the app. It introduces each part in one
+paragraph and points to the document where everything else is described. What you see
+depends on your rights: what you may not see does not exist for you, not even in the
+search.
+
+On the left is the **sidebar**: at the top "Activity", "Channels" and "Direct", below
+that under "Work" tickets, calendar and (if set up) e-mail, then your spaces. **Ctrl+K**
+opens the search and the command palette from anywhere. You reach your profile
+(language, time zone, password, second factor) through the menu at the top right.
+
+## Spaces
+
+Everything in the app belongs to a **space**: the open space "Allgemein" for the whole
+organisation, team spaces for a group of people and your personal space just for you.
+Your role in the space decides what you do there: **Readers** read, **Authors** write
+pages and tickets, **Moderators** tidy up and publish, **Managers** add members. You
+create a space through "Spaces" in the sidebar. More on the roles in
+[WIKI.md](WIKI.md#rights).
+
+## Pages
+
+Every space has a **wiki**: pages in a tree, written in Markdown or together live in the
+"Edit together" editor, where you see the others type. A new page is a draft at first;
+once published, all readers of the space see it. Every save is a **version** that you can
+compare and restore; what is deleted ends up in the trash. With `[[Title]]` you link to
+another page. More in [WIKI.md](WIKI.md#use).
+
+![A page in the wiki of "Team Nord" with the page tree, a linked ticket and attachments](bilder/team-nord-seite.png)
+
+## Messages
+
+**Channels** belong to a space and are for all its readers; **direct messages** you
+write to two to nine people. You can answer any message in a **thread**, mention someone
+with `@Name` and react with a symbol. Every page and every ticket has a discussion of its
+own. Under **Activity** you find what concerns you: mentions, replies, invitations and
+reminders. More in [MESSAGING.md](MESSAGING.md#use).
+
+![A channel with an open thread and a ticket card in a message](bilder/kanal-mit-thread.png)
+
+![The activity: mentions, replies, comments and an answer to an invitation](bilder/aktivitaet.png)
+
+## Tickets
+
+Tickets have a key like `HC-42`, a status, an assignee, a priority and a due date. Under
+"Work" → "Tickets" you first see "My tickets"; every space has a **board** with the
+statuses as columns, an overview of the **epics**, **sprints** and a **backlog**. A
+ticket can have sub-tickets and be linked to pages. More in
+[TICKETS.md](TICKETS.md#use).
+
+![A ticket with status, assignment, due date, sprint and comments](bilder/ticket-mit-thread.png)
+
+## Calendar
+
+Under "Work" → "Calendar" you see the calendars of your spaces and your own, as a month,
+week, day or list. Events can repeat, be private and carry invitations to colleagues or
+to addresses outside; you answer with Accept, Maybe or Decline and have yourself
+reminded. The search for a time shows when everyone is free. You can connect your Google
+calendar or a CalDAV calendar. More in
+[CALENDAR.md](CALENDAR.md#for-people-using-the-calendar).
+
+![The calendar as a month, with events, sprints and a due date](bilder/kalender-monat.png)
+
+![An event of a series with invitees, their answers and a reminder](bilder/kalender-termin.png)
+
+## AI colleagues
+
+If your organisation has set up AI, **agents** work alongside you like colleagues: you
+write them a direct message or mention them in a channel, and they answer with sources.
+An agent never reads more than you may, and depending on its level it only reads,
+proposes changes or writes itself. Whatever goes outside (an e-mail, a call to an
+outside service) waits for your **release**. Automations have agents work at fixed
+times. More in [AI-AGENTS.md](AI-AGENTS.md#use).
+
+![The agents Hilda and Otto in the administration, with level and model](bilder/agenten-liste.png)
+
+## Mailbox
+
+Under "E-mail" you read, search and answer mail. You connect up to three mailboxes of
+your own (IMAP with an app password, or Gmail) in your profile; a team space can have
+mailboxes of its own, which all authors of the space (and those above them) see. You take
+a mail over as a ticket or into a thread with one click; the **intake** of a team
+mailbox turns every new mail into a ticket. Drafts stay in the app until you send them.
+More in [MAIL.md](MAIL.md#for-people).
+
+## Drive
+
+With a Google Drive connection in your profile you attach files and folders to pages,
+tickets and spaces. Those who read there see the title and the link; Google opens the
+content only for those who have access themselves. The Drive search (through Ctrl+K,
+"Search Drive for …") searches the attached folders, and you can **take over** a Google
+document **as a page**. More in [DRIVE.md](DRIVE.md#for-people).
