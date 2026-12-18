@@ -1,7 +1,7 @@
 {
   "setup": {
     "title": "Setup",
-    "intro": "Here you set up this installation: your organisation and your account as its first owner. Afterwards the setup is closed for good.",
+    "intro": "Set up this installation here: your organisation and your account as its first owner. After that, the setup is closed for good.",
     "stepsLabel": "Steps",
     "steps": {
       "code": "Language and code",
@@ -13,27 +13,27 @@
       "de": "Deutsch",
       "en": "English",
       "deHelp": "Die Einrichtung und dein Konto sprechen Deutsch. Du kannst es später im Profil ändern.",
-      "enHelp": "The setup and your account speak English. You can change it later in your profile."
+      "enHelp": "The setup and your account use English. You can change this later in your profile."
     },
     "code": {
       "label": "Setup code",
-      "help": "The code stands in the log of the container app once the installation runs: in Hostinger's Docker Manager under the project's logs, else with “docker compose logs app”. It holds only until the setup is finished.",
+      "help": "The code appears in the log of the container app once the installation is running: in Hostinger's Docker Manager under the project's logs, otherwise with “docker compose logs app”. It is valid only until the setup is finished.",
       "doc": "Guide to installing on Hostinger"
     },
     "account": {
       "orgName": "Name of the organisation",
       "orgNameHelp": "What your company, association or team is called in the application, at most 120 characters.",
       "name": "Your name",
-      "nameHelp": "How the other people see you, at most 120 characters.",
+      "nameHelp": "How other people see you, at most 120 characters.",
       "email": "Email address",
-      "emailHelp": "You sign in with this address. It need not be reachable; the application sends no mail to it.",
+      "emailHelp": "You sign in with this address. It does not need to receive mail; the application sends nothing to it.",
       "password": "Password",
-      "passwordHelp": "At least {{count}} characters. Names, the address, the organisation and known passwords are refused by the server. You set up a second factor afterwards in your profile.",
+      "passwordHelp": "At least {{count}} characters. The server refuses passwords that contain your name, your address or the organisation, and passwords known from data leaks. You can add a second factor in your profile afterwards.",
       "timeZone": "Time zone",
-      "timeZoneHelp": "Calendars and working hours read your times in this zone. Your browser's is chosen; you can change it in your profile."
+      "timeZoneHelp": "Calendars and working hours show your times in this zone. Your browser's zone is preselected; you can change it in your profile."
     },
     "summary": {
-      "text": "Check what you entered. “Set up” makes the organisation, your account as its owner, your personal space and the open space “Allgemein” (General), and signs you in.",
+      "text": "Check your entries. “Set up” creates the organisation, your account as its owner, your personal space and the open space “Allgemein” (General), and signs you in.",
       "orgName": "Organisation",
       "name": "Name",
       "email": "Email address",
@@ -48,42 +48,42 @@
     "back": "Back",
     "closed": {
       "title": "The setup is already finished",
-      "text": "Someone has set up this installation meanwhile. Sign in with your account or ask the owner for an invitation.",
-      "signIn": "To the sign-in"
+      "text": "Someone has set up this installation in the meantime. Sign in with your account or ask the owner for an invitation.",
+      "signIn": "Go to sign-in"
     },
     "welcome": {
       "title": "First steps",
-      "description": "The installation runs. These steps make it ready for your team; you can skip each and come back to it later (administration, “First steps”).",
+      "description": "The installation is running. These steps get it ready for your team; you can skip any of them and come back later (administration, “First steps”).",
       "skip": "On to the spaces",
       "adminCard": "What comes after the setup: people, sign-in, second factor, AI, backup, demo data.",
       "states": {
         "open": "Open",
         "done": "Done",
-        "unavailable": "Not possible now"
+        "unavailable": "Not available right now"
       },
       "cards": {
         "people": {
           "title": "Invite people",
-          "text": "Make accounts for your team and give them a role. Whoever has an account signs in with email address and password.",
+          "text": "Create accounts for your team and give each a role. Anyone with an account signs in with email address and password.",
           "action": "Manage people",
           "doc": "Signing in with a password"
         },
         "signIn": {
           "title": "Sign-in through a provider",
-          "text": "Connect Google or another OIDC provider. Only someone coming through a provider that confirms the address can register on their own, and the account counts only after your approval.",
+          "text": "Connect Google or another OIDC provider. Only people who come through a provider that confirms their address can register on their own, and their account becomes active only after your approval.",
           "action": "Set up a provider",
           "doc": "Self-registration and approval"
         },
         "secondFactor": {
           "title": "Second factor",
-          "text": "Protect your owner account with an authenticator app besides the password.",
+          "text": "Protect your owner account with an authenticator app in addition to the password.",
           "action": "Set up in the profile",
           "doc": "Second factor (TOTP)",
-          "unavailable": "The server has no key for secrets (HERD_SECRET_KEY) or your account no password; without both it cannot be done."
+          "unavailable": "This needs both a key for secrets on the server (HERD_SECRET_KEY) and a password on your account; one of them is missing."
         },
         "ai": {
           "title": "AI connection",
-          "text": "Connect a provider of language models so agents and AI features can work. Without a connection, AI stays off.",
+          "text": "Connect a provider of language models so that agents and AI features can work. Without a connection, AI stays off.",
           "action": "Add a connection",
           "doc": "Connections and keys"
         },
@@ -95,14 +95,14 @@
         },
         "demo": {
           "title": "Demo data",
-          "text": "To try things out: three people, a team space with pages, tickets, messages and appointments. Only in a fresh installation with no way back, else with a backup first.",
+          "text": "For trying things out: three people, a team space with pages, tickets, messages and appointments. A fresh installation loads them directly, with no way back; one that already holds content gets a backup first.",
           "action": "To the demo data",
           "doc": "Demo data",
-          "unavailable": "The installation already holds content and cannot make a backup now; without a backup the demo does not load."
+          "unavailable": "The installation already holds content and cannot make a backup right now; without a backup the demo data are not loaded."
         },
         "documents": {
           "title": "Documents",
-          "text": "The guides to read up on, each in a new tab."
+          "text": "Guides for further reading, each opens in a new tab."
         }
       },
       "documents": {
@@ -116,8 +116,8 @@
   "errors": {
     "setup": {
       "not_found": "The setup is closed.",
-      "code_invalid": "This setup code is not right. Copy it once more from the log of the container app.",
-      "limited": "Too many wrong codes from this address. Please wait a minute.",
+      "code_invalid": "This setup code is not correct. Copy it again from the log of the container app.",
+      "limited": "Too many wrong codes from this address. Please wait a minute and try again.",
       "completed": "Someone else has just finished the setup."
     }
   }

@@ -20,6 +20,7 @@ from app.modules.auth.context import AuthContext
 from app.modules.calendars import zones
 from app.modules.orgs.service import found_installation
 from app.modules.setup import state
+from app.modules.setup.catch_up import catch_up
 from app.modules.setup.code import matches, setup_code
 from app.modules.setup.repository import SetupRepository
 from app.modules.setup.schemas import SetupIn
@@ -34,6 +35,10 @@ class SetupService:
         self.settings = settings
 
     async def is_open(self) -> bool:
+        """Open or not; a process that started before the migration judges it afresh
+        here first (the setup routes alone, never an ordinary request; review SU-1)."""
+        if state.waiting():
+            await catch_up(self.session, self.settings)
         return await state.is_open(self.session, self.settings)
 
     async def check_code(self, given: str, address: str | None) -> None:

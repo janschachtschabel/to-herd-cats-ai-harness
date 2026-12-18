@@ -26,10 +26,11 @@ export function SummaryStep({
   const { t } = useTranslation()
   const complete = useCompleteSetup()
   const body = setupBody(code, account, locale)
-  const rows: [string, string][] = [
+  // Words stay whole (`break-words`); only the address, one long word, may break anywhere.
+  const rows: [string, string, string?][] = [
     [t('setup.summary.orgName'), body.org_name],
     [t('setup.summary.name'), body.name],
-    [t('setup.summary.email'), body.email],
+    [t('setup.summary.email'), body.email, '[overflow-wrap:anywhere]'],
     [t('setup.summary.timeZone'), body.time_zone ?? t('setup.summary.noZone')],
     [t('setup.summary.language'), t(`setup.language.${locale}`)],
   ]
@@ -45,10 +46,10 @@ export function SummaryStep({
     <div className="flex flex-col gap-4 text-sm">
       <p>{t('setup.summary.text')}</p>
       <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1">
-        {rows.map(([label, value]) => (
+        {rows.map(([label, value, wrap = 'break-words']) => (
           <div key={label} className="contents">
             <dt className="text-muted-foreground">{label}</dt>
-            <dd className="break-all">{value}</dd>
+            <dd className={`min-w-0 ${wrap}`}>{value}</dd>
           </div>
         ))}
       </dl>

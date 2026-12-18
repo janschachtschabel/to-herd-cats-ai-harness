@@ -31,9 +31,15 @@ async def announce(
     if standing is not Standing.OPEN or settings.secret_key is None:
         return
     async with session_factory() as session:
-        if not await state.is_open(session, settings):
-            return  # another node finished meanwhile
-        row = await SetupRepository(session).row()
+        await announce_in(session, settings, out)
+
+
+async def announce_in(session: AsyncSession, settings: Settings, out: TextIO | None = None) -> None:
+    """The two lines, read with the caller's session, while the wizard is open (also
+    when a process that waited for its migration judged it open, review SU-1)."""
+    if settings.secret_key is None or not await state.is_open(session, settings):
+        return  # another node finished meanwhile
+    row = await SetupRepository(session).row()
     if row is None:
         return
     shown = setup_code(settings.secret_key.get_secret_value(), row.nonce)

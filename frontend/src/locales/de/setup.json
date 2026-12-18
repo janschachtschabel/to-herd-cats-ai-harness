@@ -95,7 +95,7 @@
         },
         "demo": {
           "title": "Demo-Daten",
-          "text": "Zum Ausprobieren: drei Personen, ein Team-Bereich mit Seiten, Aufgaben, Nachrichten und Terminen. Nur in einer frischen Installation ohne Weg zurück, sonst mit einer Sicherung vorher.",
+          "text": "Zum Ausprobieren: drei Personen, ein Team-Bereich mit Seiten, Aufgaben, Nachrichten und Terminen. In eine frische Installation werden sie direkt geladen, ohne Weg zurück; enthält sie schon Inhalte, wird vorher eine Sicherung angelegt.",
           "action": "Zu den Demo-Daten",
           "doc": "Demo-Daten",
           "unavailable": "Die Installation enthält schon Inhalte und kann gerade keine Sicherung anlegen; ohne Sicherung lädt die Demo nicht."

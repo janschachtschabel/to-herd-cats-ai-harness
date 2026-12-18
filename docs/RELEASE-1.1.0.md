@@ -5,7 +5,8 @@
 
 - `backend/pyproject.toml`, `version` und `appVersion` des Charts, die drei
   `package.json` und der Standard des Images im Hostinger-Stack (`1.1`) stehen auf
-  **1.1.0**; `backend/alembic/RELEASED` nennt den Head `e7c3a1f5b9d2`
+  **1.1.0**; `backend/alembic/RELEASED` nennt den Head `f9d5b3a7c1e4` (die Migration
+  der Einrichtung im Browser, die nach dem Schlusspaket in 1.1.0 kam)
   (`check_migrations --require-released-head` und `check-chart-version.sh v1.1.0` sind
   grün). Image und Chart mit dieser Nummer erscheinen erst, wenn der Tag gesetzt ist.
 - Den Tag `v1.0.0` gibt es nicht: Jan hat am 18.11.2026 entschieden, dass getaggt wird,
@@ -24,7 +25,7 @@ Die Notiz beschreibt, was nach [`RELEASE-1.0.0.md`](RELEASE-1.0.0.md) (Alembic-R
 `9e4b6d2f8a17`) dazugekommen ist: der zweite Teil von M9 (M9b: Betrieb und Sicherheit),
 M10, der Kalender, M11, Google Drive und E-Mail, und das Schlusspaket (Demo-Daten aus der
 Verwaltung, Skill-Bibliothek, Systemseite und Hilfetexte, Referenz der Einstellungen,
-Architekturdiagramme, das Gesamt-Review der App).
+Architekturdiagramme, das Gesamt-Review der App) und die Einrichtung im Browser.
 
 ## Gegen Stubs belegt, gegen Google offen
 
@@ -182,6 +183,26 @@ und gesucht wird bei jeder Anfrage beim Anbieter.
   Anmeldungen; die CI spielt genau das auf dem Hostinger-Stack durch, und über zwei
   API-Knoten mit dem Fortschritt auf dem zweiten.
 
+### Einrichtung im Browser
+
+- **Eine frische Installation richtet man im Browser ein:** Gibt es noch niemanden,
+  zeigt die Adresse statt der Anmeldung die Einrichtung unter `/setup` (Deutsch oder
+  Englisch). Sie fragt nach dem **Einrichtungscode**, den jeder API-Prozess beim Start
+  in seine Ausgabe schreibt (zwei Zeilen `setup:`, auf Hostinger im Protokoll des
+  Containers `app`), legt die Organisation und das Konto der ersten Inhaberin an und
+  meldet sie an; danach führt „Erste Schritte“ (`/welcome`, auch aus der Übersicht der
+  Verwaltung) zu Personen, Anmeldung über Anbieter, zweitem Faktor, KI, Sicherung,
+  Demo-Daten und den Anleitungen ([`ANMELDUNG.md`](ANMELDUNG.md#die-erste-person)).
+- **Der Hostinger-Stack braucht dafür nur noch die Domain:** `ADMIN_EMAIL` und
+  `ADMIN_PASSWORD` dürfen leer bleiben ([`HOSTINGER.md`](HOSTINGER.md)). Der Weg aus der
+  Umgebung (`HERD_BOOTSTRAP_ADMIN_*`, auf Hostinger `ADMIN_*`) bleibt; ist er gesetzt,
+  entsteht die Inhaberin beim Start, und die Einrichtung ist zu.
+- **Sicherheit:** Der Code sind 100 Bit aus `HERD_SECRET_KEY`, falsche Codes zählen je
+  Client-Adresse wie die Anmeldung, und mit der ersten Person ist die Einrichtung für
+  immer zu, auch wenn später jede Person gelöscht wird
+  ([`SICHERHEIT.md`](SICHERHEIT.md#einrichtung)). `HERD_SETUP_ENABLED=false` nimmt den
+  Weg weg (Compose, Chart `setup.enabled`).
+
 ### Hilfe und Dokumentation (Schlusspaket)
 
 - **Verwaltung:** `/admin` ist eine Übersicht der Bereiche, die man verwalten darf;
@@ -329,8 +350,8 @@ Vorher sichern ([`BETRIEB.md`](BETRIEB.md#freigaben-und-updates), „Update eine
 
 ### Migrationen
 
-Zweiundvierzig neue Revisionen nach `9e4b6d2f8a17`, alle erweiternd (neue Tabellen,
-neue Spalten, neue Indizes); der Head ist `e7c3a1f5b9d2`.
+Dreiundvierzig neue Revisionen nach `9e4b6d2f8a17`, alle erweiternd (neue Tabellen,
+neue Spalten, neue Indizes); der Head ist `f9d5b3a7c1e4`.
 
 | Revision | Was sie bringt |
 |---|---|
@@ -374,6 +395,7 @@ neue Spalten, neue Indizes); der Head ist `e7c3a1f5b9d2`.
 | `a9d4e2f6c8b1` | `mailbox.ai_access` (Standard aus) |
 | `c5e7a9b1d3f6` | der Lauf eines Entwurfs (`mail_draft.run_id`) |
 | `e7c3a1f5b9d2` | ob die Demo-Daten geladen wurden (`demo_load`, eine Zeile je Organisation) |
+| `f9d5b3a7c1e4` | die Einrichtung im Browser (`installation_setup`, eine Zeile für die Installation); eine Installation mit Personen ist ab der Migration abgeschlossen, also ohne Wirkung und ohne Handgriff |
 
 Elf davon ersetzen Bedingungen und tragen darum `contract_of` (in der Tabelle
 genannt). Sie erweitern nur, was erlaubt ist: Jede Zeile, die vorher galt, gilt weiter,
@@ -422,6 +444,7 @@ nicht anders gesagt:
 | `HERD_MAIL_POLL_MINUTES` | `5` | nur Worker: Minuten zwischen zwei Abrufen eines Team-Postfachs mit eingeschaltetem Eingang (1 bis 1.440; M11 Task 15b) | `mail.pollMinutes` |
 | `HERD_MAIL_ALLOWED_HOSTS` | leer | API und Worker: Mailserver im eigenen Netz oder auf einem anderen Port als 993, 143, 465 und 587 (Namen oder private Netze in CIDR, kommagetrennt), die ein IMAP- oder SMTP-Host sein oder auflösen darf; leer: nur öffentliche Adressen auf diesen vier Ports. Metadaten- und Link-local-Adressen nie. IMAP und SMTP gehen nicht über `HERD_AI_EGRESS_PROXY`; die API liest sie seit M11 Task 11 beim Verbinden, Ändern und Prüfen eines Postfachs | `mail.allowedHosts`, `mail.egress` |
 | `HERD_DEMO_ENABLED` | `true` | nur API: ob die Eigentümerin unter Verwaltung → Sicherung die Demo-Daten laden darf; `false`: der Abschnitt fehlt, die Routen antworten 404 (Schlusspaket Task 3) | `demo.enabled` |
+| `HERD_SETUP_ENABLED` | `true` | nur API: ob eine Installation ohne Person im Browser eingerichtet werden kann (braucht `HERD_SECRET_KEY`); nach der Einrichtung ohne Wirkung. Nicht im Hostinger-Stack, dort immer an | `setup.enabled` |
 
 - **Entfernt: `HERD_COLLAB_URL`.** Die API wählt die Collab-Instanz je Seite aus den
   angemeldeten Instanzen. Wer Collab-Prozesse selbst startet, setzt bei jedem
@@ -518,6 +541,20 @@ Fünf neue Alarme, je als Warnung: `HerdMailPollLagging`, `HerdMailboxesFailing`
 ([`MAIL.md`](MAIL.md#betrieb), [`DRIVE.md`](DRIVE.md#betrieb)).
 
 ### Was sich am Verhalten ändert
+
+Aus der Einrichtung im Browser:
+
+- **Für eine bestehende Installation ändert sich nichts.** Hat sie Personen, ist die
+  Einrichtung ab der Migration abgeschlossen; `/setup` sagt „bereits abgeschlossen“ und
+  führt zur Anmeldung, kein Start schreibt einen Code. Der Hostinger-Dienst `init`
+  sagt, wenn `ADMIN_PASSWORD` leer ist, die Einrichtung lege die erste Person an, „if
+  nobody has been set up yet“: auf einer eingerichteten Installation ist das kein
+  Auftrag.
+- **Startet ein API-Prozess vor der Migration** (Chart mit mitgeliefertem PostgreSQL:
+  der Migrations-Job läuft neben den Pods), bleibt er ohne Neustart richtig: Sobald die
+  Tabellen da sind, legt er beim ersten Aufruf einer Einrichtungsroute die Inhaberin aus
+  der Umgebung an oder öffnet die Einrichtung und schreibt den Code einmal in seine
+  Ausgabe (`setup.caught_up`).
 
 Aus M9b:
 
@@ -686,6 +723,9 @@ Aus M11:
 - Die vier übrigen ASVS-Lücken sind dokumentierte Abweichungen: V5.4.3 ohne
   eingestellten Scanner, V6.3.3 (TOTP ist freiwillig), V12.3.3 und V12.3.4 (TLS
   zwischen API und Collab-Prozess).
+- **Die Einrichtung beginnt auf Deutsch**, gleich welche Sprache der Browser hat; die
+  Sprache ist ihr erstes Feld. Der Rundgang (`e2e/walk/`) besucht weder `/setup` noch
+  „Erste Schritte“; beide prüft `e2e/setup/setup-wizard.spec.mjs` (`npm run setup-wizard`).
 - Gemessen und nicht gemessen: [`STECKBRIEF.md`](STECKBRIEF.md).
 
 ## Übergabe an Jan
@@ -706,7 +746,7 @@ getaggt. Die Schritte:
    `release.yml` veröffentlicht `ghcr.io/<owner>/to-herd-cats-ai:1.1.0` und `:1.1` und
    das Chart als OCI unter `ghcr.io/<owner>/charts`. Es bricht ab, bevor etwas
    veröffentlicht wird, wenn Tag, `pyproject.toml`, Chart-`version`/`appVersion`, der
-   Hostinger-Standard `1.1` oder `RELEASED` (`e7c3a1f5b9d2`) nicht zusammenpassen.
+   Hostinger-Standard `1.1` oder `RELEASED` (`f9d5b3a7c1e4`) nicht zusammenpassen.
 4. Danach sammelt [`RELEASE-NEXT.md`](RELEASE-NEXT.md), was nach 1.1.0 kommt; die
    Abnahmen gegen echtes Google (J6, J1) werden in [`demo/m10.md`](demo/m10.md) und
    [`demo/m11.md`](demo/m11.md) nachgetragen, wenn Jan sie gemacht hat.

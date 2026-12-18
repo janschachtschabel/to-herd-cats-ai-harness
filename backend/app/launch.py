@@ -1,8 +1,9 @@
 """`python -m app.launch`: what this process runs is chosen by HERD_ROLE.
 
 - `api`: bootstrap (organisation and first owner, if nobody exists; else, while nobody
-  exists, the setup wizard's address and code on stdout), then the public and the
-  internal app, two uvicorn servers in one event loop.
+  exists, the setup wizard's address and code on stdout; started before the migration,
+  the setup routes judge it afresh once the schema is there, review SU-1), then the
+  public and the internal app, two uvicorn servers in one event loop.
 - `migrate`: `alembic upgrade head`, then exit (the cluster's one-off job).
 - `all`: migrate first, then as `api` (single container, docker compose), and, when
   HERD_INTERNAL_TOKEN is set, the collab process (`node collab/server.mjs`) as a child

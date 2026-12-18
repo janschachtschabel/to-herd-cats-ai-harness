@@ -21,8 +21,9 @@ from app.core.security import hash_password_async
 from app.modules.messaging.channels import ChannelService
 from app.modules.orgs.models import Organization
 from app.modules.orgs.repository import OrganizationRepository
+from app.modules.setup import state
 from app.modules.setup.repository import SetupRepository
-from app.modules.setup.state import Standing, remember_closed, unavailable_reason
+from app.modules.setup.state import Standing
 from app.modules.spaces.service import SpaceService
 from app.modules.users.models import User
 from app.modules.users.repository import UserRepository
@@ -48,6 +49,7 @@ async def found_installation(
     password: str,
     locale: str = "de",
     time_zone: str | None = None,
+    marked: bool = True,
 ) -> User:
     """The organisation (unless one exists: it is kept as it is), its first owner, her
     personal space, the open space „Allgemein“ with its channel `#allgemein`, and the
@@ -55,7 +57,8 @@ async def found_installation(
 
     Raises the password checks' `ValidationFailed` before anything is written. The
     caller holds the advisory lock `bootstrap`, has made sure nobody exists, and
-    commits."""
+    commits. `marked=False` only before the migration that makes the mark's table (it
+    sets the mark, as a person exists then; review SU-1)."""
     await refuse_guessable(password, context_words(org_name=org_name, email=email, name=name))
     orgs = OrganizationRepository(session)
     org = await orgs.get_default()
@@ -76,7 +79,8 @@ async def found_installation(
     await spaces.create_personal(owner)
     if (general := await spaces.create_general(org.id)) is not None:
         await ChannelService(session).create_general(org.id, general.id)
-    await SetupRepository(session).complete(utcnow())
+    if marked:
+        await SetupRepository(session).complete(utcnow())
     return owner
 
 
@@ -88,23 +92,31 @@ async def ensure_bootstrap(session: AsyncSession, settings: Settings) -> Standin
     Someone exists: the setup mark is set if missing (a process of an older release
     made the owner), nothing else. The mark set: nothing, even when nobody exists
     (invariant E2; with HERD_BOOTSTRAP_* set, one warning `setup.closed_without_people`,
-    review SB-5). No table yet (started before the migration): closed in this process,
-    warning `setup.not_migrated` (review SB-4). Idempotent and safe when several
-    replicas start at once: they queue on an advisory lock. The caller commits.
+    review SB-5). Idempotent and safe when several replicas start at once: they queue on
+    an advisory lock. The caller commits.
+
+    Started before the migration (reviews SB-4, SU-1; warning `setup.not_migrated`): with
+    people, closed; with nobody and HERD_BOOTSTRAP_* the owner is made as by the release
+    before (the migration then sets the mark); else `WAITING`, judged afresh by the
+    setup routes once the tables exist (`setup/catch_up.py`), with no restart.
     """
     await advisory_xact_lock(session, "bootstrap")
-    users = UserRepository(session)
     setup = SetupRepository(session)
-    if not await setup.present():
-        # Started before the migration that makes the table (review SB-4): the wizard
-        # stays shut in this process and nothing is made; the next start does the rest.
+    migrated = await setup.present()
+    if not migrated:
         logger.warning("setup.not_migrated")
-        remember_closed()
-        return Standing.CLOSED
+        if not await setup.present("app_user"):
+            # Nothing migrated yet: not even who exists can be read.
+            state.wait_for_migration()
+            return Standing.WAITING
+    users = UserRepository(session)
     if await users.exists_any():
-        await setup.complete(utcnow())
+        if migrated:
+            await setup.complete(utcnow())
+        else:
+            state.remember_closed()
         return Standing.CLOSED
-    row = await setup.row()
+    row = await setup.row() if migrated else None
     email = settings.bootstrap_admin_email
     password = settings.bootstrap_admin_password.get_secret_value()
     if row is not None and row.completed_at is not None:
@@ -113,26 +125,34 @@ async def ensure_bootstrap(session: AsyncSession, settings: Settings) -> Standin
             logger.warning("setup.closed_without_people")
         return Standing.CLOSED
     if email and password:
-        org = await OrganizationRepository(session).get_default()
-        try:
-            owner = await found_installation(
-                session,
-                org_name=org.name if org is not None else settings.bootstrap_org_name,
-                email=email,
-                name=email.split("@")[0],
-                password=password,
-            )
-        except ValidationFailed as refused:
-            logger.error("bootstrap.refused", extra={"reason": refused.code})
-            raise BootstrapRefused(refused.code) from None
-        logger.info(
-            "bootstrap.created", extra={"org_id": str(owner.org_id), "user_id": str(owner.id)}
-        )
+        await _found_from_env(session, settings, email, password, marked=migrated)
         return Standing.CLOSED
-    if (reason := unavailable_reason(settings)) is not None:
+    if not migrated:
+        state.wait_for_migration()
+        return Standing.WAITING
+    if (reason := state.unavailable_reason(settings)) is not None:
         # Nobody can log in yet; the operator has to set the variables and restart.
         logger.warning("setup.unavailable", extra={"reason": reason})
         logger.warning("bootstrap.skipped", extra={"reason": "credentials_not_configured"})
         return Standing.UNAVAILABLE
     await setup.ensure_row()
     return Standing.OPEN
+
+
+async def _found_from_env(
+    session: AsyncSession, settings: Settings, email: str, password: str, *, marked: bool
+) -> None:
+    org = await OrganizationRepository(session).get_default()
+    try:
+        owner = await found_installation(
+            session,
+            org_name=org.name if org is not None else settings.bootstrap_org_name,
+            email=email,
+            name=email.split("@")[0],
+            password=password,
+            marked=marked,
+        )
+    except ValidationFailed as refused:
+        logger.error("bootstrap.refused", extra={"reason": refused.code})
+        raise BootstrapRefused(refused.code) from None
+    logger.info("bootstrap.created", extra={"org_id": str(owner.org_id), "user_id": str(owner.id)})

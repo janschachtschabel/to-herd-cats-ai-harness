@@ -14,10 +14,10 @@ class SetupRepository:
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
 
-    async def present(self) -> bool:
+    async def present(self, table: str = "installation_setup") -> bool:
         """Whether the table exists: a process may start before its migration ran
-        (review SB-4)."""
-        found = await self.session.scalar(text("SELECT to_regclass('installation_setup')"))
+        (reviews SB-4, SU-1; `app_user` too on a database never migrated)."""
+        found = await self.session.scalar(text("SELECT to_regclass(:name)"), {"name": table})
         return found is not None
 
     async def row(self) -> InstallationSetup | None:

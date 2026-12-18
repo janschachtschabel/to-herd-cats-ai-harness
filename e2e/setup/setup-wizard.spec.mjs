@@ -37,7 +37,7 @@ test("a fresh installation is set up through the wizard, once", async ({ page, b
     await expect(page.getByRole("heading", { name: "Setup", level: 1 })).toBeVisible();
     await page.getByLabel("Setup code").fill(WRONG);
     await page.getByRole("button", { name: "Next" }).click();
-    await expect(page.getByRole("alert")).toContainText("This setup code is not right");
+    await expect(page.getByRole("alert")).toContainText("This setup code is not correct");
     await expect(page.getByLabel("Setup code")).toBeVisible();
   });
 

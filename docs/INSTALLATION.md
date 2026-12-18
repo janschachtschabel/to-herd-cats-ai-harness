@@ -20,8 +20,8 @@ Und so das Helm-Chart in einem Cluster:
 
 ## Wie Sie wählen
 
-- **Sie wollen einfach anfangen?** Nehmen Sie Hostinger. Domain, E-Mail-Adresse und
-  Kennwort eintragen, den Rest erledigt die Installation selbst: Geheimnisse, HTTPS,
+- **Sie wollen einfach anfangen?** Nehmen Sie Hostinger. Domain eintragen, im Browser
+  einrichten, den Rest erledigt die Installation selbst: Geheimnisse, HTTPS,
   tägliche Sicherungen.
 - **Sie haben schon einen Server mit Docker?** Nehmen Sie Docker Compose. Sie bekommen
   dieselben Teile wie bei Hostinger, setzen aber mehr selbst (Proxy, Geheimnisse) und
@@ -37,8 +37,12 @@ Zugangsdaten nicht mehr lesbar.
 
 ## Was alle Wege gemeinsam haben
 
-- **Eine erste Inhaberin** entsteht beim allerersten Start aus einer E-Mail-Adresse und
-  einem Kennwort; danach legt sie alle weiteren Personen in der App an.
+- **Eine erste Inhaberin** entsteht auf einem von zwei Wegen, solange es noch niemanden
+  gibt: im Browser über die **Einrichtung** (`/setup`, mit dem Einrichtungscode aus dem
+  Protokoll der App) oder beim Start aus `HERD_BOOTSTRAP_ADMIN_EMAIL` und
+  `HERD_BOOTSTRAP_ADMIN_PASSWORD`. Danach ist die Einrichtung für immer zu, und die
+  Inhaberin legt alle weiteren Personen in der App an. Welcher Weg wo gilt, steht unten
+  je Weg und in [ANMELDUNG.md](ANMELDUNG.md#die-erste-person).
 - **Ein geheimer Schlüssel** (`HERD_SECRET_KEY`) verschlüsselt gespeicherte
   Zugangsdaten. Bewahren Sie ihn getrennt von den Sicherungen auf.
 - **Sicherungen** (Datenbank und Anhänge) laufen nach Zeitplan; einrichten,
@@ -50,8 +54,10 @@ Zugangsdaten nicht mehr lesbar.
 
 Ohne Kommandozeile, ohne eigenen Proxy: Im Hostinger Docker Manager **Compose from URL**
 mit `https://github.com/janschachtschabel/to-herd-cats-ai-harness` bereitstellen, dann
-in der `.env` `DOMAIN`, `ADMIN_EMAIL` und `ADMIN_PASSWORD` eintragen und erneut
-bereitstellen. Die [`docker-compose.yml`](../docker-compose.yml) im Hauptordner nimmt das
+in der `.env` `DOMAIN` eintragen, erneut bereitstellen und `https://DOMAIN` öffnen: Die
+Einrichtung fragt nach dem Einrichtungscode aus dem Protokoll des Containers `app` und
+legt Organisation und Inhaberin an. Wer lieber `ADMIN_EMAIL` und `ADMIN_PASSWORD` in der
+`.env` setzt, bekommt die Inhaberin beim Start, ohne Einrichtung. Die [`docker-compose.yml`](../docker-compose.yml) im Hauptordner nimmt das
 fertige Image von GHCR, erzeugt alle Geheimnisse beim ersten Start selbst und bekommt
 HTTPS von Hostingers Traefik. Schritt für Schritt, die Felder der `.env`, DNS, Updates,
 Sicherungen und Diagnose: [`docs/HOSTINGER.md`](HOSTINGER.md). Derselbe Stack läuft
@@ -76,6 +82,11 @@ mit „bootstrap refused“ und Exit-Status 4 ab, und es wird nichts angelegt. D
 danach in der App ändern (Menü oben
 rechts → „Profil und Einstellungen“; dort ändert jede Person ihr eigenes Passwort und
 ihre Sprache).
+
+Die Einrichtung im Browser öffnet sich hier nicht: Die Compose-Referenz verlangt
+`HERD_BOOTSTRAP_ADMIN_PASSWORD`, also gibt es nach dem ersten Start immer schon eine
+Person. Wer sie trotzdem nutzen will, braucht eine eigene Compose-Datei ohne diese
+Pflicht und mit `HERD_SECRET_KEY`; den Code zeigt dann `docker compose logs app`.
 
 `docker compose down` hält die Daten (Volumes `db-data` für die Datenbank, `app-data`
 für die Anhänge unter `/data`), `down -v` löscht sie. Zwei Werte in `.env` betreffen
@@ -109,9 +120,21 @@ Betrieb hinter einem Ingress, Volumes, Worker, Autoskalierung und Alarme beschre
 [Chart-README](../deploy/helm/to-herd-cats-ai/README.md); jeder Wert ist in
 [`values.yaml`](../deploy/helm/to-herd-cats-ai/values.yaml) erklärt.
 
+Die erste Person entsteht aus `HERD_BOOTSTRAP_ADMIN_*` (im Secret der Umgebung) oder,
+ohne sie, über die Einrichtung im Browser. Die braucht `HERD_SECRET_KEY`; den
+Einrichtungscode schreibt jeder API-Pod beim Start in sein Protokoll
+(`kubectl logs` des Deployments `<fullname>-api`, Zeile `setup code`), auf allen Pods
+derselbe. `setup.enabled: false` nimmt diesen Weg weg. Startet ein API-Pod vor dem
+Migrations-Job (mit der mitgelieferten PostgreSQL), holt er Inhaberin oder Einrichtung
+nach, sobald die Datenbank migriert ist, ohne Neustart: beim ersten Aufruf der
+Anmeldeseite, der dann auch den Code ins Protokoll schreibt.
+
 ## Nach der Installation
 
-Melden Sie sich mit der ersten Inhaberin an und folgen Sie den
+Nach der Einrichtung im Browser führt die Seite „Erste Schritte“ durch das Übrige
+(Personen, Anmeldung über einen Anbieter, zweiter Faktor, KI, Sicherung, Demo-Daten);
+sie bleibt über Verwaltung → „Erste Schritte“ erreichbar. Wer die Inhaberin aus der
+Umgebung bekam, meldet sich an und folgt denselben
 [ersten Schritten](../README.md#erste-schritte-nach-der-installation). Einen Rundgang
 für alle, die die App benutzen, bietet [BENUTZUNG.md](BENUTZUNG.md). Was bei Updates zu
 beachten ist, steht in [BETRIEB.md](BETRIEB.md#freigaben-und-updates).

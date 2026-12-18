@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/native-select'
 import { Field } from '@/features/shared/forms'
 import { ZoneOptions } from '@/features/shared/zones/ZoneOptions'
-import { accountProblems, PASSWORD_MIN, type Account, type AccountField } from './form'
+import { accountProblems, FIELDS, PASSWORD_MIN, type Account, type AccountField } from './form'
 
 /** Step two: the organisation's name, her name, address and password, her zone. Each
  *  field is checked as the API checks it before she goes on; the server's own rules
@@ -30,7 +30,8 @@ export function AccountStep({
     event.preventDefault()
     setChecked(true)
     const found = accountProblems(account)
-    const first = (Object.keys(found) as AccountField[])[0]
+    // The first wrong field in the form's order, never the order of the schema's issues.
+    const first = FIELDS.find((field) => found[field])
     if (!first) return onNext()
     document.querySelector<HTMLElement>(`[name="${first}"]`)?.focus()
   }

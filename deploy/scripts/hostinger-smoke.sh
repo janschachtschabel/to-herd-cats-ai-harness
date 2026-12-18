@@ -224,7 +224,7 @@ before="$(started)"
 wait_app "$before"
 check_states
 [[ "$(secrets)" == "$first_secrets" ]] || fail "the secrets changed on the second deploy"
-grep -q "ADMIN_PASSWORD is empty: the setup wizard at https://$domain/setup makes the first person (code: log of app)" \
+grep -q "ADMIN_PASSWORD is empty: the setup wizard at https://$domain/setup makes the first person if nobody has been set up yet (code: log of app)" \
   <<<"$("${compose[@]}" logs init)" || fail "init did not name the setup wizard at https://$domain/setup"
 echo "the value fixed: everything runs again with the same secrets"
 

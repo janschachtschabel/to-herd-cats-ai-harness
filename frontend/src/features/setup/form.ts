@@ -20,7 +20,13 @@ export interface Account {
 
 export type AccountField = keyof Account
 
-const FIELDS: readonly AccountField[] = ['org_name', 'name', 'email', 'password', 'time_zone']
+export const FIELDS: readonly AccountField[] = [
+  'org_name',
+  'name',
+  'email',
+  'password',
+  'time_zone',
+]
 
 export function emptyAccount(zone: string): Account {
   return { org_name: '', name: '', email: '', password: '', time_zone: zone }
