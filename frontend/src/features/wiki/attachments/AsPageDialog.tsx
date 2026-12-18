@@ -26,7 +26,8 @@ type Made = Schemas['AttachmentPageOut']
  *  makes pages (`spaces`), below a page of that space. It starts in the file's space,
  *  below the file's page, titled by the file's name; it says when the page will be
  *  locked for AI and when the text was cut, before and after. A refusal keeps what she
- *  typed (a 409 reads the file list again and says so). */
+ *  typed (a 409 reads the file list again and says so). The request belongs to the
+ *  dialog, which cannot be closed while it runs, so its result is always shown (RA6-6). */
 export function AsPageDialog({
   attachment,
   page,
@@ -43,11 +44,16 @@ export function AsPageDialog({
   const { t } = useTranslation()
   const focus = useDialogFocus()
   const [made, setMade] = useState<Made | null>(null)
+  const asPage = useAttachmentAsPage(attachment, setMade)
   return (
     <Dialog
       open={open}
       onOpenChange={(next) => {
-        if (!next) setMade(null)
+        if (asPage.isPending) return
+        if (!next) {
+          setMade(null)
+          asPage.reset()
+        }
         onOpenChange(next)
       }}
     >
@@ -66,7 +72,7 @@ export function AsPageDialog({
               attachment={attachment}
               page={page}
               spaces={spaces}
-              onMade={setMade}
+              asPage={asPage}
               onCancel={() => onOpenChange(false)}
             />
           )
@@ -80,30 +86,29 @@ function AsPageForm({
   attachment,
   page,
   spaces,
-  onMade,
+  asPage,
   onCancel,
 }: {
   attachment: Attachment
   page: WikiPage
   spaces: Space[]
-  onMade: (made: Made) => void
+  asPage: ReturnType<typeof useAttachmentAsPage>
   onCancel: () => void
 }) {
   const { t } = useTranslation()
-  const asPage = useAttachmentAsPage(attachment)
   const home = spaces.some((space) => space.id === page.space_id)
   const [spaceId, setSpaceId] = useState(home ? page.space_id : (spaces[0]?.id ?? ''))
   const [parentId, setParentId] = useState<string | null>(home ? page.id : null)
   const [title, setTitle] = useState(titleFrom(attachment.filename))
   const tree = useTree(spaceId)
   const options = useMemo(() => flattenTree(buildTree(tree.data ?? [])), [tree.data])
+  // What is sent is what the field shows: a parent the tree does not hold (not loaded,
+  // failed, or beyond what it lists) shows and goes as the top level (RA6-2).
+  const shownParent = options.some((o) => o.node.id === parentId) ? parentId : null
   const locked = attachment.no_ai || page.no_ai
   const conflict = asPage.error instanceof ApiError && asPage.error.status === 409
   const send = () =>
-    asPage.mutate(
-      { space_id: spaceId, parent_id: parentId, title: title.trim() || null },
-      { onSuccess: onMade },
-    )
+    asPage.mutate({ space_id: spaceId, parent_id: shownParent, title: title.trim() || null })
   return (
     <form
       noValidate
@@ -136,12 +141,16 @@ function AsPageForm({
           <PageParentSelect
             {...props}
             options={options}
-            // A parent not loaded yet shows as the top until the tree is there.
-            value={options.some((o) => o.node.id === parentId) ? parentId : null}
+            value={shownParent}
             onChange={setParentId}
           />
         )}
       </Field>
+      {tree.isError && (
+        <p role="status" className="text-sm text-muted-foreground">
+          {t('wiki.attachments.conversion.treeFailed')}
+        </p>
+      )}
       <Field
         label={t('wiki.attachments.conversion.title')}
         hint={t('wiki.attachments.conversion.titleHelp')}
@@ -165,10 +174,10 @@ function AsPageForm({
         </p>
       )}
       <FormActions>
-        <Button type="button" variant="outline" onClick={onCancel}>
+        <Button type="button" variant="outline" disabled={asPage.isPending} onClick={onCancel}>
           {t('actions.cancel')}
         </Button>
-        <Button type="submit" disabled={asPage.isPending || !spaceId}>
+        <Button type="submit" disabled={asPage.isPending || tree.isPending || !spaceId}>
           {t('wiki.attachments.conversion.submit')}
         </Button>
       </FormActions>

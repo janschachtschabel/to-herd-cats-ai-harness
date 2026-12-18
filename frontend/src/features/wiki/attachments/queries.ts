@@ -85,9 +85,13 @@ export function useRetryConversion(pageId: string) {
 }
 
 /** „Als Seite anlegen“: a draft made from the converted text in `space_id`. The new
- *  page emits no page event (an import), so the target's tree is read again here; a
- *  refusal reads the file list again (its state may have changed). */
-export function useAttachmentAsPage(attachment: Attachment) {
+ *  page emits no page event (an import), so the target's tree is read again here and
+ *  `onMade` is told (held by the hook, so it survives the form); a refusal reads the
+ *  file list again (its state may have changed). */
+export function useAttachmentAsPage(
+  attachment: Attachment,
+  onMade: (made: Schemas['AttachmentPageOut']) => void,
+) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: async (body: Schemas['AttachmentPageIn']) =>
@@ -97,7 +101,10 @@ export function useAttachmentAsPage(attachment: Attachment) {
           body,
         }),
       ),
-    onSuccess: (made) => void invalidateTree(queryClient, made.page.space_id),
+    onSuccess: (made) => {
+      onMade(made)
+      void invalidateTree(queryClient, made.page.space_id)
+    },
     onError: () =>
       void queryClient.invalidateQueries({
         queryKey: attachmentsQuery(attachment.page_id).queryKey,

@@ -216,6 +216,7 @@
         "madeLocked": "It is locked for AI, like the file.",
         "madeTruncated": "It holds only the beginning of the file.",
         "openPage": "Open page",
+        "treeFailed": "The space’s pages could not be loaded: the page will be made at the top level.",
         "reloaded": "The file’s state has changed meanwhile and was loaded again. Your input was kept."
       }
     },

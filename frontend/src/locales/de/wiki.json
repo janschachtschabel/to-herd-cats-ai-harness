@@ -216,6 +216,7 @@
         "madeLocked": "Er ist für KI gesperrt, wie die Datei.",
         "madeTruncated": "Er enthält nur den Anfang der Datei.",
         "openPage": "Seite öffnen",
+        "treeFailed": "Die Seiten des Bereichs ließen sich nicht laden: die Seite wird auf der obersten Ebene angelegt.",
         "reloaded": "Der Zustand der Datei hat sich inzwischen geändert und wurde neu geladen. Deine Eingaben sind geblieben."
       }
     },
