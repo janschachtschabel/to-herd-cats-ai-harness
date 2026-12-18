@@ -44,6 +44,9 @@ async def progress(
 Files = tuple[set[uuid.UUID], set[str], set[uuid.UUID]]
 """The Drive links, the Drive file chains and the attachments a run read."""
 
+DriveOnly = tuple[set[uuid.UUID], set[str]]
+"""The Drive links and file chains alone (the form before attachments were noted)."""
+
 
 def reply_content(step: int, reply: Reply) -> dict[str, object]:
     return {
@@ -69,7 +72,7 @@ def tool_content(
     personal: bool = False,
     own_spaces: set[uuid.UUID] | None = None,
     outside: bool = False,
-    drive: Files | None = None,
+    drive: Files | DriveOnly | None = None,
 ) -> dict[str, object]:
     """`read`: the pages, tickets and drafts' spaces the call read (new to the run);
     `personal`: its result came through the asking person's own connector (or holds
@@ -88,7 +91,8 @@ def tool_content(
         noted["own_spaces"] = sorted(str(s) for s in own_spaces)
     if outside:
         noted["outside"] = True
-    links, files, attachments = drive or (set(), set(), set())
+    links, files, *rest = drive or (set(), set(), set())
+    attachments: set[uuid.UUID] = rest[0] if rest else set()
     if links:
         noted["drive_links"] = sorted(str(link) for link in links)
     if files:
