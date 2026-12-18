@@ -66,5 +66,20 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      # Until Pages publishes from Actions, the site is built but not published, with a
+      # warning instead of a failed run.
+      - id: enabled
+        name: Ask whether Pages publishes from GitHub Actions
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          kind="$(gh api "repos/${GITHUB_REPOSITORY}/pages" --jq .build_type 2>/dev/null || true)"
+          if [ "$kind" = "workflow" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::GitHub Pages is not set to GitHub Actions (Settings, Pages, Source): the site was built, not published."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          fi
       - id: deployment
+        if: steps.enabled.outputs.ready == 'true'
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
