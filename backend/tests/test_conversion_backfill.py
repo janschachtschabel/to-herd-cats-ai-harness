@@ -189,9 +189,7 @@ async def test_the_end_of_maintenance_begins_a_new_walk_at_once(
     the first round after it."""
     made = await _old_attachments(real_db, make_real_client, texts=3)
     paused = [False]
-    loop = DueLoop(
-        real_db.database, clock=SettableClock(utcnow()), paused=lambda: paused[0]
-    )
+    loop = DueLoop(real_db.database, clock=SettableClock(utcnow()), paused=lambda: paused[0])
     await loop.round()
     assert await _queued(real_db) == sorted(made)
     paused[0] = True

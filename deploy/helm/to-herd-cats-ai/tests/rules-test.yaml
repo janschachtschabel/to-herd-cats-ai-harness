@@ -1478,7 +1478,7 @@ tests:
               job: herd-worker
             exp_annotations:
               summary: "An attachment of herd/herd-worker has waited more than 15 minutes for its conversion"
-              description: "The workers' conversion loop does not keep up (2 files at once per worker, herd_conversion_backlog waiting) or its claim fails (conversion.round_failed in the workers' logs). Uploaded text files reach the search late. More worker replicas share the files; a lower HERD_CONVERT_CPU_SECONDS ends costly files sooner."
+              description: "The workers' conversion loop does not keep up (1 file at once per worker, herd_conversion_backlog waiting) or its claim fails (conversion.round_failed in the workers' logs). Uploaded text files reach the search late. More worker replicas share the files; a lower HERD_CONVERT_CPU_SECONDS ends costly files sooner."
 
   - name: HerdConversionLagging stays quiet while the loop keeps up or in maintenance
     interval: 1m
