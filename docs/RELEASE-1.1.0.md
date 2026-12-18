@@ -773,7 +773,7 @@ getaggt. Die Schritte:
    ```
 
    `release.yml` veröffentlicht `ghcr.io/<owner>/to-herd-cats-ai:1.1.0`, `:1.1` und
-   `:latest` und das Chart als OCI unter `ghcr.io/<owner>/charts`. Es bricht ab, bevor
+   `:latest` (nur, wenn es der höchste Versions-Tag ist) und das Chart als OCI unter `ghcr.io/<owner>/charts`. Es bricht ab, bevor
    etwas veröffentlicht wird, wenn Tag, `pyproject.toml`, Chart-`version`/`appVersion`,
    der Hostinger-Standard `latest` oder `RELEASED` (`f9d5b3a7c1e4`) nicht zusammenpassen.
 4. Danach sammelt [`RELEASE-NEXT.md`](RELEASE-NEXT.md), was nach 1.1.0 kommt; die

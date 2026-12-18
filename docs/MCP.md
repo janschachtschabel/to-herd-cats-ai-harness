@@ -1028,11 +1028,11 @@ changed file applies without a restart (checked by file list, size and modificat
 time).
 
 ```yaml
-id: tracker                  # a-z, 0-9, „-“, bis 40 Zeichen, eindeutig
+id: tracker                  # a-z, 0-9, "-", up to 40 characters, unique
 name: Tracker
 description: {de: "Unser Tracker.", en: "Our tracker."}
-url: "{base_url}/mcp"        # https; nur {base_url} wird eingesetzt
-base_url:                    # nur mit Muster
+url: "{base_url}/mcp"        # https; only {base_url} is filled in
+base_url:                    # only with a pattern
   default: https://tracker.example.com
   note: {de: "…", en: "…"}
 data_location: external      # local | eu | external
@@ -1044,12 +1044,12 @@ auth:
       token_endpoint: "{base_url}/oauth/token"
       revocation_endpoint: "{base_url}/oauth/revoke"   # optional
       scopes: "mcp"
-      resource: true         # Adresse des Servers als RFC-8707-resource senden
-      token_auth: client_secret_post   # oder client_secret_basic
+      resource: true         # send the server's address as the RFC 8707 resource
+      token_auth: client_secret_post   # or client_secret_basic
     note: {de: "…", en: "…"}
   - kind: header
     header_name: X-Api-Key
-tools:                       # Vorschläge, höchstens 500
+tools:                       # suggestions, at most 500
   search: read
   create_ticket: write
 docs: ["https://tracker.example.com/docs/mcp"]

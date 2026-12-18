@@ -45,7 +45,7 @@ In hPanel: VPS → **Docker Manager** → **Compose** → **Compose from URL**.
 
 - URL: `https://github.com/janschachtschabel/to-herd-cats-ai-harness`
 - Application name: accept the suggestion (it becomes the project name, e.g.
-  `to-herd-cats-ai-harness`; below `<projekt>`).
+  `to-herd-cats-ai-harness`; below `<project>`).
 - **Deploy**.
 
 Hostinger takes the `docker-compose.yml` from the root folder (branch `main`) and
@@ -90,7 +90,7 @@ it shows the **setup** (`/setup`) instead of the sign-in, in German or English:
 
 1. **Language and setup code.** You read the code in the log of the container `app`:
    in the Docker Manager, on the project → container `app` → **Logs** (or in the web
-   console `cd /docker/<projekt> && docker compose logs app | grep "setup code"`). The
+   console `cd /docker/<project> && docker compose logs app | grep "setup code"`). The
    line reads `setup: Einrichtungscode / setup code: XXXXX-XXXXX-XXXXX-XXXXX`; above it
    is `setup: Einrichtung offen / setup is open: https://wiki.my-company.com/setup`.
    Upper and lower case, spaces and dashes do not matter when typing it.
@@ -157,7 +157,7 @@ first person already exists. As long as the installation has **no data** yet, si
 start over in the web console:
 
 ```bash
-cd /docker/<projekt>
+cd /docker/<project>
 docker compose down -v      # deletes ALL data of this project: database, attachments, backups, keys
 ```
 
@@ -215,7 +215,7 @@ any more and logs Traefik's address. So look it up again briefly afterwards.
 
 **Not in the `.env`:** the database passwords, `HERD_SECRET_KEY` and the internal token
 of live editing. `init` generates them at the first start (256 random bits each) and
-puts them into the volumes `<projekt>_secrets` and `<projekt>_db-secret`; the services
+puts them into the volumes `<project>_secrets` and `<project>_db-secret`; the services
 read them as files (`HERD_*_FILE`, `POSTGRES_PASSWORD_FILE`). The password of the
 database's superuser (`db-secret`) is known only to `db` and `db-owner`; the app and the
 backup connect as `herd_owner` with `/secrets/db_owner_password`. They stay the same
@@ -231,7 +231,7 @@ enter in the app; they are stored encrypted under this `HERD_SECRET_KEY`
 | `db-owner` | once per deployment, after `init` and `db`: creates the app's database role `herd_owner` (owner of the database, no superuser) and hands the database and everything in it over to it; ends with exit 0 |
 | `db` | PostgreSQL 17 with pgvector; only in the project's internal network |
 | `app` | the whole app in one container (`HERD_ROLE=all`): at the start the migrations, then API and interface, worker (notifications, agents, automations) and live editing (under `/collab` through the API); as long as there is nobody, it writes the setup code into its log at every start |
-| `backup` | backups after `HERD_BACKUP_SCHEDULE` into the volume `<projekt>_backups` |
+| `backup` | backups after `HERD_BACKUP_SCHEDULE` into the volume `<project>_backups` |
 
 No service takes a port of the VPS; Traefik reaches the app through the network
 `herd-web` (labels on the service `app`, router and service `herd-app`). The two
@@ -260,7 +260,7 @@ proxy on the same server holds 80 and 443: the deployment then fails on the take
 
 1. Back up first (see below): `docker compose exec backup python -m app.ops backup run`.
 2. With an empty `HERD_IMAGE_TAG` (default `latest`): redeploy the project in the
-   Docker Manager (or in the web console `cd /docker/<projekt> && docker compose up -d`).
+   Docker Manager (or in the web console `cd /docker/<project> && docker compose up -d`).
    Every deployment pulls the image again (`pull_policy: always`), so the newest
    release. If you want to hold a version, enter it: `1.1` pulls only `1.1.x`, `1.1.0`
    stays exactly there; for a newer one, change the value and redeploy. If the registry
@@ -280,20 +280,20 @@ proxy on the same server holds 80 and 443: the deployment then fails on the take
 ## Backups
 
 The service `backup` backs up the database and attachments after
-`HERD_BACKUP_SCHEDULE` as a verified archive into the volume **`<projekt>_backups`**,
-on the VPS under `/var/lib/docker/volumes/<projekt>_backups/_data/`. Every backup
-consists of **two files**: the archive `herd-<zeit>-<version>.tar` and its description
-`herd-<zeit>-<version>.manifest.json`. It clears away old backups according to the
+`HERD_BACKUP_SCHEDULE` as a verified archive into the volume **`<project>_backups`**,
+on the VPS under `/var/lib/docker/volumes/<project>_backups/_data/`. Every backup
+consists of **two files**: the archive `herd-<time>-<version>.tar` and its description
+`herd-<time>-<version>.manifest.json`. It clears away old backups according to the
 `HERD_BACKUP_KEEP_*` values. It is simpler in the app: **Administration → Backup**
 (owners only) shows the backups, backs up at the press of a button, downloads and
 uploads archives, checks and restores them ([`BACKUP.md`](BACKUP.md#in-the-administration)).
 In the web console:
 
 ```bash
-cd /docker/<projekt>
+cd /docker/<project>
 docker compose exec backup python -m app.ops backup run    # back up now
 docker compose exec backup python -m app.ops backup list   # the latest backups
-ls -l /var/lib/docker/volumes/<projekt>_backups/_data/     # the files
+ls -l /var/lib/docker/volumes/<project>_backups/_data/     # the files
 ```
 
 **Do the backups succeed?** This stack brings no alert that notifies you. So look with
@@ -310,8 +310,8 @@ computer (Linux, macOS or Windows with PowerShell), with the VPS's IP address fr
 hPanel:
 
 ```bash
-mkdir herd-sicherungen
-scp 'root@<VPS-IP>:/var/lib/docker/volumes/<projekt>_backups/_data/herd-*' herd-sicherungen/
+mkdir herd-backups
+scp 'root@<VPS-IP>:/var/lib/docker/volumes/<project>_backups/_data/herd-*' herd-backups/
 ```
 
 Also keep the key `HERD_SECRET_KEY` **once**, separately from the archives (e.g. in
@@ -335,8 +335,8 @@ organisation's name to confirm). The app first backs up the current state
 and signs everyone out afterwards. The same in the web console:
 
 ```bash
-docker compose exec app python -m app.ops restore apply /backups/<archiv>.tar \
-  --replace --confirm '<Name der Organisation>'
+docker compose exec app python -m app.ops restore apply /backups/<archive>.tar \
+  --replace --confirm '<organisation name>'
 ```
 
 The details are in [`BACKUP.md`](BACKUP.md) ("Restoring into a running installation",
@@ -344,7 +344,7 @@ The details are in [`BACKUP.md`](BACKUP.md) ("Restoring into a running installat
 
 **On a new VPS** (or when the app no longer starts) the restore goes into an **empty**
 database; the steps below empty it. The details and all messages are in [`BACKUP.md`](BACKUP.md)
-("Restore"). In the web console, `<projekt>` is the project name, `<archiv>` the
+("Restore"). In the web console, `<project>` is the project name, `<archive>` the
 backup's file name (e.g. `herd-20261116T023000Z-1.0.2`):
 
 1. **On a new VPS:** first deploy the stack as in step 1 above (without values). Then,
@@ -352,12 +352,12 @@ backup's file name (e.g. `herd-20261116T023000Z-1.0.2`):
    the app's user (10001):
 
    ```bash
-   scp herd-sicherungen/<archiv>.tar herd-sicherungen/<archiv>.manifest.json \
-     'root@<VPS-IP>:/var/lib/docker/volumes/<projekt>_backups/_data/'
+   scp herd-backups/<archive>.tar herd-backups/<archive>.manifest.json \
+     'root@<VPS-IP>:/var/lib/docker/volumes/<project>_backups/_data/'
    ```
 
    ```bash
-   chown 10001:10001 /var/lib/docker/volumes/<projekt>_backups/_data/herd-*
+   chown 10001:10001 /var/lib/docker/volumes/<project>_backups/_data/herd-*
    ```
 
    **On the same VPS** the archives are already there; then first back up the current
@@ -367,7 +367,7 @@ backup's file name (e.g. `herd-20261116T023000Z-1.0.2`):
 2. Stop the app and the backup (the database keeps running):
 
    ```bash
-   cd /docker/<projekt>
+   cd /docker/<project>
    docker compose stop app backup
    ```
 
@@ -386,11 +386,11 @@ backup's file name (e.g. `herd-20261116T023000Z-1.0.2`):
    fit: repeat step 3 with the right key.
 
    ```bash
-   docker compose run --rm --no-deps -v <projekt>_backups:/backups \
-     --entrypoint "python -m app.ops" app restore check /backups/<archiv>.tar
+   docker compose run --rm --no-deps -v <project>_backups:/backups \
+     --entrypoint "python -m app.ops" app restore check /backups/<archive>.tar
    ```
 
-   What matters is `<projekt>_backups` before the colon, with the project name in
+   What matters is `<project>_backups` before the colon, with the project name in
    front. With only `backups` Docker mounts a new, empty volume, and the check reports
    `archive.format_unknown`.
 
@@ -399,10 +399,10 @@ backup's file name (e.g. `herd-20261116T023000Z-1.0.2`):
    ```bash
    docker compose exec db psql -U herd -d postgres \
      -c 'DROP DATABASE herd WITH (FORCE)' -c 'CREATE DATABASE herd OWNER herd_owner'
-   docker compose run --rm --no-deps -v <projekt>_backups:/backups \
-     --entrypoint "python -m app.ops" app restore check /backups/<archiv>.tar
-   docker compose run --rm --no-deps -v <projekt>_backups:/backups \
-     --entrypoint "python -m app.ops" app restore apply /backups/<archiv>.tar
+   docker compose run --rm --no-deps -v <project>_backups:/backups \
+     --entrypoint "python -m app.ops" app restore check /backups/<archive>.tar
+   docker compose run --rm --no-deps -v <project>_backups:/backups \
+     --entrypoint "python -m app.ops" app restore apply /backups/<archive>.tar
    ```
 
 6. Start again: `docker compose up -d` (or redeploy in the Docker Manager). Everyone
@@ -424,8 +424,8 @@ step 4 with another backup (on the same VPS e.g. with the one from step 1).
 The web console in the Docker Manager is a root shell.
 
 ```bash
-cat /docker/<projekt>/.build.log                     # the real cause of "deployment failed"
-cd /docker/<projekt> && docker compose config -q && echo CONFIG-OK
+cat /docker/<project>/.build.log                     # the real cause of "deployment failed"
+cd /docker/<project> && docker compose config -q && echo CONFIG-OK
 docker compose ps -a                                 # init: exited (0), the others: running
 docker compose logs init                             # what init checked and skipped
 docker compose logs db-owner                         # role herd_owner created/kept: owns database herd …
@@ -555,7 +555,7 @@ for the word `demo.example` as confirmation; the demo data are then added to wha
 there.
 
 **What happens:** first the app backs up the installation into the volume
-`<projekt>_backups` (this stack has one; the archive also appears under
+`<project>_backups` (this stack has one; the archive also appears under
 `docker compose exec backup python -m app.ops backup list`). Then it creates people and
 content; the page shows the step (Backup, People, Pages, Messages, Tickets, Sprints,
 Calendar, Agents). This takes a few minutes. The work is done by the service `app`

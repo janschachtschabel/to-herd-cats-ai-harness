@@ -212,6 +212,11 @@ Your proxy must:
   100 MiB);
 - send the `Host` header and `X-Forwarded-For` and `X-Forwarded-Proto`.
 
+The small proxy of the profile keeps your `X-Forwarded-For` and adds the address the
+request came from, so the app limits sign-in attempts per visitor, not for everyone at
+once. It believes such statements only from the addresses in
+`HERD_FORWARDED_ALLOW_IPS` (by default the private networks, which include Docker's).
+
 A minimal nginx example (the `map` belongs in the `http` context, e.g. in a file under
 `/etc/nginx/conf.d/`):
 

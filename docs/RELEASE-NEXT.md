@@ -37,6 +37,8 @@ Wie in [`RELEASE-1.1.0.md`](RELEASE-1.1.0.md#bekannte-grenzen), dazu:
 - Ein Ticket aus dem E-Mail-Eingang beginnt seine Beschreibung immer deutsch („Von …
   am …“), auch in einer englischen Installation; ebenso heißen der offene Bereich
   „Allgemein“ und sein Kanal `#allgemein` immer so.
+- Eine erste Person aus `HERD_BOOTSTRAP_*` hat keine gespeicherte Sprache; die Demo lädt
+  für sie deutsch, bis sie im Profil Englisch wählt (der Assistent fragt die Sprache).
 - Die Monatsansicht des Kalenders zeigt einen laufenden Sprint an jedem Tag als eigenen
   Eintrag; ein durchgehender Balken wäre ruhiger (Vorschlag aus der Prüfung gegen
   „unslop“).

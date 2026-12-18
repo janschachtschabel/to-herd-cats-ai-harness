@@ -72,7 +72,15 @@ jobs:
             -t "$IMAGE:$VERSION" -t "$IMAGE:$MINOR" -t "$IMAGE:latest" .
           docker push "$IMAGE:$VERSION"
           docker push "$IMAGE:$MINOR"
-          docker push "$IMAGE:latest"
+          # latest only for the highest release: a later patch of an older line must not
+          # move the Hostinger stack's default back (it pulls latest on every deploy).
+          highest="$(git ls-remote --tags --refs origin 'refs/tags/v*' | sed 's#.*refs/tags/v##' \
+            | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)"
+          if [ "$highest" = "$VERSION" ]; then
+            docker push "$IMAGE:latest"
+          else
+            echo "::notice::v$VERSION is not the highest release (v$highest): latest stays"
+          fi
       - name: Package and push the chart
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

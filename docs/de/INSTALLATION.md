@@ -219,6 +219,11 @@ Ihr Proxy muss:
 - Anfragen bis 100 MiB durchlassen (Anhänge bis 25 MiB, Importe bis 100 MiB);
 - den Header `Host` sowie `X-Forwarded-For` und `X-Forwarded-Proto` mitschicken.
 
+Der kleine Proxy des Profils behält dein `X-Forwarded-For` und hängt die Adresse an,
+von der die Anfrage kam; so begrenzt die App Anmeldeversuche je Besucherin und nicht
+für alle zugleich. Solchen Angaben glaubt sie nur von den Adressen in
+`HERD_FORWARDED_ALLOW_IPS` (vorgegeben die privaten Netze, darunter das von Docker).
+
 Ein knappes Beispiel für nginx (das `map` gehört in den `http`-Kontext, etwa in eine
 Datei unter `/etc/nginx/conf.d/`):
 

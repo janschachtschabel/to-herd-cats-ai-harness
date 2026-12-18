@@ -134,6 +134,19 @@ def test_port_publishes_the_app_as_http_on_localhost_by_default(
     assert "cap_add" not in port
 
 
+def test_port_keeps_the_visitors_address_and_scheme(services: dict[str, dict[str, Any]]) -> None:
+    """Caddy alone would replace X-Forwarded-For by the address it was reached from (the
+    proxy in front, often Docker's gateway), so every visitor would share one address
+    and its sign-in limit (review: port profile). Checked against Caddy 2.11.9: a
+    header set here replaces Caddy's own."""
+    command = services["port"]["command"]
+    ups = [command[i + 1] for i, part in enumerate(command) if part == "--header-up"]
+    assert ups == [
+        "X-Forwarded-For: {http.request.header.X-Forwarded-For}, {http.request.remote.host}",
+        "X-Forwarded-Proto: {http.request.header.X-Forwarded-Proto}",
+    ]
+
+
 def test_only_named_volumes(stack: dict[str, Any], services: dict[str, dict[str, Any]]) -> None:
     named = set(stack["volumes"])
     for name, service in services.items():

@@ -3318,9 +3318,10 @@ both languages. The interface review against unslop (CC BY 4.0) is
 - Hostinger stack (M9b Task 19, Jan's rules `vorgaben/hostinger-docker.md`): the root
   `docker-compose.yml` with `.env.example` (every variable empty, English comments) for
   the Docker Manager's "Compose from URL": GHCR image `${HERD_IMAGE_TAG:-latest}` (a
-  release pushes `X.Y.Z`, `X.Y` and `latest`, so a redeploy pulls the newest; a tag
-  pins), no build, no ports by default (the optional profiles `caddy`, its own https
-  on `HTTP_PORT`/`HTTPS_PORT` for `DOMAIN`, and `port`, the app on
+  release pushes `X.Y.Z`, `X.Y` and, only when it is the highest version tag,
+  `latest`, so a redeploy pulls the newest; a tag pins), no build, no ports by default (the optional profiles `caddy`, its own https
+  on `HTTP_PORT`/`HTTPS_PORT` for `DOMAIN`, and `port`, a Caddy keeping the
+  proxy's `X-Forwarded-For` and adding its peer, the app on
   `APP_BIND`:`APP_PORT`, chosen with `COMPOSE_PROFILES`, for a server without Traefik), no bind
   mounts, default network `${TRAEFIK_NETWORK:-herd-web}` (never `external`), Traefik
   labels (router/service `herd-app`), no anchors, tabs, nested variables or `$$`.
