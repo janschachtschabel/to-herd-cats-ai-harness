@@ -2,14 +2,14 @@
   "schema_version": 1,
   "diagram_type": "sequence",
   "meta": {
-    "title": "Ein Agentenlauf: vom Auslöser bis zur Antwort",
+    "title": "An agent run: from trigger to answer",
     "viewBox": [
       1080,
       680
     ],
     "column_fit": "spread",
-    "output": "agentenlauf.html",
-    "locale": "de",
+    "output": "agent-run.html",
+    "locale": "en",
     "quality_profile": "showcase",
     "repository": {
       "url": "https://github.com/janschachtschabel/to-herd-cats-ai-harness",
@@ -18,17 +18,17 @@
       "revision": "df96a39ceb21df2cdfe720fb2ca31a39b3cabf68"
     },
     "translations": {
-      "page.title": "{title} – Diagramm",
-      "legend.title": "Legende",
-      "diagram.description.sequence": "Ein Ablaufdiagramm von to-herd-cats-ai, gezeichnet mit Archify.",
-      "legend.sequence.emphasis": "Hauptweg",
-      "legend.sequence.return": "Antwort",
-      "legend.sequence.security": "Prüfung",
-      "legend.sequence.dashed": "später / asynchron",
-      "legend.sequence.default": "Aufruf",
-      "node.focus": "{label} hervorheben",
-      "node.focus.detail": "{label} hervorheben, {detail}",
-      "node.context.sequence": "Beteiligter"
+      "page.title": "{title} – diagram",
+      "legend.title": "Legend",
+      "diagram.description.sequence": "A sequence diagram of to-herd-cats-ai, drawn with Archify.",
+      "legend.sequence.emphasis": "main path",
+      "legend.sequence.return": "answer",
+      "legend.sequence.security": "check",
+      "legend.sequence.dashed": "later / asynchronous",
+      "legend.sequence.default": "call",
+      "node.focus": "Focus {label}",
+      "node.focus.detail": "Focus {label}, {detail}",
+      "node.context.sequence": "participant"
     }
   },
   "participants": [
@@ -36,7 +36,7 @@
       "id": "person",
       "type": "frontend",
       "label": "Person",
-      "sublabel": "Thread, Karte",
+      "sublabel": "Thread, card",
       "sources": [
         {
           "path": "backend/app/modules/agents/approvals/cards.py",
@@ -53,8 +53,8 @@
     {
       "id": "trigger",
       "type": "messagebus",
-      "label": "Auslöser",
-      "sublabel": "Erwähnung, Ticket",
+      "label": "Trigger",
+      "sublabel": "Mention, ticket",
       "sources": [
         {
           "path": "backend/app/modules/agents/triggers.py",
@@ -66,8 +66,8 @@
     {
       "id": "worker",
       "type": "backend",
-      "label": "Lauf",
-      "sublabel": "Worker, Lease",
+      "label": "Run",
+      "sublabel": "Worker, lease",
       "sources": [
         {
           "path": "backend/app/worker/runs.py",
@@ -84,7 +84,7 @@
     {
       "id": "host",
       "type": "backend",
-      "label": "Schritt",
+      "label": "Step",
       "sublabel": "StepHost",
       "sources": [
         {
@@ -97,8 +97,8 @@
     {
       "id": "checks",
       "type": "security",
-      "label": "Prüfungen",
-      "sublabel": "Rechte, Richtlinie",
+      "label": "Checks",
+      "sublabel": "Rights, policy",
       "sources": [
         {
           "path": "backend/app/modules/agents/step_checks.py",
@@ -115,8 +115,8 @@
     {
       "id": "model",
       "type": "external",
-      "label": "Modell",
-      "sublabel": "nur über runtime/",
+      "label": "Model",
+      "sublabel": "only via runtime/",
       "sources": [
         {
           "path": "backend/app/runtime/loop.py",
@@ -128,8 +128,8 @@
     {
       "id": "tool",
       "type": "backend",
-      "label": "Werkzeug",
-      "sublabel": "über die Dienste",
+      "label": "Tool",
+      "sublabel": "via services",
       "sources": [
         {
           "path": "backend/app/modules/agents/toolbox/base.py",
@@ -141,8 +141,8 @@
     {
       "id": "gate",
       "type": "security",
-      "label": "Freigabe",
-      "sublabel": "bei confirm",
+      "label": "Release",
+      "sublabel": "on confirm",
       "sources": [
         {
           "path": "backend/app/modules/agents/approvals/gate.py",
@@ -179,17 +179,17 @@
     {
       "from": 160,
       "to": 238,
-      "label": "Auslösen"
+      "label": "Trigger"
     },
     {
       "from": 262,
       "to": 366,
-      "label": "Modellschritt"
+      "label": "Model step"
     },
     {
       "from": 390,
       "to": 550,
-      "label": "Werkzeugschritt"
+      "label": "Tool step"
     }
   ],
   "messages": [
@@ -197,26 +197,26 @@
       "from": "person",
       "to": "trigger",
       "y": 172,
-      "label": "erwähnt Agenten"
+      "label": "mentions agent"
     },
     {
       "from": "trigger",
       "to": "worker",
       "y": 200,
-      "label": "Lauf in Warteschlange"
+      "label": "run queued"
     },
     {
       "from": "worker",
       "to": "host",
       "y": 228,
-      "label": "übernimmt mit Lease",
+      "label": "takes it with a lease",
       "variant": "emphasis"
     },
     {
       "from": "host",
       "to": "checks",
       "y": 274,
-      "label": "prüft vor jedem Aufruf",
+      "label": "checks before every call",
       "variant": "security"
     },
     {
@@ -230,60 +230,60 @@
       "from": "model",
       "to": "host",
       "y": 330,
-      "label": "Werkzeugaufruf",
+      "label": "tool call",
       "variant": "return"
     },
     {
       "from": "host",
       "to": "journal",
       "y": 358,
-      "label": "Schritt notiert"
+      "label": "step noted"
     },
     {
       "from": "host",
       "to": "gate",
       "y": 402,
-      "label": "Freigabe nötig?",
+      "label": "release needed?",
       "variant": "security"
     },
     {
       "from": "gate",
       "to": "person",
       "y": 430,
-      "label": "Karte, Lauf wartet"
+      "label": "card, run waits"
     },
     {
       "from": "person",
       "to": "gate",
       "y": 458,
-      "label": "gibt frei",
+      "label": "releases",
       "variant": "emphasis"
     },
     {
       "from": "gate",
       "to": "host",
       "y": 486,
-      "label": "Lauf geht weiter",
+      "label": "run goes on",
       "variant": "return"
     },
     {
       "from": "host",
       "to": "tool",
       "y": 514,
-      "label": "ausführen",
+      "label": "run",
       "variant": "emphasis"
     },
     {
       "from": "tool",
       "to": "journal",
       "y": 542,
-      "label": "Wirkung und Eintrag"
+      "label": "effect and entry"
     },
     {
       "from": "worker",
       "to": "person",
       "y": 572,
-      "label": "Antwort im Thread",
+      "label": "answer in the thread",
       "variant": "return"
     }
   ],

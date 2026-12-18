@@ -17,6 +17,10 @@ nennt Einstellungen, Metriken und Alarme beim Namen. Danach folgt ein
 die genauen Regeln mit Schnittstellen, Codes und Grenzen, auf die sich die anderen
 Dokumente beziehen.
 
+![Der Kalender als Woche, links die Kalender, Sprints und Fälligkeiten von Tickets eingeblendet](../images/tour/de/22-calendar-week.webp)
+
+![Ein Termin einer Serie mit Eingeladenen, ihren Antworten und einer Erinnerung](../images/tour/de/23-calendar-event.webp)
+
 ## Für Personen: den Kalender benutzen
 
 ### Den Kalender öffnen und ansehen

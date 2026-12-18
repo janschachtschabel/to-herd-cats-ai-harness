@@ -37,6 +37,8 @@ Paths in the evidence are shortened: `core/`, `web/`, `ops/`, `mcp/`, `worker/` 
 (mostly `features/`). `file.function` names a function in the file, `file::test`
 a test.
 
+![The profile: password rules, two-factor sign-in (TOTP) and the signed-in devices with their idle timeout](images/tour/en/29-profile.webp)
+
 ## Fixed in this review
 
 Gaps that could be closed in at most half a day are fixed, each first

@@ -18,6 +18,9 @@ Was vor dem Tag `v1.1.0` kam, steht auch in
 - Dokumente auf Englisch mit deutscher Kopie, der Rundgang in Bildern
   ([`TOUR.md`](TOUR.md), [`RUNDGANG.md`](de/RUNDGANG.md)), Demo-Daten auf Englisch
   oder Deutsch; alle Dokumente als Website (GitHub Pages, englisch und deutsch).
+- Jedes Themendokument mit Bildern aus dem Rundgang, „Die App auf einen Blick“
+  ([`FEATURES.md`](FEATURES.md), [`FUNKTIONEN.md`](de/FUNKTIONEN.md)); die
+  Architekturgrafiken einmal, englisch beschriftet (`docs/architecture/`).
 - Hostinger-Stack: Image `latest` als Standard, Profile `caddy` und `port`.
 - Oberfläche nach der Prüfung gegen „unslop“ geglättet
   ([Bericht](superpowers/reviews/2026-12-18-unslop.md)).

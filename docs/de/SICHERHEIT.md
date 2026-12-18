@@ -37,6 +37,8 @@ Pfade in den Belegen sind gekürzt: `core/`, `web/`, `ops/`, `mcp/`, `worker/` l
 (meist `features/`). `datei.funktion` nennt eine Funktion in der Datei, `datei::test`
 einen Test.
 
+![Das Profil: Passwortregeln, Anmeldung mit zweitem Faktor (TOTP) und die angemeldeten Geräte mit ihrer Leerlaufzeit](../images/tour/de/29-profile.webp)
+
 ## Behoben in dieser Prüfung
 
 Lücken, die in höchstens einem halben Tag zu schließen waren, sind behoben, jede zuerst

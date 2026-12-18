@@ -9,6 +9,9 @@ Menschen. Die Spezifikation steht in
 
 ![Das Board des Bereichs „Team Nord“ aus den Demo-Daten: Tickets in den Spalten Neu, In Arbeit, Blockiert und Zur Prüfung](docs/images/tour/de/15-board.webp)
 
+Was die App kann, auf einer Seite: [`docs/FUNKTIONEN.md`](docs/de/FUNKTIONEN.md); die
+ganze App in 39 Bildern: [`docs/RUNDGANG.md`](docs/de/RUNDGANG.md).
+
 **Version 1.1.0**, die erste veröffentlichte Freigabe (vorbereitet; den Tag `v1.1.0`
 setzt nur Jan): was sie enthält, das Aktualisieren von einem 1.0.0-Build und bekannte
 Grenzen in [`docs/RELEASE-1.1.0.md`](docs/RELEASE-1.1.0.md); der Stand 1.0.0, nie
@@ -325,17 +328,17 @@ Google eine App ein; eine IMAP-Verbindung braucht keine.
 
 Ein Bild der Teile und wohin sie verbinden:
 
-![Überblick: Browser und Reverse-Proxy vor der API; API, Worker und Collab mit PostgreSQL, Dateien und Sicherungen; Modellanbieter, MCP, Google, IMAP/SMTP und OIDC nur über den Egress-Schutz](docs/architektur/ueberblick.svg)
+![Überblick: Browser und Reverse-Proxy vor der API; API, Worker und Collab mit PostgreSQL, Dateien und Sicherungen; Modellanbieter, MCP, Google, IMAP/SMTP und OIDC nur über den Egress-Schutz](docs/architecture/overview.svg)
 
 Im Code: Router → Service → Repository; Ereignisse gehen über die Outbox an die
 Handler des Workers und über NOTIFY und SSE in den Browser; nur `app/runtime/` spricht
 mit Pydantic AI.
 
-![Schichten: Router, Service, Repository und PostgreSQL; Outbox, Worker-Handler, NOTIFY und SSE zurück zum Browser; die Laufschleife ruft Modelle nur über app/runtime/](docs/architektur/schichten.svg)
+![Schichten: Router, Service, Repository und PostgreSQL; Outbox, Worker-Handler, NOTIFY und SSE zurück zum Browser; die Laufschleife ruft Modelle nur über app/runtime/](docs/architecture/layers.svg)
 
 Drive, Mail, Kalender und MCP: was bei uns liegt und was beim Anbieter bleibt.
 
-![Integrationen: Drive-Dateien und Mails bleiben beim Anbieter und werden bei jedem Abruf gefragt, gespeichert werden nur Verknüpfungen und Übernommenes; Kalender werden gespiegelt; MCP-Ergebnisse stehen im Journal](docs/architektur/integrationen.svg)
+![Integrationen: Drive-Dateien und Mails bleiben beim Anbieter und werden bei jedem Abruf gefragt, gespeichert werden nur Verknüpfungen und Übernommenes; Kalender werden gespiegelt; MCP-Ergebnisse stehen im Journal](docs/architecture/integrations.svg)
 
 Alle sieben Diagramme und wie sie entstehen: [`docs/architektur/README.md`](docs/de/architektur/README.md).
 
@@ -346,7 +349,7 @@ Alle Dokumente unten gibt es auch als Website mit Suche, auf Deutsch und Englisc
 [`docs/site/build.py`](docs/site/build.py) bei jeder Änderung auf `main`).
 
 Zum Einstieg: [`docs/BENUTZUNG.md`](docs/de/BENUTZUNG.md) (Rundgang für alle, die die App
-benutzen), [`docs/RUNDGANG.md`](docs/de/RUNDGANG.md) (die App in 39 Bildern), [`docs/INSTALLATION.md`](docs/de/INSTALLATION.md) (welcher Installationsweg),
+benutzen), [`docs/FUNKTIONEN.md`](docs/de/FUNKTIONEN.md) (was die App kann, auf einer Seite), [`docs/RUNDGANG.md`](docs/de/RUNDGANG.md) (die App in 39 Bildern), [`docs/INSTALLATION.md`](docs/de/INSTALLATION.md) (welcher Installationsweg),
 [`docs/KONFIGURATION.md`](docs/de/KONFIGURATION.md) (jede Einstellung mit Standardwert) und
 [`docs/BETRIEB.md`](docs/de/BETRIEB.md) (Hinweise für den Betrieb, Freigaben und Updates).
 

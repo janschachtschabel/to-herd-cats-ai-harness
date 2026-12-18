@@ -16,6 +16,10 @@ metrics and alerts by their names. After it comes a
 [reference part](#reference-the-rules-in-detail) for operation and development:
 the exact rules with interfaces, codes and limits that the other documents refer to.
 
+![The calendar as a week, with the calendars on the left, sprints and ticket due dates shown along](images/tour/en/22-calendar-week.webp)
+
+![An event of a series with invitees, their answers and a reminder](images/tour/en/23-calendar-event.webp)
+
 ## For people: using the calendar
 
 ### Opening and viewing the calendar

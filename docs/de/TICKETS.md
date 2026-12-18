@@ -12,6 +12,12 @@ Spezifikation (Abschnitte 5.3, 6.2, 10, 11) und in den Plänen M4
 (`docs/superpowers/plans/2026-11-13-m4b-boards-sprints.md`), jeweils unter
 „Entscheidungen“.
 
+![Das Board des Bereichs „Team Nord“: Tickets in den Spalten Neu, In Arbeit, Blockiert und Zur Prüfung](../images/tour/de/15-board.webp)
+
+![Die Tagesansicht des Boards, nach Personen gruppiert, hervorgehoben ist, was seit dem letzten Arbeitstag den Status gewechselt hat](../images/tour/de/16-daily-view.webp)
+
+![Die Sprints eines Bereichs: der laufende, ein geplanter und ein abgeschlossener mit seiner Bilanz](../images/tour/de/17-sprints.webp)
+
 ## Bedienung
 
 ### Wo Tickets stehen
