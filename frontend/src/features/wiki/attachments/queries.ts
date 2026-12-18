@@ -1,6 +1,8 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { api, unwrap } from '@/lib/api'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { api, unwrap, type Attachment, type Schemas } from '@/lib/api'
 import { pagedQuery, usePaged } from '@/lib/paging'
+import { invalidateTree } from '../queries'
+import { pollDelay } from './conversion'
 
 export const attachmentsQuery = (pageId: string) =>
   pagedQuery(['wiki', 'attachments', pageId], async (cursor) =>
@@ -11,8 +13,13 @@ export const attachmentsQuery = (pageId: string) =>
     ),
   )
 
+/** The page's files; asked again every 3 s while one waits for its conversion. */
 export function useAttachments(pageId: string) {
-  return usePaged(attachmentsQuery(pageId))
+  return usePaged({
+    ...attachmentsQuery(pageId),
+    refetchInterval: (query) =>
+      pollDelay(query.state.data?.pages.flatMap((page) => page.items) ?? []),
+  })
 }
 
 /** The file is the raw request body; its name travels in `?filename=`. */
@@ -42,5 +49,58 @@ export function useDeleteAttachment(pageId: string) {
         }),
       ),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: attachmentsQuery(pageId).queryKey }),
+  })
+}
+
+/** A converted file's Markdown, asked only once its preview opens (`enabled`); never
+ *  kept after it closes. */
+export function useAttachmentMarkdown(attachmentId: string, { enabled }: { enabled: boolean }) {
+  return useQuery({
+    queryKey: ['wiki', 'attachment-markdown', attachmentId],
+    queryFn: async () =>
+      unwrap(
+        await api.GET('/api/attachments/{attachment_id}/markdown', {
+          params: { path: { attachment_id: attachmentId } },
+        }),
+      ),
+    enabled,
+    gcTime: 0,
+  })
+}
+
+/** „Neu umwandeln“ a failed conversion at the version the list showed; any answer
+ *  reads the list again (a 409 shows the state as it is now). */
+export function useRetryConversion(pageId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (attachment: Attachment) =>
+      unwrap(
+        await api.POST('/api/attachments/{attachment_id}/conversion', {
+          params: { path: { attachment_id: attachment.id } },
+          body: { version: attachment.conversion?.version ?? 0 },
+        }),
+      ),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: attachmentsQuery(pageId).queryKey }),
+  })
+}
+
+/** „Als Seite anlegen“: a draft made from the converted text in `space_id`. The new
+ *  page emits no page event (an import), so the target's tree is read again here; a
+ *  refusal reads the file list again (its state may have changed). */
+export function useAttachmentAsPage(attachment: Attachment) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (body: Schemas['AttachmentPageIn']) =>
+      unwrap(
+        await api.POST('/api/attachments/{attachment_id}/page', {
+          params: { path: { attachment_id: attachment.id } },
+          body,
+        }),
+      ),
+    onSuccess: (made) => void invalidateTree(queryClient, made.page.space_id),
+    onError: () =>
+      void queryClient.invalidateQueries({
+        queryKey: attachmentsQuery(attachment.page_id).queryKey,
+      }),
   })
 }

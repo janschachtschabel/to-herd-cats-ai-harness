@@ -10,6 +10,7 @@ import type { Attachment, WikiPage } from '@/lib/api'
 import { formatBytes, formatDateTime } from '@/lib/format'
 import { useWiki } from '../WikiContext'
 import { WikiError } from '../WikiError'
+import { ConversionActions, ConversionState } from './ConversionState'
 import { attachmentMarkdown } from './markdown'
 import { useAttachments, useDeleteAttachment, useUploadAttachment } from './queries'
 
@@ -85,6 +86,7 @@ export function Attachments({ page }: { page: WikiPage }) {
                 {formatBytes(attachment.size, i18n.language)} ·{' '}
                 {formatDateTime(attachment.created_at, i18n.language)}
               </span>
+              <ConversionActions attachment={attachment} page={page} canEdit={abilities.edit} />
               <Button
                 variant="ghost"
                 size="icon-sm"
@@ -121,6 +123,7 @@ export function Attachments({ page }: { page: WikiPage }) {
                   <Trash2 aria-hidden />
                 </Button>
               )}
+              <ConversionState attachment={attachment} />
             </li>
           ))}
         </ul>

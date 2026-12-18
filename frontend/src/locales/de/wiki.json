@@ -8,14 +8,16 @@
   },
   "search": {
     "title": "Suche",
-    "description": "Durchsucht alle Seiten und Nachrichten, die du lesen darfst. Pfeiltasten wählen, Eingabe öffnet.",
+    "description": "Durchsucht alle Seiten, Dateien, Nachrichten und Tickets, die du lesen darfst. Pfeiltasten wählen, Eingabe öffnet.",
     "input": "Suchbegriff",
-    "placeholder": "Seiten und Nachrichten durchsuchen …",
-    "hint": "Gib einen Begriff ein, um Seiten, Nachrichten und Tickets zu finden.",
+    "placeholder": "Seiten, Dateien und Nachrichten durchsuchen …",
+    "hint": "Gib einen Begriff ein, um Seiten, Dateien, Nachrichten und Tickets zu finden.",
     "empty": "Keine Treffer.",
     "results": "Treffer",
     "onlyHere": "Nur in diesem Bereich",
-    "shortcut": "Strg K"
+    "shortcut": "Strg K",
+    "onlyFiles": "Nur Dateien",
+    "fileOn": "an „{{page}}“"
   },
   "wiki": {
     "space": {
@@ -59,7 +61,8 @@
     "links": {
       "missing": "Diese Seite gibt es noch nicht.",
       "create": "anlegen",
-      "createNamed": "Seite „{{title}}“ anlegen"
+      "createNamed": "Seite „{{title}}“ anlegen",
+      "outsideImage": "[Bild von außen: {{alt}}]"
     },
     "actions": {
       "edit": "Bearbeiten",
@@ -183,7 +186,38 @@
       "copied": "Kopiert",
       "deleteNamed": "{{name}} löschen",
       "deleteTitle": "Anhang löschen?",
-      "deleteText": "„{{name}}“ wird gelöscht. Links darauf funktionieren dann nicht mehr."
+      "deleteText": "„{{name}}“ wird gelöscht. Links darauf funktionieren dann nicht mehr.",
+      "conversion": {
+        "queued": "Wird in Markdown umgewandelt …",
+        "done": "Als Markdown verfügbar",
+        "truncated": "Als Markdown verfügbar, gekürzt",
+        "failed": "Umwandlung fehlgeschlagen",
+        "preview": "Vorschau",
+        "previewNamed": "Vorschau von {{name}}",
+        "previewTitle": "Vorschau: {{name}}",
+        "previewDescription": "Der Text, der aus der Datei gewonnen wurde, so wie eine Seite ihn zeigt. Bilder von außen werden nicht geladen.",
+        "previewTruncated": "Die Datei war länger: die Vorschau zeigt nur ihren Anfang.",
+        "notReady": "Die Datei ist noch nicht umgewandelt.",
+        "retry": "Neu umwandeln",
+        "retryNamed": "{{name}} neu umwandeln",
+        "asPage": "Als Seite anlegen",
+        "asPageNamed": "Aus {{name}} eine Seite anlegen",
+        "asPageTitle": "Als Seite anlegen",
+        "asPageDescription": "Aus dem Text der Datei wird ein neuer Entwurf. Die Datei bleibt, wo sie ist.",
+        "space": "Bereich",
+        "parent": "Elternseite",
+        "title": "Titel",
+        "titleHelp": "Leer gelassen: der Dateiname ohne Endung.",
+        "willLock": "Die Datei oder ihre Seite ist für KI gesperrt: die neue Seite wird es auch.",
+        "mayLock": "Ist die Datei, ihre Seite oder ihr Bereich für KI gesperrt, wird die neue Seite es auch.",
+        "truncatedNote": "Der Text der Datei wurde gekürzt: die neue Seite enthält nur seinen Anfang.",
+        "submit": "Seite anlegen",
+        "made": "Der Entwurf „{{title}}“ ist angelegt.",
+        "madeLocked": "Er ist für KI gesperrt, wie die Datei.",
+        "madeTruncated": "Er enthält nur den Anfang der Datei.",
+        "openPage": "Seite öffnen",
+        "reloaded": "Der Zustand der Datei hat sich inzwischen geändert und wurde neu geladen. Deine Eingaben sind geblieben."
+      }
     },
     "transfer": {
       "menu": "Import/Export",
@@ -345,11 +379,20 @@
       "not_converted": "Die Datei ist noch nicht umgewandelt.",
       "conversion_state": "Nur eine fehlgeschlagene Umwandlung lässt sich neu anstoßen.",
       "conversion_version_conflict": "Die Umwandlung hat sich inzwischen geändert.",
-      "title_invalid": "Der Titel ist leer oder ungültig."
+      "title_invalid": "Der Titel ist leer oder ungültig.",
+      "version_conflict": "Der Anhang wurde inzwischen geändert."
     },
     "import": {
       "too_large": "Das Archiv ist zu groß oder enthält zu viele Dateien.",
       "invalid_zip": "Das ist keine gültige ZIP-Datei."
+    },
+    "conversion": {
+      "too_large": "Die Datei ist zu groß, um sie umzuwandeln.",
+      "too_costly": "Die Umwandlung war zu aufwendig und wurde abgebrochen.",
+      "empty": "Die Datei enthält keinen Text.",
+      "unavailable": "Die Ablage der Dateien war nicht erreichbar.",
+      "error": "Bei der Umwandlung ist ein unerwarteter Fehler aufgetreten.",
+      "other": "Die Umwandlung ist fehlgeschlagen."
     }
   }
 }

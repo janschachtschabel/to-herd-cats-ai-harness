@@ -82,11 +82,29 @@ interface Props {
   lookup?: Map<string, string>
   /** Offered on a link to a page that does not exist (only to people who may create). */
   onCreateMissing?: (title: string) => void
+  /** Load only images of this app (a converted file's preview, plan M5 rest Review
+   *  Focus 5): an image from another host shows as its words, never fetched. */
+  localImagesOnly?: boolean
 }
 
-/** Page Markdown as HTML: GFM, never raw HTML (no rehype-raw), links only to http,
- *  https, mailto and relative targets, wiki links as router links. */
-export function MarkdownContent({ spaceId, markdown, lookup, onCreateMissing }: Props) {
+/** A relative address (no scheme, not `//host`): served by this app. Read as the
+ *  browser's URL parser reads it: leading controls and spaces, tabs and line breaks
+ *  dropped, `\\` as `/`. */
+function isLocal(src: string): boolean {
+  let start = 0
+  while (start < src.length && src.charCodeAt(start) <= 0x20) start++
+  const url = src.slice(start).replace(/[\t\n\r]/g, '')
+  return !/^[a-z][a-z0-9+.-]*:/i.test(url) && !/^[/\\]{2}/.test(url)
+}
+
+export function MarkdownContent({
+  spaceId,
+  markdown,
+  lookup,
+  onCreateMissing,
+  localImagesOnly = false,
+}: Props) {
+  const { t } = useTranslation()
   const source = lookup ? resolveWikiLinks(markdown, lookup) : markdown
   const components: Components = {
     h1: heading(1),
@@ -120,8 +138,16 @@ export function MarkdownContent({ spaceId, markdown, lookup, onCreateMissing }: 
         </a>
       )
     },
-    img: ({ src, alt }) =>
-      typeof src === 'string' && src ? <img src={src} alt={alt ?? ''} /> : null,
+    img: ({ src, alt }) => {
+      if (typeof src !== 'string' || !src) return null
+      if (localImagesOnly && !isLocal(src))
+        return (
+          <span className="wiki-outside-image">
+            {t('wiki.links.outsideImage', { alt: alt ?? '' })}
+          </span>
+        )
+      return <img src={src} alt={alt ?? ''} />
+    },
   }
   return (
     <div className="wiki-prose">
