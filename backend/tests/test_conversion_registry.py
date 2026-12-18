@@ -26,9 +26,7 @@ def test_the_register_holds_the_four_text_types_and_no_other_file() -> None:
 
 def test_a_csv_file_converts_as_a_table() -> None:
     found = registry.CONVERTERS["text/csv"]("Name,Menge\nÄpfel,3\n".encode())
-    assert found == registry.Markdown(
-        "| Name | Menge |\n| --- | --- |\n| Äpfel | 3 |", False
-    )
+    assert found == registry.Markdown("| Name | Menge |\n| --- | --- |\n| Äpfel | 3 |", False)
     assert registry.CONVERTERS["text/csv"] is tables.from_csv
 
 

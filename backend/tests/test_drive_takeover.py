@@ -11,9 +11,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
 from app.modules.conversion import tables
+from app.modules.conversion.texts import Markdown
 from app.modules.drive import takeover
 from app.modules.drive.client import DriveClient
-from app.modules.conversion.texts import Markdown
 from app.modules.spaces.models import SpaceKind, SpaceRole
 from tests.factories_dms import People
 from tests.factories_drive import LINKS, LinkedFile, linked_file, target_links
