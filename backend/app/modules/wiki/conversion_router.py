@@ -10,7 +10,6 @@ from fastapi import APIRouter, Response
 
 from app.modules.auth.deps import ActorDep, SessionDep
 from app.modules.wiki.attachment_schemas import AttachmentOut
-from app.modules.wiki.attachments import AttachmentService
 from app.modules.wiki.conversion_pages import AsPage
 from app.modules.wiki.conversion_schemas import (
     AttachmentMarkdownOut,
@@ -42,9 +41,7 @@ async def retry_attachment_conversion(
     """„Neu umwandeln“: a failed conversion queued again (`page.edit` on its page; 409
     `attachment.conversion_state` with `details.state` unless failed, 409
     `attachment.conversion_version_conflict` at another version)."""
-    row = await ConversionService(session).retry(actor, attachment_id, body.version)
-    attachment = await AttachmentService(session).repo(actor).get(attachment_id)
-    assert attachment is not None  # reached by `retry` in this transaction
+    attachment, row = await ConversionService(session).retry(actor, attachment_id, body.version)
     return AttachmentOut.of(attachment, row)
 
 

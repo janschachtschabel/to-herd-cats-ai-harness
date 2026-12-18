@@ -64,8 +64,9 @@ class ConversionService:
 
     async def retry(
         self, actor: Actor, attachment_id: uuid.UUID, version: int
-    ) -> AttachmentConversion:
-        """A failed conversion queued again; 404 like an unknown attachment for one
+    ) -> tuple[Attachment, AttachmentConversion]:
+        """A failed conversion queued again, with its attachment (the route answers
+        both, review M5 RA4-6); 404 like an unknown attachment for one
         whose page she cannot read, `attachment.not_convertible` without a row.
         Audited `attachment.conversion_retried` (the page's id only)."""
         attachment, page = await reach(self.session, actor, attachment_id)
@@ -88,7 +89,7 @@ class ConversionService:
         await self.session.flush()
         details = {"page_id": str(page.id)}
         await record(self.session, actor, RETRIED, "attachment", attachment.id, details)
-        return row
+        return attachment, row
 
 
 async def reach(
