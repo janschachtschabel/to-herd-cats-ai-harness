@@ -261,7 +261,8 @@ jobs:
   # (role all: API and collab process) on a scratch database, two browser contexts.
   e2e:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    # the suite takes about 19 minutes, the setup wizard's own run a minute more
+    timeout-minutes: 30
     services:
       postgres:
         image: pgvector/pgvector:pg17@sha256:7d0a41464797aeb9862dfdc0bbf1526b82cfd324cdd8036df19e3545f4a9ccb8
