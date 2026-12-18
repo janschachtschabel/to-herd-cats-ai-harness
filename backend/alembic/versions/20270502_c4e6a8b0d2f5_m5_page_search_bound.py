@@ -13,7 +13,11 @@ RA3-1). The title always fits (at most 200 characters), so the vector never fail
 Backward compatible (`contract_of` the released revision): `DROP EXPRESSION` removes
 nothing a reader sees; no release writes `search_tsv`, and the trigger keeps it for the
 previous release's writes too. Going below re-creates the generated column (and its
-index) from the stored texts.
+index) from the stored texts, over at most `DOWN_CHARS` (100,000) characters of each
+(module review M5 MA5-4: over the whole text the page this migration exists for would
+stop the downgrade). A character adds at most 8 bytes of lexemes (four bytes, in a
+hyphenated word once whole and once as a part), so 100,000 stay below the 1 MiB with
+room; only a page beyond them is found by its beginning alone, as here.
 
 Revision ID: c4e6a8b0d2f5
 Revises: b3d5f7a9c2e4
@@ -56,10 +60,11 @@ END
 $$
 """
 
+DOWN_CHARS = 100_000
 GENERATED = (
     "setweight(to_tsvector('german'::regconfig, title), 'A') || "
     "setweight(to_tsvector('simple'::regconfig, title), 'A') || "
-    "setweight(to_tsvector('german'::regconfig, content_md), 'B')"
+    f"setweight(to_tsvector('german'::regconfig, left(content_md, {DOWN_CHARS})), 'B')"
 )
 
 

@@ -12,7 +12,10 @@ conversion loop's last transaction, with the row locked.
   (many distinct short words, each with a German and a simple lexeme), so the write is
   tried in a savepoint and, refused, again with `SEARCH_SHRINK` of the characters,
   down to none: a `done` row is always written, its search covering a prefix only
-  where the whole would not fit.
+  where the whole would not fit. A vector that fits, but beyond `SEARCH_BYTES` (3/4
+  of the bound, as PostgreSQL counts it), is shrunk the same way (module review M5
+  MA5-5): the column is generated, so a restore reckons it again, maybe under
+  another stemmer, and one row over the bound would fail the whole restore.
 - `failed`: one of `CODES`, at once (a file too large, too costly, without text), when
   (`converted_at`: when its outcome was written).
 - `again`: a passing failure, due again after `BACKOFF` doubling to `LONGEST`; the
@@ -48,6 +51,7 @@ LONGEST = timedelta(hours=1)
 MAX_ATTEMPTS = 5
 BUSY_WAIT = timedelta(minutes=1)
 SEARCH_SHRINK = (3, 4)  # a refused vector is tried again with 3/4 of the characters
+SEARCH_BYTES = 786_432  # 3/4 of PostgreSQL's 1 MiB for one vector (MA5-5)
 _PROGRAM_LIMIT = "54000"  # "string is too long for tsvector"
 
 
@@ -72,19 +76,28 @@ async def done(
     session: AsyncSession, row: AttachmentConversion, markdown: Markdown, now: datetime
 ) -> None:
     """The row `done` with its text; its search column over as much of the text as
-    PostgreSQL's vector takes (the whole, or a prefix)."""
+    PostgreSQL's vector takes with a margin (the whole, or a prefix)."""
     chars = len(markdown.text)
+    conversions = ConversionRepository(session)
     while True:
         try:
             async with session.begin_nested():
                 _done(row, markdown, now, chars)
                 await session.flush()
+                if chars and await conversions.search_bytes(row.attachment_id) > SEARCH_BYTES:
+                    raise _TooNear
             return
+        except _TooNear:
+            pass
         except DBAPIError as exc:
             if chars == 0 or sqlstate_of(exc) != _PROGRAM_LIMIT:
                 raise
         await session.refresh(row)  # the savepoint's changes are gone
         chars = chars * SEARCH_SHRINK[0] // SEARCH_SHRINK[1]
+
+
+class _TooNear(Exception):
+    """The vector fits, but within the margin of PostgreSQL's bound."""
 
 
 def _done(row: AttachmentConversion, markdown: Markdown, now: datetime, chars: int) -> None:

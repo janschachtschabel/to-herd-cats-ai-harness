@@ -132,12 +132,14 @@ async def test_a_failing_backfill_stops_no_other_part(
     assert [getattr(r, "part", None) for r in failed] == ["conversion_backfill"]
 
 
-async def test_a_pass_after_one_that_found_the_rest_reads_nothing(
+async def test_a_walk_reads_on_and_begins_again_once_it_ended(
     real_db: RealDb, make_real_client: MakeRealClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Review M5 RA3-6: each pass reads on from the last attachment it queued, and once
-    one found fewer than a batch, this process never scans again (uploads get their row
-    with the upload; a new convertible type comes with a new release, a restart)."""
+    """Review M5 RA3-6: each pass reads on from the last attachment it queued; once one
+    found fewer than a batch the walk ended, and the next pass begins a new walk from
+    the start (module review MA5-1: rows that went missing since, from a 1.1.0 API
+    during the rollout or a restored archive, are queued; the cleanup asks only every
+    BACKFILL_REWALK_SECONDS then)."""
     made = await _old_attachments(real_db, make_real_client, texts=250)
     asked: list[uuid.UUID | None] = []
     real = ConversionRepository.backfill
@@ -151,7 +153,52 @@ async def test_a_pass_after_one_that_found_the_rest_reads_nothing(
     monkeypatch.setattr(ConversionRepository, "backfill", watched)
     loop = DueLoop(real_db.database, clock=SettableClock(utcnow()))
     assert [await loop.backfill_conversions() for _ in range(4)] == [200, 50, 0, 0]
-    assert asked == [None, sorted(made)[199]]
+    assert asked == [None, sorted(made)[199], None, None]
+
+
+async def test_an_ended_walk_begins_again_only_hourly(
+    real_db: RealDb, make_real_client: MakeRealClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Module review MA5-1: while a walk runs the cleanup asks every
+    BACKFILL_EVERY_SECONDS; once it ended, every BACKFILL_REWALK_SECONDS."""
+    await _old_attachments(real_db, make_real_client, texts=2)
+    passes: list[int] = []
+    real = DueLoop.backfill_conversions
+
+    async def counted(self: DueLoop) -> int:
+        made = await real(self)
+        passes.append(made)
+        return made
+
+    monkeypatch.setattr(DueLoop, "backfill_conversions", counted)
+    loop = DueLoop(real_db.database, clock=SettableClock(utcnow()))
+    for ago in (None, 600.0, 3599.0, 3600.0):
+        if ago is not None:
+            loop._last_backfill = time.monotonic() - ago
+        loop._last_cleanup = None
+        await loop.cleanup_if_due()
+    assert passes == [2, 0]  # the walk ended at once; the next only after an hour
+    assert due_cleanup.BACKFILL_REWALK_SECONDS == 3600.0
+
+
+async def test_the_end_of_maintenance_begins_a_new_walk_at_once(
+    real_db: RealDb, make_real_client: MakeRealClient
+) -> None:
+    """Module review MA5-1: a restore or replace runs in maintenance; once it ends the
+    loop forgets its walk and its last pass, so the restored attachments are queued in
+    the first round after it."""
+    made = await _old_attachments(real_db, make_real_client, texts=3)
+    paused = [False]
+    loop = DueLoop(real_db.database, clock=SettableClock(utcnow()), paused=lambda: paused[0])
+    await loop.round()
+    assert await _queued(real_db) == sorted(made)
+    paused[0] = True
+    await loop.round()
+    async with real_db.database.session_factory() as session, session.begin():
+        await session.execute(delete(AttachmentConversion))  # the archive had none
+    paused[0] = False
+    await loop.round()
+    assert await _queued(real_db) == sorted(made)
 
 
 async def test_a_deletion_meanwhile_never_fails_the_batch(

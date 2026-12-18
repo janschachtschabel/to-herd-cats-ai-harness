@@ -53,7 +53,7 @@ api:
 ## @param worker.autoscaling.minReplicas Fewest worker pods (at least 1; from 2 a PodDisruptionBudget keeps one up during drains)
 ## @param worker.autoscaling.maxReplicas Most worker pods (each holds up to 16 database connections)
 ## @param worker.autoscaling.targetCPUUtilizationPercentage Average CPU use, in percent of worker.resources.requests.cpu, the autoscaler aims at (1 to 100)
-## @param worker.resources Resource requests and limits of the worker container; the defaults come from the load test (docs/STECKBRIEF.md). More HERD_RUN_CONCURRENCY needs more memory. The memory limit must hold the worker and one child converting an attachment of convert.maxBytes (about 150 MiB at the default 5 MiB, 700 MiB at 25 MiB; docs/KONFIGURATION.md)
+## @param worker.resources Resource requests and limits of the worker container; the defaults come from the load test (docs/STECKBRIEF.md). More HERD_RUN_CONCURRENCY needs more memory. The memory limit must hold the worker and one child converting an attachment of convert.maxBytes (about 150 MiB at the default 5 MiB, 700 MiB at 25 MiB; docs/CONFIGURATION.md)
 ## @param worker.env Extra environment variables of the worker (name: value), e.g. HERD_LOG_LEVEL (api.env does not apply here); the same refusals as api.env
 worker:
   replicas: 1

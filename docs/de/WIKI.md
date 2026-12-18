@@ -167,7 +167,9 @@ ZIP) bekommen keinen Zustand.
   `conversion.error` (fünfmal ein unerwarteter Fehler). Listen von Anhängen nennen den
   Zustand (`conversion`), nie den Text. Anhänge von vor dem Update reiht die
   Aufräumrunde des Workers nach und nach ein (höchstens 200 alle zehn Minuten, bis
-  keiner mehr fehlt).
+  keiner mehr fehlt); danach prüft sie stündlich nach, und sofort, wenn eine Wartung
+  endet, sodass auch Dateien, die eine API von 1.1.0 während des Updates gespeichert
+  oder eine Wiederherstellung zurückgebracht hat, eingereiht werden.
 - **Wann:** Ein Upload weckt die Schleife des Workers sofort; Dateien eines Imports
   nimmt sie beim nächsten Blick (alle 15 Sekunden). Jeder Worker wandelt eine Datei
   zugleich um, in einem eigenen Kindprozess ohne Einstellungen und Geheimnisse; während
@@ -234,9 +236,11 @@ ZIP) bekommen keinen Zustand.
   keine. Gesucht wird im Text, nie im Dateinamen; eine Datei erscheint nur, wo ihre
   Seite erscheinen würde (kein Entwurf ohne Bearbeitungsrecht, kein Papierkorb, kein
   fremder Bereich, mit `space_id` nur dieser). Erfasst wird der ganze Text, außer wenn
-  PostgreSQL ihn nicht in einen Suchindex fasst (über 1 MiB Wortformen, bei sehr
-  vielen verschiedenen kurzen Wörtern): dann nur sein Anfang, so viel hineinpasst, und
-  der Ausschnitt kommt aus diesem Anfang. Eine Suche nur mit ausgeschlossenen Wörtern
+  er nahe an das kommt, was PostgreSQL in einen Suchindex fasst (über 3/4 seiner 1 MiB
+  Wortformen, bei sehr vielen verschiedenen kurzen Wörtern; der Abstand bewahrt eine
+  Wiederherstellung unter einer anderen PostgreSQL-Version vor dem Scheitern): dann nur
+  sein Anfang, so viel innerhalb davon bleibt, und der Ausschnitt kommt aus diesem
+  Anfang. Eine Suche nur mit ausgeschlossenen Wörtern
   (`-wort`) findet keine Datei (der Suchindex könnte sie nicht bedienen); gewertet
   wird eine Datei erst, wenn feststeht, dass die Person sie sehen darf. Agenten lesen den Text mit `read_attachment`
   ([AGENTEN.md](AGENTEN.md#dateien-lesen-seit-m5-rest)).

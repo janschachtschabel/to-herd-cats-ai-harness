@@ -121,15 +121,16 @@ test("Clara, a reader, previews but neither converts again nor targets the space
   const preview = page.getByRole("dialog", { name: "Vorschau: bericht.csv" });
   await expect(preview.getByRole("cell", { name: "Q2" })).toBeVisible();
   await preview.getByRole("button", { name: "Schließen" }).first().click();
-  // Only spaces where she makes pages are offered: her own, never this one.
+  // Only spaces where she makes pages are offered: her own, never this one (module
+  // review M5 MA5-6: asserted outright, so a renamed control fails the test).
   const asPage = page.getByRole("button", { name: "Aus bericht.csv eine Seite anlegen" });
-  if (await asPage.count()) {
-    await asPage.click();
-    const where = page
-      .getByRole("dialog", { name: "Als Seite anlegen" })
-      .getByRole("combobox", { name: "Bereich" });
-    await expect(where.getByRole("option", { name: SPACE })).toHaveCount(0);
-  }
+  await expect(asPage).toHaveCount(1);
+  await asPage.click();
+  const where = page
+    .getByRole("dialog", { name: "Als Seite anlegen" })
+    .getByRole("combobox", { name: "Bereich" });
+  await expect(where).toBeVisible();
+  await expect(where.getByRole("option", { name: SPACE })).toHaveCount(0);
 });
 
 test("the search finds a converted file's word for Anna and nothing for Ben", async () => {

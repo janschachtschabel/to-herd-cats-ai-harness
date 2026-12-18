@@ -157,7 +157,9 @@ no state.
   `conversion.error` (an unexpected error five times). Lists of attachments name the
   state (`conversion`), never the text. Attachments from before the update are queued
   bit by bit by the worker's cleanup round (at most 200 every ten minutes, until none
-  is left).
+  is left); after that it is re-checked hourly, and at once when maintenance ends, so
+  files stored by an API of 1.1.0 during the rollout or put back by a restore are
+  queued too.
 - **When:** An upload wakes the worker's loop at once; files of an import are taken at
   its next look (every 15 seconds). Each worker converts one file at a time, in a child
   process of its own without settings or secrets; while it runs, the worker holds no
@@ -217,9 +219,11 @@ no state.
   ranking; `types=file` searches only files, with tags (`tag`) none come. The text is
   searched, never the file name; a file appears only where its page would appear (no
   draft without the edit right, no trash, no other space, with `space_id` only that
-  one). The whole text is indexed, except when PostgreSQL cannot fit it into a search
-  index (over 1 MiB of word forms, with very many different short words): then only its
-  beginning, as much as fits, and the excerpt comes from that beginning. A search with
+  one). The whole text is indexed, except when it comes near what PostgreSQL fits into
+  a search index (over 3/4 of its 1 MiB of word forms, with very many different short
+  words; the margin keeps a restore on another PostgreSQL version from failing): then
+  only its beginning, as much as stays within that, and the excerpt comes from that
+  beginning. A search with
   only excluded words (`-word`) finds no file (the search index could not serve it); a
   file is ranked only once it is settled that the person may see it. Agents read the
   text with `read_attachment`

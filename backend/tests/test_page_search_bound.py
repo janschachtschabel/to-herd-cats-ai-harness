@@ -5,10 +5,16 @@ the text as fits (the title always), so no page write answers 500 for its text's
 density, whatever code writes: create, update, an attachment's or Drive file's
 take-over, an import."""
 
+import importlib.util
+from pathlib import Path
+from types import ModuleType
 from typing import Any
 
+from alembic.migration import MigrationContext
+from alembic.operations import Operations
 from httpx import AsyncClient
 from sqlalchemy import text
+from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.wiki.models import MAX_CONTENT_CHARS
@@ -76,3 +82,34 @@ async def test_a_new_title_is_indexed_again(wiki: Wiki) -> None:
     published = await publish(wiki.editor, renamed.json())
     assert await _hits(wiki.viewer, "Neuname") == [published["id"]]
     assert await _hits(wiki.viewer, "Altname") == []
+
+
+def _migration() -> ModuleType:
+    path = next(Path(__file__).resolve().parents[1].glob("alembic/versions/*c4e6a8b0d2f5*.py"))
+    spec = importlib.util.spec_from_file_location("page_search_bound", path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+async def test_going_below_the_migration_keeps_a_page_too_dense_for_one_vector(
+    wiki: Wiki, session: AsyncSession
+) -> None:
+    """Module review M5 MA5-4: the downgrade re-creates the generated column over at
+    most `DOWN_CHARS` of the text, so the page the migration was written for does not
+    stop it (rolled back with the test)."""
+    made = await wiki.editor.post(
+        f"/api/spaces/{wiki.space_id}/pages",
+        json={"title": "Vogelliste", "content_md": _dense()},
+    )
+    assert made.status_code == 201, made.text
+    migration = _migration()
+
+    def below(connection: Connection) -> None:
+        with Operations.context(MigrationContext.configure(connection)):
+            migration.downgrade()
+
+    connection = await session.connection()
+    await connection.run_sync(below)
+    assert await _lexemes(session, made.json()["id"]) > 2

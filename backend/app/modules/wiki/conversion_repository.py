@@ -9,7 +9,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 
-from sqlalchemy import func, literal, or_, select, true
+from sqlalchemy import func, literal, or_, select, text, true
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import undefer
@@ -135,6 +135,21 @@ class ConversionRepository:
             .returning(AttachmentConversion.attachment_id)
         )
         return sorted((await self.session.scalars(stmt)).all())
+
+    async def search_bytes(self, attachment_id: uuid.UUID) -> int:
+        """The size of the row's `search_tsv` as PostgreSQL holds it against its bound of
+        1 MiB (`MAXSTRPOS`: each lexeme padded to an even length, two bytes a position
+        and two for their count), review M5 MA5-5."""
+        found = await self.session.scalar(
+            text(
+                "SELECT coalesce(sum((octet_length(lexeme) + 1) / 2 * 2"
+                " + coalesce(array_length(positions, 1) * 2 + 2, 0)), 0)"
+                " FROM attachment_conversion, unnest(search_tsv)"
+                " WHERE attachment_id = :id"
+            ),
+            {"id": attachment_id},
+        )
+        return int(found or 0)
 
     async def backlog(self) -> int:
         count = await self.session.scalar(

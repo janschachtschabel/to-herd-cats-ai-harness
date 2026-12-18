@@ -54,7 +54,9 @@ Was erst nach 1.1.0 kommt (M5 Rest):
   `too_costly`, `empty`, `unavailable` oder `error`; Fehler der Ablage und unerwartete
   Fehler werden viermal wiederholt). Listen von Anhängen nennen den Zustand
   (`conversion`), nie den Text. Anhänge von vor dem Update reiht die Aufräumrunde des
-  Workers nach und nach ein, höchstens 200 alle zehn Minuten. Neue Messwerte
+  Workers nach und nach ein, höchstens 200 alle zehn Minuten; danach prüft sie
+  stündlich nach und sofort nach einer Wartung (Anhänge einer API von 1.1.0 während des
+  Updates oder aus einer zurückgespielten Sicherung). Neue Messwerte
   `herd_conversions_total{outcome}`, `herd_conversion_backlog`,
   `herd_conversion_lag_seconds` und der Alarm `HerdConversionLagging` (über 15 Minuten
   Wartezeit, 15 Minuten lang). Vorschau, „Neu umwandeln“ und die Suche im Text kamen mit Task 4 bis 6
@@ -84,7 +86,9 @@ Was erst nach 1.1.0 kommt (M5 Rest):
   `page_search_tsv` geschrieben (Migration `c4e6a8b0d2f5`, `contract_of` das
   Release: die Spalte, ihre Werte und ihr Index bleiben, nur `DROP EXPRESSION`; die
   Vorversion schreibt die Spalte nie, der Trigger hält sie auch für sie aktuell): der
-  Titel und so viel vom Anfang des Inhalts, wie hineinpasst
+  Titel und so viel vom Anfang des Inhalts, wie hineinpasst. Unter die Migration zurück
+  wird die Spalte wieder berechnet, über höchstens die ersten 100.000 Zeichen jeder
+  Seite, damit gerade solche Seiten den Rückweg nicht aufhalten (Modul-Review MA5-4)
   ([`WIKI.md`](de/WIKI.md#versionen-papierkorb-tags-anhänge-suche)).
 - **Mehr Speicher für den Worker im Chart** (M5 Rest Task 3): Request 320Mi, Limit 512Mi
   (bisher 256Mi/384Mi), damit neben dem Worker ein Kindprozess der Umwandlung Platz hat

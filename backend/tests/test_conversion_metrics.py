@@ -15,6 +15,7 @@ from app.core.models_base import utcnow
 from app.modules.wiki import conversion_metrics
 from app.modules.wiki.conversion_gauges import conversion_gauges, update_conversion_gauges
 from app.modules.wiki.conversion_models import AttachmentConversion
+from app.worker.conversion import AT_ONCE
 from app.worker.due import DueLoop
 from scripts.check_alert_metrics import exported_names
 from tests.factories_conversion import uploaded
@@ -51,6 +52,13 @@ def test_the_metrics_are_exported_and_the_alert_names_them() -> None:
     rules = RULES.read_text()
     assert "HerdConversionLagging" in rules
     assert "(herd_conversion_lag_seconds) > 900" in rules
+
+
+def test_the_alert_names_the_loops_own_width() -> None:
+    """Module review M5 MA5-2: the operator reckons throughput from the sentence."""
+    rules = RULES.read_text()
+    word = "file" if AT_ONCE == 1 else "files"
+    assert f"({AT_ONCE} {word} at once per worker" in rules
 
 
 async def test_the_gauges_read_backlog_and_lag(wiki: Wiki, session: AsyncSession) -> None:
