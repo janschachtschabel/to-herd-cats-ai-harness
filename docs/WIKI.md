@@ -174,8 +174,22 @@ ZIP) bekommen keinen Zustand.
   die Datei als `failed`; eine fehlschlagende Datei rückt dabei hinter die anderen, hält
   also keine auf. Sind alle Plätze für Kindprozesse belegt, kommt die Datei nach einer
   Minute wieder dran, ohne Fehlversuch.
-- **Vorschau, „Neu umwandeln“, „Als Seite anlegen“** (M5-Rest Task 4, bisher nur in
-  der API, die Oberfläche folgt): Wer die Seite einer Datei liest, bekommt mit `GET
+- **In der Oberfläche** (M5-Rest Task 6): Die Anhangsliste einer Seite nennt bei
+  jeder solchen Datei ihren Zustand in Worten neben einem Zeichen („Wird in Markdown
+  umgewandelt …“, „Als Markdown verfügbar“, „… gekürzt“, „Umwandlung fehlgeschlagen“
+  mit dem Grund: zu groß, zu aufwendig, kein Text, Ablage nicht erreichbar); solange
+  eine Datei wartet, fragt die Liste alle drei Sekunden nach. Fertige Dateien bieten
+  **Vorschau** (der Text wird erst beim Öffnen geladen und wie eine Seite gezeigt, aber
+  ohne rohes HTML, ohne `javascript:`-Links, ohne Bilder von anderen Hosts, die nur als
+  „[Bild von außen: …]“ erscheinen, und ohne aufgelöste Wiki-Links oder Erwähnungen)
+  und, wer in einem Bereich Seiten anlegen darf, **Als Seite anlegen** (Bereich,
+  Elternseite und Titel, vorbelegt mit dem Bereich und der Seite der Datei und dem
+  Dateinamen ohne Endung; leer gelassen nimmt der Server den Dateinamen; der Dialog
+  sagt vorher, ob die neue Seite für KI gesperrt wird und ob der Text gekürzt ist, und
+  danach, was angelegt wurde, mit „Seite öffnen“). Mit dem Bearbeitungsrecht der Seite
+  bietet eine fehlgeschlagene Datei **Neu umwandeln**. Eine Ablehnung steht in Worten
+  da; ein 409 lädt die Liste neu und behält die Eingaben.
+- **Vorschau, „Neu umwandeln“, „Als Seite anlegen“** (M5-Rest Task 4, die API): Wer die Seite einer Datei liest, bekommt mit `GET
   /api/attachments/{id}/markdown` Zustand und, sobald umgewandelt, den Text (eine Datei
   ohne Umwandlung: 404 `attachment.not_convertible`). Mit dem Bearbeitungsrecht der
   Seite stößt `POST /api/attachments/{id}/conversion` (`version`) eine fehlgeschlagene
@@ -198,7 +212,9 @@ ZIP) bekommen keinen Zustand.
   Übernahme einer Drive-Datei). Wer die Seite der Datei nicht liest (Entwurf ohne Bearbeitungsrecht,
   Papierkorb, fremder Bereich), bekommt dieselbe Antwort wie für eine unbekannte Datei;
   eine Verwalterin außerhalb des Bereichs erreicht sie wie den Download, protokolliert.
-- **Suche und Agenten** (M5-Rest Task 5, bisher nur in der API, die Oberfläche folgt):
+- **Suche und Agenten** (M5-Rest Task 5; in der Suche mit Strg+K seit Task 6: eine
+  Dateizeile nennt Dateiname, Seite, Bereich und Ausschnitt und öffnet die Seite der
+  Datei, „Nur Dateien“ sucht nur in Dateien):
   `GET /api/search` findet umgewandelte Dateien (`type` `file`: Datei-ID, Seite,
   Dateiname, Bereich, Ausschnitt mit `⟦…⟧`) mit Seiten, Nachrichten und Tickets in
   einer Rangfolge; `types=file` sucht nur Dateien, mit Schlagworten (`tag`) kommen

@@ -26,8 +26,12 @@ Jeder Bereich hat ein **Wiki**: Seiten in einem Baum, geschrieben in Markdown od
 gemeinsam live im Editor „Gemeinsam bearbeiten“, wo du die anderen tippen siehst. Eine
 neue Seite ist zuerst ein Entwurf; veröffentlicht sehen sie alle Leser des Bereichs.
 Jede Speicherung ist eine **Version**, die du vergleichen und wiederherstellen kannst;
-Gelöschtes landet im Papierkorb. Mit `[[Titel]]` verlinkst du eine andere Seite. Mehr
-in [WIKI.md](WIKI.md#bedienung).
+Gelöschtes landet im Papierkorb. Mit `[[Titel]]` verlinkst du eine andere Seite.
+Hängst du eine Text-, Markdown-, CSV- oder HTML-Datei an, wird sie in Markdown
+umgewandelt: die Anhangsliste zeigt den Stand, bietet eine **Vorschau** und **Als Seite
+anlegen**, und die Suche findet Wörter aus der Datei. Mehr in
+[WIKI.md](WIKI.md#bedienung), zu den Dateien unter
+[„Anhänge als Markdown“](WIKI.md#anhänge-als-markdown-seit-m5-rest).
 
 ![Eine Seite im Wiki von „Team Nord“ mit Seitenbaum, verknüpftem Ticket und Anhängen](bilder/team-nord-seite.png)
 

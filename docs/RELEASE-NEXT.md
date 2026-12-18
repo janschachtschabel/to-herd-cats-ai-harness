@@ -45,10 +45,10 @@ ein Zurückbau braucht `contract_of` einer freigegebenen Revision
   Workers nach und nach ein, höchstens 200 alle zehn Minuten. Neue Messwerte
   `herd_conversions_total{outcome}`, `herd_conversion_backlog`,
   `herd_conversion_lag_seconds` und der Alarm `HerdConversionLagging` (über 15 Minuten
-  Wartezeit, 15 Minuten lang). Vorschau, „Neu umwandeln“ und die Suche im Text folgen
+  Wartezeit, 15 Minuten lang). Vorschau, „Neu umwandeln“ und die Suche im Text kamen mit Task 4 bis 6
   ([`WIKI.md`](WIKI.md#anhänge-als-markdown-seit-m5-rest)).
-- **Vorschau, neu umwandeln, als Seite anlegen** (M5 Rest Task 4, nur die API; die
-  Oberfläche folgt): `GET /api/attachments/{id}/markdown` gibt Zustand und, sobald
+- **Vorschau, neu umwandeln, als Seite anlegen** (M5 Rest Task 4, die API; die
+  Oberfläche in Task 6): `GET /api/attachments/{id}/markdown` gibt Zustand und, sobald
   umgewandelt, den Markdown-Text einer Datei (`Cache-Control: private, no-cache`; eine
   Datei ohne Umwandlung 404 `attachment.not_convertible`); `POST
   /api/attachments/{id}/conversion` mit `version` stößt eine fehlgeschlagene Umwandlung
@@ -80,8 +80,8 @@ ein Zurückbau braucht `contract_of` einer freigegebenen Revision
   Limit von mindestens 1Gi). Ein Worker ohne gemeinsamen Dateien-Speicher (S3, ohne
   `persistence`) bekommt ein `emptyDir` unter `/data` für die Kopie der Datei während
   der Umwandlung ([`KONFIGURATION.md`](KONFIGURATION.md#dateien-und-anhänge)).
-- **Suche und Agenten lesen Dateien** (M5 Rest Task 5, nur die API; die Oberfläche
-  folgt): `GET /api/search` findet auch umgewandelte Dateien (`type` `file`, mit Seite,
+- **Suche und Agenten lesen Dateien** (M5 Rest Task 5, die API; die Oberfläche
+  in Task 6): `GET /api/search` findet auch umgewandelte Dateien (`type` `file`, mit Seite,
   Dateiname und Ausschnitt; `types=file` allein), in einer Rangfolge und mit einem
   Cursor über alle Arten; gesucht wird im Text der Datei, nie im Namen; eine Datei
   erscheint nur, wo ihre Seite erscheinen würde, mit Schlagworten keine. Agenten
@@ -93,6 +93,16 @@ ein Zurückbau braucht `contract_of` einer freigegebenen Revision
   Auch über `/mcp` angeboten, nach den Regeln von `read_page`
   ([`AGENTEN.md`](AGENTEN.md#dateien-lesen-seit-m5-rest),
   [`MCP.md`](MCP.md#werkzeuge)).
+- **Dateien in der Oberfläche** (M5 Rest Task 6): Die Anhangsliste einer Seite nennt den
+  Stand der Umwandlung jeder Text-, Markdown-, CSV- und HTML-Datei in Worten (mit dem
+  Grund eines Fehlschlags) und fragt alle drei Sekunden nach, solange eine wartet; eine
+  fertige Datei bietet „Vorschau“ (gerendert wie eine Seite, ohne rohes HTML, ohne
+  Bilder von anderen Hosts, ohne aufgelöste Wiki-Links) und „Als Seite anlegen“
+  (Bereich, Elternseite und Titel vorbelegt; sagt vorher, ob die Seite für KI gesperrt
+  wird), eine fehlgeschlagene mit Bearbeitungsrecht „Neu umwandeln“. Die Suche (Strg+K)
+  zeigt Dateitreffer mit Dateiname, Seite, Bereich und Ausschnitt und öffnet die Seite
+  der Datei; „Nur Dateien“ sucht nur dort
+  ([`WIKI.md`](WIKI.md#anhänge-als-markdown-seit-m5-rest)).
 
 ## Einstellungen
 
