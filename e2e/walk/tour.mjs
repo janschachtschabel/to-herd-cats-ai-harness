@@ -44,6 +44,10 @@ const WORDS = {
     space: "Team North",
     handbook: "Handbook",
     leave: "Leave",
+    table: "leave-plan.csv",
+    preview: (name) => `Preview of ${name}`,
+    previewDialog: (name) => `Preview: ${name}`,
+    converted: "Available as Markdown",
     project: "project-crane",
     reading: /taking the minutes/,
     dmAsk: /about the budget/,
@@ -88,6 +92,10 @@ const WORDS = {
     space: "Team Nord",
     handbook: "Handbuch",
     leave: "Urlaub",
+    table: "urlaubsplan.csv",
+    preview: (name) => `Vorschau von ${name}`,
+    previewDialog: (name) => `Vorschau: ${name}`,
+    converted: "Als Markdown verfügbar",
     project: "projekt-kranich",
     reading: /schreibe Protokoll/,
     dmAsk: /wegen des Budgets/,
@@ -452,6 +460,19 @@ test(`the tour (${LANG})`, async ({ browser }) => {
     await phone.shot("phone-channel", {
       url: `/c/${project.id}`,
       ready: (p) => expect(p.getByText(/Kick-off/).first()).toBeVisible(),
+      full: false,
+    });
+
+    // --- A file at the page "Leave", turned into Markdown by the worker (plan M5 rest
+    // Task 7): appended last, so the earlier pictures keep their numbers.
+    await anna.shot("attachment-preview", {
+      url: leaveUrl,
+      ready: async (p) => {
+        await expect(p.getByText(WORDS.converted).first()).toBeVisible({ timeout: 90_000 });
+        await p.getByRole("button", { name: WORDS.preview(WORDS.table) }).click();
+        const dialog = p.getByRole("dialog", { name: WORDS.previewDialog(WORDS.table) });
+        await expect(dialog.getByRole("table")).toBeVisible();
+      },
       full: false,
     });
   } finally {
