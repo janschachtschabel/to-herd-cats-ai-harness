@@ -14,8 +14,10 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import undefer
 
+from app.modules.ai.models import AiPolicy
+from app.modules.spaces.models import Space
 from app.modules.wiki.conversion_models import AttachmentConversion, ConversionState
-from app.modules.wiki.models import Attachment
+from app.modules.wiki.models import Attachment, Page
 
 
 @dataclass(frozen=True, slots=True)
@@ -47,6 +49,24 @@ class ConversionRepository:
             )
         )
         return {row.attachment_id: row for row in rows}
+
+    async def source_locked(self, attachment_id: uuid.UUID) -> bool:
+        """Whether AI may not read the file where it is, as committed now: the file or
+        its page locked for AI, or its space's policy `none` (review M5 RA4-4)."""
+        stmt = (
+            select(
+                or_(
+                    Attachment.no_ai,
+                    Page.no_ai,
+                    Space.ai_policy == AiPolicy.NONE.value,
+                )
+            )
+            .select_from(Attachment)
+            .join(Page, Page.id == Attachment.page_id)
+            .join(Space, Space.id == Attachment.space_id)
+            .where(Attachment.id == attachment_id)
+        )
+        return bool(await self.session.scalar(stmt))
 
     async def get(
         self, attachment_id: uuid.UUID, *, lock: bool = False, text: bool = False

@@ -30,6 +30,10 @@ def main(argv: list[str]) -> int:
         child._limit(argv[0], argv[1])
         bytearray(2 * int(argv[1]))
         answer = transport.dump(Markdown("unbegrenzt", False))
+    elif how == "burn":  # CPU until the real child's limit ends it (SIGXCPU)
+        child._limit(argv[0], argv[1])
+        while True:
+            pass
     elif how == "sleep":
         time.sleep(1.5)
         answer = transport.dump(Markdown("wach", False))

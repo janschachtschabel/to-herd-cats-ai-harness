@@ -8,13 +8,16 @@ import uuid
 from typing import Any
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.outbox import EventOutbox
+from app.core.permissions import SpaceRole
 from app.modules.audit.models import AuditLog
 from app.modules.messaging.notification_models import Notification
-from app.modules.wiki.models import Page, PageVersion
+from app.modules.wiki.conversion_pages import cleaned_title
+from app.modules.wiki.models import Attachment, Page, PageVersion
+from app.modules.wiki.repository import PageRepository
 from tests.factories_conversion import converted, uploaded
 from tests.factories_wiki import Wiki, new_page, publish
 
@@ -77,6 +80,35 @@ async def test_the_title_drops_only_the_last_extension(
     assert r.status_code == 201 and r.json()["page"]["title"] == title
 
 
+@pytest.mark.parametrize(
+    ("raw", "title"),
+    [
+        (
+            "\U0001f468\u200d\U0001f469\u200d\U0001f467 Familie",
+            "\U0001f468\u200d\U0001f469\u200d\U0001f467 Familie",
+        ),
+        (
+            "\u0645\u06cc\u200c\u062e\u0648\u0627\u0647\u0645",
+            "\u0645\u06cc\u200c\u062e\u0648\u0627\u0647\u0645",
+        ),
+        ("\u2764\ufe0f Liebe", "\u2764\ufe0f Liebe"),
+        ("\U0001fae9 neu", "\U0001fae9 neu"),  # beyond Python's Unicode data: kept
+        ("a\u202eb\u2066c\u2069\u200ed\u200f\u061ce", "abcde"),
+        ("eins\u2028zwei\u2029drei\x00vier\x85fünf\tsechs", "eins zwei drei vier fünf sechs"),
+    ],
+)
+def test_the_title_drops_only_controls_bidi_marks_and_separators(raw: str, title: str) -> None:
+    """Review M5 RA4-2: joiners, non-joiners, variation selectors and new emoji stay."""
+    assert cleaned_title(raw) == title
+
+
+async def test_a_family_emoji_file_keeps_its_name(wiki: Wiki, session: AsyncSession) -> None:
+    family = "\U0001f468\u200d\U0001f469\u200d\U0001f467"
+    _, body = await _file(wiki, session, name=f"{family}.md")
+    r = await _as_page(wiki, body)
+    assert r.status_code == 201 and r.json()["page"]["title"] == family
+
+
 async def test_two_calls_make_two_pages(wiki: Wiki, session: AsyncSession) -> None:
     _, body = await _file(wiki, session)
     first = (await _as_page(wiki, body)).json()["page"]
@@ -128,6 +160,42 @@ async def test_a_lock_follows_the_text(wiki: Wiki, session: AsyncSession, lock: 
     assert made.status_code == 201 and made.json()["page"]["no_ai"] is True
     audit = await session.scalar(select(AuditLog).where(AuditLog.action == "attachment.taken_over"))
     assert audit is not None and audit.details["no_ai"] is True
+
+
+async def test_a_file_of_a_space_closed_to_ai_becomes_a_locked_page(
+    wiki: Wiki, session: AsyncSession, make_space: Any
+) -> None:
+    """Review M5 RA4-4: fail closed; a file AI may not read because its space's policy
+    is `none` stays unread by AI as a page in a space open to AI."""
+    _, body = await _file(wiki, session)
+    path = f"/api/spaces/{wiki.space_id}"
+    space = (await wiki.admin.get(path)).json()
+    r = await wiki.admin.patch(path, json={"ai_policy": "none", "version": space["version"]})
+    assert r.status_code == 200, r.text
+    target = await make_space("team", "Offen", members=[(wiki.users["editor"], SpaceRole.EDITOR)])
+    made = await _as_page(wiki, body, space_id=str(target.id))
+    assert made.status_code == 201, made.text
+    assert made.json()["page"]["no_ai"] is True
+
+
+async def test_a_lock_set_while_waiting_for_the_tree_is_carried(
+    wiki: Wiki, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Review M5 RA4-5: the lock is read after the target's tree lock, so a lock that
+    commits while she waits for it (here: set right as the wait ends) is carried."""
+    _, body = await _file(wiki, session)
+    waited = PageRepository.lock_tree
+
+    async def lock_while_waiting(repo: PageRepository, space_id: uuid.UUID) -> None:
+        await waited(repo, space_id)
+        await session.execute(
+            update(Attachment).where(Attachment.id == uuid.UUID(body["id"])).values(no_ai=True)
+        )
+
+    monkeypatch.setattr(PageRepository, "lock_tree", lock_while_waiting)
+    made = await _as_page(wiki, body)
+    assert made.status_code == 201, made.text
+    assert made.json()["page"]["no_ai"] is True
 
 
 async def test_mentions_in_the_file_tell_nobody(wiki: Wiki, session: AsyncSession) -> None:
