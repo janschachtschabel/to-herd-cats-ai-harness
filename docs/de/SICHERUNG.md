@@ -1,5 +1,7 @@
 # Sicherung und Wiederherstellung
 
+[English](../BACKUP.md) · **Deutsch**
+
 Stand: M9a (Archiv und Sicherung über die Kommandozeile, Wiederherstellung in eine leere
 Installation mit Probe, Zeitplan, Aufbewahrung, Offsite mit restic, Alarme, Aufbewahrung
 je Tabelle) und M9b (Abschluss 19.11.2026): der Wartungsmodus mit dem Einspielen in eine
@@ -7,7 +9,7 @@ je Tabelle) und M9b (Abschluss 19.11.2026): der Wartungsmodus mit dem Einspielen
 Sicherung, nur Inhaber; [unten](#in-der-verwaltung)), Anhänge in S3
 ([unten](#anhänge-in-s3)), optional getrennte Datenbankrollen, und aus den Reviews die
 Schutzschichten beim Einspielen ([Was ein Archiv ausführen darf](#was-ein-archiv-ausführen-darf)).
-Was sich gegenüber 1.0.0 ändert: [`RELEASE-1.1.0.md`](RELEASE-1.1.0.md).
+Was sich gegenüber 1.0.0 ändert: [`RELEASE-1.1.0.md`](../RELEASE-1.1.0.md).
 
 **Kurz für den Betrieb:**
 
@@ -31,7 +33,7 @@ Was sich gegenüber 1.0.0 ändert: [`RELEASE-1.1.0.md`](RELEASE-1.1.0.md).
    Sicherungen, sichert auf Knopfdruck, lädt Archive herunter und hoch, prüft sie und
    spielt eines ein ([unten](#in-der-verwaltung)).
 
-![Sicherung: sichern, prüfen, ein gutes Archiv aufbewahren und offsite kopieren, Demo-Daten erst danach laden; beim Einspielen erst ein Schutzarchiv, dann Wartung, danach wieder in Betrieb oder zurückgerollt](architektur/sicherung.svg)
+![Sicherung: sichern, prüfen, ein gutes Archiv aufbewahren und offsite kopieren, Demo-Daten erst danach laden; beim Einspielen erst ein Schutzarchiv, dann Wartung, danach wieder in Betrieb oder zurückgerollt](../architektur/sicherung.svg)
 
 ## Was gesichert wird
 
@@ -672,7 +674,7 @@ Die Ausgabe nennt Revisionen, Tabellen, Dateien und das Sicherheitsarchiv:
 `replaced by <archiv>: revision … -> …, 70 tables, 3 files; safety archive herd-….tar`.
 Die Dauer ist die einer Sicherung plus die eines Einspielens plus 10 Sekunden (Messung
 mit 10.000 Seiten und 1 GiB Anhängen: Sicherung 10–11 s, Einspielen 8–9 s,
-[`STECKBRIEF.md`](STECKBRIEF.md)).
+[`STECKBRIEF.md`](../STECKBRIEF.md)).
 
 **Was Personen merken:** Im Wartungsmodus antwortet die API auf alles mit 503
 `maintenance.active` und `Retry-After: 30`, außer `GET /api/maintenance` (sagt, seit wann
@@ -904,7 +906,7 @@ Dateien, auf die der Snapshot der Datenbank zeigt; Versionierung oder Replikatio
 Buckets ersetzen keine Sicherung.
 
 **Compose**: `compose.s3.yml` startet SeaweedFS (Apache-2.0) neben der App, legt den
-Bucket an und stellt `app` und `backup` um ([`deploy/compose/README.md`](../deploy/compose/README.md#attachments-in-s3)).
+Bucket an und stellt `app` und `backup` um ([`deploy/compose/README.md`](../../deploy/compose/README.md#attachments-in-s3)).
 **Helm**: `s3.enabled` mit `s3.endpoint`, `s3.bucket`, `s3.region`, `s3.prefix` und
 `s3.existingSecret` (Schlüssel `access-key-id` und `secret-access-key`; der geheime
 Schlüssel wird als Datei eingehängt); die Einstellungen erreichen nur API, Worker und
@@ -1172,7 +1174,7 @@ und Anhang an C) und B noch einmal durch sie ersetzt, dessen Sicherheitsarchiv d
 Prüfung ebenfalls besteht; zuletzt wird ein manipuliertes Archiv abgelehnt. Ohne Docker, gegen einen
 PostgreSQL-Server über `PGHOST`/`PGPORT`/`PGUSER`/`PGPASSWORD` (Standard
 `localhost:5433`, `herd`); Ausgabe der letzten Probe in
-[`demo/m9.md`](demo/m9.md). In der CI läuft sie als Job `restore` gegen PostgreSQL 17.
+[`demo/m9.md`](../demo/m9.md). In der CI läuft sie als Job `restore` gegen PostgreSQL 17.
 Mit `HERD_STORAGE=s3` und `HERD_S3_*` in der Umgebung (etwa ein lokales SeaweedFS,
 `weed server -s3`) liegen die Anhänge von A und B im Bucket, jede Datenbank unter einem
 eigenen Präfix (`rehearsal/<datenbank>`), und kein Anhang darf in ein Datenverzeichnis

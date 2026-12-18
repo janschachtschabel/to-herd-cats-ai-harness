@@ -1,18 +1,20 @@
 # Architekturdiagramme
 
+[English](../../architecture/README.md) · **Deutsch**
+
 Sieben Diagramme zeigen, wie to-herd-cats-ai aufgebaut ist. Jedes liegt dreimal vor:
 als Quelle (`src/<name>.json`), als SVG und als PNG. Die Dokumente binden das SVG oder
 das PNG ein; HTML-Fassungen werden nicht aufbewahrt.
 
 | Diagramm | Art | Zeigt | Eingebunden in |
 |---|---|---|---|
-| [Überblick](ueberblick.svg) | Architektur | Browser, Reverse-Proxy, API, Worker, Collab, PostgreSQL, Dateien, Sicherungen; draußen Modellanbieter, MCP, Google, IMAP/SMTP, OIDC hinter dem Egress-Schutz | [README](../../README.md), [Steckbrief](../STECKBRIEF.md) |
-| [Schichten](schichten.svg) | Architektur | Router → Service → Repository, Outbox → Worker-Handler → NOTIFY → SSE, `app/runtime/` als einziger Ort für Pydantic AI | [README](../../README.md) |
-| [Hostinger](hostinger.svg) | Architektur | Traefik, die Dienste der `docker-compose.yml` im Wurzelverzeichnis, ihre Volumes, die Einmal-Dienste `init` und `db-owner` | [Installation](../INSTALLATION.md), [Hostinger](../HOSTINGER.md) |
-| [Cluster](cluster.svg) | Architektur | Das Helm-Chart: Deployments, Jobs, HPA, PDB, NetworkPolicies, Secrets | [Installation](../INSTALLATION.md) |
-| [Agentenlauf](agentenlauf.svg) | Ablauf | Auslöser → Lauf → Schritt → Prüfungen → Werkzeug → Freigabe → Journal → Antwort | [Agenten](../AGENTEN.md) |
-| [Integrationen](integrationen.svg) | Datenfluss | Drive, Mail, Kalender, MCP: was gespeichert wird und was beim Anbieter bleibt | [README](../../README.md), [Agenten](../AGENTEN.md) |
-| [Sicherung](sicherung.svg) | Zustände | Sichern, prüfen, einspielen, Wartung, Demo-Daten laden | [Sicherung](../SICHERUNG.md) |
+| [Überblick](../../architektur/ueberblick.svg) | Architektur | Browser, Reverse-Proxy, API, Worker, Collab, PostgreSQL, Dateien, Sicherungen; draußen Modellanbieter, MCP, Google, IMAP/SMTP, OIDC hinter dem Egress-Schutz | [README](../../../README.de.md), [Steckbrief](../../STECKBRIEF.md) |
+| [Schichten](../../architektur/schichten.svg) | Architektur | Router → Service → Repository, Outbox → Worker-Handler → NOTIFY → SSE, `app/runtime/` als einziger Ort für Pydantic AI | [README](../../../README.de.md) |
+| [Hostinger](../../architektur/hostinger.svg) | Architektur | Traefik, die Dienste der `docker-compose.yml` im Wurzelverzeichnis, ihre Volumes, die Einmal-Dienste `init` und `db-owner` | [Installation](../INSTALLATION.md), [Hostinger](../HOSTINGER.md) |
+| [Cluster](../../architektur/cluster.svg) | Architektur | Das Helm-Chart: Deployments, Jobs, HPA, PDB, NetworkPolicies, Secrets | [Installation](../INSTALLATION.md) |
+| [Agentenlauf](../../architektur/agentenlauf.svg) | Ablauf | Auslöser → Lauf → Schritt → Prüfungen → Werkzeug → Freigabe → Journal → Antwort | [Agenten](../AGENTEN.md) |
+| [Integrationen](../../architektur/integrationen.svg) | Datenfluss | Drive, Mail, Kalender, MCP: was gespeichert wird und was beim Anbieter bleibt | [README](../../../README.de.md), [Agenten](../AGENTEN.md) |
+| [Sicherung](../../architektur/sicherung.svg) | Zustände | Sichern, prüfen, einspielen, Wartung, Demo-Daten laden | [Sicherung](../SICHERUNG.md) |
 
 Gezeichnet ist nur, was es gibt. Jeder Baustein nennt in seiner Quelle die Dateien und
 Zeilen, aus denen er stammt (`sources`), geprüft gegen den Commit, den

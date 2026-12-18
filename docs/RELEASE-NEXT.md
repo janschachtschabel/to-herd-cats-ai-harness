@@ -8,7 +8,7 @@ Geschichte des Repositorys).
 
 Jede Revision nach `f9d5b3a7c1e4` ist nur erweiternd (`scripts/check_migrations.py`);
 ein Zurückbau braucht `contract_of` einer freigegebenen Revision
-([`BETRIEB.md`](BETRIEB.md#freigaben-und-updates)).
+([`BETRIEB.md`](de/BETRIEB.md#freigaben-und-updates)).
 
 ## Was neu ist
 

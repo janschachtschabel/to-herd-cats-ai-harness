@@ -1,5 +1,7 @@
 # Kalender: Bedienung, Verwaltung und Betrieb
 
+[English](../CALENDAR.md) · **Deutsch**
+
 Diese Seite beschreibt den Kalender für drei Leserkreise. Jeder Teil steht für sich;
 lies den, der zu dir passt.
 

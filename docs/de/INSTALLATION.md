@@ -1,5 +1,7 @@
 # Installation: welcher Weg passt?
 
+[English](../INSTALLATION.md) · **Deutsch**
+
 Die App lässt sich auf drei Wegen installieren. Alle drei nutzen dasselbe Abbild und
 dieselbe Datenbank (PostgreSQL); sie unterscheiden sich darin, wie viel Sie selbst
 einrichten und wie weit die Installation wachsen kann.
@@ -7,16 +9,16 @@ einrichten und wie weit die Installation wachsen kann.
 | Weg | Für wen | Was Sie brauchen | Anleitung |
 |---|---|---|---|
 | **Hostinger-VPS** (der einfachste) | ein Team ohne eigene IT-Abteilung, das die App schnell nutzen will | einen Hostinger-VPS mit Docker Manager und eine eigene Domain; keine Kommandozeile | [HOSTINGER.md](HOSTINGER.md) |
-| **Docker Compose** | wer einen eigenen Server mit Docker betreibt und Kommandozeile und Reverse Proxy kennt | einen Linux-Server mit Docker und Compose v2, einen Reverse Proxy mit TLS | [unten](#docker-compose-auf-einem-eigenen-server) und die [Compose-Referenz](../deploy/compose/README.md) |
-| **Helm (Kubernetes)** | Organisationen mit einem Kubernetes-Cluster, die mehrere Knoten, Autoskalierung und Ausfallsicherheit wollen | einen Cluster, eine externe PostgreSQL-Datenbank, einen Ingress mit TLS | [Chart-README](../deploy/helm/to-herd-cats-ai/README.md) |
+| **Docker Compose** | wer einen eigenen Server mit Docker betreibt und Kommandozeile und Reverse Proxy kennt | einen Linux-Server mit Docker und Compose v2, einen Reverse Proxy mit TLS | [unten](#docker-compose-auf-einem-eigenen-server) und die [Compose-Referenz](../../deploy/compose/README.md) |
+| **Helm (Kubernetes)** | Organisationen mit einem Kubernetes-Cluster, die mehrere Knoten, Autoskalierung und Ausfallsicherheit wollen | einen Cluster, eine externe PostgreSQL-Datenbank, einen Ingress mit TLS | [Chart-README](../../deploy/helm/to-herd-cats-ai/README.de.md) |
 
 So sieht der einfachste Weg aus, eine Hostinger-Installation:
 
-![Hostinger: Traefik vor dem Dienst app, dahinter die Datenbank db; init erzeugt die Geheimnisse, db-owner übergibt die Datenbank, backup sichert nach Zeitplan in das Volume backups](architektur/hostinger.svg)
+![Hostinger: Traefik vor dem Dienst app, dahinter die Datenbank db; init erzeugt die Geheimnisse, db-owner übergibt die Datenbank, backup sichert nach Zeitplan in das Volume backups](../architektur/hostinger.svg)
 
 Und so das Helm-Chart in einem Cluster:
 
-![Cluster: Ingress und Service vor den API-Pods mit HPA und PDB, Collab, Worker, Migrations-Job, Sicherungs-CronJob, PostgreSQL, Secrets, NetworkPolicies und ServiceMonitor](architektur/cluster.svg)
+![Cluster: Ingress und Service vor den API-Pods mit HPA und PDB, Collab, Worker, Migrations-Job, Sicherungs-CronJob, PostgreSQL, Secrets, NetworkPolicies und ServiceMonitor](../architektur/cluster.svg)
 
 ## Wie Sie wählen
 
@@ -57,7 +59,7 @@ mit `https://github.com/janschachtschabel/to-herd-cats-ai-harness` bereitstellen
 in der `.env` `DOMAIN` eintragen, erneut bereitstellen und `https://DOMAIN` öffnen: Die
 Einrichtung fragt nach dem Einrichtungscode aus dem Protokoll des Containers `app` und
 legt Organisation und Inhaberin an. Wer lieber `ADMIN_EMAIL` und `ADMIN_PASSWORD` in der
-`.env` setzt, bekommt die Inhaberin beim Start, ohne Einrichtung. Die [`docker-compose.yml`](../docker-compose.yml) im Hauptordner nimmt das
+`.env` setzt, bekommt die Inhaberin beim Start, ohne Einrichtung. Die [`docker-compose.yml`](../../docker-compose.yml) im Hauptordner nimmt das
 fertige Image von GHCR, erzeugt alle Geheimnisse beim ersten Start selbst und bekommt
 HTTPS von Hostingers Traefik. Schritt für Schritt, die Felder der `.env`, DNS, Updates,
 Sicherungen und Diagnose: [`docs/HOSTINGER.md`](HOSTINGER.md). Derselbe Stack läuft
@@ -111,14 +113,14 @@ die App wie bisher, nur ohne verschlüsselte Schlüssel. Zum Ausprobieren mehrer
 (`docker compose -f compose.yml -f compose.nodes.yml up -d --wait`).
 
 Sicherung, Wiederherstellung, Reverse-Proxy und alle Variablen:
-[`deploy/compose/README.md`](../deploy/compose/README.md).
+[`deploy/compose/README.md`](../../deploy/compose/README.md).
 
 ## Kubernetes mit Helm
 
 Das Chart liegt unter `deploy/helm/to-herd-cats-ai`. Installation, die Werte für den
 Betrieb hinter einem Ingress, Volumes, Worker, Autoskalierung und Alarme beschreibt die
-[Chart-README](../deploy/helm/to-herd-cats-ai/README.md); jeder Wert ist in
-[`values.yaml`](../deploy/helm/to-herd-cats-ai/values.yaml) erklärt.
+[Chart-README](../../deploy/helm/to-herd-cats-ai/README.de.md); jeder Wert ist in
+[`values.yaml`](../../deploy/helm/to-herd-cats-ai/values.yaml) erklärt.
 
 Die erste Person entsteht aus `HERD_BOOTSTRAP_ADMIN_*` (im Secret der Umgebung) oder,
 ohne sie, über die Einrichtung im Browser. Die braucht `HERD_SECRET_KEY`; den
@@ -136,6 +138,6 @@ Nach der Einrichtung im Browser führt die Seite „Erste Schritte“ durch das 
 (Personen, Anmeldung über einen Anbieter, zweiter Faktor, KI, Sicherung, Demo-Daten);
 sie bleibt über Verwaltung → „Erste Schritte“ erreichbar. Wer die Inhaberin aus der
 Umgebung bekam, meldet sich an und folgt denselben
-[ersten Schritten](../README.md#erste-schritte-nach-der-installation). Einen Rundgang
+[ersten Schritten](../../README.de.md#erste-schritte-nach-der-installation). Einen Rundgang
 für alle, die die App benutzen, bietet [BENUTZUNG.md](BENUTZUNG.md). Was bei Updates zu
 beachten ist, steht in [BETRIEB.md](BETRIEB.md#freigaben-und-updates).

@@ -1,5 +1,7 @@
 # Sicherheit: Prüfung gegen OWASP ASVS 5.0, Stufe 2
 
+[English](../SECURITY.md) · **Deutsch**
+
 Stand 18.11.2026 (M9, Task 9; Jans Antworten und die Planung der Lücken mit Task 11
 nachgetragen; der zweite Faktor mit M9b Task 16, die Lücken J7 bis J14 mit M9b
 Task 18). Geprüft wurde to-herd-cats-ai gegen den **OWASP
@@ -269,7 +271,7 @@ einzelne Felder hinausgehen:
 
 Zusammenhänge zwischen Feldern (Ticket-Hierarchie, Sprint gehört zum Bereich,
 Statuskategorien) beschreibt [`TICKETS.md`](TICKETS.md), Rollen und Rechte der Bereiche
-[`WIKI.md`](WIKI.md); was Zeit und Geld kostet, der [Steckbrief](STECKBRIEF.md)
+[`WIKI.md`](WIKI.md); was Zeit und Geld kostet, der [Steckbrief](../STECKBRIEF.md)
 („Funktionen mit Laufzeit und Kosten“). Gewöhnliche Schreibvorgänge zählt eine Grenze
 je Person und je Agent (M9b Task 18, J10; `core/write_limit.py`, `auth/write_limits.py`,
 `agents/toolbox/writing.effect`): eine Anfrage zählt, bevor sie etwas tut, ein Werkzeug

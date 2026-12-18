@@ -1,5 +1,7 @@
 # to-herd-cats-ai
 
+[English](README.md) · **Deutsch**
+
 Ein selbst betriebenes Arbeitssystem für Teams: Wissen im Wiki, Arbeit in Aufgaben,
 Austausch in Kanälen, und KI-Agenten als Teammitglieder mit denselben Rechten wie
 Menschen. Die Spezifikation steht in
@@ -16,17 +18,17 @@ dazukommt, sammelt [`docs/RELEASE-NEXT.md`](docs/RELEASE-NEXT.md).
 ## Installation
 
 Drei Wege führen zu einer laufenden Installation. Welcher zu Ihnen passt, erklärt
-[`docs/INSTALLATION.md`](docs/INSTALLATION.md).
+[`docs/INSTALLATION.md`](docs/de/INSTALLATION.md).
 
 | Weg | Passt für | Anleitung |
 |---|---|---|
-| **Hostinger-VPS** | den einfachsten Start: Domain eintragen, dann im Browser einrichten, keine Kommandozeile | [`docs/HOSTINGER.md`](docs/HOSTINGER.md) |
-| **Docker Compose** | einen eigenen Server mit Docker | [`docs/INSTALLATION.md`](docs/INSTALLATION.md#docker-compose-auf-einem-eigenen-server) |
-| **Helm** | einen Kubernetes-Cluster | [Chart-README](deploy/helm/to-herd-cats-ai/README.md) |
+| **Hostinger-VPS** | den einfachsten Start: Domain eintragen, dann im Browser einrichten, keine Kommandozeile | [`docs/HOSTINGER.md`](docs/de/HOSTINGER.md) |
+| **Docker Compose** | einen eigenen Server mit Docker | [`docs/INSTALLATION.md`](docs/de/INSTALLATION.md#docker-compose-auf-einem-eigenen-server) |
+| **Helm** | einen Kubernetes-Cluster | [Chart-README](deploy/helm/to-herd-cats-ai/README.de.md) |
 
 Alle Einstellungen mit Standardwert stehen in
-[`docs/KONFIGURATION.md`](docs/KONFIGURATION.md), Hinweise für den Betrieb in
-[`docs/BETRIEB.md`](docs/BETRIEB.md).
+[`docs/KONFIGURATION.md`](docs/de/KONFIGURATION.md), Hinweise für den Betrieb in
+[`docs/BETRIEB.md`](docs/de/BETRIEB.md).
 
 ## Erste Schritte nach der Installation
 
@@ -35,7 +37,7 @@ Alle Einstellungen mit Standardwert stehen in
    Containers `app` (Hostinger) bzw. des API-Prozesses eingeben, Organisation und
    eigenes Konto anlegen, danach sind Sie angemeldet; ihre letzte Seite „Erste
    Schritte“ führt zu den Demo-Daten und den Anleitungen
-   ([`docs/ANMELDUNG.md`](docs/ANMELDUNG.md#die-erste-person)). Wurde die erste
+   ([`docs/ANMELDUNG.md`](docs/de/ANMELDUNG.md#die-erste-person)). Wurde die erste
    Inhaberin über die Umgebung angelegt (Hostinger: `ADMIN_EMAIL` und `ADMIN_PASSWORD`;
    Compose und Helm: `HERD_BOOTSTRAP_ADMIN_EMAIL` und `HERD_BOOTSTRAP_ADMIN_PASSWORD`),
    melden Sie sich mit ihr an und ändern das Kennwort danach im Menü oben rechts unter
@@ -43,7 +45,7 @@ Alle Einstellungen mit Standardwert stehen in
 2. **Demo-Daten laden (nur zum Ausprobieren).** Unter **Verwaltung → Sicherung** legt
    „Demo-Daten“ drei Beispielpersonen und den Bereich „Team Nord“ mit Seiten,
    Nachrichten, Aufgaben und Kalender an
-   ([`docs/SICHERUNG.md`](docs/SICHERUNG.md#demo-daten)). Auf einer Installation mit
+   ([`docs/SICHERUNG.md`](docs/de/SICHERUNG.md#demo-daten)). Auf einer Installation mit
    echten Daten lassen Sie das weg.
 
    ![Der Abschnitt „Demo-Daten“ unter Verwaltung → Sicherung nach dem Laden: die Sicherung davor und die drei Demo-Personen](docs/bilder/sicherung-demo-fertig.png)
@@ -51,14 +53,14 @@ Alle Einstellungen mit Standardwert stehen in
    und Kollegen mit Name, E-Mail-Adresse, Kennwort und Rolle an („Person anlegen“),
    Gruppen unter **Verwaltung → Gruppen**. Einen Bereich für ein Team legen Sie in der
    Seitenleiste unter „Bereiche“ an („Bereich anlegen“). Anmelden über Google oder einen anderen Anbieter
-   beschreibt [`docs/ANMELDUNG.md`](docs/ANMELDUNG.md).
+   beschreibt [`docs/ANMELDUNG.md`](docs/de/ANMELDUNG.md).
 4. **KI verbinden.** Unter **Verwaltung → KI** richten Sie eine Verbindung zu einem
    KI-Anbieter ein, rufen die Modelle ab und wählen eines als „Standard der
-   Organisation“ ([`docs/KI.md`](docs/KI.md)). Danach lassen sich Agenten als
-   Kolleginnen anlegen ([`docs/AGENTEN.md`](docs/AGENTEN.md)).
+   Organisation“ ([`docs/KI.md`](docs/de/KI.md)). Danach lassen sich Agenten als
+   Kolleginnen anlegen ([`docs/AGENTEN.md`](docs/de/AGENTEN.md)).
 
 Einen Rundgang durch alles, was die App kann, für alle, die sie benutzen, bietet
-[`docs/BENUTZUNG.md`](docs/BENUTZUNG.md).
+[`docs/BENUTZUNG.md`](docs/de/BENUTZUNG.md).
 
 ## Was die App kann
 
@@ -66,12 +68,12 @@ Einen Rundgang durch alles, was die App kann, für alle, die sie benutzen, biete
 M9a und M9b), Meilenstein 8 (Öffnung: MCP), M7, M6 und aus M5 der KI-Grundlage (Tasks 1
 bis 7): Drive-Dateien an Seiten, Tickets und Bereichen, Postfächer über IMAP/SMTP und
 Gmail, Mail als Ticket, Agenten lesen Drive und das eigene Postfach und senden nur nach
-Freigabe ([`docs/DRIVE.md`](docs/DRIVE.md), [`docs/MAIL.md`](docs/MAIL.md),
+Freigabe ([`docs/DRIVE.md`](docs/de/DRIVE.md), [`docs/MAIL.md`](docs/de/MAIL.md),
 [Demo M11](docs/demo/m11.md)). Davor M10: Kalender je
 Bereich, Serien, Einladungen, Erinnerungen, Verfügbarkeit, Import und Export, Feeds,
 Abos, verbundene Kalender bei Google und über CalDAV, Agenten lesen Kalender, schlagen
 Termine vor und schreiben sie, `/mcp` liest Kalender, dazu Metriken, Alarme, Messung
-und Vorführung ([`docs/KALENDER.md`](docs/KALENDER.md),
+und Vorführung ([`docs/KALENDER.md`](docs/de/KALENDER.md),
 [Demo M10](docs/demo/m10.md)). Der Abgleich mit Google ist bisher nur gegen einen Stub
 belegt, nicht gegen echtes Google; dasselbe gilt für Drive und Gmail. Hybride Suche,
 Embeddings und Docling (M5 Tasks 8 bis 11) fehlen noch.** Aus M1:
@@ -220,7 +222,7 @@ Aus M9a der Betrieb in Produktion:
   Berechtigungen statt des Sitzungs-Cookies; häufige und geleakte Passwörter werden
   abgelehnt; Cookies unter https mit `__Host-`; Admins melden eine Person überall ab;
   jede Tabelle hat eine Aufbewahrungsregel. Geprüft gegen OWASP ASVS 5.0 Stufe 2
-  ([`docs/SICHERHEIT.md`](docs/SICHERHEIT.md)).
+  ([`docs/SICHERHEIT.md`](docs/de/SICHERHEIT.md)).
 - **Chart** mit Autoskalierung (HPA) für API und Worker, PodDisruptionBudgets,
   Sicherungs-CronJob und gemessenen Requests; **Lasttest** mit 200 Personen
   ([Steckbrief](docs/STECKBRIEF.md#gemessen-lasttest-mit-200-personen-m9)).
@@ -335,32 +337,32 @@ Drive, Mail, Kalender und MCP: was bei uns liegt und was beim Anbieter bleibt.
 
 ![Integrationen: Drive-Dateien und Mails bleiben beim Anbieter und werden bei jedem Abruf gefragt, gespeichert werden nur Verknüpfungen und Übernommenes; Kalender werden gespiegelt; MCP-Ergebnisse stehen im Journal](docs/architektur/integrationen.svg)
 
-Alle sieben Diagramme und wie sie entstehen: [`docs/architektur/README.md`](docs/architektur/README.md).
+Alle sieben Diagramme und wie sie entstehen: [`docs/architektur/README.md`](docs/de/architektur/README.md).
 
 ## Dokumentation
 
-Zum Einstieg: [`docs/BENUTZUNG.md`](docs/BENUTZUNG.md) (Rundgang für alle, die die App
-benutzen), [`docs/INSTALLATION.md`](docs/INSTALLATION.md) (welcher Installationsweg),
-[`docs/KONFIGURATION.md`](docs/KONFIGURATION.md) (jede Einstellung mit Standardwert) und
-[`docs/BETRIEB.md`](docs/BETRIEB.md) (Hinweise für den Betrieb, Freigaben und Updates).
+Zum Einstieg: [`docs/BENUTZUNG.md`](docs/de/BENUTZUNG.md) (Rundgang für alle, die die App
+benutzen), [`docs/INSTALLATION.md`](docs/de/INSTALLATION.md) (welcher Installationsweg),
+[`docs/KONFIGURATION.md`](docs/de/KONFIGURATION.md) (jede Einstellung mit Standardwert) und
+[`docs/BETRIEB.md`](docs/de/BETRIEB.md) (Hinweise für den Betrieb, Freigaben und Updates).
 
-Bedienung und Betrieb des Wikis: [`docs/WIKI.md`](docs/WIKI.md), der Nachrichten:
-[`docs/NACHRICHTEN.md`](docs/NACHRICHTEN.md), der Tickets:
-[`docs/TICKETS.md`](docs/TICKETS.md), des Kalenders (drei Teile: für Personen, für
+Bedienung und Betrieb des Wikis: [`docs/WIKI.md`](docs/de/WIKI.md), der Nachrichten:
+[`docs/NACHRICHTEN.md`](docs/de/NACHRICHTEN.md), der Tickets:
+[`docs/TICKETS.md`](docs/de/TICKETS.md), des Kalenders (drei Teile: für Personen, für
 die Verwaltung und für den Betrieb, danach die Regeln zum Nachschlagen):
-[`docs/KALENDER.md`](docs/KALENDER.md), von Google Drive (Verbindungen, Verweise,
-Suche, Übernahme als Seite): [`docs/DRIVE.md`](docs/DRIVE.md), der Postfächer
+[`docs/KALENDER.md`](docs/de/KALENDER.md), von Google Drive (Verbindungen, Verweise,
+Suche, Übernahme als Seite): [`docs/DRIVE.md`](docs/de/DRIVE.md), der Postfächer
 (IMAP und Gmail, Posteingang, Entwürfe, Senden, Übernahme, Eingang):
-[`docs/MAIL.md`](docs/MAIL.md),
+[`docs/MAIL.md`](docs/de/MAIL.md),
 der KI-Anbindung (Verbindungen, Schlüssel,
-Zuordnung, Verbrauch, Richtlinie): [`docs/KI.md`](docs/KI.md), der Agenten (Bedienung,
-Verwaltung, Worker, Metriken) und der Aufgaben: [`docs/AGENTEN.md`](docs/AGENTEN.md), von
+Zuordnung, Verbrauch, Richtlinie): [`docs/KI.md`](docs/de/KI.md), der Agenten (Bedienung,
+Verwaltung, Worker, Metriken) und der Aufgaben: [`docs/AGENTEN.md`](docs/de/AGENTEN.md), von
 MCP (Token, `/mcp` mit Claude Code und Codex, externe Agenten, Server, Konnektoren,
-Katalog, Betrieb): [`docs/MCP.md`](docs/MCP.md), von Sicherung und Wiederherstellung:
-[`docs/SICHERUNG.md`](docs/SICHERUNG.md), der Anmeldung (Passwort, OIDC, Freigabe):
-[`docs/ANMELDUNG.md`](docs/ANMELDUNG.md), die Installation auf einem Hostinger-VPS:
-[`docs/HOSTINGER.md`](docs/HOSTINGER.md), die Sicherheitsprüfung:
-[`docs/SICHERHEIT.md`](docs/SICHERHEIT.md).
+Katalog, Betrieb): [`docs/MCP.md`](docs/de/MCP.md), von Sicherung und Wiederherstellung:
+[`docs/SICHERUNG.md`](docs/de/SICHERUNG.md), der Anmeldung (Passwort, OIDC, Freigabe):
+[`docs/ANMELDUNG.md`](docs/de/ANMELDUNG.md), die Installation auf einem Hostinger-VPS:
+[`docs/HOSTINGER.md`](docs/de/HOSTINGER.md), die Sicherheitsprüfung:
+[`docs/SICHERHEIT.md`](docs/de/SICHERHEIT.md).
 
 Weitere Dokumente: [Steckbrief](docs/STECKBRIEF.md) (Betriebsdaten, gemessene
 Ressourcen), [Demo M1](docs/demo/m1.md), [Demo M2](docs/demo/m2.md),
@@ -394,7 +396,7 @@ Live-Bearbeitungsprozess, `node collab/server.mjs`). `all` enthält den Worker. 
 `127.0.0.1:${HERD_COLLAB_PORT}`, wenn `HERD_INTERNAL_TOKEN` gesetzt ist (dafür
 `cd collab && npm ci`); ohne Token bleibt die Live-Bearbeitung aus. Alle
 Einstellungen sind `HERD_*`-Variablen (`backend/app/core/config.py`); jede steht mit
-Standardwert in [`docs/KONFIGURATION.md`](docs/KONFIGURATION.md), die Zusammenhänge in
+Standardwert in [`docs/KONFIGURATION.md`](docs/de/KONFIGURATION.md), die Zusammenhänge in
 den Dokumenten ihres Bereichs. Grundeinstellungen der Prozesse, die selten
 zu ändern sind:
 
@@ -403,10 +405,10 @@ zu ändern sind:
 | `HERD_PUBLIC_PORT` | `8080` | Port der API und der Weboberfläche (`/api`, `/mcp`, `/collab`) |
 | `HERD_INTERNAL_PORT` | `9090` | Port für Proben (`/health`, `/ready`), Metriken (`/metrics`) und die Rückrufe des Collab-Prozesses (`/internal/*`); nie nach außen freigeben |
 | `HERD_BOOTSTRAP_ORG_NAME` | `Meine Organisation` | Name der Organisation, die der allererste Start aus der Umgebung anlegt (die Einrichtung im Browser fragt selbst danach; die Oberfläche ändert ihn danach nicht; `restore apply --replace` verlangt ihn als Bestätigung); ein Wort daraus darf nicht im Passwort der ersten Inhaberin stehen |
-| `HERD_SESSION_COOKIE_NAME` | `herd_session` | Name des Sitzungs-Cookies; über https mit dem Präfix `__Host-` ([`docs/ANMELDUNG.md`](docs/ANMELDUNG.md)) |
+| `HERD_SESSION_COOKIE_NAME` | `herd_session` | Name des Sitzungs-Cookies; über https mit dem Präfix `__Host-` ([`docs/ANMELDUNG.md`](docs/de/ANMELDUNG.md)) |
 | `HERD_COLLAB_API_URL` | `http://127.0.0.1:<HERD_INTERNAL_PORT>` | Wo der Collab-Prozess die API erreicht (ihren internen Port); nur für die Rolle `collab` in einem eigenen Container oder Pod nötig (Compose und Chart setzen sie) |
 | `HERD_COLLAB_SCRIPT` | `collab/server.mjs` des Quellstands (im Image `/app/collab/server.mjs`) | Das Skript, das `node` als Collab-Prozess startet; nur für eigene Pfade |
-| `HERD_COLLAB_ADVERTISE_URL` | in Rolle `all` `ws://127.0.0.1:<HERD_COLLAB_PORT>` | Wo die API eine Collab-Instanz erreicht (`ws://host:port`); Pflicht für die Rolle `collab` (ohne startet sie nicht; Chart: Pod-IP, Compose: Containername); in Rolle `all` setzt die App sie selbst ([`docs/WIKI.md`](docs/WIKI.md), „Mehrere Collab-Instanzen“) |
+| `HERD_COLLAB_ADVERTISE_URL` | in Rolle `all` `ws://127.0.0.1:<HERD_COLLAB_PORT>` | Wo die API eine Collab-Instanz erreicht (`ws://host:port`); Pflicht für die Rolle `collab` (ohne startet sie nicht; Chart: Pod-IP, Compose: Containername); in Rolle `all` setzt die App sie selbst ([`docs/WIKI.md`](docs/de/WIKI.md), „Mehrere Collab-Instanzen“) |
 
 Nach Änderungen an der API `npm run generate:api` im Frontend ausführen.
 
@@ -470,7 +472,7 @@ Organisation“ wählen. Danach unter
 Verwaltung → Agenten einen Agenten anlegen (aktiv, mit verantwortlicher Person) und ihm
 eine Direktnachricht schreiben; der Worker muss laufen (`HERD_ROLE=all` oder ein
 eigener `worker`). Der Stub antwortet „stub reply“; was er sagen oder welche Werkzeuge
-er aufrufen soll, legt `POST /_stub/script` fest ([`docs/KI.md`](docs/KI.md#testen-ohne-anbieter)).
+er aufrufen soll, legt `POST /_stub/script` fest ([`docs/KI.md`](docs/de/KI.md#testen-ohne-anbieter)).
 In Compose läuft der Stub nicht mit; die Verbindung braucht dort eine Adresse, unter der
 der App-Container den Stub erreicht (Stub mit `--host 0.0.0.0`). Diesen Weg hat hier
 niemand geprüft.

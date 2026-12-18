@@ -1,5 +1,7 @@
 # Nachrichten: Bedienung und Betrieb
 
+[English](../MESSAGING.md) · **Deutsch**
+
 Kanäle, Direktnachrichten, Seiten-Diskussionen und die Aktivität gibt es seit
 Meilenstein 3. Diese Seite beschreibt, wer was darf, was live ankommt und was nicht,
 die Einsicht der Verwaltung in Direktnachrichten, den Worker mit der Outbox und den

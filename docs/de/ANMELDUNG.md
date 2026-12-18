@@ -1,5 +1,7 @@
 # Anmeldung: Passwort, zweiter Faktor und OIDC (Google und andere)
 
+[English](../SIGN-IN.md) · **Deutsch**
+
 Stand M9a (Tasks 4, 5, 5b und 9) und M9b (Task 16: zweiter Faktor mit TOTP; Task 18:
 Leerlaufgrenze, eigene Sitzungen, erneute Anmeldung vor dem Verknüpfen; mit den
 Korrekturen der Reviews, Abschluss 19.11.2026). Neben der Anmeldung mit E-Mail und Passwort kann sich

@@ -1,10 +1,12 @@
 # Helm-Chart to-herd-cats-ai
 
+[English](README.md) · **Deutsch**
+
 Dieses Chart installiert die App in einem Kubernetes-Cluster: API, Worker, den
 Collab-Prozess für gemeinsames Bearbeiten, einen Job für die Migrationen und, wenn
 gewünscht, einen CronJob für Sicherungen. Welcher Installationsweg wofür passt, steht in
-[INSTALLATION.md](../../../docs/INSTALLATION.md). Jede Einstellung der App mit ihrem
-Wert im Chart steht in [KONFIGURATION.md](../../../docs/KONFIGURATION.md) (Spalte
+[INSTALLATION.md](../../../docs/de/INSTALLATION.md). Jede Einstellung der App mit ihrem
+Wert im Chart steht in [KONFIGURATION.md](../../../docs/de/KONFIGURATION.md) (Spalte
 „Chart“), jeder Wert des Charts in [`values.yaml`](values.yaml).
 
 ## Installieren
@@ -23,11 +25,11 @@ Das Secret `herd-db` enthält das Datenbank-Passwort unter dem Schlüssel `passw
 unter `/setup` ein, sofern `HERD_SECRET_KEY` gesetzt ist (`ai.existingSecret`): den
 Einrichtungscode schreibt jeder API-Pod beim Start in sein Protokoll (`kubectl logs`,
 Zeile `setup code`), solange es niemanden gibt; `setup.enabled: false` nimmt diesen Weg
-weg ([ANMELDUNG.md](../../../docs/ANMELDUNG.md)). Jeder Wert ist in [`values.yaml`](values.yaml) beschrieben;
+weg ([ANMELDUNG.md](../../../docs/de/ANMELDUNG.md)). Jeder Wert ist in [`values.yaml`](values.yaml) beschrieben;
 `ci/production-values.yaml` ist ein vollständiges Beispiel (externe Datenbank, Ingress
 mit TLS, NetworkPolicy, ServiceMonitor, PrometheusRule, Autoskalierung, Sicherung mit
 Offsite, OIDC), `ci/full-values.yaml` schaltet alles zugleich ein. Vor dem Einsatz die
-[Betriebshinweise](../../../docs/BETRIEB.md#betriebshinweise) lesen. Lokal ohne helm prüft
+[Betriebshinweise](../../../docs/de/BETRIEB.md#betriebshinweise) lesen. Lokal ohne helm prüft
 `cd backend && uv run python ../deploy/helm/scripts/check_values.py` jede Werte-Datei
 gegen `values.schema.json` und jede `@param` gegen das Schema (auch als Test
 `tests/test_chart_values.py`).
@@ -41,7 +43,7 @@ gegen `values.schema.json` und jede `@param` gegen das Schema (auch als Test
 > Replikas mit ReadWriteOnce lehnt das Chart ab) oder mit `persistence.existingClaim`
 > einen eigenen Claim nutzen. Der Claim bleibt bei `helm uninstall` erhalten. Oder die
 > Anhänge in einen S3-kompatiblen Speicher legen (`s3.enabled`, siehe
-> [`docs/SICHERUNG.md`](../../../docs/SICHERUNG.md#anhänge-in-s3)); dann genügt
+> [`docs/SICHERUNG.md`](../../../docs/de/SICHERUNG.md#anhänge-in-s3)); dann genügt
 > `persistence.enabled=false`.
 
 Das Chart legt außerdem an: den Collab-Prozess (`<release>-collab`, Live-Bearbeitung)
@@ -49,7 +51,7 @@ mit `collab.replicas` Pods (Standard 1, dann mit `strategy: Recreate`; ab 2 meld
 jeder Pod mit seiner Pod-IP, die API bindet jede Seite in PostgreSQL an genau einen
 davon und leitet alle ihre Bearbeitenden dorthin, die Pods werden einzeln ersetzt, ein
 beendeter speichert und gibt seine Seiten frei; siehe
-[`docs/WIKI.md`](../../../docs/WIKI.md)), ein erzeugtes Secret `<release>-internal-token` mit dem Token, das API
+[`docs/WIKI.md`](../../../docs/de/WIKI.md)), ein erzeugtes Secret `<release>-internal-token` mit dem Token, das API
 und Collab-Prozess teilen (bleibt bei Upgrades und Deinstallation erhalten; mit `helm
 template`/GitOps stattdessen `collab.internalToken.existingSecret` setzen), und einen
 PersistentVolumeClaim `<release>-data` für die Anhänge unter `/data`. Ihn lesen und
@@ -59,7 +61,7 @@ Speicherklasse `api.replicas=1` und `persistence.accessModes={ReadWriteOnce}` se
 WebSocket unter `/collab/` am selben Service wie die API; der Ingress-Controller muss
 das Upgrade durchreichen (ingress-nginx und Traefik tun es ohne Einstellung). Zu
 Leerlauf-Timeouts und Größenlimits am Ingress siehe
-[Betriebshinweise](../../../docs/BETRIEB.md#betriebshinweise).
+[Betriebshinweise](../../../docs/de/BETRIEB.md#betriebshinweise).
 
 Seit M3 gehört dazu der Worker der Outbox: ein Deployment `<release>-worker`
 (`HERD_ROLE=worker`, nur Port 9090; `worker.replicas`, Standard 1, mehrere sind sicher;
@@ -95,8 +97,8 @@ Aufrufe je Zugangstoken und Minute, gezählt in PostgreSQL über alle API-Pods;
 dem Standardpfad `/` des Ingress an die API und braucht keine Annotation (kurze
 JSON-Antworten). Vier Alarme kommen dazu: `HerdExternalToolsFailing`,
 `HerdOAuthRefreshFailing`, `HerdMcpAuthFailures` und `HerdMcpCatalogProblems` (alle
-Warnung; [`docs/MCP.md`](../../../docs/MCP.md#betrieb)).
-Einzelheiten: [`docs/AGENTEN.md`](../../../docs/AGENTEN.md#umgebungsvariablen).
+Warnung; [`docs/MCP.md`](../../../docs/de/MCP.md#betrieb)).
+Einzelheiten: [`docs/AGENTEN.md`](../../../docs/de/AGENTEN.md#umgebungsvariablen).
 
 Seit M9 skaliert das Chart auf Wunsch selbst und hält Pods bei Wartungen: Mit
 `api.autoscaling.enabled` bzw. `worker.autoscaling.enabled` (Standard aus) legt es je
@@ -114,7 +116,7 @@ meldet einen Autoscaler, der 30 Minuten am Maximum steht (braucht kube-state-met
 PodDisruptionBudget an, sobald sie mindestens zwei Pods haben (Replikas oder
 `minReplicas`), ebenso der Collab-Prozess ab zwei Replikas; ein einzelner Pod bekommt keins,
 damit ein Knoten-Drain nie hängt. Dazu kommen der Sicherungs-CronJob
-([`docs/SICHERUNG.md`](../../../docs/SICHERUNG.md#betrieb-compose-und-helm); die API-Pods
+([`docs/SICHERUNG.md`](../../../docs/de/SICHERUNG.md#betrieb-compose-und-helm); die API-Pods
 bekommen `backup.schedule` und `backup.keep*` mit, damit die Verwaltung den Plan zeigt) und
 die Sicherungen in der Verwaltung: Die PVC `<release>-backups`, die das Chart mit
 ReadWriteOnce anlegt, hängt nur der CronJob ein. Dann zeigt **Verwaltung → System** den
@@ -123,9 +125,9 @@ Demo-Daten (`demo.enabled`) lädt nur eine frische Installation, ohne Sicherung 
 eine mit Inhalten antwortet 409 `demo.backup_required`. Wer beides in der Verwaltung will,
 gibt `backup.persistence.accessModes: [ReadWriteMany]` oder einen eigenen Claim
 (`backup.persistence.existingClaim`,
-[`docs/SICHERUNG.md`](../../../docs/SICHERUNG.md#in-der-verwaltung)). Dazu die Werte der
+[`docs/SICHERUNG.md`](../../../docs/de/SICHERUNG.md#in-der-verwaltung)). Dazu die Werte der
 Anmeldung über OIDC (`oidc.*`, mit `oidc.egress` für die NetworkPolicy der API-Pods;
-[`docs/ANMELDUNG.md`](../../../docs/ANMELDUNG.md)). Geheimnisse kommen nur aus Secrets: Das
+[`docs/ANMELDUNG.md`](../../../docs/de/ANMELDUNG.md)). Geheimnisse kommen nur aus Secrets: Das
 Schema lehnt in `api.env`, `worker.env` und `collab.env` Namen mit `PASSWORD`, `SECRET`,
 `TOKEN`, `EGRESS_PROXY` oder `OFFSITE` ab.
 
@@ -156,5 +158,5 @@ cd backend && uv run python ../deploy/helm/scripts/check_values.py   # Werte-Dat
 ```
 
 Was im Betrieb zu beachten ist (Ingress, Rollouts, Migrationen, Speicher), steht in
-[BETRIEB.md](../../../docs/BETRIEB.md), Sicherung und Wiederherstellung in
-[SICHERUNG.md](../../../docs/SICHERUNG.md).
+[BETRIEB.md](../../../docs/de/BETRIEB.md), Sicherung und Wiederherstellung in
+[SICHERUNG.md](../../../docs/de/SICHERUNG.md).

@@ -1,5 +1,7 @@
 # Einstellungen (Konfiguration)
 
+[English](../CONFIGURATION.md) · **Deutsch**
+
 Hier steht jede Einstellung der App an einer Stelle: ihr Name, ihr Standardwert, welcher
 Teil der App sie liest, was sie bewirkt und wo man sie im jeweiligen Installationsweg
 setzt. Die Fachdokumente (zum Beispiel [KALENDER.md](KALENDER.md) oder
@@ -61,13 +63,13 @@ und Kennwort ein ([HOSTINGER.md](HOSTINGER.md)).
 ## Wo Sie Werte setzen
 
 - **Hostinger:** im Docker Manager unter den Umgebungsvariablen des Projekts (die Datei
-  `.env`); die erlaubten Namen stehen in [`.env.example`](../.env.example).
+  `.env`); die erlaubten Namen stehen in [`.env.example`](../../.env.example).
 - **Docker Compose:** in `deploy/compose/.env` (Vorlage `.env.example` dort) und für
   KI-Schlüssel in `deploy/compose/ai.env`; danach `docker compose up -d`
-  ([deploy/compose/README.md](../deploy/compose/README.md)).
+  ([deploy/compose/README.md](../../deploy/compose/README.md)).
 - **Helm:** in Ihrer `values.yaml` unter dem Wert der Spalte „Chart“, Geheimnisse nur als
   Verweis auf ein vorhandenes Kubernetes-Secret
-  ([Chart-README](../deploy/helm/to-herd-cats-ai/README.md)).
+  ([Chart-README](../../deploy/helm/to-herd-cats-ai/README.de.md)).
 - **Selbst gestartet** (Entwicklung): als Umgebungsvariable oder in `backend/.env`.
 
 Jede Einstellung beginnt mit `HERD_`. Nach einer Änderung starten Sie die betroffenen

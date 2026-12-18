@@ -1,5 +1,7 @@
 # Betrieb
 
+[English](../OPERATIONS.md) · **Deutsch**
+
 Hinweise für alle, die eine Installation betreiben: bekannte Grenzen, bewusste
 Entscheidungen und was bei Freigaben und Updates zu beachten ist. Die Hinweise standen
 bis zum Schlusspaket in der README. Jede Einstellung mit Standardwert steht in
@@ -95,14 +97,14 @@ in [`docs/SICHERHEIT.md`](SICHERHEIT.md).
   72) und hält so lange seinen Thread. Läufe und Journal (Prompts, Antworten,
   Werkzeugergebnisse vollständig) werden nicht automatisch gelöscht. Der Worker braucht
   mit Läufen mehr Speicher (gemessen 173 MiB im Leerlauf, bis rund 250 MiB unter Last,
-  [Steckbrief](STECKBRIEF.md#agenten-m6)). Alarme, Metriken, bekannte Grenzen und
+  [Steckbrief](../STECKBRIEF.md#agenten-m6)). Alarme, Metriken, bekannte Grenzen und
   das Rolling Update: [`docs/AGENTEN.md`](AGENTEN.md#betrieb).
 - **Aufgaben, Budgets, Prüffrist** (M7): Die Fälligkeits-Schleife jedes Workers sieht
   alle 5 Sekunden nach fälligen Aufgaben; mehrere Worker feuern jeden Termin genau
   einmal (Zeilensperre, eine Transaktion je Termin, eindeutiger Termin). Sie teilt sich
   den Prozess mit den Läufen: 1.000 gleichzeitig fällige Aufgaben waren mit einem
   Worker nach rund 100 Sekunden alle gefeuert, mit drei nach rund 50 bis 65
-  ([Steckbrief](STECKBRIEF.md#automatisierung-m7)); `HerdAutomationsLagging` meldet
+  ([Steckbrief](../STECKBRIEF.md#automatisierung-m7)); `HerdAutomationsLagging` meldet
   mehr als drei Minuten Rückstand. Höchstens `HERD_AI_AUTOMATIONS_MAX` Aufgaben je
   Person. Der Verlauf der Termine bleibt 90 Tage, aufgenommene Ereignisse 7 Tage;
   Ereignisse, die noch auf das Ende ihrer Ruhezeit warten, und alles, was ein offener
@@ -143,7 +145,7 @@ in [`docs/SICHERHEIT.md`](SICHERHEIT.md).
   Standard aus) hat niemand Token, `/mcp` antwortet 401. Je Token höchstens
   `HERD_MCP_RATE_PER_MINUTE` Aufrufe je Minute; gemessen rund 25–45 ms je Aufruf allein
   und 45–70 Aufrufe je Sekunde mit 10 Clients an einem Prozess
-  ([Steckbrief](STECKBRIEF.md#mcp-m8)). Ausgehend rufen API (Werkzeuglisten,
+  ([Steckbrief](../STECKBRIEF.md#mcp-m8)). Ausgehend rufen API (Werkzeuglisten,
   OAuth-Erneuerung) und Worker (Läufe) externe MCP-Server nur über die SSRF-Sperre oder
   `HERD_AI_EGRESS_PROXY` auf; private Hosts nur, wenn `HERD_MCP_ALLOWED_HOSTS` sie nennt.
   OAuth braucht `HERD_PUBLIC_URL` und `HERD_SECRET_KEY`. Ein Lauf sendet höchstens
@@ -249,7 +251,7 @@ in [`docs/SICHERHEIT.md`](SICHERHEIT.md).
   `compose.nodes.yml` startet `collab-a` und `collab-b`. Wird eine Instanz beendet
   (SIGTERM), speichert sie, schließt mit 1012 und gibt ihre Seiten frei; die Browser
   landen in rund einer Sekunde auf einer anderen. Stürzt sie ab, sind ihre Seiten nach
-  15 s frei (gemessen bis zur neuen Bindung: [`docs/demo/m9.md`](demo/m9.md));
+  15 s frei (gemessen bis zur neuen Bindung: [`docs/demo/m9.md`](../demo/m9.md));
   ungespeicherte Änderungen der letzten Sekunden (höchstens 10 s) spielt ein noch offener
   Browser beim Wiederverbinden erneut ein, ist er geschlossen, sind sie verloren.
   Einzelheiten: [`docs/WIKI.md`](WIKI.md#mehrere-collab-instanzen-seit-m9b). In Compose (`HERD_ROLE=all`) ist der Collab-Prozess ein Kindprozess der API;
@@ -336,7 +338,7 @@ in [`docs/SICHERHEIT.md`](SICHERHEIT.md).
   (`server.busy`, `Retry-After: 1`). Wartende und prüfende Anfragen halten keine
   Datenbankverbindung und keine Sperre. Vor dieser Änderung (im Event-Loop) schaffte ein Pod
   auf der Messmaschine rund 15 Anmeldungen je Sekunde (siehe
-  [Steckbrief](STECKBRIEF.md)); neu gemessen ist das nicht.
+  [Steckbrief](../STECKBRIEF.md)); neu gemessen ist das nicht.
 - **Größe des Anfragekörpers**: höchstens `HERD_MAX_BODY_BYTES` (Standard 1048576,
   1 MiB) je Anfrage, für jeden Pfad; größere bekommen 413 (`request.too_large`), bevor
   irgendetwas den Körper puffert: sofort bei zu großem `Content-Length`, sonst (chunked)
@@ -509,14 +511,14 @@ in [`docs/SICHERHEIT.md`](SICHERHEIT.md).
   schreibt in Kanäle oder Direktnachrichten. Ein Worker verarbeitet hier rund 90
   Ereignisse je Sekunde; Massenanlagen über die API (über 40 Tickets je Sekunde
   dauerhaft) lassen die Outbox wachsen, Systemmeldungen kommen dann später
-  ([Steckbrief](STECKBRIEF.md#tickets-m4)). Keine neuen Einstellungen. Einzelheiten:
+  ([Steckbrief](../STECKBRIEF.md#tickets-m4)). Keine neuen Einstellungen. Einzelheiten:
   [`docs/TICKETS.md`](TICKETS.md#betrieb).
 - **Sprints und Boards (seit M4b):** zwei Migrationen, beide nur erweiternd (Tabelle
   `sprint`, `work_item.sprint_id`, `work_item.status_changed_at` mit Trigger); keine neuen
   Einstellungen. Das Abschließen eines Sprints ist eine Transaktion mit einem Ereignis je
   verschobenem Ticket; der Worker arbeitet sie in der Bahn der Systemmeldungen ab,
   andere Handler warten nicht darauf (gemessen im
-  [Steckbrief](STECKBRIEF.md#sprints-und-boards-m4b)). „Seit dem letzten
+  [Steckbrief](../STECKBRIEF.md#sprints-und-boards-m4b)). „Seit dem letzten
   Arbeitstag“ rechnet in UTC, Montag bis Freitag.
 - **Nachrichteninhalte** und Titel oder Beschreibungen von Tickets stehen nie im Log, in
   `NOTIFY`-Nutzlasten, in Ereignissen der Outbox oder in Metrik-Labels; Live-Ereignisse
@@ -531,15 +533,15 @@ das Image `ghcr.io/<owner>/to-herd-cats-ai:X.Y.Z` und `:X.Y` und das Chart als O
 `.env.example`) muss als Standard das `X.Y` dieser Version nennen, das die Freigabe
 neben `X.Y.Z` veröffentlicht (`deploy/helm/scripts/check-chart-version.sh`, Gesamt-Review
 G5-1).
-Getaggt wird nur auf Jans Wort. Der Stand 1.0.0 ([`docs/RELEASE-1.0.0.md`](RELEASE-1.0.0.md))
+Getaggt wird nur auf Jans Wort. Der Stand 1.0.0 ([`docs/RELEASE-1.0.0.md`](../RELEASE-1.0.0.md))
 wurde nie getaggt: Jan hat am 18.11.2026 entschieden, dass der Tag erst kommt, wenn die
 ganze App fertig ist. Die erste veröffentlichte Freigabe ist darum **1.1.0**
-([`docs/RELEASE-1.1.0.md`](RELEASE-1.1.0.md), Schlusspaket Entscheidung 18): Versionen,
+([`docs/RELEASE-1.1.0.md`](../RELEASE-1.1.0.md), Schlusspaket Entscheidung 18): Versionen,
 Chart, der Hostinger-Standard `1.1` und `RELEASED` (`f9d5b3a7c1e4`) stehen schon darauf;
 der Tag `v1.1.0` fehlt noch, und bis er gesetzt ist, gibt es kein Image und kein Chart
 in der Registry (also auch nicht für den Hostinger-Stack). Die Schritte für Jan stehen
 am Ende der Notiz. Was nach 1.1.0 dazukommt, sammelt
-[`docs/RELEASE-NEXT.md`](RELEASE-NEXT.md).
+[`docs/RELEASE-NEXT.md`](../RELEASE-NEXT.md).
 
 **Vor dem Taggen, von Hand:**
 

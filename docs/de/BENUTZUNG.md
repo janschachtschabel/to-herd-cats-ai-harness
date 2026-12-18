@@ -1,5 +1,7 @@
 # Rundgang: die App benutzen
 
+[English](../USAGE.md) · **Deutsch**
+
 Dieser Rundgang ist für alle, die neu in der App sind. Er stellt jeden Teil in einem
 Absatz vor und verweist auf das Dokument, in dem alles Weitere steht. Was du siehst,
 hängt von deinen Rechten ab: Was du nicht sehen darfst, gibt es für dich nicht, auch
@@ -29,7 +31,7 @@ Jede Speicherung ist eine **Version**, die du vergleichen und wiederherstellen k
 Gelöschtes landet im Papierkorb. Mit `[[Titel]]` verlinkst du eine andere Seite. Mehr
 in [WIKI.md](WIKI.md#bedienung).
 
-![Eine Seite im Wiki von „Team Nord“ mit Seitenbaum, verknüpftem Ticket und Anhängen](bilder/team-nord-seite.png)
+![Eine Seite im Wiki von „Team Nord“ mit Seitenbaum, verknüpftem Ticket und Anhängen](../bilder/team-nord-seite.png)
 
 ## Nachrichten
 
@@ -40,9 +42,9 @@ Jede Seite und jede Aufgabe hat eine eigene Diskussion. Unter **Aktivität** fin
 was dich betrifft: Erwähnungen, Antworten, Einladungen und Erinnerungen. Mehr in
 [NACHRICHTEN.md](NACHRICHTEN.md#bedienung).
 
-![Ein Kanal mit geöffnetem Thread und einer Ticketkarte in einer Nachricht](bilder/kanal-mit-thread.png)
+![Ein Kanal mit geöffnetem Thread und einer Ticketkarte in einer Nachricht](../bilder/kanal-mit-thread.png)
 
-![Die Aktivität: Erwähnungen, Antworten, Kommentare und eine Antwort auf eine Einladung](bilder/aktivitaet.png)
+![Die Aktivität: Erwähnungen, Antworten, Kommentare und eine Antwort auf eine Einladung](../bilder/aktivitaet.png)
 
 ## Aufgaben
 
@@ -53,7 +55,7 @@ eine Übersicht der **Epics**, **Sprints** und einen **Vorrat**. Eine Aufgabe ka
 Unteraufgaben haben und mit Seiten verknüpft sein. Mehr in
 [TICKETS.md](TICKETS.md#bedienung).
 
-![Ein Ticket mit Status, Zuweisung, Fälligkeit, Sprint und Kommentaren](bilder/ticket-mit-thread.png)
+![Ein Ticket mit Status, Zuweisung, Fälligkeit, Sprint und Kommentaren](../bilder/ticket-mit-thread.png)
 
 ## Kalender
 
@@ -64,9 +66,9 @@ Zusage, Vielleicht oder Absage und lässt dich erinnern. Die Terminsuche zeigt, 
 alle Zeit haben. Deinen Google-Kalender oder einen CalDAV-Kalender kannst du
 verbinden. Mehr in [KALENDER.md](KALENDER.md#für-personen-den-kalender-benutzen).
 
-![Der Kalender als Monat, mit Terminen, Sprints und einer Fälligkeit](bilder/kalender-monat.png)
+![Der Kalender als Monat, mit Terminen, Sprints und einer Fälligkeit](../bilder/kalender-monat.png)
 
-![Ein Termin einer Serie mit Eingeladenen, ihren Antworten und einer Erinnerung](bilder/kalender-termin.png)
+![Ein Termin einer Serie mit Eingeladenen, ihren Antworten und einer Erinnerung](../bilder/kalender-termin.png)
 
 ## KI-Kollegen
 
@@ -78,7 +80,7 @@ Stufe liest er nur, schlägt Änderungen vor oder schreibt selbst. Was nach auß
 Automationen lassen Agenten zu festen Zeiten arbeiten. Mehr in
 [AGENTEN.md](AGENTEN.md#bedienung).
 
-![Die Agenten Hilda und Otto in der Verwaltung, mit Stufe und Modell](bilder/agenten-liste.png)
+![Die Agenten Hilda und Otto in der Verwaltung, mit Stufe und Modell](../bilder/agenten-liste.png)
 
 ## Postfach
 

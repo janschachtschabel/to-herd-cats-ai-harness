@@ -5,8 +5,8 @@ Stand: Version 1.1.0 (18.12.2026, vorbereitet bis zum Tag; Freigabehinweis
 Schlusspaket (Demo-Daten aus der Verwaltung, Skill-Bibliothek, Hilfe und Systemseite,
 Architektur, Rundgang) auf M11 (Google Drive und
 E-Mail; gebaut nach Version 1.0.0, 17.12.2026, beschrieben
-in [`DRIVE.md`](DRIVE.md) und [`MAIL.md`](MAIL.md)) auf M10 (Kalender, 03.12.2026,
-[`KALENDER.md`](KALENDER.md)) und M9 (Produktion) ganz: M9a (Sicherung und
+in [`DRIVE.md`](de/DRIVE.md) und [`MAIL.md`](de/MAIL.md)) auf M10 (Kalender, 03.12.2026,
+[`KALENDER.md`](de/KALENDER.md)) und M9 (Produktion) ganz: M9a (Sicherung und
 Wiederherstellung, Anmeldung über OIDC mit Freigabe, Collab-Berechtigungen, volles
 Chart, ASVS-Prüfung, Lasttest) und M9b
 (Einspielen im Betrieb und in der Verwaltung, S3, mehrere Collab-Instanzen, TOTP, die
@@ -82,23 +82,23 @@ Person), Konnektoren (Token oder OAuth mit PKCE, geteilt oder persönlich) und e
 Katalog mit GitHub und GitLab. **Vorhanden (M9a):** Sicherung des ganzen Datenstands
 (Datenbank und Anhänge aus einem Snapshot) über die Kommandozeile, nach Zeitplan mit
 Aufbewahrung, Offsite-Kopie mit restic und Alarmen; Wiederherstellung in eine leere
-Installation mit Probe ([`SICHERUNG.md`](SICHERUNG.md)); Anmeldung über OpenID Connect
+Installation mit Probe ([`SICHERUNG.md`](de/SICHERUNG.md)); Anmeldung über OpenID Connect
 (Google als Vorlage, jeder andere Anbieter mit Discovery), Selbstregistrierung für
-erlaubte Domains nur mit Freigabe durch einen Admin ([`ANMELDUNG.md`](ANMELDUNG.md));
+erlaubte Domains nur mit Freigabe durch einen Admin ([`ANMELDUNG.md`](de/ANMELDUNG.md));
 der Collab-Prozess bekommt kurzlebige, seitengebundene Berechtigungen statt des
 Sitzungs-Cookies; Autoskalierung und PodDisruptionBudgets im Chart; Aufbewahrungsregel
-für jede Tabelle; Prüfung gegen OWASP ASVS 5.0 Stufe 2 ([`SICHERHEIT.md`](SICHERHEIT.md)).
+für jede Tabelle; Prüfung gegen OWASP ASVS 5.0 Stufe 2 ([`SICHERHEIT.md`](de/SICHERHEIT.md)).
 **Vorhanden (M9b):** Wartungsmodus und Ersetzen einer laufenden Installation aus einem
 Archiv, über die Kommandozeile und in der Verwaltung (Sicherungen dort auch anlegen,
-herunter- und hochladen, prüfen; [`SICHERUNG.md`](SICHERUNG.md)); Anhänge in
+herunter- und hochladen, prüfen; [`SICHERUNG.md`](de/SICHERUNG.md)); Anhänge in
 S3-kompatiblem Speicher mit eigenem Client und Kopie zwischen den Speichern; mehrere
 Collab-Instanzen, jede Seite in PostgreSQL an eine gebunden (ohne Redis,
-[`WIKI.md`](WIKI.md)); optional TOTP für jedes Passwortkonto, eigene Sitzungen,
-Leerlaufgrenze, erneute Anmeldung vor dem Verknüpfen ([`ANMELDUNG.md`](ANMELDUNG.md));
+[`WIKI.md`](de/WIKI.md)); optional TOTP für jedes Passwortkonto, eigene Sitzungen,
+Leerlaufgrenze, erneute Anmeldung vor dem Verknüpfen ([`ANMELDUNG.md`](de/ANMELDUNG.md));
 Schreibgrenzen je Person, optionaler Virenscan, TLS zur Datenbank, Wechsel des internen
-Tokens, getrennte Datenbankrollen ([`SICHERHEIT.md`](SICHERHEIT.md)); der Stack für den
-Hostinger-VPS ([`HOSTINGER.md`](HOSTINGER.md)). **Vorhanden (M10, nach Version 1.0.0;
-[`KALENDER.md`](KALENDER.md)):** Kalender je Bereich mit eigenen Rechten und
+Tokens, getrennte Datenbankrollen ([`SICHERHEIT.md`](de/SICHERHEIT.md)); der Stack für den
+Hostinger-VPS ([`HOSTINGER.md`](de/HOSTINGER.md)). **Vorhanden (M10, nach Version 1.0.0;
+[`KALENDER.md`](de/KALENDER.md)):** Kalender je Bereich mit eigenen Rechten und
 Standardkalendern; Termine und Serien nach RFC 5545 (beim Lesen entfaltet, keine
 Vorkommen-Tabelle), private Termine als „Belegt“; Einladungen an Personen, Agenten und
 Adressen mit Antworten; Erinnerungen aus der Fälligkeits-Schleife; Verfügbarkeit und
@@ -112,7 +112,7 @@ Agenten (lesen, freie Zeiten finden, vorschlagen, schreiben, Adressen von außen
 Freigabe auf Stufe 4; der Katalog hat damit 30 Werkzeuge), davon drei lesende über
 `/mcp`; Metriken und vier Alarme. Der Abgleich mit Google ist nur gegen einen Stub
 geprüft ([Nicht gemessen](#nicht-gemessen-hier-nicht-möglich-oder-nicht-gemacht)).
-**Vorhanden (M11, nach Version 1.0.0; [`DRIVE.md`](DRIVE.md), [`MAIL.md`](MAIL.md)):**
+**Vorhanden (M11, nach Version 1.0.0; [`DRIVE.md`](de/DRIVE.md), [`MAIL.md`](de/MAIL.md)):**
 Google Drive und Postfächer als Dienste Dritter, nur als Client angebunden und nichts
 gespiegelt; je ein Schalter der Organisation (Standard aus) und eigene Google-Apps für
 Drive und Gmail; Zugänge eines Bereichs neben persönlichen, IMAP-Passwörter nur
@@ -147,7 +147,7 @@ Hybride Suche, Embeddings und Docling (M5 Tasks 8 bis 11) folgen.
 
 ![Überblick: Browser und Reverse-Proxy vor der API; API, Worker und Collab mit PostgreSQL, Dateien und Sicherungen; Modellanbieter, MCP, Google, IMAP/SMTP und OIDC nur über den Egress-Schutz](architektur/ueberblick.svg)
 
-Weitere Diagramme: [`architektur/README.md`](architektur/README.md).
+Weitere Diagramme: [`architektur/README.md`](de/architektur/README.md).
 
 ## Funktionen mit Laufzeit und Kosten
 
@@ -472,7 +472,7 @@ OpenAI-Client); einzeln gemessen ist das nicht. Unter Last mit 4 Läufen zugleic
 
 **Kosten**: Jeder Modellaufruf kostet beim Anbieter Token. Die Anwendung bucht sie je
 Aufruf (`usage_record`, mit Preis, wenn an der Verbindung einer hinterlegt ist) und
-zeigt sie unter `GET /api/ai/usage` ([`KI.md`](KI.md#verbrauch-apiaiusage)). Ein Lauf
+zeigt sie unter `GET /api/ai/usage` ([`KI.md`](de/KI.md#verbrauch-apiaiusage)). Ein Lauf
 mit n Schritten macht n Modellaufrufe; dazu kommt höchstens ein wiederholter Aufruf je
 Absturz.
 
@@ -572,7 +572,7 @@ bleibt (Limit 384Mi).
 **Platz**: je Termin eine Zeile `automation_firing` (mit dem Auftragstext, wenn ein Lauf
 startete), je aufgenommenem Ereignis eine Zeile `automation_event` (nur IDs). Der Worker
 löscht Ereignisse 7 Tage nach ihrem Termin und Termine nach 90 Tagen, nie solange ihr
-Lauf noch offen ist ([`AGENTEN.md`](AGENTEN.md#aufbewahrung)). Läufe und ihr Journal
+Lauf noch offen ist ([`AGENTEN.md`](de/AGENTEN.md#aufbewahrung)). Läufe und ihr Journal
 bleiben wie in M6.
 
 **Zeitzonen**: Termine rechnet `zoneinfo` aus der Standardbibliothek. Das Basis-Image
@@ -864,7 +864,7 @@ Läufen 4 und 5 der Fix-Welle.
 - **Folge für den Betrieb:** Ein Import dieser Größe hält die Anfrage über eine Minute
   offen; ein Proxy mit 60 s Lesezeit (die Vorgabe von nginx) bricht ihn ab, und er wird
   ganz zurückgerollt. Für `/api/calendars/*/import` darum die Lesezeit des Proxys
-  erhöhen ([`KALENDER.md`](KALENDER.md), etwa `proxy_read_timeout 300s;`).
+  erhöhen ([`KALENDER.md`](de/KALENDER.md), etwa `proxy_read_timeout 300s;`).
 - **Speicher:** Der API-Prozess wächst um rund 20 MiB (die Ergebnisse des Lesens), der
   Kindprozess erreicht selbst 55–56 MiB (`VmHWM`, die letzte Probe vor seinem Ende),
   weit unter seiner Grenze von 1 GiB (`RLIMIT_AS`). Auf der Maschine braucht ein Import
@@ -1055,11 +1055,11 @@ Migration `f9d5b3a7c1e4`) und die Einstellung `HERD_SETUP_ENABLED` (nur API).
 | Mailserver über IMAP und SMTP (seit M11) | nein | ausgehend von API (Prüfen, Posteingang, Senden) und Worker (Eingang der Team-Postfächer, Werkzeuge der Agenten) direkt über TCP mit TLS (`core/egress_tcp.py`), nur auf 993, 143, 465 und 587 und nie zu privaten Adressen, außer `HERD_MAIL_ALLOWED_HOSTS` nennt den Host; nie über den KI-Proxy; Chart: `mail.egress` (NetworkPolicy `<fullname>-mail-egress`). Microsoft 365 und Outlook.com gehen nicht (kein IMAP-Passwort). Ohne sie läuft alles außer IMAP-Postfächern |
 
 Keine ausgehenden Verbindungen zu Dritten außer zu angelegten KI-Verbindungen (siehe
-[`KI.md`](KI.md#ausgehende-aufrufe-ssrf-sperre)), seit M8 zu angelegten MCP-Servern
-und OAuth-Anbietern ([`MCP.md`](MCP.md#betrieb)) und seit M10 zu den Adressen von
-Kalender-Abos und verknüpften Kalendern ([`KALENDER.md`](KALENDER.md)), seit M11 zu
+[`KI.md`](de/KI.md#ausgehende-aufrufe-ssrf-sperre)), seit M8 zu angelegten MCP-Servern
+und OAuth-Anbietern ([`MCP.md`](de/MCP.md#betrieb)) und seit M10 zu den Adressen von
+Kalender-Abos und verknüpften Kalendern ([`KALENDER.md`](de/KALENDER.md)), seit M11 zu
 Google Drive, Gmail und den Mailservern verbundener Postfächer
-([`DRIVE.md`](DRIVE.md#betrieb), [`MAIL.md`](MAIL.md#betrieb)); keine
+([`DRIVE.md`](de/DRIVE.md#betrieb), [`MAIL.md`](de/MAIL.md#betrieb)); keine
 Drittanbieter-Anfragen im Browser (der Link „Bei Google öffnen“ ist ein gewöhnlicher
 Link, den die Person selbst öffnet).
 Die API-Dokumentation `/api/docs` (Swagger UI, lädt ihre Skripte von einem CDN) gibt
@@ -1156,7 +1156,7 @@ es deshalb nur außerhalb von `HERD_ENVIRONMENT=production`; das Image setzt
 ## Zeitpläne
 
 Ein CronJob im Chart: die Sicherung (M9, `backup.schedule`, Standard 02:30 UTC; in
-Compose der Dienst `backup`, [`SICHERUNG.md`](SICHERUNG.md)). Die **Fälligkeits-Schleife** jedes Workers (M7) schaut alle 5 s nach
+Compose der Dienst `backup`, [`SICHERUNG.md`](de/SICHERUNG.md)). Die **Fälligkeits-Schleife** jedes Workers (M7) schaut alle 5 s nach
 fälligen Terminen der Aufgaben (bis 50 je Durchlauf, ohne Pause weiter, solange es mehr
 gibt), geht in jeder Runde bis zu 20 Schritte des täglichen Prüfdurchlaufs der
 Wiki-Seiten (ein Bereich je Schritt, höchstens einmal je UTC-Tag) und löscht einmal je
@@ -1180,9 +1180,9 @@ Fälligkeits-Schleife einmal je Minute außerdem alles Abgelaufene nach dem
 Aufbewahrungskatalog (`backend/app/core/retention.py`) auf: Sitzungen, OAuth- und
 OIDC-Abläufe, Collab-Berechtigungen, Ratenlimit-Einträge, KI-Ratenfenster, Grabsteine
 gelöschter Dateien (nach 48 h) und Sicherungsläufe, deren Prozess starb
-([`SICHERUNG.md`](SICHERUNG.md#aufbewahrung-je-tabelle)).
+([`SICHERUNG.md`](de/SICHERUNG.md#aufbewahrung-je-tabelle)).
 
-Seit M10 (Kalender, [`KALENDER.md`](KALENDER.md)): Die Fälligkeits-Schleife feuert in
+Seit M10 (Kalender, [`KALENDER.md`](de/KALENDER.md)): Die Fälligkeits-Schleife feuert in
 jeder Runde auch fällige Erinnerungen an Termine (bis 50 je Durchgang, ohne Pause
 weiter, solange es mehr gibt; gemessen: 1.000 auf einmal mit drei Workern in 18,5 s,
 [Kalender (M10)](#kalender-m10)) und löscht höchstens einmal je Stunde
@@ -1195,7 +1195,7 @@ alle `HERD_CALENDAR_SUBSCRIPTION_MINUTES`, Standard 60, nach Fehlern 5 min doppe
 und der **Abgleich verknüpfter Kalender** (Google, CalDAV; bis 4 Konten zugleich, jedes
 alle `HERD_CALENDAR_SYNC_MINUTES`, Standard 5, nach Fehlern 1 min doppelnd bis 1 h).
 
-Seit M11 (E-Mail, [`MAIL.md`](MAIL.md#betrieb)): eine dritte eigene Schleife jedes
+Seit M11 (E-Mail, [`MAIL.md`](de/MAIL.md#betrieb)): eine dritte eigene Schleife jedes
 Workers, der **Eingang der Team-Postfächer** (`worker/mail_poll.py`, alle 15 s, ohne
 Pause weiter, solange alle Plätze belegt waren; Leases wie oben): bis 8 Postfächer mit
 eingeschaltetem Eingang zugleich, jedes alle `HERD_MAIL_POLL_MINUTES` (Standard 5), je
@@ -1910,7 +1910,7 @@ Die Sicherheitshinweise (Vertrauensbereich des Collab-Prozesses, Anmeldung, Sitz
 Kryptografie, Verbindungen, Datenklassen, Protokolle) und die Prüfung gegen OWASP ASVS
 5.0 Stufe 2 mit den offenen Lücken, ihrer Planung (M9b Tasks 16 und 18) und den
 dokumentierten Abweichungen (MFA für lokale Passwortkonten, TLS zwischen API und
-Collab-Prozess) stehen in [`SICHERHEIT.md`](SICHERHEIT.md).
+Collab-Prozess) stehen in [`SICHERHEIT.md`](de/SICHERHEIT.md).
 
 ## Betriebshinweise
 
@@ -1919,14 +1919,14 @@ expand/contract, kube-state-metrics, NetworkPolicy, amd64, Trivy, CI-Werkzeuge, 
 Datenbank-Passwort, Anmeldelast, seit M2: internes Token, Live-Bearbeitung und
 WebSocket hinter einem Ingress, `/data` und ReadWriteMany, Größen von Anfragen,
 Anhängen und Importen) stehen in
-[`BETRIEB.md`](BETRIEB.md#betriebshinweise), die Bedienung und der Betrieb des
-Wikis in [`WIKI.md`](WIKI.md), der Nachrichten (Worker, Outbox, SSE hinter einem Proxy)
-in [`NACHRICHTEN.md`](NACHRICHTEN.md), der KI-Anbindung in [`KI.md`](KI.md), der Agenten
-(Worker, Läufe, Alarme, Rolling Update) in [`AGENTEN.md`](AGENTEN.md), von MCP
+[`BETRIEB.md`](de/BETRIEB.md#betriebshinweise), die Bedienung und der Betrieb des
+Wikis in [`WIKI.md`](de/WIKI.md), der Nachrichten (Worker, Outbox, SSE hinter einem Proxy)
+in [`NACHRICHTEN.md`](de/NACHRICHTEN.md), der KI-Anbindung in [`KI.md`](de/KI.md), der Agenten
+(Worker, Läufe, Alarme, Rolling Update) in [`AGENTEN.md`](de/AGENTEN.md), von MCP
 (`/mcp` hinter einem Proxy, Token, externe Server, Konnektoren, Katalog) in
-[`MCP.md`](MCP.md#betrieb), seit M9 Sicherung, Wiederherstellung und Aufbewahrung in
-[`SICHERUNG.md`](SICHERUNG.md) und die Anmeldung über OIDC mit Freigabe in
-[`ANMELDUNG.md`](ANMELDUNG.md).
+[`MCP.md`](de/MCP.md#betrieb), seit M9 Sicherung, Wiederherstellung und Aufbewahrung in
+[`SICHERUNG.md`](de/SICHERUNG.md) und die Anmeldung über OIDC mit Freigabe in
+[`ANMELDUNG.md`](de/ANMELDUNG.md).
 
 ## Metriken und Alarme (seit M3)
 
@@ -1946,7 +1946,7 @@ in [`NACHRICHTEN.md`](NACHRICHTEN.md), der KI-Anbindung in [`KI.md`](KI.md), der
 | `herd_run_duration_seconds` | Histogramm (nur mit Worker) | Dauer einer Aufnahme eines Laufs |
 | `herd_runs_queued` | Gauge (nur mit Worker, alle 10 s) | Läufe in der Warteschlange |
 | `herd_runs_oldest_queued_seconds` | Gauge (nur mit Worker) | Alter des ältesten wartenden Laufs |
-| `herd_runs_stuck` | Gauge (nur mit Worker) | laufende Läufe mit abgelaufener Sperrfrist oder länger als jeder Lauf darf (zählt auch einen Lauf, der nach langem Warten wieder läuft; [`AGENTEN.md`](AGENTEN.md#bekannte-grenzen)) |
+| `herd_runs_stuck` | Gauge (nur mit Worker) | laufende Läufe mit abgelaufener Sperrfrist oder länger als jeder Lauf darf (zählt auch einen Lauf, der nach langem Warten wieder läuft; [`AGENTEN.md`](de/AGENTEN.md#bekannte-grenzen)) |
 | `herd_runs_waiting` | Gauge (nur mit Worker) | Läufe, die auf eine Freigabe oder Antwort warten |
 | `herd_automation_firings_total{outcome}` | Zähler (nur mit Worker) | gefeuerte Termine (Fälligkeits-Schleife und Ereignis-Regeln) je Ergebnis: `started`, `skipped_*`, `paused_owner` |
 | `herd_automations_due` | Gauge (nur mit Worker, alle 10 s) | fällige, noch nicht gefeuerte Aufgaben |
@@ -2000,10 +2000,10 @@ Stunde wegen Fehlschlägen angehalten). Seit M8, je als Warnung:
 `invalid_grant`), `HerdMcpAuthFailures` (mehr als 50 Antworten 401 an `/mcp` in
 5 Minuten, 10 Minuten lang; aus `herd_http_requests_total{route="/mcp"}`) und
 `HerdMcpCatalogProblems` (übersprungene Katalog-Dateien, 15 Minuten). Bedeutung und
-Abhilfe in [`AGENTEN.md`](AGENTEN.md#metriken-und-alarme) und
-[`MCP.md`](MCP.md#metriken-und-alarme). Seit M9: `HerdBackupTooOld`,
+Abhilfe in [`AGENTEN.md`](de/AGENTEN.md#metriken-und-alarme) und
+[`MCP.md`](de/MCP.md#metriken-und-alarme). Seit M9: `HerdBackupTooOld`,
 `HerdBackupFailing`, `HerdOffsiteBackupFailing`, `HerdBackupNeverRan`
-([`SICHERUNG.md`](SICHERUNG.md)), `HerdOidcFailing` ([`ANMELDUNG.md`](ANMELDUNG.md))
+([`SICHERUNG.md`](de/SICHERUNG.md)), `HerdOidcFailing` ([`ANMELDUNG.md`](de/ANMELDUNG.md))
 und `HerdAutoscalerAtMax` (ein Autoscaler des Charts 30 Minuten am Maximum, Warnung;
 braucht kube-state-metrics). Seit M10 für den Kalender, je als Warnung:
 `HerdCalendarSyncFailing` (mehr als die Hälfte der Abgleichsrunden eines Anbieters in
@@ -2013,7 +2013,7 @@ Konto wartet über 15 Minuten, 15 Minuten lang), `HerdCalendarRemindersLate` (ei
 Erinnerung wartet über 5 Minuten, 5 Minuten lang) und
 `HerdCalendarSubscriptionsFailing` (mehr als die Hälfte der Abrufe von Abos in einer
 Stunde, mindestens 10, gescheitert, 15 Minuten lang); einzelne Abos und Konten melden
-sich außerdem den Betroffenen in der Aktivität ([`KALENDER.md`](KALENDER.md#betrieb)).
+sich außerdem den Betroffenen in der Aktivität ([`KALENDER.md`](de/KALENDER.md#betrieb)).
 Seit M11 für Drive und Mail, je als Warnung: `HerdMailPollLagging` (ein Team-Postfach
 wartet über 30 Minuten auf den Eingang, 10 Minuten lang), `HerdMailboxesFailing`
 (mindestens 3 Postfächer `failing` oder mindestens die Hälfte der laufenden, 30 Minuten
@@ -2023,7 +2023,7 @@ lang), `HerdMailSendUnknown` (in 24 Stunden ein Senden mit unklarem Ausgang),
 mindestens 10, gescheitert, oder mindestens die Hälfte der Verbindungen, mindestens 3,
 seit 30 Minuten „neu verbinden“; 15 Minuten lang); Postfächer und Verbindungen melden
 sich außerdem der Besitzerin oder den Moderierenden in der Aktivität
-([`MAIL.md`](MAIL.md#betrieb), [`DRIVE.md`](DRIVE.md#betrieb)). Mail- und Dateiinhalte,
+([`MAIL.md`](de/MAIL.md#betrieb), [`DRIVE.md`](de/DRIVE.md#betrieb)). Mail- und Dateiinhalte,
 Adressen und Namen stehen nie in Labels.
 Alle mit promtool-Tests (`tests/rules-test.yaml`). Nachrichteninhalte stehen nie in Labels.
 

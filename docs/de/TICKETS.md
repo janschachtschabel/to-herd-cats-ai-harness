@@ -1,5 +1,7 @@
 # Tickets: Bedienung und Betrieb
 
+[English](../TICKETS.md) · **Deutsch**
+
 Tickets gibt es seit Meilenstein 4, Sprints, Vorrat, „Mein Board“ und die Daily-Ansicht
 seit M4b. Diese Seite beschreibt Arten und Hierarchie, den Status-Workflow je Bereich,
 wer was darf, Zuweisung, die Diskussion eines Tickets mit ihren Systemmeldungen, Karten
@@ -414,7 +416,7 @@ und an den Systemeinträgen des Threads. Einrichten, Werkzeuge und Grenzen:
 - **Die Daily-Ansicht ist groß:** Sie liefert je Zelle die ersten 20 Karten aller
   Personen auf einmal. Bei 21 Personen und 3.000 Tickets im Sprint sind das 1,4 MB und
   rund 0,2 s je Aufruf, unter zehn gleichzeitigen Aufrufen gut 2 s
-  ([Steckbrief](STECKBRIEF.md#sprints-und-boards-m4b)). Jedes Ticket-Ereignis des
+  ([Steckbrief](../STECKBRIEF.md#sprints-und-boards-m4b)). Jedes Ticket-Ereignis des
   Bereichs lädt sie bei allen neu, die sie offen haben. Die Karten tragen keine
   Beschreibung (die Datenbank liefert sie dafür nicht); die API sendet JSON ungepackt,
   ein Proxy mit gzip verkleinert die Antwort deutlich.
@@ -467,7 +469,7 @@ Tickets in einer Transaktion und schreibt dabei **ein `ticket.updated` je versch
 Ticket** (und daraus je eine Systemmeldung, also ein `message.created`). Die Handler
 arbeiten in eigenen Bahnen: Die Systemmeldungen eines großen Abschlusses halten
 Erwähnungen, Benachrichtigungen und Live-Ereignisse anderer Handler nicht auf. Gemessen
-(siehe [`docs/STECKBRIEF.md`](STECKBRIEF.md#sprints-und-boards-m4b)): Ein Abschluss mit
+(siehe [`docs/STECKBRIEF.md`](../STECKBRIEF.md#sprints-und-boards-m4b)): Ein Abschluss mit
 1.782 verschobenen Tickets dauerte 2,9 s (seit der Nachbesserung schreibt er die
 Ereignisse in einem INSERT: 2.000 verschobene Tickets 0,2 s statt 3,1 s, im Test
 gemessen); ein Worker hatte die rund 3.570 Ereignisse
@@ -479,7 +481,7 @@ Benachrichtigungen und Live-Aktualisierungen bleiben aus, bis er läuft. Die Met
 Tickets verarbeitet; `smoke.sh` prüft genau das (Ticket anlegen, Status ändern, beide
 Systemmeldungen in der Diskussion).
 
-**Kapazität** (gemessen, siehe [`docs/STECKBRIEF.md`](STECKBRIEF.md#tickets-m4)):
+**Kapazität** (gemessen, siehe [`docs/STECKBRIEF.md`](../STECKBRIEF.md#tickets-m4)):
 Seit jeder Handler eine eigene Bahn hat (Review M4 P3), schafft ein eigener
 Worker-Prozess hier gut 400 Ereignisse je Sekunde (vorher rund 90), zwei rund 700. Das ist mehr, als die API an Anlagen erzeugt (60 Tickets je Sekunde ergeben gut
 130 Ereignisse). Hängt ein Handler (etwa an einer Sperre), arbeiten die anderen weiter.

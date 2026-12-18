@@ -1,5 +1,7 @@
 # KI-Grundlage: Verbindungen, Zuordnung, Verbrauch, Budgets, Richtlinie
 
+[English](../AI.md) · **Deutsch**
+
 Betrieb und Verwaltung der KI-Anbindung. Stand: M5 Tasks 1 bis 7 (mit den Korrekturen
 aus Modul-Review 1), M6 und M7 (Budgets). Hybride Suche und Embeddings (M5 Tasks
 8 bis 11) folgen.

@@ -1,24 +1,26 @@
 # Installation auf einem Hostinger-VPS (Docker Manager)
 
+[English](../HOSTINGER.md) · **Deutsch**
+
 Der einfachste Weg zu einer eigenen Installation: ein Hostinger-VPS mit dem Docker
-Manager, die Datei [`docker-compose.yml`](../docker-compose.yml) aus dem Hauptordner
+Manager, die Datei [`docker-compose.yml`](../../docker-compose.yml) aus dem Hauptordner
 dieses Repositorys und ein paar Einträge in einer Einstellungsdatei. Keine
 Kommandozeile nötig, kein eigener Proxy, keine Zertifikate von Hand: HTTPS übernimmt
 der Traefik, den Hostinger auf dem VPS mitbringt.
 
 Wer selbst baut, eigene Ports braucht, Sicherungen außer Haus (restic) oder mehrere
-API-Knoten möchte, nimmt die Referenz unter [`deploy/compose/`](../deploy/compose/README.md)
-oder das Helm-Chart ([`deploy/helm/to-herd-cats-ai/README.md`](../deploy/helm/to-herd-cats-ai/README.md)).
+API-Knoten möchte, nimmt die Referenz unter [`deploy/compose/`](../../deploy/compose/README.md)
+oder das Helm-Chart ([`deploy/helm/to-herd-cats-ai/README.md`](../../deploy/helm/to-herd-cats-ai/README.de.md)).
 Die drei Wege im Vergleich stehen in [INSTALLATION.md](INSTALLATION.md), jede
 Einstellung mit Standard und Wirkung in [KONFIGURATION.md](KONFIGURATION.md).
 
-![Hostinger: Traefik vor dem Dienst app, dahinter die Datenbank db; init erzeugt die Geheimnisse, db-owner übergibt die Datenbank, backup sichert nach Zeitplan in das Volume backups](architektur/hostinger.svg)
+![Hostinger: Traefik vor dem Dienst app, dahinter die Datenbank db; init erzeugt die Geheimnisse, db-owner übergibt die Datenbank, backup sichert nach Zeitplan in das Volume backups](../architektur/hostinger.svg)
 
 ## Was du brauchst
 
 - Einen Hostinger-VPS mit dem **Docker Manager** (Betriebssystem-Vorlage „Docker“).
   Speicher: mindestens 2 GB RAM, besser 4 GB (App mit Worker und Live-Bearbeitung
-  plus PostgreSQL; Messwerte im [Steckbrief](STECKBRIEF.md)).
+  plus PostgreSQL; Messwerte im [Steckbrief](../STECKBRIEF.md)).
 - Einen Namen für die App: eine eigene (Sub-)Domain wie `wiki.meine-firma.de`, deren
   DNS du ändern kannst, **oder** den Hostnamen des VPS (`srvNNNNNN.hstgr.cloud`, steht
   im hPanel beim VPS). Der hat schon DNS und bekommt ebenfalls ein Zertifikat.
@@ -30,7 +32,7 @@ Einstellung mit Standard und Wirkung in [KONFIGURATION.md](KONFIGURATION.md).
 Freigabe, 1.1.0 (ein Tag `vX.Y.Z`, siehe [BETRIEB.md](BETRIEB.md#freigaben-und-updates)).
 Bis Jan sie getaggt hat, findet der Docker Manager kein Image zu `HERD_IMAGE_TAG`, und
 die Bereitstellung scheitert beim Holen. Was 1.1.0 enthält, steht in
-[`RELEASE-1.1.0.md`](RELEASE-1.1.0.md).
+[`RELEASE-1.1.0.md`](../RELEASE-1.1.0.md).
 
 ## Schritt für Schritt
 

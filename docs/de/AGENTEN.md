@@ -1,5 +1,7 @@
 # Agenten: Bedienung und Betrieb
 
+[English](../AI-AGENTS.md) · **Deutsch**
+
 Agenten arbeiten wie Kolleginnen und Kollegen: Sie sind Mitglied in Bereichen, lassen
 sich ansprechen und erwähnen, bekommen Tickets, schlagen Änderungen vor oder schreiben
 sie selbst (je nach Stufe), fragen bei kritischen Schritten nach einer Freigabe und
@@ -26,12 +28,12 @@ KI-Kennzeichen.
 Ein Lauf von der Erwähnung bis zur Antwort, mit den Prüfungen vor jedem Aufruf und
 der Freigabe, auf die er wartet:
 
-![Agentenlauf: eine Erwähnung legt einen Lauf an, der Worker übernimmt ihn, jeder Schritt wird vor dem Modell- und Werkzeugaufruf geprüft, eine Freigabe lässt ihn warten, Wirkung und Journaleintrag werden zusammen geschrieben, die Antwort steht im Thread](architektur/agentenlauf.svg)
+![Agentenlauf: eine Erwähnung legt einen Lauf an, der Worker übernimmt ihn, jeder Schritt wird vor dem Modell- und Werkzeugaufruf geprüft, eine Freigabe lässt ihn warten, Wirkung und Journaleintrag werden zusammen geschrieben, die Antwort steht im Thread](../architektur/agentenlauf.svg)
 
 Was Agenten aus Drive, Mail, Kalendern und über MCP lesen, liegt zum größten Teil beim
 Anbieter:
 
-![Integrationen: Drive-Dateien und Mails bleiben beim Anbieter und werden bei jedem Abruf gefragt, gespeichert werden nur Verknüpfungen und Übernommenes; Kalender werden gespiegelt; MCP-Ergebnisse stehen im Journal](architektur/integrationen.svg)
+![Integrationen: Drive-Dateien und Mails bleiben beim Anbieter und werden bei jedem Abruf gefragt, gespeichert werden nur Verknüpfungen und Übernommenes; Kalender werden gespiegelt; MCP-Ergebnisse stehen im Journal](../architektur/integrationen.svg)
 
 ### Was ein Agent ist
 
@@ -1481,7 +1483,7 @@ DBOS aus: [Aufgaben im Worker](#aufgaben-im-worker-m7).
   ihrer Sperrfrist nimmt ein Worker sie wieder auf.
 - **Absturz** (SIGKILL, Knoten weg): ebenso, nach Ablauf der Sperrfrist (bei 30 s und
   Erneuerung alle 10 s also 20 bis 30 s später; gemessen 27 bis 31 s, siehe
-  [Steckbrief](STECKBRIEF.md#agenten-m6)).
+  [Steckbrief](../STECKBRIEF.md#agenten-m6)).
 - **Wiederaufnahme spielt das Journal ein:** Festgeschriebene Modellantworten und
   Werkzeugergebnisse werden nicht noch einmal angefragt oder ausgeführt; der Lauf setzt
   nach dem letzten festgeschriebenen Schritt fort. Ein festgeschriebener Werkzeugaufruf
@@ -1538,7 +1540,7 @@ Fälligkeits-Schleife ruft nie das Netz. Einzelheiten:
   Durchlauf (hier oder in einem anderen Worker) feuert ihn; nichts doppelt, nichts
   verloren. Der eindeutige Index `(automation_id, due_at)` des Protokolls sichert es
   zusätzlich. Geprüft mit drei Schleifen und echten Commits (Tests) und mit drei
-  Worker-Prozessen und 1.000 zugleich fälligen Terminen ([Steckbrief](STECKBRIEF.md#automatisierung-m7)).
+  Worker-Prozessen und 1.000 zugleich fälligen Terminen ([Steckbrief](../STECKBRIEF.md#automatisierung-m7)).
   Es braucht weder einen Leader noch einen Zeitplaner außerhalb der Datenbank.
 - **Termine** werden aus „jetzt“ berechnet: Nach einem Ausfall läuft eine Aufgabe einmal
   nach. Zeitumstellung: Eine Ortszeit, die es nicht gibt, fällt auf den nächsten gültigen
@@ -2225,7 +2227,7 @@ erst nach der Freigabe einer Person:
 | `HERD_AI_<NAME>` | – | API, Worker | Anbieterschlüssel, auf die Verbindungen mit `env:` verweisen |
 
 **Compose:** die Schlüssel in der optionalen Datei `deploy/compose/ai.env` (Vorlage
-`ai.env.example`), die übrigen in `.env`; siehe [`deploy/compose/README.md`](../deploy/compose/README.md).
+`ai.env.example`), die übrigen in `.env`; siehe [`deploy/compose/README.md`](../../deploy/compose/README.md).
 **Helm:** `ai.existingSecret` (ein Secret, dessen Schlüssel diese Variablen sind; geht an
 API und Worker, nie an den Migrations-Job), `ai.checkTimeoutSeconds`,
 `ai.personalAgentsMax`, `ai.automationsMax` (API), `ai.approvalHours`, `ai.runConcurrency`,
@@ -2285,7 +2287,7 @@ Alarme in der PrometheusRule des Charts (mit promtool-Tests):
   ein Kontingent oder die Netzfreigabe: Verbindung in der KI-Verwaltung testen.
 - `HerdAutomationsLagging` (seit M7): der älteste fällige Termin wartet seit über
   3 Minuten, 5 Minuten lang. Die Fälligkeits-Schleife kommt nicht nach (viele Termine
-  zugleich bei wenigen Workern, siehe [Steckbrief](STECKBRIEF.md#automatisierung-m7):
+  zugleich bei wenigen Workern, siehe [Steckbrief](../STECKBRIEF.md#automatisierung-m7):
   1.000 zugleich brauchten mit einem Worker rund 100 s) oder scheitert immer wieder an
   einer Runde (`automations.pass_failed`, etwa die Datenbank nicht erreichbar; ein
   einzelner Termin, der scheitert, wird zurückgestellt: `automations.term_failed`). Ein Worker eines

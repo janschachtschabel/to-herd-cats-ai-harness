@@ -1,5 +1,7 @@
 # MCP: das System als MCP-Server und als MCP-Client
 
+[English](../MCP.md) · **Deutsch**
+
 Seit M8 öffnet sich das System in beide Richtungen (Plan
 `docs/superpowers/plans/2026-11-15-m8-oeffnung.md`):
 
@@ -1137,7 +1139,7 @@ im Prozess (keine Sitzungen, keine Streams). Für den Weg dorthin gilt:
   JSON-Antwort (höchstens 1 MiB), kein Upgrade, kein Server-Stream (`GET` antwortet
   405). Pufferung muss also nicht abgeschaltet werden und schadet nicht; die üblichen
   Zeitlimits der Controller (ingress-nginx: 60 s) reichen weit (gemessen: unter 1 s
-  auch unter Last, siehe [Steckbrief](STECKBRIEF.md#mcp-m8)). Ein Größenlimit des
+  auch unter Last, siehe [Steckbrief](../STECKBRIEF.md#mcp-m8)). Ein Größenlimit des
   Proxys für Anfragen muss mindestens `HERD_MAX_BODY_BYTES` (1 MiB) erlauben.
 - **TLS:** Clients verbinden sich über https; das Token ist ein Bearer-Token und darf
   nicht über unverschlüsseltes HTTP gehen.
