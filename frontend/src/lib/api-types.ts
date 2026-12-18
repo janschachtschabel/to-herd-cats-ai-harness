@@ -2108,6 +2108,71 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/attachments/{attachment_id}/conversion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retry Attachment Conversion
+         * @description „Neu umwandeln“: a failed conversion queued again (`page.edit` on its page; 409
+         *     `attachment.conversion_state` with `details.state` unless failed, 409
+         *     `attachment.conversion_version_conflict` at another version).
+         */
+        post: operations["retry_attachment_conversion_api_attachments__attachment_id__conversion_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/attachments/{attachment_id}/markdown": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Attachment Markdown
+         * @description The file's conversion and, once done, its Markdown (404
+         *     `attachment.not_convertible` for a file of a type that is not converted).
+         */
+        get: operations["attachment_markdown_api_attachments__attachment_id__markdown_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/attachments/{attachment_id}/page": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Attachment As Page
+         * @description „Als Seite anlegen“: a draft of the converted text in `space_id` (`page.create`
+         *     there; 409 `attachment.not_converted` unless done); locked for AI when the file or
+         *     its page is.
+         */
+        post: operations["attachment_as_page_api_attachments__attachment_id__page_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/login": {
         parameters: {
             query?: never;
@@ -7425,6 +7490,25 @@ export interface components {
             version: number;
         };
         /**
+         * AttachmentMarkdownOut
+         * @description A file's conversion with its text: `markdown` only when `state` is `done`
+         *     (`truncated`: cut at a page's length); `error_code` only when `failed`;
+         *     `converted_at`: when it was done or failed; `version` guards "Neu umwandeln".
+         */
+        AttachmentMarkdownOut: {
+            /** Converted At */
+            converted_at: string | null;
+            /** Error Code */
+            error_code: string | null;
+            /** Markdown */
+            markdown: string | null;
+            state: components["schemas"]["ConversionState"];
+            /** Truncated */
+            truncated: boolean;
+            /** Version */
+            version: number;
+        };
+        /**
          * AttachmentOut
          * @description `url` downloads it (`?inline=1` shows raster images in the page). `mime` is what
          *     the content is, whatever the upload declared. `no_ai`: locked for AI (spec 11);
@@ -7462,6 +7546,31 @@ export interface components {
             url: string;
             /** Version */
             version: number;
+        };
+        /**
+         * AttachmentPageIn
+         * @description `space_id`: where the page is made (`page.create` there), below `parent_id`;
+         *     `title`: else the file's name without its extension.
+         */
+        AttachmentPageIn: {
+            /** Parent Id */
+            parent_id?: string | null;
+            /**
+             * Space Id
+             * Format: uuid
+             */
+            space_id: string;
+            /** Title */
+            title?: string | null;
+        };
+        /**
+         * AttachmentPageOut
+         * @description `page`: the new draft; `truncated`: it holds less than the file.
+         */
+        AttachmentPageOut: {
+            page: components["schemas"]["PageOut"];
+            /** Truncated */
+            truncated: boolean;
         };
         /**
          * AttendeeIn
@@ -8541,6 +8650,14 @@ export interface components {
             state: components["schemas"]["ConversionState"];
             /** Truncated */
             truncated: boolean;
+            /** Version */
+            version: number;
+        };
+        /**
+         * ConversionRetryIn
+         * @description The conversion's `version` as read (stale → 409).
+         */
+        ConversionRetryIn: {
             /** Version */
             version: number;
         };
@@ -20097,6 +20214,107 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AttachmentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    retry_attachment_conversion_api_attachments__attachment_id__conversion_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                attachment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConversionRetryIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttachmentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    attachment_markdown_api_attachments__attachment_id__markdown_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                attachment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttachmentMarkdownOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    attachment_as_page_api_attachments__attachment_id__page_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                attachment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AttachmentPageIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttachmentPageOut"];
                 };
             };
             /** @description Validation Error */

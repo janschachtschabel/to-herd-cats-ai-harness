@@ -10,7 +10,8 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import undefer
 
-from app.modules.wiki.conversion_models import AttachmentConversion
+from app.core.models_base import utcnow
+from app.modules.wiki.conversion_models import AttachmentConversion, ConversionState
 
 
 async def uploaded(
@@ -47,3 +48,27 @@ async def team_page(client: AsyncClient, name: str = "Dateien") -> dict[str, Any
     assert r.status_code == 201, r.text
     page: dict[str, Any] = r.json()
     return page
+
+
+async def converted(
+    session: AsyncSession, attachment_id: str | uuid.UUID, text: str, *, truncated: bool = False
+) -> AttachmentConversion:
+    """The row of an uploaded file as the worker leaves it `done` (task 4's routes)."""
+    row = await conversion_of(session, attachment_id)
+    assert row is not None
+    row.state, row.markdown, row.truncated = ConversionState.DONE, text, truncated
+    row.search_chars, row.converted_at, row.version = len(text), utcnow(), row.version + 1
+    await session.flush()
+    return row
+
+
+async def failed(
+    session: AsyncSession, attachment_id: str | uuid.UUID, code: str = "conversion.unavailable"
+) -> AttachmentConversion:
+    """The row as a conversion that failed leaves it."""
+    row = await conversion_of(session, attachment_id)
+    assert row is not None
+    row.state, row.error_code, row.attempts = ConversionState.FAILED, code, 5
+    row.converted_at, row.version = utcnow(), row.version + 1
+    await session.flush()
+    return row

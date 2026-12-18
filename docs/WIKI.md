@@ -135,7 +135,11 @@ zählt sie nicht mit.
   `deploy/compose/compose.yml`.
 - **Suche:** Strg+K (oder „Suche“ in der Seitenleiste) durchsucht Titel und Inhalt
   aller Seiten, die man lesen darf, optional nur im aktuellen Bereich. Entwürfe findet
-  nur, wer sie sehen darf.
+  nur, wer sie sehen darf. Erfasst wird der ganze Inhalt, außer wenn PostgreSQL ihn
+  nicht in einen Suchindex fasst (über 1 MiB Wortformen, etwa sehr viele verschiedene
+  Wörter aus seltenen Schriftzeichen): dann der Titel und vom Inhalt so viel vom Anfang,
+  wie hineinpasst (der Trigger `page_search_tsv`, seit M5-Rest). Die Seite wird in jedem
+  Fall gespeichert.
 - **Import und Export:** „Import/Export“ im Kopf des Bereichs. Export als ZIP mit einer
   `.md` je Seite (Front Matter `title`, `status`, `tags`) und den Anhängen; Import
   desselben Formats (Verwalter des Bereichs, bis 100 MiB, 2.000 Einträge). Jede Seite
@@ -170,9 +174,32 @@ ZIP) bekommen keinen Zustand.
   die Datei als `failed`; eine fehlschlagende Datei rückt dabei hinter die anderen, hält
   also keine auf. Sind alle Plätze für Kindprozesse belegt, kommt die Datei nach einer
   Minute wieder dran, ohne Fehlversuch.
+- **Vorschau, „Neu umwandeln“, „Als Seite anlegen“** (M5-Rest Task 4, bisher nur in
+  der API, die Oberfläche folgt): Wer die Seite einer Datei liest, bekommt mit `GET
+  /api/attachments/{id}/markdown` Zustand und, sobald umgewandelt, den Text (eine Datei
+  ohne Umwandlung: 404 `attachment.not_convertible`). Mit dem Bearbeitungsrecht der
+  Seite stößt `POST /api/attachments/{id}/conversion` (`version`) eine fehlgeschlagene
+  Umwandlung neu an (sonst 409 `attachment.conversion_state` oder
+  `attachment.conversion_version_conflict`). `POST /api/attachments/{id}/page`
+  (`space_id`, optional `parent_id`, `title`) legt aus dem umgewandelten Text einen
+  Entwurf an, wo sie Seiten anlegen darf (unsichtbarer Bereich: 404 `space.not_found`;
+  noch nicht umgewandelt: 409 `attachment.not_converted`): Titel ist `title` oder der
+  Dateiname ohne letzte Endung (Richtungszeichen entfernt, Steuerzeichen und
+  Zeilentrenner als Leerzeichen; Verbinder wie in Emoji-Familien oder im Persischen,
+  Varianten-Selektoren und neue Emoji bleiben; höchstens 200 Zeichen; leer 422
+  `attachment.title_invalid`); gesperrt für KI, wenn die Datei oder ihre Seite gesperrt
+  ist oder die KI-Richtlinie ihres Bereichs `none` ist (die Sperre folgt dem Inhalt,
+  im Zweifel gesperrt; gelesen, nachdem der Zielbereich für Seitenänderungen gesperrt
+  ist); die Version zählt als Import, Erwähnungen im Text benachrichtigen niemanden.
+  Jeder Aufruf legt eine neue Seite an; die Datei bleibt an ihrer Seite. Das
+  Protokoll nennt bei `attachment.taken_over` nur Kennungen und die Sperre; der
+  Eintrag `page.created` der neuen Seite nennt wie bei jeder Seite ihren Pfad, und
+  dessen Kürzel kommt aus dem Titel, also meist aus dem Dateinamen (wie bei der
+  Übernahme einer Drive-Datei). Wer die Seite der Datei nicht liest (Entwurf ohne Bearbeitungsrecht,
+  Papierkorb, fremder Bereich), bekommt dieselbe Antwort wie für eine unbekannte Datei;
+  eine Verwalterin außerhalb des Bereichs erreicht sie wie den Download, protokolliert.
 - **Was es noch nicht gibt:** Die Suche und Agenten lesen den Text erst ab dem nächsten
-  Schritt (M5-Rest Task 5); Vorschau und „Neu umwandeln“ folgen ebenfalls. Bis dahin
-  ist der Zustand nur in der API zu sehen. Für die Suche wird der ganze Text erfasst,
+  Schritt (M5-Rest Task 5). Für die Suche wird der ganze Text erfasst,
   außer wenn PostgreSQL ihn nicht in einen Suchindex fasst (über 1 MiB Wortformen, bei
   sehr vielen verschiedenen kurzen Wörtern): dann nur sein Anfang, so viel hineinpasst.
 - **Betrieb:** Die Einstellungen stehen in
